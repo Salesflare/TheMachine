@@ -530,7 +530,7 @@ def _revoke(db, config, grant):
                 return True
         return False
     if (kind, ref) == ('machine', 'learnings') and _has(db, 'team_learning_prefs'):
-        import team_learnings  # noqa: PLC0415
+        from machine.learning import team_learnings  # noqa: PLC0415
         if team_learnings.pref(db, setting) in (None, 'off'):
             return False
         team_learnings.set_pref(db, setting, 'off')
@@ -904,7 +904,7 @@ def restrict(store, config_path):
     from machine.backup import review as backup_review  # noqa: PLC0415
     from machine.fleet import core as fleet_module  # noqa: PLC0415
     from machine.people import follow_ups  # noqa: PLC0415
-    import team_learnings  # noqa: PLC0415
+    from machine.learning import team_learnings  # noqa: PLC0415
     from machine.owner_error import OwnerError  # noqa: PLC0415
     config = json.loads(Path(config_path).read_text())
     out = []

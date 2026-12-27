@@ -18,7 +18,7 @@ from unittest.mock import patch
 from seams import patch_everywhere
 
 ROOT = Path(__file__).parent.parent
-import team_learnings  # noqa: E402
+from machine.learning import team_learnings  # noqa: E402
 from machine.app import ask_memory  # noqa: E402
 from machine.app import retained_facts  # noqa: E402
 from machine.app.recall import recall  # noqa: E402

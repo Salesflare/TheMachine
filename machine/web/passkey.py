@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 import timeutil
 from machine.config import ADD_PASSKEY_NAME, AI_PASSKEYS_NAME
 from machine.credentials import vault

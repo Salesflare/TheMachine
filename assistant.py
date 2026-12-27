@@ -51,10 +51,10 @@ if __name__ == '__main__':
 from timeutil import (DAY_NAMES, WORK_HOURS, WORK_HOURS_DEFAULT, hour_minute, in_hours, is_work_day, local_tz,  # noqa: F401
                       next_work_day, now, set_timezone, set_work_hours, work_hours)  # the owner's time zone and hours, the clock
 from machine import abilities
-import bug_queue
+from machine.fleet import bug_queue
 from machine.todos import check_now
 from machine.search import embeddings
-import gbrain
+from machine.knowledge import gbrain
 from machine.todos import gap_note
 from machine.sending import github_route
 from machine.graph import core as graph
@@ -67,7 +67,7 @@ from machine.people import crm_fields
 from machine.people import crm_fixes
 from machine.people import crm_import
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine import notify
 from machine.todos import clear_pace
 from machine import todo_areas
@@ -78,11 +78,11 @@ from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 from machine.shared_graph import core as shared_graph
 import agent_jobs
-import codex_signin
+from machine.agents import codex_signin
 import chat_model
 from machine.runs import activity
 from machine.runs import activity_log
-import error_feed
+from machine import error_feed
 import mimetypes
 from machine import work_removal
 import retention
@@ -96,7 +96,7 @@ from machine.fleet import handoff_mail
 from machine.fleet import task_invites
 from machine.fleet import task_pages
 import help_topics
-import team_learnings
+from machine.learning import team_learnings
 from machine import authorship
 from machine.learning import corrections
 from machine.learning import loop as learning_loop
@@ -121,7 +121,7 @@ from machine.sources.reading import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT
 import browser_login
 import browser_viewer
 import preparation_state
-import model_budget
+from machine.models import budget as model_budget
 import model_fallback
 # which model OpenClaw runs and whether it can (models.py)
 from models import background_model, claude_plan_route, has_model, main_model, model_ready, openclaw_model  # noqa: F401

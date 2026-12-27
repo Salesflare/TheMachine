@@ -3,7 +3,7 @@ title: Get support
 area: troubleshooting
 summary: Report a bug from your dashboard, write to us, or let our team look at your Machine for a day.
 covers: support-bundle, support-access
-code: support.py, cli.py, dashboard.html, machine/fleet/core.py
+code: machine/setup/support.py, cli.py, dashboard.html, machine/fleet/core.py
 order: 9
 ---
 ## Write to us

@@ -1,5 +1,5 @@
 """What the one-shot turns that go straight to a provider share: the owner's ChatGPT plan over The Machine's own sign-in
-(machine/chatgpt_plan.py), Included AI and API keys (model_key.py) and our own engine (machine/engine/kinds/once.py).
+(machine/chatgpt_plan.py), Included AI and API keys (machine/models/key.py) and our own engine (machine/engine/kinds/once.py).
 
 It says whose model a turn is on and how much it thinks, as OpenClaw would with the same settings; the prompt cache key of a
 purpose; and how a streamed answer is read. Down: nothing was answered, so the turn may still go OpenClaw's way. Once an
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import models
 from machine import openclaw_off
-from help_chat import Unavailable, too_long
+from machine.help.chat import Unavailable, too_long
 from i18n import t
 
 MAX_ANSWER = 4_000_000  # bytes of streamed answer read at most

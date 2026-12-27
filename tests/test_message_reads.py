@@ -166,8 +166,15 @@ class MessageReads(unittest.TestCase):
         self.assertTrue(all('kim@initech.example' in m['from'] for m in got['messages']))
         self.assertFalse(any('between us' in t for t in self.texts(got)))
         self.assertEqual(self.app.action('filter_messages', {'account_ids': 'all', 'person': 'nobody@nowhere.example'})['messages'], [])
-        named = self.app.action('filter_messages', {'account_ids': 'all', 'person': 'noor lind'})  # no one in the Graph: as From has it
-        self.assertEqual(self.texts(named), ['saturday the 22nd, 8pm', 'we moved again. Veldstraat 3 now', 'my new address is Kerkstraat 14'])
+        # someone from a chat is in the Graph by the name their messages have, and found as Kim is: what the two wrote each other
+        with mock.patch.object(reads, 'view_is') as said:
+            named = f(person='noor lind')
+            theirs = f(person='noor lind', sent_by='others')
+            unknown = f(person='u2')  # no one in the Graph: only the messages From them, as From has it
+        self.assertEqual([c.args[0] for c in said.call_args_list], ['person_known', 'person_known+sent_by', 'person_unknown'])
+        self.assertEqual(self.texts(named), ['saturday the 22nd, 8pm', 'housewarming?', 'we moved again. Veldstraat 3 now', 'noted', 'my new address is Kerkstraat 14'])
+        self.assertEqual(self.texts(theirs), ['saturday the 22nd, 8pm', 'we moved again. Veldstraat 3 now', 'my new address is Kerkstraat 14'])
+        self.assertEqual(self.texts(unknown), ['new date: Oct 25', 'tomorrow is postponed, vendor bug', 'fair, October 4 then', 'Move the billing database on Sept 20.'])
         with self.assertRaisesRegex(ValueError, 'Not in the Graph here'):  # someone on the other side
             self.app.action('filter_messages', {'account_ids': 'all', 'area': 'personal', 'person': 'kim@initech.example'})
 

@@ -13,7 +13,7 @@ import agent_jobs
 import browser_login
 import dashboard_parts
 from machine.search import embeddings, newest
-import error_feed
+from machine import error_feed
 from machine import grant_history
 from machine.actions import DASHBOARD_ACTIONS
 from machine.app import telegram_taps
@@ -29,7 +29,7 @@ from machine.faults import watch_faults
 from machine.web import loopback
 from machine.web.handler import make_handler
 from machine.web.serving import compress_body
-from machine.fleet import shared_connectors
+from machine.fleet import same_account, shared_connectors
 from machine import work_removal
 
 
@@ -112,7 +112,7 @@ class ServeApp:
             if getattr(self, 'fleet', None) and not self.config.get('manage_url') and agent_jobs.find('codex'):
                 # Paired with the owner's account on their own computer: Codex jobs their hosted Machine hands here
                 # (Where Codex runs: On my computer) run with this computer's own Codex (agent_remote.serve)
-                import agent_remote
+                from machine.agents import remote as agent_remote
                 threading.Thread(target=agent_remote.serve, args=(self.agents, self.stop), daemon=True, name='agent-serve').start()
         if getattr(self, 'skills', None):
             self.skills.sync()  # the workspace has the skills that are on, also after edits made while this was off
@@ -132,6 +132,10 @@ class ServeApp:
             shared_connectors.merge_covered(self.config['accounts'], self.store)
         except Exception as error:  # noqa: BLE001 - never stops the service; the next start tries again
             LOG.error('shared connector merge error=%s', type(error).__name__)
+        try:  # one account connected twice from before a sign-in renewed the one that was here
+            same_account.join_doubles(self)
+        except Exception as error:  # noqa: BLE001 - as above
+            LOG.error('double connection join error=%s', type(error).__name__)
         # The running service checks on its Machine turns through one long-running helper (run_status.py); an App
         # made elsewhere (tests, tools) runs the program for each check, as before.
         self.status_helper = True
@@ -228,7 +232,7 @@ class ServeApp:
         threading.Thread(target=self.result_files_worker, name='result-files', daemon=True).start()  # once (machine/runs/result_files.py)
         threading.Thread(target=self.history_worker, name='history', daemon=True).start()  # older messages, as history (machine/app/history.py)
         self.meeting_write_resume()  # The Machine's meeting notes that were going when the service stopped
-        self.gbrain_start()  # GBrain (gbrain.py): only when the owner turned it on
+        self.gbrain_start()  # GBrain (machine/knowledge/gbrain.py): only when the owner turned it on
         if getattr(self, 'skills', None) and self.skills.catalog:  # what OpenClaw has, for Learning > Skills and skill hints
             threading.Thread(target=self.skills.catalog.worker, args=(self.stop,), daemon=True).start()
         if self.makes_vectors():
@@ -281,6 +285,6 @@ class ServeApp:
             pass
 
     def client_error_action(self, name, args, owner_dashboard=False):
-        # the dashboard's own errors, as signatures for the error reports (error_feed.py)
+        # the dashboard's own errors, as signatures for the error reports (machine/error_feed.py)
         with self.store.connect() as db:
             return {'ok': True, 'counted': error_feed.record_client(db, args.get('errors'), self.store.code_version, DASHBOARD_ACTIONS)}

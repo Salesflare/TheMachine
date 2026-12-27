@@ -734,7 +734,7 @@ class HandledCheckApp:
         reply that can't be read (asked once more) nothing is judged, and a later pass reads them again. One a readable
         answer for several to-dos leaves out is asked once more, alone (handled_step); left out there too, it waits for a
         newer message."""
-        import help_chat
+        from machine.help import chat as help_chat
         left_out = self.__dict__.setdefault('_handled_left_out', set())
         if len(pages) == 1:
             left_out.discard(pages[0][0]['id'])
@@ -817,7 +817,7 @@ class HandledCheckApp:
         check resting after unreadable replies or spent, background work paused); UNANSWERED when its turn gave no
         answer for it (unreadable, failed, left out): the save then lands as it is, so a held save costs one turn at most
         and handled_step judges what came once it shows."""
-        import help_chat
+        from machine.help import chat as help_chat
         stand_in = getattr(self, 'handled_check_model', None)
         if not stand_in and not openclaw_model(self.config):
             return None

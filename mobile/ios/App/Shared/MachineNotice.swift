@@ -153,13 +153,16 @@ enum MachineNotice {
 
     /// A button: the dashboard's own decision for this to-do, with its CSRF token. True when the Machine took it.
     /// by: whose decision id it carries, a notification button's (push.NOTICE_DECISION) or Siri's ("siri-").
-    static func decide(_ tag: String, _ action: String, by: String = "notify-", done: @escaping (Bool) -> Void) {
+    static func decide(_ tag: String, _ action: String, by: String = "notify-", done: @escaping (Bool) -> Void, said: ((String) -> Void)? = nil) {
         guard validTag(tag), let choice = buttons[action] else { return done(false) }
         request("api/session") { s in
             guard let csrf = s?["csrf"] as? String, !csrf.isEmpty else { return done(false) }
             var args: [String: Any] = ["suggestion_id": tag, "choice": choice, "feedback": "", "decision_id": by + UUID().uuidString.lowercased()]  // a button's, not a page's
             if choice == "snooze" { args["snooze_option"] = action == "snooze2h" ? "2h" : "tomorrow" }
-            request("api/action", body: ["action": "decide", "args": args], csrf: csrf) { done($0 != nil) }
+            request("api/action", body: ["action": "decide", "args": args], csrf: csrf) { answer in
+                if let say = answer?["say"] as? String { said?(say) }  // a snooze's day, for Siri
+                done(answer != nil)
+            }
         }
     }
 

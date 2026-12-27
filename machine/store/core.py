@@ -25,7 +25,7 @@ from machine.learning import corrections
 import deletion_reach
 from machine.search import embeddings, newest
 from machine.sources import enrichment
-import error_feed
+from machine import error_feed
 from machine.runs import experience
 from machine.runs import quotes_left
 from machine.people import follow_ups
@@ -85,7 +85,7 @@ import retention
 from machine import talk_live
 from machine.fleet import task_pages
 from machine.todos import task_sync
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import now
 from machine.sources import whatsapp_hd
 from machine.sources import whatsapp_images
@@ -104,6 +104,8 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter', la
     a caller that clears those once this transaction commits: matching them takes seconds, and every other writer waited."""
     source_ids = set(source_ids)
     if source_ids and account in ('coding-claude', 'coding-codex'):
+        from machine.sources.coding_chats import parts  # a session's id stands for all its notes
+        source_ids |= {r['source_id'] for sid in source_ids if ':' not in sid for r in parts(db, account, sid)}
         _forget_coding_cursors(db, account, source_ids)
     removed = set()
     for source_id in source_ids:
@@ -150,6 +152,7 @@ def _forget_coding_cursors(db, account, source_ids, *, clear_at=None):
     from machine.sources.coding_chats import checkpoint_state, session_key
     if not db.in_transaction:
         db.execute('BEGIN IMMEDIATE')
+    source_ids = {sid.partition(':')[0] for sid in source_ids}
     state = checkpoint_state(checkpoint(db, account))
     erased = state.setdefault('erased', {})
     if clear_at is not None:
@@ -577,8 +580,8 @@ class StoreCore:
             db.execute(task_pages.SCHEMA)  # task pages offered or shared from handoffs by email (machine/fleet/task_pages.py)
             db.execute(meet_link.SCHEMA)  # booking links for meetings with someone without a Machine (machine/fleet/meet_link.py), sealed at rest
             handoff_mail.ensure(db)  # handoffs by email and their take links (machine/fleet/handoff_mail.py)
-            team_learnings.ensure(db)  # learnings for The Machine team (team_learnings.py), with their use cases
-            error_feed.ensure(db)  # error reports for The Machine team: signatures only (error_feed.py)
+            team_learnings.ensure(db)  # learnings for The Machine team (machine/learning/team_learnings.py), with their use cases
+            error_feed.ensure(db)  # error reports for The Machine team: signatures only (machine/error_feed.py)
             activity.ensure(db)  # daily activity counts for the hosted health report (machine/runs/activity.py)
             activity_log.ensure(db)  # Activity: the connections it has seen, for added and removed lines (machine/runs/activity_log.py)
             ai_access.ensure(db)  # connected AIs: their connections, sign-ins and activity (ai_access.py)
@@ -754,9 +757,10 @@ class StoreCore:
             db.execute("CREATE INDEX IF NOT EXISTS events_background_mail_time ON events(kind,occurred_at) WHERE deleted=0 AND (kind='gmail.message' OR kind='slack.message')")
             db.execute("CREATE INDEX IF NOT EXISTS action_jobs_sent_time ON action_jobs(updated_at DESC) WHERE status='sent'")
             embeddings.ensure(db)  # after the monotonic-ID migration, which rebuilds events
-            from machine.graph import doc_about, doc_links  # noqa: PLC0415 - the Graph reads this store
+            from machine.graph import doc_about, doc_links, doc_meaning  # noqa: PLC0415 - the Graph reads this store
             doc_links.ensure(db)  # the documents in messages, and what kept documents are about: new columns and tables, filled a little at a time
             doc_about.ensure(db)
+            doc_meaning.ensure(db)
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)
@@ -1261,7 +1265,7 @@ class StoreCore:
                 self._guarding.release()
         db.execute('PRAGMA foreign_keys=ON')
         db.keep_proposals = self.config.get('keep_proposals', True) is not False  # machine/store/proposals.py
-        db.journal_scrub = self.config.get('journal_scrub', True) is not False  # journal_scrub.py
+        db.journal_scrub = self.config.get('journal_scrub', True) is not False  # machine/journal_scrub.py
         db.accounts = self.accounts  # the side a row is stamped with when written (machine/store/row_sides.py)
         db.ai_ledger = self.config.get('ai_ledger', True) is not False  # ai_access.py: a connected AI's calls, content-free, for good
         db.keep_outcomes = action_outcomes.keeps(self.config)  # machine/store/action_outcomes.py

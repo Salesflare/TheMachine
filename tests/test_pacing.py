@@ -9,8 +9,8 @@ import unittest
 from contextlib import contextmanager
 from pathlib import Path
 
-import error_feed
-import model_budget
+from machine import error_feed
+from machine.models import budget as model_budget
 from machine.upkeep import pacing
 
 T0 = dt.datetime(2026, 10, 26, 9, 0, tzinfo=dt.timezone.utc).timestamp()

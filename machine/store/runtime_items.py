@@ -15,7 +15,7 @@ import datetime as dt
 import json
 import re
 
-import journal_scrub
+from machine import journal_scrub
 from machine.config import LOG
 from machine.store import model_use
 

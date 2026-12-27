@@ -119,6 +119,10 @@ class Detection(unittest.TestCase):
         [found] = detect([result('app-Hyprland-editor-1a2b3c4d.scope', 30, 'oom-kill')])
         self.assertEqual((found['kind'], found['name']), ('out_of_memory', 'editor'))
 
+    def test_a_one_off_command_that_ran_out_of_memory_is_nobodys_to_do(self):
+        for unit in ('run-r1a2b.service', 'run-p410621-i42294937.scope', 'the-machine-command-5d6397.service'):
+            self.assertEqual(detect([result(unit, 30, 'oom-kill')]), [], unit)
+
     def test_timer_failures_with_a_success_between_them_still_need_three_in_a_day(self):
         unit = 'backup.service'
         scheduled = {unit}
@@ -244,7 +248,7 @@ class Detection(unittest.TestCase):
     def test_repeated_crashes_read_with_their_count_and_time_span(self):
         rows = [crash('/usr/bin/notes-app', m, '/usr/bin/notes-app') for m in (230, 120, 30)]
         [found] = detect(rows)
-        with mock.patch('machine.system_logs.local_tz', return_value=dt.timezone.utc), mock.patch('locale_prefs.is_h12', return_value=True):
+        with mock.patch('machine.system_logs.local_tz', return_value=dt.timezone.utc), mock.patch('machine.locale_prefs.is_h12', return_value=True):
             title, body, signal = s.card(found)
         self.assertEqual(title, 'notes-app crashed 3 times in a day')
         self.assertTrue(body.startswith('It stopped unexpectedly 3 times between Sat\xa08:10 AM and Sat\xa011:30 AM (SIGSEGV) and left crash reports.'), body)

@@ -10,9 +10,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import chat_model  # noqa: E402
-import help_chat  # noqa: E402
+from machine.help import chat as help_chat  # noqa: E402
 import model_check  # noqa: E402
-import model_direct  # noqa: E402
+from machine.models import direct as model_direct  # noqa: E402
 from machine.engine import account  # noqa: E402
 from test_engine_route import KEY, Settings  # noqa: E402
 

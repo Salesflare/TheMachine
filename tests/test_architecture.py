@@ -306,7 +306,7 @@ LINK_BUILDERS = {'machine/dashboard_link.py', 'machine/browser.py'}
 # --- languages -------------------------------------------------------------------------------------------------------
 
 # locale_prefs.LANGUAGE_TABLE names every language the app speaks; a table of language names elsewhere is a second one.
-LANGUAGE_FILE = 'locale_prefs.py'
+LANGUAGE_FILE = 'machine/locale_prefs.py'
 SPELLED_LANGUAGE = re.compile(r"""['"](?:nl|de|fr|es|it|ja|ko|ru|pt(?:-BR)?|zh(?:-CN)?)['"]\s*:\s*['"](?:Dutch|German|French|Spanish"""
                               r"""|Italian|Japanese|Korean|Russian|Portuguese|Chinese|Nederlands|Deutsch|Français|Español|Italiano"""
                               r"""|Português)\b[^'"]*['"]""")
@@ -347,7 +347,7 @@ def clock_reads(tree_nodes):
 # (install, backup, moving, support: they copy or rewrite the file) stay; the list may only shrink.
 CONFIG_FILE_READ = re.compile(r'config_path|\.config\b|config\.json')
 RAW_CONFIG_READERS = frozenset({'assistant.py', 'machine/backup/core.py', 'machine/backup/review.py', 'installer.py', 'machine/app/backup_settings.py',
-                                'machine/export/moving.py', 'retention.py', 'machine/setup/steps.py', 'support.py'})
+                                'machine/export/moving.py', 'retention.py', 'machine/setup/steps.py', 'machine/setup/support.py'})
 
 
 def raw_config_reads(tree_nodes):
@@ -389,7 +389,7 @@ SHARED_SCHEMA = {
     'event_search': ('message_seal.py', {'assistant.py'}),
     'person_facts': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'person_photo_tries': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
-    'team_learning_prefs': ('team_learnings.py', {'machine/security_levels.py'}),
+    'team_learning_prefs': ('machine/learning/team_learnings.py', {'machine/security_levels.py'}),
 }
 
 # Modules that write a table another module owns, as of 2026-10-29. Each is a place where a move can break an
@@ -398,8 +398,8 @@ SHARED_SCHEMA = {
 OTHER_WRITERS = {
     'action_jobs': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                     'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
-    'agent_jobs': {'agent_remote.py', 'assistant.py', 'sandbox/load.py'},
-    'agent_result_receipts': {'agent_remote.py'},
+    'agent_jobs': {'machine/agents/remote.py', 'assistant.py', 'sandbox/load.py'},
+    'agent_result_receipts': {'machine/agents/remote.py'},
     'analyses': {'machine/graph/core.py', 'machine/app/review.py', 'sandbox/load.py', 'machine/work_removal.py'},
     'board_backfill_asks': {'machine/graph/board_reviews.py'},  # a review's board checks, moved out of machine/graph/core.py (its line budget)
     'board_backfills': {'machine/graph/board_reviews.py', 'sandbox/load.py'},
@@ -484,7 +484,7 @@ OTHER_WRITERS = {
     'preparations': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                      'preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'machine/learning/loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
-                     'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
+                     'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'machine/learning/team_learnings.py'},
     'project_moves': {'machine/people/crm_import.py', 'machine/people/follow_ups.py'},
     'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
     'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'machine/people/follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board
@@ -1082,7 +1082,7 @@ class Architecture(unittest.TestCase):
         """The help chat, help_check and the string extractor read the app's code in machine/ too."""
         import tempfile
         sys.path[:0] = [str(ROOT), str(ROOT / 'scripts')]
-        import help_chat
+        from machine.help import chat as help_chat
         import help_check
         import i18n_extract
         with tempfile.TemporaryDirectory() as tmp:
@@ -1321,7 +1321,7 @@ def _sql(node):
 
 def _scrubbed_writes(sql):
     """The scrubbed columns (journal_scrub.STORES) this SQL writes values into: {(table, column)}."""
-    import journal_scrub
+    from machine import journal_scrub
     sql, out = ' '.join(sql.split()), set()
     for store, columns in journal_scrub.STORES.items():
         if not columns:
@@ -1355,22 +1355,22 @@ def unscrubbed(source, name='<source>'):
 
 
 class JournalScrub(unittest.TestCase):
-    """Every write to the text of a store kept for good (experience.STORES) goes through journal_scrub.py."""
+    """Every write to the text of a store kept for good (experience.STORES) goes through machine/journal_scrub.py."""
     SKIP = {'tests', 'evals', 'node_modules', '.git', '.venv', '__pycache__'}
 
     def test_every_kept_store_is_covered(self):
         from machine.runs import experience
-        import journal_scrub
+        from machine import journal_scrub
         self.assertEqual(sorted(journal_scrub.STORES), sorted(experience.STORES), 'say in journal_scrub.STORES how a new kept store is scrubbed')
 
     def test_every_writer_scrubs(self):
-        import journal_scrub
+        from machine import journal_scrub
         tables = sorted({store.split('.')[0] for store, columns in journal_scrub.STORES.items() if columns})
         self.assertTrue({'preparation_calls', 'profile_runs', 'run_turns'} <= set(tables))
         problems = []
         for path in sorted(ROOT.rglob('*.py')):
             parts = path.relative_to(ROOT).parts
-            if self.SKIP & set(parts) or path.name == 'journal_scrub.py':
+            if self.SKIP & set(parts) or path.name == 'machine/journal_scrub.py':
                 continue
             source = path.read_text(encoding='utf-8')
             if any(table in source for table in tables):
@@ -1396,7 +1396,7 @@ class JournalScrub(unittest.TestCase):
 # Every place that makes a one-shot model turn on OpenClaw, and so goes through model_service.run (tests/
 # test_model_service.py tests the helper itself). A new place adds itself here; one that starts the CLI fails below.
 MODEL_RUN_SITES = {
-    'machine/app/bring_in.py': 2, 'bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'machine/app/goals.py': 1, 'machine/app/history_notes.py': 1, 'machine/learning/kept_lessons.py': 1,
+    'machine/app/bring_in.py': 2, 'machine/todos/bug_gate.py': 1, 'machine/app/discoveries.py': 1, 'machine/app/goals.py': 1, 'machine/app/history_notes.py': 1, 'machine/learning/kept_lessons.py': 1,
     'machine/app/learned_skills.py': 1,
     'machine/app/mail_cleanup.py': 2, 'machine/app/memory_import.py': 1, 'machine/learning/missed_work.py': 1, 'machine/app/reading_digest.py': 1,
     'machine/app/recurring.py': 1, 'machine/app/reorder.py': 1, 'machine/app/routine_chat.py': 1, 'machine/app/routines.py': 1, 'machine/app/secondhand.py': 1, 'machine/app/stay_in_touch.py': 1, 'machine/app/subscriptions.py': 1,
@@ -1406,11 +1406,11 @@ MODEL_RUN_SITES = {
     'machine/app/draft_first.py': 1, 'machine/app/draft_language.py': 1, 'machine/app/handled_check.py': 1, 'machine/app/meeting_prep.py': 1, 'machine/app/meeting_writes.py': 1, 'machine/app/message_reply.py': 1,
     'machine/app/promise_checks.py': 3, 'machine/app/result_checks.py': 1, 'machine/app/same_item.py': 1, 'machine/app/search_ask.py': 2, 'machine/app/settled.py': 1,
     'machine/app/summaries.py': 4, 'machine/app/trips.py': 1, 'machine/app/words_only.py': 1, 'machine/app/lasting.py': 1, 'machine/app/workers.py': 1,
-    'machine/app/shop_todos.py': 1, 'model_fallback.py': 1,
+    'machine/app/shop_todos.py': 1, 'machine/app/talk_steps.py': 1, 'model_fallback.py': 1,
 }
 # The only places that may still start `openclaw infer model run` themselves, and why
 MODEL_RUN_CLI = {
-    'help_chat.py': 'openclaw_model_run: the CLI path itself, model_service.run falls back to it',
+    'machine/help/chat.py': 'openclaw_model_run: the CLI path itself, model_service.run falls back to it',
     'model_fallback.py': 'the model and fallback checks read the provider error and attempts the CLI prints',
     'machine/learning/missed_work.py': 'a stand-in run (tests) keeps the CLI call it always made',
 }
@@ -1503,7 +1503,7 @@ class OneShotModelTurns(unittest.TestCase):
         direct, starts = [], []
         for path in code_files('.py'):
             rel, source = path.relative_to(ROOT).as_posix(), path.read_text(encoding='utf-8')
-            direct += [f'{rel}:{line}' for line in cli_path_uses(source) if rel not in ('help_chat.py', 'model_service.py')]
+            direct += [f'{rel}:{line}' for line in cli_path_uses(source) if rel not in ('machine/help/chat.py', 'model_service.py')]
             starts += [f'{rel}:{line}' for line in cli_starts(source) if rel not in MODEL_RUN_CLI]
         for path in code_files('.mjs', '.ts', '.js'):
             rel = path.relative_to(ROOT).as_posix()
@@ -1515,8 +1515,8 @@ class OneShotModelTurns(unittest.TestCase):
 
     def test_the_check_catches_every_form(self):
         """The forms a new place could take, each caught; the docstrings and comments that only name the CLI are not."""
-        for source in ("from help_chat import openclaw_model_run\nopenclaw_model_run(config, text)\n",
-                       "from help_chat import openclaw_model_run as ask\n",
+        for source in ("from machine.help.chat import openclaw_model_run\nopenclaw_model_run(config, text)\n",
+                       "from machine.help.chat import openclaw_model_run as ask\n",
                        "import help_chat\nrun = getattr(help_chat, 'openclaw_model_run')\n",
                        "help_chat.openclaw_model_run(config, text)\n"):
             with self.subTest(source):

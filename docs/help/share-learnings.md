@@ -3,7 +3,7 @@ title: Share learnings with the team
 area: security
 summary: At most once a day it offers a few general learnings to The Machine team, and votes on learnings from other Machines. Nothing personal.
 covers: share-learnings
-code: team_learnings.py, dashboard.html
+code: machine/learning/team_learnings.py, dashboard.html
 order: 3
 ---
 ## What it is

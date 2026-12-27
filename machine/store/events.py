@@ -17,11 +17,11 @@ import urllib.request
 import uuid
 
 from machine.people import bounces
-import error_feed
+from machine import error_feed
 from machine.search import embeddings
 from machine.graph import core as graph
 from machine.config import LOG
-from machine.sources import browser_history, doc_shared, whatsapp_hd
+from machine.sources import browser_history, chat_names, doc_shared, whatsapp_hd
 from machine import quotes, table_names, telegram_cache
 from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
 from machine.sources.calendar import (
@@ -126,6 +126,9 @@ def _meta(value):
     return found if isinstance(found, dict) else {}
 
 
+RENAMED_AT_ONCE = 200  # messages in one write (rename_chat)
+OF_CHAT = ("SELECT id,title,metadata,occurred_at FROM events WHERE json_extract(metadata,'$.chat_id')=? AND occurred_at>=? "
+           'AND (occurred_at>? OR id>?) AND +account_id=? AND +kind IN (SELECT value FROM json_each(?)) ORDER BY occurred_at,id LIMIT ?')
 THREAD_KEYS = ('thread_id', 'channel_id', 'chat_id', 'conversation_id')  # message_seal.PLAIN_METADATA: matched in SQL
 # conversation_ids' queries: by key, side, and whether the conversation is short enough to find by its key (thread_rows.plus)
 _AROUND_SIDES = {'before': (' AND (occurred_at<? OR (occurred_at=? AND id<?))', 'DESC'), 'after': (' AND (occurred_at>? OR (occurred_at=? AND id>?))', 'ASC'), None: ('', 'DESC')}
@@ -246,6 +249,37 @@ def todos_follow(db, twins):
         if isinstance(ids, list) and any(i in twins for i in ids):
             kept = list(dict.fromkeys(twins.get(i, i) for i in ids))
             db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps(kept), row['id']))
+
+
+SEND_LEFT = ('queued', 'blocked', 'paused', 'sending', 'uncertain')  # an approved send that did not settle yet
+
+
+def _through(action, new, kept):
+    import next_actions
+    if not isinstance(action, dict) or action.get('account_id') != new:
+        return action
+    moved = {k: v for k, v in action.items() if k != 'revision'} | {'account_id': kept}
+    return {**moved, 'revision': hashlib.sha256(next_actions.canonical(moved).encode()).hexdigest()[:12]}
+
+
+def drafts_follow(db, cards, new, kept):
+    """What waits for the owner's Send through `new` waits through `kept`: the same words, to the same place."""
+    import next_actions
+    from machine.store import proposals
+    for card in cards:
+        row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (card,)).fetchone()
+        try:
+            action = json.loads(row[0]) if row and row[0] else None
+        except ValueError:
+            continue
+        if not isinstance(action, dict):
+            continue
+        moved = _through(action, new, kept)
+        if isinstance(action.get('actions'), list):
+            moved = {**moved, 'actions': [_through(a, new, kept) for a in action['actions']]}
+        if moved != action:
+            db.execute('UPDATE suggestions SET next_action=? WHERE id=?', (next_actions.canonical(moved), card))
+            proposals.note(db, card, 'system')
 
 
 def notice_off_todos(db, event_id, account):
@@ -691,6 +725,47 @@ class EventsStore:
                    'analyzed_version=CASE WHEN ? IS NULL THEN analyzed_version ELSE version END WHERE id=?',
                    (seal(encoded(metadata)), refile_as, refile_as, event_id))
 
+    def _same_reading(self, db, event_id, title=None, body=None, deleted=None):
+        """A message's title with ids shown as names, or the words its source gave no room for (a vote's choice, or none)."""
+        seal = lambda text: text if text is None else self.sealer.seal(text) if self.protected else str(text)
+        # not a version: the same message, said by name
+        db.execute('UPDATE events SET title=coalesce(?,title),body=coalesce(?,body),deleted=coalesce(?,deleted) WHERE id=?', (seal(title), seal(body), deleted, event_id))
+
+    def rename_chat(self, account_id, chat_id, name):
+        """A chat's name on every message of it that has a lesser one (chat_names.named), a few at a time, and on the line
+        of the to-dos made from them. Returns how many."""
+        done, at, last = 0, '', 0
+        while True:
+            with self.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                rows = db.execute(OF_CHAT, (chat_id, at, at, last, account_id, json.dumps(chat_names.KINDS), RENAMED_AT_ONCE)).fetchall()
+                changed = []
+                for row in rows:
+                    found = chat_names.named(row['title'], json.loads(row['metadata']), name)
+                    if found:
+                        self._same_reading(db, row['id'], title=found[0])
+                        self.update_event_details(db, row['id'], found[1])
+                        changed.append(row['id'])
+                for held in list_refs.holding(db, 'suggestions', 'event_ids', changed) or ():
+                    line = str(db.execute('SELECT source_line FROM suggestions WHERE rowid=?', (held[0],)).fetchone()[0] or '')
+                    if address := chat_names.ADDRESS.search(line):
+                        db.execute('UPDATE suggestions SET source_line=? WHERE rowid=?', (line.replace(address[0], name), held[0]))
+            done += len(changed)
+            if len(rows) < RENAMED_AT_ONCE:
+                return done
+            at, last = rows[-1]['occurred_at'], rows[-1]['id']
+
+    def keep_reread(self, found):
+        """[(id, body, metadata, deleted)] of messages whose words were found later (whatsapp_polls.py): the same messages,
+        never reviewed again."""
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for event_id, body, metadata, deleted in found:
+                self._same_reading(db, event_id, body=body, deleted=int(deleted))
+                self.update_event_details(db, event_id, metadata)
+                db.execute('UPDATE events SET analyzed_version=version WHERE id=?', (event_id,))
+                embeddings.forget(db, event_id)
+
     def _restore_body_spacing(self, db, row, body, digest):
         seal = self.sealer.seal if self.protected else str
         # not a version: only restore paragraph spacing lost when the reading came in
@@ -862,14 +937,23 @@ class EventsStore:
                 facts = event['kind'] == 'intercom.conversation' and isinstance(event.get('metadata'), dict)
                 mail_kind = event['kind'] in MAIL_KINDS
                 spacing_reread = event['kind'] in HTML_BODY_REREADS
-                old = db.execute('SELECT id,content_hash,metadata' + (',title' if slack or mail_kind or spacing_reread else '')
-                                 + (',occurred_at,deleted' if mail_kind else '')
-                                 + (',body' if mail_kind or spacing_reread else '')
+                chat = event['kind'] in chat_names.KINDS
+                old = db.execute('SELECT id,content_hash,metadata' + (',title' if slack or mail_kind or spacing_reread or chat else '')
+                                 + (',occurred_at,deleted' if mail_kind or chat else '')
+                                 + (',body' if mail_kind or spacing_reread or chat else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
                 if old and old['content_hash'] != digest and hashed_with_updated(old, event, digest_event):
                     # not a version: the same event, its hash from before the "updated" stamp was left out of it
                     db.execute('UPDATE events SET content_hash=? WHERE id=?', (digest, old['id']))
                     old = {**dict(old), 'content_hash': digest}
+                if chat and old and old['content_hash'] != digest and not history:
+                    renamed = chat_names.same_but_name(old, event)
+                    if renamed is not None:
+                        if renamed != json.loads(old['metadata']):  # the same message, its chat or sender now by name
+                            self._same_reading(db, old['id'], title=renamed['chat_name'][:1000])
+                            self.update_event_details(db, old['id'], renamed)
+                        continue
+                    event = chat_names.better(old, event)
                 if linkedin and old and not event['deleted'] and 'attachments' not in event['metadata']:
                     details = {k: v for k, v in json.loads(old['metadata']).items() if k in ('attachments', 'attachment_fallback')}
                     if details:
@@ -896,8 +980,7 @@ class EventsStore:
                         self._restore_body_spacing(db, old, event['body'], digest)
                     if slack:
                         if old['title'] != event['title']:
-                            # not a version: the same message, its Slack ids now shown as names
-                            db.execute('UPDATE events SET title=? WHERE id=?', ((self.sealer.seal if self.protected else str)(event['title']), old['id']))
+                            self._same_reading(db, old['id'], title=event['title'])  # its Slack ids now shown as names
                     elif digest_event is not event and not mail and (not linkedin or json.loads(old['metadata']) != event['metadata']):
                         self.update_event_details(db, old['id'], event['metadata'])
                     if slack and counts is not None:
@@ -956,7 +1039,7 @@ class EventsStore:
                 counted = own_job and db.execute('SELECT 1 FROM decisions WHERE id IN (?,?)',
                                                 ('reply-wait:' + own_job, 'handled:reply:' + own_job)).fetchone()
                 if (event['source_id'] in routine or (old and settled) or counted or event.get('reviewed') is True or machine_notice(event['kind'], event['metadata'])
-                        or reactions.of(event['kind'], event['metadata'], event['body'])):
+                        or reactions.silent(event['kind'], event['metadata'], event['body'])):
                     db.execute('UPDATE events SET analyzed_version=version WHERE account_id=? AND source_id=?', (account, event['source_id']))
                     if old and event['kind'] == 'android.notification' and machine_notice(event['kind'], event['metadata']):
                         notice_off_todos(db, old['id'], account)  # attached before this rule: it leaves their evidence
@@ -1076,7 +1159,7 @@ class EventsStore:
                 return
             retry_at = (dt.datetime.fromisoformat(now()) + dt.timedelta(seconds=error.retry_after)).isoformat() if error.retry_after else None
             self.record_sync_activity(db, account, 'failed', error=str(error), retry_at=retry_at)
-            try:  # the error reports: the source's service and the error type, never the account (error_feed.py)
+            try:  # the error reports: the source's service and the error type, never the account (machine/error_feed.py)
                 service_name = str(service or '')
                 # A rate limit, the service's own 503 or a dropped connection is the service or the network saying
                 # "later": the sync waits and reads on. Only one that keeps a source from reading for a long run of
@@ -1116,6 +1199,13 @@ class EventsStore:
             from machine.store import inbox_state
             todos_follow(db, {old: new})
             inbox_state.became(db, old, new)
+
+    def readings_joined(self, db, kept, went, reviewed):
+        """Messages that were another reading of `kept` go (machine/app/joined_calls.py moved what pointed at them), and it
+        counts as reviewed when one of them was."""
+        db.execute('DELETE FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(went),))
+        if reviewed:
+            db.execute('UPDATE events SET analyzed_version=version WHERE id=?', (kept,))
 
     def merge_account(self, shared_id, own_id, keep_tables=()):
         """What the Fleet share `shared_id` brought in becomes the own connection `own_id`'s (shared_connectors.merge_covered).
@@ -1157,6 +1247,31 @@ class EventsStore:
             LOG.info('shared connector merged account=%s into=%s events=%d twins=%d', shared_id, own_id, count, len(twins))
             db.execute('COMMIT')
         return count
+
+    def join_account(self, new, kept, history):
+        """What `new` brought in becomes `kept`'s. A message both have is kept once: kept's copy, with what hangs on it; the
+        to-dos made from new's copy point at it. Whether `new` read last (its place in the source goes on then), or None when
+        an approved send still has to go out through it: nothing changed. history: the tables that say what each one read."""
+        with self.connect() as db:
+            cards = [r[0] for r in db.execute('SELECT id FROM suggestions WHERE account_ids LIKE ?', (f'%"{new}"%',))]
+            held = db.execute('SELECT payload FROM action_jobs WHERE status IN (SELECT value FROM json_each(?))', (json.dumps(SEND_LEFT),)).fetchall()
+            if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='scheduled_sends'").fetchone():
+                held += db.execute("SELECT payload FROM scheduled_sends WHERE state='waiting'").fetchall()
+            for row in held:
+                if f'"{new}"' in str(row[0]):
+                    return None
+            read = dict(db.execute('SELECT account_id,last_success FROM checkpoints WHERE account_id IN (?,?)', (new, kept)).fetchall())
+            db.execute('BEGIN IMMEDIATE')
+            drafts_follow(db, cards, new, kept)  # first: a stop halfway is done again at the next start, and finds them by `new`
+            db.execute('COMMIT')
+        # merge_account keeps the first one's copies under the second one's id: kept's copies win, and then get their own id back
+        self.merge_account(kept, new, history)
+        self.merge_account(new, kept, history)
+        newest = bool(read.get(new)) and str(read[new]) >= str(read.get(kept) or '')
+        if newest:
+            with self.connect() as db:
+                db.execute('INSERT OR REPLACE INTO checkpoints(account_id,state,last_success) SELECT ?,state,last_success FROM checkpoints WHERE account_id=?', (kept, new))
+        return newest
 
     def events(self, account_ids, query='', limit=40, pending=False, event_ids=None, reviewable=False, since='', kinds=None, *,
                visible=None, days=None, search_db=None, page=False):
@@ -1214,6 +1329,7 @@ class EventsStore:
                             break
             for row in rows:
                 row['metadata'] = json.loads(row['metadata'])
+                row['metadata'].pop('joined', None)  # the record of a call kept more than once (machine/app/joined_calls.py)
             rows = slack_named(db, rows)
         for row in rows:
             if row.get('kind') == 'android.notification':

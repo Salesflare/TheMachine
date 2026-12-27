@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 67
+SCHEMA_VERSION = 68
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -26,7 +26,7 @@ MIGRATIONS = {
     4: "r2_*: the R2 check's own run database (evals/regeneration/rebuild.py), listed; a Machine's tables are unchanged",
     5: 'whatsapp_voice_notes: what a WhatsApp voice note said, written down (machine/sources/whatsapp_voice.py)',
     list_refs.STEP: 'Ids in six JSON lists as rows, one side table each (machine/store/list_refs.py), filled from the lists',
-    7: "openclaw_jobs and openclaw_import_state: OpenClaw's own jobs kept as records (openclaw_records.py)",
+    7: "openclaw_jobs and openclaw_import_state: OpenClaw's own jobs kept as records (machine/routines/openclaw_records.py)",
     8: "grant_lists_key: the key of grant history's Only about and Never about fingerprints (machine/grant_history.py), a new table",
     9: 'result_files: Do it result files kept as records (machine/runs/result_files.py), a new table, empty',
     10: "phone_devices: phones that send their notifications through The Machine's app (phone_app.py), a new table, empty",
@@ -88,10 +88,11 @@ MIGRATIONS = {
     65: 'doc_about_names: which change last touched each name kept documents are read for, numbers and digests only (machine/graph/doc_names.py), a new table, filled by the next step',
     66: 'telegram_said: the last days of the chat with the Telegram bot, sealed (machine/store/telegram_said.py), a new table, empty',
     67: "whatsapp_pairs: which WhatsApp message is only the sharp file of an HD photo or video before it, ids and answers only (machine/sources/whatsapp_hd.py), a new table, empty",
+    68: 'doc_meaning, doc_meaning_state and doc_off: which project a kept document is close to by meaning, and what the owner took off, ids only (machine/graph/doc_meaning.py), new tables, empty',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '40f0f2b2b4e67699b01eb3e014554396fa8668c4d314575827d4d520ff689337'
+TABLES_DIGEST = '59633acdcd6c0b0271e57d898d2b62d3b6906f8c86602aef448c278379b1e26b'
 
 
 def tables_digest(names):

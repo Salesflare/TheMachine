@@ -99,7 +99,7 @@ def candidates(db, fact_ids, config=None, names=()):
     """Of the lessons a removal is about to delete (fact ids), the ones the data says are the owner's own and that
     name nothing this Machine knows: [{'id', 'text', 'kind'}], newest first, MOST at most. names: the company's own
     names and domains. Read before anything is deleted, so the company's people and organizations are still known."""
-    import team_learnings
+    from machine.learning import team_learnings
     ids = _ids(fact_ids)
     if not ids:
         return []
@@ -152,7 +152,7 @@ def choose(rows, config, ask=None):
         return []
     try:
         if ask is None:
-            import help_chat
+            from machine.help import chat as help_chat
             import model_service
             from models import background_model
             model = background_model(config)

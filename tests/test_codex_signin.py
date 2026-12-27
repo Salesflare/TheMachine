@@ -1,4 +1,4 @@
-"""Codex in Connections (codex_signin.py): + Add has a Codex tile that says whether Codex is signed in, and a
+"""Codex in Connections (machine/agents/codex_signin.py): + Add has a Codex tile that says whether Codex is signed in, and a
 self-hosted Machine runs Codex's own device sign-in (`codex login --device-auth`) for the dashboard to show its code.
 A hosted Machine runs Codex where the setup page says: on the Machine itself by default ('machine'). The Codex CLI is a
 stub here: no real sign-in, nothing leaves this computer."""
@@ -12,8 +12,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import agent_jobs
-import agent_remote
-import codex_signin
+from machine.agents import remote as agent_remote
+from machine.agents import codex_signin
 import machine.actions as machine_actions
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
@@ -84,7 +84,7 @@ class Signing(StubCodex):
         signin.start(self.config)
         self.wait(signin, 'code')
         (self.home / 'denied').write_text('1')
-        self.assertEqual(self.wait(signin, 'failed')['error'], 'The sign-in code expired or was not approved.')
+        self.assertEqual(self.wait(signin, 'expired'), {'state': 'expired'})
 
     def test_no_codex_here_says_how_to_get_it(self):
         with patch.object(agent_jobs, 'find', return_value=None):

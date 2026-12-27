@@ -7,7 +7,9 @@ the notifications (machine/sources/phone_app.py accept, the same token and limit
   app it went through when that isn't the phone's own dialer (a phone system's app, which its own connection may
   bring in: exclusions.connected_apps 'calls').
 - It waits in android_inbox like a notification (its number and name sealed, message_seal INBOX) and becomes one event
-  of kind android.call, keyed by phone and call (a retried batch is the same event). The event keeps every field the
+  of kind android.call. One call is one event whatever phone or call log id it comes with (same_call): an app installed
+  or connected again is a new device to the Machine and sends its last 30 days again, a new phone may have the old one's
+  call log. The event's own id says only when the call was, never the number. The event keeps every field the
   phone sent as it sent it, plus the number in E.164 (+32470123456) read with the call's country, else the owner's
   region, when it fits there (NATIONAL), else none: the Graph knows the person by that number (graph._touches, 'wa:'
   digits as every phone number), and a better reading later can be made from what is kept. A number only calls show
@@ -16,11 +18,16 @@ the notifications (machine/sources/phone_app.py accept, the same token and limit
   logged."""
 import datetime as dt
 import hashlib
+import itertools
+import json
 import re
 
 import message_seal
 
 KIND = 'android.call'
+SAME_DIGITS = 8  # the last digits two ways to write one number share, its country code and trunk 0 left out
+# By the calls' own index on their time (events_kind_android_call)
+AT = "SELECT metadata FROM events WHERE kind='android.call' AND occurred_at=?"
 CALLS_MAX = 100  # calls in one batch (the app sends at most this many: PhoneCalls.BATCH_MAX)
 NUMBER_MAX, NAME_MAX = 64, 200
 DIRECTIONS = ('incoming', 'outgoing', 'missed', 'declined')
@@ -117,7 +124,7 @@ def received(db, account_id):
     """How many calls the Machine kept from this account's phones (android.call events, history included): the phone's
     card counts them apart from its notifications (store/views.py connector_views). By the calls' own index
     (events_kind_android_call): a pass over the calls alone, never over all of the phone's notifications."""
-    return db.execute('SELECT count(*) FROM events WHERE kind=? AND +account_id=?', (KIND, account_id)).fetchone()[0]
+    return db.execute('SELECT count(*) FROM events WHERE kind=? AND +account_id=? AND deleted=0', (KIND, account_id)).fetchone()[0]
 
 
 def duration_text(seconds):
@@ -153,17 +160,51 @@ def event(account_id, raw, config):
             'body': '\n'.join(x for x in lines if x), 'deleted': False, 'metadata': metadata}
 
 
+def same_call(a, b):
+    """Whether two readings (an event's metadata) of one moment are the same call: the same way, as long, with the same
+    number, however each phone writes it (its last digits: 0470 12 34 56 and +32 470 12 34 56), or the same reason for
+    none. Another call in the same second has another time, so it is never compared."""
+    if (a.get('phone_at_ms'), a.get('direction'), a.get('duration_s')) != (b.get('phone_at_ms'), b.get('direction'), b.get('duration_s')):
+        return False
+    one, other = (re.sub(r'\D', '', str(m.get('number_e164') or m.get('number') or '')) for m in (a, b))
+    if not one or not other:
+        return one == other and (a.get('number') or '') == (b.get('number') or '') and a.get('presentation') == b.get('presentation')
+    digits = min(len(one), len(other))
+    return one[-SAME_DIGITS:] == other[-SAME_DIGITS:] if digits >= SAME_DIGITS else one == other
+
+
+def call_ids(at_ms):
+    """The source ids a call of this moment can have: the moment's own, then one more for each other call in it. Made
+    of the time alone, never of the number: a hash of a number is found again by trying every number."""
+    moment = hashlib.sha256(f'call\n{at_ms}'.encode()).hexdigest()[:40]
+    yield 'call:' + moment
+    for n in itertools.count(2):
+        yield f'call:{moment}:{n}'
+
+
 def events(store, config, account, rows):
-    """(events, consumed inbox ids) for the call rows of android_inbox, their sealed number and name opened."""
-    import json
+    """(events, consumed inbox ids) for the call rows of android_inbox, their sealed number and name opened. A call the
+    Machine has already (same_call), from this phone or another, is taken and makes no event."""
     out, consumed = [], []
-    for row in rows:
-        raw = json.loads(row['payload'])
-        for key in ('number', 'name'):
-            if key in raw:  # sealed by Store.phone_inbox_add
-                raw[key] = message_seal.open_inbox(store.sealer, raw[key])
-        out.append(event(account['id'], raw, config))
-        consumed.append(row['id'])
+    with store.connect() as db:
+        for row in rows:
+            raw = json.loads(row['payload'])
+            for key in ('number', 'name'):
+                if key in raw:  # sealed by Store.phone_inbox_add
+                    raw[key] = message_seal.open_inbox(store.sealer, raw[key])
+            consumed.append(row['id'])
+            found = event(account['id'], raw, config)
+            known = [json.loads(r['metadata']) for r in db.execute(AT, (found['occurred_at'],))]
+            if any(same_call(found['metadata'], m) for m in [*known, *(e['metadata'] for e in out)]):
+                continue
+            taken = {e['source_id'] for e in out}
+            for source_id in call_ids(found['metadata']['phone_at_ms']):
+                stored = db.execute('SELECT metadata FROM events WHERE account_id=? AND source_id=?', (account['id'], source_id)).fetchone()
+                if stored and same_call(found['metadata'], json.loads(stored['metadata'])):
+                    break  # kept at another time: the phone's clock was ahead (envelope)
+                if not stored and source_id not in taken:
+                    out.append({**found, 'source_id': source_id})
+                    break
     return out, consumed
 
 

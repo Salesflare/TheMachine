@@ -6,7 +6,7 @@ import re
 import sqlite3
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine import mail_senders
 from machine.kinds import SEND
 from machine.sources.android import android_app_shown
@@ -22,7 +22,7 @@ from machine import todo_kinds
 LAYER = 1
 
 
-def snooze_time(option=None, explicit=None, hours=24, work=False, start=None):
+def snooze_time(option=None, explicit=None, hours=24, work=False, start=None, said=False):
     current = dt.datetime.fromisoformat(start or now())
     if explicit:
         try:
@@ -36,8 +36,8 @@ def snooze_time(option=None, explicit=None, hours=24, work=False, start=None):
     elif option in ['tomorrow','1d','3d','1w']:
         local = current.astimezone(local_tz())
         # The owner's day starts at 03:00: "tomorrow" pressed at 01:30 means the morning of the
-        # same calendar day, pressed from 03:00 onwards it means the next day.
-        days = {'tomorrow':1,'1d':1,'3d':3,'1w':7}[option] - (1 if local.hour < 3 else 0)
+        # same calendar day, pressed from 03:00 onwards it means the next day. Said in words, it is the next day by the clock.
+        days = {'tomorrow':1,'1d':1,'3d':3,'1w':7}[option] - (1 if local.hour < 3 and not said else 0)
         hour, minute = hour_minute(WORK_HOURS['morning'])
         due = (local + dt.timedelta(days=days)).replace(hour=hour,minute=minute,second=0,microsecond=0)
         if work:
@@ -50,6 +50,12 @@ def snooze_time(option=None, explicit=None, hours=24, work=False, start=None):
     if due <= current or due > current + dt.timedelta(days=366):
         raise OwnerError('Choose a future time within the next year')
     return due.isoformat()
+
+
+def said_day(until):
+    """When a to-do comes back, as it is said: the weekday, the date and the time, never "tomorrow"."""
+    due = dt.datetime.fromisoformat(until).astimezone(local_tz())
+    return locale_prefs.day_text(due) + ' ' + locale_prefs.clock_text(due)
 
 
 def handoff_checkin(urgent=False, due=None, start=None):

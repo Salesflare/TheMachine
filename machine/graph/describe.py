@@ -7,7 +7,7 @@ with values that exist, and says what is left over. No table, no write."""
 import re
 
 from machine.sources import enrichment
-import help_search
+from machine.help import search as help_search
 from machine.owner_error import OwnerError
 
 ABOUT = {'person': ('title', 'role', 'city', 'country', 'industry'), 'org': ('role', 'city')}

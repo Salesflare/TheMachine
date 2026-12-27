@@ -423,8 +423,8 @@ def _unique(items):
 
 # Server text the dashboard shows. Every module's raised messages are read (they come back as a request's error); these
 # modules only talk to a terminal, a model or another Machine, never to the dashboard.
-NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'message_seal.py', 'message_keyring.py', 'machine/setup/openclaw_pin.py',
-                 'machine/setup/wacli_release.py', 'machine/engine/release.py', 'machine/setup/service.py', 'portable.py', 'machine/setup/rollout_health.py', 'i18n.py', 'locale_prefs.py',
+NOT_DASHBOARD = {'cli.py', 'installer.py', 'machine/fleet/network_crypto.py', 'message_seal.py', 'machine/message_keyring.py', 'machine/setup/openclaw_pin.py',
+                 'machine/setup/wacli_release.py', 'machine/engine/release.py', 'machine/setup/service.py', 'portable.py', 'machine/setup/rollout_health.py', 'i18n.py', 'machine/locale_prefs.py',
                  'dashboard_parts.py', 'machine/ai/reach.py', 'machine/backup/core.py'}  # machine/ai/reach.py: errors go to the log; Settings shows its state; machine/backup/core.py: `assistant backup` only
 # Functions whose strings are lines the dashboard shows as the server wrote them (a reason, a sync line, a hint).
 SERVER_TEXT = {
@@ -435,6 +435,7 @@ SERVER_TEXT = {
     'machine/abilities.py': ['OWN_READS'],  # the switch's words for a connector the owner added
     'machine/app/start_message.py': ['REFUSED_REASON', 'REFUSED_ELSE'],  # why a to-do couldn't start
     'machine/app/status.py': ['claude_signin_item'],  # Needs you's line for a Claude sign-in that ended or ends soon
+    'machine/app/ai_silent.py': ['TEXT', 'LIMIT_TEXT'],  # Needs you's line for an AI that finished no review for days
     'machine/app/tool_sign_ins.py': ['WHY', 'OTHER'],
     'machine/app/profile.py': ['PROFILE_LINES', 'PROFILE_ITEMS'],  # Your profile's labels, under What I've learned
     'machine/app/ai_signin.py': ['TEXT', 'CHATGPT_TEXT', 'OTHER_TEXT', 'LAPSE_BODY', 'SOON', 'signout_text', 'still_text'],  # sign-in notices

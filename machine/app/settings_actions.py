@@ -10,11 +10,11 @@ from machine.runs import activity
 from machine.runs import activity_log
 import agent_jobs
 from machine.sources import enrichment
-import error_feed
+from machine import error_feed
 from machine.fleet import core as fleet
 import help_topics
-import load_speed
-import locale_prefs
+from machine import load_speed
+from machine import locale_prefs
 from machine import ai_training, openclaw_cli, run_counts, speed_days, work_report
 from machine.app.card_chat import save_hours
 from machine.config import LOG
@@ -26,7 +26,7 @@ from machine.model_usage import telegram_on, usage_status, use_model_reset
 from machine import notify
 from machine import own_addresses
 from machine import security_levels
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import hour_minute, digest_floor, local_tz, now, set_timezone, set_work_hours, WORK_HOURS, work_hours, WORK_HOURS_DEFAULT, zone, zone_name
 from machine.owner_error import OwnerError
 
@@ -60,7 +60,7 @@ def activity_report(db, timezone=None, current=None):
     to-dos closed or left open after the owner wrote there themselves), for the hosted health report next to
     first_cards_report, and `owner`: the hours the owner last used it and last handled a to-do. Counts and those two
     dates only, never content (machine/runs/activity.py). With them, `load`: how fast the dashboard opened per
-    day and kind, as count, median and p90 (load_speed.py), and `work`: how the background jobs went in the last 24
+    day and kind, as count, median and p90 (machine/load_speed.py), and `work`: how the background jobs went in the last 24
     hours (machine/work_report.py, for the cloud's daily check). `todo_runs`: how the to-do runs went and what the owner did
     with them, in whole numbers per engine (machine/run_counts.py). `speed`: how fast its own work went per day, and a rough
     size class (machine/speed_days.py). `review_missed`: one set of whole numbers, how many messages reviews missed while long
@@ -153,7 +153,7 @@ class SettingsActionsApp:
         return self.store.whats_new_seen(config=self.config)
 
     def load_speed_action(self, name, args, owner_dashboard=False):
-        """How fast the owner's dashboard opened, a few loads at a time (load_speed.py). Only the owner's own dashboard
+        """How fast the owner's dashboard opened, a few loads at a time (machine/load_speed.py). Only the owner's own dashboard
         counts; anything else is dropped without a word, as a measure never costs a page."""
         if not owner_dashboard:
             return {'kept': 0}
@@ -291,7 +291,7 @@ class SettingsActionsApp:
         return hints
 
     def set_agents(self, args):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         if not getattr(self, 'config_path', None):
             raise OwnerError('This can’t be changed on this Machine.')
         session = str(args.get('claude_session') or '').strip()
@@ -339,10 +339,10 @@ class SettingsActionsApp:
             return None
 
     def learnings_view(self):
-        """Feedback, Share learnings with The Machine team, and its Settings switch (team_learnings.py)."""
+        """Feedback, Share learnings with The Machine team, and its Settings switch (machine/learning/team_learnings.py)."""
         try:
             with self.store.connect() as db:
-                # and Share what Help is asked (help_topics.py) and Send error reports (error_feed.py), on the same Settings card
+                # and Share what Help is asked (help_topics.py) and Send error reports (machine/error_feed.py), on the same Settings card
                 return {**team_learnings.view(db, network=bool(getattr(self, 'fleet', None))), 'help_topics': help_topics.on(db), 'errors': error_feed.on(db)}
         except sqlite3.Error:
             return None

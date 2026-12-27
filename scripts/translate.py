@@ -45,7 +45,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'scripts')]
 import i18n  # noqa: E402
 import i18n_extract  # noqa: E402
-import locale_prefs  # noqa: E402
+from machine import locale_prefs  # noqa: E402
 
 ENDPOINT = 'https://salesflare-ai-apim.azure-api.net/ai/openai/v1/responses'
 MODEL = 'gpt-6-luna'

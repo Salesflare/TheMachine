@@ -42,7 +42,7 @@ class IOSSiri(unittest.TestCase):
                 self.assertIn(r'\(.applicationName)', phrase)
 
     def test_snooze_and_done_are_the_notification_buttons_decide_as_siri(self):
-        self.assertIn('MachineNotice.decide(id, button, by: "siri-")', self.siri)
+        self.assertIn('MachineNotice.decide(id, button, by: "siri-"', self.siri)
         shared = (IOS / 'Shared/MachineNotice.swift').read_text()
         self.assertIn('by: String = "notify-"', shared)
 

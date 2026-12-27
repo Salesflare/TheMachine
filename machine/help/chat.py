@@ -3,9 +3,9 @@ and the app's own code second, with links to what the answer used. The articles 
 (docs/help/<language>/, the English one where a translation is missing), and the answer comes in that language unless
 the person writes in another one.
 
-Cheap by design: only the few passages that match the question go in (help_search.py; never every article), with a short
+Cheap by design: only the few passages that match the question go in (machine/help/search.py; never every article), with a short
 prompt, as a one-shot turn on the Machine's own model through OpenClaw (the Gateway call `openclaw infer model run
---gateway` makes, from the kept-alive helper in model_service.py: its own session, no tools, no workspace files; on a Claude sign-in Claude Code's own print mode, the same way: claude_print.py),
+--gateway` makes, from the kept-alive helper in model_service.py: its own session, no tools, no workspace files; on a Claude sign-in Claude Code's own print mode, the same way: machine/models/claude_print.py),
 so it can answer and change nothing. Nothing about the owner goes in: no
 messages, people or settings, only the question, the last few turns of this help chat, the public docs and code, and
 one line on how technical they likely are (level), guessed here from their setup, the role in USER.md and how they
@@ -27,16 +27,16 @@ import threading
 import time
 from pathlib import Path
 
-import claude_print
-import help_search
+from machine.models import claude_print
+from machine.help import search as help_search
 import i18n
-import locale_prefs
-from help_search import STOP, WORD, stem, words  # help_topics.py reads them here
+from machine import locale_prefs
+from machine.help.search import STOP, WORD, stem, words  # help_topics.py reads them here
 from i18n import t
-from machine import openclaw_cli, openclaw_gateway, openclaw_off
+from machine import claude_signin, openclaw_cli, openclaw_gateway, openclaw_off
 from machine.owner_error import OwnerError
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 HELP = ROOT / 'docs' / 'help'
 # More words people use for an article than its own `keywords`: here, so a word added makes no translation out of date
 KEYWORDS = ROOT / 'help_keywords.json'
@@ -61,7 +61,7 @@ class Unavailable(Exception):
     """No answer now: no model, too many questions, or the model run failed. Its text is for the owner. reason: 'late'
     when the model took longer than the turn may (too_long), 'busy' when the turn never started because another
     `openclaw` command held the slot all along (busy), 'refused' when the Gateway refused the turn's thinking level for
-    its model (asked again, it refuses again), 'plan_limit' when the owner's ChatGPT plan is at its limit, else None: other places that ask a model say which one the
+    its model (asked again, it refuses again), 'plan_limit' when the owner's ChatGPT plan is at its limit, 'signed_out' when Claude Code said its sign-in ended, else None: other places that ask a model say which one the
     owner gets (machine/app/search_ask.py ask_error)."""
 
     def __init__(self, *args, reason=None):
@@ -153,7 +153,7 @@ def code_snippets(root=ROOT):
     out = []
     for pattern in CODE_FILES:
         for path in sorted(Path(root).glob(pattern)):
-            if path.name.startswith('test') or path.name == 'help_chat.py':
+            if path.name.startswith('test') or path == Path(root) / 'machine/help/chat.py':
                 continue
             try:
                 source = path.read_text(encoding='utf-8')
@@ -345,7 +345,7 @@ def prompt(question, history, sections, snippets, audience=None, lang='en', agai
 
 def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT):
     """One raw model turn through the Gateway (its own session, no tools); the reply's text. timeout: seconds. On a
-    Claude sign-in, Claude Code's own print mode instead (claude_print.py): `infer model run` never takes that route.
+    Claude sign-in, Claude Code's own print mode instead (machine/models/claude_print.py): `infer model run` never takes that route.
     Callers use model_service.run: this CLI process per turn is its fallback, and the contract it keeps."""
     claude = claude_print.ref(config, model)
     if claude:
@@ -353,8 +353,8 @@ def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT)
             return claude_print.run(config, text, claude, thinking, timeout)
         except subprocess.TimeoutExpired:
             raise too_long() from None
-        except claude_print.Failed:
-            raise Unavailable(t('Help can’t reach your model right now.')) from None
+        except claude_print.Failed as error:  # its own words stay here; that its sign-in ended is what a caller can act on
+            raise Unavailable(t('Help can’t reach your model right now.'), reason='signed_out' if claude_signin.said_signed_out(error) else None) from None
     if openclaw_off.on(config):  # no way through OpenClaw is left
         raise Unavailable(t('Help can’t reach your model right now.'))
     args =[str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', text]

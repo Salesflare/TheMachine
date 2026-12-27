@@ -545,7 +545,10 @@ one organization; the next build files them apart, and what you put on the share
   to-do or fact, and the other way round. A to-do's area is the one its label shows (Work when any of its accounts
   is Work, or pinned Personal; one with no placed account has none and is judged by nothing); a promise's is the
   review's word, else its mailbox's (`row_sides.promise_side`, also for meeting briefings, connected AIs and the
-  Fleet). A fact goes where the people it is about are when they are all on one side (a family member's birthday
+  Fleet). A fact about someone's private life (family, health, home, birthday, food) is Personal, also about a work
+  contact (`remember_fact` `private`, kept as `facts.side`). One with no mark yet, as from before it existed, counts as Personal
+  when its words read so (`machine/private_life.py`, plain code), in doubt too, until a mark says otherwise. Else a fact goes where the people it is about are when
+  they are all on one side (a family member's birthday
   mentioned on a Work to-do is Personal); otherwise where it was told (`facts.in_area`, `row_sides.fact_side`). The
   facts block, retained facts, a to-do chat's new facts and Ask use the same rule.
 - **Summary.** A few short lines on who they are to you, where things stand and what is open both ways
@@ -1542,7 +1545,7 @@ nothing, and a log write that fails never fails the prompt.
   their record's and those of their messages and the notes about them; excluding a message takes its rows.
 - Rows stay for good while `keep_experience` is on (the default; `machine/runs/experience.py`), at every security level. With it
   off, they go after 60 days in the nightly retention pass.
-- Kept for good, Do it tool calls and run evidence pass one narrow scrubber as they are stored (`journal_scrub.py`,
+- Kept for good, Do it tool calls and run evidence pass one narrow scrubber as they are stored (`machine/journal_scrub.py`,
   `journal_scrub` on by default): a key or token in a provider's shape, a Bearer or Basic credential, a password in an
   address or next to its name, an `Authorization` or `Cookie` header, a one-time code next to its name in several
   languages, and the signature or token parameter of a signed link. Only that part becomes `[redacted:secret]`,
@@ -1640,7 +1643,7 @@ them (`App.preparation_gateway`); other AI writers will call the same two.
 
 - **Never stored:** hidden model reasoning, tool results, working notes. Only text the chat shows is kept as a reply,
   and no table has a column for reasoning.
-- **Scrubbed as it is written:** a turn's text passes the same scrubber as the tool-call journal (`journal_scrub.py`,
+- **Scrubbed as it is written:** a turn's text passes the same scrubber as the tool-call journal (`machine/journal_scrub.py`,
   with `journal_scrub`), so secrets, one-time codes and link signatures become `[redacted:secret]`, `[redacted:code]`
   or `[redacted:signature]`. Rows written before are not rewritten.
 - **Unknown stays unknown.** What ran is filled only from what the runtime reports, on the session's messages or to the plugin. A second
@@ -1985,7 +1988,7 @@ Learning, and saves only the ones the owner ticks.
 
 ## OpenClaw skills and jobs as records
 
-On a Machine next to OpenClaw, what the owner built there is kept once as a record (`openclaw_records.py`), so it
+On a Machine next to OpenClaw, what the owner built there is kept once as a record (`machine/routines/openclaw_records.py`), so it
 outlives OpenClaw and a later step can learn from it. At most once a day, from the background worker, and only reading:
 
 - Skills: each skill folder in the workspace outside `skills/the-machine/`, and each workshop skill, becomes one
@@ -1994,7 +1997,7 @@ outlives OpenClaw and a later step can learn from it. At most once a day, from t
   or exported as knowledge or learnings; skills work exactly as before. Only a changed hash brings it in again,
   through kept changes, and one that went is marked gone, not removed. The walk is bounded (three folders down, 5,000
   entries, 200 files, no links, no file over 256 KB opened).
-- Jobs: each cron job Routines don't bring in (`routine_imports.py`, or one already sorted or offered) is kept in
+- Jobs: each cron job Routines don't bring in (`machine/routines/routine_imports.py`, or one already sorted or offered) is kept in
   `openclaw_jobs`: id, name, schedule, prompt text, on or off, and agent, sealed. A change is a new version. A job
   is marked gone only when two whole reads in a row miss it. A job Routines take later (turned on, say) keeps its versions, marked taken, with no new one while Routines have it. No
   job is run, changed or made a routine. A command job keeps its line only when no argument looks like a key, and
@@ -2120,6 +2123,18 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   connection's history never stands next to a client's newer one from another; a strictly newer one ends that fact through `learning_loop.mark_outdated`, only once that note itself is saved (what it
   ends goes with the note, `replaces`, also through the review's `by`, never with another note of its message) (`contradicted`: set aside with Undo under Changes, never deleted;
   one the owner kept or edited is only lowered).
+- **Changed, or only said differently.** The review turn ends a note only when a lasting state really changed, so that both
+  can't hold now (a move, another job, tool, price or person). Another emphasis, more or less detail, or a sentence worded to fit the one
+  person it was told to ends nothing: both stay, the newest first; in doubt too. Measured on 32 made-up cases, half of
+  them nuances (`evals/learning-changed`).
+- **Once.** Words a note is kept from already (the same quote, case, spacing and marks aside, for the same people and area, saying the
+  same: `said_again`) are never a second note: the one there holds from the newer message (`say_again`), and its words
+  and day stay its own. Words whose note a newer message ended don't bring it back. A note said again in other words is
+  the review turn's to join: the note on Learning closest to it in meaning, by the vectors stored on the Machine, is always among the few it is
+  shown (`closest_by_meaning`); vectors never decide that two are the same. What was saved more than once before is
+  joined one time into the oldest, or the one the owner kept (`machine/learning/facts_once.py`, `same:<id>`), with Undo.
+- **Changes shows it once**: what one message set aside is one line with what holds now, what it said before, the
+  message to open, and one Undo (`learning_loop.together`).
 - A one-off is no note: the extract turn skips "send it tomorrow" and keeps "I never take calls before 10", judged by
   meaning in any language, never by a word list.
 - A note the owner removed never comes back, also when they say it again in the same or like words (`like_quote`),
@@ -2335,7 +2350,7 @@ just the old value, like a rule's "Q3 template".
 ## Sharing learnings
 
 Now and then your Machine offers to share a few general learnings with The Machine team, so the product gets better for
-everyone (`team_learnings.py`). They go by themselves (Send automatically, on by default) unless you turned that off;
+everyone (`machine/learning/team_learnings.py`). They go by themselves (Send automatically, on by default) unless you turned that off;
 learnings from Personal to-dos wait for your Send, unless you had turned Send automatically on yourself before. For learnings
 shared within a Work Fleet, see [Team learnings](fleet.md#team-learnings).
 
@@ -2394,8 +2409,9 @@ turned off the offer, Never ask or Careful, stays off; only a Machine that never
 - A batch the check would change, or one not through within 24 hours, waits for the owner under Learning, Shared.
 - A batch made from a Personal to-do waits for the owner too (`personal`): a note on a to-do whose label is Personal
   (`suggestion_scope`), or a fact or rule taken from such a note, or any fact that is Personal by the one rule for a
-  fact's side (`facts.in_area`: one the learning loop placed in Personal with no to-do counts), or a waiting Personal
-  offer it carried over. A run made
+  fact's side (`facts.in_area`: one the learning loop placed in Personal with no to-do counts), or a note that gave a
+  fact about someone's private life, or a waiting Personal offer it carried over. A fact about a person is never read
+  for a batch, whichever side they are on, nor one that reads as private and names someone the Graph doesn't know. A run made
   only from Work material leaves a waiting Personal offer alone, so it keeps waiting. The offer then says so.
 - An owner who had turned Send automatically on before Personal to-dos asked first keeps that choice: their Personal
   batches go by themselves too (`auto_personal`, set once by `ensure`, `personal_auto`). Turning it off ends that, and
@@ -2451,7 +2467,7 @@ unsent. Off skips everything waiting.
 
 ### What Help is asked
 
-Help (`help_chat.py`) ends each answer with a TOPIC: line, a few generic words for what the question was about.
+Help (`machine/help/chat.py`) ends each answer with a TOPIC: line, a few generic words for what the question was about.
 `help_topics.py` keeps it only when it passes `team_learnings.strip` with every name the Machine knows, the use-case
 check and uses only words from the public help pages; else it keeps "other" for an unanswered question, or nothing.
 Once a day the finished days go to the control plane as counts per topic, without the account. Settings, Security,
@@ -2460,7 +2476,7 @@ Once a day the finished days go to the control plane as counts per topic, withou
 ## Error reports
 
 Separate from learnings and on by default: when The Machine's own code fails, the Machine sends the team a signature of
-the error, never what caused it (`error_feed.py`). See also [Error reports](help/error-reports.md).
+the error, never what caused it (`machine/error_feed.py`). See also [Error reports](help/error-reports.md).
 
 **Sources:**
 
@@ -2772,7 +2788,7 @@ elsewhere after Mark done (below).
   retry, as before.
 
 No outcome row means unknown, never "not replied" or "not done". Nothing reads outcomes yet but their own module and
-your full export. A note on an outcome passes the same scrubber as kept run detail (`journal_scrub.py`) and is sealed at rest. Deletion reaches them: a message you exclude, one that
+your full export. A note on an outcome passes the same scrubber as kept run detail (`machine/journal_scrub.py`) and is sealed at rest. Deletion reaches them: a message you exclude, one that
 leaves with a Work Fleet, or a person you delete permanently takes the outcome's link to that message and its note;
 the rest of the row stays as a dated marker. Such a message also clears an effect key's anchor that names it; the key
 stays, a hash. A to-do removed with a Work Fleet takes its outcomes and effects. A sent action keeps about 1.2 KB

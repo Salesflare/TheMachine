@@ -33,7 +33,7 @@ from __future__ import annotations
 import json
 
 from machine import authorship
-import error_feed
+from machine import error_feed
 
 LAYER = 0  # what allowed each outward step, recorded for Activity (never a check)
 

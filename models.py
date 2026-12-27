@@ -13,7 +13,7 @@ import time
 
 from machine import openclaw_gateway
 from machine import openclaw_cli, openclaw_off, openclaw_use, ours_first
-import model_family
+from machine import model_family
 
 AUTH_HELPER = Path(__file__).resolve().parent / 'helpers' / 'model-auth-run.mjs'
 # Without a named Sol, the known Sol for an unrestricted OpenAI route: one every supported OpenClaw knows.
@@ -188,7 +188,7 @@ def _ready_without_openclaw(model, config):
     """The same with OpenClaw off: Claude Code is here, or our own engine has a way to this model."""
     import chat_model
     if chat_model.claude_code(config, model):
-        import claude_print
+        from machine.models import claude_print
         return bool(claude_print.binary(config))
     from machine.engine.route import way_to
     return way_to(config, *model.split('/', 1), background=False) is not None

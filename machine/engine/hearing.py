@@ -12,7 +12,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
-import model_key
+from machine.models import key as model_key
 from machine import openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import route as routes

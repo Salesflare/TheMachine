@@ -636,7 +636,7 @@ def conversation_title(db, row, meta, slack_ids, owner_names=()):
     if check_now.source_group(row['kind']) == EMAIL or row['kind'] in message_view.INTERCOM_KINDS:
         return ''
     group = meta.get('chat_kind') in GROUP_CHATS or str(meta.get('chat_id') or '').endswith('@g.us')
-    return mail_senders.chat_named(meta) if group else ''
+    return mail_senders.chat_shown(meta) if group else ''
 
 
 def _slack_group(db, row, meta, place, slack_ids, owner_names=()):

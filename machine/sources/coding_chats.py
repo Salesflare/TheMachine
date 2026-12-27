@@ -22,6 +22,11 @@ WIRE_MAX = 3 * 1024 * 1024
 NOTE_BYTES = 6000
 ERASED_MAX = 2000  # erased sessions per tool the uploader's policy names
 INTERVAL = 300
+REVIEW_DAY = 8000  # tokens of these notes that reviews may read a day, all sessions together (docs/agents.md)
+REVIEW_NOTE = 1400  # characters of one note in a review
+FRESH = 86400  # a note whose newest turn is older is for search only
+EARLIER_TAIL = 32 * 1024 * 1024  # up to 2026-12 only the end of a longer file was read
+REST = 0.25  # seconds at most between two pages of a long file
 FIELDS = {'version', 'tool', 'session_id', 'position', 'base_position', 'start', 'last', 'title', 'project', 'turns', 'shortened', 'complete'}
 
 
@@ -52,8 +57,9 @@ def label(value):
     return ' '.join(reader.scrub(value).split())[:160]
 
 
-def unpack(raw, current):
-    """Reject malformed/unknown records without reflecting any submitted values. Accept only bounded JSON bytes."""
+def unpack(raw, current, whole=False):
+    """Reject malformed/unknown records without reflecting any submitted values. Accept only bounded JSON bytes.
+    whole: turns of any age, from the reader on this computer; an uploaded record holds the last WINDOW only."""
     try:
         if not isinstance(raw, bytes) or len(raw) > WIRE_MAX:
             raise ValueError()
@@ -66,7 +72,7 @@ def unpack(raw, current):
                 or type(pos) is not int or type(base) is not int or not 0 <= base <= pos < 2**63 or not pos or any(type(record[k]) is not bool for k in ('complete', 'shortened'))):
             raise ValueError()
         start, last = reader.stamp(record['start']), reader.stamp(record['last'])
-        cutoff = current - dt.timedelta(seconds=reader.WINDOW)
+        cutoff = dt.datetime.fromtimestamp(0 if whole else current.timestamp() - reader.WINDOW, dt.timezone.utc)
         if not start or not last or not start <= last <= current or last < cutoff:
             raise ValueError()
         for key in ('title', 'project'):
@@ -187,6 +193,68 @@ def event_of(record, turns, shortened, old, old_title, remote=False):
                          **({'coding_remote': True} if remote else {})}}
 
 
+def part_number(source_id):
+    return int(source_id.partition(':')[2] or 1)
+
+
+def parts(db, account, sid, since=''):
+    """A long session is several notes: its first has the session's id, the next ones `<id>:2`, `<id>:3` and so on.
+    Newest first."""
+    return sorted(db.execute('SELECT id,source_id,title,metadata,version,analyzed_version,deferrals,history,occurred_at FROM events '
+                             'WHERE account_id=? AND source_id>=? AND source_id<? AND occurred_at>=?', (account, sid, sid + ';', since)),
+                  key=lambda r: part_number(r['source_id']), reverse=True)
+
+
+def newest_part(db, account, sid):
+    return next(iter(parts(db, account, sid)), None)
+
+
+def note_size(turns):
+    return sum(len(t[3].encode('utf-8')) + 16 for t in turns)
+
+
+def for_review(metadata):
+    """What a review reads of a note: the owner's own new words and the start of the AI's last answer, in short. The
+    whole note stays in search."""
+    turns = sorted(new_turns(metadata), key=lambda t: t[0], reverse=True)
+    answer = next((' '.join(t[3].split())[:300] for t in turns if t[2] == 'ai'), '')
+    room, lines, cut = REVIEW_NOTE - len(answer), [], False
+    for words in (' '.join(t[3].split()) for t in turns if t[2] == 'owner'):
+        if room < 80:
+            cut = True
+            break
+        lines.append('Owner: ' + words[:min(600, room)])
+        cut = cut or len(words) > min(600, room)
+        room -= len(lines[-1]) + 1
+    return '\n'.join([*lines, *(['AI: ' + answer] if answer else []), *(['[shortened]'] if cut else [])])
+
+
+def review_tokens(row):
+    """About what a note costs in a review: its words and what goes around them, at three characters a token."""
+    metadata = row['metadata'] if isinstance(row['metadata'], dict) else json.loads(row['metadata'])
+    return (len(for_review(metadata)) + 500) // 3
+
+
+def within_budget(db, rows, current):
+    """Of these notes, newest first, the ones that still fit what reviews may read of them today (REVIEW_DAY). The rest
+    stays in search; a review tomorrow only takes what is still FRESH then."""
+    used = spent(db, current)
+    out = []
+    for row in rows:
+        cost = review_tokens(row)
+        if used + cost > REVIEW_DAY:
+            break
+        used += cost
+        out.append(row)
+    return out
+
+
+def spent(db, current):
+    day = current.astimezone(dt.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).isoformat()
+    return sum(item.get('coding') or 0 for r in db.execute(
+        "SELECT items FROM analyses WHERE started_at>=? AND instr(items,'coding')>0", (day,)) for item in json.loads(r['items']))
+
+
 def session_key(sid):
     return hashlib.sha256(sid.lower().encode()).hexdigest()
 
@@ -215,7 +283,7 @@ def intake(store, config, raw, current, *, scan=None, previous=None, remote=Fals
     uploader on another computer (upload), so the note is for recall only (owner_quote).
     """
     current = current.astimezone(dt.timezone.utc)
-    record = unpack(raw, current)
+    record = unpack(raw, current, whole=scan is not None)
     tool, sid, pos = record['tool'], record['session_id'], record['position']
     if not enabled(config, tool):
         return 'off'
@@ -232,16 +300,19 @@ def intake(store, config, raw, current, *, scan=None, previous=None, remote=Fals
     if pos < entry.get('position', 0) or (pos == entry.get('position') and (not record['complete'] or entry.get('complete'))):
         return 'replay'
     with store.connect() as db:
-        old = db.execute('SELECT id,title,metadata,version,analyzed_version,deferrals FROM events WHERE account_id=? AND source_id=?',
-                         (account, sid)).fetchone()
+        old = newest_part(db, account, sid)
         metadata = json.loads(old['metadata']) if old else {}
         if old and pos <= metadata.get('coding_position', 0):
             return 'replay'
         expected = max(entry.get('position', 0), metadata.get('coding_position', 0))
         if record['base_position'] != expected:
             return 'out_of_order'
-        if db.execute('SELECT 1 FROM source_deletions WHERE account_id=? AND source_id=?', (account, sid)).fetchone():
+        if db.execute('SELECT 1 FROM source_deletions WHERE account_id=? AND source_id>=? AND source_id<?', (account, sid, sid + ';')).fetchone():
             return 'erased'
+        # read once more from its beginning: what a note holds already isn't new
+        known = {(t[1], t[2], t[3][:80]) for r in parts(db, account, sid, min((t[1] for t in record['turns']), default=record['last']))
+                 for t in json.loads(r['metadata']).get('coding_turns', ())}
+    record['turns'] = [t for t in record['turns'] if (t[1], t[2], t[3][:80]) not in known]
     day = current.date().isoformat()
     count = state.get('count', 0) if state.get('day') == day else 0
     if not record['complete']:
@@ -249,21 +320,41 @@ def intake(store, config, raw, current, *, scan=None, previous=None, remote=Fals
     turns, clipped = fit(record['turns'])
     shortened = clipped or record['shortened']
     events = []
-    no_owner = record['complete'] and not old and not any(t[2] == 'owner' for t in turns)
+    no_owner = not old and not any(t[2] == 'owner' for t in turns)
     if no_owner:
         turns = []  # no owner's own message was visible in the eligible part
     stored_at = entry.get('stored_at')
-    if record['complete'] and turns:
-        if count >= DAILY_MAX:
-            return 'daily_limit'
-        if stored_at and reader.stamp(stored_at) > current - dt.timedelta(seconds=reader.PART):
-            return 'session_limit'
-        if old and old['version'] > old['analyzed_version'] and old['deferrals'] < 2:
+    if turns:
+        newest = max(t[1] for t in turns)
+        fresh = (current - dt.timedelta(seconds=FRESH)).isoformat()
+        history, full = newest < fresh, reader.fills(turns)
+        held = metadata.get('coding_turns', ())
+        apart = bool(old) and (note_size([*turns, *held]) > NOTE_BYTES - 256 or len(turns) + len(held) > reader.TURNS_MAX
+                               or bool(old['history']) != history or newest < old['occurred_at'])
+        if not history and not full:
+            if count >= DAILY_MAX:
+                return 'daily_limit'
+            if stored_at and reader.stamp(stored_at) > current - dt.timedelta(seconds=reader.PART):
+                return 'session_limit'
+        if old and not apart and old['version'] > old['analyzed_version'] and old['deferrals'] < 2 and old['occurred_at'] >= fresh:
             return 'pending_review'
-        events = [event_of(record, turns, shortened, metadata, old['title'] if old else '', remote)]
-        stored_at = current.isoformat()
-        count += 1
-    sessions[sid] = {'position': pos, 'last': record['last'], 'complete': True,
+        if apart:
+            metadata = {}
+        event = event_of(record, turns, shortened, metadata, old['title'] if old else '', remote)
+        event['occurred_at'] = newest
+        if old:
+            event['source_id'] = old['source_id']
+        if apart:
+            event['source_id'] = f"{sid}:{part_number(old['source_id']) + 1}"
+        if history:
+            event.update(late=True, reviewed=True)  # context, never news
+        elif count >= DAILY_MAX:
+            event['reviewed'] = True
+        events = [event]
+        if not history:
+            stored_at = current.isoformat()
+            count += 1
+    sessions[sid] = {'position': pos, 'last': max(record['last'], entry.get('last', '')), 'complete': True,
                      **({'stored_at': stored_at} if stored_at else {})}
     latest = sorted(sessions, key=lambda k: sessions[k]['last'], reverse=True)[:CURSORS_MAX]
     state = {**state, 'sessions': {k: sessions[k] for k in latest}, 'day': day, 'count': count}
@@ -282,7 +373,7 @@ def received(store, tool, sid):
     account = 'coding-' + tool
     entry = checkpoint_state(store.checkpoint(account))['sessions'].get(sid, {})
     with store.connect() as db:
-        old = db.execute('SELECT metadata FROM events WHERE account_id=? AND source_id=?', (account, sid)).fetchone()
+        old = newest_part(db, account, sid)
     return max(entry.get('position', 0), json.loads(old['metadata']).get('coding_position', 0) if old else 0)
 
 
@@ -335,9 +426,9 @@ def _local_scan(store, account, previous, state):
     return bool(accepted)
 
 
-def _scan_page(scan, key, cursor, mtime, sid):
+def _scan_page(scan, key, cursor, mtime, sid, live=()):
     saved = {**cursor, 'mtime': mtime, 'session': session_key(sid)}
-    return dict(sorted({**scan, key: saved}.items(), key=lambda item: item[1]['mtime'], reverse=True)[:CURSORS_MAX])
+    return dict(sorted({**scan, key: saved}.items(), key=lambda item: (item[0] in live, item[1]['mtime']), reverse=True)[:CURSORS_MAX])
 
 
 def claude_config_dirs(config, home=None):
@@ -380,12 +471,14 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
     cutoff = (current - dt.timedelta(seconds=reader.WINDOW)).timestamp()
     counts, budget, files = Counter(), reader.PASS_BYTES, 0
     ready = []
-    candidates = reader.discover(tool, claude_dirs, codex_home, cutoff)
+    # Never more files than places kept: a file whose place was forgotten would be read again and again.
+    candidates = reader.discover(tool, claude_dirs, codex_home, cutoff)[:CURSORS_MAX]
+    live = {reader.file_key(path) for _, path, _, _ in candidates}
     with store.connect() as db:
         jobs = job_ids(db, tool, current)
     def remember(key, sid, cursor, mtime):
         nonlocal previous, state
-        updated = {**state, 'scan': _scan_page(state['scan'], key, cursor, mtime, sid)}
+        updated = {**state, 'scan': _scan_page(state['scan'], key, cursor, mtime, sid, live)}
         if _local_scan(store, account, previous, updated):
             previous = state = updated
         else:
@@ -397,9 +490,8 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
         sid = record['session_id']
         if erased(state, sid, record['start']):
             return
-        saved = {k: v for k, v in cursor.items() if k not in ('pending_since', 'last', 'turn_lines', 'shortened', 'read_pos')}
-        saved.update(wire_pos=record['position'], pos=record['position'])
-        updated = _scan_page(state['scan'], key, saved, mtime, sid)
+        saved = reader.settled(cursor, record['position'])
+        updated = _scan_page(state['scan'], key, saved, mtime, sid, live)
         try:
             outcome = intake(store, config, json.dumps(record, ensure_ascii=False).encode('utf-8'), current,
                              scan=updated, previous=previous)
@@ -433,7 +525,8 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
         cursor = state['scan'].get(key, {})
         if reader.skipped(cursor):
             continue
-        if st.st_size == cursor.get('read_pos', cursor.get('pos')) and st.st_ino == cursor.get('inode'):
+        if st.st_size == cursor.get('read_pos', cursor.get('pos')) and st.st_ino == cursor.get('inode') and (
+                cursor.get('whole') or st.st_size <= EARLIER_TAIL):
             if not cursor.get('inflight'):
                 continue
             if current.timestamp() < cursor.get('retry_at', 0):
@@ -442,28 +535,37 @@ def local_pass(store, config, tool, current, *, claude_dirs=None, codex_home=Non
         if files >= FILES_MAX or budget < reader.FILE_BYTES:
             break
         files += 1
-        resume = 0
         if not cursor or cursor.get('skip'):
+            again, cursor = cursor.get('skip') == 'rewritten', {}
             with store.connect() as db:
-                old = db.execute('SELECT metadata FROM events WHERE account_id=? AND source_id=?', (account, sid)).fetchone()
+                old = newest_part(db, account, sid)
             resume = max(state.get('sessions', {}).get(sid, {}).get('position', 0),
                          json.loads(old['metadata']).get('coding_position', 0) if old else 0)
-            cursor = {}
         else:
+            resume, again = 0, st.st_size > EARLIER_TAIL and not cursor.get('whole')
             cursor = {k: v for k, v in cursor.items() if k not in ('mtime', 'session')}
-        next_cursor, record, used, error = reader.read_file(tool, path, st, sid, cursor, cutoff, budget,
-                                                           left_out, private_roots, jobs, current=current.timestamp(),
-                                                           resume=resume, counts=counts, cleared_at=state.get('cleared_at', ''))
-        budget -= used
-        if error:
-            counts[error] += 1
-        if record is None:
-            if next_cursor != cursor:
-                if next_cursor.get('inflight') and next_cursor['read_pos'] > cursor.get('read_pos', cursor.get('pos', 0)):
-                    counts['advanced'] += 1
-                remember(key, sid, next_cursor, mtime)
-        else:
-            ready.append((key, next_cursor, record, mtime))
+        while True:
+            next_cursor, record, used, error = reader.read_on(
+                tool, path, st, sid, cursor, 0, budget, left_out, private_roots, jobs, current=current.timestamp(), resume=resume,
+                counts=counts, cleared_at=state.get('cleared_at', ''), again=again, rest=REST,
+                seen=state.get('sessions', {}).get(sid, {}).get('last', ''))
+            budget -= used
+            if error:
+                counts[error] += 1
+            if record is None:
+                if next_cursor != cursor:
+                    if next_cursor.get('inflight') and next_cursor['read_pos'] > cursor.get('read_pos', cursor.get('pos', 0)):
+                        counts['advanced'] += 1
+                    remember(key, sid, next_cursor, mtime)
+                break
+            if not reader.fills(record['turns']):
+                ready.append((key, next_cursor, record, mtime))
+                break
+            save(key, next_cursor, record, mtime)  # a full note, with more of the conversation after it
+            cursor = {k: v for k, v in state['scan'].get(key, {}).items() if k not in ('mtime', 'session')}
+            resume, again = 0, False
+            if cursor.get('pos') != next_cursor['read_pos'] or cursor.get('inflight') or budget < reader.FILE_BYTES:  # not stored, or enough for now
+                break
     for key, cursor, record, mtime in sorted(ready, key=lambda result: result[2]['last'], reverse=True):
         save(key, cursor, record, mtime)
     return dict(counts)

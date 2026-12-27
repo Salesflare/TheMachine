@@ -384,7 +384,7 @@ class DoIt(Apps):
         after = done['_meta'][ai_apps.APP_META]['todos'][self.work_card]
         self.assertEqual((after['status'], after['buttons']), ('completed', []))
         # the page's words in the owner's language: only those it says
-        with patch('locale_prefs.language', return_value='nl'):
+        with patch('machine.locale_prefs.language', return_value='nl'):
             words = ai_apps.Host('claude', ADDRESS).result_meta(None, 'list_todos', {})[ai_apps.APP_META]['i18n']
         self.assertEqual(words['lang'], 'nl')
         self.assertEqual(words['cat']['To-dos'], ai_access.i18n.catalog('nl')['To-dos'])

@@ -65,6 +65,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -110,6 +111,7 @@ ID = re.compile(r'[0-9a-f]{32}')
 LINK = re.compile(r'https://(?:www\.)?notion\.(?:so|site)/[^\s"\'<>)]*?([0-9a-f]{32})(?=[?#\s"\'<>)]|$)')
 OVERLAP_HOURS = 2
 MAX_PAGES = 40       # pages looked at per run, most recently edited first
+FEW_PAGES = 5         # a pasted token that sees at most this many pages says so on its card (visible)
 MAX_SEARCH = 4       # search pages of 50 per run
 MAX_BLOCKS = 25      # top-level blocks whose inline comments are read, on a page the owner made
 MAX_TEXT = 200_000
@@ -237,6 +239,9 @@ def refresh_place(config, helpers):
     return home['url'].rstrip('/') + '/notion-token', 'fleet'
 
 
+_lock = threading.Lock()
+
+
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None  # Never forward the credential to a redirect target.
@@ -264,7 +269,21 @@ class Source:
             self.refresh()
 
     def refresh(self):
-        """A new access token from the control plane (it holds the integration's secret and keeps nothing), kept in the
+        """A new access token, one read at a time: a refresh token works once, and the sync, history and a to-do's run may
+        all find the old one ended. One that another read, or a new sign-in, just put in the credential file is taken."""
+        with _lock:
+            try:
+                kept = signin(str(self.helpers.credential(self.config, self.name) or '').strip())
+            except Exception:  # noqa: BLE001 - the file as it was read at the start
+                kept = None
+            if kept and self.signin and kept['access_token'] != self.signin['access_token']:
+                self.signin, self.token = kept, kept['access_token']
+                if not kept.get('expires_at') or kept['expires_at'] - REFRESH_EARLY >= time.time():
+                    return
+            self.ask_new()
+
+    def ask_new(self):
+        """The token from the control plane (it holds the integration's secret and keeps nothing), kept in the
         credential file. A sign-in that can't be refreshed any more: notion_signin_expired."""
         if not self.signin or not self.signin.get('refresh_token'):
             raise self.helpers.SourceError('notion_signin_expired')
@@ -1058,10 +1077,28 @@ def sync(store, config, account, helpers):
                  edits=trim(edits, 500), texts=trim(texts, 1000), bots=sorted(source.bots & set(people)), cycle={'at': cycle['at'], 'cursor': cursor, 'pending': rest, 'searched': not cursor} if more else None,
                  coverage_complete=not more, writes=sorted(writes_on(config, account, helpers)), replies=True,
                  coverage='Notion catching up.' if more else 'Notion caught up.')
+    state.update(visible(source, state, now))
     if not more:
         state['since'] = cycle['at']
     store.commit_page(account['id'], state, events)
     return {'mode': 'incremental', 'events': len(events), 'more': more}
+
+
+def visible(source, state, now):
+    """How many pages a pasted token sees, when FEW_PAGES or fewer (checkpoint `visible`, None otherwise): Notion shows an
+    integration only what the owner shared with it there, which looks like nothing to read. One small search: every sync
+    while few, else once a day. A sign-in picks its pages in Notion's own window and is not asked about."""
+    if source.signin is not None:
+        return {'visible': None}
+    looked = stamp(state.get('visible_at'))
+    if state.get('visible') is None and looked and now - looked < dt.timedelta(days=1):
+        return {}
+    try:
+        found = source.call('POST', 'search', body={'filter': {'property': 'object', 'value': 'page'}, 'page_size': FEW_PAGES + 1})
+    except source.helpers.SourceError:
+        return {}  # as it was: the sync itself says what is wrong
+    count = len([p for p in found.get('results') or () if isinstance(p, dict)])
+    return {'visible': None if found.get('has_more') or count > FEW_PAGES else count, 'visible_at': now.isoformat()}
 
 
 def check(config, account, helpers):

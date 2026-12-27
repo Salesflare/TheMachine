@@ -11,7 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine.sources import enrichment
-import locale_prefs
+from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
 from machine import talk_live
 from machine.runs import run_record
@@ -351,7 +351,7 @@ class MeetingPrep(unittest.TestCase):
             clock[0] += gap + workers.BRIEFING_SECONDS  # nobody came for it: the gap is anyone's again
             self.assertTrue(app.background_spaced())
 
-            import help_chat
+            from machine.help import chat as help_chat
 
             def busy(config, prompt):
                 raise help_chat.Unavailable()

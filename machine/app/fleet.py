@@ -16,11 +16,12 @@ from machine.fleet import family
 from machine.fleet import core as fleet
 from machine.fleet import brief_todos as fleet_brief_todos
 from machine.fleet import learnings as fleet_learnings
+from machine.sources import gog_docs
 from machine.sources import google_api
 from machine.graph import core as graph
 from machine.fleet import handoff_mail
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.fleet import mail_wake
 import next_actions
 from machine.actions import CONTACT_ACTIONS
@@ -40,7 +41,7 @@ from machine.fleet.shared_connectors import INTERCOM_READ
 from machine.shared_graph import core as shared_graph
 from machine.shared_graph import kept as shared_graph_kept
 from machine.sources.reading import credential, SourceError
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import in_hours, is_work_day, local_tz, now, WORK_HOURS
 from machine import work_removal
 from machine.learning import kept_lessons
@@ -48,7 +49,7 @@ from machine import todo_states, update_watch
 from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 import timeutil
-import journal_scrub
+from machine import journal_scrub
 
 
 # The sign-ins a connection signed in from this Machine's dashboard keeps here (onboarding.connect_grant), which a
@@ -65,6 +66,8 @@ def signin_key(config, account):
     connection of that service and address keeps the sign-in, as it always did. config: the accounts a Docs
     connection's provider is told from (connectors/docs.provider)."""
     from machine.sources import slack_api
+    if gog_docs.reads_here(account):
+        return None  # gog's own sign-in, never one kept here
     if account.get('service') == 'docs':
         # Docs reads with its address's Google or Microsoft sign-in (connectors/docs.signin); Google Docs' own one is
         # kept apart (google_docs) and not swept
@@ -817,7 +820,7 @@ class FleetApp:
 
     def team_votes_due(self):
         """Once a day, with voting on: fetch other Machines' learnings, send votes judged earlier, and start one small
-        judging turn when some wait (team_learnings.py). The turn waits for the usage budget like every background turn."""
+        judging turn when some wait (machine/learning/team_learnings.py). The turn waits for the usage budget like every background turn."""
         try:
             call = self.fleet.relay.call
             with self.store.connect() as db:

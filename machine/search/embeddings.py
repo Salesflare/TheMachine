@@ -49,6 +49,7 @@ except ImportError:  # Windows
     resource = None
 
 import message_seal
+from machine import timing
 from machine.search import compare_orders, local
 from machine.sources import browser_history
 
@@ -672,10 +673,10 @@ def has_index(db, name):
     return db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name=?", (name,)).fetchone() is not None
 
 
-def pending(db, settings, limit, newest=True, history=False):
+def pending(db, settings, limit, newest=True, history=False, but=None):
     """Live signals without a vector for their current version, model and size. history: history rows instead
     (machine/store/history.py), newest first, which the service embeds only once no signal waits, at a slower pace
-    (machine/app/history.py history_embed_step). Found by id first: only the few that are left have their text read."""
+    (machine/app/history.py history_embed_step). but: a kind left out, whose turn comes later. Found by id first: only the few that are left have their text read."""
     order = ('e.occurred_at' if history else 'e.id') + (' DESC' if newest else ' ASC')
     small = 'INDEXED BY event_vectors_current ' if has_index(db, 'event_vectors_current') else ''  # or SQLite takes the rows, vectors and all
     return [dict(r) for r in db.execute(
@@ -683,8 +684,9 @@ def pending(db, settings, limit, newest=True, history=False):
         f'SELECT e.id FROM events e LEFT JOIN event_vectors v {small}ON v.event_id=e.id '
         'LEFT JOIN event_vector_skips s ON s.event_id=e.id AND s.version=e.version AND s.model=? AND s.at>? '
         f'WHERE e.deleted=0 AND {NEVER_EMBEDDED} AND e.history={int(bool(history))} AND (v.event_id IS NULL OR v.version<>e.version OR v.model<>? OR v.dims<>?) AND s.event_id IS NULL '
+        'AND e.kind<>? '
         f'ORDER BY {order} LIMIT ?) ORDER BY {order}',
-        (settings.get('model', ''), time.time() - SKIP_SECONDS, settings.get('model', ''), int(settings.get('dims', 256)), limit))]
+        (settings.get('model', ''), time.time() - SKIP_SECONDS, settings.get('model', ''), int(settings.get('dims', 256)), but or '', limit))]
 
 
 def save(db, settings, rows, vectors):
@@ -729,11 +731,11 @@ def skip(db, settings, failed):
                    [(r['id'], r['version'], settings.get('model', ''), reason, time.time(), r['id'], r['version']) for r, reason in failed])
 
 
-def embed_pending(connect, settings, limit=16, newest=True, history=False):
+def embed_pending(connect, settings, limit=16, newest=True, history=False, but=None):
     """One small pass: read, embed outside any transaction, write. Returns the number of events done
     (embedded, or set aside because the server refused that one input while it took the others)."""
     with connect() as db:
-        rows = pending(db, settings, limit, newest, history)
+        rows = pending(db, settings, limit, newest, history, but)
     if not rows:
         return 0
     done, failed = embed_isolating(settings, rows, [document(r['title'], r['body']) for r in rows])
@@ -852,6 +854,7 @@ class Unindexed(Exception):
 
 SHIFT = 12  # Index keys: event_id << SHIFT, plus seq + 1 for a passage
 INDEXES, INDEX_LOCK, INDEXES_KEPT = {}, threading.Lock(), 2  # (database file, model, dims) -> Index, the newest used last
+KEEP_UP = 1000  # so many changes since the last search are read between two passes of the vectors' worker (keep_up)
 RELOAD_AT = 5000  # more changed signals than this (or a quarter of the index) since the last search: read it all again
 # Reading every vector into the index takes some 40 us each in plain Python: up to INLINE vectors a search does it on
 # the spot, more are read by a thread of their own while searches read every vector, as before, until it is done.
@@ -1339,6 +1342,20 @@ def warm(connect, settings):
         pass
 
 
+def keep_up(connect, settings):
+    """The vectors made since the last search, taken into the in-memory index a few at a time (KEEP_UP). While a long history gets its
+    vectors, the first search after some quiet hours read them all itself, on a cold disk, and held the database for as long. Only an index
+    that is there: whether to have one is warm's to say."""
+    model, dims = settings.get('model', ''), int(settings.get('dims', 256))
+    with connect() as db:
+        path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
+        index = INDEXES.get((path, model, dims))
+        if index is None or (db.execute('SELECT max(seq) FROM event_vector_changes').fetchone()[0] or 0) - index.seq < KEEP_UP:
+            return
+        with held_index(db, connect, model, dims, True, bool(settings.get('program'))):
+            pass
+
+
 # Words that only shape a question ("what's the", "wat is de", "c'est quoi le"), in the dashboard's languages: the word
 # match leaves them out while other words remain, so a question matches on what it asks about, not on every message
 # with "what" and "the" in it.
@@ -1751,13 +1768,15 @@ def joined(rankings, margins, share):
 
 
 def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=None, exclude=(), timeout=30, query_floor=None,
-            signals_only=False, *, kinds=None, only_ids=None, query_vector=None, visible=None, days=None, search_db=None, keyword_visible=None):
+            signals_only=False, *, kinds=None, only_ids=None, query_vector=None, visible=None, days=None, search_db=None, keyword_visible=None, indexed=False):
     """[Hit: (event_id, similarity or None)] best first, only from `accounts`, never the given/excluded ids. A long
     signal scores by its best part (its start or a later passage, Hit.start) and shows once. signals_only:
     never history (what a preparation reads: no model reads history). `kinds` and `only_ids` narrow candidates in both rankings.
     Probes are the given events' own vectors (each candidate scores its best match, against `floor`)
     and the query (against the lower `query_floor`). With a query the meaning and keyword rankings
     are fused (reciprocal rank), or joined by closeness and words with `closeness_ranking`. `query_vector` lets a caller do the embedding before checking access.
+    indexed: while there is no in-memory index (it is being read), only the keyword matches are scored by meaning: reading every vector
+    takes a minute on a long history.
     `visible(db)` supplies a row predicate for both rankings, before any rank cutoff."""
     if not accounts:
         raise ValueError('Explicit account_ids are required')
@@ -1803,8 +1822,9 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                 if i not in checked:
                     checked[i] = check(row)
                 return checked[i]
-        keyword = fts_ids(db, accounts, query, keep, signals_only, kinds=kinds, only_ids=only_ids,
-                          visible=keyword_visible or shown, days=days, skip=skip) if query.strip() else []
+        with timing.phase('words'):
+            keyword = fts_ids(db, accounts, query, keep, signals_only, kinds=kinds, only_ids=only_ids,
+                              visible=keyword_visible or shown, days=days, skip=skip) if query.strip() else []
         if probes or asked:
             # A seed may have changed/deleted while its embedding request was running.
             versions = {r[0]: r[1] for r in db.execute('SELECT id,version FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(seeds),))} if seeds else {}
@@ -1814,12 +1834,16 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             # The in-memory index's estimates leave out what can't rank; those that can (and the keyword matches, whose
             # similarity is shown) are read and scored exactly below. Without an index every vector is.
             small = bool(settings.get('program'))
+            entered = time.monotonic()
             with held_index(db, connect, model, dims, False, small) as index:
+                timing.spent('meaning_index', time.monotonic() - entered)
                 # among a few named signals the rough scores of all say little: those are all read
                 bounds = index and (not small or only_ids is None) and index.bounds(
                     [(vector, floor) for vector in live_probes] + ([(asked, query_floor)] if asked else []), skip, signals(db) if signals_only else None) or None
             within = (Ranks if isinstance(bounds, Ranks) else Index).close(db, args, bounds, keep, shown)
             among = only_ids if within is None else sorted(within | set(keyword or ()))  # None: every vector is read
+            if among is None and indexed and index is None:
+                among = sorted(keyword)
             if among is not None:
                 args = (*args, json.dumps(list(among)))
 
@@ -1833,6 +1857,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                     return c - query_floor, c
                 vector = unpack(blob)
                 return max([(c - floor, c) for c in (cosine(p, vector) for p in live_probes)] + [(c - query_floor, c) for c in ([cosine(asked, vector)] if asked else [])], default=None)
+            entered = time.monotonic()
             for event_id, blob in db.execute(_VECTOR_READ[among is not None], args):
                 if event_id in skip:
                     continue
@@ -1849,6 +1874,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                     margins[event_id] = max(best[0], margins.get(event_id, best[0]))
                 if best and best[0] >= 0 and best > part.get(event_id, (-1, 0))[:2]:
                     part[event_id] = (*best, start, chars)
+            timing.spent('vectors', time.monotonic() - entered)
             if shown is not None and within is None:
                 # If the index was unavailable, check exact hits in score order until the same semantic cutoff.
                 exact = {i: (m, s) for m, s, i in scored}

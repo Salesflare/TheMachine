@@ -28,7 +28,7 @@ from machine import chat_files
 from machine.sources import chat_groups
 from machine.todos import check_now
 from machine.people import follow_ups
-import help_chat
+from machine.help import chat as help_chat
 import i18n
 from machine.sources import mail_attachments
 from machine import mail_senders

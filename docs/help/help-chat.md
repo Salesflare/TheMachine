@@ -3,7 +3,7 @@ title: Ask Help
 area: getting-started
 summary: Ask how The Machine works. Answers come from these help pages, with links.
 covers: help-chat
-code: help_chat.py, dashboard.html
+code: machine/help/chat.py, dashboard.html
 order: 6
 ---
 Tap **Help** at the bottom of the sidebar, above **Settings**, and ask in your own words, like "How do I snooze a to-do?". Enter asks, Shift+Enter adds a line. Help answers in your app's language, or in the language you write in. Links to help pages open right in the panel, in that language. **Help for this page**, under the message box, opens the help page for what is on screen.

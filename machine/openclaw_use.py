@@ -31,7 +31,7 @@ THEIRS = 'on a press'  # the owner, the installer or support works on OpenClaw i
 CALLERS = {
     # what runs in the service
     'model_service.py:_turn': (FIRST, 'a one-shot question no way of ours takes: another person started it, no yes for the Machine’s own work, or a model the account doesn’t list'),
-    'help_chat.py:openclaw_model_run': (FIRST, 'the same through the command, when the Gateway helper is away'),
+    'machine/help/chat.py:openclaw_model_run': (FIRST, 'the same through the command, when the Gateway helper is away'),
     'machine/learning/missed_work.py:model_run': (THEIRS, 'only when a test hands it a command of its own'),
     'model_fallback.py:turn': (FIRST, 'the check of a model that didn’t answer our way, or that only OpenClaw reaches'),
     'models.py:_gateway_has': (FIRST, 'whether a model only OpenClaw reaches is signed in'),
@@ -74,12 +74,12 @@ CALLERS = {
     # its own things, when somebody works on them
     'machine/app/routines.py:openclaw_job_off': (THEIRS, 'a job of theirs that became a routine'),
     'browser_viewer.py:install': (THEIRS, 'setup'),
-    'gbrain.py:server': (THEIRS, 'GBrain in OpenClaw'), 'gbrain.py:plugin': (THEIRS, 'GBrain in OpenClaw'),
-    'gbrain.py:link': (THEIRS, 'GBrain in OpenClaw'), 'gbrain.py:unlink': (THEIRS, 'GBrain in OpenClaw'),
+    'machine/knowledge/gbrain.py:server': (THEIRS, 'GBrain in OpenClaw'), 'machine/knowledge/gbrain.py:plugin': (THEIRS, 'GBrain in OpenClaw'),
+    'machine/knowledge/gbrain.py:link': (THEIRS, 'GBrain in OpenClaw'), 'machine/knowledge/gbrain.py:unlink': (THEIRS, 'GBrain in OpenClaw'),
     **{f'installer.py:{name}': (THEIRS, 'the installer') for name in ('set_up_on_claude', 'offer_openclaw', 'bridge_in_openclaw', 'restore_model_runtime', 'install_plugin',
        'staged_swap', 'quiet_openclaw', 'start_thinking', 'gateway_health', 'uninstall')},
     **{f'onboarding.py:{name}': (THEIRS, 'setup and the doctor') for name in ('pairing_requests', 'telegram_from_pairing', 'android_nodes', 'set_telegram', 'doctor')},
-    'support.py:report': (THEIRS, 'a support report'), 'support.py:bundle': (THEIRS, 'a support report'),
+    'machine/setup/support.py:report': (THEIRS, 'a support report'), 'machine/setup/support.py:bundle': (THEIRS, 'a support report'),
     'machine/setup/service.py:model_runtime': (THEIRS, 'the installer'),
     'machine/openclaw_switch.py:at_work': (THEIRS, 'assistant openclaw'), 'machine/openclaw_switch.py:command': (THEIRS, 'assistant openclaw'),
     'machine/openclaw_switch.py:slim': (THEIRS, 'assistant openclaw'),

@@ -35,7 +35,7 @@ import logging
 from pathlib import Path
 import sqlite3
 
-import journal_scrub
+from machine import journal_scrub
 
 LOG = logging.getLogger('personal-assistant')
 

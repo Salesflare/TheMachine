@@ -120,8 +120,9 @@ class GeminiCalls(private val link: MachineLink, private val handouts: Handouts)
 
     private fun decide(todoId: String, choice: Map<String, Any?>): String {
         val id = todo(todoId)
-        ask("decide", mapOf("suggestion_id" to id, "feedback" to "", "decision_id" to VIA + "-" + hex()) + choice)
-        return if (choice["choice"] == "snooze") "Snoozed until tomorrow." else "Marked done."
+        val out = ask("decide", mapOf("suggestion_id" to id, "feedback" to "", "decision_id" to VIA + "-" + hex()) + choice)
+        // The Machine says the day it really comes back; an older one doesn't
+        return if (choice["choice"] == "snooze") str(out["say"]).ifEmpty { "Snoozed." } else "Marked done."
     }
 
     fun getDraft(todoId: String): DraftToSend {

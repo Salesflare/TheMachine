@@ -94,8 +94,8 @@ try{
  {const {context,page}=await open(1440);
   const acts=await page.evaluate(()=>{const p=chatParts(state.suggestions.find(s=>s.id==='pend')),t=document.createElement('template');setHTML(t,p.rest);return [...t.content.querySelectorAll('[data-choice]')].map(b=>b.dataset.choice)});
   assert.deepEqual(acts.filter(c=>['snooze','complete'].includes(c)),['snooze','complete']);
-  // A snoozed and a closed to-do have none
-  for(const status of ['snoozed','completed','rejected'])assert.ok(!await page.evaluate(status=>String(suggestionCard({...state.suggestions.find(s=>s.id==='pend'),status},'For you')).includes('choice="complete"'),status),status);
+  // A closed to-do has none; a snoozed one can be done before its day comes (tests/test_snoozed_done.py)
+  for(const status of ['completed','rejected'])assert.ok(!await page.evaluate(status=>String(suggestionCard({...state.suggestions.find(s=>s.id==='pend'),status},'For you')).includes('choice="complete"'),status),status);
   await context.close()}
 
  // A redraw of its to-do (a poll) keeps the keyboard on it, in the row and, on a phone, in the open …

@@ -9,7 +9,7 @@ the same read-only turn, dry: what it gives is shown, never kept until Add or Sa
 steps (Get data, Check) run on this Machine in a thread of their own, never under the routines lock. So does a
 routine's recipe (machine/routines/recipe.py): the reading part the Machine wrote itself after a run, read before the next turn.
 
-Old OpenClaw jobs (routine_imports.py) are sorted one at a time, while fewer than three suggestions wait: a sorting run
+Old OpenClaw jobs (machine/routines/routine_imports.py) are sorted one at a time, while fewer than three suggestions wait: a sorting run
 reads the job and either runs it once as a routine (the suggestion's preview) or says it is a recurring to-do (an offer
 on To-dos, recurring_offers 'openclaw:<job id>') or that it doesn't fit. routine_accept adds a suggestion;
 routine_old_job turns the old OpenClaw job off, or keeps it, on the owner's tap only (openclaw-cron-off.mjs).
@@ -34,7 +34,7 @@ from pathlib import Path
 from machine.people import follow_ups
 from machine.graph import core as graph
 import i18n
-import locale_prefs
+from machine import locale_prefs
 import model_service
 from machine import abilities, openclaw_off, openclaw_use, steps_apart
 from machine.app import passkey_notice, start_message
@@ -49,11 +49,11 @@ from machine.text import encoded
 from machine.learning import memory_use
 from machine.store import events as event_store
 from machine.store import review_pause, runtime_items
-import error_feed
+from machine import error_feed
 from models import background_model, openclaw_model, small_model
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
-import routine_imports
+from machine.routines import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns

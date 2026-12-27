@@ -1,4 +1,4 @@
-"""OpenClaw's own skills and scheduled jobs kept as records (openclaw_records.py, docs/intelligence.md): read once a day
+"""OpenClaw's own skills and scheduled jobs kept as records (machine/routines/openclaw_records.py, docs/intelligence.md): read once a day
 at most, again only when a file's or job's hash changes; OpenClaw's files and state database are never written, its
 sign-in and token tables never read; the jobs routine_imports takes are not kept twice; a record is never synced,
 listed or offered. A made-up OpenClaw home and workspace in a temporary folder, no model call, no send."""
@@ -17,7 +17,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import machine.main as machine_main
-import openclaw_records as oc
+from machine.routines import openclaw_records as oc
 from machine.skills import core as skills
 from machine.export import inventory
 
@@ -216,7 +216,7 @@ class Records(unittest.TestCase):
 
     def test_a_stopped_openclaws_folder_gets_no_new_file(self):
         """A WAL database with OpenClaw stopped has no -wal next to it; reading it must not make one (or a -shm)."""
-        import routine_imports
+        from machine.routines import routine_imports
         with closing(sqlite3.connect(self.state)) as db:
             db.execute('PRAGMA journal_mode=WAL')
         everything = lambda: sorted(str(p.relative_to(self.dir)) for p in self.dir.rglob('*') if 'events.sqlite' not in p.name)  # noqa: E731
@@ -331,7 +331,7 @@ class Records(unittest.TestCase):
     def test_a_crash_mid_write_reads_nothing_and_marks_nothing_gone(self):
         """OpenClaw died inside a write: a hot -journal is left with the half-written pages. Nothing is read from it, no job
         is marked gone, nothing breaks, and no file appears or changes in OpenClaw's folder."""
-        import routine_imports
+        from machine.routines import routine_imports
         self.run_pass()
         recorded = self.rows('SELECT job_id,version,missed,gone_at FROM openclaw_jobs ORDER BY job_id')
         self.assertTrue(recorded)
@@ -353,7 +353,7 @@ class Records(unittest.TestCase):
     def test_a_stopped_openclaw_is_read_from_a_still_copy_or_not_at_all(self):
         """With OpenClaw stopped, a WAL database is copied to a private folder and the copy read; one that keeps changing
         while it is copied is not read that round, and nothing is marked gone."""
-        import routine_imports
+        from machine.routines import routine_imports
         with closing(sqlite3.connect(self.state)) as db:
             db.execute('PRAGMA journal_mode=WAL')
         self.run_pass()
@@ -379,7 +379,7 @@ class Records(unittest.TestCase):
     def test_one_view_copies_a_stopped_openclaws_database_once(self):
         """The Routines view asks still_on once per routine: one copy serves them all while the source stays the same,
         a changed source or the end of COPY_KEEP_SECONDS brings a new one, and the old one is deleted."""
-        import routine_imports
+        from machine.routines import routine_imports
         with closing(sqlite3.connect(self.state)) as db:
             db.execute('PRAGMA journal_mode=WAL')
         copies = []
@@ -405,7 +405,7 @@ class Records(unittest.TestCase):
     def test_a_copy_in_use_is_never_deleted_under_its_read(self):
         """The copy's time runs out, or a newer one replaces it, while a read still uses it: that read goes on, and the
         copy is deleted when it ends."""
-        import routine_imports
+        from machine.routines import routine_imports
         with closing(sqlite3.connect(self.state)) as db:
             db.execute('PRAGMA journal_mode=WAL')
         with routine_imports.open_state(self.state) as reading:
@@ -423,7 +423,7 @@ class Records(unittest.TestCase):
     def test_a_killed_process_copy_is_swept(self):
         """A copy holds the credential tables too: one a killed process left is deleted by the next process's first
         copy; a running process's copy, another name and this process's own stay."""
-        import routine_imports
+        from machine.routines import routine_imports
         root = self.dir / 'tmp'
         root.mkdir()
         dead = subprocess.Popen([sys.executable, '-c', 'pass'])
@@ -448,7 +448,7 @@ class Records(unittest.TestCase):
     def test_a_crashed_openclaws_wal_without_its_shm_gets_no_new_file(self):
         """After a crash a -wal can be there without its -shm: even mode=ro would make the -shm. It is read from a copy
         (with the -wal's committed writes) and OpenClaw's folder keeps exactly its files."""
-        import routine_imports
+        from machine.routines import routine_imports
         with closing(sqlite3.connect(self.state)) as db:
             db.execute('PRAGMA journal_mode=WAL')
         self.openclaw('db.execute("PRAGMA journal_mode=WAL")\ndb.execute("PRAGMA wal_autocheckpoint=0")\n'

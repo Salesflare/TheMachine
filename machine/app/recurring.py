@@ -14,7 +14,7 @@ import sqlite3
 import threading
 
 from machine.people import crm_fixes
-import locale_prefs
+from machine import locale_prefs
 import model_service
 from machine.todos import recurring
 from machine.owner_error import OwnerError

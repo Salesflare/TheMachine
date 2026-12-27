@@ -23,6 +23,7 @@ function pushRoute(tag){let m;if((m=/^(?:ai-send-)?([a-f0-9]{16})$/.exec(tag)))r
  if(tag==='digest'||tag==='evening')return '#digest='+(tag==='digest'?'morning':'evening');  // that digest, to read (openDigestLink)
  if(/^fleet-brief(-fl_[0-9a-f]{16})?$/.test(tag))return '#todos';
  if((m=/^fleet-((?:q|fn)_[a-f0-9]{16})$/.exec(tag)))return '#fleet='+m[1];
+ if(tag.startsWith('ai-signin'))return '#signin-ai='+(tag.slice(10)||'claude');
  if(tag==='fleet'||tag.startsWith('fleet-'))return '#fleet';
  return '#todos'}  // the week's recap, a test, new to-dos, results and reminders together
 function openPushLink(changed){const m=/^#chat=([A-Za-z0-9_-]{1,64})$/.exec(location.hash);if(!m||/^[a-f0-9]{16}$/.test(m[1]))return false;

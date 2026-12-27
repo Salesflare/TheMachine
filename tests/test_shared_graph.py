@@ -2599,7 +2599,7 @@ class SharedGraph(unittest.TestCase):
 
     def learn_evidence(self, box):
         from machine.fleet import learnings as fleet_learnings
-        import team_learnings
+        from machine.learning import team_learnings
         with box.connect() as db:
             inputs = box.learn_inputs(db, FLEET)
             names = team_learnings.known_names(db, box.config)

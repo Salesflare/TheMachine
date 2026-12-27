@@ -282,7 +282,7 @@ def video_habit(db, owner=(), days=90):
 
 
 def when_text(moment, tz):
-    import locale_prefs
+    from machine import locale_prefs
     local = moment.astimezone(tz)
     if (local.date() - now().astimezone(tz).date()).days < 6:
         return locale_prefs.short_text(local)
@@ -290,7 +290,7 @@ def when_text(moment, tz):
 
 
 def window_text(window):
-    import locale_prefs
+    from machine import locale_prefs
     first = dt.date.fromisoformat(window['start'])
     last = first + dt.timedelta(days=window['days'] - 1)
     return locale_prefs.day_text(first, weekday=False) if window['days'] == 1 else locale_prefs.span_text(first, last)

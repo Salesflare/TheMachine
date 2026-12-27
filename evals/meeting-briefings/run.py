@@ -253,7 +253,7 @@ def main():
     p.add_argument('--texts', action='store_true', help='print the briefings too')
     a = p.parse_args()
     sys.path.insert(0, a.root)
-    import locale_prefs
+    from machine import locale_prefs
     import machine.main  # noqa: F401  every module it sets the clock of is loaded
     clock = sys.modules['timeutil']
     clock.LOCAL_TZ = dt.timezone.utc

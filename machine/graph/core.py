@@ -45,7 +45,7 @@ import sqlite3
 import unicodedata
 
 from machine import change_log
-import locale_prefs
+from machine import locale_prefs
 from machine.runs import run_stamp
 import timeutil
 
@@ -55,10 +55,10 @@ from machine.runs import experience
 from machine import forgotten_people
 from machine.graph import join_keys as graph_joins
 from machine.graph import publish as graph_publish, resume as graph_resume
-import help_search
+from machine.help import search as help_search
 from machine.people import lookalike
 from machine import mail_senders, table_names
-import openclaw_records
+from machine.routines import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import person_summary
 from machine import services as service_registry, stamps, todo_states
@@ -296,7 +296,7 @@ def their_name(m, mine):
     """A one-to-one chat's person by name: the chat's, else the sender's on a message of theirs. None when neither is
     a name ("LinkedIn conversation", "Unknown sender", a Telegram user ID)."""
     sender = None if mine or not re.search(r'[^\W\d_]{2}', str(m.get('from') or '')) else m['from']
-    return next((n for n in (m.get('chat_name'), sender) if n and str(n).strip().casefold() not in GENERIC_NAMES), None)
+    return next((n for n in (mail_senders.chat_named(m), sender) if n and re.search(r'[^\W\d_]', n) and str(n).strip().casefold() not in GENERIC_NAMES), None)
 
 
 def touches(kind, m, owner, wrote_to):
@@ -366,7 +366,7 @@ def _touches(kind, m, owner, wrote_to):
             return [] if mine or '@' not in sender else [('wa:' + sender.split('@')[0], m.get('from'), 0.1, 'seen')]
         if '@' not in chat or chat.endswith('@broadcast') or chat.startswith('status@'):
             return []
-        return [('wa:' + chat.split('@')[0], m.get('chat_name'), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
+        return [('wa:' + chat.split('@')[0], their_name(m, mine), WEIGHTS['owner' if mine else 'them'], 'owner' if mine else 'them')]
     if kind == 'android.call':  # the phone's call log: the person by their number (machine/sources/phone_calls.py)
         return __import__('machine.sources.phone_calls', fromlist=['touches']).touches(m, WEIGHTS)
     if kind == phone_chats.KIND:  # a chat only the phone's notifications show, by the full name on it
@@ -3577,8 +3577,10 @@ def delete_project(db, node_id):
     """Gone for good: the project, its moves, labels and links. Its messages and people stay."""
     row = project_row(db, node_id)
     node = 'project:' + str(row['id'])
+    from machine.graph import doc_meaning
     from machine.projects import success as project_success
     project_success.forget(db, row['id'])
+    doc_meaning.project_gone(db, node)
     for sql in ('DELETE FROM event_projects WHERE project_id=?', 'DELETE FROM project_moves WHERE project_id=?', 'DELETE FROM project_people WHERE project_id=?',
                 'DELETE FROM board_fits WHERE project_id=?', 'DELETE FROM projects WHERE id=?'):
         db.execute(sql, (row['id'],))

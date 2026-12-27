@@ -15,7 +15,7 @@ from machine.people import bounces
 from machine.routines import goals
 from machine.graph import core as graph
 import i18n
-import locale_prefs
+from machine import locale_prefs
 from machine.cards import looks_done, plain, waits_on_others
 from machine.config import LOG
 from machine.delivery.push import app_wake, push_node, quick_web
@@ -27,7 +27,6 @@ from machine import feature_flags, names as display_names
 from machine.sources.connectors import UNNAMED
 from machine.sources.exclusions import default_exclusions
 from machine.app.recap_settings import recap_settings
-from machine.sources import coding_chats
 from machine.store import first_pass, review_wait
 from machine.store.first_look import FirstLookStore
 from machine.store.profile import recap_day
@@ -35,7 +34,7 @@ from machine.text import encoded
 from machine import notify
 from machine import security_levels
 from machine.todos import still_needed
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import local_tz, now
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -268,7 +267,7 @@ def weekly_recap_message(store, config, current=None):
         reviewed = sum(sum(1 for i in items if not i.get('deferred') and not i.get('excluded')) for items in batches)
         reviewed += len(first_pass.skipped(db, since))  # checked too: the first pass set them aside (machine/store/first_pass.py)
         backlog = db.execute(f'SELECT count(*) FROM events WHERE analyzed_version<version AND {review_wait.CONNECTED}',
-                             (review_wait.connected(config.get('accounts'), coding_chats.account_ids(config, store)),)).fetchone()[0]
+                             (review_wait.connected(config.get('accounts')),)).fetchone()[0]
         noise = recap_noise(db, since)
         open_cards = {r['id']: dict(r) for r in db.execute(
             f"SELECT id,title,status,due,event_ids FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)}")}

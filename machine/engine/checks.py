@@ -13,7 +13,7 @@ import json
 import logging
 import re
 
-import locale_prefs
+from machine import locale_prefs
 from machine import kinds
 from machine.said_dates import DAYS, _D, clocks, dates
 from machine.search import languages

@@ -13,7 +13,7 @@ const dashboard=await dashboardPage();
 const now=new Date().toISOString(),M='a7a7a7a7a7a7a7a7',D='d8d8d8d8d8d8d8d8',X='e9e9e9e9e9e9e9e9',A='a1a1a1a1a1a1a1a1',B='b2b2b2b2b2b2b2b2',C='c3c3c3c3c3c3c3c3',P='d4d4d4d4d4d4d4d4',Z='e5e5e5e5e5e5e5e5',N='f6f6f6f6f6f6f6f6';
 const DRAFT={kind:'email',label:'Reply to Lotte',to:['lotte@example.com'],to_name:'Lotte',from:'me@example.com',subject:'Re: Paint order',body:'Hi Lotte, Thursday after two works. See you then.',revision:'r1',account_id:'mail'};
 let cards;
-const reset=()=>{cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1],people:[{id:'p1',name:'Lotte'}],next_actions:[DRAFT]},
+const reset=()=>{cards=[{id:A,title:'Reply to Lotte about the paint order',body:'**Lotte** asked when the order can be picked up.',status:'prepared',scope:'personal',created_at:now,event_ids:[1],people:[{id:'p1',name:'Lotte'}],next_actions:[DRAFT]},
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]},
  {id:P,title:'Find a rug and table for the living room',body:'Looking at three shops.',status:'accepted',scope:'personal',created_at:now,event_ids:[4],people:[{id:'p3',name:'Sasha'}]},
  {id:D,title:'Pay the paint invoice',body:'Paid.',status:'completed',scope:'personal',created_at:now,event_ids:[6]},
@@ -144,6 +144,12 @@ try{
   assert.equal(await page.locator('#talk-view .talk-about-what').textContent(),'Lotte asked when the order can be picked up.');
   assert.equal(await page.locator('#talk-view .talk-about-step [data-smart="r1"]').count(),1);
   assert.match(await page.locator('#talk-view .talk-about .chat-draft').textContent(),/Thursday after two works/);
+  // Words, never the marks a longer view draws; an address or a sum keeps its own
+  assert.deepEqual(await page.evaluate(()=>['Due **May 3** at **10:00**','## Plan\n- pay_now@example.com and *soon*\n- 2 * 3 * 4','_Soft_, see [the page](https://example.com/a_b)'].map(talkPlain)),
+   ['Due May 3 at 10:00','Plan\npay_now@example.com and soon\n2 * 3 * 4','Soft, see the page']);
+  // A sound written down in the owner's line goes, whole or half; what they said stays, a word in brackets too
+  assert.deepEqual(await page.evaluate(()=>['[cough Why can it not be done?','[Coughs] Yes','Yes [clears throat] send it','[kucht Waarom niet','[background noise]','[pause the music','a [Dana'].map(talkSounds)),
+   ['Why can it not be done?','Yes','Yes send it','Waarom niet','','pause the music','a Dana']);
   // All of what goes out is on the card: who is in copy, the files. And a next step keeps its button once another went out
   const drawn=await page.evaluate(d=>{const text=(...a)=>{const box=document.createElement('div');box.innerHTML=String(a[0]);return box};
    const s={id:'1'.repeat(16),status:'prepared',next_actions:[{...d,cc:['kim@example.com'],bcc:['books@example.com'],attachments:[{name:'quote.pdf'}]},{kind:'linear',op:'state',label:'Move it',revision:'l1',identifier:'ENG-4',state_name:'Done'}]};

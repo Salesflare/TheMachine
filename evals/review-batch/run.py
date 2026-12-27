@@ -244,7 +244,7 @@ def cache_key(cache, round_id, machine, arm, model):
     if cache == 'fresh':
         return str(uuid.uuid4())
     if cache == 'stable':
-        import model_direct
+        from machine.models import direct as model_direct
         return model_direct.cache_key(f'eval-{round_id}-{machine["machine"]}-{arm}', 'batch_review', model)
     return None
 

@@ -170,7 +170,7 @@ const CHAT_LONG_WAIT=3e4;  // a reply still not there after this long says how l
 const chatLong=(t,lines=4)=>String(t||'').split('\n').length>lines||String(t||'').length>lines*70;
 // A source in the chat by its one-color mark (todos-logos.js): Gmail, Outlook, Slack and the rest by name, else mail or chat
 const chatViaIcon=(v,note)=>{const k=String(v||'').toLowerCase().trim();return note?'note':/^(gmail|outlook)\b/.test(k)?k.split(/\W/)[0]:/^(email|mail)/.test(k)?'mail':/calendar/.test(k)?'cal':monoKey(k)&&!['source','gateway'].includes(k)?k:'chat'};
-const CHAT_VIA={gmail:'Email',signal:'Signal chats',android:'Phone'};
+const CHAT_VIA={gmail:'Email',signal:'Signal',android:'Phone'};
 // The owner's own taps read as what they did, not a bare button name
 // (said without "You": the side already says who)
 const CHAT_TAPS={'Do it':'Chose Do it','Plan it':'Chose Plan it','Reopened':'Reopened it','Snoozed':'Snoozed it','Unsnoozed':'Unsnoozed it','Back for a check-in':'Brought it back for a check-in','Check-in moved':'Moved the check-in','Marked done':'Marked it done','Not done yet':'Marked it not done'};

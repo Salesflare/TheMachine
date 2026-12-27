@@ -114,9 +114,9 @@ class DeletePermanently(unittest.TestCase):
             self.assertEqual([r[0] for r in db.execute('SELECT node_id FROM changes')], [f'fact:{mine}'])
 
     def test_an_openclaw_jobs_words_lose_their_name(self):
-        """OpenClaw's jobs kept as records (openclaw_records.py): a job that names them keeps its rhythm and its other
+        """OpenClaw's jobs kept as records (machine/routines/openclaw_records.py): a job that names them keeps its rhythm and its other
         words, without their name or address; a job about no one stays as it was."""
-        import openclaw_records
+        from machine.routines import openclaw_records
         self.add(tg.mail(3, 'Lee Parker <lee@globex.com>', 'sam@acme.com', title='Quote'))
         self.build()
         with self.store.connect() as db:
@@ -193,7 +193,7 @@ def make_tables(db):
     from machine.meetings import calendar_clashes
     from machine.routines import birthdays_facebook
     from machine.fleet import family_invites
-    import gbrain  # noqa: E401
+    from machine.knowledge import gbrain  # noqa: E401
     from machine.briefings import prep as meeting_prep, writer as meeting_writer
     from machine.learning import missed_work
     from machine.fleet import meet

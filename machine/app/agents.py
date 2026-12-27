@@ -67,7 +67,7 @@ class AgentsApp:
                                       description=change).get('status') == 'revised'
 
     def agents_view(self):
-        """Hand to Claude Code / Codex where no local CLI of the owner's runs (agent_remote.py): the paired Claude Code
+        """Hand to Claude Code / Codex where no local CLI of the owner's runs (machine/agents/remote.py): the paired Claude Code
         session, the Codex cloud environment, and the claude.ai connector that brings Claude's results back."""
         own = agent_jobs.settings(self.config)
         if own is None:

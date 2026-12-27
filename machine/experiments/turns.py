@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import subprocess
 
-import claude_print
-import help_chat
+from machine.models import claude_print
+from machine.help import chat as help_chat
 import model_service
 
 PROVEN = frozenset({'2026.11.10', '2026.11.33'})

@@ -35,7 +35,7 @@ On that same SHORT, the owner's own searchable mailboxes of the area are also se
 (machine/app/search_ask.py search_ask_mailbox), and the answer is made again from what they found, in the same one
 more turn. A mailbox that couldn't be searched is said under the answer.
 
-Cheap by design, like Help (help_chat.py): one-shot turns on the Machine's own lighter model through OpenClaw, no tools
+Cheap by design, like Help (machine/help/chat.py): one-shot turns on the Machine's own lighter model through OpenClaw, no tools
 and no workspace files, so it can answer and change nothing: it never sends, drafts or makes a to-do. What goes in is
 capped (SOURCES messages, SCOPED_SOURCES for one person's or one time's, of at most SOURCE_CHARS each, PROMPT_CHARS in
 all, about PROMPT_TOKENS tokens) and the answer is asked short and cut at ANSWER_CHARS. A question picked from the

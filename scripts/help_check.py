@@ -92,8 +92,8 @@ FEATURES = {
     'knowledge-export': ('machine/export/knowledge.py', 'def collect'),
     'support-bundle': ('cli.py', "'support-bundle'"),
     'keyboard': ('dashboard.html', 'Search and commands'),
-    'share-learnings': ('team_learnings.py', 'def '),
-    'error-reports': ('error_feed.py', 'def '),
+    'share-learnings': ('machine/learning/team_learnings.py', 'def '),
+    'error-reports': ('machine/error_feed.py', 'def '),
     'computer-logs': ('machine/system_logs.py', 'def scan'),
     'team-graph': ('machine/shared_graph/core.py', 'def overview'),
     'share-contact': ('machine/people/contact_share.py', 'def contact_send'),
@@ -101,7 +101,7 @@ FEATURES = {
     'support-access': ('dashboard.html', 'Support access'),
     'chat-model': ('chat_model.py', 'def turn_args'),
     'ai-connections': ('ai_access.py', 'def handle'),
-    'gbrain': ('gbrain.py', 'def '),
+    'gbrain': ('machine/knowledge/gbrain.py', 'def '),
     'voice-input': ('machine/voice/voice_input.py', 'def pcm'),
     'omarchy': ('machine/omarchy.py', 'def theme'),
     'follow-ups': ('machine/people/follow_ups.py', 'def schedule'),
@@ -123,7 +123,7 @@ TEXT_FILES = ('dashboard.html', '*.py', 'machine/**/*.py', '*.mjs', 'helpers/*.m
 # Pages of the public site an article may link to (the control plane's own test checks they exist).
 SITE_PAGES = ('/', '/how-it-works', '/demo', '/network', '/pricing', '/open-source', '/security', '/privacy', '/terms',
               '/dpa', '/licenses', '/support', '/help', '/compare')
-FIELDS = {'title', 'area', 'summary', 'covers', 'code', 'site', 'order', 'keywords'}  # keywords: words people search with (help_chat.py)
+FIELDS = {'title', 'area', 'summary', 'covers', 'code', 'site', 'order', 'keywords'}  # keywords: words people search with (machine/help/chat.py)
 # Values the site fills in from the hosted service's own settings, so a price or a number of days is never out of date
 TOKENS = {'{price.standard}', '{price.big}', '{price.seat}', '{price.seat_big}', '{price.network}', '{price.standard_list}',
           '{price.seat_list}', '{price.family_pair}', '{price.family_seat}', '{price.family_pair_list}', '{trial_days}', '{grace_days}'}

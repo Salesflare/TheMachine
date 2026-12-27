@@ -9,7 +9,7 @@ import re
 import sqlite3
 import threading
 
-import bug_queue
+from machine.fleet import bug_queue
 import chat_model
 from machine.fleet import core as fleet
 import help_topics
@@ -33,7 +33,7 @@ class SupportApp:
         return self.support_action(name, args)
 
     def bug_queue_worker(self):
-        """Report a bug: the reports the control plane couldn't take yet go out when they are due (bug_queue.py),
+        """Report a bug: the reports the control plane couldn't take yet go out when they are due (machine/fleet/bug_queue.py),
         looked at every 30 seconds."""
         self.bug_queue_wake = getattr(self, 'bug_queue_wake', None) or threading.Event()
         while not self.stop.is_set():
@@ -50,7 +50,7 @@ class SupportApp:
         """A kept report sent (bug_queue.flush): one whose owner ticked Include a support report gets it now, scrubbed
         and built within REPORT_BUDGET. When the report can't be built, what the owner wrote still goes, with why."""
         import onboarding
-        import support
+        from machine.setup import support
         body = dict(body)
         if body.pop('diagnostics', False) and body.get('report') is None:
             path = getattr(self, 'config_path', None) or os.environ.get('ASSISTANT_CONFIG') or ''
@@ -66,7 +66,7 @@ class SupportApp:
         """Support access on a paired self-hosted Machine (fleet.Fleet.support_round): the scrubbed support report's lines
         (logs) or support.snapshot (settings), the same the owner's Report a bug shows, read-only."""
         import onboarding
-        import support
+        from machine.setup import support
         path = getattr(self, 'config_path', None) or os.environ.get('ASSISTANT_CONFIG') or ''
         if what == 'logs':
             return {'parts': support.report(path)['parts']}
@@ -77,9 +77,9 @@ class SupportApp:
         bug: the scrubbed support report to show (bug_preview), then that report sent to the control plane on a
         self-hosted Machine paired with the Network (bug_send). A hosted Machine's dashboard sends it to its control
         plane itself, with the owner's sign-in there."""
-        import help_chat
+        from machine.help import chat as help_chat
         import onboarding
-        import support
+        from machine.setup import support
         if name == 'help_article':
             return help_chat.article(args.get('slug'))
         if name == 'help_ask':
@@ -144,7 +144,7 @@ class SupportApp:
             except (fleet.Off, fleet.Unavailable, OSError, ValueError) as error:
                 LOG.info('fixed reports not read error=%s', type(error).__name__)
                 return {'fixed': [], 'error': True}
-        if name == 'bug_queued':  # the reports still waiting to go out (bug_queue.py)
+        if name == 'bug_queued':  # the reports still waiting to go out (machine/fleet/bug_queue.py)
             return {'queued': bug_queue.view(self.config)}
         if name == 'bug_offer_open':  # a report written up in chat (bug_offer), to fill Report a bug; sent marks it sent
             found = bug_queue.offered(self.config, str(args.get('id') or '') or None, args.get('sent') is True)
@@ -164,7 +164,7 @@ class SupportApp:
         # What the owner saw, scrubbed once more here: whatever the page sent, nothing else leaves
         body = {'description': text, 'screenshot': shot,
                 'report': support.scrub_value(report) if report is not None else None}
-        # Sent now, or kept here and sent by itself later when the control plane can't take it now (bug_queue.py):
+        # Sent now, or kept here and sent by itself later when the control plane can't take it now (machine/fleet/bug_queue.py):
         # bug_later is a hosted dashboard's report its control plane refused for now, kept the same way
         # Include a support report ticked, on a self-hosted Machine: kept here at once (it is never lost) and sent by the
         # worker right away, with the report built there; the dashboard doesn't wait for the checks and logs.

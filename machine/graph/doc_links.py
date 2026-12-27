@@ -456,7 +456,8 @@ def _when(r, meta):
 
 def for_record(db, node, config, limit=DOCS_SHOWN):
     """The documents a record's page lists, newest first: [{'id', 'title', 'at', 'url', 'source'}] of the kept ones, and of
-    the exchanged ones with 'by' (who shared it, '' the owner) and 'in' (what one without a name goes by). A Work or
+    the exchanged ones with 'by' (who shared it, '' the owner) and 'in' (what one without a name goes by), and of one that is there
+    by meaning only 'why' (doc_meaning.why). A Work or
     Personal record lists only the documents on its side; one that is neither yet (both, or nothing to go on) all."""
     row = graph.resolve(db, node)
     if not row:
@@ -464,9 +465,14 @@ def for_record(db, node, config, limit=DOCS_SHOWN):
     account_sides = sides(config)
     side = record_side(db, node, account_sides)
     exchanged = shared(db, row, config, account_sides, side, limit)
-    from machine.graph import doc_about  # noqa: PLC0415 - it reads this module's sides
+    from machine.graph import doc_about, doc_meaning  # noqa: PLC0415 - they read this module's sides
     about = doc_about.of(db, row)
-    for file_id, d in {**kept(db, {*_ids(db, node)}, account_sides, side), **doc_about.rows(db, about, account_sides, side)}.items():
+    certain = {**kept(db, {*_ids(db, node)}, account_sides, side), **doc_about.rows(db, about, account_sides, side)}
+    near = doc_meaning.of(db, row, config)
+    guessed = {k: d for k, d in doc_about.rows(db, list(near), account_sides, side).items() if k not in certain and k not in exchanged} if near else {}
+    if guessed:
+        doc_meaning.why(db, row, list(guessed.values()), near)
+    for file_id, d in {**certain, **guessed}.items():
         have = exchanged.get(file_id)
         if have and have['at'] >= d['at']:
             have.update(title=d['title'] or have['title'], url=d['url'] or have['url'])  # its own title today

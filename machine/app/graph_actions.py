@@ -19,7 +19,7 @@ from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_fixes
 from machine.people import crm_import
-from machine.graph import doc_links
+from machine.graph import doc_links, doc_meaning
 from machine.search import attachment_passages, embeddings, languages
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
@@ -27,7 +27,7 @@ from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine import forgotten_people
 from machine.todos import gap_note
-import gbrain
+from machine.knowledge import gbrain
 from machine.graph import card_lead, core as graph
 from machine.graph import apart as graph_apart, asked as graph_asked, fill as graph_fill, follow as graph_follow, labels
 from machine.graph import resume as graph_resume
@@ -387,7 +387,7 @@ class GraphActionsApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'graph': 'graph_query_action', 'undo_merge': 'undo_merge_action',
                'remember_fact': 'remember_fact_action', 'recall_learned': 'recall_learned_action', 'forget_learned': 'forget_learned_action', 'graph_summary': 'graph_summary_action', 'project_about': 'project_about_action',
-               'project_split': 'project_split_action', 'board_stages': 'board_stages_action', 'graph_describe': 'graph_describe_action',
+               'project_split': 'project_split_action', 'doc_off': 'doc_off_action', 'board_stages': 'board_stages_action', 'graph_describe': 'graph_describe_action',
                'graph_fact_unlink': 'graph_fact_unlink_action', 'graph_fact_add': 'graph_fact_add_action', 'unmerge_fact': 'unmerge_fact_action',
                'graph_rename': 'graph_rename_action', 'graph_stage': 'graph_stage_action',
                'graph_org_edit': 'graph_org_edit_action', 'graph_org_wrong': 'graph_org_edit_action',
@@ -1465,7 +1465,7 @@ class GraphActionsApp:
             text = args.get('text') if args.get('text') not in (None, '') else args.get('fact')
             done = self.store.remember_fact(text, note, args.get('kind') or None, None, about,
                                             args.get('until') or args.get('valid_until'), said=True, quote=args.get('quote'),
-                                            said_text=self.owner_said_words(note))
+                                            said_text=self.owner_said_words(note), private=args.get('private') is True)
             if done.get('id') and not any(done.get(k) for k in ('duplicate', 'suppressed', 'merged', 'record')):
                 done.update(said_instead(self.store, done['id']))
             if skipped:  # read by the assistant in the chat: saved all the same, not tied to these
@@ -1474,7 +1474,7 @@ class GraphActionsApp:
                                 '(the owner themselves never is). Facts about the owner leave about out.')
         else:
             done = self.store.remember_fact(args.get('text'), args.get('decision_id'), args.get('kind') or None, args.get('replaces'), args.get('about'),
-                                            args.get('until') or args.get('valid_until'), quote=args.get('quote'))
+                                            args.get('until') or args.get('valid_until'), quote=args.get('quote'), private=args.get('private') is True)
         if done.get('record'):  # a contact detail went on someone's record (machine/people/contact_facts.py): their page follows
             self.graph_later()
         return done
@@ -1587,11 +1587,19 @@ class GraphActionsApp:
         self.graph_later()
         return done
 
+    def doc_off_action(self, name, args, owner_dashboard=False):
+        """A document that is on a project by meaning (machine/graph/doc_meaning.py) off it for good; back: the Undo right after."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner takes a document off a project, on the dashboard')
+        with self.store.connect() as db:
+            doc_meaning.take_off(db, args.get('node_id'), args.get('event_id'), now(), back=args.get('back') is True)
+        return {'node_id': args.get('node_id')}
+
     def project_split_propose(self, node_id):
         """One turn on what is on the project: {'parts', 'items', 'node_id', 'name'}; 'parts' [] when it reads as one
         project. Never more than one turn per click."""
-        import help_chat
-        import locale_prefs
+        from machine.help import chat as help_chat
+        from machine import locale_prefs
         import model_service
         from models import background_model, has_model
         stand_in = getattr(self, 'split_model', None)  # a stand-in in the sandbox and tests: (config, prompt)
@@ -1634,7 +1642,7 @@ class GraphActionsApp:
         defaults stay."""
         if not owner_dashboard:
             raise OwnerError('Only the owner makes a board, on the dashboard')
-        import locale_prefs
+        from machine import locale_prefs
         import model_service
         from machine.prompts.board_stages import board_stages_answer, board_stages_prompt
         from models import background_model, small_model

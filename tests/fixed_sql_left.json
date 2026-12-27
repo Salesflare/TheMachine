@@ -5,7 +5,7 @@
   "shown_sql": 6,
   "stop_for_move": 1
  },
- "agent_remote.py": {
+ "machine/agents/remote.py": {
   "target": 1
  },
  "ai_access.py": {
@@ -38,14 +38,14 @@
   "_columns": 1,
   "gone": 29
  },
- "gbrain.py": {
+ "machine/knowledge/gbrain.py": {
   "_record_allowed": 1,
   "learnings": 1
  },
  "installer.py": {
   "uninstall": 1
  },
- "journal_scrub.py": {
+ "machine/journal_scrub.py": {
   "scan": 3
  },
  "learnings.py": {
@@ -678,10 +678,10 @@
  "scripts/test.py": {
   "run_one": 1
  },
- "support.py": {
+ "machine/setup/support.py": {
   "_failures": 6
  },
- "team_learnings.py": {
+ "machine/learning/team_learnings.py": {
   "ensure": 4
  },
  "machine/work_removal.py": {

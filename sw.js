@@ -24,7 +24,7 @@ async function warm() {
   }));
 }
 
-// Error reports (error_feed.py): this worker's own errors and a failed shell update go to an open dashboard page, which
+// Error reports (machine/error_feed.py): this worker's own errors and a failed shell update go to an open dashboard page, which
 // sends them on with its own (source "sw"): the type, the message (normalized again by the service) and the place, never
 // a page's address or what it holds. At most 10 wait for a page; with none open they wait in memory and are lost when the
 // worker stops. Not a failed update: no answer at all (offline) or a sign-in, which is the session, not a bug.

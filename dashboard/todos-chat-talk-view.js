@@ -9,9 +9,13 @@ function talkSentHtml(v,s){const sent=(s.next_actions||[]).find(a=>a.state?.stat
  if(d.state==='sent'){const time=d.at?fmtHM(d.at):'';if(d.kind&&!SENDS.includes(d.kind))return html`<p class="talk-about-sent" role="status">${t('Done')}${time?' · '+time:''}</p>`;return html`<p class="talk-about-sent" role="status">${d.to&&time?t('Sent to {} · {}',d.to,time):time?t('Sent at {}',time):d.to?t('Sent to {}',d.to):t('Sent')}</p>`}
  return html`<p class="talk-about-sent failed" role="alert">${t('Didn’t go out.')}${d.why?' '+d.why:''}</p>`}
 const talkCanDo=a=>!!a.revision&&!sendBusy(a.state)&&!['done','sent'].includes(a.state?.status);
+// A result's text in a line or two: its words without the marks a longer view draws (**bold**, headings, lists, links). An
+// underscore or star inside a name, an address or a number stays.
+const talkPlain=text=>codeText(text).replace(/!?\[([^\]\n]*)\]\([^)\s]*\)/g,'$1').replace(/^\s{0,3}(?:#{1,6}|>)\s+/gm,'').replace(/^\s*[-*•]\s+/gm,'')
+ .replace(/\*\*(?=\S)([^*\n]+?)\*\*/g,'$1').replace(/(^|[^\p{L}\p{N}_*])([*_]{1,2})(?=\S)([^*_\n]+?)\2(?![\p{L}\p{N}_*])/gu,'$1$3').replace(/\*\*/g,'');
 // What the to-do is about, in two lines, and what its next steps do when there is no draft to show
-function talkWhatHtml(s){const steps=s.status==='prepared'?taskActions(s).filter(a=>a.revision&&['calendar','linear','finish'].includes(a.kind)&&talkCanDo(a)):[],body=bodyAfterTitle(s.title,s.body||'').replace(/\s+/g,' ').trim();
- return html`${body?html`<p class="talk-about-what" translate="no">${body}</p>`:''}${steps.length&&!talkDraftHtml(s)?html`<ul class="talk-about-steps" translate="no">${steps.slice(0,3).map(a=>html`<li>${draftText(a).split('\n').filter(Boolean).slice(0,2).join(' · ')}</li>`)}${steps.length>3?html`<li>${t('+{} more',steps.length-3)}</li>`:''}</ul>`:''}`}
+function talkWhatHtml(s){const steps=s.status==='prepared'?taskActions(s).filter(a=>a.revision&&['calendar','linear','finish'].includes(a.kind)&&talkCanDo(a)):[],body=talkPlain(bodyAfterTitle(s.title,s.body||'')).replace(/\s+/g,' ').trim();
+ return html`${body?html`<p class="talk-about-what" translate="no">${body}</p>`:''}${steps.length&&!talkDraftHtml(s)?html`<ul class="talk-about-steps" translate="no">${steps.slice(0,3).map(a=>html`<li>${(a.kind==='finish'?talkPlain(draftText(a)):draftText(a)).split('\n').filter(Boolean).slice(0,2).join(' · ')}</li>`)}${steps.length>3?html`<li>${t('+{} more',steps.length-3)}</li>`:''}</ul>`:''}`}
 // The to-do's own button for its next step, as on the to-do: what the voice can't do is one tap away
 function talkStepHtml(s){const a=s.status==='prepared'?taskActions(s).find(a=>talkCanDo(a)&&a.kind!=='open'&&(a.kind!=='handoff'||canHandoff(s))):null;if(!a)return '';
  return html`<div class="talk-about-step">${a.kind==='handoff'?html`<button type="button" class="primary" data-fleet-handoff="${s.id}">${a.label||t('Hand off')}</button>`:html`<button type="button" class="primary" data-id="${s.id}" data-smart="${a.revision}">${sendLabel(a)||t(a.kind==='prepare'?'Prepare next step':'Review and send')}</button>`}</div>`}

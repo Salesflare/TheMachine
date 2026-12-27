@@ -17,7 +17,7 @@ from machine import chat_files
 import chat_model
 from machine.learning import corrections
 from machine.search import embeddings
-import error_feed
+from machine import error_feed
 from machine.people import follow_ups
 from machine.sending import github_route
 import i18n
@@ -68,7 +68,7 @@ from machine.runs import note_history
 from machine.search import result_search
 from machine.runs import run_record
 from machine.runs import run_stamp
-import model_budget
+from machine.models import budget as model_budget
 from models import INCLUDED, background_model, included, job_model, openclaw_model
 import next_actions
 from machine.setup import parked_fixes
@@ -284,7 +284,7 @@ PREPARATION_DEADLINE_SECONDS = 2100
 
 
 def note_failed(db, job, receipt, error, version=None, after=None):
-    """One failed preparation, for the service log and the error reports (error_feed.py), as a failed review is: the
+    """One failed preparation, for the service log and the error reports (machine/error_feed.py), as a failed review is: the
     runner's failure class, from fixed lists (its error code, phase and reason), and whether it is tried again by itself
     or stopped. Never the text, the to-do or its ids. `error`: the code when the runner named none. A run somebody ended is
     not one: the owner's own Stop, Dismiss or change never gets here (its preparation is already over or another run's),
@@ -557,7 +557,7 @@ If what you are about to submit differs from what they reviewed (another amount,
 - When the task needs messages from a source that isn't connected (Slack, a mailbox, WhatsApp), record the blocker with connect=<that source as Connections names it: slack, gmail, outlook, whatsapp…>: the to-do offers Connect <it> and carries on by itself once it is connected. Its reason says what you'd read there, e.g. "Slack isn't connected, so I can't read Leo's reply. Connect it and I'll pick this up."{slack_prompt(config)}{chats_prompt(config)}
 - The title says what needs doing. Only when that changed after this result (a new ask or next step, not just the wording), add title=<a new short title, under 90 characters>; never to say it is done, sent or handled (the status line says that); otherwise leave title out. When the owner's latest message asks to rename the to-do, add title=<their name for it, or yours in their language, under 90 characters> and rename:true. Say it was renamed only when the saved result's title is the new one; with a title_note, say it wasn't.
 - Tell the owner only the changes the saved result's applied lists (snoozed and until when, sent, run now, a new doc, done); never one it doesn't list, such as a moved due date. Each not_applied line is something that did not change: say so plainly.
-{noted if tools is None else ''}- A to-do waiting for a date or dated event, or one the owner wants back later, goes to Later: outcome:'snoozed', snooze_until (local date and time, or a date for their morning). Add recheck:true to resume this work and show its result then. Do not also add an automation. When someone else owes a step, use outcome:'waiting' with optional wait_until (same format) for when it comes back, or no_reminder:true only at the owner's request. Only promise what the save schedules. Their time zone is {getattr(local_tz(),'key','UTC')}{clock}
+{noted if tools is None else ''}- A to-do waiting for a date or dated event, or one the owner wants back later, goes to Later: outcome:'snoozed', snooze_until (local date and time, or a date for their morning; a day they name is that day, on a weekend or holiday too, and your reply gives its weekday). Add recheck:true to resume this work and show its result then. Do not also add an automation. When someone else owes a step, use outcome:'waiting' with optional wait_until (same format) for when it comes back, or no_reminder:true only at the owner's request. Only promise what the save schedules. Their time zone is {getattr(local_tz(),'key','UTC')}{clock}
 - A first message to someone who doesn't know about it yet says what it is about before it asks.
 - Or record a blocker with assistant_signals preparation_blocked args suggestion_id={sid}, job_id={j}, reason=<one plain sentence>, details=<technical specifics>. Block only on what you truly can't know (their first-hand notes, a fact only they have, a call with no sensible default); a minor judgment call with an obvious sensible default you make yourself and name in one line of the result. When only the owner can unblock it, also give questions=[{{question:<one short plain question>, options:[<2-4 short choices, only when it is a clear choice>]}}] (at most 3), one entry per thing you need, each with its own options, never two questions in one entry; an open question can give suggestion:<a likely answer you know, e.g. last time's value> instead of options. Each question must make sense on its own to someone who hasn't seen your work: plain words, what it is about and why it matters, no jargon or internal terms, e.g. {{question:'What did you notice when you tried OnePageCRM? A few lines on what you tried and what stood out are enough.'}}. The card shows each with its quick picks or a field, and their answers come back together, each line the question and its answer. No paths, IDs or tool names in reason or questions.'''
 

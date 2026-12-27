@@ -5,7 +5,7 @@ import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// Settings, General, Language and region (locale_prefs.py): Region and Time format save at once, and every time on the
+// Settings, General, Language and region (machine/locale_prefs.py): Region and Time format save at once, and every time on the
 // page follows: Updated in the header, the sample under Region. A Machine without a region shows Not set and keeps
 // 24-hour times, unless the browser says where it is: then that region is saved on first load. At 390px the row stays inside the screen. SHOTS=<folder> saves light and dark screenshots.
 const dashboard=await dashboardPage();

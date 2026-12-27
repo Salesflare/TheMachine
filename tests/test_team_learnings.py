@@ -1,4 +1,4 @@
-"""Learnings for The Machine team (team_learnings.py): at most once a day one turn distils what the Machine learned into a
+"""Learnings for The Machine team (machine/learning/team_learnings.py): at most once a day one turn distils what the Machine learned into a
 few general learnings, the service strips anything personal, and the owner is asked. Nothing goes without their Send
 on exactly what they saw; an error log only when ticked; sealed for the team's key and signed by a key for learnings
 only, never the Machine's Network identity. The Network is a stand-in here: nothing is sent anywhere."""
@@ -15,7 +15,8 @@ import unittest
 from unittest.mock import patch
 
 from machine.fleet import network_crypto as nc
-import team_learnings as tl
+from machine import name_cleaning
+from machine.learning import team_learnings as tl
 from seams import patch_everywhere  # noqa: E402
 
 PINNED = tl.TEAM_KEY_FINGERPRINT  # as shipped: empty until the team key is made, then its fingerprint
@@ -134,9 +135,9 @@ class TeamLearnings(unittest.TestCase):
         def every_name(text, names):  # strip as it was: each name's pattern, in order, on every text
             out, taken = tl.strip(text)
             for name, kind in names:
-                pattern = tl._name_pattern(name)
+                pattern = name_cleaning._name_pattern(name)
                 if pattern and pattern.search(out):
-                    out, n = pattern.subn(tl.PLACEHOLDER.get(kind, 'someone'), out)
+                    out, n = pattern.subn(name_cleaning.PLACEHOLDER.get(kind, 'someone'), out)
                     taken += ['name'] * n
             if taken and out[:1].islower() and str(text or '').lstrip()[:1].isupper():
                 out = out[:1].upper() + out[1:]
@@ -157,11 +158,11 @@ class TeamLearnings(unittest.TestCase):
         self.assertEqual(tl.strip(texts[6], names), every_name(texts[6], names))
         self.assertTrue(tl.strip(texts[6], names)[0].startswith('A company personal here'))
         # the quick check never skips a letter the regex engine takes for another, ignoring case
-        extra = {c for low, more in tl._EXTRA_CASES.items() for c in (low, *more)}
+        extra = {c for low, more in name_cleaning._EXTRA_CASES.items() for c in (low, *more)}
         letters = ''.join(map(chr, sorted(set(range(0x600)) | extra | {0x1e9e, 0x2126, 0x212a, 0x212b})))
         for char in letters:
             for match in re.finditer('(?i)' + re.escape(char), letters):
-                self.assertEqual(match.group().translate(tl._FOLD), char.translate(tl._FOLD), (char, match.group()))
+                self.assertEqual(match.group().translate(name_cleaning._FOLD), char.translate(name_cleaning._FOLD), (char, match.group()))
 
     def test_a_week_of_notes_becomes_learnings_the_owner_reads_edits_and_sends_sealed(self):
         ask = self.distil([

@@ -53,7 +53,7 @@ import zipfile
 from xml.etree import ElementTree
 from xml.parsers import expat
 
-from machine.sources import doc_pages
+from machine.sources import doc_pages, gog_docs
 from machine import google_links
 from machine.search import passages
 from machine.text import without_tags
@@ -152,6 +152,8 @@ def signin(config, account, helpers):
     if kind == 'microsoft' and account.get('own_grant') and account.get('transport') == 'broker':
         return {'id': account['id'], 'email': email, 'transport': 'broker',
                 **{k: account[k] for k in ('connected_at',) if account.get(k)}}
+    if gog_docs.reads_here(account):  # Read my Google Docs: gog's own sign-in, which already covers reading Drive
+        return {k: account[k] for k in ('id', 'email', 'transport', 'client') if account.get(k)}
     services = ('outlook', 'outlook_calendar') if kind == 'microsoft' else ('gmail', 'calendar')
     found = next((a for a in config.get('accounts', []) if a.get('service') in services and not a.get('shared')
                   and email in (str(a.get('email') or '').lower(), str(a.get('signin') or '').lower()) and a.get('transport') in ('broker', 'graph')), None)
@@ -179,6 +181,8 @@ class Google:
 
     def granted(self):
         """The scopes this sign-in has (asked once; unknown: none)."""
+        if not hasattr(self, '_granted') and gog_docs.reads_here(self.account):
+            self._granted = gog_docs.granted(self.config, self.signin)
         if not hasattr(self, '_granted'):
             try:
                 self._granted = google_scopes(self.config, self.helpers, self.signin)
@@ -193,6 +197,8 @@ class Google:
         return READ_SCOPE if READ_SCOPE in granted or FILE_SCOPE not in granted else FILE_SCOPE
 
     def call(self, method, params, scope=None, raw=False, limit=None, body=None, write=False, content_type=None):
+        if gog_docs.reads_here(self.account):  # one of its reads, never a write
+            return gog_docs.call(self.config, self.signin, 'write' if write or body is not None else method, params, raw, limit)
         scope = scope or self.read_scope()
         try:
             return self.api.call(self.config, self.helpers.credential, self.signin, method, params, scope, body=body,
@@ -720,6 +726,17 @@ def trim(seen):
     return dict(list(seen.items())[-SEEN_KEEP:]) if len(seen) > SEEN_KEEP else seen
 
 
+def sync_text(store, config, account, helpers, state, now):
+    """A gog connection (machine/sources/gog_docs.py): the documents' text only, each kept in a write of its own."""
+    if not doc_pages.enabled(config):
+        return [], {'more': False, **doc_pages.retire(store, account, now)}
+    pages, kept = doc_pages.google(_parts(), store, Google(config, account, helpers), account, state, now)
+    for page in pages:
+        store.commit_page(account['id'], None, [page], record_sync=False)
+    kept.pop('removed', None)
+    return [], {'more': False, 'read': len(pages), **kept}
+
+
 def sync_google(store, config, account, helpers, state, now):
     source = Google(config, account, helpers)
     owner = str(account['email']).lower()
@@ -901,8 +918,9 @@ def sync(store, config, account, helpers):
     state = dict(store.checkpoint(account['id']) or {})
     now = stamp(helpers.now())
     kind = provider(config, account)
-    events, kept = (sync_microsoft if kind == 'microsoft' else sync_google)(store, config, account, helpers, state, now)
-    more = kept.pop('more', False)
+    run = sync_text if gog_docs.reads_here(account) else sync_microsoft if kind == 'microsoft' else sync_google
+    events, kept = run(store, config, account, helpers, state, now)
+    more, read = kept.pop('more', False), kept.pop('read', 0)
     caught_up_at = kept.pop('caught_up_at', now.isoformat())
     state.update(kept, provider=kind, coverage_complete=not more, replies=replies_on(config, account, helpers),
                  writes=sorted(writes_on(config, account, helpers)), files=reads_files(config, account, helpers),
@@ -913,7 +931,7 @@ def sync(store, config, account, helpers):
         if state.get(key) is None:
             state.pop(key, None)
     store.commit_page(account['id'], state, events)
-    return {'mode': 'incremental', 'events': len(events)}
+    return {'mode': 'incremental', 'events': len(events) + read}
 
 
 HISTORY_UPPER_DAYS = 0  # history takes every document changed before its walk began; the live sync what changes after
@@ -931,7 +949,8 @@ def check(config, account, helpers):
     source = source_for(config, account, helpers)
     me = source.me()
     email = str(me.get('emailAddress') or '').lower()
-    if email and email != str(account.get('email') or '').lower():
+    from machine.sources import google_api  # noqa: PLC0415
+    if email and not google_api.same_mailbox(email, account.get('email')):
         raise helpers.SourceError('account_identity_mismatch')
     return None
 
@@ -941,7 +960,7 @@ def replies_on(config, account, helpers):
     Word comment, and a Fleet-shared connection only reads. Notion: its own (connectors/notion.py)."""
     if notion(account):
         return notion(account).replies_on(config, account, helpers)
-    if account.get('shared') or provider(config, account) != 'google':
+    if account.get('shared') or provider(config, account) != 'google' or gog_docs.reads_here(account):
         return False
     try:
         return REPLY_SCOPE in google_scopes(config, helpers, signin(config, account, helpers))
@@ -969,7 +988,7 @@ def reads_files(config, account, helpers):
     """The linked Google files this sign-in reads besides Docs (google_files.reads: sheets, slides), sorted. Google only,
     never one a Fleet shares; unknown means none."""
     from machine.sources import google_files  # noqa: PLC0415
-    if account.get('shared') or not (gog_google(account) or account.get('service') == 'docs' and provider(config, account) == 'google'):
+    if account.get('shared') or gog_docs.reads_here(account) or not (gog_google(account) or account.get('service') == 'docs' and provider(config, account) == 'google'):
         return []
     try:
         return google_files.reads((GogGoogle if gog_google(account) else Google)(config, account, helpers).granted())
@@ -1049,7 +1068,7 @@ class Replier(Google):
         return found.Replier(config, account, helpers) if found else super().__new__(cls)
 
     def __init__(self, config, account, helpers):
-        if account.get('shared') or provider(config, account) != 'google':
+        if account.get('shared') or provider(config, account) != 'google' or gog_docs.reads_here(account):
             raise helpers.SourceError('docs_replies_unsupported')
         super().__init__(config, account, helpers)
 
@@ -1149,7 +1168,7 @@ def writes_on(config, account, helpers):
     if account.get('service') == 'obsidian':
         import obsidian_writes  # noqa: PLC0415
         return obsidian_writes.writes_on(config, account, helpers)
-    if account.get('shared'):
+    if account.get('shared') or gog_docs.reads_here(account):
         return set()
     if gog_google(account):
         try:
@@ -1188,7 +1207,7 @@ class Writer:
         return found.Writer(config, account, helpers) if found else super().__new__(cls)
 
     def __init__(self, config, account, helpers):
-        if account.get('shared'):
+        if account.get('shared') or gog_docs.reads_here(account):
             raise helpers.SourceError('docs_writes_unsupported')
         self.provider, self.helpers, self.config, self.account = provider(config, account), helpers, config, account
         self.gog = gog_google(account)

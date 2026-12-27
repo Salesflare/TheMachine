@@ -10,7 +10,7 @@ import os
 import re
 from pathlib import Path
 
-import help_chat
+from machine.help import chat as help_chat
 import model_fallback
 from machine import chatgpt_plan, openclaw_off
 from machine.credentials import own_chatgpt

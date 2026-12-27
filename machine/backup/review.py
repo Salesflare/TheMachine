@@ -185,7 +185,7 @@ def put_back(store, config_path, item, fleet=None):
         else:
             fleet.set_rule(ref, member, question, details=back == 'on')
     elif kind == 'machine' and ref == 'learnings':
-        import team_learnings  # noqa: PLC0415
+        from machine.learning import team_learnings  # noqa: PLC0415
         with store.connect() as db:
             team_learnings.set_pref(db, head, back)
     elif kind == 'machine' and ref == 'security':

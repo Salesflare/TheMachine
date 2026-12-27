@@ -17,7 +17,7 @@ from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 from machine.sources import google_api
 from machine.app.gbrain import GBrainApp
-import locale_prefs
+from machine import locale_prefs
 from machine.app import prep_reads, same_item
 from machine.actions import FAMILY_ACTIONS
 from machine.app.action_runs import ActionRunsApp
@@ -104,6 +104,7 @@ from machine.app.ai_asks import AiAsksApp
 from machine.app.setup_card import SetupCardApp
 from machine.app.signatures import SignaturesApp
 from machine.app.siri import SiriApp
+from machine.app.ai_silent import SilentApp
 from machine.app.status import StatusApp
 from machine.app.summaries import SummariesApp
 from machine.app.sync import SyncApp
@@ -194,7 +195,7 @@ APP_MIXINS += (MailApp,)
 APP_MIXINS += (SyncApp,)
 APP_MIXINS += (ActionRunsApp, SendLaterApp)
 APP_MIXINS += (WorkersApp,)
-APP_MIXINS += (StatusApp,)
+APP_MIXINS += (StatusApp, SilentApp)
 APP_MIXINS += (DocsApp, LiveReadsApp)
 APP_MIXINS += (CardActionsApp, ShopTodosApp, WordsOnlyApp, DraftLanguageApp, LastingApp)
 APP_MIXINS += (FeedbackApp,)

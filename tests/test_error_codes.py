@@ -13,7 +13,7 @@ import re
 import unittest
 from pathlib import Path
 
-import error_feed as ef
+from machine import error_feed as ef
 import error_words
 from machine.app import review_loop
 from machine.sources import google_api
@@ -32,6 +32,8 @@ OPEN = {
     ('connectors/x.py', 'code'): BROWSER,  # machine/browser.py browser_read_failure
     ('connectors/linkedin.py', 'code'): BROWSER,
     ('connectors/docs.py', "'docs_' + str(error.category)"): lambda found: ['docs_' + c for c in found['machine/sources/google_api.py'] - {'google_scope_not_granted', 'google_broker_not_connected'}],
+    ('machine/sources/gog_docs.py', "'docs_' + str(error.category)"): lambda found: ['docs_' + c for c in found['machine/sources/google_api.py'] - {'google_scope_not_granted', 'google_broker_not_connected'}],
+    ('machine/sources/gog_docs.py', "'docs' + error.category.removeprefix('drive')"): ('docs:not_set_up', 'docs:not_installed'),
     ('connectors/rss.py', 'READ_ERRORS.get(error.category, error.category)'): ('rss_address', 'rss_redirects', 'network:read:rss_read'),
     ('machine/sources/google_api.py', "method.split('.')[0]"): API,
     ('machine/sources/reading.py', 'api'): ('gmail', 'calendar'),  # what gog_read is asked for as a source
@@ -50,7 +52,7 @@ OPEN = {
     ('machine/sources/slack.py', "'network:' + name + ':' + method"): ['network:TimeoutError:' + m for m in Slack.METHODS],
     ('machine/sources/ms_graph.py', "'microsoft_signin:' + str(_error_code(error) or error.code)"): OUTSIDE,
     ('machine/sources/ms_graph.py', "'microsoft_signin:' + str(code or error.code)"): OUTSIDE,
-    ('gbrain.py', 'code[:80]'): OUTSIDE,
+    ('machine/knowledge/gbrain.py', 'code[:80]'): OUTSIDE,
 }
 
 

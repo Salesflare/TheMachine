@@ -17,7 +17,7 @@ from machine.fleet import family_question_sources as fqs
 from machine.fleet import family_questions
 from machine.fleet import core as fleet
 import chat_model
-import help_chat
+from machine.help import chat as help_chat
 from i18n import t
 from machine import bridge_wait, chatgpt_plan, openclaw_off
 from machine.dashboard_link import dashboard_link

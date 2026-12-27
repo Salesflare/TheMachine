@@ -13,7 +13,7 @@ Where a skill comes from:
   personal details taken out and checked by meaning; on without a tap, kept up to date and retired by itself. The
   owner's edit makes it theirs (mine), and learning never changes one of theirs.
 - openclaw: a copy of a skill OpenClaw has of its own (its workspace folders, its skill workshop), kept as a record
-  (status 'record', openclaw_records.py): never written to the folder, offered to a run or listed here.
+  (status 'record', machine/routines/openclaw_records.py): never written to the folder, offered to a run or listed here.
 
 Safety: a skill is instructions, nothing else. Only name, description and instructions travel and get written; no
 OpenClaw metadata (no environment, install steps, tool dispatch or allowed tools), no scripts. So a skill can't widen
@@ -66,7 +66,7 @@ CREATE TABLE IF NOT EXISTS skill_task_decided(task TEXT PRIMARY KEY,name TEXT NO
 CREATE TABLE IF NOT EXISTS skill_hints(id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,skill TEXT NOT NULL,kind TEXT NOT NULL,name TEXT NOT NULL,
   summary TEXT,why TEXT NOT NULL,status TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL);
 '''
-STATUSES = ('on', 'off', 'proposed', 'incoming')  # and 'record': a copy of one of OpenClaw's own, never acted on (openclaw_records.py)
+STATUSES = ('on', 'off', 'proposed', 'incoming')  # and 'record': a copy of one of OpenClaw's own, never acted on (machine/routines/openclaw_records.py)
 FOLDER = 'the-machine'          # under <workspace>/skills
 MARKER = '.managed-by-the-machine'
 NAME_CHARS, DESCRIPTION_CHARS, BODY_CHARS, NOTE_CHARS = 60, 300, 16000, 300
@@ -394,7 +394,7 @@ def drop_task_proposal(db, task):
         pass
 
 
-# -- Records of OpenClaw's own skills (openclaw_records.py reads them from OpenClaw; this writes their rows) ----------
+# -- Records of OpenClaw's own skills (machine/routines/openclaw_records.py reads them from OpenClaw; this writes their rows) ----------
 RECORD, RECORD_ORIGIN, RECORDS_MAX = 'record', 'openclaw', 200
 
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import sqlite3
 
-from machine.sources import chat_groups
+from machine.sources import chat_groups, chat_names
 from machine.sources import enrichment
 from machine.sources import live_arrival
 from machine.sources.rows import Skips
@@ -209,6 +209,8 @@ def sync_telegram(store, config, account, source=None):
                            retained_days=config.get('bootstrap_days', 7), available_messages=len(rows),
                            coverage='Seven-day reread of the Telegram mirror store. Nothing here talks to Telegram.')
     checkpoint.update(mirror_last_ok=state_.get('last_ok'), flood_until=state_.get('flood_until'))
+    chat_names.settle(store, account, checkpoint, events, {str(r.get('chat_id')): r.get('chat_name') for r in rows if r.get('chat_name')},
+                      lambda _: {str(c['id']): c['name'] for c in source.chats(limit=100000)}, stamp.date().isoformat(), 'Telegram')
     store.commit_page(account['id'], checkpoint, events)
     if isinstance(source, Telegram) and not account.get('shared'):  # its groups' photos and members, once a day each (machine/sources/chat_groups.py)
         chat_groups.refresh('telegram', store, config, account, source, now())

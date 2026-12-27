@@ -14,7 +14,7 @@ const TODO=new Proxy(SOURCE_KINDS.todo||{},{get:(groups,name)=>groups[name]||[]}
 // gmail is Email here), its name in Sharing, what its card counts, its + Add group. Maps ask it instead of listing services.
 const SERVICE_ROWS=SOURCE_KINDS.services||{},serviceField=f=>Object.fromEntries(Object.entries(SERVICE_ROWS).filter(([,r])=>r[f]).map(([k,r])=>[k,r[f]])),
   SERVICE_NAMES=serviceField('short'),CALENDAR_SERVICES=Object.keys(SERVICE_ROWS).filter(k=>SERVICE_ROWS[k].group==='calendar');
-// Dates and times follow Settings, General (locale_prefs.py): DL is the date locale (Sat, Oct 24 or Sat 24 Oct), H12 the
+// Dates and times follow Settings, General (machine/locale_prefs.py): DL is the date locale (Sat, Oct 24 or Sat 24 Oct), H12 the
 // clock (2:05 PM or 14:05). A Machine without a region keeps US dates and 24-hour times.
 let DL='en-US',H12=false;
 // localeIn(): resolves once they are known (the first status, or the device's copy of it); what draws before waits for it
@@ -38,7 +38,7 @@ let state={};
 // Selectors an older browser rejects with a SyntaxError (:modal, :focus-visible): asked here, with a fallback.
 const modalOpen=()=>{try{return!!document.querySelector('dialog[open]:modal')}catch{return!!document.querySelector('dialog[open]')}};
 const focusVisible=el=>{try{return el.matches(':focus-visible')}catch{return el.matches(':focus')}};
-// Error reports (error_feed.py): an error in this page's own code goes to the service as its type, message and place
+// Error reports (machine/error_feed.py): an error in this page's own code goes to the service as its type, message and place
 // (function and line); the service normalizes it again and keeps only a signature. Never what the page shows. A repeat
 // within a minute only counts once, at most 20 a page, and nothing when the owner turned reports off in Settings.
 // Three ways in: what reaches window.onerror or goes unhandled; a bug in this page's code that a try caught and showed

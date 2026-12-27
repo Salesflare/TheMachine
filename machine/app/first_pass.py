@@ -9,7 +9,7 @@ while the small model and its level stay the same); what it didn't sort goes to 
 import threading
 import time
 
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 from machine.config import LOG
 from machine.store import first_pass

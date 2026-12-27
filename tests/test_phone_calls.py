@@ -14,6 +14,7 @@ from machine.graph import core as graph
 import machine.main as machine_main
 from machine import kinds
 from machine.services import SERVICES
+from machine.app import joined_calls
 from machine.sources import phone_app, phone_calls
 from machine.store import message_view
 from pinned import pinned
@@ -69,6 +70,141 @@ class PhoneCalls(unittest.TestCase):
             self.assertEqual(caught.exception.status, 400)
         with self.assertRaises(phone_app.Refused):
             self.accept(batch(*[call(id=i) for i in range(phone_calls.CALLS_MAX + 1)]))
+
+    def device_again(self, label='Moto G'):
+        """The app installed again, or another phone: a new device with a token of its own."""
+        self.device, self.token = phone_app.register(self.store, label)
+
+    def test_one_call_is_one_event_whatever_phone_or_id_it_comes_with(self):
+        log = [call(), call(id=2, direction='missed', duration=0, number='0470 12 34 56', name='', country_iso='BE', at=AT_MS + 1000),
+               call(id=3, direction='incoming', duration=9, number='', name='', presentation='restricted', at=AT_MS + 2000)]
+        with pinned(NOW):
+            self.accept(batch(*log))
+        self.sync()
+        self.device_again()  # installed again: the same log from a new device
+        with pinned(NOW):
+            self.assertEqual(self.accept(batch(*log))['accepted'], 3)
+        self.assertEqual(self.sync()['events'], 0)
+        self.device_again('Pixel')  # a new phone with the log restored: other ids, the numbers written another way
+        with pinned(NOW):
+            self.accept(batch(call(id=71, number='+1 555 010 0123'), {**log[1], 'id': 72, 'number': '+32470123456', 'country_iso': ''}, {**log[2], 'id': 73}))
+        self.assertEqual(self.sync()['events'], 0)
+        self.assertEqual(self.inbox(), [])
+        with self.store.connect() as db:
+            self.assertEqual(phone_calls.received(db, 'phone'), 3)
+
+    def test_calls_that_differ_stay_apart(self):
+        hidden = {'number': '', 'name': '', 'presentation': 'restricted', 'direction': 'missed', 'duration': 0}
+        with pinned(NOW):
+            self.accept(batch(call(id=1), call(id=2, number='(555) 010-0177'), call(id=3, direction='incoming'), call(id=4, duration=253),
+                              call(id=5, **hidden), call(id=6, **{**hidden, 'presentation': 'unknown'}),
+                              call(id=7, at=AT_MS + 400, **hidden)))  # the same second, another call
+            self.accept(batch(call(id=8, number='1234', at=AT_MS + 9), call(id=9, number='91234', at=AT_MS + 9)))  # short numbers: the whole of them
+        self.assertEqual(self.sync()['events'], 9)
+        ids = [e['source_id'] for e in self.store.events(['phone'])]
+        self.assertEqual(len(set(ids)), 9)
+        self.device_again()
+        with pinned(NOW):
+            self.accept(batch(call(id=31, number='(555) 010-0177')))
+        self.assertEqual(self.sync()['events'], 0)
+
+    def test_a_calls_id_says_only_when_it_was(self):
+        def ids(number):
+            store = machine_main.Store(Path(self.enterContext(tempfile.TemporaryDirectory())) / 'e.sqlite3', protect=True)
+            device, token = phone_app.register(store, 'Moto G')
+            with pinned(NOW):
+                phone_app.accept(store, CONFIG, token, batch(call(number=number)), phone_app.Limits())
+                phone_app.sync_android_app(store, CONFIG, ACCOUNT)
+            return [e['source_id'] for e in store.events(['phone'])]
+        self.assertEqual(ids('(555) 010-0123'), ids('(555) 010-0177'))
+
+    def doubled(self, moments=130):
+        """A Machine from before the fix: the same calls from four devices, three in one day and one six days later."""
+        made = {}
+        for n, stamp in enumerate(('2026-12-01T08:00:00+00:00', '2026-12-01T09:00:00+00:00', '2026-12-01T18:00:00+00:00', '2026-12-07T08:00:00+00:00')):
+            events = []
+            for i in range(moments):
+                if n == 3 and i % 10 == 0:
+                    continue  # past the 30 days by then
+                kind = i % 4
+                raw = phone_calls.envelope(f'device-{n}', call(id=1000 * n + i, at=AT_MS + i * 60_000, direction=phone_calls.DIRECTIONS[kind],
+                                           duration=30 + i if kind < 2 else 0, number='' if i % 13 == 0 else f'(555) 010-{i:04d}', name='',
+                                           presentation='restricted' if i % 13 == 0 else 'allowed'), lambda: AT_MS / 1000 + 10 ** 6)
+                events.append(phone_calls.event('phone', raw, CONFIG))
+            with pinned(stamp):
+                self.store.commit_page('phone', {}, events)
+        with self.store.connect() as db:
+            for r in db.execute('SELECT id,occurred_at FROM events ORDER BY id'):
+                made.setdefault(r[1], []).append(r[0])
+        return made
+
+    def test_doubled_calls_become_the_first_one_kept(self):
+        made = self.doubled()
+        first, double = made[min(made)][:2]
+        a_missed = sorted(made)[2]
+        with self.store.connect() as db:
+            db.execute('UPDATE events SET analyzed_version=0')
+            db.execute('UPDATE events SET analyzed_version=version WHERE id=?', (double,))
+            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,status,created_at,event_ids,account_ids) VALUES('s1','s1','Call back','','suggested',?,?,'[\"phone\"]')",
+                       (NOW, json.dumps([double, first, made[a_missed][3]])))
+            both = [made[a_missed][3], made[a_missed][0]]
+            for event_id in both:
+                db.execute("INSERT INTO proposal_evidence VALUES('p1','s1',1,?,1)", (event_id,))
+            db.execute("INSERT INTO proposal_revisions(id,suggestion_id,revision,state,made_by,said_by,logged_at,title) VALUES('p1','s1',1,'made','review','review',?,'Call back')", (NOW,))
+            db.execute("INSERT INTO promises(direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) VALUES('mine','x','Call back',?,?,'phone','open',?,?)", (NOW, both[0], NOW, NOW))
+            db.execute("INSERT INTO learning_signals(kind,ref,at,status,updated_at) VALUES('miss',?,?,'new',?)", (str(both[0]), NOW, NOW))
+            db.execute("INSERT INTO analyses(id,started_at,status,items) VALUES('a1',?,'ok',?)", (NOW, json.dumps([{'id': double, 'version': 1}, {'id': first, 'version': 1}])))
+        total = sum(map(len, made.values()))
+        went = joined_calls.join_doubled(self.store, moments=20)
+        self.assertEqual((sum(went.values()), set(went)), (total - len(made), set(phone_calls.DIRECTIONS)))
+        with self.store.connect() as db:
+            rows = {r['id']: r for r in db.execute("SELECT * FROM events WHERE kind='android.call'")}
+            self.assertEqual(sorted(rows), sorted(ids[0] for ids in made.values()))
+            self.assertEqual(json.loads(db.execute("SELECT event_ids FROM suggestions WHERE id='s1'").fetchone()[0]), [first, made[a_missed][0]])
+            self.assertEqual([i['id'] for i in json.loads(db.execute("SELECT items FROM analyses WHERE id='a1'").fetchone()[0])], [first])
+            one = made[a_missed][0]
+            self.assertEqual([r[0] for r in db.execute('SELECT event_id FROM proposal_evidence')], [one])
+            self.assertEqual(db.execute('SELECT title FROM proposal_revisions').fetchone()[0], 'Call back')  # its words stay
+            self.assertEqual(db.execute('SELECT event_id FROM promises').fetchone()[0], one)
+            self.assertEqual(db.execute("SELECT ref FROM learning_signals WHERE kind='miss'").fetchone()[0], str(one))
+            self.assertEqual(rows[first]['analyzed_version'], rows[first]['version'])  # read once: never again
+            self.assertEqual(rows[made[a_missed][0]]['analyzed_version'], 0)
+            gone = json.loads(rows[first]['metadata'])['joined']  # what went, whole
+            self.assertEqual([g['id'] for g in gone], made[min(made)][1:])
+            self.assertEqual(gone[0]['metadata']['device'], 'device-1')
+        self.assertEqual(joined_calls.join_doubled(self.store), {})  # once
+        with pinned(NOW):
+            self.accept(batch(call(id=9001, at=AT_MS + 5 * 60_000, direction='outgoing', duration=35, number='(555) 010-0005', name='')))
+        self.assertEqual(self.sync()['events'], 0)  # and the log sent once more brings nothing
+
+    def test_without_doubled_calls_no_table_is_searched_for_them(self):
+        with pinned(NOW):  # two calls of one moment, to two people: not one kept twice
+            self.accept(batch(*(call(id=i, at=AT_MS, direction='outgoing', duration=30, number=f'(555) 010-000{i}', name='') for i in (1, 2))))
+            self.assertEqual(self.sync()['events'], 2)
+        with mock.patch.object(joined_calls, 'follow') as follow:
+            self.assertEqual(joined_calls.join_doubled(self.store), {})
+        follow.assert_not_called()
+        with mock.patch.object(self.store, 'connect', wraps=self.store.connect) as connect:
+            self.assertEqual(joined_calls.join_doubled(self.store), {})
+        self.assertEqual(connect.call_count, 1)  # over: whether it was done, and nothing else
+
+    def test_a_clean_up_that_stops_halfway_goes_on(self):
+        made = self.doubled(moments=30)
+        real, calls = joined_calls._join, []
+
+        def stops(*args):
+            calls.append(1)
+            if len(calls) == 3:
+                raise RuntimeError('power cut')
+            return real(*args)
+        with mock.patch.object(joined_calls, '_join', stops), self.assertRaises(RuntimeError):
+            joined_calls.join_doubled(self.store, moments=5)
+        with self.store.connect() as db:
+            left = db.execute("SELECT count(*) FROM events WHERE kind='android.call'").fetchone()[0]
+        self.assertGreater(left, 30)
+        self.assertEqual(sum(joined_calls.join_doubled(self.store, moments=5).values()), left - 30)
+        with self.store.connect() as db:
+            self.assertEqual(sum(len(json.loads(r[0]).get('joined', ())) for r in db.execute('SELECT metadata FROM events')), sum(map(len, made.values())) - 30)
 
     def test_a_call_time_ahead_is_clamped_and_the_phones_time_kept(self):
         # the clamp reads the Machine's real clock (phone_app.accept passes time.time), which pinned() doesn't set: a
@@ -158,12 +294,12 @@ class PhoneCalls(unittest.TestCase):
                                ('pbx', '{}', (dt.datetime.fromisoformat(NOW) - dt.timedelta(minutes=5)).isoformat(), error, failures))
             healthy()
             with pinned(NOW):
-                self.accept(batch(call(id=1, via='com.example.voip'), call(id=2)))  # the second is a SIM call
+                self.accept(batch(call(id=1, via='com.example.voip'), call(id=2, at=AT_MS + 60_000)))  # the second is a SIM call
             self.sync(config)
             self.assertEqual([e['metadata']['call_id'] for e in self.store.events(['phone'])], [2])
             healthy(error='pbx_signed_out', failures=9)  # broken: the phone's copy comes in
             with pinned(NOW):
-                self.accept(batch(call(id=3, via='com.example.voip')))
+                self.accept(batch(call(id=3, via='com.example.voip', at=AT_MS + 120_000)))
             self.sync(config)
             self.assertEqual(sorted(e['metadata']['call_id'] for e in self.store.events(['phone'])), [2, 3])
 
@@ -180,7 +316,7 @@ class PhoneCalls(unittest.TestCase):
         self.assertEqual(exclusions.connected_apps(config, ACCOUNT, {'sl'}, field='calls'), {})
         self.assertIn('com.Slack', exclusions.connected_apps(config, ACCOUNT, {'sl'}))  # its notifications: COVERS
         with pinned(NOW):
-            self.accept(batch(call(id=1, via='com.Slack'), call(id=2)))
+            self.accept(batch(call(id=1, via='com.Slack'), call(id=2, at=AT_MS + 60_000)))
         self.sync(config)
         self.assertEqual(sorted(e['metadata']['call_id'] for e in self.store.events(['phone'])), [1, 2])
 

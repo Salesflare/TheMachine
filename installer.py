@@ -46,7 +46,7 @@ import urllib.request
 from pathlib import Path
 
 from machine.setup import google_pair
-import locale_prefs
+from machine import locale_prefs
 import message_seal
 import models
 import onboarding

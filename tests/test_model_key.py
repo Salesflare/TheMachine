@@ -12,10 +12,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
 
-import help_chat
-import model_key
+from machine.help import chat as help_chat
+from machine.models import key as model_key
 import model_service
-from model_direct import Down
+from machine.models.direct import Down
 
 KEY = 'test-key-test-key'
 

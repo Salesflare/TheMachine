@@ -1022,6 +1022,15 @@ class NotionTests(unittest.TestCase):
         self.assertEqual((kept['access_token'], kept['refresh_token']), ('ntn_fixture_new', 'ntn_fixture_rotated'))
         self.assertEqual(stat.S_IMODE(self.cred.stat().st_mode), 0o600)
 
+    def test_two_reads_that_find_the_token_ended_refresh_it_once(self):
+        """A refresh token works once: the second read asked with the spent one, and Notion said to sign in again."""
+        first, second = (notion.Source(self.config, self.account, self.helpers) for _ in range(2))
+        self.api.token = 'ntn_fixture_new'  # Notion takes the old one no longer
+        first.call('GET', 'users/me')
+        second.call('GET', 'users/me')
+        self.assertEqual(len(self.api.refreshes), 1)
+        self.assertEqual(second.signin['refresh_token'], 'ntn_fixture_rotated')
+
     def test_a_pasted_token_finds_its_owner_by_their_address(self):
         self.cred.write_text('ntn_' + 'x' * 40)
         self.api.token = 'ntn_' + 'x' * 40
@@ -1106,6 +1115,34 @@ class NotionTests(unittest.TestCase):
         self.assertEqual((news['body'], news['history'], news['analyzed_version'] < news['version']), ('- [ ] Send the new tiers to finance', 0, True))
 
 
+class SharedPages(unittest.TestCase):
+    """A pasted token sees only what the owner shared with it in Notion: with almost nothing there, its card says so."""
+    def test_a_pasted_token_that_sees_few_pages_keeps_the_count_and_a_sign_in_none(self):
+        now = notion.stamp(NOW)
+        source = types.SimpleNamespace(signin=None, helpers=types.SimpleNamespace(SourceError=sources.SourceError), asked=0, found={'results': [{'id': str(i)} for i in range(4)], 'has_more': False})
+
+        def call(method, path, body=None):
+            source.asked += 1
+            if isinstance(source.found, Exception):
+                raise source.found
+            return source.found
+        source.call = call
+        self.assertEqual(notion.visible(source, {}, now)['visible'], 4)
+        source.found = {'results': [], 'has_more': False}
+        few = notion.visible(source, {'visible': 4, 'visible_at': now.isoformat()}, now)  # few: looked at each sync, so the line goes soon
+        self.assertEqual(few['visible'], 0)
+        source.found = {'results': [{'id': str(i)} for i in range(notion.FEW_PAGES + 1)], 'has_more': True}
+        many = notion.visible(source, few, now)
+        self.assertIsNone(many['visible'])
+        asked = source.asked
+        self.assertEqual(notion.visible(source, many, now), {})  # enough: once a day
+        self.assertEqual(source.asked, asked)
+        source.found = sources.SourceError('notion_http', 500)
+        self.assertEqual(notion.visible(source, few, now), {})  # as it was
+        source.signin = {'access_token': 'x'}
+        self.assertEqual(notion.visible(source, few, now), {'visible': None})
+
+
 class PagesInPreparation(unittest.TestCase):
     """Notion pages as knowledge for a to-do's run, the way Obsidian notes are (machine/app/obsidian.py note_lines,
     note-find, note): in the to-do's area only, their text untrusted. And the run is told Notion's search matches titles."""
@@ -1155,7 +1192,7 @@ class PagesInPreparation(unittest.TestCase):
     def test_the_run_is_told_to_search_its_notes_once_when_they_may_hold_it(self):
         """The rule names every notes source of the to-do's area (the registry's notes kinds, a live search, GBrain when
         on) and leaves when to search to the run: once, when the to-do turns on something written down."""
-        import gbrain
+        from machine.knowledge import gbrain
         with self.store.connect() as db:  # nothing matches up front: the rule alone
             db.execute("UPDATE suggestions SET title='Book the venue' WHERE id IN ('work1','home1')")
         rule = self.notes('work1')

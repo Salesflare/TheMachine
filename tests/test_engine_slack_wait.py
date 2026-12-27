@@ -22,6 +22,9 @@ class SlackWait(test_own_loop.Base):
 
     def machine(self, fake):
         given = self.app(fake).config
+        # a real model's room: in Base's small one a run that goes on is folded into notes, which isn't what this is about
+        listed = self.folder / 'openclaw.json'
+        listed.write_text(listed.read_text().replace('"contextWindow": 40000', '"contextWindow": 200000'))
         store = main.Store(self.folder / 'events.sqlite')
         store.accounts = slack.Base.accounts
         store.config = {**given, 'accounts': store.accounts, 'prepare_ahead': False, 'database': str(self.folder / 'events.sqlite'), 'engine': self.program}

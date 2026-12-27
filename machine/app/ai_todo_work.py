@@ -8,7 +8,7 @@ import re
 import agent_jobs
 import ai_access
 from machine import chat_files
-import journal_scrub
+from machine import journal_scrub
 import timeutil
 import preparation_state
 from machine import todo_states

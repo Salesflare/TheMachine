@@ -153,6 +153,7 @@ LAZY = {
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
     'support': ('settings-support.js',),  # Support access: Settings, Security and Report a bug, loaded with either (lazyPeer)
+    'modelacts': ('settings-model-actions.js',),  # Use a reset and the training line's Done, on their press
     'acctbill': ('settings-account-billing.js',),  # Settings, Account's billing lines; not in 'settings', which is at its budget
     'acctsec': ('settings-account-security.css', 'settings-account-security.js'),  # Settings, Account's address, friends, sign-in and data rows; not in 'settings', which is at its budget
     'hostexport': ('settings-export-hosted.js',),  # Export everything on a hosted Machine, through its owner's server (loadExport)
@@ -209,6 +210,7 @@ LAZY = {
     'aisource': ('settings-ai-source.js',),
     'chatgptask': ('shell-chatgpt-ask.js',),  # the card that asks to sign in with ChatGPT again (setupRender), and how a sign-in starts
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
+    'aisheet': ('shell-ai-signin.js',),  # signing in to ChatGPT, Claude or Codex, in one sheet (aiSheet)
     'ownai': ('settings-own-ai.js',),  # Settings, Model: choosing the AI on a Machine that never had OpenClaw
     'telegramown': ('settings-telegram-own.js',),  # Settings, Notifications: The Machine's own Telegram bot, only with Telegram on
     'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
@@ -308,6 +310,7 @@ LAZY_WITH = {
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
     'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
+    'aisheet': ('chatgptask', 'chatgptown'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for both before it draws
     'telegramown': ('settings',),  # asked for only by renderNotify
     'ownai': ('settings',),  # asked for only once Settings is in (renderModelUsage)
     'aisource': ('settings',),  # asked for only by Settings' upkeepRender, with the account's view it reads
@@ -387,7 +390,7 @@ def kinds_json(root=None):
     makes) gets the ones beside this file. "mic": voice input's languages, locale_prefs.mic_languages() ([code, name,
     BCP-47 tag], in the menu's order)."""
     kinds, states, services = _leaf(root, 'kinds'), _leaf(root, 'todo_states'), _leaf(root, 'services')
-    mic = _leaf(root, 'locale_prefs', '').mic_languages()
+    mic = _leaf(root, 'locale_prefs').mic_languages()
     # </ can't end the script element early: no kind or name has one, and < keeps it so if one ever did
     return json.dumps({'kinds': kinds.page(), 'sends': kinds.SENDS, 'todo': todo_groups(states), 'services': services.page(),
                        'mic': mic}, separators=(',', ':'), sort_keys=True).replace('<', '\\u003c')

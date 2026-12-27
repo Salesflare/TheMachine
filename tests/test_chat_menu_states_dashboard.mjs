@@ -53,6 +53,7 @@ try{
    await page.locator('#chat-log .chat-options button').first().waitFor({timeout:5000});
    assert.deepEqual(await page.locator('#chat-log .chat-options button').allTextContents(),['Mark done'],c.title+': Mark done is the one pick'+at)}
   const snoozed=await open(cards[4]);assert.equal(snoozed.menu[0],'Unsnooze','the way back first in the ⋯'+at);
+  assert.ok(snoozed.menu.includes('Mark done'),'one that is done meanwhile can be closed while it is snoozed'+at);
   if(width===1280){
    await open(cards[2]);await page.locator('.chat-menu-list [data-ld-not]').click();await until(()=>decided.some(d=>d[0]===id(3)));
    await open(cards[1]);await page.locator('.chat-menu-list [data-choice="reopen"]').click();await until(()=>decided.some(d=>d[0]===id(2)));

@@ -14,6 +14,7 @@ CONNECT_ACTIONS = (
     'connect_address_signin',
     'connect_answer',
     'connect_cancel',
+    'connect_docs_read',
     'connect_poll',
     'connect_remove',
     'connect_running',
@@ -60,6 +61,7 @@ OWNER_ACTIONS = {
     'decide',
     'detect_signature',
     'digest_row_hide',
+    'doc_off',
     'done_milestone_seen',
     'edit_fact',
     'feedback_reply',
@@ -415,7 +417,7 @@ EXPERIMENT_ACTIONS = {
     'experiment_change',
 }
 OWNER_ACTIONS |= EXPERIMENT_ACTIONS
-# Learnings for The Machine team (team_learnings.py): sharing, Not now, Never ask and the Settings switch are the owner's
+# Learnings for The Machine team (machine/learning/team_learnings.py): sharing, Not now, Never ask and the Settings switch are the owner's
 # own, from their dashboard only. Nothing is sent without their Send on exactly what they saw, or their choice to send
 # automatically from now on; withdrawing a sent one is theirs too.
 LEARNING_ACTIONS = {
@@ -459,7 +461,7 @@ CRM_ACTIONS = {
     'graph_tag',
 }
 OWNER_ACTIONS |= CRM_ACTIONS
-# Help (help_chat.py) and Report a bug (support.report): the owner's own, from their dashboard only. help_ask answers
+# Help (machine/help/chat.py) and Report a bug (support.report): the owner's own, from their dashboard only. help_ask answers
 # and changes nothing; help_article reads one public help article in the owner's language; bug_send sends what the
 # owner wrote, after their tap, with the scrubbed support report (bug_preview, the same report) only when they left
 # Include a support report ticked. bug_offer_open reads a report the agent wrote up in chat (bug_offer, which sends
@@ -477,7 +479,7 @@ SUPPORT_ACTIONS = {
     'support_access',
 }
 OWNER_ACTIONS |= SUPPORT_ACTIONS
-# GBrain (gbrain.py, optional): turning it on (with the owner's consent), Work too, and off; the owner's own, from the
+# GBrain (machine/knowledge/gbrain.py, optional): turning it on (with the owner's consent), Work too, and off; the owner's own, from the
 # dashboard only (Connections, + Add, GBrain).
 GBRAIN_ACTIONS = {
     'gbrain_off',
@@ -665,6 +667,7 @@ DASHBOARD_ACTIONS = frozenset({
     'detect_signature',
     'digest_row_hide',
     'digest_sent',
+    'doc_off',
     'done_milestone_seen',
     'draft_on_open',
     'draft_touched',

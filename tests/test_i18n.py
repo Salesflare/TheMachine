@@ -10,7 +10,7 @@ import unittest
 from unittest import mock
 
 import i18n
-import locale_prefs
+from machine import locale_prefs
 import machine.prompts.profile as machine_prompts_profile
 import machine.prompts.review as machine_prompts_review
 import machine.store.cards as machine_store_cards
@@ -154,7 +154,7 @@ class CatalogTest(unittest.TestCase):
             'No Android phone is paired with OpenClaw',
             # Only for an owner who ran `assistant openclaw unused` and whose OpenClaw folder is gone since (machine/engine/own_move.py)
             'OpenClaw’s folder is missing or not complete. Your Machine still needs the notes, skills and tool rules in it.',
-            # Routines: only shown to an owner who made scheduled jobs in OpenClaw themselves (routine_imports.py)
+            # Routines: only shown to an owner who made scheduled jobs in OpenClaw themselves (machine/routines/routine_imports.py)
             'From your OpenClaw jobs. Each one ran once to show you.',
             'Turn off the old OpenClaw job?',
             'This Machine takes its AI from OpenClaw’s settings.',  # own_ai.place: only said where OpenClaw is

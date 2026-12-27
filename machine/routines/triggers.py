@@ -259,7 +259,7 @@ def passes(trigger, row, owner_ids=()):
     m = _meta(row)
     if row['kind'] not in trigger['kinds'] or row['deleted']:
         return False
-    if m.get('routine') or m.get('sent_job') or machine_notice(row['kind'], m) or reactions.of(row['kind'], m, row['body']):
+    if m.get('routine') or m.get('sent_job') or machine_notice(row['kind'], m) or reactions.silent(row['kind'], m, row['body']):
         return False  # The Machine's own: a routine's draft, a send from a to-do, its notices; a reaction is never a message
     mine = own_message(row, owner_ids) or bool({'SENT', 'DRAFT'} & set(m.get('labels') or ()))
     if row['kind'] in INVITE_KINDS:

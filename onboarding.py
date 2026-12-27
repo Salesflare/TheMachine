@@ -39,7 +39,7 @@ from connectors import shop
 from machine import grant_history, openclaw_cli, openclaw_off, services as service_registry
 from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
-from machine.sources import calendar_setup, google_api, groups, imap_setup, imessage, phone_words, teams_setup
+from machine.sources import calendar_setup, gog_docs, google_api, groups, imap_setup, imessage, phone_words, teams_setup
 from machine.sources.signin_organization import organization_of  # noqa: F401
 from machine.dashboard_link import dashboard_address
 from machine.sources.reading import NOT_INSTALLED, NOT_SET_UP
@@ -85,7 +85,7 @@ PLACEHOLDERS = {'email': 'alex@example.com', 'connection_id': '00000000-0000-000
 IDENTITY = {'id', 'email', 'signin', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
             'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
             'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id',
-            'scope_check', 'workspace', 'member_name'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
+            'scope_check', 'workspace', 'member_name', 'member_id', 'member_email'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
 # The source is set up but can't serve right now (shared browser in use, rate limit): saved anyway, and the
 # collector's own retry reads it, instead of failing setup over a moment's contention.
 BUSY = ('x_browser_busy', 'linkedin_browser_busy', 'x_rate_limited', 'outlook:microsoft_signin_pending', 'microsoft_broker_busy', 'microsoft_signin_blocked')
@@ -2182,8 +2182,7 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
         account.update(own)  # it reads in the browser it was signed in with, also once others are added
     # Redoing a connection: its key or sign-in as it was, put back when the new one is refused (another account's
     # sign-in, a mistyped token), so a working connection never breaks on a failed redo
-    place = existing and (config.get('credentials') or {}).get(account.get('credential') or '')
-    place = Path(place).expanduser() if place else None
+    place = importlib.import_module('machine.fleet.same_account').key_file(config, account) if existing else None
     before = place.read_text() if place and place.is_file() else None
     try:
         with importlib.import_module('machine.sources.google_step').keeping(config, account):
@@ -2193,6 +2192,7 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
         if before is not None and place.read_text() != before:
             write_private(place, before)
         raise
+    account, existing = importlib.import_module('machine.fleet.same_account').signed_in(config, account, existing, account_id or service in STEPS, setup_of(service).get('browser'), write_private)
     if error and error.startswith(BUSY):
         ui.say(f'  ! not read yet: {hint(error) or error}. Saved; the first sync reads it.')
     if not existing and getattr(ui, 'guess', False) and account.get('email') and service not in (*BOTH, 'shop'):
@@ -2256,7 +2256,7 @@ def disconnect(config_path, account_id):
         forget(config, account, assistant().CONNECTOR_HELPERS)  # also withdrawn at TickTick
     elif kind == 'search_console':
         importlib.import_module('connectors.search_console').forget(config, account)  # its own sign-in, never the one for mail
-    config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id]
+    config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id and gog_docs.mail_of(config, a) is not account]  # its Google Docs too
     save(config_path, config)
     return account
 

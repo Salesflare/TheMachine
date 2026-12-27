@@ -36,7 +36,7 @@ $('#open-settings').onclick=()=>showSettings();
 document.addEventListener('click',e=>{const a=e.target.closest('[data-settings-at]');if(!a)return;e.preventDefault();$('#toast').classList.remove('show');lazyRun('settings',()=>settingsAt(a.dataset.settingsAt))});
 $('#settings-tabs').onclick=e=>{const b=e.target.closest('[data-settings-tab]');if(!b)return;showSettings(b.dataset.settingsTab)};
 $('nav').addEventListener('click',e=>{if(!e.target.closest('button')?.dataset.tab)return;$('#open-settings').setAttribute('aria-current','false');if(location.hash.startsWith('#settings'))history.replaceState(null,'',location.pathname+location.search)});
-// Feedback, Share learnings with The Machine team (team_learnings.py): a quiet card, then exactly what would be sent, item
+// Feedback, Share learnings with The Machine team (machine/learning/team_learnings.py): a quiet card, then exactly what would be sent, item
 // by item, to edit or remove. An item's error log goes only when ticked (off by default), the owner's email only when
 // ticked. Send, Not now and Never ask; the Settings switch turns the asking on or off. A refresh keeps what is typed.
 let shareOpen=false,shareKey='';const shareDraft={id:'',items:{},named:false,auto:false};

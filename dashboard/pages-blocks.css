@@ -9,7 +9,7 @@
 .pg-card{padding:14px 18px 16px;border:1px solid var(--c-line);border-radius:var(--r-lg);background:var(--surface)}
 .pg-h{display:flex;align-items:center;gap:8px;min-height:32px;margin:0 -8px 4px 0}.pg-card h3{flex:1;min-width:0;margin:0;font-size:var(--fs-md);font-weight:var(--fw-strong);overflow-wrap:anywhere}
 .pg-card h3 textarea{font:inherit;border-bottom:1px solid var(--c-accent)}
-#pages .pg-days,.pg-sub .pg-days{width:auto;min-height:30px;height:30px;margin:0;padding:0 22px 0 8px;border:0;background-color:transparent;box-shadow:none;color:var(--muted);font-size:var(--fs-sm);text-align:right;cursor:pointer}.pg-sub .pg-days{margin:0 5px 0 auto;background-position:right 2px center}.pg-days:hover{color:var(--text)}
+#pages .pg-days,.pg-sub .pg-days{width:auto;min-height:30px;height:30px;margin:0;padding:0 22px 0 8px;border:0;background-color:transparent;box-shadow:none;color:var(--muted);font-size:var(--fs-sm);text-align:right;cursor:pointer}.pg-sub .pg-days{margin:0 5px 0 auto;background-position:right 2px center}.pg-days:hover{color:var(--text)}.pg-sub .pg-board{max-width:55%;margin:0 0 0 -8px;text-align:left;text-overflow:ellipsis}
 .pg-text{display:flex;align-items:flex-start;gap:8px;padding:2px 11px 2px 0}.pg-text textarea,.pg-body .pg-write{font:400 1rem/1.6 var(--sans)}
 .pg-body .pg-write{min-height:44px;padding:6px 0}.pg-write::placeholder{color:var(--faint)}
 .pg-wants{display:grid;justify-items:start;gap:12px;padding:4px 0 8px;font-size:var(--fs-md)}.pg-wants p{margin:0}
@@ -32,3 +32,5 @@
 .pg-line button{width:28px;height:28px;min-height:0;margin:0 -8px 0 -4px;padding:0;border:0;background:none;box-shadow:none;display:grid;place-items:center;color:var(--faint)}.pg-line svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.pg-line button:hover{color:var(--text)}
 .pg-with>summary{width:auto;height:32px;padding:0 8px;margin:0 -8px;color:var(--muted);font-size:var(--fs-sm);white-space:nowrap}.pg-with .fact-menu-list{left:-8px;right:auto;min-width:190px}.pg-pick button{grid-template-columns:16px 1fr;align-items:center}.pg-pick svg{width:16px;height:16px;fill:none;stroke:var(--c-accent);stroke-width:2.2;visibility:hidden}.pg-pick [aria-checked="true"] svg{visibility:visible}.pg-pick [aria-disabled="true"]{color:var(--faint);cursor:default}
 @media(max-width:560px){.pg-text{padding-right:7px}.pg-card{padding:12px 14px 14px}.pg-tiles{grid-template-columns:1fr 1fr}.pg-line button{height:36px}.pg-legend{display:grid;gap:0}.pg-line b{margin-left:auto}.pg-line b:last-child{margin-right:22px}.pg-with{justify-self:start}}
+/* The board's own Pipeline box in a block that has the frame and the name already */
+.pg-card .pipeline{margin:0;border:0;background:none}.pg-card .pipeline>summary{padding:0 0 10px}.pg-card .pipeline>summary b{display:none}.pg-card .pipe-grid{padding:0}

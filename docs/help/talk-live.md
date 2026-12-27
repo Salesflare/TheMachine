@@ -11,7 +11,7 @@ keywords: talk live, voice, conversation, speak, call, realtime, openai, chatgpt
 
 In a to-do's chat, tap the wave next to the mic and allow the microphone if asked. When the bar says **Live**, talk as on a call. The Machine answers out loud. Talk over it to interrupt.
 
-It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. Times follow your [Work hours](work-hours.md) time zone.
+It knows this to-do: its messages, draft and chat, and it can look up your other to-dos. Say "mark this as done", "snooze it until tomorrow at 9" or "not needed" and it does it. Say "no, not that" right after to take it back. "Tomorrow" is tomorrow, on a weekend too, and it says the day the to-do comes back. Times follow your [Work hours](work-hours.md) time zone.
 
 It listens in the app's language and the languages your browser lists. On a hosted Machine with the newer voice, it speaks one language, the one set for Voice input or else the app's. Ask for another and it switches. Coughs, noise and other languages get no answer and stay out of the transcript.
 
@@ -57,7 +57,7 @@ To send a draft, say so. The Machine reads it out (who it goes to, with every Cc
 
 - It sends exactly the draft it read. If it left out a person, a Cc or Bcc, a file, an amount, a "not" or where a link goes, nothing goes and it says what it missed. Missed twice, the draft waits for you on the screen. If the draft changes, it reads and asks again.
 - A draft too long to read aloud (over 4,000 characters, or over 20 people) waits for you on the screen. A question you don't answer within 3 minutes expires.
-- Anything but a clear yes sends nothing.
+- Anything but a clear yes sends nothing. The yes has to answer the question about sending: a yes to "Want me to read it again?" doesn't send.
 - A draft you already saw or heard isn't read again. It only asks, like "Send it to Pat?".
 - The same works for a to-do's other steps: adding events, inviting people, changing a Linear issue. Talk says what will happen, and one yes can cover several.
 - "What did I send?" reads out the message that went out.

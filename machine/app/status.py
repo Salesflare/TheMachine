@@ -37,6 +37,7 @@ from machine.text import clamp
 import message_seal
 import model_check
 from machine import notify
+from machine.sources import gog_docs
 from models import claude_plan_route, main_model, model_ready
 from machine.sources.reading import gog_signin_command, NOT_INSTALLED, NOT_SET_UP
 from timeutil import clock, now
@@ -189,6 +190,7 @@ def claude_signin_item(config, manage, clock=time.time):
     # signed out, nothing works: it stays through a new owner's hello too (`stay`, renderNeedsYou), like a signed-out connection
     return {'id': 'claude-signed-out' if not found['signed_in'] else 'claude-signin-ends', 'text': text,
             'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: claude auth login',
+            **({'sheet': 'claude'} if manage else {}),
             **({'stay': True} if not found['signed_in'] else {})}
 
 
@@ -200,7 +202,7 @@ _service = {'at': 0.0, 'view': None, 'recorded': {}}
 def sign_in_service(config, store=None, clock=time.time):
     """The sign-in service (machine/credentials/health.py) for Settings and Needs you, read at most every
     SERVICE_EVERY seconds; None with its flag off. With a store, a change into 'down' or 'failing' is counted once in
-    that store's error reports (error_feed.py, a fixed code: never a value), so the team hears of it. The state last
+    that store's error reports (machine/error_feed.py, a fixed code: never a value), so the team hears of it. The state last
     counted is kept per store, apart from the cache: a read without a store (Needs you) never hides a change."""
     if clock() - _service['at'] >= SERVICE_EVERY:
         try:
@@ -229,10 +231,10 @@ def chatgpt_signin_item(config, manage):
 
 def oauth_signin_item(provider, manage, config=None):
     if provider == 'chatgpt' and config and own_chatgpt.asks(config):  # The Machine's own sign-in, in Settings
-        return {'id': 'chatgpt-signed-out', 'text': ai_signin.signout_text(provider)[1], 'url': '#settings/model', 'action': 'Sign in again', 'stay': True}
+        return {'id': 'chatgpt-signed-out', 'text': ai_signin.signout_text(provider)[1], 'url': '#settings/model', 'action': 'Sign in again', 'sheet': 'own', 'stay': True}
     return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
             'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
-            'stay': True}
+            **({'sheet': provider} if manage and provider in ai_signin.SHEETS else {}), 'stay': True}
 
 
 def needs_you(config, checked=None):
@@ -659,6 +661,8 @@ class StatusApp:
         result['chat_model'] = self.chat_model_view()
         try:  # the limit banner: a usage limit reached, which one and when it resets
             result['model_pause'] = self.model_pause()
+            if silent := self.silent_item(result['needs_you'], (result.get('review_health') or {}).get('last_completed'), result['model_pause']):
+                result['needs_you'].append(silent)
         except Exception as error:  # noqa: BLE001 - the dashboard shows without it
             LOG.error('model pause error=%s', type(error).__name__); result['model_pause'] = None
         result['review_pause'] = self.review_pause()
@@ -727,6 +731,18 @@ class StatusApp:
             connector.update(reconnect_help(account, manage, docs_offered(self.config, kind)))
             if connector.get('error') == 'connector_code':  # an own connector whose code doesn't load: signing in again can't help, so no Reconnect
                 connector['code_note'] = i18n.t('This connector’s code needs an update: ask The Machine in chat to fix it.')
+            if account and account.get('service') == 'notion' and isinstance(told.get('visible'), int):  # a pasted token sees only what is shared with it
+                seen = told['visible']
+                connector['share_note'] = (i18n.t('Notion shares no pages with this connection yet.') if not seen
+                                           else i18n.t('Notion shares only {} pages with this connection.', seen)) \
+                    + ' ' + i18n.t('In Notion, open a page at the top of your sidebar, press ••• and Connections, and add this one. The pages under it come along.')
+            if gog_docs.reads_here(account):  # its sign-in is a Gmail account's here: signed in again there
+                connector['reconnect_account'] = next((a['id'] for a in self.config['accounts'] if gog_docs.mailbox(a) and a['email'] == account['email']
+                                                       and a['client'] == account['client']), None)
+                if connector.get('error') and not connector['reconnect_account']:
+                    connector['code_note'] = i18n.t('Connect this Gmail account again to read its Google Docs.')
+                if (connector.get('error') or '').startswith('docs_api_off'):
+                    connector['code_note'] = i18n.t('The Google Drive API is off in this sign-in’s own Google project. Turn it on there, and this starts by itself.')
             if account and account.get('service') == 'ticktick':
                 expires = told.get('ticktick_expires_at')
                 if not connector.get('error') and isinstance(expires, (int, float)) and 0 < expires - clock().timestamp() <= 7 * 86400:

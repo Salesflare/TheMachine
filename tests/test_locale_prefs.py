@@ -1,4 +1,4 @@
-"""Language and region (locale_prefs.py): the date order and clock follow the owner's region, Time format overrides the
+"""Language and region (machine/locale_prefs.py): the date order and clock follow the owner's region, Time format overrides the
 clock, a Machine without a region keeps US dates and 24-hour times, and the dashboard formats like the server."""
 import datetime as dt
 import json
@@ -12,7 +12,7 @@ from machine.sending import calendar_writes
 from machine.fleet import family
 from machine.fleet import requests as fleet_requests
 import installer
-import locale_prefs
+from machine import locale_prefs
 import dashboard_parts
 import machine.main as machine_main
 

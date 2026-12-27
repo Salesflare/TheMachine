@@ -57,7 +57,7 @@ passes, routines, prepared drafts: `background_pause`'s `signin` window). The ow
 for themselves still go. When a
 failed test passes again, the next check of new messages starts at once instead of after its back-off. With an API key or a ChatGPT sign-in
 that is `openclaw infer model run --gateway`, a raw model call. A Claude model that runs through Claude Code goes
-through Claude Code's own print mode (`claude_print.py`, about 550 tokens), since `infer model run` never takes the
+through Claude Code's own print mode (`machine/models/claude_print.py`, about 550 tokens), since `infer model run` never takes the
 Claude Code route. It signs in only the way OpenClaw's Gateway starts Claude Code (no settings files: its own
 credentials), so a sign-in the Gateway can't use fails the test too. Only that model can answer: no fallback stands in. When a Claude plan fails it, the dashboard adds
 that this needs a paid plan, unless Claude reports the plan as paid. When a ChatGPT sign-in fails it, it adds that the
@@ -82,7 +82,8 @@ Then `openclaw models set openai/gpt-6.2-sol`. Background work on this sign-in u
 A confirmed lapse goes to **Needs you** even when OpenClaw manages the sign-in. During work hours The Machine also
 tells the owner once by push, Telegram, and email, according to their **Results and questions** settings. For any
 provider, the push and lapse email say that checks and preparations wait until sign-in. The email has one
-**Sign in again** button when it can link to setup or to the dashboard. The Machine doesn't warn ahead of ordinary
+**Sign in again** button when it can link to the dashboard. On a hosted Machine the push, Telegram and email links open
+the dashboard with its sign-in sheet open (see [Signing in again](#signing-in-again)). The Machine doesn't warn ahead of ordinary
 access token expiry: OpenClaw or [the sign-in service](credential-broker.md) normally renews it. An API key failure
 is not a ChatGPT sign-out.
 
@@ -113,11 +114,17 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   next sign-in ends. A
   sign-in whose refresh failed earlier ("OAuth session expired and could not be refreshed") counts as signed out the
   same way once the AI's short test fails with it, though `claude auth status` still says logged in. Sign in
-  again with `claude auth login` (on a hosted Machine: **Sign in again** on its setup page). A lapsed sign-in is
+  again with `claude auth login` (on a hosted Machine: **Sign in again** on the dashboard). A lapsed sign-in is
   yours to fix, not a bug: the failed test, reviews and preparations it stops are not sent as error reports.
+  A review that fails without a reason asks for that short test once; when the test finds the sign-in ended, the
+  review's own error becomes `auth_failed` too, in place of `runtime_error`. A usage limit, an outage or a network
+  fault never counts as signed out.
+- No finished review for three days while messages wait shows one line in Needs you, whatever the cause, unless a
+  sign-in or limit line there says it already (`machine/app/ai_silent.py`). The error reports get one line a day
+  (`ReviewsSilent.<last error>`), never for an ended sign-in or a plan at its limit.
 - One-shot turns (the short test, Help, bringing in a CSV, the bug report check, mail cleanup, notes, subscriptions,
   the weekly missed-work audit) run through
-  Claude Code's own print mode (`claude -p`, `claude_print.py`): no tools, MCP servers, skills, settings files or saved
+  Claude Code's own print mode (`claude -p`, `machine/models/claude_print.py`): no tools, MCP servers, skills, settings files or saved
   session, and a one-line system prompt. Nothing asks further after such a turn, so it is not kept in Anthropic's prompt cache
   (`DISABLE_PROMPT_CACHING`): a plan would keep it for an hour, at twice the input price. `openclaw infer model run` never takes the Claude Code route. `"claude":
   "/path/to/claude"` in config.json uses another binary.
@@ -173,7 +180,7 @@ A new install starts at thinking `low` (`NEW_THINKING` in installer.py): good re
 ## Direct calls
 
 With `"direct_key_calls": true` (off by default), a one-shot turn on Included AI, or on a provider of your own, calls
-that provider itself (`model_key.py`) instead of running an agent turn in OpenClaw's Gateway. Do it runs and chats with
+that provider itself (`machine/models/key.py`) instead of running an agent turn in OpenClaw's Gateway. Do it runs and chats with
 tools stay on OpenClaw.
 
 - **Which:** a provider in `openclaw.json` that speaks `openai-responses`, with its key written there or in a private file
@@ -347,7 +354,7 @@ history before it can make further changes; an uncertain send still needs reconc
 
 ## Included AI (hosted accounts)
 
-A hosted account can include its AI, so the owner needs no sign-in of their own. The control plane gives the Machine an OpenClaw provider named `included` (API `openai-responses`), whose base URL is the control plane's own metered route, `<account host>/ai/v1`, and whose key is the Machine's existing credential with the control plane (its app token file): no model key or AI token of any kind sits on the Machine. The control plane holds the Azure credential, forwards each call and counts the tokens per Machine. Its models are `gpt-6-luna` (the main model: reviews, Do it, chats) and `gpt-6.1-terra` (drafts prepared ahead), both in `agents.defaults.models`. They run on Microsoft Azure OpenAI, which can process a request in any region where it offers the model. Each call also names the kind of work it is for in the header `X-Machine-Purpose` (`review`, `draft` for a to-do prepared ahead, `do_it`, `change`, `chat`, `routine` or `other`), so the control plane can count what each costs: never what it says, and the control plane doesn't pass it on. OpenClaw's calls get it from the plugin (`openclaw-plugin/purpose.ts`, registered only where the `included` provider is set up); The Machine's own direct calls (`model_key.py`) send it themselves. A call without one counts as unknown: OpenClaw's one-shots (`openclaw infer model run`) do.
+A hosted account can include its AI, so the owner needs no sign-in of their own. The control plane gives the Machine an OpenClaw provider named `included` (API `openai-responses`), whose base URL is the control plane's own metered route, `<account host>/ai/v1`, and whose key is the Machine's existing credential with the control plane (its app token file): no model key or AI token of any kind sits on the Machine. The control plane holds the Azure credential, forwards each call and counts the tokens per Machine. Its models are `gpt-6-luna` (the main model: reviews, Do it, chats) and `gpt-6.1-terra` (drafts prepared ahead), both in `agents.defaults.models`. They run on Microsoft Azure OpenAI, which can process a request in any region where it offers the model. Each call also names the kind of work it is for in the header `X-Machine-Purpose` (`review`, `draft` for a to-do prepared ahead, `do_it`, `change`, `chat`, `routine` or `other`), so the control plane can count what each costs: never what it says, and the control plane doesn't pass it on. OpenClaw's calls get it from the plugin (`openclaw-plugin/purpose.ts`, registered only where the `included` provider is set up); The Machine's own direct calls (`machine/models/key.py`) send it themselves. A call without one counts as unknown: OpenClaw's one-shots (`openclaw infer model run`) do.
 
 The Machine counts as on Included AI while the main model's provider is `included` (`models.included`). **Settings → Model → AI** shows the account's choice, Included or Your own, from `ai` in `/_machine/account`, and switches with a POST to `/_machine/ai` (`{"source": "included"}` or `{"source": "own"}`) from the dashboard's own page, signed in as the owner. Your own's sign-ins are the account's AI step (`/_machine/account-hop`, `to=ai`). Each calendar month has a cap per Machine, counted in what its calls cost (Terra costs about ten times Luna); the view's `used` and `cap` are in US dollars (`unit`), and Settings shows the share used; past it the route answers 429 (`included_ai_cap`) until the month resets, the owner's own AI takes over if there is one (below), and else Settings offers **Connect your own model**. Without that view (a self-hosted Machine, or an account that doesn't offer it) nothing changes.
 
@@ -370,6 +377,17 @@ again; Included stays the choice. A run that is going ends on the model it began
 `{"source": "over", "on": false}` to `/_machine/ai`. **Settings → Model → AI** says the same and turns it on again. A chat
 or Help with an Included AI model picked goes on with the main model meanwhile, and the pick stays (`over_args`). A usage
 limit of their own then holds work as usual.
+
+<a id="signing-in-again"></a>**Signing in again.** One sheet on the dashboard for every kind (`dashboard/shell-ai-signin.js`, `aiSheet`): ChatGPT,
+Claude and Codex on a hosted Machine, Codex on a self-hosted one (`machine/agents/codex_signin.py`), and The Machine's own ChatGPT
+sign-in. Needs you, Settings, Connections and `#signin-ai=chatgpt|claude|codex` open it; only the provider's own page
+opens beside it. On a hosted Machine it starts and follows the account's commands (`GET`/`POST /_machine/ai-signin`, the
+cloud's `web/ai_signin.py`): owner only, from this page only, codes never stored in the browser. Stop and Claude's code name
+the attempt they mean (`mark`). Codex by a link waits for one press, as a start also picks where coding to-dos run. It asks by provider,
+not by a command's id, so a page that loads again, or an app that was in the background, goes on where it was (only which
+sheet was open is kept, 20 minutes). An account without that route, or a sign-in only its page can do, gets the AI step
+as before. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`) and says what came of
+it. One that is cut off or turned down leaves the sign-in before as it was.
 
 **No working AI on a hosted Machine.** While Needs you links to the account's AI step (no model yet, or one that can't
 run), the dashboard reads `GET /_machine/ai` (at most once a minute, `dashboard/shell-ai-offer.js`) and, where the account
@@ -448,7 +466,7 @@ when it resets.
   first ones find out. They go one per round, at most `preparation_concurrency` at once. One with a model picked for its
   chat still waits when only a fallback works. A wait of 30 minutes or less, with no reset known, just runs out.
 
-**Pacing.** Background work paces itself on those windows (`model_budget.py`). With a fallback in
+**Pacing.** Background work paces itself on those windows (`machine/models/budget.py`). With a fallback in
 `agents.defaults.model.fallbacks` on another provider (a custom provider, an API key, another plan), OpenClaw moves to
 it once the main model's limit is reached, so The Machine sets the pacing aside while that fallback works
 (`model_fallback.py`):
@@ -472,9 +490,9 @@ signed in to the same ChatGPT account (same email and plan).
 - On a hosted Machine, only OpenClaw is signed in at first, and its sign-in can't be handed to the Codex CLI: OpenClaw
   doesn't report the resets (`usage.status` and the Codex plugin's `codex.accountUsage` keep only the windows, plan and
   credit balance), and the app server's only way to take outside tokens is marked internal to OpenAI. So the Codex
-  CLI on the server gets its own device sign-in, on the setup page's Codex step. Until it is signed in to the same
+  CLI on the server gets its own device sign-in, in the dashboard's sign-in sheet or on the setup page's Codex step. Until it is signed in to the same
   account (`reset_setup` in the model status), Settings and the reached-limit notes show **Turn on resets**, which
-  opens that step, and To-dos shows its line (before work stops, or once a limit is reached) with **Turn on resets**
+  opens that sheet, and To-dos shows its line (before work stops, or once a limit is reached) with **Turn on resets**
   instead of a count.
 - Otherwise it shows only **See resets in ChatGPT**, which opens ChatGPT's Codex usage page. On a Team or Business
   plan, pick that workspace there.

@@ -7,7 +7,7 @@ const shownProven=n=>{const s=n.success||n.board?.success;return !!(s?.done&&s.d
 // The board's follow-ups as last loaded for the Graph (fuLoad): an edit clears them (graphPost).
 let fuKept=null;
 // Read here, in the review (LAZY 'followups') and in the Graph's parts, so they are in the main script
-const FU_CHANNELS={email:'Email',linkedin:'LinkedIn',whatsapp:'WhatsApp',slack:'Slack',telegram:'Telegram',signal:'Signal chats',intercom:'Intercom'};
+const FU_CHANNELS={email:'Email',linkedin:'LinkedIn',whatsapp:'WhatsApp',slack:'Slack',telegram:'Telegram',signal:'Signal',intercom:'Intercom'};
 const fuChip=()=>html`<span class="fu-chip">${t('Paused')}</span>`;
 function fuGroupCard(g,all){const list=all.filter(s=>s.status==='prepared'),writing=all.length-list.length,names=all.map(s=>s.follow_up.name||s.follow_up.project),first=names.slice(0,3);
  const title=fuGroupTitle(all);

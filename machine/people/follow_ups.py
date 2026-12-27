@@ -753,7 +753,7 @@ def messages(db, project_id, mine=mine_default):
                       'ORDER BY e.occurred_at,e.id', (json.dumps(MESSAGE_KINDS), int(project_id), 'project:' + str(project_id))).fetchall()
     # a reaction is no message in it: it never says who wrote last (machine/reactions.py)
     return [{'id': r['id'], 'at': r['occurred_at'], 'mine': mine(dict(r)), 'channel': CHANNEL_KINDS.get(r['kind'], 'x')} for r in rows
-            if not reactions.of(r['kind'], _meta(r['metadata']))]
+            if not reactions.silent(r['kind'], _meta(r['metadata']))]
 
 
 # ------------------------------------------------------------------ earlier sends in the thread
@@ -1267,7 +1267,7 @@ def automated(meta):
     """A message a program sent: bulk or auto-submitted mail, a no-reply or delivery address, a Slack bot. Or a reaction
     (machine/reactions.py): an emoji on a message is no reply, never says who wrote last."""
     address = (ADDRESS.findall(str(meta.get('from') or '')) or [''])[-1]
-    return bool(reactions.of(None, meta) or mail_senders.automated(meta) or (address and (bounces.system_sender(address) or mail_senders.bulk(address)
+    return bool(reactions.silent(None, meta) or mail_senders.automated(meta) or (address and (bounces.system_sender(address) or mail_senders.bulk(address)
                                                               or mail_senders.relay(address)))
                 or meta.get('bot_id') or meta.get('subtype') == 'bot_message')
 

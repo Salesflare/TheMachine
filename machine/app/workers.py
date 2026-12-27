@@ -14,18 +14,19 @@ from machine.backup import core as backup
 from machine import chat_files
 from machine.search import embeddings
 from machine.sources import enrichment
-import error_feed
+from machine import error_feed
 from machine.people import fact_ties
 from machine.sources import google_api
+from machine.learning import facts_once
 from machine.learning import history_untie
 from machine.skills import learned_renames
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 import help_topics
 from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
-from machine.app import reconnect_asks
+from machine.app import joined_calls, reconnect_asks
 from machine.browser import AGENT_DB
 from machine.runs import quotes_left
 from machine.cards import deadline_end, deadline_of
@@ -48,12 +49,12 @@ import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
 import next_actions
-import openclaw_records
+from machine.routines import openclaw_records
 import retention
 from machine.fleet import shared_connectors
 from machine.sources.reading import credential, gog_read, SourceError
 from machine.timing import StepCpu
-import team_learnings
+from machine.learning import team_learnings
 from timeutil import local_tz, now
 import timeutil
 
@@ -511,6 +512,13 @@ class WorkersApp:
                     doc_about.step(self.store, self.config, look=steps_apart.documents_about)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('documents about records error=%s', type(error).__name__)
+            try:  # those that name no project, onto the one they are close to (machine/graph/doc_meaning.py; `docs_by_meaning`, off)
+                with cpu.step('doc_meaning'):
+                    from machine import steps_apart
+                    from machine.graph import doc_meaning
+                    doc_meaning.step(self.store, self.config, look=steps_apart.documents_meaning)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('documents by meaning error=%s', type(error).__name__)
             try:  # Do it results kept before they were found by later work (machine/search/result_search.py): a batch each ten minutes
                 with cpu.step('result_passages'):
                     from machine.search import result_search
@@ -738,7 +746,7 @@ class WorkersApp:
             return 0
 
     def error_reports_step(self):
-        """Every ten minutes, over the Network: the errors counted since the last batch, as signatures (error_feed.py).
+        """Every ten minutes, over the Network: the errors counted since the last batch, as signatures (machine/error_feed.py).
         The names this Machine knows are taken out once more first."""
         def names():
             with self.store.connect() as db:
@@ -817,7 +825,7 @@ class WorkersApp:
 
     def openclaw_records_step(self):
         """OpenClaw's own skills and the jobs routine_imports does not take, kept read-only as records, at most once a
-        day (openclaw_records.py). Plain code, no model turn. A pass that fails is tried again the next day."""
+        day (machine/routines/openclaw_records.py). Plain code, no model turn. A pass that fails is tried again the next day."""
         found = getattr(self, 'skills', None)
         if found is None:
             return None
@@ -827,6 +835,12 @@ class WorkersApp:
             LOG.info('openclaw records error=%s', type(error).__name__)
             return None
 
+    def calls_once_step(self):
+        joined = joined_calls.join_doubled(self.store)
+        if joined:
+            LOG.info('calls joined=%d %s', sum(joined.values()), ' '.join(f'{k}={n}' for k, n in sorted(joined.items())))
+            self.graph_later()
+
     def style_step(self):
         """Every ten minutes: a finished profile's channel lines fill voices still empty, and a draft the owner
         answered themselves instead of sending becomes a lesson for the next drafts, and that to-do closes by itself."""
@@ -834,7 +848,10 @@ class WorkersApp:
         seeded, learned = self.store.seed_voices(), self.store.learn_sent_elsewhere()
         self.store.answered_elsewhere()
         self.store.imports_unquoted_once()  # one time: imported lines lose the quote marks around them (memory_import.parse)
+        self.calls_once_step()  # one time: a call kept more than once becomes one (machine/app/joined_calls.py)
         self.store.name_links_once()  # one time: facts already learned are tied to the record they name (machine/people/fact_links.py)
+        with self.store.connect() as db:
+            facts_once.run(db)  # one time: facts saved again from the same words of the owner's are one (machine/learning/facts_once.py)
         if self.store.contacts_once():  # one time: contact details saved as facts go on the person's record (machine/people/contact_facts.py)
             self.graph_later()
         try:
@@ -857,7 +874,7 @@ class WorkersApp:
                 self.store.learnings_due()
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on
                 self.fleet_learn_due()  # and team learnings from team conversations, in a Standard Work Fleet
-        self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (openclaw_records.py)
+        self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (machine/routines/openclaw_records.py)
         self.chatgpt_own_step()  # The Machine's own ChatGPT sign-in: renewed when unused for a week, and tried (machine/app/chatgpt_own.py)
         self.update_watch_step()  # once an hour: a nightly update that failed or a Machine behind (machine/update_watch.py)
         if self.fleet:

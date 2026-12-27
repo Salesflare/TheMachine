@@ -53,9 +53,9 @@ import re
 import sqlite3
 import time
 
-import error_feed
+from machine import error_feed
 from machine.graph import core as graph
-import help_chat
+from machine.help import chat as help_chat
 from machine.learning import memory_use
 import model_service
 from machine.runs import note_history
@@ -123,7 +123,7 @@ PROJECT_NAME = 60  # characters, graph.project_id's most
 # A move's (stages) fields that are text: one of another type is an answer the finish can't be trusted with (Answers.add)
 STAGE_TEXT = ('project', 'board', 'stage', 'reason', 'next', 'org', 'condition', 'proof', 'url', 'separate_reason')
 PROMISE_KEYS = ('id', 'direction', 'event_id', 'who', 'what', 'due', 'owner_step', 'personal', 'company', 'status', 'reason', 'event_ids', 'refund', 'owner_quote', 'work')
-FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
+FACT_KEYS = ('id', 'text', 'decision_id', 'quote', 'kind', 'about', 'private', 'replaces', 'until', 'ended', 'reason', 'event_ids', 'edit_id')
 
 ID_KEYS = ('suggestion_id', 'card_id', 'event_id', 'id', 'decision_id', 'edit_id', 'ask_id')  # one id each: text or a number
 
@@ -440,8 +440,9 @@ class BatchReviewApp:
             self._batch_shrink = self.__dict__.get('_batch_shrink', 0) + 1
         else:
             self._batch_agent_next = True  # first: nothing below may keep the next run from being an agent turn
+        ended = getattr(error, 'reason', None) == 'signed_out'  # the owner's sign-in, not the batch and not a bug: the check says it next
         claim = self.__dict__.pop('_batch_claim', None)
-        if claim and not first_look:  # its claim's batched failures in a row (batch_review_on)
+        if claim and not first_look and not ended:  # its claim's batched failures in a row (batch_review_on)
             fails = self.__dict__.setdefault('_batch_fails', {})
             fails[claim] = fails.get(claim, 0) + 1
         try:
@@ -452,6 +453,8 @@ class BatchReviewApp:
             kind = type(error).__name__ + (f'.{error.args[0]}' if isinstance(error, MalformedAnswer) and error.args else '')
             inner, step = failed_at(error)
             LOG.warning('batch review error=%s at=%s step=%s', kind, place(inner), place(step))
+            if ended:
+                return {'status': 'error', 'error': 'runtime_error', 'error_phase': 'runtime', 'reason': 'auth_failed'}
             inner = inner or {'file': 'machine/app/batch_review.py', 'function': 'batch_review', 'line': None}
             # the run's step that called it is in the signature (the kind): fixed names of this code, never values
             kind = 'BatchReview.' + kind + ('.' + step['function'] if step else '')

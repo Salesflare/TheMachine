@@ -34,7 +34,7 @@ import time
 import uuid
 from pathlib import Path
 
-import claude_print
+from machine.models import claude_print
 
 LOG = logging.getLogger('personal-assistant')
 API = 'claude'  # Route.api of these runs

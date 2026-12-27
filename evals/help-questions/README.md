@@ -3,8 +3,8 @@
 399 questions in people's own words about every help article, each with the sections that hold the answer (`want`) and what
 a right answer says (`fact`, also when that is "it can't do that"). Nothing personal: the questions are made up.
 
-- `dev` (207): what the search (`help_search.py`), the articles' keywords (`help_keywords.json`), the everyday words of other
-  languages (`help_words.json`) and the prompt (`help_chat.py`) were tuned on.
+- `dev` (207): what the search (`machine/help/search.py`), the articles' keywords (`help_keywords.json`), the everyday words of other
+  languages (`help_words.json`) and the prompt (`machine/help/chat.py`) were tuned on.
 - `held` (192): only measured, never tuned on. Keep it so: look at its totals (`--quiet`), not at its misses.
 
 127 are in one of the eleven languages of the app (`d` and `h`). The other 272 (`p` and `q`) are 68 questions, each in English,

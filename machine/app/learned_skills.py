@@ -9,7 +9,7 @@ import threading
 
 import json
 
-import help_chat
+from machine.help import chat as help_chat
 import model_service
 from machine.skills import learned as learned_skills
 import preparation_state
@@ -20,7 +20,7 @@ from machine.app.prep_reads import ALREADY_READ
 from machine.store.review import REVIEW_PAGE_CHARS
 from machine.learning import memory_use
 from models import background_model
-import team_learnings
+from machine.learning import team_learnings
 
 LOG = logging.getLogger('personal-assistant')
 TESTS_KEPT = 500  # one-call reads' test results kept in memory (skill_reads_replay)

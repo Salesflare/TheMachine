@@ -17,7 +17,7 @@ from machine.sending import doc_writes
 from machine.sources import enrichment
 from machine.graph import core as graph, labels
 from machine.knowledge import core as knowledge
-import locale_prefs
+from machine import locale_prefs
 from machine.briefings import rehearsal as meeting_rehearsal
 from machine.learning import memory_use
 from machine.actions import TALK_ACTIONS
@@ -267,7 +267,11 @@ class TalkApp(TalkSteps):
             return self.talk.end(args.get('id'), env, closed=args.get('closed') is True)
         if name == 'talk_line':
             with self.store.connect() as db:
-                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'))
+                kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)
+                open_ = self.talk.open_question(db, args.get('id')) if args.get('role') == 'assistant' else None
+            if open_:   # while the owner answers, so their yes doesn't wait for it
+                self.talk_asked_it(**open_, wait=False)
+            return kept
         if name == 'talk_ask_send':
             return self.talk_said(args.get('id'), self.talk_ask_send(args))
         if name == 'talk_send':
@@ -526,7 +530,8 @@ class TalkApp(TalkSteps):
         if read:
             self.talk.reading(args.get('id'), sid, revision, d, draft, at)
         asked = self.talk.ask(args.get('id'), [{'sid': sid, 'revision': revision, 'digest': d, 'read': read, **({'to': to} if to else {})}],
-                              self.talk_question([action], [name]), name if action['kind'] in talk_live.SEND_KINDS else '', at, sid, self.talk_words([action]))
+                              self.talk_question([action], [name]), name if action['kind'] in talk_live.SEND_KINDS else '', at, sid, self.talk_words([action]),
+                              drafts=[draft] if action['kind'] in talk_live.SEND_KINDS else None)
         does = {} if action['kind'] in talk_live.SEND_KINDS and action['kind'] != 'doc_write' else {'does': True}
         if facts or not read:
             return {'question': asked, 'revision': revision, **does, **({} if facts else {'seen': True, 'draft': {k: v for k, v in draft.items() if k not in ('text', 'parts')}}),
@@ -557,7 +562,8 @@ class TalkApp(TalkSteps):
                 drafts.append(draft if read else {k: v for k, v in draft.items() if k not in ('text', 'parts')})
         if not items:
             return {'error': 'None of these can be done by voice.', 'skipped': blocked, 'on_screen': True}
-        asked = self.talk.ask(talk_id, items, self.talk_question(kept, names), '', at, sid, self.talk_words(kept))
+        asked = self.talk.ask(talk_id, items, self.talk_question(kept, names), '', at, sid, self.talk_words(kept),
+                              drafts=drafts if all(a['kind'] in talk_live.SEND_KINDS for a in kept) else None)
         return {'question': asked, **({'does': True} if any(a['kind'] not in talk_live.SEND_KINDS for a in kept) else {}), **({'drafts': drafts} if drafts else {}), **({'skipped': blocked} if blocked else {}),
                 'say': (talk_live.SAY['read_some'] if any(d.get('text') for d in drafts) else '') + talk_live.SAY['ask'] + asked}
 
@@ -595,7 +601,7 @@ class TalkApp(TalkSteps):
             asked = talk_live.question(self.talk_draft(items[0]['sid'], items[0]['revision']), names[0])
         else:
             asked = 'Send all %d, to %s?' % (len(items), ', '.join(names[:-1]) + ' and ' + names[-1])
-        self.talk.ask(args.get('id'), items, asked, names[0], at)
+        self.talk.ask(args.get('id'), items, asked, names[0], at, drafts=drafts)
         unseen = any(i['read'] for i in items)
         return {'question': asked, 'drafts': drafts, **({'skipped': skipped} if skipped else {}),
                 'say': (talk_live.SAY['read_some'] if unseen else talk_live.SAY['seen']) + talk_live.SAY['ask'] + asked}
@@ -608,8 +614,15 @@ class TalkApp(TalkSteps):
         if not found.get('confirm') and not talk_live.subject(found):
             return {'status': 'not_asked', 'say': talk_live.SAY['not_asked']}
         picking = 'picks' in (found.get('confirm') or {})
-        with self.store.connect() as db:
-            status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda item: self.talk_draft(item['sid'], item['revision'], item.get('to')), args.get('clock'))
+        meant = {}
+        for _ in range(3):   # the small model is asked outside the database, and then all is judged again as it is by then
+            with self.store.connect() as db:
+                status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda item: self.talk_draft(item['sid'], item['revision'], item.get('to')), args.get('clock'), meant)
+            if status != 'meaning':
+                break
+            meant[asked['said']] = self.talk_asked_it(**asked)
+        if status == 'meaning':   # the voice went on talking every time: nothing was approved
+            status, asked = 'no_answer', None
         LOG.info('talk live answer %s', status)
         if picking:
             return self.talk_picks_answer(status, asked)

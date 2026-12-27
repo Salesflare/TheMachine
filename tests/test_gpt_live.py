@@ -7,8 +7,8 @@ import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
-import locale_prefs
-import model_key
+from machine import locale_prefs
+from machine.models import key as model_key
 from machine.voice import voice_input
 from machine import gpt_live
 from machine import talk_live
@@ -114,7 +114,7 @@ class Live(unittest.TestCase):
             return self.act('talk_start', {'suggestion_id': SID, 'practice': True, 'goal': 'Get a date', 'languages': ['en-US'], **more})
 
     def test_practicing_a_meeting_is_the_voice_alone(self):
-        with patch('locale_prefs.language', return_value='nl'):
+        with patch('machine.locale_prefs.language', return_value='nl'):
             started = self.practice()
         self.assertEqual((started['gpt'], 'in Dutch' in started['begin']), (True, True))
         self.assertNotIn('two stores', json.dumps(started))
@@ -268,6 +268,21 @@ class Live(unittest.TestCase):
         self.act('talk_end', {'id': self.talk})
         self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('assistant', 'You also have a meeting with Kim at four.', 12100, 14000), ('user', 'Yes.', 14300, 14700)), 'ask_again')
         self.assertEqual(self.jobs(), [])
+
+    def test_a_yes_to_reading_it_again_does_not_send(self):
+        for asked, answer in (('Shall I read the reply to Dana again?', 'Yes.'), ('Zal ik het antwoord aan Dana nog eens voorlezen?', 'Ja.'), ('Shall I send it to Dana tomorrow instead?', 'Yes.')):
+            self.assertEqual(self.asked(('assistant', asked, 10200, 12000), ('user', answer, 12400, 12900)), 'ask_again', asked)
+            self.assertEqual(self.jobs(), [])
+            self.act('talk_end', {'id': self.talk})
+        self.assertEqual(self.asked(('assistant', 'Zal ik dit antwoord per e-mail naar Dana sturen?', 10200, 12000), ('user', 'Ja.', 12400, 12900)), 'queued')
+
+    def test_an_unfinished_yes_waits_for_its_end(self):
+        for start, end, status in (('Yes, go ahead and', 'leave out the last line.', 'ask_again'), ('Yes, go ahead and…', 'send it.', 'queued')):
+            self.assertEqual(self.asked(('assistant', QUESTION, 10200, 12000), ('user', start, 12400, 13000)), 'no_answer')
+            self.assertEqual(self.jobs(), [])
+            self.say('user', end, 14500, 15200)
+            self.assertEqual(self.act('talk_send', {'id': self.talk, 'clock': 10000})['status'], status)
+            self.act('talk_end', {'id': self.talk})
 
     def test_the_last_thing_asked(self):
         three = 'Do these 3 together: Add “Viewing Elm Street” on Work, Jan 5, 2027, 15:00 to 15:30; Add “Viewing Oak Lane” on Work, Jan 7, 2027, 15:00 to 15:30?'
@@ -457,7 +472,7 @@ class Hosted(unittest.TestCase):
             self.assertNotIn('gpt', self.act('talk_start', {'main': True}))
 
     def test_it_keeps_to_the_language_of_the_machine(self):
-        with patch('locale_prefs.language', return_value='nl'):
+        with patch('machine.locale_prefs.language', return_value='nl'):
             self.act('talk_offer', {'id': self.act('talk_start', {'main': True, 'languages': ['en-US', 'fr']})['id'], 'sdp': OFFER})
         session = self.asked[-1]['session']
         self.assertIn('Speak Dutch, always', session['instructions'])

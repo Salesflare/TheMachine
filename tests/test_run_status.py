@@ -561,7 +561,7 @@ class Reviews(Journeys):
 
     def test_a_review_on_a_signed_out_claude_fails_as_before(self):
         seen = self.same([{}, {}, self.ends(SIGNED_OUT)], 'claude', 'error')
-        self.assertEqual(seen[-1][1:3], ('runtime_error', 'runtime'))
+        self.assertEqual(seen[-1][1:3], ('auth_failed', 'runtime'))  # the sign-in ended: said by its name, not as a bare runtime error
 
     def test_a_review_past_its_time_is_stopped_as_before(self):
         self.same([{}, {}, {'_back': 4 * 3600}, lambda run: {**self.ends({'status': 'timeout', 'endedAt': 1})(run), '_back': 4 * 3600}],

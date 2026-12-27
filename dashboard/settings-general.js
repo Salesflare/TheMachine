@@ -99,7 +99,7 @@ $('#hours').addEventListener('submit',()=>{$('#hours-digest-note').textContent='
 $('#hours-morning').addEventListener('change',()=>digestFollow(true));
 $('#hours-digest').addEventListener('change',()=>digestFollow(false));
 $('#hours-morning').addEventListener('focus',e=>{Object.assign(e.target.dataset,{was:e.target.value,digest:$('#hours-digest').value})});
-// Language and region (locale_prefs.py): the region sets the date order and the usual clock; Time format overrides the
+// Language and region (machine/locale_prefs.py): the region sets the date order and the usual clock; Time format overrides the
 // clock, Language the words (i18n/). Saved at once.
 const LOCALE_REGIONS='AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GG GH GI GL GM GN GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MH MK ML MM MN MO MP MR MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WS XK YE ZA ZM ZW'.split(' ');
 const regionName=(()=>{let n=null,lang='';return c=>{if(lang!==I18N.lang){lang=I18N.lang;try{n=new Intl.DisplayNames([lang||'en'],{type:'region'})}catch{n=null}}try{return n?.of(c)||c}catch{return c}}})();
@@ -172,7 +172,7 @@ var setViews={at:0,busy:false};  // var: settingsSync may run before this line
 async function loadSettingsViews(){if(setViews.busy||Date.now()-setViews.at<15000)return;setViews.busy=true;
  try{const v=await request('api/settings');for(const k of SETTINGS_ONLY)if(v&&k in v&&!(k in(statusRaw||{})))state[k]=v[k]}catch{}finally{setViews.busy=false;setViews.at=Date.now()}
  renderAgents();renderSignatures();renderLookups();renderAddresses()}
-// Codex and Claude Code (Settings, Model; agent_remote.py): where Hand to Codex and Hand to Claude Code send a to-do.
+// Codex and Claude Code (Settings, Model; machine/agents/remote.py): where Hand to Codex and Hand to Claude Code send a to-do.
 // Only what this Machine needs is asked: Codex on the owner's computer is one line (chosen on the setup page); Codex
 // cloud asks its environment ID, and its branch once that is in; Claude Code asks a session link, and once one is in,
 // the connector that brings Claude's result back. Runs on (agents.claude.device) is kept as it was.
