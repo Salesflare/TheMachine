@@ -80,9 +80,9 @@ class AskPassesOn(unittest.TestCase):
 
     def test_nothing_found_is_nothing_to_pass_on(self):
         self.plan = {**self.plan, 'person': 'the gardener', 'about': 'zinnias', 'signs': ['gardener']}
-        self.reply = 'I do not know yet who that is. [0]\nWHO 0 | Who is your gardener? | gardener'
-        self.ask('zinnias?')
-        self.assertNotIn('SAID', self.prompts[-1])
+        self.reply = 'I do not know yet who that is. [0]'
+        self.ask('when does the gardener bring the zinnias?')
+        self.assertFalse(any('SAID' in p for p in self.prompts))
 
     def test_a_line_no_one_may_pass_on_is_never_shown(self):
         source = [{'id': 1, 'from': 'Dad', 'at': '2026-11-02T10:00:00+00:00'}]
