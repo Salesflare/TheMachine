@@ -681,11 +681,11 @@ def asked_draft(voice, question, drafts, languages):
     """Whether the last thing the voice asked is surely these drafts' own question, by its words. drafts: as they were handed to it."""
     languages = {'en', *spoken(languages or [])}
     people = set(goes_to(drafts))
-    titles = {str(d.get('subject') or '') for d in drafts} | {str(x) for d in drafts for x in d.get('files') or ()} | set(re.findall(r'“([^”]+)”', question))
+    titles = {str(d.get('subject') or '') for d in drafts} | {str(x) for d in drafts for x in d.get('files') or ()} | set(re.findall(r'“([^“”]{1,400})”', question))
     for who in people | titles:
         if '.' in who:   # "Dr. Peeters" is no end of a sentence
             voice = voice.replace(who, who.replace('. ', ' '))
-    asks = heard_words(re.sub(r'“[^”]+”', '', question))
+    asks = heard_words(re.sub(r'“[^“”]{1,400}”', '', question))
     names = {w for who in people for w in heard_words(who)} | {w for w in asks if w not in SAYS['en']}
     known = names | set(asks) | set().union(*(SAYS[x] for x in languages))
     several = {'all'} if len(drafts) > 1 else set()

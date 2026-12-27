@@ -52,7 +52,7 @@ def _names(text):
 
 def question_answer(text, names):
     """True only when every line is there once and fits, and everyone it names is one of these (Danna for Dana, not Dan)."""
-    lines = [(k.lower(), v.strip()) for k, v in re.findall(r'^\W*(\w+)\W*:(.*)$', str(text or ''), re.M)]
+    lines = [(k.lower(), v.strip()) for k, v in re.findall(r'^[^\w\n]{0,20}(\w{1,20})[^\w\n]{0,20}:(.*)$', str(text or ''), re.M)]
     got = [(k, v.strip(' .,;*').lower()) for k, v in lines if k in FITS]
     to = [v for k, v in lines if k == 'to']
     known = {w for name in names for w in _names(name)}
