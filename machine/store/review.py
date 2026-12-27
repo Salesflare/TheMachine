@@ -220,11 +220,15 @@ def claim_weight(items):
 
 
 def title_view(row, metadata):
-    """A review's title line for bulk mail: who, what, when and a short snippet, and the ids to read the whole signal with."""
+    """A review's title line for bulk mail: who, what, when, a short snippet, what it says further on
+    with a day, a time or an amount in it (first_pass.later), and the ids to read the whole signal with."""
     view = {'id': row['id'], 'account_id': row['account_id'], 'source_id': clamp(row['source_id'], 500), 'kind': row['kind'],
             'occurred_at': row['occurred_at'], 'title': clamp(row['title']), 'from': clamp(str(metadata.get('from') or ''), 200),
             'snippet': clamp(re.sub(r'\s+', ' ', row.get('body') or '').strip(), BRIEF_SNIPPET_CHARS),
             'title_only': 'bulk mail: judge it from this line; read it with events when it may matter'}
+    more = first_pass.later(row.get('body'), BRIEF_SNIPPET_CHARS)
+    if more:  # a batched review has no events call to read the rest with
+        view['further_on'] = more
     if metadata.get('list_unsubscribe') or metadata.get('list_id'):
         view['list'] = True  # list mail: the review sorts it (LIST_READ_RULE)
     if 'version' in row:
