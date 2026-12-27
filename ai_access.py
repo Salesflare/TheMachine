@@ -38,7 +38,7 @@ import time
 import urllib.parse
 
 from machine.runs import activity_log
-from machine.ai import events as ai_events
+from machine import ai_events
 from machine.fleet import core as fleet
 from machine import grant_history
 import i18n
@@ -146,7 +146,7 @@ COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_wr
 # ai_codes.chosen: a code of approve_chosen (connection_id '' until its token exchange grants it): the choice, its
 # resource and `confirm`
 # ai_activity.args: an add's arguments as a hash, for AGAIN_MINUTES (added_before); nothing else is kept of them
-# ai_connections.events: the events the owner turned on for it, comma separated (machine/ai/events.py; none to start with)
+# ai_connections.events: the events the owner turned on for it, comma separated (machine/ai_events.py; none to start with)
 # ai_tokens.ends_by: a sign-in that came with a fold (fold) never lasts past the end its own connection had; empty for
 # a sign-in approved on its connection. Carried to each refreshed pair (_issue) and kept by every later expiry change
 # ai_activity.card: 1 for a press in The Machine's card (a valid press token, PRESSABLE), 0 for the AI's own call
@@ -2317,7 +2317,7 @@ EVENT_METHODS = ('events/list', 'events/subscribe', 'events/unsubscribe')
 
 
 def _events(db_open, ident, connection, why, method, params, limiter, transport):
-    """MCP Events (machine/ai/events.py) for a signed-in connection: the list for any; subscribe and unsubscribe as the
+    """MCP Events (machine/ai_events.py) for a signed-in connection: the list for any; subscribe and unsubscribe as the
     connection, refused (and logged) when it is off or expired, the event is off for it, or the callback fails."""
     if method == 'events/list':
         return _ok(ident, {'events': ai_events.catalog()})

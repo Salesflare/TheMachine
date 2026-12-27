@@ -1,4 +1,4 @@
-"""MCP Events for connected AIs (machine/ai/events.py; Events in the connected-AI doc): events/list, subscribe and unsubscribe
+"""MCP Events for connected AIs (machine/ai_events.py; Events in the connected-AI doc): events/list, subscribe and unsubscribe
 on the MCP endpoint, the owner's switch per event and connection, the callback's checks (https, public addresses only,
 the verification handshake), signed webhook delivery to a fake subscriber over real HTTPS, retries, the rate limit,
 loops, and subscriptions ending with their connection. Security-critical: nothing reaches a private address, nothing is
@@ -18,7 +18,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ai_access
-from machine.ai import events as ai_events
+from machine import ai_events
 from machine.briefings import prep as meeting_prep
 import timeutil
 from test_ai_access import Base
