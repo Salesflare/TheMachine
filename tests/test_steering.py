@@ -227,6 +227,11 @@ class IntoTheRun(Steered):
         self.addCleanup(over.set)
 
         def down(handler, body):
+            handler.begins()
+            for _ in range(500):
+                if self.kept()[0]:
+                    break
+                time.sleep(0.02)
             said.set()
             over.wait(20)
             return [says('Nobody hears this.')]
@@ -413,6 +418,7 @@ class IntoTheRun(Steered):
         written = threading.Event()
 
         def stops(handler, body):
+            handler.begins()
             self.assertTrue(written.wait(20))
             self.stop_is_down()
             return [calls('events', 3, ids=[1], account_ids=['all'])]
@@ -511,6 +517,7 @@ class IntoTheRun(Steered):
             return [calls('events', 2, ids=[1], account_ids=['all'])]
 
         def last(handler, body):
+            handler.begins()
             for _ in range(200):
                 asks()
                 if seen[-1]['you'] == ['read']:
@@ -552,7 +559,8 @@ class IntoTheRun(Steered):
             return [calls('events', 1, ids=[1], account_ids=['all'])]
 
         def read(handler, body):
-            for _ in range(200):  # the engine says what it asks and asks at once; a call of the model's comes after it either way
+            handler.begins()
+            for _ in range(200):  # the app writes it down beside the answer; a call of the model's comes after it either way
                 if self.steers() == ['read']:
                     break
                 time.sleep(0.01)
@@ -634,6 +642,48 @@ class IntoTheRun(Steered):
         self.to_the_end(app)
         self.assertEqual(json.dumps(self.questions()[-1]['input']).count(FIRST), 1)
         self.assertEqual((self.runs(), self.steers(), sum(self.count_saves())), (['ok'], ['read'], 1))
+
+    def kept(self):
+        """How often the first message is in the session, and in the to-do's own record of what was said."""
+        with self.on.store.connect() as db:
+            return (sum(FIRST in r[0] for r in db.execute('SELECT item FROM runtime_items WHERE folded<>1')),
+                    db.execute("SELECT count(*) FROM run_turns WHERE role='owner' AND decision_id='chat-0'").fetchone()[0])
+
+    def test_a_question_that_fails_once_with_it_in(self):
+        """Asked again with the same words in it: read once, and there once."""
+        seen = []
+
+        def fails(handler, body):
+            seen.append((self.steers(), self.kept()[0]))
+            return 503
+        app = self.todo(self.look(1), self.look(2, FIRST), fails, self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual(self.heard(), [[], [], [FIRST], [FIRST]])
+        self.assertEqual(seen, [(['waiting'], 0)])  # nobody has read it yet
+        self.assertEqual([json.dumps(q['input'], ensure_ascii=False).count(FIRST) for q in self.questions()], [0, 0, 1, 1])
+        self.assertEqual((self.runs(), self.steers(), self.kept(), sum(self.count_saves())), (['ok'], ['read'], (1, 1), 1))
+
+    def test_a_question_that_fails_for_good_with_it_in(self):
+        """No answer to it ever began: the message is not read, and the to-do goes on with it in a run of its own."""
+        app = self.todo(self.look(1), self.look(2, FIRST), *[(400, '{"error": {"message": "no"}}')], self.notes_it)
+        self.steps(app, lambda: self.runs()[0] not in ('running', 'starting'))
+        self.assertEqual((self.runs()[0], self.heard()[2], self.kept()[0]), ('error', [FIRST], 0))
+        self.to_the_end(app)
+        self.assertEqual(self.heard()[-1], [FIRST])
+        self.assertEqual(json.dumps(self.questions()[-1]['input'], ensure_ascii=False).count(FIRST), 1)
+        self.assertEqual((self.runs(), run_record_unread(app, self.sid), sum(self.count_saves())), (['error', 'ok'], [], 1))
+
+    def test_a_session_too_long_for_the_question_it_is_in(self):
+        """That question fails, the session is folded without it, and it is read with the next: word for word and once."""
+        def folds(handler, body):
+            self.assertNotIn(FIRST, json.dumps(body['input'], ensure_ascii=False))
+            self.assertEqual((self.steers(), self.kept()[0]), (['waiting'], 0))
+            return [says('Looked at two mails.')]
+        app = self.todo(self.look(1), self.look(2, FIRST), (400, '{"error": {"code": "context_length_exceeded", "message": "too long"}}'), folds, self.notes_it)
+        self.to_the_end(app)
+        self.assertEqual(json.dumps(self.questions()[-1]['input'], ensure_ascii=False).count(FIRST), 1)
+        self.assertIn('Looked at two mails.', json.dumps(self.questions()[-1]['input']))
+        self.assertEqual((self.runs(), self.steers(), self.kept(), sum(self.count_saves())), (['ok'], ['read'], (1, 1), 1))
 
     def test_what_went_out_meanwhile_is_said(self):
         app = self.todo(self.look(1), self.look(2, FIRST), self.notes_it)

@@ -158,6 +158,7 @@ impl Reader for Answer {
         match event["type"].as_str().unwrap_or_default() {
             "response.output_text.delta" => hear(Event::Text(event["delta"].as_str().unwrap_or_default().to_string())),
             "response.output_item.added" if event["item"]["type"] == "function_call" => hear(Event::Call(event["item"]["name"].as_str().unwrap_or_default().to_string())),
+            "response.output_item.added" => hear(Event::Began), // a thought or a message; the response itself is made before the model has looked
             "response.function_call_arguments.delta" => hear(Event::Arguments(event["delta"].as_str().unwrap_or_default().to_string())),
             "response.output_item.done" => {
                 self.some = true;
