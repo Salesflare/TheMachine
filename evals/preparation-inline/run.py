@@ -109,6 +109,7 @@ def agent_run(app, request, machine, base, key, model, effort, spend, arm):
 
 def run_one(A, preparation, machine, todo, arm, base, key, model, effort, spend):
     """One arm's Do it on one to-do, on a fresh copy of its Machine: what it saved and what it cost."""
+    from machine.app import prep_reads
     with tempfile.TemporaryDirectory() as folder:
         app, ids, cards = rb.seed(A, machine, folder, batch=True)
         app.config.update(prepare_ahead=False, database=str(Path(folder) / 'events.sqlite'))
@@ -117,7 +118,7 @@ def run_one(A, preparation, machine, todo, arm, base, key, model, effort, spend)
         sid = cards[todo['key']]
         app.store.decide(sid, 'accept', '', 'eval-doit-' + todo['key'], 'dashboard')
         sent = []
-        off = patch.object(preparation, 'inline_block', lambda *a, **k: ('', [])) if arm != 'after' else contextlib.nullcontext()
+        off = patch.object(prep_reads, 'inline_block', lambda *a, **k: ('', [])) if arm != 'after' else contextlib.nullcontext()
         with off:
             # admitted as preparation_gateway admits it: what the start holds is read in this run
             app.preparation_step(lambda request: sent.append(dict(request)) or app.run_reads.mark(request['job_id'], request.get('_inline_reads') or ())

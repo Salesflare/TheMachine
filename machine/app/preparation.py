@@ -24,9 +24,9 @@ import i18n
 import models
 from machine.app.graph_actions import account_services
 from machine.app.obsidian import PREP_NOTES_CHARS
-from machine.app.prep_reads import browsing_block, inline_block, newest, own_held, review_brief, thread_chars
+from machine.app.prep_reads import browsing_block, newest, review_brief, thread_chars
 from machine.app.recall import recall
-from machine.app import days_ahead, prep_context, reply_place, start_lookups, start_message, start_status
+from machine.app import prep_context, reply_place, start_lookups, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
 from machine.app.tool_servers import ToolServersApp
 from machine.browser import (
@@ -1207,6 +1207,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         self.store.note_rule_files(RULE_FILES)
         self.store.note_notes_files(self.config.get('openclaw_workspace') or WORKSPACE, self.config)  # USER.md as this run gets it (machine/runs/note_history.py)
         named=prep_context.beside(self.own_tools,request)  # which tools it has: it reads settings and skills, nothing the pool reads
+        said=prep_context.beside(self.start_words,job,start)  # its messages, what came after them and the days they name, while the pool reads the rest
         memory=self.start_memory(job['suggestion_id'],PROMPT_LIMIT,pool,start)  # what was learned that this card needs, not all of it
         try:
             style=self.ready_style(job['suggestion_id'])  # read ahead, else here, while the pool reads the others
@@ -1262,11 +1263,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('records',memory.text('records'),start_message.RECORDS,lambda:memory.drop('records'))
         except Exception as error:LOG.error('graph lines error=%s',type(error).__name__)
         try:  # someone may have answered since: what is already synced, no model call
-            with self.store.connect() as db:
-                row=db.execute('SELECT title,event_ids FROM suggestions WHERE id=?',(job['suggestion_id'],)).fetchone()
-                ids=json.loads(row['event_ids'] or '[]') if row else []
-                # with the people its title names too, and the group DMs with them (handled_check.py)
-                found=self.handled_since(db,ids,self.handled_people(db,ids,row['title'] if row else ''))
+            found=said.result()['newer']
             if found:
                 request['_newer_reads']=start.newer=[r['id'] for r in found]  # start.newer: one_turn_ask looks at it after they went to the run's inputs
                 start.add('newer',newer_activity_lines(found),start_message.NEWER,lambda:request.pop('_newer_reads',None))
@@ -1313,15 +1310,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:  # short messages come whole, as events returns them: the run's first evidence read, done (prep_reads.inline_block);
             # after a confirmed step too, which says what else they ask (FINISH_LEFT).
             # Last, so nothing above (the owner's skill) is sized around it; left out for its size, the run reads as before.
-            newer=request.get('_newer_reads') or ()
-            text,views=inline_block(self,job['suggestion_id'],newer,part=True,sources=start_lookups.on(self.config))
-            start.own=own_held(self,job['suggestion_id'],views,start_lookups.on(self.config))
+            words=said.result();newer=[r['id'] for r in words['newer']];text,views=words['inline']
+            start.own=words['own']
             if text:  # what it holds goes with the request: the start that is sent marks them read
                 request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                 request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
-                try:
-                    if not job.get('finish'):start.add('days',days_ahead.lines(self,[v['id'] for v in views],self.lookup_side(job['suggestion_id']),dt.datetime.fromisoformat(now()),local_tz()),start_message.NEWER)  # what is planned on the days they name
-                except Exception as error:LOG.error('days ahead error=%s',type(error).__name__)
+                start.add('days',words['days'],start_message.NEWER)  # what is planned on the days they name
                 start.add('inline',text,start_message.INLINE,lambda:(request.pop('_inline_reads',None),request.pop('_newer_whole',None)))
         except Exception as error:LOG.error('inline reads error=%s',type(error).__name__)
         if not job.get('finish'):

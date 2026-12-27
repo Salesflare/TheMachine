@@ -289,11 +289,11 @@ class ReadLess(unittest.TestCase):
         sid = self.suggest()
         self.store.decide(sid, 'accept', '', 'click-1', 'dashboard')
         rooms = []
-        real = prep_reads.inline_block
-        with patch('machine.app.preparation.inline_block', lambda *a, **k: (rooms.append('inline'), real(*a, **k))[1]), \
-                patch.object(start_message.StartMessage, 'room', lambda s, _real=start_message.StartMessage.room: rooms.append('room') or _real(s)):
+        room, add = start_message.StartMessage.room, start_message.StartMessage.add
+        with patch.object(start_message.StartMessage, 'add', lambda s, name, *a, **k: rooms.append(name) or add(s, name, *a, **k)), \
+                patch.object(start_message.StartMessage, 'room', lambda s: rooms.append('room') or room(s)):
             self.step({'status': 'admitted'})
-        self.assertEqual(rooms[-1], 'inline')  # sized after every block that asks for room, so it never takes the skill's
+        self.assertNotIn('room', rooms[rooms.index('inline'):])  # added after every block that asks for room, so it never takes the skill's
 
     def test_other_peoples_text_is_marked_and_cannot_close_its_mark(self):
         self.store.commit_page('work-mail', {}, [mail('m1', 'Signed quote for the rebrand', 'Tobias Brandt <tobias@fjordline.example>', 'th-41',

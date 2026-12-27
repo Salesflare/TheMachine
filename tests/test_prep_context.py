@@ -64,6 +64,22 @@ class Context(unittest.TestCase):
             self.app.make_ready(self.sid)
             self.assertTrue(asked.wait(10))
 
+    def test_its_messages_are_read_while_the_memory_is(self):
+        both = threading.Barrier(2, timeout=10)  # passes only while both are being read
+        self.app.related_lines = lambda sid: both.wait() and '' or ''
+        self.app.handled_since = lambda *a, **k: both.wait() and [] or []
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        self.app.preparation_step(lambda r: {'status': 'admitted'})
+        self.assertFalse(both.broken)
+
+    def test_one_read_of_its_messages_that_fails_takes_only_itself(self):
+        sent = []
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with patch('machine.app.prep_reads.inline_block', lambda *a, **k: ('\n\nITS MESSAGES', [{'id': 1}])), \
+                patch('machine.app.days_ahead.lines', side_effect=ValueError), patch.object(machine_main.App, 'handled_since', side_effect=ValueError):
+            self.app.preparation_step(lambda r: sent.append(r) or {'status': 'admitted'})
+        self.assertIn('ITS MESSAGES', sent[0]['message'])
+
     def test_a_slow_search_in_email_files_does_not_hold_the_start(self):
         go, sent = threading.Event(), []
         self.addCleanup(go.set)

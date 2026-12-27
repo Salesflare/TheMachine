@@ -3,6 +3,7 @@
 - side by side: the parts that need nothing of each other (what was learned, related messages, notes, email files, the
   Fleet's lines, the owner's voice) are read at the same time. They mostly wait, for the disk and the embedding server.
   Two at once on a Machine with up to four cores, four on a larger one, all six from eight: the same reads, never more of them.
+- the to-do's messages, what came after them and the days they name (start_words) are read beside those, in one thread.
 - ready: the slow ones are read when the owner opens a to-do that has a Do it (its chat, a pointer or finger on the
   button; on a larger Machine also the first few on screen), one to-do at a time, after any search someone waits on.
   Reads only: no model call, and nothing at all while nobody has the dashboard open.
@@ -16,8 +17,8 @@ Two searches a start doesn't wait for, as on a large mailbox they took longer th
 the related messages. Once the other parts are in they get half a second more (start_message.LATE_WAIT, for both and the
 first memory search together), then the start goes without them and says so, and what they find comes with the run's next read (late_parts)."""
 import collections
-import collections
 import concurrent.futures
+import datetime as dt
 import functools
 import hashlib
 import json
@@ -30,13 +31,14 @@ import time
 from machine.sending import github_route
 from machine.search import embeddings
 from machine.learning import memory_use
-from machine.app import start_message
+from machine.app import days_ahead, prep_reads, start_lookups, start_message
 from machine.app.recall import recall
 from machine.sources.connectors import calendar_prompt, doc_write_prompt
 from machine.config import LOG
 from machine import todo_states
 from machine.owner_error import OwnerError
 from machine.timing import round_connections
+from timeutil import local_tz, now
 
 SIDE_BY_SIDE = ('rules', 'facts', 'retained', 'related', 'notes', 'files')  # and the Fleet's lines, read fresh each time
 READY = SIDE_BY_SIDE
@@ -106,6 +108,39 @@ class PrepContextApp:
                 part = pool.submit(self._joined, doing[block], memory, block, read) if block in doing else pool.submit(self._read_part, memory, block, read)
                 memory.ahead(block, functools.partial(self._in_time, part, LATE[block], start.late) if block in LATE else part.result)
         return memory
+
+    def start_words(self, job, start):
+        """What a start says of the to-do's messages, reads that need each other, one after the other beside its other parts:
+        {newer: what came after them, inline: (text, views) of its own with those (prep_reads.inline_block), own: how much of its own
+        that is, days: the calendar on the days they name}. One that fails is left out, as if there were none."""
+        sid, sources = job['suggestion_id'], start_lookups.on(self.config)
+        out, read = {'newer': [], 'inline': ('', []), 'own': '-', 'days': ''}, Read()
+        start.reads['messages'] = read
+
+        def newer():
+            with self.store.connect() as db:
+                row = db.execute('SELECT title,event_ids FROM suggestions WHERE id=?', (sid,)).fetchone()
+                ids = json.loads(row['event_ids'] or '[]') if row else []
+                # with the people its title names too, and the group DMs with them (handled_check.py)
+                out['newer'] = self.handled_since(db, ids, self.handled_people(db, ids, row['title'] if row else ''))
+
+        def inline():
+            text, views = prep_reads.inline_block(self, sid, [r['id'] for r in out['newer']], part=True, sources=sources)
+            out['own'] = prep_reads.own_held(self, sid, views, sources)
+            out['inline'] = (text, views)
+
+        def days():
+            text, views = out['inline']
+            if text and not job.get('finish'):
+                out['days'] = days_ahead.lines(self, [v['id'] for v in views], self.lookup_side(sid), dt.datetime.fromisoformat(now()), local_tz())
+        with round_connections():
+            for name, part in (('newer activity', newer), ('inline reads', inline), ('days ahead', days)):
+                try:
+                    part()
+                except Exception as error:  # noqa: BLE001 - a start without it beats no start
+                    LOG.error('%s error=%s', name, type(error).__name__)
+        read.took = time.monotonic() - read.asked
+        return out
 
     @staticmethod
     def _read_part(memory, block, read):
