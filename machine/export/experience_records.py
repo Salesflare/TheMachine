@@ -80,7 +80,7 @@ def read(db, todo_ids):
         'states': {}, 'effects': {},
         'outcomes': _rows(db, f'SELECT * FROM outcomes o WHERE NOT {action_outcomes.UNPROVEN_SQL} ORDER BY at,rowid'),
         'links': {},
-        'changes': _rows(db, 'SELECT id,at,tbl,node_id,other_id,field,old,new,actor,why,event_id,old_event_id,run_id,run_attempt FROM changes ORDER BY at,id'),
+        'changes': _rows(db, 'SELECT id,at,tbl,node_id,other_id,field,old,new,actor,why,event_id,old_event_id,run_id,run_attempt,rule FROM changes ORDER BY at,id'),
     }
     for s in _rows(db, f'SELECT * FROM action_states {within} ORDER BY at,rowid', (ids,)):
         found['states'].setdefault(s['job_id'], []).append(s)

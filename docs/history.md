@@ -440,6 +440,7 @@ Read this before you turn on delivery.
 | `assistant feedback` | Recent decisions and written feedback |
 | `assistant prepare <id> --file brief.md` | Save a preparation on an accepted task |
 | `assistant preview` | Before activation: one review of the last 7 days; prints the cards, sends nothing |
+| `assistant details "<name>"` | Where a person's or organization's details come from, what they were before and why they changed |
 | `assistant roles` | Your agent reads the first and latest messages with your closest people and notes what each is to you in the graph (also the last step of `assistant profile`; `--again` to run it again right away) |
 | `assistant profile` | Your agent drafts how you write and what matters to you from your own messages, and notes what your closest people are to you in the graph; the draft is saved to `USER.md` only after your yes, within the 4,000 characters OpenClaw loads (`--again` for a fresh draft, `--all` to keep every line) |
 | `assistant connect [<source>]` | Set up or redo a source (sign-in or key, IDs, a test read, first sync); without a source, lists what still needs connecting. `--account <id>` picks or adds one of several |

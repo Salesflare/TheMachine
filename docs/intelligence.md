@@ -1378,19 +1378,27 @@ No model decides or explains any of it.
 - **How do you know this?** (`graph_detail`): pressing a detail shows its source and day, who else says it and what it was
   before. **All sources** lists each value once, with every source that says it and the message it was read in. Names are also counted from their latest 200
   messages. Only you see this, on your own dashboard: it is never in the Graph's own rows or a shared record.
-- **Organizations:** their look-up, what you filled in and what you had before. Look-ups before the last one aren't kept.
+- **Organizations:** their look-up, what you filled in and what you had before. A look-up's earlier values are kept from the day
+  this is on.
 - **Not right** (`graph_not_right`) is kept in `person_edits` and `org_edits` (`not_right`): that value stays away for this person,
   whoever repeats it, through rebuilds, merges and with the setting off again. It is kept with the day a source last changed
   to it: of a title, company or place, nothing older than that day comes up instead, nor a look-up, which has no day. Those
   are only listed, under All sources in Edit. Another phone, address or birthday may come up at once. Undo, or typing the
   value yourself in Edit, takes it back. Emptying a title, place or LinkedIn in Edit does the same as Not right.
-- **Written in parts:** at most 100 people a write, with the first read done before the write begins.
+- **Written in parts:** at most 60 people a write, with the first read done before the write begins.
 - **Read and empty now** (an address taken off a contact): that record's row goes. A field that wasn't read leaves it.
 - **Switched on,** what is kept already gets its rows first: each fact, what it replaced (`changes`) and saved pictures. A
   picture whose source can't be told says `unknown`, and an account or message that isn't known stays empty.
 - **Switched off,** the table is emptied within some minutes. An older release doesn't know it, so switch it off before
   going back to one.
-- **Deletion:** a message's rows go with it, a Work Fleet's by account and a person's with them. Values are sealed.
+- **The log** is [Changes kept](#changes-kept), which then also gets each source's own change, also when its value isn't the one
+  shown, a look-up's earlier details and a changed shown name. A line says by which rule the new value counts (`rule`) and
+  which rows it was chosen from (`compared`).
+- **Deletion:** a message deleted at its source takes its rows with it and empties the value in the log, before and after:
+  only the day, the detail, the source and the rule stay. The names in the log of the people it was from or to are emptied
+  too. Another source's value counts again at once. What you said "Not right" to is your own word and stays. A Work Fleet's
+  rows and log lines go by account, and a person's with them. Values are sealed.
+- **In a terminal:** `assistant details "<name>"`, with `--json`, lists all of it. Read-only.
 
 ### Where it shows
 
@@ -2663,7 +2671,8 @@ status alone is bookkeeping, and a column filled where it was empty replaces not
 - **Who and why:** the writer in its own word (`owner`, `review`, `agent`, a connector's name) and the kind of change:
   set, cleared, confirmed (the same value, now your word), merged, split, undo or import. The message the new value
   rests on and the one the old value rested on, and the run and try that wrote it when there is one
-  ([Run stamps](#run-stamps)).
+  ([Run stamps](#run-stamps)). For a detail about someone also the rule and the accounts
+  ([Where each detail comes from](#where-each-detail-comes-from)).
 - **Not a change:** a value written where none was, and the same value again from the same writer. Nothing is pruned
   by time.
 - **Sealed** like the rows they come from (old, new and the old row).

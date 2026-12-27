@@ -396,7 +396,7 @@ class GraphActionsApp:
                'graph_org_edit': 'graph_org_edit_action', 'graph_org_wrong': 'graph_org_edit_action',
                'graph_new': 'graph_new_action', 'graph_org_delete': 'graph_new_action',
                'graph_picture': 'graph_picture_action', 'graph_pictures_found': 'graph_picture_action',
-               'graph_detail': 'graph_detail_action', 'graph_not_right': 'graph_detail_action',
+               'graph_detail': 'graph_detail_action', 'graph_not_right': 'graph_detail_action', 'details': 'details_action',
                'graph_person_edit': 'graph_person_edit_action', 'graph_role': 'graph_role_action',
                'graph_warmup': 'graph_warmup_action', 'graph_same': 'graph_same_action',
                'graph_same_all': 'graph_same_all_action', 'graph_show_person': 'graph_show_person_action', 'person_invite_draft': 'person_invite_draft_action', 'graph_person_delete': 'graph_person_delete_action',
@@ -1842,6 +1842,21 @@ class GraphActionsApp:
             graph_show.show_org_edit(db, done['node_id'])
         self.graph_later()
         return done
+
+    def details_action(self, name, args, owner_dashboard=False):
+        """`assistant details "<name>"`: where someone's details come from and what they were before; reads only. Several with
+        that name: who they are, to ask again by id."""
+        text = str(args.get('name') or '').strip()
+        with self.store.connect() as db:
+            if not detail_page.enrichment.rules_on(db):
+                return {'off': True}
+            one = graph.resolve(db, text)
+            found = [one] if one and one['kind'] in ('person', 'org') else graph.find(db, text, 11, ('person', 'org'), first='person')
+            named = [r for r in found if str(r['name'] or '').casefold() == text.casefold()]
+            found = named if len(named) == 1 else found
+            if len(found) != 1:
+                return {'matches': [{'id': r['id'], 'name': r['name'], 'kind': r['kind']} for r in found[:10]], 'more': len(found) > 10}
+            return {'record': detail_page.record(db, found[0]['id'], graph.Owner(self.config, db))}
 
     def graph_person_edit_action(self, name, args, owner_dashboard=False):
         # One Save for a person's page: their name, what they are to the owner and where they work go where those

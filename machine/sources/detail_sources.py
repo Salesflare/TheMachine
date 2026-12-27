@@ -43,6 +43,39 @@ def ensure(db):
     db.execute(SCHEMA)
     for sql in INDEXES:
         db.execute(sql)
+    have = {r[1] for r in db.execute('PRAGMA table_info(person_facts)')}
+    if have:  # the account and message the value that counts was read with: a Graph from before them
+        if 'account_id' not in have:
+            db.execute('ALTER TABLE person_facts ADD COLUMN account_id TEXT')
+        if 'event_id' not in have:
+            db.execute('ALTER TABLE person_facts ADD COLUMN event_id INTEGER')
+        db.execute('CREATE INDEX IF NOT EXISTS person_facts_event ON person_facts(event_id) WHERE event_id IS NOT NULL')
+
+
+def kept(db):
+    """Whether this database has the table, and the facts name their message."""
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='detail_sources'").fetchone()
+                and db.execute("SELECT 1 FROM pragma_table_info('person_facts') WHERE name='event_id'").fetchone())
+
+
+def read_in(db, events, accounts):
+    """{identifier: {field}} of what was read in these messages (an index each) or with these accounts."""
+    out = {}
+    for ids, sql in ((events, 'SELECT identifier,field FROM detail_sources WHERE event_id IN (SELECT value FROM json_each(?1)) UNION '
+                              'SELECT identifier,field FROM person_facts WHERE event_id IN (SELECT value FROM json_each(?1))'),
+                     (accounts, 'SELECT identifier,field FROM detail_sources WHERE account_id IN (SELECT value FROM json_each(?1)) UNION '
+                                'SELECT identifier,field FROM person_facts WHERE account_id IN (SELECT value FROM json_each(?1))')):
+        for identifier, field in db.execute(sql, (json.dumps(sorted(ids)),)).fetchall() if ids else ():
+            out.setdefault(identifier, set()).add(field)
+    return out
+
+
+def drop_read_in(db, events, accounts):
+    # not a change: a deletion takes them, and the log's lines on them are emptied or go with it (change_log.empty_messages)
+    db.execute('DELETE FROM detail_sources WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(events)),))
+    if accounts:
+        # not a change: as above
+        db.execute('DELETE FROM detail_sources WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(accounts)),))
 
 
 def fingerprint(data):
@@ -135,6 +168,8 @@ def offered(db, identifier, field, values, rank, source, now, account=None, ref=
             how = HOW.get(source) or ('picked' if picked else row['how'] if again else 'field')
             state = (value if not again or field == LINK else row['value'], int(rank), account, ref, event, place, how, changed)
             another = row['seen_at'][:10] != now[:10]
+            if not again and field != LINK:  # what this source said before, kept first, also where another's counts
+                change_log.keep(db, 'detail_sources', {**row, 'identifier': identifier}, value, now, source, event_id=event, rule='picked' if picked else None, account_id=account)
             if state != (row['value'], row['rank'], row['account_id'], row['ref'], row['event_id'], row['place'], row['how'], row['changed_at']):
                 other = other or not again or (state[1], how, changed) != (row['rank'], row['how'], row['changed_at'])
                 db.execute('UPDATE detail_sources SET value=?,rank=?,account_id=?,ref=?,event_id=?,place=?,how=?,changed_at=?,seen_at=?,days=? WHERE id=?',
@@ -147,13 +182,18 @@ def offered(db, identifier, field, values, rank, source, now, account=None, ref=
         _add(db, identifier, field, value, rank, source, now, now if picked or not known else None, now, account, ref, place, event, 'picked' if picked and source not in HOW else None)
         other = True
     if mine and not (event and field in LISTS):
+        for r in mine if field != LINK else ():
+            change_log.keep(db, 'detail_sources', {**r, 'identifier': identifier}, None, now, source, 'cleared')
         db.executemany('DELETE FROM detail_sources WHERE id=?', [(r['id'],) for r in mine])
         other = True
     return other
 
 
-def gone(db, identifiers, field, source, keep=None):
+def gone(db, identifiers, field, source, now, keep=None):
     """A source's values of a detail are taken back under these identifiers (all but keep): an Undo, a cleared import."""
+    change_log.keep_rows(db, 'detail_sources', db.execute(
+        'SELECT * FROM detail_sources WHERE identifier IN (SELECT value FROM json_each(?)) AND field=? AND source=? AND identifier IS NOT ?',
+        (json.dumps(sorted(identifiers)), field, source, keep)), now, source, 'undo')
     db.execute('DELETE FROM detail_sources WHERE identifier IN (SELECT value FROM json_each(?)) AND field=? AND source=? AND identifier IS NOT ?',
                (json.dumps(sorted(identifiers)), field, source, keep))
 
@@ -169,6 +209,7 @@ ASKED = {'whatsapp': 'SELECT 1 FROM whatsapp_photo_asks WHERE identifier=? AND a
 
 def clear(db, limit=5000):
     """Switched off: empties the table, `limit` rows a write. Returns how many went."""
+    # not a change: the table is given up whole
     return db.execute('DELETE FROM detail_sources WHERE id IN (SELECT id FROM detail_sources LIMIT ?)', (limit,)).rowcount
 
 

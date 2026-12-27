@@ -6,6 +6,10 @@ Most rows are the same from one build to the next, so only the rows that are new
 what the tables hold afterwards is the same as before. Finding those rows happens before the lock (compare)."""
 import json
 
+import timeutil
+from machine import change_log
+from machine.sources import enrichment
+
 # table: (how many lead columns are the key, its SELECT, DELETE and INSERT), written out: no SQL is put together
 TABLES = {
     'graph_same': (2, 'SELECT a,b,why,score FROM graph_same',
@@ -87,7 +91,7 @@ SOME = {
 
 
 def differences(db, table, rows, some=None):
-    """(keys gone, rows to change in place, rows to insert) to make `table` hold exactly `rows` (INSERT OR REPLACE order: a
+    """(keys gone, rows to change in place, rows to insert, [(node, old name, new name)]) to make `table` hold exactly `rows` (INSERT OR REPLACE order: a
     later row with the same key wins). Reads only. some: ids, when rows has only what is theirs (SOME)."""
     select = TABLES[table][1]
     return changes(table, rows, db.execute(select) if some is None or table not in SOME else db.execute(SOME[table], {'some': json.dumps(sorted(some))}))
@@ -99,7 +103,7 @@ def changes(table, rows, there):
     for row in rows:
         row = tuple(_same(v) for v in row)
         new[row[:keyed]] = row
-    gone, held = [], set()
+    gone, held, renamed = [], set(), []
     for row in there:  # a row at a time, and what stays as it is goes from `new`: never the whole table a second time
         row = tuple(row)
         key = row[:keyed]
@@ -109,18 +113,22 @@ def changes(table, rows, there):
             del new[key]
         else:
             held.add(key)
+            if table == 'graph_nodes' and row[2] and row[2] != new[key][2] and row[1] in ('person', 'org'):
+                renamed.append((row[0], row[2], new[key][2]))
     in_place = [row for key, row in new.items() if key in held] if table in UPDATES else []
-    return gone, in_place, [row for key, row in new.items() if key not in held] if in_place else list(new.values())
+    return gone, in_place, [row for key, row in new.items() if key not in held] if in_place else list(new.values()), renamed
 
 
 def write(db, table, found):
     """Write what differences found. Returns how many rows were written or deleted."""
     keyed, _, delete, insert = TABLES[table]
-    gone, there, new = found
+    gone, there, new, renamed = found
     db.executemany(delete, gone)
     if there:
         db.executemany(UPDATES[table], [(*row[keyed:], *row[:keyed]) for row in there])
     db.executemany(insert, new)
+    if renamed and enrichment.details_on(db):  # what they were called, in the log (machine/people/detail_page.py)
+        change_log.named(db, renamed, timeutil.stamp())
     return len(gone) + len(there) + len(new)
 
 

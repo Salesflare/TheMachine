@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS person_profiles(identifier TEXT PRIMARY KEY,status TE
 CREATE TABLE IF NOT EXISTS person_photos(identifier TEXT PRIMARY KEY,key TEXT NOT NULL UNIQUE,type TEXT NOT NULL,data BLOB NOT NULL,saved_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS person_photo_tries(identifier TEXT PRIMARY KEY,tried_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS contact_photo_links(identifier TEXT PRIMARY KEY,url TEXT NOT NULL,chosen INTEGER NOT NULL,source TEXT NOT NULL,seen_at TEXT NOT NULL,tried_at TEXT);
-CREATE TABLE IF NOT EXISTS person_facts(identifier TEXT NOT NULL,field TEXT NOT NULL,value TEXT NOT NULL,rank INTEGER NOT NULL,source TEXT NOT NULL,seen_at TEXT NOT NULL,PRIMARY KEY(identifier,field));
+CREATE TABLE IF NOT EXISTS person_facts(identifier TEXT NOT NULL,field TEXT NOT NULL,value TEXT NOT NULL,rank INTEGER NOT NULL,source TEXT NOT NULL,seen_at TEXT NOT NULL,account_id TEXT,event_id INTEGER,PRIMARY KEY(identifier,field));
 CREATE TABLE IF NOT EXISTS enrich_prefs(key TEXT PRIMARY KEY,value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_relations(a TEXT NOT NULL,b TEXT NOT NULL,relation TEXT NOT NULL,source TEXT NOT NULL,event_id INTEGER,
   created_at TEXT NOT NULL,run_id TEXT,run_attempt INTEGER,PRIMARY KEY(a,b));
@@ -793,6 +793,7 @@ def _drop_unusable_profiles(db):
     """Organization profiles saved before the check (a shared host's domain, another company): dropped."""
     for r in db.execute("SELECT domain,profile FROM org_profiles WHERE profile IS NOT NULL AND status='found'").fetchall():
         if not enrichment.usable(r['domain'], json.loads(r['profile'])):
+            # not a change: it was never this organization's
             db.execute("UPDATE org_profiles SET status='none',profile=NULL WHERE domain=? AND status='found'", (r['domain'],))
 
 
@@ -2585,9 +2586,11 @@ def org_wrong(db, node_id, wrong, now):
     until the owner asks for a new look-up."""
     domain = org_domain(db, node_id)
     if wrong:
+        # not a change: it was another company's
         db.execute("INSERT INTO org_profiles(domain,status,profile,fetched_at) VALUES(?,'wrong',NULL,?) "
                    "ON CONFLICT(domain) DO UPDATE SET status='wrong',profile=NULL,fetched_at=excluded.fetched_at", (domain, now))
     else:
+        # not a change: a look-up set aside holds nothing
         db.execute("DELETE FROM org_profiles WHERE domain=? AND status='wrong'", (domain,))
     return {'node_id': 'org:' + domain, 'wrong': bool(wrong)}
 

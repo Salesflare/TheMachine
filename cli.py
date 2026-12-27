@@ -681,6 +681,54 @@ def cmd_enrich(config, args):
         print(people_line)
 
 
+DETAIL_WORDS = {'linkedin_url': 'LinkedIn', 'x': 'X', 'timezone': 'Time zone', 'linkedin_since': 'Connected on LinkedIn since', 'phones': 'Phone', 'emails': 'Email', 'city': 'Location',
+                'company': 'Organization'}
+SOURCE_WORDS = {'google': 'Google contacts', 'google_calendar': 'Google Calendar', 'linkedin': 'LinkedIn', 'leaddelta': 'LeadDelta', 'outlook': 'Outlook contacts', 'x': 'X',
+                'notes': 'your notes', 'owner': 'you', 'lookup': 'looked up', 'messages': 'your messages', 'address': 'their email address', 'unknown': 'source not kept'}
+RULE_WORDS = {'owner': 'your word', 'rank': 'said by a better source', 'picked': 'picked on an import', 'changed': 'changed last', 'domain': 'the organization they write from',
+              'sources': 'more sources say it', 'newest': 'heard last', 'undecided': 'not clear which is right', 'only': 'the only one', 'not_right': 'you said Not right', 'gone': 'its source no longer says it',
+              'counted': 'used most in their messages'}
+
+
+def cmd_details(config, args):
+    found = call(config, 'details', {'name': args.name})
+    if args.json:
+        return out_json(found)
+    if found.get('off'):
+        print('Where details come from is off: set "detail_sources" to true in the config.')
+        return
+    record = found.get('record')
+    if not record:
+        print('Several match. Ask again with one of these ids:' if found['matches'] else 'Nobody by that name. Try another part of it, or an email address.')
+        for m in found['matches']:
+            print(f"  {m['id']}  {m['name']}")
+        if found.get('more'):
+            print('  and more')
+        return
+    word = lambda field: DETAIL_WORDS.get(field) or str(field).replace('_', ' ').capitalize()  # noqa: E731
+    source = lambda s: SOURCE_WORDS.get(s) or str(s or 'unknown').split(':')[0].replace('_', ' ').capitalize()  # noqa: E731
+    print(f"{record['name']}\n  {record['id']}")
+    for d in record['details']:
+        print(f"\n{word(d['field'])}" + ('' if any(v['agrees'] for v in d['values']) or not d['values'] else ' (not shown)'))
+        for v in d['values']:
+            print(f"  {v['value'] or '(a picture)'}: " + ', '.join(f"{source(s['source'])} {s['at']}".strip() + (f" [{s['event_id']}]" if s['event_id'] else '') for s in v['said']))
+        for b in d['before']:
+            print(f"  before: {b['value']}, {source(b['source'])}, until {b['until']}")
+    same = lambda r: (r['at'], r['field'], r['old'], r['new'])  # noqa: E731
+    shown = {str(same(r)) for r in record['log'] if r['counts']}
+    lines = [r for r in record['log'] if r['counts'] or args.all and str(same(r)) not in shown]
+    if lines:
+        print('\nChanges')
+    for r in lines[:None if args.all else 20]:
+        gone, plain = '(from a deleted message)', lambda v: ', '.join(map(str, v)) if isinstance(v, list) else 'changed' if isinstance(v, dict) else v  # noqa: E731
+        old = plain(r['old']) or (gone if r['deleted'] else '(none)')
+        new = plain(r['new']) or (gone if r['deleted'] and r['why'] == 'set' else '(none)')
+        if r['field'] == 'picture':
+            old, new = 'a picture', 'another one' if r['new'] else '(none)'
+        print(f"  {str(r['at'])[:10]} {word(r['field'])}: {old} -> {new} ({source(r['source'])}" + (f", {RULE_WORDS.get(r['rule'], r['rule'])}" if r['rule'] else '')
+              + ('' if r['counts'] else ', not the one shown') + ')')
+
+
 def cmd_connect(config, args):
     if not args.source:
         if args.json:
@@ -1656,6 +1704,9 @@ def parser():
     add('preview', f'First run: one check of the last {assistant.PREVIEW_DAYS} days, shown here and on the dashboard; nothing is sent', cmd_preview)
     c = add('enrich', 'Organization and work contact data from your enrichment service: status, or look up one domain now', cmd_enrich)
     c.add_argument('domain', nargs='?', help='a domain to look up now, like globex.com')
+    c = add('details', "Where someone's details come from: each source's value, what it was before and why it changed", cmd_details)
+    c.add_argument('name', help='a name, an email address or an id')
+    c.add_argument('--all', action='store_true', help='every change, also of a source whose value is not shown')
     c = add('roles', 'Note what your closest people and organizations are to you, from your messages with them (also part of profile)', cmd_roles)
     c.add_argument('--again', action='store_true', help='run again even if it just ran')
     c = add('profile', 'Draft how you write and what matters to you from your own messages, for USER.md (you see it first), then note what your closest people are to you', cmd_profile)

@@ -144,7 +144,7 @@ class OrgCase(unittest.TestCase):
                        (node, 'person', 'Ann Example', 1.0, '2026-11-09', 3, json.dumps({'identifiers': [node, 'li:ann-1']})))
             enrichment.fact_tables(db)
             for identifier, field, value, rank, source, seen in facts:
-                db.execute('INSERT INTO person_facts VALUES(?,?,?,?,?,?)', (identifier, field, value, rank, source, seen))
+                db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?)', (identifier, field, value, rank, source, seen))
             if edits:
                 db.execute('INSERT INTO person_edits(identifier,fields,updated_at) VALUES(?,?,?)', (node, json.dumps(edits), '2026-11-05T10:00:00+00:00'))
 

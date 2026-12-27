@@ -187,7 +187,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     calendar_writes account:account_id
     card_moves todo:suggestion_id decision:decision_id
     card_uses todo:suggestion_id decision:decision_id message:event_ids[]
-    changes person:node_id person:other_id message:event_id message:old_event_id-
+    changes person:node_id person:other_id message:event_id message:old_event_id- account:account_id account:old_account_id
     chat_files todo:suggestion_id decision:decision_id
     chat_models todo:suggestion_id
     chat_stops todo:suggestion_id job:job_id
@@ -317,7 +317,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     outcomes todo:suggestion_id
     own_address_fetched account:account_id
     person_edits person:identifier
-    person_facts person:identifier
+    person_facts person:identifier message:event_id* account:account_id
     detail_sources person:identifier message:event_id* account:account_id
     person_orgs person:identifier message:event_id- account:account_id
     person_photo_tries person:identifier

@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {brandFile,dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
-// How do you know this? on someone's page (dashboard/graph-details-from.js, machine/people/detail_page.py): nothing extra until a
+// How do you know this? on someone's page (dashboard/graph-record.js, machine/people/detail_page.py): nothing extra until a
 // detail is pressed, then one line under it; All sources lists them; Not right takes the value away, with Undo; two
 // values nobody can choose between show both, one press picks; the Picture dialog says who gave it; an organization's page
 // does the same. At 390 and 1440, light and dark. SHOT_DIR=… saves

@@ -2,8 +2,8 @@
 `detail_sources` on: for one detail, which sources say what now, since when and in which message, and what it was before.
 
 page() is what the page itself needs: the numbers and addresses only a source knows, and two values nobody can choose
-between. answer() is worked out when the owner presses a detail. Only for the owner's own page: a teammate, an agent or a
-shared record gets neither. Reads only, and no model."""
+between. answer() is worked out when the owner presses a detail. record() is all of it at once with the log, for
+`assistant details`. A teammate or a shared record gets none of it. Reads only, and no model."""
 import collections
 import json
 
@@ -13,6 +13,7 @@ from machine.owner_error import OwnerError
 from machine.sources import detail_rules, detail_sources, enrichment
 
 BEFORE = 5            # earlier values shown
+LINES = 200           # of the log, the latest
 NAMES_FROM = 200      # their latest messages, for how their name is written
 LOOKED_UP = {'location': 'city'}  # a detail the look-up has under another name
 
@@ -111,17 +112,30 @@ def _values(rows, field, shown, code):
     return [{k: v for k, v in value.items() if k != 'kept'} for value in out]
 
 
-def _before(db, ids, table, field, now_said, code):
+NAMES = {'graph_nodes': 'messages', 'graph_names': 'owner'}  # their name as shown, and as the owner gave it
+
+
+def _kept(profile, field):
+    found = json.loads(profile) if profile else {}
+    return found.get(field) or found.get(LOOKED_UP.get(field))
+
+
+def _before(db, ids, tables, field, now_said, code):
     """[{value, source, until}]: what it was before, each value once with when it last changed, the latest first."""
     found = {}
-    for r in change_log.history(db, ids, table):
+    for r in change_log.history(db, ids):
+        table = r['tbl']
+        if table not in tables:
+            continue
         if table == 'person_facts':
             if r['field'] != field:
                 continue
             old, new, source = r['old'], r['new'], json.loads(r['old_row'] or '{}').get('source')
+        elif table in NAMES:
+            old, new, source = r['old'], r['new'], NAMES[table]
         else:
-            old, new = ((json.loads(x) if x else {}).get(field) for x in (r['old'], r['new']))
-            source = 'owner'
+            old, new = (_kept(x, field) for x in (r['old'], r['new']))
+            source = 'lookup' if table in change_log.LOOK_UPS else 'owner'
         if not isinstance(old, str | int) or not old or old == new or any(detail_rules.same(field, str(old), v, code) for v in now_said):
             continue
         key = next((v for v in found if detail_rules.same(field, v, str(old), code)), str(old))
@@ -191,9 +205,9 @@ def answer(db, node, field, owner=None, value=None):
         shown = detail_rules.judge(field, rows, code)['row']['value']
     own = any(r['rank'] >= detail_rules.OWNER and r['source'] == 'owner' and detail_rules.same(field, r['value'], shown or r['value'], code) for r in rows)
     said = [r['value'] for r in rows]
-    before = _before(db, ids, 'person_facts', field, said, code) + (_before(db, ids, 'person_edits', field, said, code) if field in graph.PERSON_FIELDS else [])
+    before = _before(db, ids, NAMES if field == 'name' else ('person_facts', 'person_profiles', *(['person_edits'] if field in graph.PERSON_FIELDS else [])), field, said, code)
     return {'field': field, 'value': shown, 'values': _values(rows, field, shown, code), 'own': own,
-            'before': sorted(before, key=lambda b: b['until'], reverse=True)[:BEFORE] if field not in detail_sources.LISTS else [],
+            'before': before[:BEFORE] if field not in detail_sources.LISTS else [],
             'can_say_not_right': bool(shown) and not own and not org and field not in ('name', detail_sources.PICTURE)}
 
 
@@ -217,4 +231,48 @@ def _org(db, row, info, field):
     if field == 'name' and not any(detail_rules.same(field, r['value'], shown) for r in rows):
         rows.append(_made(shown, 0, 'messages', row['last_at'] or '', days=0))
     return {'field': field, 'value': shown, 'values': _values(rows, field, shown, None), 'own': any(r['source'] == 'owner' for r in rows),
-            'before': _before(db, [row['id']], 'org_edits', field, [r['value'] for r in rows], None)[:BEFORE], 'can_say_not_right': field not in ('name', 'website')}
+            'before': _before(db, [row['id']], NAMES if field == 'name' else ('org_edits', 'org_profiles'), field, [r['value'] for r in rows], None)[:BEFORE], 'can_say_not_right': field not in ('name', 'website')}
+
+
+def _changes(r):
+    """[(field, old, new, rule)] of one line of the log: a look-up's and the owner's edits change several details at once."""
+    if r['tbl'] in ('person_facts', 'detail_sources'):
+        return [(r['field'], r['old'] and _line(r['old'], r['field']), r['new'] and _line(r['new'], r['field']), r['rule'])]
+    if r['tbl'] in NAMES:
+        return [('name', r['old'], r['new'], r['rule'])]
+    old, new = (json.loads(x) if x else {} for x in (r['old'], r['new']))
+    out = [(field, old.get(field), new.get(field), 'owner' if r['tbl'].endswith('_edits') else None)
+           for field in sorted((graph.DETAIL_FIELDS | graph.ORG_FIELDS.keys() | {'phones', 'emails', 'city'}) & (old.keys() | new.keys())) if old.get(field) != new.get(field)]
+    for field, values in (new.get('not_right') or {}).items():
+        out += [(field, value, None, 'not_right') for value in values if value not in ((old.get('not_right') or {}).get(field) or {})]
+    return out
+
+
+def log(db, ids):
+    """What changed in someone's details, the latest first: [{at, field, old, new, source, rule, why, counts, event_id,
+    old_event_id, compared, deleted}]. counts: the value shown changed, not only what one source says. deleted: a value was
+    emptied, with the message it was read in."""
+    out = []
+    for r in change_log.history(db, ids):
+        if r['tbl'] in ('person_facts', 'detail_sources', 'person_edits', 'org_edits', *change_log.LOOK_UPS, *NAMES):
+            out += [{'at': r['at'], 'field': field, 'old': old, 'new': new, 'source': r['actor'], 'rule': rule, 'why': r['why'], 'counts': r['tbl'] != 'detail_sources',
+                     'event_id': r['event_id'], 'old_event_id': r['old_event_id'], 'compared': json.loads(r['compared'] or '[]'),
+                     'deleted': r['old'] is None or r['new'] is None and r['why'] in ('set', 'confirmed')} for field, old, new, rule in _changes(r)]
+    return out[::-1][:LINES]
+
+
+def record(db, node, owner=None):
+    """{'id', 'name', 'kind', 'details': [answer()], 'log': [log()]} of one person or organization, or None with the rules off."""
+    row, info, ids = _person(db, node)
+    if not row or not enrichment.rules_on(db):
+        return None
+    asked = [('name', None)]
+    if row['kind'] == 'org':
+        asked += [(field, None) for field in graph.ORG_FIELDS if field != 'notes']
+    else:
+        more = page(db, {'id': row['id'], 'kind': 'person', **info}).get('details') or {}
+        asked += [(field, None) for field in ('title', 'company', 'location', 'birthday', *sorted(graph.DETAIL_FIELDS - detail_sources.LISTS - {'title', 'company', 'location', 'birthday', 'email'}))]
+        asked += [('phone', p['value']) for p in (info.get('phones') or []) + more.get('phones', [])] + [('email', e['value']) for e in info.get('emails') or ()]
+        asked += [('address', a['value']) for a in more.get('addresses', [])] + [(detail_sources.PICTURE, None)]
+    details = [answer(db, row['id'], field, owner, value) for field, value in asked]
+    return {'id': row['id'], 'name': row['name'], 'kind': row['kind'], 'details': [d for d in details if d['values'] or d['before']], 'log': log(db, ids)}

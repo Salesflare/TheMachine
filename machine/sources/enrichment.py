@@ -476,6 +476,8 @@ def save(db, domain, status, profile, now):
                       "AND fetched_at<?", (domain, before)).fetchone():
             logo_tables(db)
             db.execute('INSERT OR IGNORE INTO org_logo_retries(domain,asked_at) VALUES(?,?)', (domain, now))
+        if details_on(db):  # what the last look-up said, kept first
+            change_log.replace(db, 'org_profiles', (domain,), json.dumps(profile) if profile else None, now, 'lookup')
     db.execute('INSERT INTO org_profiles(domain,status,profile,fetched_at) VALUES(?,?,?,?) '
                "ON CONFLICT(domain) DO UPDATE SET status=excluded.status,profile=CASE WHEN excluded.status='error' THEN org_profiles.profile ELSE excluded.profile END,fetched_at=excluded.fetched_at "
                "WHERE org_profiles.status!='wrong'",
@@ -556,6 +558,7 @@ def lookup(connect, config, domain, now):
         raise EnrichmentError('Give a domain, like globex.com')
     profile = fetch(cfg, domain)
     with connect() as db:
+        # not a change: a look-up set aside as another company's holds nothing
         db.execute("DELETE FROM org_profiles WHERE domain=? AND status='wrong'", (domain,))  # asked for by name: the owner wants it again
         save(db, domain, 'found' if profile else 'none', profile, now)
     return {'domain': domain, 'profile': profile}
@@ -891,6 +894,8 @@ def save_person(db, identifier, status, profile, now):
         before = db.execute('SELECT profile FROM person_profiles WHERE identifier=?', (identifier,)).fetchone()
         gone = 'again' if before and before[0] and '"photo_gone": ' in before[0] else True
         profile = {**{k: v for k, v in profile.items() if k != 'photo'}, 'photo_gone': gone}
+    if status != 'error' and details_on(db):  # what the last look-up said, kept first
+        change_log.replace(db, 'person_profiles', (identifier,), json.dumps(profile) if profile else None, now, 'lookup')
     db.execute('INSERT INTO person_profiles(identifier,status,profile,fetched_at) VALUES(?,?,?,?) '
                "ON CONFLICT(identifier) DO UPDATE SET status=excluded.status,profile=CASE WHEN excluded.status='error' THEN person_profiles.profile ELSE excluded.profile END,fetched_at=excluded.fetched_at",
                (identifier, status, json.dumps(profile) if profile else None, now))
@@ -1091,6 +1096,7 @@ def photos_step(connect, now, limit=PHOTOS_PER_PASS, fetch=None):
                 profile.pop('photo_gone', None)
             elif had:
                 profile['photo_gone'] = True
+            # not a change: only the picture's link goes, once the picture is saved or its link expired
             db.execute('UPDATE person_profiles SET profile=? WHERE identifier=?', (json.dumps(profile), identifier))
     return saved
 
@@ -1316,7 +1322,7 @@ def slack_photo(user):
     return (['slack:' + str(user['id'])], url, True)
 
 
-def writes(offers, most=100):
+def writes(offers, most=60):
     """A daily read's offers in parts of one write each: a press waits for one at most, 0.1 to 0.2 s."""
     return [offers[start:start + most] for start in range(0, len(offers), most)]
 
@@ -1712,7 +1718,7 @@ def marked(value):
 
 
 FACT_SCHEMA = ('CREATE TABLE IF NOT EXISTS person_facts(identifier TEXT NOT NULL,field TEXT NOT NULL,value TEXT NOT NULL,rank INTEGER NOT NULL,'
-               'source TEXT NOT NULL,seen_at TEXT NOT NULL,PRIMARY KEY(identifier,field))')
+               'source TEXT NOT NULL,seen_at TEXT NOT NULL,account_id TEXT,event_id INTEGER,PRIMARY KEY(identifier,field))')
 WEBSITE = re.compile(r'https?://[A-Za-z0-9.-]{1,200}\.[A-Za-z]{2,}(?::\d{2,5})?(?:/[^\s"\'<>\\]{0,180})?')
 X_PHOTO = re.compile(r'https://pbs\.twimg\.com/profile_images/\d{1,25}/[A-Za-z0-9_-]{1,100}_normal\.(?:jpe?g|png|webp)')
 LINKEDIN_PHOTO = re.compile(r'https://media\.licdn\.com/dms/image/[^\s"\'<>\\]{10,600}')
@@ -1870,19 +1876,49 @@ def settle(db, identifier, fields, now, held=None):
     rows, held = detail_sources.everyone(db, [identifier], fields), held or _held(db, [identifier])
     group, wrong, code = held['groups'][identifier], held['wrong'].get(identifier) or {}, held['code']
     for field in fields:
-        row = detail_rules.judge(field, rows.get(field) or [], code, wrong.get(field) or (), domains(group))['row']
-        had = db.execute('SELECT value,rank,source FROM person_facts WHERE identifier=? AND field=?', (identifier, field)).fetchone()
-        if (row and (row['value'], row['rank'], row['source'])) == (had and tuple(had)):
+        got = detail_rules.judge(field, rows.get(field) or [], code, wrong.get(field) or (), domains(group))
+        row, had = got['row'], change_log.row(db, 'person_facts', identifier, field)
+        if (row and [row[k] for k in FACT_ROW]) == (had and [had[k] for k in FACT_ROW]):
             continue
-        change_log.replace(db, 'person_facts', (identifier, field), row and row['value'], now, row['source'] if row else had[2])
+        same = row and had and [row[k] for k in FACT_ROW[:3]] == [had[k] for k in FACT_ROW[:3]]  # only read in another message
+        rule = got['rule'] if row else 'not_right' if field in wrong else 'gone'
+        if not same:
+            change_log.keep(db, 'person_facts', had, row and row['value'], now, row['source'] if row else had['source'], event_id=row and row['event_id'], rule=rule,
+                            compared=[r['id'] for g in got['groups'] for r in g], account_id=row and row['account_id'])
         if row:
-            db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?) ON CONFLICT(identifier,field) DO UPDATE SET '
-                       'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at',
-                       (identifier, field, row['value'], row['rank'], row['source'], row['seen_at']))
+            db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at,account_id,event_id) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(identifier,field) DO UPDATE SET '
+                       'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at,account_id=excluded.account_id,event_id=excluded.event_id',
+                       (identifier, field, row['value'], row['rank'], row['source'], row['seen_at'], row['account_id'], row['event_id']))
         else:
             db.execute('DELETE FROM person_facts WHERE identifier=? AND field=?', (identifier, field))
-        changed += 1
+        changed += not same
     return changed
+
+
+FACT_ROW = ('value', 'rank', 'source', 'account_id', 'event_id')
+def read_in_gone(db, events=(), accounts=()):
+    """Messages or accounts that go (deletion_reach.py): what they said of someone goes with them, here and in the log, and
+    what another source says counts again."""
+    if not detail_sources.kept(db):
+        return 0
+    events, now = sorted(int(e) for e in events if str(e).lstrip('-').isdigit()), timeutil.stamp()
+    found = detail_sources.read_in(db, events, accounts)
+    if found:
+        detail_sources.drop_read_in(db, events, accounts)
+        if rules_on(db):
+            for identifier, fields in found.items():
+                settle(db, identifier, sorted(fields), now)
+        # what the rules left, or with them off; its line in the log is emptied below
+        db.execute('DELETE FROM person_facts WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(events),))
+        if accounts:
+            db.execute('DELETE FROM person_facts WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(accounts)),))
+    if events:
+        try:
+            nodes = [r[0] for r in db.execute('SELECT DISTINCT node_id FROM graph_events WHERE direct=1 AND event_id IN (SELECT value FROM json_each(?))', (json.dumps(events),))]
+        except sqlite3.OperationalError:  # no Graph here yet
+            nodes = []
+        change_log.empty_messages(db, events, nodes)
+    return len(found)
 
 
 def decider(db):
@@ -1955,7 +1991,7 @@ def add_fact(db, identifier, field, value, rank, source, now, ref=None):
 def drop_fact(db, identifier, field, source, value):
     """Take back a fact a source kept, while it is still the one it kept (an undo). True when it went."""
     fact_tables(db)
-    detail_sources.gone(db, [identifier], field, source)
+    detail_sources.gone(db, [identifier], field, source, timeutil.stamp())
     if rules_on(db):
         return bool(settle(db, identifier, [field], timeutil.stamp()))
     row = db.execute('SELECT value,source FROM person_facts WHERE identifier=? AND field=?', (identifier, field)).fetchone()
@@ -2011,7 +2047,7 @@ def offer_facts(db, offers, source, now, picked=False, account=None):
                     continue
                 change_log.replace(db, 'person_facts', (identifier, field), value, now, source)
                 db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?) ON CONFLICT(identifier,field) DO UPDATE SET '
-                           'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at',
+                           'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at,account_id=NULL,event_id=NULL',
                            (identifier, field, value, int(rank), source, now))
                 changed += 1
     db.executemany('UPDATE person_facts SET seen_at=? WHERE identifier=? AND field=? AND source=? AND seen_at<?', seen)
@@ -2025,13 +2061,13 @@ def put_fact(db, identifier, field, value, rank, source, now):
         detail_sources.offered(db, identifier, field, [(value, None)], rank, source, now, picked=True)
     change_log.replace(db, 'person_facts', (identifier, field), value, now, source)
     db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?) ON CONFLICT(identifier,field) DO UPDATE SET '
-               'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at', (identifier, field, value, int(rank), source, now))
+               'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at,account_id=NULL,event_id=NULL', (identifier, field, value, int(rank), source, now))
 
 
 def drop_facts(db, identifiers, field, source, keep=None):
     """Removes a source's facts of a field under these identifiers (all but keep)."""
     fact_tables(db)
-    detail_sources.gone(db, identifiers, field, source, keep)
+    detail_sources.gone(db, identifiers, field, source, timeutil.stamp(), keep)
     if rules_on(db):  # another source's value counts again
         for identifier in sorted(set(identifiers) - {keep}):
             settle(db, identifier, [field], timeutil.stamp())

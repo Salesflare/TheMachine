@@ -1,9 +1,13 @@
 """How do you know this? on someone's page (machine/people/detail_page.py), "Not right" (graph.not_right), and the rules
 (machine/sources/detail_rules.py) choosing the value that counts, through rebuilds and merges. Made-up people, no model."""
+import contextlib
+import io
 import json
 import unittest
 from unittest.mock import patch
 
+import cli
+import deletion_reach
 import test_birthdays as tb
 import test_graph as tg
 import timeutil
@@ -99,6 +103,76 @@ class DetailPage(unittest.TestCase):
         self.says('salesforce', {'title': 'Partner'}, RECORD, 22)
         self.build()
         self.assertEqual((self.title(), self.page()['details']['hidden']), ('Partner', []))
+
+    def lines(self, node=IVY, **more):
+        with self.store.connect() as db:
+            return [r for r in detail_page.record(db, node)['log'] if all(r[k] == v for k, v in more.items())]
+
+    def test_the_log_says_why_and_a_source_that_lost_is_in_it_too(self):
+        self.says('linkedin', {'title': 'Sales Lead'}, STATED, 1)
+        self.says('google', {'title': 'Buyer'}, RECORD, 1)
+        self.says('google', {'title': 'Buyer'}, RECORD, 2)
+        self.says('google', {'title': 'Head Buyer'}, RECORD, 3)
+        self.says('linkedin', {'title': 'Head of Sales'}, STATED, 5)
+        self.build()
+        self.act('graph_not_right', node_id=IVY, field='title', value='Head of Sales')
+        shown = [(r['at'][:10], r['old'], r['new'], r['source'], r['rule']) for r in self.lines(counts=True, field='title')]
+        self.assertEqual(shown[-1], ('2026-06-05', 'Sales Lead', 'Head of Sales', 'linkedin', 'rank'))
+        self.assertIn(('Head of Sales', None, 'not_right'), [(o, n, rule) for _, o, n, _, rule in shown])
+        self.assertEqual([(r['old'], r['new'], r['source']) for r in self.lines(counts=False)][::-1], [('Buyer', 'Head Buyer', 'google'), ('Sales Lead', 'Head of Sales', 'linkedin')])
+        with self.store.connect() as db:
+            rows = {r['id'] for found in detail_sources.of(db, IVY).values() for r in found}
+        self.assertEqual(set(self.lines(counts=True, new='Head of Sales')[0]['compared']), rows)
+
+    def test_an_earlier_look_up_and_name_are_kept(self):
+        with self.store.connect() as db:
+            for day, about in ((1, 'Makes pumps.'), (9, 'Makes big pumps.')):
+                enrichment.save(db, 'globex.example', 'found', {'name': 'Globex', 'domain': 'globex.example', 'about': about}, f'2026-06-0{day}T09:00:00+00:00')
+                enrichment.save_person(db, IVY, 'found', {'title': f'Buyer {day}'}, f'2026-06-0{day}T09:00:00+00:00')
+        self.build()
+        self.assertEqual([(b['value'], b['source']) for b in self.ask('title')['before']], [('Buyer 1', 'lookup')])
+        self.assertEqual([(r['field'], r['old'], r['new']) for r in self.lines(source='lookup')], [('title', 'Buyer 1', 'Buyer 9')])
+        with self.store.connect() as db:
+            was = db.execute('SELECT name FROM graph_nodes WHERE id=?', (IVY,)).fetchone()[0]
+            db.execute("UPDATE graph_nodes SET name='Ivy Before' WHERE id=?", (IVY,))
+            db.execute('UPDATE graph_edits SET n=n+1 WHERE id=1')
+        self.build()
+        self.assertEqual([(r['old'], r['new'], r['rule']) for r in self.lines(field='name')], [('Ivy Before', was, 'counted')])
+        self.assertIn('Ivy Before', [b['value'] for b in self.ask('name')['before']])
+
+    def test_a_deleted_message_leaves_its_value_nowhere_and_another_sources_counts(self):
+        with self.store.connect() as db:
+            event = db.execute('SELECT id FROM events ORDER BY id LIMIT 1').fetchone()[0]
+            enrichment.offer_facts(db, [([IVY], {'title': 'Chief of Pumps', 'phone': '+32470000077'}, STATED, None, event)], 'linkedin', '2026-06-02T09:00:00+00:00', account='work')
+        self.says('google', {'title': 'Buyer'}, RECORD, 1)
+        self.build()
+        self.assertEqual(self.title(), 'Chief of Pumps')
+        with self.store.connect() as db:
+            deletion_reach.gone(db, 'message', [event], words=True)
+            told = [json.dumps([tuple(r) for r in db.execute(f'SELECT * FROM {t}')]) for t in ('changes', 'person_facts', 'detail_sources')]  # noqa: S608 - fixed names
+        for text in told:
+            self.assertNotIn('Chief of Pumps', text)
+            self.assertNotIn('+32470000077', text)
+        self.build()
+        self.assertEqual(self.title(), 'Buyer')
+        line = self.lines(counts=True, field='title')[0]
+        self.assertEqual((line['old'], line['new'], line['rule'], line['deleted']), (None, 'Buyer', 'only', True))
+
+    def test_details_in_a_terminal(self):
+        self.says('linkedin', {'title': 'Sales Lead'}, STATED, 1)
+        self.says('linkedin', {'title': 'Head of Sales'}, STATED, 5)
+        self.build()
+        found = self.app.action('details', {'name': IVY})
+        self.assertIn(('title', 'Head of Sales'), [(d['field'], d['value']) for d in found['record']['details']])
+        self.assertEqual(self.app.action('details', {'name': 'nobody by this name'})['matches'], [])
+        out = io.StringIO()
+        with patch.object(cli, 'call', return_value=found), patch.object(cli, 'load_config', return_value={}), contextlib.redirect_stdout(out):
+            cli.main(['details', 'Ivy'])
+        self.assertIn('Head of Sales: LinkedIn 2026-06-05', out.getvalue())
+        self.assertIn('2026-06-05 Title: Sales Lead -> Head of Sales (LinkedIn, the only one)', out.getvalue())
+        with self.store.connect() as db:
+            enrichment.set_pref(db, 'detail_sources', '')
+        self.assertEqual(self.app.action('details', {'name': IVY}), {'off': True})
 
     def test_not_right_on_a_look_up_and_with_the_flag_off_again(self):
         with self.store.connect() as db:
