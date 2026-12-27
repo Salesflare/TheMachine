@@ -42,6 +42,8 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'from-openclaw', 'date': '2026-12-27', 'weight': 1, 'who': 'own-computer', 'title': 'Use me from OpenClaw',
+     'text': 'You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps. You pick what it may do.', 'art': 'chats'},
     {'id': 'snooze-until-reply', 'date': '2026-12-27', 'weight': 2, 'service': 'messages', 'title': 'Snooze until they reply',
      'text': 'Nothing to do until someone answers? Press Snooze and pick When they reply. The to-do comes back when their message arrives.', 'art': 'snoozereply'},
     {'id': 'invite-from-todo', 'date': '2026-12-27', 'weight': 2, 'who': 'own-computer', 'service': 'calendar', 'title': 'Invite people from a to-do',

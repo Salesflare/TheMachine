@@ -21,7 +21,7 @@ from urllib.parse import urlsplit
 from machine.people import follow_ups
 from machine.knowledge import gbrain
 from machine.sending import github_route
-from machine import kept_answer
+from machine import kept_answer, own_address
 from machine.app import start_message
 from machine.config import LOG
 from machine.owner_error import OwnerError
@@ -89,7 +89,8 @@ class ToolServersApp:
         """The servers this run starts without. Switches a session that ran without some back, too: request
         ['servers_off'] is the whole list, [] to put every one back, and absent when there is nothing to change."""
         servers, session, off = configured(self.config), request['session_job_id'], []
-        servers = {n: s for n, s in servers.items() if not live_lookup.needless(self.config, s)}
+        us = [n for n, s in servers.items() if own_address.ours(self.config, s, n)]  # never in a run of ours, and it isn't told
+        servers = {n: s for n, s in servers.items() if not live_lookup.needless(self.config, s, n)}
         if servers:
             with self.store.connect() as db:
                 known = tool_server_use.first_seen(db, servers)  # a short write of its own: what follows only reads
@@ -99,8 +100,8 @@ class ToolServersApp:
             before = tool_server_use.ever_off(db, session)
             if off or before:
                 tool_server_use.set_off(db, session, off)
-        if off or before:
-            request['servers_off'] = off
+        if us or off or before:
+            request['servers_off'] = [*us, *off][:MOST]
         if off:
             LOG.info('tool servers left out job=%s count=%s of=%s', job['job_id'], len(off), len(servers))
             start.add('tool_servers', note(off, job['suggestion_id'], job['job_id']), start_message.HOW_TO_READ)

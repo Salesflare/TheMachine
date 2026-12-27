@@ -789,6 +789,8 @@ def cmd_openclaw(config, args):
               'OpenClaw only signs in to ChatGPT on this Machine. All of it again: assistant openclaw back' if found['lean'] else
               'OpenClaw runs for you alone on this Machine; The Machine doesn’t use it. To use it again: assistant openclaw back' if found['unused'] else
               'OpenClaw is on. ' + ('It is still needed here:\n  ' + '\n  '.join(found['needs']) if found['needs'] else 'Nothing here needs it; turn it off with: assistant openclaw off'))
+        if args.state == 'unused' and found['unused']:
+            print(openclaw_switch.ADD_THERE)
         if found['missing']:
             print(found['missing'])
         if found['take_over']:

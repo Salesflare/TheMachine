@@ -5,7 +5,7 @@ import re
 import time
 import urllib.parse
 
-from machine import abilities, openclaw_off
+from machine import abilities, openclaw_off, own_address
 from machine.sources import exclusions
 from machine.sources.reading import SourceError
 from machine.sources.salesflare import Salesflare
@@ -48,9 +48,10 @@ def covers(config, server):
     return any(host == HOSTS[a['service']] or host.endswith('.' + HOSTS[a['service']]) for a in accounts(config))
 
 
-def needless(config, server):
-    """Such a tool server on a Machine that doesn't use OpenClaw's sign-ins: it isn't offered, and nobody is asked to sign in for it."""
-    return openclaw_off.on(config) and covers(config, server)
+def needless(config, server, name=''):
+    """A tool server our runs go without: The Machine itself (own_address.py), and one of `covers` on a Machine that doesn't use OpenClaw's
+    sign-ins. It isn't offered, and nobody is asked to sign in for it."""
+    return own_address.ours(config, server, name) or openclaw_off.on(config) and covers(config, server)
 
 
 def look(config, service, what, query='', id='', offset=0, account_id=None):

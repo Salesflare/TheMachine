@@ -874,6 +874,16 @@ logged: the service logs no paths with queries or bodies, and errors name only t
 do OAuth (a script, an older client). It is sent as `Authorization: Bearer <key>`. Same access, area, expiry, Turn off
 now and Activity as any connection.
 
+### From OpenClaw
+
+Settings, Apps has a row for OpenClaw (`dashboard/settings-ai-tools.js`). With an OpenClaw on the Machine's own computer (`App.ai_openclaw`:
+its settings file is there), it makes a key named OpenClaw and shows `openclaw mcp add` for `http://127.0.0.1:<port>/mcp`. The approval page
+doesn't exist at that address on purpose, so OAuth can't work there. The command asks for the key, so it is in no shell's history; it is in the
+command's arguments for the moment that runs, and then in `openclaw.json` (0600). Anywhere else the row signs in with OAuth (`openclaw mcp login`).
+
+Our own runs never use that server: `machine/own_address.py` knows this Machine by its addresses and by the name `the-machine`. The engine
+doesn't connect to it, a to-do's run in OpenClaw starts with it switched off, other runs there can't call it, and nobody is asked to sign in to it.
+
 ## Skills over MCP
 
 **On unless `ai_skills_mcp` is false.** An AI that supports the MCP extension

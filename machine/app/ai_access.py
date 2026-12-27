@@ -73,11 +73,13 @@ from machine import services
 from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, SERVICES as CODING_TOOLS, enabled as coding_on, private_card, upload as coding_upload
 from machine.app.review import first_eta_minutes
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
+from machine import openclaw_off, own_address
+from machine.credentials import openclaw_side
 import timeutil
 
 OPEN = todo_states.OPEN_NOT_SNOOZED  # list_todos' "open": snoozed ones are their own status there (status=snoozed)
 EXPIRY_LABEL = {'1d': '1 day', '7d': '7 days', '30d': '30 days', '1y': '1 year'}
-MCP_DOMAIN = 'mcp.themachine.computer'  # each Machine's address for AIs: https://<name>.<this>/mcp (docs/ai-connections.md)
+MCP_DOMAIN = own_address.DOMAIN  # each Machine's address for AIs: https://<name>.<this>/mcp (docs/ai-connections.md)
 SHARED_ADDRESS = f'https://{MCP_DOMAIN}/mcp'  # the official app's one address for every Machine: the account signs in and routes
 NAME = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
 REACH_FRESH = 60  # seconds the account's answer about this Machine's name is kept
@@ -135,7 +137,8 @@ class AiApp:
             elif name == 'ai_remove':
                 ai_access.remove(db, cid)
             elif name == 'ai_key':
-                made = ai_access.new_key(db, args.get('name'), args.get('level'), self.ai_area_given(args.get('area')), args.get('expiry'))
+                made = ai_access.new_key(db, args.get('name'), args.get('level'), self.ai_area_given(args.get('area')), args.get('expiry'),
+                                         messages=args.get('messages') is True)
                 return {**self.ai_view(db), 'made': made}
             return self.ai_view(db)
 
@@ -144,8 +147,15 @@ class AiApp:
         from machine.delivery.push import ai_send_channels
         return {'connections': ai_access.connections(db), 'areas': self.ai_areas(),
                 'send_notice': '' if any(ai_send_channels(self.config, db).values()) else i18n.t('Turn on notifications to hear about each send.'),
-                'hosted': bool(self.config.get('manage_url')), 'reach': self.ai_reach(),
+                'hosted': bool(self.config.get('manage_url')), 'reach': self.ai_reach(), 'openclaw': self.ai_openclaw(),
                 'coding': any(coding_on(self.config, tool) for tool in CODING_TOOLS)}  # a reader on: Upload coding chats can show
+
+    def ai_openclaw(self):
+        """This Machine's address for an OpenClaw of the owner's on the same computer, else None: then OpenClaw takes the address other AIs do."""
+        if self.config.get('manage_url'):
+            return None
+        settings = Path.home() / '.openclaw/openclaw.json' if openclaw_off.never(self.config) else openclaw_side.settings_file(self.config)
+        return own_address.local(self.config) if settings.is_file() else None
 
     # ------------------------------------------------------------------ the address for AIs, and pairing for it
 
@@ -174,6 +184,7 @@ class AiApp:
             except (fleet.Off, fleet.Unavailable, OSError, ValueError):
                 found = {'name': None, 'away': True}
             self.ai_reach_kept = (time.monotonic(), found)
+            own_address.known = {} if found.get('away') else found
         name = found.get('name') if NAME.fullmatch(found.get('name') or '') else None
         loop = self.__dict__.get('ai_reach_loop')
         tls = 'missing' if not ai_reach.AVAILABLE else loop.state if loop else 'getting'

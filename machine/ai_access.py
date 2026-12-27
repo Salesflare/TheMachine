@@ -95,7 +95,8 @@ KNOWN = (('claude.ai', 'Claude'), ('claude.com', 'Claude'), ('chatgpt.com', 'Cha
 KNOWN_SCHEMES = (('cursor', 'Cursor'), ('vscode', 'VS Code'), ('vscode-insiders', 'VS Code'))
 # The names some AIs give themselves when they register (client_name), as people know them. Still unverified: any
 # client can give any name, so these only read better, they prove nothing (label).
-GIVEN_NAMES = {'mistral-mcp-client': 'Le Chat', 'claude-code': 'Claude Code', 'codex': 'Codex', 'codex-mcp-client': 'Codex'}
+GIVEN_NAMES = {'mistral-mcp-client': 'Le Chat', 'claude-code': 'Claude Code', 'codex': 'Codex', 'codex-mcp-client': 'Codex',
+               'openclaw mcp': 'OpenClaw'}
 ACRONYMS = {'ai', 'api', 'cli', 'ide', 'llm', 'mcp', 'sdk'}
 SLUG_NAME = re.compile(r'[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*')
 # The official app (docs/ai-connections.md, Two ways in): the account signs the owner in at the shared address and then
@@ -1654,16 +1655,17 @@ def remove(db, connection_id):
     drop_chosen(db)  # a choice made before this never grants after it
 
 
-def new_key(db, name, level, area, expiry):
+def new_key(db, name, level, area, expiry, messages=False):
     """Add a key: a connection signed in with a key instead of OAuth. The key is returned once and kept only hashed."""
     if level not in ('read', 'draft') or area not in AREAS or expiry not in EXPIRY_DAYS:
         raise OwnerError('Pick the access, the area and how long')
     key, at = KEY_PREFIX + secrets.token_urlsafe(32), _now()
     cid = 'aic_' + secrets.token_hex(8)
-    db.execute("INSERT INTO ai_connections(id,name,kind,key_hash,level,area,expires_at,created_at) VALUES(?,?,'key',?,?,?,?,?)",
-               (cid, clean_name(name, 'Key'), digest(key), level, area, stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry])), stamp(at)))
+    db.execute("INSERT INTO ai_connections(id,name,kind,key_hash,level,area,expires_at,created_at,messages) VALUES(?,?,'key',?,?,?,?,?,?)",
+               (cid, clean_name(name, 'Key'), digest(key), level, area, stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry])), stamp(at), int(messages is True)))
     grant_history.note(db, 'ai', 'owner', 'ai_access.new_key')
-    log(db, cid, 'connect', 'ok', i18n.t('Key made: {}, for {}', i18n.t(LEVEL_WORDS[level]), i18n.t(EXPIRY_WORDS[expiry])))
+    log(db, cid, 'connect', 'ok', i18n.t('Key made: {}, for {}', i18n.t(LEVEL_WORDS[level]), i18n.t(EXPIRY_WORDS[expiry]))
+        + (' · ' + i18n.t('Messages: on') if messages is True else ''))
     return {'id': cid, 'key': key}
 
 

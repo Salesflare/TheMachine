@@ -58,7 +58,7 @@ def servers(config):
     machine/app/tool_servers.py `configured` has them."""
     taken, found, all_ = set(), {}, settings(config, 'mcp', 'servers')
     for name, given in all_.items() if isinstance(all_, dict) else ():
-        if not isinstance(given, dict) or given.get('enabled', True) is False or live_lookup.needless(config, given):
+        if not isinstance(given, dict) or given.get('enabled', True) is False or live_lookup.needless(config, given, name):
             continue
         found[numbered(fragment(name, 'mcp', 30), taken, 30)] = (name, given)
     return found

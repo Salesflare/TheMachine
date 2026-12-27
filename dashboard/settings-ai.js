@@ -22,7 +22,7 @@ async function aiActivityReload(){const id=aiOpen;if(!id)return;try{aiLines[id]=
 // r.stranger: a certificate for its address it didn't ask for (machine/app/cert_watch.py), said on top
 function renderAi(){if(!aiView)return;const v=aiView,list=v.connections||[],both=(v.areas||[]).length>1;
  const r=v.reach||{};$('#ai-official').innerHTML=(r.stranger?`<div><small class="alert">${esc(r.stranger)}</small></div>`:'')+aiOfficial(r);const listed=aiAddresses(r);$('#ai-addresses').innerHTML=listed;$('#ai-addresses').hidden=!listed;$('#ai-private-note').hidden=!r.address;
- lazyRun('aitools',()=>aiToolsDraw(r.shared||r.address));
+ lazyRun('aitools',()=>aiToolsDraw(r.shared||r.address,v.openclaw));
  $('#ai-list').innerHTML=list.length?list.map(aiConnection).join(''):'<div><span class="grow"><small>No AI connected yet.</small></span></div>';
  $('#ai-key-area').hidden=!both;if(!both)$('#ai-key-area').value='both';
  const made=$('#ai-made');made.hidden=!aiMade;made.innerHTML=aiMade?`<span class="grow"><strong>Your new key</strong><small>Copy it now. It won’t show again.</small><code class="ai-url" translate="no">${esc(aiMade)}</code></span><button type="button" class="ghost" data-copy-command="${esc(aiMade)}">Copy</button>`:''}

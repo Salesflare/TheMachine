@@ -177,7 +177,7 @@ try{
   await p.evaluate(()=>{aiView={reach:{shared:'https://mcp.example.test/mcp'},connections:[]};renderAi()});
   for(const until=Date.now()+20000;!asked.some(n=>n.startsWith('lazy-aitools-'));){assert.ok(Date.now()<until,'the coding tools part is asked for');await new Promise(r=>setTimeout(r,50))}
   assert.equal(await p.locator('#ai-tools-fold').count(),0);assert.ok(await p.locator('#ai-official>div').count()>0);
-  release();hold=null;holdOnly=null;await p.waitForFunction(()=>document.querySelectorAll('#ai-tools>div').length===3&&!document.querySelector('#ai-tools-fold').hidden);
+  release();hold=null;holdOnly=null;await p.waitForFunction(()=>document.querySelectorAll('#ai-tools>div').length===4&&!document.querySelector('#ai-tools-fold').hidden);
   assert.equal(await p.evaluate(()=>getComputedStyle(document.querySelector('#ai-tools code')).whiteSpace),'nowrap');  // its rules came with it
   await p.evaluate(()=>renderAi());assert.equal(await p.locator('#ai-tools-fold').count(),1);
   await context.close()}
