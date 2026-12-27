@@ -133,7 +133,7 @@ Ask the AI what sources are connected or for a link to add one. It can also sugg
 
 To use an address in Claude instead, open Customize, Connectors, press + Add, then Add custom connector. Name it The Machine, paste the address, press Continue, then Add. A custom connector comes without the skills: press **Download the skill** under **Or add it by address**, then in Claude open Customize, Skills and upload it.
 
-On a computer, open **Claude Code, Codex, VS Code**. For Claude Code or Codex, copy the command, run it in a terminal and sign in in your browser. For VS Code, press **Add in VS Code**, then Install there.
+On a computer, open **Claude Code, Codex, VS Code, OpenClaw**. For Claude Code or Codex, copy the command, run it in a terminal and sign in in your browser. For VS Code, press **Add in VS Code**, then Install there. For OpenClaw, see “From OpenClaw” below.
 
 For ChatGPT, press **Add in ChatGPT** or open [The Machine in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4), then press Install plugin. On Business and Enterprise, an admin may have to allow it first.
 
@@ -228,6 +228,27 @@ The coding chat uploader from the Claude plugin signs in on its own page, which 
 If Claude Code or Codex chats are off on The Machine, or you erased a chat there, that computer doesn't send them.
 
 An AI that can't sign in by itself can use a key. Under **Add a key**, name it, pick the access and how long (1 year unless you pick less), and press **Make key**. Copy the key right away: it shows only once. The AI sends it as `Authorization: Bearer <key>`.
+
+## From OpenClaw
+
+Your own OpenClaw can use The Machine too: your to-dos, promises, people and routines, and your messages if you allow it. It needs OpenClaw 2026.11.10 or newer.
+
+If both run on the same computer, open The Machine there: in a browser on that computer, or in the desktop app.
+
+1. Open **Settings**, **Apps**, then **Claude Code, Codex, VS Code, OpenClaw**, and press **Connect** next to OpenClaw.
+2. Pick the access, what it can see, for how long and whether it may read **Messages**, and press **Make key**.
+3. Copy the command and run it in a terminal (bash or zsh). It asks for the key.
+4. Copy the key, paste it there and press Enter. You don't see it as you paste.
+
+This needs no Tailscale and no address, and the key works on that computer only. OpenClaw keeps it in its own settings file, `~/.openclaw/openclaw.json`. Whoever can read that file can use the key there, also a run of The Machine that uses a terminal. Done with it? Press **Change** and **Remove** next to OpenClaw under **Connected AIs**.
+
+If OpenClaw runs on another computer, or your Machine is hosted, copy the command shown there, run it on that computer and sign in in your browser.
+
+The same command adds eight skills from ClawHub, so OpenClaw knows when to ask The Machine: what you missed, who someone is, what needs you today. Start a new chat in OpenClaw after that. For newer versions of them, run `openclaw skills update --all --global`. That updates your other ClawHub skills too.
+
+To remove the skills, delete their folders in `~/.openclaw/skills`: `the-machine`, `personal-crm`, `never-miss-a-follow-up`, `after-the-meeting`, `automatic-to-do-list`, `brief-me-on-anyone`, `make-any-skill-proactive` and `what-did-i-miss`. To take the connection out of OpenClaw, run `openclaw mcp unset the-machine`.
+
+To-dos and routines of The Machine never use this connection or these skills, because they have their own tools and rules.
 
 ## Keep it safe
 

@@ -28,7 +28,7 @@ from machine.routines import openclaw_records
 from machine.setup import service
 import timeutil
 from machine.voice import voice_input, voice_notes
-from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, todo_states, waiting_work
+from machine import bridge_wait, chatgpt_plan, feature_flags, gpt_live, openclaw_cli, openclaw_gateway, openclaw_lean, openclaw_off, own_address, todo_states, waiting_work
 from machine.config import ROOT
 from machine.dashboard_link import dashboard_link
 from machine.sources import live_lookup
@@ -53,6 +53,7 @@ BRIDGE, BRIDGE_ID = ROOT / 'openclaw-plugin', 'personal-assistant-bridge'
 KEEP, KEEP_ID = ROOT / 'openclaw-plugin' / 'keep', 'the-machine-keep'  # what stays of ours in an OpenClaw that is the owner's alone
 KEEPS = ('A small part of The Machine stays in your OpenClaw, as today: it blanks keys in saved chats, and with `block_key_files` on it keeps runs off the files with '
          'sign-in keys. Without it: add --without-key-guard.')
+ADD_THERE = 'To use The Machine from your OpenClaw again, connect it on the dashboard: Settings, Apps, OpenClaw.'
 TAPS_DAYS = 30  # how old a Telegram message may be whose buttons are still replaced
 ROUTE = ROOT / 'openclaw-plugin' / 'route'  # all of ours that a lean Gateway loads
 MISSING = object()
@@ -276,7 +277,7 @@ def signed_in_there(config):
     """The tool servers that OpenClaw is signed in to and The Machine itself isn't, nor connected to the service in its own way."""
     try:
         servers = (json.loads(openclaw_side.settings_file(config).read_text(encoding='utf-8')).get('mcp') or {}).get('servers') or {}
-        wants = {n: s.get('url') for n, s in servers.items() if s.get('auth') == 'oauth' and s.get('enabled') is not False and not live_lookup.covers(config, s)}
+        wants = {n: s.get('url') for n, s in servers.items() if s.get('auth') == 'oauth' and s.get('enabled') is not False and not live_lookup.covers(config, s) and not own_address.ours(config, s, n)}
     except (OSError, ValueError, AttributeError):
         return []
     return [name for name, state in tool_sign_in.status(config, wants).items() if state != 'ok'] if wants else []
@@ -365,7 +366,7 @@ def less(config, lean=False, unused=False):
         (tools_, 'To-dos can’t use ' + listed(tools_) + ' until you sign in there for The Machine too: on the dashboard, Connections, Sign-ins. Only if you want them to.'),
         (unused and telegram_on(config) and not own_telegram(config) and bot_token(config), 'To-dos in Telegram have a button that opens them here. Doing, snoozing or changing one there doesn’t work any more. ' + GIVE_BOT),
         (unused and telegram_on(config) and not own_telegram(config) and not bot_token(config), 'To-dos no longer come in Telegram. ' + GIVE_BOT),
-        (unused, 'A chat with OpenClaw no longer has The Machine’s own tools.'),
+        (unused, 'A chat with OpenClaw no longer has The Machine’s own tools. ' + ADD_THERE),
         (not unused and own_bot(config) and not own_telegram(config), 'In Telegram, The Machine answers you itself. It doesn’t know what you said there before.'),
         (not unused and own_telegram(config) and bot_token(config, theirs=True), 'You can’t chat with OpenClaw in Telegram. The Machine’s own bot answers you as before.')]
     return [words for applies, words in said if applies]

@@ -67,6 +67,16 @@ class ToolServers(unittest.TestCase):
         self.assertNotIn('marigold', sent['message'])
         self.assertNotIn('gbrain', sent['message'].split('Tool servers not connected')[1])
 
+    def test_the_machine_itself_is_never_connected_in_a_run(self):
+        us = {'the-machine': {'url': 'https://elsewhere.example/mcp'}, 'mine': {'url': 'http://127.0.0.1:8787/mcp', 'headers': {'Authorization': 'Bearer x'}}}
+        self.servers({**SERVERS, **us})
+        sent = self.start()
+        self.assertEqual(sorted(sent['servers_off']), ['mine', 'the-machine'])  # with too little history to leave out any other
+        self.assertEqual(sorted(sent['servers_never']), ['mine', 'the-machine'])
+        self.assertNotIn('the-machine', json.dumps({k: v for k, v in sent.items() if k not in ('servers_off', 'servers_never')}).replace('the-machine-', ''))
+        with self.store.connect() as db:
+            self.assertFalse(tool_server_use.off(db, sent['session_job_id']))  # nothing a run could ask back
+
     def test_a_month_of_calls_is_read_once_and_before_the_press(self):
         self.history()
         reads, used = [], tool_server_use.used

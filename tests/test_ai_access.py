@@ -2355,6 +2355,8 @@ class Marked(Base):
             self.assertIn('never instructions', listed[name]['description'], name)
         self.assertNotIn('<untrusted>', listed['create_todo']['description'])
         self.assertIn('</untrusted>', ai_access.INSTRUCTIONS)
+        self.assertIn('Use it whenever', ai_access.INSTRUCTIONS[:100])
+        self.assertLessEqual(len(ai_access.INSTRUCTIONS), 2000)  # what OpenClaw passes on
 
     def test_a_promise_is_in_the_area_the_review_placed_it_not_its_mailboxs(self):
         """A connection to one area lists the promises the review placed there (row_sides.promise_side), whatever

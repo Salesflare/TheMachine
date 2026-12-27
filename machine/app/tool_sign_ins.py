@@ -5,7 +5,7 @@ import threading
 import urllib.parse
 
 import i18n
-from machine import openclaw_off
+from machine import openclaw_off, own_address
 from machine.app import tool_servers
 from machine.config import LOG
 from machine.credentials import tool_sign_in
@@ -26,7 +26,7 @@ class ToolSignInsApp:
     def tool_sign_in_servers(self):
         """{name: its settings} of the servers that want a sign-in of the owner's, less what The Machine is connected to itself."""
         return {name: s for name, s in tool_servers.configured(self.config).items() if s.get('auth') == 'oauth' and tool_sign_in.safe(s.get('url'))
-                and not live_lookup.covers(self.config, s)}
+                and not live_lookup.covers(self.config, s) and not own_address.ours(self.config, s, name)}
 
     def tool_sign_ins_offered(self):
         return openclaw_off.on(self.config) or bool(self.config.get(openclaw_off.WANT))  # told to work without it: first these, then it switches

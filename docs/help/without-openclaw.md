@@ -20,4 +20,13 @@ From then on you choose the AI in **Settings**, **Model**. What you change in Op
 
 Keep OpenClaw's folder, `~/.openclaw`. Your assistant's notes and skills, its rules for tools and your tool servers are still there. The OpenClaw program itself may stop. If the folder is gone, the dashboard says what is missing.
 
+## Use The Machine from your OpenClaw
+
+Your chats with OpenClaw lose The Machine's plugin tools. To use The Machine there again, connect it as an AI: see “From OpenClaw” in [AI connections](ai-connections.md).
+
+- Works again: your to-dos, what The Machine learned, remembering something, routines, and changing a draft.
+- Only on the dashboard: forgetting something, watching a web page and reporting a bug.
+
+## Go back
+
 To go back, start OpenClaw, then run `assistant openclaw back`. That turns The Machine's plugin on again there. If your Machine doesn't start that way, it goes on without OpenClaw as before. Otherwise it uses OpenClaw's settings again and deletes its own copy of the keys, so also one you added in The Machine since.

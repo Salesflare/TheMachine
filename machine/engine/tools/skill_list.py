@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from machine import own_address
 from machine.engine.tools import skill_env
 from machine.skills import core as skills
 
@@ -146,7 +147,7 @@ def of(config, found, state):
             out.missing.append(name)
             continue
         files[name] = place[0] / place[1] / 'SKILL.md'
-        if name == ITS_BROWSER and place[0] == state / 'plugin-skills':
+        if name == ITS_BROWSER and place[0] == state / 'plugin-skills' or own_address.our_skill(files[name]):
             continue
         if not (row.get('source') == 'openclaw-workspace' and place[1].split('/')[0] == skills.FOLDER):
             groups.setdefault((row.get('source') in CAME, str(place[0])), []).append((name, place[1], row.get('description')))

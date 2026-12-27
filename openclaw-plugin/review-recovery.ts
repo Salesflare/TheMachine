@@ -446,6 +446,25 @@ export function repeatsMachineRules(event: any): boolean {
   }
   return repeatsRules(workshop, skill);
 }
+// The skills that go with The Machine as a tool server in the owner's own OpenClaw (claude-plugin/skills/, from ClawHub or a plugin)
+// are for the owner's chats: a Machine run doesn't have that server (machine/own_address.py) and has its own rules. Each holds this address.
+const CONNECTION_SKILL = 'https://themachine.computer/help/ai-connections';
+const skillRoots = () => [resolve(agentDirOf(), '../../../skills'), resolve(agentDirOf(), '../../../plugin-skills'), resolve(WORKSPACE, 'skills'), resolve(HOME, '.agents/skills')];
+const isConnectionSkill = (root: string, name: string): boolean => {
+  if (!/^[a-z0-9][a-z0-9_-]{0,100}$/i.test(name)) return false;
+  try { return readFileSync(resolve(root, name, 'SKILL.md'), 'utf8').includes(CONNECTION_SKILL); } catch { return false; }
+};
+export function connectionSkill(event: any): boolean {
+  const params = event.params || {};
+  if (plainToolName(event.toolName) === 'skills_read') return skillRoots().some(root => isConnectionSkill(root, String(params.name || '').trim()));
+  return pathParams(params).map(p => resolve(WORKSPACE, p.replace(/^~(?=\/|$)/, HOME))).some(p => p.endsWith('/SKILL.md') &&
+    skillRoots().some(root => p.startsWith(root + '/') && isConnectionSkill(root, p.slice(root.length + 1, -'/SKILL.md'.length))));
+}
+export function skipConnectionSkills(): string {
+  const names = new Set<string>();
+  for (const root of skillRoots()) try { for (const name of readdirSync(root)) if (isConnectionSkill(root, name)) names.add(name); } catch { /* no such folder */ }
+  return names.size ? ' These skills are for the owner\'s own chats, never for this work: do not read them (' + [...names].sort().join(', ') + ').' : '';
+}
 const repeatsRules = (workshop: string, skill: string): boolean => {
   if (!/^[a-z0-9][a-z0-9_-]{0,100}$/i.test(skill)) return false;
   try { return readFileSync(resolve(workshop, skill, 'SKILL.md'), 'utf8').includes('assistant_signals'); } catch { return false; }
@@ -612,7 +631,7 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
       // was saved into the session each turn, so a Do it after a prepare-ahead, or a to-do chat after it, carried two,
       // three or more copies (about 18,000 tokens each) on every step until compaction. It has none of the workspace's
       // own files (preparation-run.mjs), so USER.md, where the owner's rules on how drafts come out live, comes from here.
-      const context = (NOT_FIRST_CHAT + ' ' + OWNER_RULES_HERE + ' ' + COMMANDS_HERE + skipRuleSkills() + (await ownerContext()) + (await preparationRules())).trim();
+      const context = (NOT_FIRST_CHAT + ' ' + OWNER_RULES_HERE + ' ' + COMMANDS_HERE + skipRuleSkills() + skipConnectionSkills() + (await ownerContext()) + (await preparationRules())).trim();
       return context ? {prependSystemContext: context} : undefined;
     }
     // These get none of the workspace's files (preparation-run.mjs), so USER.md comes from here, as it did for a profile
@@ -652,6 +671,9 @@ export function registerReviewRecovery(api: any, call: (action: string, args?: a
       return {block: true, blockReason: KEY_FILE_REFUSAL};
     if (machineSession(ctx.sessionKey) && repeatsMachineRules(event)) {
       return {block: true, blockReason: 'This run already has the Machine\'s own rules; that skill repeats them. Carry on without it.'};
+    }
+    if (machineSession(ctx.sessionKey) && connectionSkill(event)) {
+      return {block: true, blockReason: 'That skill is for the owner\'s own chats. This run has The Machine\'s own tools and rules: carry on without it.'};
     }
     // Code Mode's script runner is allowed: every tool the script calls passes this hook on its own.
     if ((reviewSession(ctx.sessionKey) || profileSession(ctx.sessionKey)) && !toolRunner(event, ctx) &&

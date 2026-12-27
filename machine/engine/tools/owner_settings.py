@@ -169,7 +169,7 @@ def _read(out, found, config):
     if 'bundle-mcp' in (_part(found, 'plugins').get('deny') or ()):  # OpenClaw's plugin for them
         out.rules.append(lambda tool: '__' not in tool)
     out.tool_servers = sorted(mcp_settings.known_as(config, name) for name, server in _part(_part(found, 'mcp'), 'servers').items()
-                              if isinstance(server, dict) and server.get('enabled') is not False and not live_lookup.needless(config, server))
+                              if isinstance(server, dict) and server.get('enabled') is not False and not live_lookup.needless(config, server, name))
     if _part(found, 'browser').get('enabled') is False:
         out.closed.add('browser')
     for key in browser_start.unfollowed(_part(found, 'browser').get('ssrfPolicy')):
