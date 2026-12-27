@@ -198,6 +198,15 @@ class BothAreas(Base):
             self.assertIn('area_open', json.loads(self.owner_event(made)['metadata']), text)
             self.assertTrue(self.card(made['id'])['area_open'], text)
 
+    def test_said_aloud_it_goes_the_same_way(self):
+        self.family()
+        said = self.app.action('siri_add', {'text': 'Add buy a present for Milo'}, owner_dashboard=True)
+        talk = self.new(text='Buy a present for Milo\nSomething for the garden', scope=None, due=None, due_at=None, about=[], attach=[])  # as talkCreate sends it
+        for made in (said, talk):
+            card = self.card(made['id'])
+            self.assertEqual((card['area'], card['scope'], json.loads(card['account_ids'])), ('personal', 'personal', ['home-mail']))
+            self.assertNotIn('area_open', card)
+
     def test_a_stronger_namesake_of_family_says_nothing_and_the_owners_word_wins(self):
         self.people(('email:tess@acme.example', 'Tess Gray', 9, 'work', None, ['acme-mail']), ('email:tess@home.example', 'Tess Vance', 1, 'personal', 'sister', ['home-mail']))
         self.assertTrue(self.card(self.new(text='Ring Tess')['id']).get('area_open'))

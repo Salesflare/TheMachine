@@ -18,6 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
+import timeutil
 from machine import ai_access
 from machine import journal_scrub
 from machine.app import ai_access as ai_app
@@ -2062,6 +2063,40 @@ class Messages(Base):
 CODE_SUBJECTS = ('Your authentication code is 558812', 'Your 2FA code: 558813', 'Ihr Bestätigungscode lautet 558814',
                  '558815 is your Acme code', 'Your passcode is 558816', 'Votre code de vérification est 558817',
                  'Your Apple ID Code is: 558820', 'To verify your identity, use the following code: 558821')
+
+
+class UnplacedTodo(Base):
+    def test_one_still_to_be_placed_is_only_there_for_an_ai_with_both_areas(self):
+        """The owner added it without an area: it starts in Work, which is a guess until the review or the owner places it."""
+        self.app.config.update(ai_calendar=True, ai_spoken_brief=True)
+        due = timeutil.clock(timeutil.local_tz()).date().isoformat()
+        sid = self.store.owner_card('Buy presents for the twins', 'w', work=True, due=due, area_open=['personal', 'work:acme.example'])['id']
+        with self.db() as db:
+            a.crm.ensure(db)
+            db.execute('INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,info) VALUES(?,?,?,?,?,?,?)',
+                       (WORK_PERSON, 'person', 'Sam Client', 1.0, a.now(), 3, '{"side": "work"}'))
+            db.execute("INSERT INTO graph_events(node_id,event_id,at,probable,direct) SELECT ?,id,?,0,1 FROM events WHERE kind='owner.card'", (WORK_PERSON, a.now()))
+        both, work = (self.signed_in('read', area)[1]['access_token'] for area in ('both', 'work'))
+
+        def sees(bearer, **area):
+            """What says a word of it, or counts it."""
+            out = []
+            for name, args in (('list_todos', area), ('get_todo', {'id': sid}), ('list_events', area), ('get_brief', {}), ('get_spoken_brief', {}),
+                               ('get_graph_record', {'id': WORK_PERSON})):
+                with self.db() as db:  # get_brief says what is new once a day
+                    db.execute('DELETE FROM ai_activity')
+                error, found = self.tool(bearer, name, **args)
+                self.assertEqual(error, name == 'get_todo' and 'twins' not in str(found), (name, found))
+                if 'twins' in str(found):
+                    out.append(name)
+            return out, self.tool(bearer, 'list_todos', **area)[1]['total'], self.tool(bearer, 'get_started')[1]['todos']
+        every = ['list_todos', 'get_todo', 'list_events', 'get_brief', 'get_spoken_brief', 'get_graph_record']
+        self.assertEqual(sees(both), (every, 3, 3))
+        self.assertEqual(sees(work), ([], 1, 1))
+        self.assertEqual(self.tool(both, 'list_todos', area='work')[1]['total'], 1)
+        self.store.accounts = self.app.config['accounts']
+        self.store.move_card(sid, 'work:acme.example', 'pick-1')  # the owner says it is Work
+        self.assertEqual(sees(work), (every, 2, 2))
 
 
 class Codes(unittest.TestCase):

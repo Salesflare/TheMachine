@@ -67,7 +67,7 @@ from machine import owner_name
 from machine.store import events as event_store
 from machine.store import action_effects, browsing_refs, graph_promises, message_view, row_sides, send_later
 from machine.store.cards import rename_in
-from machine.store.decisions import undo_allowed
+from machine.store.decisions import owner_area_open, undo_allowed
 from machine.store.facts import fact_until, save_learned, terms
 from machine import services
 from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, SERVICES as CODING_TOOLS, enabled as coding_on, private_card, upload as coding_upload
@@ -325,8 +325,8 @@ class AiApp:
         if name == 'promise.due':
             row = db.execute('SELECT area,account_id FROM promises WHERE id=?', (data.get('promise_id'),)).fetchone()
             return bool(row) and self.ai_promise_ok(row, want)
-        row = db.execute('SELECT account_ids,event_ids,area FROM suggestions WHERE id=?', (str(data.get('todo_id') or ''),)).fetchone()
-        return bool(row) and not private_card(db, row) and self.ai_visible(row['account_ids'], ids, want, row['area'])
+        row = db.execute('SELECT id,account_ids,event_ids,area FROM suggestions WHERE id=?', (str(data.get('todo_id') or ''),)).fetchone()
+        return bool(row) and not private_card(db, row) and self.ai_sees(db, row, ids, want)
 
     @staticmethod
     def ai_event_line(db, connection_id, state, row, detail):
@@ -622,6 +622,11 @@ class AiApp:
             return True
         return self.ai_card_area(mine, pinned) == want and bool(set(mine) & ids)
 
+    def ai_sees(self, db, row, ids, want):
+        """ai_visible for a to-do's row. One the owner added without an area that nothing placed yet (owner_area_open) is only
+        shown when both areas are asked for: the area it starts in is a guess."""
+        return self.ai_visible(row['account_ids'], ids, want, row['area']) and (want is None or not owner_area_open(db, row['id']))
+
     def ai_tool(self, connection, name, args, again=None):
         """(result, the activity line) for one call, its arguments checked (ai_access.check_args). A ValueError is the
         call's error, said to the AI and logged. With Messages on, a Graph change waits for the owner's OK instead
@@ -805,7 +810,7 @@ class AiApp:
         r = db.execute('SELECT * FROM suggestions WHERE id=?', (str(todo_id or ''),)).fetchone()
         if not r or (r['status'] == todo_states.REJECTED and not undo_dismissal) or (r['deliver_after'] and r['deliver_after'] > ai_access.stamp()):
             raise ai_access.TodoUnavailable('No such to-do here')
-        if not self.ai_visible(r['account_ids'], ids, want, r['area']) or private_card(db, r):
+        if not self.ai_sees(db, r, ids, want) or private_card(db, r):
             if refuse:
                 raise ai_access.Refused('No such to-do here', i18n.t('Refused: outside this connection’s area'))
             raise ValueError('No such to-do here')
@@ -929,12 +934,12 @@ class AiApp:
                 known = {}  # no Graph yet
             due = db.execute('SELECT * FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) AND due>=? AND due<? ORDER BY due,created_at,id',
                              (json.dumps(OPEN), day.isoformat(), (day + dt.timedelta(days=days)).isoformat())).fetchall()
-            due = [r for r in due if not looks_done(dict(r))]  # in Done on the dashboard, never late (machine/cards.py)
+            due = [r for r in due if not looks_done(dict(r)) and self.ai_sees(db, r, ids, want)]  # in Done on the dashboard, never late (machine/cards.py)
             status_notes = {}
             states = self.ai_states(db, due, notes=status_notes)
         readable = {r['id'] for r in self.ai_messages(connection, area=args.get('area'), event_ids=sorted(i for ids in notes.values() for i in ids))[0]} if notes else set()
         stamp = ai_access.stamp()
-        due = [r for r in due if not (r['deliver_after'] and r['deliver_after'] > stamp) and self.ai_visible(r['account_ids'], ids, want, r['area'])]
+        due = [r for r in due if not (r['deliver_after'] and r['deliver_after'] > stamp)]
 
         def who(w, invited):
             """A guest by their name in the Graph, with its id for get_graph_record, when this connection may see them;
@@ -1030,7 +1035,7 @@ class AiApp:
             todos = db.execute(f"SELECT * FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.OPEN)} AND (EXISTS (SELECT 1 FROM json_each(s.event_ids) j "
                                'WHERE j.value IN (SELECT value FROM json_each(?))) OR s.project=? COLLATE NOCASE) ORDER BY s.created_at DESC',
                                (among, view['name'] if view['kind'] == 'project' else None)).fetchall()
-            todos = [t for t in todos if not looks_done(dict(t))]
+            todos = [t for t in todos if not looks_done(dict(t)) and self.ai_sees(db, t, ids, want)]
             notes = {}
             states = self.ai_states(db, todos, notes=notes)
             marks = self.ai_marks(db, todos)
@@ -1051,7 +1056,7 @@ class AiApp:
                           'status': states[t['id']], 'due': t['due'],
                           **({'status_note': notes[t['id']]} if states[t['id']] == 'preparing' and notes.get(t['id']) else {}),
                           **({'snoozed_until': t['snoozed_until']} if t['status'] == todo_states.SNOOZED and t['snoozed_until'] else {})}
-                         for t in todos if self.ai_visible(t['account_ids'], ids, want, t['area'])]
+                         for t in todos]
         self.ai_first(item, 'todos', 'list_todos')
         wanted = {p['id'] for p in promises} - elses
         item['promises'] = [{'id': p['id'], 'direction': p['direction'], 'who': p['who'], 'what': mark(p['what'], 'messages'), 'due': p['due']}
@@ -1789,9 +1794,10 @@ class AiApp:
         ids, want = self.ai_accounts(connection, None)
         keep = (lambda kind, row: row.get('account') in ids if kind == 'meeting'
                                           else self.ai_promise_ok(row, want) if kind == 'promise'
-                                          else self.ai_visible(row.get('account_ids'), ids, want, row.get('area')))
+                                          else self.ai_sees(db, row, ids, want))
         current = timeutil.clock()
-        parts = self.digest_parts(current, keep)
+        with self.store.connect() as db:
+            parts = self.digest_parts(current, keep)
         todos = {r['id'] for k in ('due', 'overnight', 'ready') for r in parts[k] if r.get('id')}
         with self.store.connect() as db:
             titles = meeting_titles.shown(db, {m['id']: m['title'] for m in parts['meetings'] if m.get('id')}, want)
@@ -1871,11 +1877,11 @@ class AiApp:
             said = ai_learnings.voices(db)
             todos = db.execute(f"SELECT id,status,title,dedupe_key,account_ids,area,deliver_after,handled_hint,outcome FROM suggestions WHERE status IN ({','.join('?' * len(OPEN))}) "
                                'AND created_at>? ORDER BY created_at DESC LIMIT ?', (*OPEN, at, ai_learnings.SCAN)).fetchall()
-            todos = [t for t in todos if not looks_done(dict(t))]  # in Done on the dashboard (machine/cards.py)
+            todos = [t for t in todos if not looks_done(dict(t)) and self.ai_sees(db, t, ids, want)]  # in Done on the dashboard (machine/cards.py)
             marks = self.ai_marks(db, todos)
             people, names = ai_learnings.new_people(db, at, lambda v: self.ai_node_ok(v, want), graph.node_view)
         now = ai_access.stamp()
-        todos = [t for t in todos if not (t['deliver_after'] and t['deliver_after'] > now) and self.ai_visible(t['account_ids'], ids, want, t['area'])]
+        todos = [t for t in todos if not (t['deliver_after'] and t['deliver_after'] > now)]
         title = lambda t: mark(ai_learnings.clip(t['title'], 80), marks[t['id']]['title']) if marks[t['id']]['title'] else ai_learnings.clip(t['title'], 80)
         edge = (today + dt.timedelta(days=ai_learnings.DUE_DAYS)).isoformat()
         due = [p for p in self.store.promises() if p['state'] in ('open', 'card') and p['due'] and p['due'] <= edge
@@ -2048,7 +2054,7 @@ class AiApp:
         ids, want = self.ai_accounts(connection, None)
         with self.store.connect() as db:
             found = ai_experience.why_not(db, self.config, rows, self.ai_rules(db, connection, ids, want),
-                                          lambda t: self.ai_visible(t['account_ids'], ids, want, t['area']),
+                                          lambda t: self.ai_sees(db, t, ids, want),
                                           lambda t: self.ai_marks(db, [t])[t['id']]['title'],  # its title as get_todo marks it
                                           ai_access.stamp())
         if not found:

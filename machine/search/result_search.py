@@ -443,7 +443,7 @@ def _ai_gate(app, db, connection, area):
         return kept['events']
 
     def ok(row):
-        if not row['own'] or row['status'] == todo_states.REJECTED or not app.ai_visible(row['account_ids'], ids, want, row['area']):
+        if not row['own'] or row['status'] == todo_states.REJECTED or not app.ai_sees(db, {**dict(row), 'id': row['suggestion_id']}, ids, want):
             return False
         read = run_reads(db, row['job_id'], row['suggestion_id'])
         if read is None or len(read[0]) > READS:
