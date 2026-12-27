@@ -75,6 +75,7 @@ import next_actions
 from machine.setup import parked_fixes
 from machine.runs import finish_once, preparation_state
 from machine.app import shop_todos
+from machine.app.model_pacing import hold
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
 from machine import talk_live
@@ -781,7 +782,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                         continue
                     paused=self.follow_up_pause(late=job['suggestion_id'] in late)
                     if paused:
-                        held[job['suggestion_id']]={'why':'limit' if paused.get('limited') else 'budget','until':paused.get('until')}
+                        held[job['suggestion_id']]=hold(paused)
                         continue
                 if redoing(job):  # one at a time, as background work, so a fix that touches many drafts never bursts
                     if any(redoing(j) for j in active+admitted):
@@ -789,7 +790,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                         continue
                     paused=self.background_pause(job='redo:'+job['job_id'],db=db)
                     if paused:
-                        held[job['suggestion_id']]={'why':'limit' if paused.get('limited') else 'budget','until':paused.get('until')}
+                        held[job['suggestion_id']]=hold(paused)
                         continue
                     self.background_started()
                     admitted.append(job)
@@ -802,7 +803,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                         continue  # the next tick, a few seconds later
                     paused=self.ahead_pause(first=first, job='ahead:' + job['job_id'], db=db)
                     if paused:
-                        held[job['suggestion_id']]={'why':'limit' if paused.get('limited') else 'budget','until':paused.get('until')}
+                        held[job['suggestion_id']]=hold(paused)
                         continue
                     fresh = job.get('session_job_id') in (None, job['job_id'])
                     if fresh and not (first or self.store.first_magic_done(db)):
@@ -818,7 +819,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 sid=row['suggestion_id']
                 if sid in busy or sid in held:continue
                 if limited:
-                    held[sid]={'why':'limit','until':limited.get('until')}
+                    held[sid]=hold(limited)
                 elif row['retry_at'] and row['retry_at']>now() and sid not in going:
                     until=dt.datetime.fromisoformat(row['retry_at']).timestamp()
                     held[sid]={'why':'limit' if row['error']=='usage_limited' else 'retry','until':until}
@@ -1034,9 +1035,15 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             elif status=='error' and result.get('error')=='usage_limited':
                 # The sign-in's usage limit: the card waits for the reset (note_usage_limit) and starts again in the same
                 # session then, without using up its retry. The dashboard says which limit and when it resets.
+                runtime_items.unanswered(db,job['job_id'])
                 until=self.__dict__.get('limit_until_by_job',{}).pop(job['job_id'],None) or (getattr(self,'usage_limit',None) or {}).get('until') or time.time()+model_budget.LIMIT_WAIT
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            elif status=='error' and (result.get('reason') in preparation_state.SIGNIN_REASONS|preparation_state.PROVIDER_REASONS or result.get('error')=='engine_cannot') and self.plan_waits():
+                # Their ChatGPT sign-in ended, or has no token now: it waits for one (background_pause) and goes on in its session, no retry used
+                runtime_items.unanswered(db,job['job_id'])
+                db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif status=='error' and result.get('error')==own_sessions.HANDED_OVER:
                 # Our own engine's run found it needs something only OpenClaw has: on there at once, in the same session, no retry used
@@ -1114,6 +1121,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if ended:
             provider_wait_ended(db, job)
             return
+        runtime_items.unanswered(db, job['job_id'])
         ahead = db.execute('SELECT early FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()[0]
         unasked = ahead or str(job['decision_id'] or '').startswith(corrections.REDO_PREFIX)
         backoff = preparation_state.PROVIDER_BACKOFF if unasked else preparation_state.PROVIDER_BACKOFF_ASKED
@@ -1435,7 +1443,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
     def on_fallback(self, request):
         """A background start as it goes: when the main model's limit is reached and a fallback carries the work, on that fallback, not a
         cheaper model on the same limited sign-in (model_pacing.limit_fallback)."""
-        if (request.get('kind') in ('review','profile') or request.get('background')) and not request.get('model'):
+        if (request.get('kind') in ('review','profile') or request.get('background') or self.plan_waits()) and not request.get('model'):
             swap=self.background_override(request.get('kind') or 'preparation')
             if swap:return {**request,'provider':swap[0],'model':swap[1]}
         return request

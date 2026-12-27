@@ -132,6 +132,9 @@ class StepsBack(test_own_loop.Base):
             self.assertEqual(self.one(runs)['error'], 'refused')
             runs = self.runs(fake)  # between the two as well
             self.assertEqual(self.one(runs)['error'], 'refused')
+            late = time.monotonic() + 10
+            while not any('goes to OpenClaw' in line for line in log.output) and time.monotonic() < late:  # said just after its row is written
+                time.sleep(0.01)
         self.assertEqual(['goes to OpenClaw' in line for line in log.output].count(True), 1)
         self.assertIn('kind=preparation goes to OpenClaw for a day', '\n'.join(log.output))
         for again in (runs, self.runs(fake)):

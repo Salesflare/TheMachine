@@ -842,7 +842,8 @@ const writtenHere=s=>{if(['starting','running'].includes(s.preparation_status)||
 // a restart), shown instead of a live "Preparing…" timer; it carries on by itself (assistant.py PREPARATION_WAITING).
 function holdNote(h){if(!h)return '';const when=pauseWhen(h.until);
  if(h.why==='ai')return h.note||t('Waiting for the AI to come back. Then I’ll carry on.');
- if(h.why==='limit')return when?t('Waiting for the usage limit to reset. Starts around {}.',when):t('Waiting for the usage limit to reset.');
+ if(h.why==='signin')return t('{} is signed out. Sign in again and I’ll carry on.',h.name||'ChatGPT');
+ if(h.why==='limit')return when?t('Waiting for the usage limit to reset. Starts around {}.',when):t('Your AI is at its limit. I’ll carry on when it has room again.');
  if(h.why==='budget')return when?t('Saving usage for now. Starts around {}.',when):t('Saving usage for now. Starts when there’s room.');
  if(h.why==='retry')return when?t('Trying again around {}.',when):'';
  return {after:t('Starts after the current one.'),busy:t('Starts when one of the running to-dos finishes.'),others:t('Starts after the other to-dos.'),paused:t('Follow-ups are paused.')}[h.why]||''}

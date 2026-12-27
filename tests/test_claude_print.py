@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from machine import claude_plan
 from machine.models import claude_print
 from machine.help import chat as help_chat
 import model_service
@@ -93,6 +94,76 @@ class ClaudePrint(unittest.TestCase):
         with mock.patch.object(claude_print, 'run', return_value='OK') as run:
             self.assertTrue(model_fallback.turn(self.config('claude-cli/claude-opus-5-5'))[0])
         self.assertIs(run.call_args.kwargs.get('gateway'), True)  # one-shot features keep the hand-on (the test above)
+
+    def test_a_machine_signed_in_with_a_token_is_not_called_signed_out(self):
+        # Where its work doesn't go through OpenClaw's Gateway, the check signs in as that work does: with the token of
+        # `claude setup-token`, which is only in Claude Code's user settings
+        import model_check
+        from machine import ours_first
+        home = Path(self.temp.name) / 'token'
+        (home / '.claude').mkdir(parents=True)
+        (home / '.claude' / 'settings.json').write_text(json.dumps({'env': {'CLAUDE_CODE_OAUTH_TOKEN': 'made-up'}}))
+
+        def call(args, **kw):
+            return reply('OK.') if kw['env'].get('CLAUDE_CODE_OAUTH_TOKEN') == 'made-up' else reply('Not logged in · Please run /login', True)
+        model = 'claude-cli/claude-opus-5-5'
+        with mock.patch.dict(os.environ, {'HOME': str(home)}):
+            for off, own, fine in ((True, False, True), (False, True, True), (False, False, False)):  # the last: OpenClaw does the work, and hasn't that token
+                with self.subTest(openclaw_off=off, own_engine=own), mock.patch.object(ours_first, 'runs', return_value=own), \
+                        mock.patch.object(claude_print.subprocess, 'run', call):
+                    config = {**self.config(model), 'openclaw_off': off, 'own_loop': own}
+                    found = model_check.check(None, config, model, '2026-12-27T10:00:00+00:00')
+                    self.assertEqual((found['ok'], model_check.signed_out(found, model)), (fine, not fine))
+
+    def test_a_model_the_plan_lacks_goes_on_with_the_next_one_down_for_a_day(self):
+        config, asked = self.config('claude-cli/claude-opus-5-5'), []
+        gone = {'type': 'result', 'is_error': True, 'api_error_status': 404, 'api_error_type': 'not_found_error', 'result': "There's an issue with the selected model."}
+
+        def call(args, **_):
+            asked.append(args[args.index('--model') + 1])
+            return Answer(1, json.dumps(gone)) if asked[-1] in lacks else reply('Fine.')
+        self.addCleanup(claude_plan.reset)
+        lacks = {'claude-opus-5-5'}
+        with mock.patch.object(claude_plan.openclaw_off, 'on', return_value=True), mock.patch.object(claude_plan.claude_signin, 'stamp', return_value=1) as signed:
+            say = lambda: claude_print.run(config, 'Hi', 'claude-cli/claude-opus-5-5', call=call)  # noqa: E731
+            self.assertEqual([say(), say(), asked], ['Fine.', 'Fine.', ['claude-opus-5-5', 'claude-sonnet-5-6', 'claude-sonnet-5-6']])
+            lacks.add('claude-sonnet-5-6')
+            asked.clear()
+            self.assertEqual([say(), asked], ['Fine.', ['claude-sonnet-5-6', 'claude-haiku-5-5']])
+            with mock.patch.object(claude_plan.time, 'monotonic', return_value=claude_plan.time.monotonic() + claude_plan.KEPT):
+                self.assertEqual(claude_plan.there(config, 'claude-cli/claude-opus-5-5'), 'claude-opus-5-5')
+            signed.return_value = 2  # another sign-in, maybe another plan
+            self.assertEqual(claude_plan.there(config, 'claude-cli/claude-opus-5-5'), 'claude-opus-5-5')
+            signed.return_value = 1
+            lacks.add('claude-haiku-5-5')
+            with self.assertRaisesRegex(claude_print.Failed, 'issue with the selected model'):
+                say()
+            claude_plan.reset()
+            claude_plan.lacks('claude-haiku-4-5')
+            self.assertIsNone(claude_plan.there(config, 'claude-cli/claude-haiku-4-5'))  # never a bigger one
+        asked.clear()
+        for fault in ({**gone, 'api_error_status': 529, 'api_error_type': 'overloaded_error'}, {**gone, 'api_error_type': None, 'api_error': 'usage_limit_reached'}):
+            claude_plan.reset()
+            with mock.patch.object(claude_plan.openclaw_off, 'on', return_value=True), self.assertRaises(claude_print.Failed):
+                claude_print.run(config, 'Hi', 'claude-cli/claude-opus-5-5', call=lambda args, **_: Answer(1, json.dumps(fault)))
+            self.assertFalse(claude_plan.lacking('claude-opus-5-5'))
+        claude_print._limit.update(until=0.0, at=0.0)
+        with self.assertRaises(claude_print.Failed):  # beside OpenClaw it is OpenClaw's to take
+            claude_print.run(config, 'Hi', 'claude-cli/claude-opus-5-5', call=call)
+        self.assertEqual(asked, ['claude-opus-5-5'])
+
+    def test_a_limit_waits_until_the_end_the_program_names_else_a_while(self):
+        config, now = self.config('claude-cli/claude-opus-5-5'), int(claude_print.time.time())
+        self.addCleanup(claude_print._limit.update, until=0.0, at=0.0, guess=True)
+        said = json.dumps({'type': 'result', 'is_error': True, 'api_error': 'usage_limit_reached', 'result': 'At your limit.'})
+        event = lambda status, end: json.dumps({'type': 'rate_limit_event', 'rate_limit_info': {'status': status, 'resetsAt': end}})  # noqa: E731
+        for lines, until, guess in (([event('allowed_warning', now + 9), event('rejected', now + 7200), said], now + 7200, False),
+                                    ([said], now + claude_print.LIMIT_REST, True), ([event('rejected', now - 60), said], now + claude_print.LIMIT_REST, True)):
+            with self.assertRaises(claude_print.Limited):
+                claude_print.run(config, 'Hi', 'claude-cli/claude-opus-5-5', call=lambda args, **_: Answer(1, '\n'.join(lines)))
+            found = claude_print.pause(config)
+            self.assertAlmostEqual(found['until'], until, delta=5)
+            self.assertEqual(found['guess'], guess)
 
     def test_its_own_error_or_why_there_was_none(self):
         fail = lambda answer: (lambda args, **kw: answer)
