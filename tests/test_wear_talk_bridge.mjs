@@ -319,6 +319,13 @@ try {
   await page.waitForFunction(() => window.__dc?.readyState === 'open');
   await page.evaluate(() => __say({type: 'session.started'}));
   await page.waitForFunction(() => window.__watchEvents.some(e => e.type === 'state' && e.state === 'live'));
+  // How far the watch is behind: from its numbers when the phone app passes them on; before the first ones the page has its own
+  assert.equal(await page.evaluate(() => talk.wear.lag()), null);
+  await page.evaluate(() => __fromWatch({op: 'stats', stats: {w_rtt: 480, w_queue: 360, w_trk_buf: 160}}));
+  const behind = await page.evaluate(() => talk.wear.lag());
+  assert.ok(behind >= 1120 && behind <= 1720, `the round trip, the watch's buffers and the phone's: ${behind}`);
+  await page.evaluate(() => __fromWatch({op: 'stats', stats: {w_rtt: -1, w_queue: 2000}}));
+  assert.ok(await page.evaluate(() => talk.wear.lag()) < 1800, 'no round trip measured: not a number to go by');
   const words = (who, delta, at) => page.evaluate(([who, delta, at]) => __say({type: `session.${who}_transcript.delta`, delta, start_ms: at, end_ms: at + 300}), [who, delta, at]);
   const clears = () => page.evaluate(() => window.__watchEvents.filter(e => e.type === 'clear').length);
   await words('input', 'What is there today', 1000);
@@ -413,6 +420,27 @@ try {
   assert.ok(jitter.maxStep < 0.1, `no click: ${JSON.stringify(jitter)}`); // a 440 Hz tone at 0.5 steps at most 0.087
   assert.ok(jitter.longestFlat < 2, `no gap: ${JSON.stringify(jitter)}`);
   assert.ok(jitter.played >= jitter.sent - 64, `all of it plays: ${JSON.stringify(jitter)}`);
+
+  // --- 5a. The microphone never pauses: what a late packet left waiting goes in the owner's silences, never in their words ---
+  const drained = await page.evaluate(() => {
+    const rate = 16000, block = 128, buf = window.__wearTalkPlayout(rate, block), chunk = new Float32Array(block);
+    let seed = 5, k = 0, fed = 0, maxStep = 0, last = 0;
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const speaks = i => Math.floor(i / rate) % 4 < 2; // 2 s of a voice, 2 s of a room's faint noise
+    const feed = ms => { for (let i = 0; i < rate * ms / 1000; i++, fed++) buf.push(speaks(fed) ? 0.4 * Math.sin((2 * Math.PI * 300 * fed) / rate) : (rand() - 0.5) * 0.004); };
+    const run = ms => { for (const to = k + ms / 8; k < to; k++) { if (k % 5 === 0) feed(40); buf.pull(chunk); for (const x of chunk) { maxStep = Math.max(maxStep, Math.abs(x - last)); last = x; } } };
+    const waits = () => Math.round((buf.queued * 1000) / rate);
+    run(400);
+    feed(700); // a burst after a stall
+    const burst = waits();
+    run(600); // still their words (1.7 s fed)
+    const inWords = buf.drainedMs;
+    run(8000);
+    return {burst, inWords, left: waits(), drained: buf.drainedMs, underruns: buf.underruns, target: buf.target, maxStep};
+  });
+  assert.ok(drained.burst > 800 && drained.inWords === 0, `words are never shortened: ${JSON.stringify(drained)}`);
+  assert.ok(drained.left <= drained.target + 90 && drained.drained >= 500, `the delay goes: ${JSON.stringify(drained)}`);
+  assert.ok(drained.underruns === 0 && drained.maxStep < 0.06, `without a gap or a click: ${JSON.stringify(drained)}`); // the tone's own step: 0.047
 
   // --- 5b. Delivery as measured from a watch (~45 ms apart, ~100 ms at p95, a 600 ms stall every 12 s): the target
   // grows to cover it and then plays on, without skipping words or clicking; a lost page block is blended over ---

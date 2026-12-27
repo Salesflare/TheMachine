@@ -279,6 +279,8 @@ internal class WearTalkHost(context: Context) : WearTalkSessionLogic.TalkHost {
 
     override fun stats(json: String) {
         lastStats = json
+        // The page judges a spoken yes by how far the watch is behind (wear-talk-bridge.js, lag)
+        runCatching { postString(JSONObject().put("op", "stats").put("stats", JSONObject(json)).toString()) }
     }
 
     override fun sendAudio(pcm16: ByteArray) {

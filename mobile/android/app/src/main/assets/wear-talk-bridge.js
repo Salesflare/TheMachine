@@ -18,6 +18,8 @@
   // Silent frames still sent after the reply goes quiet (a second): a pause inside a reply arrives as the pause it is,
   // so the watch's buffer only runs dry when the link is late, and then grows
   const SILENCE_TAIL_FRAMES = 25;
+  // A frame no louder than this (-60 dB) is silence: GPT-Live's pauses aren't all zeros
+  const SILENCE_PEAK = 33;
   // The jitter buffer and histograms live in wear-talk-audio.js, injected ahead of this script (and run in the
   // page's AudioWorklet); FADE matches its 10 ms fades.
   const playoutBuffer = window.__wearTalkPlayout;
@@ -264,7 +266,7 @@
       }
       downOut += FRAME_SAMPLES;
       if (peak > downPeak) downPeak = peak;
-      if (peak > 0) {
+      if (peak > SILENCE_PEAK) {
         silentFrames = 0;
       } else if (silentFrames < SILENCE_TAIL_FRAMES) {
         silentFrames++;
@@ -343,7 +345,7 @@
       const dnSecs = downAt < 0 ? secs : Math.max(0.001, (performance.now() - downAt) / 1000);
       const n = x => (Number.isFinite(x) ? x : 0);
       const u = up
-        ? {under: up.underruns, mid: up.midUnderruns, target: up.target, skip: up.skips, drop: up.drops, fill50: upFill.p(0.5), fill95: upFill.p(0.95)}
+        ? {under: up.underruns, mid: up.midUnderruns, target: up.target, skip: up.skips, drop: up.drops, drain: up.drainedMs, fill50: upFill.p(0.5), fill95: upFill.p(0.95)}
         : upNums;
       return {
         j_wk: worklet ? 1 : 0,
@@ -358,7 +360,7 @@
         j_up_in_hz: Math.round(upIn / secs), j_up_out_hz: Math.round(upOut / secs),
         j_up_fill50: n(u.fill50), j_up_fill95: n(u.fill95),
         j_up_under: n(u.under), j_up_mid: n(u.mid), j_up_target: n(u.target),
-        j_up_skip: n(u.skip), j_up_drop: n(u.drop), j_odd: odd,
+        j_up_skip: n(u.skip), j_up_drop: n(u.drop), j_up_drain: n(u.drain), j_odd: odd,
         // the fallback's callbacks only (the worklet loses none)
         j_up_cb95: upClock.gaps.p(0.95), j_up_cbmax: upClock.gaps.max, j_up_lost: upClock.skipped,
         j_dn_cb95: downClock.gaps.p(0.95), j_dn_cbmax: downClock.gaps.max, j_dn_lost: downClock.skipped,
@@ -372,7 +374,24 @@
       };
     }
 
+    // How far the watch is behind (ms): from the voice sounding here, through the watch's speaker and the owner's answer, to
+    // their words reaching the voice. The watch's numbers come every 6 seconds; null without fresh ones.
+    let far = null, farAt = 0;
+    function watchNumbers(s) {
+      const queue = s && (Number.isFinite(s.w_queue) ? s.w_queue : s.w_fill95);
+      if (!Number.isFinite(queue) || !(s.w_rtt >= 0)) return;
+      far = s.w_rtt + queue + (Number.isFinite(s.w_trk_buf) ? s.w_trk_buf : 160);
+      farAt = performance.now();
+    }
+    function lag() {
+      if (far === null || performance.now() - farAt > 20000) return null;
+      const waits = up ? (up.queued * 1000) / rate : upNums.queue;
+      return Math.max(400, Math.round(far + (Number.isFinite(waits) ? waits : 500) + 120)); // 120: a packet's own length, up and down
+    }
+
     return {
+      watchNumbers,
+      lag,
       stream: dest.stream,
       pushUplinkPcm16,
       attachOutput,
@@ -563,6 +582,7 @@
       langs: langs.length ? langs : [...(navigator.languages || [])].slice(0, 8),
       mic: async () => audio.stream,
       out: remoteStream => audio.attachOutput(remoteStream),
+      lag: () => audio.lag(),
       ev: type => {
         if (active !== session || session.closed) return;
         if (type === 'input_audio_buffer.speech_started' || type === 'output_audio_buffer.cleared') {
@@ -664,6 +684,9 @@
             talkMute(talk, !!msg.muted);
           }
         }
+        break;
+      case 'stats':
+        if (active && !active.closed) active.audio.watchNumbers(msg.stats);
         break;
       case 'undo':
         if (typeof talk !== 'undefined' && talk && typeof talkUndoSend === 'function') {
