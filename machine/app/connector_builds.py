@@ -33,13 +33,13 @@ class ConnectorBuildsApp:
         if not build or not ended and build['job'] != job:
             raise ValueError('That build is no longer there.')
         if not ended:
-            ended = self.connector_step(job, build)
+            ended = self.connector_go_on(job, build)
         if not ended:
             return {'job': job, 'state': 'running', 'step': build['state']}
         builds.tidy(job)
         return {'job': job, **ended, **({'files': {path: text for path, text in builds.written(job).items() if path.endswith('.py')}} if ended['state'] in ('done', 'failed') else {})}
 
-    def connector_step(self, job, build):
+    def connector_go_on(self, job, build):
         """Carries it on. Returns how it ended, None while it goes on."""
         late = time.time() - build['at'] > builds.MOST
         if build['state'] == 'waiting' and not late:
