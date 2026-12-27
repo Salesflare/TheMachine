@@ -102,6 +102,7 @@ WORLDS = {
     },
 }
 WORLDS['fresh'] = {i: tuple(r) for i, r in json.loads((HERE / 'fresh_world.json').read_text()).items()}  # fresh.jsonl: by hand, not by a model
+WORLDS['last'] = {i: tuple(r) for i, r in json.loads((HERE / 'last_world.json').read_text())['records'].items()}  # last.jsonl, the same way
 SIZES = {'tune': 1, 'held': 3}
 LANGS = ('English', 'English', 'English', 'Dutch', 'French', 'German', 'Dutch and English mixed')
 STYLES = ('half sentences typed fast on a phone', 'loose bullets with some empty ones', 'a few full paragraphs', 'Markdown with headings and checkboxes',

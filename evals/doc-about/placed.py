@@ -55,7 +55,7 @@ class World:
             self.projects[i] = {first(x) for x in (*everyone[i][2]['people'], *(w for w, _, _ in rows if w))}, [(None, t, x) for _, t, x in rows]
         for i, (_, people, rows) in project_messages.OTHERS.items():
             self.projects[i] = {first(x) for x in (*people, *(w for w, _, _ in rows if w))}, [(None, t, x) for _, t, x in rows]
-        for i, rows in fresh_messages.OF.items():
+        for i, rows in {**fresh_messages.OF, **(json.loads((HERE / 'last_world.json').read_text())['messages'] if name == 'last' else {})}.items():
             self.projects[i] = {first(x) for x in (*everyone[i][2]['people'], *(w for _, w, _, _ in rows if w))}, [(d, t, x) for d, _, t, x in rows]
         self.days = {i: (min(d for d, _, _ in rows), max(d for d, _, _ in rows)) for i, (_, rows) in self.projects.items() if rows[0][0]}
         self.vectors = {i: self.embed([(t, x) for _, t, x in rows]) for i, (_, rows) in self.projects.items()}
