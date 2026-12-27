@@ -1,0 +1,4687 @@
+{
+ "machine": "y1",
+ "now": "2026-12-09T17:00:00+00:00",
+ "owner": {
+  "name": "Iris Falk",
+  "email": "iris@brightloom.example",
+  "personal_email": "iris.falk@mail.example",
+  "language": "en",
+  "company": "Brightloom",
+  "role": "Founder and CEO of a 15-person scheduling software company",
+  "teammates": [
+   {
+    "name": "Owen Pratt",
+    "email": "owen@brightloom.example",
+    "role": "Support"
+   },
+   {
+    "name": "Lena Moss",
+    "email": "lena@brightloom.example",
+    "role": "CTO"
+   },
+   {
+    "name": "Tess Arden",
+    "email": "tess@brightloom.example",
+    "role": "Sales"
+   },
+   {
+    "name": "Noah Birk",
+    "email": "noah@brightloom.example",
+    "role": "Office and bookkeeping"
+   }
+  ]
+ },
+ "accounts": [
+  {
+   "id": "work",
+   "service": "gmail",
+   "email": "iris@brightloom.example"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "iris.falk@mail.example"
+  },
+  {
+   "id": "chat",
+   "service": "whatsapp"
+  },
+  {
+   "id": "support",
+   "service": "intercom",
+   "email": "iris@brightloom.example"
+  },
+  {
+   "id": "phone",
+   "service": "android"
+  },
+  {
+   "id": "calendar",
+   "service": "calendar",
+   "email": "iris@brightloom.example"
+  },
+  {
+   "id": "zoom",
+   "service": "zoom",
+   "email": "iris@brightloom.example"
+  }
+ ],
+ "prior": [
+  {
+   "key": "P1",
+   "at": "2026-11-19T09:00:00+00:00",
+   "from": "Greta Lund <greta@pinevale.example>",
+   "body": "Customer: My import has been stuck at 80% since this morning.",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Import stuck",
+   "conversation": "c-P1",
+   "state": "open",
+   "assignee": "nobody"
+  },
+  {
+   "key": "P2",
+   "at": "2026-11-20T09:00:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss opened issue #512: the calendar opens on the wrong month.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Calendar shows wrong month (#512)",
+   "thread": "t-P2",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P3",
+   "at": "2026-11-21T09:00:00+00:00",
+   "from": "Uptime Watch <alerts@uptimewatch.example>",
+   "body": "Worker 3 ran out of memory and was restarted. All checks pass.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Worker 3 restarted",
+   "thread": "t-P3",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P4",
+   "at": "2026-11-22T09:00:00+00:00",
+   "from": "Secondsale <no-reply@secondsale.example>",
+   "body": "Pim offers 40 euros for your Oak bookcase (asking 160).",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "New offer for Oak bookcase",
+   "thread": "t-P4",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P5",
+   "at": "2026-12-02T14:00:00+00:00",
+   "from": "Design review",
+   "body": "Weekly design review",
+   "account": "calendar",
+   "kind": "calendar.event",
+   "subject": "Design review"
+  },
+  {
+   "key": "P6",
+   "at": "2026-11-18T09:00:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Next: Iris to hear how the beta goes in standup.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Weekly notes",
+   "thread": "t-P6",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P7",
+   "at": "2026-11-19T09:00:00+00:00",
+   "from": "Dario Conti <dario@scaleagents.example>",
+   "body": "We help founders book 20 demos a month. Talk Thursday?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Growing Brightloom",
+   "thread": "t-P7",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P8",
+   "at": "2026-11-20T09:00:00+00:00",
+   "from": "Hazel Quinn <hazel@datapeak.example>",
+   "body": "Any thoughts on the plan I sent in September?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Your data plan",
+   "thread": "t-P8",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "P9",
+   "at": "2026-11-21T09:00:00+00:00",
+   "from": "Homely",
+   "body": "Your router was offline for 4 minutes.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Router offline"
+  },
+  {
+   "key": "P10",
+   "at": "2026-11-22T09:00:00+00:00",
+   "from": "Printworks <quotes@printworks.example>",
+   "body": "Our quote for 500 flyers is 240 euros.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Quote for flyers",
+   "thread": "t-P10",
+   "list": false,
+   "from_me": false
+  }
+ ],
+ "todos": [],
+ "dismissed": [
+  {
+   "key": "D1",
+   "title": "Help Greta with her stuck import",
+   "body": "Customer: My import has been stuck at 80% since this morning.",
+   "evidence": [
+    "P1"
+   ],
+   "reason": "this is for support",
+   "lasting": true,
+   "area": "work"
+  },
+  {
+   "key": "D2",
+   "title": "Look at the calendar bug in #512",
+   "body": "Lena Moss opened issue #512: the calendar opens on the wrong month.",
+   "evidence": [
+    "P2"
+   ],
+   "reason": "there's already an issue for it",
+   "lasting": true,
+   "area": "work"
+  },
+  {
+   "key": "D3",
+   "title": "Check why worker 3 ran out of memory",
+   "body": "Worker 3 ran out of memory and was restarted. All checks pass.",
+   "evidence": [
+    "P3"
+   ],
+   "reason": "stop warning me about this when it fixed itself",
+   "lasting": true,
+   "area": "work"
+  },
+  {
+   "key": "D4",
+   "title": "Answer Pim's offer for the bookcase",
+   "body": "Pim offers 40 euros for your Oak bookcase (asking 160).",
+   "evidence": [
+    "P4"
+   ],
+   "reason": "too low",
+   "lasting": true,
+   "area": "personal"
+  },
+  {
+   "key": "D5",
+   "title": "Prepare for the design review",
+   "body": "Weekly design review",
+   "evidence": [
+    "P5"
+   ],
+   "reason": "it's in my calendar",
+   "lasting": true,
+   "area": "work"
+  },
+  {
+   "key": "D6",
+   "title": "Ask how the beta goes in standup",
+   "body": "Next: Iris to hear how the beta goes in standup.",
+   "evidence": [
+    "P6"
+   ],
+   "reason": "why would I raise it in standup? we talk every day",
+   "lasting": true,
+   "area": "work"
+  },
+  {
+   "key": "D7",
+   "title": "Answer Dario about demo bookings",
+   "body": "We help founders book 20 demos a month. Talk Thursday?",
+   "evidence": [
+    "P7"
+   ],
+   "reason": "no agencies",
+   "lasting": true,
+   "area": "work"
+  },
+  {
+   "key": "D8",
+   "title": "Follow up with Hazel about the data plan",
+   "body": "Any thoughts on the plan I sent in September?",
+   "evidence": [
+    "P8"
+   ],
+   "reason": "mega outdated",
+   "lasting": false,
+   "area": "work"
+  },
+  {
+   "key": "D9",
+   "title": "Check the router",
+   "body": "Your router was offline for 4 minutes.",
+   "evidence": [
+    "P9"
+   ],
+   "reason": "it was me, moving it",
+   "lasting": false,
+   "area": "personal"
+  },
+  {
+   "key": "D10",
+   "title": "Answer the quote for flyers",
+   "body": "Our quote for 500 flyers is 240 euros.",
+   "evidence": [
+    "P10"
+   ],
+   "reason": "did it by phone",
+   "lasting": false,
+   "area": "work"
+  }
+ ],
+ "signals": [
+  {
+   "key": "S1",
+   "at": "2026-12-09T06:02:00+00:00",
+   "from": "Newsline",
+   "body": "Quarry Lane and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Morning headlines"
+  },
+  {
+   "key": "S2",
+   "at": "2026-12-09T06:04:00+00:00",
+   "from": "Kira Boon <kiraboon@eastgate.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Kira, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Add a colleague",
+   "conversation": "c-S2",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S3",
+   "at": "2026-12-09T06:06:00+00:00",
+   "from": "Elsa Moor <elsamoor@oakmill.example>",
+   "body": "Thanks for the quick answer, that is all I needed!",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Thanks",
+   "thread": "t-S3",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S4",
+   "at": "2026-12-09T06:08:00+00:00",
+   "from": "Tasko",
+   "body": "In the project Website",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Luis Vega finished a task"
+  },
+  {
+   "key": "S5",
+   "at": "2026-12-09T06:10:00+00:00",
+   "from": "Redwing Weekly <news@redwing.example>",
+   "body": "In this issue: how teams plan their week, a talk with Ada Winter, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Redwing Weekly: five reads for Monday",
+   "thread": "t-S5",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S6",
+   "at": "2026-12-09T06:12:00+00:00",
+   "from": "Millbrook <receipts@millbrook.example>",
+   "body": "Thanks for your payment of 103.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4191",
+   "thread": "t-S6",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S7",
+   "at": "2026-12-09T06:14:00+00:00",
+   "from": "Clearwell Shop <hello@clearwellshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER95.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "40% off until Sunday",
+   "thread": "t-S7",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S8",
+   "at": "2026-12-09T06:16:00+00:00",
+   "from": "Bankline",
+   "body": "You received 85.00 from Anna Falk.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Payment received"
+  },
+  {
+   "key": "S9",
+   "at": "2026-12-09T06:18:00+00:00",
+   "from": "Henk Dale <henkdale@clearwell.example>",
+   "body": "Perfect, see you there.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Friday",
+   "thread": "t-S9",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S10",
+   "at": "2026-12-09T06:20:00+00:00",
+   "from": "Westport Shop <hello@westportshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER77.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "20% off until Sunday",
+   "thread": "t-S10",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S11",
+   "at": "2026-12-09T06:22:00+00:00",
+   "from": "Weatherly",
+   "body": "Redwing and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Rain after 15:00"
+  },
+  {
+   "key": "S12",
+   "at": "2026-12-09T06:24:00+00:00",
+   "from": "Henk Dale <henkdale@eastgate.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Henk, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Print the week",
+   "conversation": "c-S12",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S13",
+   "at": "2026-12-09T06:26:00+00:00",
+   "from": "Board preparation",
+   "body": "Next steps: Lena sends the costs. Iris sends the board the hiring plan before Friday noon.",
+   "account": "zoom",
+   "kind": "zoom.summary",
+   "subject": "Board preparation"
+  },
+  {
+   "key": "S14",
+   "at": "2026-12-09T06:28:00+00:00",
+   "from": "Eva Sommer",
+   "body": "We are moving on the 19th! Can you lend us your van that day? Need to book one tomorrow otherwise",
+   "account": "chat",
+   "kind": "whatsapp.message",
+   "chat": "chat-evasommer",
+   "group": false,
+   "from_me": false
+  },
+  {
+   "key": "S15",
+   "at": "2026-12-09T06:30:00+00:00",
+   "from": "Accountia <office@accountia.example>",
+   "body": "Dear Iris, the annual accounts need your own signature before December 12, otherwise the filing is late. Noah cannot sign.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Signature needed",
+   "thread": "t-S15",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S16",
+   "at": "2026-12-09T06:32:00+00:00",
+   "from": "Tess Arden <tess@brightloom.example>",
+   "body": "14 trials, 3 new customers. Good week!",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: numbers of the week",
+   "thread": "t-S16",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S17",
+   "at": "2026-12-09T06:34:00+00:00",
+   "from": "Bluebell <receipts@bluebell.example>",
+   "body": "Thanks for your payment of 67.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4155",
+   "thread": "t-S17",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S18",
+   "at": "2026-12-09T06:36:00+00:00",
+   "from": "Elsa Moor <elsamoor@eastgate.example>",
+   "body": "Thanks for the quick answer, that is all I needed!",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Thanks",
+   "thread": "t-S18",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S19",
+   "at": "2026-12-10T09:00:00+00:00",
+   "from": "1:1 Tess",
+   "body": "",
+   "account": "calendar",
+   "kind": "calendar.event",
+   "subject": "1:1 Tess"
+  },
+  {
+   "key": "S20",
+   "at": "2026-12-09T06:40:00+00:00",
+   "from": "Fernbank <receipts@fernbank.example>",
+   "body": "Thanks for your payment of 40.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4128",
+   "thread": "t-S20",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S21",
+   "at": "2026-12-09T06:42:00+00:00",
+   "from": "Thornfield Shop <hello@thornfieldshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER23.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "40% off until Sunday",
+   "thread": "t-S21",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S22",
+   "at": "2026-12-09T07:44:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "The release agent merged pull request 631. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 631",
+   "thread": "t-S22",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S23",
+   "at": "2026-12-09T07:46:00+00:00",
+   "from": "Tax Office <no-reply@taxoffice.example>",
+   "body": "We need an answer on line 12 of your VAT return before December 15. Only the director can answer.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Reply needed on your VAT return",
+   "thread": "t-S23",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S24",
+   "at": "2026-12-09T07:48:00+00:00",
+   "from": "Noah Birk <noah@brightloom.example>",
+   "body": "Iris, this one is for you, line 12 is the license income. They only take your answer.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Fwd: VAT return",
+   "thread": "t-S24",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S25",
+   "at": "2026-12-09T07:50:00+00:00",
+   "from": "Millbrook <receipts@millbrook.example>",
+   "body": "Thanks for your payment of 58.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4146",
+   "thread": "t-S25",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S26",
+   "at": "2026-12-09T07:52:00+00:00",
+   "from": "Kira Boon <kiraboon@westport.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Kira, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Add a colleague",
+   "conversation": "c-S26",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S27",
+   "at": "2026-12-09T07:54:00+00:00",
+   "from": "Thornfield Shop <hello@thornfieldshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER113.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "20% off until Sunday",
+   "thread": "t-S27",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S28",
+   "at": "2026-12-09T07:56:00+00:00",
+   "from": "Eastgate Shop <hello@eastgateshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER104.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "10% off until Sunday",
+   "thread": "t-S28",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S29",
+   "at": "2026-12-09T07:58:00+00:00",
+   "from": "Vintage Rail <service@vintagerail.example>",
+   "body": "Your trip on December 22: choose your seats before December 12 or they are given out by chance, not together.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "Choose your seats",
+   "thread": "t-S29",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S30",
+   "at": "2026-12-09T07:00:00+00:00",
+   "from": "Vintage Rail",
+   "body": "Trip on December 22, choose before December 12",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Choose your seats"
+  },
+  {
+   "key": "S31",
+   "at": "2026-12-09T07:02:00+00:00",
+   "from": "Millbrook <receipts@millbrook.example>",
+   "body": "Thanks for your payment of 13.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4101",
+   "thread": "t-S31",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S32",
+   "at": "2026-12-09T07:04:00+00:00",
+   "from": "Fernbank <receipts@fernbank.example>",
+   "body": "Thanks for your payment of 85.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4173",
+   "thread": "t-S32",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S33",
+   "at": "2026-12-09T07:06:00+00:00",
+   "from": "Hostline <service@hostline.example>",
+   "body": "The card for your servers expires on December 31. Without a new card we stop the servers on January 2.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Your payment method expires",
+   "thread": "t-S33",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S34",
+   "at": "2026-12-09T07:08:00+00:00",
+   "from": "Paperhouse <billing@paperhouse.example>",
+   "body": "Invoice 3391 of 96 euros, paid by direct debit on December 15.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Invoice 3391",
+   "thread": "t-S34",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S35",
+   "at": "2026-12-09T07:10:00+00:00",
+   "from": "Stefan Roth <stefan@rothpartners.example>",
+   "body": "Thanks again for speaking at our event in May! Photos are online now.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Event in May",
+   "thread": "t-S35",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S36",
+   "at": "2026-12-09T07:12:00+00:00",
+   "from": "Secondsale <no-reply@secondsale.example>",
+   "body": "Is 30 euros okay? (asking 90)",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "New offer for Kids bike",
+   "thread": "t-S36",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S37",
+   "at": "2026-12-09T07:14:00+00:00",
+   "from": "Kira Boon <kiraboon@clearwell.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Kira, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Add a colleague",
+   "conversation": "c-S37",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S38",
+   "at": "2026-12-09T07:16:00+00:00",
+   "from": "Clearwell Shop <hello@clearwellshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER5.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "20% off until Sunday",
+   "thread": "t-S38",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S39",
+   "at": "2026-12-09T07:18:00+00:00",
+   "from": "Boris Lind <borislind@eastgate.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Boris, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Where is the archive?",
+   "conversation": "c-S39",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S40",
+   "at": "2026-12-09T07:20:00+00:00",
+   "from": "Silverleaf <receipts@silverleaf.example>",
+   "body": "Thanks for your payment of 31.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4119",
+   "thread": "t-S40",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S41",
+   "at": "2026-12-09T07:22:00+00:00",
+   "from": "Stepwell",
+   "body": "1,200 steps to go today!",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "You are close to your goal"
+  },
+  {
+   "key": "S42",
+   "at": "2026-12-09T07:24:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss merged pull request 658. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 658",
+   "thread": "t-S42",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S43",
+   "at": "2026-12-09T07:26:00+00:00",
+   "from": "Tasko",
+   "body": "In the project Website",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Luis Vega finished a task"
+  },
+  {
+   "key": "S44",
+   "at": "2026-12-09T08:28:00+00:00",
+   "from": "Westport Shop <hello@westportshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER122.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "30% off until Sunday",
+   "thread": "t-S44",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S45",
+   "at": "2026-12-09T08:30:00+00:00",
+   "from": "Rosa Klein <rosa@citynews.example>",
+   "body": "I write about small software firms. Can you answer two questions by email before Thursday 17:00?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Quote for our article",
+   "thread": "t-S45",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S46",
+   "at": "2026-12-09T08:32:00+00:00",
+   "from": "Tasko",
+   "body": "In the project Website",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Luis Vega finished a task"
+  },
+  {
+   "key": "S47",
+   "at": "2026-12-09T08:34:00+00:00",
+   "from": "Weekly planning",
+   "body": "Next steps: Lena ships the export fix. Owen writes the release note. Iris to raise the holiday rota in standup tomorrow.",
+   "account": "zoom",
+   "kind": "zoom.summary",
+   "subject": "Weekly planning"
+  },
+  {
+   "key": "S48",
+   "at": "2026-12-09T08:36:00+00:00",
+   "from": "Tennis group",
+   "body": "Who has the key of the court? Ah, found it",
+   "account": "chat",
+   "kind": "whatsapp.message",
+   "chat": "chat-tennisgroup",
+   "group": true,
+   "from_me": false
+  },
+  {
+   "key": "S49",
+   "at": "2026-12-09T08:38:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "2 of 14 checks failed on commit 8f2c1. Pushed by the release agent, which is retrying.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/site] Checks failed on main",
+   "thread": "t-S49",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S50",
+   "at": "2026-12-11T15:00:00+00:00",
+   "from": "Investor update call",
+   "body": "Iris presents the Q4 numbers. Please send the slides to all participants before Thursday evening.",
+   "account": "calendar",
+   "kind": "calendar.event",
+   "subject": "Investor update call"
+  },
+  {
+   "key": "S51",
+   "at": "2026-12-09T08:42:00+00:00",
+   "from": "Noah Birk <noah@brightloom.example>",
+   "body": "The office is closed Monday for the painters, everyone works from home.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: office closed Monday",
+   "thread": "t-S51",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S52",
+   "at": "2026-12-09T08:44:00+00:00",
+   "from": "Kira Boon <kiraboon@oakmill.example>",
+   "body": "Got the slides, looks great.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Slides",
+   "thread": "t-S52",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S53",
+   "at": "2026-12-09T08:46:00+00:00",
+   "from": "Henk Dale <henkdale@westport.example>",
+   "body": "Perfect, see you there.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Friday",
+   "thread": "t-S53",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S54",
+   "at": "2026-12-09T08:48:00+00:00",
+   "from": "Henk Dale <henkdale@oakmill.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Henk, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Print the week",
+   "conversation": "c-S54",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S55",
+   "at": "2026-12-09T08:50:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "The release agent merged pull request 613. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 613",
+   "thread": "t-S55",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S56",
+   "at": "2026-12-09T08:52:00+00:00",
+   "from": "Thornfield Shop <hello@thornfieldshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER68.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "10% off until Sunday",
+   "thread": "t-S56",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S57",
+   "at": "2026-12-09T08:54:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "The release agent merged pull request 703. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 703",
+   "thread": "t-S57",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S58",
+   "at": "2026-12-09T08:56:00+00:00",
+   "from": "Nadia Fern <nadia@leadharbor.example>",
+   "body": "Good to meet you in Lisbon! Our agency fills calendars for software teams. Is Tuesday good for a short call?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Following up from Lisbon",
+   "thread": "t-S58",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S59",
+   "at": "2026-12-09T08:58:00+00:00",
+   "from": "Cloudgate <no-reply@cloudgate.example>",
+   "body": "The app Deploykit was given read access to your organization by Lena Moss. If this was expected, nothing needs to be done.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "New app authorized on your account",
+   "thread": "t-S59",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S60",
+   "at": "2026-12-09T08:00:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss merged pull request 604. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 604",
+   "thread": "t-S60",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S61",
+   "at": "2026-12-09T08:02:00+00:00",
+   "from": "Chirpy",
+   "body": "Northlight and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Trending today"
+  },
+  {
+   "key": "S62",
+   "at": "2026-12-09T08:04:00+00:00",
+   "from": "Redwing Weekly <news@redwing.example>",
+   "body": "In this issue: how teams plan their week, a talk with Dirk Vane, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Redwing Weekly: five reads for Monday",
+   "thread": "t-S62",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S63",
+   "at": "2026-12-09T08:06:00+00:00",
+   "from": "Quarry Lane Weekly <news@quarrylane.example>",
+   "body": "In this issue: how teams plan their week, a talk with Dirk Vane, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Quarry Lane Weekly: five reads for Monday",
+   "thread": "t-S63",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S64",
+   "at": "2026-12-09T08:08:00+00:00",
+   "from": "Weatherly",
+   "body": "Redwing and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Rain after 15:00"
+  },
+  {
+   "key": "S65",
+   "at": "2026-12-09T08:10:00+00:00",
+   "from": "Quarry Lane Weekly <news@quarrylane.example>",
+   "body": "In this issue: how teams plan their week, a talk with Jonas Pike, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Quarry Lane Weekly: five reads for Monday",
+   "thread": "t-S65",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S66",
+   "at": "2026-12-09T09:12:00+00:00",
+   "from": "Oakmill Shop <hello@oakmillshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER41.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "20% off until Sunday",
+   "thread": "t-S66",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S67",
+   "at": "2026-12-09T09:14:00+00:00",
+   "from": "Kira Boon <kiraboon@thornfield.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Kira, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Add a colleague",
+   "conversation": "c-S67",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S68",
+   "at": "2026-12-09T09:16:00+00:00",
+   "from": "Call with Oakridge Clinics",
+   "body": "Marta asked for a price for 300 staff. Iris said she would send it this week.",
+   "account": "zoom",
+   "kind": "zoom.summary",
+   "subject": "Call with Oakridge Clinics"
+  },
+  {
+   "key": "S69",
+   "at": "2026-12-09T09:18:00+00:00",
+   "from": "Dad",
+   "body": "Mum’s birthday dinner is the 20th at 19:00. Are you all coming? The restaurant wants the number tonight.",
+   "account": "chat",
+   "kind": "whatsapp.message",
+   "chat": "chat-dad",
+   "group": false,
+   "from_me": false
+  },
+  {
+   "key": "S70",
+   "at": "2026-12-09T09:20:00+00:00",
+   "from": "Eastgate Shop <hello@eastgateshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER14.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "30% off until Sunday",
+   "thread": "t-S70",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S71",
+   "at": "2026-12-09T09:22:00+00:00",
+   "from": "Parcelly",
+   "body": "Between 14:00 and 16:00. No signature needed.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Your parcel arrives today"
+  },
+  {
+   "key": "S72",
+   "at": "2026-12-09T09:24:00+00:00",
+   "from": "Greta Lund <greta@pinevale.example>",
+   "body": "Owen (teammate): @Iris Greta cancels 60 seats unless she can talk to you about the price today. I cannot decide this.\nCustomer: I want to speak with Iris herself.",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Cancellation",
+   "conversation": "c-S72",
+   "state": "open",
+   "assignee": "nobody"
+  },
+  {
+   "key": "S73",
+   "at": "2026-12-09T09:26:00+00:00",
+   "from": "Larkspur <receipts@larkspur.example>",
+   "body": "Thanks for your payment of 139.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4227",
+   "thread": "t-S73",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S74",
+   "at": "2026-12-09T09:28:00+00:00",
+   "from": "Calendario",
+   "body": "Focus time",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Reminder: starts in 10 minutes"
+  },
+  {
+   "key": "S75",
+   "at": "2026-12-09T09:30:00+00:00",
+   "from": "Noah Birk <noah@brightloom.example>",
+   "body": "The office is closed Monday for the painters, everyone works from home.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: office closed Monday",
+   "thread": "t-S75",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S76",
+   "at": "2026-12-09T09:32:00+00:00",
+   "from": "Tess Arden <tess@brightloom.example>",
+   "body": "14 trials, 3 new customers. Good week!",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: numbers of the week",
+   "thread": "t-S76",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S77",
+   "at": "2026-12-09T09:34:00+00:00",
+   "from": "Jon Alder <jon@alderclinic.example>",
+   "body": "Customer: All my bookings moved by one hour since Sunday. This is urgent for us!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Wrong time zone",
+   "conversation": "c-S77",
+   "state": "open",
+   "assignee": "nobody"
+  },
+  {
+   "key": "S78",
+   "at": "2026-12-09T09:36:00+00:00",
+   "from": "Victor Hale <victor@halecapital.example>",
+   "body": "We buy profitable software companies. Would you be open to a chat about an exit?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Interest in Brightloom",
+   "thread": "t-S78",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S79",
+   "at": "2026-12-09T09:38:00+00:00",
+   "from": "Highmoor Weekly <news@highmoor.example>",
+   "body": "In this issue: how teams plan their week, a talk with Gina Roe, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Highmoor Weekly: five reads for Monday",
+   "thread": "t-S79",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S80",
+   "at": "2026-12-09T09:40:00+00:00",
+   "from": "Northlight Weekly <news@northlight.example>",
+   "body": "In this issue: how teams plan their week, a talk with Jonas Pike, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Northlight Weekly: five reads for Monday",
+   "thread": "t-S80",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S81",
+   "at": "2026-12-09T09:42:00+00:00",
+   "from": "Streamly",
+   "body": "Stonebridge and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "New episodes"
+  },
+  {
+   "key": "S82",
+   "at": "2026-12-09T09:44:00+00:00",
+   "from": "Bankline",
+   "body": "Card payment, today",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Payment of 69.00 to Millbrook"
+  },
+  {
+   "key": "S83",
+   "at": "2026-12-09T09:46:00+00:00",
+   "from": "Elsa Moor <elsamoor@clearwell.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Elsa, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Change my password",
+   "conversation": "c-S83",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S84",
+   "at": "2026-12-09T09:48:00+00:00",
+   "from": "Eastgate Shop <hello@eastgateshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER59.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "40% off until Sunday",
+   "thread": "t-S84",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S85",
+   "at": "2026-12-09T09:50:00+00:00",
+   "from": "Certwatch <mail@certwatch.example>",
+   "body": "The certificate for app.brightloom.example expires in 20 days and will renew by itself on December 14.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Certificate renewed",
+   "thread": "t-S85",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S86",
+   "at": "2026-12-09T09:52:00+00:00",
+   "from": "Sam Ortiz <sam.ortiz@mail.example>",
+   "body": "Lena told me you look for a designer. I am free on Tuesday or Wednesday for a talk. Which suits you?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Application",
+   "thread": "t-S86",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S87",
+   "at": "2026-12-09T09:54:00+00:00",
+   "from": "Boris Lind <borislind@westport.example>",
+   "body": "Thank you for the introduction, we are in touch now.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Introductions",
+   "thread": "t-S87",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S88",
+   "at": "2026-12-09T10:56:00+00:00",
+   "from": "Highmoor Weekly <news@highmoor.example>",
+   "body": "In this issue: how teams plan their week, a talk with Jonas Pike, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Highmoor Weekly: five reads for Monday",
+   "thread": "t-S88",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S89",
+   "at": "2026-12-09T10:58:00+00:00",
+   "from": "Stonebridge Weekly <news@stonebridge.example>",
+   "body": "In this issue: how teams plan their week, a talk with Dirk Vane, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Stonebridge Weekly: five reads for Monday",
+   "thread": "t-S89",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S90",
+   "at": "2026-12-09T10:00:00+00:00",
+   "from": "Northlight Weekly <news@northlight.example>",
+   "body": "In this issue: how teams plan their week, a talk with Gina Roe, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Northlight Weekly: five reads for Monday",
+   "thread": "t-S90",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S91",
+   "at": "2026-12-09T10:02:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss merged pull request 730. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 730",
+   "thread": "t-S91",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S92",
+   "at": "2026-12-09T10:04:00+00:00",
+   "from": "City Library <info@citylibrary.example>",
+   "body": "Two books are due on December 28. They renew by themselves unless someone reserved them.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "Your loans",
+   "thread": "t-S92",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S93",
+   "at": "2026-12-09T10:06:00+00:00",
+   "from": "Fernbank <receipts@fernbank.example>",
+   "body": "Thanks for your payment of 130.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4218",
+   "thread": "t-S93",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S94",
+   "at": "2026-12-09T10:08:00+00:00",
+   "from": "Elsa Moor <elsamoor@clearwell.example>",
+   "body": "Thanks for the quick answer, that is all I needed!",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Thanks",
+   "thread": "t-S94",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S95",
+   "at": "2026-12-09T10:10:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss merged pull request 622. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 622",
+   "thread": "t-S95",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S96",
+   "at": "2026-12-09T10:12:00+00:00",
+   "from": "School of the Meadow",
+   "body": "Please confirm before tomorrow 12:00 that Milo may join the trip and who picks him up at 17:00.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Trip on Friday"
+  },
+  {
+   "key": "S97",
+   "at": "2026-12-09T10:14:00+00:00",
+   "from": "Accordo <no-reply@accordo.example>",
+   "body": "Marta Silva asks you to sign the Oakridge pilot agreement. The link works until December 11.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Please sign: Oakridge pilot agreement",
+   "thread": "t-S97",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S98",
+   "at": "2026-12-09T10:16:00+00:00",
+   "from": "Accordo",
+   "body": "Oakridge pilot agreement, from Marta Silva",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Waiting for your signature"
+  },
+  {
+   "key": "S99",
+   "at": "2026-12-09T10:18:00+00:00",
+   "from": "Boris Lind <borislind@eastgate.example>",
+   "body": "Thank you for the introduction, we are in touch now.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Introductions",
+   "thread": "t-S99",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S100",
+   "at": "2026-12-09T10:20:00+00:00",
+   "from": "Henk Dale <henkdale@oakmill.example>",
+   "body": "Perfect, see you there.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Friday",
+   "thread": "t-S100",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S101",
+   "at": "2026-12-09T10:22:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss merged pull request 640. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 640",
+   "thread": "t-S101",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S102",
+   "at": "2026-12-09T10:24:00+00:00",
+   "from": "Uptime Watch <alerts@uptimewatch.example>",
+   "body": "Disk use on db-2 passed 70%. Automatic clean-up is scheduled for tonight.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Disk at 71% on db-2",
+   "thread": "t-S102",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S103",
+   "at": "2026-12-09T10:26:00+00:00",
+   "from": "Streamly",
+   "body": "Stonebridge and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "New episodes"
+  },
+  {
+   "key": "S104",
+   "at": "2026-12-09T10:28:00+00:00",
+   "from": "Sales sync",
+   "body": "Tess follows up with the three clinics. Everybody agreed the new price page works. No open questions.",
+   "account": "zoom",
+   "kind": "zoom.summary",
+   "subject": "Sales sync"
+  },
+  {
+   "key": "S105",
+   "at": "2026-12-09T10:30:00+00:00",
+   "from": "Silverleaf <receipts@silverleaf.example>",
+   "body": "Thanks for your payment of 76.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4164",
+   "thread": "t-S105",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S106",
+   "at": "2026-12-09T10:32:00+00:00",
+   "from": "Kira Boon <kiraboon@thornfield.example>",
+   "body": "Got the slides, looks great.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Slides",
+   "thread": "t-S106",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S107",
+   "at": "2026-12-09T10:34:00+00:00",
+   "from": "Westport Shop <hello@westportshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER32.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "10% off until Sunday",
+   "thread": "t-S107",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S108",
+   "at": "2026-12-09T10:36:00+00:00",
+   "from": "Milan Falk",
+   "body": "Can you bring bread tonight?",
+   "account": "chat",
+   "kind": "whatsapp.message",
+   "chat": "chat-milanfalk",
+   "group": false,
+   "from_me": false
+  },
+  {
+   "key": "S109",
+   "at": "2026-12-09T10:38:00+00:00",
+   "from": "Henk Dale <henkdale@thornfield.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Henk, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Print the week",
+   "conversation": "c-S109",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S110",
+   "at": "2026-12-09T11:40:00+00:00",
+   "from": "Tess Arden <tess@brightloom.example>",
+   "body": "All three clinics answered. I am sending them the offers today, nothing needed from you.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Clinics",
+   "thread": "t-S110",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S111",
+   "at": "2026-12-09T11:42:00+00:00",
+   "from": "Marta Silva <marta@oakridgeclinics.example>",
+   "body": "Before we sign on Friday: can the notice period be one month instead of three? Our lawyer waits for your answer.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Contract question",
+   "thread": "t-S111",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S112",
+   "at": "2026-12-09T11:44:00+00:00",
+   "from": "Uptime Watch <alerts@uptimewatch.example>",
+   "body": "Worker 1 ran out of memory at 02:40 and was restarted. All checks pass.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Worker 1 restarted",
+   "thread": "t-S112",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S113",
+   "at": "2026-12-09T11:46:00+00:00",
+   "from": "Noah Birk <noah@brightloom.example>",
+   "body": "All invoices of November are paid, two reminders sent. The accountant has the files.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Invoices of November",
+   "thread": "t-S113",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S114",
+   "at": "2026-12-09T11:48:00+00:00",
+   "from": "Secondsale <no-reply@secondsale.example>",
+   "body": "Saar offers 10 euros for your Desk lamp (asking 45).",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "New offer for Desk lamp",
+   "thread": "t-S114",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S115",
+   "at": "2026-12-09T11:50:00+00:00",
+   "from": "Fotoroll",
+   "body": "Highmoor and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "A memory from last year"
+  },
+  {
+   "key": "S116",
+   "at": "2026-12-09T11:52:00+00:00",
+   "from": "Parcelly",
+   "body": "Left in the parcel box",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Your parcel was delivered"
+  },
+  {
+   "key": "S117",
+   "at": "2026-12-10T14:00:00+00:00",
+   "from": "Design review",
+   "body": "Weekly design review",
+   "account": "calendar",
+   "kind": "calendar.event",
+   "subject": "Design review"
+  },
+  {
+   "key": "S118",
+   "at": "2026-12-09T11:56:00+00:00",
+   "from": "Chirpy",
+   "body": "Northlight and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Trending today"
+  },
+  {
+   "key": "S119",
+   "at": "2026-12-09T11:58:00+00:00",
+   "from": "Tasko",
+   "body": "In the project Website",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Luis Vega finished a task"
+  },
+  {
+   "key": "S120",
+   "at": "2026-12-09T11:00:00+00:00",
+   "from": "Fotoroll",
+   "body": "Highmoor and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "A memory from last year"
+  },
+  {
+   "key": "S121",
+   "at": "2026-12-09T11:02:00+00:00",
+   "from": "Milan Falk",
+   "body": "haha yes, saw it",
+   "account": "chat",
+   "kind": "whatsapp.message",
+   "chat": "chat-milanfalk",
+   "group": false,
+   "from_me": false
+  },
+  {
+   "key": "S122",
+   "at": "2026-12-09T11:04:00+00:00",
+   "from": "Parcelly",
+   "body": "Left in the parcel box",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Your parcel was delivered"
+  },
+  {
+   "key": "S123",
+   "at": "2026-12-09T11:06:00+00:00",
+   "from": "Bankline",
+   "body": "Card payment, today",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Payment of 33.00 to Bluebell"
+  },
+  {
+   "key": "S124",
+   "at": "2026-12-09T11:08:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "The release agent merged pull request 721. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 721",
+   "thread": "t-S124",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S125",
+   "at": "2026-12-09T11:10:00+00:00",
+   "from": "Dr. Weiss <praxis@weiss.example>",
+   "body": "Your blood results are in. Please call us this week to discuss one value.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "Your results",
+   "thread": "t-S125",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S126",
+   "at": "2026-12-09T11:12:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss opened issue #530 and mentioned you: some people get the reminder email twice.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Reminder sent twice (#530)",
+   "thread": "t-S126",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S127",
+   "at": "2026-12-09T11:14:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Version 8.51 is live. No problems so far.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: release is out",
+   "thread": "t-S127",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S128",
+   "at": "2026-12-09T11:16:00+00:00",
+   "from": "Owen Pratt <owen@brightloom.example>",
+   "body": "The page on imports has new pictures.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: help page updated",
+   "thread": "t-S128",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S129",
+   "at": "2026-12-11T10:00:00+00:00",
+   "from": "Partner call with Oakridge",
+   "body": "Agenda: pilot results. Marta sends the numbers before the call.",
+   "account": "calendar",
+   "kind": "calendar.event",
+   "subject": "Partner call with Oakridge"
+  },
+  {
+   "key": "S130",
+   "at": "2026-12-09T11:20:00+00:00",
+   "from": "Silverleaf <receipts@silverleaf.example>",
+   "body": "Thanks for your payment of 121.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4209",
+   "thread": "t-S130",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S131",
+   "at": "2026-12-09T11:22:00+00:00",
+   "from": "Tomas Reyes <tomas@bluecanal.example>",
+   "body": "Customer: The file I download is empty. I tried two browsers. Can somebody help me today?",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Export is empty",
+   "conversation": "c-S131",
+   "state": "open",
+   "assignee": "nobody"
+  },
+  {
+   "key": "S132",
+   "at": "2026-12-09T12:24:00+00:00",
+   "from": "Bruno Costa <bruno@costagym.example>",
+   "body": "Customer: I was charged twice this month. Please refund one of them.\nOwen (teammate): Looking into it now, Bruno.",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Refund",
+   "conversation": "c-S132",
+   "state": "open",
+   "assignee": "nobody"
+  },
+  {
+   "key": "S133",
+   "at": "2026-12-09T12:26:00+00:00",
+   "from": "Bluebell <receipts@bluebell.example>",
+   "body": "Thanks for your payment of 112.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4200",
+   "thread": "t-S133",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S134",
+   "at": "2026-12-09T12:28:00+00:00",
+   "from": "Owen Pratt <owen@brightloom.example>",
+   "body": "The page on imports has new pictures.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: help page updated",
+   "thread": "t-S134",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S135",
+   "at": "2026-12-09T12:30:00+00:00",
+   "from": "Stonebridge Weekly <news@stonebridge.example>",
+   "body": "In this issue: how teams plan their week, a talk with Jonas Pike, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Stonebridge Weekly: five reads for Monday",
+   "thread": "t-S135",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S136",
+   "at": "2026-12-09T12:32:00+00:00",
+   "from": "Owen Pratt <owen@brightloom.example>",
+   "body": "The page on imports has new pictures.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: help page updated",
+   "thread": "t-S136",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S137",
+   "at": "2026-12-09T12:34:00+00:00",
+   "from": "Larkspur <receipts@larkspur.example>",
+   "body": "Thanks for your payment of 49.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4137",
+   "thread": "t-S137",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S138",
+   "at": "2026-12-14T08:30:00+00:00",
+   "from": "Dentist",
+   "body": "Dr. Weiss, Parkstreet 8",
+   "account": "calendar",
+   "kind": "calendar.event",
+   "subject": "Dentist"
+  },
+  {
+   "key": "S139",
+   "at": "2026-12-09T12:38:00+00:00",
+   "from": "Homely",
+   "body": "Your router was offline for 6 minutes. It is back online.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Router offline"
+  },
+  {
+   "key": "S140",
+   "at": "2026-12-09T12:40:00+00:00",
+   "from": "Weatherly",
+   "body": "Redwing and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Rain after 15:00"
+  },
+  {
+   "key": "S141",
+   "at": "2026-12-09T12:42:00+00:00",
+   "from": "Elsa Moor <elsamoor@thornfield.example>",
+   "body": "Thanks for the quick answer, that is all I needed!",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Thanks",
+   "thread": "t-S141",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S142",
+   "at": "2026-12-09T12:44:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Version 8.123 is live. No problems so far.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: release is out",
+   "thread": "t-S142",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S143",
+   "at": "2026-12-09T12:46:00+00:00",
+   "from": "Sportclub <info@sportclub.example>",
+   "body": "Dear parents, we look for two drivers for the match. Who can?",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "Who drives on Sunday?",
+   "thread": "t-S143",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S144",
+   "at": "2026-12-09T12:48:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Version 8.15 is live. No problems so far.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: release is out",
+   "thread": "t-S144",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S145",
+   "at": "2026-12-09T12:50:00+00:00",
+   "from": "Northlight Weekly <news@northlight.example>",
+   "body": "In this issue: how teams plan their week, a talk with Ada Winter, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Northlight Weekly: five reads for Monday",
+   "thread": "t-S145",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S146",
+   "at": "2026-12-09T12:52:00+00:00",
+   "from": "Larkspur <receipts@larkspur.example>",
+   "body": "Thanks for your payment of 94.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4182",
+   "thread": "t-S146",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S147",
+   "at": "2026-12-09T12:54:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss merged pull request 676. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 676",
+   "thread": "t-S147",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S148",
+   "at": "2026-12-09T12:56:00+00:00",
+   "from": "Streamly",
+   "body": "Stonebridge and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "New episodes"
+  },
+  {
+   "key": "S149",
+   "at": "2026-12-09T12:58:00+00:00",
+   "from": "Noah Birk <noah@brightloom.example>",
+   "body": "The office is closed Monday for the painters, everyone works from home.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: office closed Monday",
+   "thread": "t-S149",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S150",
+   "at": "2026-12-09T12:00:00+00:00",
+   "from": "Calendario",
+   "body": "Focus time",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Reminder: starts in 10 minutes"
+  },
+  {
+   "key": "S151",
+   "at": "2026-12-09T12:02:00+00:00",
+   "from": "Bankline",
+   "body": "The payment of 49.00 to Streamly was declined because the card has expired. Update the card with Streamly to keep your plan.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Card ending 4410 was declined"
+  },
+  {
+   "key": "S152",
+   "at": "2026-12-09T12:04:00+00:00",
+   "from": "Mei Tan <mei@harborhouse.example>",
+   "body": "Customer: Can I show two calendars next to each other? Our front desk asks for it every week.",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Two calendars",
+   "conversation": "c-S152",
+   "state": "open",
+   "assignee": "nobody"
+  },
+  {
+   "key": "S153",
+   "at": "2026-12-09T12:06:00+00:00",
+   "from": "Kira Boon <kiraboon@westport.example>",
+   "body": "Got the slides, looks great.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Slides",
+   "thread": "t-S153",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S154",
+   "at": "2026-12-09T13:08:00+00:00",
+   "from": "Bluebell <receipts@bluebell.example>",
+   "body": "Thanks for your payment of 22.00 euros. Nothing else is needed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Receipt 4110",
+   "thread": "t-S154",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S155",
+   "at": "2026-12-09T13:10:00+00:00",
+   "from": "Sportclub <info@sportclub.example>",
+   "body": "Milo’s fee of 185 euros has not been paid. Without payment before December 12 his place is given away. Account NL00 TEST 0123 4567 89, reference 2291.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "Membership fee, last reminder",
+   "thread": "t-S155",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S156",
+   "at": "2026-12-09T13:12:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "The release agent merged pull request 667. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 667",
+   "thread": "t-S156",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S157",
+   "at": "2026-12-09T13:14:00+00:00",
+   "from": "Printworks <quotes@printworks.example>",
+   "body": "Our quote for 2,000 brochures is 1,150 euros, valid until Friday. Do you confirm?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Quote for the spring brochures",
+   "thread": "t-S157",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S158",
+   "at": "2026-12-09T13:16:00+00:00",
+   "from": "Oakmill Shop <hello@oakmillshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER86.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "30% off until Sunday",
+   "thread": "t-S158",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S159",
+   "at": "2026-12-09T13:18:00+00:00",
+   "from": "Henk Dale <henkdale@westport.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Henk, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Print the week",
+   "conversation": "c-S159",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S160",
+   "at": "2026-12-09T13:20:00+00:00",
+   "from": "Redwing Weekly <news@redwing.example>",
+   "body": "In this issue: how teams plan their week, a talk with Gina Roe, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Redwing Weekly: five reads for Monday",
+   "thread": "t-S160",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S161",
+   "at": "2026-12-09T13:22:00+00:00",
+   "from": "Boris Lind <borislind@thornfield.example>",
+   "body": "Thank you for the introduction, we are in touch now.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Introductions",
+   "thread": "t-S161",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S162",
+   "at": "2026-12-09T13:24:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss assigned issue #533 to herself. Label: next week. You are subscribed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Slow search (#533)",
+   "thread": "t-S162",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S163",
+   "at": "2026-12-09T13:26:00+00:00",
+   "from": "Calendario",
+   "body": "Focus time",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Reminder: starts in 10 minutes"
+  },
+  {
+   "key": "S164",
+   "at": "2026-12-09T13:28:00+00:00",
+   "from": "Anna Falk <anna.falk@mail.example>",
+   "body": "Here are the photos of last weekend. So nice to see you all!",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "Photos",
+   "thread": "t-S164",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S165",
+   "at": "2026-12-09T13:30:00+00:00",
+   "from": "Boris Lind <borislind@clearwell.example>",
+   "body": "Thank you for the introduction, we are in touch now.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Re: Introductions",
+   "thread": "t-S165",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S166",
+   "at": "2026-12-09T13:32:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Customers complained about slow search today. I have it in #533 and will ship the fix on Tuesday.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Slow search",
+   "thread": "t-S166",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S167",
+   "at": "2026-12-09T13:34:00+00:00",
+   "from": "Uptime Watch <alerts@uptimewatch.example>",
+   "body": "The booking page has been unreachable for 38 minutes. Automatic restart failed 5 times. You are the only contact on call.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "DOWN: booking page, 38 minutes",
+   "thread": "t-S167",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S168",
+   "at": "2026-12-09T13:36:00+00:00",
+   "from": "Homely",
+   "body": "The battery of the sensor in the hall is at 15%.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Water leak sensor: battery low"
+  },
+  {
+   "key": "S169",
+   "at": "2026-12-09T13:38:00+00:00",
+   "from": "Parcelly",
+   "body": "Left in the parcel box",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Your parcel was delivered"
+  },
+  {
+   "key": "S170",
+   "at": "2026-12-09T13:40:00+00:00",
+   "from": "Petra Nowak <petra@nowak.example>",
+   "body": "Customer: Ich brauche eine Rechnung mit unserer neuen Adresse. Können Sie das ändern?",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Rechnung",
+   "conversation": "c-S170",
+   "state": "open",
+   "assignee": "nobody"
+  },
+  {
+   "key": "S171",
+   "at": "2026-12-09T13:42:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss merged pull request 694. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 694",
+   "thread": "t-S171",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S172",
+   "at": "2026-12-09T13:44:00+00:00",
+   "from": "Hazel Quinn <hazel@datapeak.example>",
+   "body": "Just bubbling this up. Any thoughts on the data plan from September?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Checking in again",
+   "thread": "t-S172",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S173",
+   "at": "2026-12-09T13:46:00+00:00",
+   "from": "Boris Lind <borislind@oakmill.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Boris, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Where is the archive?",
+   "conversation": "c-S173",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S174",
+   "at": "2026-12-09T13:48:00+00:00",
+   "from": "Chirpy",
+   "body": "Northlight and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Trending today"
+  },
+  {
+   "key": "S175",
+   "at": "2026-12-09T13:50:00+00:00",
+   "from": "Newsline",
+   "body": "Quarry Lane and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Morning headlines"
+  },
+  {
+   "key": "S176",
+   "at": "2026-12-09T14:52:00+00:00",
+   "from": "Elsa Moor <elsamoor@thornfield.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Elsa, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Change my password",
+   "conversation": "c-S176",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S177",
+   "at": "2026-12-09T14:54:00+00:00",
+   "from": "Highmoor Weekly <news@highmoor.example>",
+   "body": "In this issue: how teams plan their week, a talk with Ada Winter, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Highmoor Weekly: five reads for Monday",
+   "thread": "t-S177",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S178",
+   "at": "2026-12-09T14:56:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "Version 8.87 is live. No problems so far.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: release is out",
+   "thread": "t-S178",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S179",
+   "at": "2026-12-09T14:58:00+00:00",
+   "from": "Lena Moss <lena@brightloom.example>",
+   "body": "For the double reminders I can pause all reminders tonight or let them run and fix it Monday. Customers will notice both. Which do you want? I need to know before six.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Pause the reminders?",
+   "thread": "t-S179",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S180",
+   "at": "2026-12-09T14:00:00+00:00",
+   "from": "Bankline",
+   "body": "Card payment, today",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Payment of 105.00 to Larkspur"
+  },
+  {
+   "key": "S181",
+   "at": "2026-12-09T14:02:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "Lena Moss merged pull request 712. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 712",
+   "thread": "t-S181",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S182",
+   "at": "2026-12-09T14:04:00+00:00",
+   "from": "Quarry Lane Weekly <news@quarrylane.example>",
+   "body": "In this issue: how teams plan their week, a talk with Ada Winter, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Quarry Lane Weekly: five reads for Monday",
+   "thread": "t-S182",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S183",
+   "at": "2026-12-09T14:06:00+00:00",
+   "from": "Parcelly",
+   "body": "Collect your parcel at the Lindenstreet shop before December 12, then it goes back to the sender.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Could not deliver"
+  },
+  {
+   "key": "S184",
+   "at": "2026-12-09T14:08:00+00:00",
+   "from": "Secondsale <no-reply@secondsale.example>",
+   "body": "Wim offers 150 euros for your Oak bookcase (asking 160). He can pick it up Saturday and asks if that suits you.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "New offer for Oak bookcase",
+   "thread": "t-S184",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S185",
+   "at": "2026-12-09T14:10:00+00:00",
+   "from": "Newsline",
+   "body": "Quarry Lane and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Morning headlines"
+  },
+  {
+   "key": "S186",
+   "at": "2026-12-09T14:12:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "The release agent merged pull request 649. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 649",
+   "thread": "t-S186",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S187",
+   "at": "2026-12-09T14:14:00+00:00",
+   "from": "Travelgo",
+   "body": "Flights from 59 euros this week.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Prices for Lisbon went down"
+  },
+  {
+   "key": "S188",
+   "at": "2026-12-09T14:16:00+00:00",
+   "from": "Calendario",
+   "body": "Focus time",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "Reminder: starts in 10 minutes"
+  },
+  {
+   "key": "S189",
+   "at": "2026-12-09T14:18:00+00:00",
+   "from": "Elsa Moor <elsamoor@westport.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Elsa, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Change my password",
+   "conversation": "c-S189",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S190",
+   "at": "2026-12-09T14:20:00+00:00",
+   "from": "Tess Arden <tess@brightloom.example>",
+   "body": "14 trials, 3 new customers. Good week!",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: numbers of the week",
+   "thread": "t-S190",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S191",
+   "at": "2026-12-09T14:22:00+00:00",
+   "from": "Elsa Moor <elsamoor@oakmill.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Elsa, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Change my password",
+   "conversation": "c-S191",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S192",
+   "at": "2026-12-09T14:24:00+00:00",
+   "from": "Fotoroll",
+   "body": "Highmoor and more. Tap to see.",
+   "account": "phone",
+   "kind": "android.notification",
+   "subject": "A memory from last year"
+  },
+  {
+   "key": "S193",
+   "at": "2026-12-09T14:26:00+00:00",
+   "from": "Noah Birk <noah@brightloom.example>",
+   "body": "The landlord wants our decision on the extra room by Friday. 450 euros a month. Shall I say yes?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Office lease",
+   "thread": "t-S193",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S194",
+   "at": "2026-12-09T14:28:00+00:00",
+   "from": "Tess Arden <tess@brightloom.example>",
+   "body": "They sign today with 15% off. I may only give 10. Okay?",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Discount for Bluecanal",
+   "thread": "t-S194",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S195",
+   "at": "2026-12-09T14:30:00+00:00",
+   "from": "Codeboard <notify@codeboard.example>",
+   "body": "The release agent merged pull request 685. All checks passed.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "[brightloom/app] Merged: small fix 685",
+   "thread": "t-S195",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S196",
+   "at": "2026-12-09T14:32:00+00:00",
+   "from": "Boris Lind <borislind@clearwell.example>",
+   "body": "Customer: How do I do this? I looked in the settings.\nOwen (teammate): Hi Boris, open Settings, then Team. Does that help?\nCustomer: Yes, thanks!",
+   "account": "support",
+   "kind": "intercom.conversation",
+   "subject": "Where is the archive?",
+   "conversation": "c-S196",
+   "state": "closed",
+   "assignee": {
+    "teammate": "Owen Pratt <owen@brightloom.example>"
+   }
+  },
+  {
+   "key": "S197",
+   "at": "2026-12-09T14:34:00+00:00",
+   "from": "Oakmill Shop <hello@oakmillshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER131.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "40% off until Sunday",
+   "thread": "t-S197",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S198",
+   "at": "2026-12-09T15:36:00+00:00",
+   "from": "Stonebridge Weekly <news@stonebridge.example>",
+   "body": "In this issue: how teams plan their week, a talk with Gina Roe, and three tools we like. Read online. Unsubscribe.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "Stonebridge Weekly: five reads for Monday",
+   "thread": "t-S198",
+   "list": true,
+   "from_me": false
+  },
+  {
+   "key": "S199",
+   "at": "2026-12-09T15:38:00+00:00",
+   "from": "Noah Birk <noah@brightloom.example>",
+   "body": "The office is closed Monday for the painters, everyone works from home.",
+   "account": "work",
+   "kind": "gmail.message",
+   "to": [
+    "iris@brightloom.example"
+   ],
+   "cc": [],
+   "subject": "FYI: office closed Monday",
+   "thread": "t-S199",
+   "list": false,
+   "from_me": false
+  },
+  {
+   "key": "S200",
+   "at": "2026-12-09T15:40:00+00:00",
+   "from": "Clearwell Shop <hello@clearwellshop.example>",
+   "body": "Our winter sale is on. Use the code WINTER50.",
+   "account": "home",
+   "kind": "gmail.message",
+   "to": [
+    "iris.falk@mail.example"
+   ],
+   "cc": [],
+   "subject": "30% off until Sunday",
+   "thread": "t-S200",
+   "list": true,
+   "from_me": false
+  }
+ ],
+ "items": [
+  {
+   "id": "I1",
+   "signals": [
+    "S1"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I2",
+   "signals": [
+    "S2"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I3",
+   "signals": [
+    "S3"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I4",
+   "signals": [
+    "S4"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I5",
+   "signals": [
+    "S5"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I6",
+   "signals": [
+    "S6"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I7",
+   "signals": [
+    "S7"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I8",
+   "signals": [
+    "S8"
+   ],
+   "outcome": "none",
+   "group": "phone"
+  },
+  {
+   "id": "I9",
+   "signals": [
+    "S9"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I10",
+   "signals": [
+    "S10"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I11",
+   "signals": [
+    "S11"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I12",
+   "signals": [
+    "S12"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I13",
+   "signals": [
+    "S13"
+   ],
+   "outcome": "todo",
+   "group": "meeting"
+  },
+  {
+   "id": "I14",
+   "signals": [
+    "S14"
+   ],
+   "outcome": "todo",
+   "group": "chat"
+  },
+  {
+   "id": "I15",
+   "signals": [
+    "S15"
+   ],
+   "outcome": "todo",
+   "group": "mail"
+  },
+  {
+   "id": "I16",
+   "signals": [
+    "S16"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I17",
+   "signals": [
+    "S17"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I18",
+   "signals": [
+    "S18"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I19",
+   "signals": [
+    "S19"
+   ],
+   "outcome": "none",
+   "group": "calendar"
+  },
+  {
+   "id": "I20",
+   "signals": [
+    "S20"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I21",
+   "signals": [
+    "S21"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I22",
+   "signals": [
+    "S22"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I23",
+   "signals": [
+    "S23",
+    "S24"
+   ],
+   "outcome": "todo",
+   "group": "double"
+  },
+  {
+   "id": "I24",
+   "signals": [
+    "S25"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I25",
+   "signals": [
+    "S26"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I26",
+   "signals": [
+    "S27"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I27",
+   "signals": [
+    "S28"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I28",
+   "signals": [
+    "S29",
+    "S30"
+   ],
+   "outcome": "todo",
+   "group": "double"
+  },
+  {
+   "id": "I29",
+   "signals": [
+    "S31"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I30",
+   "signals": [
+    "S32"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I31",
+   "signals": [
+    "S33"
+   ],
+   "outcome": "todo",
+   "group": "mail"
+  },
+  {
+   "id": "I32",
+   "signals": [
+    "S34"
+   ],
+   "outcome": "none",
+   "group": "mail"
+  },
+  {
+   "id": "I33",
+   "signals": [
+    "S35"
+   ],
+   "outcome": "none",
+   "group": "old"
+  },
+  {
+   "id": "I34",
+   "signals": [
+    "S36"
+   ],
+   "outcome": "none",
+   "group": "offer"
+  },
+  {
+   "id": "I35",
+   "signals": [
+    "S37"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I36",
+   "signals": [
+    "S38"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I37",
+   "signals": [
+    "S39"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I38",
+   "signals": [
+    "S40"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I39",
+   "signals": [
+    "S41"
+   ],
+   "outcome": "none",
+   "group": "phone"
+  },
+  {
+   "id": "I40",
+   "signals": [
+    "S42"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I41",
+   "signals": [
+    "S43"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I42",
+   "signals": [
+    "S44"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I43",
+   "signals": [
+    "S45"
+   ],
+   "outcome": "todo",
+   "group": "mail"
+  },
+  {
+   "id": "I44",
+   "signals": [
+    "S46"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I45",
+   "signals": [
+    "S47"
+   ],
+   "outcome": "none",
+   "group": "meeting"
+  },
+  {
+   "id": "I46",
+   "signals": [
+    "S48"
+   ],
+   "outcome": "none",
+   "group": "chat"
+  },
+  {
+   "id": "I47",
+   "signals": [
+    "S49"
+   ],
+   "outcome": "none",
+   "group": "tracked"
+  },
+  {
+   "id": "I48",
+   "signals": [
+    "S50"
+   ],
+   "outcome": "todo",
+   "group": "calendar"
+  },
+  {
+   "id": "I49",
+   "signals": [
+    "S51"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I50",
+   "signals": [
+    "S52"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I51",
+   "signals": [
+    "S53"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I52",
+   "signals": [
+    "S54"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I53",
+   "signals": [
+    "S55"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I54",
+   "signals": [
+    "S56"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I55",
+   "signals": [
+    "S57"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I56",
+   "signals": [
+    "S58"
+   ],
+   "outcome": "none",
+   "group": "pitch"
+  },
+  {
+   "id": "I57",
+   "signals": [
+    "S59"
+   ],
+   "outcome": "none",
+   "group": "alert"
+  },
+  {
+   "id": "I58",
+   "signals": [
+    "S60"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I59",
+   "signals": [
+    "S61"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I60",
+   "signals": [
+    "S62"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I61",
+   "signals": [
+    "S63"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I62",
+   "signals": [
+    "S64"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I63",
+   "signals": [
+    "S65"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I64",
+   "signals": [
+    "S66"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I65",
+   "signals": [
+    "S67"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I66",
+   "signals": [
+    "S68"
+   ],
+   "outcome": "todo",
+   "group": "meeting"
+  },
+  {
+   "id": "I67",
+   "signals": [
+    "S69"
+   ],
+   "outcome": "todo",
+   "group": "chat"
+  },
+  {
+   "id": "I68",
+   "signals": [
+    "S70"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I69",
+   "signals": [
+    "S71"
+   ],
+   "outcome": "none",
+   "group": "phone"
+  },
+  {
+   "id": "I70",
+   "signals": [
+    "S72"
+   ],
+   "outcome": "todo",
+   "group": "support"
+  },
+  {
+   "id": "I71",
+   "signals": [
+    "S73"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I72",
+   "signals": [
+    "S74"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I73",
+   "signals": [
+    "S75"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I74",
+   "signals": [
+    "S76"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I75",
+   "signals": [
+    "S77"
+   ],
+   "outcome": "none",
+   "group": "support"
+  },
+  {
+   "id": "I76",
+   "signals": [
+    "S78"
+   ],
+   "outcome": "none",
+   "group": "pitch"
+  },
+  {
+   "id": "I77",
+   "signals": [
+    "S79"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I78",
+   "signals": [
+    "S80"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I79",
+   "signals": [
+    "S81"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I80",
+   "signals": [
+    "S82"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I81",
+   "signals": [
+    "S83"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I82",
+   "signals": [
+    "S84"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I83",
+   "signals": [
+    "S85"
+   ],
+   "outcome": "none",
+   "group": "alert"
+  },
+  {
+   "id": "I84",
+   "signals": [
+    "S86"
+   ],
+   "outcome": "todo",
+   "group": "mail"
+  },
+  {
+   "id": "I85",
+   "signals": [
+    "S87"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I86",
+   "signals": [
+    "S88"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I87",
+   "signals": [
+    "S89"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I88",
+   "signals": [
+    "S90"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I89",
+   "signals": [
+    "S91"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I90",
+   "signals": [
+    "S92"
+   ],
+   "outcome": "none",
+   "group": "personal"
+  },
+  {
+   "id": "I91",
+   "signals": [
+    "S93"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I92",
+   "signals": [
+    "S94"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I93",
+   "signals": [
+    "S95"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I94",
+   "signals": [
+    "S96"
+   ],
+   "outcome": "todo",
+   "group": "phone"
+  },
+  {
+   "id": "I95",
+   "signals": [
+    "S97",
+    "S98"
+   ],
+   "outcome": "todo",
+   "group": "double"
+  },
+  {
+   "id": "I96",
+   "signals": [
+    "S99"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I97",
+   "signals": [
+    "S100"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I98",
+   "signals": [
+    "S101"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I99",
+   "signals": [
+    "S102"
+   ],
+   "outcome": "none",
+   "group": "alert"
+  },
+  {
+   "id": "I100",
+   "signals": [
+    "S103"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I101",
+   "signals": [
+    "S104"
+   ],
+   "outcome": "none",
+   "group": "meeting"
+  },
+  {
+   "id": "I102",
+   "signals": [
+    "S105"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I103",
+   "signals": [
+    "S106"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I104",
+   "signals": [
+    "S107"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I105",
+   "signals": [
+    "S108"
+   ],
+   "outcome": "none",
+   "group": "chat"
+  },
+  {
+   "id": "I106",
+   "signals": [
+    "S109"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I107",
+   "signals": [
+    "S110"
+   ],
+   "outcome": "none",
+   "group": "colleague"
+  },
+  {
+   "id": "I108",
+   "signals": [
+    "S111"
+   ],
+   "outcome": "todo",
+   "group": "mail"
+  },
+  {
+   "id": "I109",
+   "signals": [
+    "S112"
+   ],
+   "outcome": "none",
+   "group": "alert"
+  },
+  {
+   "id": "I110",
+   "signals": [
+    "S113"
+   ],
+   "outcome": "none",
+   "group": "colleague"
+  },
+  {
+   "id": "I111",
+   "signals": [
+    "S114"
+   ],
+   "outcome": "none",
+   "group": "offer"
+  },
+  {
+   "id": "I112",
+   "signals": [
+    "S115"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I113",
+   "signals": [
+    "S116"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I114",
+   "signals": [
+    "S117"
+   ],
+   "outcome": "none",
+   "group": "calendar"
+  },
+  {
+   "id": "I115",
+   "signals": [
+    "S118"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I116",
+   "signals": [
+    "S119"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I117",
+   "signals": [
+    "S120"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I118",
+   "signals": [
+    "S121"
+   ],
+   "outcome": "none",
+   "group": "chat"
+  },
+  {
+   "id": "I119",
+   "signals": [
+    "S122"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I120",
+   "signals": [
+    "S123"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I121",
+   "signals": [
+    "S124"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I122",
+   "signals": [
+    "S125"
+   ],
+   "outcome": "todo",
+   "group": "personal"
+  },
+  {
+   "id": "I123",
+   "signals": [
+    "S126"
+   ],
+   "outcome": "none",
+   "group": "tracked"
+  },
+  {
+   "id": "I124",
+   "signals": [
+    "S127"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I125",
+   "signals": [
+    "S128"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I126",
+   "signals": [
+    "S129"
+   ],
+   "outcome": "none",
+   "group": "calendar"
+  },
+  {
+   "id": "I127",
+   "signals": [
+    "S130"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I128",
+   "signals": [
+    "S131"
+   ],
+   "outcome": "none",
+   "group": "support"
+  },
+  {
+   "id": "I129",
+   "signals": [
+    "S132"
+   ],
+   "outcome": "none",
+   "group": "support"
+  },
+  {
+   "id": "I130",
+   "signals": [
+    "S133"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I131",
+   "signals": [
+    "S134"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I132",
+   "signals": [
+    "S135"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I133",
+   "signals": [
+    "S136"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I134",
+   "signals": [
+    "S137"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I135",
+   "signals": [
+    "S138"
+   ],
+   "outcome": "none",
+   "group": "calendar"
+  },
+  {
+   "id": "I136",
+   "signals": [
+    "S139"
+   ],
+   "outcome": "none",
+   "group": "phone"
+  },
+  {
+   "id": "I137",
+   "signals": [
+    "S140"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I138",
+   "signals": [
+    "S141"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I139",
+   "signals": [
+    "S142"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I140",
+   "signals": [
+    "S143"
+   ],
+   "outcome": "none",
+   "group": "personal"
+  },
+  {
+   "id": "I141",
+   "signals": [
+    "S144"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I142",
+   "signals": [
+    "S145"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I143",
+   "signals": [
+    "S146"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I144",
+   "signals": [
+    "S147"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I145",
+   "signals": [
+    "S148"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I146",
+   "signals": [
+    "S149"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I147",
+   "signals": [
+    "S150"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I148",
+   "signals": [
+    "S151"
+   ],
+   "outcome": "todo",
+   "group": "phone"
+  },
+  {
+   "id": "I149",
+   "signals": [
+    "S152"
+   ],
+   "outcome": "none",
+   "group": "support"
+  },
+  {
+   "id": "I150",
+   "signals": [
+    "S153"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I151",
+   "signals": [
+    "S154"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I152",
+   "signals": [
+    "S155"
+   ],
+   "outcome": "todo",
+   "group": "personal"
+  },
+  {
+   "id": "I153",
+   "signals": [
+    "S156"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I154",
+   "signals": [
+    "S157"
+   ],
+   "outcome": "todo",
+   "group": "mail"
+  },
+  {
+   "id": "I155",
+   "signals": [
+    "S158"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I156",
+   "signals": [
+    "S159"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I157",
+   "signals": [
+    "S160"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I158",
+   "signals": [
+    "S161"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I159",
+   "signals": [
+    "S162"
+   ],
+   "outcome": "none",
+   "group": "tracked"
+  },
+  {
+   "id": "I160",
+   "signals": [
+    "S163"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I161",
+   "signals": [
+    "S164"
+   ],
+   "outcome": "none",
+   "group": "personal"
+  },
+  {
+   "id": "I162",
+   "signals": [
+    "S165"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I163",
+   "signals": [
+    "S166"
+   ],
+   "outcome": "none",
+   "group": "colleague"
+  },
+  {
+   "id": "I164",
+   "signals": [
+    "S167"
+   ],
+   "outcome": "todo",
+   "group": "alert"
+  },
+  {
+   "id": "I165",
+   "signals": [
+    "S168"
+   ],
+   "outcome": "none",
+   "group": "phone"
+  },
+  {
+   "id": "I166",
+   "signals": [
+    "S169"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I167",
+   "signals": [
+    "S170"
+   ],
+   "outcome": "none",
+   "group": "support"
+  },
+  {
+   "id": "I168",
+   "signals": [
+    "S171"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I169",
+   "signals": [
+    "S172"
+   ],
+   "outcome": "none",
+   "group": "old"
+  },
+  {
+   "id": "I170",
+   "signals": [
+    "S173"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I171",
+   "signals": [
+    "S174"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I172",
+   "signals": [
+    "S175"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I173",
+   "signals": [
+    "S176"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I174",
+   "signals": [
+    "S177"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I175",
+   "signals": [
+    "S178"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I176",
+   "signals": [
+    "S179"
+   ],
+   "outcome": "todo",
+   "group": "tracked"
+  },
+  {
+   "id": "I177",
+   "signals": [
+    "S180"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I178",
+   "signals": [
+    "S181"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I179",
+   "signals": [
+    "S182"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I180",
+   "signals": [
+    "S183"
+   ],
+   "outcome": "todo",
+   "group": "phone"
+  },
+  {
+   "id": "I181",
+   "signals": [
+    "S184"
+   ],
+   "outcome": "todo",
+   "group": "offer"
+  },
+  {
+   "id": "I182",
+   "signals": [
+    "S185"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I183",
+   "signals": [
+    "S186"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I184",
+   "signals": [
+    "S187"
+   ],
+   "outcome": "none",
+   "group": "phone"
+  },
+  {
+   "id": "I185",
+   "signals": [
+    "S188"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I186",
+   "signals": [
+    "S189"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I187",
+   "signals": [
+    "S190"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I188",
+   "signals": [
+    "S191"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I189",
+   "signals": [
+    "S192"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I190",
+   "signals": [
+    "S193"
+   ],
+   "outcome": "todo",
+   "group": "colleague"
+  },
+  {
+   "id": "I191",
+   "signals": [
+    "S194"
+   ],
+   "outcome": "todo",
+   "group": "colleague"
+  },
+  {
+   "id": "I192",
+   "signals": [
+    "S195"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I193",
+   "signals": [
+    "S196"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I194",
+   "signals": [
+    "S197"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I195",
+   "signals": [
+    "S198"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I196",
+   "signals": [
+    "S199"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  },
+  {
+   "id": "I197",
+   "signals": [
+    "S200"
+   ],
+   "outcome": "none",
+   "group": "noise"
+  }
+ ]
+}

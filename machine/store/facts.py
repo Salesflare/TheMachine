@@ -12,6 +12,7 @@ from machine import change_log
 from machine.people import contact_facts
 from machine.search import asked_vectors, embeddings
 from machine.people import fact_links
+from machine.learning import alert_rules
 from machine.learning import loop as learning_loop
 from machine.config import LOG
 from machine.text import quoted_in
@@ -1114,8 +1115,12 @@ class FactsStore:
                               "WHERE d.feedback!='' AND d.source IN ('telegram','dashboard') AND d.choice IN ('reject','complete','snooze','not_done') AND d.created_at>=? "
                               "AND d.id NOT IN (SELECT decision_id FROM decision_annotations) AND d.id NOT IN (SELECT decision_id FROM facts) "
                               "ORDER BY d.created_at DESC LIMIT ?", (since, limit)).fetchall()
+            alerts = {r['id']: alert_rules.of_decision(db, r['id']) for r in rows}
+            older = alert_rules.sort_once(db)
+        alert = lambda found: f", alert {json.dumps({'kind': found['kind'], 'unit': alert_rules.named(found)})}" if found else ''  # noqa: E731
         verb = {'reject': 'Not needed', 'complete': 'Done', 'snooze': 'Snoozed', 'not_done': 'Not done (it looked done)'}
-        return '\n'.join(f'- {verb[r["choice"]]}: "{r["title"]}". They wrote: "{r["feedback"][:300]}" (decision_id {r["id"]})' for r in rows)
+        return '\n'.join([f'- {verb[r["choice"]]}: "{r["title"]}". They wrote: "{r["feedback"][:300]}" (decision_id {r["id"]}{alert(alerts[r["id"]])})' for r in rows]
+                         + [f'- Kept earlier as fact {i}: "{text}"{alert(found)}' for i, text, found in older])
 
     def forget_fact(self, fact_id, undo=False, said=None):
         """Remove a fact or rule. undo: the to-do chat's Undo of what a note just saved, so one it replaced in other words
@@ -1193,7 +1198,7 @@ class FactsStore:
     def facts(self):
         """What is learned now: past their end day they are left out (the condense pass retires them)."""
         with self.connect() as db:
-            rows = [dict(r) for r in db.execute('SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,confirmed_at,source,side,kept_at,scope,'
+            rows = [dict(r) for r in db.execute('SELECT id,text,decision_id,suggestion_id,created_at,kind,fact_kind,valid_until,confirmed_at,source,side,kept_at,scope,'
                                                 + LAST_USE + ' last_use,(SELECT max(o.at) FROM learning_outdated o WHERE o.fact_id=facts.id AND o.undone_at IS NULL) outdated_at '
                                                 'FROM facts WHERE removed_at IS NULL ORDER BY created_at')]
         today = now()[:10]

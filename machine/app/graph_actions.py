@@ -59,6 +59,7 @@ from machine.store.views import address_names
 from machine.text import clamp
 from machine.web.handler import event_glance
 from machine.meetings import meeting_notes
+from machine.learning import alert_rules
 from machine.learning import memory_use
 from machine.store import browsing_refs, events as event_store, proposals
 from machine import own_addresses
@@ -1452,6 +1453,9 @@ class GraphActionsApp:
             return self.store.save_voice(args.get('channel'), args.get('text'), 'assistant', args.get('decision_id'), args.get('edit_id'), args.get('replaces'))
         if args.get('id') is not None and args.get('ended') is True:  # a newer message says it no longer holds
             return self.store.fact_overturned(args['id'], args.get('reason'), args.get('event_ids') or [])
+        if args.get('id') is not None and 'alerts' in args and not args.get('text'):  # which of the computer's alerts an older fact is about
+            with self.store.connect() as db:
+                return {'id': args['id'], 'alerts': alert_rules.sort(db, args['id'], args['alerts'])}
         if args.get('id') is not None and not args.get('text'):  # who an existing fact is about
             return self.store.fact_about(args['id'], args.get('about'))
         if args.get('_owner_chat') is True and not args.get('decision_id') and not args.get('replaces'):
@@ -1475,6 +1479,9 @@ class GraphActionsApp:
         else:
             done = self.store.remember_fact(args.get('text'), args.get('decision_id'), args.get('kind') or None, args.get('replaces'), args.get('about'),
                                             args.get('until') or args.get('valid_until'), quote=args.get('quote'), private=args.get('private') is True)
+            if args.get('alerts') and done.get('id') and not done.get('suppressed'):  # which of the computer's alerts it is about
+                with self.store.connect() as db:
+                    done['alerts'] = alert_rules.save(db, done['id'], args.get('decision_id'), args['alerts'])
         if done.get('record'):  # a contact detail went on someone's record (machine/people/contact_facts.py): their page follows
             self.graph_later()
         return done

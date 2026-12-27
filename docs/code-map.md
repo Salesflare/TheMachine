@@ -359,9 +359,11 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     set aside first, the rest by rank. A new block of a preparation's start is an `add` there, never appended to the
     message. Also the codes of a start that can never go out (`REFUSED`). The rules for the owner's own notes
     (`preparation.note_rules`) are in it only when the to-do has one, and in every chat turn.
-  - `machine/app/review_facts.py` (`ReviewFacts`): which facts a review gets once they no longer all fit its cap: the
-    standing ones first, then each waiting signal's nearest fact and the closest to the waiting signals (stored
+  - `machine/app/review_facts.py` (`ReviewFacts`): the rules from dismissed to-dos first of all, in room
+    of their own, and which other facts a review gets once they no longer all fit its cap: the standing ones first, then each waiting signal's nearest fact and the closest to the waiting signals (stored
     vectors), and a turn for the one a review saw longest ago.
+  - `machine/learning/alert_rules.py`: which alerts of the computer's own logs a reason for Not needed is about, kept by the review that
+    makes the fact and matched by plain code.
   - `machine/app/retained_facts.py`: the `retained` block of the review, preparation and chat recalls: ended
     or replaced facts as history, that bear on the to-do or the waiting signals, in a small slice.
   - `machine/app/start_status.py`: a run's `status` and `preparation_history` in its start message (`status_text`,
