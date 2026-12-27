@@ -103,7 +103,7 @@
 .project-picker label{display:flex;flex-direction:column;gap:6px;min-width:0}
 .project-picker select{box-sizing:border-box;display:block;width:100%;min-width:0;max-width:100%;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .project-picker .actions,.card .project-picker .actions:not(.result-actions){display:flex;flex-wrap:wrap;gap:8px;margin:0}
-.project-picker .actions>button,.card .project-picker .actions:not(.result-actions)>button{flex:1 1 0;min-width:0;margin:0;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.project-picker .actions>button,.card .project-picker .actions:not(.result-actions)>button{flex:1 1 0;min-width:max-content;margin:0;padding:8px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Recurring to-dos (todos-repeat.js): the to-do's one quiet line, the Repeat choices as pills, and the one-time offer. */
 .chip.repeat{display:inline-flex;align-items:center;gap:4px;cursor:pointer;min-height:0;box-shadow:none;max-width:100%}.chip.repeat span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.repeat svg,.rp-head svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
@@ -251,7 +251,7 @@
 .net-reasons{margin:0 0 8px;padding-left:18px}.net-reasons li{margin:2px 0}.meet-line b{font-weight:600}
 .fleet-people{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}.fleet-people li{line-height:1.35}.fleet-people small{overflow-wrap:anywhere}
 /* Fleet tab: a pill row picks one view (each Fleet, Friends, Sharing, Activity); each view is a few calm boxes. */
-:is(.fleet-tabs,.sub-tabs){display:flex;gap:4px;overflow-x:auto;margin:calc(4px - var(--tap)) 0 calc(18px - var(--tap));padding:calc(2px + var(--tap)) 2px;scrollbar-width:none}:is(.fleet-tabs,.sub-tabs)::-webkit-scrollbar{display:none}
+:is(.fleet-tabs,.sub-tabs){display:flex;gap:4px;overflow-x:auto;margin:calc(4px - var(--tap)) 0 calc(18px - var(--tap));padding:calc(2px + var(--tap)) 2px;scrollbar-width:none}:is(.fleet-tabs,.sub-tabs):not(#_){margin-inline:-2px}:is(.fleet-tabs,.sub-tabs)::-webkit-scrollbar{display:none}
 /* Long names and addresses: one line ending in an ellipsis, never wider than the screen; hover shows the full value */
 .chip{max-width:100%;min-width:0}.chip>.ct{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ell,.fleet-people strong,.fleet-people small{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

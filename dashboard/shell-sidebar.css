@@ -241,8 +241,8 @@ body main{padding-top:0}
   .side-sub .sq{width:18px;height:18px}
   .app-side nav .side-fold{width:40px;height:44px;margin-top:-22px}
   .side-label{min-height:34px;font-size:var(--fs-sm)}.side-label button{padding:6px 9px}
-  .side-head{min-height:38px;font-size:var(--fs-sm)}
-  .side-cards{flex:none;min-height:auto;margin-top:12px;overflow:visible;scrollbar-gutter:auto}  /* on a phone the whole drawer scrolls as one column */
+  .side-head{min-height:40px;font-size:var(--fs-sm)}
+  .side-cards{flex:none;min-height:auto;margin:12px 0 0;padding-right:0;overflow:visible;scrollbar-gutter:auto}  /* on a phone the whole drawer scrolls as one column */
   .side-cards a{padding:9px 10px;font-size:15px}
   .side-more,.side-more:hover{padding:9px 10px;font-size:14px}
   .done-fold{padding:9px 10px;font-size:15px}.done-fold svg{width:14px;height:14px}

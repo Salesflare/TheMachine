@@ -119,6 +119,10 @@ Observed on claude.ai, claude.com and anthropic.com (public pages, light and dar
 - **Room for a finger**: a control that looks smaller than 44px (Snooze, Mark done and ⋮ in a conversation's head, the
   Inbox's pills, the Calendar's ‹ › and views) keeps its look and takes a tap over 44px of height on a touch screen,
   never wider (`dashboard/shell-touch.css`). Mark done stands 14px clear of its neighbors.
+- **Rows, measured**: words and icons sit in the middle of their row or button (a `display:flex` row needs
+  `align-items:center`), rows of one menu are equally far apart and 44px high on a phone (`--menu-row`), a menu stays
+  clear of the screen's edge, and a word of its button's. `tests/test_spacing_dashboard.mjs` measures it on the shared
+  menus and pickers; a new one joins with a line there.
 - **Text that steps back** (a past meeting) takes the tertiary text color, never an opacity: it stays readable.
 - **Sidebar**: one component for every width. From 1024px it is a column on the left: the tabs as quiet rows with
   icons (To-dos, Calendar, Graph, Fleet, Learning, Connections), Search (opens the palette, to-dos first), the to-dos by section (Done folded), and Browser, Help, Settings and the status at the bottom, which stay in view while the rest scrolls (a window under 640px high scrolls as one column, as the drawer does); it folds
