@@ -21,6 +21,7 @@
     "clearlive": 1400,
     "compact": 2800,
     "compose": 9800,
+    "calsteps": 2400,
     "connections": 33050,
     "connlink": 1300,
     "asklink": 2000,

@@ -467,6 +467,10 @@
   "one": "Add {} as a personal contact",
   "other": "Add {} as personal contacts"
  },
+ "Add {} event": "Add {} event",
+ "Add {} event and invite {}": "Add {} event and invite {}",
+ "Add {} events": "Add {} events",
+ "Add {} events and invite {}": "Add {} events and invite {}",
  "Add “{0}” to the “{1}” calendar, {2}": "Add “{0}” to the “{1}” calendar, {2}",
  "Add “{}” as new": "Add “{}” as new",
  "Added": "Added",
@@ -499,6 +503,7 @@
   "one": "Added {} email that looks like spam to the open to-do.",
   "other": "Added {} emails that look like spam to the open to-do."
  },
+ "Added {} events to {}.": "Added {} events to {}.",
  "Added {} of {}. The others were in it already.": "Added {} of {}. The others were in it already.",
  "Added {} of {}. Without a personal line: {}.": "Added {} of {}. Without a personal line: {}.",
  "Added {} people.": "Added {} people.",
@@ -904,6 +909,7 @@
  "At most": "At most",
  "At most can’t be less than at least": "At most can’t be less than at least",
  "At most {} a day and {} an hour, by the account limits.": "At most {} a day and {} an hour, by the account limits.",
+ "At most {} calendar changes at once. Offer the first {} and say which are left": "At most {} calendar changes at once. Offer the first {} and say which are left",
  "At most {} characters": "At most {} characters",
  "At most {} of these a day. The owner can do it on the dashboard.": "At most {} of these a day. The owner can do it on the dashboard.",
  "At most {} skills": "At most {} skills",
@@ -1125,6 +1131,7 @@
  "Calendar": "Calendar",
  "Calendar (G then C)": "Calendar (G then C)",
  "Calendar change": "Calendar change",
+ "Calendar changes": "Calendar changes",
  "Calendar changes aren’t set up. Nothing was changed.": "Calendar changes aren’t set up. Nothing was changed.",
  "Calendar changes come from your tap in the dashboard": "Calendar changes come from your tap in the dashboard",
  "Calendar clash: {}": "Calendar clash: {}",
@@ -1251,6 +1258,7 @@
  "Changed since you shared it": "Changed since you shared it",
  "Changed the routine {}": "Changed the routine {}",
  "Changed {}": "Changed {}",
+ "Changed {} events on {}.": "Changed {} events on {}.",
  "Changed: {}": "Changed: {}",
  "Changes": "Changes",
  "Changes events only after you OK them.": "Changes events only after you OK them.",
@@ -1940,6 +1948,8 @@
  "Delete this sequence? Nobody in it gets anything more.": "Delete this sequence? Nobody in it gets anything more.",
  "Delete this skill? Your Machine stops using it.": "Delete this skill? Your Machine stops using it.",
  "Delete {} and everything The Machine knows about them? This can’t be undone.": "Delete {} and everything The Machine knows about them? This can’t be undone.",
+ "Delete {} event": "Delete {} event",
+ "Delete {} events": "Delete {} events",
  "Delete {}? Its notes and details go too.": "Delete {}? Its notes and details go too.",
  "Delete “{0}” from the “{1}” calendar, {2}": "Delete “{0}” from the “{1}” calendar, {2}",
  "Delete? Its projects stay": "Delete? Its projects stay",
@@ -1951,6 +1961,7 @@
  "Deleted from {}.": "Deleted from {}.",
  "Deleted in Todoist": "Deleted in Todoist",
  "Deleted in {}": "Deleted in {}",
+ "Deleted {} events from {}.": "Deleted {} events from {}.",
  "Deleted {}.": "Deleted {}.",
  "Deleted {}. Its project stays.": "Deleted {}. Its project stays.",
  "Deleted {}. Its {} projects stay.": "Deleted {}. Its {} projects stay.",
@@ -2311,6 +2322,7 @@
  },
  "Every {} months": "Every {} months",
  "Every {} weeks": "Every {} weeks",
+ "Everyone invited gets an email for each event.": "Everyone invited gets an email for each event.",
  "Everyone it invites gets an invitation by email.": "Everyone it invites gets an invitation by email.",
  "Everyone it takes off gets a cancellation by email.": "Everyone it takes off gets a cancellation by email.",
  "Everyone your team shares, the closest first.": "Everyone your team shares, the closest first.",
@@ -3943,6 +3955,7 @@
   "other": "Made a to-do with {} newsletters."
  },
  "Made with New to-do": "Made with New to-do",
+ "Made {} calendar changes.": "Made {} calendar changes.",
  "Made {} to-dos with {} emails that look like spam.": {
   "one": "Made {} to-dos with {} emails that look like spam.",
   "other": "Made {} to-dos with {} emails that look like spam."
@@ -6623,6 +6636,7 @@
  "Review update": "Review update",
  "Review what to import": "Review what to import",
  "Review {}": "Review {}",
+ "Review {} events": "Review {} events",
  "Review: {}": "Review: {}",
  "Reviewed IDs must belong to this batch": "Reviewed IDs must belong to this batch",
  "Reviewing…": "Reviewing…",
@@ -6737,6 +6751,14 @@
   "one": "Save {} birthday",
   "other": "Save {} birthdays"
  },
+ "Save {} change": "Save {} change",
+ "Save {} change and invite {}": "Save {} change and invite {}",
+ "Save {} changes": "Save {} changes",
+ "Save {} changes and invite {}": "Save {} changes and invite {}",
+ "Save {} event": "Save {} event",
+ "Save {} event and invite {}": "Save {} event and invite {}",
+ "Save {} events": "Save {} events",
+ "Save {} events and invite {}": "Save {} events and invite {}",
  "Save {} pictures": {
   "one": "Save {} picture",
   "other": "Save {} pictures"
@@ -7096,6 +7118,7 @@
  "Setup checks": "Setup checks",
  "Setup didn’t finish": "Setup didn’t finish",
  "Setup to-do": "Setup to-do",
+ "Several changes at once are approved in the dashboard": "Several changes at once are approved in the dashboard",
  "Share": "Share",
  "Share Intercom with read-only access": "Share Intercom with read-only access",
  "Share a person from their page": "Share a person from their page",
@@ -10714,6 +10737,7 @@
  "restic, the program that makes it, is not on this computer.": "restic, the program that makes it, is not on this computer.",
  "retry {}": "retry {}",
  "reviews": "reviews",
+ "revisions is a list of the calendar steps that were shown": "revisions is a list of the calendar steps that were shown",
  "rule changes:": "rule changes:",
  "s left": "s left",
  "same full name on two channels": "same full name on two channels",
@@ -11006,6 +11030,7 @@
  "{} asks:": "{} asks:",
  "{} at {}": "{} at {}",
  "{} board suggestions are open already: wait until the owner decides": "{} board suggestions are open already: wait until the owner decides",
+ "{} calendar changes": "{} calendar changes",
  "{} calls": {
   "one": "{} call",
   "other": "{} calls"

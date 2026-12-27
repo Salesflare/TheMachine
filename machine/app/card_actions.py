@@ -43,7 +43,7 @@ from machine.briefings import prep as meeting_prep
 from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
-from machine.store import decision_rows, done_checks, message_view, outcomes, send_later
+from machine.store import calendar_steps, decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.action_effects import ready_steps
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
@@ -733,6 +733,9 @@ class CardActionsApp:
         if owner_dashboard and re.fullmatch(r'[A-Za-z0-9_.:-]{1,200}',str(args.get('approval_id',''))):source='dashboard'
         elif not owner_dashboard and re.fullmatch(r'telegram:[A-Za-z0-9_.:-]{1,200}',str(args.get('approval_id',''))):source='telegram'
         else:raise OwnerError('Sending approval must come from the owner’s controls')
+        if args.get('revisions') is not None:  # several calendar changes, all named in the review
+            if source!='dashboard':raise OwnerError('Several changes at once are approved in the dashboard')
+            return calendar_steps.confirm(self.store,args['suggestion_id'],args['revisions'],args['approval_id'],source)
         later=args.get('later')  # Send later: picked in the dashboard, never by a chat or an app
         if later:
             if source!='dashboard':raise OwnerError('A message is scheduled in the dashboard')
