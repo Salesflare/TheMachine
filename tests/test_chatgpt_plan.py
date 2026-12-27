@@ -21,7 +21,7 @@ from machine.app.chatgpt_own import ASKED, BACKGROUND, KEPT, MOVED, ChatGPTOwnAp
 from machine.credentials import own_chatgpt as own
 from machine.engine import own_ai
 from machine.owner_error import OwnerError
-from model_direct import Down
+from machine.models.direct import Down
 from test_architecture import MODEL_RUN_SITES, ROOT
 
 CALL, LIST = '/v1/responses', '/v1/models'

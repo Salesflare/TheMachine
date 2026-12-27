@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from machine import locale_prefs
-import model_key
+from machine.models import key as model_key
 from machine.voice import voice_input
 from machine import gpt_live
 from machine import talk_live

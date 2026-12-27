@@ -1,4 +1,4 @@
-"""What the one-shot turns that go straight to a provider share (model_direct.py)."""
+"""What the one-shot turns that go straight to a provider share (machine/models/direct.py)."""
 import http.client
 import io
 import json
@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from machine.help import chat as help_chat  # noqa: E402
-import model_direct  # noqa: E402
+from machine.models import direct as model_direct  # noqa: E402
 
 DELTA = {'type': 'response.output_text.delta', 'delta': 'Half'}
 

@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from machine import model_usage as mu
 from machine.app import model_pacing
-import model_budget
+from machine.models import budget as model_budget
 
 NOW = int(time.time())
 FIVE_RESET, WEEK_RESET = NOW + 3600, NOW + 4 * 86400

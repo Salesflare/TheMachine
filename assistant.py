@@ -121,7 +121,7 @@ from machine.sources.reading import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT
 import browser_login
 import browser_viewer
 import preparation_state
-import model_budget
+from machine.models import budget as model_budget
 import model_fallback
 # which model OpenClaw runs and whether it can (models.py)
 from models import background_model, claude_plan_route, has_model, main_model, model_ready, openclaw_model  # noqa: F401

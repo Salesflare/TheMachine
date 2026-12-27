@@ -9,7 +9,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
-import model_direct  # noqa: E402
+from machine.models import direct as model_direct  # noqa: E402
 from machine.engine import route as routes  # noqa: E402
 from machine.engine import thinking  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402

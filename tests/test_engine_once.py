@@ -13,13 +13,13 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine.help import chat as help_chat  # noqa: E402
-import model_key  # noqa: E402
+from machine.models import key as model_key  # noqa: E402
 import model_service  # noqa: E402
 from machine.ai import photo_reading  # noqa: E402
 from machine.sources import whatsapp_images  # noqa: E402
 from machine.engine import host, kinds, route  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
-from model_direct import Down  # noqa: E402
+from machine.models.direct import Down  # noqa: E402
 import test_own_loop  # noqa: E402
 from test_own_loop import FakeModel, says  # noqa: E402
 

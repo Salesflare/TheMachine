@@ -32,9 +32,9 @@ import unicodedata
 import urllib.parse
 
 import chat_model
-import claude_print
+from machine.models import claude_print
 from machine.help import chat as help_chat
-import model_direct
+from machine.models import direct as model_direct
 from machine import chatgpt_plan, feature_flags, model_reply
 from machine.config import LOG
 from models import background_model, openclaw_model

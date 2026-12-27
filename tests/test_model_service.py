@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path[:0] = [str(Path(__file__).resolve().parent.parent)]
-import claude_print  # noqa: E402
+from machine.models import claude_print  # noqa: E402
 from machine.help import chat as help_chat  # noqa: E402
 import model_service  # noqa: E402
 from machine.credentials import own_chatgpt  # noqa: E402

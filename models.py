@@ -188,7 +188,7 @@ def _ready_without_openclaw(model, config):
     """The same with OpenClaw off: Claude Code is here, or our own engine has a way to this model."""
     import chat_model
     if chat_model.claude_code(config, model):
-        import claude_print
+        from machine.models import claude_print
         return bool(claude_print.binary(config))
     from machine.engine.route import way_to
     return way_to(config, *model.split('/', 1), background=False) is not None

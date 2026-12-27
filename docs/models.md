@@ -57,7 +57,7 @@ passes, routines, prepared drafts: `background_pause`'s `signin` window). The ow
 for themselves still go. When a
 failed test passes again, the next check of new messages starts at once instead of after its back-off. With an API key or a ChatGPT sign-in
 that is `openclaw infer model run --gateway`, a raw model call. A Claude model that runs through Claude Code goes
-through Claude Code's own print mode (`claude_print.py`, about 550 tokens), since `infer model run` never takes the
+through Claude Code's own print mode (`machine/models/claude_print.py`, about 550 tokens), since `infer model run` never takes the
 Claude Code route. It signs in only the way OpenClaw's Gateway starts Claude Code (no settings files: its own
 credentials), so a sign-in the Gateway can't use fails the test too. Only that model can answer: no fallback stands in. When a Claude plan fails it, the dashboard adds
 that this needs a paid plan, unless Claude reports the plan as paid. When a ChatGPT sign-in fails it, it adds that the
@@ -117,7 +117,7 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   yours to fix, not a bug: the failed test, reviews and preparations it stops are not sent as error reports.
 - One-shot turns (the short test, Help, bringing in a CSV, the bug report check, mail cleanup, notes, subscriptions,
   the weekly missed-work audit) run through
-  Claude Code's own print mode (`claude -p`, `claude_print.py`): no tools, MCP servers, skills, settings files or saved
+  Claude Code's own print mode (`claude -p`, `machine/models/claude_print.py`): no tools, MCP servers, skills, settings files or saved
   session, and a one-line system prompt. Nothing asks further after such a turn, so it is not kept in Anthropic's prompt cache
   (`DISABLE_PROMPT_CACHING`): a plan would keep it for an hour, at twice the input price. `openclaw infer model run` never takes the Claude Code route. `"claude":
   "/path/to/claude"` in config.json uses another binary.
@@ -173,7 +173,7 @@ A new install starts at thinking `low` (`NEW_THINKING` in installer.py): good re
 ## Direct calls
 
 With `"direct_key_calls": true` (off by default), a one-shot turn on Included AI, or on a provider of your own, calls
-that provider itself (`model_key.py`) instead of running an agent turn in OpenClaw's Gateway. Do it runs and chats with
+that provider itself (`machine/models/key.py`) instead of running an agent turn in OpenClaw's Gateway. Do it runs and chats with
 tools stay on OpenClaw.
 
 - **Which:** a provider in `openclaw.json` that speaks `openai-responses`, with its key written there or in a private file
@@ -347,7 +347,7 @@ history before it can make further changes; an uncertain send still needs reconc
 
 ## Included AI (hosted accounts)
 
-A hosted account can include its AI, so the owner needs no sign-in of their own. The control plane gives the Machine an OpenClaw provider named `included` (API `openai-responses`), whose base URL is the control plane's own metered route, `<account host>/ai/v1`, and whose key is the Machine's existing credential with the control plane (its app token file): no model key or AI token of any kind sits on the Machine. The control plane holds the Azure credential, forwards each call and counts the tokens per Machine. Its models are `gpt-6-luna` (the main model: reviews, Do it, chats) and `gpt-6.1-terra` (drafts prepared ahead), both in `agents.defaults.models`. They run on Microsoft Azure OpenAI, which can process a request in any region where it offers the model. Each call also names the kind of work it is for in the header `X-Machine-Purpose` (`review`, `draft` for a to-do prepared ahead, `do_it`, `change`, `chat`, `routine` or `other`), so the control plane can count what each costs: never what it says, and the control plane doesn't pass it on. OpenClaw's calls get it from the plugin (`openclaw-plugin/purpose.ts`, registered only where the `included` provider is set up); The Machine's own direct calls (`model_key.py`) send it themselves. A call without one counts as unknown: OpenClaw's one-shots (`openclaw infer model run`) do.
+A hosted account can include its AI, so the owner needs no sign-in of their own. The control plane gives the Machine an OpenClaw provider named `included` (API `openai-responses`), whose base URL is the control plane's own metered route, `<account host>/ai/v1`, and whose key is the Machine's existing credential with the control plane (its app token file): no model key or AI token of any kind sits on the Machine. The control plane holds the Azure credential, forwards each call and counts the tokens per Machine. Its models are `gpt-6-luna` (the main model: reviews, Do it, chats) and `gpt-6.1-terra` (drafts prepared ahead), both in `agents.defaults.models`. They run on Microsoft Azure OpenAI, which can process a request in any region where it offers the model. Each call also names the kind of work it is for in the header `X-Machine-Purpose` (`review`, `draft` for a to-do prepared ahead, `do_it`, `change`, `chat`, `routine` or `other`), so the control plane can count what each costs: never what it says, and the control plane doesn't pass it on. OpenClaw's calls get it from the plugin (`openclaw-plugin/purpose.ts`, registered only where the `included` provider is set up); The Machine's own direct calls (`machine/models/key.py`) send it themselves. A call without one counts as unknown: OpenClaw's one-shots (`openclaw infer model run`) do.
 
 The Machine counts as on Included AI while the main model's provider is `included` (`models.included`). **Settings → Model → AI** shows the account's choice, Included or Your own, from `ai` in `/_machine/account`, and switches with a POST to `/_machine/ai` (`{"source": "included"}` or `{"source": "own"}`) from the dashboard's own page, signed in as the owner. Your own's sign-ins are the account's AI step (`/_machine/account-hop`, `to=ai`). Each calendar month has a cap per Machine, counted in what its calls cost (Terra costs about ten times Luna); the view's `used` and `cap` are in US dollars (`unit`), and Settings shows the share used; past it the route answers 429 (`included_ai_cap`) until the month resets, the owner's own AI takes over if there is one (below), and else Settings offers **Connect your own model**. Without that view (a self-hosted Machine, or an account that doesn't offer it) nothing changes.
 
@@ -448,7 +448,7 @@ when it resets.
   first ones find out. They go one per round, at most `preparation_concurrency` at once. One with a model picked for its
   chat still waits when only a fallback works. A wait of 30 minutes or less, with no reset known, just runs out.
 
-**Pacing.** Background work paces itself on those windows (`model_budget.py`). With a fallback in
+**Pacing.** Background work paces itself on those windows (`machine/models/budget.py`). With a fallback in
 `agents.defaults.model.fallbacks` on another provider (a custom provider, an API key, another plan), OpenClaw moves to
 it once the main model's limit is reached, so The Machine sets the pacing aside while that fallback works
 (`model_fallback.py`):

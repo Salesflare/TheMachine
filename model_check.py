@@ -30,7 +30,7 @@ import re
 import subprocess
 import time
 
-import model_budget
+from machine.models import budget as model_budget
 import model_fallback
 from machine import model_family
 from machine import ai_training, claude_signin

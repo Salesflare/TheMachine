@@ -16,7 +16,7 @@ import time
 import unittest
 from unittest import mock
 
-import claude_print
+from machine.models import claude_print
 from machine.help import chat as help_chat
 from machine.experiments import turns
 

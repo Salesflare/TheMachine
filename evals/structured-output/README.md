@@ -4,7 +4,7 @@ Should small background checks use the runner's native structured output instead
 and asking once more when the reply can't be read (`machine/model_reply.py`)? OpenClaw 2026.11.10's one-shot turn
 (`agent` with `modelRun`, `openclaw infer model run`) takes no schema: its only structured output is the swarm
 collector's `structured_output` tool, for spawned subagents. So the one route that has it is a Claude sign-in's
-background turn, Claude Code's print mode (`claude -p --json-schema`, `claude_print.py`). This eval runs the result
+background turn, Claude Code's print mode (`claude -p --json-schema`, `machine/models/claude_print.py`). This eval runs the result
 check (`machine/prompts/result_check.py`) on that route, through `model_reply.ask` and `claude_print.run`.
 
     python3 evals/structured-output/run.py --model sonnet --arms prompt prompt-again schema --out results.json

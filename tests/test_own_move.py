@@ -19,7 +19,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import chat_model  # noqa: E402
 import cli  # noqa: E402
 import model_check  # noqa: E402
-import model_direct  # noqa: E402
+from machine.models import direct as model_direct  # noqa: E402
 import model_fallback  # noqa: E402
 import models  # noqa: E402
 from machine import answer_size, key_files, openclaw_cli, openclaw_off, openclaw_switch, own_place  # noqa: E402

@@ -9,7 +9,7 @@ import time
 import unittest
 from pathlib import Path
 
-import model_budget as b
+from machine.models import budget as b
 
 spec = importlib.util.spec_from_file_location('nudge_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
 a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)

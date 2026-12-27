@@ -13,7 +13,7 @@ from machine import chatgpt_plan
 from machine import speed_days
 from machine.app import days_ahead
 import machine.main as machine_main
-import model_direct
+from machine.models import direct as model_direct
 import timeutil
 from machine import model_reply
 from machine.prompts import one_turn as prompts

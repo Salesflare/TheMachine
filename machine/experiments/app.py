@@ -7,7 +7,7 @@ import sys
 import threading
 
 from machine.runs import activity_log
-import claude_print
+from machine.models import claude_print
 from machine.help import chat as help_chat
 import i18n
 import timeutil

@@ -1,4 +1,4 @@
-"""The usage budget for The Machine's own background turns (model_budget.py and its checks in assistant.py): pausing at
+"""The usage budget for The Machine's own background turns (machine/models/budget.py and its checks in assistant.py): pausing at
 the 5-hour and weekly budget, waiting out a usage limit until it resets, the first look going first, and background work
 prefers a cheaper model. 2026-10-25: a new owner's onboarding spent their 5-hour ChatGPT window in 11 minutes and
 then retried every few minutes. No Gateway, no model call, nothing is sent."""
@@ -13,7 +13,7 @@ from unittest.mock import patch
 from seams import patch_everywhere  # noqa: E402
 
 import error_feed
-import model_budget as b
+from machine.models import budget as b
 import models
 from machine.app import model_pacing
 from machine.app.prep_starts import owner_limit

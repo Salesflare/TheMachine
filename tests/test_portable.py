@@ -46,7 +46,7 @@ class LockTest(unittest.TestCase):
         # use them, has loaded.
         child = ('import sys, portable\n'
                  'for name in ("fcntl", "termios", "pwd", "grp", "resource"):\n    sys.modules[name] = None\n'
-                 'import machine.credentials.vault, machine.main, model_direct, connectors.todoist\n')
+                 'import machine.credentials.vault, machine.main, machine.models.direct, connectors.todoist\n')
         ran = subprocess.run([sys.executable, '-c', child], cwd=Path(__file__).parent.parent, capture_output=True,
                              text=True, timeout=120)
         self.assertEqual(ran.returncode, 0, ran.stderr[-2000:])

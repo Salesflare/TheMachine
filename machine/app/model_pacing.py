@@ -1,4 +1,4 @@
-"""How much model use the background work may take (model_budget.py, machine/upkeep/pacing.py): usage limits, the fallback model,
+"""How much model use the background work may take (machine/models/budget.py, machine/upkeep/pacing.py): usage limits, the fallback model,
 the pauses of background turns, reviews and a board's look through the history, and that look's ranking
 (backfill_scores, backfill_text). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import datetime as dt
@@ -17,7 +17,7 @@ from machine.engine import gateway_ask
 from machine.owner_error import OwnerError
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 from machine.upkeep import model_discovery
-import model_budget
+from machine.models import budget as model_budget
 import model_check
 import model_fallback
 import preparation_state
