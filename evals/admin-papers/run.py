@@ -100,7 +100,7 @@ def main():
     by_event = {}
     for c in cases:
         kind = c.get('kind', 'gmail.message')
-        store.commit_page('home', None, [{'account_id': 'home', 'source_id': f"c{c['id']}", 'kind': kind, 'occurred_at': f"{c['on']}T10:{c['id']:02d}:00+00:00", 'title': c['title'],
+        store.commit_page('home', None, [{'account_id': 'home', 'source_id': f"c{c['id']}", 'kind': kind, 'occurred_at': f"{c['on']}T{10 + c['id'] // 60}:{c['id'] % 60:02d}:00+00:00", 'title': c['title'],
                                           'body': c['body'], 'deleted': False, 'metadata': {'from': c['from'], 'labels': ['INBOX'], 'thread_id': f"t{c['id']}"}}], record_sync=False)
         with store.connect() as db:
             by_event[db.execute('SELECT id FROM events WHERE source_id=?', (f"c{c['id']}",)).fetchone()[0]] = c

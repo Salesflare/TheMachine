@@ -11,8 +11,11 @@ utilities in a mail, are the amounts and days right, and do the mails of one pur
   try a change on mail it wasn't made for.
 
 - `cases-third.json`: 24 more in 17 languages, 16 of which neither other set has; 2 are nothing to keep, 10 are near misses (the same shop, amount or
-  days, but another purchase, invoice or meter). It was run once per model on the code of `79e17fb5`, with nothing changed after: this is the
-  number that counts. Its bar: 9 in 10 papers found, no wrong amount or day, no mixed rows, none paid without proof.
+  days, but another purchase, invoice or meter). It was run once per model on the code of `79e17fb5`, before anything was changed for it. Its bar: 9 in 10 papers found, no wrong amount or day, no mixed rows, none paid without proof.
+
+- `cases-fourth.json`: 95 in 35 languages, 71 papers and 24 that are none, 52 of them near misses. Written by someone who had seen neither the code
+  nor the other sets, frozen, and run once per model on the code of `32fc2b4b`, with nothing in `machine/` changed after: **this is the number that
+  counts**, against the same bar. An order that says it was paid is marked `paid` here, so it counts as proof of payment.
 
 All were written before a model read them. `FROZEN` has their checksums, and `run.py` stops when one differs. The
 checksums of `cases.json` were written down while its first run was going; the file is from before that run's prompts.
@@ -39,12 +42,28 @@ purchases; none is called paid without proof.
 | the same | fresh | 19/19 | 39/39 | 95/97 | 0 | 0 | 523 |
 | **Luna, once** | **third** | **10/22** | 26/26 | 54/124 | 0 | 0 | 472 |
 | **Terra, once** | **third** | **10/22** | 28/28 | 56/125 | 0 | 0 | 422 |
+| Luna, mail chosen in any language | third | 22/22 | 57/57 | 122/124 | 0 | 0 | 449 |
+| Terra, the same | third | 22/22 | 59/59 | 125/125 | 0 | 0 | 383 |
+| **Luna, once** | **fourth** | **70/71** | 164/164 | 393/418 | 0 | 0 | 573 |
+| **Terra, once** | **fourth** | **70/71** | 167/167 | 396/418 | 0 | 0 | 468 |
 
-- **The third set misses its bar.** All 12 lost mails were lost before a model saw them: the sieve goes by words, and has none that fit
+What each step lost and let through on the fourth set (`machine/admin/sieve.py`):
+
+| step | papers lost | of the 24 that are none, still in |
+|---|---|---|
+| plain rules, no model | 0 of 71 | 23 |
+| the first question (Luna, about 150 tokens a mail, asked once for both runs) | 1 of 71 | 1 |
+| the reader, either model | 0 of 70 | 0 |
+
+- **The fourth set meets its bar.** Left out rather than wrong: 5 (Terra) or 6 (Luna) of 50 totals, 4 of them in Arabic, Persian, Thai and Georgian. Nine order
+  mails that say they were paid are read as receipts.
+- The question said yes to all 81 papers of the first three sets and no to the 15 others, but those sets were there when it was made.
+- **The third set misses its bar with the first sieve**, which went by lists of words. All 12 lost mails were lost before a model saw them: it had none that fit
   for Estonian, Latvian, Lithuanian, Slovenian, Icelandic, Romanian and Bulgarian (11 mails), and too few for Finnish (1). Of the 10 mails the models
   were given, they found all 10. Seven of the ten near misses are among the lost, so those say nothing yet about mixing up purchases.
 - The sieve here has no help from the review and the first pass, which name receipts in any language on a real Machine. How much
   that helps isn't measured.
+- The two lines after it are the same mails with the sieve made for them: no proof any more.
 - The four "after the review" lines are on mail the code was made with. They are scored again after one more fix ("3.420 kWh"), from the same replies.
 - A sign that stands for several currencies ("$", "kr") kept as written is counted apart, neither right nor wrong.
 - The improvement: an amount and its currency in one field, more words in the sieve (receipts, price changes), a carrier's
