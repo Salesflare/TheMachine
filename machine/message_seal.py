@@ -123,6 +123,8 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'note_versions': ('text',),  # earlier versions of the owner's USER.md and MEMORY.md (machine/runs/note_history.py)
            'result_files': ('path', 'text'),  # a Do it result file a to-do linked, and its name (machine/runs/result_files.py)
            'note_pages': ('title', 'owner_title', 'data'), 'note_page_lines': ('text', 'owner_text', 'links', 'data'),  # trips and events (machine/knowledge/note_pages.py), and the kept notes of the Notes feature that is gone
+           # what a mail says was bought or is paid for, the purchases and contracts worked out from it, and the owner's corrections (machine/admin)
+           'admin_papers': ('said',), 'admin_buys': ('said',), 'admin_contracts': ('said',), 'admin_said': ('said',),
            'trip_bookings': ('rows',),  # the bookings a mail held, for its trip (machine/knowledge/trip_notes.py)
            # kept from the Notes feature that is gone, unread by any code: still sealed, and the full export opens them
            'section_topics': ('note',), 'note_writeups': ('page',), 'folder_overviews': ('page',), 'topic_routes': ('note', 'title'),

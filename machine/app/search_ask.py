@@ -1070,7 +1070,7 @@ class SearchAskApp:
                 with timing.phase('ask_labels'):
                     groups, spoken = self.search_ask_labels(question), self.search_ask_spoken(area)
                 with timing.phase('ask_plan_turn'):
-                    read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken)
+                    read = search_ask.plan(question, plan_run, today, lang, listed, before, browsing, refers, [line for line, _ in groups], ask_time.on(self.config), spoken, self.admin_on())
                 counted = True
             if read is not None and not read['question']:
                 return {'none': True}
@@ -1123,6 +1123,8 @@ class SearchAskApp:
                 with timing.phase('ask_memory'):
                     about = ask_memory.context(self, question, area, scope, hits.get('ids') or [r['id'] for r in rows or ()], hits.get('starts'), days,
                                                [r['id'] for r in rows or ()], vector)
+                    if (read or {}).get('bought'):  # only with `admin` on (machine/app/admin.py)
+                        about.update(bought=read['bought'], bought_days=(read.get('start'), read.get('end')) if read.get('start') else None)
                 with timing.phase('ask_recall'):
                     kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
             over()

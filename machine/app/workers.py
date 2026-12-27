@@ -133,7 +133,7 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'prompt_cut', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default')
+               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'admin')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -948,6 +948,7 @@ class WorkersApp:
         self.meeting_prep_late_step()  # briefings in an older format, written again (machine/briefings/prep.py)
         self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (machine/briefings/writer.py)
         self.trip_extract_step()  # booking mail without structured data, read by a small model call (machine/app/trips.py)
+        self.admin_step()  # purchases, subscriptions and utilities read from mail, with `admin` on (machine/app/admin.py)
         self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py)
         if seeded or learned:
             LOG.info('style learned voices=%s replies=%s', seeded, learned)
