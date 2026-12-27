@@ -152,6 +152,7 @@ body.m-person-trail #page-head{display:none}
 #people-view .person-crumbs+.graph-detail:not(.org-editing)>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}  /* no crumb to show a long name whole: it wraps */
 @media(max-width:560px){#people-view .person-crumbs+.graph-detail>.name-row h3{white-space:normal;overflow:visible;overflow-wrap:break-word}}
 /* Known about them: plain lines, each with a small menu (Edit, Not about them, Remove), and Add in the head. */
+.known-rules{margin:var(--sp-3) 0 0;font-size:var(--fs-sm);color:var(--faint)}
 .graph-known{list-style:none;margin:0;padding:0}
 .graph-known li{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-2) 0;border-top:1px solid var(--border);font-size:var(--fs-sm);line-height:1.45}
 .graph-known .fact-meta{display:block;color:var(--faint);font-size:var(--fs-xs);margin-top:2px}.graph-known li:first-child{border-top:0}.graph-known li>span{flex:1;min-width:0;overflow-wrap:anywhere;padding-top:4px}

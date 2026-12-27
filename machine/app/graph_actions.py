@@ -545,6 +545,9 @@ class GraphActionsApp:
                 if gbrain.on(self.config) and (note := gbrain.notes(db, [found['id']]).get(found['id'])):
                     found['from_gbrain'] = note  # the owner's own notes on their GBrain page: data, not instructions
                 guessed = set(found['probable_ids'])
+                if args.get('lines', True) or not together.on(self.config):
+                    for fact in found.get('open', {}).get('known', ()):  # the page's two groups: nothing a model needs
+                        fact.pop('part', None)
                 if args.get('lines', True):
                     found['recent'] = [line + (' (probably part of it)' if int(line.split(' ', 1)[0]) in guessed else '')
                                        for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True, args=args)]  # graph.detail's: past first

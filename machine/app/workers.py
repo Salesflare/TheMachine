@@ -15,7 +15,7 @@ from machine import chat_files
 from machine.search import embeddings
 from machine.sources import enrichment
 from machine import error_feed
-from machine.people import fact_ties
+from machine.people import fact_sort, fact_ties
 from machine.sources import google_api
 from machine.learning import facts_once
 from machine.learning import history_untie
@@ -850,6 +850,8 @@ class WorkersApp:
             self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (machine/learning/loop.py)
             self.fact_ties_step()  # one time, after the name pass: loose facts tied to who they are about (machine/people/fact_ties.py)
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
+            if feature_flags.on(self.config, fact_sort.FLAG):
+                self.fact_ties_step(fact_sort, 'facts-sorted')  # one time: the facts on people's pages, about them or how you work with them
             self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)

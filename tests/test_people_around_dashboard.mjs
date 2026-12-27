@@ -19,7 +19,8 @@ const PEOPLE={
   near:{together:[{id:'email:pia@home.example',name:'Pia Sund',days:41,last:date(-2),both_at:'Tideline'},{id:'email:lou@northwind.example',name:'Lou Abara',days:12,last:date(-9)},
    {id:'email:max@northwind.example',name:'Maximiliane von Hohenstein-Rosenberg',days:5,last:date(-30)}]}},
  customer:{...base,id:'email:lou@northwind.example',name:'Lou Abara',side:'work',org:'org:northwind.example',org_name:'Northwind',org_by:'email',profile:{title:'Purchasing lead'},
-  role_worked:{org:'Northwind',role:'customer'},near:{together:[{id:'email:ivo@home.example',name:'Ivo Hartmann',days:12,last:date(-9)}],
+  role_worked:{org:'Northwind',role:'customer'},open:{known:[{id:1,text:'Prefers French, also in mail.',part:'them'},{id:2,text:'You give Lou ten percent off from the third order on.',part:'rule'},
+   {id:3,text:'Off on Wednesdays.'},{id:4,text:'Invoices go to Kit, with Lou in copy.',part:'rule'}]},near:{together:[{id:'email:ivo@home.example',name:'Ivo Hartmann',days:12,last:date(-9)}],
    same_org:{name:'Northwind',people:[{id:'email:max@northwind.example',name:'Maximiliane von Hohenstein-Rosenberg'},{id:'email:kit@northwind.example',name:'Kit Oyelaran'}]}}},
  parent:{...base,id:'wa:4',name:'Noor Dekker',side:'personal',role:'mother of a classmate',role_by:'review',role_quote:'I am Finn’s mum, he is in class 3B too',role_event_id:7,
   near:{groups:[{name:'Parents 3B',people:[who(41,'Sam Okoro'),who(42,'Elif Aydin'),who(43,'Bea Lindqvist')]},{name:'School run Tuesday',people:[]}]}},
@@ -72,6 +73,11 @@ try{
   card=await open('customer');
   assert.match(await card.locator('.kv-role').textContent(),/At Northwind \(customer\)/);
   assert.match(await card.locator('.person-near').textContent(),/You also know them at Northwind/);
+  // about them first, then how the owner works with them; one nobody sorted stays with the first
+  assert.deepEqual(await page.locator('#people-view .graph-known').evaluateAll(all=>all.map(l=>l.children.length)),[2,2]);
+  assert.match(await page.locator('#people-view .graph-known').first().textContent(),/Prefers French.*Off on Wednesdays/s);
+  assert.equal(await page.locator('#people-view .known-rules').textContent(),'How you work with Lou');
+  if(process.env.SHOT_DIR)await page.screenshot({path:`${process.env.SHOT_DIR}/facts-${width}-${scheme}.png`,fullPage:true});
   card=await open('parent');
   assert.match(await card.locator('.kv-role').textContent(),/Mother of a classmate/);
   assert.match(await card.locator('.near-row').last().textContent(),/^School run TuesdayGroup you share$/);

@@ -488,6 +488,29 @@ def history_back(db, moves):
             db.execute("UPDATE fact_about SET removed_at=NULL WHERE fact_id=? AND node_id=? AND by='history'", (int(fact_id), str(node)))
 
 
+def sorted_facts(db, moves):
+    """Where facts go on the pages of the people they are about, and whether they are about private life
+    (machine/people/fact_sort.py). moves: [fact id, part or None, private or None]."""
+    for fact_id, part, private in moves:
+        if part:
+            db.execute("UPDATE fact_about SET part=? WHERE fact_id=? AND removed_at IS NULL AND part IS NULL "
+                       "AND node_id IN (SELECT id FROM graph_nodes WHERE kind='person')", (part, int(fact_id)))
+        if private is not None:
+            read_private(db, {fact_id: private})
+
+
+def sorted_back(db, moves):
+    """Undo of sorted_facts: what it set goes; a part that says something else by now stays."""
+    for fact_id, part, private in moves:
+        if part:
+            db.execute('UPDATE fact_about SET part=NULL WHERE fact_id=? AND part=?', (int(fact_id), part))
+        if private is True:
+            db.execute("UPDATE facts SET side=NULL,written_side=NULL,side_by=NULL WHERE id=? AND side='personal'", (int(fact_id),))
+            row_sides.fact(db, int(fact_id))
+        elif private is False:
+            db.execute('UPDATE facts SET not_private=NULL WHERE id=?', (int(fact_id),))
+
+
 def unlink_named(db, pairs):
     """Undo of a one-time pass: its links go, and stay gone. One a review has since confirmed stays. pairs: [fact id,
     record id], or with the link's by third (machine/people/fact_ties.py; without it, the name pass's)."""
@@ -1026,7 +1049,7 @@ class FactsStore:
             if not row:
                 row_sides.fact(db, fact_id)
             db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'owner',?) "
-                       "ON CONFLICT(fact_id,node_id) DO UPDATE SET removed_at=NULL,by='owner'", (fact_id, str(node_id), now()))
+                       "ON CONFLICT(fact_id,node_id) DO UPDATE SET removed_at=NULL,by='owner',part=NULL", (fact_id, str(node_id), now()))
         return {'id': fact_id, 'about': [str(node_id)], **({'duplicate': True} if row else {})}
 
     def import_fact(self, text, assistant, batch, kind='fact', edited=False, replaces=None):

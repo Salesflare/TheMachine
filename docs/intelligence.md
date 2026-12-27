@@ -291,6 +291,13 @@ incremental lists (`machine/graph/lists.py`), so a new message counts at once an
 A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
 prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
 
+**Known about them** then has two groups: about them, and **How you work with them** (terms, tone, who handles what). An
+arrangement read in your own messages goes there by itself. With `people_facts_sorted` on (off by default), the other
+facts kept before are read once by the background model (`machine/people/fact_sort.py`, about 7,000 tokens for 100 facts):
+those that were only for one to-do leave the page and stay in Learning, Facts, and each without a mark is read for
+whether it is about private life. What you added or edited yourself never leaves a page. One entry under Learning,
+Changes puts it all back.
+
 ### Filtering a list by describing it
 
 The Graph's search also takes a sentence. Typing searches names, with no model. When nothing found has the typed words
