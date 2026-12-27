@@ -85,6 +85,7 @@ AGAIN_FOR = {'runtime_lost': 4, 'runtime_error': 4, 'runtime_aborted': 4, 'conne
              'secondhand_busy': 4, 'secondhand_browser': 4, 'runtime_timeout': 1}  # {why it ended: new tries at most}; a run that used all its time costs the most
 KEEP_RUNS = 60  # runs a routine keeps; older ones go
 MAX_ROUTINES = 20  # a short list on purpose: each one costs model time
+DEFAULT = 'default'  # why.kind of a routine that was turned on for them (machine/routines/defaults.py)
 DATA_MAX = 8000  # characters of Get data's output a run sees
 STEP_TIMEOUT = {'get': 60, 'check': 30}  # seconds a step may take unless the owner says, at most STEP_TIMEOUT_MAX
 STEP_TIMEOUT_MAX = 600
@@ -288,8 +289,8 @@ def due_period(row, now_local):
 # --- routines ----------------------------------------------------------------------------------------------------------
 
 def room(db):
-    """OwnerError when the owner has as many routines as fit."""
-    if db.execute("SELECT count(*) FROM routines WHERE state IN ('on','paused')").fetchone()[0] >= MAX_ROUTINES:
+    """OwnerError when the owner has as many routines as fit; those turned on for them don't count."""
+    if db.execute("SELECT count(*) FROM routines WHERE state IN ('on','paused') AND coalesce(json_extract(why,'$.kind'),'')!='default'").fetchone()[0] >= MAX_ROUTINES:
         raise OwnerError('You have 20 routines. Stop one before you add another.')
 
 
@@ -342,7 +343,7 @@ def create(db, instructions, rule, anchor, at, now_local, stamp, name=None, work
            trigger=None, todo=None, until=None):
     """A new routine; trigger (routine_triggers.read): one that runs when something happens, from what comes in next.
     todo: the to-do it was asked in; until: its last day (a date)."""
-    if state in ('on', 'trying'):
+    if state in ('on', 'trying') and (why or {}).get('kind') != DEFAULT:
         room(db)
     rule, at = clean_rule(routine_triggers.DAILY if trigger else rule), clean_at(at or ('09:00' if trigger else None))
     anchor = anchor if hourly(rule) else recurring.anchor_for(rule, anchor)  # a weekdays routine never starts on a weekend
@@ -357,6 +358,12 @@ def create(db, instructions, rule, anchor, at, now_local, stamp, name=None, work
                 json.dumps(why) if why else None, json.dumps(trigger) if trigger else None,
                 json.dumps(_from_now(db, {})) if trigger else None, todo, until.isoformat() if until else None, stamp, stamp))
     return rid
+
+
+def first_todo(db, routine_id, suggestion_id):
+    """The first to-do of a routine that was turned on for them (machine/routines/defaults.py), kept once."""
+    db.execute("UPDATE routines SET why=json_set(why,'$.todo',?) WHERE id=? AND json_extract(why,'$.kind')='default' AND json_extract(why,'$.todo') IS NULL",
+               (suggestion_id, routine_id))
 
 
 def set_until(db, routine_id, until, now_local, stamp):

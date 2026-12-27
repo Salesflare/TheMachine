@@ -86,6 +86,7 @@ from machine import feature_flags, linkedin_profile
 from machine import own_addresses
 from machine.todos import priority
 from machine.todos import recurring
+from machine.routines import defaults as routine_defaults
 from machine.runs import result_files
 from machine.routines import changes as routine_changes
 from machine.routines import asked as routine_asks
@@ -780,6 +781,7 @@ class ViewsStore(ConversationStore):
             act=routine.pop('act')
             extra['routine']=routine
             if act and suggestion.get('status')=='pending':extra['labels']={'accept':ROUTINE_ACT[act]}
+        if on:=routine_defaults.turned_on(db,suggestion['id']):extra['turned_on']=on  # the first to-do of a routine that was turned on for them: Turn off
         if back_to_chase(suggestion):
             extra['labels']={'accept':NUDGE}  # it came back for that: the run drafts it (preparation.py), they send it
         # its kind's part (todo_kinds.py): a cleanup's or Subscriptions' picks per item, the digest's pieces, Facebook's import

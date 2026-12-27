@@ -304,10 +304,10 @@ class SummariesApp:
         """One run (opportunity_pass). Returns how many to-dos were made."""
         return len(self.opportunity_pass(run_id, current)[0])
 
-    def opportunity_pass(self, run_id, current=None, dry=False, revisit=False, wish=''):
+    def opportunity_pass(self, run_id, current=None, dry=False, revisit=False, wish='', most=None):
         """One run (opportunities.run_pass: the ledger turns, then two judging turns per area with candidates), then at
         most opportunities.CAP to-dos, value first (Store.suggest). (titles of the to-dos made, error or None). dry (a
-        routine's test run): no to-do, and the titles it would make."""
+        routine's test run): no to-do, and the titles it would make. most: fewer to-dos than that (defaults.week_left)."""
         from machine.help import chat as help_chat
         import model_service
         stand_in = getattr(self, 'opportunity_model', None)  # a stand-in in the sandbox, tests and evals: (config, prompt)
@@ -335,7 +335,7 @@ class SummariesApp:
             from machine.routines import what_changed
             run = what_changed.run_pass if revisit else opportunities.run_pass
             kept, read = run(self.store.connect, accounts, current, ask,
-                             person_summary._language(locale_prefs.language_of(self.config)), dropped, dry, aims)
+                             person_summary._language(locale_prefs.language_of(self.config)), dropped, dry, aims, most)
             if dry:
                 titles, kept = [p['title'] for p in kept], []
             with self.store.connect() as db:

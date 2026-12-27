@@ -211,7 +211,7 @@ def still_current(db, proposal):
     return all(latest(db, t) for t in proposal['sources']) and not excluded(db, proposal['area']).intersection(proposal['event_ids'])
 
 
-def run_pass(connect, accounts, current, ask, language, dropped, dry, goals):
+def run_pass(connect, accounts, current, ask, language, dropped, dry, goals, most=None):
     own = {str(a.get('email') or '').lower() for a in accounts}
     slack = {str(a['user_id']) for a in accounts if account_service(a) == 'slack' and a.get('user_id')}
     made, seen, read = [], [], 0
@@ -254,7 +254,7 @@ def run_pass(connect, accounts, current, ask, language, dropped, dry, goals):
                     veto.add(keys[0])
                     made.append(dict(p, area=area, sources=[found[k] for k in keys], rank=len(made), aim=dots.aimed(p, goals.get(area)),
                                      asked='revisit:' + dots.asked_key(found, keys)))
-    kept = dots.keep(made)
+    kept = dots.keep(made, most)
     cut = {p['asked'] for p in made if p not in kept}  # over the weekly cap: judged again next week, not lost
     if not dry and seen:
         with connect() as db:

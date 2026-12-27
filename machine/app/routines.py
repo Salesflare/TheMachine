@@ -36,7 +36,7 @@ from machine.graph import core as graph
 import i18n
 from machine import locale_prefs
 import model_service
-from machine import abilities, openclaw_off, openclaw_use, steps_apart
+from machine import abilities, feature_flags, openclaw_off, openclaw_use, steps_apart
 from machine.app import passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
@@ -57,7 +57,7 @@ from machine.routines import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns
-from machine.routines import examples as routine_examples, github_checks
+from machine.routines import defaults, examples as routine_examples, github_checks
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
@@ -74,6 +74,7 @@ PATTERN_GAP = 20 * 3600  # a sorting run for a pattern (one model turn) at most 
 OFFER_GAP = 7 * 24 * 3600  # a new suggestion from the owner's activity at most once a week: calm, only the strongest
 STOP_AFTER = RUN_SECONDS + 300  # past this, the run is stopped and didn't work
 SKILL_ROOM = 6000  # characters of the owner's skills in a routine's prompt: the ones that fit in full while they fit
+DEFAULTS_EVERY = 6 * 3600  # between looks for a routine to turn on for a new person
 WAIT_AT_MOST = 12 * 3600  # a run that couldn't start in this long didn't work (the usage budget held it all day)
 # A routine with a time of its own starts at that time, whatever background work just ran (2026-12-25: behind
 # reviews many started a quarter of an hour late or more), and one that reacts to a message as soon as its message is seen. The
@@ -1569,6 +1570,22 @@ class RoutinesApp:
         template = self.template(key)
         return template.run(run, key) if template else None
 
+    def routine_defaults_step(self):
+        """A new person's next routine without adding it, once there is something for it (machine/routines/defaults.py)."""
+        if not feature_flags.on(self.config, defaults.FLAG) or time.monotonic() - getattr(self, '_routine_defaults_at', -DEFAULTS_EVERY) < DEFAULTS_EVERY:
+            return
+        self._routine_defaults_at = time.monotonic()
+        with self.store.connect() as db:
+            keys = defaults.left(db, timeutil.clock())
+        for key in keys:
+            template = self.template(key)
+            if not template or not template.ready():
+                continue
+            with self.routines_lock(), self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                defaults.add(db, key, self.routines_now(), self.routines_stamp())
+            return
+
     def routine_templates_start(self):
         """At start: each template's own part (Birthdays: an older Import birthdays from Facebook to-do's fill)."""
         for template in self.templates():
@@ -1609,6 +1626,8 @@ class RoutinesApp:
                 self.routines_step()
             except Exception as error:
                 loop_failed(LOG, 'routines', error)
+            if feature_flags.on(self.config, defaults.FLAG):
+                self.routine_spawn(lambda _: self.routine_defaults_step(), 'defaults')  # in a thread of its own: it may read a calendar
             # a template's own step: Newsletter cleanup's offers a few times a day, Subscriptions' 7-day check once a day
             for template in self.templates():
                 if template.STEP:

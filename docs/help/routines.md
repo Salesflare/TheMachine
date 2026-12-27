@@ -57,6 +57,10 @@ With No limit, the daily cap on messages the small model checks and your usage b
 
 Under **Templates** at the bottom of Routines, **Add** turns on a ready-made routine. It runs once right away, then every morning at 7:30 (Spam cleanup every hour, Second-hand finds every 3 hours, Connect the dots, What changed? and Discoveries once a week, Subscriptions and trials once a month). Its card shows its words like any routine, and **Edit** changes them or its name.
 
+On a new Machine, some of these may already be on: Birthdays, Subscriptions and trials, and Discoveries. Each comes on by itself once there is something for it: a birthday it knows, charges in your older mail, or something to look up and an AI that can search the web.
+
+Its card says **The Machine turned this on for you**, and its first to-do has **Turn off**. One you ever had, paused or stopped never comes back by itself.
+
 With GitHub or Stripe connected, the list starts with an example of a routine that runs when something happens:
 
 - “Whenever a check fails on main in GitHub, tell me what broke and why”
@@ -166,7 +170,9 @@ Work and Personal are looked at apart, and each find is a quiet to-do there, wit
 
 What a search sends is only plain English words, words from your digest topics and this year or next, like “small software firm innovation grant”. Every other word is left out: names of people, companies, projects and places, email domains, numbers and addresses. Changed words steer what it looks for, but it still runs on its own code, and they never change what a search may send.
 
-Searches go through the web search your Machine already has. Each run has a cap on searches and AI use, and stops when it reaches it.
+Searches go through the web search your Machine already has: your own ChatGPT or Claude sign-in, or a search provider you set up in OpenClaw. Each run has a cap on searches and AI use, and stops when it reaches it.
+
+Included AI and an API key can’t search for it. Then nothing is looked up, no AI is used, and the result says what turns it on.
 
 While a template’s routine keeps the template’s words, it runs on its own code, without your AI plan (Spam cleanup first lists new mail from unknown senders in code, and asks your AI one short question only when there is some; Stay in touch asks only about the one or two people it picked). A new name keeps that. Once you change its words, it runs like any routine on your words.
 

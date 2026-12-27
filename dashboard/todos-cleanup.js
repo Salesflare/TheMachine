@@ -32,3 +32,8 @@ document.addEventListener('click',async e=>{const o=e.target.closest('[data-cl-o
   cleanupPicks.set(id,picks);render();return}
  b.disabled=true;try{await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'routine_cleanup',args:{suggestion_id:id,picks}})});cleanupPicks.delete(id);await refresh()}
  catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
+// The first to-do of a routine that was turned on for a new person (machine/routines/defaults.py): Turn off, right here
+const turnedOn=r=>html`<div class="card-source"><p class="source">${htmlT('The Machine turned on {} for you.',html`<a class="rt-link" href="#routines/${r.id}" translate="no">${r.name}</a>`)} <button type="button" class="link" data-turned-off="${r.id}">${t('Turn off')}</button></p></div>`;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-turned-off]');if(!b)return;b.disabled=true;
+ try{await repeatPost('routine_state',{id:b.dataset.turnedOff,to:'stop'});state.suggestions.forEach(s=>s.turned_on?.id===b.dataset.turnedOff&&delete s.turned_on);if(typeof routinesAt!=='undefined')routinesAt=0;render();toast(t('Routine stopped'))}
+ catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
