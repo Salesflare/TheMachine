@@ -24,8 +24,6 @@ def ids_of(app):
         found['slack'] = one("SELECT max(id) FROM events WHERE kind='slack.message' AND history=0")
         found['meeting'] = one("SELECT max(id) FROM events WHERE kind='calendar.event' AND history=0 AND occurred_at<?", data.NOW.isoformat())
         found['todo'] = one("SELECT id FROM suggestions WHERE status NOT IN ('completed','dismissed') ORDER BY created_at DESC")
-        found['chat_todo'] = one("SELECT s.id FROM suggestions s WHERE s.status NOT IN ('completed','dismissed') AND "
-                                 "(SELECT count(*)=sum(e.kind='whatsapp.message') FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value) ORDER BY s.created_at DESC")
         found['person'] = one("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC")
         found['person2'] = one("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT 1 OFFSET 500")
         found['org'] = one("SELECT id FROM graph_nodes WHERE kind='org' ORDER BY strength DESC")
@@ -69,10 +67,14 @@ def ask_about(app, about, name='Wilma Fennick', **plan):
     return ask
 
 
-def own_on_a_chat(app, todo):
+def own_on_a_chat(app, chat):
     """The owner's own newest messages on a chat to-do's channel, for how they write. A few: as many as a start reads are not in a small store."""
+    made = []
+
     def read():
-        found = app.store.card_own_messages(todo, 5)
+        if not made:
+            made.append(app.store.suggest('growth-chat', 'Answer them', 'They asked.', [chat])['id'])
+        found = app.store.card_own_messages(made[0], 5)
         if not found or len(found[4]) < 5:
             raise LookupError('too few of their own messages')
     return read
@@ -196,7 +198,6 @@ def operations(app, ask, at):
         out.append(('Do it', 'what a run starts with', start))
         for block in ('rules', 'facts', 'retained', 'records', 'notes', 'files'):
             out.append(('Do it', f'start: {block}', lambda b=block: recall.recall(app, 'preparation', {'todo': at['todo']}).read(b)))
-        out.append(('Do it', 'start: their own messages on a chat', own_on_a_chat(app, at['chat_todo'])))
         out.append(('review', 'questions that slipped', lambda: app.store.slipped('growth')))
         out.append(('review', 'what a review starts with', lambda: [recall.recall(app, 'review', {}).read(b) for b in ('history', 'facts', 'promises', 'retained')]))
         out.append(('Do it', 'possibly related', lambda: app.related_lines(at['todo'])))
@@ -205,6 +206,7 @@ def operations(app, ask, at):
     out += [('worker', n, c) for n, c in arriving(app).items()]
     out.append(('worker', 'graph build', lambda: app.graph_build(apart=False)))
     out.append(('tool', 'events, files on email, one area', files_search(app, common)))  # late: its first call adds files and a to-do
+    out.append(('Do it', 'start: their own messages on a chat', own_on_a_chat(app, at['chat'])))  # late too: its first call adds a to-do
     asks = {  # last: the first adds messages, on which other lists would fill
         'message search, ask about someone': ask_about(app, 'fennelwort'),
         'message search, ask someone about a feast': ask_about(app, 'fennelwort', day=f'{data.NOW - data.dt.timedelta(days=1099):%Y-%m-%d}'),
