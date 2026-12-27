@@ -469,7 +469,7 @@ class RoutinesApp:
         for run in routine['runs'] + ([routine['test']] if routine['test'] else []):
             if run['state'] == 'failed':
                 run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
-                run['why'] = i18n.t('It tries again at {}.', run['retry_at'][11:16]) if run['retry_at'] else self.routine_why(run['error'])
+                run['why'] = i18n.t('Your AI is at its limit. I’ll carry on when it has room again.') if run['retry_at'] and run['error'] == 'usage_limited' else i18n.t('It tries again at {}.', run['retry_at'][11:16]) if run['retry_at'] else self.routine_why(run['error'])
             run.pop('error', None)
             run.pop('retry_at', None)
         if routine.get('waiting') and routine['state'] == 'on' and routine['runs'] and routine['runs'][0]['state'] == 'failed':
@@ -1121,7 +1121,7 @@ class RoutinesApp:
                 with self.store.connect() as db:
                     routines.admitted(db, run['id'], self.routines_stamp())
                 memory_use.record(self.store, 'routine', run.get('_memory'), run_id=run['id'])
-            elif receipt.get('error') in start_message.REFUSED:  # it can never start: not tried again every half minute
+            elif receipt.get('error') in start_message.REFUSED and not self.chatgpt_waits():  # it can never start: not tried again every half minute
                 with self.store.connect() as db:
                     routines.finish(db, run['id'], 'failed', self.routines_stamp(), error=receipt['error'])
 

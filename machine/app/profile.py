@@ -24,11 +24,13 @@ from timeutil import local_tz, now
 from machine.owner_error import OwnerError
 import timeutil
 from machine import journal_scrub
+from machine.runs import preparation_state
 
 SKILLS_SESSION_PREFIX = 'agent:main:assistant-review-skills-'  # the Find my skills turn: the browser, read-only, and its report
 
 
 PROFILE_SECONDS = 900
+WAITS = ('profile', 'voices', 'skills')  # what goes again by itself after the AI couldn't (profile_waits); the others come round on their own
 
 
 # The first profile on an install without the interactive installer (hosted): tries, and the wait between them.
@@ -164,6 +166,16 @@ class ProfileApp:
             raise OwnerError('Only the Find my skills turn reports skills')
         return self.skills_found({**args, 'run': session[len(SKILLS_SESSION_PREFIX):]})
 
+    def profile_waits(self, db, run, receipt):
+        """A turn the AI didn't do (a usage limit, a sign-in that ended, a service that is away) waits in its place and goes again, under
+        a new id: with room again, or a minute later and five times at most. Those that come round by themselves don't. True when it does."""
+        rests = receipt.get('error') == 'usage_limited' or bool(self.chatgpt_waits())
+        if run['kind'] not in WAITS or run['draft'] or not rests and receipt.get('reason') not in preparation_state.PROVIDER_REASONS:
+            return False
+        db.execute("UPDATE profile_runs SET run_id=?,status='starting',attempts=CASE WHEN ? THEN 0 ELSE attempts END,started_at=?,updated_at=? WHERE run_id=? AND draft IS NULL",
+                   (uuid.uuid4().hex, rests, now(), now(), run['run_id']))
+        return True
+
     def profile_step(self, runner=None):
         """Start and follow the one profile turn `assistant profile` asked for (reviews may be off)."""
         runner = runner or self.preparation_gateway
@@ -245,6 +257,8 @@ class ProfileApp:
                 if run['auto']:
                     self.background_started()
                 db.execute("UPDATE profile_runs SET status='running',error=NULL,updated_at=? WHERE run_id=?", (now(), run['run_id']))
+            elif result == 'error' and self.profile_waits(db, run, receipt):
+                pass
             elif result in REVIEW_TERMINAL or (action == 'stop' and age > PROFILE_SECONDS + 900):
                 draft = db.execute('SELECT draft FROM profile_runs WHERE run_id=?', (run['run_id'],)).fetchone()[0]
                 if run.get('kind') in ('roles', 'roles_backlog', 'orgs'):  # done is done: a person left without one was unclear

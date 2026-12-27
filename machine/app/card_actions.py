@@ -35,6 +35,7 @@ from machine.sources.connectors import CONNECTOR_HELPERS, doc_comments, doc_writ
 from machine.sources.signal_chats import owner_signal_chats
 from machine.runs import preparation_state
 from machine.app import handled_check, shop_todos
+from machine.app.model_pacing import hold
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots
 from machine.briefings import prep as meeting_prep
@@ -836,7 +837,7 @@ class CardActionsApp:
             except Exception as error:LOG.error('skill from notes error=%s',type(error).__name__)
             # A usage limit holds every run until it resets (background_pause): Do it says so at once, not a spinner
             paused=self.background_pause(owner=True) if result.get('status')=='accepted' and hasattr(self,'background_pause') else None
-            if paused and paused.get('limited'):result['held']={'why':'limit','until':paused.get('until')}
+            if paused and (paused.get('limited') or paused.get('window') in ('signin','away')):result['held']=hold(paused)
         if args.get('source')=='telegram':
             # Compatibility fence: the old handler interprets duplicate
             # as "skip extra chat acknowledgment", after editing buttons.

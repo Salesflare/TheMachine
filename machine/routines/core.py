@@ -642,13 +642,14 @@ def again(db, run_id, error, now_local):
     turn that was only thought to be over reports to a run that is no more: one date never has two results."""
     row = db.execute('SELECT r.*,t.state AS routine_state,t.next_due FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?', (str(run_id),)).fetchone()
     tries = int(row['tries'] or 0) if row else 0
-    if not row or tries >= AGAIN_FOR.get(error, 0) or row['trial'] is not None or str(row['period']).startswith(('test:', 'sort:')):
+    limit = error == 'usage_limited'  # the plan rests: no try is used up, it goes on once there is room (App.routine_held), that day
+    if not row or tries >= AGAIN_FOR.get(error, 0) and not limit or row['trial'] is not None or str(row['period']).startswith(('test:', 'sort:')):
         return False
-    at = (now_local + dt.timedelta(minutes=AGAIN[tries])).replace(microsecond=0)
+    at = (now_local + dt.timedelta(minutes=AGAIN[min(tries, 2) if limit else tries])).replace(microsecond=0)
     if at.date() != now_local.date() or not of_use(row, at):
         return False
     return bool(db.execute("UPDATE routine_runs SET id=?,tries=?,retry_at=?,error=?,admitted_at=NULL WHERE id=? AND state='running' AND result IS NULL AND why IS NULL",
-                           (uuid.uuid4().hex, str(tries + 1), at.isoformat(), error, str(run_id))).rowcount)
+                           (uuid.uuid4().hex, str(min(tries + 1, len(AGAIN))), at.isoformat(), error, str(run_id))).rowcount)
 
 
 def of_use(run, at):

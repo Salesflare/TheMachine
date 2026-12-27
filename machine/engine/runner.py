@@ -17,6 +17,7 @@ import model_fallback
 from machine.runs import run_record
 import timeutil
 from machine import feature_flags, mail_senders, openclaw_off
+from machine.credentials import own_chatgpt
 from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools, turn_log, writing
 from machine.engine.kinds import rules
 from machine.engine.route import after, more_there, next_way, reads_pictures, route, signs_in_there
@@ -690,9 +691,12 @@ class Runner:
         if status == 'aborted' and run.kind.name != 'preparation':
             status = 'timed_out'  # as helpers/preparation-run.mjs: a review is stopped for its time only, and its tries count that
         failed = {'timed_out': 'runtime_timeout', 'aborted': 'runtime_aborted', 'lost': 'runtime_lost', 'error': run.done.get('error') or 'runtime_error'}.get(status)
+        why = WHY.get(failed)
+        if why == 'auth_failed' and run.way and run.way.api == 'chatgpt' and own_chatgpt.status(self.app.config).get('signed_in'):
+            why = 'provider_error'  # the sign-in is there, only its new token isn't yet: it waits, as for a service that is away
         return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {}),
                 # as OpenClaw's receipt: the owner's sign-in or the AI service, not a bug and none of the to-do's own tries
-                **({'reason': WHY[failed]} if failed in WHY else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {}),
+                **({'reason': why} if why else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {}),
                 **({'fallback_left': True} if failed == 'usage_limited' and more_there(self.app.config, run.background) else {})}
 
     def halt(self, job):

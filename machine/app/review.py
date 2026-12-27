@@ -65,7 +65,6 @@ import next_actions
 from machine import notify
 from machine.shared_graph import core as shared_graph
 from machine import answer_size
-from machine import chatgpt_plan
 from machine import feature_flags
 from machine import night_pause
 from machine import speed_days
@@ -698,7 +697,7 @@ class ReviewApp:
                     return None
                 if self.switch_hold():
                     return None  # the AI is being switched: the next round, seconds later, is on the new one
-                self.review_paused = self.background_pause(first=bool(quick or dig), owner=asked, job='review', db=db, signals=True) or chatgpt_plan.pause(self.config)
+                self.review_paused = self.background_pause(first=bool(quick or dig), owner=asked, job='review', db=db, signals=True)
                 review_pause.note(db, self.review_paused)  # for a hosted Machine's stall alert
                 if self.review_paused:
                     return None
@@ -1035,6 +1034,9 @@ class ReviewApp:
                     # The plan's usage limit: an expected state, not an error. Its batch goes back (above) and the next
                     # review waits for the reset (note_usage_limit, background_pause), like the rest of the background work.
                     notes.append(lambda: LOG.info('review paused for the usage limit'))
+                    # Tried again now and then until the plan has room: one row says so, the last one, not one for each try
+                    db.execute("""DELETE FROM review_runs WHERE status='error' AND error='usage_limited' AND run_id!=? AND finished_at>
+                                  coalesce((SELECT max(finished_at) FROM review_runs WHERE status!='error' OR error!='usage_limited'),'')""", (run['run_id'],))
                 elif error:
                     # The error reports: its error code with its reason, and its phase with what follows, all from fixed
                     # lists (machine/error_feed.py), as a preparation's (machine/app/preparation.py); a bare "runtime" told nothing
