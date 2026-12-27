@@ -20,9 +20,11 @@ from machine.knowledge import living_pages
 from machine.knowledge import note_pages
 from machine.knowledge import page_work
 from machine.owner_error import OwnerError
+from machine.store import trip_line
+from machine import feature_flags
 from machine import todo_areas
 from machine.knowledge import trip_notes
-from timeutil import now
+from timeutil import clock, local_tz, now, today
 
 LOG = logging.getLogger('personal-assistant')
 EVENTS_EVERY = 3600  # seconds: the events brought up to date without new ticket mail (a to-do made later)
@@ -42,7 +44,8 @@ def _sender(metadata, mine):
 
 
 class NotesApp:
-    ACTIONS = {'living_page': 'living_action', 'page_request': 'page_request_action', 'page_save': 'page_save_action', 'page_doing': 'page_doing_action'}
+    ACTIONS = {'living_page': 'living_action', 'page_request': 'page_request_action', 'page_save': 'page_save_action', 'page_doing': 'page_doing_action',
+               'trip_line_hide': 'trip_line_hide_action'}
 
     def page_questions(self, db, account, brand):
         """(the questions a service asks AI, their days) of a brand, kept while experiments are on (machine/experiments/questions.py);
@@ -141,13 +144,39 @@ class NotesApp:
         except ValueError:
             return []
         with self.store.connect() as db:
-            return [{k: x[k] for k in ('id', 'kind', 'name', 'starts', 'ends')} for x in note_pages.dated(db, first, last)]
+            found = note_pages.dated(db, first, last)
+        nights = (lambda x: trip_notes.nights_left(x['data'], today().isoformat())) if self.trip_line_on() else (lambda x: 0)
+        return [{**{k: x[k] for k in ('id', 'kind', 'name', 'starts', 'ends')}, **({'nights': n} if (n := nights(x)) else {})} for x in found]
+
+    def trip_line_on(self):
+        return feature_flags.on(getattr(self, 'config', None), 'trip_line')
+
+    def trip_line_view(self):
+        """The trips the line above the to-dos is about (trip_notes.ahead): the status's `trips`."""
+        if not self.trip_line_on():
+            return []
+        with self.store.connect() as db:
+            return trip_notes.ahead(db, clock().astimezone(local_tz()))
+
+    def trip_line_hide_action(self, name, args, owner_dashboard=False):
+        if not owner_dashboard:
+            raise OwnerError('Only the owner hides a trip’s line, on the dashboard')
+        node = note_pages.node_id(note_pages.parse_id((args or {}).get('id')))
+        with self.store.connect() as db:
+            trip_line.hide(db, node)
+        return {'trips': self.trip_line_view()}
 
     def note_page(self, node):
         """A trip's or an event's page, opened from its band in Calendar: each line with the message it came from (what
         and when), so it opens from there. Any other kind is not found (ValueError, a 404)."""
         with self.store.connect() as db:
             found = note_pages.page(db, node)
+            if self.trip_line_on() and found['kind'] == 'trip':
+                found['no_stay'] = trip_notes.no_stay(found, today().isoformat())
+                owed = trip_notes.refund_todos(db, {x['event_id'] for x in found['lines'] if x.get('event_id')})
+                for x in found['lines']:  # a refund being chased opens from the first line of its booking
+                    if todo := owed.pop(x.get('event_id'), None):
+                        x['data'] = {**(x.get('data') or {}), 'todo': todo}
         todos = sorted({str(x['data']['todo']) for x in found['lines'] if isinstance(x.get('data'), dict) and x['data'].get('todo')})
         if todos:  # a ticket's line opens its to-do, while it is there
             with self.store.connect() as db:

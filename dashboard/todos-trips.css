@@ -1,0 +1,12 @@
+/*@lazy*/
+/* A trip ahead over the to-dos (todos-trips.js): one quiet line a trip, its words on the head's text column. The name
+   keeps to one line; what is said of it goes under it when both don't fit */
+.trip-lines{margin:0 0 var(--sp-3);font-size:var(--fs-sm);line-height:1.45}
+.trip-line{display:flex;align-items:flex-start;min-height:32px}
+.trip-line svg{flex:none;width:var(--head-glyph);height:calc(8px + 1.45em);margin-right:calc(var(--head-text) - var(--head-glyph));fill:none;stroke:var(--c-text-3);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.trip-line a{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:0 8px;padding:4px 0;color:var(--muted);text-decoration:none}
+.trip-line b{max-width:100%;overflow:hidden;color:var(--text);font-weight:var(--fw-medium);text-overflow:ellipsis;white-space:nowrap}
+.trip-line a>span{min-width:0;overflow-wrap:anywhere}
+.trip-line a>span>span{display:inline-block;max-width:100%}
+.trip-line a:hover b{text-decoration:underline;text-underline-offset:2px}
+.trip-more{min-height:30px;margin:0 0 0 var(--head-text);padding:0;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--head-meta);text-decoration:underline;text-underline-offset:2px;cursor:pointer}

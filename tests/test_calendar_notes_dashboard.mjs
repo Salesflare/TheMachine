@@ -16,7 +16,7 @@ const dashboard=await dashboardPage();
 const day=n=>{const d=new Date(NOW);d.setDate(d.getDate()+n);d.setHours(12,0,0,0);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const at=(n,h)=>{const d=new Date(NOW);d.setDate(d.getDate()+n);d.setHours(h,0,0,0);return d.toISOString()};
 const sat=(()=>{let n=14;while(new Date(day(n)+'T12:00').getDay()!==6)n++;return n})();  // a Saturday two weeks or more out
-const notes=[{id:'note:7',kind:'trip',name:'Lisbon',starts:day(2),ends:day(4)},{id:'note:9',kind:'trip',name:'Porto trip',starts:day(sat),ends:day(sat+3)},
+const notes=[{id:'note:7',kind:'trip',name:'Lisbon',starts:day(2),ends:day(4),nights:1},{id:'note:9',kind:'trip',name:'Porto trip',starts:day(sat),ends:day(sat+3)},
  {id:'note:8',kind:'trip',name:'Old trip',starts:day(-40),ends:day(-38)}];
 const meetings=[{id:201,account_id:'cal',title:'Pilot review',start:at(3,15),end:at(3,16),all_day:false,location:'',guests:2,url:null}];
 const state={suggestions:[],promises:[],connectors:[{id:'cal',email:'owner@example.com',service:'calendar',status:'ok'}],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]}};
@@ -53,7 +53,7 @@ try{
  const rows=await page.locator('#calendar-view .cal-block').evaluateAll(b=>b.map(x=>[x.dataset.day||'',[...x.querySelectorAll('.cal-item')].map(r=>r.querySelector('.cal-time').textContent+' | '+r.querySelector('.cal-title').textContent+' | '+(r.querySelector('.cal-sub')?.textContent||''))]));
  const banded=rows.filter(([,r])=>r.some(x=>x.includes('Lisbon trip')));
  assert.equal(banded.length,3,JSON.stringify(rows));
- for(const [,r] of banded){assert.match(r[0],/^All day \| Lisbon trip \| \w{3} \d{1,2} (to|–) \w{3} \d{1,2}$/,JSON.stringify(r))}
+ for(const [,r] of banded){assert.match(r[0],/^All day \| Lisbon trip \| \w{3} \d{1,2} (to|–) \w{3} \d{1,2} · 1 night without a stay$/,JSON.stringify(r))}
  assert.ok(!rows.some(([,r])=>r.some(x=>x.includes('Old trip'))));
  // It opens the note
  assert.equal(await page.locator('#calendar-view a.cal-item.k-note').first().getAttribute('href'),'#graph/note%3A7');
@@ -65,7 +65,8 @@ try{
  // The Week and Month grids on a computer: one band, named once per row; a named piece opens the note
  for(const scheme of ['light','dark']){const {context,page}=await open(1440,scheme);
   await go(page,'week',day(3),3);
-  assert.deepEqual(joined(await pieces(page,'#graph/note%3A7'),'week'),[['Lisbon trip','','']]);
+  assert.deepEqual(joined(await pieces(page,'#graph/note%3A7'),'week'),[['Lisbon trip · 1 night without a stay','','']]);
+  assert.ok(await page.locator('#calendar-view .cal-band.b-head .n').first().evaluate(n=>n.scrollWidth<=n.clientWidth),'the name and its nights run on over the band, uncut');
   assert.equal(await page.locator('#calendar-view .cal-band .t').count(),0,'no "All day" inside the All day row');
   if(process.env.CALENDAR_NOTES_SHOT)await page.screenshot({path:process.env.CALENDAR_NOTES_SHOT+`/cal-note-1440-${scheme}.png`});
   // Over a weekend in the month: Saturday and Sunday at the end of one row, Monday and Tuesday starting the next

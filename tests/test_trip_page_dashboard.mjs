@@ -49,6 +49,7 @@ try{
   assert.equal(await page.locator('[data-graph-sub="notes"],[data-new-what="note"]').count(),0,'no Notes anywhere');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),width+': the page fits');
   await page.waitForFunction(()=>[...document.querySelectorAll('img[src="brand/avatar.png"]')].some(i=>i.offsetWidth&&i.complete&&i.naturalWidth>0));  // the logo, as served
+  assert.equal(await page.getByText('No stay found in your mail').count(),0);trip.no_stay=true;await page.evaluate(()=>showTab('calendar'));await page.evaluate(()=>{location.hash='#graph/note:2'});await page.getByText('No stay found in your mail').waitFor();delete trip.no_stay;
   if(shots)await page.screenshot({path:`${shots}/trip-page-${width}-${scheme}.png`,fullPage:true});
   await context.close()}
  assert.deepEqual(errors,[]);

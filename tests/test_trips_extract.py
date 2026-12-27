@@ -52,6 +52,26 @@ class Looks(unittest.TestCase):
         self.assertFalse(bookings.looks_booked('Re: plans', 'Owner <owner@example.com>', HOME_RENTAL, own=['owner@example.com']))
         self.assertTrue(bookings.looks_booked('Fwd: Reservation confirmed', 'Owner <owner@example.com>', HOME_RENTAL, own=['owner@example.com']))
 
+    def test_bookings_in_russian_japanese_korean_and_chinese_look_like_bookings(self):
+        booked = [('Подтверждение бронирования', 'Ваше бронирование подтверждено.\nГостиница «Пример», Казань\nЗаезд: 14 марта 2027\nНомер брони: KZN48213'),
+                  ('Ваш электронный билет', 'Маршрутная квитанция\nРейс EX 1204 Москва — Сочи\n12.03.2027 07:10\nКод бронирования: ABC7DE'),
+                  ('【予約確認】ホテルのご予約', 'ご予約ありがとうございます。\nチェックイン：2027年3月14日 15:00\n予約番号：HT482913です'),
+                  ('搭乗券のお知らせ', 'ご予約内容\n便名 EX123 東京(羽田) - 大阪(伊丹)\n2027/03/14 07:10\n確認番号 AB12CD'),
+                  ('[예약 확정] 호텔 예시', '예약이 확정되었습니다.\n체크인: 2027년 3월 14일\n예약번호: 20270314001'),
+                  ('항공권 예약 안내', '전자항공권\n서울 김포공항 - 제주 2027.03.14 07:10\n예약번호 : XY34ZW'),
+                  ('预订确认：示例酒店', '您的预订已确认。\n入住日期：2027年3月14日\n订单号：882013345'),
+                  ('出票成功', '您的机票已出票\n航班 EX1234 北京 - 上海 2027-03-14 07:10\n订单编号:EX99120034'),
+                  ('訂房確認信', '您的訂房已完成。\n飯店：範例飯店\n入住：2027年3月14日\n訂單編號：TW5521903')]
+        for title, text in booked:
+            self.assertTrue(bookings.looks_booked(title, 'x <a@b.example>', text), title)
+        other = [('Код подтверждения', 'Код: 482913 для бронирования гостиницы 14.03.2027'), ('Скидки на отели', 'Бронируйте отель до 14 марта, заказ 482913'),
+                 ('認証コードのお知らせ', '予約サイト ホテル 2027年3月14日 予約番号 482913'), ('春のセール', 'ホテル予約 3月14日まで 予約番号 HT482913'),
+                 ('인증번호 안내', '호텔 예약 3월 14일 예약번호 482913'), ('酒店优惠', '预订酒店 3月14日 订单号 882013345'),
+                 ('Встреча', 'Подтверждаю встречу 14 марта, код 482913'), ('会议确认', '会议时间已确认：3月14日，编号 882013345'),
+                 ('お荷物のお届け', '郵便でお届けします 3月14日 注文番号 4829131234'), ('주문 확인', '주문하신 책이 3월 14일 도착합니다. 주문번호 20270314001')]
+        for title, text in other:
+            self.assertFalse(bookings.looks_booked(title, 'x <a@b.example>', text), title)
+
     def test_a_stub_text_part_gives_way_to_the_html(self):
         html_part = '<p>' + 'Your car is confirmed. Pick-up Portavia Airport, 13 June 2026 20:00. ' * 5 + '</p>'
         self.assertIn('Pick-up Portavia Airport', email_body('Your client does not support HTML emails.', [html_part]))
@@ -254,6 +274,10 @@ class ExtractStep(unittest.TestCase):
                                                'metadata': {'from': sender, 'to': 'owner@example.com', 'labels': ['INBOX'], 'thread_id': f't{minutes}'}}],
                                record_sync=False)
 
+    def today(self):
+        from timeutil import now
+        return dt.datetime.fromisoformat(now()).date().isoformat()
+
     def run_step(self):
         self.app.trip_extract_at = -10 ** 9
         started = self.app.trip_extract_step()
@@ -287,11 +311,20 @@ class ExtractStep(unittest.TestCase):
         self.inbox('Reservation confirmed: Casa Lumen', HOME_RENTAL)
         with self.store.connect() as db:
             trip_notes.collect(db)
+        from machine.help import chat as help_chat
+
+        def away(prompt):
+            raise help_chat.Unavailable('no model')
+        self.answer = away
+        self.assertTrue(self.run_step())
+        with self.store.connect() as db:  # no model took it: no call of the day's, no try of the mail's
+            self.assertEqual((trip_notes.calls_on(db, self.today()), trip_notes.waiting(db)), (0, 1))
         self.answer = lambda prompt: 'Sorry, no.'
         for _ in range(trip_notes.PENDING_TRIES):
             self.assertTrue(self.run_step())
         self.assertFalse(self.run_step())  # passed after its tries
         with self.store.connect() as db:
+            self.assertEqual(trip_notes.calls_on(db, self.today()), trip_notes.PENDING_TRIES)  # an answer that is none still ran
             self.assertEqual(trip_notes.waiting(db), 0)
         from machine.app import trips as app_trips
         for n in range(3):

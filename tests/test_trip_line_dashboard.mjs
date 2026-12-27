@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {mkdir,readFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {dashboardPage} from './dashboard-page.mjs';
+import {NOW,TRIPS,base} from './head-states.mjs';
+const {chromium}=await import('./browser.mjs');
+
+// A trip ahead over the to-dos (dashboard/todos-trips.js, state.trips from trip_notes.ahead): what the line says day by day,
+// that it opens the trip, that × takes it away on the Machine and brings it back when that fails, and that three trips and
+// a very long name stay in bounds. SHOTS=<dir> writes screenshots at 390 and 1440, light and dark. Made-up trips only.
+const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=process.env.SHOTS,LANGS=(process.env.LANGS||'en').split(',');
+const ASSET={'/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'};
+let trips=TRIPS,fails=false,language='en';const posts=[],errors=[];
+const status=()=>({...base(),trips,locale:{locale:language,language,language_set:true,clock:'24',hour12:false,date_locale:language==='en'?'en-US':language,languages:{},saveable:true}});
+const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fixture.invalid').pathname,send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
+ if(path==='/')return send('text/html',dashboard);
+ if(req.method==='POST'){let s='';for await(const c of req)s+=c;const p=JSON.parse(s||'{}');if(p.action!=='trip_line_hide')return send('application/json','{}');posts.push(p);
+  if(fails){res.statusCode=400;return send('application/json','{"error":"Not now"}')}trips=trips.filter(x=>x.id!==p.args.id);return send('application/json',JSON.stringify({trips}))}
+ if(path==='/api/status')return send('application/json',JSON.stringify(status()));
+ if(ASSET[path])return send('font/woff2',await readFile(new URL(ASSET[path],ROOT)));
+ const lang=path.match(/^\/i18n\/([\w-]+)\.json$/)?.[1];if(lang)return send('application/json',await readFile(new URL(`i18n/${lang}.json`,ROOT)));
+ send('application/json','{}')});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+const T=TRIPS[0],says=page=>page.locator('.trip-line').evaluateAll(l=>l.map(x=>x.querySelector('a').innerText.replace(/\s+/g,' ').trim()));
+try{
+ for(const width of[390,1440])for(const colorScheme of['light','dark'])for(language of LANGS){
+  trips=TRIPS;posts.length=0;
+  const context=await browser.newContext({viewport:{width,height:844},hasTouch:width<500,isMobile:width<500,timezoneId:'UTC',locale:'en-US',colorScheme,reducedMotion:'reduce'}),page=await context.newPage();
+  await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(NOW);
+  const shot=async name=>{if(!SHOTS)return;await mkdir(SHOTS,{recursive:true});await page.screenshot({path:`${SHOTS}/${name}-${width}-${colorScheme}-${language}.png`})};
+  await page.goto(url);await page.locator('.trip-line').first().waitFor();
+  const show=async(list,at=NOW)=>{await page.clock.setFixedTime(at);await page.evaluate(l=>{state.trips=l;render()},list);return says(page)};
+  const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.trip-line')].every(l=>{const x=l.querySelector('.fixed-close').getBoundingClientRect(),a=l.querySelector('a').getBoundingClientRect();return x.right<=innerWidth&&a.right<=x.left+7}));
+  if(language!=='en'){await page.locator('[data-trip-more]').click();assert.ok(await fits(),`${width} ${language}: in bounds`);await shot('three');await context.close();continue}
+  // three: the next one, the others behind one press
+  assert.equal((await says(page)).length,1);assert.equal(await page.locator('[data-trip-more]').innerText(),'2 more trips');await shot('folded');
+  await page.locator('[data-trip-more]').click();
+  assert.deepEqual(await says(page),['Lisbon trip Tomorrow 07:10 · Flight to Lisbon · Seat 12A · 1 night without a stay',
+   TRIPS[1].name+' trip Mon, Nov 2 to Sun, Nov 8 · Train to Holyhead: Mon, Nov 2 10:40, was 09:15','Porto trip Tue, Nov 10 to Thu, Nov 12 · 2 nights without a stay']);
+  assert.ok(await fits(),`${width}: three trips stay in bounds`);await shot('three');
+  // it counts nowhere
+  const count=await page.locator('#badge-inbox').textContent();await show([]);assert.equal(await page.locator('#badge-inbox').textContent(),count);assert.equal(await page.locator('.trip-lines').count(),0);
+  // its words follow the days
+  assert.deepEqual(await show([T],NOW-2*864e5),['Lisbon trip Thu, Oct 29 to Sun, Nov 1 · 1 night without a stay']);
+  assert.deepEqual(await show([{...T,rides:[{...T.rides[0],was:'2026-10-29T06:05'}]}]),['Lisbon trip Tomorrow 07:10, was 06:05 · Flight to Lisbon · Seat 12A · 1 night without a stay']);await shot('changed');
+  assert.deepEqual(await show([T],Date.UTC(2026,9,29,5)),['Lisbon trip Today 07:10 · Flight to Lisbon · Seat 12A · 1 night without a stay']);
+  assert.deepEqual(await show([{...T,nights:0}],Date.UTC(2026,9,29,12)),['Lisbon trip Thu, Oct 29 to Sun, Nov 1']);  // it left
+  assert.deepEqual(await show([T],Date.UTC(2026,10,2,1)),[],'gone once it ended');
+  // Work or Personal alone shows that side's trips
+  await show(TRIPS);await page.evaluate(()=>scopeSet('work'));assert.equal((await says(page)).length,1);await page.evaluate(()=>scopeSet('all'));
+  // × for this trip only, on the Machine; back when that fails
+  await show(TRIPS.slice(0,1));fails=true;await page.locator('[data-trip-x]').click();await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Not now'));
+  assert.equal(await page.locator('.trip-line').count(),1,'still there');fails=false;await page.locator('[data-trip-x]').click();
+  await page.waitForFunction(()=>state.trips.length===2);assert.deepEqual(posts.at(-1).args,{id:'note:7'});
+  // the line opens the trip
+  await show([T]);assert.equal(await page.locator('.trip-line a').getAttribute('href'),'#graph/note%3A7');
+  await context.close()}
+ assert.deepEqual(errors,[]);console.log('ok: a trip ahead over the to-dos')
+}finally{await browser.close();server.close()}

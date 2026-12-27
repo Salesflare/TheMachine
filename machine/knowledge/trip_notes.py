@@ -26,6 +26,8 @@ How bookings become trips, in plain code:
 - Gaps, while the trip is still ahead or under way, and only when real (gaps): a night between the stays of a trip
   that has stays, and no ride, transfer, car or taxi between a flight and the stay, or the stay and the flight home.
 - A trip whose bookings were all canceled goes. One whose mail aged out of the mailbox stays.
+- What the line above the to-dos says (ahead, with `trip_line` on) is kept with the trip (_facts): its nights without a
+  stay, its rides, and the time a later mail gave one instead of an earlier one.
 
 Tables (this module owns them): trip_bookings (one row per mail with bookings: the account it came in on, when, and its
 rows), trip_pending (mail waiting for the model, with the text the history walk read when the stored one was a stub)
@@ -40,6 +42,7 @@ from i18n import t
 from machine.learning import loop as learning_loop
 from machine.meetings import bookings as bookings_mail
 from machine.routines import mail_cleanup
+from machine.store import trip_line
 import timeutil
 from machine import todo_areas
 
@@ -63,6 +66,8 @@ STAYS = ('hotel',)
 TRAVEL = ('hotel', 'car', 'taxi', 'parking', *RIDES)
 CALLS = 'trip_calls'  # learning_state: '<day> <number of calls>'
 PENDING_TRIES = 3  # a mail whose reading failed this often is passed
+LINE_DAYS, LINE_EARLY_DAYS = 7, 14  # the line above the to-dos: this long before a trip, and before one with stays that misses a night
+MOVED_DAYS = 2  # a ride's changed time is said this long after the mail that changed it
 
 
 def ensure(db):
@@ -265,11 +270,13 @@ def bookings_now(db):
                 continue  # a fellow traveler's copy of the owner's booking (their boarding pass): the owner's stays
             if old.get('others') and not b.get('others'):
                 old = {}
+            b = {**b, 'event_id': r['event_id'], 'account_id': r['account_id'], 'seen': r['occurred_at']}
+            if moved := _moved(old, b):
+                b['moved'] = moved
             if old and old['start'][:10] != b['start'][:10]:
                 old = {}  # moved to another day: what the earlier mail said of times and seats no longer holds
             canceled.discard(_ident(b))
-            latest[key] = {**{k: v for k, v in old.items() if k not in ('status', 'read')}, **b,
-                           'event_id': r['event_id'], 'account_id': r['account_id'], 'seen': r['occurred_at']}
+            latest[key] = {**{k: v for k, v in old.items() if k not in ('status', 'read', 'moved')}, **b}
     merged, index = {}, {}
     for n, b in enumerate(sorted(latest.values(), key=lambda b: b['seen'])):  # one booking from several mails: one line
         keys = _alike(b)
@@ -295,10 +302,27 @@ def _alike(b):
 def _merge(old, new):
     """The later mail over the earlier one, keeping a time of day and a code the later one leaves out."""
     out = {**old, **{k: v for k, v in new.items() if v}}
+    moved = new.get('moved') or _moved(old, new) if 'T' in new['start'] else old.get('moved')
+    out.pop('moved', None)
+    if moved:
+        out['moved'] = moved
     for key in ('start', 'end'):
         if old.get(key) and new.get(key) and 'T' in old[key] and 'T' not in new[key] and old[key][:10] == new[key]:
             out[key] = old[key]
     return out
+
+
+def _moved(old, new):
+    """{'was', 'seen'} when a later mail gives the same ride another departure time, else what was known of that. Never two
+    legs of one mail or a ride between other places (a code alone doesn't tell the legs of a journey apart)."""
+    if not old or 'T' not in new['start']:
+        return None
+    if old['start'] == new['start']:
+        return old.get('moved')
+    if (new['type'] in RIDES and 'T' in old['start'] and old['event_id'] != new['event_id']
+            and all(same_place(old.get(k), new.get(k)) for k in ('from', 'to'))):
+        return {'was': old['start'], 'seen': new['seen']}
+    return None
 
 
 def _end(b):
@@ -317,17 +341,27 @@ AIRPORT_WORDS = {'airport', 'arpt', 'intl', 'international', 'luchthaven', 'aero
                  'flughafen', 'lufthavn', 'flygplats', 'lotnisko'}
 
 
+# Place names in Cyrillic, kana, Chinese characters and Hangul, without the word for an airport or a station
+OTHER_SCRIPT = re.compile(r'[\u0400-\u04ff]{3,}|[\u3040-\u30ff\u3400-\u9fff]{2,}|[\uac00-\ud7a3]{2,}')
+PLACE_KIND = re.compile(r'\b(?:международный|аэропорт|вокзал|станция|город)\b|(?:国際|國際|国际)?(?:空港|机场|機場)|(?:火车)?(?:駅|站)(?![\u3400-\u9fff])|(?:국제)?공항|역(?![\uac00-\ud7a3])', re.I)
+
+
+def _other_words(place):
+    return set(OTHER_SCRIPT.findall(PLACE_KIND.sub(' ', unicodedata.normalize('NFKC', str(place or ''))).casefold()))
+
+
 def _words(place):
     plain = unicodedata.normalize('NFKD', str(place or '')).encode('ascii', 'ignore').decode()
     codes = {w.casefold() for w in re.findall(r'\b[A-Z]{3}\b', plain)} - {'the', 'and', 'int', 'apt'}  # an airport's code: BRU
-    return {w for w in re.split(r'[^a-z]+', plain.casefold()) if len(w) >= 4 and w not in STOP} | codes
+    return {w for w in re.split(r'[^a-z]+', plain.casefold()) if len(w) >= 4 and w not in STOP} | codes | _other_words(place)
 
 
 def same_place(a, b):
     """Whether two place names are one place, as bookings write them: "Paris (Beauvais)" and "Parijs", "Nice
     Arpt" and "Nice", "LYON-PART-DIEU" and "Lyon"."""
     x, y = _words(a), _words(b)
-    return any(p == q or (len(p) >= 5 and len(q) >= 5 and p[:5] == q[:5]) for p in x for q in y)
+    return any(p == q or (len(p) >= 5 and len(q) >= 5 and p[:5] == q[:5])
+               or (min(p, q) >= '\u3040' and (p.startswith(q) or q.startswith(p))) for p in x for q in y)  # 大阪 and 大阪伊丹
 
 
 def _where(b):
@@ -414,7 +448,7 @@ def _a_trip(group, regular=frozenset()):
 
 def _town(place):
     """A place as a trip names it: "Porto-Francisco Sa Carneiro Airport (OPO)" is Porto, "NATAL INTL" Natal."""
-    text = re.split(r'\s*[,(]|\s+-\s+|(?<=[a-z])-(?=[A-Z])', str(place or ''))[0]
+    text = PLACE_KIND.sub('', re.split(r'\s*[,(（]|\s+-\s+|(?<=[a-z])-(?=[A-Z])', str(place or ''))[0])
     text = ' '.join(w for w in text.split() if w.casefold().strip('.') not in AIRPORT_WORDS)
     text = text.title() if text.isupper() else text
     return text or str(place or '')
@@ -517,17 +551,13 @@ def _overlaps(b, start, end):
     return _at(b['start']) <= end and _end(b) >= start
 
 
-def gaps(group, lang=None):
-    """What is missing from a trip, only where it is real: (key, at, text, until).
-    - A night with no place to stay, between the first and the last night away, on a trip that has stays (one with
-      none is a stay with family or friends, or at home), unless a ride runs through it.
-    - Nothing booked between a flight's arrival and the stay it goes to, or the stay and the flight out: no car, taxi,
-      train or bus in between, and no rental car at hand."""
+def nights_missing(group):
+    """The nights away with no place to stay, in runs: [[date, ...]], between the first and the last night away. None on a
+    trip without stays (family or friends, or at home), nor a night a ride runs through."""
     mine = [b for b in group if not b.get('others')]
     stays = [b for b in mine if b['type'] in STAYS and b.get('end')]
-    out = []
     if not stays:
-        return out
+        return []
     rides = [b for b in mine if b['type'] in RIDES]
     first = min([_at(stays[0]['start']).date()] + [_end(r).date() for r in rides[:1]])
     last = max([_at(s['end']).date() for s in stays] + [_at(r['start']).date() for r in rides[-1:]])
@@ -537,15 +567,31 @@ def gaps(group, lang=None):
         while day < (_at(b['end']).date() if b.get('end') else day):
             covered.add(day)
             day += dt.timedelta(days=1)
-    night, run = first, []
-    while night <= last:
-        if night < last and night not in covered:
-            run.append(night)
-        elif run:
-            text = t('No place to stay booked for {} nights', len(run), lang=lang)
-            out.append(('gap-night-' + run[0].isoformat(), run[0].isoformat(), text, run[-1].isoformat() if len(run) > 1 else None))
-            run = []
+    night, runs = first, []
+    while night < last:
+        if night not in covered:
+            if runs and runs[-1][-1] == night - dt.timedelta(days=1):
+                runs[-1].append(night)
+            else:
+                runs.append([night])
         night += dt.timedelta(days=1)
+    return runs
+
+
+def gaps(group, lang=None):
+    """What is missing from a trip, only where it is real: (key, at, text, until).
+    - A night with no place to stay (nights_missing).
+    - Nothing booked between a flight's arrival and the stay it goes to, or the stay and the flight out: no car, taxi,
+      train or bus in between, and no rental car at hand."""
+    mine = [b for b in group if not b.get('others')]
+    stays = [b for b in mine if b['type'] in STAYS and b.get('end')]
+    out = []
+    if not stays:
+        return out
+    rides = [b for b in mine if b['type'] in RIDES]
+    for run in nights_missing(group):
+        text = t('No place to stay booked for {} nights', len(run), lang=lang)
+        out.append(('gap-night-' + run[0].isoformat(), run[0].isoformat(), text, run[-1].isoformat() if len(run) > 1 else None))
     ground = [b for b in mine if b['type'] in GROUND]
     for flight in (r for r in rides if r['type'] == 'flight'):
         key = hashlib.sha256(_ident(flight).encode()).hexdigest()[:16]
@@ -558,6 +604,70 @@ def gaps(group, lang=None):
         if stay and flight.get('from') and not any(_overlaps(g, _out(stay) - dt.timedelta(hours=12), leaves) for g in ground):
             out.append(('gap-from-' + key, _out(stay).isoformat()[:16], t('Nothing booked from {} to {} airport', stay['name'], _town(flight['from']), lang=lang), None))
     return out
+
+
+def _facts(group):
+    """What the line above the to-dos, the Calendar's band and the trip's page say of it besides its lines (ahead,
+    nights_left, no_stay), kept in the page's data."""
+    mine = [b for b in group if not b.get('others')]
+    rides = [{'type': b['type'], 'at': b['start'], **({'to': _town(b['to'])} if b.get('to') else {}), **({'seat': b['seat']} if b.get('seat') else {}),
+              **({'moved': b['moved']} if b.get('moved') else {})} for b in mine if b['type'] in RIDES and 'T' in b['start']]
+    return {'nights': [n.isoformat() for run in nights_missing(group) for n in run], 'stay': any(b['type'] in STAYS for b in mine), 'rides': rides}
+
+
+def nights_left(data, today):
+    """How many nights from today on have no stay, on a trip that has stays."""
+    return sum(n >= today for n in (data or {}).get('nights') or ())
+
+
+def no_stay(page, today):
+    """Whether a trip still ahead or under way has a night away and no stay in any mail: said on its own page only."""
+    return (page['kind'] == 'trip' and (page.get('data') or {}).get('stay') is False and page['starts'] < page['ends'] and page['ends'] >= today)
+
+
+def ahead(db, current):
+    """The trips the line above the to-dos is about, the next one first: [{id, name, area, starts, ends, nights, rides}], from
+    LINE_DAYS before one leaves (LINE_EARLY_DAYS when some of its nights have a stay and others don't) until it ends. rides:
+    the ones not left yet by day, each with `was` for MOVED_DAYS after its time changed. The page picks the words, as
+    "tomorrow" is a matter of when it is read."""
+    today, day = current.date().isoformat(), lambda n: (current.date() + dt.timedelta(days=n)).isoformat()
+    said, hidden, out = (current - dt.timedelta(days=MOVED_DAYS)).astimezone(dt.timezone.utc), None, []
+    for r in db.execute("SELECT id,title,owner_title,area,starts,ends,data FROM note_pages WHERE kind='trip' AND ends>=? AND starts<=? "
+                        'AND removed_at IS NULL AND merged_into IS NULL ORDER BY starts,id', (today, day(LINE_EARLY_DAYS))):
+        data = json.loads(r['data'] or '{}')
+        nights = nights_left(data, today)
+        if r['starts'] > day(LINE_DAYS) and not nights:
+            continue
+        hidden = trip_line.hidden(db) if hidden is None else hidden
+        node = 'note:' + str(r['id'])
+        if node in hidden:
+            continue
+        rides = []
+        for ride in data.get('rides') or ():
+            if ride['at'][:10] < today:
+                continue
+            moved = ride.get('moved')
+            fresh = moved and dt.datetime.fromisoformat(moved['seen'].replace('Z', '+00:00')) >= said
+            rides.append({**{k: v for k, v in ride.items() if k != 'moved'}, **({'was': moved['was']} if fresh else {})})
+        out.append({'id': node, 'name': r['owner_title'] or r['title'], 'area': r['area'], 'starts': r['starts'], 'ends': r['ends'], 'nights': nights, 'rides': rides})
+    return out
+
+
+def refund_todos(db, event_ids):
+    """{mail: to-do} for the bookings whose code a refund still being chased names (machine/todos/refunds.py)."""
+    from machine.todos import refunds
+    owed = {}
+    for r in db.execute("SELECT refund,suggestion_id FROM promises WHERE status='carded' AND refund IS NOT NULL AND suggestion_id IS NOT NULL"):
+        code = refunds._plain((refunds.load(r['refund']) or {}).get('ref'))
+        if code:
+            owed[code] = r['suggestion_id']
+    found = {}
+    if owed:
+        for r in db.execute('SELECT event_id,rows FROM trip_bookings WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(event_ids)),)):
+            for b in json.loads(r['rows']):
+                if isinstance(b, dict) and (todo := owed.get(refunds._plain(b.get('code')))):
+                    found[r['event_id']] = todo
+    return found
 
 
 def _area(accounts, account_id):
@@ -660,7 +770,7 @@ def drafts(db, accounts, lang=None, today=None):
                      for k, at, text, until in gaps(group, lang)]
         made.sort(key=_order)
         out.append({'key': key, 'title': _title(group), 'area': _area(accounts, first['account_id']), 'under': ['Trips'],
-                    'starts': min(b['start'] for b in group)[:10], 'ends': ends, 'lines': made})
+                    'starts': min(b['start'] for b in group)[:10], 'ends': ends, 'data': _facts(group), 'lines': made})
     gone = {hashlib.sha256(k.encode()).hexdigest()[:20] for k in canceled}
     gone |= {k for k in superseded - taken if _spare(db, k)}
     return out, (lambda key: key not in gone)
