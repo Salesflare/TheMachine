@@ -1525,7 +1525,7 @@ class ReviewApp:
                                                   embeddings.best_word_hits(db, selected, str(args['query']), 1), 3)
                     found, semantic = [(i, None) for i in found], False
             else:
-                found, semantic = self.related(selected, (), str(args['query']), min(int(args.get('limit') or 40), 40), timeout=8 if args.get('full') else 30)
+                found, semantic = self.related(selected, (), str(args['query']), min(int(args.get('limit') or 40), 40), timeout=8 if args.get('full') else 30, page=bool(args.get('full') and owner_dashboard))
             order, starts, close = [i for i, _ in found], embeddings.starts(found), dict(found)
             if semantic:  # the best match by words stays in the first three: a name or place asked is never buried
                 with self.store.connect() as db:
