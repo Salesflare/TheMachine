@@ -62,9 +62,9 @@ class ByMeaning(unittest.TestCase):
     def note(self, title='Saturday', body=TEXT, vector=KITCHEN, account='wnotes', kind='notion.page', key='a' * 32, **meta):
         return self.put({'account_id': account, 'source_id': key, 'kind': kind, 'occurred_at': STAMP, 'title': title, 'body': body, 'deleted': False, 'reviewed': True, 'metadata': meta}, vector)
 
-    def step(self, config=CONFIG, look=doc_meaning.look_here):
+    def step(self, config=CONFIG, look=doc_meaning.look_here, again=doc_meaning.again_here):
         doc_about.step(self.store, config, pause=0)
-        return doc_meaning.step(self.store, config, look=look)
+        return doc_meaning.step(self.store, config, look=look, again=again)
 
     def on(self, node, config=CONFIG):
         with self.store.connect() as db:
@@ -82,6 +82,9 @@ class ByMeaning(unittest.TestCase):
     def test_the_same_from_a_process_of_its_own(self):
         note = self.note()
         self.assertEqual(self.step(look=steps_apart.documents_meaning), 1)
+        with self.store.connect() as db:
+            db.execute('UPDATE doc_meaning_projects SET upto=9999')
+        self.assertEqual(self.step(again=steps_apart.documents_again), 1)
         self.assertEqual(list(self.on(self.kitchen)), [note])
 
     def test_off_and_without_search_by_meaning_nothing_is_looked_at(self):
@@ -155,6 +158,63 @@ class ByMeaning(unittest.TestCase):
         self.assertEqual(doc_meaning.common(row('Shop log 2', ''), row('Shop log 11', '')), 'title')
         self.assertEqual(doc_meaning.common(row('2026-03-11', ''), row('2026-04-02', '')), '')  # daily notes
         self.assertEqual(doc_meaning.common(row('Budget', ''), row('Food', '')), '')
+
+    def grows(self, project, who, vector, n):
+        ids = [self.mail(who, vector) for _ in range(n)]
+        with self.store.connect() as db:
+            graph.label(db, ids, project, 'owner', STAMP)
+        with self.store.connect() as db:
+            graph.build(db, CONFIG, STAMP)
+
+    def waiting(self):
+        with self.store.connect() as db:
+            settings = embeddings.settings(CONFIG)
+            return {r[0] for r in db.execute(doc_meaning.WAITING, {'model': settings['model'], 'dims': 4, 'mark': doc_meaning.mark_of(settings), 'limit': 99})}
+
+    def test_a_new_project_gets_the_older_documents_that_are_near(self):
+        garden = (0.0, 0.0, 1.0, 0.0)
+        near, far = self.note(vector=garden), self.note('Bread', 'Flour, water and salt.', KITCHEN, key='e' * 32)
+        self.step()
+        self.assertEqual(self.step(), 0)  # nothing grew: nothing is compared
+        self.grows('Garden', 'ann', garden, 4)
+        with self.store.connect() as db:
+            node = f"project:{db.execute("SELECT id FROM projects WHERE name='Garden'").fetchone()[0]}"
+        self.assertEqual(self.step(look=lambda *a: self.fail('not looked at yet')), 1)
+        self.assertEqual(self.waiting(), {near})  # the far one stays as it was read
+        self.assertEqual(self.step(), 1)
+        self.assertEqual(list(self.on(node)), [near])
+        self.assertEqual(self.step(), 0)
+        self.assertTrue(far)
+
+    def test_a_project_that_grew_a_little_waits_until_it_is_a_quarter(self):
+        for _ in range(4):
+            self.grows('Kitchen', 'ann', KITCHEN, 3)
+        note = self.note()
+        self.step()
+        self.grows('Kitchen', 'ann', KITCHEN, 1)
+        self.assertEqual((self.step(), self.waiting()), (0, set()))
+        self.grows('Kitchen', 'ann', KITCHEN, 4)
+        self.assertEqual((self.step(), self.waiting()), (1, {note}))
+
+    def test_a_project_that_goes_on_takes_only_the_days_that_are_new(self):
+        day = lambda n: (NOW - dt.timedelta(days=n)).date().isoformat()  # noqa: E731
+        self.note()
+        self.step()
+        with self.store.connect() as db:
+            db.execute('UPDATE doc_meaning_projects SET last=?,messages=3+messages WHERE node_id=?', (day(40), self.kitchen))
+            self.assertEqual([(g[0], g[1], g[4]) for g in doc_meaning.grown(db)], [(self.kitchen, 7, day(40 - doc_meaning.MARGIN))])
+            db.execute('UPDATE doc_meaning_projects SET last=? WHERE node_id=?', (day(3), self.kitchen))
+            self.assertEqual(doc_meaning.grown(db), [])
+
+    def test_many_documents_are_compared_a_round_at_a_time(self):
+        notes = [self.note(key=f'{n:032x}') for n in range(3)]
+        self.step()
+        with self.store.connect() as db:
+            db.execute('UPDATE doc_meaning_projects SET upto=9999 WHERE node_id=?', (self.kitchen,))
+            node, found, upto = doc_meaning.again(db, CONFIG, 2)
+            self.assertEqual((node, found, upto), (self.kitchen, notes[1:], notes[1]))
+            db.execute('UPDATE doc_meaning_projects SET upto=? WHERE node_id=?', (upto, node))
+            self.assertEqual(doc_meaning.again(db, CONFIG, 2), (self.kitchen, notes[:1], None))
 
     def test_only_a_project_that_was_busy_then(self):
         with self.store.connect() as db:

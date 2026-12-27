@@ -13,6 +13,8 @@ asked. evals/doc-about/README.md has how often it is right.
 - Kept: doc_meaning, the document, the project and the ids of the messages it is close to; doc_meaning_state, which version
   was looked at; doc_off, what the owner took off a project, for good, whatever the document becomes. Ids only: whom it names is
   read from it when its page is shown. All follow their document (triggers), and a project that goes takes its own along (project_gone).
+- A project that is new, grew by a quarter, has other people or goes on into other weeks (grown): the documents of its days that are
+  near enough by their vectors alone are looked at again (again), WALK of them a round, once nothing else waits. Never all of them.
 - Looked at in the background, after doc_about: new and changed documents, newest first, STEP a round, in a process of its
   own (machine/steps_apart.py), and one whose messages all left the project again. Never in QUIET, while the night's work runs.
 - Shown (doc_links.for_record) with why, on the owner's page of the project only, on the document's side (Work or Personal)."""
@@ -44,6 +46,9 @@ READ = 20_000     # of its messages looked at to choose them, the newest
 BESIDE = 5_000    # documents that are on a project for sure, the newest
 PEOPLE = 12       # of a project's people it is known by, the closest to it
 STEP = 200
+WALK = 2_000      # documents whose vectors one round compares with a project that grew
+GROWN = 1.25      # times its messages
+WEEK = 7
 PART = 25
 QUIET = ('01:30', '03:30')
 SCHEMA = (
@@ -57,8 +62,10 @@ SCHEMA = (
     'CREATE TRIGGER IF NOT EXISTS doc_meaning_event_gone AFTER DELETE ON events BEGIN '
     'DELETE FROM doc_meaning WHERE event_id=old.id; DELETE FROM doc_meaning_state WHERE event_id=old.id; DELETE FROM doc_off WHERE event_id=old.id; END',
 )
-# the document beside it that put it there (added later, so after the column)
+# the document beside it that put it there (added later, so after the column), and the projects as they were when documents were last
+# compared: since, the first day of those to look at again ('' all of its days); upto, how far that came, NULL when done
 BESIDE_SCHEMA = (
+    'CREATE TABLE IF NOT EXISTS doc_meaning_projects(node_id TEXT PRIMARY KEY,messages INTEGER NOT NULL,people INTEGER NOT NULL,last TEXT NOT NULL,since TEXT NOT NULL,upto INTEGER)',
     'CREATE INDEX IF NOT EXISTS doc_meaning_beside ON doc_meaning(beside)',
     'CREATE TRIGGER IF NOT EXISTS doc_meaning_beside_gone AFTER DELETE ON events BEGIN '
     'DELETE FROM doc_meaning_state WHERE event_id IN (SELECT event_id FROM doc_meaning WHERE beside=old.id); DELETE FROM doc_meaning WHERE beside=old.id; END',
@@ -95,7 +102,7 @@ def project_gone(db, node):
     """A project deleted for good (graph.delete_project): its documents may be looked at again, and its id says nothing any more."""
     if graph._table(db, 'doc_meaning'):
         for sql in ('DELETE FROM doc_meaning_state WHERE event_id IN (SELECT event_id FROM doc_meaning WHERE node_id=?)',
-                    'DELETE FROM doc_meaning WHERE node_id=?', 'DELETE FROM doc_off WHERE node_id=?'):
+                    'DELETE FROM doc_meaning WHERE node_id=?', 'DELETE FROM doc_off WHERE node_id=?', 'DELETE FROM doc_meaning_projects WHERE node_id=?'):
             db.execute(sql, (node,))
 
 
@@ -302,6 +309,54 @@ def look(db, config, limit):
     return out
 
 
+def grown(db):
+    """The open projects that aren't as they were when documents were last compared with them: [(project, messages, people, last day, since)].
+    The first time, all of them as they are, with nothing to compare: every document is still to be looked at."""
+    known = {r[0]: r for r in db.execute('SELECT node_id,messages,people,last,since,upto FROM doc_meaning_projects')}
+    out = []
+    for (pid,) in db.execute('SELECT id FROM projects WHERE closed_at IS NULL AND merged_into IS NULL ORDER BY id').fetchall():
+        node = f'project:{pid}'
+        messages = db.execute('SELECT count(*) FROM graph_events WHERE node_id=?', (node,)).fetchone()[0]
+        people = db.execute('SELECT count(*) FROM (SELECT node_id FROM project_people WHERE project_id=? UNION '
+                            "SELECT a FROM graph_links WHERE b=? AND kind='project')", (pid, node)).fetchone()[0]
+        was = known.get(node)
+        if messages < NEAREST or was and (was['messages'], was['people']) == (messages, people):
+            continue
+        last = str(db.execute('SELECT max(at) FROM graph_events WHERE node_id=?', (node,)).fetchone()[0] or '')[:10]
+        if not was or messages >= was['messages'] * GROWN or people != was['people']:
+            out.append((node, messages, people, last, ''))
+        elif was['last'] and last >= shifted(was['last'], WEEK):  # a pass that isn't done yet begins again from where it began
+            since = shifted(was['last'], MARGIN)
+            out.append((node, was['messages'], people, last, since if was['upto'] is None else min(was['since'], since)))  # it can still grow by a quarter
+    return out
+
+
+def again(db, config, limit=WALK):
+    """(project, the documents to look at again, how far this came or None when done) of one project that grew, or None. Only vectors
+    are compared: what is further than every way onto a project allows can't match."""
+    settings = embeddings.settings(config)
+    row = db.execute('SELECT node_id,since,upto FROM doc_meaning_projects WHERE upto IS NOT NULL ORDER BY node_id LIMIT 1').fetchone()
+    if not row or not settings:
+        return None
+    node, project = row['node_id'], Projects(db, settings, {})
+    first, last, messages = project.of(node)
+    ids = [r[0] for r in db.execute('SELECT event_id FROM doc_meaning_state WHERE event_id<? ORDER BY event_id DESC LIMIT ?', (row['upto'], limit))]
+    out = []
+    if len(messages) >= NEAREST and first:
+        days = max(row['since'], shifted(first, -MARGIN)), shifted(last, MARGIN + 1)
+        found = [r[0] for r in db.execute('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) AND deleted=0 AND occurred_at>=? AND occurred_at<? ORDER BY id', (json.dumps(ids), *days))]
+        for n in range(0, len(found), STEP):
+            for i, vector in graph.load_vectors(db, found[n:n + STEP], settings).items():
+                if closest([graph.cosine(vector, v) for v in messages.values()]) >= BESIDE_NEAR:
+                    out.append(i)
+    return node, out, ids[-1] if len(ids) == limit else None
+
+
+def again_here(store, *given):
+    with store.connect() as db:
+        return again(db, *given)
+
+
 def look_here(store, *given):
     with store.connect() as db:
         return look(db, *given)
@@ -313,16 +368,20 @@ def quiet(config, now=None):
     return QUIET[0] <= at < QUIET[1]
 
 
-def step(store, config, limit=STEP, look=look_here):
-    """One background step. Returns how many documents were looked at."""
+def step(store, config, limit=STEP, look=look_here, again=again_here):
+    """One background step. Returns how many documents were looked at, or are to be again."""
     settings = embeddings.settings(config) if on(config) else None
     if not settings or quiet(config):
         return 0
     with store.connect() as db:
-        if (not graph._table(db, 'event_vectors') or apart.running(db, config)
-                or not db.execute(WAITING, {'model': settings.get('model', ''), 'dims': int(settings.get('dims', 256)), 'mark': mark_of(settings), 'limit': 1}).fetchone()
-                and not db.execute(LEFT, {'limit': 1}).fetchone()):
+        if not graph._table(db, 'event_vectors') or apart.running(db, config):
             return 0
+        if not db.execute('SELECT 1 FROM doc_meaning_projects LIMIT 1').fetchone():  # as they are now, before a document is looked at
+            db.executemany('INSERT INTO doc_meaning_projects(node_id,messages,people,last,since,upto) VALUES(?,?,?,?,?,NULL)', grown(db))
+        waits = (db.execute(WAITING, {'model': settings.get('model', ''), 'dims': int(settings.get('dims', 256)), 'mark': mark_of(settings), 'limit': 1}).fetchone()
+                 or db.execute(LEFT, {'limit': 1}).fetchone())
+    if not waits:
+        return compare_again(store, config, again)
     found = look(store, config, limit) or []
     for n in range(0, len(found), PART):
         with store.connect() as db:
@@ -336,6 +395,23 @@ def step(store, config, limit=STEP, look=look_here):
                                (node, event_id, json.dumps(messages), beside, int(node.split(':', 1)[1])))
                 db.execute('INSERT OR REPLACE INTO doc_meaning_state(event_id,version,mark) VALUES(?,?,?)', (event_id, version, mark_of(settings)))
     return len(found)
+
+
+def compare_again(store, config, again):
+    """The documents that may be on a project that grew, back in line (look). Returns how many."""
+    with store.connect() as db:
+        db.executemany('INSERT OR REPLACE INTO doc_meaning_projects(node_id,messages,people,last,since,upto) VALUES(?,?,?,?,?,9223372036854775807)', grown(db))
+        if not db.execute('SELECT 1 FROM doc_meaning_projects WHERE upto IS NOT NULL LIMIT 1').fetchone():
+            return 0
+    found = again(store, config)
+    if not found:
+        return 0
+    node, ids, upto = found
+    with store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        db.execute('UPDATE doc_meaning_projects SET upto=? WHERE node_id=?', (upto, node))
+        db.execute('DELETE FROM doc_meaning_state WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))
+    return len(ids)
 
 
 def take_off(db, node, event_id, now, back=False):

@@ -2,7 +2,7 @@
 
     python3 evals/doc-about/placed.py FOLDER --set tune work held check fresh [--signs people,neighbors] [--each] [--show]
 
-FOLDER is where the free model is (by_meaning.py); the vectors it makes are kept there (placed.json). No model that costs money."""
+FOLDER is where the free model is (by_meaning.py). No model that costs money."""
 import argparse
 import collections
 import datetime as dt
@@ -43,8 +43,7 @@ def passages(title, text):
 
 class World:
     def __init__(self, folder, name):
-        self.cache_at = Path(folder) / 'placed.json'
-        self.cache = json.loads(self.cache_at.read_text()) if self.cache_at.exists() else {}
+        self.cache = {}
         config = {'meaning_search': True, 'database': str(Path(folder).resolve() / 'none.sqlite')}
         search_files.ready(config)
         self.settings = local.settings(config)
@@ -65,7 +64,6 @@ class World:
             d['vectors'] = [v], self.embed(passages(d['title'], d['text']))
             d['said'] = about_rules.judge(self.known, d['title'], d['text'], d['folder'])
             d['words'] = {w.text for w in about_rules.words_of(d['title'] + '\n\n' + d['text']) if w.capital}
-        self.cache_at.write_text(json.dumps(self.cache))
 
     def embed(self, pairs):
         texts = [embeddings.document(*p) for p in pairs]
