@@ -1382,8 +1382,11 @@ class FactsStore:
             stored = {r['fact_id']: embeddings.unpack(r['vector']) for r in db.execute('SELECT fact_id,vector FROM fact_vectors WHERE model=?', (key,))}
         missing = [f for f in facts if f['id'] not in stored]
         if missing:
-            vectors = embeddings.embed(settings, [embeddings.document('none', f['text']) for f in missing] + [asked], timeout)
-            if keep:
+            have = self.asked_vectors.held(settings, asked) if keep else None
+            vectors = embeddings.embed(settings, [embeddings.document('none', f['text']) for f in missing] + ([] if have else [asked]), timeout)
+            if have:
+                vectors = [*vectors, have]
+            elif keep:
                 self.asked_vectors.put(settings, asked, vectors[-1])
             with self.connect() as db:
                 save_fact_vectors(db, key, missing, vectors)

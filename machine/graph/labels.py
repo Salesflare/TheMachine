@@ -10,6 +10,7 @@ import json
 import sqlite3
 
 from machine import folding
+from machine.graph import name_starts
 
 ALIKE = 4          # labels that start with the same word are one line from this many ("Customer (at Globex, at Initech, …)")
 TAILS = 6          # of those, how many say how they go on
@@ -21,9 +22,7 @@ HINTED = 8         # records with the label asked for, at most
 def _labeled(db, kinds=('person', 'org')):
     """[(label, {'id', 'kind', 'name'})] of every record with one, those the owner is most in touch with first."""
     try:
-        rows = db.execute("SELECT id,kind,name,json_extract(info,'$.role') role FROM graph_nodes WHERE kind IN (SELECT value FROM json_each(?)) "
-                          "AND json_extract(info,'$.role')<>'' ORDER BY strength DESC,rowid",  # few have one: the rest is never handed over
-                          (json.dumps(list(kinds)),)).fetchall()
+        rows = name_starts.labeled(db, kinds)
     except sqlite3.OperationalError:
         return []  # no Graph yet
     return [(' '.join(str(r['role']).split()), {'id': r['id'], 'kind': r['kind'], 'name': r['name'] or r['id']}) for r in rows if str(r['role'] or '').strip()]

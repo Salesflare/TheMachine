@@ -334,8 +334,19 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     order; `tests/graph_equality.py` checks a store's Graph equals a build from scratch after each kind of change.
   - `machine/app/search_ask.py` (`SearchAskApp`): Ask from search: the messages a question in Search finds in the area
     in view and the one-shot turn that answers it (`search_ask.py` has the prompt and the answer).
+  - `machine/search/changed_accounts.py`: the bank accounts Ask leaves out of what its turn reads: changed, or from another
+    address than the party writes from. By shape, in every language; no model.
+  - `machine/search/passed_on.py`: what others wrote about someone the Machine doesn't know ("the roofer"): when Ask may pass it on, with who
+    wrote it and when, and when not (health, money and law: only what the owner wrote).
+  - `machine/app/ask_people.py`: which of someone's messages a question about them reads, in groups too: by words, by meaning,
+    just before the subject was named in one of their chats, and their newest, with what stands right beside the best of them.
+  - `machine/app/ask_time.py`: the weeks before a feast or birthday a question asks for, and the messages that name the day it asks about (`search_time`).
+  - `machine/app/ask_joined.py`: one question asked twice at once (the search box and the results page) is made once, and
+    one typed over since stops.
   - `machine/graph/labels.py`: people and organizations by what they are to the owner ("my accountant", "our bank"): the
     labels Ask's first turn picks from by meaning, and the hint the lookups by name give when no one has that name.
+  - `machine/graph/name_starts.py`: where the names of organizations, projects and people begin or have a word, and who has a label:
+    small lists Ask looks in instead of reading every record for a question, made again when a name or info changes
   - `machine/app/ask_connections.py`: a question about the owner's own mailbox or chat account: the list the first turn
     picks from, the check of what it picks, and what the Machine knows of it (how it is doing in Connections' own words,
     up to when it was read, or not connected).

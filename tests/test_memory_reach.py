@@ -318,7 +318,8 @@ class MemoryReach(unittest.TestCase):
         self.assertIn(SAID, found)
         for text in outside[:3]:
             self.assertNotIn(text, found)
-        # embeddings on but the server down: the words again
+        # embeddings on but the server down, for a question not asked a moment ago (its vector would still be there): the words again
+        self.store.asked_vectors = type(self.store.asked_vectors)()
         with patch.object(embeddings, 'embed', side_effect=embeddings.EmbeddingError('down')):
             found = ask(seats)
         self.assertIn(SAID, found)

@@ -1,0 +1,153 @@
+"""The time of a question as a preference (`search_time`, machine/app/ask_time.py): the weeks before a feast or birthday, messages that name
+the day asked about, and the best from another time. The questions are those of evals/ask-questions/cases-6.json, all made up."""
+import datetime as dt
+import json
+import unittest
+from unittest import mock
+
+import test_ask_people as tp
+from machine.app import ask_time
+from machine.owner_error import OwnerError
+from machine.search import ask as search_ask
+from machine.shared_graph import core as shared_graph
+
+UTC = dt.timezone.utc
+TODAY = dt.date(2026, 11, 9)
+
+
+class Around(unittest.TestCase):
+    def test_a_feast_is_the_weeks_before_it(self):
+        ((since, until),) = ask_time.around({'day': dt.date(2025, 12, 25)}, UTC, TODAY)
+        self.assertEqual((since[:10], until[:10]), ('2025-12-04', '2025-12-28'))
+        self.assertEqual(ask_time.around({'day': None}, UTC, TODAY), [])
+
+    def test_a_feast_whose_weeks_have_not_begun_is_last_years(self):
+        self.assertEqual([ask_time.when(day, TODAY) for day in (TODAY + dt.timedelta(days=21), TODAY + dt.timedelta(days=22), dt.date(2025, 12, 25), dt.date(2028, 2, 29))],
+                         [TODAY + dt.timedelta(days=21), (TODAY + dt.timedelta(days=22)).replace(year=TODAY.year - 1), dt.date(2025, 12, 25), dt.date(2027, 3, 1)])
+        self.assertEqual(ask_time.around({'day': dt.date(2026, 12, 25)}, UTC, dt.date(2026, 11, 9)), ask_time.around({'day': dt.date(2025, 12, 25)}, UTC, dt.date(2026, 11, 9)))
+
+    def test_a_birthday_is_the_last_one_and_the_next_when_it_is_near(self):
+        days = lambda month, day: [since[:4] for since, _ in ask_time.around({'day': 'birthday'}, UTC, TODAY, {'month': month, 'day': day})]
+        self.assertEqual(days(9, 4), ['2026'])
+        self.assertEqual(days(12, 20), ['2026', '2025'])
+        self.assertEqual(days(1, 2), ['2026', '2025'], 'from the weeks before it, so the year before')
+        self.assertEqual(len(days(2, 29)), 1)
+        self.assertEqual(ask_time.around({'day': 'birthday'}, UTC, TODAY), [], 'nobody knows theirs')
+
+    def test_the_first_turn_says_the_day_only_when_it_is_asked_for(self):
+        self.assertNotIn('feast', search_ask.plan_prompt('q', TODAY))
+        self.assertIn('feast', search_ask.plan_prompt('q', TODAY, feasts=True))
+
+
+class Cases(unittest.TestCase):
+    FILE = 'cases-6.json'
+    setUpClass = classmethod(lambda cls: tp.start(cls, cls.FILE))
+    ask, case = tp.Cases.ask, tp.Cases.case
+
+    def setUp(self):
+        self.app.config['search_time'] = True
+        self.addCleanup(self.app.config.pop, 'search_time', None)
+        self.addCleanup(self.app.config.pop, 'chat_stretches', None)
+
+    def test_the_messages_that_answer_are_read(self):
+        missed = []
+        for case in self.world['cases']:
+            if case['kind'] == 'time':
+                _, prompts = self.ask(case)
+                missed += [case['id'] for need in case['needs'] if not prompts or f'<<<{need}' not in prompts[0]]
+                self.assertLessEqual(len(prompts[0]), search_ask.PROMPT_CHARS + 200)
+        self.assertEqual(missed, [])
+
+    def test_what_was_said_around_a_hit_is_read_with_it(self):
+        case = self.case('guitar-fr')
+        _, prompts = self.ask(case)
+        self.assertNotIn('Allora chiedo', prompts[0] if prompts else '')
+        self.app.config['chat_stretches'] = True
+        missed = []
+        for case in self.world['cases']:
+            if case['kind'] == 'stretch':
+                _, prompts = self.ask(case)
+                missed += [case['id'] for need in case['needs'] if not prompts or f'<<<{need}' not in prompts[0]]
+                self.assertLessEqual(prompts[0].count('whatsapp beside from'), 8)
+        self.assertEqual(missed, [])
+
+    def test_the_first_turn_is_told_the_languages_of_their_messages(self):
+        """So its words for the subject are in those too: someone's message is found by words in its own language."""
+        said = {'Dutch': 'ik heb het nog niet gezien maar we gaan er morgen naar kijken', 'English': 'we have not seen it yet but they will look at it for you'}
+        rows = [{'kind': 'whatsapp.message', 'body': body, 'title': '', 'metadata': {}} for body in said.values() for _ in range(6)]
+        self.app.__dict__.pop('_ask_spoken', None)
+        self.addCleanup(self.app.__dict__.pop, '_ask_spoken', None)
+        with mock.patch.object(self.app, 'search_ask_recent', return_value=rows) as read:
+            self.assertEqual(sorted(self.app.search_ask_spoken('all')), ['Dutch', 'English'])
+            self.app.search_ask_spoken('all')
+            self.assertEqual(read.call_count, 1, 'kept until tomorrow')
+        self.assertIn("in the question's language, English, Dutch.", search_ask.plan_prompt('q', TODAY, spoken=['Dutch', 'English']))
+
+    def test_nothing_of_the_other_side_is_read(self):
+        """A question with Work in view reads no chat of a Personal account: not theirs, not what names the day, not what stands around a hit."""
+        self.app.config['chat_stretches'] = True
+        prompts, seen = [], []
+        real = self.app.store.events
+        self.addCleanup(setattr, self.app.store, 'events', real)
+
+        def events(accounts, *args, **kw):
+            rows = real(accounts, *args, **kw)
+            seen.extend(r['account_id'] for r in rows)
+            return rows
+        self.app.store.events = events
+        for case in self.world['cases']:
+            def model(config, text, plan=case['plan']):
+                if 'reply with one JSON object' in text:
+                    return json.dumps({**tp.PLAN, **plan})
+                prompts.append(text)
+                return 'x [1].\nABOUT 1'
+            self.app.ask_model = model
+            search_ask._asked.clear()
+            self.app.action('search_ask', {'query': case['q'], 'area': 'work'}, owner_dashboard=True)
+        self.assertTrue(prompts and seen)
+        self.assertEqual(set(seen), {'acme'}, 'only the Work mailbox')
+        self.assertNotIn('whatsapp', ''.join(prompts))
+
+    def test_a_thread_about_their_own_life_stays_out_of_work_beside_a_hit_too(self):
+        rows = [{'id': 1, 'kind': 'whatsapp.message', 'account_id': 'wa', 'metadata': {'chat_id': 'private@g.us'}}, {'id': 2, 'kind': 'whatsapp.message', 'account_id': 'wa', 'metadata': {'chat_id': 'team@g.us'}}]
+        thread = shared_graph.thread_of(rows[0]['kind'], rows[0]['metadata'], 1)
+        with self.app.store.connect() as db:
+            shared_graph.ensure(db)
+            db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES(?,'personal','2026-11-09')", (thread,))
+        self.addCleanup(self.clear)
+        with mock.patch.object(self.app.store, 'events', lambda *a, **k: rows), mock.patch.object(self.app, 'search_ask_within', lambda *a: ['wa']):
+            self.assertEqual([r['id'] for r in self.app.search_ask_event_rows([1, 2], 'work')], [2])
+            self.assertEqual([r['id'] for r in self.app.search_ask_event_rows([1, 2], None)], [1, 2])
+
+    def clear(self):
+        with self.app.store.connect() as db:
+            db.execute('DELETE FROM share_threads')
+
+    def test_it_is_only_in_the_owners_own_dashboard(self):
+        with self.assertRaisesRegex(OwnerError, 'only in your own dashboard'):
+            self.app.action('search_ask', {'query': 'where is Eva now', 'area': 'all'}, owner_dashboard=False)
+
+    def test_a_question_without_spaces_is_asked(self):
+        self.assertTrue(self.ask(self.case('boat-ja'))[1])
+        self.assertEqual(self.app.action('search_ask', {'query': '予定', 'area': 'all'}, owner_dashboard=True), {'none': True})
+
+    def test_one_from_another_time_is_marked_and_off_it_is_not_there(self):
+        _, prompts = self.ask(self.case('discount-en'))
+        self.assertRegex(prompts[0], r'another time from [^\n]*Discount\n<<<We can live')
+        self.app.config['search_time'] = False
+        _, prompts = self.ask(self.case('discount-en'))
+        self.assertNotIn('We can live', prompts[0])
+
+    def test_a_day_named_last_year_is_not_this_one(self):
+        with self.app.store.connect() as db:
+            wa = [a['id'] for a in self.world['accounts'] if a['id'] == 'wa']
+            day = dt.date(2026, 11, 14)
+            found = ask_time.naming(db, wa, day, day)
+            bodies = [r[0] for r in db.execute('SELECT body FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(found),))]
+            self.assertTrue(bodies and all('14 november' in b for b in bodies))
+            self.assertEqual(ask_time.naming(db, wa, day.replace(year=2024), day.replace(year=2024)), [])
+            self.assertEqual(ask_time.naming(db, wa, day, day + dt.timedelta(days=9)), [], 'a week is no day')
+
+
+if __name__ == '__main__':
+    unittest.main()
