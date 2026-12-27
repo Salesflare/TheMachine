@@ -8,6 +8,7 @@ from unittest.mock import patch
 from machine import fast_paths, speed_days
 from machine.app.settings_actions import activity_report
 from machine.config import LOG
+from machine.engine import turn_log
 from machine.store import open_drafts
 from test_draft_on_open import DraftOnOpen
 from test_one_turn import OneTurn
@@ -143,6 +144,20 @@ class Opened(unittest.TestCase):
         self.assertTrue(self.open(sid)); self.step()
         self.assertEqual((self.row(sid)['status'], len(self.asked), self.starts()), ('prepared', 1, []))
         self.assertIn('quote.pdf', self.asked[0])
+
+
+class TurnsLine(unittest.TestCase):
+    def test_a_file_is_told_by_its_sort_never_by_its_name(self):
+        for path, sort in (('/home/x/skills/a-name/SKILL.md', 'skill'), ('USER.md', 'about'), ('memory/a-name.md', 'notes'),
+                           ('data/assistant-attachments/j/a-name.pdf', 'attachment'), ('/home/x/a-name.txt', 'file'), (None, 'file')):
+            self.assertEqual(turn_log.named('read', {'path': path}), 'read.' + sort)
+
+    def test_a_page_that_was_not_at_rest_is_marked(self):
+        turns = turn_log.Turns()
+        turns.asked({})
+        turns.called('browser', {'action': 'act', 'kind': 'click'}, 2.6, slow='asked')
+        turns.called('browser', {'action': 'open'}, 0.4, slow='a name of theirs')
+        self.assertTrue(turns.line().endswith(' browser.click:2.6~asked browser.open:0.4'), turns.line())
 
 
 if __name__ == '__main__':

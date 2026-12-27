@@ -1268,7 +1268,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('status',self.start_status(job),start_message.NEWER)  # what most runs asked for first (start_status.py)
         except Exception as error:LOG.error('start status error=%s',type(error).__name__)
         try:  # the calls of its earlier runs, short: read once the start that holds them went (preparation_gateway)
-            text=self.start_history(job,start_status.HISTORY_CHARS if start.limit>PROMPT_LIMIT else start_status.SHORT_HISTORY_CHARS)  # a long one only where nothing else has to go for it
+            text=self.start_history(job)
             if text:
                 request['_history_read']=True
                 start.add('no_history' if text.strip()==start_status.NO_HISTORY else 'history',text,start_message.NEWER,lambda:request.pop('_history_read',None))

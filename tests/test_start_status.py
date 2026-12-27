@@ -60,7 +60,7 @@ class StartStatus(unittest.TestCase):
     def test_history_without_room_or_too_long_is_still_read_first(self):
         for change in ({'room': 3000}, {}):
             sid = self.suggest() if change else self.app.action('suggest', {'dedupe_key': 'other', 'title': 'Slides', 'body': 'b', 'event_ids': [2]})['id']
-            with self.subTest(change=change), patch.object(start_status, 'SHORT_HISTORY_CHARS', 8000 if change else 10):
+            with self.subTest(change=change), patch.object(start_status, 'HISTORY_CHARS', 8000 if change else 10):
                 message = self.again(sid, **change)
                 self.assertNotIn(start_status.HISTORY, message)
                 run = self.run_of(sid)
@@ -69,17 +69,6 @@ class StartStatus(unittest.TestCase):
                 self.assertIn('Read preparation_history first', refused['reason'])
                 self.app.action('preparation_history', {'job_id': run['job_id']})
                 self.assertTrue(self.write(run['job_id'], 'c2')['active'])
-
-    def longer(self, limit):
-        sid = self.suggest()
-        with patch.object(self.app, 'start_limit', return_value=limit), patch.object(start_status, 'SHORT_HISTORY_CHARS', 10):
-            return start_status.HISTORY in self.again(sid), self.run_of(sid)['history_read']
-
-    def test_a_longer_history_goes_where_the_start_has_the_room(self):
-        self.assertEqual(self.longer(200000), (True, 1))
-
-    def test_a_longer_history_stays_out_of_a_start_with_less_room(self):
-        self.assertEqual(self.longer(60000), (False, 0))
 
     def test_a_start_that_did_not_go_marks_nothing(self):
         sid = self.suggest()
