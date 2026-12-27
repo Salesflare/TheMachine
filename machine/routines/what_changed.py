@@ -7,6 +7,8 @@ judging, checks and tables are Connect the dots' (machine/routines/opportunities
 import datetime as dt
 import itertools
 import json
+import math
+from collections import Counter
 
 from machine import abilities
 from machine.people import follow_ups
@@ -41,7 +43,9 @@ blocker (launch), a current concrete need for a recommended provider (need), or 
 significant choice the owner made in a message they SENT (decision). Every proposal must also have "change":
 "launch", "need" or "decision", next to "value"; a proposal without it is discarded.
 No speculation, future releases, repeated news, check-ins, anniversaries, unresolved ownership, other people's
-needs, mixed personal/work matters or generic outreach. Reject if uncertain. Quote both bodies including the
+needs, mixed personal/work matters or generic outreach. The new message was already handled on its own: if someone who
+reads only that one would do the same (answer it, send what it asks for, decide what it asks), reject. The older
+message must change what the owner does. Reject if uncertain. Quote both bodies including the
 reason and the change. Give the actual draft or comparison, never an instruction to draft one. For a decision
 compare the alternative on the changed assumption.
 The owner reads the to-do cold, with no name for this check. Its "why" starts with what changed against what, in
@@ -140,7 +144,7 @@ def pairs(db, accounts, area, own, slack, current):
     since = (current - dt.timedelta(days=RECENT)).isoformat()
     until = (current - dt.timedelta(days=dots.WINDOW_DAYS)).isoformat()
     kinds, ids = json.dumps(KINDS), json.dumps(sorted(accounts))
-    found, ranked = {}, []
+    found, matched = {}, []
     for account in accounts:
         rows = db.execute(f"SELECT {FIELDS} FROM events WHERE account_id=? AND deleted=0 AND history=0 AND side=? "
                           "AND kind IN (SELECT value FROM json_each(?)) AND occurred_at BETWEEN ? AND ? ORDER BY occurred_at DESC LIMIT ?",
@@ -173,18 +177,32 @@ def pairs(db, accounts, area, own, slack, current):
                 score = len(stems & set(dots.terms(old['events'][0]['title'] + ' ' + old['events'][0]['body'])))
                 if score < 2 or old['events'][0]['sent'] and new['events'][0]['sent']:
                     continue  # the owner writing the same thing twice (a template) changes nothing they don't know
-                keys = [old['key'], new['key']]
+                keys = (old['key'], new['key'])
                 found.update(zip(keys, (old, new)))
-                # The same sender again is mostly a check-in, a reminder or an anniversary: judged after the rest. A choice
-                # the owner wrote to someone who now reports a change is not.
-                again = not old['events'][0]['sent'] and bool(set(old['people']) & set(new['people']))
-                ranked.append(((old['via'], new['via']), (again, -score, hit['rank']), keys))
-    # Channel pairs take turns, best first within each: a busy mailbox's long mail matches more words than a chat
-    # message ever can, and would otherwise fill every judging slot.
-    turns = {}
-    for channels, order, keys in sorted(ranked, key=lambda r: r[1]):
-        turns.setdefault(channels, []).append(keys)
-    return found, [keys for group in itertools.zip_longest(*turns.values()) for keys in group if keys]
+                matched.append(keys)
+    return found, ordered(found, matched)
+
+
+def ordered(found, matched):
+    """[[older key, newer key]], the order they are judged in: only the first few are (GROUPS, BATCHES), in a busy week
+    one pair in ten. The words two messages share count by how rare they are among all messages found, so a product's
+    name says more than "invoice" and "week". Every message has its best pair judged before any has its second one, or
+    one long mail that resembles everything takes the slots."""
+    said = {k: set(dots.terms(t['events'][0]['title'][:100] + ' ' + t['events'][0]['body'])) for k, t in found.items()}
+    times = Counter(w for ws in said.values() for w in ws)
+    rare = {w: math.log(1 + (len(said) - n + 0.5) / (n + 0.5)) for w, n in times.items()}
+    rows = []
+    for a, b in dict.fromkeys(matched):
+        old, new = found[a], found[b]
+        # The same sender again is mostly a check-in, a reminder or an anniversary: judged after the rest. A choice the
+        # owner wrote to someone who now reports a change is not.
+        again = not old['events'][0]['sent'] and bool(set(old['people']) & set(new['people']))
+        rows.append((again, -math.fsum(rare[w] for w in said[a] & said[b]), a, b))
+    had, out = Counter(), []
+    for again, score, a, b in sorted(rows):
+        out.append((again, max(had[a], had[b]), score, [a, b]))
+        had.update((a, b))
+    return [r[-1] for r in sorted(out)]
 
 
 def phrase(db, word):
@@ -196,7 +214,7 @@ def phrase(db, word):
 
 def evidence(answer, old, new):
     change = answer.get('change')
-    if change not in ('launch', 'need', 'decision') or answer.get('value') != 3:
+    if change not in ('launch', 'need', 'decision') or answer.get('value') not in (2, 3):  # 2: useful, at most dots.LOW a week (dots.keep)
         return False
     if change == 'decision' and not old['sent']:
         return False

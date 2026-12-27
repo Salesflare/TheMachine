@@ -41,6 +41,26 @@ Best pairs first let long mail fill every judging slot: a chat message shares fe
 Machine the sample was all receipts, notices and the owner's own repeated template; taking turns by channel pair and
 leaving out what a program sent brought chats to the judges without losing any mail matter.
 
+Busy weeks (2026-12-27, plain code, no model): at most 16 pairs a side are judged, however many are found. Three more
+made-up owners' weeks, in English, Dutch and French, with ordinary mail and chats written by a model around the planted
+matters, 150 to 224 messages compared a week. How many planted matters get one of the 16:
+
+| | planted | search finds | turns by channel pair | rare shared words, every message's best pair first |
+|---|---|---|---|---|
+| software company (this case) | 9 | 9 | 6 to 7 | 9 |
+| architect, Dutch and English | 18 | 14 | 11 to 13 | 13 |
+| vet, French and English (not seen when the order was chosen) | 18 | 14 | 4 to 6 | 10 to 12 |
+
+Chats keep their place without turns: of the 20 planted matters with a chat in them, turns got 13 to 15 a week judged, this
+order 13 to 14. Twice the pairs found nothing more with this order. A proposal the judges call useful (value 2)
+now counts too, at most two a week: over six weeks with 65 planted matters 28 right instead of 25, none wrong.
+
+Weeks with nothing planted are the harder test. This order brings closer matches to the judges, and in 127 pairs of
+four such weeks they made 3 to-dos, two of them for a message that already asked for the same thing by itself (a demo, a
+bank statement). The turn now says that the older message must change what the owner does: 0 to-dos in those two weeks,
+and 0 in 96 pairs of three weeks not seen before. Over four small weeks (28 to 54 messages compared, 32 planted
+matters) it finds 11 with and without that rule.
+
 The first version missed the electrician and after-school matters in search (whole words only, so "electrician" never
 found "electricians"; the longest words of a message, matched in index order, filled the sample with old mail), lost
 a choice told to the same colleague (Connect the dots' rule that two threads need two people), and dropped findings
