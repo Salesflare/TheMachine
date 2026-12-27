@@ -417,7 +417,7 @@ impl Run {
     }
 
     /// The session goes on with this run's start as it was, the model's own notes of everything else, what it was told while it worked
-    /// word for word, and its last steps whole.
+    /// word for word, and its last steps whole but for the thoughts in them. Nowhere else does a call change what an earlier one sent.
     async fn fold(&mut self, before: u64) -> Result<(), Failed> {
         let began = Instant::now();
         if self.fold.is_empty() {
@@ -437,7 +437,7 @@ impl Run {
         }).cloned().collect();
         self.items = vec![self.start.clone(), Item::message(Role::User, &format!("{NOTES}{notes}"))];
         self.items.extend(told);
-        self.items.extend(steps);
+        self.items.extend(steps.into_iter().filter(|item| item.what != What::Thought)); // Claude refuses one whose session before it changed
         self.thought = 0;
         self.tell("fold", json!({"items": kept(&self.items), "ms": began.elapsed().as_millis() as u64, "before": before, "after": size(&self.items) + estimate(&self.instructions)}));
         Ok(())
