@@ -413,6 +413,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     personal event, found by plain code (`pairs`), one to-do per event (`grouped`) that names only its own side, raised
     once; later overlaps join it (`plan`). A block that only frames the day never clashes (`mark_frames`). The owner's
     dashboard reads the other side at view time (`annotate`), so no Fleet sees it.
+  - `machine/meetings/chat_plans.py`: what the owner agreed in a chat to do on a day, as the batched review answers it (`plans`, flag `chat_plans`, off): the field, its rule and what plain code checks. `machine/app/plan_days.py` stops a plan only where the quoted words surely say another day; what it can't read, the model's day stands, and `machine/app/plan_todos.py` (`PlanTodosApp`) makes the to-do with its Add to calendar step, only on a model that passed `evals/chat-plans`; no table
   - `machine/meetings/bookings.py` and `machine/knowledge/trip_notes.py` with `machine/app/trips.py` (`TripsApp`): booking mail without structured data
     read by one small background call for a few mails at a time, so it lands on its trip too.
   - `machine/briefings/prep.py` with `machine/app/meeting_prep.py` (`MeetingPrepApp`): before a meeting with people

@@ -95,7 +95,7 @@ function chatDiff(a,b){const x=String(a).split(/(\s+)/),y=String(b).split(/(\s+)
  return html`${out.map(([k,t])=>k==='='?t:k==='-'?(t.trim()?html`<del>${t}</del>`:''):html`<ins>${t}</ins>`)}`}
 // The card's own pieces for the chat, taken from the card as the dashboard draws it, so they stay the same.
 // The card's own sends (their state refreshes every 2 s while one goes out): what the chat's draft says under it
-const chatSends=s=>taskActions(s).filter(a=>SENDS.includes(a.kind)).map(a=>({a,st:a.state||s.action_status})).filter(x=>x.st?.status);
+const chatSends=(s,ok=a=>SENDS.includes(a.kind))=>taskActions(s).filter(ok).map(a=>({a,st:a.state||s.action_status})).filter(x=>x.st?.status);
 const chatGoing=st=>['sending','checking'].includes(todoSendPhase(st));
 const chatFailed=st=>todoSendPhase(st)==='failed';
 const chatSendOn=()=>lazyIn('sendcancel')||(lazyRun('sendcancel',paintChat),false);

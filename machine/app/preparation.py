@@ -1634,6 +1634,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except Exception as error:loop_failed(LOG,'result check',error)
             try:self.clash_step()
             except Exception as error:LOG.error('calendar clash error=%s',type(error).__name__)
+            try:self.plan_step()  # what a chat agreed, in the calendar by now (plan_todos.py)
+            except Exception as error:loop_failed(LOG,'chat plans',error)
 
     def preparing_page(self, suggestion_id):
         """The address a task's running (or stuck, not on a sign-in) preparation left off at in the browser (task_page), or None."""

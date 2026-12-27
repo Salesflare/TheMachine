@@ -3,7 +3,7 @@ title: Calendar
 area: calendar
 summary: The week ahead in one place: meetings, to-dos that are due, snoozed to-dos and promises.
 covers: tab:calendar
-code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
 ---
 ## What it shows
@@ -117,6 +117,16 @@ With a self-hosted Machine you can also pick your own Photon address lookup, or 
 A to-do can offer a change too, like a pick-up to add. It shows exactly what changes, and only your **Add**, **Save** or **Delete** makes it. On your own Google calendar it can also [invite people](google-calendar.md#invite-people-from-a-to-do).
 
 No meetings yet? Without a calendar, **Connect your calendar** opens Connections: connect [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) or [another calendar](other-calendars.md).
+
+## Plans from your chats
+
+When you agree with someone in a chat to do something on a day, like "Saturday at 2 at ours" and "yes!", your Machine can make a to-do that offers it for your Google Calendar. **Add to calendar** adds it. Nothing is added until you tap it, nobody is invited, and it sends no notification.
+
+It needs a yes from one side and a question from the other, one of them you, in the same chat. A maybe, a joke, or a plan between others in a group gives nothing. Each plan comes up once, and not at all when a calendar already has it. When the plan is called off or moves, or you add it yourself, its to-do closes. An event you already added stays in your calendar: change it there.
+
+When nobody said how long, it takes an hour. Without a time, it's for the whole day.
+
+This is still being tested and is off. On a Machine you run yourself, `chat_plans` in `config.json` turns it on. It works while GPT-6.2 Sol reads your messages, the one [model](model.md) that did well enough in our tests.
 
 ## Clashes with your other calendar
 

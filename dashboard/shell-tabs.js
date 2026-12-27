@@ -87,10 +87,12 @@ let wakeTimer=null;
 function browserPill(st){const u=String(st?.browser_link||''),ok=/^https?:\/\//i.test(u),p=$('#settings-browser');for(const a of [$('#open-browser'),p?.querySelector('a')]){if(!a)continue;if(ok)a.href=u;else a.removeAttribute('href')}$('#open-browser').hidden=!ok;if(p)p.hidden=!ok}
 function wakeSnoozed(st){const now=Date.now(),next=wakeDue(st?.suggestions);
  clearTimeout(wakeTimer);if(next<Infinity&&next-now<864e5)wakeTimer=setTimeout(()=>refresh(true),next-now+3000);return st}
+// What the owner just pressed is done within seconds: read again every 2 s until it is, for a calendar or document change as for a message.
+// A merge (it runs tests) and a finish (an agent works) take longer and wait for the ordinary poll.
 // Follow-ups going out spaced (30-45 s apart) are watched every 5 s: their progress to-do moves on without a 2 s poll for minutes.
-let sendTimer=null;const sendWatch=()=>{clearTimeout(sendTimer);const busy=s=>chatSends(s).some(x=>['queued','sending'].includes(x.st.status)),batch=(state.follow_up_progress||[]).some(p=>p.going);
- const quick=(state.suggestions||[]).some(s=>busy(s)&&!(batch&&s.follow_up)),rewriting=fr?.changing.size>0;  // the review's Change: every 3 s until each rewrite is back
- if(quick||batch||rewriting)sendTimer=setTimeout(()=>{refreshWhenReady();if(chatId)chatPoll()},quick?2000:rewriting?3000:5000)};
+const sendWatch=()=>{clearTimeout(sendWatch.t);const batch=state.follow_up_progress?.some(p=>p.going),
+ wait=state.suggestions?.some(s=>!(batch&&s.follow_up)&&chatSends(s,a=>!/merge|finish/.test(a.kind)).some(x=>/queued|sending/.test(x.st.status)))?2e3:fr?.changing.size?3e3:batch&&5e3;  // fr.changing: the review's Change, every 3 s until each rewrite is back
+ if(wait)sendWatch.t=setTimeout(()=>{refreshWhenReady();if(chatId)chatPoll()},wait)};
 // A status read that started before an edit shown at once (a rename) is older than the screen: read again instead of
 // putting the old value back for a moment.
 let localEdits=0;
