@@ -77,7 +77,7 @@ from machine.app import shop_todos
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
 from machine import talk_live
-from timeutil import local_tz, now
+from timeutil import clock, local_tz, now
 from machine import todo_areas
 from machine import owner_name
 from machine import todo_states
@@ -1579,8 +1579,19 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             seen[request['job_id']]=(action,reason)
             LOG.warning('gateway call unavailable kind=%s action=%s reason=%s',kind,action,reason)
 
+    def tidy_lost_tabs(self):
+        with self.store.connect() as db:
+            if not db.execute('SELECT 1 FROM runtime_runs LIMIT 1').fetchone():
+                return
+        from machine.engine.tools import browser_left  # only where our engine ran: an app that has it off loads none of it
+        browser_left.tidy(self, clock())
+
     def preparation_worker(self):
+        tidy = time.monotonic() + 120  # once per start, when what the restart cut off is taken up or known as lost
         for _ in rounds(self.stop, 5):
+            if tidy and time.monotonic() > tidy:
+                tidy = None
+                threading.Thread(target=self.tidy_lost_tabs, name='lost-tabs', daemon=True).start()
             try:self.ahead_hold_step()
             except Exception as error:loop_failed(LOG,'drafts ahead',error)
             try:self.ahead_rank_step()
