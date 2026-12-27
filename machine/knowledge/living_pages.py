@@ -1,8 +1,8 @@
 """The owner's private pages (the Pages tab): kept, changed, undone and read. What a page is, is machine/knowledge/page_shape.py's; the numbers
 on it are machine/knowledge/page_figures.py's and are read each time it is shown. Here: the page as it is stored (note_pages, kind
-'living', the whole page in `data`), the owner's sentence through the small model with a time limit, the tables read
-from their messages (look_up, read again only when those messages change), a page that waits for a service's first read
-(`wants`), and the pages made before 2026-12-22, which had copies of numbers in them (converted)."""
+'living', the whole page in `data`), the owner's sentence through the small model with a time limit (what is on the page or in the
+numbers there are is done at once), a page that waits for a service's first read
+(`wants`), a table read in plain code where our engine can't (look_up; what has to be found in their messages is work of its own, machine/knowledge/page_work.py), and the pages made before 2026-12-22, which had copies of numbers in them (converted)."""
 import datetime as dt
 import hashlib
 import json
@@ -14,6 +14,7 @@ from machine.search import embeddings
 from machine.knowledge import note_pages
 from machine.knowledge import page_figures as figures
 from machine.knowledge import page_shape as shape
+from machine.knowledge import page_work
 from machine.search import passages
 from machine.routines import triggers as routine_triggers
 import timeutil
@@ -24,10 +25,9 @@ from machine.store import browsing_refs
 from machine.store import events as event_store
 
 LOG = logging.getLogger('personal-assistant')
-LIMIT = 20  # seconds a sentence may take, all its model calls together
+LIMIT = 60  # seconds to understand a sentence; what it asks to find takes its own time (page_work)
 UNDOS = 20
-CAP = 4  # times a day a page's tables are read again, or a sentence that waits is tried
-DEBOUNCE = 600
+CAP = 4  # times a day a sentence that waits is tried
 MESSAGES = 24  # a table is read from, and the meetings ahead
 NEAR = .2  # how close in meaning is worth a look: lower than a search shows, as the model reads what is found
 KEPT = ('title', 'days', 'blocks', 'auto')  # what Undo brings back; auto: the name the page got by itself
@@ -100,7 +100,8 @@ def index(db):
         if not row['title'] and kept.get('blocks') == [] and not kept.get('wants'):
             note_pages.remove_living(db, row['id'], timeutil.now())
         else:
-            items.append(dict(id=note_pages.node_id(row['id']), name=row['title'] or (kept.get('wants') or {}).get('say') or '', changed=row['updated_at']))
+            items.append(dict(id=note_pages.node_id(row['id']), name=row['title'] or (kept.get('wants') or {}).get('say') or '', changed=row['updated_at'],
+                              **({'making': True} if page_work.active(kept) and not kept['work'].get('quiet') else {})))
     return dict(items=items)
 
 
@@ -129,6 +130,10 @@ def shown(app, db, page, data, withheld):
         rows = app.store.events(accounts, event_ids=ids, search_db=db) if ids and accounts else []
         return {r['id']: {k: r[k] for k in ('id', 'title', 'kind', 'occurred_at')} for r in rows if not withheld(r) and r['kind'] not in kinds.BROWSING}
     out = shape.view(page, data, there)
+    work = page.get('work') if page_work.waits(page) or page_work.active(page) else None  # what still waited can be gone from the page
+    out['work'] = {k: work.get(k) for k in ('state', 'why', 'until', 'doing', 'say', 'quiet')} if work else None
+    if work and work['state'] == 'waiting' and not work.get('why'):
+        out['work']['behind'] = any(p['id'] != page['id'] and p['work']['state'] == 'running' for p in page_work.pages(db))  # another page goes first
     wants = out['wants']
     if wants and wants['why'] == 'connect' and wants['service'] not in data['not_connected']:
         out['wants'] = dict(wants, why='reading')  # connected since
@@ -236,22 +241,22 @@ def say(app, node, request, waited=False):
     if cannot and cannot.get('why') == 'brand':
         what = not_followed(str(cannot.get('what') or ''), request, data)
         cannot = dict(cannot, what=what) if what else None if ops else dict(why='data')
-    filled, missed, known = [], False, shape.name_words((), [*request.split()[1:], *brands(told)])
+    known, finds = shape.name_words((), [*request.split()[1:], *brands(told)]), [op for op in ops if op.get('find')]
     for op in ops:
-        if op.get('find'):
-            op['found'] = look_up(app, run, op, known=known, near=not by_name)  # a service that isn't connected: only messages that say so
-            if not op['found']:
-                missed = True
-                cannot = cannot or (dict(why='connect', what=by_name[0]) if by_name else dict(why='data', what=str(op.get('title') or '')))
-                continue
-        filled.append(op)
-    if missed:
-        filled = [o for o in filled if o.get('op') != 'remove']  # what was to come in its place isn't there
-    for op in filled:
-        if isinstance(op.get('title'), str):
+        if isinstance(op.get('title'), str) and op not in finds:
             op['title'] = shape.sentence(op['title'], op['language'], known)
-    if filled and all(o.get('op') in ('rename', 'period') for o in filled) and missed and not page['title'] and not page['blocks']:
-        filled = []  # a name for a page that got nothing to show
+    for op in finds:  # on the page now, and filled by the work that starts with it; a service that isn't connected: only messages that say so
+        op['found'] = page_work.pending(app, op, near=not by_name, service=by_name[0] if by_name else None, new=op.get('op') == 'add')
+        op['found']['called'] = ' '.join(str(op.get('title') or '').split())[:100]  # in sentence case once the names in its messages are known (page_work.filled)
+        if op.get('op') == 'set':  # what it showed comes back when there is nothing for the new question
+            op['found']['was'] = next(({k: b.get(k) for k in ('find', 'terms', 'from', 'title')} for b in page['blocks'] if b['key'] == op.get('key')), None)
+        if by_name:
+            op['found']['service_name'] = data['not_connected'][by_name[0]]['name']
+    if any(o.get('op') == 'add' for o in finds):  # what is to go for it stays until it is there
+        going = [str(o.get('key')) for o in ops if o.get('op') == 'remove']
+        next(o for o in finds if o.get('op') == 'add')['found']['instead'] = going
+        ops = [o for o in ops if o.get('op') != 'remove']
+    filled = ops
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         page = read(db, node, data)
@@ -274,13 +279,17 @@ def say(app, node, request, waited=False):
         if done and not page['title'] and not any(o.get('op') == 'rename' and o.get('asked') for o in filled):
             after['auto'] = after['title']  # goes along when the page gets another board
         if done:
-            save(db, dict(changed(page, after), asked=asked))
+            after = dict(changed(page, after), asked=asked)
+            told_run = page_work.wanted(after, request) if finds else None
+            save(db, after)
         elif page['blocks']:
             if asked != page.get('asked'):
                 save(db, dict(page, asked=asked))
         else:  # an empty page keeps what it waits for, and fills in by itself
             page['wants'] = dict(say=request, **(cannot if cannot['why'] in ('connect', 'reading', 'unclear') else dict(why='data'))) if cannot and (waited or cannot['why'] in ('connect', 'reading')) else None
             save(db, dict(page, asked=asked))
+    if done and finds:
+        page_work.tell(app, node) if told_run else page_work.go(app)
     return done, cannot
 
 
@@ -295,6 +304,8 @@ def act(app, args):
             return dict(slow=True)
     if op == 'todos':
         made = todos(app, node, args.get('key'))
+    if op in ('stop', 'go'):
+        (page_work.stop if op == 'stop' else page_work.go_on)(app, node)
     with app.store.connect() as db:
         if op == 'list':
             return index(db)
@@ -318,8 +329,11 @@ def act(app, args):
         elif op == 'undo':
             page = undone(page)
             save(db, page)
-        elif op not in ('read', 'shape', 'todos'):
+        elif op not in ('read', 'shape', 'todos', 'stop', 'go'):
             raise ValueError('op')
+        if op == 'read':
+            app.__dict__.setdefault('_page_seen', {})[node] = timeutil.clock().timestamp()
+            page_work.opened(app, page)
         return dict(page=shown(app, db, page, data, withheld), done=done, cannot=cannot, made=made,
                     **({'starts': starts(data)} if not page['blocks'] else {}))
 
@@ -377,7 +391,7 @@ def evidence(app, block, near=()):
             for order in (worded, list(near)):
                 rows = {r['id']: r for r in app.store.events(talk, event_ids=order, search_db=db)} if order else {}
                 add([rows[i] for i in order if i in rows])
-        rests = app.store.events([a['id'] for a in accounts], event_ids=block.get('sources', []), search_db=db) if accounts else []
+        rests = app.store.events([a['id'] for a in accounts], event_ids=block.get('sources', [])[:12], search_db=db) if accounts else []
         add(rests)
         for row in rests:  # a reply need not repeat the subject
             replies = event_store.conversation_ids(db, row, row['occurred_at'], '9999', 5, side='after')
@@ -430,6 +444,7 @@ def found_prompt(block, keep, messages):
 def look_up(app, run, op, before=None, known=(), near=True):
     """A table's rows from the owner's messages (FOUND), or None when they hold no answer. before: the table as it was, whose
     columns stay. known: words that are names, which grows by the ones in the messages. near: by meaning too."""
+    known = set(known)
     block = dict(find=shape.line(op['find'], 300), terms=shape.strings(op.get('terms'), 8, 60), sources=(before or {}).get('sources', []),
                  **{'from': [s for s in shape.strings(op.get('from'), 4, 40) if s in figures.RECORDS or s in talks(app)]},
                  **({'language': shape.line(op['language'], 30)} if isinstance(op.get('language'), str) and op['language'].strip() else {}))
@@ -441,12 +456,14 @@ def look_up(app, run, op, before=None, known=(), near=True):
         got = shape.answer(run(found_prompt(block, keep, messages)))
     except ValueError:
         return None
-    columns, seen = before['columns'] if before else shape.strings(got.get('columns'), 6, 60), {m['id'] for m in messages}
-    rows = []
+    columns, seen, rows = before['columns'] if before else shape.strings(got.get('columns'), 6, 60), {m['id'] for m in messages}, []
+    with app.store.connect() as db:
+        there = list(page_work.visible(app, db, sorted(seen)).values())
     for row in got['rows'] if isinstance(got.get('rows'), list) else ():
         if isinstance(row, list) and len(row) == len(columns) and str(row[0] or '').strip():
             cells = ['' if c is None else ' '.join(str(c).split())[:300] for c in row]
-            if cells not in rows:
+            cells = ['' if page_work.not_said(c, there) else c for c in cells]  # a number, date or time none of them has isn't shown
+            if cells[0] and cells not in rows:
                 rows.append(cells)
     rests = [i for i in got['sources'] if i in seen][:8] if isinstance(got.get('sources'), list) else []
     if len(columns) < 2 or not rows or not rests:
@@ -461,7 +478,8 @@ def look_up(app, run, op, before=None, known=(), near=True):
 
 def tick(app):
     """Every page looked at on the routine clock, in plain code: one that waits for a service gets its sentence done once
-    that is read, and a table from messages is read again ten quiet minutes after they changed. One model turn a pass."""
+    that is read, and work that waits or runs goes on (page_work). One model turn a pass."""
+    page_work.go(app)
     now = timeutil.clock()
     with app.store.connect() as db:
         rows = [(r['id'], json.loads(r['data'] or '{}')) for r in note_pages.living_all(db)]
@@ -470,25 +488,13 @@ def tick(app):
     for page in pages:
         wants, today = page.get('wants') or {}, now.date().isoformat()
         count = page.get('count', 0) if page.get('day') == today else 0
-        wait = wants and (wants['why'] not in ('connect', 'reading', 'working') or wants['service'] in data['reading'] or wants['service'] in data['not_connected'])
-        stale = None
-        if not wants:
-            for block in page['blocks']:
-                if block.get('find') and block.get('terms') and evidence(app, block)[1] != block['mark']:
-                    stale = block
-                    break
-        if wait or not (wants or stale) or count >= CAP or app.background_pause(job='routine'):
+        if not wants or wants['why'] not in ('connect', 'reading', 'working') or wants['service'] in data['reading'] or wants['service'] in data['not_connected']:
             continue
-        if stale and now.timestamp() - page.get('since', {}).get(stale['key'], now.timestamp()) < DEBOUNCE:
-            if stale['key'] not in page.get('since', {}):
-                remember(app, page['id'], since={**page.get('since', {}), stale['key']: now.timestamp()})
+        if count >= CAP or app.background_pause(job='routine'):
             continue
-        remember(app, page['id'], day=today, count=count + 1, since={k: v for k, v in page.get('since', {}).items() if not stale or k != stale['key']})
+        remember(app, page['id'], day=today, count=count + 1)
         try:
-            if wants:
-                say(app, page['id'], wants['say'], waited=True)
-            else:
-                refresh(app, page['id'], stale)
+            say(app, page['id'], wants['say'], waited=True)
         except (Slow, OwnerError) as error:
             LOG.warning('page not refreshed error=%s', type(error).__name__)
         return
@@ -500,19 +506,6 @@ def remember(app, node, **what):
         row = note_pages.living(db, note_pages.parse_id(node))
         if row:
             note_pages.save_living(db, row['id'], row['title'], {**json.loads(row['data']), **what}, row['updated_at'])
-
-
-def refresh(app, node, block):
-    """One table read again from what came in. Without an answer it stays as it was; the owner's corrections stay either way."""
-    found = look_up(app, model(app, 120), block, before=block) or dict(mark=evidence(app, block)[1])
-    with app.store.connect() as db:
-        db.execute('BEGIN IMMEDIATE')
-        row = note_pages.living(db, note_pages.parse_id(node))
-        kept = json.loads(row['data']) if row else {'blocks': []}
-        for b in kept['blocks']:
-            if b['key'] == block['key'] and b.get('find') == block['find']:
-                b.update({k: v for k, v in found.items() if k != 'title'})
-                note_pages.save_living(db, row['id'], row['title'], kept, row['updated_at'])
 
 
 # --- pages made before --------------------------------------------------------------------------------------------------

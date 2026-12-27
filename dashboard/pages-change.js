@@ -8,16 +8,22 @@ const pgSayForm=(n,said)=>html`<form class="pg-say" data-pg-say>${n.blocks.lengt
  <div class="chat-box"><textarea id="pg-ask" rows="1" maxlength="1000" placeholder="${n.blocks.length?t('Say what to change'):t('What should this page show?')}" aria-label="${t('Say what to change')}"${pgBusy?html` readonly`:''}>${said}</textarea>
  <button class="chat-send" aria-label="${t('Change')}" title="${t('Change')}">${PG_SEND}</button></div></form>`;
 // The line above the field: what is going on, what a change did (with Undo), or why it didn't
-const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:html`${pgSay||''}`)};
+const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:html`${pgSay?html`<div>${pgSay}</div>`:''}${pgWork(pagesShown.work)}`)};
+// The work on the page: what it does now, with Stop; why it waits; or what is left of it, with the way on
+const pgStep=d=>!d?t('Looking in your messages…'):d.do==='search'?t('Searching for “{}”…',d.what):t('Reading your messages…');
+function pgWork(w){if(!w||w.quiet)return '';const act=(what,label)=>html`<button type="button" class="link" data-pg="${what}">${label}</button>`;
+ if(w.state==='part')return html`<div>${w.why==='stopped'?t('Stopped. Part of the page isn’t filled.'):w.why==='failed'?t('It stopped halfway.'):t('Part of the page isn’t filled yet.')} ${act('go_on',w.why==='failed'?t('Try again'):t('Go on'))}</div>`;
+ return html`<div>${w.why==='limit'?t('Your AI is at its limit. Goes on after {}.',fmtHM(new Date(w.until*1000))):html`<span class="pg-work">${w.behind?t('Waits for another page to be ready…'):pgStep(w.doing)}</span>`} ${act('stop',t('Stop'))}</div>${w.why==='limit'?'':html`<small>${t('This can take a few minutes. You can leave the page.')}</small>`}`}
 // What a change did, in a few words, next to Undo
 function pgDone(done,fresh){if(fresh&&done.some(d=>d[0]==='added'))return t('Page made');if(done.length>1)return t('{} changes made',done.length);
  const [what,x]=done[0];if(what==='period')return pgDays(x);if(what==='source')return t('Now about {}',x);const b=pgBlock(x),name=b&&pgName(b);
  return what==='added'?t('Added: {}',name):what==='removed'?t('Removed: {}',x):what==='moved'?t('Moved: {}',name):what==='renamed'?t('Renamed'):t('Changed: {}',name)}
 // The one way a page changes: ops from a tap, or the owner's sentence (say). quiet: their own typing, already on screen
 async function pgDo(ask,quiet){const id=pagesShown.id,empty=!pagesShown.blocks.length,r=await pgPost({op:'shape',id,...ask});
- if(pagesShown?.id!==id)return r;if(r.slow){pgSaid=ask.say;pgSay=pgFailed(t('That took too long, so nothing changed.'));pgBusy=0;pgPaint();return r}
+ if(pagesShown?.id!==id)return r;pgAsk++;  // a read that was under way shows the page from before this
+ if(r.slow){pgSaid=ask.say;pgSay=pgFailed(t('That took too long, so nothing changed.'));pgBusy=0;pgPaint();return r}
  pagesShown=r.page;if(quiet&&!pgLate){pageHead();return r}
- const did=r.done.length?html`${pgDone(r.done,ask.say&&empty)} <button type="button" class="link" data-pg="undo">${t('Undo')}</button>`:'';
+ const did=r.done.length&&!(ask.say&&pgMaking(r.page))?html`${pgDone(r.done,ask.say&&empty)} <button type="button" class="link" data-pg="undo">${t('Undo')}</button>`:'';
  if(ask.say){pgBusy=0;pgAsked=ask.say;if(!did&&r.cannot&&r.cannot.why!=='unclear')pgSaid=ask.say}pgSay=r.page.wants?null:did&&r.cannot?html`<div>${did}</div><div>${pgCannot(r.cannot)}</div>`:did||(r.cannot?pgCannot(r.cannot):null);pgTake(r);pgFit();
  const el=r.done.map(d=>pgView.querySelector(`[data-key="${CSS.escape(String(d[1]))}"]`)).find(Boolean);
  if(el&&!empty){el.scrollIntoView({block:'nearest'});if(ask.say){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1700)}}
