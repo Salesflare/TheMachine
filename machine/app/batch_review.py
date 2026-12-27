@@ -56,7 +56,7 @@ import time
 from machine import error_feed
 from machine.graph import core as graph
 from machine.help import chat as help_chat
-from machine.learning import memory_use
+from machine.learning import loop as learning_loop, memory_use
 import model_service
 from machine.runs import note_history
 from machine.runs import run_record
@@ -68,9 +68,11 @@ from machine.app.settled import without_settled
 from machine.faults import fault_frames
 from machine.store import review_saves
 from machine.prompts.batch_review import MEETING_RULE, batch_prompt, follow_up, instructions
+from machine.store.facts import read_private
 from machine.store.review import REVIEW_SESSION_PREFIX, NotFinished
 from machine.text import encoded, no_you
 from models import background_model
+import timeutil
 from timeutil import now
 
 LOG = logging.getLogger('personal-assistant')
@@ -506,7 +508,8 @@ class BatchReviewApp:
         status = self.action('status', {'_review_session': session})
         context = dict(handled_next=self.handled_next_on(), preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
-                       handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md())
+                       handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md(),
+                       unread=() if first_look or not views else self.batch_unread_facts())
         room = message_room(accounts, status, claim, context)
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages
@@ -534,6 +537,8 @@ class BatchReviewApp:
                 answers.released |= {v['id'] for v in part if isinstance(v.get('id'), int)}
                 continue
             self.batch_part(part, model, answers, run_id, session, accounts, (status, claim, context), deadline)
+            context = {**context, 'unread': ()}  # asked once
+        context = {**context, 'unread': ()}
         self.batch_saved_boards(answers)
         args = answers.finish(claim['analysis_id'], ids, host)
         try:
@@ -550,6 +555,14 @@ class BatchReviewApp:
             done = self.action('finish_analysis', answers.finish(claim['analysis_id'], ids, host))
         LOG.info('batch review signals=%s deferred=%s not_saved=%s', len(ids), len(answers.defer), len(done.get('not_saved') or ()))
         return {'status': 'ok'}
+
+    def batch_unread_facts(self):
+        """Facts nobody read yet for whether they are about private life, for this run's first call, at most once a day and
+        only when no learning pass took them (learning_loop.private_ask): a Machine with nothing to learn from has no pass."""
+        with self.store.connect() as db:
+            found = learning_loop.private_ask(db, timeutil.clock(), learning_loop.PRIVATE_REVIEW_HOURS)
+        self._batch_unread = {f['id'] for f in found}
+        return found
 
     def batch_saved_boards(self, answers):
         """A move onto a board the owner doesn't have is left out: there is nothing to move. A Trello or Shortcut message
@@ -722,6 +735,11 @@ class BatchReviewApp:
             if 'event_ids' in args:
                 args['event_ids'] = ids_in(args['event_ids'])
             call('remember_fact', args, f"fact {args.get('id') or args.get('decision_id')}")
+        asked, said = self.__dict__.get('_batch_unread') or set(), answer.get('private') if isinstance(answer.get('private'), dict) else {}
+        said = {int(i): v for i, v in said.items() if str(i).isdigit() and int(i) in asked and isinstance(v, bool)}
+        if said:
+            with self.store.connect() as db:
+                read_private(db, said)
         for entry in entries(answer, 'handoffs_taken'):
             call('handoff_on_it', picked(entry, ('ask_id', 'event_id')), f"handoff {entry.get('ask_id')}")
         for entry in entries(answer, 'roles'):  # who someone is to the owner, as a message of the batch shows it

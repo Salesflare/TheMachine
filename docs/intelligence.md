@@ -270,6 +270,34 @@ the same rule ("last seen" for someone never in direct contact).
   gap and at least two weeks (and under a year).
 - Future meetings show as "next meeting" on people and projects. A project's "last signal" is never in the future.
 
+### People around them
+
+With `people_relations` on (off by default), a person's page says a little about the people around them
+(`machine/graph/together.py`): plain code, no model, nothing stored. The page reads that person's own rows of the last year from the
+incremental lists (`machine/graph/lists.py`), so a new message counts at once and nothing is ever counted again.
+
+- **Seen together on N days**: days on which one answered the other in a mail thread with at most 7 others, both were in a
+  meeting with at most 5 others, or, only on top of those, both wrote in a WhatsApp or Telegram group with at most 11 others writing. From 3 days on, the
+  strongest 3 (a day counts half as much after 180 days). A meeting series counts once a week.
+- Being copied on the same mail counts nothing, nor do both answering you, mailing lists, large threads, meetings and groups. So two addresses
+  that are always copied together don't show, and a mailing list makes nobody close.
+- **What it can't know**: contact between them that you weren't part of. The page says so under the list, and never says
+  two people are close.
+- **You also know them at**: others you're in touch with at the same organization, not your own. **Groups you share**: by name, up to 30 members.
+- **To you**, worked out: a colleague (same organization as yours), or the role of their organization ("At Northwind (customer)").
+  Also when their role is only their job title there. Only on the page: no role is saved, and one you or a message gave wins.
+- **Friend, Family, Other** in one tap: only for someone close whom you know from personal chats alone, with no organization and no role.
+
+A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
+prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
+
+**Known about them** then has two groups: about them, and **How you work with them** (terms, tone, who handles what). An
+arrangement read in your own messages goes there by itself. With `people_facts_sorted` on (off by default), the other
+facts kept before are read once by the background model (`machine/people/fact_sort.py`, about 7,000 tokens for 100 facts):
+those that were only for one to-do leave the page and stay in Learning, Facts, and each without a mark is read for
+whether it is about private life. What you added or edited yourself never leaves a page. One entry under Learning,
+Changes puts it all back.
+
 ### Filtering a list by describing it
 
 The Graph's search also takes a sentence. Typing searches names, with no model. When nothing found has the typed words
@@ -545,9 +573,12 @@ one organization; the next build files them apart, and what you put on the share
   to-do or fact, and the other way round. A to-do's area is the one its label shows (Work when any of its accounts
   is Work, or pinned Personal; one with no placed account has none and is judged by nothing); a promise's is the
   review's word, else its mailbox's (`row_sides.promise_side`, also for meeting briefings, connected AIs and the
-  Fleet). A fact about someone's private life (family, health, home, birthday, food) is Personal, also about a work
+  Fleet). A fact about someone's private life (family, health, home, birthday) is Personal, also about a work
   contact (`remember_fact` `private`, kept as `facts.side`). One with no mark yet, as from before it existed, counts as Personal
-  when its words read so (`machine/private_life.py`, plain code), in doubt too, until a mark says otherwise. Else a fact goes where the people it is about are when
+  when its words read so (`machine/private_life.py`, plain code), in doubt too, until a mark says otherwise. That is only until it is read: a review says it with each fact it
+  saves (`private` true or false; false is kept as `facts.not_private`), and once a day a learning pass that goes anyway reads up to 10
+  unread ones by their meaning (`learning_loop.PRIVATE_MAX`, some 500 tokens a day, nothing once all are read); a batched
+  review's first call takes them when no pass did for a day (`batch_unread_facts`). Else a fact goes where the people it is about are when
   they are all on one side (a family member's birthday
   mentioned on a Work to-do is Personal); otherwise where it was told (`facts.in_area`, `row_sides.fact_side`). The
   facts block, retained facts, a to-do chat's new facts and Ask use the same rule.
