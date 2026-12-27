@@ -153,7 +153,8 @@ def _start(run, service):
     shutil.rmtree(home, ignore_errors=True)
     home.mkdir(parents=True)
     env = {'PATH': os.environ.get('PATH', '/usr/bin:/bin'), 'HOME': str(home), 'LANG': 'C.UTF-8', 'PYTHONUSERBASE': site.getuserbase(), 'PYTHONPATH': f'{copy}/tests:{copy}',
-           'ASSISTANT_CONFIG': str(home / 'none.json')}
+           'ASSISTANT_CONFIG': str(home / 'none.json'),
+           'MESSAGE_SEAL_AUDIT': '1'}  # a message's text in a field that is not sealed fails here too, as in scripts/test.py
     clean = 'env -i ' + ' '.join(f'{k}={shlex.quote(v)}' for k, v in env.items())
     lines = [f'echo "== {about}"; {clean} nice -n 15 {"timeout -k 5 " + str(GROUP_SECONDS) + " " if shutil.which("timeout") else ""}{shlex.quote(sys.executable)} -W ignore -m unittest {" ".join(modules)} '
              f'|| {{ r=$?; [ $r = 124 ] && echo "This took over {GROUP_SECONDS} seconds and was stopped."; exit 1; }}' for about, modules in groups(service)]

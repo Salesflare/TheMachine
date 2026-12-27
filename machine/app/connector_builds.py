@@ -5,8 +5,7 @@ connector_build says 'cannot' when our engine can't do it here, and the agent go
 import logging
 import time
 
-import locale_prefs
-from machine import feature_flags
+from machine import feature_flags, locale_prefs
 from machine.sources import connector_builds as builds
 
 LOG = logging.getLogger('personal-assistant')
