@@ -518,10 +518,12 @@ class Runner:
         except Exception as error:  # noqa: BLE001 - a full disk, a locked database
             LOG.error('engine run given up error=%s', type(error).__name__)
             run.stopped = True
+            with contextlib.suppress(OSError, sqlite3.Error):  # what broke may be the disk
+                with self.app.store.connect() as db:
+                    busy = db.execute('SELECT 1 FROM preparation_calls WHERE job_id=? AND finished_at IS NULL LIMIT 1', (run.job,)).fetchone()
+                self.settled(run.job, run.kind.name, 'lost', 'cut_off' if busy else 'runtime_lost')  # busy: the owner looks first (sessions.unsure)
             run.end({'status': 'lost'})  # before the engine says it stopped, which would read as the owner's own stop
             self.engine_of(run).send({'type': 'stop', 'run': run.job})
-            with contextlib.suppress(OSError, sqlite3.Error):  # what broke may be the disk
-                self.settled(run.job, run.kind.name, 'lost', 'runtime_lost')
         finally:
             run.let_go()
 

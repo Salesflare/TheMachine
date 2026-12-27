@@ -12,13 +12,13 @@ const t=Date.now()/1000|0;
 let status={model:'openai/example-model',provider:'openai',chatgpt:true,plan:'pro',limit_reached:true,limit_resets_at:t+2*3600+14*60,
  windows:[{label:'5h',used:100,reset:t+2*3600+14*60+20},{label:'Week',used:40,reset:t+3*86400+3700}],
  resets:{available:2,credits:[{title:'Full reset',expires:t+20*86400}],allowed:false},can_reset:true,usage_page:'https://chatgpt.com/codex/cloud/settings/usage',checked_at:new Date().toISOString()};
-const posts=[];
+const posts=[];let back=null;
 const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],
    review_runs:[{run_id:'r1',status:'error',error:'rate_limited',error_phase:'provider',started_at:new Date().toISOString(),attempts:1}],
-   model_usage:[{provider:'openai',name:'OpenAI',windows:status?.windows||[]}],model_status:status}));return}
+   model_usage:[{provider:'openai',name:'OpenAI',windows:status?.windows||[]}],model_status:status,...(back?{stepped_back:back}:{})}));return}
  if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
    if(action==='model_reset'){status={...status,limit_reached:false,limit_resets_at:null,windows:status.windows.map(w=>({...w,used:0})),resets:{...status.resets,available:1},can_reset:true};
      res.end(JSON.stringify({outcome:'reset',model_status:status}));return}
@@ -67,6 +67,15 @@ try{
  status={...status,limit_reached:true,limit_resets_at:t+3600,can_reset:false,resets:null};
  await page.evaluate(()=>refresh());
  await page.locator('#model-panel a',{hasText:'See resets in ChatGPT'}).first().waitFor();
+ // Work that kept failing in our own engine and that OpenClaw does for a day (machine/engine/steps_back.py): one line, gone once it is over.
+ assert.doesNotMatch(await page.locator('#model-panel').textContent(),/OpenClaw/);
+ back=[{kind:'preparation',until:t+3600},{kind:'routine',until:t+7200}];await page.evaluate(()=>refresh());
+ await page.locator('#model-panel small',{hasText:'OpenClaw does this for now: To-dos and their chats and Routines. It failed here twice in a row.'}).waitFor();
+ assert.match(await page.locator('#model-panel').textContent(),new RegExp('The Machine tries again after '+await page.evaluate(at=>clockAt(at),t+7200)+', or with its next update\\.'));
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ if(process.env.SHOT_DIR)for(const [w,h] of [[390,844],[1440,900],[1440,700]]){await page.setViewportSize({width:w,height:h});await page.screenshot({path:`${process.env.SHOT_DIR}/back-${w}x${h}.png`})}
+ await page.setViewportSize({width:390,height:844});
+ back=null;await page.evaluate(()=>refresh());await page.waitForFunction(()=>!document.querySelector('#model-panel').textContent.includes('OpenClaw'));
  // A link that looks like a button: no underline, its text centered in it, as tall as a button.
  {const a=await page.locator('#model-panel a',{hasText:'See resets in ChatGPT'}).first().evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(el);const q=t.getBoundingClientRect();
   return {line:s.textDecorationLine,h:r.height,dx:Math.abs((q.left-r.left)-(r.right-q.right)),dy:Math.abs((q.top-r.top)-(r.bottom-q.bottom))}});
