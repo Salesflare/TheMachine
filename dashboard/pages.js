@@ -14,15 +14,21 @@ async function pagesDraw(again){const v=pgView,id=/^#pages\/(\d+)$/.exec(locatio
  try{const [got]=await Promise.all([pgPost(id?{op:'read',id:'note:'+id}:{op:'list'}),pgParts()]);if(ask!==pgAsk)return;
   if(id)pgTake(got);else{pagesShown=null;pagesList=got;setHTML(v,pagesIndex(got))}
   if(!again){scrollTo(0,id?0:pgPlace);if(!id)pgPlace=0}}  // a page opens at its top, the list where it was left
- catch(e){if(ask!==pgAsk||again)return;errCaught(e);pagesShown=null;setHTML(v,html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div><button data-pg="again">${t('Try again')}</button></div>`)}
+ catch(e){if(ask!==pgAsk)return;if(again){clearTimeout(pgTimer);pgTimer=setTimeout(pgAgain,5000);return}  // The Machine restarts, say: it asks again
+  errCaught(e);pagesShown=null;setHTML(v,html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div><button data-pg="again">${t('Try again')}</button></div>`)}
  pageHead();pgFit()}
-// A page as the Machine gave it, on screen. One that waits for a service looks again by itself
-function pgTake(got){pagesShown=got.page;pgStarts=got.starts||[];pgRead=Date.now();const w=pagesShown.wants;if(w?.why==='data'&&!pgSay)pgSaid=w.say;pgPaint();pageHead();clearTimeout(pgTimer);if(['connect','reading','working'].includes(w?.why)||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,15000)}
-const pgAgain=()=>{if(!pgView.hidden&&pagesShown&&!pgBusy&&!pgEditing())pagesDraw(true)};
+// A page as the Machine gave it, on screen. One that waits for a service, or is being made, looks again by itself; drawn anew only
+// when something on it changed, so an open menu and what they scrolled stay
+const pgMaking=n=>!!n?.work&&!n.work.quiet&&['waiting','running'].includes(n.work.state),pgSame=n=>JSON.stringify({...n,work:n?.work&&{...n.work,doing:0}});
+function pgTake(got){const was=pagesShown;pagesShown=got.page;pgStarts=got.starts||[];pgRead=Date.now();const w=pagesShown.wants,making=pgMaking(pagesShown);if(w?.why==='data'&&!pgSay)pgSaid=w.say;
+ if(was?.id===pagesShown.id&&pgMaking(was)&&!pagesShown.work&&!pgSay)pgSay=t('The page is ready');
+ if(was!==pagesShown&&was?.id===pagesShown.id&&pgSame(was)===pgSame(pagesShown)&&pgView.querySelector('.pg-say'))pgTell();else{pgPaint();pageHead()}
+ clearTimeout(pgTimer);if(pagesShown.work||['connect','reading','working'].includes(w?.why)||pagesShown.services.some(s=>s.state==='reading'))pgTimer=setTimeout(pgAgain,making?3000:15000)}
+const pgAgain=()=>{if(pgView.hidden||!pagesShown)return;if(pgBusy||pgEditing()||document.hidden||document.querySelector('#pages details[open],.pg-top details[open]')){clearTimeout(pgTimer);pgTimer=setTimeout(pgAgain,3000);return}pagesDraw(true)};
 addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-pgRead>60000)pgAgain()});
 const pgEditing=()=>document.activeElement?.matches('#pages textarea,.pg-name textarea')&&(document.activeElement.id!=='pg-ask'||document.activeElement.value);
 // The list, and a new page: a blank one, at once
-const pagesIndex=p=>p.items.length?html`<div class="list pg-list">${p.items.map(x=>html`<a href="#pages/${x.id.slice(5)}"><span>${x.name||t('New page')}</span><small>${htmlT('Changed {}',sinceTime(x.changed))}</small></a>`)}</div>`
+const pagesIndex=p=>p.items.length?html`<div class="list pg-list">${p.items.map(x=>html`<a href="#pages/${x.id.slice(5)}"><span>${x.name||t('New page')}</span><small>${x.making?html`<span class="pg-work">${t('Being made')}</span>`:htmlT('Changed {}',sinceTime(x.changed))}</small></a>`)}</div>`
  :html`<div class="empty all-clear pg-none"><img class="sticker" src="brand/thinking.webp" alt=""><div><strong>${t('No pages yet.')}</strong>${t('Your numbers and your own words on one page. You say what it shows.')}</div><button class="primary" data-pg="new">${t('New page')}</button></div>`;
 function pagesHead(){const n=pagesShown;
  if(!n)return html`<div><h2 class="page-title">${t('Pages')}</h2></div>${pagesList?.items.length?html`<div class="head-modes"><button class="ghost head-new" data-pg="new">+ ${t('New page')}</button></div>`:''}`;
@@ -43,6 +49,7 @@ const pagesNew=self.pagesNew=()=>pgPost({op:'new'}).then(p=>{location.hash='page
 const PG_ACT={new:pagesNew,again:()=>pagesDraw(),resend:()=>pgAskSend(),
  go:el=>{location.hash=el.dataset.to},source:el=>{const m=pagesShown.messages.find(m=>m.id===+el.dataset.id);msgOpen({id:m.id,kind:m.kind,title:m.title})},
  undo:async()=>{const r=await pgPost({op:'undo',id:pagesShown.id});pgSay=t('Undone');pgTake(r);pgFit()},
+ stop:async()=>{pgSay=null;pgTake(await pgPost({op:'stop',id:pagesShown.id}))},go_on:async()=>{pgSay=null;pgTake(await pgPost({op:'go',id:pagesShown.id}))},
  start:el=>{$('#pg-ask').value=el.textContent;pgAskSend()},
  drop:async()=>{const id=pagesShown.id;await pgPost({op:'drop',id});location.hash='pages';toast(t('Page deleted'));const u=make('button',{type:'button'},t('Undo'));u.onclick=()=>pgPost({op:'back',id}).then(()=>{location.hash='pages/'+id.slice(5)},pgOops);$('#toast').append(' ',u);toastFor(8000)}};
 document.addEventListener('click',async e=>{if(e.target.closest('.pg-list a'))pgPlace=scrollY;const el=e.target.closest('[data-pg]');if(!el||pgView.hidden)return;const a=el.dataset.pg;el.closest('.fact-menu')?.removeAttribute('open');
@@ -51,3 +58,9 @@ document.addEventListener('input',e=>{if(e.target.closest?.('#pages,.pg-name'))p
 document.addEventListener('keydown',e=>{if(e.target.id==='pg-ask'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();pgAskSend()}});
 pgView.addEventListener('submit',e=>{e.preventDefault();pgAskSend()});
 let pgWide=0;new ResizeObserver(()=>{if(pgView.clientWidth===pgWide||pgView.hidden||!pagesShown)return;pgWide=pgView.clientWidth;pgView.querySelectorAll('.pg-plot').forEach(pgPlot);pgFit()}).observe(pgView);
+// What a table rests on, as counted by the Machine: how many messages were read for it, and from which month to which
+const pgRests=(b,none)=>{const r=b.read;if(!r)return '';const now=''+new Date().getFullYear(),old=[r.first,r.last].some(m=>m.slice(0,4)!==now),
+ month=m=>localeDate(new Date(m+'-15T12:00'),DL,{month:'long',...(old?{year:'numeric'}:{})}),when=r.first===r.last?month(r.first):t('{} to {}',month(r.first),month(r.last));
+ return html`<p class="pg-wait">${none?r.other?t(['Looked in {} message, note or meeting, {}.','Looked in {} messages, notes and meetings, {}.'],r.n,when):t(['Looked in {} message, {}.','Looked in {} messages, {}.'],r.n,when)
+  :r.other?t(['From {} message, note or meeting, {}.','From {} messages, notes and meetings, {}.'],r.n,when):t(['From {} message, {}.','From {} messages, {}.'],r.n,when)}</p>`};
+const pgUnder=b=>html`${b.more?html`<p class="pg-lead">${t('And {} more',b.more)}</p>`:''}${b.missing?html`<p class="pg-wait">${t('Not found: {}',b.missing)}</p>`:b.unsure?html`<p class="pg-wait">${t('There may be more than this.')}</p>`:''}${pgRests(b)}`;

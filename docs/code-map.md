@@ -229,6 +229,9 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     keeps what to show, never the numbers; a tap and a sentence both become `page_shape` operations, checked in code, with Undo. The model gets the latest numbers to pick with; the words it writes hold none of them. Why a sentence changed nothing (`living_pages.why`) is checked in code before the page says it. `page_figures.lines` reads a list by its label and how that label's numbers are written: a connector that writes a new list adds its label there.
     `page_own` adds what The Machine keeps itself, first in what the model picks from: boards with their moves (`project_moves`), projects, people, to-dos, goals,
     routines and calendar, counted by plain code each time (`count`, `rows`). A page that is only read builds just the sources its blocks use (`living_pages.used`).
+    What has to be found in the owner's messages is work kept with the page (`machine/knowledge/page_work.py`): a run of our own engine of kind `page`, which only reads and hands over
+    tables with `page_save` (`machine/engine/tools/pages.py`), one page at a time. `page_work.save` checks that each row's messages are there and that every number is in them. A
+    sentence said meanwhile goes into that run (`runner.TOLD`), or begins it again where steering is off. It ends at `Kind.tokens`; what still waits is for Go on.
     The Notes feature is gone: its rows stay in the database untouched (other kinds in `note_pages`, and the tables
     `note_pages.KEPT_SCHEMA` still makes), no code reads or writes them, and the full export still has them.
     Trips: the mail source reads a confirmation's schema.org reservations, JSON-LD or microdata (`machine/meetings/bookings.py`), into the message's sealed
