@@ -152,6 +152,13 @@ def forget_run(db, run_id):
     db.execute('DELETE FROM runtime_runs WHERE id=?', (run_id,))
 
 
+def unanswered(db, run_id):
+    """A run that is queued again and never got a word back: its question goes from the session, for the next one asks it anew.
+    Each try at a plan's limit left one, until the session was too long for the model (a week at a limit) or cost that much more."""
+    if _there(db) and not db.execute("SELECT 1 FROM runtime_items WHERE run_id=? AND NOT (json_extract(item,'$.type')='message' AND json_extract(item,'$.role')='user') LIMIT 1", (run_id,)).fetchone():
+        db.execute('DELETE FROM runtime_items WHERE run_id=?', (run_id,))
+
+
 def _there(db):
     return db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='runtime_items'").fetchone() is not None
 

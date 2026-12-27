@@ -100,15 +100,15 @@ def stream(items):
 
 class Bench:
     """One Machine with one piece of work of this kind."""
+    PRIMARY, server, LONG = 'openai/gpt-6.2-sol', OpenAI, 0.3  # LONG: seconds an answer can take; tests/test_plan_failures_claude.py has it on Claude
 
     def __init__(self, test, kind, included=False, begin=True):
         self.test, self.kind, self.clock = test, kind, Clock(test)
         self.folder = Path(test.enterContext(tempfile.TemporaryDirectory()))
-        self.openai = OpenAI(self)
+        self.openai = self.server(self)
+        self.included = included
         test.addCleanup(self.openai.close)
-        test.enterContext(mock.patch.object(own, 'send', self.openai.open))
-        way = route.PROVIDERS['openai']
-        test.enterContext(mock.patch.dict(route.PROVIDERS, openai=(way[0], self.openai.home + '/v1', way[2])))
+        self.reach()
         self.azure = FakeModel(*[lambda handler, body: self.said(body)] * 500)
         test.addCleanup(self.azure.close)
         (self.folder / 'key').write_bytes(b'k' * 32)
@@ -119,7 +119,7 @@ class Bench:
         ref = {'source': 'file', 'provider': 'k', 'id': 'value'}
         (self.folder / 'openclaw.json').write_text(json.dumps({
             'gateway': {'auth': {'mode': 'token', 'token': 'made-up'}},
-            'agents': {'defaults': {'model': {'primary': 'openai/gpt-6.2-sol', 'fallbacks': ['included/gpt-6-luna'] if included else []}, 'thinkingDefault': 'low'}},
+            'agents': {'defaults': {'model': {'primary': self.PRIMARY, 'fallbacks': ['included/gpt-6-luna'] if included else []}, 'thinkingDefault': 'low'}},
             'secrets': {'providers': {'k': {'source': 'file', 'mode': 'singleValue', 'path': str(self.folder / 'azure')}}},
             'models': {'providers': {'included': {'api': 'openai-responses', 'baseUrl': self.azure.route.base_url, 'apiKey': ref,
                                                   'models': [{'id': 'gpt-6-luna', 'contextWindow': 200_000}]}}}}))
@@ -130,14 +130,23 @@ class Bench:
                        'credential_broker_dir': str(self.folder / 'vault'), 'credential_broker_key': str(self.folder / 'key'), 'history_notes_channels': True,
                        'accounts': [{'id': 'work', 'service': 'gmail', 'kind': 'gmail', 'transport': 'gog', 'client': 'made-up', 'email': 'robin@acme.example', 'boundary': 'work:Acme'}],
                        'review_worker': {'enabled': kind in ('review', 'batch'), 'gap_seconds': 0, 'timeout_seconds': 1500, 'min_signals': 1}}
+        self.config.update(self.more())
         own._vaults.clear()
         own._unsaved.clear()
         chatgpt_plan.forget()
         self.sign_in()
-        self.included, self.sid, self.app = included, None, None
+        self.sid, self.app = None, None
         self.start()
         if begin:
             self.begin()
+
+    def reach(self):
+        self.test.enterContext(mock.patch.object(own, 'send', self.openai.open))
+        way = route.PROVIDERS['openai']
+        self.test.enterContext(mock.patch.dict(route.PROVIDERS, openai=(way[0], self.openai.home + '/v1', way[2])))
+
+    def more(self):
+        return {}
 
     def sign_in(self):
         attempt = own.Attempt(self.config, True, 'Also by itself.')
@@ -279,7 +288,7 @@ class Bench:
         loop, thread = self.app.own_loop(), getattr(self.app, 'history_notes_thread', None)
         if self.kind == 'notes' and thread and thread.is_alive():  # a pass that waits is begun again at each look
             asked = len(self.openai.asked)
-            thread.join(0.3)
+            thread.join(self.LONG)
             return len(self.openai.asked) == asked
         return all(run.done is not None for run in list(loop.runs.values()))
 
@@ -350,6 +359,8 @@ class Bench:
 
 
 class Works(unittest.TestCase):
+    BENCH = Bench
+
     @classmethod
     def setUpClass(cls):
         cls.program = engine_program.built()
@@ -361,7 +372,7 @@ class Works(unittest.TestCase):
         inner = unittest.TestCase()
         inner.program = self.program
         try:
-            yield Bench(inner, kind, **more)
+            yield self.BENCH(inner, kind, **more)
         finally:
             inner.doCleanups()
 
@@ -379,50 +390,53 @@ SOME = ('limit 5h', 'ended', 'ended before', 'renew 400', 'restart')  # what the
 
 
 class Failures(Works):
-    test_with_nothing_wrong = None
+    test_with_nothing_wrong, ALL = None, FAULTS
+
+    def fault(self, bench, fault, hit, first, hours):
+        """Makes it go wrong from here on. `hit(n)`: whether the n-th question is one of those."""
+        openai, at = bench.openai, self.at
+        if fault == 'signin away':  # OpenAI gives no new tokens until three hours into the work
+            self.began = None
+            openai.fail[TOKENS] = lambda form: (503, {}) if self.began is None or bench.clock.ahead < self.began + 3 * 3600 else None
+            bench.clock.jump(3500)
+        elif fault.startswith('limit'):
+            openai.wrong = lambda n: LIMIT if hit(n) else None
+            if fault == 'limit before':
+                self.assertRaises(Exception, chatgpt_plan.run, bench.config, 'hi', purpose='history_notes')
+        elif fault == 'ended before':
+            openai.live.clear()
+            self.assertRaises(own.Refused, own.access, bench.config, True, refused=own.access(bench.config, True)[0])
+        elif fault == 'ended':
+            openai.wrong = lambda n: (openai.live.clear(), 'token')[1] if n - first == at else None
+        elif fault == 'renew':
+            openai.wrong = lambda n: 'token' if n - first == at else None
+        elif fault.startswith('renew '):
+            openai.wrong = lambda n: 'token' if n - first == at else None
+            bad = [(503, {}) if fault == 'renew 503' else (400, {'error': 'something_else'})]
+            openai.fail[TOKENS] = lambda form: bad.pop() if bad else None
+        elif fault == 'model gone':
+            openai.wrong = lambda n: (404, {'error': {'code': 'model_not_found', 'message': 'The model gpt-6.2-sol does not exist'}}) if openai.asked[n - 1]['model'] == 'gpt-6.2-sol' else None
+        elif fault == 'model unlisted':
+            openai.models = [m for m in openai.models if m['slug'] != 'gpt-6.2-sol']
+            chatgpt_plan.forget()
+            openai.wrong = lambda n: (404, {'error': {'code': 'model_not_found'}}) if openai.asked[n - 1]['model'] == 'gpt-6.2-sol' else None
 
     def one(self, kind, fault, at, included):
         before = fault.endswith(' before') or fault == 'signin away'  # wrong before the work begins
         with self.bench(kind, included=included, begin=not before) as bench:
-            openai, first = bench.openai, len(bench.openai.asked)
-            state = {'on': True}
-            hit = lambda n: state['on'] and n - first >= at
-            step, hours = 300, 6
-            if fault == 'signin away':  # OpenAI gives no new tokens for three hours
-                down = bench.clock.ahead + 3 * 3600
-                openai.fail[TOKENS] = lambda form: (503, {}) if bench.clock.ahead < down else None
-                bench.clock.jump(3500)
-                bench.begin()
-            elif fault.startswith('limit'):
-                hours = 5 if fault == 'limit 5h' else 7 * 24
-                openai.wrong = lambda n: LIMIT if hit(n) else None
-                step = 600 if included or hours == 5 else 3600
-                if before:
-                    self.assertRaises(Exception, chatgpt_plan.run, bench.config, 'hi', purpose='history_notes')
-                    bench.begin()
-            elif fault == 'ended before':
-                openai.live.clear()
-                self.assertRaises(own.Refused, own.access, bench.config, True, refused=own.access(bench.config, True)[0])
-                bench.begin()
-            elif fault == 'ended':
-                openai.wrong = lambda n: (openai.live.clear(), 'token')[1] if n - first == at else None
-            elif fault == 'renew':
-                openai.wrong = lambda n: 'token' if n - first == at else None
-            elif fault.startswith('renew '):
-                openai.wrong = lambda n: 'token' if n - first == at else None
-                bad = [(503, {}) if fault == 'renew 503' else (400, {'error': 'something_else'})]
-                openai.fail[TOKENS] = lambda form: bad.pop() if bad else None
-            elif fault == 'model gone':
-                openai.wrong = lambda n: (404, {'error': {'code': 'model_not_found', 'message': 'The model gpt-6.2-sol does not exist'}}) if openai.asked[n - 1]['model'] == 'gpt-6.2-sol' else None
-            elif fault == 'model unlisted':
-                openai.models = [m for m in openai.models if m['slug'] != 'gpt-6.2-sol']
-                chatgpt_plan.forget()
-                openai.wrong = lambda n: (404, {'error': {'code': 'model_not_found'}}) if openai.asked[n - 1]['model'] == 'gpt-6.2-sol' else None
-            elif fault == 'restart':
+            openai, first, state, self.at = bench.openai, len(bench.openai.asked), {'on': True}, at
+            hours = 5 if fault == 'limit 5h' else 7 * 24 if fault.startswith('limit') else 6
+            step = 300 if hours == 6 else 600 if included or hours == 5 else 4 * 3600  # a week in 42 looks
+            if fault == 'restart':
                 openai.slow = 0.3
                 bench.until(lambda: len(openai.asked) - first >= at)
                 openai.slow = 0
                 bench.start()
+            else:
+                self.fault(bench, fault, lambda n: state['on'] and n - first >= at, first, hours)
+                if before:
+                    bench.begin()
+            self.began = bench.clock.ahead
             bench.settle()
             seen, view, holds = bench.seen(), None, []
             try:
@@ -444,17 +458,19 @@ class Failures(Works):
             said = f'{kind:8}{fault:15}at={at} incl={int(included)} done={took} times={done} sent={sent} calls={calls} azure={azure} holds={holds} seen={seen} own={view} end={str(bench.state()[0][-1:])[:120]} rows={rows}'
             print(said, flush=True)
             wrong = []
-            if took is None or isinstance(took, tuple) and took[1] > 3600:
+            if took is None or isinstance(took, tuple) and took[1] > max(step, 3600):
                 wrong.append('it never went on')
             if done != 1 or sent:
                 wrong.append('not once, or something was sent')
             if kind in ('review', 'batch') and rows > 2:
                 wrong.append('more than one failed review kept')
+            if kind in ('todo', 'chat') and not included and openai.asked and sum(i['type'] == 'message' and i['role'] == 'user' for i in openai.asked[-1]['input']) > 3:
+                wrong.append('each try stayed in what the model reads')
             if calls > 12 + 4 * hours:
                 wrong.append('it asked again and again')
             if included and kind != 'notes' and (not azure or isinstance(took, tuple) or took > 1200):
                 wrong.append('Included AI did not take over')
-            if holds and asked_for and holds[0] != {'why': 'signin' if fault.startswith('ended') else 'limit', 'until': None}:
+            if holds and asked_for and holds[0] != {'why': 'signin' if fault.startswith('ended') else 'limit', 'until': None} and self.ALL is FAULTS:
                 wrong.append('its to-do says something else')
             if isinstance(took, tuple) and asked_for and not holds:
                 wrong.append('its to-do says nothing')
@@ -462,7 +478,7 @@ class Failures(Works):
 
     def test_every_failure(self):
         asked = os.environ.get('FAULTS')
-        for fault in FAULTS if asked == 'all' else asked.split(',') if asked else SOME:
+        for fault in self.ALL if asked == 'all' else asked.split(',') if asked else SOME:
             for kind in KINDS if asked else (k for k in KINDS if k in ('todo', 'batch', 'profile', 'routine')):
                 if kind == 'chat' and (' before' in fault or fault == 'signin away'):
                     continue  # it is said on a draft, and there is none yet

@@ -93,6 +93,9 @@ class ClaudePrint(unittest.TestCase):
         with mock.patch.object(claude_print, 'run', return_value='OK') as run:
             self.assertTrue(model_fallback.turn(self.config('claude-cli/claude-opus-5-5'))[0])
         self.assertIs(run.call_args.kwargs.get('gateway'), True)  # one-shot features keep the hand-on (the test above)
+        with mock.patch.object(claude_print, 'run', return_value='OK') as run:  # without OpenClaw there is no Gateway: as the runs do
+            self.assertTrue(model_fallback.turn({**self.config('claude-cli/claude-opus-5-5'), 'openclaw_off': True})[0])
+        self.assertIs(run.call_args.kwargs.get('gateway'), False)
 
     def test_its_own_error_or_why_there_was_none(self):
         fail = lambda answer: (lambda args, **kw: answer)

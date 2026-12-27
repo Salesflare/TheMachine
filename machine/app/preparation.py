@@ -1031,12 +1031,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             elif status=='error' and result.get('error')=='usage_limited':
                 # The sign-in's usage limit: the card waits for the reset (note_usage_limit) and starts again in the same
                 # session then, without using up its retry. The dashboard says which limit and when it resets.
+                runtime_items.unanswered(db,job['job_id'])
                 until=self.__dict__.get('limit_until_by_job',{}).pop(job['job_id'],None) or (getattr(self,'usage_limit',None) or {}).get('until') or time.time()+model_budget.LIMIT_WAIT
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif status=='error' and (result.get('reason') in preparation_state.SIGNIN_REASONS|preparation_state.PROVIDER_REASONS or result.get('error')=='engine_cannot') and self.chatgpt_waits():
                 # Their ChatGPT sign-in ended, or has no token now: it waits for one (background_pause) and goes on in its session, no retry used
+                runtime_items.unanswered(db,job['job_id'])
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             elif status=='error' and result.get('error')==own_sessions.HANDED_OVER:
@@ -1115,6 +1117,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if ended:
             provider_wait_ended(db, job)
             return
+        runtime_items.unanswered(db, job['job_id'])
         ahead = db.execute('SELECT early FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()[0]
         unasked = ahead or str(job['decision_id'] or '').startswith(corrections.REDO_PREFIX)
         backoff = preparation_state.PROVIDER_BACKOFF if unasked else preparation_state.PROVIDER_BACKOFF_ASKED

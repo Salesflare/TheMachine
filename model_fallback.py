@@ -125,7 +125,7 @@ def turn(config, model=None, run=openclaw_cli.run):
     if claude:
         try:
             # Claude Code is not an `openclaw` command: it takes no slot (openclaw_cli.ungated)
-            text = claude_print.run(config, PROMPT, claude, 'off', TIMEOUT, openclaw_cli.ungated(run), gateway=True)
+            text = claude_print.run(config, PROMPT, claude, 'off', TIMEOUT, openclaw_cli.ungated(run), gateway=not openclaw_off.on(config))
             return True, {'outputs': [{'text': text}]}, ''
         except claude_print.Failed as error:
             return False, {'error': {'message': str(error)}}, ''
