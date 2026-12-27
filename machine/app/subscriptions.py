@@ -28,7 +28,7 @@ import model_service
 import i18n
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
-from machine.routines import subscriptions
+from machine.routines import defaults, offers as routine_offers, subscriptions
 from machine import todo_areas
 from machine import owner_name
 from machine import todo_states
@@ -49,6 +49,14 @@ class SubscriptionsTemplate(routine_templates.Template):
 
     def run(self, run, key):
         return self.subs_template_run(run)  # plain code first, one small model call only over candidates
+
+    def ready(self):
+        """Their older mail is in and holds a charge, trial or renewal."""
+        accounts = [a['id'] for a in self.cleanup_accounts()]
+        with self.store.connect() as db:
+            if not accounts or not routine_offers.older(db, accounts):
+                return False
+        return bool(self.subs_found())
 
     def step(self):
         self.subs_soon_step()  # once a day: a trial or renewal within 7 days
@@ -209,6 +217,7 @@ class SubscriptionsTemplate(routine_templates.Template):
         with self.store.connect() as db:
             subscriptions.ensure(db)
             subscriptions.record(db, sid, rows, self.routines_stamp())
+            defaults.first(db, run['routine_id'], sid)
             reason, stamp = i18n.t('newer list'), self.routines_stamp()
             for old in older:  # closes by itself, not as the owner's Done: "Closed by itself: newer list", with Undo
                 row = db.execute(f"SELECT * FROM suggestions WHERE id=? AND status NOT IN {todo_states.sql(todo_states.CLOSED)}", (old,)).fetchone()
