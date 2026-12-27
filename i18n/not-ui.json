@@ -336,6 +336,8 @@
  "That doc belongs to another Docs connection",
  "That draft changed or went out meanwhile.",
  "That event has guests already: here only who is invited can change. The rest is changed in the calendar itself",
+ "That event is there already (events id {}), with {}. Offer no second one; {}",
+ "That event is there already (events id {}), with {}; someone else organizes it. Offer no second one: tell the owner to ask its organizer.",
  "That fact or rule is not current: see sources",
  "That is already in what I’ve learned: remove this one instead (value empty)",
  "That is for you, not the chat: move between to-dos with list_todos and open_todo, and for \"stop\" or \"leave it\" do nothing more. Nothing was asked.",

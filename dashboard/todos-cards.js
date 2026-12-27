@@ -255,9 +255,9 @@ const calText=(a,k,f)=>a[f]?[[k,a[f]]]:a.changed?.includes(f)?[[k,t('Removed')]]
 const calStay=a=>(a.was?.guests||[]).filter(g=>!a.removed?.includes(g));
 const calInvites=a=>[['Invites',a.guests],['No longer invited',a.removed],['Invited already',calStay(a)]].filter(x=>x[1]?.length).map(([k,l])=>[k,l.map(g=>a.guest_names?.[g]?a.guest_names[g]+' <'+g+'>':g).join('\n')]);
 // Who hears of it once approved: Google mails the guests
-const calMails=a=>[a.guests?.length&&t('Everyone it invites gets an invitation from Google.'),a.removed?.length&&t('Everyone it takes off gets a cancellation.'),calStay(a).length&&t('The other guests may get an update.')].filter(Boolean).join(' ');
+const calMails=a=>[a.guests?.length&&t('Everyone it invites gets an invitation by email.'),a.removed?.length&&t('Everyone it takes off gets a cancellation by email.'),calStay(a).length&&t('The other guests may get an update.')].filter(Boolean).join(' ');
 const calRows=a=>[['What',a.title],['When',a.when],...(a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?[['Was',a.was.title+', '+a.was.when]]:[]),...calText(a,'Where','location'),...calInvites(a),...calText(a,'Notes','notes'),...(a.google_account?[['Google account',a.google_account]]:[])];
-const calChangeText=a=>[a.title,a.when,a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?t('Was: {}',a.was.title+', '+a.was.when):'',a.location?t('Where: {}',a.location):'',...calInvites(a).map(([k,v])=>t(k)+': '+v.replaceAll('\n',', ')),calMails(a),a.notes?t('Notes: {}',a.notes):''].filter(Boolean).join('\n');
+const calChangeText=a=>[a.title,a.when,a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?t('Was: {}',a.was.title+', '+a.was.when):'',a.location?t('Where: {}',a.location):'',...calInvites(a).map(([k,v])=>t(k)+': '+v.split('\n').join(', ')),calMails(a),a.notes?t('Notes: {}',a.notes):''].filter(Boolean).join('\n');
 // The text a draft sends, or a final step posts (its message; else what goes out). Edit changes exactly this.
 const LIN_BUSY={linear:'Changing it in Linear…',drive:'Changing it in Drive…'};
 const draftText=a=>a.kind==='finish'?(a.message||a.preview):a.kind==='calendar'?calChangeText(a):a.kind==='linear'?linWords(a):a.kind==='doc_write'?docWriteText(a):a.kind==='drive'?a.body||a.name||a.file_name||a.to:a.body;

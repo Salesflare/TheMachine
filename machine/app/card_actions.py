@@ -700,12 +700,9 @@ class CardActionsApp:
         except OwnerError:area=False  # in more than one area: no sign-in is this to-do's
         # A change in Drive, or on a calendar that isn't connected: what it names, read from Google now (drive_writes.py, other_calendars.py)
         drive_context=drive_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,args.get('next_actions',args.get('next_action')),area)
-        if guests:=calendar_guests.wanted(args.get('next_actions',args.get('next_action'))):  # each one certain, or the owner is asked (machine/sending/calendar_guests.py)
-            with self.store.connect() as db:
-                typed,aloud=calendar_guests.said(db,args.get('suggestion_id') or '',talk_live.BY_TALK)
-                own=self.owner_said_words(self.owner_said()) if hasattr(self,'owner_said_words') else ''
-                mine=self.owner_emails()
-                calendar_events[('guests',)]=dict.fromkeys(mine,'')|calendar_guests.certain(db,row['event_ids'],[g for g in guests if g not in mine],'\n'.join(filter(None,(typed,own))),aloud)
+        with self.store.connect() as db:  # guests: each one certain, or the owner is asked (machine/sending/calendar_guests.py)
+            calendar_events[('guests',)]=calendar_guests.check(db,args.get('suggestion_id') or '',row['event_ids'],args.get('next_actions',args.get('next_action')),calendar_events,self.owner_emails(),talk_live.BY_TALK,
+                                                               self.owner_said_words(self.owner_said()) if hasattr(self,'owner_said_words') else '')
         calendar_events={**calendar_events,**other_calendars.for_writes(self.config,args.get('next_actions',args.get('next_action')),area,self.owner_emails())}
         action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied,telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats,drive_context)
         return args,action,spots

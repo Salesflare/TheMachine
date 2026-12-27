@@ -22,7 +22,7 @@ def as_said(lang, title):
 
 def step(lang, title='Viewing Elm Street', who=('Sam', 'Kim'), at=NEW, calendar='Work'):
     first = q.sentence(lang, 'Add “{0}” to the “{1}” calendar, {2}', title, calendar, q.moment(lang, *(dt.datetime(*x) for x in at), False, TODAY))
-    return q.asked(lang, q.together(lang, [first, q.sentence(lang, 'and invite {0}', q.listed(lang, [q.own(lang, x) for x in who]))]))
+    return q.asked(lang, q.together(lang, [first, q.sentence(lang, 'and send {0} an invitation by email', q.listed(lang, [q.own(lang, x) for x in who]))]))
 
 
 class Moments(unittest.TestCase):

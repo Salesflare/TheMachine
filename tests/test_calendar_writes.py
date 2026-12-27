@@ -1,6 +1,7 @@
 """Owner-approved calendar changes (machine/sending/calendar_writes.py): only on the owner's own calendars and shared ones marked
 writable, guests only as the owner approved them, and only after the owner saw the change and tapped it (a card's Add, or the Calendar
 form). Synthetic data only: no Google call is made and no real event is created."""
+import io
 import json
 from pathlib import Path
 import tempfile
@@ -19,9 +20,11 @@ import machine.sources.calendar as machine_sources_calendar
 import machine.sources.connectors as machine_sources_connectors
 import next_actions
 from machine.people import places
+from machine.sources import google_api
 from machine.sources import reading as sources
 import timeutil
 import urllib
+import urllib.request
 
 cw = calendar_writes
 
@@ -604,7 +607,7 @@ class Invites(unittest.TestCase):
                 google = FakeGoogle(events={'g7': {**self.LUNCH, **change}})
                 with granted(google), self.assertRaisesRegex(ValueError, 'changed since you were shown this'):
                     google.transport().preflight(action)
-                self.assertEqual(google.transport().send(action, {'id': 'j'}), {'rejected': 409})   # changed between the check and the write
+                self.assertEqual(google.transport().send(action, {'id': 'j'}), {'rejected': 409, 'reason': cw.CHANGED})   # changed between the check and the write
                 self.assertEqual(google.writes, [])
 
     def test_only_an_event_the_owner_organizes(self):
@@ -621,7 +624,7 @@ class Invites(unittest.TestCase):
     def test_an_event_that_is_there_with_those_guests_is_never_made_again(self):
         action = cw.validate(self.OWN_NEW, CONFIG, invite=True)
         there = {**cw.body(action, 'earlier'), 'status': 'confirmed'}
-        for events, wrote in (({there['id']: there}, 0), ({there['id']: {**there, 'attendees': there['attendees'][:1]}}, 1), ({there['id']: {**there, 'summary': 'Other'}}, 1), ({}, 1)):
+        for events, wrote in (({there['id']: there}, 0), ({there['id']: {**there, 'attendees': []}}, 1), ({there['id']: {**there, 'summary': 'Other'}}, 1), ({}, 1)):
             google = FakeGoogle(events=events)
             self.assertIn('message_id', google.transport().send(action, {'id': 'j'}))
             self.assertIn('message_id', google.transport().send(action, {'id': 'j'}))   # the same approval again
@@ -632,6 +635,34 @@ class Invites(unittest.TestCase):
         google.read = down
         self.assertEqual(google.transport().send(action, {'id': 'j'}), {'rejected': 500})   # it couldn't look: nothing goes out
         self.assertEqual(google.writes, [])
+
+    def test_an_event_that_is_there_with_some_of_them_is_not_made_twice(self):
+        action = cw.validate(self.OWN_NEW, CONFIG, invite=True)
+        there = {**cw.body(action, 'earlier'), 'status': 'confirmed'}
+        google = FakeGoogle(events={there['id']: {**there, 'attendees': there['attendees'][:1]}})
+        with granted(google), self.assertRaisesRegex(ValueError, 'already, with some of these guests. Nothing was sent; ask me to add the others'):
+            google.transport().preflight(action)
+        result = google.transport().send(action, {'id': 'j'})   # it came between the check and the write
+        self.assertEqual((result['rejected'], 'ask me to add the others' in result['reason'], google.writes), (409, True, []))
+
+    def test_a_change_between_the_read_and_the_write_is_refused_by_google(self):
+        account = {**OWN, 'transport': 'broker', 'signin': 'x'}
+        config, action = {**CONFIG, 'accounts': [account]}, self.lunch(guests=['sam@example.org'])
+        google, sent = FakeGoogle(events={'g7': {**self.LUNCH, 'etag': '"3"'}}), []
+        def opened(request, timeout=0):
+            sent.append(request.headers.get('If-match'))
+            raise urllib.error.HTTPError(request.full_url, 412, 'changed', {}, io.BytesIO(b'{}'))
+        with patch.object(google_api, 'token', lambda *a, **k: 'x'), patch.object(urllib.request, 'urlopen', opened):
+            result = cw.CalendarTransport(config, lambda *x: 'pw', google.read).send(action, {'id': 'j'})
+        self.assertEqual((sent, result), (['"3"'], {'rejected': 412, 'reason': cw.CHANGED}))
+
+    def test_a_time_is_shown_on_the_owners_own_clock(self):
+        there = {**self.OWN_NEW, 'guests': ['sam@example.org'], 'start': '2027-01-05T09:00:00-05:00', 'end': '2027-01-05T09:30:00-05:00'}
+        with patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('Europe/Brussels')):
+            far = cw.validate(there, CONFIG, invite=True)
+            here = cw.validate({**there, 'start': '2027-01-05T09:00:00+01:00', 'end': '2027-01-05T09:30:00+01:00'}, CONFIG, invite=True)
+        self.assertEqual((far['when'], here['when']), ('Tue, Jan 5, 2027, 15:00 to 15:30', 'Tue, Jan 5, 2027, 09:00 to 09:30'))
+        self.assertEqual(cw.body(far, 'j')['start'], {'dateTime': '2027-01-05T09:00:00-05:00'})   # the same moment
 
     def test_the_form_sends_only_the_count_the_button_showed(self):
         form = CalendarForm('test_one_tap_one_event');form.setUp();self.addCleanup(form.doCleanups)

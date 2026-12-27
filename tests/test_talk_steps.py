@@ -157,7 +157,7 @@ class Yes(Steps):
 
     def test_a_yes_counts_only_right_after_the_steps_own_question(self):
         self.put(EVENT)
-        question = 'Shall I add “Viewing Elm Street” to the “Work” calendar, Tuesday, January 5, from 3 to 3:30 pm, and invite sam@example.com?'
+        question = 'Shall I add “Viewing Elm Street” to the “Work” calendar, Tuesday, January 5, from 3 to 3:30 pm, and send sam@example.com an invitation by email?'
         for said, right in ((question, True), ('So, ' + question, True), (question.replace('sam@example.com', 'sam at example dot com').replace('January 5', 'January fifth').replace('from 3 to 3:30 pm', 'from three to three thirty p.m.'), True),
                             (question.replace('5', '6', 1), False), (question.replace('sam@', 'kim@'), False), (question.replace('3:30 pm', '4 pm'), False), (question.replace('3:30 pm', '3:30'), False),
                             (question.replace('Elm Street', 'Elm Road'), False), (question.replace('“Work”', '“Home”'), False), ('Shall I add it to your calendar?', False), (question + ' Or shall I wait?', False),
@@ -178,7 +178,7 @@ class Yes(Steps):
     def test_after_a_right_reading_a_question_about_another_guest_or_day_never_counts(self):
         read = 'Dinner on Work, Tuesday January 5th, 15:00 to 15:30, inviting sam@example.com and kim@example.com. '
         for said in ('Shall I add it and invite Sam and Tim?', 'Shall I add it on Wednesday January 6 and invite Sam and Kim?',
-                     'Add “Dinner” on Work, Tue, Jan 5, 2027, 15:00 to 15:30, and invite sam@example.com and tim@example.com?'):
+                     'Add “Dinner” on Work, Tue, Jan 5, 2027, 15:00 to 15:30, and send sam@example.com and tim@example.com an invitation by email?'):
             with self.subTest(said=said):
                 self.put({**EVENT, 'title': 'Dinner', 'guests': ['sam@example.com', 'kim@example.com']})
                 talk_id = self.talk()
@@ -327,9 +327,13 @@ class Yes(Steps):
         self.assertEqual(self.send(talk_id)['status'], 'ask_again')
         self.assertEqual(self.jobs(), [])
 
+    def test_the_question_says_an_invitation_goes_by_email(self):
+        self.put({**EVENT, 'guests': ['sam@example.com']})
+        self.assertIn('send sam@example.com an invitation by email', self.act('talk_ask_send', {'id': self.talk()})['question'])
+
     def test_guests_are_named_and_more_than_five_wait_on_the_screen(self):
         off = {**EVENT, 'op': 'update', 'changed': ['removed'], 'guests': [], 'removed': ['sam@example.com'], 'was': {'title': EVENT['title'], 'when': '', 'guests': ['sam@example.com'], 'start': EVENT['start'], 'end': EVENT['end'], 'all_day': False}}
-        self.assertEqual(self.judged([('and take sam@example.com off the guest list', 'and invite sam@example.com')], off), 'asked_wrong')
+        self.assertEqual(self.judged([('and take sam@example.com off the guest list, with a cancellation by email', 'and send sam@example.com an invitation by email')], off), 'asked_wrong')
         self.assertEqual(self.judged([('sam@example.com', 'pam@example.com')], {**EVENT, 'guests': ['sam@example.com']}), 'asked_wrong')
         self.assertEqual(self.judged([], off), 'queued')
         self.put({**EVENT, 'revision': 'c6', 'guests': ['g%d@example.com' % n for n in range(6)]})
@@ -441,7 +445,7 @@ class Yes(Steps):
         for start, end in (('2027-01-05T15:00:00+01:00', '2027-01-05T15:30:00+01:00'), ('2027-01-05T14:00:00+00:00', '2027-01-05T14:30:00+00:00'), ('2027-01-05T19:00:00+05:00', '2027-01-05T19:30:00+05:00')):
             self.put({**at_home, 'start': start, 'end': end})
             talk_id = self.talk()
-            asked.append((self.act('talk_ask_send', {'id': talk_id})['question'], self.details(talk_id)['steps'][0]['what'].partition(', and invite')[0]))
+            asked.append((self.act('talk_ask_send', {'id': talk_id})['question'], self.details(talk_id)['steps'][0]['what'].partition(', and send')[0]))
             self.act('talk_end', {'id': talk_id})
         self.assertIn('from 3 to 3:30 pm', asked[0][0])
         self.assertEqual(len({q for q, _ in asked}), 1, asked)
