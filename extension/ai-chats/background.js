@@ -4,8 +4,11 @@
 //    Machine took it; a newer copy of it replaces the older one
 //  - it never asks the sites for anything and opens nothing, except the person's older chats once they turn that on
 //    (older.js; docs/agents.md, ChatGPT and Claude chats)
-//  - an answer it can't read, or a refusal, stops that site for a day, then for a week at a time
-/* global importScripts, Address, AiChatSites, turnOlder, pauseOlder, olderMessage, olderStep, olderStatus, offer, halt, wasRead, resetOlder */
+//  - an answer it can't read stops that site for a day, then for a week at a time. A refusal, a sign-in page or another
+//    account ends it: only the person turns it on again
+//  - off or ended: every open tab hears it at once, and the chats that waited are thrown away
+//  - nothing goes to a hosted Machine's address before its gate said it is still the same Machine (sameMachine)
+/* global importScripts, Address, AiChatSites, turnOlder, pauseOlder, olderMessage, olderStep, olderStatus, offer, halt, wasRead, resetOlder, isOlderTab */
 if (typeof importScripts === 'function') importScripts('address.js', 'sites.js', 'older.js');
 
 const {SITES} = AiChatSites;
@@ -26,9 +29,10 @@ function alone(work) {
 }
 
 async function load() {
-  const got = await chrome.storage.local.get(['machine', 'key', 'sites', 'waiting', 'signedOut', 'older']);
-  const paired = Address.machineAddress(got.machine) && KEY.test(got.key || '');
-  return {machine: paired ? got.machine : null, key: paired ? got.key : null, sites: got.sites || {}, waiting: got.waiting || {}, older: got.older || {}, signedOut: !!got.signedOut};
+  const got = await chrome.storage.local.get(['machine', 'key', 'sites', 'waiting', 'signedOut', 'older', 'upload', 'salt']);
+  const address = Address.machineAddress(got.machine);
+  const paired = address && KEY.test(got.key || '') && (!address.hosted || Address.HOSTED.test(got.upload || ''));
+  return {upload: got.upload || '', salt: got.salt || '', machine: paired ? got.machine : null, key: paired ? got.key : null, sites: got.sites || {}, waiting: got.waiting || {}, older: got.older || {}, signedOut: got.signedOut || false};
 }
 
 // An alarm goes on as it was: making it again would start its wait over
@@ -38,12 +42,34 @@ async function ring(name, minutes, on) {
 }
 
 async function save(state) {
-  const {sites, waiting, signedOut, older} = state;
-  await chrome.storage.local.set({sites, waiting, signedOut, older});
-  const stopped = Object.values(sites).some(s => s.on && s.until > Date.now()) || Object.values(older).some(o => o.why);
+  const {sites, waiting, signedOut, older, salt} = state;
+  await chrome.storage.local.set({sites, waiting, signedOut, older, salt});
+  const stopped = Object.values(sites).some(s => s.on ? s.until > Date.now() : s.why) || Object.values(older).some(o => o.why);
   chrome.action.setBadgeText({text: signedOut || stopped ? '!' : ''}).catch(() => {});
   await ring('send', 10, Object.keys(waiting).length > 0);
   for (const service of Object.keys(SITES)) await ring('older:' + service, 3, !!older[service]?.on);
+}
+
+// The own name of the hosted Machine behind an address, from the cloud's gate over the person's sign-in: {host}, or {status}.
+// A dashboard's name can pass to another account later; this one never does (extension/sync.js uploadHost)
+async function ownHost(machine) {
+  try {
+    const response = await fetch(machine + '_machine/upload-host', {credentials: 'include', cache: 'no-store', redirect: 'error'});
+    const host = response.status === 200 ? String((await response.json()).host || '').toLowerCase() : '';
+    return Address.HOSTED.test(host) ? {host} : {status: response.status === 200 ? 502 : response.status};
+  } catch (e) {
+    return {status: 0};
+  }
+}
+
+// One request to the paired Machine, once its address is known to be the same Machine still
+async function tell(state, body) {
+  if (Address.machineAddress(state.machine).hosted) {
+    const own = await ownHost(state.machine);
+    if (!own.host) return {status: own.status, data: {}};
+    if (own.host !== state.upload) return {status: 403, data: {error: 'other_machine'}};
+  }
+  return ask(state.machine, body, state.key);
 }
 
 // One request to the Machine: {status, data}, or {status: 0} offline (a redirect is never followed)
@@ -61,16 +87,18 @@ async function ask(machine, body, key) {
   }
 }
 
-const signedOut = got => got.status === 403 || (got.status === 401 && got.data.error !== 'unknown_key');
+const signedOut = got => got.data.error === 'other_machine' ? 'other' : got.status === 403 || (got.status === 401 && got.data.error !== 'unknown_key');
 
 async function pair(address) {
   const machine = Address.machineAddress(address);
   if (!machine) return {error: 'address'};
+  const own = machine.hosted ? await ownHost(machine.url) : {host: ''};
+  if (own.status !== undefined) return own.status === 401 || own.status === 403 ? {error: 'signed_out', machine: machine.url} : {error: own.status ? 'machine' : 'offline'};
   const got = await ask(machine.url, {op: 'pair'});
   if (signedOut(got)) return {error: 'signed_out', machine: machine.url};
   if (got.status === 409) return {error: 'off'};
   if (got.status !== 200 || !KEY.test(got.data.key || '')) return {error: got.status ? 'machine' : 'offline'};
-  await chrome.storage.local.set({machine: machine.url, key: got.data.key, signedOut: false});
+  await chrome.storage.local.set({machine: machine.url, upload: own.host, key: got.data.key, signedOut: false});
   return {machine: machine.url};
 }
 
@@ -96,9 +124,43 @@ async function place(state) {
   }
 }
 
-const drop = (state, service) => {
-  for (const key of Object.keys(state.waiting)) if (key.startsWith(service + ':')) delete state.waiting[key];
-};
+// The chats that wait for the Machine are thrown away (older: only those older.js opened), and count as not read. A deletion
+// still goes: it holds no words, and the person asked for it
+function drop(state, service, older = false) {
+  for (const [key, item] of Object.entries(state.waiting)) {
+    if (!key.startsWith(service + ':') || item.gone || (older && !item.older)) continue;
+    delete state.waiting[key];
+    delete state.older[service]?.read[key.split(':')[1]];
+  }
+}
+
+// Every open page of the site hears at once whether it may still be read
+async function sayLive(service, on) {
+  for (const tab of await chrome.tabs.query({}).catch(() => [])) {  // by number only: the site's permission may be gone already
+    chrome.tabs.sendMessage(tab.id, {op: 'live', service, on}).catch(() => {});
+  }
+}
+
+// The site refused, asked for a sign-in or shows another account: off, until the person turns it on again
+async function end(service, why) {
+  const state = await load();
+  if (!state.sites[service]?.on) return;
+  state.sites[service] = {last: state.sites[service].last, on: false, why, at: Date.now()};
+  await save(state);
+  await sayLive(service, false);
+  await halt(service, why);
+  const after = await load();
+  drop(after, service);
+  await save(after);
+  await place(after);
+}
+
+// Which account a page's address is about, as a hash with a salt of this browser's own; the account itself isn't kept
+async function hashOf(state, service, who) {
+  state.salt ||= [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode([state.salt, service, who].join(':'))));
+  return [...bytes].map(n => n.toString(16).padStart(2, '0')).join('');
+}
 
 async function turnSite(service, on) {
   const state = await load();
@@ -110,6 +172,7 @@ async function turnSite(service, on) {
     if (state.older[service]) state.older[service].on = false;
   }
   await save(state);
+  await sayLive(service, on);
   await place(state);
   if (!on) await chrome.permissions.remove({origins: [SITES[service].origin]}).catch(() => false);
   return {};
@@ -130,7 +193,7 @@ async function disconnect() {
 async function forget(service) {
   const state = await load();
   if (!state.machine) return {error: true};
-  const got = await ask(state.machine, {op: 'forget', service}, state.key);
+  const got = await tell(state, {op: 'forget', service});
   if (got.status !== 200) return {error: true};
   await turnOlder(service, false);
   drop(state, service);
@@ -158,6 +221,7 @@ async function stop(service, why) {
   site.times = (site.times || 0) + 1;
   site.until = Date.now() + (site.times === 1 ? DAY : 7 * DAY);
   site.why = why;
+  drop(state, service);
   await save(state);
   await halt(service, why);
 }
@@ -170,16 +234,19 @@ function sized(chat) {
   return from ? {...chat, messages: chat.messages.slice(from)} : chat;
 }
 
-async function keep(service, chat) {
+async function keep(service, chat, who, older) {
   const state = await load();
   const site = state.sites[service];
   if (!site?.on || site.until > Date.now()) return;
-  state.sites[service] = {on: true, last: site.last};  // it reads again: a stop is over
+  const account = who ? await hashOf(state, service, who) : '';
+  if (account && site.account && account !== site.account) return end(service, 'account');
+  state.sites[service] = {on: true, last: site.last, account: site.account || account};  // it reads again: a stop is over
   wasRead(state, service, chat.id);
   const small = sized(chat);
   if (!small.messages.length) return;
   const quiet = Date.parse(small.messages[small.messages.length - 1][0]) + QUIET;
-  state.waiting[service + ':' + chat.id] = {chat: small, since: Date.now(), next: quiet};
+  const before = state.waiting[service + ':' + chat.id];
+  state.waiting[service + ':' + chat.id] = {chat: small, since: Date.now(), next: quiet, older: older && !(before?.chat && !before.older)};
   const size = () => JSON.stringify(state.waiting).length;
   for (const key of Object.keys(state.waiting).sort((a, b) => state.waiting[a].since - state.waiting[b].since)) {
     if (size() <= WAITING_MAX) break;
@@ -194,13 +261,14 @@ async function send(state) {
   for (const [key, item] of Object.entries(state.waiting).sort((a, b) => a[1].since - b[1].since)) {
     if (item.next > Date.now()) continue;
     const [service, id] = key.split(':');
-    const got = await ask(state.machine, item.gone ? {op: 'gone', service, id} : {op: 'chat', service, chat: item.chat}, state.key);
+    if (item.older && state.older[service]?.paused) continue;
+    const got = await tell(state, item.gone ? {op: 'gone', service, id} : {op: 'chat', service, chat: item.chat});
     state.signedOut = signedOut(got) || got.status === 401;
     if (![200, 400].includes(got.status)) break;  // the Machine is away, busy or signed out: all of it waits
     if (got.data.outcome === 'later' || got.data.outcome === 'off') item.next = Date.now() + HOUR;
     else {
       delete state.waiting[key];
-      if (got.data.outcome === 'stored') state.sites[service].last = Date.now();
+      if (got.data.outcome === 'stored' && state.sites[service]) state.sites[service].last = Date.now();
     }
   }
   await save(state);
@@ -211,7 +279,7 @@ async function status() {
   const sites = {};
   for (const service of Object.keys(SITES)) {
     const site = state.sites[service] || {};
-    sites[service] = {on: !!site.on, last: site.last || 0, until: site.until > Date.now() ? site.until : 0, why: site.why,
+    sites[service] = {on: !!site.on, last: site.last || 0, until: site.until > Date.now() ? site.until : 0, why: site.why || '', at: site.at || 0,
       waiting: Object.keys(state.waiting).filter(k => k.startsWith(service + ':')).length, older: olderStatus(state, service)};
   }
   return {machine: state.machine, signedOut: state.signedOut, sites};
@@ -234,9 +302,10 @@ async function handle(message, sender) {
   // A site's page only gives what it holds; which site comes from the tab's address, never from the page
   const service = sender.tab && sender.frameId === 0 && AiChatSites.serviceOf(sender.url);
   if (!service) return {};
-  if (message.op === 'chat' && message.chat) await keep(service, message.chat);
+  if (message.op === 'live') return {on: !!(await load()).sites[service]?.on};
+  if (message.op === 'chat' && message.chat) await keep(service, message.chat, String(message.who || ''), await isOlderTab(service, sender.tab.id));
   if (message.op === 'gone') await gone(service, message.id);
-  if (message.op === 'stop') await stop(service, message.why === 'refused' ? 'refused' : 'changed');
+  if (message.op === 'stop') await (['refused', 'signin'].includes(message.why) ? end(service, message.why) : stop(service, 'changed'));
   if (['here', 'read', 'found', 'halt'].includes(message.op)) return olderMessage(service, message, sender.tab.id);
   return {};
 }
@@ -258,6 +327,7 @@ chrome.permissions.onRemoved.addListener(() => {
         state.sites[service] = {last: state.sites[service].last, on: false};
         drop(state, service);
         if (state.older[service]) state.older[service].on = false;
+        await sayLive(service, false);
       }
     }
     await save(state);

@@ -41,9 +41,10 @@
       const why = sign();
       if (why) return halt(why);
       if (got[job.chat] === 'refused') return halt('refused');
+      if (got[job.chat] === 'missing' && ++settled >= SETTLE) return send({op: 'read'});  // deleted there: the next one
       if (n >= AWAY && !there()) return halt('elsewhere');
-      if (got[job.chat] === 'signin') return halt('elsewhere');
-      if (got[job.chat] && there() && ++settled >= SETTLE) return send({op: 'read'});  // also one that isn't there any more
+      if (got[job.chat] === 'signin') return halt('signin');
+      if (got[job.chat] === 'chat' && there() && ++settled >= SETTLE) return send({op: 'read'});
     }
     return halt('silent');
   }

@@ -235,9 +235,11 @@ class Extension(unittest.TestCase):
         self.assertEqual(page.count('Reflect.apply(own'), 1)
         self.assertEqual(re.findall(r'headers\.get\(([^)]*)\)', page), ["'content-length'"])
         background = (HERE / 'background.js').read_text()
-        self.assertEqual(background.count('fetch('), 1)
+        self.assertEqual(background.count('fetch('), 2)
+        self.assertIn("fetch(machine + '_machine/upload-host'", background)
         self.assertIn("fetch(machine + 'api/ai-chats/extension'", background)
-        self.assertNotRegex(background, r'chrome\.(?:tabs|cookies|debugger|webRequest|windows)\b')
+        self.assertEqual(set(re.findall(r'chrome\.tabs\.(\w+)', background)), {'query', 'sendMessage'})  # tells open pages it is off
+        self.assertNotRegex(background, r'chrome\.(?:cookies|debugger|webRequest|windows)\b')
 
     def test_only_the_older_chats_part_opens_a_tab_and_it_only_reads(self):
         code = {f: '\n'.join(line for line in (HERE / f).read_text().splitlines() if not line.lstrip().startswith('//')) for f in ('older.js', 'older-page.js')}

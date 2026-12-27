@@ -13,7 +13,7 @@ const NOTES = {
 };
 // Both companies' terms restrict taking chats out by a program, also when it only keeps what the person opens
 const RISK = {
-  chatgpt: 'OpenAI’s terms restrict this, even for chats you open yourself. OpenAI could suspend your account.',
+  chatgpt: 'OpenAI’s terms restrict this, even for chats you open yourself. OpenAI could suspend your account. It can’t tell ChatGPT accounts apart: turn it off before someone else signs in here.',
   claude: 'Anthropic’s terms restrict this, even for chats you open yourself. Anthropic could suspend your account, also for Claude Code.',
 };
 const OLDER_RISK = {
@@ -27,6 +27,8 @@ const WHY = {
   elsewhere: name => name + ' showed another page, such as its sign-in.',
   silent: () => 'A chat didn’t load.',
   changed: name => name + ' changed its pages.',
+  signin: name => name + ' asked you to sign in.',
+  account: name => 'Another ' + name + ' account or workspace is open in this browser.',
   nolist: () => 'Your list of chats wasn’t there. You may be signed out.',
 };
 const said = {};
@@ -79,7 +81,8 @@ function olderPart(service, name, older) {
 }
 
 function stateOf(name, site) {
-  if (site.until) return (site.why === 'refused' ? name + ' refused a page.' : name + ' changed its pages.') + ' It tries again after ' + day(site.until) + '.';
+  if (!site.on && site.why) return `Stopped on ${day(site.at)}. ${WHY[site.why](name)} It reads nothing until you turn it on again.`;
+  if (site.until) return name + ' changed its pages. It tries again after ' + day(site.until) + '.';
   if (!site.on) return 'Off';
   if (site.waiting) return site.waiting === 1 ? '1 chat waiting' : site.waiting + ' chats waiting';
   return site.last ? 'Last chat kept ' + day(site.last) : 'On. Reload ' + name + ' if it’s open.';
@@ -100,7 +103,7 @@ function card(service, site) {
   });
   head.append(make('h2', name), press);
   const foot = make('footer');
-  const state = make('p', said[service] || stateOf(name, site));
+  const state = make('p', said[service] || stateOf(name, site), {className: !site.on && site.why ? 'stopped' : ''});
   state.setAttribute('role', 'status');
   const forget = make('button', 'Delete what was read');
   forget.addEventListener('click', async () => {
@@ -121,7 +124,8 @@ async function show() {
   if (!machine) return;
   $('machine').textContent = new URL(machine).host;
   $('sign-in').href = machine;
-  $('signed-out').hidden = !signedOut;
+  $('signed-out').hidden = !signedOut || signedOut === 'other';
+  $('other-machine').hidden = signedOut !== 'other';
   $('sites').replaceChildren(...Object.keys(AiChatSites.SITES).map(service => card(service, sites[service])));
 }
 

@@ -3,15 +3,17 @@
 //  - the press opens the site's own list of chats once, in front; after that one chat every PACE, in a tab in the
 //    background that is closed once it was read. The site's page asks its server itself, as always; page.js only copies
 //  - nothing opens while it is paused, the Machine can't be reached or doesn't allow it, or chats wait for the Machine
-//  - the first refusal, check, sign-in page or message ends it: only the person turns it on again
+//  - the first refusal, check, sign-in page or message ends it: only the person turns it on again. A refusal or sign-in
+//    page ends the ordinary reading too (background.js end)
+//  - off or ended: what it read and the Machine didn't take yet is thrown away. Paused: that waits
 //  - a chat that was opened, by this or by the person, is never opened again
-/* global AiChatSites, load, save, place, ask, signedOut */
-/* exported turnOlder, pauseOlder, olderMessage, olderStep, olderStatus, offer, halt, wasRead, resetOlder */
+/* global AiChatSites, load, save, send, drop, end, place, tell, signedOut */
+/* exported turnOlder, pauseOlder, olderMessage, olderStep, olderStatus, offer, halt, wasRead, resetOlder, isOlderTab */
 const PACE = 3 * 60000;
 const HELD = 3;  // this many chats waiting for the Machine: no other is opened
 const FOUND_MAX = 10000;
 const CHAT_ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const WHY = ['refused', 'check', 'notice', 'elsewhere', 'silent', 'changed', 'nolist'];
+const WHY = ['refused', 'check', 'notice', 'elsewhere', 'silent', 'changed', 'nolist', 'signin', 'account'];
 
 const olderOf = (state, service) => (state.older[service] ||= {on: false, queue: [], read: {}});
 // The tabs it opened, for as long as this browser runs: a tab's number means nothing after a restart
@@ -42,7 +44,7 @@ async function offer(state) {
   if (!state.machine) return false;
   let reached = true;
   for (const service of Object.keys(AiChatSites.SITES)) {
-    const got = await ask(state.machine, {op: 'older', service}, state.key);
+    const got = await tell(state, {op: 'older', service});
     if (got.status !== 200) {
       state.signedOut ||= signedOut(got);
       reached = false;
@@ -59,6 +61,7 @@ async function halt(service, why) {
   const older = olderOf(state, service);
   if (older.on) {
     Object.assign(older, {on: false, why: WHY.includes(why) ? why : 'silent', at: Date.now()});
+    drop(state, service, true);
     await save(state);
     await place(state);
   }
@@ -70,6 +73,7 @@ async function turnOlder(service, on, from) {
   const older = olderOf(state, service);
   if (!on) {
     older.on = false;
+    drop(state, service, true);
     await save(state);
     await place(state);
     await closeTab(service);
@@ -79,7 +83,7 @@ async function turnOlder(service, on, from) {
   if (!state.machine || !site?.on) return {};
   if (!await offer(state)) return {error: 'offline'};
   if (!older.offered || older.cleared) return {error: 'off'};
-  state.sites[service] = {on: true, last: site.last};
+  state.sites[service] = {on: true, last: site.last, account: site.account};
   Object.assign(older, {on: true, paused: false, listed: false, full: false, done: false, why: '', at: 0, queue: []});
   await save(state);
   await place(state);
@@ -92,6 +96,7 @@ async function pauseOlder(service, paused) {
   const state = await load();
   olderOf(state, service).paused = paused;
   await save(state);
+  if (!paused) await send(state);
   return {};
 }
 
@@ -105,7 +110,7 @@ async function olderStep(service) {
   if (mine && past < PACE * 0.9) return;  // the list is still being read
   if (mine) {
     const tab = await chrome.tabs.get(mine.tab).catch(() => null);
-    if (tab && AiChatSites.serviceOf(tab.url) !== service) return halt(service, 'elsewhere');  // such as a sign-in page
+    if (tab && AiChatSites.serviceOf(tab.url) !== service) return end(service, 'elsewhere');  // such as a sign-in page
     if (tab && mine.chat && past < PACE * 2) return halt(service, 'silent');  // also a refusal without a page of its own
     // The computer slept, or the person closed the tab or left the list: go on from here
     await closeTab(service);
@@ -137,12 +142,14 @@ function resetOlder(state, service) {
   state.older[service] = {on: false, queue: [], read: {}, offered};
 }
 
+const isOlderTab = async (service, tabId) => (await tabs())[service]?.tab === tabId;
+
 // What older-page.js says from a page. Only the tab opened here counts, never one of the person's own
 async function olderMessage(service, message, tabId) {
   const mine = (await tabs())[service];
   if (!mine || mine.tab !== tabId) return {};
   if (message.op === 'halt') {
-    await halt(service, message.why);
+    await (['refused', 'elsewhere', 'signin'].includes(message.why) ? end : halt)(service, message.why);
     return {};
   }
   await setTab(service, {...mine, since: Date.now()});

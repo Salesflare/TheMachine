@@ -26,13 +26,14 @@
     <div id="sites"></div>
     <p class="row-between machine"><span class="note">Connected to <span id="machine"></span></span><button id="disconnect">Disconnect</button></p>
     <p id="signed-out" role="status" hidden>Sign in to <a id="sign-in" target="_blank" rel="noopener">your Machine</a> in this browser. What waits goes there after that.</p>
+    <p id="other-machine" role="status" hidden>This address belongs to another Machine now, so nothing goes there. Disconnect, then connect to yours.</p>
   </section>
 
   <h2>What it does</h2>
   <ul>
     <li>A chat comes in when you open it, once it has been quiet for half an hour. What you write after that comes in the next time the page loads it.</li>
     <li>It opens no chat itself, unless you turn on “Open older chats by itself”. It never types, presses or changes anything there.</li>
-    <li>Your words and the AI’s are kept apart. Passwords and keys it recognizes are taken out.</li>
+    <li>Your words and the AI’s are kept apart. Your Machine takes out the passwords and keys it recognizes.</li>
     <li>Only you see them. Temporary chats stay out.</li>
     <li>A chat you delete there while this is on is deleted on your Machine too.</li>
   </ul>

@@ -19,11 +19,11 @@ const ids = [1, 2, 3].map(n => ID.replace('6b1f', '6b1' + n));
 const chat = (time = '2026-12-01T09:00:00.000Z', id = ID) => ({id, title: 'Shed', messages: [[time, 'owner', 'How steep?'], [time, 'ai', 'Ten degrees.']]});
 
 async function load({allowed = ['https://chatgpt.com/*'], on = true} = {}) {
-  const stored = {}, session = {}, tabs = new Map(), alarms = new Map(), opened = [];
+  const stored = {}, session = {}, tabs = new Map(), alarms = new Map(), opened = [], told = [];
   const asked = [];
   const scripts = new Map();
   const granted = new Set(allowed);
-  const machine = {status: 200, outcome: 'stored', older: true, cleared: false};
+  const machine = {status: 200, outcome: 'stored', older: true, cleared: false, host: 'm-1234.app.themachine.computer', gate: 200};
   const net = {onLine: true};
   const clock = {now: Date.parse('2026-12-02T09:00:00Z')};
   let listener, alarm;
@@ -32,7 +32,7 @@ async function load({allowed = ['https://chatgpt.com/*'], on = true} = {}) {
     runtime: {id: 'abcdefghijklmnopabcdefghijklmnop', getURL: p => BASE + p, onMessage: {addListener: f => { listener = f; }}, onInstalled: on_, openOptionsPage() {}},
     storage: {local: {get: async () => structuredClone(stored), set: async v => Object.assign(stored, structuredClone(v)), clear: async () => { for (const k in stored) delete stored[k]; }},
       session: {get: async () => structuredClone(session), set: async v => Object.assign(session, structuredClone(v))}},
-    tabs: {create: async v => { if (machine.windowless) throw Error('no window'); const tab = {id: 50 + opened.length, ...v}; opened.push([v.url, v.active]); tabs.set(tab.id, tab); return structuredClone(tab); },
+    tabs: {query: async () => [{id: 2}], sendMessage: async (id, m) => { told.push([m.service, m.on]); }, create: async v => { if (machine.windowless) throw Error('no window'); const tab = {id: 50 + opened.length, ...v}; opened.push([v.url, v.active]); tabs.set(tab.id, tab); return structuredClone(tab); },
       get: async id => { if (!tabs.has(id)) throw Error('gone'); return tabs.get(id); }, remove: async id => { tabs.delete(id); }},
     action: {setBadgeText: async v => { stored.badge = v.text; }, onClicked: on_},
     alarms: {get: async n => alarms.get(n), create: async (n, v) => alarms.set(n, v), clear: async n => alarms.delete(n), onAlarm: {addListener: f => { alarm = f; }}},
@@ -41,6 +41,7 @@ async function load({allowed = ['https://chatgpt.com/*'], on = true} = {}) {
       unregisterContentScripts: async ({ids}) => ids.forEach(id => scripts.delete(id))},
   };
   const fetch = async (url, init) => {
+    if (url === MACHINE + '_machine/upload-host') return {status: machine.gate, json: async () => ({host: machine.host})};
     const body = JSON.parse(init.body);
     asked.push([url, body.op, body.service, body.chat?.messages.length, init.headers['X-Ai-Chats-Key']]);
     return {status: machine.status, json: async () => (body.op === 'pair' ? {key: KEY} : body.op === 'older' ? {on: machine.older, cleared: machine.cleared} : {outcome: machine.outcome})};
@@ -49,13 +50,13 @@ async function load({allowed = ['https://chatgpt.com/*'], on = true} = {}) {
     constructor(...args) { super(...(args.length ? args : [clock.now])); }
     static now() { return clock.now; }
   }
-  const context = vm.createContext({chrome, fetch, navigator: net, URL, console, Date: Clock, structuredClone});
+  const context = vm.createContext({chrome, fetch, navigator: net, crypto: globalThis.crypto, TextEncoder, URL, console, Date: Clock, structuredClone});
   for (const file of ['../address.js', 'sites.js', 'older.js', 'background.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context);
   const send = (message, sender) => new Promise(resolve => listener(message, {id: chrome.runtime.id, ...sender}, v => resolve(JSON.parse(JSON.stringify(v)))));
   const ring = async (name = 'send') => { alarm({name}); await send({op: 'status'}, settings); };
   await send({op: 'pair', address: 'example.app.themachine.computer'}, settings);
   if (on) await send({op: 'turn', service: 'chatgpt', on: true}, settings);
-  return {send, stored, asked, scripts, granted, machine, clock, net, ring, tabs, opened, alarms, status: async () => (await send({op: 'status'}, settings)).sites};
+  return {send, told, stored, asked, scripts, granted, machine, clock, net, ring, tabs, opened, alarms, status: async () => (await send({op: 'status'}, settings)).sites};
 }
 
 test('a site is read only once it is on and the browser allowed it', async () => {
@@ -105,7 +106,7 @@ test('it waits while the Machine is away, signed out or says later', async () =>
   assert.deepEqual([(await status()).chatgpt.waiting, stored.badge], [0, '']);
 });
 
-test('a changed page or a refusal stops the site for a day, then a week, and it says so', async () => {
+test('a changed page stops the site for a day, then a week, and it says so', async () => {
   const {send, asked, status, clock, stored} = await load();
   await send({op: 'stop', why: 'changed'}, page);
   assert.equal((await status()).chatgpt.until, clock.now + 86400000);
@@ -114,7 +115,7 @@ test('a changed page or a refusal stops the site for a day, then a week, and it 
   await send({op: 'chat', chat: chat()}, page);
   assert.equal(asked.length, before);
   clock.now += 86400001;
-  await send({op: 'stop', why: 'refused'}, page);
+  await send({op: 'stop', why: 'changed'}, page);
   assert.equal((await status()).chatgpt.until, clock.now + 7 * 86400000);
   clock.now += 7 * 86400000 + 1;
   await send({op: 'chat', chat: chat()}, page);
@@ -203,13 +204,14 @@ test('a chat the person opened meanwhile is not opened again', async () => {
 
 test('the first refusal, check, message or other page ends it until the person turns it on again', async () => {
   for (const why of ['refused', 'check', 'notice', 'elsewhere', 'silent']) {
-    const {send, next, tab, tabs, opened, state, stored} = await reading();
+    const {send, next, tab, tabs, opened, state, stored, status} = await reading();
     await next();
     await send({op: 'here'}, tab());
     await send({op: 'halt', why}, tab());
     assert.deepEqual([(await state()).on, (await state()).why, tabs.size, stored.badge], [false, why, 0, '!']);
     for (let n = 0; n < 5000; n += 1000) await next();
     assert.equal(opened.length, 2, why);
+    if (!(await status()).chatgpt.on) await send({op: 'turn', service: 'chatgpt', on: true}, settings);
     await send({op: 'older', service: 'chatgpt', on: true}, settings);
     assert.deepEqual([(await state()).on, (await state()).why, opened.length, stored.badge], [true, '', 3, '']);
   }
@@ -288,4 +290,101 @@ test('the 10 minutes of what waits are not started over by every chat', async ()
   const first = alarms.get('send');
   await send({op: 'chat', chat: chat()}, page);
   assert.equal(alarms.get('send'), first);
+});
+
+test('off and a stop tell every open page at once', async () => {
+  const {send, told, granted} = await load();
+  await send({op: 'turn', service: 'chatgpt', on: false}, settings);
+  assert.deepEqual(told.at(-1), ['chatgpt', false]);
+  assert.deepEqual(await send({op: 'live'}, page), {on: false});
+  granted.add('https://chatgpt.com/*');
+  await send({op: 'turn', service: 'chatgpt', on: true}, settings);
+  assert.deepEqual([told.at(-1), await send({op: 'live'}, page)], [['chatgpt', true], {on: true}]);
+  await send({op: 'stop', why: 'refused'}, page);
+  assert.deepEqual([told.at(-1), await send({op: 'live'}, page)], [['chatgpt', false], {on: false}]);
+});
+
+test('a refusal or a sign-in page ends the ordinary reading until the person turns it on again', async () => {
+  for (const why of ['refused', 'signin']) {
+    const {send, asked, status, clock, stored, machine, scripts} = await load();
+    machine.status = 0;
+    await send({op: 'chat', chat: chat()}, page);
+    await send({op: 'stop', why}, page);
+    machine.status = 200;
+    const before = asked.length;
+    clock.now += 60 * 86400000;
+    await send({op: 'chat', chat: chat(undefined, ids[0])}, page);
+    const site = (await status()).chatgpt;
+    assert.deepEqual([site.on, site.why, site.waiting, asked.length, stored.badge, scripts.size], [false, why, 0, before, '!', 0]);
+    await send({op: 'turn', service: 'chatgpt', on: true}, settings);
+    await send({op: 'chat', chat: chat()}, page);
+    assert.deepEqual([(await status()).chatgpt.why, asked.length, stored.badge], ['', before + 1, '']);
+  }
+});
+
+// One older chat read while the Machine is away, and one the person opened
+async function held() {
+  const all = await reading();
+  await all.next();
+  all.machine.status = 0;
+  await all.send({op: 'chat', chat: chat(undefined, ids[0])}, all.tab());
+  await all.send({op: 'read'}, all.tab());
+  await all.send({op: 'chat', chat: chat(undefined, ID)}, page);
+  assert.equal((await all.status()).chatgpt.waiting, 2);
+  const sent = () => all.asked.filter(a => a[1] === 'chat').length;
+  const back = async () => { const before = sent(); all.machine.status = 200; await all.ring(); return sent() - before; };
+  return {...all, back};
+}
+
+test('older chats turned off or stopped: what waited of them is thrown away, the ordinary ones still go', async () => {
+  const off = await held();
+  await off.send({op: 'older', service: 'chatgpt', on: false}, settings);
+  assert.deepEqual([(await off.status()).chatgpt.waiting, (await off.state()).read, await off.back()], [1, 1, 1]);
+  const all = await held();
+  all.machine.status = 200;
+  all.machine.outcome = 'later';
+  await all.next();
+  await all.send({op: 'halt', why: 'silent'}, all.tab());
+  assert.deepEqual([(await all.state()).why, (await all.status()).chatgpt.waiting], ['silent', 1]);
+});
+
+test('paused: what waits of the older chats stays and goes once it goes on', async () => {
+  const all = await held();
+  await all.send({op: 'pause', service: 'chatgpt', on: true}, settings);
+  assert.deepEqual([await all.back(), (await all.status()).chatgpt.waiting], [1, 1]);
+  await all.send({op: 'pause', service: 'chatgpt', on: false}, settings);
+  assert.equal((await all.status()).chatgpt.waiting, 0);
+});
+
+test('another account ends it, and only a hash of the first one is kept', async () => {
+  const claude = {url: 'https://claude.ai/chat/' + ID, tab: {id: 3}, frameId: 0};
+  const {send, stored, status, asked} = await load({allowed: ['https://claude.ai/*']});
+  await send({op: 'turn', service: 'claude', on: true}, settings);
+  const [mine, other] = ['aaaaaaaa-1111-4222-8333-444455556666', 'bbbbbbbb-1111-4222-8333-444455556666'];
+  await send({op: 'chat', chat: chat(), who: mine}, claude);
+  await send({op: 'chat', chat: chat(undefined, ids[0]), who: mine}, claude);
+  assert.match(stored.sites.claude.account, /^[0-9a-f]{64}$/);
+  assert.ok(!JSON.stringify(stored).includes(mine));
+  const before = asked.length;
+  await send({op: 'chat', chat: chat(undefined, ids[1]), who: other}, claude);
+  assert.deepEqual([(await status()).claude.on, (await status()).claude.why, asked.length], [false, 'account', before]);
+  await send({op: 'turn', service: 'claude', on: true}, settings);
+  await send({op: 'chat', chat: chat(undefined, ids[1]), who: other}, claude);
+  assert.equal(asked.length, before + 1);  // the person chose that account now
+});
+
+test('nothing goes to an address that is another Machine now', async () => {
+  const {send, machine, asked, status, stored, ring} = await load();
+  assert.equal(stored.upload, 'm-1234.app.themachine.computer');
+  const before = asked.length;
+  machine.host = 'm-9999.app.themachine.computer';
+  await send({op: 'chat', chat: chat()}, page);
+  assert.deepEqual([asked.length, (await status()).chatgpt.waiting, (await send({op: 'status'}, settings)).signedOut], [before, 1, 'other']);
+  machine.gate = 401;  // someone else's: the gate says only that the person isn't signed in
+  await ring();
+  assert.equal(asked.length, before);
+  machine.gate = 200;
+  machine.host = stored.upload;
+  await ring();
+  assert.deepEqual([asked.length, (await status()).chatgpt.waiting], [before + 1, 0]);
 });

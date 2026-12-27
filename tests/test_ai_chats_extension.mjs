@@ -28,10 +28,15 @@ await writeFile(join(ext, 'manifest.json'), JSON.stringify(manifest));
 
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=localhost', '-keyout', join(work, 'k.pem'), '-out', join(work, 'c.pem')], {stdio: 'ignore'});
 const asked = [], got = [];
-let broken = false, sent = '', older = 60;
+let broken = false, sent = '', older = 60, missing = '';
 const idOf = n => ID.slice(0, -4) + String(n).padStart(4, '0');
 const page = `<!doctype html><title>Made-up site</title><h1>Made-up site</h1><script>
-const api = id => location.host === 'claude.ai' ? '/api/organizations/${ORG}/chat_conversations/' + id + '?tree=True' : '/backend-api/conversation/' + id;
+// How often anything but the page itself took a copy of an answer
+window.copies = 0;
+const clone = Response.prototype.clone;
+Response.prototype.clone = function () { window.copies++; return clone.call(this); };
+window.org = '${ORG}';
+const api = id => location.host === 'claude.ai' ? '/api/organizations/' + window.org + '/chat_conversations/' + id + '?tree=True' : '/backend-api/conversation/' + id;
 window.show = async (id, go = true) => { if (go) history.pushState({}, '', (location.host === 'claude.ai' ? '/chat/' : '/c/') + id); const r = await fetch(api(id)); return (await r.text()).length; };
 window.remove = id => location.host === 'claude.ai' ? fetch(api(id), {method: 'DELETE'}) : fetch(api(id), {method: 'PATCH', body: JSON.stringify({is_visible: false})});
 // The site's own list, that loads more as it is scrolled, and the page of one conversation, that asks for it itself
@@ -53,6 +58,7 @@ const server = https.createServer({key: await readFile(join(work, 'k.pem')), cer
   for await (const part of request) body += part;
   const json = (value, status = 200) => { response.writeHead(status, {'content-type': 'application/json'}); response.end(typeof value === 'string' ? value : JSON.stringify(value)); };
   if (host === 'example.app.themachine.computer') {
+    if (request.url === '/_machine/upload-host') return json({host: 'm-1234.app.themachine.computer'});
     const message = JSON.parse(body);
     got.push(message);
     return json(message.op === 'pair' ? {key: KEY} : message.op === 'chat' ? {outcome: 'stored'} : message.op === 'older' ? {on: true, cleared: false} : {removed: 1});
@@ -60,6 +66,7 @@ const server = https.createServer({key: await readFile(join(work, 'k.pem')), cer
   if (/\/(conversation|chat_conversations)\//.test(request.url)) {
     asked.push([request.method, host, request.url]);
     if (request.method !== 'GET') return json({});
+    if (missing && request.url.includes(missing)) return json({}, 404);
     return json(broken ? {new_format: true} : host === 'claude.ai' ? claude() : chatgpt());
   }
   if (sent && /^\/(c|chat)\//.test(request.url)) {
@@ -169,7 +176,7 @@ try {
   await says(0, /to go/);
 
   // The first refusal, message or sign-in page ends it, and nothing opens after that
-  for (const [how, what] of [['refused', /refused a page/], ['https://chatgpt.com/auth/login', /another page, such as its sign-in/],
+  for (const [how, what] of [['refused', /refused a page/], ['https://chatgpt.com/auth/login', /asked you to sign in/],
     ['https://auth.example.com/', /another page/], ['https://chatgpt.com/?message', /message over the page/]]) {
     sent = how;
     await step('chatgpt');
@@ -178,13 +185,22 @@ try {
       await worker.evaluate(async () => { const {tabs} = await chrome.storage.session.get('tabs'); tabs.chatgpt.since -= 200000; await chrome.storage.session.set({tabs}); });
       await step('chatgpt');
     }
-    await says(0, what);
+    if (how.endsWith('?message')) await says(0, what);
+    else await until(String(what), async () => what.test(await settings.locator('.site').first().innerText()));
     await until('its tab closes', () => pages() === before);
     await step('chatgpt');
     assert.equal(pages(), before, 'nothing opens after ' + how);
-    assert.equal(await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).isChecked(), false);
-    if (how === 'refused') await shoot('older-stopped');
+    assert.equal(await worker.evaluate(async () => (await load()).older.chatgpt.on), false);
     sent = '';
+    if (how.endsWith('?message')) await shoot('older-stopped');
+    else {  // a refusal and a sign-in page end the ordinary reading too
+      const main = settings.getByRole('switch', {name: 'Keep my ChatGPT chats'});
+      assert.equal(await main.isChecked(), false);
+      if (how === 'refused') await shoot('refused');
+      await main.click();
+      await settings.locator('.older').first().waitFor();
+      await until('both parts again', () => settings.locator('.older').count().then(n => n === 2));
+    }
     older = 3;  // two of them were read, and one the person opened
     await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
     await until('the list opens', () => pages() === before + 1);
@@ -194,6 +210,48 @@ try {
     await settings.bringToFront();
   }
   await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
+
+  // One chat that was deleted elsewhere is skipped, and it goes on
+  missing = idOf(2);
+  await settings.getByRole('switch', {name: 'Open my older ChatGPT chats by itself'}).click();
+  await until('the list opens', () => pages() === before + 1);
+  await context.pages().at(-1).bringToFront();
+  await until('the list closes', () => pages() === before);
+  await step('chatgpt');
+  await says(0, /^4 of 4 read/);
+  await until('its tab closes', () => pages() === before);
+  await step('chatgpt');
+  await says(0, /^Done/);
+  missing = '';
+  await settings.bringToFront();
+
+  // Off is off at once in a page that was open already, and on again is on again
+  const copies = async () => { await site.evaluate(id => window.show(id), ID); await new Promise(r => setTimeout(r, 500)); return site.evaluate(() => window.copies); };
+  await site.goto('https://claude.ai/');
+  assert.equal(await copies(), 1);
+  const claudeSwitch = settings.getByRole('switch', {name: 'Keep my Claude chats'});
+  await claudeSwitch.click();
+  await until('Claude is off', async () => !await claudeSwitch.isChecked() && worker.evaluate(async () => !(await load()).sites.claude.on));
+  assert.equal(await copies(), 1, 'off: nothing is read any more');
+  await claudeSwitch.click();
+  await until('Claude is on', () => worker.evaluate(async () => (await load()).sites.claude.on));
+  assert.equal(await copies(), 2);
+
+  // Another account in the same browser ends it
+  got.length = 0;
+  await site.evaluate(() => { window.org = '22222222-2222-4333-8444-555555555555'; });
+  await copies();
+  await until('another account', async () => /Another Claude account/.test(await settings.locator('.site').nth(1).innerText()));
+  assert.deepEqual(got.filter(m => m.op === 'chat'), []);
+  await shoot('other-account');
+  await claudeSwitch.click();
+  await until('Claude is on', () => worker.evaluate(async () => (await load()).sites.claude.on));
+
+  // The ordinary reading ends at a sign-in page, for good
+  await site.goto('https://chatgpt.com/auth/login');
+  await until('a sign-in page', async () => /asked you to sign in/.test(await settings.locator('.site').first().innerText()));
+  await settings.getByRole('switch', {name: 'Keep my ChatGPT chats'}).click();
+  await until('ChatGPT is on', () => worker.evaluate(async () => (await load()).sites.chatgpt.on));
 
   got.length = 0;
   broken = true;
@@ -213,6 +271,17 @@ try {
   await settings.getByRole('switch', {name: 'Keep my Claude chats'}).click();
   await until('Claude is off', () => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).every(s => !s.id.startsWith('claude'))));
   assert.deepEqual(errors, []);
+
+  // An extension that was loaded again or removed leaves nothing that reads in a page that was open
+  await settings.getByRole('switch', {name: 'Keep my ChatGPT chats'}).click();
+  await until('off', () => worker.evaluate(async () => !(await load()).sites.chatgpt.on));
+  await settings.getByRole('switch', {name: 'Keep my ChatGPT chats'}).click();
+  await until('on', () => worker.evaluate(async () => (await chrome.scripting.getRegisteredContentScripts()).some(c => c.id === 'chatgpt-relay')));
+  await site.goto('https://chatgpt.com/');
+  assert.equal(await copies(), 1);
+  await worker.evaluate(() => setTimeout(() => chrome.runtime.reload(), 100));
+  await new Promise(r => setTimeout(r, 3000));
+  assert.equal(await copies(), 1, 'without its extension the page is only the page');
   console.log('ai chats extension: ok');
 } finally {
   await context.close();

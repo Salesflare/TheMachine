@@ -7,7 +7,7 @@
 .site footer button { flex: none; }
 .older { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
 .older h3 { margin: 0; font-size: 14px; }
-.older .stopped { color: var(--stop); }
+.site .stopped { color: var(--stop); }
 :root { --stop: #b3261e; }
 @media (prefers-color-scheme: dark) { :root { --stop: #ff8a80; } }
 .switch:disabled { opacity: .4; cursor: default; }
