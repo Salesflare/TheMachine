@@ -437,6 +437,22 @@ def link_named_all(db, config=None):
     return out
 
 
+def unread_private(db, limit):
+    """The newest current facts nobody read yet for whether they are about someone's private life: [{'id', 'text'}]."""
+    return [dict(r) for r in db.execute("SELECT id,text FROM facts WHERE removed_at IS NULL AND kind='fact' AND side IS NULL AND not_private IS NULL "
+                                        'ORDER BY id DESC LIMIT ?', (limit,))]
+
+
+def read_private(db, said):
+    """What was read of facts without a mark, by their meaning. said: {fact id: True, about someone's private life (its
+    area is Personal from now on), or False}. One marked meanwhile keeps its mark."""
+    for fact_id, private in said.items():
+        if private:
+            db.execute("UPDATE facts SET side='personal',written_side='personal' WHERE id=? AND side IS NULL", (int(fact_id),))
+        else:
+            db.execute('UPDATE facts SET not_private=1 WHERE id=? AND side IS NULL', (int(fact_id),))
+
+
 def said_again_at(db, fact_id, at):
     """A current fact was said again (history_notes.say_again, machine/learning/facts_once.py): it holds from then."""
     db.execute('UPDATE facts SET confirmed_at=? WHERE id=? AND removed_at IS NULL', (at, int(fact_id)))
@@ -729,7 +745,7 @@ class FactsStore:
         return alike[found] if found is not None else None
 
     def remember_fact(self, text, decision_id, kind=None, replaces=None, about=None, until=None, source=None, side=None, said=False,
-                      quote=None, said_text=None, private=False):
+                      quote=None, said_text=None, private=None):
         """Keep a lasting fact from one of the owner's own written notes, so later reviews and preparations use it.
         kind: event, commitment, preference or fact (FACT_SORTS, kept as a fact), or draft (a rule); until: the day it
         stops holding (an event without one holds EVENT_DAYS). With replaces (ids of facts and rules) it condenses: the new
@@ -739,7 +755,8 @@ class FactsStore:
         ('ai:<name>', machine/app/ai_access.py) instead of a note: decision_id is then 'ai:<connection id>', it is about someone, and it
         neither condenses nor makes a rule. side: its area, work or personal (an AI's fact only). private: it is about
         someone's private life, so its area is Personal, also about a work contact and told on a Work to-do; a fact keeps
-        that when it is condensed or said again. said: the note is a
+        that when it is condensed or said again. False: read as not private (not_private); None: nobody said, so the
+        learning pass reads it (machine/learning/loop.py). said: the note is a
         message the owner wrote in their own chat (decision_id 'telegram-said:<message id>' or 'webchat-said:<id>', which the service
         vouches for: remember_fact_action), not one on a to-do. source 'notes:<file>' with decision_id 'notes:<file>:<id>':
         a line of the owner's own OpenClaw notes that they ticked on Learning (machine/learning/bring_in.py); it is the owner's own, kept
@@ -830,6 +847,8 @@ class FactsStore:
                 db.execute("UPDATE facts SET side='personal',written_side='personal' WHERE id=?", (existing['id'],))
             if existing and not originals:
                 self.link_fact(db, existing['id'], subjects, 'ai' if by_ai else 'review')
+                if private is False:
+                    read_private(db, {existing['id']: False})
                 db.execute('UPDATE facts SET confirmed_at=? WHERE id=?', (now(), existing['id']))  # said again: its decay starts over
                 return {'id': existing['id'], 'duplicate': True}
             general = lambda ids: db.execute('SELECT count(*) FROM facts WHERE removed_at IS NULL AND id IN (' + ','.join('?' for _ in ids) + ') '
@@ -849,6 +868,8 @@ class FactsStore:
                                      'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)', (text, decision_id, note['suggestion_id'], now(), storage, sort, until, source, side, quote,
                                                                          *run_stamp.stamp(db))).lastrowid
                 row_sides.fact(db, fact_id)
+                if private is False and storage == 'fact':
+                    read_private(db, {fact_id: False})
                 if storage == 'draft':
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Draft rule: ' + text, str(fact_id)))
             if storage == 'fact':
@@ -1184,7 +1205,7 @@ class FactsStore:
             if db.execute('SELECT 1 FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?) AND id!=?', (row['kind'], text, int(fact_id))).fetchone():
                 raise OwnerError('That is already in what I’ve learned')
             change_log.change(db, 'facts', (int(fact_id),), {'text': text}, now(), 'owner')  # what it said, kept first
-            db.execute('UPDATE facts SET text=?,kept_at=? WHERE id=?', (text, now(), int(fact_id)))  # in their words: kept
+            db.execute('UPDATE facts SET text=?,kept_at=?,not_private=NULL WHERE id=?', (text, now(), int(fact_id)))  # in their words: kept
             db.execute('DELETE FROM fact_vectors WHERE fact_id=?', (int(fact_id),))  # it means something else now
             if row['kind'] == 'draft':
                 db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Edited draft rule: ' + text, str(fact_id)))
@@ -1193,7 +1214,7 @@ class FactsStore:
     def facts(self):
         """What is learned now: past their end day they are left out (the condense pass retires them)."""
         with self.connect() as db:
-            rows = [dict(r) for r in db.execute('SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,confirmed_at,source,side,kept_at,scope,'
+            rows = [dict(r) for r in db.execute('SELECT id,text,suggestion_id,created_at,kind,fact_kind,valid_until,confirmed_at,source,side,not_private,kept_at,scope,'
                                                 + LAST_USE + ' last_use,(SELECT max(o.at) FROM learning_outdated o WHERE o.fact_id=facts.id AND o.undone_at IS NULL) outdated_at '
                                                 'FROM facts WHERE removed_at IS NULL ORDER BY created_at')]
         today = now()[:10]
