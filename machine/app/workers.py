@@ -518,7 +518,7 @@ class WorkersApp:
                 with cpu.step('doc_meaning'):
                     from machine import steps_apart
                     from machine.graph import doc_meaning
-                    doc_meaning.step(self.store, self.config, look=steps_apart.documents_meaning)
+                    doc_meaning.step(self.store, self.config, look=steps_apart.documents_meaning, again=steps_apart.documents_again)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('documents by meaning error=%s', type(error).__name__)
             try:  # Do it results kept before they were found by later work (machine/search/result_search.py): a batch each ten minutes

@@ -178,7 +178,7 @@
 | `ai_apps` | `true` | Claude and ChatGPT draw The Machine's own cards for tool results (MCP Apps: [Apps](ai-connections.md#apps)) |
 | `ai_skills_mcp` | `true` | Lets an AI that supports it read The Machine's own skills over the connection ([Skills over MCP](ai-connections.md#skills-over-mcp)) |
 | `ai_learnings` | `true` | `false` turns it off. Connected AIs get `get_learnings`, `get_brief` and `save_learning`, and the brief at the start of each chat ([Learnings and the brief](ai-connections.md#learnings-and-the-brief)) |
-| `docs_by_meaning` | `false` | With search by meaning on: puts a kept document or note that names no project on the project it is clearly close to, with why it is there and a button to take it off for good (`machine/graph/doc_meaning.py`) |
+| `docs_by_meaning` | `false` | With search by meaning on: puts a kept document or note that names no project on the project it is clearly close to, or that the notes beside it (same folder, linked, numbered alike) are on, with why it is there and a button to take it off for good (`machine/graph/doc_meaning.py`) |
 | `ai_calendar` | `true` | Gives connected AIs `list_events`, the owner's day from their calendars; `false` turns it off ([Behind a flag](ai-connections.md#behind-a-flag)) |
 | `ai_training_off` | `[]` | The providers (`chatgpt`, `claude`) you pressed Done for on the line that asks you to turn off model training in a personal plan; the hosted setup page can set it too |
 | `agents` | none | Coding agents for **Hand off** ([Coding agents](agents.md)) |
