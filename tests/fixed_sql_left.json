@@ -658,13 +658,15 @@
  "machine/work_report.py": {
   "report": 3
  },
+ "machine/store/seal_all.py": {
+  "_protect": 1,
+  "_unprotect": 1
+ },
  "message_seal.py": {
   "_columns": 1,
-  "_protect": 1,
   "_same_words": 1,
   "_search_triggers": 1,
   "_set_search": 3,
-  "_unprotect": 1,
   "guard_column": 1
  },
  "retention.py": {
