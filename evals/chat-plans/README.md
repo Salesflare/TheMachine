@@ -29,3 +29,26 @@ The languages tell the same 23 situations, so a result over all of them is worth
 - `evals/review-batch` gets no worse than between two identical runs, for at most 3% more input.
 
 One improvement round, then it stops.
+
+## Results (2026-12-27): not kept on GPT-6 Luna
+
+Low effort everywhere. Round 2 is the one improvement: plain code finds the message with the yes by its words, and one sentence
+says that a plan for the owner's child or partner counts (written after round 1's misses were read, so not blind to the set).
+
+| | Bar | Luna, round 1 | Luna, round 2 | GPT-6.2 Sol, round 1's rule, only the 132 chats with a plan |
+|---|---|---|---|---|
+| Right, of those shown | 95% | 122 of 124 (98%) | 127 of 132 (96%) | 131 of 131 |
+| On a wrong day | at most 2% | 2 (1.6%) | **4 (3.0%)** | 0 |
+| Found | 80% | 122 of 132 (92%) | 127 of 132 (96%) | 131 of 132 |
+| Found, the owner's own message | 90% | **89 of 99 (89.9%)** | 94 of 99 (95%) | 98 of 99 |
+| Lowest language, under the average | at most 10 points | 9 | **13 (Korean)** | 8 (Italian, one chat) |
+| Shown where nothing was agreed | | 0 of 121 | 0 of 121 | not run |
+| `evals/review-batch`, right of 60: with the field; two runs without | no worse | 53; 51 and 53 | **48; 51 and 55** | not run |
+| The same, usefulness of its to-dos | no worse | 4.42; 4.32 and 4.35 | **3.55; 4.35 and 4.19** | not run |
+| Extra input | at most 3% | **3.6% there, 5% on these short chats** | **as round 1, and a sentence more** | not run |
+
+- Luna's wrong days in round 2: "next week's Friday" taken as this Friday in Japanese, Korean and Chinese, and "tomorrow" just
+  after midnight in English. The weekday check can't see the first: it is a Friday too.
+- Both rounds of `evals/review-batch` together: 101 of 120 with the field, 210 of 240 without. That is within what
+  one run differs from the next, so it doesn't prove harm, nor that there is none.
+- Sol was asked once, with round 1's rule. How often it shows a plan where none was agreed is not measured.
