@@ -12,6 +12,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import random
 import sys
 import tempfile
 import time
@@ -127,12 +128,17 @@ def main():
     p.add_argument('--out', required=True)
     p.add_argument('--arms', default='on')
     p.add_argument('--with-plan', action='store_true')
+    p.add_argument('--without-plan', action='store_true')
+    p.add_argument('--sample', type=int, default=0, help='only so many of those chats, the same ones each time')
     p.add_argument('--groups', type=int, default=0, help='only the first so many calls, to see what one costs')
     a = p.parse_args()
     raw = (HERE / 'held-out/cases.json').read_bytes()
     if hashlib.sha256(raw).hexdigest() != (HERE / 'FROZEN').read_text().split()[0]:
         sys.exit('the held-out set differs from FROZEN')
-    cases = [c for c in json.loads(raw) if c['plan'] or not a.with_plan]
+    cases = [c for c in json.loads(raw) if (c['plan'] or not a.with_plan) and not (c['plan'] and a.without_plan)]
+    if a.sample:
+        picked = {c['id'] for c in random.Random(7).sample(cases, a.sample)}
+        cases = [c for c in cases if c['id'] in picked]
     groups = collections.defaultdict(list)
     for c in cases:
         at = c['messages'][-1]['at']
