@@ -174,7 +174,7 @@ if __name__ == '__main__' and len(sys.argv) == 3 and sys.argv[1] in SIZES:  # a 
     data.SHARES.update({size: data.SHARES['large'] for size in SIZES})
     # A Machine's words are in more messages than these stores hold: the ranking's own limits, as much smaller
     from machine.search import word_ranking
-    word_ranking.SMALL, word_ranking.CHOOSE, word_ranking.ALL, word_ranking.KEEP, word_ranking.ENOUGH = 40, 150, 300, 100, 45
+    word_ranking.SMALL, word_ranking.CHOOSE, word_ranking.ALL, word_ranking.KEEP, word_ranking.ENOUGH, word_ranking.FEW, word_ranking.LISTED = 40, 150, 300, 100, 45, 80, 80
     where = Path(sys.argv[2])
     data.make(where, sys.argv[1])
     (where / 'steps.json').write_text(json.dumps(sweep(where, sys.argv[1])))

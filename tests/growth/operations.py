@@ -195,6 +195,7 @@ def operations(app, ask, at):
     out.append(('tool', 'events, files on email, one area', files_search(app, common)))  # late: its first call adds files and a to-do
     asks = {  # last: the first adds messages, on which other lists would fill
         'message search, ask about someone': ask_about(app, 'fennelwort'),
+        'message search, ask about someone in common words': ask_about(app, 'fennelwort', words=word[2:7]),
         'message search, ask someone about a feast': ask_about(app, 'fennelwort', day=f'{data.NOW - data.dt.timedelta(days=1099):%Y-%m-%d}'),
         'message search, ask about a feast': ask_about(app, 'fennelwort', None, day=f'{data.NOW - data.dt.timedelta(days=1099):%Y-%m-%d}'),
         'message search, ask about a day': ask_about(app, 'fennelwort', None, **{day: f'{data.NOW - data.dt.timedelta(days=1100):%Y-%m-%d}' for day in ('from', 'to')}),
