@@ -40,6 +40,12 @@ On a hosted Machine, a Claude sign-in lasts about a year. With `claude auth logi
 
 A personal ChatGPT or Claude plan may train on your chats by default: **Turn off training with your data** opens that setting at the provider, and **Done** hides the line.
 
+## When OpenClaw does some of the work
+
+On a Machine you run yourself, with OpenClaw on, The Machine does its own work and OpenClaw helps out. When one kind of work, like routines or reading new messages, fails twice in a row, OpenClaw does it for a day. **Settings**, **Model** then says which work, and when The Machine tries again itself: after a day, or with its next update.
+
+A usage limit, an ended sign-in, no internet or your own **Stop** doesn't count as failing. If you turned `own_loop` on or off yourself in `config.json`, that stays as you set it. See [Work without OpenClaw](without-openclaw.md).
+
 ## Straight to ChatGPT
 
 With a ChatGPT plan you can sign in for The Machine itself, under **Settings**, **Model**. What you ask then goes straight to ChatGPT, so answers come sooner: replies, questions in Search and Help, changes to a draft. It counts toward your ChatGPT plan, as before. Only with ChatGPT Go, Plus, Pro or Business, not with a free plan.

@@ -1,6 +1,7 @@
 """Start, status and stop of a to-do's run in our own engine, with the requests and receipts of helpers/preparation-run.mjs."""
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -17,7 +18,7 @@ import model_fallback
 from machine.runs import run_record
 import timeutil
 from machine import feature_flags, mail_senders, openclaw_off
-from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools, turn_log, writing
+from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, steps_back, tools, turn_log, writing
 from machine.engine.kinds import rules
 from machine.engine.route import WINDOW, after, more_there, next_way, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
@@ -38,8 +39,6 @@ BLIND = ("(You can't be shown the pictures that came with this: {}. The model in
 PICTURES_AGAIN = '\n(The pictures that came with the start are with this message again.)'
 # Why a run failed, in the words OpenClaw's receipts use too (preparation_state.REVIEW_REASONS)
 WHY = {'auth_failed': 'auth_failed', 'provider_error': 'provider_error', 'no_model': 'model_unavailable', 'not_eligible': 'not_eligible', 'context_overflow': 'context_overflow'}
-# How a run ends when its model gave no answer (ELSEWHERE in engine/src/run.rs)
-NO_ANSWER = {'rate_limited', 'usage_limited', 'auth_failed', 'not_eligible', 'no_model', 'provider_error', 'connection_error'}
 WORK = {'review': 'review', 'routine': 'routine', 'profile': 'other', 'skills': 'other', 'page': 'other', 'connector': 'other'}  # what these runs are for (Route.for_work); of a to-do's run the app knows
 HANDED_ON = '{"error": "Not done: this to-do was handed over, so this run is over."}'
 HANDED = {'type': 'done', 'status': 'error', 'error': sessions.HANDED_OVER}  # its to-do goes on in OpenClaw
@@ -138,7 +137,10 @@ class Runner:
             return False
         if kind.name == 'routine' and self.gbrain():
             return False
-        kept = owner_settings.of(self.app.config, way, kind.skills).keeps(kind.tools)
+        there = owner_settings.of(self.app.config, way, kind.skills)
+        if there.openclaw and self.stepped_back(kind.name):
+            return False
+        kept = there.keeps(kind.tools)
         if kept:
             LOG.info('run stays with OpenClaw settings=%s', ', '.join(kept))
         if kept or self.limited(request, way) or self.better_there(request):
@@ -174,7 +176,7 @@ class Runner:
             ended = runtime_items.last_error(db, session)
         if ended == sessions.HANDED_OVER:
             return owner_settings.of(self.app.config).openclaw
-        if ended not in NO_ANSWER:
+        if ended not in steps_back.NO_ANSWER:
             return False
         way = self.route(request) if ended != 'usage_limited' else None  # that limit is the plan's, there too
         return bool(way) and way.api == 'chatgpt' and signs_in_there(self.app.config) or more_there(self.app.config, self.background(request))
@@ -189,6 +191,13 @@ class Runner:
         with self.app.store.connect() as db:
             last = db.execute('SELECT run_id,status FROM review_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1').fetchone()
             return not last or last[1] == 'ok' or not runtime_items.known(db, last[0])
+
+    def stepped_back(self, kind):
+        """Until when this kind of work is OpenClaw's, as it kept failing here (steps_back.py)."""
+        if kind not in steps_back.WORK or not feature_flags.ours_by_default(self.app.config):
+            return None
+        with self.app.store.connect() as db:
+            return steps_back.until(db, self.app.config, kind, self.now())
 
     def gbrain(self):
         given = self.app.config.get('gbrain')
@@ -509,6 +518,10 @@ class Runner:
         except Exception as error:  # noqa: BLE001 - a full disk, a locked database
             LOG.error('engine run given up error=%s', type(error).__name__)
             run.stopped = True
+            with contextlib.suppress(OSError, sqlite3.Error):  # what broke may be the disk
+                with self.app.store.connect() as db:
+                    busy = db.execute('SELECT 1 FROM preparation_calls WHERE job_id=? AND finished_at IS NULL LIMIT 1', (run.job,)).fetchone()
+                self.settled(run.job, run.kind.name, 'lost', 'cut_off' if busy else 'runtime_lost')  # busy: the owner looks first (sessions.unsure)
             run.end({'status': 'lost'})  # before the engine says it stopped, which would read as the owner's own stop
             self.engine_of(run).send({'type': 'stop', 'run': run.job})
         finally:
@@ -599,8 +612,7 @@ class Runner:
         self.save_held(run)
         if run.handed and not run.stopped and not commands.ended(run):
             said = CUT_OFF  # OpenClaw never starts beside a command of ours: the owner looks first
-        with self.app.store.connect() as db:
-            runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
+        self.settled(run.job, run.kind.name, said['status'], said.get('error') or self.why(run, said['status']) or said.get('error'))
         LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
         if run.kind.name in TOLD:
             LOG.info('engine run turns job=%s %s', run.job, run.turns.line())
@@ -612,6 +624,21 @@ class Runner:
             ended(run.job)
         if run.kind.name == 'page':
             page_work.go(self.app)
+
+    def why(self, run, status):
+        """What its row says beside how it ended, for steps_back: a to-do's run that left no result, or one whose time went while it
+        waited for a model that gave no answer."""
+        if status == 'ok' and run.kind.name == 'preparation' and not run.stopped and self.left_open(run):
+            return steps_back.NOT_SAVED
+        return run.asked[-1].get('error') if status == 'timed_out' and run.asked else None
+
+    def settled(self, job, kind, status, error):
+        """How a run ended is kept, and said once when this one gives its kind of work to OpenClaw."""
+        ours = not self.stepped_back(kind)
+        with self.app.store.connect() as db:
+            runtime_items.mark(db, job, status=status, error=error)
+        if ours and self.stepped_back(kind) and owner_settings.of(self.app.config).openclaw:
+            LOG.warning('kind=%s goes to OpenClaw for a day, or until the next version: two runs in a row failed in our engine, the last status=%s error=%s', kind, status, error)
 
     def call(self, run, said):
         """A tool call: decided on and done here. Once the run is stopped or over, nothing of it is."""

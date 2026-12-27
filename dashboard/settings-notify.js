@@ -72,6 +72,8 @@ $('#settings-notify').addEventListener('click',async e=>{const b=e.target.closes
 // Included AI (provider `included`): its month's usage is the account's, drawn above by settings-ai-source.js
 // A line of parts: the dot before one that starts a new line is out of sight (.dot-line, settings-ai.css)
 const dotLine=parts=>html`<small class="dot-line">${parts.filter(Boolean).map((p,i)=>html`<span>${i?raw('<i> · </i>'):''}${p}</span>`)}</small>`;
+// Work that kept failing in our own engine, so OpenClaw does it for a day (machine/engine/steps_back.py)
+const steppedBack=()=>state.stepped_back?.length?html`<div><span class="grow"><strong>${t('OpenClaw does some work for now')}</strong>${dotLine(state.stepped_back.map(kind=>t({preparation:'To-dos and their chats',review:'Reading new messages',routine:'Routines',profile:'Learning about you',skills:'Find my skills'}[kind])))}<small>${t('It failed here twice in a row. The Machine tries again within a day, or with its next update.')}</small></span></div>`:'';
 function renderModelPanel(){const m=state.model_status,box=$('#settings-model');if(!box)return;box.hidden=!m&&!state.own_ai&&!state.chat_model?.models?.length;if(!m||typeof aiSourceOther==='function'&&aiSourceOther()){$('#model-panel').replaceChildren();return}const now=Date.now()/1000,bg=state.chat_model?.background||m.model;
  // A row per model at work, with what it does: drafts prepared ahead on a model of their own (models.job_model:
  // Included AI's second one, or the owner's job_models) get their own row, its source only on the same provider
@@ -88,4 +90,4 @@ function renderModelPanel(){const m=state.model_status,box=$('#settings-model');
  // switch, and Done, which hides it for good. Nothing for any other plan, a key or an unknown plan.
  const tr=state.ai_training,train=tr?.state==='todo'&&safeURL(tr.url)?html`<div class="ai-train"><a href="${safeURL(tr.url)}" target="_blank" rel="noopener">${t('Turn off training with your data')} ↗</a><button type="button" class="link" data-ai-train-done="${tr.provider}">${t('Done')}</button></div>`:'';
  const less=m.claude_plan||own||inc,lim=html`${typeof aiSrc==='object'&&aiSrc.said?'':limitNote(m,!!resets)}${less&&!m.windows?.length?'':bars}`;
- setHTML($('#model-panel'),html`<div class="list settings-list">${head}${lim.s&&html`<div><span class="grow">${lim}</span></div>`}${less?'':resets}${train}</div>`)}
+ setHTML($('#model-panel'),html`<div class="list settings-list">${head}${lim.s&&html`<div><span class="grow">${lim}</span></div>`}${steppedBack()}${less?'':resets}${train}</div>`)}

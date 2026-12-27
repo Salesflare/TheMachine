@@ -253,6 +253,10 @@ names `routine`: with web search, web pages, `gh` or `git` commands that only re
 `own_loop` (off) lets The Machine's own engine do the work instead of OpenClaw, only with a provider that passed a check with
 real calls: one of ours (`CHECKED` in `machine/engine/route.py`, each with its date), or a trial on your own Machine.
 
+On a self-hosted Machine where it is the default (`own_loop_first`), a kind of work that fails twice in a row there goes to OpenClaw
+for a day or until the next version (`machine/engine/steps_back.py`): Do it and its chat, reviews with tools, routines, the profile and
+Find my skills. A limit, an ended sign-in, no internet and a Stop don't count. Settings, Model says so.
+
 **In our engine**
 - Included AI
 - Models on Azure (OpenAI's Responses format)
