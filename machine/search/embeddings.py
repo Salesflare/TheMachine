@@ -1615,9 +1615,6 @@ def heavy_sets(weights, need):
     return out if go(0, [], need) else None
 
 
-QUICK = 1000  # places a quick search looks through
-
-
 def in_order(db, asked, order, visible=None):
     """The ids of `order` that fit what is asked (FITS), in that order: a few are read first, then more at a time."""
     start, step = 0, 64
@@ -1688,10 +1685,11 @@ def best_by_words(db, words, asked, limit, visible=None):
 
 
 def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_ids=None, visible=None, browsing_days=None,
-            days=None, match=None, newest=False, skip=(), quick=False):
+            days=None, match=None, newest=False, skip=(), few=False):
     """Keyword ranking (bm25) within the accounts; any word may match, rarer words weigh more. A question's own words
     (search_words) are left out. Over a large history the rarest words choose what is ranked (word_ranking). When that holds too few
-    for a narrow search (one area, one kind) every match is ranked after all; quick: not even then, and only its first places are read."""
+    for a narrow search (one area, one kind) every match is ranked after all. few: these accounts hold few of all messages, so only theirs
+    are ranked (word_ranking.within)."""
     words = search_words(query)
     if not words and not match:
         return []
@@ -1701,9 +1699,11 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
              'browsed_since': browsing_days[0] if browsing_days else None, 'browsed_until': browsing_days[1] if browsing_days else None,
              'skip': json.dumps(list(skip)) if skip else None}
     asked |= {'words': match or message_seal.match(db, words, ' OR '), 'limit': limit if visible is None else -1}
+    if few and not match and not newest:
+        return list(itertools.islice(in_order(db, asked, word_ranking.within(db, words, functools.partial(message_seal.match, db), accounts), visible), limit))
     if not (newest or match or only_ids is not None or days or browsing_days) and (made := word_ranking.ranking(db, words, functools.partial(message_seal.match, db))):
-        found = list(itertools.islice(in_order(db, asked, made.ids[:QUICK] if quick else made.ids, visible), limit))
-        if len(found) == limit or made.whole or quick:
+        found = list(itertools.islice(in_order(db, asked, made.ids, visible), limit))
+        if len(found) == limit or made.whole:
             return found
     if not (newest or match or only_ids is not None) and (best := best_by_words(db, words, asked, limit, visible)) is not None:
         return best
@@ -1867,7 +1867,7 @@ def joined(rankings, margins, share):
 
 
 def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=None, exclude=(), timeout=30, query_floor=None,
-            signals_only=False, *, kinds=None, only_ids=None, query_vector=None, visible=None, days=None, search_db=None, keyword_visible=None, indexed=False):
+            signals_only=False, *, kinds=None, only_ids=None, query_vector=None, visible=None, days=None, search_db=None, keyword_visible=None, indexed=False, page=False):
     """[Hit: (event_id, similarity or None)] best first, only from `accounts`, never the given/excluded ids. A long
     signal scores by its best part (its start or a later passage, Hit.start) and shows once. signals_only:
     never history (what a preparation reads: no model reads history). `kinds` and `only_ids` narrow candidates in both rankings.
@@ -1876,6 +1876,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     are fused (reciprocal rank), or joined by closeness and words with `closeness_ranking`. `query_vector` lets a caller do the embedding before checking access.
     indexed: while there is no in-memory index (it is being read), only the keyword matches are scored by meaning: reading every vector
     takes a minute on a long history.
+    page: a person looks at the page for it: the same, but only while the index is being read and won't be there in a moment (wait_for_index).
     `visible(db)` supplies a row predicate for both rankings, before any rank cutoff."""
     if not accounts:
         raise ValueError('Explicit account_ids are required')
@@ -1939,6 +1940,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
             small = bool(settings.get('program'))
             entered = time.monotonic()
             with held_index(db, connect, model, dims, False, small) as index:
+                words_only = index is None and (indexed or page and any(key[1:] == (model, dims) for key in list(BUILDING)))
                 timing.spent('meaning_index', time.monotonic() - entered)
                 # among a few named signals the rough scores of all say little: those are all read
                 # none at all (an empty answer, not None): nothing is close enough, so only the keyword matches are read
@@ -1946,7 +1948,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
                                       signals(db) if signals_only else None) if index is not None and (not small or only_ids is None) else None
             within = (Ranks if isinstance(bounds, Ranks) else Index).close(db, args, bounds, keep, shown)
             among = only_ids if within is None else sorted(within | set(keyword or ()))  # None: every vector is read
-            if among is None and indexed and index is None:
+            if among is None and words_only:
                 among = sorted(keyword)
             if among is not None:
                 args = (*args, json.dumps(list(among)))

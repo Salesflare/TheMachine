@@ -6,17 +6,21 @@ ranking up to four times: its keyword step, the full one beside it, the title th
 - Which messages are scored is chosen by the rarest words, by how many messages have each (no list of words, so it works in every
   language), at most CHOOSE messages. All the words score them, the common ones too. Up to ALL matches are all ranked.
 - With only common words ("what did the") the newest messages that have them all are scored.
+- For accounts that hold few of the messages (Browser history) only theirs are scored (within): looking for them down a ranking
+  of everything read a message from the disk for each match on the way.
 - What came out is kept until the word index changes; a search that asks for the same while it is made waits for it.
 - One that is typed over meanwhile stops (stopping, machine/web/newest.py)."""
 import collections
 import contextlib
 import itertools
+import json
 import sqlite3
 import threading
 
 CHOOSE, ALL = 30_000, 60_000  # messages scored at most when chosen, and when every match is
 SMALL = 10_000   # with no more matches than this there is nothing to win: the plain ranking (embeddings.FOUND_RANKED)
 KEEP = 5000      # places of a ranking kept
+FEW, THEIR_NEWEST = 10_000, 2000  # within: accounts with no more messages than this are ranked whole; the matches taken of others
 ENOUGH = 200     # fewer than this with a rare word: the newest with the common ones come after them
 KEPT = 8         # rankings kept
 CHECK = 20_000   # steps of SQLite between two looks whether it was typed over: a few milliseconds
@@ -25,6 +29,11 @@ COUNT = 'SELECT count(*) FROM (SELECT 1 FROM event_search WHERE event_search MAT
 RANKED = 'SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rank LIMIT ?'
 SCORES = 'SELECT rowid,rank FROM event_search WHERE event_search MATCH ? AND rowid>=?'
 SINCE = 'SELECT min(rowid) FROM (SELECT rowid FROM event_search WHERE event_search MATCH ? ORDER BY rowid DESC LIMIT ?)'
+# +rowid: the index is read once for the words, not once per message; only a message that is in the accounts is scored
+THEIRS = '+rowid IN (SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)))'
+HELD = 'SELECT count(*) FROM (SELECT 1 FROM events WHERE account_id IN (SELECT value FROM json_each(:accounts)) LIMIT :most)'
+WITHIN = f'SELECT rowid,rank FROM event_search WHERE event_search MATCH :words AND {THEIRS} AND rowid>=:since'
+WITHIN_SINCE = f'SELECT min(rowid) FROM (SELECT rowid FROM event_search WHERE event_search MATCH :words AND {THEIRS} ORDER BY rowid DESC LIMIT :most)'
 # The word index's own totals and list of parts: every write to it changes them
 STATE = 'SELECT group_concat(hex(block)) FROM event_search_data WHERE id IN (1,10)'
 
@@ -103,12 +112,31 @@ def _rank(db, words, join):
 def ranking(db, words, join):
     """The best matches for any of these words, best first (Ranking), or None with few enough to rank plainly.
     join(words, joiner): the expression the index takes (message_seal.match)."""
+    return _once(db, join(words, ' OR '), lambda: _rank(db, words, join))
+
+
+def within(db, words, join, accounts):
+    """The ids in these accounts that match any of the words, best first: all of them. Only of accounts with more than FEW messages
+    asked for nothing but common words, the newest THEIR_NEWEST matches."""
+    asked = {'words': join(words, ' OR '), 'accounts': json.dumps(sorted(accounts))}
+
+    def rank():
+        since = 0
+        if db.execute(HELD, {**asked, 'most': FEW + 1}).fetchone()[0] > FEW and all(
+                db.execute(COUNT, (one, CHOOSE + 1)).fetchone()[0] > CHOOSE for w in dict.fromkeys(words) if (one := join([w], ''))):
+            since = db.execute(WITHIN_SINCE, {**asked, 'most': THEIR_NEWEST}).fetchone()[0] or 0
+        return _best(dict(db.execute(WITHIN, {**asked, 'since': since}).fetchall()))
+    return _once(db, (asked['words'], asked['accounts']), rank)
+
+
+def _once(db, asked, make):
+    """make(), or what it gave before for the same (asked) with the word index as it is now."""
     path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
     if not path or db.in_transaction and db.total_changes:  # in memory, or its own writes may be in it, which nobody else sees
         with stoppable(db):
-            return _rank(db, words, join)
+            return make()
     state = db.execute(STATE).fetchone()[0]
-    key = (path, state, join(words, ' OR '))
+    key = (path, state, asked)
     with _change:
         _change.wait_for(lambda: key not in _making)
         if key in _kept:
@@ -117,7 +145,7 @@ def ranking(db, words, join):
         _making.add(key)
     try:
         with stoppable(db):
-            made = _rank(db, words, join)
+            made = make()
         with _change:
             _kept[key] = made
             while len(_kept) > KEPT:

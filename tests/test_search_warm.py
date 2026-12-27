@@ -109,6 +109,35 @@ class Warm(unittest.TestCase):
             words = set(emb.fts_ids(db, ['work'], 'plan 3', 60))
         self.assertLessEqual(set(some), words)
 
+    def test_the_page_reads_every_vector_only_when_no_index_is_on_its_way(self):
+        """Read in after a start, every vector took a minute at a million: the page's Search shows what the words found, scored by
+        meaning, until the index is there. A search for work of its own still reads them all, and so does the page without one coming."""
+        probe, seen = self.fake.vector(), []
+
+        @contextlib.contextmanager
+        def connect():
+            with self.store.connect() as db:
+                db.set_trace_callback(lambda sql: seen.append('v.event_id IN' in sql) if 'FROM event_vectors v' in sql else None)
+                yield db
+                db.set_trace_callback(None)
+
+        def asked(**more):
+            seen.clear()
+            with patch.object(emb, 'embed', side_effect=lambda settings, texts, timeout=30: [probe] * len(texts)):
+                return [h[0] for h in emb.related(connect, base.SETTINGS, ['work'], query='plan 3', limit=20, **more)], all(seen)
+        emb.INDEXES.clear()
+        emb.FAILED.clear()
+        with patch.object(emb, 'INLINE', 100), patch.object(emb, 'WAIT', 0), patch.object(emb, 'build_index'):  # one that is never done
+            some, few = asked(page=True)
+            self.assertTrue(emb.BUILDING)
+            self.assertEqual((bool(some), few), (True, True))
+            every = asked()
+            self.assertFalse(every[1])
+        emb.BUILDING.clear()
+        with patch.object(emb, 'held_index', lambda *args: contextlib.nullcontext()):
+            self.assertEqual(asked(page=True), every)
+        self.assertEqual(asked(page=True)[0], every[0])  # and with an index: the same
+
     def test_background_work_is_no_search(self):
         with emb.background():
             self.search(self.fake.vector(), 'plan 3')
