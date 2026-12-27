@@ -153,6 +153,22 @@ node tests/fast-browser-bench.mjs --whole --runs 1 --model gpt-6.2-sol --effort 
 
 A change to the step loop keeps only what is measured faster with no fewer tasks done, the variants' runs taking turns so a slow minute on the model's side lands on both.
 
+## Trying a new version of the Claude program
+
+Runs on a Claude plan go through Anthropic's own `claude` program (`machine/engine/claude_program.py`). `tests/test_engine_claude.py` normally uses a stand-in, `tests/claude_stand_in.py`, that does what version 2.1.358 did. Run the same file on the real program when a new version is out, or when you change how it is spoken to. The tests bring a made-up sign-in and a made-up Claude API on your computer, so no plan is used.
+
+On Linux, from the repository, with `claude` installed and [bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`):
+
+```sh
+bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs "$HOME" \
+  --ro-bind "$PWD" /tmp/repo --ro-bind "$(readlink -f "$(command -v claude)")" /tmp/claude --chdir /tmp/repo \
+  --unshare-net --unshare-pid --die-with-parent --unsetenv CLAUDE_CONFIG_DIR \
+  --setenv PYTHONDONTWRITEBYTECODE 1 --setenv CLAUDE_PROGRAM /tmp/claude \
+  python3 -m unittest tests.test_engine_claude
+```
+
+Keep the fence: inside it there is no network and no home folder, so your own Claude sign-in, settings and sessions can't be read or changed. `-k words -k two_as` after the last line runs only the tests of messages added while a run works. When one fails on the real program and not on the stand-in, the program has changed: change the driver, and the stand-in with it.
+
 ## Model bias corrections
 
 Some prompt lines only counter a habit of today's models. They live in `machine/prompts/bias.py`, apart from the prompts that include them, so they are easy to change or drop when models change.

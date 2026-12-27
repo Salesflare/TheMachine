@@ -1,9 +1,11 @@
 """Stands in for Anthropic's `claude` program where it isn't installed: the same steps, lines and tool server calls, as version
-2.1.358 did them, a session kept and gone on with too (its text is the program's own: here only what it asked). Point CLAUDE_PROGRAM at the real one to run tests/test_engine_claude.py on that (made-up API and sign-in)."""
+2.1.358 did them, a session kept and gone on with too (its text is the program's own: here only what it asked)
+and words it hears while it works. tests/test_engine_claude.py runs on the real one
+too, with a made-up API and sign-in: docs/development.md, "Trying a new version of the Claude program"."""
 import json
 import os
-import queue
 import re
+import select
 import signal
 import sys
 import threading
@@ -20,6 +22,17 @@ def say(kind, **more):
 def post(url, body):
     request = urllib.request.Request(url, json.dumps(body).encode(), {'Content-Type': 'application/json'})
     return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=60)
+
+
+def hear(wait=False, left=bytearray()):  # noqa: B006 - what came of a line that isn't whole yet
+    """The messages in its input by now, with `wait` at least one, or none when that is closed. No thread reads them: what was
+    written before an answer is there after it, also on a busy computer."""
+    lines = []
+    while select.select([0], [], [], None if wait and not lines else 0)[0] and (more := os.read(0, 1 << 16)):
+        *whole, rest = (bytes(left) + more).split(b'\n')
+        left[:] = rest
+        lines += whole
+    return [json.loads(line)['message'] for line in lines]
 
 
 def option(name):
@@ -45,7 +58,7 @@ def main():
     if not searches:
         tool_server('initialize', protocolVersion='2025-06-18')
     tools = [{'name': 'WebSearch', 'input_schema': {}}] if searches else [{'name': 'mcp__machine__' + t['name'], 'description': t['description'], 'input_schema': t['inputSchema']} for t in tool_server('tools/list')['tools']]
-    line = sys.stdin.readline()
+    line = hear(True)
     if not line:
         return 0
     messages, kept = [], None
@@ -68,17 +81,15 @@ def main():
         if _:
             os._exit(143)
     signal.signal(signal.SIGTERM, keep)
-    messages.append(json.loads(line)['message'])
-    begun, heard = lambda: say('system', subtype='init', tools=[t['name'] for t in tools], apiKeySource='none'), queue.Queue()
+    messages.append(line[0])
+    begun = lambda: say('system', subtype='init', tools=[t['name'] for t in tools], apiKeySource='none')  # noqa: E731
     begun()
     replays = '--replay-user-messages' in sys.argv
     if replays:
         say('user', message=messages[-1], isReplay=True)
-        threading.Thread(target=lambda: [heard.put(json.loads(line)['message']) for line in sys.stdin], daemon=True).start()
 
     def said_meanwhile():
-        while not heard.empty():
-            message = heard.get()
+        for message in hear() if replays else ():
             say('user', message=message, isReplay=True)
             yield message['content']
     tries = 0
@@ -115,10 +126,11 @@ def main():
         if not asked:
             keep()
             say('result', subtype='success', is_error=False, terminal_reason='completed', result='')
-            if heard.empty():
+            if not replays or not (words := hear(True)):  # hearing, it waits for more until its input is closed
                 return 0
             begun()
-            messages.append({'role': 'user', 'content': '\n'.join(said_meanwhile())})
+            messages.append({'role': 'user', 'content': '\n'.join(m['content'] for m in words)})
+            say('user', message=messages[-1], isReplay=True)  # all in one
             continue
         results = {}
 
