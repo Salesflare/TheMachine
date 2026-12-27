@@ -235,7 +235,7 @@ try {
   assert.equal(await copies(), 1, 'off: nothing is read any more');
   await claudeSwitch.click();
   await until('Claude is on', () => worker.evaluate(async () => (await load()).sites.claude.on));
-  assert.equal(await copies(), 2);
+  await until('it is read again', async () => await copies() === 2);
 
   // Another account in the same browser ends it
   got.length = 0;
