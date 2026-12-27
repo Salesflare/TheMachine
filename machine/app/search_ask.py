@@ -285,8 +285,8 @@ class SearchAskApp:
         if not about:
             return rows  # the question itself was searched
         have = {r['id'] for r in rows}
-        more = self.search_ask_fused(self.search_ask_rows(question, area, days, None, only),
-                                     self.search_ask_rows(' '.join(dict.fromkeys([about, *(plan.get('words') or ())])), area, days, None, only))
+        with concurrent.futures.ThreadPoolExecutor(2) as pool:  # side by side: the answer waits for them
+            more = self.search_ask_fused(*pool.map(lambda q: self.search_ask_rows(q, area, days, None, only), (question, ' '.join(dict.fromkeys([about, *(plan.get('words') or ())])))))
         return rows + [{**r, 'typed': True} for r in more if r['id'] not in have and r['kind'] in graph.MESSAGE_KINDS][:TYPED]
 
     def search_ask_browsing(self, question, accounts, days=None, limit=BROWSING, *, matches_only=False):
