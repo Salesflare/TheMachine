@@ -19,7 +19,7 @@ from machine.learning import corrections
 from machine.search import embeddings
 from machine import error_feed
 from machine.people import follow_ups
-from machine.sending import github_route
+from machine.sending import github_route, old_step
 import i18n
 import models
 from machine.app.graph_actions import account_services
@@ -54,7 +54,7 @@ from machine.prompts import bias
 from machine.engine import sessions as own_sessions
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES, VOICE_PRECISE
 from machine.prompts.review import FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, source_notes
-from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt
+from machine.sources.connectors import calendar_prompt, calendars_prompt, chats_prompt, doc_write_prompt, linear_prompt, meeting_notes_prompt, slack_prompt, writable_calendars
 from machine.store import action_effects, ahead_budget, ahead_rank, open_drafts, runtime_items, steering
 from machine.store.decisions import HANDED_BACK, owner_area_open, pause_idle_steps
 from machine.store.cards import pressing_cutoff
@@ -892,6 +892,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 if after:job['next_step']=back or after['feedback']
             if chosen:
                 step=json.loads(chosen['payload'])
+                if new:=old_step.again(step,lambda:writable_calendars(self.config,told=True)):  # not clicked any more: prepared again, to approve again
+                    step=new
+                    with self.store.connect() as db:db.execute('UPDATE action_jobs SET payload=?,updated_at=? WHERE id=?',(encoded(step),now(),job['action_id']))
                 job['next_step']=step['instructions']
                 if step['kind']=='finish':
                     job['finish']=step
