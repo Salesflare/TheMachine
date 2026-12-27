@@ -1,5 +1,6 @@
 """After a start the vectors are read into memory quietly, so the first search by meaning doesn't wait (App.warm_search_step,
 embeddings.warm): only where someone searched in the past week. Made-up vectors."""
+import contextlib
 import datetime as dt
 import threading
 import time
@@ -65,6 +66,48 @@ class Warm(unittest.TestCase):
                              [(dt.datetime.now(dt.timezone.utc).date().isoformat(), None)])
         self.start()
         self.assertTrue(emb.INDEXES)
+
+    def test_vectors_made_since_are_taken_in_by_the_worker_not_by_the_next_search(self):
+        self.searched(1)
+        self.start()
+        index, = emb.INDEXES.values()
+        with patch.object(emb, 'KEEP_UP', 100):
+            for changed, kept in ((40, False), (70, True)):  # under and over KEEP_UP together
+                with self.store.connect() as db:
+                    db.executemany('UPDATE event_vectors SET vector=? WHERE event_id=?', [(emb.pack(self.fake.vector()), i) for i in self.events[:changed]])
+                before = index.seq
+                emb.keep_up(self.store.connect, base.SETTINGS)
+                self.assertEqual(index.seq > before, kept)
+        read = []
+        real = emb.Index.read
+        with patch.object(emb.Index, 'read', lambda self, db, model, changed: (read.append(changed), real(self, db, model, changed))[1]):
+            found = self.search(self.fake.vector(), 'plan 3')
+        self.assertEqual((read, bool(found)), ([[]], True))
+        emb.INDEXES.clear()
+        emb.keep_up(self.store.connect, base.SETTINGS)
+        self.assertFalse(emb.INDEXES)  # it never makes one
+
+    def test_a_search_that_does_not_wait_scores_only_the_word_matches_while_the_index_is_read(self):
+        probe, seen = self.fake.vector(), []
+
+        @contextlib.contextmanager
+        def connect():
+            with self.store.connect() as db:
+                db.set_trace_callback(lambda sql: seen.append(sql) if 'FROM event_vectors v' in sql else None)
+                yield db
+                db.set_trace_callback(None)
+        with patch.object(emb, 'embed', side_effect=lambda settings, texts, timeout=30: [probe] * len(texts)), \
+                patch.object(emb, 'held_index', lambda *args: contextlib.nullcontext()):
+            asked = lambda **k: [h[0] for h in emb.related(connect, base.SETTINGS, ['work'], query='plan 3', limit=20, **k)]  # noqa: E731
+            some = asked(indexed=True)
+            self.assertTrue(some)
+            self.assertTrue(all('json_each' in sql.split('v.event_id IN')[-1] and 'v.event_id IN' in sql for sql in seen), seen)
+            seen.clear()
+            asked()
+            self.assertFalse(any('v.event_id IN' in sql for sql in seen))
+        with self.store.connect() as db:
+            words = set(emb.fts_ids(db, ['work'], 'plan 3', 60))
+        self.assertLessEqual(set(some), words)
 
     def test_background_work_is_no_search(self):
         with emb.background():

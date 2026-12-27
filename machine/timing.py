@@ -227,6 +227,14 @@ def phase(name):
         parts[name] = parts.get(name, 0) + time.monotonic() - start
 
 
+def spent(name, seconds):
+    """The same for a part timed by the caller."""
+    timing = getattr(_REQUEST_TIMING, 'value', None)
+    if timing is not None:
+        parts = timing.setdefault('phases', {})
+        parts[name] = parts.get(name, 0) + seconds
+
+
 def made_again(what, seconds):
     """Something kept between requests (stamps.Kept: `what`, a fixed word) that this request had to work out again."""
     timing = getattr(_REQUEST_TIMING, 'value', None)
