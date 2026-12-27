@@ -613,11 +613,11 @@ OWN_QUESTION = {
     'zh': ('要用电子邮件把这个回复发给Dana吗？',),
 }
 OTHER_QUESTION = {
-    'en': ('Want me to read it again?', 'Shall I read this reply to Dana again?', 'Want me to read it again before I send it to Dana?',
+    'en': ('Is this email okay?', 'Is the reply good?', 'Do you want to save it?', 'Shall I post it?', 'Want me to read it again?', 'Shall I read this reply to Dana again?', 'Want me to read it again before I send it to Dana?',
            'Shall I send it tomorrow instead?', 'Should I send it to Kim instead?', 'Do you want to change anything?',
            'Send this reply to Dana by email? Or shall I read it again?', 'Read again?', 'I can read it again if you like.', 'Shall I make it shorter?',
            'Who should I send it to?', 'Should I send it to Sam?',),
-    'nl': ('Wil je dat ik het nog eens voorlees?', 'Zal ik het antwoord aan Dana nog eens voorlezen?', 'Wil je het nog eens horen voor ik het naar Dana stuur?',
+    'nl': ('Is deze mail goed zo?', 'Is het antwoord oké?', 'Zal ik het opslaan?', 'Wil je dat ik het nog eens voorlees?', 'Zal ik het antwoord aan Dana nog eens voorlezen?', 'Wil je het nog eens horen voor ik het naar Dana stuur?',
            'Zal ik het morgen versturen?', 'Wil je iets veranderen?', 'Zal ik het korter maken?',),
     'de': ('Soll ich es noch einmal vorlesen?', 'Soll ich es morgen senden?',),
     'fr': ('Tu veux que je le relise ?',),
@@ -702,7 +702,7 @@ class Api(unittest.TestCase):
 
     def test_a_yes_counts_only_after_the_drafts_own_question(self):
         # In place of its question, or after it, in English and Dutch
-        for spoken in ('Want me to read it again?', 'Zal ik het nog eens voorlezen?', 'I can read it again if you like.', 'Shall I send it tomorrow instead?',
+        for spoken in ('Want me to read it again?', 'Is this email okay?', 'Is deze mail goed zo?', 'Zal ik het nog eens voorlezen?', 'I can read it again if you like.', 'Shall I send it tomorrow instead?',
                        'Send this reply to Dana by email? Want me to read it again?', 'Zal ik dit antwoord naar Dana sturen? Of wil je het nog eens horen?'):
             for answer in ('Yes.', 'Ja, doe maar.'):
                 with self.subTest(spoken=spoken, answer=answer):
@@ -721,7 +721,7 @@ class Api(unittest.TestCase):
             db.execute("UPDATE suggestions SET status='prepared' WHERE id=?", (SID,))
 
     def test_the_usual_ways_to_ask_and_an_order_to_send_go_at_once(self):
-        for spoken, answer in (('Zal ik dit antwoord per e-mail naar Dana sturen?', 'Ja.'), ('Shall I send it to Dana?', 'Yes.'), ('Do you want me to send this reply to Dana by email?', 'Go ahead.'),
+        for spoken, answer in (('Zal ik dit antwoord per e-mail naar Dana sturen?', 'Ja.'), ('Shall I send it to Dana?', 'Yes.'), ('Shall I email this to Dana?', 'Yes.'), ('Do you want me to send this reply to Dana by email?', 'Go ahead.'),
                                ('Want me to read it again?', 'Send it.'), ('Wil je het nog eens horen?', 'Verstuur het maar.')):   # an order about the draft just read out
             with self.subTest(spoken=spoken, answer=answer):
                 talk_id, _ = self.asked(answer, spoken=self.READ + spoken)
@@ -737,11 +737,13 @@ class Api(unittest.TestCase):
                 for text in asked:
                     for before in ('', read + '. ', read + ' '):   # a transcript can run the draft's last words into it
                         self.assertIs(t.asked_draft(before + text, 'Send this reply to Dana by email?', [draft], ['en', lang]), own, before[-4:] + text)
-        self.assertEqual(set(t.SPOKEN), set(t.DOES))   # a new spoken language needs its words here too
+        self.assertEqual(set(t.SPOKEN), set(t.DOES['send']))   # a new spoken language needs its words here too
         for question, asked in (('Send this message to Dr. An Smith on Slack?', 'Shall I send this message to Dr. An Smith on Slack?'),
                                 ('Send this reply to dana@example.com and 1 more by email?', 'Send this reply to dana at example dot com and one more by email?'),
                                 ('Create this doc?', 'Shall I create this doc?'), ('Post this reply as a comment in the doc?', 'Zal ik dit antwoord als opmerking in het document plaatsen?'),
-                                ('Save these changes to “Budget 2027”?', 'Zal ik deze wijzigingen in “Budget 2027” opslaan?'), ('Send all 2, to Dana and Kim?', 'Send both, to Dana and Kim?')):
+                                ('Save these changes to “Budget 2027”?', 'Zal ik deze wijzigingen in “Budget 2027” opslaan?'), ('Send all 2, to Dana and Kim?', 'Send both, to Dana and Kim?'),
+                                ('Send this reply to Dana by email?', 'Shall I email this to Dana?'),
+                                ('Do these 2 together: Send this reply to Dana by email; Send this message to Kim on Slack?', 'Shall I send both, the reply to Dana and the message to Kim?')):
             self.assertTrue(t.asked_draft(asked, question, [{'to': ['Dr. An Smith']}], ['en', 'nl']), asked)
 
     def test_an_unfinished_yes_waits_for_its_end(self):
