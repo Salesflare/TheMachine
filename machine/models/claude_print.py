@@ -113,8 +113,9 @@ def env(hand_on=True):
 
 
 def missing(line):
-    """Whether this line of its output says that the plan doesn't have the model (404 in 2.1.358, the only one it gives for that)."""
-    return line.get('type') == 'result' and bool(line.get('is_error')) and line.get('api_error_type') == 'not_found_error'
+    """Whether this line of its output says that the plan doesn't have the model (404 in 2.1.358), not with how its data is kept (400), or that
+    the owner's organization keeps it from them."""
+    return bool(claude_plan.kept_from(line)) or line.get('type') == 'result' and bool(line.get('is_error')) and (line.get('api_error_type') == 'not_found_error' or claude_plan.refused(line.get('result')))
 
 
 def _lines(text):
@@ -174,7 +175,7 @@ def _call(config, text, model, how, thinking, timeout, call, hand_on=True):
     began, left, name = time.monotonic(), timeout, claude_plan.there(config, model) or claude_plan.bare(model)
     while True:
         result = _once(config, text, name, how, thinking, left, call, hand_on)
-        if result.returncode == 0 or not any(map(missing, _lines(result.stdout))):
+        if not any(map(missing, _lines(result.stdout))):
             return result
         claude_plan.lacks(name)
         if not (other := claude_plan.there(config, name)):

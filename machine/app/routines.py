@@ -50,7 +50,7 @@ from machine.learning import memory_use
 from machine.store import events as event_store
 from machine.store import review_pause, runtime_items
 from machine import error_feed
-from models import background_model, openclaw_model, small_model
+from models import background_model, key_configured, openclaw_model, small_model
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
 from machine.routines import routine_imports
@@ -357,7 +357,9 @@ class RoutinesApp:
     def routine_failed(self, db, run_id, error, stamp):
         """A run that ended without a result: tried again later today where that helps (routines.again), else over as didn't work.
         Only for one that has made nothing yet: what it makes (a to-do, a draft) comes with or after its result."""
-        if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or bool(self.plan_waits()) or self.ai_away(db)):
+        # A sign-in that ended may be back by now, or Included AI in its place, so that nothing waits any more: it goes on all the same
+        signin = error == 'auth_failed' and openclaw_off.on(self.config) and not key_configured(self.config, openclaw_model(self.config))
+        if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or signin or bool(self.plan_waits()) or self.ai_away(db)):
             LOG.info('routine run tried again later error=%s', error)
         elif routines.finish(db, run_id, 'failed', stamp, error=error):
             LOG.info('routine run failed error=%s', error)

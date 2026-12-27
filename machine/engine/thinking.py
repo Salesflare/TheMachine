@@ -3,7 +3,8 @@ one a start asks for (picked for that chat), else the owner's for the model or f
 OpenClaw has for that model. The engine turns the word into what the provider takes (engine/src/providers).
 
 What OpenClaw really sends, per model and level, was recorded in tests/fixtures/openclaw_thinking.json, with its version:
-tests/test_engine_thinking.py holds the two to each other."""
+tests/test_engine_thinking.py holds the two to each other. One differs: Opus 5.6 with no level set thinks medium, as Opus 5.5 did and as
+Anthropic itself has it (https://platform.claude.com/docs/en/models/overview), where that OpenClaw sent high."""
 from __future__ import annotations
 
 from machine.models import direct as model_direct
@@ -11,7 +12,7 @@ from machine.models import direct as model_direct
 ELSEWHERE = 'elsewhere'  # a level only OpenClaw can place (`ultra`), or an entry with a list of its own: the run stays there
 LEVELS = {'off': 'none', 'minimal': 'minimal', 'low': 'low', 'medium': 'medium', 'high': 'high', 'xhigh': 'xhigh', 'max': 'max'}
 FREE = ('', 'adaptive')  # nobody set a level, or it is left to the model
-CLAUDE_MEDIUM = ('claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5', 'claude-opus-4-5', 'claude-haiku-4-5')  # when free; the others: high
+CLAUDE_MEDIUM = ('claude-opus-5-6', 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5', 'claude-opus-4-5', 'claude-haiku-4-5')  # when free; the others: high
 CLAUDE_OFF = ('claude-opus-4-7', 'claude-opus-4-8')  # these don't think when nobody set a level
 
 

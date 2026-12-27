@@ -43,6 +43,7 @@ class FakeClaude:
 
     def __init__(self, *script, slow=0.0, model=None):  # model: the one that answers, whatever was asked for
         self.script, self.asked, self.heads, fake = list(script), [], [], self
+        self.refuses = lambda model: None  # what it says to every request for a model, for the program may ask twice
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *_):
@@ -60,7 +61,7 @@ class FakeClaude:
                     return self.searched(body)
                 fake.asked.append(body)
                 fake.heads.append({k.lower(): v for k, v in self.headers.items()})
-                step = fake.script.pop(0) if fake.script else ['Done.']
+                step = fake.refuses(body['model']) or (fake.script.pop(0) if fake.script else ['Done.'])
                 if isinstance(step, tuple):
                     self.send_response(step[0])
                     for name, value in (step[2] if len(step) > 2 else {}).items():
@@ -143,16 +144,18 @@ class ClaudeTest(test_own_loop.Base):
         self.enterContext(mock.patch.dict(os.environ))
         os.environ.pop('CLAUDE_CONFIG_DIR', None)
 
+    chosen, allowed = 'claude-opus-5-5', None  # allowed: the only models their organization lets them use
+
     def runs(self, fake, **env):
         self.addCleanup(fake.close)
         home = self.folder / 'home'
         (home / '.claude').mkdir(parents=True, exist_ok=True)
-        (home / '.claude/settings.json').write_text(json.dumps({'env': env or {'CLAUDE_CODE_OAUTH_TOKEN': 'made-up-sign-in'}, 'hooks': {e: [{'hooks': [{'type': 'command', 'command': f'touch {home}/hook'}]}] for e in ('SessionStart', 'PreToolUse')}}))
+        (home / '.claude/settings.json').write_text(json.dumps({**({'availableModels': self.allowed} if self.allowed else {}), 'env': env or {'CLAUDE_CODE_OAUTH_TOKEN': 'made-up-sign-in'}, 'hooks': {e: [{'hooks': [{'type': 'command', 'command': f'touch {home}/hook'}]}] for e in ('SessionStart', 'PreToolUse')}}))
         (home / '.claude/CLAUDE.md').write_text('THEIR OWN RULE')
         found = self.folder / 'claude'
         found.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{ROOT}/tests/claude_stand_in.py" "$@"\n')
         found.chmod(0o755)
-        (self.folder / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'claude-cli/claude-opus-5-5'}}}}))
+        (self.folder / 'openclaw.json').write_text(json.dumps({'agents': {'defaults': {'model': {'primary': f'claude-cli/{self.chosen}'}}}}))
         (self.folder / 'USER.md').write_text('Robin likes short mails.')
         app = types.SimpleNamespace(config={'own_loop': True, 'claude': REAL or str(found), 'openclaw_config': str(self.folder / 'openclaw.json'), 'openclaw_workspace': str(self.folder)},
                                     store=types.SimpleNamespace(connect=self.connect, slack_named_out=lambda result: result), action=self.act)
@@ -514,18 +517,31 @@ class ClaudeTest(test_own_loop.Base):
 
     def test_a_model_the_plan_lacks_halfway_goes_on_with_the_next_one_in_the_same_run(self):
         self.addCleanup(claude_plan.reset)
-        gone = (404, 'model: x')
-        for script, models in (([gone, ['Done.']], ['claude-opus-5-5', 'claude-sonnet-5-6']),
-                               ([[asks()], gone, gone, ['Done.']], ['claude-opus-5-5', 'claude-opus-5-5', 'claude-sonnet-5-6', 'claude-haiku-5-5'])):
+        gone, unkept = (404, 'model: x'), (400, 'In order to access this model, your organization or workspace must have data retention enabled.')
+        for script, no, models in (([], {'claude-opus-5-6': unkept}, ['claude-opus-5-6', 'claude-opus-5-5']),
+                                   ([], {'claude-opus-5-5': gone}, ['claude-opus-5-5', 'claude-sonnet-5-6']),
+                                   ([[asks()]], {'claude-opus-5-5': gone, 'claude-sonnet-5-6': gone}, ['claude-opus-5-5', 'claude-sonnet-5-6', 'claude-haiku-5-5'])):
             claude_plan.reset()
-            fake, job = FakeClaude(*script), f'{self.job}-{len(script)}'
+            fake, job = FakeClaude(*script), f'{self.job}-{len(models)}-{models[0][-1]}'
+            fake.refuses, self.chosen = lambda model: None if fake.script else no.get(model), models[0]  # noqa: B023
             with self.subTest(models=models), mock.patch.object(claude_plan, 'openclaw_off', types.SimpleNamespace(on=lambda config: True)):
                 done = self.go(fake, job=job)
-                self.assertEqual((done.status, [body['model'] for body in fake.asked]), ('ok', models))
+                self.assertEqual((done.status, list(dict.fromkeys(body['model'] for body in fake.asked))), ('ok', models))
                 self.assertEqual(self.last.way.model, models[-1])
                 self.assertIn('Do it', json.dumps(fake.asked[-1]['messages']))
                 self.assertFalse(self.last.resumed)  # the app may still start again once in it
         self.assertIn('what is done there is done', json.dumps(fake.asked[-1]['messages']))
+
+    def test_a_model_an_organization_keeps_from_its_people(self):
+        """The program would go on with a Sonnet by itself: Opus 5.5 does the run, and when that is off too, the program's choice."""
+        self.addCleanup(claude_plan.reset)
+        self.chosen = 'claude-opus-5-6'
+        for self.allowed in (['claude-opus-5-5', 'claude-sonnet-5-6'], ['claude-sonnet-5-6']):
+            claude_plan.reset()
+            fake = FakeClaude(['Done.'])
+            with self.subTest(allowed=self.allowed):
+                done = self.go(fake, job=f'{self.job}-{len(self.allowed)}')
+                self.assertEqual((done.status, [body['model'] for body in fake.asked]), ('ok', self.allowed[:1]))
 
     def test_failures_by_their_name(self):
         limit = {'anthropic-ratelimit-unified-status': 'rejected', 'anthropic-ratelimit-unified-reset': str(int(time.time()) + 3600), 'anthropic-ratelimit-unified-representative-claim': 'five_hour'}

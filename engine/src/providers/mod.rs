@@ -161,7 +161,7 @@ fn code(status: Option<u16>, text: &str) -> &'static str {
     let spent = has(text, &["insufficient_quota", "insufficient quota", "usage limit", "usage_limit", "spend_limit", "credit balance", "billing_error", "budget exceeded", "budget_exceeded", "key limit exceeded", "perday", "included_ai_cap"]);
     let busy = has(text, &["rate_limit", "rate limit", "too many requests", "resource_exhausted"]);
     let long = has(text, &["context_length", "context window", "context length", "too many tokens", "maximum number of tokens", "prompt is too long", "request_too_large"]);
-    let gone = has(text, &["model_not_found", "model_not_allowed", "model not found", "not_found_error", "not a valid model", "no endpoints found"]) || (text.contains("model") && text.contains("does not exist"));
+    let gone = has(text, &["model_not_found", "model_not_allowed", "model not found", "not_found_error", "not a valid model", "no endpoints found", "must have data retention enabled"]) || (text.contains("model") && text.contains("does not exist"));
     match status {
         Some(402) => "usage_limited",
         Some(429) if spent => "usage_limited",
@@ -228,6 +228,7 @@ mod tests {
             (Some(400), "nobody/nothing-9:free is not a valid model ID", "no_model"),
             (Some(400), "The model `x` does not exist or you do not have access to it.", "no_model"),
             (Some(404), "", "no_model"),
+            (Some(400), "In order to access this model, your organization or workspace must have data retention enabled.", "no_model"),
             (Some(401), "", "auth_failed"),
             (Some(403), "Your input was flagged", "refused"),
             (Some(503), "overloaded", "provider_error"),

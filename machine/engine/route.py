@@ -358,6 +358,8 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
     own = own or (through_openclaw(config, model, asked) if provider == 'openai' and not pinned else None)  # the route can't say which sign-in
     way, address, names = PROVIDERS[provider]
     key = '' if own else stored(config, found, provider, names)
+    if key and provider == 'anthropic':
+        model = claude_plan.there(config, model, key) or model  # another one while its account can't have it
     return own or (Route(address, key, model, provider, room(config, found, provider, model), thinking.effort(config, provider, model, asked, way), way) if key else None)
 
 
@@ -387,6 +389,18 @@ def for_others(config):
     return None
 
 
+def on_same_key(config, failed, error, asked=None):
+    """The way on when Anthropic won't give an API key's account the newest model: the one before it, on the same key. Else None."""
+    if error != 'no_model' or failed.provider != 'anthropic' or not failed.key:
+        return None
+    claude_plan.lacks(failed.model, failed.key)
+    other = way_to(config, failed.provider, failed.model, asked=asked)
+    if not other or other.model == failed.model or other.effort == thinking.ELSEWHERE:
+        return None
+    LOG.info('engine goes on with another model on the same key')
+    return proven(config, other)
+
+
 def after(config, tried, error, background=True, asked=None):
     """How a run goes on after its model gave no answer (the engine's `route` line): a fresh token for the same model, else
     the owner's next fallback model. None: it ends here. tried: the routes it had, the failed one last. In the background
@@ -405,6 +419,8 @@ def after(config, tried, error, background=True, asked=None):
                 return other
         if error == 'not_eligible':
             importlib.import_module('machine.credentials.own_chatgpt').not_eligible(config, failed.client)
+    if other := on_same_key(config, failed, error, asked):
+        return other
     main, refs = model_fallback.configured(config)
     if background:
         refs = model_fallback.separate(main, refs, config)

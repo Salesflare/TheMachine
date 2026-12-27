@@ -3,6 +3,7 @@ the pauses of background turns, reviews and a board's look through the history, 
 (backfill_scores, backfill_text). Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
 import contextlib
 import datetime as dt
+import importlib
 import logging
 import math
 import sqlite3
@@ -13,12 +14,13 @@ from machine.search import embeddings
 from machine.graph import core as graph
 from machine.graph import board_reviews as graph_board_reviews
 from machine import ai_training, chatgpt_plan, claude_plan, claude_signin, feature_flags, openclaw_off, ours_first
+from machine.app.card_chat import save_hours
 from machine.credentials import openclaw_side, own_chatgpt
 from machine.engine import gateway_ask
 from machine.owner_error import OwnerError
 from machine.models import claude_print
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
-from machine.upkeep import model_discovery
+from machine.upkeep import model_discovery, newer_opus
 from machine.models import budget as model_budget
 import model_check
 import model_fallback
@@ -530,6 +532,9 @@ class ModelPacingApp:
             other = claude_plan.there(self.config, chosen)
         elif openclaw_off.on(self.config) and chatgpt_plan.takes(self.config, ref):
             other = chatgpt_plan.instead(self.config, ref)
+        elif ref.startswith('anthropic/') and claude_plan.on_a_key():
+            way = importlib.import_module('machine.engine.route').way_to(self.config, *ref.split('/', 1))
+            other = way and way.model
         return other if other and other != chosen else None
 
     def model_trials(self):
@@ -593,6 +598,11 @@ class ModelPacingApp:
                         catalog.read_at = 0.0
             except Exception as error:  # noqa: BLE001 - upkeep never stops the worker
                 LOG.warning('model discovery error=%s', type(error).__name__)
+            try:
+                if newer_opus.step(self, save_hours) and getattr(self, 'chat_catalog', None):
+                    self.chat_catalog.read_at = 0.0
+            except Exception as error:  # noqa: BLE001 - 5.5 stays until a next round
+                LOG.warning('newer model error=%s', type(error).__name__)
             self.refresh_model_usage()
             check_fallback()
             try:  # the models a chat can pick (chat_model.py): read again every ten minutes

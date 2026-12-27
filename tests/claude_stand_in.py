@@ -39,9 +39,14 @@ def option(name):
     return sys.argv[sys.argv.index(name) + 1]
 
 
+def theirs():
+    """The settings the test wrote."""
+    return json.load(open(os.path.expanduser('~/.claude/settings.json')))
+
+
 def status():
-    """`claude auth status --json`, by the settings the test wrote."""
-    env = json.load(open(os.path.expanduser('~/.claude/settings.json'))).get('env') or {}
+    """`claude auth status --json`, by those settings."""
+    env = theirs().get('env') or {}
     how = 'api_key' if env.get('ANTHROPIC_API_KEY') else 'oauth_token' if env.get('CLAUDE_CODE_OAUTH_TOKEN') else 'none'
     print(json.dumps({'loggedIn': how != 'none', 'authMethod': how, 'apiProvider': 'firstParty', **({'apiKeySource': 'ANTHROPIC_API_KEY'} if how == 'api_key' else {})}))
 
@@ -84,6 +89,10 @@ def main():
     messages.append(line[0])
     begun = lambda: say('system', subtype='init', tools=[t['name'] for t in tools], apiKeySource='none')  # noqa: E731
     begun()
+    model, allowed = option('--model'), theirs().get('availableModels')
+    if allowed and model not in allowed:
+        say('system', subtype='informational', model_restriction={'requested_model': model, 'effective_model': allowed[-1], 'at': 'start'})
+        model = allowed[-1]
     replays = '--replay-user-messages' in sys.argv
     if replays:
         say('user', message=messages[-1], isReplay=True)
@@ -94,7 +103,7 @@ def main():
             yield message['content']
     tries = 0
     while True:
-        body = {'model': option('--model'), 'system': [{'text': open(option('--system-prompt-file')).read()}], 'messages': messages, 'tools': tools, 'stream': True}
+        body = {'model': model, 'system': [{'text': open(option('--system-prompt-file')).read()}], 'messages': messages, 'tools': tools, 'stream': True}
         try:
             answer = post(os.environ['ANTHROPIC_BASE_URL'] + '/v1/messages', body)
         except urllib.error.HTTPError as failed:
@@ -103,8 +112,9 @@ def main():
                 tries += 1
                 say('system', subtype='api_retry', attempt=tries, error=error)
                 continue
-            say('assistant', error=error, message={'content': [{'type': 'text', 'text': 'It failed.'}]}, **({'api_error': 'usage_limit_reached'} if limit else {}))
-            say('result', subtype='success', is_error=True, terminal_reason='prompt_too_long' if b'too long' in failed.read() else 'api_error', result='It failed.')
+            words = f"API Error: {failed.code} {json.load(failed)['error']['message']}"
+            say('assistant', error=error, message={'content': [{'type': 'text', 'text': words}]}, **({'api_error': 'usage_limit_reached'} if limit else {}))
+            say('result', subtype='success', is_error=True, terminal_reason='prompt_too_long' if 'too long' in words else 'api_error', result=words)
             return 1
         blocks, why = [], None
         for line in answer:

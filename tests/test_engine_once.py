@@ -1,6 +1,7 @@
 """One-shot calls in our own engine (machine/engine/kinds/once.py), and the program's host: what goes to the provider, what is
 left to the other ways, what is never asked twice, and an engine that isn't there or keeps ending."""
 import base64
+import dataclasses
 import json
 import subprocess
 import sys
@@ -17,6 +18,7 @@ from machine.models import key as model_key  # noqa: E402
 import model_service  # noqa: E402
 from machine.ai import photo_reading  # noqa: E402
 from machine.sources import whatsapp_images  # noqa: E402
+from machine import claude_plan  # noqa: E402
 from machine.engine import host, kinds, route  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
 from machine.models.direct import Down  # noqa: E402
@@ -158,6 +160,17 @@ class OnceTest(test_own_loop.Base):
         with self.assertRaises(Down) as down:
             once.run(self.config, 'Another', engine=self.engine)
         self.assertEqual((str(down.exception), len(fake.asked)), ('resting', 1))
+
+    def test_a_key_that_may_not_have_the_newest_model_is_answered_by_the_one_before(self):
+        fake = FakeModel(404, [says('Fine.')])
+        self.config = self.app(fake).config
+        there = once.way(self.config, None, None)
+        newest, before = (dataclasses.replace(there, model=name, provider='anthropic') for name in ('claude-opus-5-6', 'claude-opus-5-5'))
+        self.addCleanup(claude_plan.reset)
+        used = []
+        with mock.patch.object(once, 'way', return_value=newest), mock.patch.object(route, 'way_to', return_value=before), mock.patch.object(route.Route, 'checked', lambda way: True):
+            self.assertEqual(once.run(self.config, 'Hi', engine=self.engine, usage=used), 'Fine.')
+        self.assertEqual(([body['model'] for body in fake.asked], used[0]['model']), (['claude-opus-5-6', 'claude-opus-5-5'], 'claude-opus-5-5'))
 
     def test_an_answer_that_began_is_never_asked_for_again(self):
         def half(handler, body):

@@ -67,6 +67,7 @@ CALLERS = {
     'machine/app/feedback.py:native_change_prompt': (FIRST, 'the same, for the question after Change'),
     'machine/sources/android.py:snapshot': (STAYS, 'an Android phone paired with OpenClaw'),
     'machine/upkeep/model_discovery.py:step': (STAYS, 'adds a newer model to OpenClaw’s own settings, once a day at most'),
+    'machine/upkeep/newer_opus.py:_openclaw': (STAYS, 'moves Opus 5.5 to 5.6 in OpenClaw’s own settings, once'),
     'machine/upkeep/memory_rebuild.py:list_jobs': (STAYS, 'OpenClaw’s own memory index, when it is stuck'),
     'machine/upkeep/memory_rebuild.py:switch_jobs': (STAYS, 'the same'),
     'machine/upkeep/memory_rebuild.py:start_rebuild': (STAYS, 'the same'),
