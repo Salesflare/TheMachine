@@ -798,7 +798,7 @@ class SearchAskApp:
             scope['maybe'], shown = maybe
             have = {r['id'] for r in shown}
             on = {r['id'] for r in rows if not about or any(names({w}, r) for w in name_words(about))}
-            scope.update(named={}, none=False, weighed=have - on)  # weighed: read only to see who it is
+            scope.update(named={}, none=False, weighed=(have | {r['id'] for r in rows}) - on)  # weighed: read only to see who it is
             return shown + [r for r in rows if r['id'] not in have][:MAYBE_REST], scope
         if only and not theirs(rows):
             latest = theirs(recent)[:search_ask.SCOPED_SOURCES]
