@@ -906,7 +906,9 @@ def follow(path, want, run=onboarding.run, act=True, force=False, sleep=time.sle
 
 
 def would_stay(config):
-    """Why OpenClaw would stay on if this Machine were told `off` now, apart from what runs at the moment. Only looks: no model is asked."""
+    """Why OpenClaw would stay on if this Machine were told `off` now, apart from what runs at the moment and from which of
+    the engine's flags are on yet (the hosting service sets those first). Only looks: no model is asked."""
+    config = {**config, 'own_loop': True, 'own_loop_browser': True, 'own_loop_kinds': list(WORK)}
     tools_ = signed_in_there(config)
     return [*needs(config, busy=False), *(['The owner first signs in to these for The Machine, under Connections, Sign-ins: ' + listed(tools_) + '.'] if tools_ else ()),
             *([FAMILY] if family_asks(config) else ())]
