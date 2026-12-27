@@ -142,7 +142,7 @@ Dopo averla attivata, se un riepilogo di lavoro include la cronologia e c’è q
 
 Se hai appena scritto un’email sulla riunione, spesso c’è già un’attività e quindi non viene creato un riepilogo. In tal caso, **Esercitati con questa riunione** compare nell’attività fino all’inizio della riunione e usa le informazioni dell’attività e dei suoi messaggi.
 
-Se hai configurato [Conversazione dal vivo](talk-live.md), scegli **Esercitati a voce** per fare le prove a voce. La parte simulata parla per prima e reagisce a ciò che dici, per un massimo di 10 minuti. Le sue battute sono indicate come **Simulazione**. Se non risponde, The Machine te lo dice entro pochi secondi: scegli **Riprova**. Ciò che viene detto non viene salvato nella chat dell’attività.
+Se hai configurato [Parla dal vivo](talk-live.md), scegli **Esercitati a voce** per fare le prove a voce. La parte simulata parla per prima e reagisce a ciò che dici, per un massimo di 10 minuti. Le sue battute sono indicate come **Simulazione**. Se non risponde, The Machine te lo dice entro pochi secondi: scegli **Riprova**. Ciò che viene detto non viene salvato nella chat dell’attività.
 
 Dopo una risposta, scegli **Ricevi feedback** per scoprire un’opportunità che non hai colto e ricevere una risposta migliore, se il riepilogo contiene informazioni sufficienti. Per esercitarti vengono usate le impostazioni del modello e dell’input vocale. La funzione non può approvare o inviare nulla, fare promesse o insegnare a The Machine. Scegli **Esercitati di nuovo** per un altro tentativo oppure chiudi per eliminarlo. Per conservare le modifiche, usa la chat normale.
 

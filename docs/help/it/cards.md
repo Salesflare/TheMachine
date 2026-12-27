@@ -45,7 +45,7 @@ Quando un messaggio arriva da un indirizzo che assomiglia soltanto a quello di u
 
 Un’attività ancora in attesa di qualcun altro, per esempio di una revisione o di una risposta, indica il passaggio con **In attesa di:**. Resta in **In attesa di altri** finché un nuovo messaggio o l’ora del prossimo controllo non la riporta nell’elenco. Se vuoi aspettare solo una risposta, nella chat dell’attività chiedi di non ricevere promemoria.
 
-Un’attività in attesa di una data va in **Torna più tardi** e mostra quando tornerà. Se la tua Machine ha promesso di fare un controllo, lo fa allora e riporta ciò che trova. Vedi [Posticipare un’attività](snooze.md).
+Un’attività in attesa di una data va in **Torna più tardi** e mostra quando tornerà. Se la tua Machine ha promesso di fare un controllo, lo fa allora e riporta ciò che trova. Vedi [Posticipa](snooze.md).
 
 Lo stesso vale dopo che hai risposto con una domanda: l’attività torna la mattina prima della scadenza, alla scadenza se è più tardi nella giornata oppure la mattina successiva se la scadenza è passata. Indica chi è ancora in attesa e mostra il pulsante **Scrivi una Sollecita**, che crea una breve bozza da controllare e inviare. Il riepilogo precedente si trova in **Dettagli**.
 
@@ -129,7 +129,7 @@ Vengono conteggiate solo le email che ricevi. Le tue risposte vengono lette per 
 
 ## I pulsanti
 
-Un’attività mostra il prossimo passaggio, per esempio **Fallo**, **Scrivi una risposta** o **Rivedi e invia**, con **Posticipa** accanto. Vedi [Fallo](do-it.md) e [Posticipare un’attività](snooze.md).
+Un’attività mostra il prossimo passaggio, per esempio **Fallo**, **Scrivi una risposta** o **Rivedi e invia**, con **Posticipa** accanto. Vedi [Fallo](do-it.md) e [Posticipa](snooze.md).
 
 In **Rivedi e invia**, la riga **A** indica dove viene inviato un messaggio in chat. Per prima cosa, un gruppo viene indicato con nome e numero di persone, per esempio «Gruppo WhatsApp · Team · 5 persone». Per una discussione in un canale Slack, il canale compare sotto **Dove**. In una chat privata compare la persona.
 

@@ -11,12 +11,12 @@ Abre **Ajustes** con el icono del engranaje de arriba. Estas son sus pestañas:
 
 - **Cuenta**: **Tus direcciones** (las que cuentan como tuyas) y **Cerrar sesión**, arriba. En una Machine alojada, también tienes tu plan, las facturas, las copias de seguridad, Fleet, amistades, inicio de sesión y datos, con **Cancelar plan** y **Eliminar la cuenta** al final. En una Machine instalada en tu ordenador y vinculada a la Network: tu Fleet, nombre de usuario, amistades e inicio de sesión, cada uno con un enlace que abre esa sección de tu cuenta (inicia sesión allí), y **Eliminar la cuenta** al final. Si aún no está vinculada: **Unirse a la Network**, arriba. Consulta [Planes y facturación](plans-and-billing.md).
 - **General**: idioma y región, este dispositivo, entrada de voz, el navegador de tu Machine, tu Fleet, exportación e importación, y la versión que usa. Si no hay pestaña Cuenta, **Unirse a la Network** aparece al final.
-- **Seguridad**: Estándar o Cuidadoso. Consulta [Niveles de seguridad](security-levels.md). También **Acceso de soporte**, mientras esté activado: consulta [Pedir ayuda](get-support.md#support-access).
+- **Seguridad**: Estándar o Cuidadoso. Consulta [Niveles de seguridad](security-levels.md). También **Acceso de soporte**, mientras esté activado: consulta [Contactar con soporte](get-support.md#support-access).
 - **Actividad**: todo lo que The Machine ha hecho por ti, de lo más reciente a lo más antiguo. Consulta [Actividad](activity.md).
 - **Notificaciones**: qué recibes y dónde, y tu horario laboral. Consulta [Notificaciones](notifications.md) y [Horario laboral](work-hours.md).
 - **Redacción**: firmas y tu forma de escribir. Consulta [Redacción](writing.md).
 - **Apps**: las apps de The Machine para tu móvil y ordenador, y después Claude, ChatGPT y otras IA que hayas conectado, además de lo que puede hacer cada una. En un ordenador, aparece la app de escritorio para Windows, Mac y Linux, con **Descargar** para Windows y Linux y la **Mac App Store** para Mac, y se indica cuál corresponde a **Este equipo**. Consulta [La app móvil](mobile-app.md), [La app de escritorio](desktop-app.md) y [Conecta otras IA](ai-connections.md).
-- **Modelo**: la IA que lee y redacta por ti, y sus límites. Consulta [Modelo](model.md). También **Codex y Claude Code**: consulta [Pasar a Claude Code o Codex](hand-to-agent.md). Y **Búsqueda por significado**, más abajo.
+- **Modelo**: la IA que lee y redacta por ti, y sus límites. Consulta [Modelo](model.md). También **Codex y Claude Code**: consulta [Pasar una tarea de programación a Claude Code o Codex](hand-to-agent.md). Y **Búsqueda por significado**, más abajo.
 
 Las pestañas sin contenido no aparecen.
 
@@ -25,7 +25,7 @@ Las pestañas sin contenido no aparecen.
 - **Idioma y región**: **Región** determina cómo se muestran las fechas, las horas y los números (24 oct o 24 de oct). **Formato de hora** permite elegir entre el formato de 12 horas (2:05 PM) y el de 24 horas (14:05). Las tareas, Telegram, el resumen y los mensajes de Fleet siguen estos dos ajustes. Una Machine alojada usa la zona horaria que elegiste al registrarte.
 - **Idioma**: English, Nederlands, Français, Deutsch, Español, Italiano, Português (Brasil), 简体中文, 日本語, 한국어 o Русский. Se elige inicialmente según el idioma de tu navegador. El panel, la ayuda, las notificaciones, Telegram, el resumen semanal y las tareas que redacta tu Machine cambian en cuanto lo eliges. Los textos anteriores no cambian. Tus compañeros reciben las preguntas de Fleet y Familia en su propio idioma, y los borradores para otras personas siguen en el idioma de la conversación.
 - **Este dispositivo**: **Instalar app**, **Notificaciones** con **Enviar una prueba** y **Modo claro**, solo para este navegador o móvil. Consulta [Instala la app y activa las notificaciones](phone-app.md). En [Omarchy](omarchy.md), también aparece **Tema de Omarchy**. De mediados de diciembre a principios de enero, **Estilo festivo** desactiva la nieve y el gorro del robot.
-- **Entrada de voz**: cómo se convierte en texto lo que dices y qué voz se usa en Hablar en directo. Consulta [Entrada de voz](voice-input.md) y [Hablar en vivo](talk-live.md).
+- **Entrada de voz**: cómo se convierte en texto lo que dices y qué voz se usa en Hablar en directo. Consulta [Entrada de voz](voice-input.md) y [Hablar en directo](talk-live.md).
 - **Abrir el navegador de la Machine ↗**: el navegador que usa tu Machine para sitios como LinkedIn.
 - **Reglas de Fleet**: consulta [Reglas para compartir](sharing-rules.md).
 - **Exportar**:

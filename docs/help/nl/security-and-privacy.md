@@ -69,7 +69,7 @@ In het artikel over elke koppeling staat wat die leest en kan versturen. Je kunt
 
 ## Hulp
 
-Hulp draait op je eigen Machine en kan je gegevens niet zien. Alleen het onderwerp van elke vraag wordt met het The Machine-team gedeeld, nooit je woorden. Bekijk [Hulp vragen](help-chat.md#what-the-team-sees).
+Hulp draait op je eigen Machine en kan je gegevens niet zien. Alleen het onderwerp van elke vraag wordt met het The Machine-team gedeeld, nooit je woorden. Bekijk [Help vragen](help-chat.md#what-the-team-sees).
 
 ## Meer
 
