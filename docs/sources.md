@@ -773,7 +773,7 @@ when it was made in `history_backfill.depth_choice`), which wins over `history_d
   walk), so 100,000 take about a day and a half. On disk a history mail takes 2 to 12 KB with its search index (800 to 6,000 characters,
   `tests/history_measure.py` on made-up mail), plus its vector. No model call more a day: the Graph counts history of
   the last 400 days only, notes from older email are one pass per mailbox, never again after a deeper choice (at most
-  8 turns, `machine/learning/history_notes.py`), and older booking mail waits for at most 12 calls a day (`machine/app/trips.py`).
+  8 turns, `machine/learning/history_notes.py`), and older booking mail waits for at most 12 calls a day, however often the app starts again (`machine/app/trips.py`).
 - **Resumable:** each step saves its cursor in `history_backfill`, and a row already here is never written again, so
   a restart or a replayed step keeps nothing twice. Every Machine starts it by itself after an update.
 - **LinkedIn and X:** read through the owner's own signed-in browser with no API, where bulk reads could get the

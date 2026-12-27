@@ -299,10 +299,14 @@ class ExtractStep(unittest.TestCase):
         with self.store.connect() as db:
             trip_notes.collect(db)
         self.answer = lambda prompt: '{}'
-        self.app.trip_extract_calls = ('2000-01-01', 9)  # an earlier day's calls don't count
+        with self.store.connect() as db:
+            trip_notes.called(db, '2000-01-01', 9)  # an earlier day's calls don't count
         with mock.patch.object(app_trips, 'EXTRACT_MAILS', 1), mock.patch.object(app_trips, 'EXTRACT_CALLS_DAY', 1):
             self.assertTrue(self.run_step())
             self.assertFalse(self.run_step())  # the day's one call is used
+            for name in [k for k in self.app.__dict__ if 'trip_' in k]:  # the app starts again
+                del self.app.__dict__[name]
+            self.assertFalse(self.run_step())
 
     def test_the_history_walk_reads_a_stub_mail_in_full_for_the_model(self):
         """A mail kept with only its "sent in HTML" note waits with that; the history walk reads it in full again

@@ -35,14 +35,15 @@ class TripsApp:
         with self.store.connect() as db:
             if not trip_notes.waiting(db):
                 return False
-        day, calls = self.__dict__.get('trip_extract_calls', (today, 0))
-        if (day == today and calls >= EXTRACT_CALLS_DAY) or self.background_pause(job='trip-extract'):
+            calls = trip_notes.calls_on(db, today)
+        if calls >= EXTRACT_CALLS_DAY or self.background_pause(job='trip-extract'):
             return False
         waiting = self.__dict__.setdefault('trip_extract_waiting', time.monotonic())
         if not self.background_spaced() and time.monotonic() - waiting < SPACED_WAIT_SECONDS:
             return False
         self.__dict__.pop('trip_extract_waiting', None)
-        self.trip_extract_calls = (today, (calls if day == today else 0) + 1)
+        with self.store.connect() as db:
+            trip_notes.called(db, today, calls + 1)
         self.background_started()
         self._trip_extract_thread = threading.Thread(target=self.trip_extract_run, name='trip-extract', daemon=True)
         self._trip_extract_thread.start()
