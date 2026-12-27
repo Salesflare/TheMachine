@@ -7926,7 +7926,7 @@
  "Test run": "Test run",
  "Test sent. It shows up in a moment.": "Test sent. It shows up in a moment.",
  "Test started: {}": "Test started: {}",
- "Tested {}. It didn’t pass, so OpenClaw does its work.": "Tested {}. It didn’t pass, so OpenClaw does its work.",
+ "Tested {}. It didn’t pass, so its work goes on as before.": "Tested {}. It didn’t pass, so its work goes on as before.",
  "Tested {}. It works with The Machine’s own engine.": "Tested {}. It works with The Machine’s own engine.",
  "Testing and merging the fix…": "Testing and merging the fix…",
  "Testing the fix. It merges by itself if every check passes.": "Testing the fix. It merges by itself if every check passes.",
