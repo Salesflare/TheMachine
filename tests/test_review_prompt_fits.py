@@ -85,7 +85,7 @@ class ReviewPromptFits(unittest.TestCase):
         message = runner.requests[0]['message']
         self.assertLessEqual(len(message), a.PROMPT_LIMIT)
         self.assertNotIn('Made-up history line', message)
-        self.assertTrue(any('left out preferences' in line for line in logs.output))
+        self.assertTrue(any('preferences chars=' in line for line in logs.output))
         self.assertNotIn('Made-up history line', ' '.join(logs.output))  # sizes only in the log, never the text
 
     def looking(self):
@@ -144,7 +144,7 @@ class ReviewPromptFits(unittest.TestCase):
                 self.assertEqual(self.app.review_step(runner), 'admitted')
         self.assertEqual(len(requests), 2)  # the batch was never claimed: the next run reviews the same signals
         self.assertLessEqual(len(requests[1]['message']), (a.PROMPT_LIMIT - review_app.PROMPT_RESERVE) * review_app.SQUEEZE_STEP)
-        self.assertEqual(sum('left out preferences' in line for line in logs.output), 1)  # not once per attempt
+        self.assertEqual(sum('preferences chars=' in line for line in logs.output), 2)  # one line for each run
 
     def test_trimming_stops_once_it_fits_and_drops_what_went_from_memory(self):
         dropped = []
@@ -152,8 +152,17 @@ class ReviewPromptFits(unittest.TestCase):
         parts = {'preferences': 'p' * 50, 'promises': 'q' * 50, 'batch_facts': 'f' * 50, 'facts': 'k' * 10}
         build = lambda p: ''.join(p.values())
         got = review_app.fit_review_parts(build, parts, 120, memory)
-        self.assertEqual((got['preferences'], got['promises'], got['batch_facts'], got['facts']), ('', 'q' * 50, 'f' * 50, 'k' * 10))
-        self.assertEqual(dropped, ['history'])
+        self.assertEqual((got['preferences'], got['promises'], got['batch_facts'], got['facts']), ('p' * 50, 'q' * 50, '', 'k' * 10))
+        self.assertEqual(dropped, ['batch_facts', 'retained'])
+
+    def test_what_still_fits_after_a_longer_block_went_is_put_back(self):
+        dropped, left = [], {}
+        memory = type('Memory', (), {'drop': lambda self, block: dropped.append(block)})()
+        parts = {'preferences': 'p' * 30, 'promises': 'q' * 40, 'batch_facts': 'f' * 20, 'facts': 'k' * 10, 'sources': 's' * 100}
+        got = review_app.fit_review_parts(lambda p: ''.join(p.values()), parts, 65, memory, left)
+        self.assertEqual({k for k, v in got.items() if v}, {'preferences', 'facts', 'batch_facts'})
+        self.assertEqual(left, {'promises': 40, 'sources': 100})
+        self.assertEqual(dropped, ['promises'])
 
 
 if __name__ == '__main__':

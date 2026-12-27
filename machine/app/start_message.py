@@ -1,4 +1,4 @@
-"""One start's message, put together so it always fits what the runner takes (preparation.PROMPT_LIMIT).
+"""One start's message, put together so it always fits what the runner takes (App.start_limit).
 
 A start that is too long is refused before the Gateway sees it, and so is every retry of it. So what always goes with a
 start is set aside first (the instructions and the owner's ask in front; the note that the session carries on and the
@@ -46,6 +46,11 @@ def unavailable(reason):
     return reason if reason in UNAVAILABLE else 'other'
 
 
+def sizes(gone):
+    """What was left out, for the service log: names and lengths, never text."""
+    return ', '.join(f'{name} chars={size}' for name, size in gone.items())
+
+
 def too_long(message, limit):
     return len(message or '') > limit
 
@@ -88,6 +93,7 @@ class StartMessage:
         self.newer = []  # the messages that came in after the to-do's own (preparation.full_start)
         self.side = None   # the area the to-do was in when it was put together (one_turn_lookup.lookup_guard)
         self.own = '-'  # how much of the to-do's own messages it holds (prep_reads.own_held)
+        self.cut, self.gone = {}, {}  # parts of the base left out for its size, and all that was in the last text(): {name: characters}
         self.late = OneWait(LATE_WAIT)
         self.reads = {}  # how each part read beside the others went, for the same log line (prep_context.Read)
         self.spans, self.marked = {}, time.monotonic()
@@ -124,10 +130,12 @@ class StartMessage:
         return max(0, self.base_room() - len(self.base) - sum(len(text) for _, text, _, _ in self.blocks))
 
     def text(self):
+        """The message. `gone`: the blocks it had no room for, with their length, for one log line."""
         kept, left = list(self.blocks), []
         while kept and len(self.base) + sum(len(b[1]) for b in kept) > self.base_room():
             out = max(range(len(kept)), key=lambda i: (kept[i][2], i))
             left.append(kept.pop(out))
+        self.gone = {**self.cut, **{b[0]: len(b[1]) for b in left}}
         for _, _, _, dropped in left:
             if dropped:
                 dropped()

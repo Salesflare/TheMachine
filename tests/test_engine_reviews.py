@@ -10,6 +10,7 @@ import unittest.mock
 
 import test_own_loop
 from machine import main
+from machine.app import review as review_app
 from machine.engine import finish, kinds, runner, sessions
 from machine.engine.kinds import once, rules
 from machine.store import runtime_items
@@ -93,6 +94,64 @@ class Reviews(test_own_loop.Base):
         # the same words first in every review, so the provider's cache holds them
         again = runner.instructions(app.config, dt.datetime(2026, 12, 9, 10, tzinfo=dt.timezone.utc), kinds.KINDS['review'])
         self.assertEqual(again, runner.instructions(app.config, dt.datetime(2026, 12, 9, 18, tzinfo=dt.timezone.utc), kinds.KINDS['review']))
+
+    def full(self, app):
+        """A review with a full profile: about the lengths a year of use gives. {block: its first word}"""
+        blocks = {'history': 3500, 'promises': 4000, 'facts': 4000, 'batch_facts': 2000}
+        memory = types.SimpleNamespace(text=lambda name, *a: f'Full{name} ' + 'word ' * (blocks[name] // 5) if name in blocks else '', drop=lambda name: None, rows=lambda: [])
+        for one in (unittest.mock.patch.object(review_app, 'recall', lambda *a: memory),
+                    unittest.mock.patch.object(main.Store, 'notes_to_learn', lambda store: 'Fullnotes ' + 'word ' * 320),
+                    unittest.mock.patch.object(review_app, 'source_notes', lambda services: '\n\nFullsources ' + 'word ' * 7000)):  # with room to spare
+            one.start()
+            self.addCleanup(one.stop)
+        return ['Full' + name for name in (*blocks, 'notes', 'sources')]
+
+    def on(self, model, window):
+        path = self.folder / 'openclaw.json'
+        given = json.loads(path.read_text())
+        given['agents']['defaults']['model']['primary'] = 'included/' + model
+        given['models']['providers']['included']['models'] = [{'id': model, **({'contextWindow': window} if window else {})}]
+        path.write_text(json.dumps(given))
+
+    def test_a_full_profile_reaches_every_model_whole(self):
+        """2026-12: most reviews here ran without the open promises and what the owner did with recent to-dos: they were cut to what OpenClaw's runner takes."""
+        app = self.machine(FakeModel())
+        full, sent = self.full(app), []
+        for model, window in (('gpt-6.2-luna', 200_000), ('gpt-6.2-terra', 200_000), ('gpt-6.2-sol', 200_000), ('gpt-6.2-sol', 1_050_000), ('gpt-6.2-sol', None)):
+            self.on(model, window)
+            with self.subTest(model=model, window=window), app.store.connect() as db, self.assertNoLogs('personal-assistant', 'WARNING'):
+                db.execute('DELETE FROM review_runs')
+                db.commit()
+                app.review_step(lambda request: sent.append(request['message']) or {'status': 'admitted'})
+                self.assertGreater(len(sent[-1]), review_app.PROMPT_LIMIT)
+                self.assertEqual([name for name in full if name not in sent[-1]], [])
+
+    def test_the_model_gets_it_whole(self):
+        fake = FakeModel([says('Done.')])
+        app = self.machine(fake)
+        full = self.full(app)
+        self.on('gpt-6.2-luna', 200_000)
+        self.review(app)
+        told = json.dumps(fake.asked[0], ensure_ascii=False)
+        self.assertEqual([name for name in full if name not in told], [])
+
+    def test_a_start_too_long_for_openclaw_is_made_again_when_our_engine_cannot_take_it(self):
+        app = self.machine(FakeModel())
+        self.full(app)
+        self.on('gpt-6.2-luna', 200_000)
+        loop, sent = app.own_loop(), []
+        with unittest.mock.patch.object(loop, 'handle', return_value=None), \
+                unittest.mock.patch('machine.app.preparation.run_status.check', lambda config, payload, program: sent.append(payload) or {'status': 'admitted'}):
+            app.status_helper = True
+            self.assertEqual(app.review_step(app.preparation_gateway), 'unavailable')
+            self.assertEqual(sent, [])  # its runner would refuse it for good
+            with app.store.connect() as db:
+                db.execute("UPDATE review_runs SET retry_at=NULL,updated_at='2026-01-01'")  # a minute later
+            with self.assertLogs('personal-assistant', 'WARNING') as log:
+                self.assertEqual(app.review_step(app.preparation_gateway), 'admitted')
+        self.assertLessEqual(len(sent[0]['message']), review_app.PROMPT_LIMIT)
+        self.assertIn('review prompt over limit=60000: left out ', '\n'.join(log.output))
+        self.assertIn('sources chars=', '\n'.join(log.output))
 
     def test_the_parts_of_agents_md_are_the_plugins(self):
         plugin = (test_own_loop.ROOT / 'openclaw-plugin/review-recovery.ts').read_text()

@@ -877,7 +877,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if action=='start':
             if getattr(self,'status_helper',False):run_status.warm(self.config)  # what sends it gets ready meanwhile
             with self.store.connect() as db:kept=preparation_state.kept_start(db,request)
-        if kept and not start_message.too_long(kept['message'],PROMPT_LIMIT):request=kept
+        if kept and not start_message.too_long(kept['message'],self.start_limit(kept)):request=kept
         elif action=='start':
             kept=None
             prep_context.beside(self.handled_ask,job['suggestion_id'],job['job_id'])  # Slack reads what rests while the run works, not once it saves
@@ -953,7 +953,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             if fast is not None:request['fast']=fast
             turn=None if chosen or changing else self.change_turn(job,request,card)  # a Change of a draft, rewritten while the full run's start is put together (one_turn_change.py)
             language=time.monotonic();spoken=self.draft_language(job['suggestion_id']);language=time.monotonic()-language
-            start=start_message.StartMessage(PROMPT_LIMIT,self.start_tail(job,request),i18n.last_line(self.has_note(job),spoken,reply=self.owner_writes(job['suggestion_id'])))
+            start=start_message.StartMessage(self.start_limit(self.on_fallback(request)),self.start_tail(job,request),i18n.last_line(self.has_note(job),spoken,reply=self.owner_writes(job['suggestion_id'])))
             start.spans.update(before=start.marked-begun-language,language=language)  # before: the card, the confirmed step, the model and the files it carries
             chat=str(job.get('decision_id') or '').startswith('chat-') and request['session_job_id']!=job['job_id'] and not job.get('finish') and not job['ahead'] and not changing
             request['purpose']=self.run_purpose(job,changing)
@@ -969,6 +969,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             try:self.servers_left_out(job,request,start)  # tool servers no to-do used lately: not connected for this run
             except Exception as error:LOG.error('tool servers error=%s',type(error).__name__)
             request['message']=start.text()
+            if start.gone:LOG.warning('start over limit=%s: left out %s',start.limit,start_message.sizes(start.gone))
             request['_parts']=run_record.parts(start,request['message'])  # the parts that went, by name and hash (run_inputs)
             # Both the memory log and the skill's evidence use what was actually kept in the prompt.
             memory_rows=memory.rows() if memory else []
@@ -1230,6 +1231,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
         build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools,booking)+briefing+explain
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
+        start.cut={name:len(parts[name]) for name in gone}
         start.mark('base')
         for block in set(gone)&{'facts','retained','rules'}:memory.drop(block)
         # the same parts for a plain reply done in one turn (one_turn.py), and the rule on a draft's options
@@ -1419,6 +1421,20 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         better={**request,'provider':swap[0],'model':swap[1]}
         return better if loop.takes(better) else request
 
+    def on_fallback(self, request):
+        """A background start as it goes: when the main model's limit is reached and a fallback carries the work, on that fallback, not a
+        cheaper model on the same limited sign-in (model_pacing.limit_fallback)."""
+        if (request.get('kind') in ('review','profile') or request.get('background')) and not request.get('model'):
+            swap=self.background_override(request.get('kind') or 'preparation')
+            if swap:return {**request,'provider':swap[0],'model':swap[1]}
+        return request
+
+    def start_limit(self, request):
+        """The characters this start's message may have: in our own engine by its model's window (Runner.start_chars), in OpenClaw what its
+        runner takes (PROMPT_LIMIT, 2026-12: most reviews with lookups ran there and here without the open promises and the past to-dos)."""
+        loop=self.own_loop()
+        return max(PROMPT_LIMIT,loop.start_chars(request) or 0) if loop else PROMPT_LIMIT
+
     def own_tools(self, request):
         """The tools this start's run has when our own engine takes it, by name; None when it goes to OpenClaw."""
         loop=self.own_loop()
@@ -1457,18 +1473,15 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         sent=request
         if request.get('action')=='start':
             # a first look already on a fallback (App.first_look_model) keeps it
-            if (request.get('kind') in ('review','profile') or request.get('background')) and not request.get('model'):
-                # the main model's limit reached and a fallback carries the work: on that fallback, not a cheaper model
-                # on the same limited sign-in (model_pacing.limit_fallback)
-                swap=self.background_override(request.get('kind') or 'preparation')
-                if swap:sent={**request,'provider':swap[0],'model':swap[1]}
+            sent=self.on_fallback(request)
             # One kept too long never reached the Gateway (the runner refuses it first): this one takes its place
-            with self.store.connect() as db:sent=preparation_state.same_start(db,sent,now(),lambda kept:not start_message.too_long(kept.get('message'),PROMPT_LIMIT))
+            limit=self.start_limit(sent)
+            with self.store.connect() as db:sent=preparation_state.same_start(db,sent,now(),lambda kept:not start_message.too_long(kept.get('message'),limit))
             if sent is not request:
                 for key in [k for k in request if k not in sent]:del request[key]
                 request.update(sent)
-            if start_message.too_long(sent.get('message'),PROMPT_LIMIT):  # the runner would refuse it on every retry
-                LOG.error('start refused kind=%s error=prompt_too_long chars=%s limit=%s',request.get('kind') or 'preparation',len(sent['message']),PROMPT_LIMIT)
+            if start_message.too_long(sent.get('message'),limit):  # the runner would refuse it on every retry
+                LOG.error('start refused kind=%s error=prompt_too_long chars=%s limit=%s',request.get('kind') or 'preparation',len(sent['message']),limit)
                 return {'run_id':request['job_id'],'status':'error','error':'prompt_too_long','error_phase':'runtime'}
         if sent.get('action')=='start' and sent.get('purpose'):
             purposes=self.__dict__.setdefault('run_purposes',{})
@@ -1478,7 +1491,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if browsing_for and sent.get('action') == 'start' and sent.get('kind', 'preparation') == 'preparation':
             try:
                 context = browsing_block(self, browsing_for)
-                if context and len(sent['message']) + len(context) <= PROMPT_LIMIT:
+                if context and len(sent['message']) + len(context) <= limit:
                     payload['browsing_context'] = context
             except Exception as error:LOG.error('browsing context error=%s',type(error).__name__)
         def program(timeout=30):
@@ -1500,6 +1513,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if receipt is None:ours=payload
         if receipt is None:  # OpenClaw's, also when our engine couldn't start this run
             if loop and sent.get('action')=='start':loop.elsewhere[sent['job_id']]=True  # tried again it stays there: it can have it already
+            if sent.get('action')=='start' and start_message.too_long(sent.get('message'),PROMPT_LIMIT):  # made for our engine, which couldn't take it after all: the next try makes one that fits
+                LOG.warning('start put together again for OpenClaw kind=%s chars=%s',sent.get('kind') or 'preparation',len(sent['message']))
+                return {'run_id':request['job_id'],'status':'unavailable','reason':'refused'}
             payload=own_sessions.back(self.store.connect,payload,PROMPT_LIMIT)
             receipt=run_status.check(self.config,payload,program) if getattr(self,'status_helper',False) else program()
         self.observe_fallback(receipt)

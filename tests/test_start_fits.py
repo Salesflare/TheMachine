@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -115,6 +116,25 @@ class Start(unittest.TestCase):
                 self.assertIn('Agent work: newest.', message)
                 self.assertTrue(message.endswith(preparation.SAME_SESSION + i18n.last_line()), message[-300:])
                 self.assertEqual('RELATED' in message, 'assistant_signals related)' not in message)
+
+    def test_in_our_own_engine_the_related_messages_stay(self):
+        """A start for our engine is sized by its model's window; what is left out anywhere is logged, by name and length."""
+        self.continues()
+        big = '\n\nRELATED ' + 'x' * 50_000
+        self.app._own_loop = SimpleNamespace(start_chars=lambda request: 120_000, takes=lambda request: True, tool_names=lambda request: {'assistant_signals'},
+                                             tell_runs=lambda: None)
+        with self.rich(related=big):
+            message = self.step()['message']
+        self.assertIn(big, message)
+        self.assertGreater(len(message), LIMIT)
+        self.do("UPDATE preparation_runs SET status='ok',finished_at=?", timeutil.now())
+        self.do("UPDATE preparations SET status='queued',retry_at=NULL,started_at=NULL")
+        self.app._own_loop = None
+        self.do('DELETE FROM gateway_starts')
+        with self.rich(related=big), self.assertLogs('personal-assistant', 'WARNING') as log:
+            message = self.step()['message']
+        self.assertNotIn('RELATED', message)
+        self.assertIn(f'start over limit={LIMIT}: left out related chars={len(big)}', '\n'.join(log.output))
 
     def test_everything_at_once_still_fits(self):
         self.continues()

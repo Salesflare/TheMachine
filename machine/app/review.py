@@ -26,7 +26,7 @@ from machine.briefings import titles as meeting_titles
 from machine.learning import memory_use
 import model_check
 from machine.runs import run_stamp
-from machine.app import claim_reply
+from machine.app import claim_reply, start_message
 from machine.app.batch_review import AGENT_PARTS, batch_fits, batched_run
 from machine.app.first_look import (
     FIRST_DIG_HOURS,
@@ -250,11 +250,12 @@ PROMPT_RESERVE = 4000
 
 
 # Context a review can do without, left out in this order (only while the prompt is still over its limit) instead of
-# failing every review with prompt_too_long: what the owner did with recent to-dos, the open promises, the facts picked
-# for this batch, the card notes not learned from yet (shown again next time), the facts the owner told, the reading
-# notes per source. The instructions, the batch and the blocks a review must answer (sorting, fits) always stay.
-REVIEW_TRIM = {'preferences': ('history',), 'promises': ('promises',), 'batch_facts': ('batch_facts', 'retained'),
-               'notes': (), 'facts': ('facts',), 'sources': ()}
+# failing every review with prompt_too_long: the facts picked for this batch, the card notes not learned from yet (shown
+# again next time), the facts the owner told, the open promises, what the owner did with recent to-dos, the reading
+# notes per source (by far the longest). In our own engine there is room for all of them (App.start_limit). The
+# instructions, the batch and the blocks a review must answer (sorting, fits) always stay.
+REVIEW_TRIM = {'batch_facts': ('batch_facts', 'retained'), 'notes': (), 'facts': ('facts',),
+               'promises': ('promises',), 'preferences': ('history',), 'sources': ()}
 
 
 # A new board's look through the history (backfill) is built after the rest, in the room left: it marks what it asks as
@@ -271,17 +272,24 @@ SQUEEZE_STEP, SQUEEZE_MIN = 0.75, 0.5
 
 def fit_review_parts(build, parts, limit, memory=None, left=None):
     """parts with the REVIEW_TRIM blocks emptied, one at a time, until build(parts) fits limit characters (or none is
-    left to empty). A block left out is dropped from memory too, so it isn't logged as read. left (a dict) gets
-    {key: chars} of each block left out, for one log line per run, never their text."""
-    for key, blocks in REVIEW_TRIM.items():
+    left to empty); then what still fits is put back, last left out first. A block left out is dropped from memory too, so
+    it isn't logged as read. left (a dict) gets {key: chars} of each block left out, for one log line per run, never their text."""
+    whole, gone = parts, []
+    for key in REVIEW_TRIM:
         if len(build(parts)) <= limit:
             break
         if parts.get(key):
-            if left is not None:
-                left[key] = len(parts[key])
+            gone.append(key)
             parts = {**parts, key: ''}
-            for block in blocks if memory is not None else ():
-                memory.drop(block)
+    for key in gone[-2::-1]:  # a longer block after it made room for it too
+        if len(build({**parts, key: whole[key]})) <= limit:
+            parts = {**parts, key: whole[key]}
+            gone.remove(key)
+    for key in gone:
+        if left is not None:
+            left[key] = len(whole[key])
+        for block in REVIEW_TRIM[key] if memory is not None else ():
+            memory.drop(block)
     return parts
 
 
@@ -763,6 +771,7 @@ class ReviewApp:
             # in its session, so a lost one ends now instead of after the timeout (a first look sat still for 35 minutes)
             request['probe'] = True
         whys = []  # why it isn't batched (review_loop.WHY)
+        most = self.start_limit(self.on_fallback(request)) if request['action'] == 'start' else PROMPT_LIMIT
         offered_edits, batch = [], None  # batch: the extra lines a batched review gets (batch_review.py), when it goes that way
         if request['action'] == 'start':
             # A first look's run while the main model fails: on another AI the owner signed in that answered (model_check.py)
@@ -790,7 +799,7 @@ class ReviewApp:
             # Every block within one budget (smaller after a run refused for its size): what can go goes first, then a
             # board's look through the history and the once-a-day board check take the room left, as they record what
             # they ask of this run once built
-            limit = int((PROMPT_LIMIT - PROMPT_RESERVE) * getattr(self, 'review_squeeze', 1.0))
+            limit = int((most - PROMPT_RESERVE) * getattr(self, 'review_squeeze', 1.0))
             with self.store.connect() as db:
                 looking = db.execute("SELECT 1 FROM board_backfills WHERE state='running' LIMIT 1").fetchone()
             left = {}
@@ -803,9 +812,6 @@ class ReviewApp:
             parts = fit_review_parts(build, parts, limit, memory, left)  # a first counterpart bigger than its room
             room = block_room(build, parts, 'boards', limit, BOARDS_CHARS)
             parts['boards'] = self.store.boards_text(run['run_id'], chars=room) if room > 0 else ''
-            if left and set(left) != getattr(self, 'review_left_out', set()):  # once while the same blocks go, not every run
-                LOG.warning('review prompt over limit: left out %s', ', '.join(f'{key} chars={size}' for key, size in left.items()))
-            self.review_left_out = set(left)
             request['message'] = build(parts)
             try:  # drafts the owner rewrote, or answered themselves instead: lasting habits go into that channel's voice
                 lines = self.store.edits_to_learn()
@@ -816,7 +822,7 @@ class ReviewApp:
                              "capitals, punctuation, emoji, formality), update that channel's voice: remember_fact kind=voice, channel, " + VOICE_TEXT + ", "
                              "edit_id. Skip differences in content or facts.\n"
                              + (f"Current voices:\n{voices}\n" if voices else '') + lines)
-                    if len(request['message']) + len(block) < PROMPT_LIMIT - 2000:
+                    if len(request['message']) + len(block) < most - 2000:
                         request['message'] += block
                         offered_edits += re.findall(r'\(edit_id ([^)]+)\)', lines)
             except Exception as error:
@@ -829,7 +835,7 @@ class ReviewApp:
                              "its card, work it into that channel's voice: remember_fact kind=voice, channel, " + VOICE_TEXT + ", "
                              "decision_id; how a kind of task is done is kind=draft, with decision_id and " + FACT_QUOTE_HINT + ". Skip notes that only fit that one message.\n"
                              + (f"Current voices:\n{voices}\n" if voices else '') + lines)
-                    if len(request['message']) + len(block) < PROMPT_LIMIT - 2000:
+                    if len(request['message']) + len(block) < most - 2000:
                         request['message'] += block
                         offered_edits += ['note:' + value for value in re.findall(r'\(decision_id ([^)]+)\)', lines)]
             except Exception as error:
@@ -849,7 +855,7 @@ class ReviewApp:
                              "A fact (not a draft rule) about one specific person, organization or project, with no about yet: tie it once with remember_fact id=<its id>, "
                              "about=[their graph node_ids], found with graph. One about the owner themselves or about the world stays without.")
                     block += self.skills_from_notes_prompt()
-                    if len(request['message']) + len(block) < PROMPT_LIMIT - 2000:
+                    if len(request['message']) + len(block) < most - 2000:
                         request['message'] += block
                         offered_edits.append('condense:' + now()[:10])
             except Exception as error:
@@ -857,7 +863,7 @@ class ReviewApp:
             extra = []  # the same lines for a batched review
             try:  # "There's a skill for this": installed skills that aren't ready here, while there is room this week
                 hint = self.skills.hint_prompt() if getattr(self, 'skills', None) else ''
-                if hint and len(request['message']) + len(hint) < PROMPT_LIMIT - 1500:
+                if hint and len(request['message']) + len(hint) < most - 1500:
                     request['message'] += '\n\n' + hint
                     extra.append(hint)
             except Exception as error:
@@ -870,21 +876,21 @@ class ReviewApp:
                              + ". A task that is one of theirs is offered as a handoff to their Machine (Hand it off): add "
                              "handoff_to (their email above) to suggest, so the to-do's Hand off starts with them. Name "
                              "a teammate as the one to hand it to only with handoff_to.")
-                    if people and len(request['message']) + len(block) <= PROMPT_LIMIT:
+                    if people and len(request['message']) + len(block) <= most:
                         request['message'] += block
                         extra.append(block.strip())
                 except Exception as error:
                     LOG.error('fleet teammates error=%s', type(error).__name__)
             # Batched calls instead of an agent turn: every run with nothing to look up (batch_fits)
-            batched = self.batch_review_on()
+            batched = self.batch_review_on()  # its calls get every block whole (batch_review.PROMPT_CHARS)
             if batched and batch_fits(parts, offered_edits, self.batch_owner_md()):
                 batch = '\n\n'.join(extra)
             else:
                 whys = [*([] if batched else ['failed']), *(key for key in AGENT_PARTS if parts.get(key)), *(['learning'] if offered_edits else [])] or ['no_room']
         # Offering learning context is not delivery: a Gateway outage must leave it eligible on retry.
-        if len(request.get('message') or '') > PROMPT_LIMIT:  # the runner would refuse it on every retry: say so and end the run
+        if len(request.get('message') or '') > most:  # the runner would refuse it on every retry: say so and end the run
             if getattr(self, 'review_squeeze', 1.0) == 1.0:  # once, not on every smaller retry after it
-                LOG.error('review prompt too long chars=%s limit=%s', len(request['message']), PROMPT_LIMIT)
+                LOG.error('review prompt too long chars=%s limit=%s', len(request['message']), most)
             receipt = {'status': 'error', 'error': 'prompt_too_long', 'error_phase': 'runtime'}
         elif batch is not None:
             # its own calls, ended here: a final receipt like the runner's (batch_review.py); None when the claim is
@@ -895,6 +901,9 @@ class ReviewApp:
         else:
             receipt = None
         if receipt is None:
+            if request['action'] == 'start' and left and getattr(self, 'review_left_out', None) != run['run_id']:  # each run once, not every retry of its start
+                self.review_left_out = run['run_id']
+                LOG.warning('review prompt over limit=%s: left out %s', most, start_message.sizes(left))
             if request['action'] == 'start':  # what this start offers; a retry resends the first start's, with its own list
                 request['_offered'] = offered_edits
                 request['_memory'] = memory.rows()

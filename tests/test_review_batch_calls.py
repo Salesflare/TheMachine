@@ -987,7 +987,7 @@ class BatchedReview(unittest.TestCase):
         later = dt.datetime.fromisoformat(a.now()) + dt.timedelta(hours=1)
         with patch_everywhere(a, 'now', return_value=later.isoformat()), self.assertLogs('personal-assistant', 'INFO') as logs:
             result, _ = self.review(model)
-        self.assertIn('left out', '\n'.join(logs.output))
+        self.assertNotIn('left out', '\n'.join(logs.output))  # nothing was, for the model that answers
         self.assertEqual((result, len(model.prompts)), ('ok', 1))
         self.assertIn('Send the deck', model.prompts[0])  # the open promise, in the batched call's own budget
         self.assertIn('promise', {r['kind'] for r in self.rows('SELECT kind FROM memory_use WHERE run_id=?', self.run_id())})
