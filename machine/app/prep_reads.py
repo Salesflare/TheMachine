@@ -22,7 +22,7 @@ import re
 import threading
 import time
 
-import ai_access
+from machine import ai_access
 from machine.graph import core as graph
 from machine.briefings import titles as meeting_titles
 from machine.runs import preparation_state

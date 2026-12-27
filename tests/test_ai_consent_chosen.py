@@ -6,7 +6,7 @@ exchange never undoes what the owner did meanwhile. Everything else gets the ord
 import unittest
 import urllib.parse
 
-import ai_access
+from machine import ai_access
 from test_ai_access import Base, ISSUER, pkce
 
 CALLBACK = ai_access.OFFICIAL_CALLBACK + 'claude'

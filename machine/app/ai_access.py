@@ -7,7 +7,7 @@ Graph changes it may make (facts, details, fields, tags, summary lines), each th
 what it was before kept for Undo in Activity (ai_undo), and the owner's Mark done on a to-do (mark_done, Undo reopens
 it). With the connection's Messages on: its messages, read-only
 (search_messages, read_thread), and its Graph changes wait for the owner's OK (ai_apply, ai_dismiss).
-docs/ai-connections.md has the design; ai_access.py the sign-in, the checks and the log."""
+docs/ai-connections.md has the design; machine/ai_access.py the sign-in, the checks and the log."""
 from __future__ import annotations
 
 import contextlib
@@ -22,7 +22,7 @@ import time
 import urllib.parse
 import uuid
 
-import ai_access
+from machine import ai_access
 from machine.ai import apps as ai_apps
 from machine import ai_events
 from machine.ai import experience as ai_experience

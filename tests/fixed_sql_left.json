@@ -8,7 +8,7 @@
  "machine/agents/remote.py": {
   "target": 1
  },
- "ai_access.py": {
+ "machine/ai_access.py": {
   "check_args": 1,
   "ensure": 4,
   "people_free_at": 1,

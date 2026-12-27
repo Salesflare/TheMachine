@@ -21,7 +21,7 @@ import unittest
 from contextlib import closing
 from unittest.mock import patch
 
-import ai_access
+from machine import ai_access
 from machine.backup import apart, core as backup
 from machine.graph import core as graph
 import machine.main as machine_main

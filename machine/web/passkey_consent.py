@@ -20,7 +20,7 @@ import hashlib
 import json
 import urllib.parse
 
-import ai_access
+from machine import ai_access
 from machine import locale_prefs
 from machine.owner_error import OwnerError
 from machine.web import consent_page, passkey

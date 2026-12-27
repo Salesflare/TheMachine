@@ -22,7 +22,7 @@ import sqlite3
 import threading
 import time
 
-import ai_access
+from machine import ai_access
 from machine.help import chat as help_chat
 import i18n
 from machine import mail_senders

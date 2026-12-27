@@ -12,7 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-import ai_access
+from machine import ai_access
 from machine.people import follow_ups
 import linkedin_sequences as seq
 from machine.people import linkedin_welcome as lw

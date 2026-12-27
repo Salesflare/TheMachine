@@ -212,11 +212,11 @@ def fake_ask(config, prompt):
 
 
 def seed_ai(app):
-    """Settings, Apps (ai_access.py): Claude connected through the official app for Work with Read & edit, ChatGPT for
+    """Settings, Apps (machine/ai_access.py): Claude connected through the official app for Work with Read & edit, ChatGPT for
     Work with Read (each signed in twice, shown once), and a key
     for a script that only reads, with a few calls each and one refused; Claude read the brief and the learnings, and
     saved a fact and a rule that waits in Learning. Writes only through ai_access."""
-    import ai_access
+    from machine import ai_access
     from machine import todo_states
     now = dt.datetime.now(dt.timezone.utc)
     with app.store.connect() as db:

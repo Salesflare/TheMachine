@@ -1023,7 +1023,7 @@ ADDED = re.compile(r'ALTER TABLE (\w+) ADD COLUMN (\w+) (\w+)')
 # An ALTER TABLE put together at run time: its columns are made by the module's own ensure (or the Store's start)
 BUILT = re.compile(r"ADD COLUMN ['{]")
 ENSURED = {name.replace('.', '/') + '.py': name for name in (
-    'ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.briefings.prep', 'machine.graph.core', 'machine.notify', 'machine.projects.about',
+    'machine.ai_access', 'machine.fleet.core', 'machine.fleet.log', 'machine.briefings.prep', 'machine.graph.core', 'machine.notify', 'machine.projects.about',
     'machine.projects.success',
     'machine.routines.core', 'machine.todos.recurring', 'machine.learning.team_learnings')}
 ENSURED['machine/run_call.py'] = 'machine.runs.run_stamp'  # its columns(), on the tables run_stamp.ensure names

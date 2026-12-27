@@ -1,5 +1,5 @@
 """Message text on its way to an AI: marked as untrusted (untrusted, unmarked), kept back when it holds a one-time code or
-sign-in link (has_code), a meeting's passcode out of it (readable). Plain functions of the text; ai_access.py hands them
+sign-in link (has_code), a meeting's passcode out of it (readable). Plain functions of the text; machine/ai_access.py hands them
 out too."""
 import re
 

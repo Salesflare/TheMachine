@@ -11,7 +11,7 @@ import time
 import uuid
 
 from machine.runs import activity_log
-import ai_access
+from machine import ai_access
 from machine.agents import jobs as agent_jobs
 from machine.sending import calendar_writes
 from machine.sending import doc_writes

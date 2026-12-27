@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import unittest
 
-import ai_access
+from machine import ai_access
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / 'claude-plugin'

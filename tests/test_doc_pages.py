@@ -14,7 +14,7 @@ import urllib.parse
 from unittest.mock import patch
 
 from connectors import docs
-import ai_access
+from machine import ai_access
 from machine.sources import doc_pages
 from machine.sending import doc_writes
 from machine.owner_error import OwnerError

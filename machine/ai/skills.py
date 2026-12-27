@@ -1,7 +1,7 @@
 """The installed skills a connected AI may read, as tool results or MCP prompts."""
 import json
 
-import ai_access
+from machine import ai_access
 from machine.graph import core as graph
 from machine.knowledge import core as knowledge
 from machine import security_levels

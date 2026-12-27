@@ -40,7 +40,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import ai_access
+from machine import ai_access
 import onboarding
 from machine.config import AI_CERTIFICATES_NAME
 from machine.web import passkey, passkey_consent
