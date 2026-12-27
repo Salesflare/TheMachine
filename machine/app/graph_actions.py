@@ -19,7 +19,7 @@ from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_fixes
 from machine.people import crm_import
-from machine.graph import doc_links
+from machine.graph import doc_links, doc_meaning
 from machine.search import attachment_passages, embeddings, languages
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
@@ -387,7 +387,7 @@ class GraphActionsApp:
     # action name -> the method that handles it, called as method(name, args, owner_dashboard) (App.action)
     ACTIONS = {'graph': 'graph_query_action', 'undo_merge': 'undo_merge_action',
                'remember_fact': 'remember_fact_action', 'recall_learned': 'recall_learned_action', 'forget_learned': 'forget_learned_action', 'graph_summary': 'graph_summary_action', 'project_about': 'project_about_action',
-               'project_split': 'project_split_action', 'board_stages': 'board_stages_action', 'graph_describe': 'graph_describe_action',
+               'project_split': 'project_split_action', 'doc_off': 'doc_off_action', 'board_stages': 'board_stages_action', 'graph_describe': 'graph_describe_action',
                'graph_fact_unlink': 'graph_fact_unlink_action', 'graph_fact_add': 'graph_fact_add_action', 'unmerge_fact': 'unmerge_fact_action',
                'graph_rename': 'graph_rename_action', 'graph_stage': 'graph_stage_action',
                'graph_org_edit': 'graph_org_edit_action', 'graph_org_wrong': 'graph_org_edit_action',
@@ -1586,6 +1586,14 @@ class GraphActionsApp:
         # the Graph follows in the graph worker. A whole build before the answer held it for up to a minute on a big Graph.
         self.graph_later()
         return done
+
+    def doc_off_action(self, name, args, owner_dashboard=False):
+        """A document that is on a project by meaning (machine/graph/doc_meaning.py) off it for good; back: the Undo right after."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner takes a document off a project, on the dashboard')
+        with self.store.connect() as db:
+            doc_meaning.take_off(db, args.get('node_id'), args.get('event_id'), now(), back=args.get('back') is True)
+        return {'node_id': args.get('node_id')}
 
     def project_split_propose(self, node_id):
         """One turn on what is on the project: {'parts', 'items', 'node_id', 'name'}; 'parts' [] when it reads as one

@@ -3577,8 +3577,10 @@ def delete_project(db, node_id):
     """Gone for good: the project, its moves, labels and links. Its messages and people stay."""
     row = project_row(db, node_id)
     node = 'project:' + str(row['id'])
+    from machine.graph import doc_meaning
     from machine.projects import success as project_success
     project_success.forget(db, row['id'])
+    doc_meaning.project_gone(db, node)
     for sql in ('DELETE FROM event_projects WHERE project_id=?', 'DELETE FROM project_moves WHERE project_id=?', 'DELETE FROM project_people WHERE project_id=?',
                 'DELETE FROM board_fits WHERE project_id=?', 'DELETE FROM projects WHERE id=?'):
         db.execute(sql, (row['id'],))

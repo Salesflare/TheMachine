@@ -27,13 +27,15 @@ const org={id:'org:client.example',kind:'org',name:'Client Co',domain:'client.ex
 const project={id:'project:1',kind:'project',name:'Pilot',strength:1,last_at:day(2),signals:3,state:'active',ids:[],links:[],recent:[],around:[],open:{},documents:docs};
 const busy={...person,id:'email:kim@client.example',name:'Kim Lane',documents:full};
 const bare={...person,id:'email:lee@client.example',name:'Lee Park',documents:[]};
-const nodes={[person.id]:person,[org.id]:org,[project.id]:project,[bare.id]:bare,[busy.id]:busy};
+const near={...project,id:'project:2',name:'Kitchen',documents:[docs[0],{id:41,title:'Cabinets and next steps',at:day(2),url:link(9),source:'notion',why:{near:3,names:['Ann Example','Kim Lane']}}]},posts=[];
+const nodes={[person.id]:person,[near.id]:near,[org.id]:org,[project.id]:project,[bare.id]:bare,[busy.id]:busy};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  const logo=/^\/brand\/logos\/mono\/([a-z_]+\.svg)$/.exec(url.pathname);  // the source marks, from dashboard/logos/mono
  if(logo){res.setHeader('Content-Type','image/svg+xml');try{res.end(await readFile(new URL('../dashboard/logos/mono/'+logo[1],import.meta.url)))}catch{res.statusCode=404;res.end()}return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  if(url.pathname==='/api/graph'){const n=url.searchParams.get('node');res.end(JSON.stringify(n?nodes[n]||{}:{projects:[],people:[person],quiet:[],new:[],orgs:[]}));return}
+ if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const q=JSON.parse(body);if(q.action==='doc_off')posts.push(q.args);res.end('{}');return}
  if(url.pathname.startsWith('/brand/')||url.pathname.startsWith('/assets/')){res.statusCode=404;res.end();return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -77,6 +79,16 @@ try{
     await crop.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
     const p3=await crop.newPage();await p3.goto(base+'#graph/'+encodeURIComponent(node));const s3=p3.locator('#people-view .record-docs');await s3.waitFor();
     await s3.scrollIntoViewIfNeeded();await s3.screenshot({path:`${shots}/${name}-${width}-${colorScheme}-3x.png`});await crop.close()}}
+  // On a project by meaning only: why, and off in one press, with Undo
+  await page.goto(base+'#graph/'+encodeURIComponent(near.id));const guessed=page.locator('#people-view .record-docs li',{hasText:'Cabinets'}),whyLine=guessed.locator('.doc-why');await whyLine.waitFor();
+  assert.match(await whyLine.innerText(),/^Close to 3 messages on this project, and names Ann Example and Kim Lane · Take off$/);
+  assert.equal(await page.locator('#people-view .record-docs .doc-why').count(),1);
+  const put=await guessed.evaluate(l=>{const a=l.querySelector('a,button.inline-node').getBoundingClientRect(),w=l.querySelector('.doc-why'),r=document.createRange();r.selectNodeContents(w);const b=r.getBoundingClientRect();return {left:b.left-a.left,gap:b.top-a.bottom}});
+  assert.ok(Math.abs(put.left)<=1&&put.gap>=0&&put.gap<=6,`${width}: the reason under its title ${JSON.stringify(put)}`);
+  if(shots)await page.locator('#people-view .record-docs').screenshot({path:`${shots}/near-${width}-${colorScheme}.png`});
+  posts.length=0;await whyLine.getByRole('button',{name:'Take off'}).click();const undo=page.locator('#toast button',{hasText:'Undo'});await undo.waitFor();await undo.click();
+  for(let i=0;posts.length<2&&i<100;i++)await page.waitForTimeout(50);
+  assert.deepEqual(posts,[{node_id:near.id,event_id:41},{node_id:near.id,event_id:41,back:true}]);
   // An attachment opens the message it came in
   if(width===1440){await page.goto(base+'#graph/'+encodeURIComponent(busy.id));const file=page.locator('#people-view .record-docs button[data-quote-event="23"]');await file.waitFor();
    const asked=page.waitForRequest(r=>/\/api\/.*\b23\b/.test(r.url())||/\b23\b/.test(r.postData()||''),{timeout:10000});await file.click();await asked}
