@@ -315,7 +315,24 @@
     return '';
   }
 
-  const watch = new MutationObserver(list => { changes += list.length; changed = performance.now(); });
+  // What changes all the time (a clock with fractions, a carousel, a counter) never lets a page come to rest. A part that has gone on
+  // for RESTLESS ms, never PAUSE ms without a change, doesn't count; the rest of the page does, and so does a part that grows.
+  // Once it has paused it counts again.
+  const RESTLESS = 4000, PAUSE = 500, going = new WeakMap();
+  function onward(list) {
+    const now = performance.now(), grown = new Map();
+    for (const {type, target, addedNodes, removedNodes} of list) {
+      const el = target.nodeType === 3 ? target.parentElement : target;
+      grown.set(el, (grown.get(el) || 0) + (type === 'childList' ? addedNodes.length - removedNodes.length : 0));
+    }
+    for (const [el, more] of grown) {
+      const been = el && going.get(el), since = been && now - been.last < PAUSE ? been.since : now;
+      if (el) going.set(el, {since, last: now});
+      if (!el || more > 0 || now - since < RESTLESS || el === document.body || el === document.documentElement) changed = now;
+      else restless = now;
+    }
+  }
+  const watch = new MutationObserver(list => { changes += list.length; onward(list); });
   watch.observe(document, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style', 'hidden', 'disabled', 'aria-expanded', 'aria-busy', 'open', 'value']});
   globalThis.machine = {
     read, get, again, covered, alone, choose, ready, stand, arm, scroll, at: () => pane()?.scrollTop, landed: () => landed, near: () => near,
@@ -325,7 +342,7 @@
     off, followed: () => heard ? !heard.defaultPrevented : null,
     called: el => shown(name(el, said.get(ids.get(el))?.[0] || role(el))),
     is: el => ({kind: role(el), native: el.tagName === 'SELECT', checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.getAttribute('aria-checked') === 'true'}),
-    state: () => ({changes, still: performance.now() - changed, ready: document.readyState, busy: busy()}),
+    state: () => ({changes, still: performance.now() - changed, ready: document.readyState, busy: busy(), restless: performance.now() - restless < PAUSE}),
     under, within: (el, x, y) => { const box = el.getBoundingClientRect(); return [x - box.left - el.clientLeft, y - box.top - el.clientTop]; },
     framed: (x, y) => { const hit = under(x, y);
       return /^I?FRAME$/.test(hit?.tagName || '') ? '' : hit ? `<${hit.tagName.toLowerCase()}> ${quoted(textOf(hit), 60)}` : 'nothing there'; },

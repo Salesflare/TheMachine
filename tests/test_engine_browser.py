@@ -201,6 +201,22 @@ class Pages(unittest.TestCase):
         self.assertIn('December', '\n'.join(self.b.tab.lines))
         self.assertIn('17 Dec;', self.act('click', ref=self.ref('click "17"')))
 
+    def test_a_part_that_never_rests_is_not_waited_for_and_the_rest_of_the_page_is(self):
+        """A carousel cost 2.5 seconds after every step. What the step asked for, or what still grows, is waited for as before."""
+        self.open('/carousel')
+        time.sleep(4.5)
+        begun = time.monotonic()
+        self.assertIn('+ ok;', self.act('click', ref=self.ref('"Go on"')))
+        self.assertLess(time.monotonic() - begun, 2)
+        self.assertIn('from the server;', self.act('click', ref=self.ref('"Ask the server"')))  # 1.5 seconds later
+        self.assertIn('Row 15', self.act('click', ref=self.ref('"Fill the list"')))
+
+    def test_a_page_that_rests_later_is_waited_for_again(self):
+        self.open('/rests-later')
+        time.sleep(5)
+        self.assertIn('First is 7', self.do('snapshot'))
+        self.assertIn('Second is 8', self.act('click', ref=self.ref('"Count again"')))  # the same part, 1.4 seconds long
+
     def test_a_page_that_never_rests(self):
         started = time.monotonic()
         self.assertIn('Never quiet', self.open('/restless'))
