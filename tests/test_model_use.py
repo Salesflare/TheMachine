@@ -59,7 +59,7 @@ class OneShots(unittest.TestCase):
         self.assertEqual(self.db.execute('SELECT count(*) FROM model_use').fetchone()[0], 0)
 
     def test_nothing_is_written_without_our_engine(self):
-        model_use.one_shot({'database': str(self.path)}, 'x', 'key', True, {}, 1)
+        model_use.one_shot({'database': str(self.path), 'own_loop': False}, 'x', 'key', True, {}, 1)
         self.assertEqual(self.db.execute('SELECT count(*) FROM model_use').fetchone()[0], 0)
 
     def test_the_night(self):

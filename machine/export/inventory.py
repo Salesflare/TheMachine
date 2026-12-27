@@ -66,7 +66,7 @@ _BY_PART = {
         meet_pins meet_seen meet_sessions meet_prefs meeting_moves talk_lines moved_in'''),
     'todos': _names('''suggestions suggestion_keys todo_moves card_moves card_uses decision_asks analyses review_runs review_save_failures review_given review_cut review_missed review_missed_counts first_pass first_look_ahead ahead_holds feedback_prompts
         recaps recap_items thread_snoozes slipped milestones chat_stops todo_private_notes preparations preparation_runs preparation_calls quotes_left tool_servers
-        recurring_cards recurring_offers recurring_series routines routine_offers offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
+        recurring_cards recurring_offers recurring_series routines routine_offers time_drain_times time_drain_mark offers offers_shown try_log try_state routine_runs routine_changes routine_asks openclaw_jobs openclaw_import_state mail_cleanup_items mail_cleanup_senders mail_cleanup_spam facebook_birthdays digest_items digest_spend secondhand_seen secondhand_spend secondhand_todos subs_items subs_state reorder_mail purchases reorder_todos discover_topics discover_finds discover_seen task_pages task_links follow_up_advice follow_up_basis follow_up_cards
         follow_up_changes follow_up_ends follow_up_holds follow_up_pace follow_up_pauses follow_up_rules follow_up_threads
         missed_audits missed_audit_items missed_audit_calibration review_misses project_success project_success_checks project_stall_runs project_stall_items opportunity_runs opportunity_items opportunity_facts opportunity_asked calendar_clashes meeting_preps meeting_prep_web gateway_starts
         runs run_attempts run_inputs run_turns runtime_items runtime_runs runtime_calls model_use run_imports prompt_parts result_files
@@ -117,7 +117,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # needs for a while. `ephemeral`: phone notification lines, with a bound. Only the last two go by a clock, and a
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
-REGENERABLE = _names('meeting_prep_web opportunity_facts fleet_briefs graph_probable') + list(list_refs.MIRRORS)
+REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox telegram_said digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
@@ -220,6 +220,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     attachment_files message:event_id account:account_id
     event_passages message:event_id*
     doc_mentions message:event_id person:who@
+    time_drain_times message:event_id todo:suggestion_id account:account_id
     doc_about person:node_id message:event_id
     doc_about_state message:event_id
     doc_meaning message:event_id message:beside
@@ -429,6 +430,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     activity_seen: which activity lines were seen: a day, a kind and a row id
     agent_key_pins: key fingerprints of paired agent computers
     agent_result_receipts: a hashed ticket and two counters
+    time_drain_mark: up to which message, to-do change and skill use the daily count of what comes back again and again got, and on which day
     doc_meaning_projects: how many messages and people each project had, and its last day, when documents were last compared with it
     ai_clients: an AI app's registration: its name, addresses and a hashed secret
     ai_asks: what a connected AI asked its owner for, by a hashed link, gone after a week

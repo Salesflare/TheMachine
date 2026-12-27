@@ -296,6 +296,21 @@ class Reorders(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM events WHERE kind='shop.order' AND history=1").fetchone()[0], 6)
             self.assertEqual(db.execute('SELECT count(*) FROM purchases').fetchone()[0], 9)
 
+    def test_run_now_reads_the_shop_account_also_with_new_order_mail(self):
+        self.beans()
+        self.add()
+        rid = self.runs()[0]['routine_id']
+        self.app.config['shop_signin'] = True
+        self.app.config['accounts'].append({'id': 'shop', 'service': 'shop', 'boundary': 'personal:me'})
+        self.mail(BEANS, 'Order #1004 confirmed', order(n=1004), 1)
+        read = len(self.asked)
+        with patch.object(shop, 'read_grant', return_value={'access_token': 'fixture'}) as grant, \
+                patch.object(shop.Client, 'call', return_value={'orders': []}):
+            self.app.action('routine_run_now', {'id': rid}, owner_dashboard=True)
+            self.app.routines_step()
+        self.assertEqual(len(self.asked), read + 1)  # the new mail went to the model first
+        self.assertEqual([c.args[1]['id'] for c in grant.call_args_list], ['shop'])
+
     def test_ordered_again_closes_the_open_todo(self):
         self.beans()
         self.add()

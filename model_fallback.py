@@ -119,13 +119,13 @@ def turn(config, model=None, run=openclaw_cli.run):
 
     API keys and the ChatGPT sign-in: `openclaw infer model run --gateway`, a raw model call (no tools, no session).
     The Claude CLI route: Claude Code's own print mode on that model (machine/models/claude_print.py), the executable and sign-in
-    reviews run on (signed in only as the Gateway is: claude_print.env), with no tools, skills or workspace files: about 550 tokens, where a Gateway agent turn took about
+    reviews run on (signed in as they are: only as the Gateway is while those run there, claude_print.env), with no tools, skills or workspace files: about 550 tokens, where a Gateway agent turn took about
     48,000. It has no fallbacks, so only that model can answer. Raises OSError and TimeoutExpired."""
     claude = claude_print.ref(config, model or configured(config)[0] or None)
     if claude:
         try:
             # Claude Code is not an `openclaw` command: it takes no slot (openclaw_cli.ungated)
-            text = claude_print.run(config, PROMPT, claude, 'off', TIMEOUT, openclaw_cli.ungated(run), gateway=True)
+            text = claude_print.run(config, PROMPT, claude, 'off', TIMEOUT, openclaw_cli.ungated(run), gateway=not ours_first.works(config, claude))
             return True, {'outputs': [{'text': text}]}, ''
         except claude_print.Failed as error:
             return False, {'error': {'message': str(error)}}, ''

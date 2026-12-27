@@ -838,6 +838,8 @@ On our own engine, a run that ended well leaves one tab it worked in: the last o
 
 When the to-do still needs you, or the run stopped or failed, every tab it worked in stays. Two tabs on the same address never stay, unless both hold something typed. A run never closes a tab it didn't open.
 
+A run that a restart of the app cut off can't close its tabs. Two minutes after each start, the app closes the ones such runs only read in. A tab stays when the run worked in it or kept it, when it is on another page by now, when something is typed in it or it asks for a sign-in, while the to-do still runs or is stuck, and while you have control of the browser.
+
 ### Steps that send, pay or delete
 
 On our own engine a run may do several steps in the browser at once. One that can send, pay, book or delete is never among the later ones: the run reads the page as it is by then, and does it as a step of its own. This is a brake besides the approval rules, which stay as they are.

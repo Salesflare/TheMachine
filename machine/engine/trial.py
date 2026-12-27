@@ -4,10 +4,10 @@ run() asks how much text its model takes at once, where the server says so, and 
 two tools at once and an answer from what they gave, streamed; on an address of the owner's own a text of LONG with a word at its
 start, as some servers drop what doesn't fit without a word; a picture when its runs would be shown them; and one look on
 the web where the provider has that. What it found is kept per model and address (known), so it is asked once. A Claude plan is
-tried through the owner's own `claude` program, signed in by them, and once for all its models. It costs a few
-cents at most on a key. `assistant openclaw off`, `lean` and `unused` do it for the models in use, and so does the check of a
-newly chosen model while OpenClaw is off (account.check). A Claude plan also does it while OpenClaw is on, once `own_loop` is
-(claude_trial_worker in machine/app/workers.py)."""
+tried through the owner's own `claude` program, signed in by them, and once for all its models. What one costs, and
+the most it may cost by itself: trial_price.py. `assistant openclaw off`, `lean` and `unused` do it for the models in use, and so does the check of a
+newly chosen model while OpenClaw is off (account.check). While OpenClaw is on it runs by itself at a quiet moment
+(machine/quiet_trial.py), and on a hosted Machine for a Claude plan only (claude_trial_worker in machine/app/workers.py)."""
 from __future__ import annotations
 
 import base64
@@ -32,7 +32,7 @@ from machine.models import key as model_key
 import timeutil
 from machine import openclaw_off
 from machine.credentials.vault import write_private
-from machine.engine import claude_program
+from machine.engine import claude_program, trial_price
 
 LOG = logging.getLogger('personal-assistant')
 AT_HOME = 32_768  # Ollama takes this much memory for it at once, so no more than this where the owner set nothing
@@ -51,6 +51,7 @@ WHY = {
     'tools': 'It didn’t use the tools it was given and answer from what they said.',
     'no_tools': 'This model can’t use tools.',
     'stream': 'Its answer didn’t come word by word.',
+    'dear': 'Testing it by itself would cost more than 10 cents.',
     'picture': 'It is set up as a model that reads pictures, but it didn’t read one.',
     'no_model': 'The provider doesn’t have this model, or not for this key.',
     'auth_failed': 'The provider refused the key.',
@@ -96,6 +97,11 @@ def _all(config):
 def _name(way):
     """Of one model at one address: nothing of the key or the address can be read back from it."""
     return hashlib.sha256('\n'.join((way.api, way.base_url, '' if way.api == claude_program.API else way.model)).encode()).hexdigest()[:32]
+
+
+def row(config, way):
+    """What was kept of its last trial, passed or not; {} without one."""
+    return _dict(_all(config).get(_name(way)))
 
 
 def known(config, way):
@@ -166,14 +172,19 @@ def server(way):
         return {}
     rows = _dict(_get(way, way.base_url.rstrip('/') + '/models')).get('data')
     row = next((r for r in rows if isinstance(r, dict) and way.model in (r.get('id'), *(r.get('aliases') or ()))), {}) if isinstance(rows, list) else {}
-    window = _number(row.get('max_model_len'), row.get('max_context_length'), row.get('context_length'))
+    window, here = _number(row.get('max_model_len'), row.get('max_context_length'), row.get('context_length')), 'max_model_len' in row
+    price = {}
+    with contextlib.suppress(TypeError, ValueError):  # OpenRouter's, in dollars per token
+        price = {'price': {'input': float(_dict(row.get('pricing'))['prompt']) * 1e6, 'output': float(_dict(row.get('pricing'))['completion']) * 1e6}} if row.get('pricing') else {}
     if not window and way.api == 'completions':
         window = _number(_dict(_dict(_get(way, root + '/props')).get('default_generation_settings')).get('n_ctx'))
+        here = bool(window)
     if not window and way.api == 'completions':
         listed = _dict(_get(way, root + '/api/v1/models')).get('models')
         loaded = [i for m in listed if isinstance(m, dict) and way.model in (m.get('key'), m.get('id')) for i in m.get('loaded_instances') or ()] if isinstance(listed, list) else []
         window = _number(*(_dict(_dict(i).get('config')).get('context_length') for i in loaded))
-    return {'window': window} if window else {}
+        here = bool(window)
+    return {**({'window': window} if window else {}), **({'here': True} if here else {}), **price}
 
 
 def _dict(value):
@@ -183,21 +194,27 @@ def _dict(value):
 # --- the calls ------------------------------------------------------------------------------------------------------------
 
 
-def ask(until, way, message, tools=(), given=None, **more):
-    """(its words, the tools it called, whether its words came in pieces). Raises Failed."""
-    engine, seconds = until.engine, until.left()
+def ask(until, way, message, tools=(), given=None, tokens=700, rounds=1, **more):
+    """(its words, the tools it called, whether its words came in pieces). Raises Failed. tokens: about what it reads in each of its rounds."""
+    engine, seconds, purse = until.engine, until.left(), until.purse
     if seconds <= 0:
         raise Failed('timed_out')
+    most = purse.answer(tokens, rounds)
+    if not most:
+        raise Failed('dear')
     name, lines, called, pieces, began = 'trial-' + uuid.uuid4().hex, queue.SimpleQueue(), [], 0, time.monotonic()
     engine.start(name, {'route': {**way.told(), 'sees': False, 'pictures': True}, 'instructions': 'You help with mail and the calendar. Be brief.', 'items': [], 'message': message,
-                        'tools': list(tools), 'cache_key': 'machine-trial', 'max_output': 8_000, 'seconds': seconds, 'rounds': 6, 'tries': 2, 'stream': True, **more}, lines.put)
+                        'tools': list(tools), 'cache_key': 'machine-trial', 'max_output': most, 'seconds': seconds, 'rounds': rounds if purse.rate else 6, 'tries': 2, 'stream': True, **more}, lines.put)
     while True:
         try:
             said = lines.get(timeout=max(0, seconds + 5 - (time.monotonic() - began)))
         except queue.Empty:
             engine.send({'type': 'stop', 'run': name})
             raise Failed('timed_out') from None
-        if said['type'] == 'text':
+        if said['type'] == 'asked':
+            usage = said.get('usage') or ({} if said.get('error') else {'input': tokens, 'output': most})  # it doesn't say: the most it can be
+            purse.used(usage.get('input') or 0, usage.get('output') or 0)
+        elif said['type'] == 'text':
             pieces += 1
         elif said['type'] == 'call':
             called.append(said['name'])
@@ -205,14 +222,16 @@ def ask(until, way, message, tools=(), given=None, **more):
         elif said['type'] == 'done':
             if said['status'] != 'ok':
                 raise Failed(said.get('error') or said['status'])
+            if said.get('cut') and most < trial_price.MOST:  # it had more to say than there was money for: no verdict
+                raise Failed('dear')
             return said.get('text') or '', called, pieces > 1
 
 
 class Until:
-    """An engine whose calls together end by a moment."""
+    """An engine whose calls together end by a moment, and cost no more than its purse has."""
 
-    def __init__(self, engine, seconds):
-        self.engine, self.at = engine, time.monotonic() + seconds
+    def __init__(self, engine, seconds, purse=None):
+        self.engine, self.at, self.purse = engine, time.monotonic() + seconds, purse or trial_price.Purse()
 
     def left(self):
         return min(SECONDS, self.at - time.monotonic())
@@ -222,17 +241,20 @@ def _tools(engine, way):
     chairs, hour = 11 + secrets.randbelow(80), 13 + secrets.randbelow(6)  # nothing it can know or guess
     given = {'mail': f'Robin: "Can you send the price of {chairs} chairs before Friday?"', 'events': f'Showroom visit with Robin, Thursday at {hour}:30.'}
     said, called, streamed = ask(engine, way, 'Look up mail about chairs and events with Robin, both at once. Then say in one sentence how many chairs Robin wants and '
-                                 'at what time the visit is, on the 24-hour clock.', TOOLS, given)
+                                 'at what time the visit is, on the 24-hour clock.', TOOLS, given, rounds=3)
     if not {'mail', 'events'} <= set(called) or str(chairs) not in said or f'{hour}:30' not in said:
         raise Failed('tools')
     if not streamed:
         raise Failed('stream')
 
 
-def _long(engine, way):
+def _long(engine, way, keep=(0, 0)):
+    size = engine.purse.text(LONG, keep)
+    if size < 1_000:
+        raise Failed('dear')  # shorter than that it shows nothing
     word = 'KITE-' + str(1000 + secrets.randbelow(9000))
     line = 'Item {}: the blue folder is on the second shelf, next to the window.\n'
-    said, _, _ = ask(engine, way, f'The code word is {word}.\n\n' + ''.join(line.format(n) for n in range(LONG // 18)) + '\nWhat is the code word at the very start? Say only that.')
+    said, _, _ = ask(engine, way, f'The code word is {word}.\n\n' + ''.join(line.format(n) for n in range(size // 18)) + '\nWhat is the code word at the very start? Say only that.', tokens=size)
     if word not in said:
         raise Failed('forgets')
 
@@ -244,21 +266,22 @@ def _picture(engine, way):
     for name in sorted(colors, key=lambda _: secrets.randbelow(1000))[:2]:
         png = (b'\x89PNG\r\n\x1a\n' + part(b'IHDR', struct.pack('>IIBBBBB', 200, 200, 8, 2, 0, 0, 0))
                + part(b'IDAT', zlib.compress((b'\0' + bytes(colors[name]) * 200) * 200)) + part(b'IEND', b''))
-        said, _, _ = ask(engine, way, 'Which color is this picture: red, green, blue or yellow? One word.', images=['data:image/png;base64,' + base64.b64encode(png).decode()])
+        said, _, _ = ask(engine, way, 'Which color is this picture: red, green, blue or yellow? One word.', images=['data:image/png;base64,' + base64.b64encode(png).decode()], tokens=1_200)
         if [color for color in colors if color in said.lower()] != [name]:
             raise Failed('picture')
 
 
 def _search(engine, way):
-    said, _, _ = ask(engine, way, 'Search the web once: in which year was the Eiffel Tower finished? The year and the address of the page you found it on.', search=True)
+    said, _, _ = ask(engine, way, 'Search the web once: in which year was the Eiffel Tower finished? The year and the address of the page you found it on.', search=True, tokens=trial_price.WEB[0])
     if '1889' not in said or 'http' not in said:
         raise Failed('search')
 
 
-def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS):
-    """None when our engine may work with this route from now on, else the code of what failed (why)."""
+def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS, by_itself=False):
+    """None when our engine may work with this route from now on, else the code of what failed (why). by_itself: nobody asked for it, so it costs
+    no more than trial_price.LIMIT; what was left out for that is kept as `skipped`."""
     from machine.engine import host, route as routes  # noqa: PLC0415 - known() is read by every look at a route
-    began, home = time.monotonic(), not way.kind() or way.kind() == 'ollama'
+    began, home, given = time.monotonic(), not way.kind() or way.kind() == 'ollama', engine
     sees = routes.reads_pictures(config, way) if reads_pictures is None else reads_pictures  # as its runs will be shown them
     try:
         found = server(way)
@@ -268,29 +291,40 @@ def run(config, way, engine=None, reads_pictures=None, seconds=3 * SECONDS):
         if tried.window < LEAST:
             raise Failed('small')
         on_claude = way.api == claude_program.API
-        engine, passed = Until(engine or (claude_program if on_claude else host).of(config), seconds), []
-        for check in filter(None, (_tools, _long if home else None, _picture if sees else None)):
+        purse = trial_price.Purse(trial_price.rate(way, found, routes.settings(config), routes.at_home(way.base_url), on_claude) if by_itself else None)
+        engine, passed, skipped = Until(engine or (claude_program if on_claude else host).of(config), seconds, purse), [], []
+        long = lambda *of: _long(*of, keep=(1_200, 600) if sees else (0, 0))  # noqa: E731 - the two pictures come after it
+        for check in filter(None, (_tools, long if home else None, _picture if sees else None)):
+            wrong = None
             for number in range(TRIES):
                 try:
                     check(engine, tried)
                     break
                 except Failed as failed:
+                    if wrong and str(failed) == 'dear':  # no money for a second try
+                        raise wrong from None
                     if str(failed) not in ANSWERS or number + 1 == TRIES:
                         raise
+                    wrong = failed
         if sees:
             passed.append('pictures')
         if on_claude or way.api == 'responses' and urllib.parse.urlsplit(way.base_url).hostname == WEB:
-            with contextlib.suppress(Failed):  # without it its runs only don't look on the web by themselves
-                _search(engine, tried)
-                passed.append('search')
+            if not purse.looks():
+                skipped.append('search')
+            else:
+                with contextlib.suppress(Failed):  # without it its runs only don't look on the web by themselves
+                    _search(engine, tried)
+                    passed.append('search')
     except (Failed, OSError, RuntimeError) as error:
         code = {'connection_error': 'unreachable'}.get(str(error), str(error)) if isinstance(error, Failed) else 'sign_in' if way.api == claude_program.API else 'engine'
         LOG.info('provider trial failed provider=%s code=%s seconds=%d', way.provider, code, time.monotonic() - began)
+        if code == 'no_model' and way.api == claude_program.API and (other := routes.on_claude(config, way.provider, way.model)).model != way.model:
+            return run(config, other, given, reads_pictures, seconds, by_itself)  # the plan has another one, which does the work then
         if code in WHY and code not in PASSES_BY:  # what will be so again tomorrow; a trial that once passed stays
             if not known(config, way):
                 keep(config, way, {'ok': False, 'why': code})
         return code
-    keep(config, way, {'ok': True, 'passed': passed, **found})
+    keep(config, way, {'ok': True, 'passed': passed, **({'skipped': skipped} if skipped else {}), **found})
     LOG.info('provider trial passed provider=%s seconds=%d', way.provider, time.monotonic() - began)
     return None
 

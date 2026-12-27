@@ -338,10 +338,9 @@ class StoreReader:
 
     def todos(self):
         with self.store.connect() as db:
-            rows = db.execute("SELECT id,dedupe_key,title,body,status,due,area,project,account_ids,event_ids,created_at,snoozed_until,deliver_after "
+            rows = db.execute("SELECT id,dedupe_key,title,body,status,due,area,project,account_ids,event_ids,created_at,snoozed_until "
                               "FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at", (json.dumps(OPEN_TODOS),)).fetchall()
-        current = timeutil.stamp()
-        return [dict(r) for r in rows if not (r['deliver_after'] and r['deliver_after'] > current)]  # prepared ahead: not shown yet
+        return [dict(r) for r in rows]  # one held for later too, as on the dashboard: the hold is only about notifications
 
     def closed_todos(self):
         """Done and Not needed to-dos, with the decision that closed them and when (schema version 2)."""

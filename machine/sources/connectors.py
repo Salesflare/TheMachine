@@ -790,7 +790,7 @@ def calendar_prompt(config):
     return (f"\n- Calendars you can change: {names}. An event to add, change or delete there is a next action, never a gog write of yours: "
             "{kind:'calendar',op:'create',calendar:<id>,title,start,end,location,notes} (start and end with their offset, like "
             "2026-10-27T16:00:00+01:00; all_day:true takes dates, end the last day, busy:true if the owner is away or taken) or {kind:'calendar',op:'update' or 'delete',"
-            "event:<the meeting's events id>, and for update only what changes}. The owner sees it on the card and taps it."
+            "event:<the meeting's events id>, and for update only what changes}. Several events: one step each, up to 12; one tap does them all."
             + (f" Guests: only on {', '.join(c['id'] for c in found if c['invite'])}, only when the owner or the to-do asks to invite them: guests:[<email>] on a create, or on an update of "
                "an event the owner organizes (remove_guests:[<email>] takes them off); the card names them and Google mails them once approved. Only an address the owner typed or one of this to-do's people; "
                "one that isn't certain is a question for the owner, never a guess. On another calendar, offer the event without guests and say so."

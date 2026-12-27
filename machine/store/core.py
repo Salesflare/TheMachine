@@ -769,6 +769,8 @@ class StoreCore:
             doc_links.ensure(db)  # the documents in messages, and what kept documents are about: new columns and tables, filled a little at a time
             doc_about.ensure(db)
             doc_meaning.ensure(db)
+            from machine.routines import drains  # noqa: PLC0415 - it reads this store
+            drains.ensure(db)  # what the owner does again and again, counted: new tables, empty
             passages.ensure(db)  # documents' and notes' passages (machine/search/passages.py): new tables, filled as they come and a batch at a time
             attachment_passages.ensure(db)  # email files' parts (machine/search/attachment_passages.py): new tables, filled in history's gaps
             graph.ensure(db)

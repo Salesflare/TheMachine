@@ -22,8 +22,7 @@ function cleanupRow(s,news,i){const p=cleanupPicksOf(s)[i.n]||'',pick=(to,label)
  // sender and subject open its kept mail in the viewer, read only
  return html`<li class="cl-row">${i.event?html`<button type="button" class="cl-what cl-open" data-cl-open="${i.event}"${news?'':html` data-cl-local`} data-cl-title="${i.title||i.from}">${what}</button>`:html`<div class="cl-what">${what}</div>`}${end}</li>`}
 function cleanupBox(s){const c=s.cleanup,news=c.kind==='newsletters',picks=cleanupPicksOf(s),go=Object.values(picks).filter(v=>v==='go').length,open=!closed(s)&&c.items.some(i=>i.state==='open');
- const lead=codeText(s.body).split('\n\n')[0];
- return html`${open?html`<p class="cl-lead">${lead}</p>`:''}<ul class="cl-list">${c.items.map(i=>cleanupRow(s,news,i))}</ul>${open?html`<p class="fine cl-fine">${t(news?'Unsubscribe uses the list’s own link or unsubscribe email.':c.items.some(i=>i.state==='open'&&i.plan==='in_mail')?'Gmail is read-only here, so Spam gives a link to mark it in Gmail.':'Spam moves it to your spam folder.')}</p>
+ return html`${open?html`<p class="cl-lead">${codeText(s.body).split('\n\n')[0]}</p>`:''}<ul class="cl-list">${c.items.map(i=>cleanupRow(s,news,i))}</ul>${open?html`<p class="fine cl-fine">${t(news?'Unsubscribe uses the list’s own link or unsubscribe email.':c.items.some(i=>i.state==='open'&&i.plan==='in_mail')?'Gmail is read-only here, so Spam gives a link to mark it in Gmail.':'Spam moves it to your spam folder.')}</p>
   <p class="cl-acts"><button type="button" class="primary" data-cl-go="${s.id}"${Object.values(picks).some(Boolean)?'':html` disabled`}>${go?t(news?'Unsubscribe from {}':'Mark {} as spam',go):t('Save picks')}</button>${c.items.filter(i=>i.state==='open').length>1&&c.items.some(i=>i.state==='open'&&!picks[i.n])?html`<button type="button" class="link" data-cl-all="${s.id}">${t(news?'Unsubscribe from all':'Mark all as spam')}</button>`:''}</p>`:''}`}
 document.addEventListener('click',async e=>{const o=e.target.closest('[data-cl-open]');if(o){e.preventDefault();openEvent(o.dataset.clOpen,o.dataset.clTitle,{local:'clLocal' in o.dataset,read:true});return}  // spam: no remote images
  const b=e.target.closest('[data-cl],[data-cl-go],[data-cl-all]');if(!b)return;e.preventDefault();
@@ -31,4 +30,9 @@ document.addEventListener('click',async e=>{const o=e.target.closest('[data-cl-o
  if(!b.dataset.clGo){if(b.dataset.clAll)s.cleanup.items.filter(i=>i.state==='open').forEach(i=>picks[i.n]='go');else if(picks[b.dataset.clN]===b.dataset.clTo)picks[b.dataset.clN]='';else picks[b.dataset.clN]=b.dataset.clTo;
   cleanupPicks.set(id,picks);render();return}
  b.disabled=true;try{await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'routine_cleanup',args:{suggestion_id:id,picks}})});cleanupPicks.delete(id);await refresh()}
+ catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
+// The first to-do of a routine that was turned on for a new person (machine/routines/defaults.py): Turn off, right here
+const turnedOn=r=>html`<div class="card-source"><p class="source">${htmlT('The Machine turned on {} for you.',html`<a class="rt-link" href="#routines/${r.id}" translate="no">${r.name}</a>`)} <button type="button" class="link" data-turned-off="${r.id}">${t('Turn off')}</button></p></div>`;
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-turned-off]');if(!b)return;b.disabled=true;const id=b.dataset.turnedOff;
+ try{await repeatPost('routine_state',{id,to:'stop'});for(const s of state.suggestions)if(s.turned_on?.id===id)delete s.turned_on;if(typeof routinesAt!=='undefined')routinesAt=0;render();toast(t('Routine stopped'))}
  catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});

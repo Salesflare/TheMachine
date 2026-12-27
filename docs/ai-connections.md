@@ -544,8 +544,9 @@ before the log began says so (`note`). Only the versions it lists are loaded, an
 lists it under `done`, first, and never under `open`; `get_graph_record`, `list_events`' due to-dos, the brief's new
 to-dos and the to-do events leave it out. `get_todo` still gives it, as `looks done`.
 
-**Prepared ahead.** A to-do prepared ahead (`deliver_after` still to come) is not on the owner's screen yet:
-`list_todos` leaves it out, `get_todo` answers "No such to-do here", and `why_not` counts it as none.
+**Held for later.** A work to-do made in the evening or on a day off waits for the next work morning before it notifies
+(`deliver_after`). The hold is only about notifications: the dashboard shows the to-do at once, and so does every tool here
+(`list_todos`, `get_todo`, `add_todo_context`, `dismiss_todo`, `why_not`). Only the to-do events wait for its time.
 
 **why_not** (Read, with Messages on) takes a message id, or a page of its thread with `thread` true (the same `before` and `after` cursors as `read_thread`). For each:
 whether a to-do came of it (and which, when this connection may see it), the review's kept reason (`review_whys`, via
@@ -677,7 +678,7 @@ them to the kept connection.
 
 | Event | When | Data |
 |---|---|---|
-| `todo.created` | a new to-do that needs the owner: open, not snoozed, visible now, in the connection's area | `todo_id`, `title`, `area`, `why` (280 characters of its body), `link` |
+| `todo.created` | a new to-do that needs the owner: open, not snoozed, not held for later, in the connection's area | `todo_id`, `title`, `area`, `why` (280 characters of its body), `link` |
 | `meeting.briefing_ready` | a meeting's briefing is made, from a day before it starts | `todo_id`, `title`, `area`, `starts_at`, `link` |
 | `promise.due` | a promise, the owner's or made to them, is due tomorrow: from the owner's morning hour the day before | `promise_id`, `direction`, `who`, `what`, `due`, `todo_id` |
 
@@ -873,6 +874,26 @@ logged: the service logs no paths with queries or bodies, and errors name only t
 **Add a key** in Settings makes a connection with a key (`tm_ai_` and 43 characters), shown once, for clients that can't
 do OAuth (a script, an older client). It is sent as `Authorization: Bearer <key>`. Same access, area, expiry, Turn off
 now and Activity as any connection.
+
+### From OpenClaw
+
+Settings, Apps has a row for OpenClaw (`dashboard/settings-ai-tools.js`). With an OpenClaw on the Machine's own computer (`App.ai_openclaw`:
+its settings file is there) and the dashboard opened there too (`localhost`, the desktop app), it makes a key named OpenClaw and shows
+`openclaw mcp add` for `http://127.0.0.1:<port>/mcp`. The approval page doesn't exist at that address on purpose, so OAuth can't work there. The
+command asks for the key, so it is in no shell's history; it is in the command's arguments for the moment that runs, and then in `openclaw.json`
+(0600). The key (`here_only`) works only at that address, for a request with no web page's `Origin` and nothing passed on by Tailscale or a proxy.
+Opened on any other device the row signs in with OAuth (`openclaw mcp login`), at the address for AIs or else the dashboard's, or says to open it there.
+
+The same line installs the eight skills from ClawHub (`openclaw skills install @the-machine/<name> --global`, no flags and no questions; OpenClaw takes
+one at a time). A plugin with all of them asks for two flags, and our Claude plugin would bring its own tool server past the owner's `openclaw.json`.
+
+Our own runs never use that server: `machine/own_address.py` knows this Machine by its addresses (with their `${NAME}`s filled in, and this computer
+however it is written) and by the name `the-machine`, also when a plugin in OpenClaw brings it. The engine doesn't connect to it, a to-do's run in
+OpenClaw starts with it switched off, other runs there can't call it, and nobody is asked to sign in to it. An OpenClaw that refuses to switch it off
+doesn't get the to-do's run (`own_server`): the to-do says why.
+
+They don't use the skills either: each holds the address of the help page, which is how they are known. Our engine leaves them out of its list;
+OpenClaw still lists them, so its run is told to pass them by and can't open them (`openclaw-plugin/review-recovery.ts`).
 
 ## Skills over MCP
 
@@ -1156,7 +1177,7 @@ has the skills already.
 |---|---|---|
 | Claude Code | `/plugin marketplace add Salesflare/TheMachine`, then `/plugin install the-machine@the-machine`; or Anthropic's plugin directory (a submission) | Marketplace in the repository; directory needs the owner's OK |
 | claude.ai, Claude Desktop | `the-machine-skill.zip` uploaded in Customize, Skills (per person), or for a whole Team or Enterprise by its admin. Add in Claude opens the plugin, which carries the skills with the connector; the zip is for a custom connector | Per person, from Settings, Apps |
-| OpenClaw | `clawhub publish` of the unpacked `<name>-clawhub.zip`, with the categories and topics in `LISTED` | Needs the owner's OK |
+| OpenClaw | `clawhub publish` of the unpacked `<name>-clawhub.zip` (the text with OpenClaw's tool names, `for_openclaw`; raise `CLAWHUB_VERSION` with a change), with the categories and topics in `LISTED` | Needs the owner's OK |
 | Codex | The folder in `~/.codex/skills/`, or its text in `AGENTS.md` | Per person |
 | Cursor | The text as a rule (`.cursor/rules/the-machine.mdc`) with the MCP in `mcp.json` | Per person |
 | ChatGPT | `the-machine-skill.zip` uploaded in ChatGPT's Skills (Business, Enterprise, Edu). Without it, the app's tool descriptions, the MCP `initialize` instructions and the brief say the same in short. The app gets a new tool only once OpenAI approves it | Per person |

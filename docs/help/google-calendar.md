@@ -27,6 +27,7 @@ Ask for it in a to-do, like "put this on Thursday at 3 and invite Sam". The to-d
 
 - It can also add guests to an event you organize, or take them off. On an event that has guests already, nothing else changes from a to-do.
 - Guests are people from the to-do's messages, or someone you name or type the address of. When someone has two addresses, or two people have the same name, it asks you which one.
+- Several events at once, up to 12, are one list with one button, like **Add 9 events and invite 2**. The list names every date. If one doesn’t work, its line says why, and the button offers only that one again.
 - When the event is on your calendar already with some of those guests, it offers to add the others to it, so nobody is invited twice.
 - In [Talk](talk-live.md), the question names the guests and you answer yes. More than five guests wait on the screen.
 - It works on your own calendar, when the sign-in may write. On a calendar someone shared with you, it offers the event without guests and says so. Outlook calendars can't be changed from The Machine.

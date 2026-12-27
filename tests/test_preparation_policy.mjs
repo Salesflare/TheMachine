@@ -1,6 +1,8 @@
 import {H, W} from './test-env.mjs';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
+import {mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
 import {registerReviewRecovery, sendsMessage} from '../openclaw-plugin/review-recovery.ts';
 
 const ctx={agentId:'main',sessionKey:'agent:main:assistant-review-preparation-'+'a'.repeat(32),runId:'run',toolCallId:'call'};
@@ -136,3 +138,20 @@ assert.equal(sends({action:'act',request:{kind:'click',ref:'e1'}},'browser'),fal
  assert.deepEqual(await refusing.before_tool_call({toolName:'message',params:{action:'send',message:'hi'}},ctx),{block:true,blockReason:'never sends'});
 }
 console.log('Prepared ahead: a message to someone is marked for the service, which refuses it there.');
+
+// The skills that go with The Machine as a tool server in the owner's own OpenClaw: never in a run of ours, wherever they came from
+// (ClawHub, or our Claude plugin, which OpenClaw links to). The owner's chats have them, and so has a run a skill of the owner's with that name.
+{
+  const state=mkdtempSync(tmpdir()+'/skills-'),before=process.env.OPENCLAW_STATE_DIR;process.env.OPENCLAW_STATE_DIR=state;
+  const put=(folder,text)=>{mkdirSync(`${state}/${folder}`,{recursive:true});writeFileSync(`${state}/${folder}/SKILL.md`,text)},ours='Connect: https://themachine.computer/help/ai-connections';
+  try{
+    put('skills/personal-crm',ours);put('skills/what-did-i-miss','My own way.');put('extensions/m/skills/the-machine',ours);
+    mkdirSync(state+'/plugin-skills');symlinkSync(state+'/extensions/m/skills/the-machine',state+'/plugin-skills/the-machine');
+    const read=(name,session=ctx)=>hooks.before_tool_call({toolName:'skills_read',params:{name}},session);
+    for(const said of [await read('personal-crm'),await read('the-machine'),await run({path:state+'/skills/personal-crm/SKILL.md'},'read')]){assert.equal(said?.block,true);assert.match(said.blockReason,/owner's own chats/)}
+    assert.ok(!(await read('what-did-i-miss'))?.block);assert.ok(!(await read('../personal-crm'))?.block);
+    assert.equal(await read('personal-crm',{...ctx,sessionKey:'agent:main:main'}),undefined);
+    const told=JSON.stringify(await hooks.before_prompt_build({prompt:'x'},ctx));
+    assert.match(told,/do not read them \(personal-crm, the-machine\)/);
+  }finally{if(before===undefined)delete process.env.OPENCLAW_STATE_DIR;else process.env.OPENCLAW_STATE_DIR=before;rmSync(state,{recursive:true,force:true})}
+}

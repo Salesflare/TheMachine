@@ -169,6 +169,8 @@ bwrap --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp --tmpfs "$HOME" \
 
 Keep the fence: inside it there is no network and no home folder, so your own Claude sign-in, settings and sessions can't be read or changed. `-k words -k two_as` after the last line runs only the tests of messages added while a run works. When one fails on the real program and not on the stand-in, the program has changed: change the driver, and the stand-in with it.
 
+`tests.test_plan_failures_claude` on that last line plays what can go wrong on a Claude plan (a limit, an ended sign-in, a busy API, a restart) for every kind of work, and takes up to an hour. It has no stand-in, so CI skips it. `KINDS`, `FAULTS` and `REPEAT` choose what runs, as in `tests/test_plan_failures.py`, which does the same for a ChatGPT plan and runs in CI in short.
+
 ## Model bias corrections
 
 Some prompt lines only counter a habit of today's models. They live in `machine/prompts/bias.py`, apart from the prompts that include them, so they are easy to change or drop when models change.

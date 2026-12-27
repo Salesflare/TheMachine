@@ -783,6 +783,9 @@ class Switch(Here):
         with mock.patch.object(openclaw_switch, 'family_asks', return_value=True), mock.patch.object(openclaw_switch, 'signed_in_there', return_value=['Notes']):
             said = self.follow('on', act=False)['needs']
         self.assertEqual(said, ['The owner first signs in to these for The Machine, under Connections, Sign-ins: Notes.', openclaw_switch.FAMILY])
+        del self.config['own_loop']  # not on our engine yet: still what would be left once it is
+        self.assertEqual(self.follow('on', act=False)['needs'], [])
+        self.config['own_loop'] = True
         self.assertNotIn('needs', self.follow('off'))
         self.assertNotIn('needs', self.follow('off', act=False))
 

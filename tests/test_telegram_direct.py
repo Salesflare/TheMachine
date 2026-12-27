@@ -192,7 +192,7 @@ class Direct(unittest.TestCase):
         said = {'message_id': prompt + 1, 'text': 'Make it shorter', 'date': 4102444800, 'from': {'id': int(OWNER)}, 'chat': {'id': int(OWNER)}}
         with mock.patch.object(taps.telegram_chat, 'take') as chat:
             taps.handle(self.app, {'message': said})  # not a reply to it: for the chat
-        chat.assert_called_once_with(self.app, said)
+        chat.assert_called_once_with(self.app, said, None)
         taps.handle(self.app, {'message': {**said, 'message_id': prompt + 2, 'reply_to_message': {'message_id': prompt}}})
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT choice,feedback FROM decisions WHERE id LIKE 'telegram-reply:%'").fetchall()[0][:], ('other', 'Make it shorter'))
@@ -241,7 +241,7 @@ class Direct(unittest.TestCase):
         with mock.patch.object(self.app, 'action') as action, mock.patch.object(taps.telegram_chat, 'take') as chat:
             taps.handle(self.app, {'message': said})
         action.assert_not_called()
-        chat.assert_called_once_with(self.app, said)
+        chat.assert_called_once_with(self.app, said, None)
 
     def test_a_send_without_an_answer_is_never_sent_again(self):
         with self.store.connect() as db:

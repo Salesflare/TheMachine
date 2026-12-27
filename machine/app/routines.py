@@ -36,7 +36,7 @@ from machine.graph import core as graph
 import i18n
 from machine import locale_prefs
 import model_service
-from machine import abilities, openclaw_off, openclaw_use, steps_apart
+from machine import abilities, feature_flags, openclaw_off, openclaw_use, steps_apart
 from machine.app import passkey_notice, start_message
 from machine.app.recall import ROUTINE_FACTS, recall
 from machine.app.review import fit_events
@@ -57,7 +57,7 @@ from machine.routines import routine_imports
 from machine.routines import asked as routine_asks
 from machine.routines import recipe as routine_recipe
 from machine.routines import patterns as routine_patterns
-from machine.routines import examples as routine_examples, github_checks
+from machine.routines import defaults, examples as routine_examples, github_checks
 from machine.routines import templates as routine_templates
 from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
@@ -74,6 +74,7 @@ PATTERN_GAP = 20 * 3600  # a sorting run for a pattern (one model turn) at most 
 OFFER_GAP = 7 * 24 * 3600  # a new suggestion from the owner's activity at most once a week: calm, only the strongest
 STOP_AFTER = RUN_SECONDS + 300  # past this, the run is stopped and didn't work
 SKILL_ROOM = 6000  # characters of the owner's skills in a routine's prompt: the ones that fit in full while they fit
+DEFAULTS_EVERY = 6 * 3600  # between looks for a routine to turn on for a new person
 WAIT_AT_MOST = 12 * 3600  # a run that couldn't start in this long didn't work (the usage budget held it all day)
 # A routine with a time of its own starts at that time, whatever background work just ran (2026-12-25: behind
 # reviews many started a quarter of an hour late or more), and one that reacts to a message as soon as its message is seen. The
@@ -94,6 +95,8 @@ VOICE_WORDS = (('Email', re.compile(r'\b(?:gmail|outlook)\b', re.I)), ('Slack', 
 VOICE_SERVICES = {'gmail': 'Email', 'outlook': 'Email', 'microsoft': 'Email', 'imap': 'Email', 'slack': 'Slack', 'whatsapp': 'WhatsApp',
                   'telegram': 'Telegram', 'signal': 'Signal', 'imessage': 'iMessage', 'linkedin': 'LinkedIn', 'x': 'X DM'}
 # What a run's failure says on the page: a short reason from the runner's categories, never provider text.
+# One that goes on by itself, the same day: what it waits for
+RESTS = {'usage_limited': 'Your AI is at its limit. I’ll carry on when there’s room.', 'auth_failed': '{} is signed out. Sign in again and I’ll carry on.'}
 WHY_FAILED = {'usage_limited': 'Your AI plan’s usage limit was reached.', 'runtime_timeout': 'It took too long.',
               'no_result': 'It finished without a result.', 'not_started': 'It couldn’t start today.',
               'get_data': 'Get data didn’t work.', 'check': 'The check said it didn’t work.',
@@ -156,7 +159,7 @@ class RoutinesApp:
         short. SPACED_WAIT ends those two waits."""
         period = str(run['period'])
         now_run = period.startswith(('now:', 'test:')) or run.get('retry_at') == ''  # the owner pressed it
-        why = self.background_pause(owner=now_run, job='routine')
+        why = self.background_pause(owner=now_run, job='routine') or ({'window': 'away'} if self.ai_away() else None)
         if not why and not now_run and _age(run['started_at']) <= SPACED_WAIT and (
                 not self.background_spaced() if period.startswith('sort:') else self.small_with_openclaw() and self.review_runs()):
             why = {'window': 'gap'}
@@ -354,7 +357,7 @@ class RoutinesApp:
     def routine_failed(self, db, run_id, error, stamp):
         """A run that ended without a result: tried again later today where that helps (routines.again), else over as didn't work.
         Only for one that has made nothing yet: what it makes (a to-do, a draft) comes with or after its result."""
-        if routines.again(db, run_id, error, self.routines_now()):
+        if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or bool(self.plan_waits()) or self.ai_away(db)):
             LOG.info('routine run tried again later error=%s', error)
         elif routines.finish(db, run_id, 'failed', stamp, error=error):
             LOG.info('routine run failed error=%s', error)
@@ -469,7 +472,7 @@ class RoutinesApp:
         for run in routine['runs'] + ([routine['test']] if routine['test'] else []):
             if run['state'] == 'failed':
                 run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
-                run['why'] = i18n.t('It tries again at {}.', run['retry_at'][11:16]) if run['retry_at'] else self.routine_why(run['error'])
+                run['why'] = i18n.t(RESTS[run['error']], self.model_name() or 'ChatGPT') if run['retry_at'] and run['error'] in RESTS else i18n.t('It tries again at {}.', run['retry_at'][11:16]) if run['retry_at'] else self.routine_why(run['error'])
             run.pop('error', None)
             run.pop('retry_at', None)
         if routine.get('waiting') and routine['state'] == 'on' and routine['runs'] and routine['runs'][0]['state'] == 'failed':
@@ -901,6 +904,11 @@ class RoutinesApp:
         except Exception:
             return set()
 
+    def time_drains_step(self):
+        """The day's count of what the owner does again and again (machine/routines/drains.py): nothing is shown or said."""
+        from machine.routines import drains
+        return drains.step(self.store, self.config, self.routines_now(), self.routines_owner_ids(), steps_apart.time_drains)
+
     def routine_job(self, origin):
         """The OpenClaw job a sorting row is for, read again (read-only), or None when it is gone or off."""
         job_id = str(origin or '')[9:]
@@ -1121,7 +1129,7 @@ class RoutinesApp:
                 with self.store.connect() as db:
                     routines.admitted(db, run['id'], self.routines_stamp())
                 memory_use.record(self.store, 'routine', run.get('_memory'), run_id=run['id'])
-            elif receipt.get('error') in start_message.REFUSED:  # it can never start: not tried again every half minute
+            elif receipt.get('error') in start_message.REFUSED and not self.plan_waits():  # it can never start: not tried again every half minute
                 with self.store.connect() as db:
                     routines.finish(db, run['id'], 'failed', self.routines_stamp(), error=receipt['error'])
 
@@ -1564,6 +1572,22 @@ class RoutinesApp:
         template = self.template(key)
         return template.run(run, key) if template else None
 
+    def routine_defaults_step(self):
+        """A new person's next routine without adding it, once there is something for it (machine/routines/defaults.py)."""
+        if not feature_flags.on(self.config, defaults.FLAG) or time.monotonic() - getattr(self, '_routine_defaults_at', -DEFAULTS_EVERY) < DEFAULTS_EVERY:
+            return
+        self._routine_defaults_at = time.monotonic()
+        with self.store.connect() as db:
+            keys = defaults.left(db, timeutil.clock())
+        for key in keys:
+            template = self.template(key)
+            if not template or not template.ready():
+                continue
+            with self.routines_lock(), self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                defaults.add(db, key, self.routines_now(), self.routines_stamp())
+            return
+
     def routine_templates_start(self):
         """At start: each template's own part (Birthdays: an older Import birthdays from Facebook to-do's fill)."""
         for template in self.templates():
@@ -1604,6 +1628,8 @@ class RoutinesApp:
                 self.routines_step()
             except Exception as error:
                 loop_failed(LOG, 'routines', error)
+            if feature_flags.on(self.config, defaults.FLAG):
+                self.routine_spawn(lambda _: self.routine_defaults_step(), 'defaults')  # in a thread of its own: it may read a calendar
             # a template's own step: Newsletter cleanup's offers a few times a day, Subscriptions' 7-day check once a day
             for template in self.templates():
                 if template.STEP:

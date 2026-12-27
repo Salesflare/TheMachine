@@ -2,6 +2,7 @@
 snooze, handoffs, feedback, not done), preparing it (prepare, revise_draft, the preparation queue and its steps), sends
 and merges with their undo. The helpers above the mixin hold the send lock and retry, handoff waits and how a reply
 says it's handled. A mixin of Store (assistant.py), like App's mixins. Moved out of assistant.py as is."""
+import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -14,7 +15,7 @@ from machine.agents import jobs as agent_jobs
 from machine.todos import bug_gate
 from machine.meetings import calendar_clashes
 from machine import chat_files
-from machine.sending import doc_writes
+from machine.sending import calendar_writes, doc_writes
 from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine import grant_history
@@ -129,7 +130,7 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
         store._decide(db, suggestion_id, 'snooze', (note or (i18n.t('Sent: {}', label) if label else i18n.t('Sent')))[:200],
                       CHECKIN_SENT_PREFIX + job_id, 'assistant', snoozed_until=until)
         return True
-    store._decide(db, suggestion_id, 'complete', (note or (i18n.t('Sent: {}', label) if label else i18n.t('Sent')))[:200], 'sent:' + job_id, 'assistant')
+    store._decide(db, suggestion_id, 'complete', (calendar_writes.done_all(sents) or note or (i18n.t('Sent: {}', label) if label else i18n.t('Sent')))[:200], 'sent:' + job_id, 'assistant')
     return True
 
 
@@ -2158,14 +2159,13 @@ class DecisionsStore:
         if basis['kind']=='none':action_basis.missing(db,'confirm_action.'+re.sub(r'[^A-Za-z0-9_]','_',str(source))[:30],self.code_version)
         return json.dumps(basis,ensure_ascii=False)
 
-    def confirm_action(self,suggestion_id,revision,approval_id,source,recipients=None,sender=None,hold=None,basis=None,later=None,check=None):
+    def confirm_action(self,suggestion_id,revision,approval_id,source,recipients=None,sender=None,hold=None,basis=None,later=None,check=None,within=None):
         # later: the moment the owner picked for it (Send later, machine/store/send_later.py): the same approval, only no outbox job yet
         # hold: seconds the send waits before the outbox takes it (a yes by voice: Undo in the chat meanwhile, undo_voice_send)
-        # basis: what allowed it, when the caller knows better than its source (the owner's words in chat: action_basis.chat)
-        with self.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            if check and (existing := check(db)) is not None:
-                return existing
+        # basis: what allowed it, when the caller knows better than its source (the owner's words in chat: action_basis.chat). within: the open transaction of several (calendar_steps)
+        with contextlib.nullcontext(within) if within else self.connect() as db:
+            if not within:db.execute('BEGIN IMMEDIATE')
+            if check and (existing := check(db)) is not None:return existing
             row=db.execute('SELECT * FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
             action=next_actions.selected(row['next_action'],revision) if row else None
             proposals.keep(db, suggestion_id)  # what an approval is about is always in the log

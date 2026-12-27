@@ -37,13 +37,14 @@ from machine.sources.connectors import CONNECTOR_HELPERS, doc_comments, doc_writ
 from machine.sources.signal_chats import owner_signal_chats
 from machine.runs import preparation_state
 from machine.app import handled_check, shop_todos
+from machine.app.model_pacing import hold
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots
 from machine.briefings import prep as meeting_prep
 from machine import action_basis, hand_back, new_post, todo_kinds
 from models import model_ready
 import next_actions
-from machine.store import decision_rows, done_checks, message_view, outcomes, send_later
+from machine.store import calendar_steps, decision_rows, done_checks, message_view, outcomes, send_later
 from machine.store.action_effects import ready_steps
 from machine.store.core import checkpoint as core_checkpoint
 from machine import own_addresses
@@ -733,6 +734,9 @@ class CardActionsApp:
         if owner_dashboard and re.fullmatch(r'[A-Za-z0-9_.:-]{1,200}',str(args.get('approval_id',''))):source='dashboard'
         elif not owner_dashboard and re.fullmatch(r'telegram:[A-Za-z0-9_.:-]{1,200}',str(args.get('approval_id',''))):source='telegram'
         else:raise OwnerError('Sending approval must come from the owner’s controls')
+        if args.get('revisions') is not None:  # several calendar changes, all named in the review
+            if source!='dashboard':raise OwnerError('Several changes at once are approved in the dashboard')
+            return calendar_steps.confirm(self.store,args['suggestion_id'],args['revisions'],args['approval_id'],source)
         later=args.get('later')  # Send later: picked in the dashboard, never by a chat or an app
         if later:
             if source!='dashboard':raise OwnerError('A message is scheduled in the dashboard')
@@ -844,7 +848,7 @@ class CardActionsApp:
             except Exception as error:LOG.error('skill from notes error=%s',type(error).__name__)
             # A usage limit holds every run until it resets (background_pause): Do it says so at once, not a spinner
             paused=self.background_pause(owner=True) if result.get('status')=='accepted' and hasattr(self,'background_pause') else None
-            if paused and paused.get('limited'):result['held']={'why':'limit','until':paused.get('until')}
+            if paused and (paused.get('limited') or paused.get('window') in ('signin','away')):result['held']=hold(paused)
         if args.get('source')=='telegram':
             # Compatibility fence: the old handler interprets duplicate
             # as "skip extra chat acknowledgment", after editing buttons.

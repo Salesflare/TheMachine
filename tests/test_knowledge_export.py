@@ -344,6 +344,14 @@ class KnowledgeExport(unittest.TestCase):
         self.assertIn('- Tags: vip', avery)
         self.assertNotIn('Proposed idea', self.text)  # a skill the owner never took on
 
+    def test_a_to_do_held_for_the_next_work_morning_is_in_it(self):
+        with tempfile.TemporaryDirectory() as temp:
+            store, config, space = build(temp)
+            with store.connect() as db:
+                db.execute("UPDATE suggestions SET deliver_after='2999-01-01T07:30:00+00:00' WHERE id='s-pricing'")
+            files = knowledge.write(knowledge.collect(knowledge.StoreReader(store, config, FakeFleet(), space)), Path(temp) / 'export')
+        self.assertIn('Send Avery the pricing sheet', files['tables/todos.csv'].decode())
+
     def test_another_ai_answers_from_the_folder_alone(self):
         done = subprocess.run([sys.executable, '-I', str(ROOT / 'tests/knowledge_export_eval.py'), str(self.out)], capture_output=True, text=True,
                               cwd=self.out, timeout=60)

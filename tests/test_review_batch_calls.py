@@ -6,6 +6,7 @@ import json
 import sqlite3
 from pathlib import Path
 import tempfile
+import time
 import unittest
 import unittest.mock
 
@@ -257,8 +258,9 @@ class BatchedReview(unittest.TestCase):
         fine = json.dumps({'no_todo': [{'event_id': ids['one'], 'why': 'Just a hello'}]})
         later = (dt.datetime.fromisoformat(a.now()) + dt.timedelta(minutes=30)).isoformat()
         with patch_everywhere(a, 'now', return_value=later), self.spending((fine, None)):
-            with unittest.mock.patch.object(chatgpt_plan, 'pause', return_value={'window': 'limit', 'until': None, 'limited': True}):
+            with unittest.mock.patch.object(chatgpt_plan, 'pause', return_value={'window': 'limit', 'until': int(time.time()) + 3600, 'limited': True}):
                 self.assertIsNone(self.app.review_step(Runner()))  # and none starts while the limit holds
+            self.app.usage_limit = None  # its hour is over
             self.assertEqual(self.app.review_step(Runner()), 'ok')
 
     def test_calls_that_say_nothing_add_nothing(self):

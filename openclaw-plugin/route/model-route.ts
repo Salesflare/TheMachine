@@ -5,7 +5,7 @@
 // shape, streamed. machine/engine/route.py asks GET first, so without these helpers of OpenClaw's, or with this off, a run
 // starts on OpenClaw's own path.
 // Only from this computer, with the app's own key (model-route.key beside the database), while config.json's
-// `own_loop_through_openclaw` is true. A turn runs as the same account and could read that key: it gets nothing beyond the
+// `own_loop_through_openclaw` is true, or is the default (switchedOn). A turn runs as the same account and could read that key: it gets nothing beyond the
 // model calls it already has.
 import {createHash, timingSafeEqual} from 'node:crypto';
 import {readFileSync} from 'node:fs';
@@ -21,6 +21,13 @@ type Sdk = {prepare: any; stream: any};
 
 function config(): any {
   try { return JSON.parse(readFileSync(CONFIG_PATH, 'utf8')); } catch { return null; }
+}
+
+// As machine/feature_flags.py has it: our own engine is the default on a self-hosted Machine whose config.json has no `own_loop`
+const EVERYONE = false;
+export function switchedOn(found: any): boolean {
+  const byDefault = Boolean(found?.database) && !('own_loop' in found) && !found.manage_url && (EVERYONE || found.own_loop_first === true);
+  return (found?.own_loop_through_openclaw ?? byDefault) === true;
 }
 
 function key(found: any): string {
@@ -105,7 +112,7 @@ export async function modelRoute(api: any, req: any, res: any, sdk: () => Promis
     return true;
   };
   const found = config();
-  if (found?.own_loop_through_openclaw !== true || !ours(req, found)) return answer(404, {error: {message: 'Not found'}});
+  if (!switchedOn(found) || !ours(req, found)) return answer(404, {error: {message: 'Not found'}});
   const use = await sdk();
   if (!use) return answer(501, {error: {message: 'route_not_supported'}});
   if (req.method === 'GET') return answer(200, {ok: true});

@@ -2,6 +2,7 @@
 provider's documentation says it does, and in the ways it can go wrong. Scripted streams: no real provider is called."""
 import base64
 import contextlib
+import hashlib
 import http.server
 import json
 import re
@@ -104,6 +105,25 @@ class Messages:
 
     def shape(self, body):
         return body['output_config']['format']['schema']
+
+
+class Sealed(Messages):
+    """Claude from 5.5 on: a thought is signed for all that stood before it and for the thought before it. One given back after
+    anything of that changed is refused (platform.claude.com, preserved-thinking/prefix-checks)."""
+
+    def seal(self, body, before):
+        plain = json.dumps([body.get('system'), body['tools'], [b for b in before if b[1]['type'] != 'thinking'], [b[1]['signature'] for b in before if b[1]['type'] == 'thinking'][-1:]])
+        return hashlib.sha256(plain.replace(', "cache_control": {"type": "ephemeral"}', '').encode()).hexdigest()
+
+    def steps(self, *answers):
+        return [lambda body, answer=answer: self.step(body, **answer) for answer in answers]
+
+    def step(self, body, **answer):
+        blocks = [(m['role'], block) for m in body['messages'] for block in m['content']]
+        for at, (_, block) in enumerate(blocks):
+            if block['type'] == 'thinking' and block['signature'] != self.seal(body, blocks[:at]):
+                return 400, {}, json.dumps({'type': 'error', 'error': {'type': 'invalid_request_error', 'message': 'The block is bound to a different conversation.'}})
+        return self.answer(**answer).replace(b'SECRET', self.seal(body, blocks).encode())
 
 
 class Completions:
@@ -222,7 +242,7 @@ SPEAKS = [Responses(), Plan(), Messages(), Completions(), Gemini(), Mistral(), O
 
 class Server:
     """Answers each request with the next of `script`: the bytes of a stream, in pieces of `piece` bytes or whole; (status,
-    headers, text); or a generator of pieces."""
+    headers, text); a generator of pieces; or a function of the request that gives one of these."""
 
     def __init__(self, *script, piece=None):
         self.script, self.asked, self.heads, self.paths, self.links, fake = list(script), [], [], [], set(), self
@@ -239,6 +259,7 @@ class Server:
                 fake.paths.append(self.path)
                 fake.links.add(self.client_address)
                 step = fake.script.pop(0)
+                step = step(fake.asked[-1]) if callable(step) else step
                 status, heads, step = step if isinstance(step, tuple) else (200, {}, step)
                 step = step.encode() if isinstance(step, str) else step
                 self.send_response(status)
@@ -301,8 +322,8 @@ class Providers(unittest.TestCase):
                      'tools': [{'name': n, 'description': 'd', 'parameters': {'type': 'object', 'properties': {}}} for n in ('mail', 'events')], **start})
         return f'r{self.runs}'
 
-    def run_of(self, route, others=(), images_back=(), output='fine', **start):
-        """All lines of one run; its tool calls get 'fine', and a question for another route the next of `others`."""
+    def run_of(self, route, others=(), images_back=(), output='fine', words='', **start):
+        """All lines of one run; its tool calls get 'fine', with `words` told just before, and a question for another route the next of `others`."""
         others, said = list(others), []
         run = self.engine_starts(route, routes=bool(others), **start)
         while True:
@@ -313,6 +334,8 @@ class Providers(unittest.TestCase):
             if line['type'] == 'done':
                 return said
             if line['type'] == 'call':
+                if words:
+                    self.tell(type='tell', run=run, text=words)
                 self.tell(type='result', run=run, call=line['call'], output=output, images=list(images_back))
             if line['type'] == 'route':
                 self.tell(type='route', run=run, route=others.pop(0) if others else None)
@@ -552,6 +575,36 @@ class Providers(unittest.TestCase):
         speaks = Responses()
         too_much = (sse({'type': 'response.output_text.delta', 'delta': 'word '}) * 20_000 for _ in range(100))
         self.assertEqual(self.run_of(self.server(too_much).route(speaks), stream=False)[-1]['error'], 'provider_error')
+
+    def run_of_calls(self, answers, notes=False, **more):
+        """Three steps with a thought and a call each, then the end; with `notes` the session is folded before each step but the first."""
+        claude, step = Sealed(), {'thinks': True, 'text': 'On it.'}
+        script = [{**step, 'calls': [(f'call_{n}', 'mail', {'about': str(n)})]} for n in range(3)] + [{'text': 'Done.', 'thinks': True}]
+        script = [s for n, one in enumerate(script) for s in ([{'text': f'Notes {n}.'}] if notes and n else []) + [one]]
+        server = self.server(*claude.steps(*script))
+        said = self.run_of(server.route(claude, sees=True, pictures=True, **({'window': 150} if notes else {})), fold='Write notes.', **more, **answers)
+        self.assertEqual((said[-1]['status'], said[-1]['text'], said[-1]['folds']), ('ok', 'Done.', 3 if notes else 0))
+        return server.asked
+
+    def test_a_folded_session_gives_no_thought_of_before_back(self):
+        asked = self.run_of_calls({'images_back': ['data:image/png;base64,' + PNG]}, notes=True)
+        for body in asked[2::2]:
+            kinds = [block['type'] for m in body['messages'] for block in m['content']]
+            self.assertEqual(kinds, ['text', 'text', 'text', 'tool_use', 'tool_result'])  # the start, the notes, and the last step whole but for its thought
+
+    def test_all_else_only_adds(self):
+        """A long tool result, its pictures and what the owner says meanwhile: every thought is given back, and holds."""
+        asked = self.run_of_calls({'images_back': ['data:image/png;base64,' + PNG], 'output': 'x' * 9000}, words='Also this.')
+        self.assertEqual(json.dumps(asked[-1]).count('"thinking", "thinking"'), 3)
+        self.assertEqual(json.dumps(asked[-1]).count('Also this.'), 3)
+
+    def test_another_model_for_one_step_and_back(self):
+        claude, call = Sealed(), lambda n: {'thinks': True, 'calls': [(f'call_{n}', 'mail', {})]}  # noqa: E731
+        slow = (429, {'Retry-After': '900'}, 'slow down')
+        first = self.server(*claude.steps(call(1), call(2)), slow, *claude.steps(call(4), {'text': 'Done.'}))
+        other = self.server(*claude.steps(call(3)), slow)
+        home, away = first.route(claude), other.route(claude, model='claude-sonnet-5-6')
+        self.assertEqual(self.run_of(home, others=[away, home])[-1]['text'], 'Done.')
 
     def test_an_unknown_way(self):
         self.assertEqual(self.run_of({'api': 'telepathy'})[-1]['error'], 'unknown_provider')

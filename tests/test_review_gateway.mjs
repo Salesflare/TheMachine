@@ -275,6 +275,9 @@ assert.deepEqual([r.result,r.calls],[{run_id:id,status:'error',error:'invalid_at
   assert.equal(r.calls[0].args.toolOverrides,null);assert.equal(r.result.servers_off,0);
   r=await run({...msg,servers_off:['tidepool']},[Object.assign(new Error('unknown property toolOverrides'),{name:'GatewayClientRequestError'}),admitted]);
   assert.deepEqual(r.calls.map(c=>c.method),['sessions.patch','agent']);assert.equal(r.result.servers_off,'refused');
+  // The Machine itself among them: refused, the run doesn't start
+  r=await run({...msg,servers_off:['the-machine','tidepool'],servers_never:['the-machine']},[Object.assign(new Error('unknown property toolOverrides'),{name:'GatewayClientRequestError'}),admitted]);
+  assert.deepEqual(r.calls.map(c=>c.method),['sessions.patch']);assert.equal(r.result.status,'error');assert.equal(r.result.error,'own_server');
   r=await run({...msg,servers_off:['tidepool']},[new Error('offline')]);
   assert.deepEqual(r.calls.map(c=>c.method),['sessions.patch']);assert.equal(r.result.status,'unavailable');
   r=await run({kind:'review',job_id:id,action:'start',message:'hi',servers_off:['tidepool']},[admitted]);  // never for a review

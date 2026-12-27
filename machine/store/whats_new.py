@@ -42,6 +42,11 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'trip-line', 'date': '2026-12-28', 'weight': 2, 'flag': 'trip_line', 'service': 'messages', 'title': 'Your next trip, above your to-dos',
+     'text': 'From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.',
+     'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},
+    {'id': 'from-openclaw', 'date': '2026-12-28', 'weight': 1, 'who': 'own-computer', 'title': 'Use me from OpenClaw',
+     'text': 'You can ask your own OpenClaw about your to-dos, people and routines. Connect it under Settings, Apps: one command, with skills that tell it when to ask me.', 'art': 'chats'},
     {'id': 'how-do-you-know', 'date': '2026-12-27', 'weight': 2, 'flag': 'detail_sources', 'title': 'How do you know this?',
      'text': 'Press a title, birthday or address on someone’s page and I say where I got it. Press Not right, and that value won’t come back.', 'art': 'profile'},
     {'id': 'snooze-until-reply', 'date': '2026-12-27', 'weight': 2, 'service': 'messages', 'title': 'Snooze until they reply',

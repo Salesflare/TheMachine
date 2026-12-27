@@ -95,7 +95,8 @@ KNOWN = (('claude.ai', 'Claude'), ('claude.com', 'Claude'), ('chatgpt.com', 'Cha
 KNOWN_SCHEMES = (('cursor', 'Cursor'), ('vscode', 'VS Code'), ('vscode-insiders', 'VS Code'))
 # The names some AIs give themselves when they register (client_name), as people know them. Still unverified: any
 # client can give any name, so these only read better, they prove nothing (label).
-GIVEN_NAMES = {'mistral-mcp-client': 'Le Chat', 'claude-code': 'Claude Code', 'codex': 'Codex', 'codex-mcp-client': 'Codex'}
+GIVEN_NAMES = {'mistral-mcp-client': 'Le Chat', 'claude-code': 'Claude Code', 'codex': 'Codex', 'codex-mcp-client': 'Codex',
+               'openclaw mcp': 'OpenClaw'}
 ACRONYMS = {'ai', 'api', 'cli', 'ide', 'llm', 'mcp', 'sdk'}
 SLUG_NAME = re.compile(r'[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*')
 # The official app (docs/ai-connections.md, Two ways in): the account signs the owner in at the shared address and then
@@ -142,7 +143,8 @@ COLUMNS = (('ai_connections', 'messages', 'INTEGER NOT NULL DEFAULT 0'), ('ai_wr
            ('ai_activity', 'todo_id', 'TEXT'), ('ai_activity', 'args', 'TEXT'), ('ai_connections', 'events', "TEXT NOT NULL DEFAULT ''"),
            ('ai_codes', 'chosen', 'TEXT'), ('ai_tokens', 'ends_by', 'TEXT'), ('ai_activity', 'card', 'INTEGER NOT NULL DEFAULT 0'),
            ('ai_connections', 'send_when_asked', 'INTEGER NOT NULL DEFAULT 0'), ('ai_connections', 'coding_upload', 'INTEGER NOT NULL DEFAULT 0'),
-           ('ai_connections', 'upload_only', 'INTEGER NOT NULL DEFAULT 0'))
+           ('ai_connections', 'upload_only', 'INTEGER NOT NULL DEFAULT 0'),
+           ('ai_connections', 'here_only', 'INTEGER NOT NULL DEFAULT 0'))  # a key that works only at this computer's own address
 # ai_writes.waiting: 0 applied (Undo in Activity), 1 waits for the owner's OK (Apply or Dismiss), -1 dismissed
 # ai_activity.todo_id: the to-do a call read or added (TODO_TOOLS), so its line in Activity links to it
 # ai_codes.chosen: a code of approve_chosen (connection_id '' until its token exchange grants it): the choice, its
@@ -532,7 +534,9 @@ SETUP_LINE = ('If an answer carries `gaps`, say what is missing and since when. 
               'one `suggestion`: mention it in one sentence after your answer, only when it helps with what the owner is doing now, and '
               'never twice. When they turn it down, call decline_suggestion. A new routine or a changed setting is theirs to confirm: '
               'propose_routine and propose_setting give a link for that.')
-INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Through this connection you can read their to-dos, "
+# OpenClaw gives its model the first 2,000 characters of this and no more (tests/test_ai_access.py): when to use it goes first
+INSTRUCTIONS = ("The Machine is the owner's assistant for email and work. Use it whenever they ask about their own messages, meetings, people, "
+                "promises or to-dos, also when they don't name it. Through this connection you can read their to-dos, "
                 "promises, team briefs and people in their Graph, and, when allowed, add a to-do or an email draft for them to "
                 "review, mark a to-do done, not needed or snoozed, rename it or move it between Work and Personal, close a promise or move its date, or pause or resume a routine, when they ask, or save facts, details, tags and summary lines in the Graph, which "
                 "the owner sees and can undo. When the "
@@ -1654,16 +1658,18 @@ def remove(db, connection_id):
     drop_chosen(db)  # a choice made before this never grants after it
 
 
-def new_key(db, name, level, area, expiry):
-    """Add a key: a connection signed in with a key instead of OAuth. The key is returned once and kept only hashed."""
+def new_key(db, name, level, area, expiry, messages=False, here_only=False):
+    """Add a key: a connection signed in with a key instead of OAuth. The key is returned once and kept only hashed. here_only: it works
+    only for a program on this computer, at its own address (App.ai_mcp, own_address.asked_here)."""
     if level not in ('read', 'draft') or area not in AREAS or expiry not in EXPIRY_DAYS:
         raise OwnerError('Pick the access, the area and how long')
     key, at = KEY_PREFIX + secrets.token_urlsafe(32), _now()
     cid = 'aic_' + secrets.token_hex(8)
-    db.execute("INSERT INTO ai_connections(id,name,kind,key_hash,level,area,expires_at,created_at) VALUES(?,?,'key',?,?,?,?,?)",
-               (cid, clean_name(name, 'Key'), digest(key), level, area, stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry])), stamp(at)))
+    db.execute("INSERT INTO ai_connections(id,name,kind,key_hash,level,area,expires_at,created_at,messages,here_only) VALUES(?,?,'key',?,?,?,?,?,?,?)",
+               (cid, clean_name(name, 'Key'), digest(key), level, area, stamp(at + dt.timedelta(days=EXPIRY_DAYS[expiry])), stamp(at), int(messages is True), int(here_only is True)))
     grant_history.note(db, 'ai', 'owner', 'ai_access.new_key')
-    log(db, cid, 'connect', 'ok', i18n.t('Key made: {}, for {}', i18n.t(LEVEL_WORDS[level]), i18n.t(EXPIRY_WORDS[expiry])))
+    log(db, cid, 'connect', 'ok', i18n.t('Key made: {}, for {}', i18n.t(LEVEL_WORDS[level]), i18n.t(EXPIRY_WORDS[expiry]))
+        + (' · ' + i18n.t('Messages: on') if messages is True else ''))
     return {'id': cid, 'key': key}
 
 

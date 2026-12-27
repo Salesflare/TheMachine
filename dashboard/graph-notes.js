@@ -26,7 +26,7 @@ function notePage(n){const areas=n.areas||[],label=areas.find(x=>x.id===n.area)?
  const crumbs=html`<div class="graph-crumbs note-crumbs" role="navigation" aria-label="${t('Breadcrumb')}"><a href="#calendar">${t('Calendar')}</a><span class="crumb-here" aria-current="page">${sep}${n.name}</span></div>`;
  const sub=[NOTE_KIND[n.kind]?t(NOTE_KIND[n.kind]):'',noteDates(n),areas.length>1?label:'',t('Kept up to date by The Machine')].filter(Boolean).join(' · ');
  return html`${crumbs}<article class="graph-detail note-page"><div class="name-row"><h3 title="${n.name}">${n.name}</h3></div><p class="graph-sub detail-sub">${sub}</p>
-  ${lines.length?html`<ul class="note-lines">${lines.map(noteLine)}</ul>`:html`<p class="graph-sub note-empty">${t('Nothing in this note yet.')}</p>`}</article>`}
+  ${lines.length?html`<ul class="note-lines">${lines.map(noteLine)}</ul>`:html`<p class="graph-sub note-empty">${t('Nothing in this note yet.')}</p>`}${n.no_stay?html`<p class="graph-sub">${t('No stay found in your mail')}</p>`:''}</article>`}
 // A line's message opens where it is; this comes before the Graph's click handler, which would open the row it sits in
 $('#people-view').addEventListener('click',e=>{const el=e.target.closest('[data-note-src]');if(!el)return;e.preventDefault();e.stopPropagation();
  const d=el.dataset;msgOpen({id:Number(d.noteSrc),kind:d.kind,title:d.title})},true);

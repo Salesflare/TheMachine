@@ -340,7 +340,7 @@ phone over Google's Wearable Data Layer (`MessageClient`, `DataClient`, `Channel
 the Machine directly and never holding Machine credentials.
 
 - **Phone bridge** (`WearBridgeService.kt`, `WearBridgeLogic.kt`, `WearMachineClient.kt`, `WearAudioStore.kt`,
-  `WearSync.kt`, `WearSyncJob.kt`, `WearTalkProtocol.kt`, `WearTalkSessionLogic.kt`, `WearTalkHost.kt`,
+  `WearSync.kt`, `WearSyncJob.kt`, `WearTalkProtocol.kt`, `WearTalkSessionLogic.kt`, `WearTalkHost.kt`, `WearTalkReport.kt`,
   `assets/wear-talk-bridge.js`, `assets/wear-talk-audio.js`): handles full-duplex live Talk over `ChannelClient`
   (`/machine/wear/talk/audio/<session>`) by hosting the dashboard's real `talkStart` WebRTC session inside a dedicated
   offscreen WebView strictly pinned to the saved Machine's origin (denying all phone mic/camera requests, streaming 16 kHz
@@ -361,7 +361,7 @@ the Machine directly and never holding Machine credentials.
   none of these needs the phone app open. `WearSyncJob` only retries waiting meeting audio. The count is the dashboard's
   **For you** count (`wear_todos`).
 - **Watch app** (`android/wear/src/main/java/computer/themachine/app/wear/`): Kotlin + Compose Material 3 for Wear OS +
-  Horologist (`WearScreens.kt`), `WearTalkService` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
+  Horologist (`WearScreens.kt`), `WearTalkService` + `TalkLink` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
   `TalkTileService`, `HomeScreen`, or the Wear OS long-press `ASSIST` / `VOICE_COMMAND` option, plus per-to-do Talk from
   `TodoDetailScreen`; foreground `microphone` service + `OngoingActivity` with Mute/End and stopwatch; 16 kHz mono PCM16
   20 ms streaming over `ChannelClient`; `VOICE_COMMUNICATION` + hardware AEC + instant `AudioTrack` flush on barge-in;

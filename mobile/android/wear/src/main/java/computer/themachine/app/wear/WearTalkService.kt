@@ -57,6 +57,15 @@ import org.json.JSONObject
 class WearTalkService : Service() {
     private val running = AtomicBoolean(false)
     private val micActive = AtomicBoolean(false)
+
+    /** This Talk's channel to the phone. */
+    @Volatile
+    private var link: TalkLink? = null
+    private val ending: Boolean get() = link?.ending == true
+
+    /** Talk pressed again while the last one still tells the phone it ended: started right after. */
+    @Volatile
+    private var nextStart: Intent? = null
     private val writeLock = Any()
     private val seqOut = AtomicInteger(0)
     private val playout = TalkPlayout()
@@ -151,8 +160,15 @@ class WearTalkService : Service() {
             stopSelf()
             return
         }
-        if (!running.compareAndSet(false, true)) return
+        if (!running.compareAndSet(false, true)) {
+            if (ending) {
+                nextStart = startIntent(this, nodeId, main, todoId, todoTitle, replace)
+                startForeground(NOTIFICATION_ID, buildOngoingNotification(live = false, muted = false, startedElapsed = SystemClock.elapsedRealtime()), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            }
+            return
+        }
 
+        link = TalkLink(running, { SystemClock.elapsedRealtime() })
         sessionStartedElapsed = SystemClock.elapsedRealtime()
         lostSinceElapsed = 0L
         stats = TalkAudioStats({ SystemClock.elapsedRealtime() })
@@ -186,54 +202,73 @@ class WearTalkService : Service() {
             .put("replace", replace)
             .toString()
 
-        var node = nodeId
-        var resuming = false
-        try {
-            setupAudioOutput()
-            startPlaybackThread()
-            startHeartbeat()
-            while (running.get()) {
-                var opened: ChannelClient.Channel? = null
-                try {
-                    opened = Tasks.await(client.openChannel(node, path), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
-                    channel = opened
-                    val inStream = Tasks.await(client.getInputStream(opened), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
-                    val outStream = Tasks.await(client.getOutputStream(opened), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
-                    inputStream = inStream
-                    outputStream = outStream
-                    lastInboundElapsed = SystemClock.elapsedRealtime()
-                    writeControl(if (resuming) JSONObject().put("op", "resume").toString() else startMsg)
-                    writePing()
-                    readLoop(inStream)
-                } catch (_: Exception) {
-                    // the channel couldn't open, or dropped
-                } finally {
-                    closeChannelResources(client, opened)
-                }
-                if (!running.get()) break
+        val side = object : TalkLink.Side {
+            private var node = nodeId
+            private var opened: ChannelClient.Channel? = null
+
+            override fun open() {
+                val next = Tasks.await(client.openChannel(node, path), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
+                opened = next
+                channel = next
+                inputStream = Tasks.await(client.getInputStream(next), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
+                outputStream = Tasks.await(client.getOutputStream(next), CHANNEL_TIMEOUT_SEC, TimeUnit.SECONDS)
+                lastInboundElapsed = SystemClock.elapsedRealtime()
+            }
+
+            override fun hello(resuming: Boolean) {
+                writeControl(if (resuming) JSONObject().put("op", "resume").toString() else startMsg)
+            }
+
+            override fun ping() = writePing()
+
+            override fun read() {
+                inputStream?.let { readLoop(it) }
+            }
+
+            override fun close() {
+                closeChannelResources(client, opened)
+                opened = null
+            }
+
+            override fun writeEnd(): Boolean {
+                writeStats()
+                return writeControl(JSONObject().put("op", "end").toString())
+            }
+
+            override fun dropped(): Boolean {
                 val current = WatchStore.liveTalkState.value
                 if (current !is LiveTalkUiState.Live) {
                     // Dropped before it was live: the phone is away
                     val next = LiveTalkLogic.reduceConnectionLost(current, getString(R.string.talk_connection_lost))
                     WatchStore.setLiveTalkState(next)
                     if (next is LiveTalkUiState.PhoneNotConnected) WatchStore.setPhoneConnected(false)
-                    break
+                    return false
                 }
                 val now = SystemClock.elapsedRealtime()
                 if (lostSinceElapsed == 0L) lostSinceElapsed = now
                 if (now - lostSinceElapsed > RECONNECT_WINDOW_MS) {
                     WatchStore.setLiveTalkState(LiveTalkLogic.reduceConnectionLost(current, getString(R.string.talk_connection_lost)))
-                    break
+                    return false
                 }
-                resuming = true
                 stats.reconnected()
                 val next = LiveTalkLogic.reduceReconnecting(current)
                 WatchStore.setLiveTalkState(next)
                 syncMicCapture(next)
                 playout.clear()
+                return true
+            }
+
+            override fun again() {
                 runCatching { Thread.sleep(RECONNECT_PAUSE_MS) }
                 node = PhoneBridge.phoneNodeId(app) ?: node
             }
+        }
+        try {
+            setupAudioOutput()
+            startPlaybackThread()
+            startHeartbeat()
+            // End pressed before this ran waits on the one it was pressed on
+            link?.run(side)
         } catch (_: Exception) {
             if (running.get()) {
                 WatchStore.setLiveTalkState(
@@ -247,7 +282,14 @@ class WearTalkService : Service() {
             val drainMs = if (endState is LiveTalkUiState.Ended && endState.reason == "goodbye") GOODBYE_DRAIN_MS else 0L
             teardownAudioOutput(drainMs)
             channel = null
-            cleanupForeground()
+            val next = nextStart
+            nextStart = null
+            if (next == null) {
+                cleanupForeground()
+            } else {
+                wakeLock?.let { if (it.isHeld) runCatching { it.release() } }
+                runCatching { startService(next) }.onFailure { cleanupForeground() }
+            }
         }
     }
 
@@ -272,6 +314,7 @@ class WearTalkService : Service() {
                     keptElapsed = SystemClock.elapsedRealtime()
                     sendKeep()
                 }
+                if (ending) continue
                 if (SystemClock.elapsedRealtime() - lastInboundElapsed > SILENT_LOST_MS) runCatching { inputStream?.close() }
             }
         }, "MachineTalkBeat").apply {
@@ -286,7 +329,7 @@ class WearTalkService : Service() {
             lastInboundElapsed = SystemClock.elapsedRealtime()
             when (frame.type) {
                 WatchTalkProtocol.TYPE_AUDIO_PCM16 -> {
-                    if (frame.payload.isNotEmpty()) {
+                    if (frame.payload.isNotEmpty() && !ending) {
                         stats.voiceIn(frame.payload)
                         enqueuePlayback(frame.payload)
                     }
@@ -313,6 +356,11 @@ class WearTalkService : Service() {
     private fun handlePhoneControl(raw: String) {
         val obj = runCatching { JSONObject(raw) }.getOrNull() ?: return
         val op = obj.optString("op", obj.optString("type", ""))
+        if (ending) {
+            // Ended here already: the phone's last word on it only means it has the End
+            if (op == "ended" || op == "error") running.set(false)
+            return
+        }
         val current = WatchStore.liveTalkState.value
         val nowMs = SystemClock.elapsedRealtime()
 
@@ -437,8 +485,11 @@ class WearTalkService : Service() {
 
     private fun endSession(sendEndToPhone: Boolean, reason: String, message: String) {
         val current = WatchStore.liveTalkState.value
-        running.set(false)
+        if (ending) return
+        val ended = link
+        if (running.get()) ended?.end()
         stopMicCapture()
+        playout.clear()
         if (LiveTalkLogic.isActive(current)) {
             WatchStore.setLiveTalkState(
                 LiveTalkUiState.Ended(
@@ -450,11 +501,11 @@ class WearTalkService : Service() {
                 ),
             )
         }
-        CONTROL_WORKER.execute {
-            if (sendEndToPhone) {
-                writeStats()
-                writeControl(JSONObject().put("op", "end").toString())
-            }
+        if (!running.get() || ended == null) return
+        // Closing the channel at once (as before) could throw away what still waited in it, the End with it: the Talk on the
+        // Machine then went on for 20 more seconds. The phone closes its side once it has the End.
+        END_WORKER.execute {
+            ended.finishEnd(connected = sendEndToPhone && outputStream != null) { nextStart != null }
             runCatching { inputStream?.close() }
             runCatching { outputStream?.close() }
         }
@@ -706,10 +757,8 @@ class WearTalkService : Service() {
 
     // ---- Channel helpers ----
 
-    private fun writeControl(json: String) {
-        safeWrite { out ->
-            WatchTalkProtocol.writeJsonFrame(out, seqOut.getAndIncrement(), nowTs(), json)
-        }
+    private fun writeControl(json: String): Boolean = safeWrite { out ->
+        WatchTalkProtocol.writeJsonFrame(out, seqOut.getAndIncrement(), nowTs(), json)
     }
 
     /** The watch's audio numbers for the phone (and from there the Machine's log): no audio, no words. */
@@ -722,6 +771,8 @@ class WearTalkService : Service() {
         s.set("bt", if (bluetoothActive) 1 else 0)
         s.set("rtt", lastRttMs)
         s.set("target", playout.target)
+        s.set("queue", playout.worstQueueMs())
+        s.set("drain", playout.drainedMs)
         s.set("mid_under", playout.midUnderruns)
         val obj = JSONObject().put("op", "stats")
         for ((k, v) in s.summary(playout.underruns, playout.skips, playout.drops)) obj.put(k, v)
@@ -743,11 +794,10 @@ class WearTalkService : Service() {
         }
     }
 
-    private fun safeWrite(block: (OutputStream) -> Unit) {
-        val out = outputStream ?: return
-        synchronized(writeLock) {
-            runCatching { block(out) }
-        }
+    /** False when there is no channel, or it is gone. */
+    private fun safeWrite(block: (OutputStream) -> Unit): Boolean {
+        val out = outputStream ?: return false
+        return synchronized(writeLock) { runCatching { block(out) }.isSuccess }
     }
 
     private fun nowTs(): Int = (SystemClock.elapsedRealtime() and 0x7FFFFFFFL).toInt()
@@ -896,6 +946,17 @@ class WearTalkService : Service() {
         private const val SILENT_LOST_MS = 10_000L
 
         private val CONTROL_WORKER = Executors.newSingleThreadExecutor()
+        private val END_WORKER = Executors.newSingleThreadExecutor()
+
+        private fun startIntent(context: Context, nodeId: String, main: Boolean, todoId: String, todoTitle: String, replace: Boolean) =
+            Intent(context, WearTalkService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_NODE_ID, nodeId)
+                putExtra(EXTRA_MAIN, main)
+                putExtra(EXTRA_TODO_ID, todoId)
+                putExtra(EXTRA_TODO_TITLE, todoTitle)
+                putExtra(EXTRA_REPLACE, replace)
+            }
 
         /**
          * Pre-flight check BEFORE starting the foreground service or opening the mic:
@@ -941,15 +1002,7 @@ class WearTalkService : Service() {
                     WatchStore.setLiveTalkState(LiveTalkUiState.PhoneNotConnected(main, todoId, todoTitle))
                     return@execute
                 }
-                val intent = Intent(app, WearTalkService::class.java).apply {
-                    action = ACTION_START
-                    putExtra(EXTRA_NODE_ID, node)
-                    putExtra(EXTRA_MAIN, main)
-                    putExtra(EXTRA_TODO_ID, todoId)
-                    putExtra(EXTRA_TODO_TITLE, todoTitle)
-                    putExtra(EXTRA_REPLACE, replace)
-                }
-                ContextCompat.startForegroundService(app, intent)
+                ContextCompat.startForegroundService(app, startIntent(app, node, main, todoId, todoTitle, replace))
             }
         }
 

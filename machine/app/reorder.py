@@ -114,8 +114,8 @@ class ReorderTemplate(routine_templates.Template):
         reply that isn't one: didn't work, and the next run reads the same mail again."""
         areas = {}
         for c in found:
-            account = self.cleanup_account(c['account'])
-            areas[c['id']] = 'personal' if not account or todo_areas.area_of_account(account) == todo_areas.PERSONAL else 'work'
+            mailbox = self.cleanup_account(c['account'])
+            areas[c['id']] = 'personal' if not mailbox or todo_areas.area_of_account(mailbox) == todo_areas.PERSONAL else 'work'
         text = self.reorder_ask(reorder.prompt(found, areas))
         answer = reorder.reply(text)
         if answer is None:

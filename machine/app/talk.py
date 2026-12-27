@@ -242,13 +242,12 @@ class TalkApp(TalkSteps):
         if name == 'talk_alive':
             if sent := gpt_live.sent_log(args.get('sent')):
                 LOG.info('talk live to the voice: %s', sent)
-            return self.talk.alive(args.get('id'))
+            return self.talk.alive(args.get('id'), talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None)
         if name == 'talk_end':
-            if isinstance(args.get('audio'), dict):
-                # The watch Talk's audio summary from the phone (sample rates, packet timing, buffer fill, underruns):
-                # numbers under short names only, one line, so a crackle report can be read from the log
-                LOG.info('talk wear audio %s', json.dumps(talk_audio_summary(args['audio']), separators=(',', ':'), sort_keys=True))
-            return self.talk.end(args.get('id'), env, closed=args.get('closed') is True)
+            # audio: the watch Talk's summary from the phone (sample rates, packet timing, buffer fill, underruns): numbers
+            # under short names only, one line, so a crackle report can be read from the log
+            return self.talk.end(args.get('id'), env, closed=args.get('closed') is True,
+                                 sound=talk_audio_summary(args['audio']) if isinstance(args.get('audio'), dict) else None)
         if name == 'talk_line':
             with self.store.connect() as db:
                 kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)

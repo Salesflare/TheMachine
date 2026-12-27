@@ -21,6 +21,7 @@ from machine.learning import facts_once
 from machine.learning import history_untie
 from machine.skills import learned_renames
 from machine.help import chat as help_chat
+import model_check
 import model_service
 import help_topics
 from machine.sources import imap_mail
@@ -135,9 +136,9 @@ def outlook_photos_ask(db, account, missing, at):
 LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', browser_history.PREPARE)
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
-LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
+LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'prompt_cut', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'steering', 'talk_live_watch', 'detail_sources')
+               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'detail_sources')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -534,6 +535,11 @@ class WorkersApp:
                     result_search.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('result passages backfill error=%s', type(error).__name__)
+            try:  # what the owner does again and again, counted once a day (machine/routines/drains.py; `time_drains`, off)
+                with cpu.step('time_drains'):
+                    self.time_drains_step()
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('time drains error=%s', type(error).__name__)
             try:  # What's new: the morning's pick from the pool, once a day (machine/store/whats_new.py)
                 with cpu.step('whats_new'):
                     self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model(), config=self.config)
@@ -628,18 +634,23 @@ class WorkersApp:
 
     def claude_trial_worker(self):
         """With `own_loop` on and OpenClaw on too, a Claude plan does its short trial here, so our own engine may take the work it is switched on
-        for. Without OpenClaw, turning it off did that. Never beside other work; one that failed is tried again after an hour, then a day."""
+        for. Without OpenClaw, turning it off did that. Never beside other work; one that failed is tried again after an hour, then a day.
+        Where our engine is the default of a self-hosted Machine, model_trial_worker does it for every model."""
         wait, failed = 60, 0
         while not self.stop.wait(wait):
             wait = 300
             try:
-                if not feature_flags.on(self.config, 'own_loop') or openclaw_off.on(self.config):
+                if not feature_flags.on(self.config, 'own_loop') or openclaw_off.on(self.config) or feature_flags.first(self.config):
                     continue
                 from machine import openclaw_switch  # only with the flag, as in recall_worker
                 with self.store.connect() as db:
                     busy = openclaw_switch.running(db)
+                    found = model_check.last(db)
+                    away = any(model_check.away(found, name, now()) for name in ('claude-cli', 'anthropic'))  # down: a try now would only make it wait longer
                 if busy:
                     wait = 60
+                    continue
+                if away:
                     continue
                 code = openclaw_switch.prove_claude(self.config)
                 if code:
@@ -647,6 +658,16 @@ class WorkersApp:
             except Exception as error:  # noqa: BLE001 - tried again; never stops the service
                 wait = 3600
                 LOG.error('claude trial error=%s', type(error).__name__)
+
+    def model_trial_worker(self):
+        """A model none of us checked proves itself to our own engine once, at a quiet moment (machine/quiet_trial.py)."""
+        while not self.stop.wait(300):
+            try:
+                if feature_flags.first(self.config):
+                    from machine import quiet_trial  # as in recall_worker
+                    quiet_trial.step(self.config, self.store.connect)
+            except Exception as error:  # noqa: BLE001 - looked at again; never stops the service
+                LOG.error('model trial error=%s', type(error).__name__)
 
     def enrichment_worker(self):
         """Organization and work contact data from the configured enrichment service: a few domains (and people) every ten minutes, each

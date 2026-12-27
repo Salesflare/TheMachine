@@ -1,6 +1,6 @@
 """Every package of the skills and the connection, from one source: claude-plugin/ (docs/ai-connections.md, The skills).
 The skill texts are written once, in claude-plugin/skills/<name>/; what only one marketplace wants (a title, a listing,
-the sign-in addresses) is below and added here. A packaged skill's text is always the source's.
+the sign-in addresses) is below and added here. A packaged skill's text is always the source's; for ClawHub, with OpenClaw's tool names (for_openclaw).
 
   <name>-skill.zip                claude.ai and Claude Desktop (Customize, Skills): the folder, its SKILL.md and license inside
   <name>-clawhub.zip              ClawHub: the files at the top, as `clawhub publish` sends them, with its metadata
@@ -16,6 +16,7 @@ checks out only this file and claude-plugin/, so everything it needs is in those
 from __future__ import annotations
 
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -27,6 +28,10 @@ ICON = PLUGIN / '.claude-plugin' / 'icon.png'
 CORE = 'the-machine'  # the skill Settings, Apps links
 RELEASED = {'claude': f'{CORE}-skill.zip', 'clawhub': f'{CORE}-clawhub.zip'}
 PLUGIN_ZIP, OPENAI_ZIP = 'the-machine-claude-plugin.zip', 'the-machine-openai-plugin.zip'
+# The skills on ClawHub are for OpenClaw: raise this when a text or the changes for OpenClaw below change. Published from 1.2.2 on without the
+# words on Settings, Apps, OpenClaw: those wait until everyone has the release with that row
+CLAWHUB_VERSION = '1.2.3'
+HELP = 'https://themachine.computer/help/ai-connections'
 SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/{}.schema.json'
 WHEN = (2026, 1, 1, 0, 0, 0)
 
@@ -130,13 +135,35 @@ def claude_skill(name):
     return {**{f'{name}/{rel}': data for rel, data in skill_files(name).items()}, f'{name}/LICENSE': (SKILLS / 'LICENSE').read_bytes()}
 
 
+# OpenClaw reads a skill in the middle of any chat, also one that has nothing to do with the owner's own things: their words go to The
+# Machine only when the request is about those (ClawHub's audit of 1.2.1 asked for that too)
+NARROWED = (
+    ('The Machine connects over MCP (`https://mcp.themachine.computer/mcp`, OAuth).\n\n', ''),
+    ("## At the start of a chat\n\nRead the server's brief or call `get_brief` with the owner's request as `topic`. Don't repeat it back. Without\n`get_brief`, use `list_todos`.",
+     "## When a request is about the owner's own work, people or plans\n\nCall `get_brief` with a few words on what it is about as `topic`. Don't repeat it back. Without `get_brief`, use\n"
+     "`list_todos`. For anything else, ask The Machine nothing and send it nothing."),
+    ('## Before you draft anything for the owner\n', '## Before you write in the owner\'s name to someone they know\n'))
+
+
+def for_openclaw(body):
+    """The text as OpenClaw needs it: it puts the server's name before a tool's, keeps most tools behind a search, and is connected on
+    The Machine's own page. Every `name_like_this` is a tool (tests/test_skill_package.py)."""
+    for said, instead in NARROWED:
+        body = body.replace(said, instead)
+    body = re.sub(r'`([a-z]+(?:_[a-z]+)+)`', r'`the-machine__\1`', body)
+    body = body.replace(HELP, HELP + ' or, in The Machine, Settings, Apps, OpenClaw')
+    title, _, rest = body.lstrip().partition('\n\n')
+    return (f'\n{title}\n\nThe Machine\'s tools have names like `the-machine__list_todos`. Not in your list? Look for them with `tool_search`. '
+            f'No tool like that there either: The Machine isn\'t connected.\n\n{rest}')
+
+
 def clawhub_skill(name):
-    """ClawHub: the version and the metadata its registry reads join the frontmatter, and the account note it asks for is
+    """ClawHub, for OpenClaw (for_openclaw): the version and the metadata its registry reads join the frontmatter, and the account note it asks for is
     in README.md. No license: everything on ClawHub is MIT-0, and it takes no other terms."""
     out, listed = skill_files(name), LISTED[name]
     head, body = split(out['SKILL.md'].decode('utf-8'))
     extra = {'openclaw': {'homepage': manifest()['homepage']}}
-    out['SKILL.md'] = f"---\n{head}\nversion: {manifest()['version']}\nmetadata: {json.dumps(extra)}\n---\n{body}".encode('utf-8')
+    out['SKILL.md'] = f"---\n{head}\nversion: {CLAWHUB_VERSION}\nmetadata: {json.dumps(extra)}\n---\n{for_openclaw(body)}".encode('utf-8')
     out['README.md'] = f"# {listed['title']}\n\n{listed['clawhub']['note']}\n".encode('utf-8')
     return out
 

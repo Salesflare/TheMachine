@@ -61,7 +61,7 @@ class Unavailable(Exception):
     """No answer now: no model, too many questions, or the model run failed. Its text is for the owner. reason: 'late'
     when the model took longer than the turn may (too_long), 'busy' when the turn never started because another
     `openclaw` command held the slot all along (busy), 'refused' when the Gateway refused the turn's thinking level for
-    its model (asked again, it refuses again), 'plan_limit' when the owner's ChatGPT plan is at its limit, 'signed_out' when Claude Code said its sign-in ended, else None: other places that ask a model say which one the
+    its model (asked again, it refuses again), 'plan_limit' when the owner's ChatGPT or Claude plan is at its limit, 'signed_out' when Claude Code said its sign-in ended, else None: other places that ask a model say which one the
     owner gets (machine/app/search_ask.py ask_error)."""
 
     def __init__(self, *args, reason=None):
@@ -359,7 +359,8 @@ def openclaw_model_run(config, text, model=None, thinking=None, timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
             raise too_long() from None
         except claude_print.Failed as error:  # its own words stay here; that its sign-in ended is what a caller can act on
-            raise Unavailable(t('Help can’t reach your model right now.'), reason='signed_out' if claude_signin.said_signed_out(error) else None) from None
+            limited = isinstance(error, claude_print.Limited)
+            raise Unavailable(t('Your Claude plan is at its limit.') if limited else t('Help can’t reach your model right now.'), reason='plan_limit' if limited else 'signed_out' if claude_signin.said_signed_out(error) else None) from None
     if openclaw_off.on(config):  # no way through OpenClaw is left
         raise Unavailable(t('Help can’t reach your model right now.'))
     args =[str((config or {}).get('openclaw') or 'openclaw'), 'infer', 'model', 'run', '--gateway', '--json', '--prompt', text]

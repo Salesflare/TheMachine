@@ -15,7 +15,7 @@ import logging
 from machine.help import chat as help_chat
 import i18n
 import model_service
-from machine.routines import discoveries
+from machine.routines import defaults, discoveries, opportunities
 from machine.graph import core as graph
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
@@ -41,16 +41,50 @@ class DiscoverTemplate(routine_templates.Template):
             return True  # its pass is running
         with self.store.connect() as db:
             lines, _ = discoveries.context(db, self.config.get('accounts', []), timeutil.clock())
-        if not lines:
+        why = i18n.t('Nothing to go on yet') if not lines else self.discover_no_search()
+        if not why and not routines.is_test(run) and self.discover_most() == 0:
+            why = i18n.t('Enough new to-dos for this week')
+        if why:  # before any model call
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                routines.report(db, run['id'], nothing=True, why=i18n.t('Nothing to go on yet'), stamp=self.routines_stamp())
+                routines.report(db, run['id'], nothing=True, why=why, stamp=self.routines_stamp())
             return True
         if self.routine_held(run):  # the usage budget, or another wait of its (App.routine_held)
             return True  # a next step
         self.background_started()
         self.routine_spawn(lambda _: self.discover_pass(run), run['id'])
         return True
+
+    def ready(self):
+        """There is something to go on, and a search can really run."""
+        with self.store.connect() as db:
+            lines, _ = discoveries.context(db, self.config.get('accounts', []), timeutil.clock())
+        return bool(lines) and self.discover_missing() == ''
+
+    def discover_missing(self):
+        """Why no search can run (signin_search.missing); '' when one can."""
+        if getattr(self, 'discover_web_search', None):
+            return ''
+        with self.store.connect() as db:
+            lookups = enrichment.people_on(db)
+        return signin_search.missing(self.config, lookups)
+
+    def discover_no_search(self):
+        """What the run says when no search can run, with what turns it on; None when one can, or may."""
+        missing = self.discover_missing()
+        if missing == 'ai':
+            return i18n.t('Nothing was looked up. The AI you use here can’t search the web for this. Choose ChatGPT or Claude under Settings, Model to turn it on.')
+        if missing == 'lookups':
+            return i18n.t('Nothing was looked up. Turn on Look up work contacts in Settings: it also allows web searches.')
+        return i18n.t('Nothing was looked up. Web search is off in this Machine’s configuration (meeting_prep_signin_search).') if missing else None
+
+    def discover_most(self):
+        """How many finds this run may make: discoveries.FINDS, within what the weekly routines have left (defaults.week_left)."""
+        with self.store.connect() as db:
+            discoveries.ensure(db)
+            opportunities.ensure(db)
+            left = defaults.week_left(db, timeutil.clock())
+        return discoveries.FINDS if left is None else min(discoveries.FINDS, left)
 
     def discover_spend(self, budget, cost):
         """Takes cost from the run's budget, or raises OverBudget when what is left can't cover it."""
@@ -122,7 +156,7 @@ class DiscoverTemplate(routine_templates.Template):
         wish = '' if routine_templates.is_own('discover', words) else words
         areas = [a for a in ('work', 'personal') if any(x['area'] == a for x in lines)] or ['personal']
         budget = {'left': discoveries.RUN_TOKENS}
-        state = {'searches': discoveries.SEARCHES, 'busy': False, 'paid': None, 'topics': [], 'finds': 0}
+        state = {'searches': discoveries.SEARCHES, 'busy': False, 'paid': None, 'topics': [], 'finds': 0, 'most': discoveries.FINDS if test else self.discover_most()}
         made, shown, why = [], [], None
         for area in areas:
             try:
@@ -181,8 +215,12 @@ class DiscoverTemplate(routine_templates.Template):
                     state['busy'] = True  # another search runs: what was found is read, the rest waits for the next run
                     break
                 state['searches'] -= 1
+                if got is None:  # it failed: this topic wasn't looked up
+                    continue
                 topic['searched'] = True
                 topic['raw'] += [r for r in got or () if isinstance(r, dict)]
+        if not any(t.get('searched') for t in picked) and not state['busy']:
+            return [], i18n.t('The web search didn’t work this time')
         taken = set()
         with self.store.connect() as db:
             for topic in picked:
@@ -217,7 +255,7 @@ class DiscoverTemplate(routine_templates.Template):
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 discoveries.saw(db, [r for t in picked for r in t['results']], stamp)  # read: never read again
-        kept = kept[:max(0, discoveries.FINDS - state['finds'])]
+        kept = kept[:max(0, state['most'] - state['finds'])]
         return kept, None if kept else i18n.t('Nothing that would change what you do')
 
     def discover_account(self, area, cited=()):
@@ -251,4 +289,5 @@ class DiscoverTemplate(routine_templates.Template):
         with self.store.connect() as db:
             discoveries.ensure(db)
             discoveries.found(db, saved['id'], topic.get('id'), find['title'], self.routines_stamp())
+            defaults.first(db, run['routine_id'], saved['id'])
         return saved['id']

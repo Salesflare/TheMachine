@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 71
+SCHEMA_VERSION = 72
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -91,11 +91,12 @@ MIGRATIONS = {
     68: 'doc_meaning, doc_meaning_state and doc_off: which project a kept document is close to by meaning, and what the owner took off, ids only (machine/graph/doc_meaning.py), new tables, empty',
     69: 'doc_meaning_projects: how each project was when documents were last compared with it by meaning, counts and days only (machine/graph/doc_meaning.py), a new table, empty',
     70: 'todo_vectors: what the open to-dos\' starts search with, kept across restarts, sealed where messages are (machine/search/asked_vectors.py), a new table, filled a few at a time',
-    71: 'detail_sources: what each source says of a detail about someone (machine/sources/detail_sources.py), a new table, filled a batch at a time once its flag is on',
+    71: 'time_drain_times and time_drain_mark: what the owner does again and again, hashes, times and ids only (machine/routines/drains.py), new tables, empty',
+    72: 'detail_sources: what each source says of a detail about someone (machine/sources/detail_sources.py), a new table, filled a batch at a time once its flag is on',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '41b5007db6709071d8cedc186c2a6d067de4c68485b100d92da5c214cfee5a3d'
+TABLES_DIGEST = '8b17ae99b4c55d028b196b05fbbf6868a6b53f33a0efad0442632fd9ff29e9b3'
 
 
 def tables_digest(names):

@@ -1,6 +1,7 @@
 """The owner's taps and replies on The Machine's Telegram messages while it talks to the bot itself (machine/delivery/telegram_bot.py):
 what the OpenClaw plugin's Telegram handler does (openclaw-plugin/index.ts), through the same actions with the same checks. Only the
 owner's private chat with the bot counts; everything else is left unanswered."""
+import contextlib
 import json
 import re
 import sqlite3
@@ -15,6 +16,7 @@ from machine.app import telegram_chat
 from machine.dashboard_link import dashboard_link
 from machine.delivery import deliver, telegram_bot as bot, telegram_review
 from machine import openclaw_cli, openclaw_gateway, todo_states
+from machine.store import telegram_said
 from machine.voice import voice_notes
 import next_actions
 
@@ -34,15 +36,19 @@ UNKNOWN = 'That button did nothing: it is not one this Machine knows. Please use
 def listen(app, after=None):
     """The bot's one reader, until the app stops. The Machine's own bot is read whatever OpenClaw does, until it is another one or gone.
     OpenClaw's: while its Gateway runs here (it is being turned off, or brought back) that is the reader, and this one waits. A lean Gateway (`openclaw_off: "lean"`) runs too, with its Telegram off."""
-    pause, owed, own = 0, [], bot.own(app.config).get('id')
+    pause, own = 0, bot.own(app.config).get('id')
+    owed = app.__dict__.setdefault('_telegram_owed', [])
     me = app.telegram_reader = object()
-    telegram_chat.resume(app)
+    telegram_chat.resume(app, lambda message, key: hear(app, message, key))
     while not app.stop.wait(pause):
         if app.telegram_reader is not me or own and bot.own(app.config).get('id') != own:
             return  # also when the same bot was connected again, which started a reader of its own
         if own in bot.openclaw_bots(app.config)[0] if own else app.config.get('openclaw_off') != 'lean' and openclaw_gateway.running(app.config):
-            pause = 60 if own else 15
+            pause, after = 60 if own else 15, let_go(app, after)
             continue
+        if not pause:
+            with contextlib.suppress(sqlite3.Error):
+                telegram_chat.tell_owed(app)
         try:
             while owed:
                 write(app, owed[0])
@@ -67,6 +73,15 @@ def listen(app, after=None):
                 if ours(app, update):
                     owed.append(i18n.t('Your Machine did not answer just now, so nothing was done. Tap the button again in a minute.') if update.get('callback_query') else
                                 i18n.t('Your reply was not saved. Please send it again in a minute.'))
+    let_go(app, after)
+
+
+def let_go(app, after):
+    """Tells Telegram what we have, which the next question would: whoever reads this bot next doesn't get it again."""
+    if after:
+        with contextlib.suppress(OSError, ValueError, KeyError, bot.Refused):
+            bot.call(app.config, 'getUpdates', {'timeout': 0, 'limit': 1, 'offset': after})
+    return None
 
 
 def saved(app, update):
@@ -96,20 +111,25 @@ def handle(app, update):
     if tap:
         Tap(app, tap).answer()
     elif message.get('text') in ('/start', '/start machine'):
-        write(app, i18n.t('Your to-dos come here. You can also ask me anything here, or tell me what to do.'))
+        inform(app, i18n.t('Your to-dos come here. You can also ask me anything here, or tell me what to do.'))
     elif message.get('text'):
         said(app, message)
-    elif sound := message.get('voice') or message.get('audio'):
-        threading.Thread(target=spoken, args=(app, message, sound), name='telegram-voice', daemon=True).start()  # taps go on meanwhile
+    elif message.get('voice') or message.get('audio'):
+        if key := telegram_chat.came(app, message):
+            hear(app, message, key)
     elif message.get('caption'):
         said(app, {**message, 'text': message['caption']})
     elif message.get('photo') or message.get('document'):
         telegram_chat.take(app, message)
     else:
-        write(app, i18n.t('I can’t read that here. Please write it in words.'))
+        inform(app, i18n.t('I can’t read that here. Please write it in words.'))
 
 
-def spoken(app, message, sound):
+def hear(app, message, key):
+    threading.Thread(target=spoken, args=(app, message, message.get('voice') or message['audio'], key), name='telegram-voice', daemon=True).start()  # taps go on meanwhile
+
+
+def spoken(app, message, sound, key):
     """A voice message, written down as those from WhatsApp are (machine/voice/voice_notes.py), then as if typed. The sound is kept nowhere."""
     text = ''
     with telegram_chat.typing(app):
@@ -122,26 +142,41 @@ def spoken(app, message, sound):
                         else way and voice_notes.transcribe(app.config, file, openclaw_cli.run)) or ''
         except (OSError, ValueError, KeyError, bot.Refused, openclaw_cli.SlotBusy) as error:
             LOG.info('telegram voice not written down error=%s', type(error).__name__)
+    if not text and app.stop.is_set():
+        return None  # cut off by the stop: written down at the next start
     if not text:
-        return write(app, i18n.t('I couldn’t make out that voice message. Please type it, as a reply to my question.' if message.get('reply_to_message') else
+        return telegram_chat.only_say(app, key, i18n.t('I couldn’t make out that voice message. Please type it, as a reply to my question.' if message.get('reply_to_message') else
                                  'I couldn’t make out that voice message. Please type it.'))
-    return said(app, {**message, 'text': text})
+    return said(app, {**message, 'text': text}, key)
 
 
-def said(app, message):
+def said(app, message, key=None):
     """A reply to a to-do's question, else something for the chat (telegram_chat.py). What the owner forwards is someone else's words,
     never their answer."""
     reply = message.get('reply_to_message') or {}
     result = {} if message.get('forward_origin') else app.action('feedback_reply', {'text': message['text'], 'message_id': str(message['message_id']), 'timestamp': message.get('date'), 'bot': bot.own(app.config).get('id'),
                                            'reply_to_id': str(reply['message_id']) if reply.get('message_id') else ''})
+    if not result.get('handled') and not result.get('cancelled'):
+        return telegram_chat.take(app, message, key)
+    if key:
+        with app.store.connect() as db:
+            telegram_said.drop(db, key)
     if result.get('cancelled'):
-        write(app, i18n.t('Canceled.'))
-    elif not result.get('handled'):
-        telegram_chat.take(app, message)
+        inform(app, i18n.t('Canceled.'))
 
 
 def write(app, text, rows=()):
     bot.call(app.config, 'sendMessage', {'chat_id': str(app.config['telegram_owner']), 'text': text[:bot.LIMIT], 'reply_markup': {'inline_keyboard': list(rows)}})
+
+
+def inform(app, text):
+    """write(), for what is done already: when it can't go now, it goes once Telegram is back."""
+    try:
+        write(app, text)
+    except (bot.Refused, bot.NotReached, bot.Unclear) as error:
+        LOG.info('telegram answer not sent error=%s code=%s', type(error).__name__, getattr(error, 'code', '-'))
+        if bot.not_sent(error):
+            app.__dict__.setdefault('_telegram_owed', []).append(text)
 
 
 class Tap:
@@ -161,11 +196,11 @@ class Tap:
                     return self.separate(action, *found.groups())
             found = CARD.fullmatch(value)
             return self.card(*found.groups()) if found else self.say(i18n.t(UNKNOWN))
-        except bot.Refused as refused:  # the message is gone or too old to change; what was asked is done
-            LOG.info('telegram answer refused code=%s', refused.code)
+        except (bot.Refused, bot.NotReached, bot.Unclear) as error:  # the message is gone or too old to change, or Telegram is away; what was asked is done
+            LOG.info('telegram answer not sent error=%s code=%s', type(error).__name__, getattr(error, 'code', '-'))
 
     def say(self, text):
-        write(self.app, text)
+        inform(self.app, text)
 
     def buttons(self, rows):
         try:

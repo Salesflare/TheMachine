@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
 from machine import openclaw_switch  # noqa: E402
-from machine.engine import account, host, route as routes, trial  # noqa: E402
+from machine.engine import account, host, route as routes, trial, trial_price  # noqa: E402
 from machine.engine.kinds import once  # noqa: E402
 from test_engine_route import Settings  # noqa: E402
 
@@ -266,6 +266,43 @@ class Trials(Settings):
             self.assertNotIn('code word', json.dumps(server.asked))  # it is known how much it takes, and it is paid for
             self.assertEqual(once.run(self.config, 'Hello', engine=self.engine), 'OK, fine.')
             self.assertEqual(server.wrong, [])
+
+    def test_by_itself_it_stays_under_its_limit(self):
+        server = self.server('responses', key='sk-fake-' + 'k' * 24 + 'openai')
+        for model, looked in (('gpt-6-astra', False), ('gpt-6.2-sol', True)):
+            self.openclaw('openai/' + model, profiles={'openai': ('openai', 'api_key')})
+            with mock.patch.dict(routes.PROVIDERS, openai=('responses', server.at + '/v1', ('OPENAI_API_KEY',))), mock.patch.object(trial, 'WEB', '127.0.0.1'):
+                way = routes.untried(self.config, 'openai', model)
+                self.assertIsNone(trial.run(self.config, way, self.engine, by_itself=True))
+                self.assertEqual((routes.route(self.config).searches(), trial.row(self.config, way).get('skipped')), (looked, None if looked else ['search']))
+                self.assertIsNone(self.tried(way))  # the owner's press: all of it
+                self.assertTrue(routes.route(self.config).searches())
+        long = lambda server: max((len(re.findall('Item', json.dumps(a))) for a in server.asked), default=0) * 18  # noqa: E731
+        for name, pages, cost, expected in (('runs here', models(max_model_len=64_000), None, 16_000), ('a gateway that says no price', models(context_length=64_000), None, 8_000),
+                                            ('a cheap one', models(context_length=64_000), {'input': 0.3, 'output': 1.2}, 16_000)):
+            with self.subTest(name):
+                server = self.server(pages=pages)
+                self.assertIsNone(trial.run(self.config, self.own(server, **({'cost': cost} if cost else {})), self.engine, by_itself=True))
+                self.assertAlmostEqual(long(server), expected, delta=20)
+        way = self.own(self.server(pages=models(context_length=64_000)), cost={'input': 30, 'output': 180})
+        self.assertEqual(trial.run(self.config, way, self.engine, by_itself=True), 'dear')
+
+    def test_the_purse(self):
+        for rate in ((10e-6, 50e-6), (5e-6, 30e-6), (1e-7, 5e-7)):  # the most every call could cost, all of them after each other
+            purse = trial_price.Purse(rate)
+            spent, keep = 0, (1_200, 600)
+            for tokens, rounds in ((700, 3), (None, 1), (1_200, 1), (1_200, 1)):
+                tokens = tokens or purse.text(16_000, keep)
+                most = purse.answer(tokens, rounds)
+                purse.used(tokens * rounds, most * rounds)
+                spent += (tokens * rate[0] + most * rate[1]) * rounds if most else 0
+                self.assertLessEqual(spent, trial_price.LIMIT + 1e-9)
+        self.assertEqual(trial_price.Purse().answer(10 ** 9), trial_price.MOST)
+        price = {'data': [{'id': 'm', 'context_length': 64_000, 'pricing': {'prompt': '0.000002', 'completion': '0.00001'}}]}
+        way = self.own(self.server(pages={'/v1/models': price}))
+        rate = trial_price.rate(way, trial.server(way), {}, True)
+        self.assertAlmostEqual(rate[0] * 1e6, 2)
+        self.assertAlmostEqual(rate[1] * 1e6, 10)
 
     def test_a_trial_that_failed_for_now_is_no_verdict(self):
         way = self.own(self.server(pages=models(max_model_len=64_000)))

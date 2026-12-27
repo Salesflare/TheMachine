@@ -5,9 +5,9 @@ OpenClaw has (`telegram_direct`, off by default). That one only while OpenClaw i
 OpenClaw keeps it (openclaw.json), and the messages and buttons are the same, so going back needs nothing. No library: Telegram's
 own HTTP API (https://core.telegram.org/bots/api). The taps: machine/app/telegram_taps.py."""
 import html
+import http.client
 import json
 import re
-import socket
 import time
 import urllib.error
 import urllib.parse
@@ -48,6 +48,15 @@ class Refused(Exception):
 
 class NotReached(OSError):
     """Telegram was never reached, so nothing went out."""
+
+
+class Unclear(OSError):
+    """No answer came: it may have gone through."""
+
+
+def not_sent(error):
+    """Whether it surely didn't go, and can go later."""
+    return isinstance(error, NotReached) or getattr(error, 'code', None) == 429
 
 
 def openclaw_bots(config):
@@ -122,7 +131,7 @@ def resting():
 
 
 def call(config, method, params, timeout=None):
-    """Telegram's answer to one call. Raises NotReached, Refused, or another OSError when it may have gone through. While Telegram
+    """Telegram's answer to one call. Raises NotReached, Refused, or Unclear when it may have gone through. While Telegram
     asked for a rest, or right after it didn't answer, nothing is asked: Refused at once, so nothing else waits for it."""
     if (left := _rest['until'] - time.monotonic()) > 0:
         raise Refused(429, 'resting', left)
@@ -144,15 +153,16 @@ def _answer(request, timeout):
         if error.code == 429:
             _rest['until'] = time.monotonic() + (wait or SILENT)
         if error.code >= 500:
-            raise OSError(f'telegram {error.code}') from None
+            raise Unclear(f'telegram {error.code}') from None
         raise Refused(error.code, why, wait) from None
     except urllib.error.URLError as error:  # never with the address, which has the token in it
         _rest['until'] = time.monotonic() + SILENT
-        kind = NotReached if isinstance(error.reason, (socket.gaierror, ConnectionRefusedError)) else OSError
+        # urllib raises this only until the request is out: no network, no connection or no handshake in time. One cut while it went may be there
+        kind = Unclear if isinstance(error.reason, (ConnectionResetError, BrokenPipeError)) else NotReached
         raise kind(type(error.reason).__name__) from None
-    except TimeoutError as error:
+    except (TimeoutError, ConnectionError, http.client.HTTPException) as error:
         _rest['until'] = time.monotonic() + SILENT
-        raise OSError(type(error).__name__) from None
+        raise Unclear(type(error).__name__) from None
 
 
 def fetched(config, file_id):
@@ -282,7 +292,7 @@ def deliver(config, args):
             except (Refused, NotReached) as error:
                 if not n:
                     raise
-                raise OSError(f'telegram took {n} of {len(told)} parts: {type(error).__name__}') from None  # some of it is there: never sent again
+                raise Unclear(f'telegram took {n} of {len(told)} parts: {type(error).__name__}') from None  # some of it is there: never sent again
         return found
     shown = keyboard(args.get('presentation')) if reads(config) else keyboard(links_only(config, args.get('presentation')))
     params = {'chat_id': str(config['telegram_owner']), 'text': as_html(fitting(args['message'])), 'parse_mode': 'HTML',

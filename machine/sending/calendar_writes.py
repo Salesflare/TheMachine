@@ -37,6 +37,7 @@ KEYS = {'kind', 'op', 'calendar', 'event', 'title', 'start', 'end', 'all_day', '
 CHANGED = 'That event changed since you were shown this. Nothing was changed; ask for it again.'
 MAX_DAYS = 60  # one event, not a season
 MAX_GUESTS = 50
+MAX_STEPS = 12  # calendar changes of one to-do, approved together
 SHOWN = re.compile(r'(?P<day>[A-Z][a-z]{2}) (?P<at>\d{4}-\d\d-\d\d \d\d:\d\d)(?: (?P<offset>[+-]\d\d:\d\d))?')
 EMAIL = re.compile(r'[^@\s<>(),;:"\[\]]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+')
 
@@ -360,6 +361,30 @@ def label(action):
     if action.get('guests'):
         return {'create': 'Add and invite ', 'update': 'Save and invite '}[action['op']] + str(len(action['guests']))
     return {'create': 'Add to calendar', 'update': 'Save event', 'delete': 'Delete event'}[action['op']]
+
+
+def room(steps):
+    """A to-do has at most three next steps. Several calendar changes come on top of those: one press approves them all."""
+    events = sum(step.get('kind') == 'calendar' for step in steps)
+    if events > MAX_STEPS:
+        raise OwnerError(f'At most {MAX_STEPS} calendar changes at once. Offer the first {MAX_STEPS} and say which are left')
+    if len(steps) - events > 3 or len(steps) > 3 and events < 2:
+        raise OwnerError('Offer one to three useful next actions, not a menu of everything')
+
+
+def which(action):
+    """The event a step is about: two steps of one to-do never add or change the same one."""
+    return action['account_id'], action.get('google_calendar') or '', action.get('event_id') or (action['title'].lower(), action['start'])
+
+
+def done_all(actions):
+    """As done, for several calendar changes of one to-do ("Added to Robin's calendar: 9 events"); '' for anything else."""
+    if len(actions) < 2 or any(a.get('kind') != 'calendar' for a in actions):
+        return ''
+    first, alike = actions[0], len({(a['op'], a['calendar_name']) for a in actions}) == 1
+    people = len({g for a in actions for g in a.get('guests') or ()})
+    text = {'create': 'Added to ', 'update': 'Changed on ', 'delete': 'Deleted from '}[first['op']] + first['calendar_name'] if alike else 'Changed in the calendar'
+    return f'{text}: {len(actions)} events' + (f", invited {people} {'person' if people == 1 else 'people'}" if people else '')
 
 
 def done(action):

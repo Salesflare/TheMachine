@@ -510,6 +510,8 @@ def renew(config, refused=None, opener=None, now=time.time):
             record = {**_pair(answer, record, at, skew), 'renewals': record.get('renewals', 0) + 1}
         except RefreshError as error:
             record = _failed(record, error, at)
+            if record.get('access_token') == refused:  # OpenAI turned it down: it has ended, whatever its time says
+                record['expires_at'] = min(record['expires_at'], int(at))
         try:
             _save(store, record)
         except (VaultError, OSError):
@@ -687,7 +689,14 @@ def status(config):
     return dict(_shown[store.base][1])
 
 
+def away_until(config, now=time.time):
+    """Until when nothing on this sign-in can go though it hasn't ended: its token has, and OpenAI gave no new one. None: it can."""
+    since, until = status(config).get('no_token') or (0, 0)
+    return until if since <= now() < until else None
+
+
 def _view(record):
     return {'offered': True, 'signed_in': record.get('state') == 'ok', 'plan': record.get('plan') is True and record.get('eligible') is not False, 'background': record.get('background') is True, 'answered': record.get('answered') != 0,
             'email': record.get('email'), 'welcome': record.get('state') == 'ok' and record.get('welcomed') is not True, 'signed_in_at': record.get('signed_in_at'), 'background_at': next((s['at'] for s in reversed(record.get('said') or []) if s.get('background')), None), 'renewals': record.get('renewals', 0), 'renewed_at': record.get('renewed_at'), 'failing': record.get('failures', 0) >= 5,
-            'models': dict(record.get('models') or {}), 'ended': record.get('state') == 'signed_out' and bool(record.get('last_error'))}
+            'models': dict(record.get('models') or {}), 'no_token': (record.get('expires_at', 0) - MARGIN, record['retry_at']) if record.get('state') == 'ok' and record.get('retry_at') else None,
+            'ended': record.get('state') == 'signed_out' and bool(record.get('last_error'))}

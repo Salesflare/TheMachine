@@ -287,6 +287,21 @@ class Profile(unittest.TestCase):
         self.assertNotIn('- Tone: (for example', text)
         self.assertIsNone(self.app.first_profile_step())  # says how they write now: never again by itself
 
+    def test_one_held_for_hours_while_the_ai_was_away_goes_again_as_a_new_one(self):
+        run = self.store.profile_start()['run_id']
+        with self.store.connect() as db:  # tried once, set to go again, then held longer than a turn may take
+            db.execute("UPDATE profile_runs SET attempts=1,started_at=?,updated_at=? WHERE run_id=?", (*[(dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3)).isoformat()] * 2, run))
+        runner = Runner('lost')  # nothing runs under its id
+        self.app.profile_step(runner)
+        self.assertEqual([r['action'] for r in runner.requests], ['stop'])
+        with self.store.connect() as db:
+            row = db.execute('SELECT run_id,status,attempts FROM profile_runs').fetchone()
+        self.assertNotEqual(row['run_id'], run)
+        self.assertEqual((row['status'], row['attempts']), ('starting', 1))
+        runner = Runner('admitted')
+        self.app.profile_step(runner)
+        self.assertEqual([(r['action'], r['job_id']) for r in runner.requests], [('start', row['run_id'])])
+
     def test_the_first_voice_study_goes_before_other_background_work(self):
         # A new install's first voice study waited behind a background read that came every ten minutes and took each
         # gap as it opened: How you write stayed empty long after the first look.
