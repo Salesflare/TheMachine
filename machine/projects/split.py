@@ -30,7 +30,7 @@ import json
 import re
 import sqlite3
 
-from machine.graph import core as graph, follow as graph_follow, show as graph_show
+from machine.graph import core as graph, doc_meaning, follow as graph_follow, show as graph_show
 from machine.people import person_summary
 from machine.shared_graph import core as shared_graph
 from machine.owner_error import OwnerError
@@ -372,6 +372,8 @@ def _move(db, found, keys, pid, new, new_name, now, steps):
                                                 asked)]
             steps['labels'] += gone
             db.execute('DELETE FROM event_projects WHERE project_id=? AND event_id IN (SELECT value FROM json_each(?))', asked)
+            if not new:
+                steps.setdefault('off', []).extend(doc_meaning.removed(db, node, item['events'], now))
             if new:
                 db.executemany("INSERT OR IGNORE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,'owner',?)",
                                [(e, new, now) for e in item['events']])
@@ -428,6 +430,8 @@ def _undo(db, row, original, steps, now):
         graph.delete_project(db, 'project:' + str(new))
     db.executemany('DELETE FROM event_projects WHERE event_id=? AND project_id=?', [tuple(r) for r in steps.get('joined') or ()])
     db.executemany('INSERT OR REPLACE INTO event_projects(event_id,project_id,source,created_at) VALUES(?,?,?,?)', [tuple(r) for r in steps.get('labels') or ()])
+    for event_id in steps.get('off') or ():
+        doc_meaning.take_off(db, 'project:' + str(pid), event_id, now, back=True)
     for card, project, by in steps.get('cards') or ():
         graph.put_back_card_project(db, card, project, by)
     for person, at in steps.get('people') or ():
