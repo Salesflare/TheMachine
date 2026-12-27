@@ -96,6 +96,8 @@ def load_app(also=(), fenced=True):
     import machine.main as main
     from machine.store.review import REVIEW_SESSION_PREFIX
     main.REVIEW_SESSION_PREFIX = REVIEW_SESSION_PREFIX
+    from machine.app import plan_todos
+    plan_todos.PASSED = None  # chat_plans is measured here on any model
     return main
 
 

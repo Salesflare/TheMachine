@@ -825,12 +825,20 @@ class DecisionsStore:
         """An open calendar clash to-do the owner did nothing on (clash_untouched) closes by itself as Not needed, with
         Undo for a day: its overlap is on another to-do ('moved'), or it was with a block that only frames the day
         (calendar_clashes.plan). Once: after an Undo it stays."""
-        row, decision_id = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone(), calendar_clashes.GONE + str(suggestion_id)
+        reason = i18n.t('The same clash is on another to-do') if why == 'moved' else i18n.t('Not a clash after all')
+        return self._untouched_gone(db, suggestion_id, calendar_clashes.GONE, 'rule:clash_' + str(why), reason, undo_hours)
+
+    def plan_gone(self, db, suggestion_id, why, undo_hours=24):
+        """The same for a plan from a chat (machine/app/plan_todos.py): it was called off, it moved, or a calendar has it."""
+        reason = {'off': i18n.t('The plan was called off'), 'moved': i18n.t('The plan moved')}.get(why) or i18n.t('It is in the calendar already')
+        return self._untouched_gone(db, suggestion_id, 'plan-gone:', 'rule:plan_' + str(why), reason, undo_hours)
+
+    def _untouched_gone(self, db, suggestion_id, mark, rule, reason, undo_hours):
+        row, decision_id = db.execute('SELECT * FROM suggestions WHERE id=?', (suggestion_id,)).fetchone(), mark + str(suggestion_id)
         if not row or not self.clash_untouched(db, suggestion_id) or db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
             return False
-        reason = i18n.t('The same clash is on another to-do') if why == 'moved' else i18n.t('Not a clash after all')
         close_by_itself(db, row, decision_id, reason, 'plan', now(), undo_hours, lapsed=True)
-        action_outcomes.closed(db, suggestion_id, decision_id, 'not_needed', 'rule:clash_' + str(why), 'proven', note=reason)
+        action_outcomes.closed(db, suggestion_id, decision_id, 'not_needed', rule, 'proven', note=reason)
         db.execute('UPDATE suggestions SET expires_at=NULL,early=0 WHERE id=?', (suggestion_id,))  # it closed before its moment, so its Done line doesn't name it
         return True
 

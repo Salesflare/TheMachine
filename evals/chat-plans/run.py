@@ -75,6 +75,7 @@ def world(cases):
 def run(review, main, cases, arm, model, spend):
     """{case id: (its plans as they stand, what was refused)}, and how many messages were left unreviewed."""
     from seams import patch_everywhere
+    from machine.app import plan_days
     from machine.meetings import chat_plans
     machine, entries = world(cases), []
     with patch_everywhere(main, 'now', return_value=machine['now']), tempfile.TemporaryDirectory() as folder:
@@ -101,6 +102,8 @@ def run(review, main, cases, arm, model, spend):
             continue
         rows = [{'id': n, 'at': moment(m['at']), 'who': m['from'], 'owner': m['from'] == 'owner', 'text': m['text']} for n, m in enumerate(case['messages'])]
         plan, why = chat_plans.checked({**entry, 'event_id': i}, rows, dt.datetime.fromisoformat(machine['now']).astimezone(ZONE))
+        if plan and not plan.get('off') and not (plan := plan_days.fits(plan, rows)):
+            why = 'day'
         if plan:
             found[case['id']].append(plan)
         else:

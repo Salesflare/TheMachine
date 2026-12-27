@@ -5,7 +5,7 @@ The review gives an entry (RULE, `plans` in its answer); plain code decides whet
 proposed it and the words that accepted it are really in the chat, from two people, one of them the owner, so something only
 asked never counts in any language; its weekday fits its day; and it is still ahead. One that was called off needs only the
 words that did. A later entry takes the place of the plan it moves or calls off (current).
-Nothing keeps them yet: whether the entries are right is measured first (evals/chat-plans)."""
+What passes is offered for the calendar (machine/app/plan_todos.py), on the models that met the bar of evals/chat-plans."""
 import datetime as dt
 import re
 import unicodedata
@@ -28,7 +28,7 @@ def _folded(text):
     return ' '.join(re.sub(r'[^\w:]+', ' ', unicodedata.normalize('NFKC', str(text or '')).casefold()).split())
 
 
-def _says(quote, text):
+def says(quote, text):
     quote = _folded(quote)
     return bool(quote) and quote in _folded(text)
 
@@ -45,10 +45,10 @@ def checked(entry, chat, current):
     owner's zone), who, owner, text}; current: the moment now, alike. The message that settles it is the one that says `yes`:
     the one it names, else another of that chat (a model that quotes both right sometimes names the question)."""
     what, was = ' '.join(str(entry.get('what') or '').split())[:WHAT_MAX], _day(entry.get('was'))
-    says = [n for n, m in enumerate(chat) if _says(entry.get('yes'), m['text'])]
-    if not says:
+    said = [n for n, m in enumerate(chat) if says(entry.get('yes'), m['text'])]
+    if not said:
         return None, 'yes'
-    at = next((n for n in says if chat[n]['id'] == entry.get('event_id')), says[-1])
+    at = next((n for n in said if chat[n]['id'] == entry.get('event_id')), said[-1])
     message, earlier = chat[at], chat[:at]
     base = {'event_id': message['id'], 'at': message['at'].isoformat(), 'what': what, 'was': was and was.isoformat()}
     if entry.get('off') is True:
@@ -59,14 +59,15 @@ def checked(entry, chat, current):
         return None, 'shape'
     if WEEKDAYS[day.weekday()] != str(entry.get('weekday') or '').casefold()[:3]:
         return None, 'weekday'
-    if not any(m['who'] != message['who'] and (m['owner'] or message['owner']) and _says(entry.get('asked'), m['text']) for m in earlier):
+    asked = next((m for m in reversed(earlier) if m['who'] != message['who'] and (m['owner'] or message['owner']) and says(entry.get('asked'), m['text'])), None)
+    if not asked:
         return None, 'asked'
     if day > message['at'].date() + dt.timedelta(days=AHEAD_DAYS):
         return None, 'far'
     for moment in (message['at'], current):
         if day < moment.date() or day == moment.date() and clock and clock <= moment.strftime('%H:%M'):
             return None, 'past'
-    return {**base, 'day': day.isoformat(), 'time': clock, 'where': ' '.join(str(entry.get('where') or '').split())[:WHAT_MAX] or None}, None
+    return {**base, 'asked_id': asked['id'], 'day': day.isoformat(), 'time': clock, 'where': ' '.join(str(entry.get('where') or '').split())[:WHAT_MAX] or None}, None
 
 
 def current(found):
