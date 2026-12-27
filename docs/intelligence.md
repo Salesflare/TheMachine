@@ -691,7 +691,8 @@ two search words. Never a program's message (no-reply, receipts, notifications, 
 two messages the owner sent both (a template), and Slack members by name, never by id. No
 new pair, no model call. At most sixteen pairs per side go to two judgments in rounds of eight, so a pass takes no
 more turns than four mailboxes did. Each message is shown with its channel ("email", "WhatsApp message"). Both
-judgments must agree on a material change, cite both bodies and supply prepared work. What the new message asks for by
+judgments must agree on a material change, cite both bodies and supply prepared work; a pair only one of them has a
+valid finding for gets a third look on its own. What the new message asks for by
 itself is no finding: the older one must change what the owner does. One they call useful rather than
 clearly worth it counts too, at most two of those a week.
 Only a message the owner sent (Sent mail, a chat message the source marks as theirs) can establish their decision. The usual proposal checks, goal ranking, four-result cap
