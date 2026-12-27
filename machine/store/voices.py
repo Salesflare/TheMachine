@@ -30,7 +30,7 @@ import i18n
 from machine.mail_senders import addresses
 from machine.learning import memory_use
 import next_actions
-import team_learnings
+from machine.learning import team_learnings
 from machine import journal_scrub
 from timeutil import now
 from machine import todo_states
@@ -504,7 +504,7 @@ class VoicesStore:
 
     def learnings_due(self, current=None):
         """At most once a day, with new material, when the owner wants to be offered: one cheap turn distils what was
-        learned since the last one into a few general learnings for The Machine team (team_learnings.py). Nothing is
+        learned since the last one into a few general learnings for The Machine team (machine/learning/team_learnings.py). Nothing is
         sent here: it goes by itself with Send automatically on (team_learnings.auto_send, the default), else the owner is
         asked first; learnings from Personal to-dos always ask."""
         current = current or dt.datetime.fromisoformat(now())

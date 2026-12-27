@@ -6,7 +6,7 @@ from unittest import mock
 
 import portable
 from machine.setup import service
-import support
+from machine.setup import support
 
 
 def done(code=0, out='', err=''):

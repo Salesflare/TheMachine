@@ -5,7 +5,7 @@ import hashlib
 import json
 import unittest
 
-import error_feed as ef
+from machine import error_feed as ef
 
 CHECKSUM = 'd947b91eb41fa83ca0ae84c50d7a1ea11dff5172f0aefb351c28e88b32b62ada'
 

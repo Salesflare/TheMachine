@@ -769,10 +769,10 @@ def doctor(config, scan_logs=None):
 
 
 def doctor_lines(result, names=()):
-    """`assistant doctor` lines (mark, text, fix) for a scan, scrubbed the way learnings are (team_learnings.scrub_log):
+    """`assistant doctor` lines (mark, text, fix) for a scan, scrubbed the way learnings are (machine/name_cleaning.py):
     the doctor's output goes into bug reports."""
-    import team_learnings
-    clean = lambda text: team_learnings.scrub_log(text, names)
+    from machine import name_cleaning
+    clean = lambda text: name_cleaning.scrub_log(text, names)
     if not result['supported']:
         return [('✓', f"computer logs: not read here ({result['reason']})", '')]
     if not result['findings']:

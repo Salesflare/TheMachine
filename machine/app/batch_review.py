@@ -53,7 +53,7 @@ import re
 import sqlite3
 import time
 
-import error_feed
+from machine import error_feed
 from machine.graph import core as graph
 from machine.help import chat as help_chat
 from machine.learning import memory_use

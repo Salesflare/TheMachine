@@ -200,7 +200,7 @@ _service = {'at': 0.0, 'view': None, 'recorded': {}}
 def sign_in_service(config, store=None, clock=time.time):
     """The sign-in service (machine/credentials/health.py) for Settings and Needs you, read at most every
     SERVICE_EVERY seconds; None with its flag off. With a store, a change into 'down' or 'failing' is counted once in
-    that store's error reports (error_feed.py, a fixed code: never a value), so the team hears of it. The state last
+    that store's error reports (machine/error_feed.py, a fixed code: never a value), so the team hears of it. The state last
     counted is kept per store, apart from the cache: a read without a store (Needs you) never hides a change."""
     if clock() - _service['at'] >= SERVICE_EVERY:
         try:

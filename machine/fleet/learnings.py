@@ -45,7 +45,7 @@ import re
 from machine.learning import memory_use
 import message_seal
 from machine import security_levels
-import team_learnings as tl
+from machine.learning import team_learnings as tl
 from machine import folding
 from machine.owner_error import OwnerError
 import timeutil

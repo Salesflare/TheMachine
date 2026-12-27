@@ -53,7 +53,7 @@ import threading
 import time
 import urllib.parse
 
-import error_feed
+from machine import error_feed
 import i18n
 import timeutil
 from machine import key_files, names, todo_kinds, todo_states
@@ -2211,7 +2211,7 @@ class AgentJobs:
                                  'AND (? IS NULL OR status IN (SELECT value FROM json_each(?))) AND (? IS NULL OR turns=?)',
                                  (status, error, error_kind, now(), now(), job_id, among, among, turn, turn)).rowcount
             card = db.execute('SELECT suggestion_id FROM agent_jobs WHERE id=?', (job_id,)).fetchone() if changed else None
-            if changed and status == 'failed':  # the error reports: the tool, its error kind and our own words for it, never the job's text (error_feed.py)
+            if changed and status == 'failed':  # the error reports: the tool, its error kind and our own words for it, never the job's text (machine/error_feed.py)
                 try:
                     error_feed.record(db, 'job', error_kind or 'failed', feed, 'agent_jobs.py', tool, None, self.version)
                 except Exception:

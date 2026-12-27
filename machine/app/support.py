@@ -50,7 +50,7 @@ class SupportApp:
         """A kept report sent (bug_queue.flush): one whose owner ticked Include a support report gets it now, scrubbed
         and built within REPORT_BUDGET. When the report can't be built, what the owner wrote still goes, with why."""
         import onboarding
-        import support
+        from machine.setup import support
         body = dict(body)
         if body.pop('diagnostics', False) and body.get('report') is None:
             path = getattr(self, 'config_path', None) or os.environ.get('ASSISTANT_CONFIG') or ''
@@ -66,7 +66,7 @@ class SupportApp:
         """Support access on a paired self-hosted Machine (fleet.Fleet.support_round): the scrubbed support report's lines
         (logs) or support.snapshot (settings), the same the owner's Report a bug shows, read-only."""
         import onboarding
-        import support
+        from machine.setup import support
         path = getattr(self, 'config_path', None) or os.environ.get('ASSISTANT_CONFIG') or ''
         if what == 'logs':
             return {'parts': support.report(path)['parts']}
@@ -79,7 +79,7 @@ class SupportApp:
         plane itself, with the owner's sign-in there."""
         from machine.help import chat as help_chat
         import onboarding
-        import support
+        from machine.setup import support
         if name == 'help_article':
             return help_chat.article(args.get('slug'))
         if name == 'help_ask':

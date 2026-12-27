@@ -125,7 +125,7 @@ class ReviewSplit(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT failures FROM analyses').fetchone()[0], 0)
             self.assertEqual(len(__import__('json').loads(db.execute('SELECT items FROM analyses').fetchone()[0])), 8)  # never split
-            __import__('error_feed').ensure(db)
+            __import__('machine.error_feed', fromlist=['x']).ensure(db)
             kinds = {r[0]: r[1] for r in db.execute("SELECT kind,message FROM error_feed WHERE source='review'")}
             check = model_check.last(db)
         # The owner's sign-in, not a bug: never in the error reports (it was "runtime_error.auth_failed"), as a usage

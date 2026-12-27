@@ -347,7 +347,7 @@ def clock_reads(tree_nodes):
 # (install, backup, moving, support: they copy or rewrite the file) stay; the list may only shrink.
 CONFIG_FILE_READ = re.compile(r'config_path|\.config\b|config\.json')
 RAW_CONFIG_READERS = frozenset({'assistant.py', 'machine/backup/core.py', 'machine/backup/review.py', 'installer.py', 'machine/app/backup_settings.py',
-                                'machine/export/moving.py', 'retention.py', 'machine/setup/steps.py', 'support.py'})
+                                'machine/export/moving.py', 'retention.py', 'machine/setup/steps.py', 'machine/setup/support.py'})
 
 
 def raw_config_reads(tree_nodes):
@@ -389,7 +389,7 @@ SHARED_SCHEMA = {
     'event_search': ('message_seal.py', {'assistant.py'}),
     'person_facts': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
     'person_photo_tries': ('machine/sources/enrichment.py', {'machine/graph/core.py'}),
-    'team_learning_prefs': ('team_learnings.py', {'machine/security_levels.py'}),
+    'team_learning_prefs': ('machine/learning/team_learnings.py', {'machine/security_levels.py'}),
 }
 
 # Modules that write a table another module owns, as of 2026-10-29. Each is a place where a move can break an
@@ -484,7 +484,7 @@ OTHER_WRITERS = {
     'preparations': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                      'preparation_state.py'},
     'profile_runs': {'machine/fleet/learnings.py', 'machine/learning/loop.py', 'machine/app/card_actions.py', 'machine/app/fleet.py',
-                     'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'team_learnings.py'},
+                     'machine/app/profile.py', 'retention.py', 'machine/app/skills.py', 'machine/learning/team_learnings.py'},
     'project_moves': {'machine/people/crm_import.py', 'machine/people/follow_ups.py'},
     'project_people': {'machine/projects/split.py'},  # Split up moves people between projects (machine/graph/core.py is at its line budget)
     'projects': {'machine/people/crm.py', 'machine/people/crm_import.py', 'machine/people/follow_ups.py', 'machine/graph/board_reviews.py', 'machine/app/graph_actions.py', 'machine/projects/about.py', 'machine/projects/next.py', 'machine/projects/org_checks.py', 'machine/projects/split.py', 'sandbox/load.py', 'evals/marketplace-skills/run.py'},  # the eval: its made-up projects; project_about: only its about_* columns; project_next: the board's next step and its review (machine/graph/core.py is at its line budget); project_org_checks: org, org_by; project_split: the projects it makes, on the original's board

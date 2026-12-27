@@ -27,7 +27,7 @@ from machine.store.voices import OWN_KINDS, PROFILE_SKIP, own_predicate, sentenc
 from machine import answer_size
 from machine.text import clamp, unquoted, without_forward
 from machine.shared_graph import core as shared_graph
-import team_learnings
+from machine.learning import team_learnings
 from machine import journal_scrub
 from timeutil import local_tz, now
 from machine import todo_states
@@ -303,9 +303,9 @@ class ProfileStore:
             pages = max(1, -(-len(threads) // size))
             page = min(max(int(page or 1), 1), pages)
             return {'page': page, 'pages': pages, 'threads': threads[(page - 1) * size:page * size]}
-        if evidence.get('team_votes'):  # judging other Machines' learnings (team_learnings.py)
+        if evidence.get('team_votes'):  # judging other Machines' learnings (machine/learning/team_learnings.py)
             return team_learnings.vote_page(evidence)
-        if evidence.get('learnings'):  # a learnings run (team_learnings.py)
+        if evidence.get('learnings'):  # a learnings run (machine/learning/team_learnings.py)
             return team_learnings.evidence_page(evidence, page)
         if evidence.get('fleet_learn'):  # team learnings from team conversations (machine/fleet/learnings.py): one short page
             return fleet_learnings.page(evidence)

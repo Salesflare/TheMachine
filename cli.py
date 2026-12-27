@@ -39,7 +39,7 @@ from machine import notify  # noqa: E402
 from machine.sources import office_files  # noqa: E402
 from machine.fleet import pairing  # noqa: E402
 from machine.setup import service  # noqa: E402
-import support  # noqa: E402
+from machine.setup import support  # noqa: E402
 from machine import openclaw_cli, openclaw_off, openclaw_use, todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link

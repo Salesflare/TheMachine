@@ -71,7 +71,7 @@ class BugQueue(unittest.TestCase):
         def report(path, doctor=None, budget=None):
             built.append(budget)
             return {'parts': {'service-log': ['ERROR token=sk-abcdefghijklmnopqrstuvwxyz0123']}, 'settings': {'model': 'm'}}
-        with patch.object(__import__('support'), 'report', side_effect=report) as made:
+        with patch.object(__import__('machine.setup.support', fromlist=['x']), 'report', side_effect=report) as made:
             out = self.app.support_action('bug_send', {'description': 'Slow checks', 'diagnostics': True})
             self.assertEqual(out['sent'], True)
             self.assertEqual(made.call_count, 0, 'the dashboard never waits for the support report')
@@ -88,7 +88,7 @@ class BugQueue(unittest.TestCase):
     def test_a_support_report_that_fails_never_loses_the_bug_report(self):
         cp = ControlPlane()
         self.app.fleet = cp
-        with patch.object(__import__('support'), 'report', side_effect=RuntimeError('stuck')):
+        with patch.object(__import__('machine.setup.support', fromlist=['x']), 'report', side_effect=RuntimeError('stuck')):
             self.app.support_action('bug_send', {'description': 'Broken', 'diagnostics': True})
             self.assertEqual(bug_queue.flush(self.app.config, self.app.bug_with_report, clock=self.clock), 1)
         self.assertEqual(cp.sent[0]['description'], 'Broken')
@@ -97,7 +97,7 @@ class BugQueue(unittest.TestCase):
     def test_unticked_it_goes_at_once_without_a_report(self):
         cp = ControlPlane()
         self.app.fleet = cp
-        with patch.object(__import__('support'), 'report') as made:
+        with patch.object(__import__('machine.setup.support', fromlist=['x']), 'report') as made:
             self.assertEqual(self.app.support_action('bug_send', {'description': 'Plain', 'diagnostics': False}), {'sent': True, 'id': 's_1'})
         made.assert_not_called()
         self.assertEqual(cp.sent, [{'description': 'Plain', 'screenshot': None, 'report': None}])

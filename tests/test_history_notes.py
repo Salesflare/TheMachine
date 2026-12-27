@@ -20,7 +20,7 @@ a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
 from machine.help import chat as help_chat  # noqa: E402
 from machine.learning import history_notes  # noqa: E402
 from machine.app import history_notes as history_notes_app  # noqa: E402
-import team_learnings  # noqa: E402
+from machine.learning import team_learnings  # noqa: E402
 from machine.store import history as history_store  # noqa: E402
 from machine.store.facts import history_fact  # noqa: E402
 

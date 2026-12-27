@@ -49,7 +49,7 @@ from machine.text import encoded
 from machine.learning import memory_use
 from machine.store import events as event_store
 from machine.store import review_pause, runtime_items
-import error_feed
+from machine import error_feed
 from models import background_model, openclaw_model, small_model
 from machine.todos import recurring
 from machine.routines import changes as routine_changes

@@ -415,7 +415,7 @@ EXPERIMENT_ACTIONS = {
     'experiment_change',
 }
 OWNER_ACTIONS |= EXPERIMENT_ACTIONS
-# Learnings for The Machine team (team_learnings.py): sharing, Not now, Never ask and the Settings switch are the owner's
+# Learnings for The Machine team (machine/learning/team_learnings.py): sharing, Not now, Never ask and the Settings switch are the owner's
 # own, from their dashboard only. Nothing is sent without their Send on exactly what they saw, or their choice to send
 # automatically from now on; withdrawing a sent one is theirs too.
 LEARNING_ACTIONS = {

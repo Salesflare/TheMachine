@@ -38,7 +38,7 @@ import threading
 import time
 from pathlib import Path
 
-import support
+from machine import scrub
 from machine.credentials import CHATGPT, refresh
 from machine.credentials.openclaw_side import no_write
 from machine.credentials.vault import VaultError
@@ -62,11 +62,11 @@ def token_hash(token):
 
 
 def redact(text, values=()):
-    """Text with every given secret value and anything shaped like a token taken out (support.scrub)."""
+    """Text with every given secret value and anything shaped like a token taken out (machine/scrub.py)."""
     text = str(text or '')
     for value in sorted({v for v in values if isinstance(v, str) and len(v) >= 6}, key=len, reverse=True):
         text = text.replace(value, '<secret>')
-    return support.scrub(text)
+    return scrub.scrub(text)
 
 
 def runtime_socket():

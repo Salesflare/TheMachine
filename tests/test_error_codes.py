@@ -13,7 +13,7 @@ import re
 import unittest
 from pathlib import Path
 
-import error_feed as ef
+from machine import error_feed as ef
 import error_words
 from machine.app import review_loop
 from machine.sources import google_api

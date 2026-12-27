@@ -678,10 +678,10 @@
  "scripts/test.py": {
   "run_one": 1
  },
- "support.py": {
+ "machine/setup/support.py": {
   "_failures": 6
  },
- "team_learnings.py": {
+ "machine/learning/team_learnings.py": {
   "ensure": 4
  },
  "machine/work_removal.py": {

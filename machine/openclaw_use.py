@@ -79,7 +79,7 @@ CALLERS = {
     **{f'installer.py:{name}': (THEIRS, 'the installer') for name in ('set_up_on_claude', 'offer_openclaw', 'bridge_in_openclaw', 'restore_model_runtime', 'install_plugin',
        'staged_swap', 'quiet_openclaw', 'start_thinking', 'gateway_health', 'uninstall')},
     **{f'onboarding.py:{name}': (THEIRS, 'setup and the doctor') for name in ('pairing_requests', 'telegram_from_pairing', 'android_nodes', 'set_telegram', 'doctor')},
-    'support.py:report': (THEIRS, 'a support report'), 'support.py:bundle': (THEIRS, 'a support report'),
+    'machine/setup/support.py:report': (THEIRS, 'a support report'), 'machine/setup/support.py:bundle': (THEIRS, 'a support report'),
     'machine/setup/service.py:model_runtime': (THEIRS, 'the installer'),
     'machine/openclaw_switch.py:at_work': (THEIRS, 'assistant openclaw'), 'machine/openclaw_switch.py:command': (THEIRS, 'assistant openclaw'),
     'machine/openclaw_switch.py:slim': (THEIRS, 'assistant openclaw'),
