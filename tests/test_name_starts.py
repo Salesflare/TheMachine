@@ -3,7 +3,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
+from machine.app.search_ask import SearchAskApp
 from machine.graph import core as graph, name_starts
 from machine.main import Store
 
@@ -51,6 +53,25 @@ class NameStarts(unittest.TestCase):
             db.execute('VACUUM')  # which may give the rows other numbers
         self.assertEqual(self.names('globex', 'cafe', 'hooli'), ['Café Noir', 'Globex pilot'])
 
+    def test_people_as_the_whole_list_gives_them(self):
+        """The same people as a look through every one, for each name, part of a name and address there is."""
+        import random
+        pick, first, last = random.Random(7), ['Ann', 'Anna', 'Jörg', 'Jo-Ann', 'Мария', '佐藤', "D'Arcy", 'Dr. Lee'], ['Peeters', 'de Vos', 'O’Neil', 'Lee', 'Иванова', '健', '']
+        with self.store.connect() as db:
+            for n in range(300):
+                name = f'{pick.choice(first)} {pick.choice(last)}'.strip()
+                node = pick.choice([f'email:ann.lee{n}@acme.example', f'wa:{n}', f'email:{pick.choice(["jo.peeters", "info"])}@b{n}.example'])
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,?,0,?)",
+                           (node, pick.choice([name, name, node]), pick.random(), json.dumps({'ids': [f'email:Other{n}@acme.example'], 'lookalike': n % 7 == 0})))
+        app, asked = SearchAskApp(), [*first, *last, 'Ann Lee', 'lee ann', 'Jorg de Vos', 'peet', 'ann.lee4@acme.example', 'OTHER9@acme.example', 'jo peeters', 'nobody', 'a', 'x', '.']
+        with self.store.connect() as db:
+            for name in asked:
+                quick = app.search_ask_people(db, name)
+                with patch.object(name_starts, 'people', return_value=None):
+                    every = app.search_ask_people(db, name)
+                self.assertEqual([(r['id'], r['info'], w, i) for r, w, i in quick], [(r['id'], r['info'], w, i) for r, w, i in every], name)
+            self.assertTrue(app.search_ask_people(db, 'Ann Lee') and app.search_ask_people(db, 'other9@acme.example'))
+
     def test_the_whole_list_is_read_once(self):
         asked = []
         for _ in range(3):
@@ -58,7 +79,8 @@ class NameStarts(unittest.TestCase):
                 db.set_trace_callback(asked.append)
                 name_starts.beginning(db, ['globex'])
                 name_starts.labeled(db, ['org'])
-        self.assertEqual((asked.count(name_starts.NAMES), asked.count(name_starts.LABELED)), (1, 1))
+                name_starts.people(db, ['globex'], [], lambda name, node: name_starts.words(name))
+        self.assertEqual((asked.count(name_starts.NAMES), asked.count(name_starts.LABELED), asked.count(name_starts.PEOPLE)), (1, 1, 1))
 
 
 if __name__ == '__main__':

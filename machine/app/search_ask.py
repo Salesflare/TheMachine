@@ -25,7 +25,7 @@ import time
 
 from machine import feature_flags, kinds as event_kinds
 from machine.search import compare_orders, embeddings, languages, newest
-from machine.graph import core as graph, labels as graph_labels
+from machine.graph import core as graph, labels as graph_labels, name_starts
 from machine.help import search as help_search
 import i18n
 from machine import locale_prefs
@@ -427,7 +427,9 @@ class SearchAskApp:
         their name (so "Andrea" is never "Andreas"), or it is one of their addresses."""
         words = name_words(name)
         found = []
-        for r in graph.find(db, name, 200, kinds=('person',)):
+        every = lambda name, node: set(graph.name_words(name, node)) | name_words(name)
+        among = name_starts.people(db, words, [name.lower(), 'email:' + name.lower()], every)
+        for r in graph.find(db, name, 200, kinds=('person',), among=among):
             info = json.loads(r['info'] or '{}')
             ids = {str(i).lower() for i in [r['id'], *(info.get('ids') or ())]}
             theirs = graph.name_words(r['name'], r['id'])
