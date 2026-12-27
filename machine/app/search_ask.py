@@ -816,7 +816,7 @@ class SearchAskApp:
             have = {r['id'] for r in shown}
             on = {r['id'] for r in rows if not about or any(names({w}, r) for w in name_words(about))}
             scope.update(named={}, none=False, weighed=(have | {r['id'] for r in rows}) - on)  # weighed: read only to see who it is
-            return self.search_ask_naming(scope, plan, about, area, days, only, shown + [r for r in rows if r['id'] not in have][:MAYBE_REST]), scope
+            return self.search_ask_naming(scope, plan, about, area, days, only, shown + [r for r in rows if r['id'] not in have][:MAYBE_REST], rows), scope
         if only and not theirs(rows):
             latest = theirs(recent)[:search_ask.SCOPED_SOURCES]
             scope['newest'] = bool(latest and not days)
@@ -832,13 +832,14 @@ class SearchAskApp:
         scope['mentioned'] = any(names(asked, r) for r in rows if r['id'] not in scope['named'])
         scope.setdefault('none', not rows)
         if scope['relation'] and not scope['named']:
-            rows = self.search_ask_naming(scope, plan, about, area, days, only, rows)
+            rows = self.search_ask_naming(scope, plan, about, area, days, only, rows, rows)
         return rows, scope
 
-    def search_ask_naming(self, scope, plan, about, area, days, only, rows):
+    def search_ask_naming(self, scope, plan, about, area, days, only, rows, searched=()):
         """The rows with the messages that have a word for what someone nobody knows is (plan['signs']: "roofer", in the question's language and in
         English), at most NAMING of them, and what was said right beside those in the same chat: the only ones the answer may pass
-        something on from (scope['naming'], scope['by_naming']: their ids; machine/search/passed_on.py). Bulk mail is none."""
+        something on from (scope['naming'], scope['by_naming']: their ids; machine/search/passed_on.py). Bulk mail is none. searched: what the
+        search found for the question, which counts when none has such a word: it may say it in another language, for the turn to judge."""
         accounts, signs = self.search_ask_within(area, only), [w for s in (*(plan.get('signs') or ()), scope['means']) for w in [name_words(s)] if w]
         if not accounts or not signs:
             return rows
@@ -851,9 +852,10 @@ class SearchAskApp:
                   if r['kind'] in graph.MESSAGE_KINDS and any(names(s, r) for s in signs) and not related_noise(r) and (not days or self.search_ask_in(r, days))]
         naming.sort(key=lambda r: r['occurred_at'], reverse=True)
         naming.sort(key=lambda r: r['id'] not in place)  # about the subject first, then the newest
-        naming = naming[:NAMING]
+        chats = [r for r in naming[:NAMING] if ask_people.chat_of(r)]
+        naming = (naming or [r for r in searched if r['kind'] in graph.MESSAGE_KINDS and not related_noise(r)])[:NAMING]
         with self.store.connect() as db:
-            beside = [r for r in ask_people.beside(db, lambda ids: self.search_ask_event_rows(ids, area), [r for r in naming if ask_people.chat_of(r)], {r['id'] for r in naming})
+            beside = [r for r in ask_people.beside(db, lambda ids: self.search_ask_event_rows(ids, area), chats, {r['id'] for r in naming})
                       if not ask_people.says_nothing(r)][:BY_NAMING]
         scope.update(naming=[r['id'] for r in naming], by_naming=[r['id'] for r in beside])
         more = {r['id'] for r in [*naming, *beside]} - set(have)

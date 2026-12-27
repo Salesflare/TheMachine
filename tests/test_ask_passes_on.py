@@ -72,10 +72,16 @@ class AskPassesOn(unittest.TestCase):
         found = self.said('not coming before March', 'no | Tilda wrote that he comes in March.', base='Probably Tilda Moor: in March [1].\nWHO A | Who is your roofer? | roofer')
         self.assertEqual(found['answer'], 'Probably Tilda Moor: in March.')
 
-    def test_nobody_named_them(self):
-        self.plan = {**self.plan, 'person': 'the gardener', 'signs': ['gardener']}
+    def test_a_word_for_them_in_another_language(self):
+        self.add(work_mail(2, 'Otto Finn <otto@finn.example>', 'Greta', 'De tuinman zegt dat Greta de rozen mag snoeien.'))
+        self.graph()
+        self.plan = {**self.plan, 'person': 'the gardener', 'about': 'Greta', 'signs': ['gardener', 'gardening']}
+        self.assertIn('the roses', self.said('De tuinman zegt', 'no | Otto Finn wrote that the gardener lets Greta prune the roses.', 'what did the gardener say about Greta?')['answer'])
+
+    def test_nothing_found_is_nothing_to_pass_on(self):
+        self.plan = {**self.plan, 'person': 'the gardener', 'about': 'zinnias', 'signs': ['gardener']}
         self.reply = 'I do not know yet who that is. [0]\nWHO 0 | Who is your gardener? | gardener'
-        self.ask('when does the gardener come?')
+        self.ask('zinnias?')
         self.assertNotIn('SAID', self.prompts[-1])
 
     def test_a_line_no_one_may_pass_on_is_never_shown(self):
