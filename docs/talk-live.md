@@ -259,7 +259,7 @@ Machine forgot it after its limit. No end at all: it is still going, or the Mach
 
 Over Bluetooth the watch gets the sound in bursts, so both ends play it from a buffer (`TalkPlayout` on the watch, `playoutBuffer`
 in `wear-talk-audio.js` for the microphone). It follows how late the packets come: a little more than the latest one lately, it
-grows in the pauses between words, and it comes down 15 ms a second. It begins where the last talk's ended.
+grows in the pauses between words, and it comes down 5 ms a second. It begins where the last talk's ended.
 
 What a good minute looks like in that line, stretch by stretch. The names say the direction: `dn` is the voice on its way to
 the watch, `up` the microphone on its way to the voice.

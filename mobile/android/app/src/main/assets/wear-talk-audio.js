@@ -24,7 +24,7 @@
   const GROW_UNDER_MS = 20;
   const MID_DRY_MS = 800;
   const SKIP_OVER_MS = 800;
-  const CALM_MS_A_SECOND = 15;
+  const CALM_MS_A_SECOND = 5; // stalls come every 8 to 12 s on a bad link: the next one still fits
   const FADE = 160;
   const DRAIN_OVER_MS = 40;
   const QUIET_MOST = 0.02; // never taken for silence above this, however loud the room (full scale is 1)

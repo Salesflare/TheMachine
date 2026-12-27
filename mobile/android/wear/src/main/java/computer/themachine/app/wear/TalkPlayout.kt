@@ -201,7 +201,7 @@ class TalkPlayout(
         const val HUSHED_MS = 400
         const val HUSH_PEAK = 33 // the page's own line for silence (wear-talk-bridge.js SILENCE_PEAK)
         const val SKIP_OVER_MS = 800
-        const val CALM_MS_A_SECOND = 15
+        const val CALM_MS_A_SECOND = 5 // stalls come every 8 to 12 s on a bad link: the next one still fits
         const val DRAIN_OVER_MS = 40
         const val QUIET_MOST = 650.0 // never taken for silence above this (-34 dB)
     }

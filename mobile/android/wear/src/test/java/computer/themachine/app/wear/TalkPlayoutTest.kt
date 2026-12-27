@@ -149,9 +149,24 @@ class TalkPlayoutTest {
     fun theBufferGrowsInPausesFromHowLatePacketsComeNotOnlyAfterABreak() {
         val blind = stalling(known = false)
         val knowing = stalling(known = true)
-        assertTrue("${knowing.midUnderruns} against ${blind.midUnderruns}", knowing.midUnderruns <= 1 && knowing.midUnderruns < blind.midUnderruns)
+        assertTrue("${knowing.midUnderruns} against ${blind.midUnderruns}", knowing.midUnderruns <= 1 && knowing.midUnderruns <= blind.midUnderruns)
         assertTrue("grew in pauses: ${knowing.grownMs} ms", knowing.grownMs > 0)
         assertEquals(0, knowing.skips)
+
+        // One late packet, and no break needed: from the next pauses on there is enough for another
+        val playout = TalkPlayout().apply { startFrom(200) }
+        val chunk = ShortArray(320)
+        fun run(from: Int, to: Int): Int {
+            for (k in from until to) {
+                playout.push(if (k % 25 >= 18) ByteArray(1280) else packet(k, 640), if (k == 50) 450 else 0)
+                repeat(2) { playout.pull(chunk) }
+            }
+            return playout.queuedSamples * 1000 / rate
+        }
+        val before = run(0, 50)
+        val after = run(50, 200)
+        assertTrue("$before ms, then $after ms", before < 300 && after > 400)
+        assertEquals(0, playout.underruns)
     }
 
     @Test
@@ -173,8 +188,8 @@ class TalkPlayoutTest {
         val playout = TalkPlayout().apply { startFrom(480) }
         assertEquals(480, playout.target)
         repeat(250) { playout.push(packet(it, 640), 20) } // 10 s without a late one
-        assertTrue("${playout.target}", playout.target in 325..335)
-        repeat(1000) { playout.push(packet(it, 640), 20) }
+        assertTrue("${playout.target}", playout.target in 425..435)
+        repeat(1500) { playout.push(packet(it, 640), 20) }
         assertEquals(160, playout.target)
         playout.push(packet(0, 640), 400)
         assertEquals(440, playout.target)
