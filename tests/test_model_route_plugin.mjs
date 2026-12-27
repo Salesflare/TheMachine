@@ -11,7 +11,14 @@ const folder = await mkdtemp(join(tmpdir(), 'model-route-test-'));
 const config = join(folder, 'config.json');
 process.env.ASSISTANT_CONFIG = config;
 try {
-  const {PATH, ours, split, filled, failure, item, modelRoute, registerModelRoute} = await import('../openclaw-plugin/route/model-route.ts');
+  const {PATH, ours, split, filled, failure, item, modelRoute, registerModelRoute, switchedOn} = await import('../openclaw-plugin/route/model-route.ts');
+  // As machine/feature_flags.py ours_by_default (tests/test_own_engine_default.py)
+  const here = {database: '/x/events.sqlite', own_loop_first: true};
+  assert.equal(switchedOn(here), true);
+  for (const more of [{own_loop: true}, {own_loop: false}, {manage_url: 'https://x.example'}, {own_loop_through_openclaw: false}, {own_loop_first: false}, {database: ''}])
+    assert.equal(switchedOn({...here, ...more}), false, JSON.stringify(more));
+  assert.equal(switchedOn({own_loop: true, own_loop_through_openclaw: true}), true);
+  assert.equal(switchedOn(null), false);
   const key = 'k'.repeat(64), database = join(folder, 'events.sqlite');
   const setConfig = extra => writeFile(config, JSON.stringify({database, ...extra}));
   await writeFile(join(folder, 'model-route.key'), key + '\n');
