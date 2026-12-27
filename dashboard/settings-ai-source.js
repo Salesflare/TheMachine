@@ -23,7 +23,9 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},p
  const inc=a.want==='included',on=a.source==='included',moving=a.want!==a.source&&!a.error,o=inc&&on&&a.over||null,cap=+a.cap||0,gone=a.used_up||['on','back'].includes(o?.state),pct=gone?100:cap?Math.min(100,Math.round(100*a.used/cap)||0):0,full=on&&gone;
  const off=aiSrc.busy||!d.hop?raw(' disabled'):'';
  const pick=(v,label)=>html`<label><input type="radio" name="ai-source" value="${v}"${a.want===v?raw(' checked'):''}${off}><span class="sg">${label}</span></label>`;
- const connect=()=>hop(t('Connect your own model'),'primary'),hop=(label,cls)=>aiHop(d,label,cls);
+ const connect=()=>hop(t('Connect your own model'),'primary'),hop=(label,cls)=>aiHop(d,label,cls),
+  // ChatGPT or Claude again: in the app's own sheet (shell-ai-signin.js); another AI's sign-in is on the account's page
+  again=(name,label,cls)=>/^(ChatGPT|Claude)$/.test(name)?html`<button class="${cls}" data-ai-sheet="${name.toLowerCase()}">${label}</button>`:hop(label,cls);
  // Your own with none connected: nothing switches until one is, and the way to connect it is right there
  const none=!inc&&!a.own&&!full;
  // why it didn't finish, from the account's `why` (the probe's word, or not_listed); none from an older account
@@ -42,7 +44,7 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},p
   :inc&&!full?t('Included AI is doing the work, with smaller models. Your own uses your ChatGPT, Claude or other AI.')
   :inc?t('Smaller models, fine for everyday use. No sign-in needed.'):t('Your plan’s stronger models, with your ChatGPT, Claude or other AI sign-in.');
  // The one button under the choice: Included AI until the reset, or the sign-in that really ended
- const main=none?connect():limit&&!a.used_up?html`<button type="button" class="primary" data-ai-standin="${p?.until||''}"${off}>${when?t('Use Included AI until {}',when):t('Use Included AI')}</button>`:bad&&!ended?html`<button type="button" class="primary" data-ai-test${off}>${t('Try again')}</button>`:ended||a.error&&a.why==='auth'?hop(aiAgain(ended&&own.name),'primary'):'';
+ const main=none?connect():limit&&!a.used_up?html`<button type="button" class="primary" data-ai-standin="${p?.until||''}"${off}>${when?t('Use Included AI until {}',when):t('Use Included AI')}</button>`:bad&&!ended?html`<button type="button" class="primary" data-ai-test${off}>${t('Try again')}</button>`:ended||a.error&&a.why==='auth'?again(own.name,aiAgain(own.name),'primary'):'';
  const bar=on&&cap?html`<div class="usage${full?html` full`:''}"><span>${t('This month: {}% used',pct)}${a.resets_at?' · '+t('resets in {}',untilText(a.resets_at)):''}</span><progress max="100" value="${pct}">${pct}%</progress></div>`:'';
  // Their own AI once Included AI is used up (`over`): who does the work until the reset, with the press that stops or
  // starts it; before that, from 80%, that it will
@@ -50,7 +52,7 @@ function aiSourceDraw(){const d=upkeepCloud(),a=d?.ai&&{...d.ai,...aiSrc.busy},p
   use=o&&(named?t('Use your {}',o.name):t('Use your own AI'));
  const overSaid=!o?null:o.state==='on'?html`${named?t('Included AI is used up until {}. Your {} is doing the work until then.',day,o.name):t('Included AI is used up until {}. Your own AI is doing the work until then.',day)}${press('off',named?t('Stop using {}',o.name):t('Stop using your own AI'))}`
   :o.state==='back'?t('Switching to Included AI…')
-  :o.state==='failed'?html`${t('Included AI is used up until {}.',day)} ${why(o.why)||why('timeout')}${press('on',t('Try again'))}${o.why==='auth'?hop(t('Sign in again'),'link'):''}`
+  :o.state==='failed'?html`${t('Included AI is used up until {}.',day)} ${why(o.why)||why('timeout')}${press('on',t('Try again'))}${o.why==='auth'?again(o.name,t('Sign in again'),'link'):''}`
   :o.state==='off'?html`${full?t('Included AI is used up until {}.',day):t('When Included AI is used up, work waits for the new month.')}${press('on',use)}`
   :full?named?t('Included AI is used up until {}. Switching to your {}…',day,o.name):t('Included AI is used up until {}. Switching to your own AI…',day)
   :pct>=80?named?t('When Included AI is used up, your {} takes over until {}.',o.name,day):t('When Included AI is used up, your own AI takes over until {}.',day):null;

@@ -109,10 +109,23 @@ def ai_step(manage):
     return manage + '?step=model#model'
 
 
-def signin_url(config):
-    """Where the owner signs in again: the hosted Machine's set-up page, else the dashboard."""
+SHEET = '#signin-ai='  # opens the dashboard's own sign-in sheet (dashboard/shell-ai-signin.js)
+SHEETS = ('chatgpt', 'claude')
+
+
+def signin_url(config, provider=None):
+    """Where the owner signs in again, for an email or Telegram: on a hosted Machine the dashboard with its sign-in sheet
+    open, through the account's /open as off_url does; an AI without a sheet has the set-up page. Else the dashboard."""
     manage = str(config.get('manage_url') or '')
-    return ai_step(manage) if manage.startswith('https://') else dashboard_link(config)
+    if not manage.startswith('https://'):
+        return dashboard_link(config)
+    return manage.rsplit('/setup', 1)[0] + '/open' + SHEET + provider if provider in SHEETS else ai_step(manage)
+
+
+def push_url(config, provider):
+    """The same for a push: straight to the dashboard it came from, so the phone's app opens its own page."""
+    return provider in SHEETS and str(config.get('manage_url') or '').startswith('https://') and dashboard_link(config, SHEET + provider) \
+        or signin_url(config, provider)
 
 
 def off_url(config):
@@ -158,7 +171,7 @@ def remind(app, provider, key, prior, local, mail=None):
     body = i18n.t('{} messages are waiting to be checked.', i18n.Number(waiting)) if waiting else ''
     # A control plane from before the reminder refuses an id with this word, so none goes out without its checks
     delivery = 'signin-reminder-' + hashlib.sha256(f'{provider}-signin-reminder\n{key}'.encode()).hexdigest()[:32]
-    went = bool((mail or notify.mail)(*target, subject, mail_text(subject, body, signin_url(config), off_url(config)),
+    went = bool((mail or notify.mail)(*target, subject, mail_text(subject, body, signin_url(config, provider), off_url(config)),
                                         delivery=delivery))
     if went:
         with app.store.connect() as db:
@@ -206,7 +219,7 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
             note_ai_signin_told(db, name, local.isoformat(), key if tell else prior.get('lapse'), mailed if email else prior.get('mailed'))
     if not tell and not email:
         return remind(app, provider, key, prior, local, mail)
-    manage, url = str(config.get('manage_url') or ''), signin_url(config)
+    manage, url = str(config.get('manage_url') or ''), signin_url(config, provider)
     title, text = signout_text(provider)
     title, text = i18n.t(title), i18n.t(text)
     body = i18n.t(LAPSE_BODY) if key else i18n.t('Background work will pause when your sign-in ends.')
@@ -214,7 +227,7 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
     went = []
     subscriptions, phones = push_reach(app.store, config) if tell else ([], 0)
     if subscriptions or phones:
-        if push(app.store, config, subscriptions, {'title': title, 'body': body, 'url': url, 'tag': tag,
+        if push(app.store, config, subscriptions, {'title': title, 'body': body, 'url': push_url(config, provider), 'tag': tag,
                                                    '_line': title, '_body': body, '_state': 'needs',
                                                    'actions': quick_web('view')}, tag, kind='result', wake='result'):
             went.append('push')
