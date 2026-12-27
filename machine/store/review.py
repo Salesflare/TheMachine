@@ -143,6 +143,32 @@ def intercom_assignment(metadata, ids, emails):
     return 'team' if metadata.get('team_assignee_id') else 'nobody'
 
 
+def intercom_latest(metadata, ids):
+    """One line on where an Intercom conversation stands, for the review: whether the team answered the customer's last message or
+    closed it, who and when. Its text has all of that, but among up to 500 parts with times as numbers and no word on who is a
+    colleague; an agent turn can look it up, a batched one can't. Only what Intercom says for certain (handled_facts: never a
+    note, a bot, Fin or an automatic message), else None. ids: the owner's admin ids there."""
+    customer, reply, closed = metadata.get('customer_at'), metadata.get('team_reply'), metadata.get('team_closed')
+    if type(customer) is not int:
+        return None
+
+    def by(fact):
+        return 'the owner' if str(fact.get('admin_id') or '') in ids else (clamp(' '.join(str(fact.get('name') or '').split()), 60) or 'someone') + ' (a colleague)'
+
+    def when(at):
+        return local_when(dt.datetime.fromtimestamp(at, dt.timezone.utc).isoformat())
+    reply = reply if isinstance(reply, dict) and type(reply.get('at')) is int else None
+    if metadata.get('state') == 'closed' and isinstance(closed, dict) and type(closed.get('at')) is int and closed['at'] >= customer:
+        return f'Closed by {by(closed)} on {when(closed["at"])}, nothing from the customer since'
+    if reply and reply['at'] >= customer:
+        return f'Answered by {by(reply)} on {when(reply["at"])}, nothing from the customer since'
+    if reply:
+        return f'The customer wrote on {when(customer)}, after the last answer by {by(reply)}: no one on the team answered that yet'
+    # No reply known: none was sent, or Intercom cut parts off (connectors/intercom.py), which says nothing
+    whole = type(metadata.get('parts_reported')) is int and metadata['parts_reported'] <= (metadata.get('parts_returned') or 0) < 500
+    return f'The customer wrote on {when(customer)}: no one on the team answered yet' if whole else None
+
+
 REPLY_ONLY = ('intercom', 'email')  # a to-do whose steps are only a reply to the customer: the team's reply does it
 
 
@@ -284,7 +310,7 @@ REVIEW_METADATA_SKIP = {
     'parts_returned', 'message_id', 'chat_id', 'sender_id', 'channel_id', 'message_ts', 'thread_ts', 'user_id',
     'bot_id', 'conversation_id', 'created_at', 'updated_at', 'post_time_ms', 'source_url', 'thread_id',
     'admin_assignee_id', 'team_assignee_id', 'assignee_name', 'assignee_email', 'admin_emails', 'list_id',
-    'team_closed', 'team_reply', 'customer_at', 'delivered_as', 'page_text',
+    'team_closed', 'team_reply', 'customer_at', 'last_admin_id', 'delivered_as', 'page_text',
     doc_shared.DOCUMENTS}  # names and addresses the message's own text doesn't have: for the owner's pages only
 
 
@@ -1399,6 +1425,18 @@ class ReviewStore:
             found[r['id']] = intercom_assignment(metadata, *owners[r['account_id']])
         return found
 
+    def intercom_standing(self, db, rows):
+        """(intercom_assignments, {event id: {'latest': intercom_latest}}) for a claim's rows. No line on one a teammate was
+        assigned: context only, whoever answered."""
+        owners = {}
+        assigned, latest = self.intercom_assignments(db, rows, owners), {}
+        for r in rows:
+            if r['id'] in assigned and not isinstance(assigned[r['id']], tuple):
+                metadata = r['metadata'] if isinstance(r['metadata'], dict) else json.loads(r['metadata'] or '{}')
+                if line := intercom_latest(metadata, owners[r['account_id']][0]):
+                    latest[r['id']] = {'latest': line}
+        return assigned, latest
+
     CHAT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 'teams.message': 'chat_id', 'telegram.message': 'chat_id', 'signal.message': 'chat_id', 'imessage.message': 'chat_id', 'linkedin.message': 'conversation_id', 'x.dm': 'conversation_id', 'x.mention': 'conversation_id'}
 
     def chat_line(self, e):
@@ -1727,7 +1765,7 @@ class ReviewStore:
         self.meeting_hints(hints, rows)
         owned, teams = self.owner_threads(rows), self.team_inboxes(rows)
         with self.connect() as db:
-            assigned = self.intercom_assignments(db, rows)
+            assigned, latest = self.intercom_standing(db, rows)
             waits = waiting_cards(db, rows, self.owner_user_ids)
             changed = changed_notes(db, rows)
         # A chat's earlier message that a newer one here shows in full: one line next to it (in_conversation)
@@ -1738,7 +1776,7 @@ class ReviewStore:
                                              assigned=assigned.get(r['id']), owner_ids=self.owner_user_ids, later=later.get(r['id']), changed=changed.get(r['id'])),
                                **({'answers_your_card': replies[r['id']]} if r['id'] in replies else {}),
                                **({'waiting_card': waits[r['id']]} if r['id'] in waits else {}),
-                               **hints.get(r['id'], {})} for r in rows]
+                               **latest.get(r['id'], {}), **hints.get(r['id'], {})} for r in rows]
         add_review_evidence(self.config, rows, views)
         payment_accounts(self.accounts, views)
         pages = review_pages(views)
@@ -1769,7 +1807,7 @@ class ReviewStore:
         self.meeting_hints(hints, [rows[i] for i in ids if i in rows])
         owned, teams = self.owner_threads([rows[i] for i in ids if i in rows]), self.team_inboxes([rows[i] for i in ids if i in rows])
         with self.connect() as db:
-            assigned = self.intercom_assignments(db, [rows[i] for i in ids if i in rows])
+            assigned, latest = self.intercom_standing(db, [rows[i] for i in ids if i in rows])
             waits = waiting_cards(db, [rows[i] for i in ids if i in rows], self.owner_user_ids)
             changed = changed_notes(db, [rows[i] for i in ids if i in rows])
         within = {i['id']: i['with'] for i in items if i.get('with')}  # as review_claim offered them (in_conversation)
@@ -1777,7 +1815,7 @@ class ReviewStore:
                  {**review_view(rows[i], earlier=context.get(i), brief=True, owner_in_thread=i in owned, team_inbox=teams.get(i), assigned=assigned.get(i),
                                 owner_ids=self.owner_user_ids, later=later.get(i), changed=changed.get(i)),
                   **({'answers_your_card': replies[i]} if i in replies else {}),
-                  **({'waiting_card': waits[i]} if i in waits else {}), **hints.get(i, {})}
+                  **({'waiting_card': waits[i]} if i in waits else {}), **latest.get(i, {}), **hints.get(i, {})}
                  for i in ids if i in rows]
         add_review_evidence(self.config, rows.values(), views)
         payment_accounts(self.accounts, views)

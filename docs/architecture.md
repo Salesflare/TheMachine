@@ -203,6 +203,11 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   still does. Chats are reviewed as fast as before; when the owner answers after the to-do came, it closes by itself
   (`answered_soon` right after the read that brings their reply, for a reply to-do; the next review's `looks_handled`
   for the rest), with Undo.
+- **A review sees where an Intercom conversation stands.** One line (`latest`) says whether the team answered the
+  customer's last message or closed it, who (the owner or a colleague) and when. It comes only from what Intercom says for
+  certain: a note, a bot or an automatic message is no answer, and a conversation Intercom cut off gets no line. A
+  batched review can't look that up; before, it had to find it among the conversation's parts (`intercom_latest` in
+  `machine/store/review.py`).
 - **Another customer's news closes nothing.** When a review says a to-do looks handled, dropped or paid, the messages it
   names must have something in common with that to-do: a thread, person, organization, project or number (an invoice, an
   amount), or one side's words name the other (`machine/store/whose_matter.py`). A colleague who names the customer or a
