@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {brandFile,dashboardPage,screenshot} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Talk live (machine/talk_live.py): the wave next to the mic in a to-do's chat starts a spoken conversation. The bar shows Live,
@@ -164,7 +165,7 @@ try{
   done('Added a line asking if she wants it delivered.',false);
   await page.waitForTimeout(1600);assert.equal((await told()).length,1,'not while the voice talks');
   await page.evaluate(()=>__say({type:'response.done',response:{id:'r3',status:'completed'}}));
-  for(let i=0;i<40&&(await told()).length<2;i++)await page.waitForTimeout(50);  // after asking whether the chat was to send a draft
+  await settled(async()=>(await told()).length>1,true,'told, after asking whether the chat was to send a draft');
   assert.match((await told())[1],/Added a line asking if she wants it delivered/);
   await page.evaluate(()=>__say({type:'response.done',response:{id:'r4',status:'completed'}}));
   // The draft it made shows in the chat with its Approve control, like one made from a typed message
