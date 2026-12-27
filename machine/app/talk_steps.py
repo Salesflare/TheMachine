@@ -164,7 +164,7 @@ class TalkSteps:
             text += ', with the note: ' + quoted(action['notes']) if action.get('notes') else ''
             gone = [bare(x) for x in self.talk_people(action.get('removed') or ())]
             told = lambda who: many(who) if len(who) <= NAMED else '%d people' % len(who)  # noqa: E731
-            return text + (', and invite ' + told(guests) if guests else '') + (', and take %s off the guest list' % told(gone) if gone else '')
+            return text + (', and send %s an invitation by email' % told(guests) if guests else '') + (', and take %s off the guest list, with a cancellation by email' % told(gone) if gone else '')
         if kind == 'linear':
             where = linear_writes.where(action)
             return {'comment': lambda: 'Post this comment on ' + where, 'state': lambda: 'Move %s to %s' % (where, quoted(action['state'])),
@@ -318,7 +318,7 @@ class TalkSteps:
                     parts.append(say(full, action[key]))
                 elif key in (action.get('changed') or ()):
                     parts.append(say(none))
-            for key, phrase in (('guests', 'and invite {0}'), ('removed', 'and take {0} off the guest list')):
+            for key, phrase in (('guests', 'and send {0} an invitation by email'), ('removed', 'and take {0} off the guest list, with a cancellation by email')):
                 if action.get(key) and not together:
                     parts.append(say(phrase, self.talk_step_people(lang, [bare(x) for x in self.talk_people(action[key])])))
             return ask.together(lang, parts)
@@ -337,7 +337,7 @@ class TalkSteps:
         if 1 < len(steps) <= NAMED and all(a['kind'] == 'calendar' and a['op'] == 'create' for a in steps) and alike('calendar_name') and alike('guests'):
             rows = ask.steps(lang, [self.talk_step_phrase(lang, a, together=True) for a in steps])
             who = [bare(x) for x in self.talk_people(first.get('guests') or ())]
-            return asked(ask.sentence(lang, 'Add these {0} to the “{1}” calendar and invite {2} to each: {3}', len(steps), first['calendar_name'], self.talk_step_people(lang, who), rows) if who else
+            return asked(ask.sentence(lang, 'Add these {0} to the “{1}” calendar and send {2} an invitation to each by email: {3}', len(steps), first['calendar_name'], self.talk_step_people(lang, who), rows) if who else
                              ask.sentence(lang, 'Add these {0} to the “{1}” calendar: {2}', len(steps), first['calendar_name'], rows))
         if len(steps) <= NAMED:
             phrases = [self.talk_step_phrase(lang, a) for a in steps]
@@ -348,7 +348,7 @@ class TalkSteps:
                                     'update': 'Change these {0} events on the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}',
                                     'delete': 'Delete these {0} events from the “{1}” calendar: the first is “{2}”, {3}, the last is “{4}”, {5}'}[rows[0]['op']],
                              len(rows), rows[0].get('calendar_name') or '', rows[0]['title'], self.talk_step_moment(lang, rows[0]), rows[-1]['title'], self.talk_step_moment(lang, rows[-1]))
-        return asked(ask.together(lang, [whole, ask.sentence(lang, 'and invite {0}', self.talk_step_people(lang, guests))]) if guests else whole)
+        return asked(ask.together(lang, [whole, ask.sentence(lang, 'and send {0} an invitation by email', self.talk_step_people(lang, guests))]) if guests else whole)
 
     @staticmethod
     def talk_too_many(steps):

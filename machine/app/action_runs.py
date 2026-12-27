@@ -484,7 +484,7 @@ class ActionRunsApp:
             if action['kind']=='drive':
                 error={'sent':None,'failed':drive_writes.failed(action,result.get('rejected'),result.get('reason')),'uncertain':drive_writes.UNCLEAR}[status]
             if action['kind']=='calendar':
-                error={'sent':None,'failed':f"Last attempt failed: Google Calendar refused it (error {result.get('rejected')}). Nothing was changed; try again or change it.",
+                error={'sent':None,'failed':result.get('reason') or f"Last attempt failed: Google Calendar refused it (error {result.get('rejected')}). Nothing was changed; try again or change it.",
                        'uncertain':'I couldn’t confirm the calendar change. I’m checking the calendar; I won’t make it twice.'}[status]
             if action['kind']=='merge':
                 error={'sent':' '.join(note for note in ('Pushing it failed; push it yourself.' if result.get('pushed') is False else

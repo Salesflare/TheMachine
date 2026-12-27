@@ -9,6 +9,7 @@ import test_preparation as p
 import next_actions
 import timeutil
 from machine.sending import calendar_guests as cg
+from machine.sources import calendar
 
 EVENT = {'kind': 'calendar', 'op': 'create', 'calendar': 'cal', 'title': 'Offsite', 'start': '2027-01-05T15:00:00+01:00', 'end': '2027-01-05T15:30:00+01:00'}
 
@@ -53,6 +54,48 @@ class Certain(unittest.TestCase):
         self.headers(**{'from': 'dana@acme.example'})   # the one this is about
         self.assertEqual(self.check('dana@acme.example'), 'Dana Reed')
         self.refused('dana@home.example', 'more than one address')
+
+    def test_two_addresses_of_one_name_are_asked(self):
+        self.headers(**{'from': 'Sam Lee <sam@acme.example>', 'cc': 'Sam LEE <sam@home.example>, Dana Reed <dana@acme.example>'})
+        self.refused('sam@acme.example', 'Sam Lee has more than one address: sam@acme.example, sam@home.example. Ask the owner which one to invite')
+        self.assertEqual(self.check('sam@home.example', typed='use sam@home.example'), 'Sam LEE')
+        self.assertEqual(self.check('dana@acme.example'), 'Dana Reed')
+
+    def meeting(self, *guests, mine=True):
+        """An event on the owner's calendar with these guests, synced; its events id."""
+        times = {k: {'dateTime': EVENT[k]} for k in ('start', 'end')}
+        event = calendar.calendar_event(tcw.OWN, tcw.raw('off', 'Offsite', **times, organizer={'email': 'owner@example.com', 'self': mine},
+                                                         attendees=[{'email': a, 'displayName': n} for n, a in guests]), 'Europe/Brussels')
+        self.store.commit_page('cal', {}, [event])
+        with self.store.connect() as db:
+            return db.execute("SELECT id FROM events WHERE source_id='off'").fetchone()[0]
+
+    def test_two_guests_of_one_name_on_the_event_are_asked(self):
+        self.headers(**{'from': 'Sam Lee <sam@third.example>'})
+        event = self.meeting(('Sam Lee', 'sam@acme.example'), ('Sam Lee', 'sam@home.example'), ('Kim', 'kim@acme.example'))
+        change = {'kind': 'calendar', 'op': 'update', 'event': event}
+        def check(typed='', **who):
+            with self.store.connect() as db:
+                return cg.check(db, self.sid, '[]', [{**change, **who}], calendar.calendar_write_events(db, [event]), (), ('chat-talk-',), typed)
+        with self.assertRaisesRegex(ValueError, 'sam@acme.example, sam@home.example. Ask the owner which one to take off'):
+            check(remove_guests=['sam@acme.example'])
+        self.assertEqual(check('take sam@acme.example off', remove_guests=['sam@acme.example']), {})
+        self.assertEqual(check(remove_guests=['kim@acme.example']), {})
+        self.person('n1', 'Sam Lee', 'sam@third.example')
+        with self.assertRaisesRegex(ValueError, 'which one to invite'):
+            check('Invite Sam Lee', guests=['sam@third.example'])
+
+    def test_an_event_that_is_there_gets_the_missing_guest_instead(self):
+        self.headers(**{'from': 'Dana Reed <dana@acme.example>', 'cc': 'Sam Lee <sam@acme.example>'})
+        event = self.meeting(('Sam Lee', 'sam@acme.example'))
+        with self.assertRaisesRegex(ValueError, "there already \\(events id %d\\), with sam@acme.example. Offer no second one; .*'update', event %d, guests \\[\"dana@acme.example\"\\]" % (event, event)):
+            self.saved(guests=['dana@acme.example', 'sam@acme.example'])
+
+    def test_somebody_elses_event_is_no_second_one_either(self):
+        self.headers(**{'from': 'Sam Lee <sam@acme.example>'})
+        self.meeting(('Sam Lee', 'sam@acme.example'), mine=False)
+        with self.assertRaisesRegex(ValueError, 'someone else organizes it'):
+            self.saved(guests=['sam@acme.example'])
 
     def test_a_name_the_owner_said_has_to_be_one_person(self):
         self.person('n1', 'Zoë Vale', 'zoe@acme.example')

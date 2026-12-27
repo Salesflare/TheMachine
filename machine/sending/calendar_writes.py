@@ -174,13 +174,13 @@ def _moment(value):
 
 
 def when(start, end, all_day):
-    """"Mon, Oct 27, 2026, 16:00 to 16:30", "Mon, Oct 27, 2026, all day", in the event's own clock and the owner's
-    date and time format (locale_prefs: "Mon 27 Oct 2026, 4:00 PM to 4:30 PM")."""
+    """"Mon, Oct 27, 2026, 16:00 to 16:30", "Mon, Oct 27, 2026, all day", on the owner's own clock whatever zone it
+    was written in (9:00 in New York is another moment than 9:00 here), in their date and time format (locale_prefs: "Mon 27 Oct 2026, 4:00 PM to 4:30 PM")."""
     day = lambda d: locale_prefs.day_text(d, year=True)
     if all_day:
         a, b = _day(start), _day(end)
         return day(a) + (', all day' if a == b else ' to ' + day(b))
-    a, b = _moment(start), _moment(end)
+    a, b = (_moment(x).astimezone(local_tz()) for x in (start, end))
     first = day(a) + ', ' + locale_prefs.clock_text(a)
     return first + ' to ' + (locale_prefs.clock_text(b) if a.date() == b.date() else locale_prefs.day_text(b) + ', ' + locale_prefs.clock_text(b))
 
@@ -508,6 +508,8 @@ class CalendarTransport:
             raise OwnerError('I couldn’t check that calendar. Nothing was changed.') from None
         if entry.get('accessRole') not in ('writer', 'owner'):
             raise OwnerError(f'{name(account)} is shared with you to view only. Its owner can share it with “Make changes to events”. Nothing was changed.')
+        if action['op'] == 'create' and action.get('guests'):
+            self.twin(account, action)
         if action['op'] != 'create':
             event = self.event(account, action['event_id'])
             if not event or event.get('status') == 'cancelled':
@@ -535,11 +537,16 @@ class CalendarTransport:
             raise OwnerError(CHANGED)
 
     def twin(self, account, action):
-        """The id of an event with this title, time and these guests that is there already, or None."""
+        """The id of an event with this title, time and these guests that is there already, or None. One with only some of them is
+        refused: a second event would invite those again."""
         day = lambda x, days=0: (dt.datetime.fromisoformat(x).astimezone(dt.UTC) + dt.timedelta(days=days)).isoformat()  # noqa: E731
         page = self.get(account, 'events.list', {'timeMin': day(action['start'], -1), 'timeMax': day(action['end'], 2), 'singleEvents': True, 'maxResults': 250})
         want = {k: v for k, v in body(action, '').items() if k in ('summary', 'start', 'end')}
-        return next((e['id'] for e in page.get('items') or [] if e.get('status') != 'cancelled' and same_fields(want, e) and set(action['guests']) <= set(people_on(e))), None)
+        same = [(e['id'], set(action['guests']) & set(people_on(e))) for e in page.get('items') or [] if e.get('status') != 'cancelled' and same_fields(want, e)]
+        whole = next((google_id for google_id, on in same if len(on) == len(action['guests'])), None)
+        if not whole and any(on for _, on in same):
+            raise OwnerError('That event is on your calendar already, with some of these guests. Nothing was sent; ask me to add the others to it.')
+        return whole
 
     def event(self, account, google_id):
         try:
@@ -549,14 +556,16 @@ class CalendarTransport:
                 return None
             raise
 
-    def write(self, account, method, params, payload=None, notify=False):
+    def write(self, account, method, params, payload=None, notify=False, match=None):
         """(status, answer): status None when it went through, else Google's HTTP status (0 when unknown). notify: the
-        owner invited people on this tap, so Google sends them the invitation; otherwise nobody hears of it."""
+        owner invited people on this tap, so Google sends them the invitation; otherwise nobody hears of it.
+        match: the etag of the event as it was read; Google then answers 412 when it changed since. gog can't send that header (0.43),
+        so there the read right before is all there is."""
         params = {'calendarId': self.calendar_id(account), **params, 'sendUpdates': 'all' if notify else 'none'}
         if account.get('transport') == 'broker':
             from machine.sources import google_api  # noqa: PLC0415
             try:
-                return None, google_api.call(self.config, self.credential, account, 'calendar.' + method, params, SCOPE, body=payload, write=True)
+                return None, google_api.call(self.config, self.credential, account, 'calendar.' + method, params, SCOPE, body=payload, write=True, match=match)
             except google_api.BrokerError as error:
                 return error.status or 0, {}
         import next_actions  # noqa: PLC0415
@@ -584,6 +593,8 @@ class CalendarTransport:
             if action.get('guests'):   # never a second invitation: this approval's event, or the same one from an earlier try
                 try:
                     there = payload['id'] if self.event(account, payload['id']) else self.twin(account, action)
+                except OwnerError as error:
+                    return {'rejected': 409, 'reason': str(error)}
                 except Exception as error:  # noqa: BLE001 - it couldn't look, so nothing goes out
                     return {'rejected': getattr(error, 'status', None) or 503}
                 if there:
@@ -600,13 +611,16 @@ class CalendarTransport:
                     if not event or event.get('status') == 'cancelled':
                         return {'rejected': 404}
                     self.invitable(account, action, event)
-                except OwnerError:
-                    return {'rejected': 409}
+                except OwnerError as error:
+                    return {'rejected': 409, 'reason': str(error)}
                 except Exception as error:  # noqa: BLE001 - it couldn't look, so nothing goes out
                     return {'rejected': getattr(error, 'status', None) or 503}
                 if people_on(event) == guests_after(action) and as_approved(action, event):
                     return {'message_id': 'calendar:' + action['event_id']}
-            status, answer = self.write(account, 'events.patch', {'eventId': action['event_id']}, body(action, event=event), notify=bool(action.get('guests') or action.get('removed')))
+            status, answer = self.write(account, 'events.patch', {'eventId': action['event_id']}, body(action, event=event), notify=bool(action.get('guests') or action.get('removed')),
+                                        match=(event or {}).get('etag'))
+            if status == 412:
+                return {'rejected': 412, 'reason': CHANGED}
             google_id = action['event_id']
         else:
             status, answer = self.write(account, 'events.delete', {'eventId': action['event_id']})

@@ -94,7 +94,7 @@ try{
   assert.match(await asks.textContent(),/Save and invite 2/);
   const rows=await task.locator('.draft.cal-change .cal-rows > div').evaluateAll(r=>r.map(x=>x.textContent));
   for(const row of ['InvitesSam Lee <sam@acme.example>\nsamira.long-address-for-wrapping@example.net','No longer invitedlee@example.net','Invited alreadyKim Vale <kim@example.net>'])assert.ok(rows.includes(row),row+' in '+rows);
-  const mails='Everyone it invites gets an invitation from Google. Everyone it takes off gets a cancellation. The other guests may get an update.';
+  const mails='Everyone it invites gets an invitation by email. Everyone it takes off gets a cancellation by email. The other guests may get an update.';
   assert.equal(await task.locator('.draft.cal-change p.fine').textContent(),mails);if(shots)await task.screenshot({path:`${shots}/calwrite-invite-card-${width}-${scheme}.png`});
   await asks.click();await page.locator('#send-dialog').waitFor({state:'visible'});assert.equal(await page.locator('#send-confirm').textContent(),'Save and invite 2');assert.equal(await page.locator('#send-fine').textContent(),mails);
   assert.match(await page.locator('#send-head').textContent(),/Sam Lee <sam@acme.example>/);assert.ok(await page.locator('#send-dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
