@@ -1759,7 +1759,7 @@ class LinkedInTransport:
         if out.get('sent') == 'busy':
             return {'not_sent': True}
         if out.get('sent') == 'not-sent':
-            return {'rejected': {'signed-out': 'signed out', 'wrong-mailbox': 'wrong browser account',
+            return {'rejected': {'signed-out': 'signed out', 'security-check': 'security check', 'wrong-mailbox': 'wrong browser account',
                                  'wrong-page': 'browser tab moved'}.get(out.get('code'), 'browser unavailable')}
         return self.outcome(out, job)
 
