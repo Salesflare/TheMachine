@@ -15,8 +15,9 @@ from pathlib import Path
 from machine import locale_prefs
 import model_fallback
 from machine.runs import run_record
+import model_check
 import timeutil
-from machine import feature_flags, mail_senders, openclaw_off
+from machine import claude_signin, feature_flags, mail_senders, openclaw_off
 from machine.credentials import own_chatgpt
 from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, tools, turn_log, writing
 from machine.engine.kinds import rules
@@ -192,7 +193,12 @@ class Runner:
             return runtime_items.known(db, job)
 
     def route(self, request):
-        return route(self.app.config, request.get('provider'), request.get('model'), self.background(request), request.get('thinking'))
+        background = self.background(request)
+        way = route(self.app.config, request.get('provider'), request.get('model'), background, request.get('thinking'))
+        if way and way.api == claude_program.API and openclaw_off.on(self.app.config):  # that program can't change to the owner's fallback halfway, as after() has it for the others
+            over = getattr(self.app, 'limit_fallback', lambda: None)()
+            way = over and next_way(self.app.config, over, background, request.get('thinking')) or way
+        return way
 
     @staticmethod
     def background(request):
@@ -588,6 +594,9 @@ class Runner:
             said = CUT_OFF  # OpenClaw never starts beside a command of ours: the owner looks first
         with self.app.store.connect() as db:
             runtime_items.mark(db, run.job, status=said['status'], error=said.get('error'))
+            if said.get('error') == 'auth_failed' and run.way and run.way.api == claude_program.API:
+                claude_signin.refused()  # everything waits for them to sign in again, or for the check, which goes now, to say it is fine
+                model_check.ask_recheck(db)
         LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
         if run.kind.name in TOLD:
             LOG.info('engine run turns job=%s %s', run.job, run.turns.line())

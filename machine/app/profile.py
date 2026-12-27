@@ -169,7 +169,7 @@ class ProfileApp:
     def profile_waits(self, db, run, receipt):
         """A turn the AI didn't do (a usage limit, a sign-in that ended, a service that is away) waits in its place and goes again, under
         a new id: with room again, or a minute later and five times at most. Those that come round by themselves don't. True when it does."""
-        rests = receipt.get('error') == 'usage_limited' or bool(self.chatgpt_waits())
+        rests = receipt.get('error') == 'usage_limited' or bool(self.plan_waits())
         if run['kind'] not in WAITS or run['draft'] or not rests and receipt.get('reason') not in preparation_state.PROVIDER_REASONS:
             return False
         db.execute("UPDATE profile_runs SET run_id=?,status='starting',attempts=CASE WHEN ? THEN 0 ELSE attempts END,started_at=?,updated_at=? WHERE run_id=? AND draft IS NULL",

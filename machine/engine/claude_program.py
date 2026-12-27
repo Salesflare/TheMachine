@@ -267,6 +267,7 @@ class Turn:
         self.blocks, self.usage, self.began, self.first = [], {}, time.monotonic(), None  # of the answer that is coming in
         self.calls = {}  # by id, of all answers: {'name', 'arguments', 'given', 'come', 'result', 'told', 'end'}
         self.answer, self.cut = [], set()  # the ids of the last whole answer; and of calls in one that was cut off, which are never done
+        self.resets = None  # when the plan's limit it ran into is over, as the program says it
         self.model = None  # which one gives the answer that is coming in
         self.writes = False  # what comes in is a call whose arguments are told as they are written
         self.words, self.spoken = [], False  # what it was told while it works and hasn't given to its model; whether it had its start
@@ -405,7 +406,7 @@ class Turn:
             self.kill()
             self.over()
         self.tell('done', status=status, error=error, text=text, rounds=self.rounds, tokens_in=self.tokens[0], tokens_cached=self.tokens[1], tokens_out=self.tokens[2],
-                  **({'links': None if self.links is None else sorted(self.links)} if self.told.get('search') else {}))
+                  **({'retry_at': int(self.resets)} if error == 'usage_limited' and self.resets else {}), **({'links': None if self.links is None else sorted(self.links)} if self.told.get('search') else {}))
 
     def leave(self):
         with contextlib.suppress(OSError):
@@ -500,6 +501,9 @@ class Turn:
             self.tried += 1
         elif kind == 'stream_event':
             self.event(said['event'])
+        elif kind == 'rate_limit_event':
+            info = said.get('rate_limit_info') or {}
+            self.resets = info.get('resetsAt') if info.get('status') == 'rejected' else None
         elif kind == 'assistant' and said.get('error') in ('invalid_request', 'unknown') and self.earlier and not self.rounds:
             self.clear = False  # the provider won't have that session, as after a sign-in with another account, also not without what the program left out by itself: read() starts anew
             self.kill()

@@ -32,7 +32,7 @@ for(const lang of ['en','nl','fr','de','es','it','pt-BR','zh-CN','ja','ko','ru']
 }
 // Two newer sentences, in English until the languages get them
 assert.equal(holdNote({why:'limit',until:null}),'Your AI is at its limit. I’ll carry on when it has room again.');
-assert.equal(holdNote({why:'signin',until:null}),'ChatGPT is signed out. Sign in again and I’ll carry on.');
+assert.equal(holdNote({why:'signin',until:null,name:'Claude'}),'Claude is signed out. Sign in again and I’ll carry on.');
 // The queued note uses it first
 assert.match(html,/if\(s\.preparation_status==='queued'\)return html`<p class="note">\$\{holdNote\(s\.preparation_hold\)\|\|/);
 

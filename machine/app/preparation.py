@@ -1036,7 +1036,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error='usage_limited',retry_at=?,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",
                            (uuid.uuid4().hex,dt.datetime.fromtimestamp(until,dt.timezone.utc).isoformat(),now(),job['job_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
-            elif status=='error' and (result.get('reason') in preparation_state.SIGNIN_REASONS|preparation_state.PROVIDER_REASONS or result.get('error')=='engine_cannot') and self.chatgpt_waits():
+            elif status=='error' and (result.get('reason') in preparation_state.SIGNIN_REASONS|preparation_state.PROVIDER_REASONS or result.get('error')=='engine_cannot') and self.plan_waits():
                 # Their ChatGPT sign-in ended, or has no token now: it waits for one (background_pause) and goes on in its session, no retry used
                 runtime_items.unanswered(db,job['job_id'])
                 db.execute("UPDATE preparations SET job_id=?,status='queued',error=NULL,retry_at=NULL,updated_at=?,started_at=NULL,provider_wait=NULL WHERE job_id=?",(uuid.uuid4().hex,now(),job['job_id']))
@@ -1465,7 +1465,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         sent=request
         if request.get('action')=='start':
             # a first look already on a fallback (App.first_look_model) keeps it
-            if (request.get('kind') in ('review','profile') or request.get('background') or self.chatgpt_waits()) and not request.get('model'):
+            if (request.get('kind') in ('review','profile') or request.get('background') or self.plan_waits()) and not request.get('model'):
                 # the main model's limit reached and a fallback carries the work: on that fallback, not a cheaper model
                 # on the same limited sign-in (model_pacing.limit_fallback)
                 swap=self.background_override(request.get('kind') or 'preparation')

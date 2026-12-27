@@ -443,7 +443,7 @@ class BatchReviewApp:
             self._batch_shrink = self.__dict__.get('_batch_shrink', 0) + 1
         else:
             self._batch_agent_next = True  # first: nothing below may keep the next run from being an agent turn
-        ended = getattr(error, 'reason', None) == 'signed_out' or self.chatgpt_waits()  # the owner's sign-in, not the batch and not a bug: the check says it next
+        ended = getattr(error, 'reason', None) == 'signed_out' or self.plan_waits()  # the owner's sign-in, not the batch and not a bug: the check says it next
         claim = self.__dict__.pop('_batch_claim', None)
         if claim and not first_look and not ended:  # its claim's batched failures in a row (batch_review_on)
             fails = self.__dict__.setdefault('_batch_fails', {})

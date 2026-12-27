@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 
 import chat_model
 from i18n import t
@@ -52,6 +53,19 @@ EFFORT = {'off': 'low', 'minimal': 'low', 'low': 'low', 'medium': 'medium', 'ada
 
 class Failed(Exception):
     """Claude Code gave no answer: `str()` is its own message, or why there was none."""
+
+
+class Limited(Failed):
+    """The plan is at its limit, as Claude Code says it itself."""
+
+
+LIMIT_REST = 900  # seconds; this output names no end, and a run that meets the limit says when it is (claude_program.py)
+_limit = {'until': 0.0}
+
+
+def pause(config):
+    """Why the Machine's own work on this plan waits at its limit, as chatgpt_plan.pause; None when it may go."""
+    return {'window': 'limit', 'until': int(_limit['until']) + 1, 'limited': True} if _limit['until'] > time.time() and ref(config) else None
 
 
 def refused(error):
@@ -108,7 +122,11 @@ def run(config, text, model, thinking=None, timeout=90, call=None, gateway=False
     data = data if isinstance(data, dict) else {}
     answer = data.get('result') if isinstance(data.get('result'), str) else ''
     if result.returncode == 0 and not data.get('is_error') and answer.strip():
+        _limit['until'] = 0.0
         return answer.strip()
+    if data.get('api_error') == 'usage_limit_reached':
+        _limit['until'] = time.time() + LIMIT_REST
+        raise Limited(answer)
     lines = [line for line in str(getattr(result, 'stderr', '') or '').splitlines() if line.strip()]
     raise Failed((answer if data.get('is_error') else '') or ' '.join(lines[-3:]) or 'Claude Code gave an empty answer.')
 

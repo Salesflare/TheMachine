@@ -93,9 +93,26 @@ class ClaudePrint(unittest.TestCase):
         with mock.patch.object(claude_print, 'run', return_value='OK') as run:
             self.assertTrue(model_fallback.turn(self.config('claude-cli/claude-opus-5-5'))[0])
         self.assertIs(run.call_args.kwargs.get('gateway'), True)  # one-shot features keep the hand-on (the test above)
-        with mock.patch.object(claude_print, 'run', return_value='OK') as run:  # without OpenClaw there is no Gateway: as the runs do
-            self.assertTrue(model_fallback.turn({**self.config('claude-cli/claude-opus-5-5'), 'openclaw_off': True})[0])
-        self.assertIs(run.call_args.kwargs.get('gateway'), False)
+
+    def test_a_machine_signed_in_with_a_token_is_not_called_signed_out(self):
+        # Where its work doesn't go through OpenClaw's Gateway, the check signs in as that work does: with the token of
+        # `claude setup-token`, which is only in Claude Code's user settings
+        import model_check
+        from machine import ours_first
+        home = Path(self.temp.name) / 'token'
+        (home / '.claude').mkdir(parents=True)
+        (home / '.claude' / 'settings.json').write_text(json.dumps({'env': {'CLAUDE_CODE_OAUTH_TOKEN': 'made-up'}}))
+
+        def call(args, **kw):
+            return reply('OK.') if kw['env'].get('CLAUDE_CODE_OAUTH_TOKEN') == 'made-up' else reply('Not logged in · Please run /login', True)
+        model = 'claude-cli/claude-opus-5-5'
+        with mock.patch.dict(os.environ, {'HOME': str(home)}):
+            for off, own, fine in ((True, False, True), (False, True, True), (False, False, False)):  # the last: OpenClaw does the work, and hasn't that token
+                with self.subTest(openclaw_off=off, own_engine=own), mock.patch.object(ours_first, 'runs', return_value=own), \
+                        mock.patch.object(claude_print.subprocess, 'run', call):
+                    config = {**self.config(model), 'openclaw_off': off, 'own_loop': own}
+                    found = model_check.check(None, config, model, '2026-12-27T10:00:00+00:00')
+                    self.assertEqual((found['ok'], model_check.signed_out(found, model)), (fine, not fine))
 
     def test_its_own_error_or_why_there_was_none(self):
         fail = lambda answer: (lambda args, **kw: answer)

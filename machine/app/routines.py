@@ -95,7 +95,7 @@ VOICE_SERVICES = {'gmail': 'Email', 'outlook': 'Email', 'microsoft': 'Email', 'i
                   'telegram': 'Telegram', 'signal': 'Signal', 'imessage': 'iMessage', 'linkedin': 'LinkedIn', 'x': 'X DM'}
 # What a run's failure says on the page: a short reason from the runner's categories, never provider text.
 # One that goes on by itself, the same day: what it waits for
-RESTS = {'usage_limited': 'Your AI is at its limit. I’ll carry on when it has room again.', 'auth_failed': 'ChatGPT is signed out. Sign in again and I’ll carry on.'}
+RESTS = {'usage_limited': 'Your AI is at its limit. I’ll carry on when it has room again.', 'auth_failed': '{} is signed out. Sign in again and I’ll carry on.'}
 WHY_FAILED = {'usage_limited': 'Your AI plan’s usage limit was reached.', 'runtime_timeout': 'It took too long.',
               'no_result': 'It finished without a result.', 'not_started': 'It couldn’t start today.',
               'get_data': 'Get data didn’t work.', 'check': 'The check said it didn’t work.',
@@ -356,7 +356,7 @@ class RoutinesApp:
     def routine_failed(self, db, run_id, error, stamp):
         """A run that ended without a result: tried again later today where that helps (routines.again), else over as didn't work.
         Only for one that has made nothing yet: what it makes (a to-do, a draft) comes with or after its result."""
-        if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or bool(self.chatgpt_waits())):
+        if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or bool(self.plan_waits())):
             LOG.info('routine run tried again later error=%s', error)
         elif routines.finish(db, run_id, 'failed', stamp, error=error):
             LOG.info('routine run failed error=%s', error)
@@ -471,7 +471,7 @@ class RoutinesApp:
         for run in routine['runs'] + ([routine['test']] if routine['test'] else []):
             if run['state'] == 'failed':
                 run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
-                run['why'] = i18n.t(RESTS[run['error']]) if run['retry_at'] and run['error'] in RESTS else i18n.t('It tries again at {}.', run['retry_at'][11:16]) if run['retry_at'] else self.routine_why(run['error'])
+                run['why'] = i18n.t(RESTS[run['error']], self.model_name() or 'ChatGPT') if run['retry_at'] and run['error'] in RESTS else i18n.t('It tries again at {}.', run['retry_at'][11:16]) if run['retry_at'] else self.routine_why(run['error'])
             run.pop('error', None)
             run.pop('retry_at', None)
         if routine.get('waiting') and routine['state'] == 'on' and routine['runs'] and routine['runs'][0]['state'] == 'failed':
@@ -1123,7 +1123,7 @@ class RoutinesApp:
                 with self.store.connect() as db:
                     routines.admitted(db, run['id'], self.routines_stamp())
                 memory_use.record(self.store, 'routine', run.get('_memory'), run_id=run['id'])
-            elif receipt.get('error') in start_message.REFUSED and not self.chatgpt_waits():  # it can never start: not tried again every half minute
+            elif receipt.get('error') in start_message.REFUSED and not self.plan_waits():  # it can never start: not tried again every half minute
                 with self.store.connect() as db:
                     routines.finish(db, run['id'], 'failed', self.routines_stamp(), error=receipt['error'])
 

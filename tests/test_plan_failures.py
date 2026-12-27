@@ -390,7 +390,7 @@ SOME = ('limit 5h', 'ended', 'ended before', 'renew 400', 'restart')  # what the
 
 
 class Failures(Works):
-    test_with_nothing_wrong, ALL = None, FAULTS
+    test_with_nothing_wrong, ALL, NAMED = None, FAULTS, False  # NAMED: the provider says when a limit is over
 
     def fault(self, bench, fault, hit, first, hours):
         """Makes it go wrong from here on. `hit(n)`: whether the n-th question is one of those."""
@@ -426,7 +426,7 @@ class Failures(Works):
         with self.bench(kind, included=included, begin=not before) as bench:
             openai, first, state, self.at = bench.openai, len(bench.openai.asked), {'on': True}, at
             hours = 5 if fault == 'limit 5h' else 7 * 24 if fault.startswith('limit') else 6
-            step = 300 if hours == 6 else 600 if included or hours == 5 else 4 * 3600  # a week in 42 looks
+            step = 300 if hours == 6 else 600 if included and kind != 'notes' or hours == 5 else 4 * 3600  # a week in 42 looks
             if fault == 'restart':
                 openai.slow = 0.3
                 bench.until(lambda: len(openai.asked) - first >= at)
@@ -470,7 +470,7 @@ class Failures(Works):
                 wrong.append('it asked again and again')
             if included and kind != 'notes' and (not azure or isinstance(took, tuple) or took > 1200):
                 wrong.append('Included AI did not take over')
-            if holds and asked_for and holds[0] != {'why': 'signin' if fault.startswith('ended') else 'limit', 'until': None} and self.ALL is FAULTS:
+            if holds and asked_for and {'why': holds[0]['why'], 'until': bool(holds[0]['until'])} != {'why': 'signin' if fault.startswith('ended') else 'limit', 'until': self.NAMED and fault.startswith('limit')}:
                 wrong.append('its to-do says something else')
             if isinstance(took, tuple) and asked_for and not holds:
                 wrong.append('its to-do says nothing')

@@ -15,6 +15,7 @@ from machine import ai_training, chatgpt_plan, claude_signin, openclaw_off, ours
 from machine.credentials import openclaw_side, own_chatgpt
 from machine.engine import gateway_ask
 from machine.owner_error import OwnerError
+from machine.models import claude_print
 from machine.model_usage import model_resets, model_status, model_usage, usage_status, with_claude_usage
 from machine.upkeep import model_discovery
 from machine.models import budget as model_budget
@@ -46,7 +47,7 @@ def said_reset(pause):
 def hold(pause):
     """Why a queued to-do waits, as its card says it (dashboard/todos-cards.js holdNote)."""
     why = {'signin': 'signin', 'away': 'ai'}.get(pause.get('window')) or ('limit' if pause.get('limited') else 'budget')
-    return {'why': why, 'until': said_reset(pause)}
+    return {'why': why, 'until': said_reset(pause), **({'name': pause.get('name')} if why == 'signin' else {})}
 
 
 SWITCH_WAIT = 30  # seconds a start waits for the AI the owner just switched to
@@ -165,7 +166,7 @@ class ModelPacingApp:
         except Exception as error:  # noqa: BLE001 - the usage rules apply
             LOG.error('fallback check error=%s', type(error).__name__)
             return None
-        if found and model_budget.provider_of(found) == INCLUDED and not provider_failure and not self.limit_reached() and not self.chatgpt_waits():
+        if found and model_budget.provider_of(found) == INCLUDED and not provider_failure and not self.limit_reached() and not self.plan_waits():
             return None
         return found
 
@@ -176,19 +177,23 @@ class ModelPacingApp:
             self.fallback_health().observed(model, ok)
 
     def limit_now(self):
-        """The usage limit known now ({'until', 'provider'...}): the one a run ended on, or the one OpenAI told a question of one
-        turn (chatgpt_plan.pause: a batched review, the notes), which counts for everything on that plan too."""
-        limit, told = getattr(self, 'usage_limit', None), chatgpt_plan.pause(self.config)
+        """The usage limit known now ({'until', 'provider'...}): the one a run ended on, or the one a question of one
+        turn was told (chatgpt_plan.pause, claude_print.pause: a batched review, the notes), which counts for everything on that plan too."""
+        limit, told = getattr(self, 'usage_limit', None), chatgpt_plan.pause(self.config) or claude_print.pause(self.config)
         if told and not (limit and limit['until'] > time.time()):
-            limit = self.usage_limit = {'until': told['until'], 'at': int(time.time()), 'provider': 'openai', 'guess': True}
+            limit = self.usage_limit = {'until': told['until'], 'at': int(time.time()), 'provider': model_budget.provider_of(openclaw_model(self.config)), 'guess': True}
             self.fallback_health().doubt()
         return limit
 
-    def chatgpt_waits(self):
-        """The AI here is the owner's ChatGPT plan, its sign-in ended and there is no OpenClaw with another one: nothing on it can
-        go until they sign in again ('signin'). Or OpenAI gives no new token for it now ('away'). Everything waits for that then, also
-        what they asked for, and goes on by itself after it. None: neither."""
-        if not openclaw_off.on(self.config) or not chatgpt_plan.takes(self.config):
+    def plan_waits(self):
+        """The AI here is the owner's ChatGPT or Claude plan, its sign-in ended and there is no OpenClaw with another one: nothing on it
+        can go until they sign in again ('signin'). Or OpenAI gives no new token for it now ('away'). Everything waits for that then,
+        also what they asked for, and goes on by itself after it. None: neither."""
+        if not openclaw_off.on(self.config):
+            return None
+        if claude_plan_route(self.config):
+            return 'signin' if claude_signin.out(self.config) else None
+        if not chatgpt_plan.takes(self.config):
             return None
         view = own_chatgpt.status(self.config)
         if view.get('signed_in') is False and view.get('vault') is not False:  # one that can't be read now isn't one that ended
@@ -216,7 +221,7 @@ class ModelPacingApp:
         None otherwise. OpenClaw moves only the main model to its fallbacks: a run that names a cheaper model on the
         same sign-in (background_model) has none, hit the limit again, and the next fallback check let the next one go
         (2026-11-22: reviews ended on the limit every few minutes)."""
-        return self.fallback_covers() if self.limit_reached() or self.chatgpt_waits() else None
+        return self.fallback_covers() if self.limit_reached() or self.plan_waits() else None
 
     def paced_usage(self):
         """The main model's usage windows the usage rules go by (model_budget.for_model); None (no rules) while a
@@ -234,7 +239,7 @@ class ModelPacingApp:
         now_s = time.time()
         usage = model_budget.for_model(getattr(self, 'model_usage', None), openclaw_model(self.config))
         limit = self.limit_now()
-        if not (model_budget.follow_up_pause(usage, now_s) or (limit and limit['until'] > now_s) or self.chatgpt_waits()):
+        if not (model_budget.follow_up_pause(usage, now_s) or (limit and limit['until'] > now_s) or self.plan_waits()):
             store = getattr(self, 'store', None)
             if not store:
                 return None
@@ -260,8 +265,8 @@ class ModelPacingApp:
         separate_limit = getattr(self, 'draft_provider_limits', {}).get(model_budget.provider_of(model), 0)
         if separate_limit > now_s:
             return {'window': 'limit', 'until': separate_limit, 'limited': True}
-        if not explicit and not covered and (waits := self.chatgpt_waits()):
-            return {'window': waits, 'until': own_chatgpt.away_until(self.config), 'limited': False}
+        if not explicit and not covered and (waits := self.plan_waits()):
+            return {'window': waits, 'until': own_chatgpt.away_until(self.config) if waits == 'away' else None, 'name': self.model_name(), 'limited': False}
         limit = None if covered else self.limit_now()
         kept = getattr(self, 'included_budget_seen', (None, None))[1]  # as ahead_hold_step last read it, no request here
         if limit and limit.get('month') and kept and not month_used_up(kept, now_s):  # the account gave room again (a raised cap)
@@ -315,7 +320,7 @@ class ModelPacingApp:
         budget's own pauses are not shown: nothing is wrong then. `standin`: the banner may offer Included AI until the
         limit resets (standin_offer); `included`: Included AI is the fallback answering meanwhile."""
         found = self.background_pause(owner=True)
-        if self.chatgpt_waits():
+        if self.plan_waits():
             return None  # not a limit: a sign-in that ended is in Needs you
         if found:
             # A free-tier key (model_check.free_tier) never gets room by waiting: Needs you offers a paid key or Included
