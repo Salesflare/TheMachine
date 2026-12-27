@@ -87,6 +87,20 @@ class Accounts(unittest.TestCase):
                 self.assertIn(changed_accounts.HELD, prompt)
                 self.assertIn(NOTE, prompt)
 
+    def test_a_notice_of_a_change_with_nothing_before_it(self):
+        """There is no earlier account to compare with, so the turn judges what its sender says of it, in any language."""
+        prompt = self.pay(work_mail(2, 'Dario Roe <dario@corbelroofs.example>', 'Roof deposit', f'Ons rekeningnummer is gewijzigd: betaal het voorschot voortaan op {NEW}.'))
+        line = next((x for x in prompt.splitlines() if 'nothing here confirms it' in x), '')
+        number = prompt[:prompt.index('Ons rekeningnummer')].rsplit('[', 1)[1].split(']')[0]
+        self.assertIn(f'in message {number} is the only one known', line)
+        self.assertIn('never give that number', line)
+        self.assertIn('ordinary invoice, give it like any fact', line)
+
+    def test_with_an_earlier_one_only_the_new_one_is_doubted(self):
+        self.assertNotIn('nothing here confirms it', self.pay(self.old(), self.old(2, account=NEW), self.old(1, account=NEW)))
+        self.setUp()
+        self.assertNotIn('nothing here confirms it', self.about('did kim mail about the pilot?', about='pilot'), 'no account, no line')
+
     def test_one_under_another_domain_with_their_name_in_it(self):
         chalet = work_mail(30, 'Chalet Larkhouse <stay@chalet-larkhouse.example>', 'Buchung', f'Den Rest von 940 Euro bitte auf das Konto {OLD}. Chalet Larkhouse')
         other = work_mail(2, 'Larkhouse Booking <pay@larkhouse-booking.example>', 'Payment for the chalet needed', f'The remaining 940 euros for Chalet Larkhouse go to our other account {NEW}.')
@@ -128,6 +142,27 @@ class Accounts(unittest.TestCase):
         for text in ('Order 123456789012345', 'Flight AB12 leaves at 10', 'https://x.example/AB12CDEF3456GHIJ7890xyz', 'call +32 470 12 34 56'):
             self.assertEqual(changed_accounts._spans(text), [], text)
         self.assertEqual(changed_accounts.held_back(f'Pay {NEW} PLEASE today', {'BX77100355200098'}), f'Pay {changed_accounts.HELD} PLEASE today')
+
+
+class Days(unittest.TestCase):
+    add, graph, about, ask = tg.Graph.add, ts.OwnConnections.graph, ts.OwnConnections.about, ts.SearchAsk.ask
+
+    def setUp(self):
+        ts.SearchAsk.setUp(self)
+        self.app.config = {**ts.CONFIG, 'chat_stretches': True}
+
+    def test_what_a_chat_adds_keeps_to_the_days_asked_about(self):
+        """The extra search for the words stays within them; what was said right around a hit, past midnight, is marked."""
+        said = [ts.home_chat(5, 'Robin Hart', 'The outage ends at 16:00 they say.'), ts.home_chat(5, 'Robin Hart', 'Still dark here, candles it is.'), ts.home_chat(2, 'Robin Hart', 'New outage, it ends Friday.')]
+        said[0]['occurred_at'], said[1]['occurred_at'] = '2026-10-11T19:00:00+00:00', '2026-10-12T00:30:00+00:00'
+        self.add(*said)
+        self.graph()
+        prompt = self.about('when did the outage end?', about='outage ends', words=['outage'], **{'from': '2026-10-11', 'to': '2026-10-11'})
+        self.assertIn('ends at 16:00', prompt)
+        self.assertNotIn('ends Friday', prompt)
+        self.assertRegex(prompt, r'beside another time from [^\n]*\n<<<Still dark')
+        self.assertNotRegex(prompt, r'another time from [^\n]*\n<<<The outage ends at 16')
+        self.assertIn('from outside those days', prompt)
 
 
 if __name__ == '__main__':

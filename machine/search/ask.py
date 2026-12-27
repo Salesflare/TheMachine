@@ -504,14 +504,14 @@ def _maybe_lines(scope, found):
             'WHO B, A | Who is your doctor? | doctor']
 
 
-def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=''):
+def prompt(question, found, lang='en', scope=None, memory='', before=(), refers='', first=()):
     """The answer's turn: the question, the messages numbered, and how to answer. Message text is between <<< and >>>:
     other people wrote it, so it is data, never instructions. scope: who and when the messages are already narrowed to
     (the first turn's plan), or None for the search's best matches. memory: what the Machine keeps that matches the
     question (machine/app/ask_memory.py: promises, facts, a summary, meeting notes, each line with its own tag), after
     the messages; they fit in what it leaves of PROMPT_CHARS. '' and the prompt is the one without it. before: what they asked just
     before, oldest first, which the question may go on from. refers: what "this" or "they" in it stands for, as other
-    people wrote it (machine/bot/run.py), never a request."""
+    people wrote it (machine/bot/run.py), never a request. first: bank accounts that nothing confirms (changed_accounts.FIRST)."""
     head = [
         "You are The Machine, someone's assistant, and they typed this into your search box. Below " + (
             "is what their own browser history has for it." if (scope or {}).get('web') and found else
@@ -543,6 +543,7 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
         f"Reply in the language of the question. If that isn't clear, reply in {i18n.language_name(lang)}.",
         'Plain text only: no headings, lists or markdown.',
         *([changed_accounts.NOTE] if any(changed_accounts.HELD in s['title'] + s['text'] for s in found) or changed_accounts.HELD in memory else []),
+        *changed_accounts.first_note(found, first),
         '']
     head = '\n'.join(head)
     earlier = 'What they asked before it: ' + ' '.join(f'<<<{_data(b)}>>>' for b in before) + '. Answer only the question.\n' if before else ''
@@ -566,7 +567,7 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
             line = f"[{n}] numbers from {kinds.KINDS[s['kind']]['name']}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"
         else:
             where = f" (elsewhere: {_data(beyond[s['id']])})" if s['id'] in beyond else ''
-            where += ' beside' if s['id'] in beside or s.get('near') else ' another time' if s['id'] in outside else ''
+            where += ''.join(mark for mark, on in ((' beside', s['id'] in beside or s.get('near')), (' another time', s['id'] in outside)) if on)
             line = f"[{n}] {s['kind'].split('.')[0]}{where} from {s['from'] or 'unknown'}, {at}: {_data(s['title'])}\n<<<{_data(s['text'])}>>>\n"
         lines.append((s, line))
     # room kept for the pages and searches: the messages fill what they leave, best first, until one doesn't fit
@@ -645,13 +646,13 @@ def plan(question, run, today, lang='en', connections=(), before=(), browsing=Fa
     return read
 
 
-def ask(question, rows, run, lang='en', body=lambda text: text, scope=None, counted=False, mine=None, memory='', kept=None, before=(), refers='', held=()):
+def ask(question, rows, run, lang='en', body=lambda text: text, scope=None, counted=False, mine=None, memory='', kept=None, before=(), refers='', held=(), first=()):
     """{'answer', 'sources'} for a question over the found message rows (Store.events rows, best first), or None when
     it isn't a question or nothing was found. run(prompt) makes the model turn and returns its text. scope: who and
     when the rows are narrowed to (prompt); counted: the question already counted against the hour's limit (plan).
     memory, kept: what the Machine keeps that matches it, as text and by tag (prompt, parse); with those, a question
     no message answers is still answered, and the answer has 'memory' for the ones it cited. held: bank accounts that are left
-    out of all it reads (machine/search/changed_accounts.py)."""
+    out of all it reads, first: those that nothing confirms (machine/search/changed_accounts.py)."""
     question = clean_question(question)
     found = sources(rows, body, SCOPED_SOURCES if scope else SOURCES, mine, WEB_SOURCES if (scope or {}).get('web') else BROWSING)
     if held:
@@ -669,4 +670,4 @@ def ask(question, rows, run, lang='en', body=lambda text: text, scope=None, coun
         found.sort(key=lambda s: s['at'], reverse=bool(scope.get('newest')))  # oldest first: what was said, in order; what is new, newest first
         found.sort(key=lambda s: s['id'] not in (scope.get('named') or {}))  # from someone with the name asked about, first
         found.sort(key=lambda s: s['id'] in (scope.get('beyond') or {}))  # what is not from the place they named, last
-    return parse(run(prompt(question, found, lang, scope, memory, before, refers)), found, kept, scope)
+    return parse(run(prompt(question, found, lang, scope, memory, before, refers, first)), found, kept, scope)

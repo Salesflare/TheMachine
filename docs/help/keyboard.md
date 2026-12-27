@@ -24,7 +24,7 @@ It reads what they wrote in group chats too, in any language, and the text under
 
 Ask about a child, a company or a project the same way, like “what day does Mila swim?”: it reads the messages that name them, whoever wrote those. It says it found nothing only when none does.
 
-Before it gives you a bank account to pay on, it compares: one that differs from what that party gave before, or that comes from another address than theirs, may be fraud. It leaves that number out, says so, and gives you the one from before when it has it.
+Before it gives you a bank account to pay on, it compares: one that differs from what that party gave before, or that comes from another address than theirs, may be fraud. It leaves that number out, says so, and gives you the one from before when it has it. When a message says an account changed and it knows no earlier one, it leaves the number out too, and says who wrote that.
 
 Or say what someone is to you, like “what did my accountant ask for?” or “what did our bank say?”, in any language. It finds them by **What they are to you** on their page in the [Graph](graph.md). If up to three people have that, it answers for the one whose messages fit, or for each by name. If more do, it asks which one you mean.
 
