@@ -2187,6 +2187,10 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word
   list: a number, some length, words few of their messages use, and such words said to more than one recipient. A
   script written without spaces is read by its characters.
+- What the owner said before isn't sent again (`unsaid`): a mail sent to many is read once, whoever it goes to; another number or word
+  makes it new. The rest counts as read together with the message it repeats.
+- Never kept: health, love life, faith, pay, savings or debts, a password, code, card or account number, or what was said in confidence
+  (`evals/learning-own`).
 - Extract, one turn per batch (at most 20 messages and some 9,000 characters each, so a turn has room for a note
   from each; what the turns don't take waits for the next pass): at most 20 notes, each with the owner's exact words from one message, its kind, its area
   by the meaning of why it is so (family, health and hobbies are personal also when told to a client, time kept free
@@ -2201,14 +2205,14 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   (`shared_graph_kept.slack_places`: not a guest, not Slack Connect). The model's reading or a quote never widens it.
   A Slack channel never does either: its member list is today's, not who heard the message when it was sent. A
   group or channel never makes a rule for everyone, however well its members are known (its terms may be
-  that group's own): only a note for one person in it is kept. A guest's DM, a Teams chat with someone unknown and a
+  that group's own): only a note for one person in it is kept, or one only about the owner's own world (`is_about` `owner`), Personal unless the connection is Work. A guest's DM, a Teams chat with someone unknown and a
   mixed audience never widen it.
   Several recipients alone show nothing: they may all be one customer. The owner's own standing way told to one colleague holds for everyone when the note doesn't name
   them ("I read client mail on Mondays"); their duties stay theirs. The model says who does it, by meaning in any language: when the owner's "you" means
   who heard it ("Ravi, the invoices are yours"), the note names them and holds with them, else it is dropped. A deal for one person or company stays theirs, also when told to a colleague. One the
   message never names is not who it holds for: who heard it decides. Else it holds only with
   the one it holds for or was said to (scope `with:<node>`, on their Graph page, found by the source's own id for who
-  it was said to, by a name only when one record has it); one the Graph can't place is not kept,
+  it was said to, by a name only when one record has it); one the Graph can't place is not kept (nor put on the page of who heard it; one about the owner's own world is theirs),
   except a named colleague's duty ("Pat runs payroll") told to the owner's own colleagues only, which is kept in its
   area. A client's terms whose person the Graph can't place are dropped, never everyone's. A note kept with someone
   is said about them by name. One EXTRACT files as only about the owner's own world (`is_about` exactly `owner`: their

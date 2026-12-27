@@ -1164,5 +1164,65 @@ class Channels(unittest.TestCase):
             self.assertEqual(history_notes.due(db, accounts, {'accounts': accounts}), [])
 
 
+    # said to many, in a group, about someone the Graph doesn't know
+
+    MAILING = ('Hi {0}, I saw {0} opened a second shop last month. We help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. '
+               'You keep all rights to the design and we start with one paid workshop.')
+
+    def test_a_message_sent_to_many_goes_to_the_model_once_and_counts_as_read(self):
+        for n, name in enumerate(('Anna', 'Bert', 'Cleo', 'Dirk')):
+            self.chat('wa', 'whatsapp.message', 30 - n, self.MAILING.format(name), name=name, chat_id=f'32{n}@s.whatsapp.net')
+        self.in_('wa')
+        seen = []
+        found = self.learn('wa', self.model([], seen=seen))
+        self.assertEqual((found['read'], ''.join(seen).count('six weeks')), (4, 1))
+        with self.store.connect() as db:
+            start = history_notes.since(db, 'wa')
+        self.assertFalse(start.get('pending') or start.get('more'))
+        self.chat('wa', 'whatsapp.message', 1, self.MAILING.format('Elif'), name='Elif', chat_id='329@s.whatsapp.net')
+        self.chat('wa', 'whatsapp.message', 1, self.MAILING.format('Finn').replace('9,500', '9,900'), name='Finn', chat_id='328@s.whatsapp.net')
+        self.clock[0] = NOW + dt.timedelta(days=history_notes.WAIT_DAYS + 1)
+        seen.clear()
+        found = self.learn('wa', self.model([], seen=seen), after=(start['at'], start['id']))
+        self.assertEqual((found['read'], ''.join(seen).count('9,900'), ''.join(seen).count('9,500')), (2, 1, 0))  # another price is read, the same mail isn't
+
+    def test_a_copy_waits_with_the_message_it_repeats_when_that_was_not_read(self):
+        for n, name in enumerate(('Anna', 'Bert')):
+            self.chat('wa', 'whatsapp.message', 30 - n, self.MAILING.format(name), name=name, chat_id=f'32{n}@s.whatsapp.net')
+        self.in_('wa')
+        self.assertEqual(self.learn('wa', lambda prompt, thinking=None: 'no list')['read'], 0)
+
+    def test_what_the_owner_says_about_themselves_in_a_group_is_theirs_and_stays_private(self):
+        self.chat('wa', 'whatsapp.message', 5, "I don't eat nuts, never have, so please a cake without them", name='Family', chat_kind='group', chat_id='77@g.us')
+        self.chat('wa', 'whatsapp.message', 4, 'We always split the costs of the summer house in three', name='Family', chat_kind='group', chat_id='77@g.us')
+        self.in_('wa')
+        found = self.learn('wa', self.model([{'kind': 'fact', 'text': "You don't eat nuts.", 'quote': "I don't eat nuts, never have", 'is_about': 'owner'},
+                                             {'kind': 'fact', 'text': 'You split the costs of the summer house in three.', 'quote': 'We always split the costs of the summer house in three'}]))
+        self.assertEqual([(f['text'], f['side'], f['scope']) for f in self.facts()], [("You don't eat nuts.", 'personal', 'area')])
+        self.assertEqual(found['dropped'], {'no_one_to_keep_it_to': 1})  # the group's own arrangement is nobody's page
+
+    def test_a_note_about_someone_the_graph_does_not_know_is_never_on_the_page_of_who_heard_it(self):
+        accounts = ACCOUNTS + [{'id': 'work', 'service': 'gmail', 'email': ME, 'boundary': 'work:acme'}]
+        mail = {'from': ME, 'to': 'Walter Client <walter@client.example>', 'labels': ['SENT']}
+        self.event('work', 'gmail.message', 5, 'Our accountant is Jan Peeters and he files all our taxes.', mail)
+        self.event('work', 'gmail.message', 4, 'Tom Becker always receives samples before other customers.', mail)
+        self.in_('work')
+        history_notes.run(self.store, accounts, ['work'], {ME}, 'December 10, 2026', self.model([
+            {'kind': 'fact', 'text': 'Your accountant Jan Peeters files all your taxes.', 'quote': 'Our accountant is Jan Peeters and he files all our taxes', 'holds_for': 'Jan Peeters', 'is_about': 'owner'},
+            {'kind': 'fact', 'text': 'Tom Becker always receives samples before other customers.', 'quote': 'Tom Becker always receives samples before other customers', 'holds_for': 'Tom Becker'}]))
+        self.assertEqual([(f['text'][:15], f['scope']) for f in self.facts()], [('Your accountant', 'area')])
+
+    def test_two_duties_from_one_sentence_are_two_notes(self):
+        self.slack(5, 'To be clear: Nina runs payroll every month and Omar does the supplier orders.')
+        self.in_('slack')
+        quote = 'Nina runs payroll every month and Omar does the supplier orders'
+        self.learn('slack', self.model([{'kind': 'rule', 'text': 'Nina runs payroll every month.', 'quote': quote}, {'kind': 'rule', 'text': 'Omar does the supplier orders.', 'quote': quote}]))
+        self.assertIn('Omar', ' '.join(f['text'] for f in self.facts()))
+
+    def test_the_prompt_leaves_out_what_people_trust_to_a_few(self):
+        for word in ('health', 'debts', 'password', 'in confidence'):
+            self.assertIn(word, history_notes.EXTRACT)
+
+
 if __name__ == '__main__':
     unittest.main()

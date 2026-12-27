@@ -151,6 +151,8 @@ the standing ways of working in them, so it can help the way they like:
 - rule: how a kind of task should be done (only when they state it as a standing way of working).
 The test: would the assistant need this to answer a message next month? Only what the owner states in their own words; a request from someone else is not the owner's way of working. Skip one-offs
 ("this time", "for this order", "send it tomorrow", "call me after lunch"), passing events, tasks, promises and dates that are over;
+never keep what people trust to a few, the owner's own or anyone's: their health, love life, faith, pay, savings or debts, a password, code, card or
+account number, or what the owner says in confidence (what they don't eat is fine, without the reason);
 a short chat line counts the same as a long mail when it states a standing way ("I never take calls before 10"); a goal for this year or a target that still runs is not a one-off. Say who it holds for, by what the owner means:
 "everyone" only when their words make it how they work in general (their own way, their firm's rule, for any client or customer);
 or about the owner themselves (their own time, habits, family, what they never do); a standing habit or policy of the
@@ -356,6 +358,15 @@ def same_quote(a, b):
         return False
     x, y = _stems(a), _stems(b)
     return bool(x and y) and len(x & y) >= max(4, min(len(x), len(y)) * 0.5)
+
+
+def _again(text, quote, kept, event_id, side):
+    """Whether a new note says what one of this pass says, by the words they are from. Of one message only when the notes
+    themselves are alike and name the same: "Nina runs payroll and Omar does the orders" is two notes."""
+    if kept['event_id'] == event_id:
+        x, y = _stems(text), _stems(kept['text'])
+        return same(quote, kept['quote']) and not (_names(text) - _names(kept['text']) and _names(kept['text']) - _names(text)) and len(x & y) * 2 >= min(len(x), len(y))
+    return kept['area'] == side and same_quote(quote, kept['quote'])
 
 
 def said_again(a, b):
@@ -861,16 +872,19 @@ def richest(out):
     return sorted(picked, key=lambda r: (r['occurred_at'], r['id']), reverse=True)
 
 
+def own_newest(db, account_ids, owner_emails, accounts=None):
+    """The owner's own messages among the SCAN newest rows of these connections, newest first."""
+    return _rows_of(db, account_ids, owner_emails, accounts, 'SELECT id,account_id,kind,occurred_at,ingested_at,title,body,metadata FROM events '
+                    'WHERE deleted=0 AND kind IN (SELECT value FROM json_each(?)) AND account_id IN (SELECT value FROM json_each(?)) '
+                    'ORDER BY occurred_at DESC, id DESC LIMIT ?', [json.dumps(READS), json.dumps(list(account_ids)), SCAN])[0]
+
+
 def own_history(db, account_ids, owner_emails, live=False, accounts=None):
     """The owner's own messages on these connections, on every channel they write on (READS), newest first, bounded:
     [dict] with 'text', only what they wrote, and 'to'. live=True: the newest LIVE_MESSAGES of them, which a note is
     checked against. Else history and the newer synced ones alike (the SCAN newest); when there is more than
     MAX_MESSAGES or MAX_CHARS of it, the richest messages across all of it are read (richness), not only the newest."""
-    marks = ','.join('?' for _ in account_ids)
-    kinds = ','.join('?' for _ in READS)
-    out, _ = _rows_of(db, account_ids, owner_emails, accounts, 'SELECT id,account_id,kind,occurred_at,ingested_at,title,body,metadata FROM events '
-                      f'WHERE deleted=0 AND kind IN ({kinds}) AND account_id IN ({marks}) ORDER BY occurred_at DESC, id DESC LIMIT ?',
-                      [*READS, *account_ids, SCAN])
+    out = own_newest(db, account_ids, owner_emails, accounts)
     return out[:LIVE_MESSAGES] if live else richest(out)
 
 
@@ -896,6 +910,43 @@ def arrived(db, account_ids):
     row = db.execute(f'SELECT ingested_at,id FROM events WHERE kind IN ({kinds}) AND account_id IN ({marks}) ORDER BY ingested_at DESC, id DESC LIMIT 1',
                      [*READS, *account_ids]).fetchone()
     return (row[0], row[1]) if row else ('', 0)
+
+
+SENTENCES = re.compile(r'(?<=[.!?;:。！？])\s+')
+SAME_WORDS = 5  # a sentence this long said before is not sent again; a shorter one only when the whole message was
+
+
+def unsaid(rows, before=()):
+    """The rows with only what the owner didn't say before in 'text' ('[...]' for what they did), and {key of a message with
+    nothing new: key of the one it repeats, None for one read by an earlier pass}: a mail sent to many is read once, not once for
+    each. Who it goes to doesn't make it new (their name and firm are left out); any other word or number does. before: the
+    owner's messages read by earlier passes. rows in the order they are sent, so what a row repeats was read before it."""
+    def spoken(sentence, to):
+        return ' '.join(w for w in re.findall(r'[^\W_]+', sentence.casefold()) if w not in to)
+
+    def told(r):
+        to = {w for w in re.findall(r'[^\W_]+', (str(r.get('to') or '') + ' ' + str(r.get('heard') or '')).casefold()) if len(w) > 2}
+        pieces = SENTENCES.split(r['text'])
+        return pieces, [spoken(s, to) for s in pieces]
+    said, whole = {}, {}
+    for r in before:
+        _, words = told(r)
+        whole.setdefault(' '.join(words), None)
+        said.update({w: None for w in words if len(w.split()) >= SAME_WORDS and w not in said})
+    out, copies = [], {}
+    for r in rows:
+        pieces, words = told(r)
+        full = ' '.join(words)
+        known = [w in said and len(w.split()) >= SAME_WORDS for w in words]
+        rest = ' '.join(w for w, k in zip(words, known) if not k)
+        if full in whole or any(known) and len(rest.split()) < SAME_WORDS and not NUMBER.search(rest):
+            copies[r['key']] = whole[full] if full in whole else next(said[w] for w, k in zip(words, known) if k)
+            continue
+        whole[full] = r['key']
+        said.update({w: r['key'] for w in words if len(w.split()) >= SAME_WORDS and w not in said})
+        text = ' '.join('[...]' if k else s for s, k in zip(pieces, known))
+        out.append(dict(r, text=re.sub(r'\[\.\.\.\](?: \[\.\.\.\])+', '[...]', text)))
+    return out, copies
 
 
 def batches(rows, chars=None, messages=None):
@@ -1224,13 +1275,16 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         # Past REMOVED_SHOWN removed notes, turns are kept for REMOVED_CHECK, which may have to read them all (removed_near)
         removed = [dict(r) for r in db.execute('SELECT id,text,quote,side,scope,decision_id FROM facts WHERE removed_at IS NOT NULL AND merged_into IS NULL ORDER BY removed_at DESC')]
         checks = min(MAX_TURNS - 2, -(-len(removed) // REMOVED_SHOWN) - 1) if len(removed) > REMOVED_SHOWN else 0
-        sent = batches(rows)[:MAX_TURNS - 1 - checks]
+        everything = own_newest(db, account_ids, owner_emails, accounts)
+        fresh_text, copies = unsaid(rows, [] if after is None else [r for r in everything if (r['ingested_at'], r['id']) <= tuple(after) and r['key'] not in pending])
+        sent = batches(fresh_text)[:MAX_TURNS - 1 - checks]
         sample = rows  # a first pass's sample: what its turns don't reach stays pending (held), never skipped
         if after is None:
-            rows = [r for b in sent for r in b]
+            taken = {r['key'] for b in sent for r in b}
+            rows = [r for r in rows if r['key'] in taken or copies.get(r['key']) in taken]
         ids = {r['id'] for r in rows}
         # the owner's newest messages, not read in this pass: only to check a note against
-        live = [dict(r, live=True) for r in own_history(db, account_ids, owner_emails, live=True, accounts=accounts) if r['id'] not in ids]
+        live = [dict(r, live=True) for r in everything[:LIVE_MESSAGES] if r['id'] not in ids]
         removed_from = removed_events(db, removed)
         current = source_times(db, [dict(r) for r in db.execute("SELECT id,text,kind,side,scope,decision_id,created_at,confirmed_at,quote FROM facts WHERE removed_at IS NULL")])
         set_aside = ended_facts(db)
@@ -1273,8 +1327,7 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                     len(_words(item['text']) & _words(r['text'])) >= max(3, min(len(_words(r['text'])), len(_words(item['text']))) * 0.6)  # also when the removed one said more
                     or r['quote'] and like_quote(quote, r['quote'])) for r in removed):  # or it comes from the same or like words of theirs again
                 why = 'forgotten'  # in its area; one said in other words is the review's to find (REVIEW, removed)
-            elif any(same(item['text'], k['text']) or (k['event_id'] == source['id'] and same(quote, k['quote']))
-                     or (k['area'] == (item.get('area') or area.get(source['account_id'])) and same_quote(quote, k['quote'])) for k in items) \
+            elif any(same(item['text'], k['text']) or _again(item['text'], quote, k, source['id'], item.get('area') or area.get(source['account_id'])) for k in items) \
                     or any(same(item['text'], f) for f in existing):
                 why = 'duplicate'
             if why:
@@ -1307,6 +1360,9 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
                 about = ''  # the owner's own standing way, told to the one colleague who heard it: it says nothing about them
             elif holds and not everyone:
                 about = holds  # an arrangement with one person or organization, by the model's reading of the owner's words
+                mine = owners(item)  # who their accountant is, told to a client: theirs when the Graph doesn't know the accountant
+            elif source['group'] and owners(item):
+                about, mine = '', True  # said in a group, only about their own world: theirs, as private as the group
             elif source['group']:
                 drop('no_one_to_keep_it_to', 1, item, source['id'])  # said in a group, for no one person: never a rule for everyone
                 continue  # (its terms may be that group's own, however well its members are known)
@@ -1315,6 +1371,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
             else:
                 about = _one_to(source['heard'] or source['to'])  # no evidence it is for everyone: it stays with who it was said to
                 mine = owners(item)  # unless it is only about the owner's own world: theirs, in its area (most private), never on that page
+            if mine and source['group'] and area.get(source['account_id']) != 'work':
+                item['area'] = 'personal'  # a private group's words never reach Work
             items.append({'kind': item['kind'], 'text': ' '.join(str(item['text']).split()), 'quote': quote, 'event_id': source['id'],
                           'at': source['occurred_at'], 'sent_at': source.get('sent_at'), 'area': side_of(item, source),
                           'about': about, 'to': source['to'], 'who': source.get('who', ''), 'said': source['title'] + '\n' + source['said'], 'channel': source['channel'],
@@ -1329,6 +1387,8 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
         if r['key'] not in covered_keys:
             break
         read.add(r['key'])
+    if failed != 0:  # one with nothing new is read with the one it repeats (None: by an earlier pass)
+        read |= {k for k, first in copies.items() if k in by_key and (first is None or first in read)}
     for it in [it for it in items if str(it['event_id']) not in read]:
         drop('read_next_time', 1, it)  # from a message after one no answer covered: the next pass reads it again
     items = [it for it in items if str(it['event_id']) in read]
@@ -1337,6 +1397,13 @@ def run(store, accounts, account_ids, owner_emails, today, ask, after=None, done
     with store.connect() as db:  # who each note holds for, before any is set against another: one client is one node on every connection
         for it in items:
             it['node'] = node_of(db, it['about'], it['to'], it.get('who')) if it['about'] else None
+            if it['about'] and not it.get('duty') and _names(it['about']) and not _names(it['about']) & _names(it['to']):  # named, not who heard it
+                heard = node_by_id(db, it.get('who'))
+                if it['node'] is None or it['node'] == heard or it['node'].startswith('org:') and it['node'] == 'org:' + str(it.get('who') or '').rsplit('@', 1)[-1]:
+                    it['node'] = None  # nobody the Graph knows, or one of two of that name: never on the page of who heard it
+                    if it.get('mine'):
+                        side = private_side(it['area'], fact_links.records(db, [heard]).get(heard)) if heard else None
+                        it['area'], it['about'] = side or 'personal', ''
             side = private_side(it['area'], fact_links.records(db, [it['node']]).get(it['node'])) if it.get('mine') and it['node'] else None
             if side:  # the owner's own: in its area, as private as who heard it; privacy not known: it stays with them
                 it['area'], it['about'], it['node'] = side, '', None
