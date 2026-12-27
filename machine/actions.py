@@ -277,7 +277,6 @@ OWNER_ACTIONS |= CARD_ACTIONS
 # the person's Fast choice for to-do chats.
 CHAT_ACTIONS = {
     'ai_switch',  # Settings, Model: Included AI or their own, so what starts next waits for it
-    'model_trial',  # Settings, Model: the whole trial of a model none of us checked (machine/quiet_trial.py)
     'ai_test',  # Settings, Model: whether the sign-in they just made works (machine/app/ai_test.py)
     'chat_fast_set',
     'chat_file_remove',
@@ -285,6 +284,7 @@ CHAT_ACTIONS = {
     'chat_model_set',
     'chat_stop',
     'chat_upload',
+    'model_trial',  # Settings, Model: the whole trial of a model none of us checked (machine/quiet_trial.py)
 }
 OWNER_ACTIONS |= CHAT_ACTIONS
 # Ask from search (machine/search/ask.py): a question typed into Search answered from the owner's own messages in the area
