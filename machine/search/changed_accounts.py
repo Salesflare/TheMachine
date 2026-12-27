@@ -8,8 +8,9 @@ was, so no answer can hold it, whatever the message says; the message itself sta
 the owner wrote themselves is one they know. A country's own numbers without an IBAN (a US routing number, a UK sort code)
 look like any other number and aren't recognized.
 
-The same party: the same address or company domain, a domain that imitates it (machine/people/lookalike.py), or the same
-full name. Only read when a message at hand has an account, and at most READ of that party's messages then."""
+The same party: the same address or company domain, a domain that imitates it (machine/people/lookalike.py), the same
+full name, or a word of their domains that no third one here has (larkhouse-booking for chalet-larkhouse). Only read when a message at hand has an account, and at most READ of that party's messages then."""
+import collections
 import re
 
 from machine.graph import core as graph
@@ -57,9 +58,13 @@ def _sender(meta):
         words if len(words) > 1 else frozenset()
 
 
-def _same(a, b):
-    """Whether two senders are, or say they are, one party."""
-    return bool(a[0] and a[0] == b[0] or a[1] and a[1] == b[1] or a[2] and a[2] == b[2] or a[1] and b[1] and lookalike.confusable(a[1], b[1]))
+def domain_words(domain):
+    return {w for w in re.split(r'[-_]', lookalike.name_of(domain)) if len(w) >= lookalike.WORD_MIN}
+
+
+def _same(a, b, common=frozenset()):
+    """Whether two senders are, or say they are, one party. common: words of domains that say nothing."""
+    return bool((domain_words(a[1]) & domain_words(b[1])) - common or a[0] and a[0] == b[0] or a[1] and a[1] == b[1] or a[2] and a[2] == b[2] or a[1] and b[1] and lookalike.confusable(a[1], b[1]))
 
 
 def unconfirmed(rows, meta, mine, party, imitates, said):
@@ -82,7 +87,9 @@ def unconfirmed(rows, meta, mine, party, imitates, said):
     for row in [r for r in rows if given(r) and not mine(meta(r))]:
         who, others = _sender(meta(row)), {r['id']: r for r in [*rows, *party(row)]}.values()
         known |= {key for r in others if mine(meta(r)) for key in given(r)}  # the owner's own words
-        theirs = sorted((r for r in others if not mine(meta(r)) and _same(_sender(meta(r)), who)), key=lambda r: (imitates(meta(r)), r['occurred_at'], r['id']))
+        count = collections.Counter(w for d in {_sender(meta(r))[1] for r in others} for w in domain_words(d))
+        common = {w for w, n in count.items() if n > 2}
+        theirs = sorted((r for r in others if not mine(meta(r)) and _same(_sender(meta(r)), who, common)), key=lambda r: (imitates(meta(r)), r['occurred_at'], r['id']))
         by_place = {}
         for r in theirs:
             by_place.setdefault(place(r), set()).update(given(r))

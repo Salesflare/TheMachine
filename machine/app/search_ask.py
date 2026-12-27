@@ -718,7 +718,10 @@ class SearchAskApp:
                 like = info.get('lookalike') or {}
                 nodes = ask_memory._on(db, [n for n in (node, info.get('org'), like.get('node'), like.get('domain') and 'org:' + like['domain']) if n])
                 found = {i: at for n in nodes[:PEOPLE * 4] for i, at, _ in ask_people.ids(db, n, None, accounts, changed_accounts.READ)}
-            return self.search_ask_event_rows(sorted(found, key=found.get, reverse=True)[:changed_accounts.READ], area)
+                named = sorted(changed_accounts.domain_words(next((a for _, a in graph.addresses(_meta(row).get('from'))), '').rsplit('@', 1)[-1]))
+                others = embeddings.fts_ids(db, accounts, ' '.join(named), FOUND * 2, kinds=list(graph.MESSAGE_KINDS)) if named else []  # who else goes by that name
+            theirs = sorted(found, key=found.get, reverse=True)[:changed_accounts.READ]
+            return self.search_ask_event_rows([*theirs, *(i for i in others if i not in found)], area)
         return changed_accounts.unconfirmed(rows, _meta, mine, party, imitates, lambda r: shown_body(r['body'] or '')[0])
 
     def search_ask_labeled(self, plan, groups, question, area):

@@ -76,6 +76,20 @@ class Accounts(unittest.TestCase):
                 self.assertIn(changed_accounts.HELD, prompt)
                 self.assertIn(NOTE, prompt)
 
+    def test_one_under_another_domain_with_their_name_in_it(self):
+        chalet = work_mail(30, 'Chalet Larkhouse <stay@chalet-larkhouse.example>', 'Buchung', f'Den Rest von 940 Euro bitte auf das Konto {OLD}. Chalet Larkhouse')
+        other = work_mail(2, 'Larkhouse Booking <pay@larkhouse-booking.example>', 'Payment for the chalet needed', f'The remaining 940 euros for Chalet Larkhouse go to our other account {NEW}.')
+        prompt = self.pay(chalet, other, question='what is left to pay for the chalet and to which account?', about='chalet payment')
+        self.assertNotIn(NEW, prompt)
+        self.assertIn(NOTE, prompt)
+
+    def test_two_companies_with_a_common_word_in_their_domains_are_two(self):
+        events = [work_mail(n + 1, f'{name} <pay@hotel-{name.lower()}.example>', 'Hotel payment', f'Please pay the hotel deposit on {account}.')
+                  for n, (name, account) in enumerate((('Alder', OLD), ('Birch', NEW), ('Cedar', 'BX31 5521 0098 7741')))]
+        prompt = self.pay(*events, question='which accounts do I pay the hotel deposits on?', about='hotel deposit account')
+        self.assertIn(OLD, prompt)
+        self.assertIn(NEW, prompt)
+
     def test_an_imitation_that_wrote_first_never_becomes_the_known_one(self):
         with self.store.connect() as db:
             db.execute('DELETE FROM events')
