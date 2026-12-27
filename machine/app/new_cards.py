@@ -33,6 +33,8 @@ import timeutil
 
 
 LOG = logging.getLogger('personal-assistant')
+PEOPLE = """SELECT n.id,n.kind,n.info,o.info org_info FROM graph_nodes n LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org')
+ WHERE n.id IN (SELECT value FROM json_each(?)) AND n.kind IN ('person','org')"""
 NAME = re.compile(r'[^\W\d_]+')
 WORDS = 20     # of a to-do's words with a capital looked at
 KNOWN = 1.0    # someone's strength from which a first name alone says who it is
@@ -106,11 +108,10 @@ def owner_card_area(db, accounts, node_ids=(), text=''):
         mails = todo_areas.addresses(text)
         people, named = [], []
         try:
-            select = "SELECT n.id,n.kind,n.info,o.info org_info FROM graph_nodes n LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') "
             # the people its words name by address: whoever the Graph holds that address for (graph.people_by_email)
             ids = list(dict.fromkeys([*node_ids, *(n for n, _ in graph.people_by_email(db, mails))]))
             for of, some in ((people, ids), (named, people_named(db, text))):
-                for r in db.execute(select + "WHERE n.id IN (SELECT value FROM json_each(?)) AND n.kind IN ('person','org')", (json.dumps(some),)) if some else ():
+                for r in db.execute(PEOPLE, (json.dumps(some),)) if some else ():
                     info, org = json.loads(r['info'] or '{}'), json.loads(r['org_info'] or '{}')
                     if r['id'] not in ids or of is people:
                         of.append({'side': todo_areas.PERSONAL if family(info) else info.get('side'), 'accounts': info.get('accounts') or [],

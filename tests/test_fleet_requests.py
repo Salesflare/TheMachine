@@ -703,9 +703,10 @@ class Requests(unittest.TestCase):
         self.assertEqual(self.fleet.teammate_lines(unplaced), '')
         with self.store.connect() as db:
             self.assertIsNone(self.fleet.learning_fleet(db, unplaced)[0])
-        for refused in (self.fleet.handoff_draft, self.fleet.reviewable):
-            with self.assertRaisesRegex(ValueError, 'Choose Work or Personal'):
-                refused(unplaced)
+        with self.assertRaisesRegex(ValueError, 'Choose Work or Personal'):
+            self.fleet.handoff_draft(unplaced)
+        with patch.object(self.fleet, 'review_subject', lambda card_id: {'scope': 'work', 'unplaced': True}), self.assertRaisesRegex(ValueError, 'Choose Work or Personal'):
+            self.fleet.reviewable(unplaced)
         action = next_actions.validate({'kind': 'handoff', 'label': 'Hand off to Kim', 'to_email': 'kim@acme.example', 'to_name': 'Kim Doe',
                                           'body': self.HANDOFF_TEXT}, CONFIG, ['work'])
         self.assertEqual(next_actions.preview(action), 'Hand off to Kim Doe through The Machine\n\n' + self.HANDOFF_TEXT.replace('[Report](https://tracker.example/1)', 'Report (https://tracker.example/1)'))  # plain text on their side
