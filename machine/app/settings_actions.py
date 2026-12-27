@@ -291,7 +291,7 @@ class SettingsActionsApp:
         return hints
 
     def set_agents(self, args):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         if not getattr(self, 'config_path', None):
             raise OwnerError('This can’t be changed on this Machine.')
         session = str(args.get('claude_session') or '').strip()

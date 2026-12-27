@@ -14,7 +14,7 @@ from machine import abilities, openclaw_off
 import agent_jobs
 import browser_login
 import browser_viewer
-import codex_signin
+from machine.agents import codex_signin
 from machine.sources import ews_calendar
 from machine.fleet import core as fleet
 from machine.knowledge import gbrain
@@ -113,7 +113,7 @@ class ConnectApp:
                 # GBrain (machine/knowledge/gbrain.py): one optional tile at the end, on a Machine where the owner can install it
                 found['gbrain'] = {'on': gbrain.on(self.config)}
             if agent_jobs.settings(self.config) is not None:
-                # Codex (codex_signin.py): its own tile, signed in with a code from OpenAI right here
+                # Codex (machine/agents/codex_signin.py): its own tile, signed in with a code from OpenAI right here
                 found['codex'] = {'status': codex_signin.status(self.config)}
             # Android: a new phone connects from The Machine's own app (machine/sources/phone_app.py); pairing the
             # OpenClaw app with a setup code stays the other way (its hosted_signin), and phones paired so keep working

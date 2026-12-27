@@ -6,7 +6,7 @@ import unittest
 import machine.main as machine_main
 
 import agent_jobs  # noqa: E402
-import agent_remote  # noqa: E402
+from machine.agents import remote as agent_remote  # noqa: E402
 import retention  # noqa: E402
 from machine.upkeep import agent_workspaces  # noqa: E402
 

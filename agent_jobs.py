@@ -18,7 +18,7 @@ Where a job runs (`place`):
   the server (the setup page, or Connections, + Add, Codex), and the job runs there as on any computer.
 - `device` (Codex, hosted Machines, "Where Codex runs: On my computer" on the setup page): the job goes over The Machine
   Network to the self-hosted Machine the owner paired on their own computer, which runs it there as a `local` job with
-  the Codex signed in on that computer, and reports the result back into the job's ticket (agent_remote.py). The hosted
+  the Codex signed in on that computer, and reports the result back into the job's ticket (machine/agents/remote.py). The hosted
   Machine needs no Codex of its own and no sign-in.
 
 Credentials stay with the CLIs: this module never reads, copies or stores them. Transcripts and results stay in the job
@@ -1632,7 +1632,7 @@ class AgentJobs:
         """`connect`: the Store's connection. `root`: where job folders go. `card(suggestion_id)` gives what a brief is
         made of ({card, drafts, links, files, messages, task, note, about, history}); `close_card(suggestion_id)` marks the card done;
         `revise(suggestion_id, text)` puts a job's rewritten message in the card's draft (True when it did);
-        `network(body)` posts to the Network's /api/fleet/agent-results (remote Claude jobs, agent_remote.py);
+        `network(body)` posts to the Network's /api/fleet/agent-results (remote Claude jobs, machine/agents/remote.py);
         `changed(suggestion_id)` brings the card's Telegram message up to date when a job starts or ends (shown_preparation)."""
         self.connect, self.config, self.root = connect, config, Path(root)
         self.card, self.close_card, self.revise, self._network, self.changed = card, close_card, revise, network, changed
@@ -1690,7 +1690,7 @@ class AgentJobs:
         return state['found']
 
     def refresh_where(self):
-        import agent_remote
+        from machine.agents import remote as agent_remote
         try:
             found = agent_remote.where(self)
             if found is not None:
@@ -1893,7 +1893,7 @@ class AgentJobs:
             stop_proc(proc)
         if hasattr(runner, 'cancel'):
             # A job handed to the owner's computer is stopped there too. Read after it is marked canceled: a hand-off
-            # still going out has stored its new ticket by then, or sees the cancel itself (agent_remote.py)
+            # still going out has stored its new ticket by then, or sees the cancel itself (machine/agents/remote.py)
             with self.connect() as db:
                 current = db.execute('SELECT * FROM agent_jobs WHERE id=?', (row['id'],)).fetchone()
             runner.cancel(current or row)
@@ -1993,7 +1993,7 @@ class AgentJobs:
 
     def runner(self, row):
         if row['place'] == 'device':
-            import agent_remote
+            from machine.agents import remote as agent_remote
             return agent_remote.DeviceCodex(self)  # nothing runs here: the owner's own computer runs it
         own = (settings(self.config) or {}).get(row['tool']) or {}
         command = find(row['tool'], own.get('command') if isinstance(own, dict) else None)
@@ -2011,7 +2011,7 @@ class AgentJobs:
             if own.get('app_server', True) is False:
                 return LocalCodex(command, bool(shutil.which('git')))
             return AppServerCodex(command, server, detach=own.get('detach', True) is not False and can_detach())
-        import agent_remote  # phase 2: the owner's paired computer (Claude) or Codex cloud
+        from machine.agents import remote as agent_remote  # phase 2: the owner's paired computer (Claude) or Codex cloud
         return agent_remote.runner(row, command, own, self)
 
     def worker(self, job_id, run, *args):
@@ -2170,7 +2170,7 @@ class AgentJobs:
         if not self.revise or (text is None and DRAFT_FILE not in [f['path'] for f in files]):
             return False
         if str(owner['suggestion_id']).startswith(RELAYED):
-            return False  # a job for the owner's hosted Machine: its draft goes back with the result (agent_remote.py)
+            return False  # a job for the owner's hosted Machine: its draft goes back with the result (machine/agents/remote.py)
         found = self.work(job_id) / DRAFT_FILE
         if text is None:
             try:
@@ -2291,7 +2291,7 @@ class AgentJobs:
             return
         self.result(row['id'], session, summary, turn=row['turns'])
 
-    # -- remote results (agent_remote.py): what a remote Claude session reported through The Machine's connector
+    # -- remote results (machine/agents/remote.py): what a remote Claude session reported through The Machine's connector
     def network(self, body):
         if not self._network:
             raise OwnerError('This Machine is not on The Machine Network')

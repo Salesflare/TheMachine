@@ -78,7 +78,7 @@ from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
 from machine.shared_graph import core as shared_graph
 import agent_jobs
-import codex_signin
+from machine.agents import codex_signin
 import chat_model
 from machine.runs import activity
 from machine.runs import activity_log

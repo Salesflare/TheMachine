@@ -112,7 +112,7 @@ class ServeApp:
             if getattr(self, 'fleet', None) and not self.config.get('manage_url') and agent_jobs.find('codex'):
                 # Paired with the owner's account on their own computer: Codex jobs their hosted Machine hands here
                 # (Where Codex runs: On my computer) run with this computer's own Codex (agent_remote.serve)
-                import agent_remote
+                from machine.agents import remote as agent_remote
                 threading.Thread(target=agent_remote.serve, args=(self.agents, self.stop), daemon=True, name='agent-serve').start()
         if getattr(self, 'skills', None):
             self.skills.sync()  # the workspace has the skills that are on, also after edits made while this was off

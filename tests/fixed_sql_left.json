@@ -5,7 +5,7 @@
   "shown_sql": 6,
   "stop_for_move": 1
  },
- "agent_remote.py": {
+ "machine/agents/remote.py": {
   "target": 1
  },
  "ai_access.py": {

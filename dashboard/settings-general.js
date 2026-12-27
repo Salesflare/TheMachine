@@ -172,7 +172,7 @@ var setViews={at:0,busy:false};  // var: settingsSync may run before this line
 async function loadSettingsViews(){if(setViews.busy||Date.now()-setViews.at<15000)return;setViews.busy=true;
  try{const v=await request('api/settings');for(const k of SETTINGS_ONLY)if(v&&k in v&&!(k in(statusRaw||{})))state[k]=v[k]}catch{}finally{setViews.busy=false;setViews.at=Date.now()}
  renderAgents();renderSignatures();renderLookups();renderAddresses()}
-// Codex and Claude Code (Settings, Model; agent_remote.py): where Hand to Codex and Hand to Claude Code send a to-do.
+// Codex and Claude Code (Settings, Model; machine/agents/remote.py): where Hand to Codex and Hand to Claude Code send a to-do.
 // Only what this Machine needs is asked: Codex on the owner's computer is one line (chosen on the setup page); Codex
 // cloud asks its environment ID, and its branch once that is in; Claude Code asks a session link, and once one is in,
 // the connector that brings Claude's result back. Runs on (agents.claude.device) is kept as it was.

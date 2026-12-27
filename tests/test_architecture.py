@@ -398,8 +398,8 @@ SHARED_SCHEMA = {
 OTHER_WRITERS = {
     'action_jobs': {'machine/people/follow_ups.py', 'machine/app/action_runs.py', 'machine/app/preparation.py',
                     'machine/export/hold.py', 'sandbox/load.py'},  # sandbox: the demo's sends made in one click
-    'agent_jobs': {'agent_remote.py', 'assistant.py', 'sandbox/load.py'},
-    'agent_result_receipts': {'agent_remote.py'},
+    'agent_jobs': {'machine/agents/remote.py', 'assistant.py', 'sandbox/load.py'},
+    'agent_result_receipts': {'machine/agents/remote.py'},
     'analyses': {'machine/graph/core.py', 'machine/app/review.py', 'sandbox/load.py', 'machine/work_removal.py'},
     'board_backfill_asks': {'machine/graph/board_reviews.py'},  # a review's board checks, moved out of machine/graph/core.py (its line budget)
     'board_backfills': {'machine/graph/board_reviews.py', 'sandbox/load.py'},
