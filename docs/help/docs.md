@@ -160,6 +160,7 @@ Documents your Machine keeps, like your Word files, picked Google Docs, [Notion]
 - On the page of the person who owns a doc or edited it last, and on their organization's page.
 - On the page of whoever a document is about: its title or folder names them, or its text keeps coming back to them. A first name alone isn't enough. When two people have the same name and the document doesn't say which one, it's on neither page.
 - On a project's page, when its messages link the Google Doc, or when the document is named after it or is about it.
+- On a project's page without naming it, once this is on for your Machine: a document that is close to the project's messages and names someone on it, or that goes with a document already there, like one in the same folder. It says why it's there, and **Take off** takes it off for good. This doesn't find everything: many documents stay off, above all those that name nobody on the project.
 
 This takes no AI and costs nothing extra. After an update your older messages and notes are read bit by bit, so a page can fill up over a few hours.
 

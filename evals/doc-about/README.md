@@ -93,8 +93,12 @@ the rules, so these sets say what a rule does, not how a real vault scores.
   wrong links of 56. Since then a document near a project may name nobody from outside it, or must be at 0.48, and the project of the
   document beside it must be the nearest of all, at 0.37. That took away all 4, and 1 right one.
 
-`fresh` and `last` have both been looked at while the rules changed. What the rules are worth is up to a set written by somebody else and
-scored once: `placed.py FOLDER --set FILE.json --signs app`, one file with its own `records`, `messages` and `documents`.
+`fresh` and `last` have both been looked at while the rules changed. A set written by somebody else, who hadn't read the rules, was scored
+once, after the rule was fixed (2026-12-27, `placed.py FOLDER --set FILE.json --signs app`: one file with its own `records`, `messages` and
+`documents`): **43 links by meaning, 43 right** (at least 91.8%), and none on its 67 documents that belong nowhere. It found 44 of the 99
+project links: 1 of 36 documents that name nobody on the project, 27 of 43 that name one person and 16 of 20 that name more. Not tested
+there: documents beside each other, and many documents that name a project's people but are about something else. Loosening the rule needs a new
+such set.
 
 Links right and found, with only a set's own projects:
 
