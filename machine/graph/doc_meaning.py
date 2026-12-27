@@ -6,10 +6,10 @@ asked. evals/doc-about/README.md has how often it is right.
   goes first. A note about the one person it names is that person's, and so is one whose title or first words name them.
 - Near: the average of the project's messages nearest to it, as if every project had FAIR messages: among hundreds, three are
   always near. Only projects that were busy around the document's day count (MARGIN).
-- On the project (decide) when that is at NEAR or closer, AHEAD of every other project, and names somebody of it; or when it names
-  two or more of its people and nobody else the owner knows, is at TEAM_NEAR and CLEAR of the other projects with two of them; or when
-  the documents beside it (beside: its folder, a link between them, a title like it but for its number) are on that one project for sure
-  and hardly any other is nearer.
+- On the project (decide) when that is at NEAR or closer, AHEAD of every other project, and names somebody of it and nobody else the
+  owner knows (SURE with others); or when it names two or more of its people and nobody else, is at TEAM_NEAR and CLEAR of the other projects with two of them; or when
+  the documents beside it (beside: its folder, a link between them, a title like it but for its number) are on that one project for sure,
+  it is at BESIDE_NEAR and no other is nearer.
 - Kept: doc_meaning, the document, the project and the ids of the messages it is close to; doc_meaning_state, which version
   was looked at; doc_off, what the owner took off a project, for good, whatever the document becomes. Ids only: whom it names is
   read from it when its page is shown. All follow their document (triggers), and a project that goes takes its own along (project_gone).
@@ -35,11 +35,10 @@ NEAREST = 3
 FAIR = 15         # messages a project is compared as having at most
 NEAR = 0.42       # cosine
 AHEAD = 0.04
-SURE = 0.48       # so near that a note that names one person is still the project's
+SURE = 0.48       # so near that a note that names one person, or somebody else too, is still the project's
 TEAM_NEAR = 0.37
 CLEAR = 0.04
-BESIDE_NEAR = 0.30
-LEVEL = 0.02
+BESIDE_NEAR = 0.37
 MARGIN = 21       # days around a project's first and last message
 MOST = 200        # of a project's messages compared, spread over its whole life
 READ = 20_000     # of its messages looked at to choose them, the newest
@@ -158,9 +157,9 @@ def decide(near, teams, given, whose, beside):
     if not order or whose in ('title', 'opening') or whose == 'only' and near[order[0]] < SURE:
         return None
     best = order[0]
-    if near[best] >= NEAR and teams[best] and all(near[best] - near[p] >= AHEAD for p in order[1:2]):
+    if near[best] >= (NEAR if given <= teams[best] else SURE) and teams[best] and all(near[best] - near[p] >= AHEAD for p in order[1:2]):
         return best, False
-    if len(beside) == 1 and (p := next(iter(beside))) in near and near[p] >= max(BESIDE_NEAR, near[best] - LEVEL):
+    if len(beside) == 1 and (p := next(iter(beside))) == best and near[p] >= BESIDE_NEAR:
         return p, True
     most = max(len(teams[p]) for p in order)
     team = next(p for p in order if len(teams[p]) == most)

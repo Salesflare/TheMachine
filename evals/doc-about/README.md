@@ -89,11 +89,20 @@ the rules, so these sets say what a rule does, not how a real vault scores.
   all (2 right in `fresh`, 1 wrong in `held`), and the only person or organization a document names (organizations found in `held` from 59%
   to 94%, but 18 recipes and travel notes with a side remark too).
 
-| Set | Right, rules | With meaning, first | App now | Found, rules | First | App now |
-| --- | --- | --- | --- | --- | --- | --- |
-| tune | 45 of 46 | 52 of 53 | 50 of 51 | 80% | 93% | 89% |
-| held | 120 of 121 | 133 of 136 | 138 of 139 | 71% | 79% | 82% |
-| fresh | 23 of 25 | 33 of 35 | 56 of 58 | 26% | 37% | 62% |
-| last | 8 of 8 | 14 of 16 | 25 of 25 | 18% | 31% | 56% |
+- **Only a set's own projects** (`--alone`, as a person has only their own): with fewer projects to be further from, `fresh` and `last` had 4
+  wrong links of 56. Since then a document near a project may name nobody from outside it, or must be at 0.48, and the project of the
+  document beside it must be the nearest of all, at 0.37. That took away all 4, and 1 right one.
 
-`check` stays at 99 of 100 and `work` at 97 of 104. What still counts as wrong was put there by the rules, not by meaning.
+`fresh` and `last` have both been looked at while the rules changed. What the rules are worth is up to a set written by somebody else and
+scored once: `placed.py FOLDER --set FILE.json --signs app`, one file with its own `records`, `messages` and `documents`.
+
+Links right and found, with only a set's own projects:
+
+| Set | Right, rules | App now | Found, rules | App now | Projects found |
+| --- | --- | --- | --- | --- | --- |
+| tune | 45 of 46 | 50 of 51 | 80% | 89% | 90% |
+| held | 120 of 121 | 138 of 139 | 71% | 82% | 87% |
+| fresh | 23 of 25 | 55 of 57 | 26% | 61% | 63% |
+| last | 8 of 8 | 26 of 26 | 18% | 58% | 54% |
+
+What still counts as wrong was put there by the rules (names), not by meaning.

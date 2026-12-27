@@ -42,12 +42,17 @@ def passages(title, text):
 
 
 class World:
-    def __init__(self, folder, name):
-        self.cache = {}
+    cache = {}  # {a text's digest: its vector}, for every set of a run
+    def __init__(self, folder, name, alone=False):
+        """name: a set of this folder, or a file of its own ({'records', 'messages', 'documents'}, README.md); alone: only its own projects."""
         config = {'meaning_search': True, 'database': str(Path(folder).resolve() / 'none.sqlite')}
         search_files.ready(config)
         self.settings = local.settings(config)
-        self.known, self.docs = run.names(make_set.WORLDS[name]), run.written(name)
+        blind = json.loads(Path(name).read_text()) if name.endswith('.json') else None
+        if blind:
+            make_set.WORLDS['blind'] = {i: tuple(r) for i, r in blind['records'].items()}
+        self.records = make_set.WORLDS['blind' if blind else name]
+        self.known, self.docs = run.names(self.records), run.prepared(blind['documents'], self.records) if blind else run.written(name)
         everyone = {i: r for world in make_set.WORLDS.values() for i, r in world.items()}
         first = lambda i: folding.words(everyone[i][1] if i in everyone else i)[0]  # noqa: E731
         self.projects = {}  # {id: (people's first names, [(day or None, title, text)])}
@@ -55,8 +60,10 @@ class World:
             self.projects[i] = {first(x) for x in (*everyone[i][2]['people'], *(w for w, _, _ in rows if w))}, [(None, t, x) for _, t, x in rows]
         for i, (_, people, rows) in project_messages.OTHERS.items():
             self.projects[i] = {first(x) for x in (*people, *(w for w, _, _ in rows if w))}, [(None, t, x) for _, t, x in rows]
-        for i, rows in {**fresh_messages.OF, **(json.loads((HERE / 'last_world.json').read_text())['messages'] if name == 'last' else {})}.items():
+        for i, rows in {**fresh_messages.OF, **(json.loads((HERE / 'last_world.json').read_text())['messages'] if name == 'last' else {}), **(blind['messages'] if blind else {})}.items():
             self.projects[i] = {first(x) for x in (*everyone[i][2]['people'], *(w for _, w, _, _ in rows if w))}, [(d, t, x) for d, _, t, x in rows]
+        if alone or blind:
+            self.projects = {i: p for i, p in self.projects.items() if i in self.records}
         self.days = {i: (min(d for d, _, _ in rows), max(d for d, _, _ in rows)) for i, (_, rows) in self.projects.items() if rows[0][0]}
         self.vectors = {i: self.embed([(t, x) for _, t, x in rows]) for i, (_, rows) in self.projects.items()}
         whole = self.embed([(d['title'], d['text']) for d in self.docs])
@@ -202,6 +209,7 @@ def main():
     p.add_argument('folder')
     p.add_argument('--set', nargs='+', default=['fresh'])
     p.add_argument('--signs', default='')
+    p.add_argument('--alone', action='store_true')
     p.add_argument('--each', action='store_true')
     p.add_argument('--show', action='store_true')
     p.add_argument('--fair', type=int, default=FAIR)
@@ -210,7 +218,7 @@ def main():
     given = tuple(s for s in a.signs.split(',') if s)
     tries = [(), *((s,) for s in SIGNS + TRIED)] if a.each else [given]
     for name in a.set:
-        world = World(a.folder, name)
+        world = World(a.folder, name, a.alone)
         for signs in tries:
             by, lines = world.score(signs)
             line = []
@@ -219,7 +227,7 @@ def main():
                 if right + wrong + missed:
                     line.append(f'{kind} {right}/{right + wrong} right, {right / max(1, right + missed):.0%} of {right + missed} found')
             added = collections.Counter(x[0] for x in lines if x[0] != 'missed')
-            print(f"{name:6} {'+'.join(signs):14} {'; '.join(line)}; added {dict(added)}", flush=True)
+            print(f"{Path(name).stem:6} {'+'.join(signs):14} {'; '.join(line)}; added {dict(added)}", flush=True)
             if a.show:
                 print('\n'.join('   ' + ' | '.join(map(str, x)) for x in sorted(lines)))
 

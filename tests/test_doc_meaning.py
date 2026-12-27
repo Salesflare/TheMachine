@@ -120,9 +120,12 @@ class ByMeaning(unittest.TestCase):
         self.assertIsNone(said({'a': 38, 'b': 45}, two, ['ann', 'bo', 'cy']))
         self.assertIsNone(said({'a': 36, 'b': 30}, two, ['ann', 'bo']))
         self.assertIsNone(said({'a': 38, 'b': 36}, {**two, 'b': {'ann', 'bo'}}, ['ann', 'bo']))  # the same people, two projects
-        self.assertEqual(said({'a': 31, 'b': 32}, {}, beside=['a']), ('a', True))
-        self.assertIsNone(said({'a': 31, 'b': 40}, {}, beside=['a']))
-        self.assertIsNone(said({'a': 31, 'b': 32}, {}, beside=['a', 'b']))
+        self.assertEqual(said({'a': 38, 'b': 37}, {}, beside=['a']), ('a', True))
+        self.assertIsNone(said({'a': 38, 'b': 39}, {}, beside=['a']))
+        self.assertIsNone(said({'a': 36, 'b': 30}, {}, beside=['a']))
+        self.assertIsNone(said({'a': 38, 'b': 37}, {}, beside=['a', 'b']))
+        self.assertIsNone(said({'a': 45, 'b': 30}, ann, ['ann', 'cy']))     # somebody from elsewhere: a meeting on many things
+        self.assertEqual(said({'a': 49, 'b': 30}, ann, ['ann', 'cy']), ('a', False))
         self.assertIsNone(said({'a': 45, 'b': 30}, ann, ['ann'], 'only'))   # a note about the one person it names
         self.assertEqual(said({'a': 49, 'b': 30}, ann, ['ann'], 'only'), ('a', False))
         self.assertIsNone(said({'a': 60, 'b': 30}, ann, ['ann'], 'title'))
@@ -135,7 +138,7 @@ class ByMeaning(unittest.TestCase):
         self.assertAlmostEqual(doc_meaning.closest(few * 60), .40)
 
     def test_a_note_beside_one_that_is_on_it(self):
-        far = (0.35, 0.0, 0.0, 0.9367)
+        far = (0.38, 0.0, 0.0, 0.925)
         sure = self.note('Kitchen', 'What we want.', folder='Home/Work', key='b' * 32)
         with self.store.connect() as db:
             graph.label(db, [sure], 'Kitchen', 'owner', STAMP)
