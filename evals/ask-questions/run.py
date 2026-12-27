@@ -90,6 +90,7 @@ def with_small_talk(world):
 def machine(world, folder, lang):
     """The app of a Machine with these connections and messages, its Graph built."""
     from machine.graph import core as graph
+    from machine.people import person_birthday
     import machine.main as main
     from machine.sources.reading import SourceError
     clock = sys.modules['timeutil']
@@ -112,6 +113,9 @@ def machine(world, folder, lang):
             for who, label in (world.get('labels') or {}).items():  # "wa:Name" is a chat's person
                 node = who if not who.startswith('wa:') else db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND name=?", (who[3:],)).fetchone()[0]
                 graph.set_role(db, node, label, 'owner', NOW.isoformat())
+            for who, (month, day) in (world.get('birthdays') or {}).items():
+                node = db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND name=?", (who[3:],)).fetchone()[0]
+                person_birthday.set_birthday(db, node, {'month': month, 'day': day}, NOW.isoformat())
         for n, (account, minutes, *rest) in enumerate(world.get('after', ()), len(world['messages'])):  # came in after the Graph was built
             clock.pin(NOW - dt.timedelta(minutes=world.get('read_after', 3)))
             store.commit_page(account, world.get('state', {}).get(account, {}), [message(world, n, [account, minutes / 1440, *rest])])

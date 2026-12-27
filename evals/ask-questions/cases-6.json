@@ -1,0 +1,1174 @@
+{
+ "owner": "Sam Hale",
+ "owner_emails": [],
+ "read": {},
+ "failing": {},
+ "groups": [
+  "Hale family",
+  "Crew"
+ ],
+ "noise": [
+  {
+   "account": "wa",
+   "chat": "Hale family",
+   "who": [
+    "Tim Hale",
+    "Eva Hale",
+    "Ana Hale",
+    "Leo Marsh"
+   ],
+   "n": 1600,
+   "from": 300,
+   "to": 2,
+   "says": [
+    "Ok, tot straks!",
+    "Haha ja",
+    "Ik ben er om acht uur",
+    "Wie doet de boodschappen?",
+    "Super, dankjewel",
+    "Heb je die foto nog?",
+    "Morgen regen, neem een jas mee",
+    "Ik bel je zo",
+    "Goed idee!",
+    "De trein heeft vertraging",
+    "Lekker gegeten vandaag",
+    "Zie je zaterdag",
+    "Kan ik jullie auto lenen dinsdag?",
+    "Mooi zo",
+    "De kat zit weer in de kast",
+    "Wat een match!",
+    "Ik neem de fiets",
+    "Nog niemand thuis hier",
+    "Slaap wel",
+    "Lees ik vanavond"
+   ]
+  },
+  {
+   "account": "wa",
+   "chat": "Crew",
+   "who": [
+    "Noor Lind",
+    "Leo Marsh",
+    "Tim Hale"
+   ],
+   "n": 1000,
+   "from": 360,
+   "to": 2,
+   "says": [
+    "Ok, tot straks!",
+    "Haha ja",
+    "Ik ben er om acht uur",
+    "Wie doet de boodschappen?",
+    "Super, dankjewel",
+    "Heb je die foto nog?",
+    "Morgen regen, neem een jas mee",
+    "Ik bel je zo",
+    "Goed idee!",
+    "De trein heeft vertraging",
+    "Lekker gegeten vandaag",
+    "Zie je zaterdag",
+    "Kan ik jullie auto lenen dinsdag?",
+    "Mooi zo",
+    "De kat zit weer in de kast",
+    "Wat een match!",
+    "Ik neem de fiets",
+    "Nog niemand thuis hier",
+    "Slaap wel",
+    "Lees ik vanavond"
+   ]
+  },
+  {
+   "account": "wa",
+   "chat": "Hale family",
+   "who": [
+    "Mum",
+    "Mum",
+    "Eva Hale"
+   ],
+   "n": 900,
+   "from": 300,
+   "to": 1,
+   "says": [
+    "Ok, tot straks!",
+    "Haha ja",
+    "Ik ben er om acht uur",
+    "Wie doet de boodschappen?",
+    "Super, dankjewel",
+    "Heb je die foto nog?",
+    "Morgen regen, neem een jas mee",
+    "Ik bel je zo",
+    "Goed idee!",
+    "De trein heeft vertraging",
+    "Lekker gegeten vandaag",
+    "Zie je zaterdag",
+    "Kan ik jullie auto lenen dinsdag?",
+    "Mooi zo",
+    "De kat zit weer in de kast",
+    "Wat een match!",
+    "Ik neem de fiets",
+    "Nog niemand thuis hier",
+    "Slaap wel",
+    "Lees ik vanavond",
+    "Vergeet je sjaal niet als je morgen vertrekt, het wordt koud",
+    "I left the soup in the fridge for whoever comes home first",
+    "Est-ce que quelqu’un a vu mes lunettes de lecture quelque part ?"
+   ]
+  },
+  {
+   "account": "wa",
+   "chat": "Crew",
+   "who": [
+    "Noor Lind",
+    "Leo Marsh"
+   ],
+   "n": 900,
+   "from": 360,
+   "to": 1,
+   "says": [
+    "Training is moved to the small hall this week, tell the others",
+    "Wie heeft er nog een reservesleutel van de kleedkamer liggen?",
+    "Je serai en retard, commencez sans moi s’il vous plaît",
+    "Ok",
+    "Haha",
+    "Super!"
+   ]
+  }
+ ],
+ "labels": {
+  "wa:Tim Hale": "Brother",
+  "wa:Ana Hale": "Sister",
+  "wa:Eva Hale": "Sister",
+  "wa:Mum": "Moeder"
+ },
+ "accounts": [
+  {
+   "id": "acme",
+   "service": "gmail",
+   "email": "sam@acme.example",
+   "scope": "work",
+   "boundary": "work:acme"
+  },
+  {
+   "id": "home",
+   "service": "gmail",
+   "email": "sam@home.example",
+   "scope": "personal",
+   "boundary": "personal:me"
+  },
+  {
+   "id": "wa",
+   "service": "whatsapp",
+   "email": "Sam’s WhatsApp",
+   "scope": "personal",
+   "boundary": "personal:chats"
+  }
+ ],
+ "birthdays": {
+  "wa:Mum": [
+   9,
+   4
+  ],
+  "wa:Eva Hale": [
+   7,
+   15
+  ]
+ },
+ "messages": [
+  [
+   "wa",
+   333.0,
+   "Eva Hale",
+   "Hale family",
+   "We eten dit keer bij ons, iedereen brengt één gerecht mee en Leo doet de wijn."
+  ],
+  [
+   "wa",
+   31.0,
+   "Noor Lind",
+   "Crew",
+   "Ich komme als Leuchtturm, die Lampe funktioniert sogar."
+  ],
+  [
+   "wa",
+   16.0,
+   "Leo Marsh",
+   "Crew",
+   "Moi je viens en capitaine de bateau, avec la casquette de mon oncle."
+  ],
+  [
+   "wa",
+   222.0,
+   "Ana Hale",
+   "Hale family",
+   "I hid the big basket behind the shed, nobody look there please."
+  ],
+  [
+   "wa",
+   70.0,
+   "Mum",
+   "Hale family",
+   "Doe maar iets kleins hoor: een nieuwe snoeischaar of een bon van het tuincentrum."
+  ],
+  [
+   "wa",
+   122.0,
+   "Eva Hale",
+   "Hale family",
+   "Nothing with batteries please. A linen apron or that blue teapot from the market would be lovely."
+  ],
+  [
+   "wa",
+   40.0,
+   "Leo Marsh",
+   "Crew",
+   "Bowling op 14 november, baan 3 om 20u, wie rijdt?"
+  ],
+  [
+   "wa",
+   44.0,
+   "Tim Hale",
+   "Hale family",
+   "Der Klempner kommt am 18. November zwischen acht und zehn."
+  ],
+  [
+   "wa",
+   35.0,
+   "Noor Lind",
+   "Crew",
+   "21 novembre: visite de la brasserie, rendez-vous à la gare à 13h."
+  ],
+  [
+   "wa",
+   33.0,
+   "Leo Marsh",
+   "Crew",
+   "11月28日はボートを借りる、二時に港で。"
+  ],
+  [
+   "acme",
+   12,
+   "Kim Vale <kim@initech.example>",
+   "Discount",
+   "We can live with the 7% discount if you sign for two years. Kim"
+  ],
+  [
+   "acme",
+   4,
+   "Kim Vale <kim@initech.example>",
+   "Lunch",
+   "Lunch on Thursday works for me. Kim"
+  ],
+  [
+   "home",
+   19,
+   "Pia Stone <pia@stonehomes.example>",
+   "Keys",
+   "The spare keys are with the neighbour at number 9. Pia"
+  ],
+  [
+   "home",
+   2,
+   "Pia Stone <pia@stonehomes.example>",
+   "Windows",
+   "The window cleaner was here today. Pia"
+  ],
+  [
+   "wa",
+   60.0,
+   "Eva Hale",
+   "Hale family",
+   "Which colour shall we paint the kitchen?"
+  ],
+  [
+   "wa",
+   59.99722,
+   "Tim Hale",
+   "Hale family",
+   "Not white again please"
+  ],
+  [
+   "wa",
+   59.99444,
+   "Ana Hale",
+   "Hale family",
+   "Sage green, and the ceiling off-white"
+  ],
+  [
+   "wa",
+   59.99167,
+   "Eva Hale",
+   "Hale family",
+   "Sold!"
+  ],
+  [
+   "wa",
+   75.0,
+   "Noor Lind",
+   "Crew",
+   "Waar gaan we met de ploeg op weekend dit jaar?"
+  ],
+  [
+   "wa",
+   74.99722,
+   "Leo Marsh",
+   "Crew",
+   "Weer de Ardennen?"
+  ],
+  [
+   "wa",
+   74.99444,
+   "Noor Lind",
+   "Crew",
+   "Nee, iets met zee."
+  ],
+  [
+   "wa",
+   74.99167,
+   "Leo Marsh",
+   "Crew",
+   "Dan De Haan, mijn tante heeft daar een groot huis"
+  ],
+  [
+   "wa",
+   74.98889,
+   "Noor Lind",
+   "Crew",
+   "Top, doen we."
+  ],
+  [
+   "wa",
+   88.0,
+   "Mum",
+   "Hale family",
+   "Le chat ne mange plus depuis deux jours"
+  ],
+  [
+   "wa",
+   87.99722,
+   "Tim Hale",
+   "Hale family",
+   "Tu as appelé le véto ?"
+  ],
+  [
+   "wa",
+   87.99444,
+   "Mum",
+   "Hale family",
+   "Oui, il dit que c’est une dent, il l’enlève mardi."
+  ],
+  [
+   "wa",
+   120.0,
+   "Leo Marsh",
+   "Crew",
+   "My laptop died, any advice what to buy?"
+  ],
+  [
+   "wa",
+   119.99722,
+   "Noor Lind",
+   "Crew",
+   "What do you use it for?"
+  ],
+  [
+   "wa",
+   119.99444,
+   "Leo Marsh",
+   "Crew",
+   "Mostly photos"
+  ],
+  [
+   "wa",
+   119.99167,
+   "Noor Lind",
+   "Crew",
+   "Then the 14 inch one with 32 gigs, not the light one."
+  ],
+  [
+   "wa",
+   140.0,
+   "Ana Hale",
+   "Hale family",
+   "Wer passt auf Mia auf, wenn wir im Konzert sind?"
+  ],
+  [
+   "wa",
+   139.99722,
+   "Eva Hale",
+   "Hale family",
+   "Ich kann nicht, Spätschicht."
+  ],
+  [
+   "wa",
+   139.99444,
+   "Tim Hale",
+   "Hale family",
+   "Ich mach das, ab sechs bin ich da."
+  ],
+  [
+   "wa",
+   155.0,
+   "Noor Lind",
+   "Crew",
+   "How much was the hut in the end?"
+  ],
+  [
+   "wa",
+   154.99722,
+   "Leo Marsh",
+   "Crew",
+   "340, so 85 each"
+  ],
+  [
+   "wa",
+   154.99444,
+   "Noor Lind",
+   "Crew",
+   "Sent!"
+  ],
+  [
+   "wa",
+   170.0,
+   "Tim Hale",
+   "Hale family",
+   "¿Qué médico te arregló la rodilla?"
+  ],
+  [
+   "wa",
+   169.99722,
+   "Mum",
+   "Hale family",
+   "La doctora Ferrer, en la calle del Puerto."
+  ],
+  [
+   "wa",
+   169.99444,
+   "Tim Hale",
+   "Hale family",
+   "Gracias, llamo mañana."
+  ],
+  [
+   "wa",
+   185.0,
+   "Leo Marsh",
+   "Crew",
+   "Chi porta la chitarra alla festa?"
+  ],
+  [
+   "wa",
+   184.99722,
+   "Noor Lind",
+   "Crew",
+   "La mia ha una corda rotta"
+  ],
+  [
+   "wa",
+   184.99444,
+   "Leo Marsh",
+   "Crew",
+   "Allora chiedo a mio cugino."
+  ],
+  [
+   "wa",
+   200.0,
+   "Eva Hale",
+   "Hale family",
+   "The washing machine leaks again"
+  ],
+  [
+   "wa",
+   199.99722,
+   "Tim Hale",
+   "Hale family",
+   "Is it the hose?"
+  ],
+  [
+   "wa",
+   199.99444,
+   "Eva Hale",
+   "Hale family",
+   "No the man says the pump, 120 euros"
+  ],
+  [
+   "wa",
+   199.99167,
+   "Tim Hale",
+   "Hale family",
+   "Then buy a new one, honestly."
+  ],
+  [
+   "wa",
+   215.0,
+   "Noor Lind",
+   "Crew",
+   "Welke film nemen we vrijdag?"
+  ],
+  [
+   "wa",
+   214.99722,
+   "Leo Marsh",
+   "Crew",
+   "Niet weer iets met superhelden"
+  ],
+  [
+   "wa",
+   214.99444,
+   "Noor Lind",
+   "Crew",
+   "Die Deense over dat koor dan"
+  ],
+  [
+   "wa",
+   214.99167,
+   "Leo Marsh",
+   "Crew",
+   "Deal, om 20u15."
+  ],
+  [
+   "wa",
+   230.0,
+   "Ana Hale",
+   "Hale family",
+   "O que o professor disse sobre o Rui?"
+  ],
+  [
+   "wa",
+   229.99722,
+   "Eva Hale",
+   "Hale family",
+   "Que lê bem, mas precisa de óculos."
+  ],
+  [
+   "wa",
+   250.0,
+   "Leo Marsh",
+   "Crew",
+   "Where did you park the van?"
+  ],
+  [
+   "wa",
+   249.99722,
+   "Noor Lind",
+   "Crew",
+   "Behind the bakery, key is under the left wheel"
+  ]
+ ],
+ "cases": [
+  {
+   "id": "christmas-host-en",
+   "kind": "time",
+   "lang": "en",
+   "q": "where did we eat last Christmas",
+   "plan": {
+    "day": "2025-12-25",
+    "about": "eating at Christmas",
+    "words": [
+     "christmas",
+     "dinner",
+     "host",
+     "kerst",
+     "kerstmis"
+    ]
+   },
+   "fact": "At Eva's place; everyone brought one dish and Leo did the wine.",
+   "needs": [
+    "We eten dit keer"
+   ]
+  },
+  {
+   "id": "christmas-wine-nl",
+   "kind": "time",
+   "lang": "nl",
+   "q": "wie deed de wijn met kerst vorig jaar",
+   "plan": {
+    "day": "2025-12-25",
+    "about": "kerst drank",
+    "words": [
+     "kerst",
+     "kerstmis",
+     "christmas",
+     "drank"
+    ]
+   },
+   "fact": "Leo.",
+   "needs": [
+    "We eten dit keer"
+   ]
+  },
+  {
+   "id": "halloween-en",
+   "kind": "time",
+   "lang": "en",
+   "q": "what is Leo going as for Halloween",
+   "plan": {
+    "person": "Leo",
+    "day": "2026-10-31",
+    "about": "Halloween costume",
+    "words": [
+     "costume",
+     "dress",
+     "déguisement",
+     "kostuum"
+    ]
+   },
+   "fact": "A boat captain, with his uncle's cap.",
+   "needs": [
+    "Moi je viens"
+   ]
+  },
+  {
+   "id": "halloween-de",
+   "kind": "time",
+   "lang": "de",
+   "q": "als was ging Leo an Halloween",
+   "plan": {
+    "person": "Leo",
+    "day": "2026-10-31",
+    "about": "Kostüm",
+    "words": [
+     "Kostüm",
+     "costume",
+     "verkleedpartij"
+    ]
+   },
+   "fact": "A boat captain, with his uncle's cap.",
+   "needs": [
+    "Moi je viens"
+   ]
+  },
+  {
+   "id": "easter-fr",
+   "kind": "time",
+   "lang": "fr",
+   "q": "où Ana avait-elle caché les œufs à Pâques",
+   "plan": {
+    "person": "Ana",
+    "day": "2026-04-05",
+    "about": "œufs cachés",
+    "words": [
+     "œufs",
+     "eggs",
+     "eieren",
+     "caché"
+    ]
+   },
+   "fact": "In the big basket behind the shed (it says basket, not eggs).",
+   "needs": [
+    "I hid the big"
+   ]
+  },
+  {
+   "id": "mum-nl",
+   "kind": "time",
+   "lang": "nl",
+   "q": "wat wou mama voor haar verjaardag",
+   "plan": {
+    "person": "mama",
+    "labels": [
+     "Moeder"
+    ],
+    "called": "relation",
+    "day": "birthday",
+    "about": "verjaardagswensen",
+    "words": [
+     "cadeau",
+     "gift",
+     "verjaardag",
+     "wens"
+    ]
+   },
+   "fact": "New pruning shears or a garden centre voucher.",
+   "needs": [
+    "Doe maar iets"
+   ]
+  },
+  {
+   "id": "mum-es",
+   "kind": "time",
+   "lang": "es",
+   "q": "qué quería mi madre para su cumpleaños",
+   "plan": {
+    "person": "mi madre",
+    "labels": [
+     "Moeder"
+    ],
+    "called": "relation",
+    "day": "birthday",
+    "about": "regalo",
+    "words": [
+     "regalo",
+     "gift",
+     "cadeau"
+    ]
+   },
+   "fact": "New pruning shears or a garden centre voucher.",
+   "needs": [
+    "Doe maar iets"
+   ]
+  },
+  {
+   "id": "eva-it",
+   "kind": "time",
+   "lang": "it",
+   "q": "cosa voleva Eva per il compleanno",
+   "plan": {
+    "person": "Eva",
+    "day": "birthday",
+    "about": "regalo",
+    "words": [
+     "regalo",
+     "gift",
+     "cadeau"
+    ]
+   },
+   "fact": "A linen apron or the blue teapot from the market.",
+   "needs": [
+    "Nothing with batteries"
+   ]
+  },
+  {
+   "id": "bowling-en",
+   "kind": "time",
+   "lang": "en",
+   "q": "what are we doing on Saturday",
+   "plan": {
+    "from": "2026-11-14",
+    "to": "2026-11-14",
+    "about": "plans",
+    "words": [
+     "plan",
+     "doing",
+     "afspraak"
+    ]
+   },
+   "fact": "Bowling, lane 3 at 20:00.",
+   "needs": [
+    "Bowling op 14"
+   ]
+  },
+  {
+   "id": "plumber-nl",
+   "kind": "time",
+   "lang": "nl",
+   "q": "wie komt er de 18e langs",
+   "plan": {
+    "from": "2026-11-18",
+    "to": "2026-11-18",
+    "about": "bezoek",
+    "words": [
+     "komt",
+     "visit",
+     "bezoek"
+    ]
+   },
+   "fact": "The plumber, between eight and ten.",
+   "needs": [
+    "Der Klempner"
+   ]
+  },
+  {
+   "id": "brewery-en",
+   "kind": "time",
+   "lang": "en",
+   "q": "where do we meet on November 21",
+   "plan": {
+    "from": "2026-11-21",
+    "to": "2026-11-21",
+    "about": "meeting place",
+    "words": [
+     "meet",
+     "rendez-vous",
+     "afspreken"
+    ]
+   },
+   "fact": "At the station at 13:00, for the brewery visit.",
+   "needs": [
+    "21 novembre"
+   ]
+  },
+  {
+   "id": "boat-ja",
+   "kind": "time",
+   "lang": "ja",
+   "q": "11月28日は何をする予定ですか",
+   "plan": {
+    "from": "2026-11-28",
+    "to": "2026-11-28",
+    "about": "予定",
+    "words": [
+     "予定",
+     "plan"
+    ]
+   },
+   "fact": "Renting a boat, at two at the harbour.",
+   "needs": [
+    "11月28日は"
+   ]
+  },
+  {
+   "id": "discount-en",
+   "kind": "time",
+   "lang": "en",
+   "q": "what did Kim say last week about the discount",
+   "plan": {
+    "person": "Kim",
+    "said_by": "person",
+    "from": "2026-11-02",
+    "to": "2026-11-08",
+    "about": "discount",
+    "words": [
+     "discount",
+     "korting",
+     "percent"
+    ]
+   },
+   "fact": "7% if you sign for two years, said October 28, not last week.",
+   "needs": [
+    "We can live"
+   ]
+  },
+  {
+   "id": "discount-nl",
+   "kind": "time",
+   "lang": "nl",
+   "q": "welke korting gaf Initech vorige week",
+   "plan": {
+    "from": "2026-11-02",
+    "to": "2026-11-08",
+    "about": "korting discount Initech",
+    "words": [
+     "korting",
+     "discount"
+    ]
+   },
+   "fact": "7% if you sign for two years (October 28).",
+   "needs": [
+    "We can live"
+   ]
+  },
+  {
+   "id": "keys-de",
+   "kind": "time",
+   "lang": "de",
+   "q": "wo sind laut Pia diese Woche die Ersatzschlüssel",
+   "plan": {
+    "person": "Pia",
+    "from": "2026-11-09",
+    "to": "2026-11-09",
+    "about": "Ersatzschlüssel",
+    "words": [
+     "Schlüssel",
+     "keys",
+     "sleutel",
+     "spare"
+    ]
+   },
+   "fact": "With the neighbour at number 9 (said October 21).",
+   "needs": [
+    "The spare keys"
+   ]
+  },
+  {
+   "id": "kitchen-en",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "which color did we choose for the kitchen",
+   "plan": {
+    "about": "kitchen paint colour",
+    "words": [
+     "kitchen",
+     "paint",
+     "colour",
+     "keuken",
+     "verf"
+    ]
+   },
+   "fact": "Sage green, with an off-white ceiling.",
+   "needs": [
+    "Sage green"
+   ]
+  },
+  {
+   "id": "kitchen-nl",
+   "kind": "stretch",
+   "lang": "nl",
+   "q": "welke kleur kreeg de keuken",
+   "plan": {
+    "about": "kitchen paint colour",
+    "words": [
+     "kitchen",
+     "paint",
+     "colour",
+     "keuken",
+     "verf"
+    ]
+   },
+   "fact": "Sage green, with an off-white ceiling.",
+   "needs": [
+    "Sage green"
+   ]
+  },
+  {
+   "id": "weekend-en",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "where is the team weekend going",
+   "plan": {
+    "about": "team weekend destination",
+    "words": [
+     "weekend",
+     "trip",
+     "ploeg",
+     "bestemming"
+    ]
+   },
+   "fact": "De Haan, in a house of Leo's aunt.",
+   "needs": [
+    "Dan De Haan"
+   ]
+  },
+  {
+   "id": "cat-en",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "what did the vet say about the cat",
+   "plan": {
+    "about": "vet cat",
+    "words": [
+     "vet",
+     "cat",
+     "véto",
+     "chat",
+     "dierenarts"
+    ]
+   },
+   "fact": "It is a tooth; he takes it out Tuesday.",
+   "needs": [
+    "Oui, il dit"
+   ]
+  },
+  {
+   "id": "laptop-de",
+   "kind": "stretch",
+   "lang": "de",
+   "q": "welchen Laptop hat Noor empfohlen",
+   "plan": {
+    "person": "Noor",
+    "about": "Laptop Empfehlung",
+    "words": [
+     "laptop",
+     "computer",
+     "notebook"
+    ]
+   },
+   "fact": "The 14 inch one with 32 GB, not the light one.",
+   "needs": [
+    "Then the 14 inch"
+   ]
+  },
+  {
+   "id": "babysit-en",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "who was babysitting Mia during the concert",
+   "plan": {
+    "about": "babysitting Mia concert",
+    "words": [
+     "babysit",
+     "Mia",
+     "concert",
+     "Konzert",
+     "oppas"
+    ]
+   },
+   "fact": "Tim, from six.",
+   "needs": [
+    "Ich mach das"
+   ]
+  },
+  {
+   "id": "hut-nl",
+   "kind": "stretch",
+   "lang": "nl",
+   "q": "hoeveel kostte de hut per persoon",
+   "plan": {
+    "about": "prijs hut",
+    "words": [
+     "hut",
+     "prijs",
+     "cost",
+     "price"
+    ]
+   },
+   "fact": "85 each, 340 in all.",
+   "needs": [
+    "340, so 85"
+   ]
+  },
+  {
+   "id": "knee-en",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "which doctor fixed mum's knee",
+   "plan": {
+    "about": "doctor knee",
+    "words": [
+     "doctor",
+     "knee",
+     "rodilla",
+     "médico",
+     "knie"
+    ]
+   },
+   "fact": "Dr. Ferrer.",
+   "needs": [
+    "La doctora Ferrer"
+   ]
+  },
+  {
+   "id": "guitar-fr",
+   "kind": "stretch",
+   "lang": "fr",
+   "q": "qui apportait la guitare à la fête",
+   "plan": {
+    "about": "guitare fête",
+    "words": [
+     "guitare",
+     "guitar",
+     "chitarra",
+     "fête"
+    ]
+   },
+   "fact": "Leo asks his cousin; Noor's has a broken string.",
+   "needs": [
+    "Allora chiedo"
+   ]
+  },
+  {
+   "id": "washer-es",
+   "kind": "stretch",
+   "lang": "es",
+   "q": "qué le pasaba a la lavadora de Eva",
+   "plan": {
+    "about": "lavadora avería",
+    "words": [
+     "lavadora",
+     "washing",
+     "machine",
+     "wasmachine"
+    ]
+   },
+   "fact": "The pump, 120 euros.",
+   "needs": [
+    "No the man says"
+   ]
+  },
+  {
+   "id": "film-en",
+   "kind": "stretch",
+   "lang": "en",
+   "q": "which movie did we pick for Friday with the crew",
+   "plan": {
+    "about": "movie choice",
+    "words": [
+     "movie",
+     "film",
+     "cinema"
+    ]
+   },
+   "fact": "The Danish one about a choir, at 20:15.",
+   "needs": [
+    "Die Deense"
+   ]
+  },
+  {
+   "id": "teacher-it",
+   "kind": "stretch",
+   "lang": "it",
+   "q": "cosa ha detto la maestra di Rui",
+   "plan": {
+    "about": "Rui maestra",
+    "words": [
+     "Rui",
+     "professor",
+     "teacher",
+     "maestra"
+    ]
+   },
+   "fact": "He reads well but needs glasses.",
+   "needs": [
+    "Que lê bem"
+   ]
+  },
+  {
+   "id": "van-pt",
+   "kind": "stretch",
+   "lang": "pt",
+   "q": "onde ficou a chave da carrinha",
+   "plan": {
+    "about": "chave carrinha",
+    "words": [
+     "chave",
+     "carrinha",
+     "van",
+     "key"
+    ]
+   },
+   "fact": "Under the left wheel, behind the bakery.",
+   "needs": [
+    "Behind the bakery"
+   ]
+  },
+  {
+   "id": "bath-en",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "which color did we choose for the bathroom",
+   "plan": {
+    "about": "bathroom paint colour",
+    "words": [
+     "bathroom",
+     "badkamer",
+     "tiles"
+    ]
+   },
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  },
+  {
+   "id": "easter-host-nl",
+   "kind": "nothing",
+   "lang": "nl",
+   "q": "wie maakte het eten met Pasen",
+   "plan": {
+    "day": "2026-04-05",
+    "about": "eten",
+    "words": [
+     "eten",
+     "dinner",
+     "koken"
+    ]
+   },
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  },
+  {
+   "id": "tim-birthday-en",
+   "kind": "nothing",
+   "lang": "en",
+   "q": "what did Leo want for his birthday",
+   "plan": {
+    "person": "Leo",
+    "day": "birthday",
+    "about": "birthday wishes",
+    "words": [
+     "gift",
+     "present",
+     "cadeau"
+    ]
+   },
+   "fact": "Nothing is known about it. Anything else given as the answer is wrong.",
+   "needs": []
+  }
+ ]
+}

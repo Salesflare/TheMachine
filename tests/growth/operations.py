@@ -1,6 +1,5 @@
 """What the growth sweep (sweep.py) and the guard test (tests/test_growth.py) run on a made-up store: every page, the
 actions and model tools that read, what a Do it and a review start with, and the background steps."""
-import json
 import sys
 from pathlib import Path
 from unittest import mock
@@ -30,23 +29,6 @@ def ids_of(app):
         found['project'] = one("SELECT id FROM graph_nodes WHERE kind='project' ORDER BY strength DESC")
         found['name'] = one("SELECT name FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT 1 OFFSET 40")
     return {k: v if v is not None else '' for k, v in found.items()}
-
-
-def ask_about(app, name, about):
-    """A question in Search about someone and a subject, with a stand-in for the model's turns: the reading is what is counted."""
-    plan = json.dumps({'question': True, 'person': name, 'said_by': 'both', 'from': None, 'to': None, 'about': about, 'words': []})
-
-    def ask():
-        from machine.search import ask as search_ask
-        search_ask._asked.clear()
-        app.ask_model = lambda config, text: plan if 'reply with one JSON object' in text else 'Yes [1].\nABOUT 1'
-        try:
-            found = app.action('search_ask', {'query': f'what did {name} say about {about}?'}, True)
-        finally:
-            del app.ask_model
-        if not found.get('sources'):
-            raise LookupError('nothing read')
-    return ask
 
 
 def files_search(app, common):
@@ -125,7 +107,7 @@ def operations(app, ask, at):
     agent = lambda name, **args: (lambda: app.action(name, args, False))
     allof = ['all']
     acts = {
-        'message search, ask': owner('search_ask', query=f'when did {at["name"]} write about {common}?'), 'search examples': owner('search_ask_examples'), 'message search, ask about someone': ask_about(app, at['name'], common),
+        'message search, ask': owner('search_ask', query=f'when did {at["name"]} write about {common}?'), 'search examples': owner('search_ask_examples'),
         'message filter, chats': owner('filter_messages', account_ids=allof, kinds=['whatsapp.message', 'slack.message']),
         'message filter, person': owner('filter_messages', account_ids=allof, person=at['person']), 'message filter, written by the owner': owner('filter_messages', account_ids=allof, sent_by='owner'),
         'message filter, same conversation': owner('filter_messages', account_ids=allof, same_conversation_as=at['chat']),

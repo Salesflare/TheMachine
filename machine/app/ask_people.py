@@ -30,6 +30,7 @@ OPENED = 24      # of each of those looked at to fill its places
 HITS = 40        # messages that name the subject, by anyone, looked at for when it was
 DAYS_BEFORE, DAYS_AFTER = 10, 1
 TIMES = 4        # of those times
+WINDOW = 400     # of their messages around each, the newest, whose length is compared
 AROUND = 8       # messages beside theirs, at most
 ANCHORS = 5      # of theirs that get them
 BEFORE, AFTER = 2, 3  # of each one
@@ -137,10 +138,11 @@ def _shift(at, **by):
     return (dt.datetime.fromisoformat(str(at).replace('Z', '+00:00')) + dt.timedelta(**by)).isoformat()
 
 
-def _before(db, opened, accounts, found, about, chats):
+def _before(db, opened, accounts, found, about, chats, windows=()):
     """(ids of what they wrote in the days before the subject was named in one of their chats, the messages that named it): the
-    longest first, as a short line seldom says much. found: ids()'s rows."""
-    named = embeddings.fts_ids(db, accounts, about, HITS, kinds=list(CHATS))
+    ones said right after it
+    in that chat first, then the longest, as a short line seldom says much. found: ids()'s rows. windows: the weeks the question is about (ask_time.around), when it says."""
+    named = embeddings.fts_ids(db, accounts, about, HITS, kinds=list(CHATS)) if about and chats else []
     times, by = [], []
     for row in opened(named):
         if chat_of(row) in chats and not says_nothing(row) and all(abs((_day(row['occurred_at']) - _day(t)).days) > 1 for t in times):
@@ -149,10 +151,18 @@ def _before(db, opened, accounts, found, about, chats):
             if len(times) == TIMES:
                 break
     out = []
-    for at in times:
-        out += [i for i, when, _ in found if _shift(at, days=-DAYS_BEFORE) <= when <= _shift(at, days=DAYS_AFTER)][:OPENED]
-    rows = [r for r in opened(list(dict.fromkeys(out))[:2 * OPENED]) if not says_nothing(r)]
-    return [r['id'] for r in sorted(rows, key=lambda r: -len(r['body'] or ''))[:OCCASION]], by
+    after = [(at, _shift(at, seconds=NEAR.total_seconds())) for at in times]
+    for since, until in [*after, *windows, *((_shift(at, days=-DAYS_BEFORE), _shift(at, days=DAYS_AFTER)) for at in times)]:
+        near = [i for i, when, _ in found if since <= when <= until][:WINDOW]
+        out += [r[0] for r in db.execute('SELECT id FROM events WHERE id IN (SELECT value FROM json_each(?)) ORDER BY length(body) DESC LIMIT ?', (json.dumps(near), OPENED))]
+    rows = [r for r in opened(list(dict.fromkeys(out))[:4 * OPENED]) if not says_nothing(r)]
+    answers = lambda r: any(chat_of(r) == chat_of(n) and dt.timedelta(0) <= apart(r, n) <= NEAR for n in by)  # said right after it in that chat
+    return [r['id'] for r in sorted(rows, key=lambda r: (not answers(r), -len(r['body'] or '')))[:2 * OCCASION]], by
+
+
+def apart(row, other):
+    moment = lambda r: dt.datetime.fromisoformat(str(r['occurred_at']).replace('Z', '+00:00'))
+    return moment(row) - moment(other)
 
 
 def _day(at):
@@ -175,10 +185,11 @@ def beside(db, opened, anchors, have):
     return opened(in_turn(*lists)[:AROUND])
 
 
-def pick(store, people, about, accounts, keep, wrote, room, settings=None, vector=None, days=None):
+def pick(store, people, about, accounts, keep, wrote, room, settings=None, vector=None, days=None, windows=(), named_ids=(), subject_only=False):
     """(rows, beside: their ids) for a question about someone and a subject, best first. people: for each one meant ids()'s rows and the
     rows the Graph has not yet. keep(rows): the ones Ask may read; wrote(row, who): whether a message counts for what was
-    asked of them. room: places in all, shared between the people. days: asked about, so their messages are spread over those, not the newest."""
+    asked of them. room: places in all, shared between the people. days: asked about, so their messages are spread over those, not the newest.
+    windows, named_ids: the weeks it is about and the messages that name its day (ask_time.py). subject_only: just what matches the subject."""
     each, chats, rows, named = max(4, room // len(people)), set(), {}, []
 
     def opened(wanted):
@@ -201,18 +212,19 @@ def pick(store, people, about, accounts, keep, wrote, room, settings=None, vecto
             words = embeddings.fts_ids(db, accounts, about, OPENED, only_ids=every) if about else []
             meant = by_meaning(db, settings, vector, every, OPENED) if about and settings else []
             looked = [every[int(n * len(every) / (2 * OPENED))] for n in range(2 * OPENED)] if days and len(every) > 2 * OPENED else every[:2 * OPENED]
-            newest = fits(looked, each)  # they fill the places the others leave
+            newest = [] if subject_only else fits(looked, each)  # they fill the places the others leave
             subject = fits(in_turn((1, words), (1, meant)), share(SUBJECT))
             theirs = [rows[i] for i in dict.fromkeys([*subject, *newest])]
             chats = {chat_of(r) for r in theirs} - {None}
-            before, by = _before(db, opened, accounts, found, about, chats) if about and chats else ([], [])
-            before = [i for i in before if wrote(rows[i], who)]
+            before, by = _before(db, opened, accounts, found, about, chats, windows) if (about and chats or windows) and not subject_only else ([], [])
+            before = [i for i in before if wrote(rows[i], who)][:OCCASION]
             named += [r for r in by if r['id'] not in named]
-            picked.append(in_turn((2, subject), (1, newest), (1, before))[:each] if about else in_turn((1, newest))[:each])
+            on_day = [i for i in fits(list(named_ids), OPENED) if i in known] if named_ids else []
+            picked.append(in_turn((2, subject), (1, on_day), (1, newest), (1, before))[:each])
         order = in_turn(*((1, ids) for ids in picked))[:room]
         have = set(order)
         anchors = [rows[i] for i in order if chat_of(rows[i])]
-        around = beside(db, opened, anchors, have) if anchors else []
+        around = beside(db, opened, anchors, have) if anchors and not subject_only else []
         around = list({r['id']: r for r in [*[r for r in named[:2]], *around] if r['id'] not in have}.values())[:AROUND]
     first, last = order[:room * 2 // 3], order[room * 2 // 3:]
     ids_ = [*first, *(r['id'] for r in around), *last][:room]

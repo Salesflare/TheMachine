@@ -28,17 +28,21 @@ def runner():
     return module
 
 
+def start(cls, name):
+    """The class with the app of a set's Machine (evals/ask-questions/<name>)."""
+    import timeutil
+    cls.run_, cls.folder = runner(), tempfile.TemporaryDirectory()
+    cls.world = cls.run_.with_small_talk(json.loads((EVAL / name).read_text(encoding='utf-8')))
+    cls.addClassCleanup(cls.folder.cleanup)
+    cls.addClassCleanup(timeutil.pin, None)
+    cls.app = cls.run_.machine(cls.world, cls.folder.name, 'en')
+    newest.late(cls.app.store.connect)  # as a running service: the chats' index
+
+
 class Cases(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.run_ = runner()
-        cls.world = cls.run_.with_small_talk(json.loads((EVAL / 'cases-5.json').read_text(encoding='utf-8')))
-        cls.folder = tempfile.TemporaryDirectory()
-        import timeutil
-        cls.addClassCleanup(cls.folder.cleanup)
-        cls.addClassCleanup(timeutil.pin, None)
-        cls.app = cls.run_.machine(cls.world, cls.folder.name, 'en')
-        newest.late(cls.app.store.connect)  # as a running service: the chats' index
+        start(cls, 'cases-5.json')
 
     def ask(self, case, reply='Probably [1].\nABOUT 1', words=True, vector=None):
         prompts = []

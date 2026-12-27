@@ -11,6 +11,8 @@ function palScore(q,text){q=q.trim().toLowerCase();const t=String(text||'').toLo
 const palCardScore=(q,s)=>Math.max(palScore(q,s.title),cardWho(s)?palScore(q,cardWho(s))-5:-1);
 const palCardSub=s=>[closed(s)?t(s.status==='completed'&&!lapsed(s)?'Done {}':'Marked not needed {}',ago(closedAt(s))):s.status==='snoozed'?t('Later'):waitsOnOthers(s)?t('Waiting on others'):looksDone(s)?t('Looks done'):'',s.scope==='work'?t('Work'):s.scope==='personal'?t('Personal'):''].filter(Boolean).join(' · ');
 // Keywords count for whole words only ("mode" finds the theme); letters in order only on the label itself.
+// Japanese and Chinese put no spaces between words: three of their characters count as one
+const askWords=q=>q.split(/\s+/).length+Math.floor((q.match(/[\u3040-\u30ff\u4e00-\u9fff]/g)||[]).length/3);
 const palMatch=(q,a,label)=>{const l=palScore(q,label),w=q.trim().toLowerCase(),k=a.keywords&&w.split(/\s+/).every(x=>a.keywords.toLowerCase().includes(x))?palScore(q,a.keywords)*.6:-1;return Math.max(l,k)};
 // Recent commands, newest first (this browser only).
 const PAL_RECENT='palette-recent';
@@ -83,7 +85,7 @@ function palRows(){const q=pal.q.trim(),ctx=pal.ctx,recent=palRecent(),groups=[]
  const a=pal.ask;if(q&&a&&a.q===q&&(a.state==='done'||(a.mark||a.plan||a.mailboxes)&&a.state!=='none'))groups.unshift(['Answer',[...a.sources.map(m=>({a:{id:'ask:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.from||t('Message'),sub:[m.title?m.from:'',m.at?humanTime(m.at):''].filter(Boolean).join(' · ')})),...(a.memory||[]).map(palMemoryRow)],a],...(a.who?[[a.who.ask,a.who.people.map(p=>({a:{id:'who:'+p.id,who:p,entity:true},label:p.name,sub:t('Set as {}',a.who.as)}))]]:[]));
  // Words shaped like a question (a question mark, or a sentence of a few words) and no answer yet: Ask on top, so Enter
  // asks and shows it working; whether it is a question stays the model's call (a 'none' takes the row away)
- else if(palAskable()&&(/[?？¿؟]\s*$/.test(q)||q.split(/\s+/).length>=PAL_SENTENCE)&&!(a?.q===q&&a.state==='none'))groups.unshift(['',[{a:{id:'ask',ask:true,entity:true},label:t('Ask: {}',q)}]]);
+ else if(palAskable()&&(/[?？¿؟]\s*$/.test(q)||askWords(q)>=PAL_SENTENCE)&&!(a?.q===q&&a.state==='none'))groups.unshift(['',[{a:{id:'ask',ask:true,entity:true},label:t('Ask: {}',q)}]]);
  return groups}
 // What the answer used besides messages (ask_memory.py), each named as what it is and opening where it lives: a
 // promise its page, a fact Learning, a person, project or organization its record, meeting notes the notes, a
@@ -142,7 +144,7 @@ function palAskNow(){const q=pal.q.trim(),a=pal.ask;if(a?.q===q&&a.state==='wait
 function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)pal.ask=null;
  // the suggested question, as offered: at once, with its person and days
  const plan=pal.tried?.q===q?pal.tried.plan:null;
- if(pal.askOff||pal.ask||!plan&&!now&&q.split(/\s+/).length<3)return;
+ if(pal.askOff||pal.ask||!plan&&!now&&askWords(q)<3)return;
  pal.askTimer=setTimeout(async()=>{if(seq!==pal.seq||!$('#palette')?.open)return;
   const area=palArea(),a=pal.ask={q,state:'wait',text:'',sources:[],shown:0,mark:!!now||/[?？¿؟]\s*$/.test(q),asked:!!now,plan:!!plan};
   if(a.mark||a.plan){pal.keep=true;palRender()}

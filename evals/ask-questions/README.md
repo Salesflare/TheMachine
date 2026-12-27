@@ -59,5 +59,11 @@ the wrong date. No one else is named as the person. The run before, with a sligh
 (`may` in the results) came with 24 of the 27 answers about someone known without a label, each time the right person; none came with the 18 not known.
 The set was in view while this was made. The first turn's pick from the label list was also tried on four new questions, 48 of 48.
 
+`cases-5.json` (41 questions) asks about someone who wrote the answer in a busy group, in other words and another language: a wish before a
+birthday, where someone is now. `cases-6.json` (31) asks by a feast, a birthday or a day nobody names, by a day a message names itself, just outside
+the days asked, and for chat lines that say nothing without the ones around them (`search_time`, `chat_stretches`). `noise` writes the small talk
+of both groups, a few thousand lines. No real model has answered them yet. What is known is whether the message that answers (`needs`)
+reaches the answer's turn, with the first turn's plan (`plan`) given: tests/test_ask_people.py and tests/test_ask_time.py hold it to that.
+
 There are no local embeddings here, so a subject is found by its words only. Run it with `run.py` (see its first lines
 for the model and the key).
