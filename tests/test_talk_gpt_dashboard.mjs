@@ -179,7 +179,7 @@ try{
   const kept0=actions.filter(a=>a.action==='talk_line').map(a=>a.args);assert.equal(new Set(kept0.filter(a=>a.role==='user'&&a.from>=t0-1&&a.from<t0+4300).map(a=>a.turn)).size,1);
   // A yes that starts while the question still sounds was said over it: it's kept as from before the question's end
   await page.waitForFunction(()=>!talk.open.user&&!talk.open.assistant&&Date.now()-talk.overAt>2500);
-  await levels(0,.2);await speak('assistant',QUESTION,clock+400);const end=clock;await page.waitForFunction(()=>gptSounds(talk));await levels(.3,.2);await page.waitForFunction(()=>Date.now()-(talk.overAt||0)<200);await levels(0,0);
+  await levels(0,.2);await speak('assistant',QUESTION,clock+400);const end=clock;await page.waitForFunction(()=>gptAgo(talk)<150);await levels(.3,.2);await page.waitForFunction(()=>Date.now()-(talk.overAt||0)<200);await levels(0,0);
   await speak('user','Yes.',clock+500);await until(()=>lines().at(-1)[1]==='Yes.');assert.ok(actions.findLast(a=>a.action==='talk_line').args.from<end);
 
   // A question whose text is in but hasn't sounded yet can't be answered: the yes is kept as from before its end
