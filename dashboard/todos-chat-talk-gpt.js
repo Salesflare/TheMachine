@@ -15,8 +15,12 @@ function gptBack(v,old=true){if(talk!==v||!v.gpt)return;if(v.words){talkLost(v);
  try{pc?.close()}catch{}micPost('talk_end',{id}).catch(()=>{}).then(()=>{if(talk===v)talkConnect(v,old)})}
 // It closed without this page: a hosted Machine's control plane may have ended it, and then it says why. No answer in 6 s: a lost connection
 async function gptClosed(v){if(v.over)return;v.over=v.ended=true;const r=await Promise.race([micPost('talk_end',{id:v.id,closed:true}).catch(()=>{}),new Promise(ok=>setTimeout(ok,6000))]);
- v.over=false;if(talk!==v)return;if(!r?.why){talkLost(v);return}
- if(document.hidden){talkEnd();toast(t(r.why))}else talkFail(v,t(r.why))}
+ await v.judging;v.over=false;if(talk!==v)return;if(!r?.why){if(v.cut)talkCut(v);else talkLost(v);return}
+ talkTone();
+ const why=t(r.why)+talkUnknown(v);if(document.hidden){talkEnd();toast(why)}else talkFail(v,why)}
+// The voice's own service ended the call (its filter does that at some words): heard as two falling notes, and said on screen, with what
+// became of the last question. In the background it waits there for them
+function talkCut(v){talkTone();const how=talkUnknown(v);talkFail(v,how?t('Talk ended by itself.')+how:t('Talk ended by itself. Nothing new was sent or done. Start it again to go on.'))}
 // Closing: the session is told, so nothing goes on being paid for, and the connection stays just long enough for that
 function gptBye(v){const {pc,dc}=v;gptSend(v,{type:'session.close'},'close');v.aliveAt=0;talkAlive(v);v.pc=v.dc=null;setTimeout(()=>{try{dc.close()}catch{}try{pc.close()}catch{}},400)}
 function gptEvent(v,e){const now=Date.now();
@@ -28,8 +32,8 @@ function gptEvent(v,e){const now=Date.now();
   if(r.type==='response.created')v.called=false;
   else if(r.type==='response.output_item.done'&&r.item?.type==='function_call'){v.called=true;const i=r.item;i.spoke=v.spoke;v.running=(v.running||Promise.resolve()).then(async()=>{await gptSettle(v);return talkTool(v,i)})}
   else if(/^response\.(completed|failed|incomplete)$/.test(r.type)&&!v.called){const judged=v.judging;v.work=0;v.judging=null;if(r.type==='response.failed')gptFailed(v,judged)}}
- else if(e.type==='session.closed'){if(v.ending)talkEnd();else gptClosed(v)}
- else if(e.type==='error'){console.warn('Talk:',e.error?.code||e.error?.type||'error');if(v.state!=='live'||e.error?.code==='responses_validation_failed')gptBack(v)}
+ else if(e.type==='session.closed'){v.cut||=e.reason==='content';if(v.ending)talkEnd();else gptClosed(v)}
+ else if(e.type==='error'){v.cut||=e.error?.code==='content_filter';console.warn('Talk:',e.error?.code||e.error?.type||'error');if(v.state!=='live'||e.error?.code==='responses_validation_failed')gptBack(v)}
  gptState(v);talkDue(v,false)}
 // The model behind the voice gave no answer (its limit, or it is down): said, never a silence. A yes the Machine took already has its own words
 async function gptFailed(v,judged){const r=await judged;if(talk===v&&!v.ending&&!r?.tell)gptSay(v,v.notes.failed,'failed')}
@@ -93,8 +97,10 @@ function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role]
 function gptFlush(v){for(const role of Object.keys(v.open||{}).sort((a,b)=>v.open[a].from-v.open[b].from))gptLine(v,role)}
 // The owner answered an open question: the Machine judges it now (talkAnswer, its own record and rules), not a backend turn
 // later, and after a clear yes the voice says so at once. The backend's send_answer gets that same result.
-async function gptJudge(v){await gptSettle(v);const r=await talkAnswer(v);if(r.tell&&talk===v){v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content:r.tell},'tell')}return r}
-async function gptAnswer(v){const judged=v.judging;v.judging=null;let r=await judged;if(!r||['no_answer','not_asked'].includes(r.status))r=await talkAnswer(v);else if(r.tell)return {status:r.status,note:r.told};
+async function gptJudge(v){await gptSettle(v);const r=await talkAnswer(v);gptTold(v,r);return r}
+// What the voice says or asks at once about an answer: that it goes out, a step's question once more, or that it is on the screen
+function gptTold(v,r){if(talk!==v)return;if(r.readout){v.askedAt=Date.now();gptRead(v,r.readout)}else if(r.tell){v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content:r.tell},'tell')}}
+async function gptAnswer(v){const judged=v.judging;v.judging=null;let r=await judged;if(!r||['no_answer','not_asked'].includes(r.status)){r=await talkAnswer(v);if(r.readout||r.open){gptTold(v,r);return {status:r.status,note:r.told}}}else if(r.tell||r.readout)return {status:r.status,note:r.told};
  if(r.over){v.reading=null;return talkAskSend(v,v.askArgs)}  // a yes before the question had ended: only the question again, without waiting for them
  delete r.tell;delete r.told;return r}
 // Before a tool runs: the owner's last words are all in, and kept (at most 2 seconds: they come as they are spoken)
@@ -119,6 +125,11 @@ async function gptRead(v,parts){const mine=v.reading={},on=()=>talk===v&&v.readi
    // The voice broke its question off at an early yes: it is asked once more, and only what is said after that can answer it
    if(v.askClock!=null&&!again&&said&&rest>1500&&v.heardAt>at&&!/[?？]|か[。.]?\s*$/.test(v.readOut)){again=true;gptLine(v,'assistant');ask();v.readOut='';v.voiceAt=Date.now();gptSend(v,{type:'session.instructions.append',delegation_id:null,content},'question');continue}
    if((said?rest:Date.now()-at)>2000&&(!end||[...end].slice(1).filter((c,i)=>tail.includes(end[i]+c)).length>=(end.length-1)/2))break;
+   // A step asked about in other words is looked at below. Its text can pause for seconds while the voice still sounds: then it isn't over
+   if(v.does&&v.askClock!=null){if(Date.now()-(v.soundAt||0)<900)continue;if(said&&rest>(/[?？]\s*$/.test(v.readOut)?900:2500))break}
    if((said?rest:Date.now()-at)>6000){v.reading=v.asked=null;return}}
   if(!on())return}
+ // A step's question has to be said as it is: another one is asked again at once, before a yes to it is waited for
+ if(v.does&&v.askClock!=null){gptLine(v,'assistant');await v.posting;const r=await micPost('talk_heard',{id:v.id,clock:v.askClock}).catch(()=>null);if(!on())return;
+  if(r?.status){v.reading=null;if(r.open)talkToScreen(v,r.open);gptTold(v,r);return}}
  v.reading=null}

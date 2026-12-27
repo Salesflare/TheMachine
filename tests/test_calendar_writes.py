@@ -8,6 +8,7 @@ import threading
 import types
 import unittest
 from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 import test_preparation as p
 from machine.sending import calendar_writes
@@ -376,6 +377,20 @@ class Store(unittest.TestCase):
         self.assertEqual(found[ids['swim']]['guests'], 0)
         self.assertEqual((found[ids['party']]['start'], found[ids['party']]['end'], found[ids['party']]['guests']), ('2026-10-29', '2026-10-29', 1))
 
+    def test_an_event_with_a_place_and_its_own_zone_is_known_as_one(self):
+        at = lambda zone: {'dateTime': '2026-10-28T10:00:00+01:00', **({'timeZone': zone} if zone else {})}  # noqa: E731
+        with patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('Europe/Brussels')):
+            for zone, place, away in (('America/New_York', 'Pier 4', True), ('America/New_York', '', False), ('Europe/Amsterdam', 'Dam', False), ('UTC', 'Room 2', False), ('', 'Room 2', False)):
+                with self.subTest(zone=zone, place=place):
+                    self.store.commit_page('kid-cal', {}, [machine_sources_calendar.calendar_event(KID, raw('swim', 'Swimming', at(zone), {'dateTime': '2026-10-28T11:00:00+01:00'}, location=place), 'Europe/Brussels')])
+                    with self.store.connect() as db:
+                        event = db.execute("SELECT id FROM events WHERE source_id='swim'").fetchone()['id']
+                        found = machine_sources_calendar.calendar_write_events(db, [event])
+                    change = cw.validate({'kind': 'calendar', 'op': 'update', 'event': event, 'title': 'Swim'}, CONFIG, found)
+                    self.assertEqual(cw.away(change), away)
+        with patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('Europe/Brussels')):
+            self.assertFalse(cw.away(cw.validate(NEW, CONFIG)))
+            self.assertTrue(cw.away(cw.validate({**NEW, 'start': '2026-10-27T16:00:00-04:00', 'end': '2026-10-27T16:30:00-04:00'}, CONFIG)))
 
     def test_marked_with_the_name_its_config_gives(self):
         self.assertEqual(machine_sources_calendar.calendar_account_owner(KID), 'Kid')

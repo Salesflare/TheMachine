@@ -14,7 +14,8 @@ const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte aske
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
 const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.';
-const actions=[];let focus=null,fallback=false,again=false,answer='queued',early=false,elsewhere=false,moved=false,consent=false,gone=false,few=0,ended='';
+const actions=[];let focus=null,fallback=false,again=false,answer='queued',early=false,elsewhere=false,moved=false,consent=false,gone=false,few=0,ended='',step=false,heard=[];
+const STEP='Shall I add “Dinner” to the “Work” calendar?',ASK=[`Ask this: <say>${STEP}</say>`],WRONG={status:'asked_wrong',question:STEP,readout:ASK,told:'Asked now.'},SCREEN={status:'approve_on_screen',on_screen:true,open:A,tell:'Say it is on the screen.',told:'Told.'};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({talk_ready:true,suggestions:cards,promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}}));return}
@@ -30,7 +31,8 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
    talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved}),
    talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
-   talk_ask_send:()=>({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
+   talk_heard:()=>heard.shift()||{ok:true},
+   talk_ask_send:()=>step?{question:STEP,revision:'c1',does:true,readout:ASK}:({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
    talk_send:()=>early?(early=false,{status:'ask_again',over:true,say:'Again.'}):a.clock==null?{status:'not_asked'}:{status:answer,approval_id:'voice:1',undo_seconds:10,say:'Approved.',tell:'Say it goes out.',told:'Told.'},
    card_chat:()=>({session:true,status:'done',active:false,items:[]}),
   }[r.action]?.()||{};
@@ -272,6 +274,25 @@ try{
    assert.equal(actions.filter(a=>a.action==='talk_end').length,1);assert.ok(await page.locator('#talk-view .talk-bar').evaluate(b=>b.getBoundingClientRect().right-b.lastElementChild.getBoundingClientRect().right<12));await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('ended-'+(why.split(' ')[2]||'lost'));
    await page.locator('#talk-view [data-talk-close]').click();await page.waitForFunction(()=>window.__dc.readyState==='closed')}  // its channel closes 0.4 s later: the next one is never taken for it
   ended='';
+  // The voice's service ends the call at some words: a sound, that nothing was done, and a way on. Approved and not known yet: that is said
+  for(const [sent,shown] of [[false,'Talk ended by itself. Nothing new was sent or done. Start it again to go on.'],[true,'Talk ended by itself. I don’t know yet whether it went out. The to-do shows it.']]){
+   await open();await begun();await page.evaluate(on=>{const again=window.__tones!=null;window.__tones=0;const real=AudioContext.prototype.createOscillator;if(!again)AudioContext.prototype.createOscillator=function(){window.__tones++;return real.call(this)};if(on)talk.sent={items:[],until:Date.now()+9000}},sent);
+   await say({type:'error',error:{code:'content_filter'}},{type:'session.closed',reason:'content'});
+   await page.waitForFunction(w=>document.querySelector('#talk-view .talk-err .grow')?.textContent===w,shown);assert.equal(await page.evaluate(()=>window.__tones),2);
+   await page.locator('#talk-view [data-talk-close]').click();await page.waitForFunction(()=>window.__dc.readyState==='closed')}
+  // The Machine never answered whether the yes counted: not known either, and never that nothing was done
+  assert.match(await page.evaluate(async()=>{const real=request;request=()=>Promise.reject(new Error('No connection'));const v=talk={asked:'r1',gpt:true,askClock:1,posting:null};
+   await talkAnswer(v);request=real;talk=null;return talkUnknown(v)}),/I don’t know yet whether it went out/);
+  // A step's question said in other words: asked once more by the page, before any yes. The second time it is on the screen, opened there
+  step=true;await open();await begun();clock=1000;const told2=async()=>(await sent('session.instructions.append')).map(x=>x.content);
+  heard=[WRONG];await speak('user','Do it.');await work('list_todos');await done();await work('ask_to_send');await done();await until(async()=>(await told2()).length===1);
+  await speak('assistant','Shall I invite Sam for you?',clock+400);await until(async()=>(await told2()).length===2,12000);assert.deepEqual(await told2(),[ASK[0],ASK[0]]);
+  const from=clock;await speak('assistant',STEP,clock+400);await page.waitForFunction(()=>!talk.reading);await speak('user','Yes.',clock+400);
+  assert.deepEqual(await work('send_answer'),{status:'queued',note:'Told.'});await done();assert.equal(actions.findLast(a=>a.action==='talk_send').args.clock,from);
+  heard=[WRONG,SCREEN];await speak('user','Now the other.',clock+500);await work('ask_to_send');await done();await until(async()=>(await told2()).at(-1)===ASK[0]&&await page.evaluate(()=>!!talk.reading));const m=(await told2()).length;
+  await speak('assistant','Shall I do that one?',clock+400);await until(async()=>(await told2()).length===m+1,12000);await speak('assistant','Is that okay?',clock+400);
+  await until(async()=>(await told2()).at(-1)===SCREEN.tell,12000);assert.ok(await page.evaluate(id=>location.hash==='#chat='+id&&!talk.asked&&!talk.reading,A));
+  step=false;await page.evaluate(()=>talkEnd());
   await context.close();
  }
  assert.deepEqual(errors,[]);console.log('ok Talk on GPT-Live: lines, tools, a draft read and asked, talked over, goodbye, fallback');

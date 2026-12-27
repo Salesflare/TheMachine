@@ -50,7 +50,8 @@ from machine.runs import result_files
 from machine.routines import changes as routine_changes
 from machine.skills import core as skills
 from machine.fleet import task_invites
-from machine import journal_scrub
+from machine import journal_scrub, talk_live
+from machine.runs import run_record
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
 from machine.kinds import SEND_NOW
@@ -109,6 +110,11 @@ def owner_turn(db, suggestion_id, job_id):
     turn = db.execute("SELECT id,feedback,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice='other'",
                       (job['decision_id'], suggestion_id)).fetchone() if job else None
     return turn if turn and str(turn['feedback'] or '').strip() else None
+
+
+def asked_by_voice(db, turn, job_id):
+    """Whether what this run works on was said in Talk: the message that began it, or one that came in while it worked."""
+    return any(str(x).startswith(talk_live.BY_TALK) for x in (turn['id'], *run_record.asked(db, job_id)))
 
 
 def draft_stays(ready, args, outcome, action):
@@ -436,6 +442,13 @@ class CardActionsApp:
             why=self.words_only(args,outcome,next_actions.actions(action),turn)
             if why:raise ValueError(why)
         doable=[a for a in next_actions.actions(action) if doable_now(a)]
+        by_ear=[a for a in doable if a['kind']=='finish'] if turn else []  # a last step on a site is never approved by voice (docs/talk-live.md)
+        if by_ear:
+            with self.store.connect() as db:by_ear=by_ear if asked_by_voice(db,turn,args.get('job_id')) else []
+        if by_ear and args.get('do_now') is True:
+            raise ValueError(f'The owner asked for this by voice, and {talk_live.LAST_STEP}. Save again with do_now:false; reply and body say, in one plain sentence, '
+                             f'that “{next_actions.label(by_ear[0])}” waits on the screen, in this to-do, for them to press.')
+        doable=[a for a in doable if a not in by_ear]
         if 'rename' in args and not isinstance(args['rename'],bool):raise ValueError('rename is true or false')
         if args.get('rename') is True and (early or not turn):  # their own title only on their own word, like the dashboard's Rename
             raise ValueError('rename needs the owner’s own message in this turn asking for that name; leave it out (title alone is the generated title)')
