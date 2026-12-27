@@ -218,6 +218,11 @@ def document(title, body):
     return f'title: {title} | text: {body}'
 
 
+def query_text(query):
+    """What is embedded for a question, as `related` asks it."""
+    return QUERY_PREFIX + query.strip()[:BODY_CHARS]
+
+
 def ensure(db):
     """The tables, and what earlier versions lack: event_vectors.passages (NULL: not split yet; else how many
     passages this version has, 0 for a short one). Existing vectors stay as they are."""
@@ -1895,7 +1900,7 @@ def related(connect, settings, accounts, event_ids=(), query='', limit=8, floor=
     probes = [(r['id'], r['version'], unpack(r['vector'])) for r in rows if current(r)]
     missing = [r for r in rows if not current(r)]
     vector_needed = query.strip() and query_vector is None
-    texts = [document(r['title'], r['body']) for r in missing] + ([QUERY_PREFIX + query.strip()[:BODY_CHARS]] if vector_needed else [])
+    texts = [document(r['title'], r['body']) for r in missing] + ([query_text(query)] if vector_needed else [])
     if texts:
         vectors = embed(settings, texts, timeout)
         if missing:  # just arrived: embed now, and keep the vector

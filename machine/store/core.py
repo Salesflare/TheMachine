@@ -23,7 +23,7 @@ from machine import chat_files
 import chat_model
 from machine.learning import corrections
 import deletion_reach
-from machine.search import embeddings, newest
+from machine.search import asked_vectors, embeddings, newest
 from machine.sources import enrichment
 from machine import error_feed
 from machine.runs import experience
@@ -555,6 +555,7 @@ class StoreCore:
                     db.execute('ALTER TABLE skill_clusters ADD COLUMN ' + column)
             # What a fact means, to pick the ones a task needs (when embeddings are on).
             db.execute('CREATE TABLE IF NOT EXISTS fact_vectors(fact_id INTEGER PRIMARY KEY,model TEXT NOT NULL,vector BLOB NOT NULL)')
+            asked_vectors.ensure(db)  # what the open to-dos' starts search with
             # A forgotten fact's vector, kept apart from fact_vectors so no search or prompt ever finds it: read only so
             # what the owner removed is not learned again in other words (history_notes.removed_near)
             db.execute('CREATE TABLE IF NOT EXISTS forgotten_vectors(fact_id INTEGER PRIMARY KEY,model TEXT NOT NULL,vector BLOB NOT NULL)')

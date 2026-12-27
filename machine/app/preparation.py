@@ -1296,6 +1296,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         except Exception as error:LOG.error('related error=%s at=%s',type(error).__name__,fault_where(error))
         notes=''
         try:notes=memory.text('notes');start.add('notes',notes,start_message.RELATED,lambda:memory.drop('notes'))  # the owner's Obsidian notes (ObsidianApp.note_lines)
+        except prep_context.NotesLate as late:self.notes_later(job,start,late)
         except Exception as error:LOG.error('notes error=%s',type(error).__name__)
         try:start.add('files',memory.text('files'),start_message.RELATED,lambda:memory.drop('files'))  # parts of email files (attachment_passages.prep_lines)
         except prep_context.FilesLate as late:self.files_later(job,start,late)

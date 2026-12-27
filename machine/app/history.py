@@ -808,7 +808,7 @@ class HistoryApp:
             return OWN_GAP_SECONDS
         if done == batch or facts == FACT_VECTOR_BATCH:
             return 5
-        if self.store.asked_ahead(settings) == asked_vectors.AT_ONCE:  # what the open to-dos are about, after every new message
+        if self.store.asked_ahead(settings, self.notes_asked) == asked_vectors.AT_ONCE:  # what the open to-dos are about, after every new message
             return OWN_GAP_SECONDS if own else 5
         return 60 if done else min(60, self.passage_step(settings), self.history_embed_step(settings))
 

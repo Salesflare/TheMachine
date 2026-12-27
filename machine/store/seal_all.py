@@ -38,6 +38,9 @@ def _reword(db, sealer):
     if 'event_vectors' in tables:
         from machine.search import embeddings  # noqa: PLC0415 - it imports this module
         embeddings.reseal(db, sealer)
+    if 'todo_vectors' in tables:
+        from machine.search import asked_vectors  # noqa: PLC0415 - it imports this module
+        asked_vectors.reseal(db, sealer)
     if 'doc_passages' in tables:
         from machine.search import passages  # noqa: PLC0415 - it imports this module
         passages.reword(db, sealer)
