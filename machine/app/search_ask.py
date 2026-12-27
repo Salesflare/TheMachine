@@ -964,7 +964,7 @@ class SearchAskApp:
 
     def search_ask(self, question, area=None, plan=None, before=None, refers='', staged=False, over=lambda: None):
         """{'answer', 'sources'} (and 'messages': the other messages it read, newest first, when it read one person's or
-        one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question or nothing was found; {'off': True} without a
+        one time's; 'memory': the promises, facts, summaries and meeting notes it cited, ask_memory.py); {'none': True} when the words aren't a question; when nothing was found the answer says so; {'off': True} without a
         model; {'error': True} when the turn failed. plan: the person and days of a suggested question it offered
         (search_ask.given_plan), which skips the first turn. before: the questions asked just before it, oldest first, which
         it may go on from (search_ask.earlier). staged: the page takes it in two parts: when what is kept here doesn't answer it all, what
@@ -987,9 +987,12 @@ class SearchAskApp:
             answer = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.TIMEOUT, purpose='search_answer', asked=True)
             plan_run = lambda text: model_service.run(self.config, text, model, thinking, timeout=search_ask.PLAN_TIMEOUT, purpose='search_plan', asked=True)
 
+        said = []  # what the answer turns replied: NONE is the only reply that shows nothing
+
         def run(text):
             with timing.phase('ask_answer_turn'):
-                return answer(text)
+                said.append(answer(text))
+                return said[-1]
         lang = locale_prefs.language_of(self.config)
         today = self.search_ask_today()
         read = search_ask.given_plan(plan, today)
@@ -1099,7 +1102,11 @@ class SearchAskApp:
                 names = ', '.join(failed)
                 found = {**found, 'answer': found['answer'] + ' ' + i18n.t('Older mail in {} could not be searched just now.', names)} if found else \
                     {'answer': i18n.t('I found nothing about it. Older mail in {} could not be searched just now.', names), 'sources': []}
-            return found or {'none': True}
+            if found:
+                return found
+            if said and search_ask.NONE.match(search_ask.ABOUT.sub('', str(said[-1] or '')).strip()):  # no question after all
+                return {'none': True}
+            return {'answer': i18n.t('I found nothing about it.'), 'sources': []}  # a question never ends in nothing; without 'messages' the page's own search stays
         if not (staged and short and mailbox):
             return finish()
         token, waiting = secrets.token_hex(8), self.__dict__.setdefault('_ask_rest', {})
