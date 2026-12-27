@@ -19,7 +19,7 @@ from machine.sources import enrichment
 
 SEPARATOR = '[ \u00a0\u202f.-]?'
 ACCOUNT = re.compile(rf'(?<![A-Za-z0-9])[A-Z]{{2}}\d{{2}}(?:{SEPARATOR}[A-Z0-9]{{4}}){{2,7}}(?:{SEPARATOR}[A-Z0-9]{{1,3}})?(?![a-z0-9])')
-WORDS_AFTER = re.compile(rf'(?:{SEPARATOR}[A-Z]+)+$')  # "... 4417 PLEASE PAY": words in capitals right after it
+WORDS_AFTER = re.compile('[A-Z \u00a0\u202f.-]{1,60}$')  # "... 4417 PLEASE PAY": words in capitals right after it
 SHORTEST = 15  # of the letters and digits of an IBAN
 READ = 200
 ONE_PARTY = 2

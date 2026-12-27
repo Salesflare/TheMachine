@@ -9,8 +9,8 @@ Nothing is kept about who anyone is."""
 import datetime as dt
 import re
 
-SAID = re.compile(r'^[\s*_#]*SAID\b[*_: \t]*\[?(\d{1,2})\]?[*_ \t]*\|[ \t]*([^|\n]*)\|[ \t]*([^\n]+)$', re.M)
-ANY = re.compile(r'^[\s*_#]*SAID\b.*$', re.M)  # also one that isn't written as asked: never shown
+SAID = re.compile(r'^[ \t*_#]{0,30}SAID\b[*_: \t]{0,9}\[?(\d{1,2})\]?[*_ \t]{0,9}\|[ \t]{0,9}([^|\n]{0,60})\|[ \t]{0,9}([^\n]{1,900})$', re.M)
+ANY = re.compile(r'^[ \t*_#]{0,30}SAID\b.*$', re.M)  # also one that isn't written as asked: never shown
 MOST = 300  # characters of it
 
 
@@ -31,7 +31,7 @@ def take(text, found, scope):
     line, text = SAID.search(text), ANY.sub('', text).strip()
     if not line:
         return text, '', 0
-    n, kind, said = int(line[1]), line[2].strip(' *_.').casefold(), ' '.join(re.sub(r'\s*\[[A-Z]?\d{1,2}\]|[*_#`]+', '', line[3]).split())
+    n, kind, said = int(line[1]), line[2].strip(' *_.').casefold(), ' '.join(re.sub(r'\s{0,9}\[[A-Z]?\d{1,2}\]|[*_#`]', '', line[3]).split())
     allowed = {*((scope or {}).get('naming') or ()), *((scope or {}).get('by_naming') or ())}
     if not 1 <= n <= len(found) or found[n - 1]['id'] not in allowed or not said or len(said) > MOST:
         return text, '', 0
