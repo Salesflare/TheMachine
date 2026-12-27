@@ -1,17 +1,22 @@
 """What the owner and their Machine said last in its Telegram bot (table telegram_said, sealed: message_seal.DERIVED), so the chat goes on
-after a restart. A message is kept before it is answered; what was cut off is answered at the next start. Rows go after KEPT_DAYS."""
+after a restart. A message is kept as it comes in, before Telegram hears that we have it; what was cut off is answered at the next start.
+`state` is about the answer: 'owed' until it goes, 'sending' while it does (Telegram may have it: never sent again), else empty. A row
+with no words of the owner's is nothing to go on from. Rows go after KEPT_DAYS."""
 import datetime as dt
+import json
 
 import timeutil
 
 KEPT_DAYS = 7
-AGAIN_MINUTES = 10  # a message a restart cut off is still answered while it is this young
+AGAIN_HOURS = 24    # what was cut off is still answered while it is this young: as long as Telegram keeps a message for us
 ASKED_HOURS = 3
 TURNS = 6           # what a new message goes on from
 
 
 def ensure(db):
-    db.execute('CREATE TABLE IF NOT EXISTS telegram_said(id TEXT PRIMARY KEY,owner_wrote TEXT NOT NULL,machine_wrote TEXT,suggestion_id TEXT,at TEXT NOT NULL)')
+    db.execute('CREATE TABLE IF NOT EXISTS telegram_said(id TEXT PRIMARY KEY,owner_wrote TEXT NOT NULL,machine_wrote TEXT,suggestion_id TEXT,at TEXT NOT NULL,state TEXT)')
+    if 'state' not in {r[1] for r in db.execute('PRAGMA table_info(telegram_said)')}:
+        db.execute('ALTER TABLE telegram_said ADD COLUMN state TEXT')
 
 
 def _ago(**kw):
@@ -25,14 +30,44 @@ def add(db, ident, asked):
     return db.execute('SELECT 1 FROM telegram_said WHERE id=? AND machine_wrote IS NULL', (ident,)).fetchone() is not None
 
 
-def answered(db, ident, words, suggestion_id=None):
-    db.execute('UPDATE telegram_said SET machine_wrote=?,suggestion_id=? WHERE id=?', (words, suggestion_id, ident))
+def came(db, ident, asked):
+    """Keeps a message as it came in. False for one that is here already: Telegram gives it again after a restart."""
+    there = db.execute('SELECT 1 FROM telegram_said WHERE id=?', (ident,)).fetchone()
+    add(db, ident, asked)
+    return not there
+
+
+def waits(db, ident):
+    return db.execute('SELECT 1 FROM telegram_said WHERE id=? AND machine_wrote IS NULL', (ident,)).fetchone() is not None
+
+
+def asks(db, ident, asked, others=()):
+    """What it asks, once that is known. `others` were sent with it and are part of it now."""
+    db.execute('UPDATE telegram_said SET owner_wrote=? WHERE id=?', (asked, ident))
+    db.execute("UPDATE telegram_said SET owner_wrote='',machine_wrote='' WHERE id IN (SELECT value FROM json_each(?))", (json.dumps(list(others)),))
+
+
+def answered(db, ident, words, suggestion_id=None, state=None):
+    db.execute('UPDATE telegram_said SET machine_wrote=?,suggestion_id=?,state=? WHERE id=?', (words, suggestion_id, state, ident))
+
+
+def mark(db, ident, state):
+    db.execute('UPDATE telegram_said SET state=? WHERE id=?', (state, ident))
+
+
+def owed(db):
+    return [r[0] for r in db.execute("SELECT id FROM telegram_said WHERE state='owed' AND at>=? ORDER BY rowid", (_ago(hours=AGAIN_HOURS),))]
+
+
+def to_tell(db, ident):
+    """(the answer, the to-do it became, what they asked), or None when it isn't owed any more."""
+    return db.execute("SELECT machine_wrote,suggestion_id,owner_wrote FROM telegram_said WHERE id=? AND state='owed'", (ident,)).fetchone()
 
 
 def before(db, ident):
     """The turns before this one, oldest first: (asked, answered, the to-do it became)."""
-    rows = db.execute('SELECT owner_wrote,machine_wrote,suggestion_id FROM telegram_said WHERE id<>? AND machine_wrote IS NOT NULL ORDER BY rowid DESC LIMIT ?', (ident, TURNS)).fetchall()
-    return [tuple(r) for r in reversed(rows)]
+    rows = db.execute('SELECT owner_wrote,machine_wrote,suggestion_id FROM telegram_said WHERE id<>? AND machine_wrote IS NOT NULL ORDER BY rowid DESC LIMIT ?', (ident, TURNS * 5)).fetchall()
+    return [tuple(r) for r in rows if r[0]][:TURNS][::-1]
 
 
 def asked_for(db):
@@ -41,7 +76,7 @@ def asked_for(db):
 
 
 def cut_off(db):
-    return [tuple(r) for r in db.execute('SELECT id,owner_wrote FROM telegram_said WHERE machine_wrote IS NULL AND at>=? ORDER BY rowid', (_ago(minutes=AGAIN_MINUTES),))]
+    return [tuple(r) for r in db.execute('SELECT id,owner_wrote FROM telegram_said WHERE machine_wrote IS NULL AND at>=? ORDER BY rowid', (_ago(hours=AGAIN_HOURS),))]
 
 
 def drop(db, ident):
@@ -50,4 +85,6 @@ def drop(db, ident):
 
 
 def clear(db):
-    db.execute('DELETE FROM telegram_said')
+    """A new chat: nothing said before is gone on from. An answer that is still on its way goes."""
+    db.execute("DELETE FROM telegram_said WHERE machine_wrote IS NOT NULL AND state IS NOT 'owed'")
+    db.execute("UPDATE telegram_said SET owner_wrote='' WHERE state='owed'")
