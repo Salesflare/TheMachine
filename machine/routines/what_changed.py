@@ -82,7 +82,7 @@ def thread(db, row, area, own, slack):
         conv = conversation_of(kind, meta)
         if (not conv or meta.get('bot_id') or meta.get('subtype') not in (None, '', 'thread_broadcast') or meta.get('revoked')
                 or meta.get('no_content') or meta.get('request') or meta.get('display_text') is True
-                or reactions.of(kind, meta, body.lstrip() if 'display_text' not in meta else None)):
+                or reactions.silent(kind, meta, body.lstrip() if 'display_text' not in meta else None)):
             return
         sent = meta.get('from_me') is True or kind == 'slack.message' and str(meta.get('user_id') or '') in slack
         who, place = sender_name(kind, meta), chat_named(meta)

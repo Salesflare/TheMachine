@@ -46,7 +46,7 @@ def recipients(value):
 
 # A chat nobody named, as its source calls it ("Teams chat", "WhatsApp group", "X conversation"): not a name to show
 UNNAMED_CHAT = re.compile('(?:' + '|'.join(sorted({re.escape(k['via']) for k in KINDS.values() if k['family'] == CHAT and k['via']})) +
-                          ') (?:chat|group|conversation)')
+                          ') (?:chat|group|conversation)(?:: .+)?')  # with its members' names after it (machine/sources/chat_names.py)
 BARE_ADDRESS = re.compile(r'<?[^\s<>@]+@[^\s<>@]+>?')
 
 
@@ -54,6 +54,12 @@ def chat_named(m):
     """A chat's own name (the other person's in a 1:1, a group's), or '' when nobody named it. m: the message's metadata."""
     name = ' '.join(str(m.get('chat_name') or '').split())
     return '' if UNNAMED_CHAT.fullmatch(name) else name
+
+
+def chat_shown(m):
+    """chat_named, or for a group nobody named what it is with a few members ("WhatsApp group: Ana, Yuri, Ivo"); '' for neither."""
+    name = ' '.join(str(m.get('chat_name') or '').split())
+    return chat_named(m) or (name if ': ' in name else '')
 
 
 def to_people(m):

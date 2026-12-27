@@ -8,6 +8,7 @@ reaction is no message of its own: it sits as a small badge on the message it re
   (Store.commit_page marks it reviewed, so it never makes a to-do by itself), the Inbox and the follow-ups pass over it
   (it never says who wrote last, needs no reply and is no row's preview: follow_ups.automated), and the message viewer
   draws it as a badge on its message (shown, events-message.js), the latest per person.
+- silent(kind, metadata) is that and a vote in a poll, for the places that ask who wrote last or what needs a reply.
 - Every mail and chat kind says how its source keeps reactions (machine/kinds.py's 'reactions', one of WAYS): a row of
   its own marked as above, kept on the message or left out by the source (so none ever becomes a message here), or a
   teammate's shared copy. tests/test_reactions.py holds every mail and chat kind to it, so a new connector has to say.
@@ -19,6 +20,9 @@ import unicodedata
 LAYER = 0  # whether a message is a reaction, and to what (plain code over its metadata)
 
 KEY = 'reaction'
+VOTE = 'poll_vote'  # metadata of a vote in a poll: {'question', 'choice'}, {} when they can't be read (machine/sources/whatsapp_polls.py)
+# wacli's own fixed text for a vote or an added option, the same in every language: all a row had before votes were read
+POLL_ROW = re.compile(r'Poll (?:vote|option added)')
 # How each kind's source keeps them: machine/kinds.py's 'reactions' field. 'stored': WhatsApp (wacli's ReactionToID and
 # ReactionEmoji, machine/sources/whatsapp.py) and mail (Gmail's emoji reaction part, also in Outlook and IMAP mail read
 # as Gmail's: machine/sources/gmail.py, ms_graph.payload). 'on_message': Slack's reactions field, Teams' reactions
@@ -71,6 +75,13 @@ def of(kind, meta, body=None):
         if old:
             return {'to': '', 'emoji': old[1] or ''}
     return None
+
+
+def silent(kind, meta, body=None):
+    """A row that is something done to another message, never one of its own: a reaction, or a vote in a poll. It makes no
+    to-do, never says who wrote last and waits for no answer."""
+    return bool(of(kind, meta, body) or isinstance(meta, dict) and isinstance(meta.get(VOTE), dict)
+                or kind == 'whatsapp.message' and isinstance(body, str) and (meta or {}).get('display_text') is not False and POLL_ROW.fullmatch(body))
 
 
 def key_of(meta):

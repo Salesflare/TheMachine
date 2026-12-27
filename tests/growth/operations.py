@@ -60,6 +60,19 @@ def files_search(app, common):
     return search
 
 
+def arriving(app):
+    """A phone's call the Machine may have already, and a chat page with its names: what a read asks of the messages there are."""
+    from machine.sources import chat_names, phone_calls
+    account = {'id': 'home-whatsapp', 'service': 'whatsapp'}
+    raw = {'id': 'made-up', 'at_ms': int(data.NOW.timestamp() * 1000), 'direction': 'incoming', 'duration_s': 30, 'number': '', 'name': '', 'device': 'made-up', 'call_id': 1}
+    page = lambda: [{'title': 'x', 'metadata': {'chat_id': '120999999999999999@g.us', 'chat_name': 'WhatsApp group'}}]  # noqa: E731
+    settle = lambda state, ask: chat_names.settle(app.store, account, state, page(), {}, ask, '2026-01-01', 'WhatsApp')  # noqa: E731
+    return {'a call arrives': lambda: phone_calls.events(app.store, app.config, account, [{'id': 'made-up', 'payload': data.json.dumps(raw)}]),
+            'chat names': lambda: settle({'names_back': 0}, lambda chats: {}),
+            'chat names, found': lambda: settle({'names_back': 0}, lambda chats: dict.fromkeys(chats, 'Our street')),
+            'chat names, looking back': lambda: settle({'names_back': 400}, lambda chats: {})}
+
+
 def operations(app, ask, at):
     """[(kind, name, call)]"""
     from urllib.parse import quote
@@ -130,6 +143,7 @@ def operations(app, ask, at):
         out.append(('Do it', 'possibly related', lambda: app.related_lines(at['todo'])))
     for name, call in app_profile.background(app).items():
         out.append(('worker', name, call))
+    out += [('worker', n, c) for n, c in arriving(app).items()]
     out.append(('worker', 'graph build', lambda: app.graph_build(apart=False)))
     out.append(('tool', 'events, files on email, one area', files_search(app, common)))  # last: its first call adds files and a to-do
     return out

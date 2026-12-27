@@ -42,6 +42,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'calls-and-chats-by-name', 'date': '2026-12-27', 'weight': 1, 'service': 'messages', 'title': 'Calls once, chats by name',
+     'text': 'A call shows once, also after you switch phones. A chat’s name goes on its older messages too, and a WhatsApp poll vote says what was voted.',
+     'art': 'chats'},
     {'id': 'add-while-i-work', 'date': '2026-12-27', 'weight': 2, 'flag': 'steering', 'title': 'Add something while I work',
      'text': 'Thought of something while I’m on a to-do? Write it in its chat. I read it before my next step and carry on with what I have.', 'art': 'addwhile'},
     {'id': 'draft-as-written', 'date': '2026-12-26', 'weight': 1, 'flag': 'own_loop', 'title': 'See a longer draft being written',
