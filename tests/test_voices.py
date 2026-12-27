@@ -167,6 +167,24 @@ class Voices(unittest.TestCase):
         with patch_everywhere(timeutil, 'now', return_value=(dt.datetime.fromisoformat(timeutil.now()) + dt.timedelta(days=31)).isoformat()):
             self.assertIn('run_id', self.store.voice_study_due())
 
+    def test_mail_nobody_wrote_is_no_example_of_how_they_write(self):
+        self.study_messages()
+        before = self.store.voice_sample()['messages']
+        own = {'sender': 'Owner <owner@example.com>', 'labels': ('SENT',)}
+        away = mail('away', '2026-10-08T10:00:00+00:00', 'I am away this week and read mail again on Monday.', thread='t8', to='Ann <ann@example.org>', **own)
+        away['metadata']['auto_submitted'] = True
+        bulk = mail('bulk', '2026-10-08T11:00:00+00:00', 'The office is closed on Friday for everyone.', thread='t9', to='Ann <ann@example.org>', **own)
+        bulk['metadata']['precedence'] = 'bulk'
+        me = mail('me', '2026-10-08T12:00:00+00:00', 'Trying whether this arrives with the picture.', thread='t10', to='owner@example.com', **own)
+        real = mail('real', '2026-10-08T13:00:00+00:00', 'Hi Ann, I am away on Friday, shall we say Monday?', thread='t11', to='Ann <ann@example.org>, owner@example.com', **own)
+        self.store.commit_page('work', {}, [away, bulk, me, real])
+        added = [m['text'] for m in self.store.voice_sample()['messages'] if m not in before]
+        self.assertEqual(added, ['Hi Ann, I am away on Friday, shall we say Monday?'])  # by its marks, never its words
+        texts = json.dumps([dict(m) if isinstance(m, dict) else str(m) for m in self.store.own_messages()], default=str)
+        self.assertIn('shall we say Monday', texts)
+        for said in ('read mail again', 'closed on Friday', 'arrives with the picture'):
+            self.assertNotIn(said, texts)
+
     def test_voice_study_excludes_misattributed_style_notes(self):
         self.study_messages()
         decision = self.note_id()

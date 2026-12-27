@@ -23,7 +23,7 @@ from machine.store import action_outcomes
 from machine.store.graph_history import live
 from machine.prompts.profile import VOICE_CHARS, VOICE_LINES
 from machine.sources.connectors import load_connector
-from machine.store.voices import OWN_KINDS, PROFILE_SKIP, own_predicate, sentences, similar, voice_block, voice_channel, VOICE_MAX
+from machine.store.voices import OWN_KINDS, PROFILE_SKIP, not_written, own_predicate, sentences, similar, voice_block, voice_channel, VOICE_MAX
 from machine import answer_size
 from machine.text import clamp, unquoted, without_forward
 from machine.shared_graph import core as shared_graph
@@ -221,6 +221,7 @@ class ProfileStore:
         with self.connect() as db:
             db.execute('BEGIN')  # one read snapshot across replenishment and all source queues
             sent = authorship.MachineSent.load(db)  # drafts sent from a to-do are no example of how the owner writes
+            own = self.review_own_addresses(db)
             for kind in OWN_KINDS:
                 predicate, params = own_predicate(kind, ids)
                 queue, copies = [], []
@@ -234,7 +235,7 @@ class ProfileStore:
                     for row in rows:
                         said = unquoted(row['body'], row['title'])
                         text = without_forward(said)
-                        if len(text.split()) < 2 or PROFILE_SKIP.match(text) or sent.wrote(row, said):
+                        if len(text.split()) < 2 or PROFILE_SKIP.match(text) or sent.wrote(row, said) or not_written(kind, json.loads(row['metadata'] or '{}'), own):
                             continue
                         gist = ' '.join(re.sub(r'^\W*(?:hey|hi|hello|dear|hoi|dag)\b[^,\n!]{0,40}[,\n!]', '', text[:400], flags=re.I).split()).lower()[:120]
                         if sum(gist == other or (len(gist) > 60 and len(other) > 60 and similar(gist, other))
