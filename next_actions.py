@@ -641,10 +641,12 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
     if value is None or value == []:  # none: a briefing or a finished task may have no buttons (PREPARATION.md)
         return None
     if isinstance(value,list):
-        if len(value)>3:raise OwnerError('Offer one to three useful next actions, not a menu of everything')
         if any(not isinstance(item,dict) for item in value):raise OwnerError('Each next action must be one concrete choice')
+        events=sum(item.get('kind')=='calendar' for item in value)  # one press for all of them (Store.confirm_steps)
+        if events>calendar_writes.MAX_STEPS:raise OwnerError(f'At most {calendar_writes.MAX_STEPS} calendar changes at once. Offer the first {calendar_writes.MAX_STEPS} and say which are left')
+        if len(value)-events>3 or len(value)>3 and events<2:raise OwnerError('Offer one to three useful next actions, not a menu of everything')
         choices=[validate(item,config,allowed_accounts,recipient_options,linkedin_threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,doc_comments,senders,replied,telegram_chats,doc_write_context,reply_spots,signal_chats,linear_context,teams_chats,imessage_chats,drive_context) for item in value]
-        if len({item['revision'] for item in choices})!=len(choices) or len({label(item).lower() for item in choices})!=len(choices):
+        if len({item['revision'] for item in choices})!=len(choices) or len({calendar_writes.which(item) if item['kind']=='calendar' else label(item).lower() for item in choices})!=len(choices):
             raise OwnerError('Next actions must be distinct concrete choices')
         return {'kind':'menu','actions':choices}
     if not isinstance(value, dict):

@@ -882,8 +882,14 @@ def controls(row, root=''):
         buttons.append({'label':t('Open the browser'),'action':{'type':'url','url':link}})
     if row['status']=='prepared':
         shown=card_draft(row) if root else None  # without the dashboard's address the message has no draft in it (delivery/telegram.py)
+        # More calendar changes than next steps used to hold (3), or some that read the same: one button to the review of all
+        events=[a for a in actions if a['kind']=='calendar' and not action_busy(a.get('state') or {})]
+        together=events if len(events)>3 or len({next_actions.label(a) for a in events})<len(events) else []
         for action in actions:
             state=action.get('state') or row.get('action_status',{})
+            if action in together:
+                if root and action is together[0]:buttons.append({'label':t('Review {} events',len(together)),'action':{'type':'url','url':f"{root}#send={row['id']}&revision={action['revision']}&all=1"}})
+                continue
             if action['kind']=='finish' and state.get('status')=='done':continue
             if action['kind'] in (*SEND,'email_demo','merge','prepare','finish') and not action_busy(state):
                 if shown and shown['full'] and shown['action']['revision']==action['revision']:

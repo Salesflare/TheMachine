@@ -733,6 +733,9 @@ class CardActionsApp:
         if owner_dashboard and re.fullmatch(r'[A-Za-z0-9_.:-]{1,200}',str(args.get('approval_id',''))):source='dashboard'
         elif not owner_dashboard and re.fullmatch(r'telegram:[A-Za-z0-9_.:-]{1,200}',str(args.get('approval_id',''))):source='telegram'
         else:raise OwnerError('Sending approval must come from the owner’s controls')
+        if args.get('revisions') is not None:  # several calendar changes, all named in the review
+            if source!='dashboard':raise OwnerError('Several changes at once are approved in the dashboard')
+            return self.store.confirm_steps(args['suggestion_id'],args['revisions'],args['approval_id'],source)
         later=args.get('later')  # Send later: picked in the dashboard, never by a chat or an app
         if later:
             if source!='dashboard':raise OwnerError('A message is scheduled in the dashboard')
