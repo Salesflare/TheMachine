@@ -215,12 +215,17 @@ def link(section):
 
 
 def fitting(found):
-    """The best of what help_search.Help.search found, as much as may go in."""
-    out, room = [], HELP_CHARS
-    for x in found[:SECTIONS]:
-        if x[0] >= found[0][0] * 0.35 and (not out or len(x[3]) <= room):
+    """The best of what help_search.Help.search found, as much as may go in. At most two passages of one section, so a long
+    one doesn't take the place of the section next in line (the test questions: 313 found instead of 307, no more text)."""
+    out, room, taken = [], HELP_CHARS, {}
+    for x in found:
+        if len(out) == SECTIONS or x[0] < found[0][0] * 0.35:
+            break
+        place = (x[1]['slug'], x[1]['anchor'])
+        if taken.get(place, 0) < 2 and (not out or len(x[3]) <= room):
             out.append(x)
             room -= len(x[3])
+            taken[place] = taken.get(place, 0) + 1
     return out
 
 
