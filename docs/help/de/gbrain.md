@@ -1,24 +1,24 @@
 ---
 title: GBrain
 area: connections
-summary: Optional. Halte dein eigenes GBrain-Agentengedächtnis mit The Machine synchron und lass Prüfungen es lesen.
+summary: Optional. Halte den Speicher deines eigenen GBrain-Agenten mit The Machine synchron und lass Checks darauf zugreifen.
 covers: gbrain
-code: gbrain.py, dashboard.html
+code: machine/knowledge/gbrain.py, dashboard.html
 order: 90
-translated: b97197b9121b3618
+translated: cd0e9d4ccc1e378b
 ---
 ## Einschalten
 
-GBrain ist ein quelloffenes Gedächtnis für KI-Agenten, das manche bereits betreiben. Es ist standardmäßig ausgeschaltet und funktioniert nur auf einer Machine auf deinem eigenen Computer. Installiere zuerst GBrain und öffne dann **Verbindungen**, **Andere**, **GBrain**.
+GBrain ist ein Open-Source-Speicher für Agenten, den manche bereits nutzen. Standardmäßig ist er ausgeschaltet und lässt sich nur auf einer Machine auf deinem eigenen Computer einschalten. Installiere zuerst GBrain und öffne dann **Verbindungen**, **Andere** und **GBrain**.
 
-Deine Machine zeigt dir, was hineinkommt: Personen und Projekte aus deinem Graph mit einem Link zurück sowie das, was sie darüber gelernt hat, wie du arbeitest. Nachrichtentexte gelangen nie hinein. GBrain kann diese Daten an eigene KI-Anbieter senden. Aktiviere **Ich stimme zu** und wähle dann **GBrain verbinden**.
+Deine Machine bestimmt, was hineinkommt: Personen und Projekte aus deinem Graph mit einem Link zurück sowie Erkenntnisse darüber, wie du arbeitest. Nachrichtentexte werden nie übernommen. GBrain kann diese Daten an eigene KI-Anbieter senden. Aktiviere **Ich stimme zu** und wähle dann **GBrain verbinden**.
 
 ## Was es macht
 
-Um bessere Aufgaben zu erstellen, können Prüfungen dein Gedächtnis durchsuchen und Seiten lesen, aber nie darin schreiben. Deine Machine schreibt ihren Teil jeder Seite zwischen klar erkennbaren Markierungen. Bearbeitest oder entfernst du diesen Teil, lässt sie ihn so, wie du ihn hinterlassen hast. Notizen, die du in GBrain über eine Person schreibst, werden an deine Machine zurückgegeben, damit Prüfungen und Chats sie bei der jeweiligen Person sehen. Sie bleiben auf deiner Machine.
+Checks können deinen Speicher durchsuchen und Seiten lesen, aber nie bearbeiten, um bessere Aufgaben zu erstellen. Deine Machine schreibt ihren Teil jeder Seite zwischen eindeutige Markierungen. Wenn du diesen Teil bearbeitest oder entfernst, lässt sie ihn so, wie du ihn geändert hast. Notizen, die du in GBrain zu einer Person schreibst, werden an deine Machine zurückgegeben. So sehen Checks und Chats sie zusammen mit dieser Person. Die Notizen bleiben auf deiner Machine.
 
 Personen und Firmen aus der Arbeit werden nur übernommen, wenn du **Personen und Firmen aus der Arbeit einbeziehen** aktivierst. Daten aus dem Team Graph deiner Teammitglieder werden nie übernommen.
 
 ## Ausschalten
 
-Öffne **GBrain** erneut und wähle **Ausschalten**. Dein Gedächtnis und seine Seiten bleiben erhalten. Deine Machine entfernt nur ihre eigene Verknüpfung mit GBrain und die Notizen, die sie zurückübertragen hat.
+Öffne erneut **GBrain** und wähle „**Ausschalten**“. Dein Speicher und seine Seiten bleiben erhalten. Deine Machine entfernt nur die Verbindung zu GBrain und die Notizen, die sie zurückgebracht hat.

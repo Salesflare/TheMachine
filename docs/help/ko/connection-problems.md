@@ -36,4 +36,4 @@ translated: 5ebf56b2b34eb999
 
 내 컴퓨터에서 `assistant doctor`을 실행하면 모든 소스를 확인하고 각 문제의 해결 방법을 안내해요.
 
-계속 문제가 해결되지 않나요? [지원 요청하기](get-support.md)를 참고하세요.
+계속 문제가 해결되지 않나요? [지원받기](get-support.md)를 참고하세요.

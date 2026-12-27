@@ -1,163 +1,177 @@
 ---
 title: Microsoft OneDrive
 area: connections
-summary: Comentarios, menciones y cambios registrados en tus archivos de Word de OneDrive. Los documentos nuevos y los cambios esperan tu visto bueno.
+summary: Comentarios, menciones y cambios controlados en tus archivos de Word de OneDrive. Los documentos nuevos y los cambios esperan tu visto bueno.
 covers: connector:docs
 code: connectors/docs.py, machine/graph/doc_links.py, machine/graph/doc_about.py, machine/graph/about_rules.py, machine/sources/doc_shared.py, machine/sources/doc_pages.py, machine/sources/google_files.py, machine/google_links.py, machine/app/docs.py, machine/sending/doc_writes.py, next_actions.py, onboarding.py
 site: Sign in with Microsoft
-translated: 05fd7d06f821e9b9
+translated: 1ea856aa8e3cc6af
 ---
 ## Qué lee
 
-**Microsoft OneDrive** lee tus archivos de Word en OneDrive, tanto en una Machine alojada como en tu propio ordenador. No hace falta conectar Outlook. Para Google Docs, consulta más abajo. Incluye:
+**Microsoft OneDrive** lee tus archivos de Word de OneDrive, tanto en una Machine alojada como en tu propio ordenador. No hace falta conectar Outlook. Para Google Docs, consulta la sección de abajo. Incluye:
 
-- Comentarios y respuestas en tus archivos de Word, incluidos los comentarios que te mencionan.
-- Cambios registrados en tus archivos de Word.
-- El texto de los archivos de Word de tu OneDrive, que conserva como conocimiento (más abajo).
+- Comentarios y respuestas en tus archivos de Word, además de los comentarios que te mencionan.
+- Cambios controlados en tus archivos de Word.
+- El texto de los archivos de Word de tu propio OneDrive, que se conserva como conocimiento (más abajo).
 
-La primera sincronización abarca los últimos 7 días. Cada elemento enlaza con las personas y los proyectos de tu [Graph](graph.md). Si un comentario requiere tu atención, se convierte en una tarea.
+La primera sincronización cubre los últimos 7 días. Cada elemento enlaza con las personas y los proyectos de tu [Graph](graph.md). Los comentarios que requieren tu atención se convierten en tareas.
 
 ## Qué conserva
 
 Tu Machine conserva el texto de tus documentos para saber qué contienen cuando trabaja en una tarea. No tienes que activar nada.
 
-- De Microsoft OneDrive: los archivos de Word, PDF, texto, Markdown y CSV de tu OneDrive.
-- De Google Docs: los documentos que eliges para tu Machine y los que crea. No ve el resto de tu Drive. Si tiene acceso a todo tu Drive, también puede acceder a tus hojas de cálculo (la primera pestaña) y presentaciones.
+- De Microsoft OneDrive: los archivos de Word, PDF y texto, Markdown y CSV de tu propio OneDrive.
+- De Google Docs: los documentos que hayas elegido para tu Machine y los que haya creado. No ve el resto de tu Drive. Si le das acceso a todo tu Drive, podrá ver todos tus Google Docs, además de tus Sheets (la primera pestaña) y Slides. En tu propio ordenador, consulta [Google Docs en tu propio ordenador](docs.md#google-docs-on-your-own-computer).
 
-Los mantiene al día: incorpora los cambios cuando el documento lleva unos 15 minutos sin modificarse. También incorpora documentos antiguos poco a poco, después de la primera sincronización.
+Los mantiene actualizados: incorpora un cambio cuando el documento lleva unos 15 minutos sin modificarse. También incorpora documentos más antiguos, poco a poco, después de la primera sincronización.
 
-Conserva los documentos largos completos, divididos en partes, y sabe dónde está cada parte: el encabezado, la página de un PDF o las celdas de una hoja de cálculo. Al hacer una pregunta, trabajar en una tarea o usar una IA conectada con **Mensajes** activado, obtiene la parte que responde a la pregunta, no solo el principio.
+Conserva los documentos largos completos y divididos en partes, y sabe dónde está cada parte: el título de la sección, la página de un PDF o las celdas de una hoja de cálculo. Las preguntas, el trabajo de una tarea y una IA conectada con **Mensajes** activado reciben la parte que responde, no solo el principio.
 
-Puedes encontrarlos con Buscar. Al trabajar en una tarea, solo se usan documentos de su misma área, Trabajo o Personal. Un documento nunca se convierte por sí solo en una tarea.
+Puedes encontrarlos con Buscar. El trabajo de una tarea solo usa documentos de su propia área, Trabajo o Personal. Un documento nunca se convierte por sí solo en una tarea.
 
-Si se elimina un documento, se mueve a la papelera, deja de compartirse contigo o sale de tu OneDrive, el texto y los comentarios se eliminan de tu Machine. Si falla una comprobación de inicio de sesión de Google, no se elimina una copia guardada.
+Si se elimina un documento, se envía a la papelera, deja de compartirse contigo o se mueve fuera de tu OneDrive, su texto y sus comentarios desaparecen de tu Machine. Si falla una comprobación de inicio de sesión de Google, no se elimina una copia guardada.
 
-No conserva los archivos que otras personas comparten contigo en OneDrive, los archivos de unidades compartidas, los PDF escaneados ni otros tipos de archivos. Tu Machine solo los lee cuando los necesita para una tarea.
+No conserva los archivos que otras personas comparten contigo en OneDrive, los archivos de unidades compartidas, los PDF escaneados ni otros tipos de archivo. Tu Machine solo los lee cuando una tarea los necesita.
 
 ## Archivos que otras personas comparten contigo
 
-Microsoft dejará de mostrar estos archivos en noviembre de 2026. A partir de entonces, los archivos compartidos y las menciones en archivos de otras personas solo llegarán a tu Machine en los correos de Microsoft. Conecta también [Outlook](microsoft.md) y no desactives esos correos. Una tarea creada a partir de uno de ellos abre el correo, y el botón del correo abre el archivo. Si no hay un correo sobre un archivo compartido o una mención, no se detectan.
+Microsoft dejará de mostrarlos en noviembre de 2026. A partir de entonces, los archivos compartidos y las menciones en archivos de otras personas solo llegarán a tu Machine mediante los correos de Microsoft. Conecta también [Outlook](microsoft.md) y mantén esos correos activados. Una tarea creada a partir de uno de esos correos lo abre y su botón abre el archivo. No se detectan los archivos compartidos ni las menciones que no vengan en un correo.
 
 ## Qué puede hacer
 
-Cuando una tarea necesita el texto de un documento, tu Machine lee ese documento mientras trabaja en la tarea. Puede leer archivos de Word, PDF y texto.
+Cuando una tarea necesita el texto de un documento, tu Machine lee ese documento mientras trabaja en esa tarea. Puede leer archivos de Word, PDF y texto.
 
-También busca archivos de cualquier tipo en tu OneDrive y te da el enlace. No busca en sitios de SharePoint ni en archivos que se han compartido contigo. No puede leer el texto de un PDF escaneado.
+También busca archivos de cualquier tipo en tu propio OneDrive y te da el enlace. No busca en sitios de SharePoint ni en archivos que hayan compartido contigo. No puede leer el texto de un PDF escaneado.
 
-Puede redactar una respuesta a un comentario. Word no permite publicar respuestas desde fuera, así que tienes que copiar el borrador en Word.
+Puede redactar una respuesta a un comentario. Word no permite publicar respuestas desde fuera, así que tendrás que copiar el borrador en Word.
 
 Nunca acepta una sugerencia, resuelve un comentario, comparte un archivo ni modifica un documento sin tu visto bueno.
 
-Para usarla solo para hacer cosas, desactiva **Leer comentarios y publicaciones compartidas** en **Detalles**. Así, solo encuentra y lee los archivos que necesitan tus tareas y crea archivos nuevos.
+Para que solo se use para hacer cosas, desactiva **Leer comentarios y publicaciones compartidas** en **Detalles**. Así, solo encontrará y leerá los archivos que necesiten tus tareas y creará archivos nuevos.
 
 ## Crear y editar documentos
 
-Tu Machine puede crear un documento o modificar uno relacionado con una tarea:
+Tu Machine puede crear un documento o modificar uno del que trate una tarea:
 
-- Puede crear un documento nuevo en el momento si la tarea o una habilidad lo pide. Es privado y se guarda en tu OneDrive o Google Drive. La tarea muestra **Abrir el documento**. Compartirlo o enviar el enlace espera tu visto bueno.
-- Si modifica un documento existente, primero prepara los cambios. Pulsa **Revisar cambios** para ver cada párrafo antes y después y, luego, **Guardar**. Si pides un cambio en el chat de la tarea, lo aplica directamente.
-- Solo escribe en el documento tal como lo vio. Si alguien lo modifica mientras tanto, no escribe nada y la tarea te lo indica. Pide un borrador nuevo.
-- En Talk, lee en voz alta todos los cambios y espera un sí claro.
-- Si Microsoft o Google no permite crear un documento, la tarea explica el motivo y muestra **Revisar y crear** para volver a intentarlo.
+- Puede crear un documento nuevo al instante si la tarea o una habilidad lo pide. Será privado y se guardará en tu propio OneDrive o Google Drive. La tarea mostrará **Abrir el documento**. Compartirlo o enviar su enlace esperará tu visto bueno.
+- Los cambios en un documento existente solo se preparan. Pulsa **Revisar cambios** para ver cada párrafo antes y después, y luego **Guardar**. Si pides un cambio en el chat de la tarea, lo hará al instante.
+- Solo escribe en el documento tal como lo viste. Si alguien lo ha modificado mientras tanto, no escribe nada y la tarea te lo indica. Pide un borrador nuevo.
+- En Talk, lee en voz alta todo el cambio y espera un sí claro.
+- Si Microsoft o Google no permiten crear un documento, la tarea explica por qué y muestra **Revisar y crear** para volver a intentarlo.
 
-Puede sustituir texto y añadir texto, párrafos y encabezados. En Google Docs también puede aplicar formato: negrita, cursiva, subrayado, enlaces, encabezados, listas con viñetas y numeradas, saltos de página y espacio después de los párrafos. Los documentos nuevos de Google Docs incluyen ese espacio automáticamente. **Revisar cambios** muestra cada cambio.
+Puede reemplazar y añadir texto, párrafos y títulos. En Google Docs también puede aplicar formato: negrita, cursiva, subrayado, enlaces, títulos, listas con viñetas o numeradas, saltos de página y espacio después de los párrafos. Los documentos nuevos de Google Docs incluyen ese espacio automáticamente. **Revisar cambios** muestra cada cambio.
 
-Cuando escribe en la página de otra persona, por ejemplo, en una entrada de su lista o artículo, primero lee las entradas existentes y adapta sus encabezados, contenido, extensión y tono. No puede crear tablas. Las imágenes, los cambios registrados y los campos no se modifican.
+Cuando escribe en la página de otra persona, por ejemplo, una entrada de su lista o artículo, primero lee las entradas existentes y adapta los títulos, las secciones, la extensión y el tono. No puede crear tablas, y las imágenes, los cambios controlados y los campos se mantienen tal como están.
 
-Los documentos de las tareas de Trabajo se guardan en la cuenta de la empresa, nunca en una cuenta personal. En tu propio ordenador, una cuenta de Google conectada para Gmail con acceso a Drive también puede recibir documentos nuevos de Google Docs. Si no hay ninguna cuenta adecuada, la tarea te indica qué tienes que conectar para Trabajo: Microsoft OneDrive o Google Docs, si tu Machine puede usarlo.
+El documento de una tarea de Trabajo se guarda en la cuenta de esa empresa, nunca en una cuenta personal. En tu propio ordenador, una cuenta de Google conectada para Gmail con acceso a Drive también puede recibir documentos nuevos de Google Docs. Si no hay una cuenta adecuada, la tarea indica qué tienes que conectar para Trabajo: Microsoft OneDrive o Google Docs, si tu Machine puede usarlo.
 
-Si el documento no es el último paso, por ejemplo, si hay que enviar una respuesta con el enlace, la tarea sigue abierta y prepara ese paso para que des tu visto bueno.
+Si el documento no es el último paso, por ejemplo, si hay que enviar una respuesta con su enlace, la tarea sigue abierta y prepara ese paso para que des tu visto bueno.
 
-La edición se incluye al conectar el servicio. Si una conexión antigua solo permite leer, aparece **Permitir cambios** en **Conexiones**. Pulsa el botón una vez y acepta.
+La edición se incluye al conectar el servicio. Una conexión antigua que solo permite leer muestra **Permitir cambios** en **Conexiones**. Pulsa esa opción una vez y acepta.
 
 ## Qué permisos solicita
 
-Microsoft te pide un único visto bueno para leer y modificar tus archivos, incluidos los que se han compartido contigo. Cada cambio sigue esperando tu visto bueno en la tarea correspondiente. El acceso al correo y al calendario no cambia.
+Microsoft te pide un solo visto bueno: permiso para leer y modificar tus archivos, incluidos los que hayan compartido contigo. Cada cambio sigue esperando tu visto bueno en su tarea. El acceso al correo y al calendario no cambia.
 
-Si más adelante retiras ese permiso, Microsoft OneDrive mostrará **Esperando tu visto bueno para leer documentos** en **Conexiones**.
+Si más adelante retiras ese permiso, Microsoft OneDrive muestra **Esperando tu visto bueno para leer documentos** en **Conexiones**.
 
 ## Conectarlo
 
 En una Machine alojada o en tu propio ordenador vinculado a tu cuenta:
 
-- Abre **Conexiones**, luego **Documentos y archivos** y elige **Microsoft OneDrive**.
+- Abre **Conexiones**, luego **Documentos y archivos**, y elige **Microsoft OneDrive**.
 - Pulsa **Iniciar sesión con Microsoft** y permite que lea y modifique tus archivos.
 
-Si Microsoft no permite la lectura, no se añade. Si pulsas **Permitir cambios** y Microsoft no permite modificar archivos, te lo indicará.
+Si Microsoft no permite la lectura, no se añade la conexión. Si pulsas **Permitir cambios** y Microsoft no los permite, te lo indicará.
 
 ## Google Docs
 
-En una Machine alojada, abre **Conexiones**, luego **Documentos y archivos** y elige **Google Docs**. Google te pide permiso para ver y modificar los documentos que le indiques y crear otros nuevos. No hace falta conectar Gmail y el acceso a Gmail no cambia.
+En una Machine alojada, abre **Conexiones**, luego **Documentos y archivos**, y elige **Google Docs**. Google te pedirá permiso para ver y editar los documentos que le indiques y crear otros nuevos. No hace falta conectar Gmail y el acceso a Gmail no cambia.
 
 Después, tu Machine:
 
-- Lee un documento de Google Docs enlazado en los mensajes de una tarea o pegado en su chat, solo mientras trabaja en esa tarea.
-- Prepara cambios en ese documento. Cada cambio espera tu visto bueno, como se explica más arriba.
+- Lee un Google Doc enlazado en los mensajes de una tarea o pegado en su chat, solo mientras trabaja en esa tarea.
+- Prepara cambios en ese documento. Cada cambio espera tu visto bueno, como se indica arriba.
 - Crea documentos privados en tu Google Drive.
 
-Si hay más de una conexión de Google Docs en el área de una tarea, lee y modifica un archivo mediante una conexión que pueda abrirlo y modificarlo.
+Si hay más de una conexión de Google Docs en el área de una tarea, lee y modifica un archivo a través de la conexión que pueda abrirlo y modificarlo.
 
-Conserva el texto de los documentos que eliges y de los que crea, como se explica más arriba. No busca en el resto de tu Drive. Solo ve comentarios, archivos compartidos y sugerencias en los documentos que ha creado. Para acceder a más, necesitaría acceso a todo tu Drive, pero no lo solicita.
+Conserva el texto de los documentos que hayas elegido y de los que haya creado, como se indica arriba. No busca en el resto de tu Drive. Solo ve los comentarios, archivos compartidos y sugerencias de los documentos que haya creado. Para acceder a más documentos tendría que tener acceso a todo tu Drive, pero no lo solicita.
 
 ## Google Sheets y Slides
 
-Si en **Conexiones** aparece **Permitir el acceso a Sheets y Slides** debajo de Google Docs, púlsalo y da permiso para ambos. Google te pide permiso para que tu Machine pueda ver tus archivos de Sheets y Slides. No puede modificarlos.
+Si Google Docs muestra **Permitir el acceso a Sheets y Slides** en **Conexiones**, pulsa esa opción y permite el acceso a ambos. Google te pedirá que permitas a tu Machine ver tus archivos de Sheets y Slides. No puede modificarlos.
 
-Después, tu Machine también lee los archivos de Google Sheets o Slides enlazados en los mensajes de una tarea o pegados en su chat, solo mientras trabaja en esa tarea:
+Después, tu Machine también lee un archivo de Google Sheets o Slides enlazado en los mensajes de una tarea o pegado en su chat, solo mientras trabaja en esa tarea:
 
-- En una hoja de cálculo, lee primero la pestaña o las celdas enlazadas y, luego, las demás pestañas, hasta un máximo de 2.000 celdas. Las fórmulas aparecen como sus valores. Solo lee las pestañas ocultas si se enlazan o se solicitan.
-- En las presentaciones, lee el texto y las notas del orador en orden. No lee las imágenes ni los gráficos.
+- De una hoja de cálculo, primero lee la pestaña o las celdas enlazadas y luego las demás pestañas, hasta un máximo de 2.000 celdas. Las fórmulas se muestran como sus valores. Solo lee las pestañas ocultas si están enlazadas o se lo pides.
+- De una presentación, lee el texto y las notas del orador en orden. No lee imágenes ni gráficos.
 
 ### Editar Sheets y Slides
 
-Cuando tu Machine ya puede leerlos, también puede modificar un archivo de Sheets o Slides enlazado en una tarea o pegado en su chat. Lo hace igual que con un documento: prepara el cambio, **Revisar cambios** lo muestra y no se escribe nada hasta que pulses **Guardar**.
+Cuando tu Machine ya puede leer estos archivos, también puede modificar un archivo de Sheets o Slides enlazado en una tarea o pegado en su chat, igual que modifica un documento: solo prepara el cambio, **Revisar cambios** lo muestra y no se escribe nada hasta que pulses **Guardar**.
 
-Google solo le permite modificar los archivos que eliges. La primera vez, la tarea muestra **Dar acceso**. Pulsa el botón, elige el archivo en la ventana de Google y vuelve a la tarea para pulsar **Guardar**. Hay que hacerlo una vez por archivo.
+Google solo permite modificar los archivos que elijas. La primera vez, la tarea muestra **Dar acceso**. Pulsa la opción, elige el archivo en la ventana de Google y vuelve para pulsar **Guardar**. Hay que hacerlo una vez por archivo.
 
-- En una hoja de cálculo: añade valores nuevos a celdas de una pestaña, filas debajo de la última fila o una pestaña nueva. Cada celda muestra el antes y el después. Los valores se añaden como texto; solo se añade una fórmula como fórmula si la tarea lo indica.
-- En una presentación: sustituye el texto de una diapositiva y muestra el antes y el después, o añade una diapositiva con título y texto.
-- Solo escribe en el archivo tal como lo vio. Si alguien modifica esas celdas o diapositivas mientras tanto, no escribe nada y la tarea te lo indica.
+- En una hoja de cálculo: nuevos valores para celdas de una pestaña, filas añadidas debajo de la última fila o una pestaña nueva. Se muestra el antes y el después de cada celda. Los valores se añaden como texto; solo se añade una fórmula como fórmula si la tarea lo indica.
+- En una presentación: texto reemplazado en una diapositiva, con el antes y el después, o una diapositiva nueva con título y texto.
+- Solo escribe en el archivo tal como lo viste. Si alguien ha modificado esas celdas o diapositivas mientras tanto, no escribe nada y la tarea te lo indica.
 
-El formato, los gráficos, las imágenes y los archivos de Excel o PowerPoint no se modifican.
+El formato, los gráficos, las imágenes y los archivos de Excel o PowerPoint se mantienen tal como están.
 
-Si el archivo es grande, indica en el chat qué pestaña, celdas o diapositivas quieres. Si el archivo es privado de otra persona, se ha eliminado o es un archivo de Excel o PowerPoint, la tarea te lo indica. Un enlace de Google Drive funciona igual si lleva a un documento de Google Docs, Sheets o Slides.
+Si el archivo es grande, pide en el chat la pestaña, las celdas o las diapositivas que quieres. Si el archivo es privado de otra persona, se ha eliminado o es un archivo de Excel o PowerPoint, la tarea te lo indicará. Un enlace de Google Drive funciona igual si lleva a un archivo de Google Docs, Sheets o Slides.
 
 ## Google Docs en tu propio ordenador
 
-En tu propio ordenador, tu Machine puede crear un documento de Google Docs en una cuenta de Gmail que tenga la sesión iniciada y ya tenga acceso a Drive. No lee tus otros documentos de Google Docs ni sus comentarios. **Documentos y archivos** muestra Google Docs en esa cuenta. También puede modificar allí un documento que haya creado para una tarea.
+En tu propio ordenador, tu Machine puede crear un documento de Google Docs en una cuenta de Gmail que tenga la sesión iniciada y ya disponga de acceso a Drive. **Documentos y archivos** lo muestra como Google Docs en esa cuenta. También puede modificar un documento que haya creado allí para una tarea.
 
-También lee un archivo de Google Sheets o Slides enlazado en una tarea o pegado en su chat, si esa sesión de Google ya tiene acceso a Drive, Sheets o Slides. Nunca pide más permisos a Google ni los modifica allí. Si Google lo rechaza, activa la API de Google Sheets o Slides en el proyecto de Google de esa cuenta.
+Si esa cuenta ya puede leer tu Drive, tu Machine también puede leer tus Google Docs:
+
+1. Abre **Conexiones** y luego **Documentos y archivos**.
+2. En Google Docs, pulsa **Lee mis Google Docs** en la cuenta que quieras.
+
+No hace falta iniciar sesión de nuevo y Google no solicita ningún permiso adicional. Si no aparece el botón, esa cuenta no puede leer tu Drive.
+
+- Conserva el texto de tus Docs, Sheets (la primera pestaña) y Slides, incluidos los documentos que hayan compartido contigo. Muestra primero los más recientes. No incluye los de unidades compartidas.
+- Solo lee esos documentos. No incorpora comentarios, menciones ni archivos compartidos, así que ninguno se convierte en tarea.
+- Se clasifica como Trabajo o Personal, igual que la cuenta de Gmail de la que procede. Si cambias uno, también cambia el otro.
+- Para dejar de usarlo, abre Google Docs allí y luego **Detalles** y **Desconectar**. Gmail seguirá conectado y se conservará lo que ya se haya incorporado.
+- Si desconectas esa cuenta de Gmail, también se detendrá Google Docs. Se te avisará antes de confirmar.
+- Si Google no puede exportar un archivo porque es demasiado grande, no se incluirá hasta que cambie.
+
+También lee un archivo de Google Sheets o Slides enlazado en una tarea o pegado en su chat, si esa cuenta de Google ya tiene acceso a Drive, Sheets o Slides. Nunca solicita más permisos a Google ni modifica esos archivos. Si Google no da permiso, activa la API de Google Sheets o Slides en el proyecto de Google de esa cuenta.
 
 ## Personas y proyectos
 
-La página de una persona, organización o proyecto muestra sus **Documentos**, empezando por los más recientes. Cada documento se abre en su propia aplicación. Un archivo adjunto abre el mensaje en el que llegó; una nota sin enlace se abre aquí mismo.
+La página de una persona, organización o proyecto muestra sus **Documentos**, empezando por los más recientes. Cada uno se abre en su propia aplicación. Los archivos adjuntos abren el mensaje en el que llegaron, y las notas sin enlace se abren aquí mismo.
 
 Documentos de tus mensajes, sin permisos adicionales:
 
-- Enlaces a documentos de Google Docs, Sheets, Slides y Drive, archivos de OneDrive y SharePoint y páginas de Notion, Figma y Dropbox, incluidos en correos, chats e invitaciones a reuniones.
+- Enlaces a archivos de Google Docs, Sheets, Slides y Drive, archivos de OneDrive y SharePoint, y páginas de Notion, Figma y Dropbox, en correos, chats e invitaciones a reuniones.
 - Archivos adjuntos a un mensaje: PDF, Word, Excel, PowerPoint y similares. No se muestran imágenes ni logotipos.
-- Archivos que se han compartido contigo por correo electrónico desde Google o Microsoft, en la página de la persona que los compartió.
+- Archivos compartidos contigo mediante los correos de Google o Microsoft, en la página de la persona que los compartió.
 
-Un documento se considera suyo si te lo envió o si tú se lo enviaste a esa persona y, como máximo, a otras cuatro. Estar en copia no cuenta, como tampoco cuentan los boletines, los correos automáticos ni los mensajes enviados a más de 20 personas. Los archivos de una reunión se asignan a quien la organiza y a sus asistentes si son cinco o menos.
+Un documento se atribuye a una persona si te lo envió o si se lo enviaste tú a esa persona y, como máximo, a cuatro más. Estar en copia no cuenta, ni tampoco los boletines, los correos automáticos o los mensajes enviados a más de 20 personas. Los archivos de una reunión se atribuyen a quien la organiza y a sus asistentes si son cinco o menos.
 
-Cada documento aparece una sola vez, con la última persona que lo compartió y la fecha. Si tus mensajes no indican cómo se llama, verás dónde se envió, como **En: renovación del primer trimestre**. Si tampoco tiene asunto, no aparece en la lista.
+Cada documento aparece una sola vez, con la persona que lo compartió más recientemente y la fecha. Si tus mensajes no indican cómo se llama, verás dónde se envió, por ejemplo, **En: Q1 renewal**. Si tampoco hay asunto, no se muestra.
 
-Documentos que tu Machine conserva, como tus archivos de Word, los documentos de Google Docs que has elegido, las páginas de [Notion](notion.md) y las notas de [Obsidian](obsidian.md):
+Documentos que conserva tu Machine, como tus archivos de Word, los Google Docs que hayas elegido, las páginas de [Notion](notion.md) y las notas de [Obsidian](obsidian.md):
 
 - Aparecen en la página de la persona propietaria del documento o que lo modificó por última vez, y en la página de su organización.
-- Aparecen en la página de la persona de la que trata el documento si su título o las carpetas la nombran, o si el texto la menciona repetidamente. El nombre de pila por sí solo no basta. Si dos personas tienen el mismo nombre y el documento no indica de cuál se trata, no aparece en la página de ninguna.
-- Aparecen en la página de un proyecto si sus mensajes enlazan con el documento de Google Docs, o si el documento lleva el nombre del proyecto o trata sobre él.
+- Aparecen en la página de la persona de la que trata el documento: la mencionan el título o los nombres de las carpetas, o el texto vuelve a referirse a ella. Un nombre de pila por sí solo no basta. Si dos personas tienen el mismo nombre y el documento no especifica de cuál se trata, no aparece en ninguna de sus páginas.
+- Aparecen en la página de un proyecto si sus mensajes enlazan al Google Doc, o si el documento lleva el nombre del proyecto o trata sobre él.
 
-Esto no requiere IA y no tiene ningún coste adicional. Después de una actualización, se leen poco a poco los mensajes y las notas antiguos, por lo que una página puede tardar unas horas en completarse.
+Esto no requiere IA ni tiene ningún coste adicional. Después de una actualización, tus mensajes y notas antiguos se leen poco a poco, por lo que una página puede tardar unas horas en completarse.
 
-Al preparar una tarea, se usan los documentos conservados que pertenecen a las personas relacionadas con ella o que estas han modificado, y los que pertenecen a su proyecto.
+Al preparar una tarea, se usan los documentos conservados que pertenecen a las personas de la tarea o que estas hayan editado, además de los documentos de su proyecto.
 
-Solo aparecen los documentos que puedes abrir. Los documentos o notas personales nunca aparecen en una página de Trabajo, y los de Trabajo nunca aparecen en una página Personal. Los documentos no se incluyen en el Graph de tu equipo y una IA conectada no recibe esta lista.
+Solo se muestran documentos que puedes abrir. Un documento o una nota Personal nunca aparece en una página de Trabajo, y uno de Trabajo nunca aparece en una página Personal. Los documentos no se añaden al Graph de tu equipo y una IA conectada no recibe esta lista.
 
-## Trabajo o personal
+## Trabajo o Personal
 
-Sigue la etiqueta Trabajo o Personal de la conexión, igual que el correo. Los documentos de Trabajo pueden aparecer en el Graph de tu equipo según tus [reglas para compartir](sharing-rules.md). Los personales nunca aparecen allí.
+Sigue la etiqueta Trabajo o Personal de la conexión, igual que el correo. Los documentos de Trabajo pueden aparecer en el Graph de tu equipo según tus [reglas para compartir](sharing-rules.md). Los documentos Personales nunca aparecen ahí.
 
 ## Desconectarlo
 
-Abre **Conexiones**, luego Microsoft OneDrive o Google Docs, **Detalles** y **Desconectar**. Dejará de leer. Lo que ya haya incorporado se conserva. En una Machine alojada, **Quitar ↗** abre su fila en la página de configuración: pulsa **Quitar** allí.
+Abre **Conexiones**, luego Microsoft OneDrive o Google Docs, **Detalles** y **Desconectar**. Dejará de leer. Se conservará lo que ya haya incorporado. En una Machine alojada, **Quitar ↗** abre la fila correspondiente en la página de configuración. Pulsa **Quitar** allí.

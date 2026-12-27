@@ -142,7 +142,7 @@ Cuando está activada, si un resumen de Trabajo incluye información previa y al
 
 Si acabas de enviar un correo sobre una reunión, es posible que ya tenga una tarea y, por tanto, no reciba un resumen. En ese caso, **Practica esta reunión** aparece en la tarea hasta que empiece la reunión y utiliza lo que dicen la tarea y sus mensajes.
 
-Cuando [Hablar en vivo](talk-live.md) esté configurado, elige **Practicar por voz** para ensayar en voz alta. La parte simulada habla primero y reacciona a lo que dices, durante un máximo de 10 minutos. Sus intervenciones aparecen como **Simulación**. Si no responde, The Machine te lo indica en unos segundos: elige **Reintentar**. Lo que digas no se guarda en el chat de la tarea.
+Cuando [Hablar en directo](talk-live.md) esté configurado, elige **Practicar por voz** para ensayar en voz alta. La parte simulada habla primero y reacciona a lo que dices, durante un máximo de 10 minutos. Sus intervenciones aparecen como **Simulación**. Si no responde, The Machine te lo indica en unos segundos: elige **Reintentar**. Lo que digas no se guarda en el chat de la tarea.
 
 Después de una respuesta, elige **Recibir comentarios** para ver una oportunidad que has pasado por alto y una respuesta mejor, si el resumen lo permite. La práctica usa tu modelo y la configuración de entrada de voz. No puede aprobar nada, enviar mensajes, hacer promesas ni enseñar a The Machine. Elige **Practicar de nuevo** para otra ronda o cierra la práctica para descartarla. Usa el chat normal para hacer cambios que quieras conservar.
 

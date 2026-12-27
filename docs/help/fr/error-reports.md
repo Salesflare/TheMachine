@@ -1,56 +1,56 @@
 ---
 title: Rapports d’erreur
 area: security
-summary: En cas de problème, votre Machine indique à l’équipe The Machine ce qui a échoué et où dans le code. Jamais vos messages, vos noms ni vos adresses.
+summary: En cas de problème, votre Machine indique à l’équipe de The Machine ce qui a échoué et où dans le code. Jamais vos messages, vos noms ni vos adresses.
 covers: error-reports
-code: error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
+code: machine/error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
 order: 4
-translated: 7a625ebd267ef0ac
+translated: 33824d0d79dff8dd
 ---
-## De quoi s’agit-il ?
+## De quoi s’agit-il
 
-Quand un problème survient dans The Machine, votre Machine envoie à notre équipe une courte note anonyme sur l’erreur, pour que nous puissions la corriger avant que quelqu’un ne la signale. Cette option est activée par défaut et nécessite [The Machine Network](/network).
+Quand un problème survient dans The Machine, votre Machine envoie à notre équipe une courte note anonyme sur l’erreur, pour que nous puissions la corriger avant que quelqu’un ne la signale. L’envoi est activé par défaut et nécessite [The Machine Network](/network).
 
-## Ce qui est envoyé
+## Données envoyées
 
 Uniquement les éléments suivants, pour chaque type d’erreur :
 
-- le type d’erreur, comme `KeyError`, et, pour une erreur dans le service The Machine, l’étape qui l’a rencontrée ;
-- pour une synchronisation ou une page de l’application, son message expurgé de toute information précise : nombres, identifiants, texte cité, adresses e-mail, liens, chemins d’accès aux fichiers, clés et tout mot pouvant être un nom. En cas d’erreur dans le service lui-même, aucun message n’est envoyé ;
-- l’endroit où l’erreur s’est produite dans le code de The Machine, jamais dans un dossier de votre ordinateur ;
-- la version de l’application, le nombre d’occurrences et les dates de la première et de la dernière occurrence.
+- le type d’erreur, comme `KeyError`, et, pour une erreur dans le service propre à The Machine, l’étape où elle s’est produite ;
+- pour une synchronisation ou une page de l’application, son message après suppression de tout élément spécifique : nombres, identifiants, texte cité, adresses e-mail, liens, chemins de fichiers, clés et tout mot pouvant être un nom. Aucune information n’est envoyée pour une erreur dans le service lui-même ;
+- l’emplacement de l’erreur dans le code propre à The Machine, jamais dans un dossier de votre ordinateur ;
+- la version de l’application, le nombre d’occurrences, ainsi que la date de la première et de la dernière occurrence.
 
 Par exemple : `IndexError.fault_event`, à `machine/faults.py:fault_event:246`, version `05b17ee6ac79`, 1 fois.
 
 ## Ce qui n’est jamais envoyé
 
-Le contenu de vos messages, tâches, brouillons ou chats. Les noms, adresses e-mail, numéros de téléphone, liens ou mots de passe. Le compte ou la personne concernés.
+Le contenu de vos messages, tâches, brouillons ou chats. Les noms, adresses e-mail, numéros de téléphone, liens ou mots de passe. Le compte ou la personne concernée.
 
 ## Origine des erreurs
 
 - les tâches en arrière-plan : vérification des nouveaux messages, préparation des tâches, chats, connexions et synchronisations ;
-- le tableau de bord, dans votre navigateur ou dans l’application, y compris les erreurs qui s’y affichent ;
+- le tableau de bord, dans votre navigateur ou l’application, y compris les erreurs qui s’y affichent ;
 - les requêtes du tableau de bord qui échouent ou expirent : lesquelles, jamais leur contenu ;
-- les tâches de l’agent de programmation qui échouent : uniquement l’outil et le type d’échec, comme une déconnexion ou une limite d’utilisation, formulés avec nos propres termes ;
-- le bref test de votre IA en cas d’échec : l’erreur de l’IA, expurgée de toute information précise ;
+- les tâches des agents de programmation qui échouent : uniquement l’outil et le type d’échec, comme une déconnexion ou une limite d’utilisation, formulés avec nos propres mots ;
+- le test rapide de votre IA en cas d’échec : l’erreur de l’IA, après suppression de tout élément spécifique ;
 - la mise à jour nocturne sur votre ordinateur, en cas d’échec ou de retard : uniquement l’étape ou la raison.
 
-Une vérification interrompue parce que votre forfait IA a atteint sa limite d’utilisation n’est pas une erreur et n’est pas envoyée : elle attend la réinitialisation de la limite. Ce n’est pas non plus une erreur si votre IA est déconnectée : **Vous attend** vous demande de vous reconnecter. Il en va de même si votre fournisseur refuse votre propre clé API ou si votre compte n’a plus de crédits : **Vous attend** vous indique quoi corriger.
+Une vérification interrompue parce que votre forfait IA a atteint sa limite d’utilisation n’est pas une erreur et n’est pas envoyée : elle attend la réinitialisation. Il en va de même pour une vérification qui échoue parce que votre IA est déconnectée : **Vous attend** vous invite à vous reconnecter. Ce n’est pas non plus une erreur si votre fournisseur refuse votre propre clé API ou si votre compte n’a plus de crédits : **Vous attend** vous indique quoi corriger.
 
-Quand Signal, WhatsApp ou Telegram s’interrompt et que vous devez le reconnecter, l’événement est comptabilisé une seule fois, au moment de l’interruption, et non à chaque synchronisation. La fiche correspondante dans **Connexions** vous demande de le reconnecter.
+Si Signal, WhatsApp ou Telegram cesse de fonctionner jusqu’à ce que vous le reconnectiez, cela est comptabilisé une seule fois à l’arrêt, et non à chaque synchronisation. Sa fiche dans **Connexions** vous invite à le reconnecter.
 
-Un connecteur que vous avez ajouté vous-même (votre propre fichier dans `connectors/`) n’envoie que le nom de son service et le libellé de son erreur, comme `notes` et `notes_http: HTTP unauthorized`, afin que nous puissions vous aider à la corriger. Rien d’autre provenant de son code n’est envoyé. Sa fiche de connexion affiche l’erreur complète.
+Un connecteur que vous avez ajouté vous-même (votre propre fichier dans `connectors/`) n’envoie que le nom de son service et le libellé de son erreur, comme `notes` et `notes_http: HTTP unauthorized`, afin que nous puissions vous aider à la corriger. Rien d’autre de son code n’est envoyé. Sa fiche de connexion affiche l’erreur complète.
 
-Les répétitions d’une même erreur sont comptabilisées, sans être renvoyées. Un lot est envoyé au maximum toutes les 10 minutes. Nous les conservons pendant 30 jours.
+Les occurrences répétées d’une même erreur sont comptabilisées, mais ne sont pas renvoyées. Un seul lot est envoyé toutes les 10 minutes au maximum. Nous les conservons pendant 30 jours.
 
-## Gestion du rythme
+## Limiter l’envoi
 
-Les tâches en arrière-plan sont mises en attente quand les limites de votre forfait IA sont presque atteintes, afin de laisser de la marge pour vos propres chats (voir [Votre modèle d’IA](model.md)).
+Les tâches en arrière-plan attendent lorsque les limites de votre forfait IA approchent, pour laisser de la place à vos propres chats (voir [Votre modèle d’IA](model.md)).
 
-Lorsque les rapports d’erreur sont activés, votre Machine nous indique aussi une fois par jour combien de fois cela s’est produit : pour chaque pause, l’heure, la limite concernée, sa durée et le nombre de tâches mises en attente. Rien sur la nature des tâches.
+Lorsque l’envoi des rapports d’erreur est activé, votre Machine nous indique aussi une fois par jour la fréquence de ces pauses : pour chaque pause, l’heure, la limite concernée, la durée et le nombre de tâches en attente. Rien sur la nature de ces tâches n’est envoyé.
 
-## Désactiver
+## Désactiver l’envoi
 
-Dans **Paramètres**, ouvrez **Sécurité**, puis désactivez **Envoyer des rapports d’erreur**. Plus rien n’est enregistré ni envoyé, et les rapports en attente sont supprimés. Les erreurs restent visibles sur votre Machine, qui peut vous proposer une solution.
+Dans **Paramètres**, **Sécurité**, désactivez **Envoyer des rapports d’erreur**. Rien d’autre n’est enregistré ni envoyé, et les rapports en attente sont supprimés. Les erreurs restent visibles sur votre Machine, qui peut vous proposer une solution.
 
 Voir [Sécurité et confidentialité](security-and-privacy.md).

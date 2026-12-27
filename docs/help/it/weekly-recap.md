@@ -12,7 +12,7 @@ translated: 557e58fdf70c3a2e
 - Serve il tuo intervento: promesse che ti hanno fatto e sono in ritardo, e le tue promesse in ritardo o in scadenza nelle prossime due settimane. Se hai attivato gli obiettivi, anche un obiettivo molto importante senza attività da 3 settimane, al massimo una volta ogni due settimane e non più di una volta ogni sei settimane per lo stesso obiettivo.
 - La prossima settimana: le tue riunioni (con un link quando la preparazione è pronta), le attività in scadenza e le promesse fatte da altre persone per quella settimana.
 - Cosa è cambiato: quante attività sono state utili rispetto alla settimana precedente, quante volte **Fallo** ha dato il risultato giusto al primo tentativo, cosa ha modificato nel modo in cui scrivi e nei suoi filtri, e quante bozze sono state inviate così come scritte.
-- Per il team di The Machine: apprendimenti da condividere, se ce ne sono in attesa. Vedi [Condividere gli apprendimenti con il team](share-learnings.md).
+- Per il team di The Machine: apprendimenti da condividere, se ce ne sono in attesa. Vedi [Condividi gli apprendimenti con il team](share-learnings.md).
 - Persone e progetti: i progetti che prendono slancio o rallentano, chi è nuovo e chi non si fa più sentire.
 - Dietro le quinte: quanti segnali ha controllato questa settimana e quanti sono ancora in attesa.
 - Su [Telegram](telegram.md), ti propone alcune opzioni, ciascuna in un messaggio a sé: una fonte con molta attività ma senza risultati (**Smetti di controllare** o **Continua a controllare**) e un’attività posticipata più di una volta (**Non serve**, **Fallo** o **Tieni**). Non cambia nulla finché non tocchi una delle opzioni.
