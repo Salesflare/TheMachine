@@ -20,6 +20,7 @@ FLAG = 'admin'
 EVERY = 600              # seconds between two looks for mail to read
 TURN_SECONDS = 180
 SPACED_WAIT_SECONDS = 1800  # after this long waiting for room between other background turns, it goes anyway (within the budget)
+SETTLE_SECONDS = 5       # rows worked out in one step at most, after an import
 ROOM = 1100              # characters of an Ask prompt at most
 
 
@@ -49,22 +50,21 @@ class AdminApp:
                 db.execute('BEGIN IMMEDIATE')
                 papers.collect(db, looked, stamp)
                 self.admin_day(db, today)
-                rows.settle(db, self.config.get('accounts') or [], today)
-                if not papers.waiting(db):
+            until = time.monotonic() + SETTLE_SECONDS
+            while rows.settle(self.store, self.config.get('accounts') or [], today) and time.monotonic() < until:
+                pass  # one round, or a few after an import
+            with self.store.connect() as db:
+                if not papers.waiting(db) or not papers.room(db, stamp):
                     return False
-                day, _, calls = papers.state(db, 'calls').partition(' ')
-                calls = int(calls) if day == today else 0
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:  # the next round goes on from the same place
             LOG.warning('admin step error=%s', type(error).__name__)
             return False
-        if calls >= papers.CALLS_DAY or self.background_pause(job='admin-read'):
+        if self.background_pause(job='admin-read'):
             return False
         waiting = self.__dict__.setdefault('admin_waiting', time.monotonic())
         if not self.background_spaced() and time.monotonic() - waiting < SPACED_WAIT_SECONDS:
             return False
         self.__dict__.pop('admin_waiting', None)
-        with self.store.connect() as db:
-            papers.state(db, 'calls', f'{today} {calls + 1}')
         self.background_started()
         self._admin_thread = threading.Thread(target=self.admin_read, name='admin-read', daemon=True)
         self._admin_thread.start()
@@ -75,38 +75,53 @@ class AdminApp:
         if papers.state(db, 'day') == today:
             return
         papers.state(db, 'day', today)
+        papers.new_day(db, today)
         rows.passed(db, today)
 
-    def admin_ask(self, text):
+    def admin_ask(self, text, usage=None):
         stand_in = getattr(self, 'admin_model', None)  # tests and the sandbox: (prompt) -> reply
         if stand_in:
             return stand_in(text)
         import model_service
         swap = background_model(self.config)
-        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=TURN_SECONDS, purpose='admin_papers')
+        return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=TURN_SECONDS, usage=usage, purpose='admin_papers')
 
     def admin_read(self):
         """One call over the newest mails that wait; what holds up against them is kept and its rows worked out. Returns
         how many papers it kept."""
         from machine.help import chat as help_chat
-        stamp = now()
+        stamp, accounts = now(), self.config.get('accounts') or []
+        owner = self.config.get('owner_name') or portable.owner_name()
         with self.store.connect() as db:
-            mails = papers.pending(db, stamp)
-        if not mails:
+            mails, copies = papers.pending(db, stamp, papers.areas(accounts))
+        if not mails and not copies or not self.admin_on():
             return 0
-        text = papers.prompt(mails, self.config.get('owner_name') or portable.owner_name(), i18n.language_name(locale_prefs.language_of(self.config)))
-        try:
-            found = papers.parse(self.admin_ask(text), mails)
-        except help_chat.Unavailable:
-            LOG.info('admin read: no model now')
-            return 0  # nothing counted as tried: the next round asks again
-        except (OSError, ValueError, TypeError) as error:
-            LOG.warning('admin read error=%s', type(error).__name__)
-            found = None
+        text = papers.prompt(mails, owner, i18n.language_name(locale_prefs.language_of(self.config)))
+        tokens, used = len(text) // 3 + papers.ANSWER, []
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            if not papers.reserve(db, stamp, mails, copies, tokens):
+                return 0
+        found = None
+        try:
+            if not self.admin_on():
+                return 0
+            found = papers.parse(self.admin_ask(text, used), mails, owner)
+        except help_chat.Unavailable:  # it may have gone out all the same: the try and its tokens stay counted
+            LOG.info('admin read: no model now')
+            with self.store.connect() as db:
+                papers.spent(db, tokens, used)
+                papers.state(db, 'rest', papers.later(stamp, papers.REST_HOURS))
+            return 0
+        except (OSError, ValueError, TypeError) as error:
+            LOG.warning('admin read error=%s', type(error).__name__)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            papers.spent(db, tokens, used)
+            if not self.admin_on():  # turned off while the model answered: nothing of it is kept
+                return 0
             kept = papers.answered(db, mails, found, stamp)
-            written = rows.settle(db, self.config.get('accounts') or [], stamp[:10])
+        written = rows.settle(self.store, accounts, stamp[:10])
         LOG.info('admin read mails=%d papers=%d rows=%d answered=%s', len(mails), kept, written, found is not None)
         return kept
 

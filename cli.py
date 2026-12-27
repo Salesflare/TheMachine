@@ -1542,6 +1542,21 @@ def cmd_journal_scan(config, args):
     out_json(found) if args.json else print(journal_scrub.scan_text(found))
 
 
+def cmd_admin(config, args):
+    """How many held messages Admin's reader would take and how long that takes: numbers only, read-only, no model call."""
+    from machine.admin import papers
+    since = (timeutil.today() - dt.timedelta(days=papers.LOOK_DAYS)).isoformat()
+    _, db, _ = _experience_db(config, None)
+    try:
+        found = papers.count(db, since)
+    finally:
+        db.close()
+    if args.json:
+        return out_json(found)
+    print(f"{found['qualify']} of {found['messages']} messages since {since} may be about a purchase, a subscription or a utility; {found['read']} are read already.\n"
+          f"The rest is {found['calls']} model calls of up to {papers.MAILS} messages: at least {found['days']} days, at {papers.CALLS_DAY} calls a day.")
+
+
 def parser():
     p = argparse.ArgumentParser(prog='assistant', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                 epilog='Examples:\n  assistant tasks\n  assistant show 7b61\n  assistant search "Acme"\n'
@@ -1629,6 +1644,8 @@ def parser():
     c = add('experience-coverage','How many of each kind of gap the to-dos\' experiences have, numbers only; read-only', cmd_experience_coverage)
     c.add_argument('--as-of', help='count as of a day or a time')
     c.add_argument('--limit', type=int, help='only the newest that many to-dos')
+    c = add('admin', "How many messages Admin's reader would take and how many days that is; numbers only, read-only, no model call", cmd_admin)
+    c.add_argument('what', choices=['count'])
     c = add('journal-scan', 'How many kept tool calls and run evidence rows written before journal_scrub hold a secret, a one-time code or a signed URL; counts only, read-only',
             cmd_journal_scan)
     c.add_argument('--limit', type=int, help='only the newest that many rows of each')

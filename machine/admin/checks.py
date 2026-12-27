@@ -10,12 +10,26 @@ SIGNS = {
     '€': 'EUR', '£': 'GBP', '$': 'USD CAD AUD NZD SGD HKD MXN TWD ARS CLP COP', '¥': 'JPY CNY', '円': 'JPY', '元': 'CNY TWD', '₹': 'INR',
     '₩': 'KRW', '원': 'KRW', '₺': 'TRY', 'TL': 'TRY', '₽': 'RUB', '₪': 'ILS', '₴': 'UAH', '฿': 'THB', '₫': 'VND', '₱': 'PHP', 'R$': 'BRL',
     'zł': 'PLN', 'Kč': 'CZK', 'Ft': 'HUF', 'lei': 'RON', 'лв': 'BGN', 'kr': 'SEK NOK DKK ISK', 'Fr.': 'CHF', 'SFr': 'CHF', 'RM': 'MYR', 'Rp': 'IDR',
-    'د.إ': 'AED', 'ر.س': 'SAR', 'NT$': 'TWD', 'euro': 'EUR',
+    'د.إ': 'AED', 'ر.س': 'SAR', 'NT$': 'TWD', 'euro': 'EUR', 'US$': 'USD', 'CA$': 'CAD', 'C$': 'CAD', 'A$': 'AUD', 'AU$': 'AUD', 'NZ$': 'NZD',
+    'HK$': 'HKD', 'S$': 'SGD', 'MX$': 'MXN',
+}
+SHARED = {sign: codes.split() for sign, codes in SIGNS.items() if ' ' in codes}  # what stands in a total's place when the mail doesn't say which
+# The currency a sign stands for, by the country in the seller's own address or VAT number
+COUNTRIES = {
+    'USD': r'\busa\b|\bu\.s\.a\.|united states|\b[a-z]{2} \d{5}(?:-\d{4})?\b', 'CAD': r'\bcanada\b|\b[a-z]\d[a-z] \d[a-z]\d\b', 'AUD': r'\baustralia\b|\b(?:nsw|vic|qld|act|tas) \d{4}\b',
+    'NZD': r'new zealand|aotearoa', 'SGD': r'\bsingapore\b', 'HKD': r'hong kong', 'MXN': r'\bm[eé]xico\b', 'TWD': r'\btaiwan\b|台灣|台湾|臺灣', 'ARS': r'\bargentina\b',
+    'CLP': r'\bchile\b', 'COP': r'\bcolombia\b', 'JPY': r'\bjapan\b|日本|東京|大阪', 'CNY': r'\bchina\b|中国|中國', 'SEK': r'\bsweden\b|\bsverige\b|\bse\d{12}\b',
+    'NOK': r'\bnorway\b|\bnorge\b|\bnoreg\b|\bno ?\d{9} ?mva\b', 'DKK': r'\bdenmark\b|\bdanmark\b|\bdk ?\d{8}\b', 'ISK': r'\biceland\b|\bísland\b',
 }
 CODES = frozenset(c for v in SIGNS.values() for c in v.split()) | {'CHF', 'ZAR', 'KWD', 'BHD', 'QAR', 'EGP', 'MAD'}
 _NUMBER = re.compile(r"\d{1,3}(?:[ '’]\d{3})+(?:[.,]\d{1,2})?(?!\d)")  # groups of three with a space or an apostrophe
 _PLAIN = re.compile(r'\d+(?:[.,]\d+)*')
 _WORD = re.compile(r'[^\W_]+')
+
+
+_BESIDE = '|'.join(re.escape(x) for x in sorted((*SIGNS, *CODES), key=len, reverse=True))
+_BEFORE = re.compile(rf'(?<![^\W\d_])(?:{_BESIDE})\.?\W{{0,4}}$', re.I)
+_AFTER = re.compile(rf'^\W{{0,4}}(?:{_BESIDE})s?(?![^\W\d_])|^\s?[円元원]', re.I)
 
 
 def flat(text, size=None):
@@ -57,6 +71,7 @@ class Text:
 
     def __init__(self, *parts):
         self.text = plain('\n'.join(str(p or '') for p in parts))
+        self.lines = [plain(line) for p in parts for line in str(p or '').splitlines()]
         self.folded = self.text.casefold()
         self.words = ' ' + ' '.join(_WORD.findall(self.folded)) + ' '
         self.bare = bare(self.text)
@@ -66,33 +81,91 @@ class Text:
         self.days = {int(n) for n in re.findall(r'(?<!\d)\d{1,2}(?!\d)', self.text)}
         self.days |= {int(d) for _, _, d in re.findall(r'(?<!\d)(\d{4})(\d{2})(\d{2})(?!\d)', self.text)}
 
+    def _said(self, value):
+        """The model's number. "3.420" is 3420 or 3.42 by the decimal sign this mail's other amounts have; with none to go by, None."""
+        value = str(value).replace(' ', '')
+        m = re.fullmatch(r'([1-9]\d{0,2})([.,])(\d{3})', value)
+        if not m:
+            return Decimal(value)
+        signs = {sign for sign, _ in re.findall(r'(?<![\d.,])\d+(?:[.,]\d{3})*([.,])(\d{2})(?![\d.,]*\d)', ' '.join(self._money_like()))}
+        if len(signs) != 1:
+            raise InvalidOperation
+        return Decimal(m[1] + ('.' if signs == {m[2]} else '') + m[3])
+
+    def _money_like(self):
+        for m in _PLAIN.finditer(self.text):
+            if _BEFORE.search(self.text[max(0, m.start() - 12):m.start()]) or _AFTER.search(self.text[m.end():m.end() + 12]):
+                yield m.group()
+
     def amount(self, value):
         """'1234.50' when the mail has that amount in any way of writing it, else None."""
         try:
-            value = Decimal(str(value).replace(' ', ''))
+            value = self._said(value)
         except InvalidOperation:
             return None
         if not value.is_finite() or not 0 < abs(value) < 10 ** 9 or abs(value) not in self.numbers:
             return None
         return format(abs(value).quantize(Decimal('0.01')), 'f')
 
+    def money(self, value, refs=()):
+        """amount(), only where the mail writes it as money: beside a currency, or as the one amount with cents on its line.
+        Never a number that is one of the mail's own references (refs)."""
+        value = self.amount(value)
+        if value is None:
+            return None
+        refs = {bare(r) for r in refs if r}
+        for line in self.lines:
+            found = [m for pattern in (_NUMBER, _PLAIN) for m in pattern.finditer(line)]
+            cents = {m.group() for m in _PLAIN.finditer(line) if re.search(r'[.,]\d{2}$', m.group())}
+            for m in found:
+                if Decimal(value) not in _values(m.group()) or bare(m.group()) in refs:
+                    continue
+                if _BEFORE.search(line[:m.start()]) or _AFTER.search(line[m.end():]) or len(cents) == 1 and re.search(r'[.,]\d{2}$', m.group()):
+                    return value
+        return None
+
     def number(self, value, least=0):
         """A plain number (a usage, a count of days) the mail has, as text."""
         try:
-            value = Decimal(str(value).replace(' ', ''))
+            value = self._said(value)
         except InvalidOperation:
             return None
         return format(value.normalize(), 'f') if value.is_finite() and least < value < 10 ** 9 and value in self.numbers else None
 
-    def currency(self, code):
-        code = str(code or '').strip().upper()
-        if code not in CODES:
+    def currency(self, code, seller='', buyers=()):
+        """The code of the mail's amounts, going by the mail alone: the code itself in it, a sign only one currency has,
+        or for a sign several share ("$", "kr") a code beside another amount or the country in the seller's own address or
+        VAT number (`seller`, as the mail writes it). Nothing of those: the sign as written, never a guess. None without
+        either. buyers: names an address must not belong to."""
+        code = str(code or '').strip()
+        if code.upper() in CODES and re.search(rf'(?<![A-Z]){code.upper()}(?![A-Z])', self.text):
+            return code.upper()
+        sure = {codes for sign, codes in SIGNS.items() if sign not in SHARED and self._sign(sign)}
+        if code.upper() in sure:
+            return code.upper()
+        shared = [sign for sign in SHARED if self._sign(sign)]
+        named = [sign for sign in shared if code.casefold().rstrip('.') == sign.casefold() or code.upper() in SHARED[sign]]
+        if not named and (code.upper() in CODES or len(sure) + len(shared) != 1):
             return None
-        if re.search(rf'(?<![A-Z]){code}(?![A-Z])', self.text):
-            return code
-        return code if any(code in codes.split() and self._sign(sign) for sign, codes in SIGNS.items()) else None
+        if not named and sure:
+            return sure.pop()
+        sign = (named or shared)[0]
+        beside = {c for c in SHARED[sign] if re.search(rf'(?<![A-Z]){c}\s?\W?\s?\d|\d\s?{c}(?![A-Z])', self.text)}
+        if len(beside) == 1:
+            return beside.pop()
+        seller = plain(seller).casefold()
+        words = ' ' + ' '.join(_WORD.findall(seller)) + ' '
+        at = self.words.find(words) if len(words) > 6 else -1
+        near = self.words[max(0, at - 120):at + len(words)] if at >= 0 else ''
+        if near and not any(b and ' ' + ' '.join(_WORD.findall(plain(b).casefold())) + ' ' in near for b in buyers):
+            there = {c for c in SHARED[sign] if re.search(COUNTRIES[c], seller)}
+            if len(there) == 1:
+                return there.pop()
+        return sign
 
     def _sign(self, sign):
+        if sign == '$':  # not the end of "US$" or "R$"
+            return bool(re.search(r'(?<![A-Za-z])\$', self.text))
         if not sign[0].isalpha() or not sign.isascii():
             return sign.casefold() in self.folded
         return bool(re.search(rf'(?:(?<![^\W\d_]){re.escape(sign)}\.?\s?\d|\d\s?{re.escape(sign)}(?![^\W\d_]))', self.text, re.I))

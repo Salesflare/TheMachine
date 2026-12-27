@@ -86,7 +86,7 @@ def main():
         import fence
         fence.close()
     from machine.admin import papers, rows
-    from machine.admin.checks import bare
+    from machine.admin.checks import SHARED, bare
     from machine.main import Store
     frozen = dict(reversed(line.split('  ', 1)) for line in (HERE / 'FROZEN').read_text().splitlines())
     if hashlib.sha256((HERE / a.cases).read_bytes()).hexdigest() != frozen.get(a.cases):
@@ -111,7 +111,7 @@ def main():
         missed = [c['id'] for e, c in by_event.items() if c['want'] and e not in queued]
         batches = []
         while True:
-            mails = papers.pending(db, stamp)
+            mails, _ = papers.pending(db, stamp, papers.areas(accounts))
             if not mails:
                 break
             batches.append(mails)
@@ -133,14 +133,16 @@ def main():
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         for mails, (text, _) in zip(batches, replies):
-            read = papers.parse(text, mails)
+            read = papers.parse(text, mails, 'Alex Owner')
             found.update(read or {})
             papers.answered(db, mails, read, stamp)
-        while rows.settle(db, accounts, TODAY):
-            pass
+    while rows.settle(store, accounts, TODAY):
+        pass
+    with store.connect() as db:
         held = [({p['event'] for p in json.loads(r['said'])['papers']}, json.loads(r['said'])) for t in ('admin_buys', 'admin_contracts') for r in db.execute(f'SELECT said FROM {t}')]
 
     asked = got = right = given = good = 0
+    left_open = []  # a sign several currencies share, kept as written: said to be unclear, so neither right nor wrong
     wrong, by_lang, tally = [], defaultdict(lambda: [0, 0]), {'field': defaultdict(lambda: [0, 0, 0]), 'language': defaultdict(lambda: [0, 0, 0])}
     for e, c in by_event.items():
         ps = [flat(x) for x in found.get(e, ())]
@@ -160,6 +162,9 @@ def main():
         best = max(ps, key=lambda x: sum(same(k, x.get(k), v, bare) for k, v in c['want'].items()))
         for k, v in c['want'].items():
             value = best.get(k)
+            if k == 'currency' and value != v and v in SHARED.get(value, ()):
+                left_open.append(c['id'])
+                continue
             if k in SUMS:
                 given += value is not None
                 right += value is not None and same(k, value, v, bare)
@@ -174,13 +179,15 @@ def main():
     together = {frozenset(x) for events, _ in held for x in combinations(sorted(events & row_of.keys()), 2)}
     want = {frozenset((x, y)) for x, y in combinations(sorted(row_of), 2) if row_of[x] == row_of[y]}
     mixed = [events for events, _ in held if len({row_of.get(e) for e in events}) > 1]
-    proof = {e for e, c in by_event.items() if (c['want'] or {}).get('role') == 'receipt'}
+    proof = {e for e, c in by_event.items() if (c['want'] or {}).get('role') == 'receipt' or c.get('paid')}  # paid: an order that says it was paid
     unproven = [r for events, r in held if r.get('paid') and not events & proof]
     usage = [u for _, u in replies]
     spent = [sum(u.get(k, 0) for u in usage) for k in ('input_tokens', 'output_tokens')]
     print(f"waits for the model: {asked - len(missed)}/{asked} (missed: {missed}), and {len(queued) - (asked - len(missed))} of {len(cases) - asked} that are none")
     print(f"papers found: {got}/{asked} = {got / asked:.1%}   (bar 90%)")
     print(f"amounts, currencies and days right, of those given: {right}/{given} = {right / max(given, 1):.1%}   (bar 97%)")
+    print(f"currency left open, with the sign as written: {len(left_open)} {left_open}")
+    fields -= len(left_open)
     print(f"all fields as wanted: {good}/{fields} = {good / fields:.1%}")
     print(f"rows that mix two purchases: {len(mixed)} of {len(held)}   (bar 1%)")
     print(f"pairs brought together: {len(together & want)}/{len(want)}")

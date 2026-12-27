@@ -29,7 +29,8 @@ SHIP_DAYS = 45       # a shipping notice without a number: this long after its o
 REFUND_DAYS = 180    # a refund without a number
 TOUCHED = 40         # suppliers and parcels worked out in one round
 CLOSE = 4000         # papers worked out together at most, the newest
-CHARGES = 26         # payments a contract's row keeps
+CHARGES = 160        # payments a contract's row keeps: three years of weekly ones
+PUBLISH = 200        # rows one write puts down
 MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
 A_YEAR = {'week': 52, 'month': 12, 'quarter': 4, 'halfyear': 2, 'year': 1}
 GAPS = (('week', 6, 8), ('month', 26, 35), ('quarter', 85, 97), ('halfyear', 175, 190), ('year', 350, 380))  # days between payments
@@ -43,7 +44,21 @@ def _day(value):
 
 
 def _papers(db, refs):
-    """The papers these suppliers and parcels are on, and the ones tied to them, oldest first, each with its refs."""
+    """The papers these suppliers and parcels are on, and the ones tied to them, oldest first, each with its refs. What the
+    owner put together is always worked out together, whichever side changed."""
+    along = [(r['event_id'], json.loads(r['said']).get('event')) for r in db.execute("SELECT event_id,said FROM admin_said WHERE what_kind='with'")]
+    while True:
+        out = _tied(db, refs)
+        events = {p['event'] for p in out}
+        other = [b if a in events else a for a, b in along if (a in events) != (b in events)]
+        more = {r[0] for r in db.execute("SELECT r.ref_key FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id WHERE p.event_id IN (SELECT value FROM json_each(?)) AND r.ref_key GLOB '[st]:*'",
+                                         (json.dumps(other),))} - set(refs)
+        if not more:
+            return out
+        refs = [*refs, *sorted(more)]
+
+
+def _tied(db, refs):
     found, seen, front = {}, set(refs), list(refs)
     while front and len(found) < CLOSE:
         new = [r[0] for r in db.execute('SELECT DISTINCT paper_id FROM admin_refs WHERE ref_key IN (SELECT value FROM json_each(?)) ORDER BY paper_id DESC LIMIT ?',
@@ -67,7 +82,7 @@ class _Group:
     def __init__(self, p):
         self.papers = [p]
         self.suppliers = set(p['suppliers'])
-        self.numbers = {k: {bare(p[k])} if p.get(k) else set() for k in ('order', 'invoice', 'contract', 'customer')}
+        self.numbers = {k: {bare(p[k])} if p.get(k) else set() for k in ('order', 'invoice', 'contract', 'customer', 'meter')}
         self.tracks = {bare(i['number']) for i in p.get('parcels', ()) if i.get('number')}
         self.roles = {p['role']}
         self.day = _day(p.get('date') or p['at'])
@@ -91,9 +106,10 @@ class _Group:
         return bool(self.suppliers & other.suppliers) or not self.suppliers or not other.suppliers
 
     def clash(self, other):
-        """Two purchases for sure: each has an order number, and none is the same."""
-        mine, theirs = self.numbers['order'], other.numbers['order']
-        return bool(mine and theirs and not mine & theirs)
+        """Two purchases for sure: each has an order number, and none is the same; or two invoices and no order they share."""
+        if self.numbers['order'] & other.numbers['order']:
+            return False
+        return any(self.numbers[k] and other.numbers[k] and not self.numbers[k] & other.numbers[k] for k in ('order', 'invoice'))
 
 
 def _join(groups, key):
@@ -170,7 +186,7 @@ def _fits(g, h):
     """Whether two papers can be about one contract: nothing they say goes against it."""
     if not h.suppliers & g.suppliers or g.utility and h.utility and g.utility != h.utility:
         return False
-    if any(g.numbers[k] and h.numbers[k] and not g.numbers[k] & h.numbers[k] for k in ('contract', 'customer')):
+    if any(g.numbers[k] and h.numbers[k] and not g.numbers[k] & h.numbers[k] for k in ('contract', 'customer', 'meter')):
         return False
     return not (g.plan and h.plan and g.plan not in h.plan and h.plan not in g.plan)
 
@@ -203,18 +219,43 @@ def _first(papers, field, roles=None):
     return next((p[field] for p in papers if p.get(field) and (roles is None or p['role'] in roles)), None)
 
 
-def _row_id(db, prefix, g, number):
+def _shops(papers):
+    """{a supplier's hash: the sites its own papers came from}: orders, invoices and parcels, never a receipt, whose own
+    word it would be."""
+    out = {}
+    for p in papers:
+        if p['role'] != 'receipt' and p.get('site') and p['site'] not in admin_papers.FREE_MAIL:
+            for ref in p['suppliers']:
+                out.setdefault(ref, {}).setdefault(p['site'], p['at'])
+    return out
+
+
+def _proof(papers, shops):
+    """Whether a receipt among these papers proves the payment: from the shop's own site, or a payment service. One that
+    stands alone is what it says; one from anywhere else never marks a purchase others tell of as paid."""
+    others = {p['site'] for p in papers if p['role'] != 'receipt' and p.get('site')} - admin_papers.FREE_MAIL
+    alone = all(p['role'] == 'receipt' for p in papers)
+
+    def proves(p):
+        if p['role'] != 'receipt':
+            return False
+        earlier = {site for ref in p['suppliers'] for site, at in shops.get(ref, {}).items() if at <= p['at']}
+        return alone or p.get('site') in admin_papers.PAYERS | others | earlier
+    return proves
+
+
+def _row_id(db, prefix, g, number, area):
     first = g.papers[0]
     who = admin_papers.supplier_key(_first(g.papers, 'supplier') or '')
     if number:
-        return f"{prefix}:{hashlib.sha256(admin_papers.hashed(db, prefix, f'{who}|{number}').encode()).hexdigest()[:20]}"
+        return f"{prefix}:{hashlib.sha256(admin_papers.hashed(db, prefix, f'{area}|{who}|{number}').encode()).hexdigest()[:20]}"
     return f"{prefix}:{first['event']}:{first['id']}"
 
 
-def _side(papers, side_of):
+def _side(papers, area):
     if any(p.get('company') for p in papers):
         return {'side': 'work', 'side_by': 'billed'}
-    return {'side': side_of(papers[0]['account']), 'side_by': 'mailbox'}
+    return {'side': 'work' if area.startswith('work') else 'personal', 'side_by': 'mailbox'}
 
 
 def _until(papers, what, term, bought, delivered):
@@ -275,26 +316,26 @@ def _evidence(papers):
     return [{'event': p['event'], 'role': p['role'], 'at': p['at'][:10], **({'number': p['invoice']} if p.get('invoice') else {})} for p in papers]
 
 
-def _buy(db, g, side_of):
+def _buy(db, g, area, shops):
     papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
     number = _first(papers, 'order') or _first(papers, 'invoice')
     main = next((p for role in ('order', 'invoice', 'receipt') for p in papers if p['role'] == role and p.get('total')), None)
-    proof = next((p for p in papers if p['role'] == 'receipt'), None)
+    proof = next(filter(_proof(papers, shops), papers), None)
     bought = _first(papers, 'date', ('order',)) or _first(papers, 'date', ('receipt', 'invoice')) or papers[0]['at'][:10]
     parts = parcels(papers)
     delivered = max((i['delivered_on'] for i in parts if i.get('delivered_on')), default=None)
     supplier = _first(papers, 'supplier')
-    row = {'supplier': supplier or '', 'number': number, 'bought_on': bought, 'items': _items(papers), 'parcels': parts,
+    row = {'supplier': supplier or '', 'number': number, 'bought_on': bought, 'bought_by': None if any(p.get('date') for p in papers if p['role'] in ('order', 'receipt', 'invoice')) else 'mail', 'items': _items(papers), 'parcels': parts,
            'total': main and main['total'], 'currency': main and main['currency'],
-           'paid': proof and {'on': proof.get('date') or proof['at'][:10], 'event': proof['event']},
+           'paid': proof and {'on': proof.get('date') or proof['at'][:10], 'event': proof['event'], **({} if proof.get('date') else {'by': 'mail'})},
            'invoices': [{'event': p['event'], 'number': p.get('invoice')} for p in papers if p.get('invoice') or p['role'] == 'invoice'],
-           'refunds': [{'total': p['total'], 'currency': p['currency'], 'on': p.get('date') or p['at'][:10], 'event': p['event']}
+           'refunds': [{'total': p['total'], 'currency': p['currency'], 'on': p.get('date') or p['at'][:10], 'event': p['event'], **({} if p.get('date') else {'by': 'mail'})}
                        for p in papers if p['role'] == 'refund' and p.get('total')],
            'canceled': any(p['role'] == 'canceled' for p in papers), 'return': _until(papers, 'return', 'return_days', bought, delivered),
-           'warranty': _until(papers, 'warranty', 'warranty_months', bought, delivered), **_side(papers, side_of), 'papers': _evidence(papers),
+           'warranty': _until(papers, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
            # an invoice alone, from someone who never sent another paper: it may not be the owner's, or not even real
-           'unconfirmed': g.roles == {'invoice'}, 'only_parcel': not (supplier and (main or number or _items(papers)))}
-    return _row_id(db, 'b', g, number and bare(number)), {k: v for k, v in row.items() if v not in (None, [], False)}
+           'unconfirmed': g.roles == {'invoice'}, 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
+    return _row_id(db, 'b', g, number and bare(number), area), {k: v for k, v in row.items() if v not in (None, [], False)}
 
 
 def _period(papers, charges):
@@ -323,17 +364,18 @@ def _yearly(papers, charges, period):
     return {'total': format(Decimal(last['total']) * A_YEAR[period], 'f'), 'currency': last['currency'], 'how': 'worked out', 'event': last['event']}
 
 
-def _contract(db, g, side_of, today):
+def _contract(db, g, area, shops, today):
     papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
+    proves = _proof(papers, shops)
     kind = 'utility' if any(p['about'] == 'utility' for p in papers) else 'subscription'
     charges = {}
     for p in papers:  # an invoice and its receipt are one payment
         if p.get('total') and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement'):
             on = p.get('date') or p['at'][:10]
             key = next((k for k, c in charges.items() if c['total'] == p['total'] and c['currency'] == p['currency'] and abs((_day(c['on']) - _day(on)).days) <= 5
-                        and (c['role'] != p['role'] or c['number'] and c['number'] == p.get('invoice'))), p['id'])
-            charges[key] = {'on': on, 'total': p['total'], 'currency': p['currency'], 'event': p['event'], 'role': p['role'], 'number': p.get('invoice'),
-                            'paid': p['role'] == 'receipt' or charges.get(key, {}).get('paid', False)}
+                        and (c['number'] == p['invoice'] if c['number'] and p.get('invoice') else c['role'] != p['role'])), p['id'])
+            charges[key] = {'on': on, 'total': p['total'], 'currency': p['currency'], 'event': p['event'], 'role': p['role'], 'number': p.get('invoice') or charges.get(key, {}).get('number'),
+                            'paid': proves(p) or charges.get(key, {}).get('paid', False)}
     charges = sorted(charges.values(), key=lambda c: c['on'])
     charges = [{k: v for k, v in c.items() if k not in ('role', 'number') and v} for c in charges]
     period, how = _period(papers, charges)
@@ -347,17 +389,17 @@ def _contract(db, g, side_of, today):
     measured = next((p for p in reversed(papers) if p.get('usage')), None)
     row = {'supplier': _last(papers, 'supplier') or '', 'plan': _last(papers, 'plan'), 'utility': _last(papers, 'utility'), 'numbers':
            {k: _last(papers, k) for k in ('contract', 'customer') if _last(papers, k)}, 'price': last.get('total') or _last(papers, 'total'),
-           'currency': last.get('currency') or _last(papers, 'currency'), 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:],
+           'currency': last.get('currency') or _last(papers, 'currency'), 'period': period, 'period_by': how, 'next': None if over else following, 'charges': charges[-CHARGES:], 'more': len(charges) > CHARGES,
            'ends': ends, 'trial': bool(ending.get('trial')), 'notice_by': _last(papers, 'notice_by'), 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
            'address': _last(papers, 'address'), 'meter': _last(papers, 'meter'),
            'usage': measured and {k: measured[k] for k in ('usage', 'unit', 'usage_from', 'usage_to') if measured.get(k)},
-           'yearly': _yearly(papers, charges, period), **_side(papers, side_of), 'papers': _evidence(papers[-60:])}
+           'yearly': _yearly(papers, charges, period), **_side(papers, area), 'papers': _evidence(papers[-60:])}
     change = next((p for p in reversed(papers) if p.get('new_price')), None)
     if change and (not change.get('new_from') or change['new_from'] >= today):
         row['change'] = {'price': change['new_price'], 'currency': change['currency'], 'from': change.get('new_from'), 'event': change['event']}
     number = row['numbers'].get('contract') or row['numbers'].get('customer')
-    tail = f"{bare(number)}|{g.utility}|{'' if row['numbers'].get('contract') else plain(row['plan']).casefold()}" if number else None
-    return _row_id(db, 'c', g, tail), kind, {k: v for k, v in row.items() if v not in (None, [], {}, False)}
+    tail = f"{bare(number)}|{bare(row.get('meter')) if not row['numbers'].get('contract') else ''}|{g.utility}|{'' if row['numbers'].get('contract') else plain(row['plan']).casefold()}" if number else None
+    return _row_id(db, 'c', g, tail, area), kind, {k: v for k, v in row.items() if v not in (None, [], {}, False)}
 
 
 # ------------------------------------------------------------------------------------------------- the owner's word
@@ -384,6 +426,7 @@ def correct(db, row_id, kind, said, stamp):
     for r in db.execute("SELECT DISTINCT r.ref_key FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id WHERE p.event_id IN (SELECT value FROM json_each(?)) "
                         "AND r.ref_key GLOB '[st]:*'", (json.dumps(marks),)).fetchall():
         admin_papers.state(db, 'again:' + r[0], '1')
+    admin_papers.changed(db)
     return True
 
 
@@ -392,8 +435,10 @@ def _said(db, papers):
         'SELECT id,row_id,event_id,what_kind,said FROM admin_said WHERE event_id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(sorted({p['event'] for p in papers})),))]
 
 
-def _put_right(db, rows, said):
-    """The owner's corrections on the rows worked out: by the row's id, else by the message they were made on."""
+def _put_right(rows, said):
+    """The owner's corrections on the rows worked out: by the row's id, else by the message they were made on. Returns
+    the corrections to tie to another row's id: [(row id, correction's id)]."""
+    moved = []
     for c in said:
         if c['what_kind'] not in ('set', 'not'):
             continue
@@ -401,7 +446,7 @@ def _put_right(db, rows, said):
         if at is None:
             continue
         if at['id'] != c['row_id']:
-            db.execute('UPDATE admin_said SET row_id=? WHERE id=?', (at['id'], c['id']))
+            moved.append((at['id'], c['id']))
         if c['what_kind'] == 'not':
             at['gone'] = True
             continue
@@ -422,7 +467,7 @@ def _put_right(db, rows, said):
             else:
                 row[field] = value
         row['set'] = sorted({*row.get('set', ()), *c['said']})
-    return rows
+    return moved
 
 
 # ------------------------------------------------------------------------------------------------- written
@@ -433,44 +478,82 @@ def passed(db, today):
                "JOIN admin_papers p ON p.event_id=u.event_id JOIN admin_refs r ON r.paper_id=p.id WHERE c.next_on<? AND r.ref_key GLOB 's:*'", (today,))
 
 
-def settle(db, accounts, today, limit=TOUCHED):
-    """Work out again what new, changed and gone papers touch ('again:' in admin_state), in a write transaction. Returns
-    how many rows it wrote; none waiting: 0."""
-    names = [r[0] for r in db.execute("SELECT name FROM admin_state WHERE name>='again:' AND name<'again;' ORDER BY name LIMIT ?", (limit,))]
-    if not names:
-        return 0
-    papers = _papers(db, [n[len('again:'):] for n in names])
-    db.execute('DELETE FROM admin_state WHERE name IN (SELECT value FROM json_each(?))', (json.dumps(names),))
-    by_id = {a['id']: a for a in accounts}
-    side_of = lambda account: 'personal' if account not in by_id or todo_areas.area_of_account(by_id[account]) == todo_areas.PERSONAL else 'work'
-    said = _said(db, papers)
+def settle(store, accounts, today, limit=TOUCHED):
+    """Work out again what new, changed and gone papers touch ('again:' in admin_state). The working out holds no write
+    lock; only the rows that came out different are written, PUBLISH at a time, and only while nothing changed since it
+    was read. Returns how many suppliers and parcels it did; none waiting, or something changed meanwhile: 0."""
+    with store.connect() as db:
+        change = admin_papers.state(db, 'change')
+        names = [r[0] for r in db.execute("SELECT name FROM admin_state WHERE name>='again:' AND name<'again;' ORDER BY name LIMIT ?", (limit,))]
+        if not names:
+            return 0
+        rows, moved, events = _worked_out(db, [n[len('again:'):] for n in names], admin_papers.areas(accounts), today)
+        writes, stale = _differences(db, rows, events)
+    while True:
+        part, writes = writes[:PUBLISH], writes[PUBLISH:]
+        with store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if admin_papers.state(db, 'change') != change:
+                return 0  # the next round works it out from what is there now
+            for r in part:
+                _write(db, r)
+            if not writes:
+                for old in stale:
+                    db.execute('DELETE FROM admin_uses WHERE row_id=?', (old,))  # its row goes with them (admin_use_gone)
+                db.executemany('UPDATE admin_said SET row_id=? WHERE id=?', moved)
+                db.execute('DELETE FROM admin_state WHERE name IN (SELECT value FROM json_each(?))', (json.dumps(names),))
+                return len(names)
+
+
+def _worked_out(db, refs, areas, today):
+    """(the rows of the papers these touch, the corrections that found their row under another id, the messages read)."""
+    every = _papers(db, refs)
+    said, rows = _said(db, every), []
     apart = {c['event_id'] for c in said if c['what_kind'] == 'apart'}
     along = [(c['event_id'], c['said'].get('event')) for c in said if c['what_kind'] == 'with']
-    rows = []
-    for g in _group_buys([p for p in papers if p['about'] == 'purchase'], apart, along):
-        row_id, row = _buy(db, g, side_of)
-        rows.append({'id': row_id, 'kind': 'purchase', 'row': row, 'events': {p['event'] for p in g.papers}})
-    for g in _group_contracts([p for p in papers if p['about'] != 'purchase'], apart, along):
-        row_id, kind, row = _contract(db, g, side_of, today)
-        rows.append({'id': row_id, 'kind': kind, 'row': row, 'events': {p['event'] for p in g.papers}})
+    parts = {}
+    for p in every:
+        parts.setdefault(areas.get(p['account'], p['account']), []).append(p)
+    for area, papers in sorted(parts.items()):  # Personal and a company's, or two companies', never meet
+        shops = _shops(papers)
+        for g in _group_buys([p for p in papers if p['about'] == 'purchase'], apart, along):
+            row_id, row = _buy(db, g, area, shops)
+            rows.append({'id': row_id, 'kind': 'purchase', 'row': row, 'events': {p['event'] for p in g.papers}})
+        for g in _group_contracts([p for p in papers if p['about'] != 'purchase'], apart, along):
+            row_id, kind, row = _contract(db, g, area, shops, today)
+            rows.append({'id': row_id, 'kind': kind, 'row': row, 'events': {p['event'] for p in g.papers}})
     seen = set()
     for r in rows:  # two rows never share an id (one number on two contracts of a supplier)
         while r['id'] in seen:
             r['id'] += '+'
         seen.add(r['id'])
-    rows = _put_right(db, rows, said)
-    events = json.dumps(sorted({p['event'] for p in papers}))
-    for (old,) in db.execute('SELECT DISTINCT row_id FROM admin_uses WHERE event_id IN (SELECT value FROM json_each(?))', (events,)).fetchall():
-        db.execute('DELETE FROM admin_buys WHERE id=?', (old,))
-        db.execute('DELETE FROM admin_contracts WHERE id=?', (old,))
-        db.execute('DELETE FROM admin_uses WHERE row_id=?', (old,))
+    moved = _put_right(rows, said)
+    return rows, moved, {p['event'] for p in every}
+
+
+def _differences(db, rows, events):
+    """(the rows to write, the ids of those that are no more), against what is there."""
+    old = {}
+    for r in db.execute('SELECT row_id,event_id FROM admin_uses WHERE row_id IN (SELECT row_id FROM admin_uses WHERE event_id IN (SELECT value FROM json_each(?)))', (json.dumps(sorted(events)),)):
+        old.setdefault(r['row_id'], set()).add(r['event_id'])
+    ids = json.dumps(sorted(old))
+    held = {r['id']: r['said'] for r in db.execute('SELECT id,said FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))', (ids,))}
+    held.update((r['id'], r['said']) for r in db.execute('SELECT id,said FROM admin_contracts WHERE id IN (SELECT value FROM json_each(?))', (ids,)))
+    writes = []
     for r in rows:
-        text, row = json.dumps(r['row'], ensure_ascii=False), r['row']
-        if not r.get('gone') and r['kind'] == 'purchase':
-            db.execute('INSERT OR REPLACE INTO admin_buys(id,bought_on,said) VALUES(?,?,?)', (r['id'], row['bought_on'], text))
-        elif not r.get('gone'):
-            db.execute('INSERT OR REPLACE INTO admin_contracts(id,kind,next_on,ends_on,said) VALUES(?,?,?,?,?)',
-                       (r['id'], r['kind'], (row.get('next') or {}).get('day'), row.get('ends'), text))
-        # what it rests on stays noted for one the owner took out too, so it isn't made again and goes with its messages
-        db.executemany('INSERT OR IGNORE INTO admin_uses(event_id,row_id) VALUES(?,?)', [(e, r['id']) for e in sorted(r['events'])])
-    return len(rows)
+        r['text'] = None if r.get('gone') else json.dumps(r['row'], ensure_ascii=False)
+        if old.get(r['id']) != r['events'] or held.get(r['id']) != r['text']:
+            writes.append(r)
+    return writes, sorted(old.keys() - {r['id'] for r in rows})
+
+
+def _write(db, r):
+    row = r['row']
+    db.execute('DELETE FROM admin_uses WHERE row_id=?', (r['id'],))  # its row goes with them
+    if not r.get('gone') and r['kind'] == 'purchase':
+        db.execute('INSERT INTO admin_buys(id,bought_on,said) VALUES(?,?,?)', (r['id'], row['bought_on'], r['text']))
+    elif not r.get('gone'):
+        db.execute('INSERT INTO admin_contracts(id,kind,next_on,ends_on,said) VALUES(?,?,?,?,?)',
+                   (r['id'], r['kind'], (row.get('next') or {}).get('day'), row.get('ends'), r['text']))
+    # what it rests on stays noted for one the owner took out too, so it isn't made again and goes with its messages
+    db.executemany('INSERT INTO admin_uses(event_id,row_id) VALUES(?,?)', [(e, r['id']) for e in sorted(r['events'])])

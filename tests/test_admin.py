@@ -5,9 +5,13 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from contextlib import redirect_stdout
+from decimal import Decimal
+from io import StringIO
 from pathlib import Path
 from unittest import mock
 
+import cli
 import machine.main as machine_main
 from machine.admin import carriers, checks, find, papers, rows
 from machine.app import admin as app_admin
@@ -28,7 +32,7 @@ class Checks(unittest.TestCase):
         self.assertIsNone(checks.Text('Total €24.50').amount('NaN'))
 
     def test_a_currency_counts_only_when_the_mail_shows_it(self):
-        for text, code in (('99 kr', 'SEK'), ('99 Kč', 'CZK'), ('$ 9', 'USD'), ('EUR 9', 'EUR'), ('9,00 zł', 'PLN'), ('1200円', 'JPY')):
+        for text, code in (('99 SEK', 'SEK'), ('99 Kč', 'CZK'), ('US$ 9', 'USD'), ('EUR 9', 'EUR'), ('9,00 zł', 'PLN'), ('1200円', 'JPY')):
             self.assertEqual(checks.Text(text).currency(code), code, text)
         self.assertIsNone(checks.Text('€ 9').currency('USD'))
         self.assertIsNone(checks.Text('Krista bought 9').currency('SEK'))
@@ -60,7 +64,9 @@ class Carriers(unittest.TestCase):
         self.assertEqual(carriers.carrier('12345678901234', 'ups.com'), '')  # not a number of theirs
         self.assertEqual(carriers.carrier('01234567890123', 'x.example', 'DPD of GLS bezorgt'), 'DPD')
         self.assertEqual(carriers.carrier('123456789012', 'x.example', 'GLS or FedEx'), '')  # it could be either
-        self.assertEqual(carriers.link('UPS', '1z 999 aa1 01 2345 6784'), 'https://www.ups.com/track?tracknum=1Z999AA10123456784')
+        self.assertEqual(carriers.link('DPD', '0522 5678 9012 34', 'dpd.nl'), 'https://www.dpdgroup.com/nl/mydpd/my-parcels/search?lang=en&parcelNumber=05225678901234')
+        self.assertEqual(carriers.link('DPD', '05225678901234', 'shop.example'), '')
+        self.assertEqual(carriers.link('UPS', ups, 'ups.com'), '')  # no page of theirs gives a link's form
         self.assertEqual(carriers.link('PostNL', '3SABCD1234567'), '')  # its page asks for the postcode too
         self.assertEqual(carriers.link('', ups), '')
 
@@ -82,7 +88,7 @@ class Admin(unittest.TestCase):
         clock.start()
         self.addCleanup(clock.stop)
 
-    def model(self, prompt):
+    def model(self, prompt, *_):
         self.asked.append(prompt)
         ids = [x.split()[0] for x in prompt.split('<<<MAIL ')[1:]]
         return json.dumps({i: self.says.get(int(i), []) for i in ids})
@@ -128,7 +134,7 @@ class Admin(unittest.TestCase):
         invoice = self.mail('Factuur 2026-88', 'Factuur 2026-88 voor bestelling BR-1001. Totaal € 704,95. IMEI 356938035643809. Garantie: 2 jaar',
                             {'role': 'invoice', 'supplier': 'Brightshop', 'order': 'BR-1001', 'invoice': '2026-88', 'total': '704.95', 'currency': 'EUR', 'warranty_months': 24, 'warranty_from': 'delivery',
                              'items': [{'name': 'IMEI', 'serial': '356938035643809'}]}, on='2026-06-04')
-        way = self.mail('Je pakket is onderweg', 'Bestelling BR-1001 is verzonden met UPS: 1Z999AA10123456784. Verwacht op 8 juni.',
+        way = self.mail('Je pakket is onderweg', 'Bestelling BR-1001 is verzonden met UPS: 1Z999AA10123456784. Verwacht op 8 juni. Volg het: https://www.ups.com/track?tracknum=1Z999AA10123456784 .',
                         {'role': 'parcel', 'supplier': 'Brightshop', 'order': 'BR-1001', 'parcels': [{'number': '1Z999AA10123456784', 'state': 'shipped', 'expected': '2026-06-08'}]}, on='2026-06-05')
         there = self.mail('Delivered', 'Your parcel 1Z999AA10123456784 was delivered', {'role': 'parcel', 'parcels': [{'number': '1Z999AA10123456784', 'state': 'delivered'}]},
                           sender='UPS <info@ups.com>', on='2026-06-09')
@@ -195,6 +201,58 @@ class Admin(unittest.TestCase):
         self.assertTrue(carriers.tells('DPD Je pakket 05212345678901 wordt vandaag bezorgd'))
         self.assertFalse(carriers.tells('Je code is 05212345678901'))
 
+    def test_a_mails_own_link_counts_only_on_the_carriers_site(self):
+        ups = '1Z999AA10123456784'
+        good = f'https://www.ups.com/track?loc=en_US&tracknum={ups}'
+        self.assertEqual(carriers.in_mail(f'Follow it: <{good}>.').get(ups), ('UPS', good))
+        for bad in (f'https://ups.com.track-parcel.example/{ups}', f'https://www.ups.com@evil.example/{ups}', f'http://www.ups.com/track?tracknum={ups}',
+                    f'https://notups.com/{ups}', f'https://click.shop.example/?to=https://www.ups.com/{ups}', f'https://www.ups.com:8443/{ups}'):
+            self.assertIsNone(carriers.in_mail(f'See {bad} now').get(ups), bad)
+        self.assertIsNone(carriers.in_mail('https://www.ups.com/track?tracknum=1Z999AA10999999999').get(ups))
+
+    def test_a_shared_sign_is_a_currency_only_when_the_mail_says_so(self):
+        for body, model, seller, want in (
+                ('Total $24.00', 'USD', '', '$'), ('Total $24.00', '', '', '$'), ('Total $24.00', '$', '', '$'), ('Totalt 499 kr', 'SEK', '', 'kr'),
+                ('Total $24.00 (USD)', 'USD', '', 'USD'), ('Total $24.00, tax CAD 2.00', '$', '', 'CAD'), ('Total US$24.00', '$', '', 'USD'), ('Total US$24.00', 'USD', '', 'USD'),
+                ('Total $24.00. Birch Ltd, 1 Lake Rd, Toronto, Canada', '$', '1 Lake Rd, Toronto, Canada', 'CAD'),
+                ('Totalt 499 kr. Org VAT SE556677889901', 'kr', 'SE556677889901', 'SEK'),
+                ('Total $24.00. Ship to Alex Owner, 2 Elm St, Toronto, Canada', '$', '2 Elm St, Toronto, Canada', '$'),  # the owner's own address
+                ('Total $24.00', '$', 'Toronto, Canada', '$'),  # not in the mail
+                ('Total R$ 24,00', 'BRL', '', 'BRL'), ('Total 24,00 €', '', '', 'EUR'), ('Total £24.00', 'USD', '', None), ('Total 24.00', 'USD', '', None)):
+            self.assertEqual(checks.Text(body).currency(model, seller, ('Alex Owner',)), want, (body, model, seller))
+
+    def test_an_unclear_dollar_is_never_added_to_usd(self):
+        for n, (body, currency) in enumerate((('total USD 10.00', 'USD'), ('total $24.00', 'USD'), ('total $6.00', '$'))):
+            self.mail(f'Order 700{n} confirmed', f'Order 700{n} {body}', {'role': 'order', 'supplier': 'Brightshop', 'order': f'700{n}', 'total': body.split()[-1].strip('$'), 'currency': currency})
+        self.read()
+        with self.store.connect() as db:
+            found, total = find.search(db, {'kind': 'purchase', 'words': []}, set)
+        self.assertEqual(total['spent'], {'USD': Decimal('10.00'), '$': Decimal('30.00')})
+        self.assertIn('USD 10.00 and apart from that "$" 30.00 in messages that do not say which currency', find.sum_line(found, total))
+
+    def test_a_receipt_without_a_total_is_kept(self):
+        self.mail('Your receipt 44710093', 'Thank you for your payment on June 2.', {'role': 'receipt', 'supplier': 'Brightshop', 'date': '2026-06-02'})
+        self.read()
+        row, = self.buys()
+        self.assertNotIn('total', row)
+        self.assertNotIn('only_parcel', row)
+        self.assertTrue(row['paid'])
+
+    def test_the_count_is_numbers_only_and_changes_nothing(self):
+        self.mail('Order 5551 confirmed', 'Order 5551 total EUR 20.00')
+        self.mail('Lunch?', 'Are you free on Friday?')
+        with self.store.connect() as db:
+            before = db.total_changes
+            self.assertEqual(papers.count(db, '2025-06-01'), {'since': '2025-06-01', 'messages': 2, 'qualify': 1, 'read': 0, 'calls': 1, 'days': 1})
+            self.assertEqual(db.total_changes, before)
+            self.assertEqual(db.execute('SELECT count(*) FROM admin_queue').fetchone()[0], 0)
+        out = StringIO()
+        with mock.patch.object(cli, 'load_config', return_value=self.app.config), redirect_stdout(out):
+            cli.main(['admin', 'count'])
+        self.assertIn('1 of 2 messages', out.getvalue())
+        self.assertNotIn('Brightshop', out.getvalue())
+        self.assertEqual(self.asked, [])
+
     def test_a_reply_that_names_its_mails_another_way_is_read(self):
         mail = {'id': 18, 'account': 'home', 'kind': 'gmail.message', 'at': '2026-06-01T10:00:00+00:00', 'title': 'Order 5551', 'name': 'Brightshop', 'sender': 'Brightshop',
                 'site': 'brightshop.example', 'body': 'Order 5551, total EUR 20.00, arrives June 4, 2026', 'file': ''}
@@ -218,13 +276,13 @@ class Admin(unittest.TestCase):
             self.mail(f'Order 90{n}1', f'Order 90{n}1 total €{n + 5}.00', on=f'2026-06-1{n}')
         self.app.admin_model = lambda prompt: self.asked.append(prompt) or 'Sorry, no.'
         self.read(8)
-        self.assertEqual(len(self.asked), papers.TRIES)
+        self.assertEqual(len(self.asked), papers.TRIES // papers.BAD)
         with self.store.connect() as db:
             self.assertFalse(papers.waiting(db))
             papers.state(db, 'calls', f'{NOW[:10]} {papers.CALLS_DAY}')
         self.mail('Order 9099', 'Order 9099 total €8.00')
         self.read(3)
-        self.assertEqual(len(self.asked), papers.TRIES)
+        self.assertEqual(len(self.asked), papers.TRIES // papers.BAD)
 
     def test_it_waits_when_the_plan_is_short(self):
         self.mail('Order 9099', 'Order 9099 total €8.00')
@@ -357,7 +415,7 @@ class Admin(unittest.TestCase):
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             self.assertTrue(rows.correct(db, row_id, kind, said, NOW))
-            rows.settle(db, self.app.config['accounts'], NOW[:10])
+        rows.settle(self.store, self.app.config['accounts'], NOW[:10])
 
     def test_a_correction_wins_over_what_comes_later(self):
         self.buy('5001', '20.00', '2026-06-01')
@@ -416,6 +474,267 @@ class Admin(unittest.TestCase):
                 for word in ('brightshop', 'br-1001', 'br1001', '704.95', 'telefoon', '1z999aa10123456784', 'robin'):
                     self.assertNotIn(word, text, table)
 
+    # --- what the review of the reader asked for ----------------------------------------------------------------------------
+
+    def state(self, name, value=None):
+        with self.store.connect() as db:
+            return papers.state(db, name, value)
+
+    def table(self, name):
+        with self.store.connect() as db:
+            return [tuple(r) for r in db.execute(f'SELECT * FROM {name}')]
+
+    def test_an_amount_stands_where_money_is_written(self):
+        for body, value, refs, want in (
+                ('Order 5551\nLamp\nTotal EUR 20.00', '5551', (), None), ('Order 250, total $250.00', '250', ('250',), '250.00'), ('Order 250, total $20.00', '250', ('250',), None),
+                ('TOTAL\n45.00\nEUR', '45.00', (), '45.00'), ('Totaal (EUR)   45,00', '45.00', (), '45.00'), ('2 x lamp 9.00 18.00\nAll in EUR', '18.00', (), None),
+                ('合計 13,350円(税込)', '13350', (), '13350.00'), ('결제금액 45,900원', '45900', (), '45900.00'), ('Totalt 1 358 kr', '1358', (), '1358.00'), ('€ 25,-', '25', (), '25.00')):
+            self.assertEqual(checks.Text(body).money(value, refs), want, (body, value))
+
+    def test_a_dot_before_three_digits_is_read_as_this_mail_writes_numbers(self):
+        for body, want in (('3.420 kWh, 1.248,30 €', '3420'), ('3.420 kWh, €1,248.30', '3.42'), ('3.420 kWh', None), ('3.420 kWh from 12.05', None)):
+            self.assertEqual(checks.Text(body).number('3.420'), want, body)
+            self.assertEqual(checks.Text(body).number('3420'), '3420', body)
+        self.assertEqual(checks.Text('Total 1.250 €, deposit 12,50 €').money('1.250'), '1250.00')
+        self.assertIsNone(checks.Text('Total 1.250 €').money('1.250'))
+        for usage in ('3420 kWh', {'value': 3420, 'unit': 'kWh'}):
+            self.mail('Afrekening 88123', f'Wattly afrekening 88123 klant 771200: 3.420 kWh, € 95,00 {len(str(usage))}', {'role': 'invoice', 'about': 'utility', 'utility': 'electricity', 'supplier': 'Wattly',
+                      'customer': '771200', 'total': '95.00', 'currency': 'EUR', 'usage': usage}, sender='Wattly <f@wattly.example>')
+        self.read()
+        self.assertEqual({(p['usage'], p['unit']) for p in map(json.loads, (r[-1] for r in self.table('admin_papers')))}, {('3420', 'kWh')})
+
+    def test_a_day_nobody_wrote_counts_only_for_a_parcel(self):
+        self.mail('Invoice INV-31', 'Invoice INV-31 from Nimbus EUR 9.00, taken soon', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Nimbus', 'invoice': 'INV-31', 'total': '9.00', 'currency': 'EUR',
+                  'next': '2026-06-05', 'ends': '2026-06-06', 'notice_by': '2026-06-07'}, sender='Nimbus <billing@nimbus.example>')
+        self.mail('Order 5001 sent', 'Order 5001 comes tomorrow', {'role': 'parcel', 'supplier': 'Brightshop', 'order': '5001', 'parcels': [{'expected': '2026-06-04'}]})
+        self.read()
+        row, = self.contracts()
+        self.assertEqual(row.keys() & {'next', 'ends', 'notice_by'}, set())
+        self.assertEqual(self.buys()[0]['parcels'][0]['expected'], '2026-06-04')
+
+    def test_the_day_of_the_mail_is_said_as_that(self):
+        self.buy('5001', '20.00', '2026-06-01', role='receipt')
+        self.read()
+        found, _ = self.find('purchase')
+        self.assertIn('email of 2026-06-01, at Brightshop', find.line(found[0]))
+        self.assertIn('paid, email of 2026-06-01', find.line(found[0]))
+
+    def test_personal_and_work_never_meet(self):
+        self.mail('Order 5001', 'Brightshop order 5001 total €20.00', {'role': 'order', 'supplier': 'Brightshop', 'order': '5001', 'total': '20.00', 'currency': 'EUR'}, account='work')
+        self.mail('Receipt 5001', 'Brightshop paid order 5001 €20.00', {'role': 'receipt', 'supplier': 'Brightshop', 'order': '5001', 'total': '20.00', 'currency': 'EUR'}, account='home')
+        self.read()
+        self.assertEqual(sorted((r['side'], 'paid' in r) for r in self.buys()), [('personal', True), ('work', False)])
+
+    def test_ask_looks_at_every_message_a_row_rests_on(self):
+        with mock.patch.object(papers, 'CALLS_DAY', 99):
+            first = self.mail('Receipt 0', 'Nimbus paid €9.00 meter 541448820000123456', {'role': 'receipt', 'about': 'utility', 'supplier': 'Nimbus', 'total': '9.00', 'currency': 'EUR',
+                              'meter': '541448820000123456'}, sender='Nimbus <billing@nimbus.example>', on='2025-07-01')
+            for n in range(1, 64):
+                on = (dt.date(2025, 7, 1) + dt.timedelta(days=5 * n)).isoformat()
+                self.mail(f'Receipt {n}', f'Nimbus paid €9.00, no {n}', {'role': 'receipt', 'about': 'utility', 'supplier': 'Nimbus', 'total': '9.00', 'currency': 'EUR'}, sender='Nimbus <billing@nimbus.example>', on=on)
+            self.read(14)
+        row, = self.contracts()
+        self.assertNotIn(first, [p['event'] for p in row['papers']])
+        self.assertEqual(row['meter'], '541448820000123456')
+        with self.store.connect() as db:
+            self.assertEqual(find.search(db, {'kind': 'utility', 'words': []}, lambda events: set(events) - {first})[0], [])
+            self.assertEqual(len(find.search(db, {'kind': 'utility', 'words': []}, set)[0]), 1)
+
+    def test_a_receipt_proves_a_payment_only_from_the_shop_or_a_payment_service(self):
+        paid = {'role': 'receipt', 'supplier': 'Brightshop', 'order': '5001', 'total': '20.00', 'currency': 'EUR'}
+        self.buy('5001', '20.00', '2026-06-01')
+        self.mail('Receipt 5001', 'Brightshop order 5001 paid €20.00', paid, sender='Brightshop <pay@bright-shop.example>', on='2026-06-02')
+        self.read()
+        row, = self.buys()
+        self.assertNotIn('paid', row)
+        self.mail('Receipt 5001', 'Brightshop order 5001 paid €20.00.', paid, sender='Brightshop <pay@stripe.com>', on='2026-06-03')
+        self.read()
+        self.assertEqual(self.buys()[0]['paid']['on'], '2026-06-03')
+
+    def test_meters_and_invoice_numbers_stay_apart(self):
+        watt = {'about': 'utility', 'utility': 'electricity', 'supplier': 'Wattly', 'customer': '771200', 'currency': 'EUR', 'role': 'invoice', 'total': '95.00'}
+        for n, meter in enumerate(('541448820000123456', '541448820000999999')):
+            self.mail(f'Factuur 881{n}', f'Wattly klant 771200 factuur 881{n} meter {meter} € 95,00', {**watt, 'meter': meter, 'invoice': f'881{n}'}, sender='Wattly <f@wattly.example>')
+        self.mail('Invoice INV-71', 'Nimbus Max invoice INV-71 €9.00', {'role': 'invoice', 'about': 'subscription', 'supplier': 'Nimbus', 'invoice': 'INV-71', 'total': '9.00', 'currency': 'EUR'}, sender='N <b@nimbus.example>')
+        self.mail('Receipt INV-72', 'Nimbus Max paid INV-72 €9.00', {'role': 'receipt', 'about': 'subscription', 'supplier': 'Nimbus', 'invoice': 'INV-72', 'total': '9.00', 'currency': 'EUR'}, sender='N <b@nimbus.example>')
+        self.buy(None, '20.00', '2026-06-01', role='invoice', invoice='INV-1', words='INV-1')
+        self.buy(None, '20.00', '2026-06-02', role='receipt', invoice='INV-2', words='INV-2')
+        self.read()
+        self.assertEqual(sorted(r['meter'] for r in self.contracts() if r['kind'] == 'utility'), ['541448820000123456', '541448820000999999'])
+        self.assertEqual([len(r['charges']) for r in self.contracts() if r['kind'] == 'subscription'], [2])
+        self.assertEqual(len(self.buys()), 2)
+
+    def test_put_together_stays_together_when_one_side_gets_mail(self):
+        self.buy('5001', '20.00', '2026-06-01')
+        other = self.mail('Order 77001', 'Otherplace order 77001 €8.00', {'role': 'order', 'supplier': 'Otherplace', 'order': '77001', 'total': '8.00', 'currency': 'EUR'}, sender='O <o@otherplace.example>')
+        self.read()
+        self.correct(next(r['id'] for r in self.buys() if r['number'] == '5001'), 'with', {'event': other})
+        self.assertEqual(len(self.buys()), 1)
+        for sender, number, who in ((SHOP, '5001', 'Brightshop'), ('O <o@otherplace.example>', '77001', 'Otherplace')):
+            self.mail(f'Order {number} sent', f'{who} order {number} is on its way', {'role': 'parcel', 'supplier': who, 'order': number, 'parcels': [{'state': 'shipped'}]}, sender=sender, on='2026-06-05')
+            self.read(2)
+            self.assertEqual(len(self.buys()), 1, who)
+
+    def test_a_copy_is_passed_only_after_the_first_was_read(self):
+        said = {'role': 'invoice', 'supplier': 'Brightshop', 'invoice': 'INV-1', 'total': '20.00', 'currency': 'EUR'}
+        body = 'Brightshop invoice INV-1 €20.00'
+        file = lambda size: {'attachments': [{'name': 'invoice.png', 'size': size, 'mime': 'image/png'}]}  # noqa: E731
+        one = self.mail('Invoice', body, said, **file(9), **{'message-id': '<a@x>'})
+        self.mail('Invoice', body, said, **file(9), **{'message-id': '<a@x>'})
+        other = self.mail('Invoice', body, said, **file(12), **{'message-id': '<b@x>'})
+        self.app.admin_model = lambda prompt: self.asked.append(prompt) or 'no'
+        self.read(1)
+        self.assertEqual(self.asked[0].count('<<<MAIL'), 2)  # the copy waits, the other file is another invoice
+        self.assertFalse(any(r[5] for r in self.table('admin_queue')))
+        self.app.admin_model = self.model
+        self.read(3)
+        copies = [r for r in self.table('admin_queue') if r[5]]
+        self.assertEqual(len(copies), 1)
+        read = {r[1] for r in self.table('admin_papers')}
+        self.assertEqual(len(read), 2)
+        self.assertIn(other, read)
+        first = copies[0][5]
+        self.assertIn(first, read)
+        with self.store.connect() as db:  # the one that was read goes: its copy is read after all
+            db.execute('UPDATE events SET deleted=1 WHERE id=?', (first,))
+        self.read(2)
+        self.assertIn(copies[0][0], {r[1] for r in self.table('admin_papers')})
+        self.assertIn(one, {first, copies[0][0]})
+
+    def test_the_total_is_a_hard_stop_by_the_providers_own_count(self):
+        def answer(prompt, usage=None):
+            if usage is not None:
+                usage.append({'input': 1000, 'cached': 200, 'output': 300})
+            return self.model(prompt)
+        self.app.admin_ask = answer
+        for n in range(3):
+            self.mail(f'Order 90{n}1', f'Order 90{n}1 total €{n + 5}.00', on=f'2026-06-1{n}')
+        with mock.patch.object(papers, 'MAILS', 1), mock.patch.object(papers.pending, '__defaults__', (1,)):
+            self.read(1)
+            self.assertEqual(self.state('all'), '1 1500')
+            with mock.patch.object(papers, 'TOKENS_ALL', 1500 + papers.ANSWER):  # not enough for the next one
+                self.read(3)
+                self.assertEqual(len(self.asked), 1)
+            with mock.patch.object(papers, 'CALLS_ALL', 1):
+                self.read(3)
+                self.assertEqual(len(self.asked), 1)
+            self.read(1)
+        self.assertEqual(self.state('all'), '2 3000')
+
+    def test_a_try_is_written_down_before_it_goes(self):
+        self.mail('Order 9001', 'Order 9001 total €5.00')
+        seen = []
+
+        def crash(prompt, usage=None):
+            seen.append((self.table('admin_queue')[0][3], self.state('calls'), self.state('all').split()[0]))
+            raise SystemExit
+        self.app.admin_ask = crash
+        with self.assertRaises(SystemExit):
+            self.app.admin_at = -10 ** 9
+            with mock.patch.object(app_admin.threading, 'Thread', lambda target, **_: mock.Mock(start=target)):
+                self.app.admin_step()
+        self.assertEqual(seen, [(1, f'{NOW[:10]} 1', '1')])
+
+    def test_no_answer_rests_and_stays_counted(self):
+        from machine.help import chat as help_chat
+        self.mail('Order 9001', 'Order 9001 total €5.00')
+        self.app.admin_model = lambda prompt: self.asked.append(prompt) or (_ for _ in ()).throw(help_chat.Unavailable('no'))
+        self.read(4)
+        self.assertEqual((len(self.asked), self.state('calls'), self.table('admin_queue')[0][3]), (1, f'{NOW[:10]} 1', 1))
+
+    def test_a_clock_that_goes_back_gives_nothing_new(self):
+        with self.store.connect() as db:
+            papers.state(db, 'calls', f'2026-08-01 {papers.CALLS_DAY}')
+            self.assertFalse(papers.room(db, NOW))
+            papers.new_day(db, NOW[:10])
+            self.assertFalse(papers.room(db, NOW))
+            self.assertTrue(papers.room(db, '2026-06-21T09:00:00+00:00'))  # and tomorrow has its own again
+
+    def test_turned_off_while_it_reads_keeps_nothing(self):
+        self.mail('Order 9001', 'Order 9001 total €5.00', {'role': 'order', 'supplier': 'Brightshop', 'order': '9001'})
+        self.app.admin_model = lambda prompt: self.app.config.update(admin=False) or self.model(prompt)
+        self.read(1)
+        self.assertEqual((len(self.asked), self.table('admin_papers')), (1, []))
+        self.app.admin_read()
+        self.assertEqual(len(self.asked), 1)
+
+    def test_what_was_paid_counts_canceled_ones_and_says_when_it_is_not_all(self):
+        for month in (2, 3, 4):
+            self.mail('Receipt', f'Nimbus paid €9.00 in month {month}, 4471', {'role': 'receipt', 'about': 'subscription', 'supplier': 'Nimbus', 'total': '9.00', 'currency': 'EUR', 'period': 'month'},
+                      sender='N <b@nimbus.example>', on=f'2026-0{month}-05')
+        self.read()  # the supplier is known from here on
+        self.mail('Your subscription is canceled', 'Sorry to see you go', {'role': 'canceled', 'about': 'subscription', 'supplier': 'Nimbus'}, sender='Nimbus <b@nimbus.example>', on='2026-04-20')
+        self.read()
+        self.assertTrue(self.contracts()[0]['canceled'])
+        year = ('2026-01-01', '2026-12-31')
+        self.assertEqual(find.sum_line(*self.find('subscription', days=year)), 'paid in that time: EUR 27.00')
+        with mock.patch.object(rows, 'CHARGES', 2):
+            self.mail('Canceled 4471', 'Nimbus canceled it, 4471', {'role': 'canceled', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Nimbus'}, sender='N <b@nimbus.example>', on='2026-04-21')
+            self.read()
+        self.assertEqual(find.sum_line(*self.find('subscription', days=year)), 'paid in that time: at least EUR 18.00')
+        self.buy('5001', '20.00', '2026-06-01')
+        self.buy('5002', '20.00', '2026-06-02')
+        self.read()
+        with mock.patch.object(find, 'READ', 1):
+            self.assertIn('at least', find.sum_line(*self.find('purchase')))
+
+    def test_working_out_writes_only_what_changed_and_never_over_a_change(self):
+        self.buy('5001', '20.00', '2026-06-01')
+        self.buy('5002', '30.00', '2026-06-02')
+        self.read()
+        writes, real = [], rows._write
+        with mock.patch.object(rows, '_write', lambda db, r: writes.append(r['row']['number']) or real(db, r)):
+            self.buy('5002', '30.00', '2026-06-03', role='receipt')
+            self.read(1)
+            self.assertEqual(writes, ['5002'])
+            self.state('again:' + self.table('admin_refs')[0][0], '1')
+            with mock.patch.object(rows, '_differences', lambda db, *a: self.state('change', '999') and ([], [])):
+                self.assertEqual(rows.settle(self.store, self.app.config['accounts'], NOW[:10]), 0)
+        self.assertEqual(len(self.buys()), 2)
+
+    def test_leaving_a_work_fleet_takes_the_purchases_along(self):
+        from machine import work_removal
+        side = {'id': 'side', 'service': 'gmail', 'email': 'alex@side.example', 'boundary': WORK['boundary']}
+        self.app.config['accounts'].append(side)
+        said = {'supplier': 'Brightshop', 'order': '5001', 'total': '20.00', 'currency': 'EUR'}
+        self.mail('Order 5001', 'Brightshop order 5001 €20.00', {'role': 'order', **said}, account='work')
+        kept = self.mail('Receipt 5001', 'Brightshop order 5001 paid €20.00', {'role': 'receipt', **said}, account='side')
+        self.buy('5002', '30.00', '2026-06-02')
+        self.read()
+        self.assertEqual(len(self.buys()), 2)
+        with mock.patch.object(work_removal, '_store', return_value=self.store):
+            work_removal.purge(self.app.config, ['work'], self.store)
+        self.assertEqual([r['number'] for r in self.buys()], ['5002'])
+        self.assertEqual({r[1] for r in self.table('admin_papers')} & {kept}, {kept})
+        rows.settle(self.store, self.app.config['accounts'], NOW[:10])
+        self.assertEqual([[p['event'] for p in r['papers']] for r in self.buys() if r['number'] == '5001'], [[kept]])
+        refs = {r[1] for r in self.table('admin_refs')}
+        self.assertEqual(refs, {r[0] for r in self.table('admin_papers')})
+
+    def test_an_export_carries_the_papers_and_another_machine_finds_them(self):
+        from machine import message_seal
+        from machine.store import seal_all
+        self.phone()
+        self.read()
+        self.correct(self.buys()[0]['id'], 'set', {'note': 'for Robin'})
+        before = {r[0] for r in self.table('admin_refs')}
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            seal_all.unprotect(db)
+            self.assertEqual(db.execute('SELECT count(*) FROM admin_buys').fetchone()[0], 0)
+            own = db.sealer
+            message_seal.attach(db, message_seal.Sealer(b'9' * 32))  # the other Machine's own key
+            seal_all.protect(db)
+            self.assertFalse(before & {r[0] for r in db.execute('SELECT ref_key FROM admin_refs')})
+            seal_all.unprotect(db)  # and back, for this store to open it
+            message_seal.attach(db, own)
+            seal_all.protect(db)
+        while rows.settle(self.store, self.app.config['accounts'], NOW[:10]):
+            pass
+        self.assertEqual({r[0] for r in self.table('admin_refs')}, before)
+        found, _ = self.find('purchase', 'phone')
+        self.assertEqual([(r['row']['number'], r['row']['note']) for r in found], [('BR-1001', 'for Robin')])
+
     # --- questions ----------------------------------------------------------------------------------------------------------
 
     def find(self, kind, *words, days=None):
@@ -444,7 +763,8 @@ class Admin(unittest.TestCase):
         self.read()
         found, total = self.find('purchase', days=('2026-06-01', '2026-06-30'))
         self.assertEqual(len(found), 4)
-        self.assertEqual(find.sum_line(found, total), '4 together: EUR 50.30 and USD 7.00; refunded: EUR 5.00; 1 without a known amount are not in it')
+        self.assertEqual(find.sum_line(found, total), '4 together: EUR 50.30 and apart from that "$" 7.00 in messages that do not say which currency "$" is; '
+                         'refunded: EUR 5.00; 1 without a known amount are not in it')
 
     def test_a_row_shows_only_when_all_its_messages_may(self):
         order, *_ = self.phone()
