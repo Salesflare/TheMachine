@@ -73,7 +73,7 @@ def prepare(db, config=None):
     items = [{'id': r['id'], 'fact': r['text'], **({'your_words': r['quote'][:QUOTE]} if r['quote'] and r['name'] else {}), **({'about': r['name']} if r['name'] else {})}
              for r in unsorted(db)]
     batches = [{'prompt': JUDGE.format(facts=encoded(items[at:at + BATCH])), 'ids': [i['id'] for i in items[at:at + BATCH]]} for at in range(0, len(items), BATCH)]
-    return {'batches': batches, 'asked': len(items)}
+    return {'batches': batches, 'asked': len(items), 'texts': {i['id']: i['fact'] for i in items}}
 
 
 def read(reply, batch):
@@ -107,7 +107,7 @@ def conclude(db, state, replies):
         said.update(found)
     moves, counts = [], dict.fromkeys(PARTS, 0)
     for r in unsorted(db):
-        part, private = said.get(r['id'], (None, None))
+        part, private = said.get(r['id'], (None, None)) if r['text'] == state['texts'].get(r['id']) else (None, None)
         part = None if not r['name'] else 'them' if part == 'once' and r['own'] else part
         private = private if r['side'] is None and r['not_private'] is None else None
         if part:
@@ -115,7 +115,7 @@ def conclude(db, state, replies):
         if part or private is not None:
             moves.append([r['id'], part, private])
     if moves:
-        sorted_facts(db, moves)
+        sorted_facts(db, moves, state['texts'])
         learning_loop.record(db, DONE, 'sorted', json.dumps(moves), None, str(len(moves)), '')
     done = {'sorted': counts, 'private': sum(m[2] is True for m in moves), 'not_private': sum(m[2] is False for m in moves)}
     learning_loop.state_set(db, DONE, json.dumps({'at': learning_loop.now(), 'asked': state['asked'], **done}))

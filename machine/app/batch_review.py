@@ -562,7 +562,7 @@ class BatchReviewApp:
         only when no learning pass took them (learning_loop.private_ask): a Machine with nothing to learn from has no pass."""
         with self.store.connect() as db:
             found = learning_loop.private_ask(db, timeutil.clock(), learning_loop.PRIVATE_REVIEW_HOURS)
-        self._batch_unread = {f['id'] for f in found}
+        self._batch_unread = {f['id']: f['text'] for f in found}
         return found
 
     def batch_saved_boards(self, answers):
@@ -672,6 +672,11 @@ class BatchReviewApp:
                 told.append(f'{what}: {error}')
                 return None
 
+        def note_made(saved, args):
+            """A to-do this answer saved, for the run's later calls (Answers.made)."""
+            if made is not None and isinstance(saved, dict) and saved.get('id'):
+                made[str(saved['id'])] = str(saved.get('title') or args.get('title') or '')[:90]
+
         def fell_back(args):
             """A new promise of the owner's the store refused (one stated for them in a meeting or in notes, not in a
             message they sent): their step as a to-do instead, unless the answer already gave its message one, so the
@@ -688,8 +693,10 @@ class BatchReviewApp:
             if args.get('due'):
                 todo['due'] = args['due']
             refusal = told.pop() if told else None
-            if call('suggest', todo, f'to-do for the promise "{what[:90]}"') is not None:
+            saved = call('suggest', todo, f'to-do for the promise "{what[:90]}"')
+            if saved is not None:
                 saved_ids.add(int(event_id))  # settled: nothing to tell back about it
+                note_made(saved, todo)
             elif refusal:  # both told back, the promise's refusal first
                 told.insert(max(len(told) - 1, 0), refusal)
         for todo in entries(answer, 'todos'):
@@ -709,8 +716,7 @@ class BatchReviewApp:
             else:
                 saved_ids.update(args['event_ids'])
                 updated.add(str(args.get('card_id')))
-                if made is not None and isinstance(saved, dict) and saved.get('id'):
-                    made[str(saved['id'])] = str(saved.get('title') or args.get('title') or '')[:90]
+                note_made(saved, args)
             if saved is None and not args.get('card_id') and args['event_ids']:  # what came after its evidence, by the save's own check
                 newer += [x['id'] for x in self.newer_unchecked(args['event_ids'], args.get('newer_checked'))]
         says_next = self.handled_next_on()
@@ -741,11 +747,11 @@ class BatchReviewApp:
             if 'event_ids' in args:
                 args['event_ids'] = ids_in(args['event_ids'])
             call('remember_fact', args, f"fact {args.get('id') or args.get('decision_id')}")
-        asked, said = self.__dict__.get('_batch_unread') or set(), answer.get('private') if isinstance(answer.get('private'), dict) else {}
+        asked, said = self.__dict__.get('_batch_unread') or {}, answer.get('private') if isinstance(answer.get('private'), dict) else {}
         said = {int(i): v for i, v in said.items() if str(i).isdigit() and int(i) in asked and isinstance(v, bool)}
         if said:
             with self.store.connect() as db:
-                read_private(db, said)
+                read_private(db, said, asked)
         for entry in entries(answer, 'handoffs_taken'):
             call('handoff_on_it', picked(entry, ('ask_id', 'event_id')), f"handoff {entry.get('ask_id')}")
         for entry in entries(answer, 'roles'):  # who someone is to the owner, as a message of the batch shows it

@@ -224,7 +224,7 @@ class Work(test_own_loop.Base):
         self.assertNotIn('Nothing of the kind', told)
         self.assertTrue(page['blocks'][0]['unsure'])  # and the page says there may be more
         month = timeutil.clock(timeutil.local_tz()).strftime('%Y-%m')
-        self.assertEqual(page['blocks'][0]['read'], dict(n=4, first=month, last=month, other=False))  # counted by code: the four it was given, not the lunch
+        self.assertEqual(page['blocks'][0]['read'], dict(n=1, first=month, last=month, other=False))  # counted by code: the one its row rests on, not the four it was given
         self.assertNotIn('given', page['blocks'][0])
 
     def test_what_a_table_rests_on_is_counted_never_said_by_the_model(self):
@@ -240,6 +240,16 @@ class Work(test_own_loop.Base):
         self.assertEqual(page_work.read_of([dict(occurred_at='2026-03-01T10:00:00Z', kind='gmail.message'), dict(occurred_at='2026-12-01T10:00:00Z', kind='calendar.event')]),
                          dict(n=2, first='2026-03', last='2026-12', other=True))
         self.assertIsNone(page_work.read_of([]))
+
+    def test_from_n_messages_counts_what_the_rows_rest_on_not_what_was_looked_at(self):
+        def model(handler, body):
+            return [calls('filter_messages', 1, account_ids=['all'], words='quote', limit=20)]
+        counts = dict(columns=['Firm', 'Quotes'], rows=[dict(cells=['Fern', dict(count=list(range(2, 9)))], **{'from': [2]})])
+        self.machine(FakeModel(model, [saves(5, **counts, all=True)]))
+        for i in range(2, 11):
+            self.mail(i, f'Quote {i}', 'We ask $4,100')
+        block = self.ended(self.ask()[0])['blocks'][0]
+        self.assertEqual((block['rows'], block['read']['n']), ([['Fern', '7']], 7))  # of ten looked at; also the ones past the few kept with a row
 
     def test_a_list_that_had_more_says_so_whatever_the_model_does(self):
         def model(handler, body):

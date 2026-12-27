@@ -220,6 +220,9 @@ class Living(unittest.TestCase):
         [table] = got['page']['blocks']
         self.assertEqual((table['columns'], table['rows']), (QUOTES['columns'], [['Oak', '$3,200', '2027-05-08'], ['Fern', '$3,850', '']]))
         self.assertNotIn('garden.example', self.asked[1])
+        self.found = dict(QUOTES, rows=QUOTES['rows'][:1], sources=[1])
+        got = self.say(self.new(), 'compare the garden quotes', dict(ops=[FIND]))
+        self.assertEqual(got['page']['blocks'][0]['read']['n'], 1)  # what its rows rest on, not the two it looked at
         self.found = dict(QUOTES, rows=[['Oak', '$3,900', '2027-06-08'], ['Fern 7', '$3,850', None]])  # numbers no message has are not shown
         got = self.say(self.new(), 'compare the garden quotes', dict(ops=[FIND]))
         self.assertEqual(got['page']['blocks'][0]['rows'], [['Oak', '', '']])

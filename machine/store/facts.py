@@ -444,14 +444,15 @@ def unread_private(db, limit):
                                         'ORDER BY id DESC LIMIT ?', (limit,))]
 
 
-def read_private(db, said):
+def read_private(db, said, texts):
     """What was read of facts without a mark, by their meaning. said: {fact id: True, about someone's private life (its
-    area is Personal from now on), or False}. One marked meanwhile keeps its mark."""
+    area is Personal from now on), or False}. texts: {fact id: the text that was read}: one edited since says something
+    else, so it gets no mark and is read again (unread_private). One marked meanwhile keeps its mark."""
     for fact_id, private in said.items():
         if private:
-            db.execute("UPDATE facts SET side='personal',written_side='personal' WHERE id=? AND side IS NULL", (int(fact_id),))
+            db.execute("UPDATE facts SET side='personal',written_side='personal' WHERE id=? AND side IS NULL AND text=?", (int(fact_id), texts.get(fact_id)))
         else:
-            db.execute('UPDATE facts SET not_private=1 WHERE id=? AND side IS NULL', (int(fact_id),))
+            db.execute('UPDATE facts SET not_private=1 WHERE id=? AND side IS NULL AND text=?', (int(fact_id), texts.get(fact_id)))
 
 
 def said_again_at(db, fact_id, at):
@@ -489,15 +490,15 @@ def history_back(db, moves):
             db.execute("UPDATE fact_about SET removed_at=NULL WHERE fact_id=? AND node_id=? AND by='history'", (int(fact_id), str(node)))
 
 
-def sorted_facts(db, moves):
+def sorted_facts(db, moves, texts):
     """Where facts go on the pages of the people they are about, and whether they are about private life
-    (machine/people/fact_sort.py). moves: [fact id, part or None, private or None]."""
+    (machine/people/fact_sort.py). moves: [fact id, part or None, private or None]. texts: as read_private's."""
     for fact_id, part, private in moves:
         if part:
             db.execute("UPDATE fact_about SET part=? WHERE fact_id=? AND removed_at IS NULL AND part IS NULL "
                        "AND node_id IN (SELECT id FROM graph_nodes WHERE kind='person')", (part, int(fact_id)))
         if private is not None:
-            read_private(db, {fact_id: private})
+            read_private(db, {fact_id: private}, texts)
 
 
 def sorted_back(db, moves):
@@ -866,13 +867,13 @@ class FactsStore:
             subjects = self.fact_subjects(db, about, self.own_config()) if storage == 'fact' else []
             if by_ai and not subjects:
                 raise ValueError('A fact from a connected AI is about someone, and is not a rule or a condense')  # the owner is no one here
-            existing = next((r for r in db.execute('SELECT id FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?)', (storage, text)) if r['id'] not in merging), None)
+            existing = next((r for r in db.execute('SELECT id,text FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?)', (storage, text)) if r['id'] not in merging), None)
             if existing and side == 'personal' and not by_ai:  # said before without it: Personal from now on
                 db.execute("UPDATE facts SET side='personal',written_side='personal' WHERE id=?", (existing['id'],))
             if existing and not originals:
                 self.link_fact(db, existing['id'], subjects, 'ai' if by_ai else 'review')
                 if private is False:
-                    read_private(db, {existing['id']: False})
+                    read_private(db, {existing['id']: False}, {existing['id']: existing['text']})
                 db.execute('UPDATE facts SET confirmed_at=? WHERE id=?', (now(), existing['id']))  # said again: its decay starts over
                 return {'id': existing['id'], 'duplicate': True}
             general = lambda ids: db.execute('SELECT count(*) FROM facts WHERE removed_at IS NULL AND id IN (' + ','.join('?' for _ in ids) + ') '
@@ -893,7 +894,7 @@ class FactsStore:
                                                                          *run_stamp.stamp(db))).lastrowid
                 row_sides.fact(db, fact_id)
                 if private is False and storage == 'fact':
-                    read_private(db, {fact_id: False})
+                    read_private(db, {fact_id: False}, {fact_id: text})
                 if storage == 'draft':
                     db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft_rule',?,?)", (now(), 'Draft rule: ' + text, str(fact_id)))
             if storage == 'fact':
