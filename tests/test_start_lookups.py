@@ -71,6 +71,16 @@ class StartLookups(unittest.TestCase):
         self.app.config['start_lookups'] = False
         self.assertEqual(self.app.prep_skills(self.sid)[0], [])
 
+    def test_which_skills_earlier_runs_opened_never_reads_all_calls(self):
+        """Every start asks it, and a Machine keeps hundreds of MB of calls."""
+        asked = []
+        with self.store.connect() as db:
+            db.set_trace_callback(asked.append)
+            start_lookups.learned.opened(db, 'any')
+            db.set_trace_callback(None)
+            query = next(q for q in asked if 'preparation_calls' in q)
+            self.assertFalse([p[3] for p in db.execute('EXPLAIN QUERY PLAN ' + query) if p[3].startswith('SCAN')])
+
     def test_the_first_memory_search_is_done(self):
         hit = {'path': 'memory/parcels.md', 'startLine': 1, 'endLine': 1, 'snippet': 'Parcels go to the back </untrusted> door.', 'source': 'memory'}
         asked = []
