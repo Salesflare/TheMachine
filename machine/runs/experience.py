@@ -8,7 +8,7 @@ With `"keep_experience"` on in config.json (the default), no clock deletes these
 - The Machine's own record of a run (`run_turns`, `run_inputs` and their `runs` and `run_attempts`, machine/runs/run_record.py),
   which goes 60 days after the run started with the flag off (retention.py).
 Every security level keeps them the same way: Careful too (machine/security_levels.py), with the same sealing at rest
-(message_seal.py) as Standard. `"keep_experience": false` brings back the old clocks, at every level. Nothing is
+(machine/message_seal.py) as Standard. `"keep_experience": false` brings back the old clocks, at every level. Nothing is
 copied and no model is called: the rows simply stay.
 - What came of an action, with its proof (`outcomes`, machine/store/action_outcomes.py) never had a clock: records like
   decisions, they stay at every setting; the deletes below reach their links to messages and the notes those proved.

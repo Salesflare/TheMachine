@@ -7,7 +7,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
-import browser_login
+from machine.setup import browser_login
 from machine.setup import login_import
 import machine.main as machine_main
 import machine.app.preparation as machine_app_preparation

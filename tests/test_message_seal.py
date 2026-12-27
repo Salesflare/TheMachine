@@ -1,4 +1,4 @@
-"""Message contents sealed at rest (message_seal.py): every source's text is unreadable without the owner's key, the
+"""Message contents sealed at rest (machine/message_seal.py): every source's text is unreadable without the owner's key, the
 app reads, searches and exports as before, and support's learnings export never holds it."""
 import base64
 import contextlib
@@ -18,7 +18,7 @@ import unittest.mock
 
 ROOT = Path(__file__).resolve().parent.parent
 import learnings
-import message_seal
+from machine import message_seal
 from machine.store import seal_all
 from machine.export import moving
 import plain_columns

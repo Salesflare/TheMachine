@@ -14,7 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
 import seams  # noqa: E402,F401
-import message_seal  # noqa: E402
+from machine import message_seal  # noqa: E402
 from machine.search import result_search  # noqa: E402
 from machine import timing  # noqa: E402
 from machine.main import Store  # noqa: E402

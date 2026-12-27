@@ -1,5 +1,5 @@
 """The dashboard's browser actions (App.action): bringing the browser or a task's page to the front, and signing in to
-sites through the encrypted login store (browser_login.py), where what the owner types never reaches a log, the model
+sites through the encrypted login store (machine/setup/browser_login.py), where what the owner types never reaches a log, the model
 or an error message. Moved out of assistant.App's action as is. A mixin of assistant.App (APP_MIXINS)."""
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -13,7 +13,7 @@ import sys
 import time
 import urllib.parse
 
-import browser_login
+from machine.setup import browser_login
 from machine import error_feed
 import browser_viewer
 from machine.sources import login_export_mail
@@ -138,7 +138,7 @@ class BrowserApp:
 
     def browser_login_action(self, name, args, owner_dashboard=False):
         # A separate path: what the owner types goes into the page and, when asked, the encrypted store, never
-        # into a log, the model or an error message (see browser_login.py).
+        # into a log, the model or an error message (see machine/setup/browser_login.py).
         if not owner_dashboard:
             raise OwnerError('Only the owner signs in to sites, from the dashboard')
         logins = browser_login.LoginStore(Path(self.config['database']).expanduser().parent)

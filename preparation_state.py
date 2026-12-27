@@ -5,7 +5,7 @@ import hashlib
 import re
 import uuid
 from machine import journal_scrub
-import message_seal
+from machine import message_seal
 from machine import action_basis, answer_size, todo_states
 from machine.run_calls import (BROWSER_TOOLS, call_action, clipped, FAST_STEP, leading_action, PREPARATION_WAITING,  # noqa: F401
                                PROVIDER_REASONS, provider_wait_note)  # handed out as preparation_state.<name> too

@@ -14,7 +14,7 @@ import time
 
 import agent_jobs
 import ai_access
-import browser_login
+from machine.setup import browser_login
 from machine import chat_files
 import chat_model
 from machine.people import contact_facts

@@ -228,7 +228,7 @@ class DemoMachineTest(unittest.TestCase):
                       'accounts': [{'id': 'openclaw-gateway', 'service': 'gateway'}]}  # every Machine has its gateway
             path = Path(folder) / 'config.json'
             path.write_text(json.dumps(config))
-            code = (f'import os,sys;os.environ["HOME"]={folder!r};sys.path.insert(0,".");import assistant,message_seal;'
+            code = (f'import os,sys;os.environ["HOME"]={folder!r};sys.path.insert(0,".");import assistant;from machine import message_seal;'
                     f'message_seal.load_key({config["database"]!r}, create=True);assistant.Store({config["database"]!r}, protect=True)')
             subprocess.run([sys.executable, '-c', code], cwd=ROOT, check=True, capture_output=True, timeout=60)
             run = lambda: subprocess.run([sys.executable, 'sandbox/load.py', '--machine', str(path)], cwd=ROOT,

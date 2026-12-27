@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import machine.main as machine_main
-import message_seal
+from machine import message_seal
 from machine.store import seal_all
 from machine.graph import core as graph
 from machine.search import embeddings as emb, recall_index

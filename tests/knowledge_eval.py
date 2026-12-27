@@ -91,7 +91,7 @@ def with_memory(app):
 
 def agreement_snapshot(database, folder):
     """A disposable database for MCP's grant and activity writes. The supplied database stays read-only."""
-    import message_seal
+    from machine import message_seal
     source = Path(database).expanduser().absolute()
     target = Path(folder) / 'events.sqlite'
     with closing(sqlite3.connect(source.as_uri() + '?mode=ro', uri=True)) as reader, closing(sqlite3.connect(target)) as writer:

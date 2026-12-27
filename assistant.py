@@ -72,7 +72,7 @@ from machine import notify
 from machine.todos import clear_pace
 from machine import todo_areas
 from machine.sources import mail_attachments
-import message_seal
+from machine import message_seal
 from machine.sources import enrichment
 from machine.fleet import core as fleet
 from machine.fleet import reviews as fleet_reviews
@@ -118,7 +118,7 @@ from machine import qr
 from machine.sources.reading import (CALENDAR_SERVICES, MAIL_SERVICES, MICROSOFT_SERVICES, SourceError, credential, gog_read,  # noqa: F401
                      gog_signed_in_since, gog_signin_command, gog_token_path, mail_account, mailbox_name, owner_credential,
                      rate_limited, transient, upstream_busy)  # reading the owner's sources: errors, credentials, Google and Microsoft
-import browser_login
+from machine.setup import browser_login
 import browser_viewer
 import preparation_state
 from machine.models import budget as model_budget
