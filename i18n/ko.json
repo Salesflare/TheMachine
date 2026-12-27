@@ -6334,6 +6334,9 @@
  "Removed on {}": "{}에 삭제됨",
  "Removed the line.": "줄을 삭제했어요.",
  "Removed {}": "{}에 삭제됨",
+ "Removed {} notes that were too private": {
+  "other": "너무 사적인 메모 {}개를 삭제했어요"
+ },
  "Removed {}’s role": "{}의 역할을 삭제했어요",
  "Removed “{}” from what I’ve learned": "배운 점에서 “{}”을(를) 삭제했어요",
  "Removed, confirmed": "삭제됨, 확인 완료",

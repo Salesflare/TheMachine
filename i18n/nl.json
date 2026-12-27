@@ -6408,6 +6408,10 @@
  "Removed on {}": "Verwijderd op {}",
  "Removed the line.": "De regel is verwijderd.",
  "Removed {}": "{} verwijderd",
+ "Removed {} notes that were too private": {
+  "one": "{} notitie verwijderd die te privé was",
+  "other": "{} notities verwijderd die te privé waren"
+ },
  "Removed {}’s role": "Rol van {} verwijderd",
  "Removed “{}” from what I’ve learned": "“{}” verwijderd uit wat ik geleerd heb",
  "Removed, confirmed": "Verwijderd, bevestigd",

@@ -473,6 +473,16 @@ def same_back(db, fact_id, ids, said, before):
     db.execute('UPDATE facts SET confirmed_at=? WHERE id=? AND confirmed_at=?', (before, int(fact_id), said))
 
 
+def private_out(db, ids):
+    """Notes too private to keep (machine/learning/private_out.py): set aside as 'private:<id>', never deleted, so nothing reads them."""
+    db.executemany("UPDATE facts SET removed_at=?,merged_into='private:'||id WHERE id=? AND removed_at IS NULL", [(now(), int(i)) for i in ids])
+
+
+def private_back(db, ids):
+    """Undo of private_out: the ones still set aside that way are current again."""
+    db.execute("UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into='private:'||id AND id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))
+
+
 def history_to_owner(db, moves, at):
     """Notes from history kept with one record that are only about the owner become the owner's own (machine/learning/history_untie.py):
     off that page (the pass's own link ends), in their area (scope 'area') and as private as it was there (side, set by

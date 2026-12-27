@@ -6334,6 +6334,9 @@
  "Removed on {}": "{}に削除",
  "Removed the line.": "行を削除しました。",
  "Removed {}": "{}に削除",
+ "Removed {} notes that were too private": {
+  "other": "プライベートすぎるメモを{}件削除しました"
+ },
  "Removed {}’s role": "{}の役割を削除しました",
  "Removed “{}” from what I’ve learned": "「{}」を学習した内容から削除しました",
  "Removed, confirmed": "削除済み、確認済み",

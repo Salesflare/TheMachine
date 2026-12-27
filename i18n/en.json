@@ -6485,6 +6485,10 @@
  "Removed on {}": "Removed on {}",
  "Removed the line.": "Removed the line.",
  "Removed {}": "Removed {}",
+ "Removed {} notes that were too private": {
+  "one": "Removed {} note that was too private",
+  "other": "Removed {} notes that were too private"
+ },
  "Removed {}’s role": "Removed {}’s role",
  "Removed “{}” from what I’ve learned": "Removed “{}” from what I’ve learned",
  "Removed, confirmed": "Removed, confirmed",

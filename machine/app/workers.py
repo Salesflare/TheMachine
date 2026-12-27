@@ -19,6 +19,7 @@ from machine.people import fact_sort, fact_ties
 from machine.sources import google_api
 from machine.learning import facts_once
 from machine.learning import history_untie
+from machine.learning import private_out
 from machine.skills import learned_renames
 from machine.help import chat as help_chat
 import model_check
@@ -921,6 +922,7 @@ class WorkersApp:
             since = self.__dict__.get('workers_since')
             self.store.voice_study_due(starting=since is not None and time.monotonic() - since < VOICE_STUDY_AFTER)
             self.store.tune_due()  # keep learning from edits, dismissals, snoozes and chat corrections (machine/learning/loop.py)
+            self.fact_ties_step(private_out, 'private-out')  # one time, first: private notes kept from their own messages go (machine/learning/private_out.py)
             self.fact_ties_step()  # one time, after the name pass: loose facts tied to who they are about (machine/people/fact_ties.py)
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
             if feature_flags.on(self.config, fact_sort.FLAG):
