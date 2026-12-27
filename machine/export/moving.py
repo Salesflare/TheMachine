@@ -38,6 +38,7 @@ from pathlib import Path, PurePosixPath
 
 from machine.export import chat_mirrors
 import message_seal
+from machine.store import seal_all
 import portable
 from machine.chat_stores import telegram_store
 import timeutil
@@ -685,7 +686,7 @@ def _open_messages(copy, original):
             raise MoveError('The messages in this database are sealed and their key is missing; nothing was exported.')
         message_seal.attach(db, message_seal.Sealer(key))
         with db:
-            message_seal.unprotect(db)
+            seal_all.unprotect(db)
         db.execute('VACUUM')
 
 

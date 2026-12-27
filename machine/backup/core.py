@@ -60,6 +60,7 @@ import threading
 from machine.backup import apart
 from machine.export import chat_mirrors
 import message_seal
+from machine.store import seal_all
 import portable
 import timeutil
 
@@ -1560,7 +1561,7 @@ def _open_tree(tree, key):
                     raise BackupError('The messages in this backup are sealed and it holds no copy of their key')
                 message_seal.attach(db, message_seal.Sealer(key))
                 with db:
-                    message_seal.unprotect(db)
+                    seal_all.unprotect(db)
                 db.execute('VACUUM')
         elif message_seal.is_sealed_file(path):
             if not key:
