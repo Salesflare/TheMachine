@@ -218,8 +218,7 @@ def search(db, query, limit=3, *, visible=None, records=(), per_doc=passages.PER
         'JOIN result_files f ON f.id=p.file_id JOIN suggestions s ON s.id=f.suggestion_id '
         'LEFT JOIN result_passage_state st ON st.file_id=p.file_id '
         'WHERE result_passage_search MATCH ? AND f.text IS NOT NULL ORDER BY rank LIMIT ?', (match, passages.POOL)).fetchall()
-    stamp = _stamp()
-    rows = [r for r in rows if not (r['deliver_after'] and r['deliver_after'] > stamp) and (visible is None or visible(r))]
+    rows = [r for r in rows if visible is None or visible(r)]
     if not rows:
         return []
     on = {sid: doc_links.todo_records(db, r) for sid, r in {r['suggestion_id']: r for r in rows}.items()}
@@ -261,7 +260,7 @@ def whole(db, file_id):
     r = db.execute('SELECT f.id,f.suggestion_id,f.job_id,f.path,f.text,f.seen_at,s.title,s.account_ids,s.area,s.deliver_after,s.event_ids,s.project,s.status,'
                    'coalesce(st.own,0) AS own FROM result_files f JOIN suggestions s ON s.id=f.suggestion_id '
                    'LEFT JOIN result_passage_state st ON st.file_id=f.id WHERE f.id=? AND f.text IS NOT NULL', (file_id,)).fetchone()
-    if not r or (r['deliver_after'] and r['deliver_after'] > _stamp()):
+    if not r:
         return None
     return {'file_id': r['id'], 'suggestion_id': r['suggestion_id'], 'path': r['path'], 'text': r['text'], 'at': r['seen_at'], 'row': r,
             'todo': {'id': r['suggestion_id'], 'title': ' '.join(str(r['title'] or '').split()),
@@ -329,6 +328,12 @@ def _fit(found, room, line_of, how):
     return lines
 
 
+def _held(row):
+    """Its to-do waits for its time (deliver_after): other work of The Machine leaves its results alone until then. The
+    owner's Ask and a connected AI find them, as the dashboard shows the to-do."""
+    return bool(row['deliver_after'] and row['deliver_after'] > _stamp())
+
+
 def prep_room(notes, room):
     """What a preparation's results may take: what its notes block left of the notes' room (room), at most PREP_CHARS, so the
     two together never take more than the notes alone could."""
@@ -357,7 +362,7 @@ def prep_lines(app, suggestion_id, room):
                                            'ORDER BY occurred_at DESC LIMIT 5', (json.dumps(own),))] if own else []
         query = related_query(row['title'], titles)
         found = search(db, query, PREP_RESULTS, records=doc_links.todo_records(db, row),
-                       visible=lambda r: r['suggestion_id'] != suggestion_id
+                       visible=lambda r: r['suggestion_id'] != suggestion_id and not _held(r)
                        and todo_areas.current(r['account_ids'], accounts, pinned=r['area']) == area) if query else []
     head = f"\n\nEarlier results of The Machine's own work in this area that may bear on it (file in the workspace). {MARK}\n"
     lines = _fit(found, min(room, PREP_CHARS) - len(head), lambda p: line(p, query), lambda p: 'about' if p['linked'] else 'match')
@@ -377,7 +382,7 @@ def routine_lines(app, asked, room):
 
     def visible(r):
         area = todo_areas.current(r['account_ids'], accounts, pinned=r['area'])
-        return area in scope if scope is not None else area not in (None, todo_areas.PERSONAL)
+        return not _held(r) and (area in scope if scope is not None else area not in (None, todo_areas.PERSONAL))
     with app.store.connect() as db:
         found = search(db, query, ROUTINE_RESULTS, visible=visible)
     head = f"Earlier results of The Machine's own work that share this routine's words. {MARK}\n"

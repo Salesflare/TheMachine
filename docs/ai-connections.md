@@ -544,8 +544,9 @@ before the log began says so (`note`). Only the versions it lists are loaded, an
 lists it under `done`, first, and never under `open`; `get_graph_record`, `list_events`' due to-dos, the brief's new
 to-dos and the to-do events leave it out. `get_todo` still gives it, as `looks done`.
 
-**Prepared ahead.** A to-do prepared ahead (`deliver_after` still to come) is not on the owner's screen yet:
-`list_todos` leaves it out, `get_todo` answers "No such to-do here", and `why_not` counts it as none.
+**Held for later.** A work to-do made in the evening or on a day off waits for the next work morning before it notifies
+(`deliver_after`). The hold is only about notifications: the dashboard shows the to-do at once, and so does every tool here
+(`list_todos`, `get_todo`, `add_todo_context`, `dismiss_todo`, `why_not`). Only the to-do events wait for its time.
 
 **why_not** (Read, with Messages on) takes a message id, or a page of its thread with `thread` true (the same `before` and `after` cursors as `read_thread`). For each:
 whether a to-do came of it (and which, when this connection may see it), the review's kept reason (`review_whys`, via
@@ -677,7 +678,7 @@ them to the kept connection.
 
 | Event | When | Data |
 |---|---|---|
-| `todo.created` | a new to-do that needs the owner: open, not snoozed, visible now, in the connection's area | `todo_id`, `title`, `area`, `why` (280 characters of its body), `link` |
+| `todo.created` | a new to-do that needs the owner: open, not snoozed, not held for later, in the connection's area | `todo_id`, `title`, `area`, `why` (280 characters of its body), `link` |
 | `meeting.briefing_ready` | a meeting's briefing is made, from a day before it starts | `todo_id`, `title`, `area`, `starts_at`, `link` |
 | `promise.due` | a promise, the owner's or made to them, is due tomorrow: from the owner's morning hour the day before | `promise_id`, `direction`, `who`, `what`, `due`, `todo_id` |
 

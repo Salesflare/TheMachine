@@ -255,12 +255,11 @@ def outcome(db, todo):
     return out
 
 
-def why_not(db, config, rows, rules, todo_ok, todo_source, now):
+def why_not(db, config, rows, rules, todo_ok, todo_source):
     """why_not for messages this connection may read (rows, as Store.events gives them): for each, the to-dos built on
     it, or why none came of it: the latest review's kept reason, the first pass setting it aside, or that no finished
     review read it yet; and the review's kept lines from the proposal log, newest first. todo_ok(row) -> whether this
-    connection may see a to-do; todo_source(row) -> how its title is marked (get_todo's own). A to-do prepared ahead
-    (deliver_after after `now`) is not on the owner's screen yet, so it counts as none, as list_todos hides it."""
+    connection may see a to-do; todo_source(row) -> how its title is marked (get_todo's own)."""
     ids = [r['id'] for r in rows]
     said = missed_work.reviews_said(db, ids, TEXT_CHARS)
     logged = {}
@@ -271,7 +270,7 @@ def why_not(db, config, rows, rules, todo_ok, todo_source, now):
     todos = {}
     if ids:
         for t in db.execute('SELECT s.*,j.value event_id FROM suggestions s, json_each(s.event_ids) j WHERE j.value IN (SELECT value FROM json_each(?)) '
-                            "AND NOT (coalesce(s.deliver_after,'')>?) ORDER BY s.created_at", (json.dumps(ids), now)):
+                            'ORDER BY s.created_at', (json.dumps(ids),)):
             todos.setdefault(t['event_id'], []).append(t)
     out = []
     for r in rows:

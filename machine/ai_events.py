@@ -440,12 +440,14 @@ def prune(db):
 # ------------------------------------------------------------------ what happened (the App's data, each connection's view)
 
 def _visible_at(row):
+    """When to tell of a to-do: once made, or when its hold ends (deliver_after). An event is a notification, so it waits
+    for the owner's hours like the others; list_todos and get_todo give the to-do from the start."""
     made, held = _when(row['created_at']), _when(row['deliver_after'])
     return max(made, held) if made and held else made
 
 
 def todos_created(app, db, connection, args, since, at):
-    """(item, moment, data, todo id) of to-dos that came on the owner's screen since: open, not snoozed, in the area,
+    """(item, moment, data, todo id) of to-dos whose time to be told came since (_visible_at): open, not snoozed, in the area,
     never one an AI added (loops), nor one that looks done (in Done on the dashboard, machine/cards.looks_done). Text
     as get_todo gives it (marked when it came from others)."""
     from machine import todo_states
@@ -467,7 +469,7 @@ def todos_created(app, db, connection, args, since, at):
 
 def briefings_ready(app, db, connection, args, since, at):
     """A meeting starting within the next day whose briefing (machine/briefings/prep.py: a to-do) is open and in the area: once
-    the briefing is on the screen and the meeting is a day away; not one that looks done (machine/cards.looks_done)."""
+    the briefing may be told of (_visible_at) and the meeting is a day away; not one that looks done (machine/cards.looks_done)."""
     from machine import todo_states
     from machine.cards import looks_done
     ids, want = app.ai_accounts(connection, args.get('area'))
