@@ -596,7 +596,7 @@ OWN_QUESTION = {
     'en': ('Send this reply to Dana by email?', 'Shall I send it to Dana?', 'Shall I send it?', 'Should I send this email to Dana now?',
            'Do you want me to send this reply to Dana by email?', 'Would you like me to send it to Dana?', 'Ready to send this to Dana?',
            'Want me to go ahead and send it to Dana?', 'Say yes to send it to Dana.', 'Send this reply to Dana by e-mail? Is that okay?',
-           'Okay, shall I send this reply about the offsite to Dana, with Kim in cc?', 'Can I send it off to Dana?', 'Send this reply to Danna by email? Mm-hm.',),
+           'Okay, shall I send this reply about the offsite to Dana, with Kim in cc?', 'Can I send it off to Dana?', 'Send this reply to Dana by email? Mm-hm.',),
     'nl': ('Zal ik dit antwoord per e-mail naar Dana sturen?', 'Zal ik het naar Dana versturen?', 'Dit antwoord naar Dana mailen?',
            'Mag ik dit antwoord naar Dana verzenden?', 'Wil je dat ik dit antwoord via e-mail naar Dana stuur?', 'Stuur ik dit antwoord per mail naar Dana?',
            'Dit antwoord per e-mail aan Dana versturen?', 'Zeg ja om het naar Dana te versturen.', 'Zal ik dit bericht zo naar Dana sturen?',),
@@ -760,10 +760,25 @@ class Api(unittest.TestCase):
             self.assertFalse(t.asked_draft('See you then. ' + text, 'Send this reply to Dana by email?', [draft], list(t.SPOKEN)), text)
         self.assertTrue(t.asked_draft('Shall I send “Dinner tomorrow” to Dana?', 'Send this reply to Dana by email?', [draft], ['en']))   # its subject, in full
 
+    def test_another_name_however_alike_is_another_question(self):
+        draft = lambda *to: {'to': list(to), 'subject': 'Re: Offsite', 'text': 'Thursday works. See you then.'}  # noqa: E731
+        both, three = 'Send this message to Sam and Kim on WhatsApp?', 'Send all 3, to Sam, Kim and Robin?'
+        for voice, question, drafts, own in (
+                ('Send this reply to Marina by email?', 'Send this reply to Marina by email?', [draft('Marina')], True),
+                ('Send this reply to Martina by email?', 'Send this reply to Marina by email?', [draft('Marina')], False),
+                ('Send this reply to Janssen by email?', 'Send this reply to Jansen by email?', [draft('Jansen')], False),
+                ('Отправить этот ответ Дане?', 'Send this reply to Dan by email?', [draft('Dan')], False),
+                (both, both, [draft('Sam', 'Kim')], True), ('Send it?', both, [draft('Sam', 'Kim')], True),
+                ('Send this message to Sam and Tim on WhatsApp?', both, [draft('Sam', 'Kim')], False), ('Send this message to Sam on WhatsApp?', both, [draft('Sam', 'Kim')], False),
+                (three, three, [draft('Sam'), draft('Kim'), draft('Robin')], True), ('Send all three?', three, [draft('Sam'), draft('Kim'), draft('Robin')], True),
+                ('Send this to Sam?', three, [draft('Sam'), draft('Kim'), draft('Robin')], False)):
+            self.assertEqual(t.asked_draft(voice, question, drafts, ['en', 'ru']), own, voice)
+
     def test_the_small_model_settles_what_the_words_leave_open(self):
-        lines = 'english: Good to go out like this?\nasks: do_it\nwhat: same\nwhen: now\nto: Danna\nversion: same\nway: same\npeople: same\nwho: assistant\nbesides: no\nchoice: no'
+        lines = 'english: Good to go out like this?\nasks: do_it\nwhat: same\nwhen: now\nto: Dana\nversion: same\nway: same\npeople: same\nwho: assistant\nbesides: no\nchoice: no'
         for says, status in ((lines, 'queued'), (lines.replace('now', 'later'), 'unclear'), (lines.replace('do_it', 'opinion'), 'unclear'), (lines.replace('version: same', 'version: other'), 'unclear'),
-                             (lines.replace('people: same', 'people: other'), 'unclear'), (lines.replace('choice: no', 'choice: yes'), 'unclear'), (lines.replace('Danna', 'none'), 'queued'), (lines.replace('Danna', 'Daan'), 'unclear'), (lines.replace('Danna', 'Dan'), 'unclear'), (lines.replace('Danna', 'Dana, Kim'), 'unclear'),
+                             (lines.replace('people: same', 'people: other'), 'unclear'), (lines.replace('choice: no', 'choice: yes'), 'unclear'), (lines.replace('Dana', 'none'), 'queued'), (lines.replace('Dana', 'Danna'), 'unclear'), (lines.replace('Dana', 'Dan'), 'unclear'), (lines.replace('Dana', 'Dana, Kim'), 'unclear'),
+                             ('english: Shall I send it tomorrow?\n' + lines, 'unclear'),
                              (lines.replace('what: same', 'what: other'), 'unclear'), (lines + '\nwhen: later', 'unclear'), (lines.replace('besides: no', 'besides: yes'), 'unclear'), (lines.replace('who: assistant', 'who: owner'), 'unclear'),
                              (lines.replace('way: same\n', ''), 'unclear'), ('same', 'unclear'), ('', 'unclear'), (RuntimeError, 'unclear'), (None, 'unclear')):
             with self.subTest(says=says):
