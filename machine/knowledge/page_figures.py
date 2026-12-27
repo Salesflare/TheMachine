@@ -15,7 +15,7 @@ from machine import connection_state
 # in "Oak 365 45.0%, Rule 1, Inc 9.0%" only a number with one decimal, and the sign the line ends with, is a share.
 SHARES = ('Competitors', 'By AI model')
 COUNTS = ('Most cited sources', 'Top searches', 'Top pages')
-SHARE = r'(.{1,200}?) (\d[\d,]{0,20}\.\d){}(?:, |$)'
+SHARE = r'(.{{1,200}}?) (\d[\d,]{{0,20}}\.\d){}(?:, |$)'  # for format(): its own braces are doubled
 COUNT = re.compile(r'(.{1,200}?) \((\d[\d,]{0,20}) ([^()]{0,60})\)(?:, |$)')  # "oak.example (6,246 answers)"
 ONE = re.compile(r'(-?\d[\d,]*(?:\.\d+)?)(%?)(?: .*)?')  # "12.3% (mentioned in 14 of 138 AI answers)", "42.3 of 100"
 WHOLE = 100  # a share or a score above it can't be right: left out
