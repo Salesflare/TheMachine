@@ -406,6 +406,7 @@ class StoreCore:
             # Matches the same bill on another Family member's Machine when it has no IBAN and reference (family_done.sources)
             if 'bill' not in columns:
                 db.execute('ALTER TABLE suggestions ADD COLUMN bill TEXT')
+            db.execute('CREATE INDEX IF NOT EXISTS suggestions_bills ON suggestions(id) WHERE bill IS NOT NULL')  # the few that are one (search/new_account.py)
             # The teammate the review offers the to-do to, as the Fleet member ({"fleet", "member_id"}): its Hand off starts with them
             if 'handoff_to' not in columns:
                 db.execute('ALTER TABLE suggestions ADD COLUMN handoff_to TEXT')

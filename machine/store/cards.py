@@ -13,6 +13,7 @@ import uuid
 from machine import chat_files
 import deletion_reach
 from machine.fleet import family_done
+from machine.search import new_account
 from machine.graph import card_lead, core as graph
 import i18n
 from machine.todos import org as todo_org
@@ -689,6 +690,18 @@ def set_bill(db, suggestion_id, bill):
     """The bill a review read for a to-do (family_done.bill_fields JSON), sealed like its text: a Family member's to-do
     for the same bill matches on it when it has no IBAN and reference (family_done.bill_key)."""
     db.execute('UPDATE suggestions SET bill=? WHERE id=?', (bill, suggestion_id))
+
+
+def say_new_account(store, suggestion_id):
+    """The line on a to-do whose bill names another bank account than its sender gave before (machine/search/new_account.py), first in
+    its text. Read before the write starts, so it holds up nobody."""
+    with store.connect() as db:
+        said = new_account.line(db, suggestion_id, store.own_addresses())
+        if said:
+            db.execute('BEGIN IMMEDIATE')
+            body = db.execute('SELECT body FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()['body']
+            db.execute('UPDATE suggestions SET body=? WHERE id=?', (new_account.on_top(body, said, 5000), suggestion_id))
+    return said or ''
 
 
 def offer_merge(db, own, other_id):
