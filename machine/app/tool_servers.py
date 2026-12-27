@@ -15,12 +15,13 @@ What was used, and what a session runs without: machine/store/tool_server_use.py
 import datetime as dt
 import json
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from machine.people import follow_ups
 from machine.knowledge import gbrain
 from machine.sending import github_route
-from machine import kept_answer, own_address
+from machine import kept_answer, openclaw_off, own_address
 from machine.app import start_message
 from machine.config import LOG
 from machine.credentials import openclaw_side
@@ -83,6 +84,17 @@ def note(names, suggestion_id, job_id):
 
 class ToolServersApp:
     ACTIONS = {}
+
+    def ai_openclaw(self):
+        """With an OpenClaw of the owner's on this computer, this Machine's addresses for it: `local`, for a dashboard opened on this computer,
+        and `own`, the dashboard's, for one opened elsewhere ('' without). Else None: then OpenClaw takes the address other AIs do."""
+        if self.config.get('manage_url'):
+            return None
+        settings = Path.home() / '.openclaw/openclaw.json' if openclaw_off.never(self.config) else openclaw_side.settings_file(self.config)
+        if not settings.is_file():
+            return None
+        own = self.ai_issuer()
+        return {'local': own_address.local(self.config), 'own': own + '/mcp' if own.startswith('https://') else ''}
 
     def servers_left_out(self, job, request, start):
         """The servers this run starts without. Switches a session that ran without some back, too: request

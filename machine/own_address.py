@@ -77,6 +77,12 @@ def ours(config, server, name=''):
     return name == NAME or asked in {str(h).lower().removesuffix(':443') for h in (config.get('dashboard_host'), *(config.get('dashboard_aliases') or ())) if h}
 
 
+def asked_here(headers):
+    """Whether a program on this computer asked, at its own address: no web page (Origin), and nothing passed on by Tailscale or a proxy."""
+    return bool(re.fullmatch(r'(127\.0\.0\.1|localhost|\[::1\])(:\d+)?', headers.get('Host') or '')) \
+        and not any(headers.get(h) for h in ('Origin', 'Forwarded', 'X-Forwarded-For', 'X-Forwarded-Host', 'Tailscale-User-Login'))
+
+
 def from_plugins(folder):
     """{name: its settings} of the tool servers that plugins installed in OpenClaw bring along: our Claude plugin has one. They aren't in
     openclaw.json. folder: OpenClaw's own."""

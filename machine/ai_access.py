@@ -1660,7 +1660,7 @@ def remove(db, connection_id):
 
 def new_key(db, name, level, area, expiry, messages=False, here_only=False):
     """Add a key: a connection signed in with a key instead of OAuth. The key is returned once and kept only hashed. here_only: it works
-    only for a program on this computer, at its own address (App.ai_mcp)."""
+    only for a program on this computer, at its own address (App.ai_mcp, own_address.asked_here)."""
     if level not in ('read', 'draft') or area not in AREAS or expiry not in EXPIRY_DAYS:
         raise OwnerError('Pick the access, the area and how long')
     key, at = KEY_PREFIX + secrets.token_urlsafe(32), _now()

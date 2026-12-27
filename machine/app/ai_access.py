@@ -21,7 +21,6 @@ import threading
 import time
 import urllib.parse
 import uuid
-from pathlib import Path
 
 from machine import ai_access
 from machine.ai import apps as ai_apps
@@ -74,8 +73,7 @@ from machine import services
 from machine.sources.coding_chats import ACCOUNT_IDS as CODING_ACCOUNTS, SERVICES as CODING_TOOLS, enabled as coding_on, private_card, upload as coding_upload
 from machine.app.review import first_eta_minutes
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
-from machine import openclaw_off, own_address
-from machine.credentials import openclaw_side
+from machine import own_address
 import timeutil
 
 OPEN = todo_states.OPEN_NOT_SNOOZED  # list_todos' "open": snoozed ones are their own status there (status=snoozed)
@@ -150,17 +148,6 @@ class AiApp:
                 'send_notice': '' if any(ai_send_channels(self.config, db).values()) else i18n.t('Turn on notifications to hear about each send.'),
                 'hosted': bool(self.config.get('manage_url')), 'reach': self.ai_reach(), 'openclaw': self.ai_openclaw(),
                 'coding': any(coding_on(self.config, tool) for tool in CODING_TOOLS)}  # a reader on: Upload coding chats can show
-
-    def ai_openclaw(self):
-        """With an OpenClaw of the owner's on this computer, this Machine's addresses for it: `local`, for a dashboard opened on this computer,
-        and `own`, the dashboard's, for one opened elsewhere ('' without). Else None: then OpenClaw takes the address other AIs do."""
-        if self.config.get('manage_url'):
-            return None
-        settings = Path.home() / '.openclaw/openclaw.json' if openclaw_off.never(self.config) else openclaw_side.settings_file(self.config)
-        if not settings.is_file():
-            return None
-        own = self.ai_issuer()
-        return {'local': own_address.local(self.config), 'own': own + '/mcp' if own.startswith('https://') else ''}
 
     # ------------------------------------------------------------------ the address for AIs, and pairing for it
 
@@ -455,16 +442,10 @@ class AiApp:
             status, out_headers, data = self.ai_json(error.status, {'error': error.error, 'error_description': error.description})
             return status, {**out_headers, **extra}, data
 
-    @staticmethod
-    def ai_here(headers):
-        """Whether a program on this computer asked, at its own address: no web page (Origin), and nothing passed on by Tailscale or a proxy."""
-        return bool(re.fullmatch(r'(127\.0\.0\.1|localhost|\[::1\])(:\d+)?', headers.get('Host') or '')) \
-            and not any(headers.get(h) for h in ('Origin', 'Forwarded', 'X-Forwarded-For', 'X-Forwarded-Host', 'Tailscale-User-Login'))
-
     def ai_mcp(self, headers, body, issuer, resource):
         with self.store.connect() as db:
             connection, why = ai_access.bearer(db, headers.get('Authorization'))
-        if connection and connection.get('here_only') and not self.ai_here(headers):
+        if connection and connection.get('here_only') and not own_address.asked_here(headers):
             connection, why = None, 'unknown'
         if why in ('missing', 'unknown'):
             meta = issuer + '/.well-known/oauth-protected-resource/mcp'
