@@ -1227,6 +1227,12 @@ def cmd_page_new(config, args):
     out_json(out) if args.json else print(out['said'])
 
 
+def cmd_connector_build(config, args):
+    if args.state:
+        return out_json(call(config, 'connector_build_state', {'job': args.state}))
+    out_json(call(config, 'connector_build', json.load(sys.stdin)))
+
+
 def cmd_skills_propose(config, args):
     body = sys.stdin.read() if args.file == '-' else Path(args.file).read_text()
     out = call(config, 'skill_propose', {'name': args.name or '', 'description': args.description or '', 'body': body, 'why': args.why or '',
@@ -1701,6 +1707,8 @@ def parser():
     c = add('page-new', 'With Pages on: a private page the owner asked for in a to-do chat, kept up to date from their messages',
             cmd_page_new)
     c.add_argument('--request', required=True, help='what the page should keep track of, in the owner\'s words')
+    c = add('connector-build', 'With connector writing on: have a new connector written, from what stands on stdin as JSON (used by a hosted Machine)', cmd_connector_build)
+    c.add_argument('--state', metavar='JOB', help='how that build stands')
     add('skills', 'Skills your agent follows: yours, proposed and shared ones (edit them on the dashboard: Learning, Skills)', cmd_skills)
     c = add('skills-propose', 'Propose a skill from repeated work; it stays off until the owner approves it on the dashboard. Check '
                               '`assistant skills` first: --update when one of theirs does the same job, --related when one is a separate job next to it, else --new',
