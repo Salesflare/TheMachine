@@ -116,8 +116,7 @@
  },
  "machine/app/new_cards.py": {
   "message_hits": 2,
-  "new_card": 1,
-  "owner_card_area": 1
+  "new_card": 1
  },
  "machine/app/one_turn.py": {
   "one_turn_ask": 1,
