@@ -22,6 +22,7 @@ from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
 from machine.cards import snooze_choices, snooze_due
+from machine.store import reply_waits
 from machine.chat import chat_draft
 from machine.config import LOG, WORKSPACE
 from machine.delivery.push import reminder_channels, reviews_start_by_themselves
@@ -898,6 +899,14 @@ class StatusApp:
             before = suggestion.get('due') and suggestion.get('status') not in todo_states.CLOSED and snooze_due(suggestion['due'], suggestion.get('due_at'), work)
             if before:
                 suggestion['snooze_due'] = before
+        try:
+            with self.store.connect() as db:
+                answers = reply_waits.names(db, cards, self.config['accounts'], self.__dict__.setdefault('_reply_names', {}))
+            for suggestion in cards:
+                if suggestion['id'] in answers:
+                    suggestion['snooze_reply'] = True  # its Snooze menu also has When they reply
+        except (sqlite3.Error, ValueError) as error:
+            LOG.warning('snooze until a reply error=%s', type(error).__name__)
         if getattr(self, 'agents', None):
             try:
                 with self.store.connect() as db:

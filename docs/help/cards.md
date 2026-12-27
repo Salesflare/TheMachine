@@ -44,7 +44,7 @@ When a message comes from an address that only looks like someone you know, like
 
 When a bill asks you to pay to another bank account than that sender gave before, its to-do says so first, and so does the payment step. You can still pay. Check with them first, in a way you already know, like a number you called before.
 
-A to-do still waiting on someone else, like a review or a reply, says **Waiting on:** that step. It sits in **Waiting on others** until a new message or its next check-in time brings it back. To wait only for their reply, ask for no reminder in the to-do's chat.
+A to-do still waiting on someone else, like a review or a reply, says **Waiting on:** that step. It sits in **Waiting on others** until a new message or its next check-in time brings it back. To wait only for their reply, pick **When they reply** under **Snooze**.
 
 A to-do waiting for a date goes under **Coming back later** and shows when it returns. If your Machine promised a check, it does the check then and brings back what it found. See [Snooze](snooze.md).
 
