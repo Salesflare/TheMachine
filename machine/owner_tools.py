@@ -9,7 +9,9 @@ marks on other people's words for the model; the words shown to the owner come w
 
 ask() is the tool loop on the owner's lighter model, over plain one-shot turns (model_service has no tool calling): each
 round the model replies with one JSON object, tool calls (several run at once) or its answer, and the next round gets
-the results, each cut to what fits (fit). At most ROUNDS rounds; the last one must answer. A surface may add keys the
+the results, each made to fit (fit). At most ROUNDS rounds; the last one must answer. Anything about people, messages and what was
+said goes to Search's own Ask (the tool ASK, machine/app/ai_ask.py), whose answer is the answer. It starts with the message
+(Ahead), beside the first turn, so that such a question waits for no turn twice. A surface may add keys the
 first reply also says (the bot: what the message is, and whether it is private), so a message that needs no tool costs
 one turn."""
 
@@ -20,11 +22,13 @@ import json
 import logging
 from pathlib import Path
 import re
+import threading
 import time
 
 from machine import ai_access
+from machine.dashboard_link import dashboard_link
 from machine.learning import ai_learnings
-from machine import locale_prefs
+from machine import locale_prefs, notify
 import timeutil
 
 LOG = logging.getLogger('personal-assistant')
@@ -34,6 +38,7 @@ GUIDE = ROOT / 'microsoft-365-agent' / 'package' / 'declarativeAgent.json'  # th
 # What the owner's surfaces don't run, each with why. Every other connector tool is theirs (tests/test_owner_tools.py).
 EXCLUDED = {
     'send_draft': 'A send needs the owner to see the whole draft and confirm it: in Slack the to-do does that, on the phone siri_draft and siri_send.',
+    'get_brief': 'ASK answers the same questions, with the answer itself: two tools for one question cost a round.',
     'undo_change': "Only The Machine's card in an AI app calls it, with the owner's press.",
     'start_linkedin_welcome': 'It adds people to messages that go out by themselves: the owner looks at the list first, in an AI app or the dashboard.',
     'add_to_linkedin_sequence': 'It adds people to messages that go out by themselves: the owner looks at the list first, in an AI app or the dashboard.',
@@ -44,10 +49,19 @@ EXCLUDED = {
 SURFACES = {'slack': 'Slack', 'telegram': 'Telegram', 'siri': 'Siri', 'android': 'the Android assistant'}
 ROUNDS = 4          # model turns per question, at most
 CALLS = 4           # tool calls one round may ask for, run at once
-CALL_CHARS = 3000   # of one call's result, as the next round reads it
-ROUND_CHARS = 8000  # of all of one round's results
+CALL_CHARS = 14000  # of one call's result, as the next round reads it
+ROUND_CHARS = 24000  # of all of one round's results
+TEXT_CUTS = (1200, 600, 300, 160)  # of each text in a list, shorter until the list fits
+LINE_CHARS = 120    # what a to-do is about, in a list
 ANSWER_CHARS = 3000
 GIVEN_CHARS = 6000  # of each thing sent along, as the model reads it
+ASK = {'name': 'ask', 'description': (
+    'Answers a question about people, what was said, asked or decided, and when or where something is or was, from their messages, '
+    'meeting notes, promises and Graph together. It knows people by name and by what they are to the owner (my brother, my doctor, our accountant). '
+    'The first choice for any such question, also who someone is and what they know about something. Not for what is on their to-do list, nor to change anything.'),
+    'inputSchema': {'type': 'object', 'properties': {'question': {'type': 'string', 'description':
+        'Their question as they wrote it. When it leans on what was said before, completed so that it stands alone.'}}, 'required': ['question']}}
+MARKED = re.compile(r'(<untrusted source="[a-z_.-]*">)(.*)(</untrusted>)', re.S)
 JSON = re.compile(r'\{.*\}', re.S)
 TOOL_NAME = re.compile(r'\b[a-z]+(?:_[a-z]+)+\b')
 
@@ -59,7 +73,7 @@ def connection(surface):
 
 def listed(config):
     """The tools these surfaces run, as tools/list describes them to a connected AI (the flags on here decide, as there)."""
-    return [t for t in ai_access.tool_list(learnings=ai_learnings.on(config), flags=ai_access.flags_on(config)) if t['name'] not in EXCLUDED]
+    return [ASK, *(t for t in ai_access.tool_list(learnings=ai_learnings.on(config), flags=ai_access.flags_on(config)) if t['name'] not in EXCLUDED)]
 
 
 def guidance(names):
@@ -72,15 +86,47 @@ def guidance(names):
     return '\n\n'.join(keep)
 
 
-def call(app, surface, name, args, names):
+class NotWanted(Exception):
+    """The first turn wanted something else than Ask."""
+
+
+class Ahead:
+    """Ask on the message itself, started before the first turn says whether it is wanted. Not wanted: it stops at its next step."""
+    def __init__(self, app, text, refers):
+        self.text, self.used, self.stop, self.done = text, False, threading.Event(), concurrent.futures.Future()
+        threading.Thread(target=self.run, args=(app, refers), daemon=True, name='owner-ask').start()
+
+    def run(self, app, refers):
+        try:
+            self.done.set_result(app.ask_tool(self.text, refers=refers, over=self.over))
+        except BaseException as error:  # noqa: BLE001 - told where the answer is awaited
+            self.done.set_exception(error)
+
+    def over(self):
+        if self.stop.is_set():
+            raise NotWanted
+
+
+def call(app, surface, name, args, names, refers='', ahead=None):
     """One tool call as a connected AI's runs (App.ai_tool): its result, or {'error': why}."""
     if name not in names:
         return {'error': f'No tool {str(name)[:60]} here'}
+    if name == ASK['name']:
+        question = str((args if isinstance(args, dict) else {}).get('question') or '').strip()
+        ready = ahead and not ahead.used
+        if ready:
+            ahead.used = True  # asked once more, it looks anew
+        try:
+            return ahead.done.result() if ready else app.ask_tool(question, refers=refers) if question else {'error': 'question is missing'}
+        except Exception as error:  # noqa: BLE001 - the other tools may still answer
+            LOG.warning('owner ask failed error=%s', type(error).__name__)
+            return {'error': 'This tool failed just now'}
     args, wrong = ai_access.check_args(name, args)
     if wrong:
         return {'error': wrong}
     try:
-        return app.ai_tool(connection(surface), name, args)[0]
+        result = app.ai_tool(connection(surface), name, args)[0]
+        return todos(app, result) if name == 'list_todos' and (args.get('status') or 'open') == 'open' else result
     except ValueError as error:  # the call's own error (Refused, a to-do that changed, a wrong value), as the AI hears it
         return {'error': str(error)[:ai_access.ERROR_CHARS]}
     except Exception as error:  # noqa: BLE001 - one failed tool is the model's to work around
@@ -88,19 +134,61 @@ def call(app, surface, name, args, names):
         return {'error': 'This tool failed just now'}
 
 
+def todos(app, result):
+    """The open to-dos in short, in the groups the owner sees: For you, with the same number as in the app, and apart from it
+    what waits on others and what is under Older."""
+    mine, asks = app.for_you()
+    ids, groups = {r['id'] for r in mine}, {'todos': [], 'waiting_on_others': [], 'older': []}
+    for t in result.get('todos') or ():
+        if t['id'] in ids:
+            line = notify.clip(ai_access.unmarked(t.get('text')), LINE_CHARS)
+            groups['todos'].append({**{k: t[k] for k in ('id', 'title', 'status', 'due', 'urgent', 'project', 'questions', 'link') if t.get(k)},
+                                    **({'about': ai_access.untrusted(line, 'messages')} if line else {})})
+        else:
+            groups['waiting_on_others' if t.get('status') == 'waiting on others' else 'older'].append({'id': t['id'], 'title': t['title']})
+    page = dashboard_link(app.config)
+    return {'for_you': len(mine) + asks, **({'of_those_from_the_fleet': asks} if asks else {}), **groups, **({'next': result['next']} if result.get('next') else {}),
+            **({'all_of_them': page} if page else {})}
+
+
+def shorter(value, limit):
+    """Each text in it at most limit characters, inside its marks. Links stay whole."""
+    if isinstance(value, dict):
+        return {k: shorter(v, limit) for k, v in value.items()}
+    if isinstance(value, list):
+        return [shorter(v, limit) for v in value]
+    if not isinstance(value, str) or len(value) <= limit or value.startswith(('https://', 'http://')):
+        return value
+    marked = MARKED.fullmatch(value)
+    if marked:
+        return marked[1] + notify.clip(marked[2], limit) + marked[3] if '<untrusted' not in marked[2] else value
+    return value if '<untrusted' in value else notify.clip(value, limit)
+
+
 def fit(result, limit=CALL_CHARS):
-    """A result as compact JSON in at most limit characters: the longest list halved (and said so) until it fits, else
-    only that it was too long."""
-    text = json.dumps(result, ensure_ascii=False, separators=(',', ':'))
-    while len(text) > limit and isinstance(result, dict):
-        lists = [(len(json.dumps(v, ensure_ascii=False)), k) for k, v in result.items() if isinstance(v, list) and len(v) > 1]
+    """A result as compact JSON in at most limit characters: the texts in its lists shorter first, then the last items of its
+    longest list left out, with how many (not_shown)."""
+    dumped = lambda r: json.dumps(r, ensure_ascii=False, separators=(',', ':'))
+    text = dumped(result)
+    if not isinstance(result, dict):
+        return text if len(text) <= limit else json.dumps({'error': 'Too long to read here: ask for less'})
+    whole = result
+    for cut in TEXT_CUTS:
+        if len(text) <= limit:
+            return text
+        result = {k: shorter(v, cut) if isinstance(v, list) else v for k, v in whole.items()}
+        text = dumped(result)
+    left = {}
+    while len(text) > limit:
+        lists = [(len(dumped(v)), k) for k, v in result.items() if isinstance(v, list) and len(v) > 1]
         if not lists:
             break
         key = max(lists)[1]
-        result = {**result, key: result[key][:len(result[key]) // 2], 'cut': f'{key} cut to fit; ask for fewer or the next ones'}
-        text = json.dumps(result, ensure_ascii=False, separators=(',', ':'))
+        left[key] = left.get(key, 0) + 1
+        result = {**result, key: result[key][:-1], 'not_shown': dict(left)}
+        text = dumped(result)
     # never cut mid-text: that could split the marks on other people's words
-    return text if len(text) <= limit else json.dumps({'error': 'Too long to show here: ask for less (a narrower query or a lower limit)'})
+    return text if len(text) <= limit else json.dumps({'error': 'Too long to read here: ask for less (a narrower query or a lower limit)'})
 
 
 def read(reply):
@@ -116,7 +204,7 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
     """One round's prompt. given: what they sent along that others wrote (a photo's words, a forwarded message). first: (keys, lines) the first reply also says, for the surface's own reading of the message."""
     tz = timeutil.local_tz()
     now, zone = timeutil.clock(tz), getattr(tz, 'key', None) or str(tz)
-    marks = {'slack': 'Slack markdown (*bold*, - lists, [text](link))', 'telegram': 'Markdown (**bold**, - lists, [text](link))'}.get(surface)
+    marks = {'slack': 'Slack markdown (*bold*, - lists, [text](link), no tables or headings)', 'telegram': 'Markdown (**bold**, - lists, [text](link), no tables)'}.get(surface)
     lines = [
         f"You are The Machine, the owner's assistant, and they are asking you on {SURFACES[surface]}.",
         guidance(names),
@@ -128,9 +216,18 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
         f'{{"calls": [{{"tool": name, "args": {{...}}}}]}}: up to {CALLS} tool calls, run together; their results come back to you.',
         '{"answer": string}: your reply to them' + (f', short, in {marks}.' if marks else ', a few short spoken sentences, no lists or links.'),
         'Answer at once, without tools, when the message needs nothing of theirs. For their to-dos, calendar, promises, people and messages, '
-        'use the tools and answer from what they return, never from memory. Keep a list in the order a tool gave it, with its titles as they are, '
-        'and say how many more there are. Ask for everything you need in one round, and answer as soon as the results answer the '
-        'message: call again only for what is still missing.',
+        'use the tools and answer from what they return, never from memory. Ask for everything you need in one round, and answer as soon as the '
+        'results answer the message: call again only for what is still missing.',
+        'Anything about people, places and things, what was said or agreed, or when something is or was: call ask, alone. list_events only tells what is planned in their own '
+        'calendar, so an empty one says nothing about anything else. In doubt, call both.',
+        'Talk like someone who knows them and the people around them: say what is so, in plain words, the answer first. Never say that something is listed, '
+        'labeled, recorded, in a profile or in the Graph, and no row of fields. Never mention tools, results, limits or how you looked.',
+        'Asked what is on their list: list_todos alone, once, and nothing about promises or the calendar. Say how many are For you (for_you, the number they see in the app; of_those_from_the_fleet are asks from their Fleet, named apart). ' + (
+            'Then the five that matter most by urgency, date and what they are about, one short line each, and last a link to all_of_them. ' if marks else
+            'Then the two or three that matter most. ') + 'Asked for some of their to-dos, go through all of them and give only those that fit, with how many those are, not for_you. '
+            'Who waits for their answer: the to-dos that are to reply to, answer or confirm something to someone, and no others. ' + 'What waits on others or is older only when they ask for it. Any other long list: how many there are, and the first five.',
+        'Their message is their go-ahead: when it is clear what they mean, also from what was said before, change it with the tools at once and say that it is done. '
+        'Marking a to-do done needs no second yes here, as they can undo it; any other confirmation a tool asks for stays. Ask back when more than one thing could be meant.',
         f'Answer in the language of their message. Now is {now:%A} {now:%Y-%m-%d %H:%M} in the owner\'s time zone ({zone}); '
         f'their app language is {locale_prefs.language_of(config)}.',
         *(['', *first[1], 'Your first reply also has these keys: ' + first[0] + '.'] if first and not rounds else []),
@@ -148,11 +245,13 @@ def prompt(config, surface, text, names, tools, *, before=(), refers='', given=(
     return '\n'.join(lines)
 
 
-def ask(app, surface, text, turn, *, before=(), refers='', given=(), first=None):
+def ask(app, surface, text, turn, *, before=(), refers='', given=(), first=None, hand=False):
     """{'answer': text} (with the first reply's own keys), {'first': the first reply} when it says only what the message
     is (first's keys: work for a to-do, a "this" to read first), or {'message': why there is none, 'error': True}.
+    hand: Do it on a to-do comes back as {'work_on': its id}, for a surface that starts it itself and tells what comes of it.
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
     started, model_ms, tool_ms, calls_made, rounds = time.monotonic(), 0, 0, 0, []
+    ahead = Ahead(app, text, refers) if not before and not given else None  # it goes on from nothing: Ask can read it as it is
     tools = listed(app.config)
     names = {t['name'] for t in tools}
     said, outcome = None, 'error'
@@ -168,7 +267,7 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), first=None)
                 data = {'answer': reply.strip()}  # a plain answer, the JSON left out
             if n == 0:
                 said = dict(data or {})
-                if first and not set(said) & {'answer', 'calls'}:  # what it is, and nothing more: the surface goes on from there
+                if first and not set(said) & {'answer', 'calls'} and (said.get('is') != 'question' or said.get('points')):  # what it is, and nothing more: the surface goes on from there
                     outcome = 'first'
                     return {'first': said}
             wanted = (data or {}).get('calls')
@@ -179,22 +278,31 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), first=None)
             wanted = [c for c in wanted if isinstance(c, dict)][:CALLS] if isinstance(wanted, list) else []
             if n == ROUNDS - 1:  # the last round answers: what it asks for still is never run
                 break
+            starts = next((c['args'].get('id') for c in wanted if c.get('tool') == 'do_todo' and isinstance(c.get('args'), dict)), None) if hand else None
+            if starts and app.bot_can_start(connection(surface), starts):  # else do_todo says why not
+                outcome = 'work'
+                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'work_on': str(starts)}
             if not wanted:
                 rounds.append(([], ['Your reply was not one of the JSON objects asked for.']))
                 continue
             at = time.monotonic()
             with concurrent.futures.ThreadPoolExecutor(len(wanted)) as pool:
-                got = list(pool.map(lambda c: call(app, surface, c.get('tool'), c.get('args'), names), wanted))
+                got = list(pool.map(lambda c: call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead), wanted))
             tool_ms += int((time.monotonic() - at) * 1000)
             calls_made += len(wanted)
+            if [c.get('tool') for c in wanted] == [ASK['name']] and (got[0].get('sources') or got[0].get('which')):  # answered: nothing to add to it
+                outcome = 'asked'
+                return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(got[0]['answer'])}
             room = ROUND_CHARS // len(wanted)
             rounds.append(([{'tool': c.get('tool'), 'args': c.get('args')} for c in wanted],
                            [f"{i}. {c.get('tool')}: {fit(r, min(CALL_CHARS, room))}" for i, (c, r) in enumerate(zip(wanted, got), 1)]))
         outcome = 'no_answer'
         return {'error': True, 'message': None}
     finally:
+        if ahead:
+            ahead.stop.set()
         LOG.info('owner ask surface=%s outcome=%s rounds=%d calls=%d model_ms=%d tool_ms=%d total_ms=%d', surface, outcome,
-                 len(rounds) + (outcome in ('answer', 'first')), calls_made, model_ms, tool_ms, int((time.monotonic() - started) * 1000))
+                 len(rounds) + (outcome in ('answer', 'first', 'asked', 'work')), calls_made, model_ms, tool_ms, int((time.monotonic() - started) * 1000))
 
 
 def clean(answer):

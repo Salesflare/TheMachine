@@ -369,6 +369,11 @@ class WearBackendTest(unittest.TestCase):
         self.app.fleet = type('Fleet', (), {'summary': lambda self: {'on': True, 'waiting': 2}})()
         self.addCleanup(lambda: delattr(self.app, 'fleet'))
         self.assertEqual(self.act('wear_todos', {})['count'], len(shown) + 2)
+        # ...and Slack, Telegram and Siri say that same number, with the rest apart
+        from machine import owner_tools
+        said = owner_tools.call(self.app, 'slack', 'list_todos', {}, {'list_todos'})
+        self.assertEqual((said['for_you'], {t['id'] for t in said['todos']}), (len(shown) + 2, set(shown)))
+        self.assertFalse({'4' * 16, '6' * 16} & {t['id'] for t in [*said['todos'], *said['older'], *said['waiting_on_others']]})
 
     def test_watch_lists_every_for_you_to_do_in_the_dashboards_order(self):
         """A long For you list reaches the watch whole: it used to stop at the first ten while the count said more."""

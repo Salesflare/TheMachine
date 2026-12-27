@@ -87,6 +87,7 @@ class Siri(unittest.TestCase):
             return '{"answer": "Two: reply to Dana, and book the venue."}'
 
         self.app.ask_model = model
+        self.app.ask_tool = lambda question, **_more: {'error': 'Not here'}  # Ask itself: tests/test_owner_ask.py
         self.ready()
         out = self.act('siri_ask', {'text': "What's on my to-do list?", 'via': 'android'})
         self.assertEqual(out, {'say': 'Two: reply to Dana, and book the venue.'})

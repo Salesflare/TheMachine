@@ -18,11 +18,21 @@ class App:
     """The handlers a connected AI's calls reach (App.ai_tool), as stand-ins."""
     def __init__(self, replies, results=None):
         self.config, self.replies, self.prompts, self.calls = {}, list(replies), [], []
-        self.results = results or {}
+        self.results, self.looked = results or {}, []
 
     def turn(self, text):
         self.prompts.append(text)
         return self.replies.pop(0)
+
+    def for_you(self):
+        return [{'id': 'a' * 16}], 0
+
+    def ask_tool(self, question, **_more):
+        self.looked.append(question)
+        return {'error': 'It couldn’t be looked up just now'}
+
+    def bot_can_start(self, connection, sid):
+        return sid == 'a' * 16
 
     def ai_tool(self, connection, name, args):
         self.calls.append((connection, name, args, time.monotonic()))
@@ -49,7 +59,8 @@ class Registry(unittest.TestCase):
     def test_descriptions_and_guidance_are_the_connectors_own(self):
         tools = owner_tools.listed({})
         mcp = {t['name']: t for t in ai_access.tool_list(learnings=True, flags=ai_access.flags_on({}))}
-        for t in tools:
+        self.assertIs(tools[0], owner_tools.ASK)  # the one tool of these surfaces' own
+        for t in tools[1:]:
             self.assertEqual((t['description'], t['inputSchema']), (mcp[t['name']]['description'], mcp[t['name']]['inputSchema']))
         names = {t['name'] for t in tools}
         text = owner_tools.prompt({}, 'slack', 'What is on my list?', names, tools)
@@ -90,7 +101,7 @@ class Loop(unittest.TestCase):
         self.assertLess(max(starts) - min(starts), .15)
         self.assertEqual({c[0]['area'] for c in app.calls}, {'both'})
         second = app.prompts[1]
-        self.assertIn('1. list_todos: {"todos":[{"id":"aaaaaaaaaaaaaaaa","title":"Book the venue"}]}', second)
+        self.assertIn('1. list_todos: {"for_you":1,"todos":[{"id":"aaaaaaaaaaaaaaaa","title":"Book the venue"}]', second)
         self.assertIn('3. get_todo: {"error":"No such to-do here"}', second)
         self.assertIn('4. send_draft: {"error":"No tool send_draft here"}', second)
         # ...and their results come back in the order they were asked for
@@ -99,16 +110,30 @@ class Loop(unittest.TestCase):
         self.assertIn('a few short spoken sentences', app.prompts[0])
 
     def test_what_it_reads_is_cut_to_fit(self):
-        big = {'todos': [{'id': str(n), 'title': 'x' * 200} for n in range(60)], 'total': 60}
+        big = {'todos': [{'id': str(n), 'title': 'x' * 200} for n in range(90)], 'total': 90}
         text = owner_tools.fit(big)
         self.assertLessEqual(len(text), owner_tools.CALL_CHARS)
         data = json.loads(text)
-        self.assertEqual((data['total'], data['todos'][0]['id']), (60, '0'))
-        self.assertIn('cut', data)
-        marked = owner_tools.fit({'text': ai_access.untrusted('y' * 10000, 'email')})
+        self.assertEqual((data['total'], data['todos'][0]['id']), (90, '0'))
+        self.assertEqual(len(data['todos']) + data['not_shown']['todos'], 90)
+        marked = owner_tools.fit({'text': ai_access.untrusted('y' * 20000, 'email')})
         self.assertLessEqual(len(marked), owner_tools.CALL_CHARS)
         self.assertNotIn('yyy', marked)  # never cut mid-text, with its mark open
         self.assertIn('ask for less', json.loads(marked)['error'])
+
+    def test_do_it_goes_to_the_surface_only_for_a_to_do_that_may_start(self):
+        start = lambda sid: '{"calls": [{"tool": "do_todo", "args": {"id": "' + sid + '"}}]}'
+        app = App([start('a' * 16)])
+        self.assertEqual(owner_tools.ask(app, 'slack', 'do it', app.turn, hand=True), {'work_on': 'a' * 16})
+        self.assertEqual(app.calls, [])
+        app = App([start('b' * 16), '{"answer": "It is done already."}'])  # the tool itself says why not
+        with mock.patch('machine.ai_access.feature_flags.on', return_value=True):
+            self.assertEqual(owner_tools.ask(app, 'slack', 'do it', app.turn, hand=True), {'answer': 'It is done already.'})
+        self.assertEqual([c[1] for c in app.calls], ['do_todo'])
+
+    def test_only_marking_done_goes_without_a_second_yes(self):
+        text = owner_tools.prompt({}, 'slack', 'Mark it done', set(), [])
+        self.assertIn('any other confirmation a tool asks for stays', text)
 
     def test_it_stops_after_its_rounds_and_the_last_one_must_answer(self):
         calls = '{"calls": [{"tool": "list_todos", "args": {}}]}'

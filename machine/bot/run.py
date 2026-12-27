@@ -28,6 +28,7 @@ LOG = logging.getLogger('personal-assistant')
 STATUS_EVERY = 5    # seconds between two progress replies of one job, at least
 QUOTED = 15         # the wire's
 QUOTED_CHARS = 1500  # of each
+BEFORE_CHARS = 900  # of each earlier answer, as a new message goes on from it
 VERDICTS = ('question', 'work', 'more', 'none')
 JSON = re.compile(r'\{.*\}', re.S)
 
@@ -69,8 +70,29 @@ def quoted_lines(body, intro):
     return '\n\n' + intro + '\n' + '\n'.join(lines) if lines else ''
 
 
+def told(asked, answered):
+    """An earlier question as the model reads it, with the answer they got: "the second one" is in there."""
+    return asked + (f" (you answered: {ai_access.untrusted(answered[:BEFORE_CHARS], 'slack')})" if answered else '')
+
+
+def before_it(app, entry):
+    with app.store.connect() as db:
+        return [told(*turn) for turn in jobs.before(db, entry)]
+
+
+def explained(body):
+    """Whether someone else wrote in the thread before it, so that a "this" in it may be theirs. What the person and the bot said
+    is there already (before_it)."""
+    return any(isinstance(q, dict) and not q.get('mine') and not q.get('bot') for q in body.get('quoted') or ()) and bool(quoted_lines(body, ''))
+
+
 def clean(value, limit):
     return ' '.join(str(value or '').split())[:limit]
+
+
+def just_us(body):
+    """Whether nobody but its person and the bot wrote in the thread, so a reply there without a mention is for the bot."""
+    return bool(body.get('quoted')) and not explained(body)
 
 
 def others_there(body):
@@ -101,7 +123,7 @@ def work(app, entry):
         waits = asked(db, card['id']) if card else []
     alone = bool(card and card['alone'])
     new = not entry['verdict']
-    if new and not card and entry['kind'] != 'followup':
+    if new and not card and (entry['kind'] != 'followup' or just_us(body)):
         return asked_plainly(app, entry)
     verdict = entry['verdict'] or classified(app, entry, card, waits, alone)
     if verdict is None:
@@ -120,6 +142,8 @@ def work(app, entry):
 
 
 def say(app, entry, text, kind='answer', asks=False, shown=()):
+    if kind == 'error' and app.stop.is_set():
+        return  # the stop cut it off: it is worked again at the next start (jobs.interrupted)
     with app.store.connect() as db:
         jobs.reply(db, entry, kind, text, final=True, asks=asks, shown=shown)
 
@@ -142,10 +166,12 @@ def asked(db, suggestion_id):
     return blocker_questions(row['questions']) if row else []
 
 
-def verdict_lines(card, waits=(), alone=False, thread=True):
+def verdict_lines(card, waits=(), alone=False, thread=True, others=True):
     """(the JSON keys, the lines that explain them) of what the person's own message is: the bot's first reading of it,
-    in the tool loop's first reply (asked_plainly) or a turn of its own (verdict_prompt). thread: False where nobody else writes or reads (Telegram)."""
-    keys = '"is": "question" or "work" or "more" or "none", "points": string or null, "private": true or false' if thread else '"is": "question" or "work" or "more" or "none"'
+    in the tool loop's first reply (asked_plainly) or a turn of its own (verdict_prompt). thread: False where nobody else reads
+    (Telegram, a direct message). others: whether someone else wrote before it (explained)."""
+    keys = ''.join(['"is": "question" or "work" or "more" or "none"', ', "points": string or null' if thread and others else '',
+                    ', "private": true or false' if thread else ''])
     lines = [
         'is: what they want from their assistant, by what the message means, in any language.',
         '- question: they want to know something, or a change the tools make (a to-do done, snoozed or added), or they talk to you.',
@@ -154,8 +180,8 @@ def verdict_lines(card, waits=(), alone=False, thread=True):
         *(['- more: it is about the work under way below: an answer, a change, a correction or a next step for it.'] if card else []),
         '- none: it asks nothing of anyone (a thank you, a remark).',
         *(['points: the words in it, as written, that only the messages before it can explain ("this", "they", "that offer"). '
-           'null when it can be understood by itself or from what they asked before.',
-           'private: true only when it asks to tell, show or send the answer to them alone, not here in the conversation.'] if thread else []),
+           'null when it can be understood by itself or from what they asked before.'] if thread and others else []),
+        *(['private: true only when it asks to tell, show or send the answer to them alone, not here in the conversation.'] if thread else []),
         *(['The work under way was asked for privately. Add "open" to the JSON: true only when the message says its answer may now be given '
            'here in the conversation, where others read it; false when it does not say so.'] if card and alone else []),
         *(['', 'The work under way: ' + ai_access.untrusted(clean(card['title'], 200), 'messages')] if card else []),
@@ -167,7 +193,8 @@ def verdict_lines(card, waits=(), alone=False, thread=True):
 def verdict_prompt(app, entry, card, before, waits=(), alone=False):
     """A turn of its own for what the message is, when the work under way or the thread may change it. It reads the
     person's own message, never the thread: what others wrote can't change what it is."""
-    keys, lines = verdict_lines(card, waits, alone)
+    body = entry['body']
+    keys, lines = verdict_lines(card, waits, alone, (body.get('place') or {}).get('type') != 'dm' or alone, explained(body))
     text = str(entry['body'].get('text') or '')[:4000]
     return '\n'.join(['Someone wrote a message in a chat app, where they have an assistant of their own. Reply with one JSON object only: {' + keys + '}', *lines,
                       *(['', 'They asked before: ' + ' | '.join(before)] if before else []), '', 'Their message:', text])
@@ -212,9 +239,7 @@ def classified(app, entry, card, waits, alone=False):
     """What the message wants, or None once it is settled without that. Their message is the request as it is: the small
     turns only say what kind it is, whether they want the answer to themselves, and what "this" stands for."""
     body, followup = entry['body'], entry['kind'] == 'followup'
-    with app.store.connect() as db:
-        before = jobs.questions(db, entry)
-    reply = app.bot_turn(verdict_prompt(app, entry, card, before, waits, alone))
+    reply = app.bot_turn(verdict_prompt(app, entry, card, before_it(app, entry), waits, alone))
     if not isinstance(reply, str):
         silent(app, entry) if followup else say(app, entry, reply['message'], kind='error')
         return None
@@ -231,7 +256,7 @@ def read_first(app, entry, said, card=None):
     verdict = 'work' if said['is'] == 'more' and not card else said['is']
     points = clean(said['points'], 80) if isinstance(said.get('points'), str) else ''
     points = points if points.casefold() in clean(body['text'], 4000).casefold() else ''
-    if verdict != 'none' and (followup or points and quoted_lines(body, '')):
+    if verdict != 'none' and (followup and not just_us(body) or points and explained(body)):
         reply = app.bot_turn(thread_prompt(entry, points), main=True)
         thread = (read(reply) if isinstance(reply, str) else None) or {'is': 'none'}
         if followup and thread['is'] == 'none':
@@ -244,12 +269,12 @@ def asked_plainly(app, entry):
     """A new message with no work under way: one tool loop whose first reply also says what it is (verdict_lines), so a
     question that needs no tool, a greeting or work costs one turn. With a "this" the thread explains, it is read again
     with what that stands for."""
-    with app.store.connect() as db:
-        before = jobs.questions(db, entry)
     body = entry['body']
-    keys, lines = verdict_lines(None)
-    lines = [*lines, 'With is "work" or "none", or with points, reply with these keys only: no calls and no answer.']
-    found = owner_tools.ask(app, 'slack', str(body.get('text') or ''), app.bot_turn, before=before, first=(keys, lines))
+    others = explained(body)
+    keys, lines = verdict_lines(None, thread=(body.get('place') or {}).get('type') != 'dm', others=others)
+    lines = [*lines, 'With is "work"' + (', or with points' if others else '') + ', reply with these keys only: no calls and no answer. '
+             'With is "none", add a few words back as "answer".']
+    found = owner_tools.ask(app, 'slack', str(body.get('text') or ''), app.bot_turn, before=before_it(app, entry), first=(keys, lines), hand=True)
     if found.get('error'):
         return say(app, entry, found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.'), kind='error')
     said = found.get('first') or found
@@ -260,10 +285,12 @@ def asked_plainly(app, entry):
     verdict = read_first(app, entry, said)
     with app.store.connect() as db:
         jobs.decided(db, entry['id'], verdict, body)
+    if verdict == 'question' and found.get('work_on') and not body['refers']:
+        return carry_out(app, entry, {'id': found['work_on']}, go=True)
     if verdict == 'question':
         return question(app, entry) if body['refers'] or not found.get('answer') else say(app, entry, found['answer'])
     if verdict == 'none':
-        return say(app, entry, found.get('answer') or help_text())
+        return silent(app, entry) if entry['kind'] == 'followup' else say(app, entry, found.get('answer') or help_text())
     return carry_out(app, entry, None)
 
 
@@ -271,9 +298,9 @@ def question(app, entry):
     """Answered as a connected AI would, with the connector's tools over everything the owner has (owner_tools), in their
     own words. Of the thread, it gets at most what "this" stands for, marked as other people's, as everyone there may
     read the answer."""
-    with app.store.connect() as db:
-        before = jobs.questions(db, entry)
-    found = owner_tools.ask(app, 'slack', str(entry['body'].get('text') or ''), app.bot_turn, before=before, refers=entry['body'].get('refers') or '')
+    found = owner_tools.ask(app, 'slack', str(entry['body'].get('text') or ''), app.bot_turn, before=before_it(app, entry), refers=entry['body'].get('refers') or '', hand=True)
+    if found.get('work_on'):
+        return carry_out(app, entry, {'id': found['work_on']}, go=True)
     if found.get('answer'):
         return say(app, entry, found['answer'])
     say(app, entry, found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.'), kind='error')
@@ -283,21 +310,23 @@ def no_model():
     return i18n.t('No AI is connected to your Machine. Connect one in Settings.')
 
 
-def carry_out(app, entry, card):
-    """New to-do and Do it, or the owner's next words in the chat of the to-do under way."""
+def carry_out(app, entry, card, go=False):
+    """New to-do and Do it, or the owner's next words in the chat of the to-do under way. go: Do it on a to-do that is there already."""
     sid = entry['suggestion_id'] or (card['id'] if card else card_of(entry))
     text = str(entry['body']['text']).strip()
     try:
         with app.store.connect() as db:
             there = db.execute('SELECT 1 FROM suggestions WHERE id=?', (sid,)).fetchone()
+        if not there and card:
+            return say(app, entry, i18n.t('This to-do is gone.'))
         if not there:
             app.new_card({'text': text, 'via': 'slack'}, suggestion_id=sid)
         if not entry['suggestion_id']:
             with app.store.connect() as db:
                 jobs.tied(db, entry, sid)
         new = sid == card_of(entry)
-        result = app.decide_action('decide', {'suggestion_id': sid, 'choice': 'accept' if new else 'other', 'feedback': '' if new else text,
-                                              'decision_id': decision_of(entry)}, owner_dashboard=True)
+        result = app.bot_start(owner_tools.connection('slack'), sid, decision_of(entry)) if go else app.decide_action('decide', {
+            'suggestion_id': sid, 'choice': 'accept' if new else 'other', 'feedback': '' if new else text, 'decision_id': decision_of(entry)}, owner_dashboard=True)
     except OwnerError as error:
         return say(app, entry, str(error), kind='error')
     held = (result or {}).get('held')
