@@ -9,6 +9,8 @@ it: python3 tests/growth/sweep.py on a larger store, then causes.py (tests/growt
 statistics (ANALYZE), as no Machine has them."""
 import collections
 import contextlib
+import functools
+import itertools
 import json
 import os
 from pathlib import Path
@@ -103,17 +105,33 @@ class Steps:
     def total(self):
         return sum(self.by_thread.values())
 
+    @functools.cache
+    def counted(self, factory):
+        """This kind of connection, still counted when the app watches it too: SQLite has one progress handler a connection, so a
+        write's time limit (machine/write_turns.py) would take the count's place, and its end would stop it."""
+        step = self.step
+
+        class Counted(factory):
+            def set_progress_handler(self, handler, every):
+                turns = itertools.count(1)
+
+                def both():
+                    step()
+                    return handler() if handler and not next(turns) % max(1, every // EVERY) else None
+                super().set_progress_handler(both, EVERY)
+        return Counted
+
     @contextlib.contextmanager
     def on(self):
         real = sqlite3.connect
 
         def connect(*args, **kwargs):
-            db = real(*args, **kwargs)
+            db = real(*args, **{**kwargs, 'factory': self.counted(kwargs.get('factory') or sqlite3.Connection)})
             # Opening reads the schema and what the planner knows of each index: up to 24 samples of it where SQLite is built
             # with STAT4 (Arch, Fedora; not Ubuntu). That goes by how many indexes there are, never by what is stored.
             with contextlib.suppress(sqlite3.Error):
                 db.execute('SELECT 1 FROM sqlite_master LIMIT 1').fetchone()
-            db.set_progress_handler(self.step, EVERY)
+            db.set_progress_handler(None, 0)
             return db
         # None kept for the next one: a kept one reads the schema again after a table was made, 8,000 steps here, in whichever step comes next
         with mock.patch.object(sqlite3, 'connect', connect), mock.patch('machine.store.core.StoreCore.READY', 0):
