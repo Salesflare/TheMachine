@@ -30,8 +30,11 @@ def on(config):
 
 def opened_before(db, suggestion_id):
     """The owner's skills that earlier runs on this to-do opened, as they are now (learned.opened), the latest first."""
-    found = {}
-    for (job,) in db.execute('SELECT job_id FROM preparation_runs WHERE suggestion_id=? ORDER BY started_at DESC LIMIT 5', (suggestion_id,)).fetchall():
+    found, sessions = {}, set()
+    for job, session in db.execute('SELECT job_id,session_job_id FROM preparation_runs WHERE suggestion_id=? ORDER BY started_at DESC LIMIT 5', (suggestion_id,)).fetchall():
+        if session in sessions:  # opened() already read all of that session's runs
+            continue
+        sessions.add(session)
         for slug, at in learned.opened(db, job).items():
             found[slug] = max(at, found.get(slug, ''))
     return sorted(found, key=found.get, reverse=True)
