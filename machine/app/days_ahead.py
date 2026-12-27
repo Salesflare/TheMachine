@@ -27,7 +27,7 @@ AHEAD = 60    # days
 TITLE = 50
 # whole names only: short forms are other words elsewhere (French "mon", "mar")
 WEEKDAY = re.compile(r'(?<!\w)(' + '|'.join(d for d in said_dates.DAYS if len(d) > 4) + r')s?(?!\w)|(?:周|星期|礼拜)([一二三四五六日天])|([月火水木金土日])曜|([월화수목금토일])요일', re.I)
-NUMBERED = re.compile(r',?\s{1,3}(?:(?:the|de[nrm]?|le|el|il)\s{1,3})?(\d{1,2})(?!\d|[:.hu]\d)', re.I)  # "Friday the 18th"
+NUMBERED = re.compile(r',?\s{1,3}(?:(?:the|de[nrm]?|le|el|il)\s{1,3})?(\d{1,2})(?!\d|[:.hu]\d|\s?(?:[hu]|uur|uhr|heures|ore|horas|[ap]\.?m|o.clock)\b)', re.I)  # "Friday the 18th", never the hour of "Friday 10 am"
 
 # "week 2" is the calendar week in most of Europe; "next week 3 people come" is no week 3
 WEEK = re.compile(r'(?<![\w-])(?:(?P<before>[^\W\d]+)\s{1,3})?(?:week|wk|kw|kalenderwoche|woche|semaine|semana|settimana|недел[яеюи])\.?\s{0,3}(?:(?:nr|no|n°|number|nummer)\.?\s{0,3})?(?P<n>\d{1,2})'
