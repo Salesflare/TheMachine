@@ -37,6 +37,7 @@ import re
 import unicodedata
 
 from i18n import t
+from machine.learning import loop as learning_loop
 from machine.meetings import bookings as bookings_mail
 from machine.routines import mail_cleanup
 import timeutil
@@ -60,11 +61,24 @@ RIDES = ('flight', 'train', 'bus', 'boat')
 GROUND = ('car', 'taxi', 'train', 'bus')  # what gets someone from an airport to a stay
 STAYS = ('hotel',)
 TRAVEL = ('hotel', 'car', 'taxi', 'parking', *RIDES)
+CALLS = 'trip_calls'  # learning_state: '<day> <number of calls>'
 PENDING_TRIES = 3  # a mail whose reading failed this often is passed
 
 
 def ensure(db):
     db.executescript(SCHEMA)
+
+
+def calls_on(db, day):
+    """The model calls for booking mails on that day: kept, or each start of the app would allow the day's number again."""
+    learning_loop.ensure(db)
+    row = db.execute('SELECT value FROM learning_state WHERE key=?', (CALLS,)).fetchone()
+    said, _, count = (row[0] if row else '').partition(' ')
+    return int(count) if said == day else 0
+
+
+def called(db, day, count):
+    learning_loop.state_set(db, CALLS, f'{day} {count}')
 
 
 def _meta(value):
