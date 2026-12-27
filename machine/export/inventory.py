@@ -82,7 +82,7 @@ _BY_PART = {
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
     'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
         graph_org_asks graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
-        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
+        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts detail_sources person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
         project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_meaning_projects doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
@@ -317,6 +317,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     own_address_fetched account:account_id
     person_edits person:identifier
     person_facts person:identifier
+    detail_sources person:identifier message:event_id* account:account_id
     person_orgs person:identifier message:event_id- account:account_id
     person_photo_tries person:identifier
     person_photos person:identifier

@@ -1354,6 +1354,22 @@ scope or sign-in:
 - Nothing from Outlook, Zoom, Intercom, Stripe, GitHub, WhatsApp or Telegram: what they read has no more than a name, an
   address or a number.
 
+### Where each detail comes from
+
+With `detail_sources` on (off by default), every value a source gives is kept with its source in `detail_sources`
+(`machine/sources/detail_sources.py`). Nothing shows or reads it yet; `person_facts` keeps the value that counts, as before.
+
+- **One row per person, detail, source and place it was read:** which account, which contact or message, first given, last
+  changed, last read and on how many days. A source changes only its own row.
+- **Kept that was lost before:** the value of a source that lost, a Google contact's second phone number and its postal
+  addresses (from your contacts, with the permission it already has), LeadDelta's other numbers, and whose a picture is.
+- **Which one counts** (`chosen`): the highest rank, then the value that changed last at its source. That is the value in
+  `person_facts` today, except where a source clears its value (the table still has another's) and where one source has
+  two records of someone that disagree.
+- **Switched on,** what is kept already gets its rows first: each fact, what it replaced (`changes`) and saved pictures. A
+  picture whose source can't be told says `unknown`.
+- **Deletion:** a message's rows go with it, a Work Fleet's by account and a person's with them. Values are sealed.
+
 ### Where it shows
 
 People rows (photo or initials, and job title), their page (title, place, their local time, phone, LinkedIn, X, website,

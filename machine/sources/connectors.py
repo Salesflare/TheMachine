@@ -49,15 +49,15 @@ CONNECTORS = ROOT / 'connectors'
 CONNECTOR_REPLACEMENTS = {'ticktic': 'ticktick'}
 
 
-def remember_profiles(store, source, offers):
+def remember_profiles(store, source, offers, account=None):
     """What a connector read about people while it ran, from pages it fetched anyway: offers are {'ids', 'facts',
-    'rank', 'photo'} (their own photo's link, or None). Kept on this Machine, never sent anywhere. Returns how many
+    'rank', 'photo'} (their own photo's link, or None), account the connected account's id. Kept on this Machine, never sent anywhere. Returns how many
     facts changed."""
     offers = [o for o in offers if isinstance(o, dict) and o.get('ids')]
     with store.connect() as db:
-        changed = enrichment.offer_facts(db, [(o['ids'], o.get('facts') or {}, o.get('rank', enrichment.STATED)) for o in offers], source, now())
+        changed = enrichment.offer_facts(db, [(o['ids'], o.get('facts') or {}, o.get('rank', enrichment.STATED)) for o in offers], source, now(), account=account)
         photos = [(o['ids'], o['photo'], o.get('rank', enrichment.STATED) >= enrichment.STATED) for o in offers if o.get('photo')]
-        enrichment.offer_photos(db, photos, source, now(), known_only=False) if photos else None
+        enrichment.offer_photos(db, photos, source, now(), known_only=False, account=account) if photos else None
     return changed
 
 
@@ -65,7 +65,7 @@ UNNAMED = names.UNNAMED  # a connection without a name of its own yet: what its 
 
 
 CONNECTOR_HELPERS = types.SimpleNamespace(
-    SourceError=SourceError, Skips=Skips, browser_read_failure=browser_read_failure, recover_browser=lambda profile, own_cdp=False, config=None: recover_browser(profile, own_cdp, config), now=lambda: now(), remember_profiles=lambda store, source, offers: remember_profiles(store, source, offers), credential=lambda config, name: credential(config, name), local_tz=lambda: local_tz(),
+    SourceError=SourceError, Skips=Skips, browser_read_failure=browser_read_failure, recover_browser=lambda profile, own_cdp=False, config=None: recover_browser(profile, own_cdp, config), now=lambda: now(), remember_profiles=lambda store, source, offers, account=None: remember_profiles(store, source, offers, account), credential=lambda config, name: credential(config, name), local_tz=lambda: local_tz(),
     iso=lambda stamp: dt.datetime.fromtimestamp(stamp, dt.timezone.utc).isoformat())
 
 

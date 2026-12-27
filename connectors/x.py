@@ -211,7 +211,7 @@ def sync(store, config, account, helpers, source=None):
     people |= {'x:' + p for e in found if e['kind'] == 'x.dm' and not e['metadata'].get('group')
                for p in str(e['metadata'].get('conversation_id') or '').split('-') if p.isdigit()}
     if getattr(helpers, 'remember_profiles', None):
-        helpers.remember_profiles(store, 'x', profiles(data, people))
+        helpers.remember_profiles(store, 'x', profiles(data, people), account=account['id'])
     return {'mode': 'incremental', 'events': len(found), 'more': more, 'skipped': sum(skipped.values())}
 
 

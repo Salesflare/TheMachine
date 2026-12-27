@@ -161,8 +161,9 @@ def match(db, now):
         if node:
             matched += 1
             phones = json.loads(r['phones'] or '[]')
-            offer = {'title': r['title'] or '', 'company': r['company'] or '', 'location': r['location'] or '', 'phone': phones[0] if phones else ''}
-            changed += enrichment.offer_facts(db, [([node], offer, enrichment.RECORD)], SOURCE, now)
+            offer = {'title': r['title'] or '', 'company': r['company'] or '', 'location': r['location'] or '', 'phone': phones[0] if phones else '',
+                     **({'phones': phones} if len(phones) > 1 else {})}
+            changed += enrichment.offer_facts(db, [([node], offer, enrichment.RECORD, r['id'])], SOURCE, now, account=r['account_id'])
             if r['moved_from']:
                 new = {k: r[k] for k in ('title', 'company') if r[k]}
                 noted += bool(new) and crm.job_change(db, node, json.loads(r['moved_from']), new, 'LeadDelta', now)

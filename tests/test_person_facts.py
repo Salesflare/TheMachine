@@ -176,6 +176,7 @@ class PersonFacts(unittest.TestCase):
             asked.append((method, params.get('personFields') or params.get('readMask'), scope))
             return {'connections': [contact]} if method == 'people.connections.list' else {}
         machine_app_workers.google_photo_offers({}, {'email': 'sam@acme.com'}, read=read, facts=facts)
+        self.assertNotIn('addresses', asked[0][1])  # only with detail_sources on
         self.assertEqual(len(facts), 2)
         self.assertEqual([s for _, _, s in asked], [s for _, _, s, _ in machine_app_workers.GOOGLE_PHOTO_LISTS])  # the same lists and scopes as for photos
         self.assertNotIn('organizations', asked[2][1])  # other contacts don't have them: that list is asked as before

@@ -1,0 +1,183 @@
+"""Where each detail about someone comes from (docs/intelligence.md, "Where each detail comes from"): with `detail_sources` on,
+every value a source gives is kept with its source, also one that loses against another's and one there was no place for (a
+second phone number, an address, whose picture it is). `person_facts` keeps the value that counts, as before; nothing shows
+or reads this table yet.
+
+One row per person, detail, value's source and place it was read: the connected account, its record there (`ref`, a contact
+or list row) or the message (`event_id`). A source that says something else changes its own row, never another's.
+
+- `value`: sealed at rest (message_seal.DERIVED). A picture's is a fingerprint of the saved file.
+- `place`: the source's own label (PLACES: work, mobile) or where in the message it stood.
+- `how`: a field of the source, code that read a message (`reader`: that code's version), AI, or the owner.
+- `rank`: as in person_facts: the owner 3, their own words 2, a record about them 1, a look-up 0.
+- `first_at`, `changed_at`, `seen_at`, `days`: first given, last changed at this source, last read, and on how many days.
+  `changed_at` is empty where the source brought nothing new: another had that value already.
+
+A look-up's details and the owner's own edits stay in their own tables (person_profiles, org_profiles, person_edits,
+org_edits), which already say whose they are.
+
+Deletion: a message's rows go with it, a Work Fleet's by account, a person's with them (machine/export/inventory.py LINKS).
+Disconnecting an account keeps its rows, as it keeps the rest it brought in."""
+import hashlib
+import json
+
+from machine import change_log
+
+FLAG = 'detail_sources'
+SCHEMA = ('CREATE TABLE IF NOT EXISTS detail_sources(id INTEGER PRIMARY KEY,identifier TEXT NOT NULL,field TEXT NOT NULL,value TEXT NOT NULL,'
+          'rank INTEGER NOT NULL,source TEXT NOT NULL,account_id TEXT,ref TEXT,event_id INTEGER,place TEXT,how TEXT NOT NULL,reader INTEGER,'
+          'first_at TEXT NOT NULL,changed_at TEXT,seen_at TEXT NOT NULL,days INTEGER NOT NULL DEFAULT 1)')
+INDEXES = ('CREATE INDEX IF NOT EXISTS detail_sources_of ON detail_sources(identifier,field)',
+           'CREATE INDEX IF NOT EXISTS detail_sources_event ON detail_sources(event_id) WHERE event_id IS NOT NULL')
+MANY = {'phones': 'phone', 'addresses': 'address'}  # what an offer calls all of a source's values: the detail they are kept as
+LISTS = frozenset(MANY.values())  # details someone has several of: each value is a row of its own
+PICTURE, LINK = 'picture', 'picture_link'  # a saved picture (its fingerprint), and a link to one
+PLACES = frozenset({'home', 'work', 'mobile', 'main', 'other'})  # a source's label, else none: its own words can be anything
+HOW = {'owner': 'owner', 'notes': 'ai'}  # a source not here gives a field of its own
+UNKNOWN = 'unknown'  # a picture saved before its source was kept
+
+
+def ensure(db):
+    db.execute(SCHEMA)
+    for sql in INDEXES:
+        db.execute(sql)
+
+
+def fingerprint(data):
+    return hashlib.blake2b(bytes(data), digest_size=16).hexdigest()
+
+
+def address(line, **parts):
+    """An address as kept: the line as the source has it, and its parts where the source gives them."""
+    line = ', '.join(p for p in (' '.join(part.split()) for part in str(line or '').splitlines()) if p)[:300]
+    parts = {k: ' '.join(str(v).split())[:120] for k, v in parts.items() if v}
+    return json.dumps({'line': line, **parts}, sort_keys=True, ensure_ascii=False) if line else None
+
+
+def same(field, a, b):
+    """The same value, for a source that gives it again."""
+    if field == 'phone':
+        return ''.join(filter(str.isdigit, a)) == ''.join(filter(str.isdigit, b))
+    if field == LINK:  # a signed link gets a new end at each read
+        return a.partition('?')[0] == b.partition('?')[0]
+    return a == b
+
+
+def of(db, identifier, source=None):
+    """{field: what every source says of it, or only this one, in the order it was first kept}."""
+    cursor = db.execute('SELECT id,field,value,rank,source,account_id,ref,event_id,place,how,first_at,changed_at,seen_at,days FROM detail_sources '
+                        'WHERE identifier=? AND (? IS NULL OR source=?) ORDER BY id', (identifier, source, source))
+    names, out = [d[0] for d in cursor.description], {}
+    for r in cursor:
+        row = dict(zip(names, tuple(r)))
+        out.setdefault(row['field'], []).append(row)
+    return out
+
+
+def rows(db, identifier, field):
+    return of(db, identifier).get(field) or []
+
+
+def chosen(found):
+    """The row that counts: the highest rank, then the value that changed last at its source. None without rows."""
+    return max(found, key=lambda r: (r['rank'], r['changed_at'] or '', r['id']), default=None)
+
+
+def _add(db, identifier, field, value, rank, source, first_at, changed_at, seen_at, account=None, ref=None, place=None):
+    db.execute('INSERT INTO detail_sources(identifier,field,value,rank,source,account_id,ref,place,how,first_at,changed_at,seen_at) '
+               'VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',
+               (identifier, field, value, int(rank), source, account, ref, place, HOW.get(source, 'field'), first_at, changed_at, seen_at))
+
+
+def offered(db, identifier, field, values, rank, source, now, account=None, ref=None, picked=False, own=None):
+    """What one source says now of one detail, all of it: [(value, its label or None)], [] when it says nothing any more.
+    picked: the owner just chose these values. own: this source's rows of it, when the caller has them (of). Call it
+    before person_facts changes (change_log.says_again)."""
+    own, account, ref = of(db, identifier, source).get(field) or [] if own is None else own, account or None, str(ref) if ref else None
+    mine = [r for r in own if (r['account_id'], r['ref'], r['event_id']) == (account, ref, None)]
+    # Kept before its account or record was known (fill): the same value is this one
+    loose = [r for r in own if (r['account_id'], r['ref'], r['event_id']) == (None, None, None)] if account or ref else []
+    for value, place in values:
+        place = place if place in PLACES else None
+        row = next((r for r in mine + loose if same(field, r['value'], value)), None)
+        if row or (mine and field not in LISTS):
+            again, row = bool(row), row or mine[0]
+            changed = now if picked or not again else row['changed_at']
+            state = (value if not again or field == LINK else row['value'], int(rank), account, ref, place, changed)
+            another = row['seen_at'][:10] != now[:10]
+            if state != (row['value'], row['rank'], row['account_id'], row['ref'], row['place'], row['changed_at']):
+                db.execute('UPDATE detail_sources SET value=?,rank=?,account_id=?,ref=?,place=?,changed_at=?,seen_at=?,days=? WHERE id=?',
+                           (*state, now, row['days'] + another if again else 1, row['id']))
+            elif another:  # the same again, which nearly every read is: the value isn't sealed anew
+                db.execute('UPDATE detail_sources SET seen_at=?,days=days+1 WHERE id=?', (now, row['id']))
+            mine, loose = [r for r in mine if r is not row], [r for r in loose if r is not row]
+            continue
+        known = any(r['rank'] >= rank and same(field, r['value'], value) for r in rows(db, identifier, field)) or change_log.says_again(db, identifier, field, source, value, rank)
+        _add(db, identifier, field, value, rank, source, now, now if picked or not known else None, now, account, ref, place)
+    if mine:
+        db.executemany('DELETE FROM detail_sources WHERE id=?', [(r['id'],) for r in mine])
+
+
+def gone(db, identifiers, field, source, keep=None):
+    """A source's values of a detail are taken back under these identifiers (all but keep): an Undo, a cleared import."""
+    db.execute('DELETE FROM detail_sources WHERE identifier IN (SELECT value FROM json_each(?)) AND field=? AND source=? AND identifier IS NOT ?',
+               (json.dumps(sorted(identifiers)), field, source, keep))
+
+
+# --- what was kept before ---------------------------------------------------------------------------------------------
+
+NEXT = ('SELECT identifier FROM (SELECT DISTINCT identifier FROM person_facts WHERE identifier>? ORDER BY identifier LIMIT ?) UNION '
+        'SELECT identifier FROM (SELECT identifier FROM contact_photo_links WHERE identifier>? ORDER BY identifier LIMIT ?) UNION '
+        'SELECT identifier FROM (SELECT identifier FROM person_photos WHERE identifier>? ORDER BY identifier LIMIT ?) ORDER BY 1 LIMIT ?')
+ASKED = {'whatsapp': 'SELECT 1 FROM whatsapp_photo_asks WHERE identifier=? AND asked_at=?',
+         'telegram': 'SELECT 1 FROM telegram_photo_asks WHERE identifier=? AND asked_at=?'}
+
+
+def fill(db, after, limit):
+    """Rows for what was kept before the table, the next `limit` identifiers after `after`: each fact with its source,
+    what another source's value replaced (`changes`), and saved pictures. Where a source has rows already, only a newer
+    value of the one that counts is taken over. Returns the last identifier, or None when there are no more."""
+    ids = [r[0] for r in db.execute(NEXT, (after, limit, after, limit, after, limit, limit))]
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for identifier in ids:
+        if identifier.startswith(('logo:', 'pic:')):  # an organization's icon from its own site; a picture the owner set
+            continue
+        lost = _lost(db, identifier) if 'changes' in tables else {}
+        for field, value, rank, source, seen_at in db.execute(
+                'SELECT field,value,rank,source,seen_at FROM person_facts WHERE identifier=? ORDER BY field', (identifier,)).fetchall():
+            others, at = lost.get(field) or ({}, None)
+            have = rows(db, identifier, field)
+            for other, (old, old_rank, old_seen, replaced) in others.items():
+                if other != source and not any(r['source'] == other for r in have):
+                    _add(db, identifier, field, old, old_rank, other, old_seen, min(old_seen, replaced), old_seen)
+            mine = [r for r in have if r['source'] == source]
+            if not any(same(field, r['value'], value) for r in mine):
+                if mine:
+                    db.execute('DELETE FROM detail_sources WHERE id=?', (mine[-1]['id'],))
+                _add(db, identifier, field, value, rank, source, at or seen_at, at or seen_at, seen_at)
+        link = db.execute('SELECT url,chosen,source,seen_at,tried_at FROM contact_photo_links WHERE identifier=?', (identifier,)).fetchone()
+        if link and not rows(db, identifier, LINK):
+            _add(db, identifier, LINK, link[0], 1 + int(link[1]), link[2], link[3], link[3], link[3])
+        photo = db.execute('SELECT data,saved_at FROM person_photos WHERE identifier=?', (identifier,)).fetchone()
+        if photo and not rows(db, identifier, PICTURE):
+            if link and link[4] == photo[1]:  # saved in the pass that tried this link
+                source, rank = link[2], 1 + int(link[1])
+            else:
+                source, rank = next((s for s, sql in ASKED.items() if f'{s}_photo_asks' in tables and db.execute(sql, (identifier, photo[1])).fetchone()), UNKNOWN), 1
+            _add(db, identifier, PICTURE, fingerprint(photo[0]), rank, source, photo[1], photo[1], photo[1])
+    return ids[-1] if ids else None
+
+
+def _lost(db, identifier):
+    """{field: ({source: (its last value, rank, when read, when replaced)}, when the present value came)} from the kept
+    changes: a value a source cleared itself is not among them."""
+    out = {}
+    for field, new, old_row, at in db.execute("SELECT field,new,old_row,at FROM changes WHERE node_id=? AND tbl='person_facts' ORDER BY id", (identifier,)):
+        before = json.loads(old_row)
+        others, _ = out.get(field) or ({}, None)
+        if new is None:
+            others.pop(before['source'], None)
+        elif before['value']:
+            others[before['source']] = (before['value'], before['rank'], before['seen_at'], at)
+        out[field] = (others, at if new is not None else None)
+    return out

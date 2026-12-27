@@ -897,7 +897,7 @@ def sync_salesflare(store, config, account, source=None):
     pictures = [p for p in pictures if p[0][0] in involved]
     if titles or pictures:
         with store.connect() as db:
-            enrichment.offer_facts(db, titles, 'salesflare', now()) if titles else None
+            enrichment.offer_facts(db, titles, 'salesflare', now(), account=account['id']) if titles else None
             # Their picture link only, kept on this Machine: the enrichment worker downloads it once, small, for people
             # without a photo (enrichment.contact_photos_step); a photo the person chose elsewhere wins.
             enrichment.offer_photos(db, pictures, 'salesflare', now(), known_only=False) if pictures else None

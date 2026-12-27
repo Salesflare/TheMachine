@@ -76,6 +76,7 @@ from machine.search import attachment_passages
 from machine.knowledge import trip_notes
 from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
+from machine.sources import detail_sources
 from machine.people import person_summary
 import portable
 from machine.runs import preparation_state
@@ -600,6 +601,7 @@ class StoreCore:
             pacing.ensure(db)  # how often background work paced (machine/upkeep/pacing.py): made here, not inside someone's write
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (machine/learning/loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
+            detail_sources.ensure(db)  # each source's own value of a detail about someone (machine/sources/detail_sources.py)
             leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
             # write lock behind a first import (tests/test_first_view_no_lock_wait.py)

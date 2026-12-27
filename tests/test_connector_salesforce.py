@@ -86,7 +86,7 @@ class OrgCase(unittest.TestCase):
         self.offered = []
         self.helpers = types.SimpleNamespace(SourceError=sources.SourceError, Skips=machine_sources_connectors.CONNECTOR_HELPERS.Skips, now=lambda: NOW, iso=machine_sources_connectors.CONNECTOR_HELPERS.iso,
                                              credential=lambda config, name: 'app-token' if name == 'salesforce-broker' else 1 / 0,
-                                             remember_profiles=lambda store, source, offers: self.offered.extend(offers) or machine_sources_connectors.remember_profiles(store, source, offers))
+                                             remember_profiles=lambda store, source, offers, account=None: self.offered.extend(offers) or machine_sources_connectors.remember_profiles(store, source, offers))
         self.org, self.instance = FakeOrg(), INSTANCE
         self.reads, self.writes, self.broker_calls, self.patch_status = [], [], [], 204
         patch('urllib.request.urlopen', side_effect=self.respond).start()

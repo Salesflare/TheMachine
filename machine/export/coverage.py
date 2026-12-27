@@ -101,6 +101,7 @@ LEFT_OUT = {
         'whatsapp_media_left_out',  # which messages' photos or voice notes the owner's rules left out: ids only
     },
     'derived from the Graph and rebuilt from it on import': {'graph_identifiers'},
+    'every source\'s own value of a detail; the one that counts is in the entities': {'detail_sources'},
     'who is on each message, for the Graph\'s builds (machine/graph/lists.py): made again from the messages': {
         'graph_who', 'graph_message', 'graph_on', 'graph_days', 'graph_names_on', 'graph_accounts',
         'graph_talks', 'graph_flags', 'graph_says', 'graph_pairs', 'graph_own', 'graph_root',

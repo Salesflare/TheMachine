@@ -3870,7 +3870,7 @@ FORGET_PAIRS = tuple(f'DELETE FROM {table} WHERE a IN (SELECT value FROM json_ea
                      for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations'))  # all in SCHEMA
 FORGET_IDENTIFIER = tuple((table, f'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))') for table in (
     'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
-    'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts',
+    'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts', 'detail_sources',
     'role_corrections'))
 FORGET_FACT = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for table, column in (
     ('fact_about', 'fact_id'), ('fact_vectors', 'fact_id'), ('forgotten_vectors', 'fact_id'), ('facts', 'id')))

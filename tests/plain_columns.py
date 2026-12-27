@@ -65,7 +65,7 @@ note_pages.area note_pages.starts note_pages.ends note_writeups.basis notify_app
 opportunity_items.threads
 goals.area goals.importance goals.step goals.suppress goal_runs.inputs experiment_steps.step
 notify_queue.batch notify_queue.channel notify_queue.delivery notify_queue.ref org_aliases.alias org_aliases.target org_apart.a org_apart.b
-own_addresses.sources pacing_starts.win person_facts.field person_orgs.via person_photos.type chat_groups.photo_type
+own_addresses.sources pacing_starts.win person_facts.field detail_sources.field detail_sources.ref detail_sources.how person_orgs.via person_photos.type chat_groups.photo_type
 preparations.use_events preparations.connect preparations.provider_wait preparations.update_retry preparations.move_to preparation_runs.held_end
 preparation_runs.explanation preparation_runs.words_asked
 project_org_checks.verdict project_splits.made project_success.proof promises.area projects.outcome projects.about_sources
@@ -138,7 +138,7 @@ WORDS = {
         network_looked.email network_people.email network_people.username network_people.name network_people.hint network_people.reasons network_pins.name
         network_sealed.asker network_sealed.me notify_app_devices.label phone_devices.label browser_devices.label org_aliases.undo org_edits.domain org_edits.fields org_logo_retries.domain
         org_logo_tries.domain org_profiles.domain org_profiles.profile own_address_choices.address own_addresses.address own_domains.domain
-        owner_numbers.number person_edits.identifier person_edits.fields person_facts.identifier person_orgs.identifier person_orgs.org
+        owner_numbers.number person_edits.identifier person_edits.fields person_facts.identifier detail_sources.identifier person_orgs.identifier person_orgs.org
         person_photo_tries.identifier person_photos.identifier person_profiles.identifier person_profiles.profile person_roles.identifier
         project_org_checks.org project_org_fills.org projects.name projects.org promises.who push_subscriptions.endpoint notify_desks.endpoint
         reconnect_asks.ask record_owners.owner record_owners.name role_corrections.identifier role_corrections.name

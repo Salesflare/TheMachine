@@ -147,10 +147,10 @@ def _photo(config, credential, account, method, params, fetch=None):
     return (data, kind) if kind and len(data) <= enrichment.PHOTO_BYTES else 'none'
 
 
-def _keep(connect, node, identifier, got, now):
+def _keep(connect, node, identifier, got, now, account):
     with connect() as db:
         tables(db)
-        saved = got not in (None, 'none') and enrichment.keep_photo(db, node, got, now)
+        saved = got not in (None, 'none') and enrichment.keep_photo(db, node, got, now, 'outlook', account.get('id'))
         outcome = 'saved' if saved else 'error' if got is None else 'none'
         db.execute('INSERT INTO ms_photo_asks(identifier,asked_at,outcome) VALUES(?,?,?) ON CONFLICT(identifier) DO UPDATE SET '
                    'asked_at=excluded.asked_at,outcome=excluded.outcome', (identifier, now, outcome))
@@ -178,7 +178,7 @@ def colleague_photos(connect, config, credential, account, domains, now, limit, 
                     break
         except _NotGranted:
             break
-        saved += _keep(connect, node, identifier, got, now)
+        saved += _keep(connect, node, identifier, got, now, account)
     return saved, asked
 
 
@@ -215,8 +215,8 @@ def contact_photos(connect, config, credential, account, now, limit, read=None, 
     with connect() as db:
         tables(db)
         known = enrichment.graph_people(db)
-        facts = enrichment.offer_facts(db, [(ids, fields, enrichment.RECORD) for _, ids, fields in found
-                                            if any(i in known for i in ids) and (fields['title'] or fields['company'])], 'outlook', now)
+        facts = enrichment.offer_facts(db, [(ids, fields, enrichment.RECORD, contact) for contact, ids, fields in found
+                                            if any(i in known for i in ids) and (fields['title'] or fields['company'])], 'outlook', now, account=account.get('id'))
         people = dict((i, node) for node, ids in wanted(db, now) for i in ids)
         enrichment.contact_run_done(db, source, now)
     saved = asked = 0
@@ -231,7 +231,7 @@ def contact_photos(connect, config, credential, account, now, limit, read=None, 
             got = _photo(config, credential, account, 'contacts.photo', {'id': contact_id}, fetch)
         except _NotGranted:
             break
-        saved += _keep(connect, people.pop(identifier), identifier, got, now)
+        saved += _keep(connect, people.pop(identifier), identifier, got, now, account)
         for other in ids:
             people.pop(other, None)
     return saved, asked, facts
