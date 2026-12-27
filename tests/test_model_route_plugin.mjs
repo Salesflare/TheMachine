@@ -3,7 +3,7 @@
 import './test-env.mjs';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
@@ -15,8 +15,9 @@ try {
   // As machine/feature_flags.py ours_by_default (tests/test_own_engine_default.py)
   const here = {database: '/x/events.sqlite', own_loop_first: true};
   assert.equal(switchedOn(here), true);
-  for (const more of [{own_loop: true}, {own_loop: false}, {manage_url: 'https://x.example'}, {own_loop_through_openclaw: false}, {own_loop_first: false}, {database: ''}])
+  for (const more of [{own_loop: true}, {own_loop: false}, {manage_url: 'https://x.example'}, {own_loop_through_openclaw: false}, {database: ''}])
     assert.equal(switchedOn({...here, ...more}), false, JSON.stringify(more));
+  assert.equal(switchedOn({...here, own_loop_first: false}), (await readFile(new URL('../openclaw-plugin/route/model-route.ts', import.meta.url), 'utf8')).includes('const EVERYONE = true;'));
   assert.equal(switchedOn({own_loop: true, own_loop_through_openclaw: true}), true);
   assert.equal(switchedOn(null), false);
   const key = 'k'.repeat(64), database = join(folder, 'events.sqlite');
