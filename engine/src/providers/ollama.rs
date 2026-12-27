@@ -106,6 +106,7 @@ impl Reader for Answer {
             return Err(failed(&event["error"]));
         }
         let mut message = event["message"].take();
+        hear(Event::Began);
         self.thought.push_str(message["thinking"].as_str().unwrap_or_default());
         if let Some(text) = message["content"].as_str().filter(|text| !text.is_empty()) {
             self.text.push_str(text);

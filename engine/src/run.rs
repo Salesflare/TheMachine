@@ -2,7 +2,7 @@
 use crate::model::{End, Event, Failed, Item, Provider, Request, Role, Tool, Usage, What, Why};
 use crate::{providers, Say};
 use serde_json::{json, Value};
-use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::time::{Duration, Instant};
 use tokio::sync::{mpsc::UnboundedReceiver, oneshot};
 use tokio::time::{sleep, timeout};
@@ -74,7 +74,8 @@ struct Run {
     start: Item,  // the message this run began with
     items: Vec<Item>,
     heard: UnboundedReceiver<Told>,
-    words: Vec<String>, // told while it worked, for its next model call
+    words: Vec<Item>, // told while it worked, for its next model call
+    asking: AtomicUsize, // how many of them are at the end of `items` and not told as read: no answer to that call has begun
     say: Say,
     tries: u64, // of one model call that got no answer
     most: u64,
@@ -190,6 +191,7 @@ impl Run {
             folds: 0,
             tokens: [0; 3],
             sent: AtomicU64::new(0),
+            asking: AtomicUsize::new(0),
         })
     }
 
@@ -197,14 +199,16 @@ impl Run {
         self.keep("items", std::slice::from_ref(&self.start));
         let mut full = size(&self.items) + estimate(&self.instructions);
         loop {
-            full += self.take_words();
+            full += size(&self.words);
             if full as f64 > FULL * self.window as f64 {
                 self.fold().await?;
             }
+            self.take_words();
             let last = self.rounds >= self.most;
             let note = last.then(|| Item::message(Role::Host, &self.last));
             let answer = match self.answered(note, true).await {
                 Err(Failed { code: "context_overflow", .. }) if self.folds == 0 => {
+                    self.give_back();
                     full = u64::MAX / 2; // the model counts differently than we did: folded once for that
                     continue;
                 }
@@ -240,18 +244,29 @@ impl Run {
 
     fn hear(&mut self, told: Told) {
         if let Told::Words(words) = told {
-            self.words.push(words);
+            self.words.push(Item::message(Role::User, &words));
         }
     }
 
-    /// What it was told meanwhile goes in before its next call; returns about how many tokens that is.
-    fn take_words(&mut self) -> u64 {
-        let words: Vec<Item> = std::mem::take(&mut self.words).iter().map(|words| Item::message(Role::User, words)).collect();
-        let more = size(&words);
-        if !words.is_empty() {
-            self.add(words);
+    /// What it was told meanwhile goes in its next call. The app hears that it is read once an answer to that begins (`read`):
+    /// a call that fails for good leaves it unread, and it is the next run's.
+    fn take_words(&mut self) {
+        self.asking.store(self.words.len(), Relaxed);
+        self.items.append(&mut self.words);
+    }
+
+    fn give_back(&mut self) {
+        let mut words = self.items.split_off(self.items.len() - self.asking.swap(0, Relaxed));
+        words.append(&mut self.words);
+        self.words = words;
+    }
+
+    /// Once, however often it was asked.
+    fn read(&self) {
+        let words = self.asking.swap(0, Relaxed);
+        if words > 0 {
+            self.keep("items", &self.items[self.items.len() - words..]);
         }
-        more
     }
 
     /// These tool calls: the app's to decide on and do, which of them at the same time too. Without its answers nothing has
@@ -328,24 +343,28 @@ impl Run {
                 cache_key: &self.cache_key,
             };
             let (mut writes, mut wrote) = (false, false);
-            let mut hear = |event| match event {
-                Event::Item(item) => answered.push(item),
-                Event::Text(text) if self.stream && may_call => self.tell("text", json!({"text": text})),
-                Event::Call(name) => {
-                    writes = may_call && self.writes.contains(&name);
-                    if writes {
-                        self.tell("writing", json!({"new": true})); // the next pieces are a call of its own
-                        wrote = true;
+            let mut hear = |event| {
+                self.read();
+                match event {
+                    Event::Item(item) => answered.push(item),
+                    Event::Text(text) if self.stream && may_call => self.tell("text", json!({"text": text})),
+                    Event::Call(name) => {
+                        writes = may_call && self.writes.contains(&name);
+                        if writes {
+                            self.tell("writing", json!({"new": true})); // the next pieces are a call of its own
+                            wrote = true;
+                        }
                     }
+                    Event::Arguments(text) if writes => self.tell("writing", json!({"text": text})),
+                    Event::Began | Event::Text(_) | Event::Arguments(_) => {}
                 }
-                Event::Arguments(text) if writes => self.tell("writing", json!({"text": text})),
-                Event::Text(_) | Event::Arguments(_) => {}
             };
             self.sent.store(size(request.items) + estimate(&self.instructions), Relaxed);
             let asked = self.provider.ask(request, &mut hear).await;
             self.sent.store(0, Relaxed);
             let failed = match asked {
                 Ok(end) => {
+                    self.read(); // an answer without a word in it
                     self.tell("asked", json!({"tried": tried, "first_ms": end.first.as_millis() as u64, "whole_ms": end.whole.as_millis() as u64,
                         "usage": end.usage.map(|u| json!({"input": u.input, "cached": u.cached, "written": u.written, "output": u.output}))}));
                     return Ok(Answer { items: answered, end });
