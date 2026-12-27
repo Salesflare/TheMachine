@@ -5,41 +5,41 @@ summary: Melde einen Fehler über dein Dashboard, schreib uns oder lass unser Te
 covers: support-bundle, support-access
 code: machine/setup/support.py, cli.py, dashboard.html, machine/fleet/core.py
 order: 9
-translated: 3ecee5046f94d791
+translated: 06b58e830789e37b
 ---
 ## Schreib uns
 
-Schreib eine E-Mail an support@themachine.computer. Eine Person antwortet dir.
+Schreib an support@themachine.computer. Eine Person antwortet.
 
 ## Fehler melden
 
-Öffne **Hilfe** und dann **Fehler melden**. Auch bei einer Fehlermeldung gibt es die Schaltfläche **Fehler melden**.
+Öffne **Hilfe** und dann **Fehler melden**. Auch in einer Fehlermeldung gibt es die Schaltfläche **Fehler melden**.
 
-1. Beschreibe, was schiefgelaufen ist.
-2. Füge bei Bedarf einen Screenshot hinzu: Mach mit **Screenshot machen** einen Screenshot vom Dashboard oder nutze **Bild anhängen**.
-3. Lass **Supportbericht mitschicken** aktiviert, wenn möglich. Der Bericht enthält Versionen, Prüfergebnisse und aktuelle Fehler, aber keine Nachrichten, Schlüssel oder Adressen. Außerdem kann unser Team 24 Stunden lang die Protokolle und Einstellungen deiner Machine ansehen. Mehr dazu unter [Supportzugriff](get-support.md#support-access). Wenn du das Häkchen entfernst, werden nur dein Text und dein Screenshot gesendet.
-4. Tippe auf **Senden**. Das Formular wird sofort geschlossen und der Supportbericht wird automatisch nachgeschickt.
+1. Beschreib, was schiefgelaufen ist.
+2. Füge bei Bedarf einen Screenshot hinzu: Tippe auf **Screenshot machen**, um einen Screenshot vom Dashboard zu machen, oder auf **Bild anhängen**.
+3. Lass **Supportbericht mitschicken** aktiviert, wenn du kannst. Damit werden Versionen, Prüfergebnisse und aktuelle Fehler übermittelt, aber keine Nachrichten, Schlüssel oder Adressen. Außerdem kann unser Team 24 Stunden lang die Protokolle und Einstellungen deiner Machine einsehen. Mehr dazu unter [Supportzugriff](get-support.md#support-access).
+4. Tippe auf **Senden**. Das Formular wird sofort geschlossen und der Supportbericht automatisch nachgesendet.
 
-Wir kümmern uns darum. Eine selbst gehostete Machine kann einen Bericht senden, wenn sie mit dem Network verbunden ist. Andernfalls schreib uns.
+Wir kümmern uns dann darum. Eine selbst gehostete Machine kann einen Bericht senden, wenn sie mit dem Network verbunden ist. Andernfalls weist das Formular darauf hin und **E-Mail schreiben** öffnet eine E-Mail an uns mit deiner Beschreibung.
 
-Oder sag deiner Machine einfach im Chat, dass etwas nicht stimmt. Sie öffnet **Fehler melden** für dich und trägt deine Worte sowie eine kurze Zusammenfassung ein. Gesendet wird erst, wenn du auf **Senden** tippst.
+Du kannst deiner Machine auch einfach im Chat sagen, dass etwas nicht stimmt. Sie öffnet dann **Fehler melden** für dich und trägt deine Worte sowie eine kurze Zusammenfassung ein. Es wird nichts gesendet, bis du auf **Senden** tippst.
 
-Sobald wir einen von dir gemeldeten Fehler behoben haben und deine Machine das Update ausführt, informieren wir dich einmal: mit einer kurzen Meldung auf deinem Dashboard und einer kurzen E-Mail. Eine selbst gehostete Machine erfährt davon, sobald sie mit dem Network verbunden ist. Die E-Mail kommt, sobald die Version mit der Fehlerbehebung verfügbar ist. Darin steht, wie du sofort aktualisierst und ob deine Machine sich heute Nacht selbst aktualisiert. Die Meldung auf dem Dashboard erscheint, sobald sie das Update ausführt.
+Sobald wir einen von dir gemeldeten Fehler behoben haben und deine Machine das Update ausführt, informieren wir dich einmal: mit einem kurzen Hinweis auf deinem Dashboard und einer kurzen E-Mail. Eine selbst gehostete Machine erfährt davon, sobald sie mit dem Network verbunden ist. Die E-Mail kommt, sobald die Version mit der Fehlerbehebung verfügbar ist. Sie erklärt, wie du jetzt aktualisierst und ob deine Machine sich heute Nacht selbst aktualisiert. Der Hinweis auf dem Dashboard erscheint, sobald sie die Fehlerbehebung ausführt.
 
-In der Meldung fragen wir, ob jetzt alles funktioniert. Tippe auf **Funktioniert jetzt** oder auf **Noch nicht richtig**, um zu beschreiben, was noch nicht stimmt. Bei Bedarf kannst du ein Bild hinzufügen. Das wird als neuer Bericht an uns gesendet und mit dem ersten verknüpft. Mit **×** schließt du die Meldung, ohne zu antworten.
+Im Hinweis fragen wir, ob jetzt alles funktioniert. Tippe auf **Funktioniert jetzt** oder auf **Noch nicht richtig**, um uns mitzuteilen, was noch nicht stimmt. Bei Bedarf kannst du ein Bild hinzufügen. Deine Rückmeldung wird als neuer Bericht an uns gesendet und mit dem ersten verknüpft. Mit **×** schließt du den Hinweis, ohne zu antworten.
 
-Wenn du offline bist oder viele Berichte hintereinander sendest, geht dein Bericht nicht verloren. Deine Machine speichert ihn und sendet ihn später automatisch. Bis dahin wird er unter **Wartet auf den Versand** angezeigt.
+Wenn du offline bist oder mehrere Berichte hintereinander gesendet hast, geht dein Bericht nicht verloren. Deine Machine behält ihn und sendet ihn später automatisch. Bis dahin wird er unter **Wartet auf den Versand** angezeigt.
 
 ## Supportzugriff
 
-Unser Team kann sich deine Machine ansehen, aber nur, wenn du das erlaubst. Wenn du einen Fehler meldest und **Supportbericht mitschicken** aktiviert ist, wird der Zugriff eingeschaltet, sobald du auf **Senden** tippst. Auf deinem eigenen Computer muss deine Machine [mit deinem Konto gekoppelt](friends.md) sein.
+Unser Team kann sich deine Machine für dich ansehen, aber nur, wenn du das erlaubst. Wenn du einen Fehler meldest und **Supportbericht mitschicken** aktiviert ist, wird der Zugriff eingeschaltet, sobald du auf **Senden** tippst. Auf deinem eigenen Computer muss deine Machine [mit deinem Konto gekoppelt sein](friends.md).
 
-- Nur lesend: Protokolle, Einstellungen, Versionen, der Synchronisierungsstatus jeder Verbindung und aktuelle Fehler, bereinigt wie im Supportbericht. Niemals deine Nachrichten, Schlüssel, Passwörter oder die Identität deiner Kontakte.
-- Der Zugriff wird erst aktiviert, wenn dein Konto das bestätigt, und lässt sich auf deiner Machine sofort ausschalten. Nach 24 Stunden endet er automatisch. Während er aktiv ist, wird er unter **Einstellungen**, **Sicherheit** angezeigt. Mit **Ausschalten** beendest du ihn sofort.
-- Jeder Zugriff wird mit Zeitangabe unter Einstellungen, **Aktivität**, aufgeführt. Mehr dazu unter [Aktivität](activity.md).
+- Nur lesender Zugriff: Protokolle, Einstellungen, Versionen, Informationen zur Synchronisierung jeder Verbindung und aktuelle Fehler. Diese Daten werden wie im Supportbericht bereinigt. Deine Nachrichten, Schlüssel, Passwörter und die Identität deiner Kontakte bleiben immer privat.
+- Der Zugriff wird erst aktiviert, wenn dein Konto ihn bestätigt, und auf deiner Machine sofort wieder ausgeschaltet. Nach 24 Stunden endet er automatisch. Solange er aktiv ist, wird er unter **Einstellungen** und **Sicherheit** angezeigt. Tippe auf **Ausschalten**, um ihn sofort zu beenden.
+- Jeder Zugriff wird in **Aktivität** mit dem Zeitpunkt aufgeführt. Mehr dazu unter [Aktivität](activity.md).
 
-## Von deinem eigenen Computer
+## Auf deinem eigenen Computer
 
-Führe `assistant support-bundle` aus. Dabei wird eine Datei mit Versionen, den Prüfergebnissen aus `assistant doctor`, aktuellen Protokollen und deinen Einstellungen gespeichert, aber ohne Schlüssel, Tokens, Passwörter oder Adressen. Sieh sie dir an und sende sie dann an die Person, die dir hilft.
+Führe `assistant support-bundle` aus. Der Befehl speichert eine Datei mit Versionen, den Prüfergebnissen aus `assistant doctor`, aktuellen Protokollen und deinen Einstellungen. Schlüssel, Tokens, Passwörter und Adressen sind nicht enthalten. Sieh dir die Datei an und sende sie dann an die Person, die dir hilft.
 
-Wenn du einen Fehler in der Open-Source-App melden möchtest, erstelle ein Issue auf [GitHub](https://github.com/Salesflare/TheMachine/issues) und verwende dafür nur erfundene Daten.
+Bei einem Fehler in der Open-Source-App kannst du auf [GitHub](https://github.com/Salesflare/TheMachine/issues) ein Issue eröffnen. Verwende darin ausschließlich erfundene Daten.

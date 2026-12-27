@@ -1,76 +1,84 @@
 ---
 title: Clavier et palette de commandes
 area: getting-started
-summary: Accédez à tout le tableau de bord au clavier : palette, raccourcis de navigation, déplacement dans les tâches et raccourcis d’une tâche.
+summary: Accédez à toutes les fonctions du tableau de bord au clavier : palette, raccourcis de navigation, déplacement entre les tâches et raccourcis pour une tâche.
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 6fb030048ca4553f
+translated: e2aa7924b72ccd72
 ---
 ## La palette
 
-Appuyez sur `⌘K` sur Mac, sur `Ctrl K` sur Windows et Linux, ou sur `/` pour ouvrir **Recherche et commandes**. Saisissez une partie d’un nom : une action, une page, une tâche, une personne, une organisation, un projet ou un message. Si Historique de navigation est connecté, les pages consultées et vos recherches s’affichent dans Historique de navigation. Utilisez les flèches et Entrée, ou Échap pour fermer. Les commandes récentes s’affichent en premier. **Voir tous les résultats** ouvre tous les messages correspondants.
+Appuyez sur `⌘K` sur Mac, sur `Ctrl K` sur Windows et Linux, ou sur `/` pour ouvrir **Recherche et commandes**. Saisissez une partie d’un nom : une action, une page, une tâche, une personne, une organisation, un projet ou un message. Si l’historique du navigateur est connecté, les pages que vous avez consultées et vos recherches apparaissent sous Historique du navigateur. Utilisez les touches fléchées et Entrée, ou Échap pour fermer. Les commandes récentes s’affichent en premier. **Voir tous les résultats** ouvre tous les messages correspondants.
 
-Sur un téléphone, touchez l’icône de recherche dans la barre supérieure.
+Sur un téléphone, appuyez sur l’icône de recherche dans la barre supérieure.
 
 ## Poser une question
 
-Saisissez une question, comme « qu’est-ce que Kim a dit au sujet du projet pilote ? », et une courte réponse tirée de vos e-mails et messages s’affiche au-dessus des résultats, avec un lien vers chaque message utilisé. La réponse est dans la langue de votre question et s’appuie uniquement sur l’espace affiché (Tout, Travail ou Personnel). Un nom ou quelques mots-clés lancent simplement une recherche : les trois premiers résultats ne montrent que les messages qui contiennent le plus de ces mots, ou des mots proches par le sens.
+Saisissez une question, par exemple « Qu’a dit Kim à propos du projet pilote ? », pour voir une réponse courte tirée de vos e-mails et messages au-dessus des résultats, avec un lien vers chaque message utilisé. La réponse est dans la langue de votre question et se limite à l’espace affiché (Tout, Travail ou Personnel). Un nom ou quelques mots-clés lancent simplement une recherche : jusqu’à trois mots-clés ne font apparaître que les messages qui contiennent la plupart de ces mots, ou des termes proches par le sens.
 
-Si votre texte ressemble à une question, le premier résultat est **Demander :** suivi de votre question. Appuyez sur Entrée ou touchez ce résultat pour obtenir une réponse immédiate, avec les autres résultats en dessous.
+Si votre saisie ressemble à une question, le premier résultat est **Demander :** suivi de votre question. Appuyez sur Entrée ou sélectionnez-le pour obtenir une réponse immédiate, avec les autres résultats en dessous.
 
-Posez une question sur une personne et une période, comme « qu’est-ce que Kim a dit la semaine dernière ? », et la recherche porte uniquement sur les messages envoyés par cette personne ou échangés avec elle pendant ces jours-là, selon votre fuseau horaire. Si elle n’a rien envoyé pendant cette période, la réponse vous le dit et affiche son dernier message avec sa date.
+Posez une question sur quelqu’un et une période, par exemple « Qu’a dit Kim la semaine dernière ? ». The Machine consulte uniquement les messages envoyés par cette personne ou échangés avec elle pendant ces jours-là, selon votre fuseau horaire. Si cette personne n’a rien envoyé pendant cette période, The Machine vous le dit et affiche son message le plus récent, avec sa date.
 
-Vous pouvez aussi préciser le lien avec cette personne, par exemple « qu’est-ce que mon comptable a demandé ? » ou « qu’est-ce que notre banque a dit ? », dans n’importe quelle langue. La recherche la trouve grâce au champ **Ce que cette personne est pour vous** sur sa page dans le [Graph](graph.md). Si jusqu’à trois personnes correspondent, la réponse est donnée pour chacune, avec son nom. S’il y en a davantage, la réponse vous demande de préciser laquelle.
+The Machine lit aussi les messages de cette personne dans les chats de groupe, quelle que soit leur langue, ainsi que le texte associé à ses photos et vidéos. Les gens utilisent rarement les mots de votre question. The Machine consulte donc aussi les messages envoyés juste avant un événement et les messages les plus récents de cette personne. Si un message laisse deviner la réponse sans la dire explicitement, The Machine répond « Probablement… » et vous permet d’ouvrir le message. Si aucun message ne permet de répondre, The Machine vous dit qu’elle ne sait pas.
 
-Personne ne correspond encore ? La recherche examine alors les personnes mentionnées dans vos messages : « Probablement Ann Lee : … » si les messages le montrent clairement, mais sans certitude. Si elle ne peut pas déterminer de qui il s’agit, elle vous le dit et vous demande de préciser, en affichant les personnes les plus probables sous la réponse. Choisissez-en une : elle sera enregistrée dans **Ce que cette personne est pour vous**, puis votre question recevra une nouvelle réponse. Seules les personnes qui ont des messages dans l’espace affiché apparaissent.
+Vous pouvez poser une question de la même façon sur un enfant, une entreprise ou un projet, par exemple « Quel jour Mila a-t-elle natation ? ». The Machine consulte les messages qui les mentionnent, peu importe qui les a écrits. The Machine dit n’avoir rien trouvé uniquement si aucun message ne les mentionne.
 
-Posez une question sur l’une de vos boîtes mail ou l’un de vos comptes de chat, comme « quoi de neuf dans ma messagerie personnelle ? », en indiquant son adresse, ou « qu’est-ce que Kim a envoyé sur WhatsApp ? ». La recherche ne porte que sur les messages de ce compte et, si vous ne précisez pas de période, affiche les plus récents. Elle connaît l’état de la connexion, par exemple si elle nécessite votre aide dans Connexions, la date de sa dernière lecture et si celle-ci est arrivée au bout. Elle ne relit pas les messages.
+Avant de vous communiquer un compte bancaire pour effectuer un paiement, The Machine le vérifie : un numéro différent de celui communiqué auparavant par cette partie, ou envoyé depuis une autre adresse que la sienne, peut être frauduleux. The Machine omet alors le numéro, vous en informe et vous communique le précédent si elle l’a. Si un message indique que le compte a changé, mais que The Machine ne connaît pas le précédent, elle omet aussi le numéro et vous indique qui a écrit le message.
 
-Posez une question sur les nouveaux messages, comme « un e-mail est arrivé il y a 8 minutes dans ma boîte professionnelle », et la recherche examine tout ce qui y est arrivé depuis environ ce moment-là, quelle que soit la formulation. Un message est trouvé dès qu’il est lu, avant même d’être vérifié. Les noms correspondent même sans accents ni traits d’union : « Soren Kjaer » trouve Søren Kjær.
+Vous pouvez aussi indiquer ce qu’une personne est pour vous, par exemple « Qu’est-ce que mon comptable m’a demandé ? » ou « Qu’a dit notre banque ? », dans n’importe quelle langue. The Machine la retrouve grâce au champ **Ce que cette personne est pour vous** sur sa page dans le [Graph](graph.md). Si ce champ correspond à une, deux ou trois personnes, The Machine répond pour celle dont les messages correspondent, ou pour chacune en donnant son nom. Si plus de trois personnes correspondent, The Machine vous demande de préciser laquelle.
 
-Si aucun message ne concerne le sujet demandé, la recherche examine aussi le reste de l’espace affiché et vous indique où elle a trouvé les informations.
+Personne n’a encore cette information ? The Machine cherche alors à partir des personnes mentionnées dans vos messages. Si c’est clair, elle répond « Probablement Ann Lee : … », sans en être certaine. Si elle ne peut pas déterminer de qui il s’agit, elle vous le dit et vous demande qui est cette personne, en affichant les personnes les plus probables sous la réponse. Choisissez-en une : l’information est enregistrée dans **Ce que cette personne est pour vous**, puis la réponse à votre question est actualisée. Seules les personnes qui ont des messages dans l’espace affiché apparaissent.
 
-Si Historique de navigation est connecté, posez une question sur votre navigation, comme « qu’ai-je recherché sur Google cette semaine ? ». La recherche porte uniquement sur vos recherches de ces jours-là et affiche pour chacune les pages ouvertes juste après. La réponse présente les sujets que vous avez explorés. Demandez quelles pages vous avez consultées pour les afficher. Une page ouverte plusieurs fois ne compte qu’une seule fois, ici comme dans la recherche.
+Si quelqu’un a écrit à propos de cette personne, The Machine vous le dit aussi, en précisant qui a écrit le message et quand : « Papa a écrit le 20 octobre que le couvreur ne viendrait pas avant mars. Je ne sais pas encore qui est le couvreur. » Pour les sujets liés à la santé, à l’argent ou au droit, The Machine se base uniquement sur ce que vous avez écrit vous-même.
 
-Si une adresse n’est pas connectée, la réponse vous le signale et vous invite à l’ajouter dans Connexions. Une boîte mail de l’espace Personnel n’est pas visible lorsque l’espace Travail est sélectionné, et inversement.
+Posez une question sur l’une de vos boîtes mail ou l’un de vos comptes de chat, par exemple « Quoi de neuf dans ma boîte perso ? », indiquez son adresse ou demandez « Qu’est-ce que Kim a envoyé sur WhatsApp ? ». The Machine consulte uniquement les messages de ce compte, en commençant par les plus récents si vous ne précisez rien. Elle connaît l’état de cette connexion, par exemple si elle nécessite votre aide dans Connexions, la date de sa dernière lecture et si cette lecture est allée jusqu’au bout. The Machine ne la relit pas.
 
-La recherche consulte aussi ce que la Machine a déjà enregistré sur le sujet : les promesses (en cours ou clôturées au cours des 30 derniers jours), ce qu’elle a appris, le résumé de la personne, du projet ou de l’organisation concernés, les notes de réunion, les documents et les résultats précédents de l’IA.
+Demandez ce qui vient d’arriver, par exemple « Un e-mail est arrivé il y a 8 minutes dans ma boîte pro ». The Machine consulte tout ce qui y est arrivé depuis environ ce moment-là, quels que soient les mots que vous utilisez. Un message apparaît dès qu’il est lu, avant d’être vérifié. Les noms sont reconnus sans tenir compte des accents ni des traits d’union : « Soren Kjaer » trouve Søren Kjær.
 
-Chaque élément utilisé dans la réponse s’affiche en dessous, avec son type (par exemple Promesse, Élément appris, Résumé ou Résultat de l’IA), et ouvre l’endroit où il se trouve. Seuls les éléments correspondants sont consultés, dans l’espace affiché.
+Si aucun message de ce compte ne concerne votre sujet, The Machine cherche aussi dans le reste de l’espace affiché et vous indique où elle a trouvé l’information.
 
-Demandez ce qu’il en était à une certaine période, comme « combien avons-nous payé Initech en juin ? » ou « avant le renouvellement », et la recherche consulte aussi les informations apprises qui ne sont plus valables, avec la date à laquelle elles ont été apprises et celle de leur changement. Si elles ont changé plusieurs fois, les versions connues pendant cette période apparaissent en premier. Ces dates indiquent quand la Machine a remarqué le changement, pas nécessairement quand l’information est devenue ou a cessé d’être vraie. Les éléments que vous avez supprimés ne réapparaissent jamais.
+Si l’historique du navigateur est connecté, posez une question sur vos propres recherches, par exemple « Qu’ai-je recherché sur Google cette semaine ? ». The Machine consulte uniquement vos recherches de ces jours-là, chacune accompagnée des pages que vous avez ouvertes juste après, puis répond en indiquant les sujets que vous avez explorés. Demandez quelles pages vous avez consultées pour qu’elle les retrouve. Une page ouverte plusieurs fois ne compte qu’une fois, ici comme dans les résultats de recherche.
 
-Pendant qu’elle consulte les informations disponibles, la recherche examine aussi une fois les boîtes mail de l’espace affiché, y compris les anciens e-mails. Elle ne le fait pas pour les questions sur le fonctionnement de l’app, un décompte ou vos tâches et votre agenda en cours. Si les informations disponibles suffisent à répondre, elle n’attend pas les résultats des boîtes mail et ne les conserve pas.
+Si vous posez une question sur une adresse qui n’est pas connectée, The Machine vous le dit et vous invite à l’ajouter dans Connexions. Une boîte mail personnelle n’est pas visible lorsque l’espace Travail est sélectionné, et inversement.
 
-Si les informations disponibles ne répondent qu’en partie à la question, cette partie s’affiche d’abord. Une réponse plus complète la remplace si les boîtes mail apportent des éléments supplémentaires. Si aucune information n’est disponible, le message **Recherche dans vos boîtes mail…** s’affiche, puis la réponse est basée sur les résultats trouvés, avec un lien vers chacun d’eux. Seuls Gmail et Outlook sont pris en charge, pas les Fleet. Les anciens e-mails trouvés servent de contexte, jamais à créer une nouvelle tâche ou promesse. Si une boîte mail n’a pas pu être consultée, la réponse vous le signale.
+The Machine consulte aussi ce qu’elle conserve déjà à propos du sujet : les promesses ouvertes ou clôturées au cours des 30 derniers jours, les informations apprises, le résumé de la personne, du projet ou de l’organisation concernés, les notes de réunion, les documents et les réponses précédentes de l’IA.
 
-Si plusieurs personnes portent le même nom, la réponse précise de qui il s’agit. Si une autre personne portant ce nom a écrit au cours des 3 dernières heures, la réponse tient compte des messages des deux personnes.
+Chaque élément utilisé pour répondre apparaît sous la réponse, avec son type (par exemple Promesse, Information apprise, Résumé ou Résultat de l’IA) et un lien vers son emplacement. The Machine ne consulte que les éléments correspondants dans l’espace affiché.
 
-Les autres messages s’affichent dans Messages uniquement s’ils portent sur votre question, proviennent de la personne concernée ou datent de la période ou proviennent de la boîte mail indiquée. **Voir tous les résultats** affiche les autres messages. Une recherche vide ne suggère une question que si des messages permettent d’y répondre. La réponse n’envoie rien et n’ajoute aucune tâche. Elle nécessite un modèle (Paramètres, Modèle).
+Demandez comment était une situation, par exemple « Combien avons-nous payé à Initech en juin ? » ou « avant le renouvellement ». The Machine consulte aussi les informations apprises qui ne sont plus d’actualité, avec la date à laquelle elle les a apprises et celle où elles ont changé. Si elles ont changé plusieurs fois, les versions connues pendant la période demandée apparaissent en premier. Ces dates correspondent au moment où The Machine a remarqué le changement, pas nécessairement à celui où l’information est devenue vraie ou a cessé de l’être. Les informations que vous avez supprimées ne réapparaissent jamais.
 
-Si aucune réponse n’est disponible, la raison est indiquée : votre modèle répond lentement pour le moment (réessayez dans une minute), il est inaccessible (vérifiez-le dans Paramètres, Modèle), ou vous avez posé beaucoup de questions en une heure.
+Pendant qu’elle consulte les informations disponibles ici, The Machine lance aussi une seule recherche dans les boîtes mail de l’espace affiché, y compris dans les anciens e-mails. Elle ne le fait pas pour les questions sur le fonctionnement de l’application, un décompte, vos tâches en cours ou votre agenda. Si les informations disponibles suffisent à répondre, The Machine n’attend pas les résultats de la recherche et ne les conserve pas.
+
+Si les informations disponibles ne répondent qu’en partie à la question, cette réponse partielle apparaît d’abord. Elle est remplacée par une réponse plus complète si les boîtes mail apportent de nouveaux éléments. Si rien n’est disponible ici, The Machine affiche **Recherche dans vos boîtes mail…**, puis répond à partir des résultats trouvés, avec un lien vers chacun d’eux. Seuls Gmail et Outlook sont consultés, jamais ceux d’une Fleet. Les anciens e-mails trouvés servent de contexte, sans créer de nouvelle tâche ou promesse. The Machine vous indique si elle n’a pas pu consulter une boîte mail.
+
+Si plusieurs personnes portent le même nom, The Machine précise de qui elle parle. Si une autre de ces personnes a écrit au cours des 3 dernières heures, The Machine inclut les messages des deux.
+
+Les autres messages apparaissent sous Messages uniquement s’ils concernent votre question, viennent de la personne mentionnée, ou correspondent aux jours ou à la boîte mail indiqués. **Voir tous les résultats** affiche les autres messages. Une question suggérée quand la recherche ne donne aucun résultat est une question pour laquelle des messages existent. La réponse n’envoie rien et ne crée aucune tâche. Elle nécessite un modèle (Paramètres, Modèle).
+
+Si aucune réponse n’est disponible, The Machine vous en indique la raison : votre modèle répond lentement pour le moment (réessayez dans une minute), il est inaccessible (vérifiez-le dans Paramètres, Modèle) ou vous avez posé beaucoup de questions en une heure.
 
 ## Raccourcis
 
 Appuyez sur `?` pour afficher **Raccourcis clavier**, la liste complète des raccourcis disponibles sur votre ordinateur.
 
-- Accéder à une page : `G`, puis `T` pour les tâches, `C` pour l’agenda, `R` pour les routines, `P` pour les personnes, `O` pour les organisations, `J` pour les projets, `F` pour Fleet, `L` pour l’apprentissage, `N` pour les Connexions et `,` pour les Paramètres. `G`, puis `E` ouvre les résultats de recherche de messages.
-- `N` crée une tâche. `O` lance [Passer en revue](cards.md). `T` lance Talk ou y met fin s’il est en cours. `J` et `K` (ou `↓` et `↑`) permettent de parcourir une liste. Appuyez sur Entrée pour ouvrir un élément.
+- Accéder à une page : `G`, puis `T` pour les tâches, `C` pour l’agenda, `R` pour les routines, `P` pour les personnes, `O` pour les organisations, `J` pour les projets, `F` pour Fleet, `L` pour l’apprentissage, `N` pour les connexions, `,` pour les paramètres. Appuyez sur `G`, puis sur `E` pour ouvrir les résultats de recherche de messages.
+- `N` crée une tâche. `O` lance [Parcourir](cards.md). `T` lance Talk ou y met fin s’il est en cours. `J` et `K` (ou `↓` et `↑`) permettent de parcourir une liste. Appuyez sur Entrée pour ouvrir un élément.
 - Sur une tâche : `E` la renomme, `S` la met en attente, `D` la marque comme faite et `R` ouvre son chat.
-- Dans l’agenda : `T` affiche la date du jour, `J` et `K` (ou `→` et `←`) passent à la semaine ou au mois suivant ou précédent. `A`, `W` et `M` affichent respectivement l’Agenda, la Semaine et le Mois.
-- Sur un ordinateur, `⌘B` sur Mac ou `Ctrl B` sur Windows et Linux réduit la barre latérale aux icônes, ou la rétablit.
+- Dans l’agenda : `T` affiche la date du jour, `J` et `K` (ou `→` et `←`) passent à la semaine ou au mois suivant ou précédent. `A`, `W` et `M` permettent de passer à la vue Agenda, Semaine ou Mois.
+- Sur ordinateur, `⌘B` sur Mac ou `Ctrl B` sur Windows et Linux réduit la barre latérale aux icônes ou la rétablit.
 
 Les raccourcis ne fonctionnent pas lorsque vous saisissez du texte dans un champ.
 
-## Se déplacer dans l’app
+## Naviguer
 
-- Lorsque vous arrivez sur une page au clavier, le premier élément reçoit le focus.
-- `J` ou `↓` passe à la tâche suivante, `K` ou `↑` à la précédente. La tête d’une liste repliée est également un arrêt : Entrée ou `→` l’ouvre, `←` la replie à nouveau.
-- Appuyez sur Entrée sur une tâche pour ouvrir son chat et commencer à écrire. Échap quitte le champ, puis une nouvelle pression sur Échap ferme le chat et revient à la tâche. Si le champ est vide, une seule pression sur Échap suffit à le fermer.
-- Échap ferme également une boîte de dialogue, la palette et la liste des raccourcis, puis rétablit le focus à son emplacement précédent.
-- Tab permet de passer d’un bouton à l’autre. L’élément sélectionné est entouré d’un anneau.
+- Lorsque vous ouvrez une page au clavier, le premier élément est sélectionné.
+- `J` ou `↓` passe à la tâche suivante, `K` ou `↑` à la précédente. L’en-tête d’une liste repliée est aussi sélectionnable : appuyez sur Entrée ou `→` pour l’ouvrir, puis sur `←` pour la replier.
+- Appuyez sur Entrée sur une tâche pour ouvrir son chat, prêt à recevoir votre message. Appuyez sur Échap pour quitter le champ, puis à nouveau sur Échap pour fermer le chat et revenir à la tâche. Si le champ est vide, un seul appui sur Échap suffit à le fermer.
+- Échap ferme aussi une boîte de dialogue, la palette et la liste des raccourcis, puis rétablit la sélection à son emplacement précédent.
+- La touche Tab passe d’un bouton à l’autre. L’élément sélectionné est entouré d’un cadre.
 
-## Aucune touche n’envoie de contenu
+## Aucun raccourci n’envoie de message
 
-Aucune touche ni option de la palette n’envoie, n’approuve ou ne publie quoi que ce soit. Les options comme « Vérifier l’e-mail » ouvrent uniquement le brouillon. Vous pouvez le lire, le modifier, puis l’envoyer avec son propre bouton. Deux exceptions affichent d’abord le brouillon en entier : dans [Passer en revue](cards.md), Entrée l’envoie ; dans la boîte de dialogue d’envoi, Ctrl+Entrée (⌘Entrée sur Mac) déclenche **Envoyer maintenant**, y compris pendant que vous écrivez le message.
+Aucun raccourci ni aucune entrée de la palette n’envoie, n’approuve ou ne publie quoi que ce soit. Les entrées comme « Vérifier l’e-mail » ouvrent uniquement le brouillon. Vous pouvez le lire, le modifier, puis l’envoyer avec le bouton correspondant. Deux exceptions affichent d’abord le brouillon en entier : dans [Parcourir](cards.md), Entrée l’envoie ; dans la boîte de dialogue d’envoi, Ctrl+Entrée (⌘Entrée sur Mac) active **Envoyer maintenant**, même pendant que vous saisissez le message.

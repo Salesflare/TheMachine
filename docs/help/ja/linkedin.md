@@ -133,7 +133,7 @@ Zapier、Make、または自分のスクリプトから、読み取りと編集�
 
 ホスティング版Machineでは、app.themachine.computer/setupのセットアップページからも接続できます。**その他のソース**を開き、LinkedInを選び、求められたらログインして、**接続**を押します。自分のコンピューターでは、ターミナルで`assistant connect linkedin`を実行して同じ操作ができます。
 
-2つ目のLinkedInアカウントには、専用のブラウザーが用意されます。LinkedInからMachineがログアウトされた場合は、[サイトからログアウトされたとき](signed-out.md)をご覧ください。
+2つ目のLinkedInアカウントには、専用のブラウザーが用意されます。LinkedInからMachineがログアウトされた場合は、[サイトからログアウトされた](signed-out.md)をご覧ください。
 
 ## LinkedInからコードを求められた場合
 
