@@ -27,6 +27,10 @@ class Names(unittest.TestCase):
         self.assertIn('messages below name Mila', prompt)
         self.assertNotIn('found nothing from or with', prompt)
 
+    def test_a_question_in_another_language_finds_it_by_the_words_of_the_first_turn(self):
+        prompt = self.about('welke dag zwemt Mila?', person='Mila', about='zwemmen', words=['swims', 'group'])
+        self.assertIn('swims on Thursday', prompt)
+
     def test_a_project_taken_for_what_someone_is_to_them(self):
         prompt = self.about('when does Oriel go live?', person='Oriel', called='relation', about='go live', signs=['oriel'])
         self.assertIn('February 3', prompt)

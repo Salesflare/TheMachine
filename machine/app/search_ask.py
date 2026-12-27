@@ -793,7 +793,9 @@ class SearchAskApp:
         def theirs(rows):
             return [r for r in rows if not mine(_meta(r)) and not imitating & {a for _, a in graph.addresses(_meta(r).get('from'))[:1]} and (asked <= name_words(sender_name(_meta(r))) if asked else
                                                                scope['unknown'].casefold() in {a for _, a in graph.addresses(_meta(r).get('from'))[:1]})]
-        rows = self.search_ask_rows(about if only and about else question, area, days, hits, only)
+        rows = self.search_ask_rows(question, area, days, hits, only)
+        if about:  # and its subject alone, with the words the first turn gave in other languages: the messages may not be in the question's
+            rows = self.search_ask_fused(rows, self.search_ask_rows(' '.join(dict.fromkeys([about, *(plan.get('words') or ())])), area, days, None, only))[:FOUND]
         if scope['relation'] and (maybe := self.search_ask_maybe(plan, about, area, days, only, mine)):
             scope['maybe'], shown = maybe
             have = {r['id'] for r in shown}
