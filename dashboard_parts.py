@@ -152,6 +152,7 @@ LAZY = {
                  'settings-export.js', 'settings-notify.js', 'settings-upkeep.js', 'settings-apps.js',
                  'settings-activity.js'),
     'support': ('settings-support.js',),  # Support access: Settings, Security and Report a bug, loaded with either (lazyPeer)
+    'modeltrials': ('settings-model-trials.js',),  # a model of the owner's that none of us checked: tested or not yet
     'modelacts': ('settings-model-actions.js',),  # Use a reset and the training line's Done, on their press
     'acctbill': ('settings-account-billing.js',),  # Settings, Account's billing lines; not in 'settings', which is at its budget
     'acctsec': ('settings-account-security.css', 'settings-account-security.js'),  # Settings, Account's address, friends, sign-in and data rows; not in 'settings', which is at its budget
