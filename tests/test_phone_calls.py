@@ -177,6 +177,17 @@ class PhoneCalls(unittest.TestCase):
             self.accept(batch(call(id=9001, at=AT_MS + 5 * 60_000, direction='outgoing', duration=35, number='(555) 010-0005', name='')))
         self.assertEqual(self.sync()['events'], 0)  # and the log sent once more brings nothing
 
+    def test_without_doubled_calls_no_table_is_searched_for_them(self):
+        with pinned(NOW):  # two calls of one moment, to two people: not one kept twice
+            self.accept(batch(*(call(id=i, at=AT_MS, direction='outgoing', duration=30, number=f'(555) 010-000{i}', name='') for i in (1, 2))))
+            self.assertEqual(self.sync()['events'], 2)
+        with mock.patch.object(joined_calls, 'follow') as follow:
+            self.assertEqual(joined_calls.join_doubled(self.store), {})
+        follow.assert_not_called()
+        with mock.patch.object(self.store, 'connect', wraps=self.store.connect) as connect:
+            self.assertEqual(joined_calls.join_doubled(self.store), {})
+        self.assertEqual(connect.call_count, 1)  # over: whether it was done, and nothing else
+
     def test_a_clean_up_that_stops_halfway_goes_on(self):
         made = self.doubled(moments=30)
         real, calls = joined_calls._join, []

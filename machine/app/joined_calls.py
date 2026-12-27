@@ -38,7 +38,9 @@ def join_doubled(store, moments=JOIN_MOMENTS):
             db.execute('BEGIN IMMEDIATE')
             found = [r[0] for r in db.execute(DOUBLED, (after, moments))]
             calls = [call for at in found for call in _calls(db.execute(AT_ROWS, (at,)).fetchall())]
-            went.update(_join(store, db, [c for c in calls if c[2]]))
+            doubled = [c for c in calls if c[2]]
+            if doubled:  # else nothing points anywhere new: no look at every table that can name a message
+                went.update(_join(store, db, doubled))
         if len(found) < moments:
             break
         after = found[-1]
