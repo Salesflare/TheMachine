@@ -7,10 +7,10 @@ here (machine/sources/other_calendars.py finds it): `at` makes an account of it.
 read-only here.
 
 How: every write is one the owner saw and tapped. A card offers it as a next action {kind: calendar} and its Add,
-Save or Delete runs only after their confirm; the Calendar tab's own form writes when they tap Add or Save. A card's
-change never has guests. Only the Calendar form can invite people, on the owner's own calendar: the form lists who gets
-an invite above a button that says how many ("Add and invite 2"), and Google sends the invitations (sendUpdates all)
-only for that tap. Every other write tells nobody (sendUpdates none).
+Save or Delete runs only after their confirm; the Calendar tab's own form writes when they tap Add or Save. People are
+invited on the owner's own calendar only, to an event the owner organizes: the form or the card lists every guest above a
+button that says how many ("Add and invite 2"), and Google sends the invitations (sendUpdates all) only for that approval.
+A card's guests are people calendar_guests.py is certain of. Every other write tells nobody (sendUpdates none).
 Nothing here asks for a new permission: a sign-in without calendar write access gets a plain refusal."""
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ READ_SCOPE = 'https://www.googleapis.com/auth/calendar.readonly'
 OPS = ('create', 'update', 'delete')
 TEXT = {'title': 200, 'location': 300, 'notes': 2000}
 KEYS = {'kind', 'op', 'calendar', 'event', 'title', 'start', 'end', 'all_day', 'busy', 'location', 'notes', 'label'}
+CHANGED = 'That event changed since you were shown this. Nothing was changed; ask for it again.'
 MAX_DAYS = 60  # one event, not a season
 MAX_GUESTS = 50
 SHOWN = re.compile(r'(?P<day>[A-Z][a-z]{2}) (?P<at>\d{4}-\d\d-\d\d \d\d:\d\d)(?: (?P<offset>[+-]\d\d:\d\d))?')
@@ -239,12 +240,14 @@ def guest_list(value, account):
 def validate(value, config, events=None, invite=False):
     """A calendar change as the owner will see it. `events` maps an event's id (from the events table) to what is
     known about it: account_id, source_id, title, start, end, all_day, guests. Returns the action without a revision.
-    invite: the Calendar form, where the owner sees who gets an invite; a card's change never invites anyone."""
+    invite: the Calendar form, whose owner typed the guests. A card's guests have to be in events[('guests',)]: {address: name}
+    of who is certain (calendar_guests.certain)."""
     value = dict(value)
-    guests = value.pop('guests', None) if invite else None
+    guests, gone = value.pop('guests', None), None if invite else value.pop('remove_guests', None)
+    names = (events or {}).get(('guests',)) or {}
     if set(value) - KEYS:
         raise ValueError('A calendar change has op, calendar, event, title, start, end, all_day, busy, location and notes; '
-                         'no guests: it never invites anyone')
+                         'guests (addresses to invite) and remove_guests are for the owner’s own calendar')
     op = value.get('op', 'create')
     if op not in OPS:
         raise ValueError('op is create, update or delete')
@@ -260,18 +263,39 @@ def validate(value, config, events=None, invite=False):
         if not where and value.get('calendar') not in (None, event['account_id']):
             raise OwnerError('That event is on another calendar')
         account = at(config, event)
-        if event.get('guests'):
+        if guests or gone:
+            if op != 'update':
+                raise OwnerError('A delete only names the event')
+            if own(account) and not invite and not event.get('organized'):
+                raise OwnerError('Only an event you organize can get other guests from here. Ask its organizer.')
+            if event.get('guests') and set(value) - {'kind', 'op', 'event', 'calendar', 'label'}:
+                raise ValueError('That event has guests already: here only who is invited can change. The rest is changed in the calendar itself')
+        if event.get('guests') and (invite or not (guests or gone)):
             raise OwnerError('That event has guests. Change it in the calendar itself, so they hear about it.')
         before = {'title': event['title'], 'when': when(event['start'], event['end'], event['all_day']),
                   'start': str(event['start']), 'end': str(event['end']), 'all_day': bool(event['all_day']), **({'away': True} if event.get('away') else {})}
         result.update(event_id=event['source_id'], event=value['event'], was=before, **({'seen': event['seen']} if where else {}))
     result.update(account_id=account['id'], calendar_name=name(account), **({'google_calendar': where['google_calendar'], 'google_account': account['email']} if where else {}))
-    if guests:
+    if guests or gone:
         if op == 'delete':
             raise OwnerError('A delete only names the event')
         if not own(account):
             raise OwnerError('Invites go out from your own calendar only. Add guests there.')
-        guests = guest_list(guests, account)
+        guests = guest_list(guests or [], account)
+    if (guests or gone) and not invite:
+        there = {p['email']: p['name'] for p in event.get('people') or ()} if op == 'update' else {}
+        guests, gone = [g for g in guests or () if g not in there], guest_list(gone or [], account)
+        if not guests and not gone:
+            raise ValueError('Those people are invited already')
+        if missing := [g for g in gone if g not in there]:
+            raise ValueError(f'{missing[0]} is not a guest of that event')
+        if missing := [g for g in guests if g not in names]:
+            raise ValueError(f'{missing[0]} was not checked. Offer the event without guests')
+        if len(there) + len(guests) > MAX_GUESTS:
+            raise OwnerError(f'An event from here has at most {MAX_GUESTS} guests')
+        result['guest_names'] = {g: n for g in (*guests, *there) if (n := names.get(g) or there.get(g))}
+        if op == 'update':
+            before['guests'] = sorted(there)
     if op == 'delete':
         if set(value) - {'kind', 'op', 'event', 'calendar', 'label'}:
             raise OwnerError('A delete only names the event')
@@ -307,6 +331,8 @@ def validate(value, config, events=None, invite=False):
         changes['busy'] = not all_day
     if guests:
         changes['guests'] = guests
+    if gone:
+        changes['removed'] = gone
     if op == 'update' and not changes:
         raise ValueError('Say what changes: title, start, end, all_day, busy, location or notes')
     result.update(changes)
@@ -322,7 +348,15 @@ def validate(value, config, events=None, invite=False):
     return result
 
 
+def guest(action, address):
+    """A guest as the owner is shown them: "Sam Lee <sam@example.org>"."""
+    name = (action.get('guest_names') or {}).get(address)
+    return f'{name} <{address}>' if name else address
+
+
 def label(action):
+    if action.get('removed') and not action.get('guests'):
+        return 'Save guest list'
     if action.get('guests'):
         return {'create': 'Add and invite ', 'update': 'Save and invite '}[action['op']] + str(len(action['guests']))
     return {'create': 'Add to calendar', 'update': 'Save event', 'delete': 'Delete event'}[action['op']]
@@ -332,7 +366,8 @@ def done(action):
     """What happened, once it went through: "Added to Robin’s calendar: Swimming"."""
     text = {'create': 'Added to ', 'update': 'Changed on ', 'delete': 'Deleted from '}[action['op']] + action['calendar_name'] + ': ' + action['title']
     n = len(action.get('guests') or ())
-    return text + (f", invited {n} {'person' if n == 1 else 'people'}" if n else '')
+    gone = len(action.get('removed') or ())
+    return text + (f", invited {n} {'person' if n == 1 else 'people'}" if n else '') + (f", took {gone} {'guest' if gone == 1 else 'guests'} off" if gone else '')
 
 
 def preview(action):
@@ -345,7 +380,13 @@ def preview(action):
     if action.get('notes'):
         lines.append('Notes: ' + action['notes'])
     if action.get('guests'):
-        lines.append('Invites: ' + ', '.join(action['guests']))
+        lines.append('Invites: ' + ', '.join(guest(action, g) for g in action['guests']))
+        lines.append('Each of them gets an invitation by email.')
+    if action.get('removed'):
+        lines.append('No longer invited: ' + ', '.join(guest(action, g) for g in action['removed']))
+        lines.append('Each of them gets a cancellation by email.')
+    if stay := [g for g in (action.get('was') or {}).get('guests') or () if g not in (action.get('removed') or ())]:
+        lines.append('Invited already: ' + ', '.join(guest(action, g) for g in stay))
     return '\n'.join(lines)
 
 
@@ -354,9 +395,19 @@ def event_id(key):
     return 'tm' + hashlib.sha256(str(key).encode()).hexdigest()[:40]
 
 
-def body(action, key=None):
+def people_on(event):
+    """The addresses of the guests on an event as Google has it: no rooms, and not the owner."""
+    return sorted(str(a.get('email') or '').lower() for a in event.get('attendees') or [] if not a.get('self') and not a.get('resource'))
+
+
+def guests_after(action):
+    """Who is invited once this change went through."""
+    return sorted({*(action['was'].get('guests') or ()), *(action.get('guests') or ())} - set(action.get('removed') or ()))
+
+
+def body(action, key=None, event=None):
     """The Google event fields this change sets: on an update only those it changes. Attendees only when the owner
-    invited people from the Calendar form."""
+    approved inviting people; event: the one on Google now, whose other guests keep their answers."""
     changed = set(action.get('changed') or ()) if action['op'] == 'update' else {'title', 'location', 'notes', 'start', 'guests'}
     out = {}
     if 'title' in changed:
@@ -373,6 +424,9 @@ def body(action, key=None):
             out['start'][other] = out['end'][other] = None
     if 'guests' in changed and action.get('guests'):
         out['attendees'] = [{'email': g} for g in action['guests']]
+    if event is not None and changed & {'guests', 'removed'}:
+        gone = set(action.get('removed') or ())
+        out['attendees'] = [a for a in event.get('attendees') or [] if str(a.get('email') or '').lower() not in gone] + out.get('attendees', [])
     if action['op'] == 'create':
         out['id'] = event_id(key)
     # An all-day event is Free unless it takes the owner's days, as Google's own form adds one: the API alone would say Busy
@@ -381,8 +435,8 @@ def body(action, key=None):
     return out
 
 
-def still(account, event, was):
-    """Whether an event on Google is the one the owner was shown: the same title and start. One prepared before its start was kept
+def still(account, event, was, end_too=False):
+    """Whether an event on Google is the one the owner was shown: the same title and start (and end). One prepared before its start was kept
     has its time as text."""
     from machine.sources import calendar  # noqa: PLC0415 - it imports this module's callers
     now = calendar.calendar_event(account, event, str(local_tz()))
@@ -392,8 +446,35 @@ def still(account, event, was):
     if not was.get('start'):
         return when(start, end, all_day) == was.get('when')
     if all_day or was.get('all_day'):
-        return start == was['start'] and all_day == was['all_day']
-    return _moment(start) == _moment(was['start'])
+        return start == was['start'] and all_day == was['all_day'] and (not end_too or end == was['end'])
+    return _moment(start) == _moment(was['start']) and (not end_too or _moment(end) == _moment(was['end']))
+
+
+def same_fields(expected, event):
+    """Whether an event on Google has these fields of body(). Existence (or just the title) does not prove a lost PATCH landed; unrelated
+    edits need not match. Google may return the same instant in another offset."""
+    for field in ('summary', 'location', 'description'):
+        if field in expected and (event.get(field) or '') != expected[field]:
+            return False
+    for field in ('start', 'end'):
+        if field not in expected:
+            continue
+        wanted, actual = expected[field], event.get(field) or {}
+        if 'date' in wanted and wanted['date'] is not None:
+            if actual.get('date') != wanted['date'] or actual.get('dateTime'):
+                return False
+        else:
+            try:
+                if actual.get('date') or _moment(actual.get('dateTime')) != _moment(wanted['dateTime']):
+                    return False
+            except (ValueError, TypeError):
+                return False
+    return 'transparency' not in expected or (event.get('transparency') or 'opaque') == expected['transparency']
+
+
+def as_approved(action, event, key=''):
+    """Whether an event on Google has exactly the fields this approval writes."""
+    return same_fields(body(action, key), event)
 
 
 class CalendarTransport:
@@ -431,15 +512,34 @@ class CalendarTransport:
             event = self.event(account, action['event_id'])
             if not event or event.get('status') == 'cancelled':
                 raise OwnerError('That event is no longer on the calendar. Nothing was changed.')
-            if any(not a.get('self') for a in event.get('attendees') or []):
+            if 'guests' in action['was']:   # a card's change of who is invited
+                self.invitable(account, action, event)
+            elif any(not a.get('self') for a in event.get('attendees') or []):
                 raise OwnerError('That event has guests now. Change it in the calendar itself. Nothing was changed.')
             if action['op'] == 'delete' and not action.get('google_calendar') and not still(account, event, action['was']):
-                raise OwnerError('That event changed since you were shown this. Nothing was changed; ask for it again.')
+                raise OwnerError(CHANGED)
             if action.get('google_calendar'):  # nothing here follows that calendar: what the owner saw was read when this was offered
                 from machine.sources import other_calendars  # noqa: PLC0415 - it imports this module
                 now = other_calendars.as_shown(account, {'id': action['google_calendar']}, event)
                 if action['seen'] != now['seen']:
-                    raise OwnerError('That event changed since you were shown this. Nothing was changed; ask for it again.')
+                    raise OwnerError(CHANGED)
+
+    @staticmethod
+    def invitable(account, action, event):
+        """Refuses an event that isn't the owner's, or not as they were shown it: another title or time, or other guests.
+        One that has the approved guests already (an earlier try that broke off) is fine: send leaves it."""
+        if not (event.get('organizer') or {}).get('self'):
+            raise OwnerError('Only an event you organize can get other guests from here. Nothing was changed.')
+        shown = still(account, event, action['was'], end_too=True) and people_on(event) == action['was']['guests']
+        if event.get('attendeesOmitted') or not shown and not (people_on(event) == guests_after(action) and as_approved(action, event)):
+            raise OwnerError(CHANGED)
+
+    def twin(self, account, action):
+        """The id of an event with this title, time and these guests that is there already, or None."""
+        day = lambda x, days=0: (dt.datetime.fromisoformat(x).astimezone(dt.UTC) + dt.timedelta(days=days)).isoformat()  # noqa: E731
+        page = self.get(account, 'events.list', {'timeMin': day(action['start'], -1), 'timeMax': day(action['end'], 2), 'singleEvents': True, 'maxResults': 250})
+        want = {k: v for k, v in body(action, '').items() if k in ('summary', 'start', 'end')}
+        return next((e['id'] for e in page.get('items') or [] if e.get('status') != 'cancelled' and same_fields(want, e) and set(action['guests']) <= set(people_on(e))), None)
 
     def event(self, account, google_id):
         try:
@@ -481,12 +581,32 @@ class CalendarTransport:
         account = self.account(action)
         if action['op'] == 'create':
             payload = body(action, job['id'])
+            if action.get('guests'):   # never a second invitation: this approval's event, or the same one from an earlier try
+                try:
+                    there = payload['id'] if self.event(account, payload['id']) else self.twin(account, action)
+                except Exception as error:  # noqa: BLE001 - it couldn't look, so nothing goes out
+                    return {'rejected': getattr(error, 'status', None) or 503}
+                if there:
+                    return self.reconcile(action, job) if there == payload['id'] else {'message_id': 'calendar:' + there}
             status, answer = self.write(account, 'events.insert', {}, payload, notify=bool(action.get('guests')))
             if status == 409:  # this approval's event is there already: the earlier try went through
                 return self.reconcile(action, job)
             google_id = payload['id']
         elif action['op'] == 'update':
-            status, answer = self.write(account, 'events.patch', {'eventId': action['event_id']}, body(action), notify=bool(action.get('guests')))
+            event = None
+            if 'guests' in action['was']:
+                try:   # read again right before: the other guests as they are, and nothing when it is done already
+                    event = self.event(account, action['event_id'])
+                    if not event or event.get('status') == 'cancelled':
+                        return {'rejected': 404}
+                    self.invitable(account, action, event)
+                except OwnerError:
+                    return {'rejected': 409}
+                except Exception as error:  # noqa: BLE001 - it couldn't look, so nothing goes out
+                    return {'rejected': getattr(error, 'status', None) or 503}
+                if people_on(event) == guests_after(action) and as_approved(action, event):
+                    return {'message_id': 'calendar:' + action['event_id']}
+            status, answer = self.write(account, 'events.patch', {'eventId': action['event_id']}, body(action, event=event), notify=bool(action.get('guests') or action.get('removed')))
             google_id = action['event_id']
         else:
             status, answer = self.write(account, 'events.delete', {'eventId': action['event_id']})
@@ -510,27 +630,10 @@ class CalendarTransport:
             return {'message_id': 'calendar:' + google_id} if not event or event.get('status') == 'cancelled' else {}
         if not event or event.get('status') == 'cancelled':
             return {}
-        # Existence (or just the title) does not prove a lost PATCH landed. Check exactly the fields this
-        # approval wrote; unrelated edits need not match. Google may return the same instant in another offset.
-        expected = body(action, job['id'])
-        for field in ('summary', 'location', 'description'):
-            if field in expected and (event.get(field) or '') != expected[field]:
-                return {}
-        for field in ('start', 'end'):
-            if field not in expected:
-                continue
-            wanted, actual = expected[field], event.get(field) or {}
-            if 'date' in wanted and wanted['date'] is not None:
-                if actual.get('date') != wanted['date'] or actual.get('dateTime'):
-                    return {}
-            else:
-                try:
-                    if actual.get('date') or _moment(actual.get('dateTime')) != _moment(wanted['dateTime']):
-                        return {}
-                except (ValueError, TypeError):
-                    return {}
-        if 'transparency' in expected and (event.get('transparency') or 'opaque') != expected['transparency']:
+        if not as_approved(action, event, job['id']):
             return {}
         if action.get('guests') and not {g.lower() for g in action['guests']} <= {str(a.get('email') or '').lower() for a in event.get('attendees') or []}:
+            return {}
+        if set(action.get('removed') or ()) & set(people_on(event)):
             return {}
         return {'message_id': 'calendar:' + google_id}
