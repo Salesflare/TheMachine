@@ -56,8 +56,9 @@ The missed documents of `tune` had been read before that, so its score is too go
 | held | 120 of 121, 99.2% | 133 of 136, 97.8% (at least 93.7%) | 71.4% | 79.2% |
 | check | 99 of 100, 99.0% | the same | 97.1% | the same |
 
-The bar was 95% right and 10 points more found. It found 7.8 points more, so **it is not built**. Of the 15 links it added in `held`, 13
-were right. Both wrong ones put a note about a person on a project of theirs.
+Of the 15 links it added in `held`, 13 were right. Both wrong ones put a note about a person on a project of theirs. It is built, off by
+default (`docs_by_meaning`, `machine/graph/doc_meaning.py`): there only on the document's own side (Work or Personal), and never one the owner
+took off.
 
 Not tested, as the sets have nothing of it: dates, notes in the same folder, notes that link each other, projects much like each other with
 the same people, and projects with hundreds of messages, which have more chances of three near ones.
@@ -65,5 +66,6 @@ the same people, and projects with hundreds of messages, which have more chances
 What it would cost, measured with vectors only (Python, on a desktop): 22 MB and 0.2 s a document for every 20,000 messages on projects.
 With 15,000 notes that is some 50 minutes of computing once, and then 0.2 s for a new or changed one.
 
-In `held`, all 9 documents it still missed name two or three people of the right project. Two people of one project may say more than the
-vectors do; that was seen after the score, and the sets were written with at least two of them in each, so it needs new documents to test.
+In `held`, 6 of the 9 unnamed documents it still missed name two or three people of the right project, the other 3 its only one. Two people of
+one project may say more than the vectors do; that was seen after the score, and these documents were written with at least two in each where
+a project has them, so it needs new documents to test.

@@ -1,7 +1,7 @@
 """Made-up messages on the projects of make_set.WORLDS, for by_meaning.py: the documents were written without any.
 
 Written by hand from each project's one line ("what") and its people, before a document of `held` or `check` was read, and
-never changed after. (who wrote it: a record's id, or a name nobody has a record of; '' is the owner), title, text. OTHERS are
+never changed after but for four spellings (the scores stayed the same). (who wrote it: a record's id, or a name nobody has a record of; '' is the owner), title, text. OTHERS are
 projects of the owner's that no document is about: some with the same people, some on a subject a document may touch."""
 
 OF = {
@@ -48,7 +48,7 @@ OF = {
         ('danielv', 'Samples', 'I have 3,000 small bags for tastings. Which shops get them in the first weekend?'),
         ('', 'Re: Samples', 'Start with the twenty biggest ones. Femke makes the schedule for the people who hand them out.'),
         ('femke', 'Social posts', 'De eerste berichten over de nieuwe chips gaan maandag online. Amélie leest ze nog na.'),
-        ('amelie', 'First orders', 'Reorders after one week: sea salt sells twice as fast as the other two flavours.')],
+        ('amelie', 'First orders', 'Reorders after one week: sea salt sells twice as fast as the other two flavors.')],
     'audit': [
         ('katrin', 'Umfang der Prüfung', 'Die Prüfer sollen die Kassensysteme in den Filialen und den Server mit den Kundendaten ansehen.'),
         ('lucie', 'Access for the auditors', 'They need a read-only account and a list of who has admin rights. I can make both tomorrow.'),
@@ -97,9 +97,9 @@ OF = {
         ('hanna', 'Stairs', 'The stairs come out next to the bathroom door. We lose the cupboard on the landing.'),
         ('hanna', 'Permit', 'For windows at the back you need no permit, I checked with the town.')],
     'brand': [
-        ('mateo', 'Three directions', 'Attached are three directions for the logo. My favourite is the second, with the open letter.'),
+        ('mateo', 'Three directions', 'Attached are three directions for the logo. My favorite is the second, with the open letter.'),
         ('', 'Re: Three directions', 'The second one, but the green is too close to a competitor.'),
-        ('mateo', 'Colors', 'New palette: dark blue, warm grey and one orange for buttons.'),
+        ('mateo', 'Colors', 'New palette: dark blue, warm gray and one orange for buttons.'),
         ('mateo', 'Business cards', 'The printer wants the font files. Shall I also do the letterhead and the signature for mail?'),
         ('mateo', 'Files', 'The logo is in the folder in all sizes, also in white for dark backgrounds.')],
     'yearend': [
@@ -204,7 +204,7 @@ OTHERS = {
         ('omar', 'Knee', 'My knee hurts again, I skip the intervals this week.'),
         ('', 'Marathon', 'Eleven weeks to go. New shoes first.')]),
     'insurance': ('Home insurance claim', ['ivo', 'hanna'], [
-        ('ivo', 'Damage', 'The leak came from the neighbours\' bathroom. I sent photos of the ceiling.'),
+        ('ivo', 'Damage', 'The leak came from the neighbors\' bathroom. I sent photos of the ceiling.'),
         ('hanna', 'Repair', 'Drying takes two weeks, painting two days.'),
         ('', 'Expert', 'The insurer sends an expert on Monday at nine.')]),
 }
