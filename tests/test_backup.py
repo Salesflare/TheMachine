@@ -691,7 +691,7 @@ class Nightly(Machine):
         for changed in (False, True):
             path = self.tmp / f'copies-{changed}' / 'data/events.sqlite'
             path.parent.mkdir(parents=True)
-            path.write_bytes(original[:50] + b'x' + original[51:] if changed else original)
+            path.write_bytes(original[:50] + bytes([original[50] ^ 1]) + original[51:] if changed else original)
             self.assertEqual(backup._cut(path), len(original))
             self.assertFalse(path.exists())
         first, second = ({p.relative_to(root): p.read_bytes() for p in root.rglob('*') if p.is_file()}
