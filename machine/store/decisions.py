@@ -56,7 +56,7 @@ from machine.todos import task_sync
 from timeutil import local_tz, now
 from machine import todo_areas
 from machine import todo_kinds, todo_states
-from machine.store import inbox_state, send_later, steering, todo_moves
+from machine.store import inbox_state, reply_waits, send_later, steering, todo_moves
 from machine.store import proposals
 from machine.owner_error import OwnerError
 from machine.kinds import SEND
@@ -1172,6 +1172,8 @@ class DecisionsStore:
         if choice == 'complete' and row['status'] not in todo_states.OPEN:
             raise OwnerError('Mark done only an open item')
         status = {'accept': 'accepted', 'reject': 'rejected', 'snooze': 'snoozed', 'other': 'instructions', 'complete': 'completed'}[choice]
+        row, waits = reply_waits.decide(self, db, row, choice, None if snoozed_until else snooze_option, decision_id, feedback, source)
+        if waits: return waits
         until = snooze_time(snooze_option, snoozed_until, snooze_hours, work) if choice == 'snooze' else None
         resume = row['resume_status'] if row['status'] == 'snoozed' else row['status']
         if resume not in todo_states.OPEN_NOT_SNOOZED:

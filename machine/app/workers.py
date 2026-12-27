@@ -26,7 +26,7 @@ import help_topics
 from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
-from machine.app import joined_calls, reconnect_asks
+from machine.app import booking_link, joined_calls, reconnect_asks
 from machine.browser import AGENT_DB
 from machine.runs import quotes_left
 from machine.cards import deadline_end, deadline_of
@@ -880,6 +880,7 @@ class WorkersApp:
                 self.store.learnings_due()
                 self.team_votes_due()  # and other Machines' learnings come to be judged, when voting is on
                 self.fleet_learn_due()  # and team learnings from team conversations, in a Standard Work Fleet
+        booking_link.make_ready(self)  # the owner's own booking link, found beside this so no draft waits for it (machine/app/booking_link.py)
         self.openclaw_records_step()  # once a day at most: OpenClaw's own skills and jobs, kept as records (machine/routines/openclaw_records.py)
         self.chatgpt_own_step()  # The Machine's own ChatGPT sign-in: renewed when unused for a week, and tried (machine/app/chatgpt_own.py)
         self.update_watch_step()  # once an hour: a nightly update that failed or a Machine behind (machine/update_watch.py)

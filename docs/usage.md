@@ -45,7 +45,7 @@ Telegram uses OpenClaw's existing bot and message route, never a second poller.
 
 **Buttons**
 
-- **Do it**, **Change**, **Snooze** (2 hours, tomorrow, 3 days, 1 week, pick a date), **Mark done** and **Undo** (five minutes).
+- **Do it**, **Change**, **Snooze** (2 hours, tomorrow, 3 days, 1 week, when they reply, pick a date), **Mark done** and **Undo** (five minutes).
 - **Not needed** (Dismiss) asks for a reason. When the reason holds beyond this to-do ("I do those myself"), the next review keeps it as a fact and stops suggesting that.
 - Buttons edit the existing to-do instead of sending new messages. A finished Do it sends one short Ready notice.
 - **Send** sends only the draft that message shows. When the draft changed since, nothing goes out and the message gets the new one.

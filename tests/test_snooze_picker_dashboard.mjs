@@ -13,11 +13,11 @@ const dashboard=await dashboardPage();
 const nl=await readFile(new URL('../i18n/nl.json',import.meta.url),'utf8'),en=await readFile(new URL('../i18n/en.json',import.meta.url),'utf8');
 const A='a1'.repeat(8),B='b2'.repeat(8),NOW='2026-11-17T11:00:00Z',BACK='2026-11-18T07:00:00Z',BEFORE='2026-11-19T07:00:00+00:00';  // a Tuesday noon in Brussels
 const LONG='Send the bakery on the corner the quote for the spring menu, with the prices per tray and the delivery days they asked about twice';
-let actions=[],lang='en';
+let actions=[],lang='en',parks=false,parked=false;
 const choices=[['2h','2 hours'],['tomorrow','Tomorrow · 08:00'],['3d','3 days · 08:00'],['1w','1 week · 08:00']];
 const status=()=>({suggestions:[
   {id:A,title:LONG,body:'They asked for prices.',status:'pending',scope:'work',created_at:NOW,event_ids:[1],due:'2026-11-20',snooze_choices:choices,snooze_due:[BEFORE,'Before it’s due · Thu 08:00']},
-  {id:B,title:'Ask the landlord about the boiler',body:'It made a noise again.',status:'pending',scope:'personal',created_at:NOW,event_ids:[2],snooze_choices:choices}],
+  {id:B,title:'Ask the landlord about the boiler',body:'It made a noise again.',status:'pending',scope:'personal',created_at:NOW,event_ids:[2],snooze_choices:choices,snooze_reply:true,...parked?{status:'prepared',outcome:JSON.stringify({state:'waiting',waiting_on:'Sam Lee',no_reminder:true,before:{status:'pending',outcome:null}})}:{}}],
  promises:[],connectors:[],suggestion_counts:{pending:2},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],reminders:{telegram:false,push:1},
  locale:{locale:'en-BE',region:'BE',language:lang,language_set:true,clock:'auto',hour12:false,auto_hour12:false,date_locale:lang==='en'?'en-GB':'nl-BE',languages:{en:'English',nl:'Nederlands'},saveable:true}});
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -26,7 +26,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/i18n/en.json'){res.end(en);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify(status()));return}
  if(url.pathname==='/api/action'){const r=JSON.parse(body);if(r.action!=='todo_ready')actions.push(r);
-  res.end(JSON.stringify(r.action==='decide'?{status:'snoozed',snoozed_until:r.args.snoozed_until||BACK}:{}));return}
+  res.end(JSON.stringify(r.args?.snooze_option==='reply'?(parked=parks,{status:'prepared',snoozed_until:null,waiting_on:'Sam Lee'}):r.args?.choice==='accept'?(parked=false,{status:'pending',unsnoozed:true}):r.action==='decide'?{status:'snoozed',snoozed_until:r.args.snoozed_until||BACK}:{}));return}
  res.statusCode=url.pathname.startsWith('/brand/')?404:200;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const base='http://127.0.0.1:'+server.address().port+'/';
@@ -60,9 +60,33 @@ try{
   // Another one: its own title, no due left over
   await page.evaluate(id=>openSnooze(id),B);
   assert.deepEqual(await page.locator('#snooze-for>*').allTextContents(),['Ask the landlord about the boiler']);
+  // Someone can answer this one: one more row like the others, and it waits without a time (machine/store/reply_waits.py)
+  assert.deepEqual(await page.locator('#snooze-dialog [data-snooze]').allTextContents(),[...choices.map(x=>x[1]),'When they reply']);
+  if(shots)await page.screenshot({path:`${shots}/reply-${width}x${height}-${scheme}.png`});
+  await page.locator('#snooze-dialog [data-snooze="reply"]').click();
+  assert.equal(await said(page),'It’ll be back here when they reply.');
+  assert.equal(await page.locator('#toast [data-unsnooze]').getAttribute('data-unsnooze'),B);
+  const asked=actions.filter(a=>a.action==='decide').at(-1).args;assert.deepEqual([asked.choice,asked.snooze_option,asked.snoozed_until],['snooze','reply',undefined]);
+  if(shots)await page.screenshot({path:`${shots}/reply-toast-${width}x${height}-${scheme}.png`,animations:'disabled'});
+  await page.evaluate(id=>openSnooze(id),B);
   await page.locator('#snooze-dialog [data-snooze="tomorrow"]').click();
   assert.equal(await said(page),'Snoozed until tomorrow 08:00. I’ll send you a notification.');
   await context.close()}
+ // When they reply: under Waiting on others, back with the toast's Undo or the to-do's own Unsnooze
+ parks=true;for(const [width,height] of [[390,844],[1440,900]])for(const scheme of ['light','dark']){const {context,page}=await open({width,height,scheme}),b=page.locator('#suggestions #task-'+B);
+  const wait=async()=>{await page.evaluate(id=>openSnooze(id),B);await page.locator('#snooze-dialog [data-snooze="reply"]').click();
+   assert.equal(await said(page),'It’ll be back here when they reply.');await page.waitForFunction(id=>untilReply(cardOf(id)),B)};
+  await wait();await page.locator('#toast [data-unsnooze]').click();await page.waitForFunction(id=>cardOf(id).status==='pending',B);
+  assert.equal(actions.filter(a=>a.action==='decide').at(-1).args.choice,'accept');
+  await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await wait();
+  if(!await b.isVisible())await page.locator('#suggestions').getByText('Waiting on others',{exact:true}).click();
+  await b.waitFor();assert.match(await b.textContent(),/Waiting on: Sam Lee/);
+  if(shots)await page.screenshot({path:`${shots}/waiting-${width}x${height}-${scheme}.png`,animations:'disabled'});
+  assert.equal(await b.locator('[data-choice="snooze"]').first().textContent(),'Snooze');
+  assert.ok(!/Read result/.test(await b.textContent()));
+  await b.getByRole('button',{name:'Unsnooze'}).click();await page.waitForFunction(id=>cardOf(id).status==='pending',B);
+  await context.close()}
+ parks=parked=false;
  // The S key and a notification's quick button say the same
  {const {context,page}=await open();
   for(let i=0;i<4&&await page.evaluate(()=>document.activeElement.id)!=='task-'+B;i++)await page.keyboard.press('j');

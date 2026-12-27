@@ -41,6 +41,8 @@ const WN_ART={
  repeat:()=>wnChoice()+wnGo(236,90,34)+wnC('f',342,90,34)+'<path class="l" d="m356 72 6 6-6 6M362 78h-26a10 10 0 0 0-10 10v2M328 108l-6-6 6-6M322 102h26a10 10 0 0 0 10-10v-2"/>',
  // A clock at its hour, then done
  ontime:()=>wnC('f',130,90,46)+'<path class="l" d="M130 60v30l-20-12"/>'+wnGo(202,90,34)+wnC('f',318,90,46)+wnTick(318,90),
+ // A clock, and the message it waits for
+ snoozereply:()=>wnC('f',130,90,46)+'<path class="l" d="M130 60v30l-20-12"/>'+wnGo(202,90,34)+wnR('f',266,58,120,64,14)+wnBar(284,78,76)+wnBar(284,96,48),
  explain:()=>wnChoice()+wnGo(236,90,34)+wnR('f',288,60,110,60,10),
  stop:()=>wnChat()+wnR('f',320,130,20,20,4),
  // What it is doing goes on, and one more message comes in under it

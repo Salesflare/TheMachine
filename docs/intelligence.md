@@ -236,6 +236,11 @@ window read never pushes the real contact aside once the owner has dealt with th
   and nothing but the owner's own merge makes one person of an address and one at a domain imitating it: not a shared
   name in one message or thread, the same name on another channel, a review's merge, nor a third identity joined to
   both.
+- A to-do about a bill with another bank account (an IBAN that checks out) than its sender gave before says so first, and so does its payment step
+  (`machine/search/new_account.py`): compared in code, only between bills: the mail of to-dos the review marked as a bill to pay by hand (`suggestions.bill`, kept since
+  November 2026), of the last two years, from that address or that organization. So a debit notice, which names the owner's own account, counts on neither
+  side, nor does an account the owner wrote themselves or another sender gave too. It names no number, warns and blocks nothing, and says nothing when there is no earlier account. An account that stands only in an
+  attached file isn't compared.
 - Ask never passes on a bank account (an IBAN, by its shape) that differs from the one the same party gave before, or that came from a
   lookalike, a domain with their name in it or any other address than they write from (`machine/search/changed_accounts.py`): it is taken out of what the answer's turn
   reads, and the answer says a later message names another one. An account the owner wrote themselves is known, and one place that

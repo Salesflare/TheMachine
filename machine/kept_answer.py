@@ -43,6 +43,17 @@ class Kept:
             if mine:
                 self._over(key)
 
+    def now(self, key, find, default=None):
+        """The answer kept, or default when there is none: never waits, also not for the first one. One that is missing or
+        past fresh is found beside it, for the next ask."""
+        with self.lock:
+            at, answer = self.found.get(key, (None, None))
+            age = None if at is None else self.clock() - at
+            if (age is None or age >= self.fresh) and key not in self.finding:
+                self.finding[key] = threading.Event()
+                threading.Thread(target=self._again, args=(key, find), name='kept-answer', daemon=True).start()
+        return default if age is None or age >= self.old else answer
+
     def _over(self, key):
         with self.lock:
             self.finding.pop(key).set()

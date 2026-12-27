@@ -112,8 +112,8 @@ function chatParts(s){const card=htmlNodes(suggestionCard(s,'Chat')).querySelect
  // A snoozed card's way back is Unsnooze; a closed one's is Reopen or Undo: a text button on the status line
  // A to-do that looks done is one in Done, like the list draws it (lookDoneCard): Reopen puts it back on the list (not_done)
  const ld=looksDone(s),ldBack=ld?(()=>{const b=document.createElement('button');b.type='button';b.className='ghost';b.dataset.ldNot=s.id;return b})():null;
- const back=ld?ldBack:s.status==='snoozed'?acts.find(n=>n.dataset.choice==='accept'||n.dataset.handoffCheckin!=null):closed(s)?acts.find(n=>n.dataset.fuBack)||acts.find(n=>n.dataset.choice==='reopen')||acts.find(n=>n.dataset.choice==='undo'):null;
- if(back&&!back.dataset.fuBack)back.textContent=s.status==='snoozed'?(s.handoff_wait?'Check in now':'Unsnooze'):'Reopen';
+ const back=ld?ldBack:s.status==='snoozed'||untilReply(s)?acts.find(n=>n.dataset.choice==='accept'||n.dataset.handoffCheckin!=null):closed(s)?acts.find(n=>n.dataset.fuBack)||acts.find(n=>n.dataset.choice==='reopen')||acts.find(n=>n.dataset.choice==='undo'):null;
+ if(back&&!back.dataset.fuBack)back.textContent=s.status==='snoozed'||untilReply(s)?(s.handoff_wait?'Check in now':'Unsnooze'):'Reopen';
  // The way back is in the ⋯ too, so the menu is never empty on a done to-do
  const backItem=back?.cloneNode(true);if(back)back.className='link chat-inline';
  // A scheduled message's Send now, Change time and Cancel stand there too
