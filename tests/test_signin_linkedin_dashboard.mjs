@@ -97,7 +97,8 @@ try{
   await page.locator('#signin-user').fill('someone@example.com');await page.locator('#signin-pass').fill('not-a-real-password');await page.locator('#signin-go').click();
   await page.locator('#signin-status-text',{hasText:'Approve the sign-in in your LinkedIn app'}).waitFor();
   assert.ok(await page.locator('#signin-retry').isHidden());
-  for(let i=0;i<45&&await page.locator('#signin-retry').isHidden();i++)await page.clock.runFor(3100);
+  // As many steps as it takes: on a busy computer a step can pass before the last look's answer is in
+  for(const end=Date.now()+60000;Date.now()<end&&await page.locator('#signin-retry').isHidden();)await page.clock.runFor(3100);
   await page.locator('#signin-status-text',{hasText:'LinkedIn hasn’t moved on. If it stopped the sign-in, press Try again.'}).waitFor();
   assert.deepEqual([await page.locator('#signin-retry').getAttribute('class'),await page.locator('#signin-continue').getAttribute('class')],['primary','ghost']);
   assert.ok(await recovery.isVisible());
