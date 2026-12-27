@@ -259,6 +259,10 @@ class ProfileApp:
                 db.execute("UPDATE profile_runs SET status='running',error=NULL,updated_at=? WHERE run_id=?", (now(), run['run_id']))
             elif result == 'error' and self.profile_waits(db, run, receipt):
                 pass
+            elif result == 'lost' and action == 'stop' and run['status'] == 'starting' and run['kind'] in WAITS and not run['draft']:
+                # Held here longer than a turn may take (the AI was away for hours) and nothing runs under its id: it goes now, as a new one
+                db.execute("UPDATE profile_runs SET run_id=?,started_at=?,updated_at=? WHERE run_id=? AND draft IS NULL",
+                           (uuid.uuid4().hex, now(), (stamp - dt.timedelta(minutes=2)).isoformat(), run['run_id']))
             elif result in REVIEW_TERMINAL or (action == 'stop' and age > PROFILE_SECONDS + 900):
                 draft = db.execute('SELECT draft FROM profile_runs WHERE run_id=?', (run['run_id'],)).fetchone()[0]
                 if run.get('kind') in ('roles', 'roles_backlog', 'orgs'):  # done is done: a person left without one was unclear
