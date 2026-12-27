@@ -1,0 +1,75 @@
+"""What the owner agreed with someone to do together, or to be at, on a day ("Saturday at 2 at ours"), from the review that reads
+the message anyway (config chat_plans, off by default).
+
+The review gives an entry (RULE, `plans` in its answer); plain code decides whether it counts (checked): the words that
+proposed it and the words that accepted it are really in the chat, from two people, one of them the owner, so something only
+asked never counts in any language; its weekday fits its day; and it is still ahead. One that was called off needs only the
+words that did. A later entry takes the place of the plan it moves or calls off (current).
+Nothing keeps them yet: whether the entries are right is measured first (evals/chat-plans)."""
+import datetime as dt
+import re
+import unicodedata
+
+FIELD = ('"plans": [{"event_id": id, "what": "...", "day": "YYYY-MM-DD", "weekday": "Mon", "time": "HH:MM", "where": "...", "asked": "...", "yes": "...", "was": "YYYY-MM-DD"}\n'
+         '           or {"event_id": id, "what": "...", "was": "YYYY-MM-DD", "off": true, "yes": "the words that call it off"}],')
+# Worded by someone who had not seen the test set
+RULE = ('Plans: when a message settles that the owner and someone else will do something together or be somewhere on a particular day, add it to `plans`. '
+        'Both sides must have really agreed: a question, a maybe, a joke, a no, a habit, or a task one of them will do is not a plan. '
+        'Count the day from that message\'s own local_time; just after midnight, "tomorrow" may still mean the coming daytime. '
+        'Copy `asked` and `yes` word for word, in their own language. For a plan that moves, give the old day in `was`; for one called off, also `off`: true. '
+        'When unsure, leave it out. A plan makes no to-do and changes no other key.')
+WHAT_MAX = 90
+AHEAD_DAYS = 366
+WEEKDAYS = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')
+
+
+def _folded(text):
+    return ' '.join(re.sub(r'[^\w:]+', ' ', unicodedata.normalize('NFKC', str(text or '')).casefold()).split())
+
+
+def _says(quote, text):
+    quote = _folded(quote)
+    return bool(quote) and quote in _folded(text)
+
+
+def _day(value):
+    try:
+        return dt.date.fromisoformat(value) if re.fullmatch(r'\d{4}-\d\d-\d\d', str(value or '')) else None
+    except ValueError:
+        return None
+
+
+def checked(entry, message, earlier, current):
+    """(the plan, None) or (None, why not). message: the one it names, {id, at (an aware datetime in the owner's zone), who,
+    owner, text}; earlier: those before it in the same chat, alike; current: the moment now, alike."""
+    what, was = ' '.join(str(entry.get('what') or '').split())[:WHAT_MAX], _day(entry.get('was'))
+    if not _says(entry.get('yes'), message['text']):
+        return None, 'yes'
+    base = {'event_id': message['id'], 'at': message['at'].isoformat(), 'what': what, 'was': was and was.isoformat()}
+    if entry.get('off') is True:
+        return ({**base, 'off': True}, None) if was else (None, 'shape')
+    day, clock = _day(entry.get('day')), str(entry.get('time') or '')
+    clock = clock if re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', clock) else None
+    if not what or not day:
+        return None, 'shape'
+    if WEEKDAYS[day.weekday()] != str(entry.get('weekday') or '').casefold()[:3]:
+        return None, 'weekday'
+    if not any(m['who'] != message['who'] and (m['owner'] or message['owner']) and _says(entry.get('asked'), m['text']) for m in earlier):
+        return None, 'asked'
+    if day > message['at'].date() + dt.timedelta(days=AHEAD_DAYS):
+        return None, 'far'
+    for moment in (message['at'], current):
+        if day < moment.date() or day == moment.date() and clock and clock <= moment.strftime('%H:%M'):
+            return None, 'past'
+    return {**base, 'day': day.isoformat(), 'time': clock, 'where': ' '.join(str(entry.get('where') or '').split())[:WHAT_MAX] or None}, None
+
+
+def current(found):
+    """One chat's plans as they stand: a later entry takes the place of the one on the day it was, and the same day and time is once."""
+    out = {}
+    for p in sorted(found, key=lambda p: (p['at'], p['event_id'])):
+        if p['was']:
+            out = {k: v for k, v in out.items() if v['day'] != p['was']}
+        if not p.get('off'):
+            out[p['day'], p['time']] = p
+    return list(out.values())

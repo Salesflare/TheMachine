@@ -57,6 +57,7 @@ from machine import error_feed
 from machine.graph import core as graph
 from machine.help import chat as help_chat
 from machine.learning import loop as learning_loop, memory_use
+from machine.meetings import chat_plans
 import model_service
 from machine.runs import note_history
 from machine.runs import run_record
@@ -411,7 +412,7 @@ class BatchReviewApp:
             memory_use.record(self.store, 'review', memory_rows, run_id)  # what this run read of what was learned
             with self.store.connect() as db:
                 run_record.capture(db, self.config, sent, {'status': 'admitted'}, self.store.code_version, started)
-                run_stamp.given(db, run_id, [('review.batch_instructions', instructions(self.handled_next_on()))], started)
+                run_stamp.given(db, run_id, [('review.batch_instructions', instructions(self.handled_next_on(), self.batch_plans()))], started)
                 note_history.given(db, run_id, 'review', started, self.config)  # which USER.md it reads, as an agent review's run
             receipt = self.batch_review_claim(run_id, session, model, read, used)
         except Exception as error:  # noqa: BLE001 (any failure, a bug included, hands the claim to an agent turn)
@@ -507,7 +508,7 @@ class BatchReviewApp:
         if long and first_look:
             self.note_look_reason('too_long')
         status = self.action('status', {'_review_session': session})
-        context = dict(handled_next=self.handled_next_on(), preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
+        context = dict(handled_next=self.handled_next_on(), plans=self.batch_plans(), preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md(),
                        unread=() if first_look or not views else self.batch_unread_facts())
@@ -766,6 +767,10 @@ class BatchReviewApp:
                 call('graph', {'node_id': node, 'role': str(entry['role']).strip(), 'event_id': int(entry['event_id']),
                                'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or entry['event_id']}")
         return told, sorted(set(newer) - batch), refused - saved_ids, saved_ids
+
+    def batch_plans(self):
+        """The field and rule for what the owner agreed to do on a day, behind the flag chat_plans: nothing keeps them yet."""
+        return (chat_plans.FIELD, chat_plans.RULE) if feature_flags.on(self.config, 'chat_plans') else ()
 
     def handled_next_on(self):
         """Whether a handled entry says who is next (flag review_handled_next, on unless config says false)."""

@@ -1,7 +1,8 @@
 # Plans agreed in a chat
 
 Can the review that already reads a chat also note down what was agreed in it ("Saturday at 2 at ours"), with the right
-day and time, in every language? Only the set and its bar are here: no prompt, no runner and no result yet.
+day and time, in every language? The field, its rule and what plain code checks are in `machine/meetings/chat_plans.py`
+(flag `chat_plans`, off); `run.py` runs the set. Whoever worded the rule hadn't seen the set.
 
 ## The held-out set
 
