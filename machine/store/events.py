@@ -22,7 +22,7 @@ from machine.search import embeddings
 from machine.graph import core as graph
 from machine.config import LOG
 from machine.sources import browser_history, chat_names, doc_shared, whatsapp_hd
-from machine import quotes, table_names, telegram_cache
+from machine import quotes, table_names, telegram_cache, write_turns
 from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
 from machine.sources.calendar import (
     all_day_span,
@@ -735,22 +735,25 @@ class EventsStore:
         """A chat's name on every message of it that has a lesser one (chat_names.named), a few at a time, and on the line
         of the to-dos made from them. Returns how many."""
         done, at, last = 0, '', 0
+
+        def some(db):
+            db.execute('BEGIN IMMEDIATE')
+            rows = db.execute(OF_CHAT, (chat_id, at, at, last, account_id, json.dumps(chat_names.KINDS), RENAMED_AT_ONCE)).fetchall()
+            changed = []
+            for row in rows:
+                found = chat_names.named(row['title'], json.loads(row['metadata']), name)
+                if found:
+                    self._same_reading(db, row['id'], title=found[0])
+                    self.update_event_details(db, row['id'], found[1])
+                    changed.append(row['id'])
+            for held in list_refs.holding(db, 'suggestions', 'event_ids', changed) or ():
+                line = str(db.execute('SELECT source_line FROM suggestions WHERE rowid=?', (held[0],)).fetchone()[0] or '')
+                if address := chat_names.ADDRESS.search(line):
+                    db.execute('UPDATE suggestions SET source_line=? WHERE rowid=?', (line.replace(address[0], name), held[0]))
+            return rows, len(changed)
         while True:
-            with self.connect() as db:
-                db.execute('BEGIN IMMEDIATE')
-                rows = db.execute(OF_CHAT, (chat_id, at, at, last, account_id, json.dumps(chat_names.KINDS), RENAMED_AT_ONCE)).fetchall()
-                changed = []
-                for row in rows:
-                    found = chat_names.named(row['title'], json.loads(row['metadata']), name)
-                    if found:
-                        self._same_reading(db, row['id'], title=found[0])
-                        self.update_event_details(db, row['id'], found[1])
-                        changed.append(row['id'])
-                for held in list_refs.holding(db, 'suggestions', 'event_ids', changed) or ():
-                    line = str(db.execute('SELECT source_line FROM suggestions WHERE rowid=?', (held[0],)).fetchone()[0] or '')
-                    if address := chat_names.ADDRESS.search(line):
-                        db.execute('UPDATE suggestions SET source_line=? WHERE rowid=?', (line.replace(address[0], name), held[0]))
-            done += len(changed)
+            rows, changed = write_turns.turns(lambda: write_turns.unsynced_from(self.connect), some)
+            done += changed
             if len(rows) < RENAMED_AT_ONCE:
                 return done
             at, last = rows[-1]['occurred_at'], rows[-1]['id']
@@ -836,7 +839,8 @@ class EventsStore:
                 excluded_source_ids = [*excluded_source_ids, *dropped]
                 left.update(dropped)
             routine = {e['source_id'] for e in events if excluded_by_rules(keeping, e)}
-        with self.connect() as db:
+        # a history page and its place go in together, so one a power cut takes back is read again: its commit doesn't wait for the disk
+        with (write_turns.unsynced_from(self.connect) if history else self.connect()) as db:
             if guard is not None or reports:
                 db.execute('BEGIN IMMEDIATE')
                 if guard is not None and not guard(db):
