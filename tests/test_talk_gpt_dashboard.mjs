@@ -61,7 +61,8 @@ const FAKE_RTC=()=>{const real=Date.now;window.__skew=0;Date.now=()=>window.__at
 const errors=[];let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
- for(const [w,h,scheme] of [[390,844,'light'],[390,844,'dark'],[1440,900,'light'],[1440,900,'dark']]){
+ // One phone and one wide window: colors change nothing here, so the other two are only for the pictures
+ for(const [w,h,scheme] of [[390,844,'light'],[1440,900,'dark'],...(SHOTS?[[390,844,'dark'],[1440,900,'light']]:[])]){
   const phone=w<500,context=await browser.newContext({viewport:{width:w,height:h},isMobile:phone,hasTouch:phone,deviceScaleFactor:2,colorScheme:scheme,locale:'en-US',timezoneId:'Europe/Brussels'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   await context.addInitScript(FAKE_RTC);
