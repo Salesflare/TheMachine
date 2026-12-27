@@ -40,7 +40,7 @@ try {
     input: [{type: 'message', role: 'developer', content: [{type: 'input_text', text: 'Be short.'}]}, {type: 'message', role: 'user', content: [{type: 'input_text', text: 'Hi'}]}]};
 
   // Off, or not the app: nothing is there, whoever asks. Nothing is prepared and no token is asked for.
-  for (const extra of [{}, {own_loop_through_openclaw: false}, {own_loop_through_openclaw: 'true'}]) {
+  for (const extra of [{own_loop: false}, {own_loop_through_openclaw: false}, {own_loop_through_openclaw: 'true'}]) {
     await setConfig(extra);
     const res = await call(request('POST', ASK));
     assert.deepEqual([res.status, asked.length], [404, 0]);
