@@ -628,8 +628,8 @@ class Runner:
         self.save_held(run)
         if run.handed and not run.stopped and not commands.ended(run):
             said = CUT_OFF  # OpenClaw never starts beside a command of ours: the owner looks first
+        self.look_again(run, said.get('error'))  # first: whoever reads how it ended finds the sign-in noted
         self.settled(run.job, run.kind.name, said['status'], said.get('error') or self.why(run, said['status']) or said.get('error'))
-        self.look_again(run, said.get('error'))
         LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
         if run.kind.name in TOLD:
             LOG.info('engine run turns job=%s %s', run.job, run.turns.line())
