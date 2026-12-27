@@ -49,6 +49,7 @@ INERT_FILES = {'LICENSE', 'README.md', 'CONTRIBUTING.md', 'SECURITY.md', 'TRADEM
 # Tests that look over the whole repository (every Python file, every tracked file, every dashboard part): a new file
 # anywhere can fail them without anything naming it. tests/test_test_select.py checks this list stays complete.
 ALWAYS = {
+    'test_ai_chats.py',
     'test_architecture.py', 'test_dashboard_parts.py', 'test_message_seal.py', 'test_export_complete.py', 'test_error_feed.py',
     'test_seams.py', 'test_owner_boundary.py', 'test_us_english.py', 'test_owner_names.py', 'test_connectors.py',
     'test_test_select.py', 'test_source_icons.py', 'test_kinds.py', 'test_services.py', 'test_fixed_waits.py',
