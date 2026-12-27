@@ -130,7 +130,7 @@ When Included AI is used up for the month and you're also signed in to ChatGPT o
 
 With no AI of your own, or when yours is at its limit too, work waits. The top of the dashboard says so, like "Included AI usage limit reached. Resets Jan 1." The line can come a minute or two late.
 
-ChatGPT doesn't tell your Machine when your plan has room again, so the line then has no time. What you asked for stays in place: its to-do says "Your AI is at its limit. I'll carry on when it has room again." Your Machine looks again every half hour or so and goes on by itself.
+ChatGPT doesn't tell your Machine when your plan has room again, so the line then has no time. What you asked for stays in place: its to-do says "Your AI is at its limit. I'll carry on when there's room." Your Machine looks again every half hour or so and goes on by itself.
 
 When your ChatGPT or Claude sign-in ends, a to-do waits in the same way and says, for example, "ChatGPT is signed out. Sign in again and I'll carry on." Nothing you asked for is dropped.
 

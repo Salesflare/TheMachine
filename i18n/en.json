@@ -10076,7 +10076,7 @@
  "Your AI didn’t answer yet. It tries again in a few minutes.": "Your AI didn’t answer yet. It tries again in a few minutes.",
  "Your AI hasn’t finished checking any messages for days. They wait, nothing is lost.": "Your AI hasn’t finished checking any messages for days. They wait, nothing is lost.",
  "Your AI is at its limit. Goes on after {}.": "Your AI is at its limit. Goes on after {}.",
- "Your AI is at its limit. I’ll carry on when it has room again.": "Your AI is at its limit. I’ll carry on when it has room again.",
+ "Your AI is at its limit. I’ll carry on when there’s room.": "Your AI is at its limit. I’ll carry on when there’s room.",
  "Your AI is at its usage limit.": "Your AI is at its usage limit.",
  "Your AI is signed out": "Your AI is signed out",
  "Your AI is signed out, so nothing new gets checked or prepared.": "Your AI is signed out, so nothing new gets checked or prepared.",

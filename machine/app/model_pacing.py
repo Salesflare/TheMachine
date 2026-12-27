@@ -48,7 +48,7 @@ def said_reset(pause):
 def hold(pause):
     """Why a queued to-do waits, as its card says it (dashboard/todos-cards.js holdNote)."""
     why = {'signin': 'signin', 'away': 'ai'}.get(pause.get('window')) or ('limit' if pause.get('limited') else 'budget')
-    return {'why': why, 'until': said_reset(pause), **({'name': pause.get('name')} if why == 'signin' else {})}
+    return {'why': why, 'until': said_reset(pause), **({'name': pause.get('name') or 'ChatGPT'} if why == 'signin' else {})}
 
 
 SWITCH_WAIT = 30  # seconds a start waits for the AI the owner just switched to

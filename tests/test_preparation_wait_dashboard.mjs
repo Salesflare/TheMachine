@@ -31,7 +31,7 @@ for(const lang of ['en','nl','fr','de','es','it','pt-BR','zh-CN','ja','ko','ru']
  for(const k of new Set(used)){assert.ok(cat[k],`${lang}: ${k}`);assert.equal((cat[k].match(/\{\}/g)||[]).length,(k.match(/\{\}/g)||[]).length,`${lang}: ${k}`);assert.ok(!cat[k].includes('—'),`${lang}: no em dash`)}
 }
 // Two newer sentences, in English until the languages get them
-assert.equal(holdNote({why:'limit',until:null}),'Your AI is at its limit. I’ll carry on when it has room again.');
+assert.equal(holdNote({why:'limit',until:null}),'Your AI is at its limit. I’ll carry on when there’s room.');
 assert.equal(holdNote({why:'signin',until:null,name:'Claude'}),'Claude is signed out. Sign in again and I’ll carry on.');
 // The queued note uses it first
 assert.match(html,/if\(s\.preparation_status==='queued'\)return html`<p class="note">\$\{holdNote\(s\.preparation_hold\)\|\|/);
