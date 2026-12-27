@@ -62,7 +62,7 @@ try{
   await page.emulateMedia({colorScheme:'light'});
   // The answer goes the Change way, so it carries on with it
   await page.locator('#task-say [data-choice="answer"]').click();
-  assert.equal(await page.locator('#task-say .answer-editor label').textContent(),'Your answer');
+  assert.equal(await page.locator('#task-say .answer-editor label').textContent(),'Your answer to The Machine');
   await page.locator('#feedback-say').fill('The second one, it covers both floors.');await page.locator('#task-say [data-choice="other"]').click();
   const sent=await waitForAction(posts,'decide');
   assert.deepEqual([sent.args.suggestion_id,sent.args.choice,sent.args.feedback],['say','other','The second one, it covers both floors.']);

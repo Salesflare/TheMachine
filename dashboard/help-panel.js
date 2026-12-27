@@ -12,7 +12,7 @@ function helpMarkup(){return `<div class="snooze-heading"><h2 id="help-title">He
 <form class="help-ask" id="help-form" novalidate><div class="chat-box"><textarea id="help-q" spellcheck="true" autocapitalize="sentences" rows="1" maxlength="600" enterkeyhint="send"></textarea><div class="chat-tools">${micBtn()}<button class="chat-send" id="help-go" aria-label="Ask" title="Ask" disabled>${SEND}</button></div></div><div class="chat-model" id="help-model"></div></form>
 <p class="help-foot"><span>It can’t see or change your data.</span><a id="help-link" href="https://themachine.computer/help" target="_blank" rel="noopener">All help pages</a></p></div>
 <div id="help-read-pane" hidden><div class="help-read-head"><button type="button" class="link" data-help-back><span aria-hidden="true">← </span>Back</button><a id="help-read-site" href="https://themachine.computer/help" target="_blank" rel="noopener">Open on the site</a></div><article id="help-read" class="help-read" translate="no" tabindex="-1"></article></div>
-<div id="help-bug-pane" hidden><form id="bug-form" novalidate><label>What went wrong?<textarea id="bug-what" spellcheck="true" autocapitalize="sentences" rows="4" maxlength="4000"></textarea></label>
+<div id="help-bug-pane" hidden><p id="bug-unlinked" hidden></p><form id="bug-form" novalidate><label>What went wrong?<textarea id="bug-what" spellcheck="true" autocapitalize="sentences" rows="4" maxlength="4000"></textarea></label>
 <div class="bug-shot"><button type="button" class="chat-say" id="bug-shot-take" hidden>Take a screenshot</button><button type="button" class="chat-say" id="bug-shot-pick">Attach an image</button><input type="file" id="bug-shot-file" accept="image/png,image/jpeg,image/webp" hidden><img id="bug-shot-img" alt="Screenshot to send" hidden><button type="button" class="chat-say" id="bug-shot-remove" hidden>Remove</button></div>
 <label class="bug-check"><input type="checkbox" id="bug-diag" checked> Include a support report</label><p class="fine" id="bug-diag-fine">Versions, checks, recent errors and read-only logs for 24 hours. No messages, keys or addresses.</p>
 <p id="bug-error" role="status"></p><div class="actions"><button class="primary" id="bug-send">Send</button></div><div id="bug-queued" class="bug-sent" hidden></div></form></div>`}
@@ -89,7 +89,12 @@ async function helpNext(){const asked=helpQueue.shift();if(!asked)return;helpBus
  finally{helpBusy=false;helpGrow();helpRender();if(helpQueue.length)helpNext();else if(helpBox.open)$('#help-q').focus()}}
 $('#help-q').addEventListener('input',helpGrow);
 $('#help-q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#help-form').requestSubmit()}});
-function bugReset(about){$('#bug-error').textContent='';if(!$('#bug-what').value.trim())$('#bug-diag').checked=true;  // a new report: the support report is in by default
+// A Machine without an account can't send a report itself: the form says so first, and its button opens an email to
+// support with what they wrote. The text stays, in case no mail app opens.
+const bugUnlinked=()=>!bugHosted()&&!state.fleet,bugMail=text=>'mailto:support@themachine.computer?subject='+encodeURIComponent(t('Report a bug'))+'&body='+encodeURIComponent(text);
+function bugLinkShow(){const off=bugUnlinked(),n=$('#bug-unlinked');n.hidden=!off;for(const q of ['.bug-shot','.bug-check','.fine'])$('#bug-form '+q).hidden=off;$('#bug-send').textContent=t(off?'Write an email':'Send');
+ if(off)setHTML(n,html`${t('This Machine isn’t linked to an account, so your report goes by email.')} <code translate="no">support@themachine.computer</code>`)}
+function bugReset(about){bugLinkShow();$('#bug-error').textContent='';if(!$('#bug-what').value.trim())$('#bug-diag').checked=true;  // a new report: the support report is in by default
  if(!about&&!bugOfferHeld&&!$('#bug-what').value.trim())bugOfferFill();
 
  if(about&&!$('#bug-what').value.trim())$('#bug-what').value=`The dashboard said: “${about}”\n\n`;
@@ -149,7 +154,7 @@ $('#bug-shot-remove').onclick=()=>{bugShot=null;bugShotShow()};
 // so a slow or failed support report never loses it: a self-hosted Machine keeps it (machine/fleet/bug_queue.py) and its worker
 // builds the support report and sends; a hosted dashboard keeps it on this device (bug-later) until it is out.
 $('#bug-form').onsubmit=async e=>{e.preventDefault();const out=$('#bug-error'),w=$('#bug-what'),text=w.value.trim();out.textContent='';if(!text){out.textContent='Say what went wrong first.';w.focus();return}
- if(!bugHosted()&&!state.fleet){out.innerHTML='This Machine isn’t linked to an account. Email <a href="mailto:support@themachine.computer">support@themachine.computer</a>, with a file from <code>assistant support-bundle</code> if you like.';return}
+ if(bugUnlinked()){helpBox.close();location.href=bugMail(text);return}
  const body={description:text,screenshot:bugShot},diag=$('#bug-diag').checked,access=diag&&saCan()&&!saOn(),shot=bugShot;
  helpBox.close();w.value='';w.style.height='';bugShot=null;bugShotShow();
  if(bugOfferId){bugOfferGet({id:bugOfferId,sent:true});bugOfferId=null}  // kept before anything goes: never lost from here

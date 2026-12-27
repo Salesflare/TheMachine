@@ -465,7 +465,9 @@ def waiting_mail(lines, root=''):
     quick links (mail_links)."""
     show = all(line['show'] for line in lines)
     if len(lines) == 1 and show:
-        subject = t('Waiting for you: {}', lines[0]['title'])
+        title = lines[0]['title']
+        said = [t(lead).split('{}')[0] for lead in ('Needs you: {}', 'Ready: {}', 'Reminder: {}')]  # it says why it waits already
+        subject = title if title.startswith(tuple(filter(None, said))) else t('Waiting for you: {}', title)
     else:
         subject = t('{} things wait for you', len(lines))
     body = []

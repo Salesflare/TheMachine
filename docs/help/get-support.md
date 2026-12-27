@@ -19,7 +19,7 @@ Open **Help**, then **Report a bug**. An error message has a **Report a bug** bu
 3. Leave **Include a support report** on if you can. It adds versions, checks and recent errors, without messages, keys or addresses, and lets our team read your Machine's logs and settings for 24 hours. See [Support access](get-support.md#support-access). Unticked, only what you wrote and your screenshot go.
 4. Tap **Send**. The form closes at once, and the support report follows by itself.
 
-We take it from there. A self-hosted Machine can send one when it's on the Network; otherwise write to us.
+We take it from there. A self-hosted Machine can send one when it's on the Network. Otherwise the form says so, and **Write an email** opens an email to us with what you wrote.
 
 Or just tell your Machine in chat that something is wrong. It opens **Report a bug** for you, with your words and a short summary filled in. Nothing goes until you tap **Send**.
 

@@ -23,10 +23,15 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/status'){res.end(JSON.stringify(state()));return}
  if(url.pathname.startsWith('/brand/')){res.statusCode=404;res.end();return}
  if(req.method==='POST'&&body){const b=JSON.parse(body);
-  if(b.action==='tip_done'){tips=tips.filter(x=>x!==b.args.tip);res.end(JSON.stringify({first_tips:tips}));return}}
+  if(b.action==='tip_done'){tips=tips.filter(x=>x!==b.args.tip);res.end(JSON.stringify({first_tips:tips}));return}
+  if(b.action==='decide'){res.end('{"status":"instructions"}');return}}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const errors=[];let browser;
+// SHOT_DIR=<folder>: the answer form and the sent reply at 390 and 1440, light and dark
+const shot=async(page,name)=>{if(!process.env.SHOT_DIR)return;const was=page.viewportSize();
+ for(const colorScheme of ['light','dark'])for(const width of [390,1440]){await page.emulateMedia({colorScheme});await page.setViewportSize({width,height:844});await page.waitForTimeout(400);await page.screenshot({path:`${process.env.SHOT_DIR}/${name}-${width}-${colorScheme}.png`})}
+ await page.emulateMedia({colorScheme:null});await page.setViewportSize(was)};
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const [width,scheme] of [[1100,'light'],[390,'dark']]){
@@ -72,6 +77,32 @@ try{
   tips=['send'];await page.reload();await page.locator('#task-r1 .first-tip').waitFor();
   assert.deepEqual(await callAfter(page,'tip_done',()=>page.locator('#task-r1 [data-smart="v1"]').click()),{action:'tip_done',args:{tip:'send'}});
   await context.close()}
+ // Its result asked something and the answer is on its way: the card is drawn as the result it was (todos-redo.js), which has
+ // no Ask for changes to name. It draws without the tip (it once stopped on "undefined is not iterable", the answer saved).
+ {tips=['change'];const was=cards.splice(0,cards.length,{id:'q1',title:'Send Pia the screens',body:'I found no link.',status:'prepared',preparation_status:'done',scope:'work',created_at:now,event_ids:[4],
+   needs_owner:'What is the design link?',outcome:JSON.stringify({state:'needs_you',needs:'What is the design link?'})});
+  const context=await browser.newContext({viewport:{width:390,height:900}});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-q1').waitFor();await page.evaluate(()=>Promise.all([lazyPart('redo'),lazyPart('milestone')]));
+  await page.locator('#task-q1 [data-choice="answer"]').click();await page.locator('#feedback-q1').fill('Say it follows today.');await shot(page,'answer');
+  Object.assign(cards[0],{status:'instructions',preparation_status:'starting',preparation_started_at:now,latest_feedback:{id:'f1',feedback:'Say it follows today.',asked:['x'],created_at:now}});
+  await callAfter(page,'decide',()=>page.locator('#task-q1 [data-choice="other"]').click());
+  await page.waitForFunction(()=>/carry on/.test(document.querySelector('#toast')?.textContent||''));
+  assert.equal(await page.locator('#feedback-q1').count(),0);
+  await context.close();cards.splice(0,1,...was)}
+ // A reply that went out reads Sent, without the run's "Drafted…"; one still to send, or with something left for them, doesn't
+ {tips=[];const reply=(id,st,more)=>({id,title:'Reply '+id,body:'Drafted a short reply.',status:'prepared',scope:'work',created_at:now,preparation_status:'done',event_ids:[5],
+   next_actions:[{kind:'email',revision:'v1',label:'Send',to:['noor@example.com'],subject:'Hi',body:'Hi Noor',...(st?{state:st}:{})}],...more});
+  const went={status:'sent',message_id:'<m@example.com>',sent_at:now},was=cards.splice(0,cards.length,reply('s1',went),reply('s2'),reply('s3',went,{needs_owner:'send the quote on Tuesday'}));
+  const context=await browser.newContext({viewport:{width:1100,height:900}});
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#task-s1').waitFor();
+  const card=id=>page.locator('#task-'+id).innerText();
+  const sent=await card('s1');assert.match(sent,/^Sent$/m);assert.match(sent,/Email sent at/);assert.doesNotMatch(sent,/Prepared|Drafted/);await shot(page,'sent');
+  for(const id of ['s2','s3']){assert.doesNotMatch(await card(id),/^Sent$/m);assert.match(await card(id),/Drafted a short reply/)}
+  await context.close();cards.splice(0,3,...was)}
  assert.deepEqual(errors,[]);
 }finally{await browser?.close();server.close()}
 console.log('first tips ok');
