@@ -1190,6 +1190,21 @@ def _seconds(stamp):
     return parts[0] * 3600 + parts[1] * 60 + parts[2] if len(parts) == 3 else parts[0] * 60 + parts[1]
 
 
+def session_turns(metadata, name):
+    """A note of the owner's conversation with an AI (coding_chats.py) as turns, oldest first: the owner's and the AI's. []
+    when parts of it are missing or it was uploaded unverified: then its text says so."""
+    if metadata.get('shortened') or metadata.get('coding_remote'):
+        return []
+    turns = []
+    for _, at, role, said in sorted(metadata.get('coding_turns') or ()):
+        who = 'You' if role == 'owner' else name
+        if turns and (turns[-1]['from'], turns[-1]['occurred_at']) == (who, at):  # one long message, kept in pieces
+            turns[-1]['body'] += '\n' + said
+        else:
+            turns.append({'from': who, 'body': said, 'occurred_at': at})
+    return turns
+
+
 def transcript_turns(body, start=None):
     """A transcript as speaker turns, [{'from', 'body', 'occurred_at'}], without its raw stamps: a speaker's run is one
     turn, said at the meeting's start (`start`, ISO) plus its first stamp. A turn without a stamp keeps the time before
@@ -1362,6 +1377,8 @@ def shape(kind, o, m):
     elif kind in kinds.CODING_SESSIONS:
         o['app'] = services.SERVICES[kinds.KINDS[kind]['service']]['name']
         o['card'] = {'ref': ' · '.join(x for x in (o['app'], m.get('project_folder', '')) if x)}
+        if turns := session_turns(m, o['app']):
+            o['turns'], o['chat'] = turns, title
     elif view == 'card':
         read_as = getattr(_connector(kind), 'read_as', None)
         if read_as:  # the connector's own words for its codes, also in events stored with them

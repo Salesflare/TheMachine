@@ -32,7 +32,7 @@ def ordered(app, db, status, ids, area):
     rows = map(dict, db.execute('SELECT * FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) '
                                 'ORDER BY created_at DESC,id', (json.dumps(statuses),)))
     # A card can be moved to a different account after it was saved.
-    private = {str(r[0]) for r in db.execute('SELECT id FROM events WHERE account_id IN (?,?)', tuple(sorted(ACCOUNT_IDS)))}
+    private = {str(r[0]) for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ACCOUNT_IDS)),))}
     def visible(row):
         return (not (row['deliver_after'] and row['deliver_after'] > stamp)
                 and app.ai_visible(row['account_ids'], ids, area, row['area'])

@@ -179,6 +179,44 @@ Checkpoints contain only byte positions, times, hashes, and fixed codes. The rea
 labels from the original session file within its read limits. The next checkpoint write drops text from older
 checkpoints. The seven days say which files are read, not how long notes are kept.
 
+## Maintainers: ChatGPT and Claude chats
+
+`ai_chats` (a flag, off by default) takes in the owner's ordinary ChatGPT and Claude conversations from a small browser
+extension of its own, `extension/ai-chats/`. It is in no store: `python3 extension/ai-chats/package.py` makes a zip to unpack
+and load by hand in Chrome or Edge.
+
+**It only watches.** When the owner opens a conversation, the site's page asks its own server for it, and the extension
+keeps a copy of that answer (`page.js`). It makes no request to either site, opens no tab, doesn't click or scroll, and reads
+no cookie or sign-in. What the page fetched ahead, without the owner opening it, is left out: the conversation has to be
+the one in the address bar (`relay.js`). So older conversations come in only as they are opened, and what is written in an
+open chat comes in the next time the page loads that chat whole.
+
+**The terms of both services restrict this**, also when it only keeps what the owner opens. OpenAI's bar extracting data by
+a program, Anthropic's bar scraping and automated access, and both companies may suspend an account. The switch of each
+site says so next to it. A suspended Claude account also stops Claude Code on that account.
+
+- **One switch per site**, off at first. It asks the browser for that one site (`permissions.request`). Off removes the
+  scripts, the permission and what still waited. Forget what came in erases that site's notes here, and a chat that
+  began before that moment never comes in again.
+- **Pairing** goes over the owner's sign-in to their Machine, as the Tasks extension's (`POST /api/ai-chats/extension`, header
+  `X-Ai-Chats-Key`). The site's pages can't reach the key or what waits.
+- **What is kept** (`sites.js`, `machine/sources/ai_chats.py`): title, time, the owner's words and the AI's final answers of the
+  branch the page shows, files by name only. Thinking, tool steps, hidden messages, temporary chats and
+  conversations that used The Machine's own app stay out. Recognized secrets are removed before anything is stored.
+- **The same notes as coding chats** (`coding-chatgpt`, `coding-claude_ai`), so everything above holds: Only you, never in
+  Fleet, Team Graph or Connected AIs, the AI's text never the owner's word. A message older than a day is for search
+  only. Newer ones share the 8,000 tokens a day.
+- **Waiting.** A conversation goes to the Machine once it was quiet for half an hour. Until the Machine took it, it waits in
+  the browser's own storage for extensions, at most 8 MB, oldest out first.
+- **Stopping.** Neither site documents these answers. One it can't read, or a refusal (403 or 429), stops that site for a day,
+  then for a week at a time, and the settings page says so.
+- **Deleting.** A conversation the owner deletes on the site while its switch is on is erased here too. One deleted elsewhere,
+  such as on a phone, stays here.
+
+The formats were taken from what other public exporters describe and are tested on made-up pages only
+(`extension/ai-chats/tests/`, `tests/test_ai_chats.py`, `tests/test_ai_chats_extension.mjs`), not yet on either real site.
+Opening older conversations by itself is not built.
+
 ## Getting there from other computers
 
 1. **The Connected AIs route, built.** The Claude plugin carries the uploader (`claude-plugin/uploader/upload.py`,

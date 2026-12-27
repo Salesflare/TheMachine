@@ -76,11 +76,13 @@ _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': Non
 TELEGRAM_APPS = ('org.telegram.messenger', 'org.telegram.messenger.web', 'org.thunderdog.challegram')
 
 # Internal sources have names for message views, never accounts or settings cards.
-INTERNAL = frozenset(('claude_code', 'codex_chat'))
+INTERNAL = frozenset(('claude_code', 'codex_chat', 'chatgpt', 'claude'))
 
 SERVICES = {
     'claude_code': {**_NO, 'name': 'Claude Code'},
     'codex_chat': {**_NO, 'name': 'Codex'},
+    'chatgpt': {**_NO, 'name': 'ChatGPT'},
+    'claude': {**_NO, 'name': 'Claude'},
     # mail and calendars
     'gmail': {**_NO, 'name': 'Gmail', 'read_now': True, 'label': 'Gmail', 'short': 'Gmail', 'sharing': 'Gmail', 'group': MAIL, 'signin': 'google',
               'transports': ('gog', 'gogcli', 'himalaya')},

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Machine: AI chats</title>
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="options.css">
+</head>
+<body class="page">
+<main>
+  <h1>The Machine: AI chats</h1>
+  <p class="lead">Keeps the chats you open in ChatGPT and Claude on your own Machine, so you can find them there.</p>
+
+  <section id="connect" hidden>
+    <h2>Connect to your Machine</h2>
+    <p>Sign in to your Machine in this browser first, then enter its address.</p>
+    <form id="pair-form">
+      <label>Your Machine’s address<input id="address" type="text" autocomplete="url" placeholder="name.app.themachine.computer" required></label>
+      <button class="primary" type="submit">Connect</button>
+    </form>
+    <p id="pair-note" class="note" role="status"></p>
+  </section>
+
+  <section id="connected" hidden>
+    <div id="sites"></div>
+    <p class="row-between machine"><span class="note">Connected to <span id="machine"></span></span><button id="disconnect">Disconnect</button></p>
+    <p id="signed-out" role="status" hidden>Sign in to <a id="sign-in" target="_blank" rel="noopener">your Machine</a> in this browser. What waits goes there after that.</p>
+  </section>
+
+  <h2>What it does</h2>
+  <ul>
+    <li>A chat comes in when you open it, once it has been quiet for half an hour. What you write after that comes in the next time the page loads it.</li>
+    <li>It never opens a chat itself or asks ChatGPT or Claude for anything.</li>
+    <li>Your words and the AI’s are kept apart. Passwords and keys it recognizes are taken out.</li>
+    <li>Only you see them. Temporary chats stay out.</li>
+    <li>A chat you delete there while this is on is deleted on your Machine too.</li>
+  </ul>
+</main>
+<script src="address.js"></script>
+<script src="sites.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

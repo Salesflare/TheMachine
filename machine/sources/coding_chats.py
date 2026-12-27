@@ -8,13 +8,15 @@ import os
 from pathlib import Path
 
 import timeutil
-from machine import agent_folders, kinds
+from machine import agent_folders, feature_flags, kinds
 from machine.config import LOG, WORKSPACE
 from machine.sources import coding_chat_reader as reader
 
 TOOL_KINDS = {'claude': 'claude_code.session', 'codex': 'codex.session'}
-SERVICES = {tool: kinds.KINDS[kind]['service'] for tool, kind in TOOL_KINDS.items()}
-ACCOUNT_IDS = frozenset('coding-' + tool for tool in SERVICES)
+CHAT_KINDS = {'chatgpt': 'chatgpt.chat', 'claude_ai': 'claude_ai.chat'}  # from the browser (ai_chats.py), kept as the same private notes
+ALL_KINDS = {**TOOL_KINDS, **CHAT_KINDS}
+SERVICES = {tool: kinds.KINDS[kind]['service'] for tool, kind in TOOL_KINDS.items()}  # what the local reader and the uploader read
+ACCOUNT_IDS = frozenset('coding-' + tool for tool in ALL_KINDS)
 SESSION_KINDS = frozenset(kinds.CODING_SESSIONS)
 DAILY_MAX, FILES_MAX, CURSORS_MAX = 12, 64, 512  # per tool
 WIRE_MAX = 3 * 1024 * 1024
@@ -35,16 +37,16 @@ def settings(config):
 
 
 def enabled(config, tool):
-    return settings(config).get(tool) is True
+    return feature_flags.on(config, 'ai_chats') if tool in CHAT_KINDS else settings(config).get(tool) is True
 
 
 def accounts(config, store=None):
     retained = set()
     if store is not None:
         with store.connect() as db:
-            retained = {r[0] for r in db.execute('SELECT DISTINCT account_id FROM events WHERE account_id IN (?,?) AND deleted=0',
-                                                tuple(sorted(ACCOUNT_IDS)))}
-    return [{'id': 'coding-' + tool, 'service': service, 'boundary': 'owner:coding'} for tool, service in SERVICES.items()
+            retained = {r[0] for r in db.execute('SELECT DISTINCT account_id FROM events WHERE account_id IN (SELECT value FROM json_each(?)) AND deleted=0',
+                                                (json.dumps(sorted(ACCOUNT_IDS)),))}
+    return [{'id': 'coding-' + tool, 'service': kinds.KINDS[kind]['service'], 'boundary': 'owner:coding'} for tool, kind in ALL_KINDS.items()
             if enabled(config, tool) or 'coding-' + tool in retained]
 
 
@@ -67,7 +69,7 @@ def unpack(raw, current, whole=False):
             raise ValueError()
         tool, sid, pos = (record[k] for k in ('tool', 'session_id', 'position'))
         base = record['base_position']
-        if (not isinstance(tool, str) or tool not in SERVICES or not isinstance(sid, str) or not reader.SESSION_ID.fullmatch(sid)
+        if (not isinstance(tool, str) or tool not in (ALL_KINDS if whole else SERVICES) or not isinstance(sid, str) or not reader.SESSION_ID.fullmatch(sid)
                 or type(pos) is not int or type(base) is not int or not 0 <= base <= pos < 2**63 or not pos or any(type(record[k]) is not bool for k in ('complete', 'shortened'))):
             raise ValueError()
         start, last = reader.stamp(record['start']), reader.stamp(record['last'])
@@ -171,7 +173,7 @@ def note_body(turns, shortened, remote=False):
 
 
 def event_of(record, turns, shortened, old, old_title, remote=False):
-    kind = TOOL_KINDS[record['tool']]
+    kind = ALL_KINDS[record['tool']]
     # Fresh turns already fit. Use remaining room for older evidence without crowding any of them out.
     used = sum(len(t[3].encode('utf-8')) + 16 for t in turns)
     history = []
@@ -276,10 +278,11 @@ def erased(state, sid, start=''):
     return session_key(sid) in state.get('erased', {}) or bool(start and start <= state.get('cleared_at', ''))
 
 
-def intake(store, config, raw, current, *, scan=None, previous=None, remote=False):
+def intake(store, config, raw, current, *, scan=None, previous=None, remote=False, more=False):
     """Store a versioned record from an authenticated owner transport. The caller authenticates; JSON never does.
     scan is local cursor state, never part of the wire. Cursor and note share the event transaction. remote: from the
     uploader on another computer (upload), so the note is for recall only (owner_quote).
+    more: the conversation goes on after this note, so it is full.
     """
     current = current.astimezone(dt.timezone.utc)
     record = unpack(raw, current, whole=scan is not None)
@@ -326,7 +329,7 @@ def intake(store, config, raw, current, *, scan=None, previous=None, remote=Fals
     if turns:
         newest = max(t[1] for t in turns)
         fresh = (current - dt.timedelta(seconds=FRESH)).isoformat()
-        history, full = newest < fresh, reader.fills(turns)
+        history, full = newest < fresh, more or reader.fills(turns)
         held = metadata.get('coding_turns', ())
         apart = bool(old) and (note_size([*turns, *held]) > NOTE_BYTES - 256 or len(turns) + len(held) > reader.TURNS_MAX
                                or bool(old['history']) != history or newest < old['occurred_at'])
