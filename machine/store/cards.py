@@ -1428,7 +1428,9 @@ class CardsStore:
                     raise OwnerError('Pick one of your areas')
                 ids, pinned = json.loads(row['account_ids'] or '[]'), area
             else:
-                area = todo_areas.check(area, row['account_ids'], accounts, row['area'])
+                from machine.store.decisions import owner_area_open  # here: decisions reads this module
+                # one still to be placed is in no area yet: the one it starts in can be picked too
+                area = todo_areas.check(area, [] if owner_area_open(db, suggestion_id) else row['account_ids'], accounts, row['area'])
                 from machine.sources.coding_chats import ACCOUNT_IDS
                 private = ACCOUNT_IDS.intersection(json.loads(row['account_ids'] or '[]'))
                 ids, pinned = sorted(private) if private else todo_areas.accounts_in(area, accounts), area

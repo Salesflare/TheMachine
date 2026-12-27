@@ -1,15 +1,18 @@
 """New to-dos in the service: one the owner adds (new_card) and where it goes, one a connected AI adds (ai_card),
 one for a coding agent with its source messages, background and chat (agent_card), and whether a card counts as
 Work. Moved out of assistant.App as is. A mixin of assistant.App (APP_MIXINS)."""
+import collections
 import datetime as dt
 import hashlib
 import json
+import logging
+import re
 import sqlite3
 import uuid
 
 from machine.agents import jobs as agent_jobs
 from machine import chat_files
-from machine.graph import core as graph
+from machine.graph import core as graph, name_starts
 import i18n
 from machine.cards import card_task
 from machine.config import WORKSPACE
@@ -29,11 +32,68 @@ from machine.owner_error import OwnerError
 import timeutil
 
 
+LOG = logging.getLogger('personal-assistant')
+NAME = re.compile(r'[^\W\d_]+')
+WORDS = 20     # of a to-do's words with a capital looked at
+KNOWN = 1.0    # someone's strength from which a first name alone says who it is
+CLEARLY = 2    # times as strong as the next with that name
+
+
+def family(info):
+    """Whether someone is family or a friend by what they are to the owner, unless the owner said they are Work."""
+    return info.get('side_by') != 'owner' and graph.personal_relation(info.get('role'))
+
+
+def people_named(db, text):
+    """The ids of the people a to-do's words name, by their full or first name (name_starts, as Ask finds them): each name's clearly
+    strongest one. A first name alone says who only for family, or for someone the owner is in touch with (KNOWN): a namesake
+    they hardly know, or a stronger one than the family member of that name, says nothing. Nor does a sentence's first
+    word alone ("Mark it as paid")."""
+    from machine.app.search_ask import person_words  # noqa: PLC0415 - it reads the to-dos
+    text = str(text or '')
+    words = [(graph.name_words(m[0]), m[0][:1].islower(), text[:m.start()].rstrip()[-1:] in ('', '.', '!', '?')) for m in NAME.finditer(text)]
+    out, at, looked = [], 0, 0
+    while at < len(words) and looked < WORDS:
+        first, small, starts = words[at]
+        at += 1
+        if small or not first:
+            continue
+        looked += 1
+        rest = [w for found, _, _ in words[at - 1:at + 4] for w in found]
+        fits = {}  # how many of the words are their name -> those people
+        rows = db.execute("SELECT id,name,info,strength FROM graph_nodes WHERE kind='person' AND rowid IN (SELECT value FROM json_each(?)) ORDER BY strength DESC,id",
+                          (json.dumps(name_starts.people(db, first, [], person_words)),))
+        for r in rows:
+            name = graph.name_words(r['name'], r['id'])
+            n = next((i for i, (a, b) in enumerate(zip(name, rest)) if a != b), min(len(name), len(rest)))
+            if n:
+                fits.setdefault(n, []).append((r['strength'] or 0, r['id'], json.loads(r['info'] or '{}')))
+        n = max(fits, default=0)
+        if not n or n == 1 and starts:
+            continue
+        best, *others = fits[n]
+        if others and best[0] < CLEARLY * others[0][0]:
+            continue
+        if n == 1 and not family(best[2]) and (best[0] < KNOWN or any(family(o[2]) for o in others)):
+            continue
+        at += n - 1
+        out.append(best[1])
+    return list(dict.fromkeys(out))
+
+
+def clear_area(people, accounts, domain):
+    """The area at least twice as many of these people point to as to any other (todo_areas.pointed, each by themselves), or None."""
+    votes = collections.Counter(x for p in people if (x := todo_areas.pointed([p], accounts, None, domain)))
+    first, second = (*votes.most_common(2), (None, 0), (None, 0))[:2]
+    return first[0] if first[1] >= max(1, 2 * second[1]) else None
+
+
 def owner_card_area(db, accounts, node_ids=(), text=''):
     """Where a to-do the owner adds without an area goes: (account id, open: the area ids to place it in later). Its
     only area when they have one; else the area its people and organizations point to (todo_areas.pointed: their side,
     the accounts they were heard on, their organization's domain), the people its words name by address among them;
-    else the area its words point to (todo_areas.mentioned: a company or one of its mailboxes). Else, open, the area most
+    else the area its words point to (todo_areas.mentioned: a company or one of its mailboxes); else the one clearly most of the
+    people named in them point to (people_named, clear_area). Else, open, the area most
     of their recent to-dos are in (todo_areas.most_used, or their first connection's), until the review places it by
     meaning. Never the Machine's own source (the Gateway log, in no area) while an area exists. A mail account of the
     area first, the one its runs search and send from."""
@@ -44,19 +104,21 @@ def owner_card_area(db, accounts, node_ids=(), text=''):
     free = lambda value: (lambda d: '' if d in graph.FREEMAIL else d)(own_addresses.email_domain(value))
     if pick is None:
         mails = todo_areas.addresses(text)
+        people, named = [], []
         try:
-            people = []
-            select = "SELECT n.kind,n.info,o.info org_info FROM graph_nodes n LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') "
+            select = "SELECT n.id,n.kind,n.info,o.info org_info FROM graph_nodes n LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') "
             # the people its words name by address: whoever the Graph holds that address for (graph.people_by_email)
             ids = list(dict.fromkeys([*node_ids, *(n for n, _ in graph.people_by_email(db, mails))]))
-            rows = db.execute(select + f"WHERE n.id IN ({','.join('?' for _ in ids)}) AND n.kind IN ('person','org')", ids).fetchall() if ids else []
-            for r in rows:
-                info, org = json.loads(r['info'] or '{}'), json.loads(r['org_info'] or '{}')
-                people.append({'side': info.get('side'), 'accounts': info.get('accounts') or [],
-                               'org_domain': info.get('domain') if r['kind'] == 'org' else org.get('domain')})
-        except (sqlite3.Error, ValueError, TypeError):
-            people = []
-        pick = (todo_areas.pointed(people, accounts, None, free) if people else None) or todo_areas.mentioned(text, accounts, free)
+            for of, some in ((people, ids), (named, people_named(db, text))):
+                for r in db.execute(select + "WHERE n.id IN (SELECT value FROM json_each(?)) AND n.kind IN ('person','org')", (json.dumps(some),)) if some else ():
+                    info, org = json.loads(r['info'] or '{}'), json.loads(r['org_info'] or '{}')
+                    if r['id'] not in ids or of is people:
+                        of.append({'side': todo_areas.PERSONAL if family(info) else info.get('side'), 'accounts': info.get('accounts') or [],
+                                   'org_domain': info.get('domain') if r['kind'] == 'org' else org.get('domain')})
+        except (sqlite3.Error, ValueError, TypeError) as error:
+            LOG.warning('a new to-do by its people error=%s', type(error).__name__)
+        pick = ((todo_areas.pointed(people, accounts, None, free) if people else None) or todo_areas.mentioned(text, accounts, free)
+                or clear_area(people + named, accounts, free))
     open_ = [f['id'] for f in found] if pick is None else []
     if open_:
         try:

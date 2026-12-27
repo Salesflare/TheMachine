@@ -171,6 +171,52 @@ class BothAreas(Base):
         made = self.new(text='Send Kai@mail.example the photos')
         self.assertEqual(self.card(made['id'])['area'], 'personal')
 
+    def people(self, *rows):
+        """(id, name, strength, side, role, accounts)"""
+        with self.store.connect() as db:
+            db.executemany("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person',?,?,1,?)",
+                           [(i, name, strength, json.dumps({'side': side, 'role': role, 'accounts': accounts})) for i, name, strength, side, role, accounts in rows])
+
+    def family(self):
+        self.people(('email:milo@home.example', 'Milo Vance', 3, None, 'brother', ['home-mail']), ('email:petra@home.example', 'Petra Oaks', 6, 'personal', None, ['home-mail']),
+                    ('email:ida@one.example', 'Ida Frost', .2, 'work', None, ['acme-mail']), ('email:otto@two.example', 'Otto Lind', .1, 'work', None, ['acme-mail']),
+                    ('email:nell@three.example', 'Nell Moss', .3, 'work', None, ['acme-mail']), ('email:sam@acme.example', 'Sam Reed', 5, 'work', None, ['acme-mail']),
+                    ('email:max@acme.example', 'Max Hale', 4, 'work', None, ['acme-mail']), ('email:max@home.example', 'Max Dune', 3, 'personal', None, ['home-mail']),
+                    ('email:zoe@home.example', 'Zoé Anne-Marie Pell', 2, 'personal', None, ['home-mail']))
+
+    def test_first_names_place_it_and_hardly_known_namesakes_say_nothing(self):
+        self.family()
+        for text, area in (('Buy presents for Milo, Petra, Ida, Otto and Nell', 'personal'), ('Presents: Milo, Ida', 'personal'), ('Ask Sam and Milo Vance, Petra', 'personal'),
+                           ('Send Sam the slides', 'work:Acme'), ('Call Ida Frost back', 'work:Acme'), ('Call Zoe Anne-Marie', 'personal'), ('Lunch with Max Dune', 'personal'),
+                           ('Ask Milo about the Acme inbox', 'work:Acme')):  # a company named goes first
+            made = self.new(text=text)
+            self.assertEqual(self.card(made['id'])['area'], area, text)
+            self.assertNotIn('area_open', json.loads(self.owner_event(made)['metadata']), text)
+        # hardly known, two about as strong, one of each side, a sentence's first word, no name, small letters
+        for text in ('Buy presents for Ida and Otto', 'Lunch with Max', 'Introduce Milo to Sam', 'Sam it up', 'Buy presents', 'ask sam', 'Read the Samples'):
+            made = self.new(text=text)
+            self.assertIn('area_open', json.loads(self.owner_event(made)['metadata']), text)
+            self.assertTrue(self.card(made['id'])['area_open'], text)
+
+    def test_a_stronger_namesake_of_family_says_nothing_and_the_owners_word_wins(self):
+        self.people(('email:tess@acme.example', 'Tess Gray', 9, 'work', None, ['acme-mail']), ('email:tess@home.example', 'Tess Vance', 1, 'personal', 'sister', ['home-mail']))
+        self.assertTrue(self.card(self.new(text='Ring Tess')['id']).get('area_open'))
+        with self.store.connect() as db:
+            db.execute("DELETE FROM graph_nodes WHERE id='email:tess@acme.example'")
+            db.execute("UPDATE graph_nodes SET info=? WHERE id='email:tess@home.example'", (json.dumps({'side': 'work', 'side_by': 'owner', 'role': 'sister', 'accounts': ['acme-mail']}),))
+        self.assertEqual(self.card(self.new(text='Ring Tess')['id'])['area'], 'work:Acme')
+
+    def test_while_open_either_area_can_be_picked_and_it_is_offered_to_no_fleet(self):
+        made = self.new()
+        with patch.dict(self.app.config, {'fleets': []}):
+            subject = self.app.review_subject(made['id'])
+        self.assertTrue(subject['unplaced'])
+        moved = self.app.action('card_move', {'suggestion_id': made['id'], 'area': 'work:Acme', 'decision_id': 'pick-1'}, owner_dashboard=True)  # the one it started in
+        card = self.card(made['id'])
+        self.assertEqual((moved['area'], card['area'], card['scope'], card.get('area_open')), ('work:Acme', 'work:Acme', 'work', None))
+        with self.assertRaisesRegex(ValueError, 'already'):
+            self.app.action('card_move', {'suggestion_id': made['id'], 'area': 'work:Acme', 'decision_id': 'pick-2'}, owner_dashboard=True)
+
     def test_unclear_it_starts_in_their_most_used_area_still_open(self):
         for _ in range(3):
             self.new(scope='personal')
