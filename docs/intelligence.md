@@ -270,6 +270,27 @@ the same rule ("last seen" for someone never in direct contact).
   gap and at least two weeks (and under a year).
 - Future meetings show as "next meeting" on people and projects. A project's "last signal" is never in the future.
 
+### People around them
+
+With `people_relations` on (off by default), a person's page says a little about the people around them
+(`machine/graph/together.py`): plain code, no model, nothing stored. The page reads that person's own rows of the last year from the
+incremental lists (`machine/graph/lists.py`), so a new message counts at once and nothing is ever counted again.
+
+- **Seen together on N days**: days on which one answered the other in a mail thread with at most 7 others, both were in a
+  meeting with at most 5 others, or, only on top of those, both wrote in a WhatsApp or Telegram group with at most 11 others writing. From 3 days on, the
+  strongest 3 (a day counts half as much after 180 days). A meeting series counts once a week.
+- Being copied on the same mail counts nothing, nor do both answering you, mailing lists, large threads, meetings and groups. So two addresses
+  that are always copied together don't show, and a mailing list makes nobody close.
+- **What it can't know**: contact between them that you weren't part of. The page says so under the list, and never says
+  two people are close.
+- **You also know them at**: others you're in touch with at the same organization, not your own. **Groups you share**: by name, up to 30 members.
+- **To you**, worked out: a colleague (same organization as yours), or the role of their organization ("At Northwind (customer)").
+  Also when their role is only their job title there. Only on the page: no role is saved, and one you or a message gave wins.
+- **Friend, Family, Other** in one tap: only for someone close whom you know from personal chats alone, with no organization and no role.
+
+A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
+prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
+
 ### Filtering a list by describing it
 
 The Graph's search also takes a sentence. Typing searches names, with no model. When nothing found has the typed words

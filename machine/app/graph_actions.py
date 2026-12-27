@@ -33,7 +33,7 @@ from machine.graph import apart as graph_apart, asked as graph_asked, fill as gr
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
-from machine.graph import show as graph_show
+from machine.graph import show as graph_show, together
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
@@ -397,7 +397,7 @@ class GraphActionsApp:
                'graph_warmup': 'graph_warmup_action', 'graph_same': 'graph_same_action',
                'graph_same_all': 'graph_same_all_action', 'graph_show_person': 'graph_show_person_action', 'person_invite_draft': 'person_invite_draft_action', 'graph_person_delete': 'graph_person_delete_action',
                'graph_person_org': 'graph_person_org_action', 'graph_relation': 'graph_relation_action',
-               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'board_save': 'board_action',
+               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'graph_people_check': 'graph_people_check', 'board_save': 'board_action',
                'board_delete': 'board_action', 'board_dismiss': 'board_action',
                'project_visibility': 'project_visibility_action', 'project_save': 'project_action',
                'project_outcome': 'project_action', 'project_archive': 'project_action',
@@ -550,6 +550,9 @@ class GraphActionsApp:
                                        for line in self.graph_event_lines(found.pop('event_ids'), keep_order=True, args=args)]  # graph.detail's: past first
                 else:  # the dashboard's record page: its timeline shows them, only their ids are asked
                     found['recent'] = found.pop('event_ids')
+                    if found.get('kind') == 'person' and together.on(self.config):
+                        found['near'] = together.page(db, graph.resolve(db, found['id']))
+                        found.update(role_worked=together.worked_out(db, found), role_ask=together.one_tap(found))
                     if found.get('kind') == 'project' and found.get('project'):  # a catch-all says so, with Split up and Keep as one
                         found['spread'] = project_spread.page(db, int(found['id'].split(':', 1)[1]), graph.Owner(self.config, db))
                 if db.execute("SELECT 1 FROM sqlite_master WHERE name='share_threads'").fetchone() and db.execute('SELECT 1 FROM share_threads LIMIT 1').fetchone():
@@ -565,6 +568,10 @@ class GraphActionsApp:
                                                                   for r in graph.for_events(db, args['event_ids'])[:limit]]}, marks)
             result = graph.with_fleet(db, graph.overview(db, limit), marks)
             return {**result, 'changed': changed} if changed else result
+
+    def graph_people_check(self, name, args, owner_dashboard=False):
+        """What the people around someone would say, to judge before people_relations goes on (together.check)."""
+        return together.check(self.store.connect)
 
     def graph_find(self, query, cursor=0, limit=30, kind=''):
         """The Graph's search, a page at a time: every person, organization and project that matches, strongest first;
