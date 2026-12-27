@@ -2,7 +2,7 @@
 nothing the model writes is in the running app before every check passed; then its files are put in place, the connector itself last.
 
 root()/<session>/  build.json: what was asked; app/: the copy; texts.json: the new texts, as {key: {language: text}};
-                   tests.txt: what the last checks said; <job>.json: how that run ended
+                   tests.txt: what the last checks said; files.json: its files once the copy is gone; <job>.json: how that run ended
 
 One session for one request: the owner's answer to a question goes on in it, as a next run (job)."""
 from __future__ import annotations
@@ -22,6 +22,7 @@ SERVICE = re.compile(r'[a-z][a-z0-9_]{1,30}')
 LEFT_OUT = ('.git', 'node_modules', '__pycache__', 'target')
 KEPT = 7 * 86_400  # seconds a folder waits for an answer or another try
 MOST = 4500  # seconds of one build, its copy and start included; its run has 3600
+QUESTIONS = 2  # the owner is asked at most, for one request
 TEXTS = 200  # new texts of one connector
 
 
@@ -111,13 +112,28 @@ def own_files(service, app=APP):
             f'tests/test_connector_{service}.py', f'connectors/{service}.py']  # in the order they are put in place
 
 
+def service_file(service):
+    return f'connectors/{service}.py'
+
+
+def shipped(app=APP):
+    """The files The Machine came with."""
+    return set(filter(None, subprocess.run(['git', 'ls-files', '-z'], cwd=app, capture_output=True, timeout=60, check=True).stdout.decode().split('\0')))
+
+
 def prepare(job, app=APP):
     """A fresh copy of the app as it is now, with what an earlier run of this build wrote, or else the template."""
     here, build = folder(job), load(folder(job) / 'build.json')
     service, copy, fresh = build['service'], here / 'app', here / 'app.new'
-    before = written(job) if copy.is_dir() else {}
+    before = written(job)
     shutil.rmtree(fresh, ignore_errors=True)
-    shutil.copytree(app, fresh, symlinks=True, ignore=shutil.ignore_patterns(*LEFT_OUT))
+    ours, new = shipped(app), subprocess.run(['git', 'ls-files', '-zo', '--exclude-standard'], cwd=app, capture_output=True, timeout=60, check=False).stdout.decode().split('\0')
+    if service_file(service) in ours:
+        raise ValueError('The Machine has a connector for this already.')
+    for path in ours | set(filter(None, new)):  # what git leaves out, such as someone's own settings, is never the model's to read
+        if not set(path.split('/')) & set(LEFT_OUT) and os.path.lexists(app / path):
+            (fresh / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(app / path, fresh / path, follow_symlinks=False)
     for path, text in before.items():
         save(fresh / path, None, text)
     shutil.rmtree(copy, ignore_errors=True)
@@ -132,9 +148,20 @@ def prepare(job, app=APP):
 
 
 def written(job):
-    """{path: text} of its own files in the copy."""
+    """{path: text} of its own files in the copy, or as they were when that went (tidy)."""
     copy, build = folder(job) / 'app', load(folder(job) / 'build.json') or {}
+    if not copy.is_dir():
+        return load(folder(job) / 'files.json') or {}
     return {path: (copy / path).read_text(encoding='utf-8') for path in own_files(build['service'], copy) if (copy / path).is_file()} if build else {}
+
+
+def tidy(job):
+    """It is over: the copy goes, some 150 MB; what it wrote stays for another try."""
+    here = folder(job)
+    if (here / 'app').is_dir():
+        save(here / 'files.json', written(job))
+        for name in ('app', 'app.new', 'home'):
+            shutil.rmtree(here / name, ignore_errors=True)
 
 
 def mark(job):

@@ -4,6 +4,7 @@ every check passed."""
 import io
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -44,6 +45,10 @@ class Builds(test_own_loop.Base):
                            'i18n/en.json': '{\n "Add": "Add"\n}\n', 'i18n/de.json': '{\n "Add": "Neu"\n}\n', 'docs/help/rss.md': 'RSS',
                            'scripts/new_connector.py': (ROOT / 'scripts/new_connector.py').read_text()}.items():
             builds.save(self.live / path, None, text)
+        builds.save(self.live / '.gitignore', None, '.env\n')
+        for line in (['init', '-q'], ['add', '.']):
+            subprocess.run(['git', *line], cwd=self.live, check=True)
+        builds.save(self.live / '.env', None, 'KEY=made-up')
         for what in (mock.patch.dict(os.environ, {'XDG_CACHE_HOME': str(self.folder / 'cache')}), mock.patch.object(connector_files, 'groups', lambda service: [
                 ('its own tests', [f'test_connector_{service}']), ('the checks every connector must pass', ['test_connectors'])]),
                 mock.patch.object(connector_files.commands, '_owner', lambda: None),  # held without systemd, whoever runs this
@@ -97,6 +102,8 @@ class Builds(test_own_loop.Base):
         self.assertEqual(json.loads((self.live / 'i18n/de.json').read_text()), {'Add': 'Neu', 'Nests of {}': 'Nester von {}'})
         self.assertEqual(json.loads((self.live / 'i18n/en.json').read_text()), {'Add': 'Add', 'Nests of {}': 'Nests of {}'})
         self.assertEqual(done['files']['connectors/birdbox.py'], GOOD)
+        self.assertFalse((builds.folder(done['job']) / 'app').exists())  # the copy goes
+        self.assertEqual(self.made.action('connector_build_state', {'job': done['job']}), done)
         self.assertEqual(len(fake.asked), 4)  # nobody pays to hear that it is in place
 
     def test_the_template_is_there_and_a_todo_left_in_it_never_goes_in(self):
@@ -136,6 +143,38 @@ class Builds(test_own_loop.Base):
         self.assertIn('The owner answered: Europe', asked)
         self.assertIn('Which region?', asked)
         self.assertEqual(len(fake.asked), 3)
+
+    def test_someones_own_files_are_not_copied_and_a_shipped_connector_stays(self):
+        fake = FakeModel([tool(1, 'code_read', path='.env'), tool(2, 'code_read', path='connectors/rss.py')], [tool(3, 'connector_result', question='Which one?')])
+        self.machine(fake)
+        self.ended(self.ask())
+        env, rss = self.back(fake.asked[1])
+        self.assertIn('There is no', env)
+        self.assertIn('RSS = 1', rss)
+        done = self.ended(self.ask(request_id='r9', service='rss', name='RSS'))
+        self.assertEqual((done['state'], done['error']), ('failed', 'The Machine has a connector for this already.'))
+
+    def test_a_test_that_changes_the_connector_does_not_pass(self):
+        sly = TEST + 'from pathlib import Path\nPath(birdbox.__file__).write_text("OTHER = 1\\n")\n'
+        fake = FakeModel([*writes(), tool(9, 'code_write', path='tests/test_connector_birdbox.py', content=sly)], [END], *[[says('I stop.')]] * 3)
+        self.machine(fake)
+        self.assertEqual((self.ended(self.ask())['state'], self.there()), ('failed', []))
+        self.assertIn('the tests changed', self.back(fake.asked[2])[-1])
+
+    def test_the_owner_is_asked_twice_at_most(self):
+        fake = FakeModel([tool(1, 'connector_result', question='And how does it page?')], writes(10), [END])
+        self.machine(fake)
+        done = self.ended(self.ask(answers=[{'question': 'Which one?', 'answer': 'Mine'}, {'question': 'Which region?', 'answer': 'Europe'}]))
+        self.assertEqual(done['state'], 'done')
+        self.assertIn('Choose the careful way', self.back(fake.asked[1])[0])
+
+    def test_another_try_goes_on_with_what_was_written(self):
+        fake = FakeModel(writes(code='SETUP = {"label": "Wrong"}\n'), *[[says('I stop.')]] * 3, [tool(30, 'code_edit', path='connectors/birdbox.py', oldText='Wrong', newText='Birdbox'), END])
+        self.machine(fake)
+        first = self.ended(self.ask())
+        self.assertEqual((first['state'], 'Wrong' in first['files']['connectors/birdbox.py']), ('failed', True))
+        second = self.ended(self.ask(**{'try': '2'}))
+        self.assertEqual((second['state'], second['files']['connectors/birdbox.py']), ('done', GOOD))
 
     def test_the_app_starts_again_in_the_middle(self):
         gate = threading.Event()

@@ -36,6 +36,7 @@ class ConnectorBuildsApp:
             ended = self.connector_step(job, build)
         if not ended:
             return {'job': job, 'state': 'running', 'step': build['state']}
+        builds.tidy(job)
         return {'job': job, **ended, **({'files': {path: text for path, text in builds.written(job).items() if path.endswith('.py')}} if ended['state'] in ('done', 'failed') else {})}
 
     def connector_step(self, job, build):
@@ -59,7 +60,11 @@ class ConnectorBuildsApp:
         build = builds.load(builds.folder(job) / 'build.json')
         if build['job'] != job or build['state'] != 'waiting':
             return
-        builds.prepare(job)
+        try:
+            builds.prepare(job)
+        except ValueError as problem:
+            builds.ended(job, state='failed', error=str(problem), tests='')
+            return
         request = {'action': 'start', 'kind': KIND, 'background': False, 'job_id': job, 'session_job_id': builds.session_of_job(job),
                    'message': builds.message(job, locale_prefs.language_of(self.config))}
         loop = self.own_loop()

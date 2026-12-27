@@ -178,6 +178,8 @@ def checked(run):
         time.sleep(0.2)
     if going.code() is None:
         return None, f'The checks still run, for {time.monotonic() - going.begun:.0f} seconds now.'
+    if builds.mark(run.job) != mark:
+        return False, 'Failed: the tests changed the connector’s own files. A test writes only in a temporary folder.'
     said = _within(run, going.log())
     about, _, said = said.rpartition('== ')[2].partition('\n')
     if going.code() == 0:
@@ -197,6 +199,8 @@ def _check(run, params, name):
 def _end(run, params, name):
     question, summary = (' '.join(str(params.get(key) or '').split()) for key in ('question', 'summary'))
     if question:
+        if len(builds.load(builds.folder(run.job) / 'build.json')['answers']) >= builds.QUESTIONS:
+            raise ValueError('The owner answered enough questions. Choose the careful way yourself and say so in the summary.')
         builds.ended(run.job, state='question', question=question[:500])
         return json.dumps({'asked': True})
     if not summary:
