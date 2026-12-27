@@ -123,6 +123,14 @@ class OneTurn(unittest.TestCase):
             self.do(self.todo())
         self.assertIn('context', took)
 
+    def test_the_turn_gets_the_owners_booking_link_and_nothing_when_they_have_none(self):
+        self.do(self.todo())
+        self.assertNotIn('booking link', self.asked[0].lower())
+        self.setUp()
+        self.app.config['booking_links'] = {'call': 'https://larkspur.example/meet'}
+        self.do(self.todo())
+        self.assertIn('call: https://larkspur.example/meet', self.asked[0])
+
     def test_the_turn_never_picks_where_the_draft_goes(self):
         sid = self.todo()
         self.reply = draft(to=['someone@else.example'], thread_id='th-99')
