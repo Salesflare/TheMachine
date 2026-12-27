@@ -398,7 +398,7 @@ class GraphActionsApp:
                'graph_warmup': 'graph_warmup_action', 'graph_same': 'graph_same_action',
                'graph_same_all': 'graph_same_all_action', 'graph_show_person': 'graph_show_person_action', 'person_invite_draft': 'person_invite_draft_action', 'graph_person_delete': 'graph_person_delete_action',
                'graph_person_org': 'graph_person_org_action', 'graph_relation': 'graph_relation_action',
-               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'graph_people_check': 'graph_people_check', 'board_save': 'board_action',
+               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'graph_people_check': 'graph_people_check', 'doc_meaning_counts': 'doc_meaning_counts', 'board_save': 'board_action',
                'board_delete': 'board_action', 'board_dismiss': 'board_action',
                'project_visibility': 'project_visibility_action', 'project_save': 'project_action',
                'project_outcome': 'project_action', 'project_archive': 'project_action',
@@ -576,6 +576,11 @@ class GraphActionsApp:
     def graph_people_check(self, name, args, owner_dashboard=False):
         """What the people around someone would say, to judge before people_relations goes on (together.check)."""
         return together.check(self.store.connect)
+
+    def doc_meaning_counts(self, name, args, owner_dashboard=False):
+        """What became of the documents looked at by meaning, and why: numbers only, to judge `docs_by_meaning` by (doc_meaning.counts)."""
+        with self.store.connect() as db:
+            return doc_meaning.counts(db, self.config)
 
     def graph_find(self, query, cursor=0, limit=30, kind=''):
         """The Graph's search, a page at a time: every person, organization and project that matches, strongest first;
