@@ -67,3 +67,5 @@ reaches the answer's turn, with the first turn's plan (`plan`) given: tests/test
 
 There are no local embeddings here, so a subject is found by its words only. Run it with `run.py` (see its first lines
 for the model and the key).
+
+`cases-7.json` (16 questions, a world of its own) was written after the last change to Ask it measures, and run once for each version. `kind` is `someone`, `time`, `stretch`, `ordinary` or `nothing`.
