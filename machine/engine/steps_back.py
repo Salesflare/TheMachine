@@ -25,7 +25,7 @@ LOOKED_AT = 20  # its last runs, for two that count
 
 def failed(status, error):
     """Whether a run that ended so failed for a reason of ours. None: it says nothing, one way or the other."""
-    if status == 'aborted' or error in NOT_OURS:  # aborted: somebody's Stop
+    if status == 'aborted' or error in NOT_OURS or status == 'lost' and not error:  # somebody's Stop; a run the app came back too late for
         return None
     return error == NOT_SAVED if status == 'ok' else True
 
@@ -57,5 +57,5 @@ def until(db, config, kind, now):
 
 
 def shown(db, config, now):
-    """For Settings, Model: [{kind, until}] of what OpenClaw does for now."""
-    return [{'kind': kind, 'until': ends.timestamp()} for kind in WORK if (ends := until(db, config, kind, now))]
+    """For Settings, Model: the kinds of work OpenClaw does for now."""
+    return [kind for kind in WORK if until(db, config, kind, now)]

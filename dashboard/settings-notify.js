@@ -73,8 +73,7 @@ $('#settings-notify').addEventListener('click',async e=>{const b=e.target.closes
 // A line of parts: the dot before one that starts a new line is out of sight (.dot-line, settings-ai.css)
 const dotLine=parts=>html`<small class="dot-line">${parts.filter(Boolean).map((p,i)=>html`<span>${i?raw('<i> · </i>'):''}${p}</span>`)}</small>`;
 // Work that kept failing in our own engine, so OpenClaw does it for a day (machine/engine/steps_back.py)
-const steppedBack=()=>{const l=state.stepped_back;return l?.length?html`<div><span class="grow"><small>${t('OpenClaw does this for now: {}. It failed here twice in a row. The Machine tries again after {}, or with its next update.',
- andList(l.map(x=>t({preparation:'To-dos and their chats',review:'Reading new messages',routine:'Routines',profile:'Learning about you',skills:'Find my skills'}[x.kind]))),clockAt(Math.max(...l.map(x=>x.until))))}</small></span></div>`:''};
+const steppedBack=()=>state.stepped_back?.length?html`<div><span class="grow"><strong>${t('OpenClaw does some work for now')}</strong>${dotLine(state.stepped_back.map(kind=>t({preparation:'To-dos and their chats',review:'Reading new messages',routine:'Routines',profile:'Learning about you',skills:'Find my skills'}[kind])))}<small>${t('It failed here twice in a row. The Machine tries again within a day, or with its next update.')}</small></span></div>`:'';
 function renderModelPanel(){const m=state.model_status,box=$('#settings-model');if(!box)return;box.hidden=!m&&!state.own_ai&&!state.chat_model?.models?.length;if(!m||typeof aiSourceOther==='function'&&aiSourceOther()){$('#model-panel').replaceChildren();return}const now=Date.now()/1000,bg=state.chat_model?.background||m.model;
  // A row per model at work, with what it does: drafts prepared ahead on a model of their own (models.job_model:
  // Included AI's second one, or the owner's job_models) get their own row, its source only on the same provider

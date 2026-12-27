@@ -2,6 +2,7 @@
 import datetime as dt
 import sqlite3
 import time
+import types
 import unittest
 import uuid
 from unittest import mock
@@ -56,7 +57,7 @@ class Rows(unittest.TestCase):
                 self.ran(('ok', None), end, end)
                 self.assertTrue(self.back())
         limits = [('error', error) for error in ('usage_limited', 'rate_limited', 'auth_failed', 'not_eligible', 'no_model', 'connection_error', 'provider_error', sessions.HANDED_OVER)]
-        for end in (*limits, ('aborted', None), ('lost', 'cut_off'), ('timed_out', 'connection_error')):
+        for end in (*limits, ('aborted', None), ('lost', 'cut_off'), ('lost', None), ('timed_out', 'connection_error')):
             with self.subTest(end):
                 self.ran(('ok', None), end, end, end)
                 self.assertFalse(self.back())
@@ -85,7 +86,7 @@ class Rows(unittest.TestCase):
         self.ran(('error', 'refused'), ('error', 'refused'))
         for more in ({'own_loop': True}, {'own_loop': False}, {'manage_url': 'https://x.example/m'}, {feature_flags.FIRST: False}):
             self.assertIsNone(steps_back.until(self.db, {**self.config, **more}, 'review', NOW), more)
-        self.assertEqual([one['kind'] for one in steps_back.shown(self.db, self.config, NOW)], ['review'])
+        self.assertEqual(steps_back.shown(self.db, self.config, NOW), ['review'])
         self.ran(('error', 'refused'), ('error', 'refused'), kind='page')  # OpenClaw has no such work
         self.assertFalse(self.back(kind='page'))
 
@@ -98,11 +99,12 @@ class StepsBack(test_own_loop.Base):
         self.now = dt.datetime.now(dt.timezone.utc)
         with self.connect() as db:
             db.executescript('''CREATE TABLE milestones(name TEXT PRIMARY KEY,at TEXT,detail TEXT);
-                CREATE TABLE preparation_calls(job_id TEXT,call_id TEXT,tool TEXT,params TEXT,error TEXT,finished_at TEXT);''')
-        there = mock.patch('machine.engine.tools.owner_settings.shutil.which', side_effect=lambda name: '/x/openclaw' if self.openclaw else None)
+                CREATE TABLE preparation_calls(job_id TEXT,call_id TEXT,tool TEXT,params TEXT,result TEXT,error TEXT,finished_at TEXT);''')
+        there = mock.patch('machine.engine.tools.owner_settings.shutil', types.SimpleNamespace(which=lambda name: '/x/openclaw' if self.openclaw else None))
         there.start()
         self.addCleanup(there.stop)
         self.openclaw = True
+        (self.folder / 'skills-catalog.json').write_text('{"skills": []}')  # OpenClaw's list, as on a Machine that has it
 
     def app(self, fake, **config):
         made = super().app(fake, **{'database': str(self.folder / 'x.sqlite'), feature_flags.FIRST: True, **config})
@@ -165,6 +167,7 @@ class StepsBack(test_own_loop.Base):
             job = uuid.uuid4().hex
             with self.connect() as db:
                 runtime_items.open_run(db, job, job, 'preparation', None, None, self.now.isoformat())
+                db.execute("INSERT INTO preparation_calls(job_id,call_id,tool) VALUES(?,'call_1','browser')", (job,))
             runtime_items.Record(self.connect, job, job, lambda: self.now.isoformat()).add(
                 [{'type': 'message', 'role': 'user', 'text': 'Do it'}, calls_kept('browser')])
             runs = self.runs(fake)
@@ -213,9 +216,7 @@ class StepsBack(test_own_loop.Base):
         app = runs.app
         self.assertEqual(PreparationApp.stepped_back_view(app), [])
         self.one(runs), self.one(runs)
-        shown, = PreparationApp.stepped_back_view(app)
-        self.assertEqual(shown['kind'], 'preparation')
-        self.assertAlmostEqual(shown['until'], (self.now + steps_back.FOR).timestamp(), delta=5)
+        self.assertEqual(PreparationApp.stepped_back_view(app), ['preparation'])
         app.config['openclaw_off'] = True
         self.assertEqual(PreparationApp.stepped_back_view(app), [])
 

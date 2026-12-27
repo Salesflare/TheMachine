@@ -69,9 +69,9 @@ try{
  await page.locator('#model-panel a',{hasText:'See resets in ChatGPT'}).first().waitFor();
  // Work that kept failing in our own engine and that OpenClaw does for a day (machine/engine/steps_back.py): one line, gone once it is over.
  assert.doesNotMatch(await page.locator('#model-panel').textContent(),/OpenClaw/);
- back=[{kind:'preparation',until:t+3600},{kind:'routine',until:t+7200}];await page.evaluate(()=>refresh());
- await page.locator('#model-panel small',{hasText:'OpenClaw does this for now: To-dos and their chats and Routines. It failed here twice in a row.'}).waitFor();
- assert.match(await page.locator('#model-panel').textContent(),new RegExp('The Machine tries again after '+await page.evaluate(at=>clockAt(at),t+7200)+', or with its next update\\.'));
+ back=['preparation','routine'];await page.evaluate(()=>refresh());
+ await page.locator('#model-panel strong',{hasText:'OpenClaw does some work for now'}).waitFor();
+ assert.match(await page.locator('#model-panel').textContent(),/To-dos and their chats · RoutinesIt failed here twice in a row\. The Machine tries again within a day, or with its next update\./);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  if(process.env.SHOT_DIR)for(const [w,h] of [[390,844],[1440,900],[1440,700]]){await page.setViewportSize({width:w,height:h});await page.screenshot({path:`${process.env.SHOT_DIR}/back-${w}x${h}.png`})}
  await page.setViewportSize({width:390,height:844});
