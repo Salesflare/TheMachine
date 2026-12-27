@@ -21,9 +21,11 @@ async function search(){let account=$('#account').value||'all';const q=$('#query
 // A question searched with every account in view gets a short answer above the results, from Ask (machine/search/ask.py, the
 // palette's own turns), with the messages it read to open. Three words or more, once per search; nothing when it isn't
 // a question or the messages don't answer it.
+// The palette's askWords, which is in a part of its own that may not be here yet
+const evWords=q=>q.split(/\s+/).length+Math.floor((q.match(/[\u3040-\u30ff\u4e00-\u9fff]/g)||[]).length/3);
 let evAsked=0;
 async function evAnswer(q){const n=++evAsked,box=$('#ev-answer');box.hidden=true;box.textContent='';
- if($('#account').value!=='all'||askWords(q)<3)return;
+ if($('#account').value!=='all'||evWords(q)<3)return;
  if(/[?？¿؟]$/.test(q)){setHTML(box,html`<p class="pal-answer muted" role="status"><span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="pal-sr">${t('Looking…')}</span></p>`);box.hidden=false}
  let r;try{r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'search_ask',args:{query:q,area:'all'}})})}catch{r=null}
  if(n!==evAsked)return;const src=Array.isArray(r?.sources)?r.sources:[],text=typeof r?.answer==='string'?r.answer.trim():'';

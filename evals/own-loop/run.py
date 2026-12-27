@@ -280,7 +280,7 @@ def main():
     openclaw_json(a, work)
     service = Service()
     (work / 'data/config.json').write_text(json.dumps({'port': service.port, 'credentials': {'api-token': str(work / 'data/api-token')}, 'app_dir': str(ROOT)}))
-    A = ot.pi.load()[0]
+    A = ot.rb.load_app(fenced=False)  # it starts a Gateway or the engine, in the home set above
     proc, started = gateway(a, work) if a.arm == 'openclaw' else (None, 0)
     engine = None
     if a.arm != 'openclaw':  # started now, as a kept one would be there already
