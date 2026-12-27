@@ -3,10 +3,13 @@ with their events in the same transaction, gone with them whatever path removes 
 and found by words (BM25) with the part that answers, without a model."""
 import json
 import sqlite3
+import sys
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 
+from machine import message_seal
 from machine.sources import doc_pages
 import machine.main as machine_main
 from machine.search import passages
@@ -28,6 +31,36 @@ def filler(chars, words='the quarterly planning meeting covered hiring budgets a
     while sum(len(s) + 1 for s in out) < chars:
         out.append(f'{words.capitalize()} item {len(out)}.')
     return ' '.join(out)
+
+
+class Words(unittest.TestCase):
+    def test_folding_is_as_it_was_for_every_character(self):
+        """The index's words made before stay findable: the quick way gives what going over every character gave."""
+        slow = lambda text: ''.join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c)).casefold()
+        letters = [chr(i) for i in range(sys.maxunicode + 1) if not 0xD800 <= i < 0xE000]
+        for start in range(0, len(letters), 5000):
+            text = ' '.join(letters[start:start + 5000])
+            self.assertEqual(message_seal.folded(text), slow(text))
+        for text in ('', 'Plain ASCII, 42 THINGS_here', 'Crème Brûlée Straße İstanbul ﬁn', 'e\u0301A\u0308 \u1100\u1161\u11a8', 'x' * 100 + 'É'):
+            self.assertEqual(message_seal.folded(text), slow(text))
+
+
+class Ahead(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.store = machine_main.Store(Path(temp.name) / 'events.sqlite3', protect=True)
+
+    def test_only_what_changed_is_split_and_only_for_the_text_it_was_made_of(self):
+        a, b, gone = note('a', 'Plan', 'One line.'), note('b', 'Trip', 'Two lines.'), note('c', 'Old', '', deleted=True)
+        self.store.commit_page('work', {}, [a, b])
+        changed = {**a, 'body': 'Another line.'}
+        with self.store.connect() as db:
+            made = passages.ahead(db, 'work', [changed, b, gone], self.store.sealer)
+        self.assertEqual(list(made), ['a'])
+        for other, sealer in (({**changed, 'title': 'Plans'}, self.store.sealer), ({**changed, 'body': 'x'}, self.store.sealer), (changed, None)):
+            self.assertIsNone(passages.ready(dict(made), other, None, sealer))
+        self.assertTrue(passages.ready(made, changed, None, self.store.sealer))
 
 
 class Split(unittest.TestCase):

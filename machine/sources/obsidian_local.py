@@ -197,15 +197,14 @@ def sync(store, config, account):
     vault, stored = obsidian.label_of(account.get('display_name') or root.name), 0
     pages = [ops[i:i + obsidian.OPS_MAX] for i in range(0, len(ops), obsidian.OPS_MAX)] or [[]]
     for n, page in enumerate(pages):
-        state = store.checkpoint(account['id'])
+        before = store.checkpoint(account['id'])
         with store.connect() as db:
             try:
-                events, changes, state = obsidian.plan(db, account, state, page, vault,
+                events, changes, state = obsidian.plan(db, account, before, page, vault,
                                                        whole and not more and n == len(pages) - 1, now_ms)
             except obsidian.Refused:
                 raise SourceError('obsidian_too_many_notes') from None
-        store.commit_page(account['id'], state, events, empty_receipt=False,
-                          after=lambda db, rules, left, c=changes: obsidian.write_manifest(db, account['id'], c))
+        obsidian.keep(store, account, before, state, events, changes)
         stored += len(events)
     return {'mode': 'incremental', 'events': stored, 'more': more}
 
