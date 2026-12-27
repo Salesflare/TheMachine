@@ -138,7 +138,6 @@ class OwnCards(unittest.TestCase):
         self.assertLessEqual(per[0], QUERIES_PER_TODO, whole)
         self.assertLessEqual(per[1], ROWS_PER_TODO, whole)
 
-    # Practice on a to-do that covers a meeting (machine/briefings/rehearsal.py): it hangs on more than that to-do's own rows
     def meeting(self, source, hours):
         starts = (NOW + dt.timedelta(hours=hours)).isoformat()
         with self.store.connect() as db:
@@ -150,74 +149,6 @@ class OwnCards(unittest.TestCase):
                                              'metadata': {'status': 'confirmed', 'ical_uid': source, 'attendees': [{'email': 'sam@client.example'}]}, 'deleted': False}])
         with self.store.connect() as db:
             return db.execute('SELECT id FROM events WHERE source_id=?', (source,)).fetchone()[0]
-
-    def practices(self):
-        """({to-do: hours until its meeting}, which views were made again), held against a build from nothing."""
-        shown, made = self.made()
-        self.assertEqual(shown, self.from_nothing())
-        return {i: round((c['practice'] / 1000 - NOW.timestamp()) / 3600) for i, v in shown.items() if 'practice' in (c := json.loads(v))}, made
-
-    def covered(self):
-        self.config['meeting_practice'] = True
-        call = self.meeting('call', 5)
-        for n in (0, 1):  # both cover it, the first was made first
-            self.write('UPDATE events SET body=? WHERE id=?', 'Who trains the store managers before the pilot starts in the two stores?', self.events[n])
-            self.write('UPDATE suggestions SET event_ids=?,created_at=? WHERE id=?', json.dumps([self.events[n], call]), (NOW - dt.timedelta(hours=9 - n)).isoformat(), self.todos[n])
-        self.assertEqual(self.practices()[0], {self.todos[0]: 5})
-        self.assertEqual(self.practices(), ({self.todos[0]: 5}, set()))
-        return call
-
-    def test_practice_goes_to_the_next_to_do_when_the_first_one_closes(self):
-        self.covered()
-        self.write("UPDATE suggestions SET status='completed' WHERE id=?", self.todos[0])
-        self.assertEqual(self.practices(), ({self.todos[1]: 5}, set(self.todos[:2])))  # it, and the one Practice went to
-        self.write("UPDATE suggestions SET status='pending' WHERE id=?", self.todos[0])
-        self.assertEqual(self.practices(), ({self.todos[0]: 5}, set(self.todos[:2])))
-
-    def test_practice_follows_a_meeting_that_moves_is_canceled_or_removed(self):
-        call = self.covered()
-        self.meeting('call', 7)
-        self.assertEqual(self.practices()[0], {self.todos[0]: 7})
-        for there, back in (("metadata=json_set(metadata,'$.status','cancelled')", "metadata=json_set(metadata,'$.status','confirmed')"), ('deleted=1', 'deleted=0')):
-            self.write(f'UPDATE events SET {there} WHERE id=?', call)
-            self.assertEqual(self.practices()[0], {}, there)
-            self.write(f'UPDATE events SET {back} WHERE id=?', call)
-            self.assertEqual(self.practices()[0], {self.todos[0]: 7}, back)
-        self.meeting('call', -1)
-        self.assertEqual(self.practices()[0], {})
-
-    def test_practice_goes_when_the_meeting_gets_a_briefing_and_another_verdict_makes_nothing_again(self):
-        call = self.covered()
-        with self.store.connect() as db:
-            row = db.execute('SELECT * FROM events WHERE id=?', (call,)).fetchone()
-            key = meeting_prep.meeting_key(row, json.loads(row['metadata']))
-        self.write("INSERT INTO meeting_preps(dedupe_key,event_id,verdict,starts_at,created_at) VALUES(?,?,'taken',?,?)", key, call, NOW.isoformat(), NOW.isoformat())
-        self.assertEqual(self.practices(), ({self.todos[0]: 5}, set()))
-        self.write("UPDATE meeting_preps SET verdict='made'")
-        self.assertEqual(self.practices()[0], {})
-
-    def test_practice_goes_when_the_meeting_starts(self):
-        self.covered()
-        self.moment += dt.timedelta(hours=5, minutes=1); timeutil.pin(self.moment)
-        self.assertEqual(self.practices()[0], {})
-
-    def test_a_list_without_a_meeting_ahead_reads_once_for_practice_however_long_it_is(self):
-        def whole(practice):
-            self.config['meeting_practice'] = practice
-            views.CARDS.clear(); own_cards.OWN_CARDS.clear()
-            return self.cost()[0]
-
-        def read():
-            return -whole(False) + whole(True)
-        read()  # what is looked up once is there
-        few = read()
-        for n in range(len(self.todos), 3 * self.TODOS):
-            self.store.commit_page('work', {}, [post(200 + n)])
-            with self.store.connect() as db:
-                self.todos.append(self.store.suggest(f'k{n}', f'Answer {n}', 'They asked.', [db.execute('SELECT max(id) FROM events').fetchone()[0]])['id'])
-        past = self.meeting('past', -30)
-        self.write('UPDATE suggestions SET event_ids=? WHERE id=?', json.dumps([self.events[0], past]), self.todos[0])
-        self.assertEqual((few, read()), (1, 1))
 
     def test_time_alone_makes_none_again_and_what_it_changes_shows(self):
         self.write("UPDATE suggestions SET due='2026-11-20' WHERE id=?", self.todos[1])
@@ -296,7 +227,7 @@ class OwnCards(unittest.TestCase):
 
     def test_random_changes_give_what_a_build_from_nothing_gives(self):
         some = 0
-        self.config['meeting_practice'], self.call = True, self.meeting('call', 5)
+        self.call = self.meeting('call', 5)
         self.write('UPDATE events SET body=?', 'Who trains the store managers before the pilot starts in the two stores?')
         with self.store.connect() as db:
             row = db.execute('SELECT * FROM events WHERE id=?', (self.call,)).fetchone()

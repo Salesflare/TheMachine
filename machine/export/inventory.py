@@ -85,7 +85,7 @@ _BY_PART = {
         hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt owner_numbers person_edits person_facts person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
-        project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
+        project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_meaning_projects doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
         mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
@@ -222,7 +222,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     doc_mentions message:event_id person:who@
     doc_about person:node_id message:event_id
     doc_about_state message:event_id
-    doc_meaning message:event_id
+    doc_meaning message:event_id message:beside
     doc_meaning_state message:event_id
     doc_off message:event_id
     mail_met message:event_id person:who@
@@ -427,6 +427,7 @@ NO_PERSONAL = {line.split(':')[0].strip(): line.split(':', 1)[1].strip() for lin
     activity_seen: which activity lines were seen: a day, a kind and a row id
     agent_key_pins: key fingerprints of paired agent computers
     agent_result_receipts: a hashed ticket and two counters
+    doc_meaning_projects: how many messages and people each project had, and its last day, when documents were last compared with it
     ai_clients: an AI app's registration: its name, addresses and a hashed secret
     ai_asks: what a connected AI asked its owner for, by a hashed link, gone after a week
     ai_codes: hashed sign-in codes

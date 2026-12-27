@@ -97,6 +97,7 @@ CREATE INDEX IF NOT EXISTS graph_links_b ON graph_links(b); CREATE INDEX IF NOT 
 CREATE INDEX IF NOT EXISTS graph_nodes_counted ON graph_nodes(kind) WHERE +kind IN ('person','org','project');
 CREATE TABLE IF NOT EXISTS graph_events(node_id TEXT NOT NULL,event_id INTEGER NOT NULL,at TEXT NOT NULL,probable INTEGER NOT NULL DEFAULT 0,direct INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(node_id,event_id));
 CREATE INDEX IF NOT EXISTS graph_events_event ON graph_events(event_id);
+CREATE INDEX IF NOT EXISTS graph_events_newest ON graph_events(node_id,at,event_id);
 CREATE INDEX IF NOT EXISTS event_projects_project ON event_projects(project_id);
 CREATE TABLE IF NOT EXISTS graph_state(id INTEGER PRIMARY KEY CHECK(id=1),built_at TEXT NOT NULL,signals INTEGER NOT NULL,took_ms INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS person_roles(identifier TEXT PRIMARY KEY,role TEXT NOT NULL,source TEXT NOT NULL,created_at TEXT NOT NULL,run_id TEXT,run_attempt INTEGER);
@@ -1380,6 +1381,34 @@ def same_people(db, limit=30):
     return out
 
 
+# For latest_events. ?1 the record, ?2 its kind: an organization stands for the people in it, any other for itself
+LATEST_PAST = """WITH who(node) AS (SELECT a FROM graph_links WHERE ?2='org' AND b=?1 AND kind='member' UNION ALL SELECT ?1 WHERE ?2<>'org')
+  SELECT json_extract(j.value,'$[0]') AS event FROM who CROSS JOIN json_each((SELECT json_group_array(json_array(event_id,at)) FROM (
+    SELECT g.event_id,g.at FROM graph_events g WHERE g.node_id=who.node AND g.at<=?3
+    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.id=g.event_id AND e.kind='docs.page') ORDER BY g.at DESC,g.event_id DESC LIMIT ?4))) j
+  GROUP BY event ORDER BY MAX(json_extract(j.value,'$[1]')) DESC,event DESC LIMIT ?4"""
+LATEST_COMING = """WITH who(node) AS (SELECT a FROM graph_links WHERE ?2='org' AND b=?1 AND kind='member' UNION ALL SELECT ?1 WHERE ?2<>'org')
+  SELECT json_extract(j.value,'$[0]') AS event FROM who CROSS JOIN json_each((SELECT json_group_array(json_array(event_id,at)) FROM (
+    SELECT g.event_id,g.at FROM graph_events g WHERE g.node_id=who.node AND g.at>?3
+    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.id=g.event_id AND e.kind='docs.page') ORDER BY g.at,g.event_id LIMIT ?4))) j
+  GROUP BY event ORDER BY MAX(json_extract(j.value,'$[1]')),event LIMIT ?4"""
+LATEST_SURE = """WITH who(node) AS (SELECT a FROM graph_links WHERE ?2='org' AND b=?1 AND kind='member' UNION ALL SELECT ?1 WHERE ?2<>'org')
+  SELECT g.event_id FROM json_each(?3) j CROSS JOIN graph_events g ON g.event_id=j.value WHERE g.probable=0 AND g.node_id IN (SELECT node FROM who)"""
+
+
+def latest_events(db, node_id, kind, limit):
+    """[(event_id, probable)] on someone, an organization (the messages and meetings of the people in it) or a project: what happened,
+    newest first, then what is still to come, soonest first. Read by time from each of them and no further than limit: a contact of
+    years has thousands. Never a document: the owner's page lists it on its side (machine/graph/doc_links.py)."""
+    asked = (node_id, kind, timeutil.stamp(), limit)
+    found = [r[0] for r in db.execute(LATEST_PAST, asked)]
+    if len(found) < limit:
+        found = list(dict.fromkeys([*found, *(r[0] for r in db.execute(LATEST_COMING, asked))]))[:limit]
+    # Probable only where it is so for each of them that the message is on
+    sure = {r[0] for r in db.execute(LATEST_SURE, (node_id, kind, json.dumps(found)))}
+    return [(i, i not in sure) for i in found]
+
+
 def detail(db, node_id, events=12):
     row = resolve(db, node_id)
     if not row:
@@ -1388,12 +1417,7 @@ def detail(db, node_id, events=12):
     view = node_view(row, neighbours(db, node_id, 20))
     # What already happened first, newest first; what is still to come (meetings ahead) only after it, soonest first.
     # Newest by date alone, a person with a few meetings ahead had only those, and none of their latest messages.
-    current, texts = timeutil.stamp(), "(SELECT id FROM events WHERE kind='docs.page')"  # a document: the owner's page lists it on its side (machine/graph/doc_links.py), never here
-    order = 'ORDER BY at>? ASC, CASE WHEN at>? THEN at END ASC, at DESC LIMIT ?'
-    rows = db.execute(f'SELECT event_id,probable,at FROM graph_events WHERE node_id=? AND event_id NOT IN {texts} {order}', (node_id, current, current, events)).fetchall()
-    if row['kind'] == 'org':  # an organization's timeline: the messages and meetings of the people in it
-        rows = db.execute("SELECT g.event_id,MIN(g.probable) AS probable,MAX(g.at) AS at FROM graph_events g JOIN graph_links l ON l.a=g.node_id "
-                          f"WHERE l.b=? AND l.kind='member' AND g.event_id NOT IN {texts} GROUP BY g.event_id {order}", (node_id, current, current, events)).fetchall()
+    rows = latest_events(db, node_id, row['kind'], events)
     view['event_ids'] = [r[0] for r in rows]
     view['probable_ids'] = [r[0] for r in rows if r[1]]
     view['open'] = open_between(db, node_id, known=KNOWN_ON_PAGE)

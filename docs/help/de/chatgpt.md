@@ -17,6 +17,8 @@ Wenn deine Machine gehostet wird, tippe auf der Einrichtungsseite auf **Mit Chat
 
 Wirst du später abgemeldet? Tippe oben bei den Aufgaben oder in der entsprechenden E-Mail oder Telegram-Nachricht auf **Erneut anmelden**. Alles läuft in einem Fenster ab: Tippe auf **Code kopieren und OpenAI öffnen**, füge den Code dort ein und kehre zurück. Deine Machine stellt ChatGPT dann eine kurze Frage und sagt dir, ob es funktioniert. Läuft der Code ab, tippe auf **Neuen Code holen**. Du bleibst angemeldet, bis der neue Code bestätigt wurde.
 
+Hast du dich für die enthaltene KI entschieden, erledigt sie weiterhin die Arbeit. Tippe auf **ChatGPT verwenden**, um zu wechseln.
+
 Beim ersten Mal:
 
 **Schritt 1.** Öffne die [ChatGPT-Sicherheitseinstellungen](https://chatgpt.com/settings/security). Aktiviere ganz unten „Enable device code sign-in for Codex, Excel, PowerPoint, and Word“. Ist die Option bereits aktiviert, fahre mit Schritt 2 fort. Wird sie nicht angezeigt? Dann verwendest du einen Geschäftstarif. Weitere Infos findest du weiter unten.

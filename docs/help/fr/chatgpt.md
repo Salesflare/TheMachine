@@ -17,6 +17,8 @@ Sur une Machine hébergée, appuyez sur **Se connecter avec ChatGPT** sur la pag
 
 Vous êtes déconnecté·e par la suite ? Appuyez sur **Se reconnecter** en haut de Tâches, ou dans l’e-mail ou le message Telegram correspondant. Tout se passe dans une seule fenêtre : appuyez sur **Copier le code et ouvrir OpenAI**, collez le code sur la page qui s’ouvre, puis revenez ici. Votre Machine pose alors une courte question à ChatGPT et vous indique si la connexion fonctionne. Si le code expire, appuyez sur **Obtenir un nouveau code**. Votre ancienne connexion reste active jusqu’à l’approbation de la nouvelle.
 
+Si vous avez choisi l’IA incluse, elle continue de s’en charger. Appuyez sur **Utiliser votre ChatGPT** pour changer.
+
 La première fois :
 
 **Étape 1.** Ouvrez les [paramètres de sécurité de ChatGPT](https://chatgpt.com/settings/security). Tout en bas, activez « Autoriser la connexion par code d’appareil pour Codex, Excel, PowerPoint et Word ». Si l’option est déjà activée, passez à l’étape 2. Vous ne la voyez pas ? Vous utilisez une offre professionnelle : voir ci-dessous.

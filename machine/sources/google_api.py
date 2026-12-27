@@ -358,9 +358,10 @@ def recheck(config, account, error):
 
 
 def call(config, credential, account, method, params, scope, body=None, write=False, timeout=60, raw=False, limit=None,
-         provider='google', content_type=None):
+         provider='google', content_type=None, match=None):
     """One Google API call as the account's owner; the parsed JSON answer, or with raw=True the bytes (at most `limit`).
-    provider: whose sign-in (broker_url). `body` is JSON, or bytes sent as `content_type` (an upload)."""
+    provider: whose sign-in (broker_url). `body` is JSON, or bytes sent as `content_type` (an upload).
+    match: an etag sent as If-Match, so a write to something that changed since is refused (412)."""
     verb, url = url_for(method, params, write)
     if isinstance(body, (bytes, bytearray)):
         data, kind = bytes(body), content_type or 'application/octet-stream'
@@ -369,7 +370,7 @@ def call(config, credential, account, method, params, scope, body=None, write=Fa
     for attempt in (0, 1):
         access = token(config, credential, account, scope, fresh=bool(attempt), provider=provider)
         try:
-            return send(method, verb, url, access, data, kind, timeout, raw, limit)
+            return send(method, verb, url, access, data, kind, timeout, raw, limit, match)
         except BrokerError as error:
             if error.status == 401 and not attempt and not write:
                 continue  # the access token expired early: one fresh one, for reads only
@@ -383,11 +384,11 @@ def read_with(access, method, params, timeout=60, raw=False, limit=None):
     return send(method, verb, url, access, timeout=timeout, raw=raw, limit=limit)
 
 
-def send(method, verb, url, access, data=None, kind=None, timeout=60, raw=False, limit=None):
+def send(method, verb, url, access, data=None, kind=None, timeout=60, raw=False, limit=None, match=None):
     """One request to a checked Google URL (url_for) with a bearer token; a content-free BrokerError when it fails."""
     request = urllib.request.Request(url, method=verb, data=data,
                                      headers={'Authorization': 'Bearer ' + access, 'Accept': 'application/json',
-                                              **({'Content-Type': kind} if kind else {})})
+                                              **({'Content-Type': kind} if kind else {}), **({'If-Match': match} if match else {})})
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             if raw:

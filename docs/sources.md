@@ -374,6 +374,7 @@ Each conversation also keeps who on the team last closed or answered it and when
 
 Inbox conversations and messages (`connectors/linkedin.py` with `integrations/linkedin_inbox.py`), read through LinkedIn's own messaging API from a tab parked on `linkedin.com/robots.txt`, so nothing is marked read. No API key needed.
 
+- **After a browser restart:** LinkedIn's session cookie ends with the browser while the sign-in stays. When it is missing, the reader opens the LinkedIn feed once in its own background tab, goes back and tries once more, before anything is sent. It says signed out only when that brings no cookie or LinkedIn shows its sign-in page.
 - **When:** hourly in waking hours only (`poll_seconds`, `active_hours`), to keep automated LinkedIn traffic low. Outside them Connections says when it reads again, and the night doesn't count as a stale sync. A new Android message notification can wake the existing collector once per five minutes per account. A busy browser gets two short retries, then waits for its normal round.
 - **Paging:** pages follow LinkedIn's own cursors and commit with the messages. An unfinished scan continues after 30 seconds and keeps its lower bound through outages, however long; only a completed scan advances it.
 - **Attachments:** up to 10 per message in the order LinkedIn supplies them, including on messages with a caption. Files keep the name, type, and size when present; shared posts, profiles, and forwarded messages keep their titles. Photos, GIFs (shown as videos), videos, and voice messages keep only their kind. No bytes, previews, asset IDs, or download links are kept for these media. Selecting an attachment opens the LinkedIn conversation. A normal reread can add these details to a stored message without a new review version or an extra LinkedIn request.
@@ -585,6 +586,13 @@ Every connection brings in signals; one that can send, reply, change events, wor
 - **Not there on purpose:** deleting, sharing, and replacing a file's contents.
 
 **Calendars that aren't connected** (`machine/sources/other_calendars.py`): a `calendar` next action may name another calendar of a `gog` sign-in by `calendar` (its name or id) and `account_id`. It must be one the sign-in may write, and not one that is connected here. An event with guests and a whole repeating series are refused. The event is read again before the change.
+
+**Guests from a to-do** (`machine/sending/calendar_guests.py`): `guests` on a `calendar` next action, and `remove_guests` on an update, only on the owner's own Google calendar and an event they organize, with the scopes above.
+
+- **Certain addresses only:** one the owner typed, one on the to-do's own messages or meetings, or the single address of a person the owner named and the Graph has once. Anything else is refused with the question to ask: also a second address of the same person, two addresses of one name on the to-do's messages, or two guests of one name on the event (for taking one off too). What was said in Talk names people, never an address.
+- **Approved as shown:** only the owner's press or their yes in Talk (`Store.confirm_action` refuses the assistant, automations and connected AIs). The event is read again before the write: another title, time or guest list than shown changes nothing. Where the app writes to Google itself (`broker`), it sends that event's etag as `If-Match`, so a change in between is refused as well; `gog api call` can't send a header, so there the read right before is all there is. Times show on the owner's own clock, whatever zone they were written in; what goes to Google is the same moment.
+- **Once:** a new event is looked up first, by this approval's own id and by title, time and guests; guests that are on it already aren't invited again. One with only some of the guests is never made a second time: the to-do offers to add the others to it. When it can't look, nothing goes out. The other guests keep their answers.
+- **Outlook:** its sign-in only reads calendars (`Calendars.Read`), so a to-do offers no change there.
 
 **A run may still make such a change itself**, as before: what the to-do or the owner asks for, it does with `gog` when it has that command with a sign-in (PREPARATION.md). The next action is for a change the run came up with, and for a Google Docs connection without `gog`.
 

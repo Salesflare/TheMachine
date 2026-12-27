@@ -57,13 +57,16 @@ To send a draft, say so. The Machine reads it out (who it goes to, with every Cc
 
 - It sends exactly the draft it read. If it left out a person, a Cc or Bcc, a file, an amount, a "not" or where a link goes, nothing goes and it says what it missed. Missed twice, the draft waits for you on the screen. If the draft changes, it reads and asks again.
 - A draft too long to read aloud (over 4,000 characters, or over 20 people) waits for you on the screen. A question you don't answer within 3 minutes expires.
-- Anything but a clear yes sends nothing. The yes has to answer the question about sending: a yes to "Want me to read it again?" doesn't send.
+- Anything but a clear yes sends nothing. The yes has to answer the question about sending, or about the event or issue: a yes to "Want me to read it again?" does nothing.
 - A draft you already saw or heard isn't read again. It only asks, like "Send it to Pat?".
 - The same works for a to-do's other steps: adding events, inviting people, changing a Linear issue. Talk says what will happen, and one yes can cover several.
 - "What did I send?" reads out the message that went out.
-- A few things still need the screen, like a sign-in, submitting a form or handing off to a teammate. Talk says so first, and the button is on its card.
+- These need the screen: the last step on a site (submitting a form, booking, paying, accepting terms), a sign-in or handing off to a teammate. Talk says so, and the button is on its card. Ask why, and it tells you.
+- Events and issues go by voice with the newest voice. An event somewhere with its own time zone waits on the screen. Any other is said in your time.
+- For an event or an issue, it asks one full question: what, when, where, the note and who. If it asks that in other words, it asks once more. Then it says "Please approve this one on the screen" and opens it there.
 - Say "send all the ready ones" and it names everyone in one question. One yes sends them all.
-- After a yes, Talk shows **Undo** with a countdown. Tap it, or say "undo" or "wait".
+- After a yes, Talk shows **Undo** with a countdown. Tap it, or say "undo" or "wait". It says "Canceled" once that is certain, or that it was too late.
+- If the call ends before Talk knows whether something went out, it says so. The to-do shows it.
 - Once sent, Talk says "Sent." and the to-do shows **Sent to** that person with the time. If it failed, Talk says why. Ask "is it sent?" any time: it checks, never guesses.
 
 Tapping **Approve** works too.
@@ -77,8 +80,6 @@ In **Settings**, **General**, under **Voice input**, pick a **Voice** and tap pl
 ## A record in the chat
 
 Everything said goes into the to-do's chat, under a **Talked live** line, to read back later.
-
-**Practice by voice** on a meeting briefing (an early preview, off by default) is the exception: it rehearses with a simulated other side, keeps nothing and can't look anything up or send ([Calendar](calendar.md)).
 
 ## What you need
 
@@ -103,5 +104,6 @@ On your own computer, your Machine needs one of these:
 - **The microphone couldn’t start**: another app may be using it. Close that app and try again.
 - **Talk live couldn’t start**: check your ChatGPT sign-in or OpenAI key and try again.
 - **Talk took too long to start**, or the AI on your Machine **isn’t answering**: try again in a minute.
+- **Talk ended by itself**: the voice service ended the call. You hear two short notes, and Talk says whether anything still goes out. Start again to go on.
 - **Talk live lost its connection**: start again. What was said stays in the chat.
 - It says it can't make out your words: check your microphone, or type in the chat.

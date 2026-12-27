@@ -29,7 +29,6 @@ Released in [release-20261226-1957](https://github.com/Salesflare/TheMachine/rel
 - Do it starts faster, and drafts appear as they are written ([#3924](https://github.com/Salesflare/TheMachine/pull/3924), [#3917](https://github.com/Salesflare/TheMachine/pull/3917))
 - Answers follow the language used in writing notes, even when the dashboard uses another language ([#3922](https://github.com/Salesflare/TheMachine/pull/3922))
 - To-do cards are easier to scan on phones and computers ([#3922](https://github.com/Salesflare/TheMachine/pull/3922))
-- Meeting practice gives clearer next steps and faster replies; it remains off by default ([#3928](https://github.com/Salesflare/TheMachine/pull/3928), [#3925](https://github.com/Salesflare/TheMachine/pull/3925))
 
 **Fixed**
 
@@ -39,7 +38,6 @@ Released in [release-20261226-1957](https://github.com/Salesflare/TheMachine/rel
 - A preference for one to-do no longer becomes a rule for every to-do ([#3922](https://github.com/Salesflare/TheMachine/pull/3922))
 - Planned steps no longer appear completed ([#3917](https://github.com/Salesflare/TheMachine/pull/3917))
 - Sensitive browser actions only happen on pages the to-do has just checked ([#3917](https://github.com/Salesflare/TheMachine/pull/3917))
-- Practice feedback no longer disappears because of minor punctuation differences ([#3925](https://github.com/Salesflare/TheMachine/pull/3925))
 - Briefing labels in French and Chinese no longer appear fully bold ([#3925](https://github.com/Salesflare/TheMachine/pull/3925))
 
 ### December 25, 2026
@@ -274,7 +272,6 @@ Released in [release-20261220-0927](https://github.com/Salesflare/TheMachine/rel
 
 - WhatsApp group replies let you mention members, and sending the message tags them ([#3304](https://github.com/Salesflare/TheMachine/pull/3304))
 - Delegate an outcome from a goal with “Take care of this” ([#3339](https://github.com/Salesflare/TheMachine/pull/3339))
-- Practice a difficult meeting conversation from its briefing when history and an open issue are available ([#3340](https://github.com/Salesflare/TheMachine/pull/3340))
 - Routines can revisit opportunities and decisions when new email changes the picture ([#3342](https://github.com/Salesflare/TheMachine/pull/3342))
 - Connected AIs can answer to-do questions and continue work on that same to-do ([#3316](https://github.com/Salesflare/TheMachine/pull/3316))
 - The watch answers common list and meeting questions instantly and can add to-dos by voice ([#3336](https://github.com/Salesflare/TheMachine/pull/3336))

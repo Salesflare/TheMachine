@@ -136,6 +136,9 @@ try{
    assert.equal(hour.time_zone,'Europe/Brussels');assert.doesNotMatch(JSON.stringify(hour),/\+00:00|UTC|Z"/);
    assert.equal(hour.until,new Date(Date.parse(snoozed.snoozed_until)).toLocaleString('en-US',{timeZone:'Europe/Brussels',weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit'}));
    assert.match(hour.note,/^It comes back .+, the owner’s local time\. Say that weekday and time/);
+   // The call goes on past midnight: "tomorrow at 9" was worked out from yesterday, so it is asked for again with today's date, once
+   await page.evaluate(()=>{talk.day='Sunday, January 3, 2027'});const kept=actions.length,late=await call('todo_action',{action:'snooze',id:S,snooze_until:'2027-01-04T09:00'});
+   assert.match(late.error,/past midnight: today is \w+day, /);assert.equal(actions.slice(kept).filter(x=>x.action==='decide').length,0);
    // "At 9": the owner's local time goes to the Machine as said (no offset), and comes back as 9:00 there
    const nine=await call('todo_action',{action:'snooze',id:S,snooze_until:'2026-11-04T09:00'});
    assert.equal(actions.filter(x=>x.action==='decide'&&x.args.suggestion_id===S).at(-1).args.snoozed_until,'2026-11-04T09:00');
@@ -209,6 +212,17 @@ try{
   assert.deepEqual(actions.filter(x=>x.action==='talk_undo').map(x=>x.args),[{suggestion_id:A,approval_id:'voice:1'},{suggestion_id:H,approval_id:'voice:2'}]);
   await page.waitForFunction(sel=>document.querySelector(sel+' .talk-sending')?.textContent==='Canceled. It won’t be sent.',viewBar);
   await shot('a2-talk-undone');
+  // Undo says "Canceling…" until the Machine confirmed it; too late is said, and what went on is followed
+  const undos=await page.evaluate(async id=>{const v=talk,real=request,bar=()=>{talkPaint();return document.querySelector('.talk-undo').textContent},out=[];
+   for(const late of [false,true]){let settle;const x=v.sent={items:[{suggestion_id:id,approval_id:'voice:u',kind:'calendar',to:''}],until:Date.now()+9000};
+    request=(url,o)=>{const name=/action$/.test(url)&&JSON.parse(o?.body||'{}').action;return name==='talk_undo'?new Promise((ok,no)=>{settle=late?()=>no(new Error('It’s already on its way.')):ok}):name==='talk_tool'?Promise.resolve({output:{state:'sending'}}):real(url,o)};
+    const run=talkUndoSend(v),during=bar(),undone=!!x.undone;settle();const r=await run;out.push([during,undone,bar(),!!x.undone,r.canceled||0,r.error||'']);if(late){x.lateAt=0;out.push(bar())}}
+   v.sent=null;talkPaint();request=real;return out},A);
+  assert.deepEqual(undos,[['Canceling…',false,'Canceled',true,1,''],['Canceling…',false,'It was already on its way.',false,0,'It couldn’t be canceled any more. Say so; send_status has how it goes.'],'Working on it…']);
+  // A yes to an open question never marks the to-do done, whichever tool the model picks for it
+  for(const set of ["talk.asked='c1',talk.askedAt=Date.now()","talk.asked=null,talk.yesAt=talk.heardAt=5"]){await page.evaluate(set);
+   assert.match((await call('todo_action',{action:'mark_done',id:A})).error,/for the question you asked/);assert.deepEqual(decided(A).filter(x=>x==='complete'),[])}
+  await page.evaluate(()=>{talk.yesAt=0});
   if(full||SHOTS){   // every size and theme when taking screenshots
    // Said instead of tapped: undo_send; and once the time is up, Sent
    await call('open_todo',{id:A});const q1=await call('ask_to_send');const a1=await call('send_answer');assert.equal(a1.status,'queued',JSON.stringify([q1,a1]));

@@ -104,8 +104,8 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter', la
     """later: a list that gets what ties tool calls and run evidence to them (experience.forget_quoting's found and tied), for
     a caller that clears those once this transaction commits: matching them takes seconds, and every other writer waited."""
     source_ids = set(source_ids)
-    if source_ids and account in ('coding-claude', 'coding-codex'):
-        from machine.sources.coding_chats import parts  # a session's id stands for all its notes
+    from machine.sources.coding_chats import ACCOUNT_IDS, parts
+    if source_ids and account in ACCOUNT_IDS:  # a session's id stands for all its notes
         source_ids |= {r['source_id'] for sid in source_ids if ':' not in sid for r in parts(db, account, sid)}
         _forget_coding_cursors(db, account, source_ids)
     removed = set()

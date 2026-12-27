@@ -111,7 +111,8 @@ To use your own Claude plan (Pro, Max or Team), install Claude Code with Anthrop
   email goes too, once per sign-in: three days ahead when its end is known, else when it ended, through the control
   plane's mailer (a hosted Machine or one on The Machine Network; **Email** for Results and questions). Still
   signed out three days after that notice: one reminder by email, with how many messages wait, and no more until the
-  next sign-in ends. A
+  next sign-in ends, except one last email two weeks after it, only while messages wait and nothing was checked in
+  between, and on a hosted Machine that is paid for or in its trial. A
   sign-in whose refresh failed earlier ("OAuth session expired and could not be refreshed") counts as signed out the
   same way once the AI's short test fails with it, though `claude auth status` still says logged in. Sign in
   again with `claude auth login` (on a hosted Machine: **Sign in again** on the dashboard). A lapsed sign-in is
@@ -378,16 +379,21 @@ again; Included stays the choice. A run that is going ends on the model it began
 or Help with an Included AI model picked goes on with the main model meanwhile, and the pick stays (`over_args`). A usage
 limit of their own then holds work as usual.
 
-<a id="signing-in-again"></a>**Signing in again.** One sheet on the dashboard for every kind (`dashboard/shell-ai-signin.js`, `aiSheet`): ChatGPT,
-Claude and Codex on a hosted Machine, Codex on a self-hosted one (`machine/agents/codex_signin.py`), and The Machine's own ChatGPT
-sign-in. Needs you, Settings, Connections and `#signin-ai=chatgpt|claude|codex` open it; only the provider's own page
-opens beside it. On a hosted Machine it starts and follows the account's commands (`GET`/`POST /_machine/ai-signin`, the
-cloud's `web/ai_signin.py`): owner only, from this page only, codes never stored in the browser. Stop and Claude's code name
-the attempt they mean (`mark`). Codex by a link waits for one press, as a start also picks where coding to-dos run. It asks by provider,
-not by a command's id, so a page that loads again, or an app that was in the background, goes on where it was (only which
-sheet was open is kept, 20 minutes). An account without that route, or a sign-in only its page can do, gets the AI step
-as before. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`) and says what came of
-it. One that is cut off or turned down leaves the sign-in before as it was.
+<a id="signing-in-again"></a>**Signing in again.** One sheet on the dashboard for every kind
+(`dashboard/shell-ai-signin.js`, `aiSheet`): ChatGPT, Claude and Codex on a hosted Machine, Codex on a self-hosted one
+(`machine/agents/codex_signin.py`), and The Machine's own ChatGPT sign-in. Needs you, Settings, Connections and
+`#signin-ai=chatgpt|claude|codex` open it; only the provider's own page opens beside it. On a hosted Machine it starts
+and follows the account's commands (`GET`/`POST /_machine/ai-signin`, the cloud's `web/ai_signin.py`): owner only, from
+this page only, codes never stored in the browser. Stop and Claude's code name the attempt they mean (`mark`). Codex by
+a link waits for one press, and coding to-dos move to the Machine only once that sign-in is finished. It asks by
+provider, not by a command's id, so a page that loads again, or an app that was in the background, goes on where it was
+(only which sheet was open is kept, 20 minutes). An account without that route, or a sign-in only its page can do, gets
+the AI step as before. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`) and says
+what came of it. While Included AI does the work there is nothing to ask, so it reads `GET /_machine/ai` instead
+(`dashboard/shell-ai-switch.js`): someone who chose Included AI reads that it still does the work, with one button that
+switches to their own as Settings does (never by itself), then the short question; where Included AI only stands in, or
+its month is used up, their own takes over by itself, and it says so. One that is cut off or turned down leaves the
+sign-in before as it was.
 
 **No working AI on a hosted Machine.** While Needs you links to the account's AI step (no model yet, or one that can't
 run), the dashboard reads `GET /_machine/ai` (at most once a minute, `dashboard/shell-ai-offer.js`) and, where the account

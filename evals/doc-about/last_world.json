@@ -1,0 +1,2318 @@
+{
+"records": {
+"amina": [
+"person",
+"Amina Diallo",
+{
+"emails": [
+"amina@greenleaf.example"
+],
+"org": "greenleaf"
+}
+],
+"diego": [
+"person",
+"Diego Santos",
+{
+"emails": [
+"diego@ours2.example"
+]
+}
+],
+"clara": [
+"person",
+"Clara Neumann",
+{
+"emails": [
+"clara@neumann.example"
+]
+}
+],
+"olaf": [
+"person",
+"Olaf Berg",
+{
+"emails": [
+"olaf@bergenmarine.example"
+],
+"org": "bergen"
+}
+],
+"mei": [
+"person",
+"Mei Chen",
+{
+"emails": [
+"mei@ours2.example"
+]
+}
+],
+"ruth": [
+"person",
+"Ruth Levy",
+{
+"emails": [
+"ruth@levy.example"
+]
+}
+],
+"ilse": [
+"person",
+"Ilse Maes",
+{
+"emails": [
+"ilse@ours2.example"
+]
+}
+],
+"ravi": [
+"person",
+"Ravi Patel",
+{
+"emails": [
+"ravi@ours2.example"
+]
+}
+],
+"piet": [
+"person",
+"Piet Vos",
+{
+"emails": [
+"piet@vos.example"
+]
+}
+],
+"noor": [
+"person",
+"Noor Haddadi",
+{
+"emails": [
+"noor@haddadi.example"
+]
+}
+],
+"tess": [
+"person",
+"Tess Vermeer",
+{
+"emails": [
+"tess@home4.example"
+]
+}
+],
+"jan": [
+"person",
+"Jan Vermeer",
+{
+"emails": [
+"jan@home4.example"
+]
+}
+],
+"greenleaf": [
+"org",
+"Greenleaf Foods",
+{
+"domain": "greenleaf.example"
+}
+],
+"nova": [
+"org",
+"Nova Print",
+{
+"domain": "novaprint.example"
+}
+],
+"bergen": [
+"org",
+"Bergen Marine",
+{
+"domain": "bergenmarine.example"
+}
+],
+"shop": [
+"project",
+"Greenleaf webshop",
+{
+"people": [
+"amina",
+"diego",
+"ravi",
+"ilse"
+],
+"orgs": [
+"greenleaf"
+],
+"what": "a web shop for a food company"
+}
+],
+"labels": [
+"project",
+"Label redesign",
+{
+"people": [
+"amina",
+"clara",
+"ilse"
+],
+"orgs": [
+"greenleaf",
+"nova"
+],
+"what": "new labels for the jars"
+}
+],
+"boxes": [
+"project",
+"Compostable boxes",
+{
+"people": [
+"amina",
+"clara",
+"ilse"
+],
+"orgs": [
+"greenleaf"
+],
+"what": "boxes that can go with the garden waste"
+}
+],
+"ferry": [
+"project",
+"Maintenance app",
+{
+"people": [
+"olaf",
+"mei",
+"ravi"
+],
+"orgs": [
+"bergen"
+],
+"what": "checklists for the upkeep of ships"
+}
+],
+"office": [
+"project",
+"Office move",
+{
+"people": [
+"ilse",
+"ravi",
+"piet"
+],
+"orgs": [],
+"what": "moving to another building"
+}
+],
+"loft": [
+"project",
+"Loft renovation",
+{
+"people": [
+"noor",
+"jan",
+"tess"
+],
+"orgs": [],
+"what": "two rooms under the roof"
+}
+],
+"trip": [
+"project",
+"Japan trip",
+{
+"people": [
+"tess",
+"jan"
+],
+"orgs": [],
+"what": "two weeks of travel in autumn"
+}
+],
+"iso": [
+"project",
+"ISO certificate",
+{
+"people": [
+"ruth",
+"ilse",
+"ravi"
+],
+"orgs": [],
+"what": "getting certified for information security"
+}
+]
+},
+"messages": {
+"labels": [
+[
+"2026-03-03",
+"amina",
+"New labels",
+"Our jars look old on the shelf. We want new labels before summer, with the same logo."
+],
+[
+"2026-03-17",
+"clara",
+"First drafts",
+"Attached are the first drafts of the label, in three directions."
+],
+[
+"2026-04-09",
+"ilse",
+"Legal text",
+"The label has to show weight, origin and allergens. Here is the list from the authority."
+],
+[
+"2026-05-05",
+"clara",
+"Printer proof",
+"The printer sent a proof of the label. The green is too dark on matt paper."
+],
+[
+"2026-06-11",
+"amina",
+"Approved",
+"We approve the labels. Please send the files to the printer."
+],
+[
+"2026-06-24",
+"",
+"Re: Approved",
+"Sent this morning, the first jars with the new label are ready in July."
+]
+],
+"boxes": [
+[
+"2026-08-11",
+"amina",
+"Shipping boxes",
+"Customers complain about plastic. Can we ship the jars in boxes that are compostable?"
+],
+[
+"2026-09-08",
+"ilse",
+"Specifications",
+"The factory sent the specifications of their sugar cane box."
+],
+[
+"2026-09-22",
+"clara",
+"Print on the box",
+"Printing on this material works with one or two colors, no photos."
+],
+[
+"2026-10-13",
+"ilse",
+"Samples",
+"Twenty sample boxes arrive on Friday. Shall we do a drop test?"
+],
+[
+"2026-10-20",
+"clara",
+"Drop test",
+"Two of ten boxes broke at the corner when dropped from a meter and a half."
+],
+[
+"2026-11-19",
+"amina",
+"Order",
+"We order five thousand compostable boxes for the start of the new year."
+]
+],
+"ferry": [
+[
+"2026-02-10",
+"olaf",
+"Paper checklists",
+"Our crews still do maintenance checks of the ferries on paper. We lose half of the sheets."
+],
+[
+"2026-02-24",
+"mei",
+"First screens",
+"Here are the first screens of the maintenance app: ship, engine, checklist."
+],
+[
+"2026-03-24",
+"olaf",
+"Hours",
+"Service of an engine depends on running hours. Can the crew enter those each day?"
+],
+[
+"2026-04-28",
+"ravi",
+"Sync",
+"The tablet now sends the checks as soon as the ship is in the harbor and has a network."
+],
+[
+"2026-05-19",
+"olaf",
+"Second ship",
+"The crew of the second ferry starts with the app on Monday."
+],
+[
+"2026-07-02",
+"mei",
+"Report",
+"The app now makes a monthly report of all checks per ship."
+]
+],
+"office": [
+[
+"2026-04-14",
+"ilse",
+"Lease ends",
+"The lease of our office ends in September. I looked at two other buildings."
+],
+[
+"2026-05-21",
+"piet",
+"Quote for the move",
+"For eleven desks and the archive I need two vans and a day. Quote attached."
+],
+[
+"2026-06-23",
+"ravi",
+"Internet",
+"The new building gets fiber on August 20, a week before we move."
+],
+[
+"2026-07-21",
+"ilse",
+"Seating",
+"Here is the floor plan of the new office with a place for everyone."
+],
+[
+"2026-08-27",
+"piet",
+"Friday",
+"We load on Friday from 8 and are at the new building before noon."
+],
+[
+"2026-09-08",
+"ilse",
+"Keys returned",
+"The old office is empty and the keys are returned."
+]
+],
+"loft": [
+[
+"2026-01-13",
+"noor",
+"Drawing of the loft",
+"Attached is the drawing with two bedrooms and a small bathroom under the roof."
+],
+[
+"2026-02-03",
+"jan",
+"Insulation",
+"I would insulate the roof before the plasterboard goes on. I can do it in a weekend."
+],
+[
+"2026-02-24",
+"noor",
+"Invoice materials",
+"Attached is the invoice for the plasterboard, delivered on Tuesday."
+],
+[
+"2026-03-17",
+"tess",
+"My room",
+"Can my room be the one with the window to the garden?"
+],
+[
+"2026-04-14",
+"noor",
+"Painter",
+"The painter can come in the last week of April, the floor after that."
+],
+[
+"2026-05-12",
+"jan",
+"Ready",
+"The loft is ready, we sleep upstairs from tonight."
+]
+],
+"trip": [
+[
+"2026-06-14",
+"tess",
+"Japan!",
+"Shall we go to Japan in October? Flights are still cheap."
+],
+[
+"2026-06-28",
+"jan",
+"Flights",
+"I booked the flights to Osaka, out on the 2nd and back on the 17th."
+],
+[
+"2026-07-12",
+"tess",
+"Route",
+"Osaka, Kyoto, Takayama, Tokyo. Three or four nights in each."
+],
+[
+"2026-08-16",
+"jan",
+"Trains",
+"Seats in the train to Takayama can be booked one month ahead."
+],
+[
+"2026-09-13",
+"tess",
+"Travel insurance",
+"I took a travel insurance for the three of us."
+],
+[
+"2026-10-19",
+"",
+"Photos",
+"The photos of our trip are online."
+]
+],
+"iso": [
+[
+"2026-05-07",
+"ruth",
+"Getting certified",
+"For the certificate you need a security policy, a risk list and proof that you follow them."
+],
+[
+"2026-05-28",
+"ruth",
+"Plan",
+"Attached is the plan for the certification in two phases."
+],
+[
+"2026-06-18",
+"ravi",
+"Laptops",
+"All laptops now have disk encryption, I keep a list for the auditor."
+],
+[
+"2026-07-14",
+"ilse",
+"Suppliers",
+"We need a data processing agreement with every supplier. Four are missing."
+],
+[
+"2026-09-24",
+"ruth",
+"Phase one",
+"The first audit went well. In phase two they come to the office and talk with people."
+],
+[
+"2026-11-26",
+"ruth",
+"Certificate",
+"Congratulations, you are certified for information security for three years."
+]
+],
+"shop": [
+[
+"2026-01-01",
+"ilse",
+"Stock numbers from the",
+"Stock numbers from the kitchen are a day late. Fixed in the test version. The menu on the phone hides the categories."
+],
+[
+"2026-01-02",
+"",
+"Returns: who pays the",
+"Returns: who pays the postage? Please check it on your phone too."
+],
+[
+"2026-01-03",
+"diego",
+"The menu on the",
+"The menu on the phone hides the categories. The kitchen wants to know as well."
+],
+[
+"2026-01-04",
+"amina",
+"The home page loads",
+"The home page loads in four seconds, it should be two. Can you have a look today? The menu on the phone hides the categories."
+],
+[
+"2026-01-05",
+"ravi",
+"The subscription for oats",
+"The subscription for oats every month is live. I made a ticket for it."
+],
+[
+"2026-01-06",
+"diego",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. Two customers asked about it."
+],
+[
+"2026-01-07",
+"amina",
+"Texts for the German",
+"Texts for the German version are ready. Can you have a look today? The newsletter sign-up is hidden at the bottom."
+],
+[
+"2026-01-08",
+"",
+"Thanks, that works for",
+"Thanks, that works for me. Let us discuss it on Monday. The test version has the new basket, have a look."
+],
+[
+"2026-01-09",
+"ravi",
+"Who can call the",
+"Who can call the bank about the payment contract? Two customers asked about it."
+],
+[
+"2026-01-10",
+"amina",
+"Thanks, that works for",
+"Thanks, that works for me. The kitchen wants to know as well."
+],
+[
+"2026-01-11",
+"diego",
+"The test version has",
+"The test version has the new basket, have a look. Two customers asked about it. The test version has the new basket, have a look."
+],
+[
+"2026-01-12",
+"amina",
+"The menu on the",
+"The menu on the phone hides the categories. I made a ticket for it. The product page shows the wrong price when a discount is on."
+],
+[
+"2026-01-13",
+"amina",
+"The confirmation mail of",
+"The confirmation mail of an order goes to spam. We decided this last week, I think."
+],
+[
+"2026-01-14",
+"amina",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. We decided this last week, I think. Photos of the new products are in the shared folder."
+],
+[
+"2026-01-15",
+"",
+"Please approve the budget",
+"Please approve the budget for the ads. Let us discuss it on Monday. Delivery costs should be visible before the basket."
+],
+[
+"2026-01-16",
+"ravi",
+"Texts for the German",
+"Texts for the German version are ready. I will do it tomorrow. Stock numbers from the kitchen are a day late."
+],
+[
+"2026-01-17",
+"ravi",
+"The home page loads",
+"The home page loads in four seconds, it should be two. Fixed in the test version."
+],
+[
+"2026-01-18",
+"",
+"Can we send a",
+"Can we send a reminder to people with a full basket? I will do it tomorrow. Thanks, that works for me."
+],
+[
+"2026-01-19",
+"ravi",
+"Photos of the new",
+"Photos of the new products are in the shared folder. I made a ticket for it."
+],
+[
+"2026-01-20",
+"amina",
+"Visitors leave at the",
+"Visitors leave at the address step, 38 percent of them. Two customers asked about it. The confirmation mail of an order goes to spam."
+],
+[
+"2026-01-21",
+"ravi",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. We decided this last week, I think. Returns: who pays the postage?"
+],
+[
+"2026-01-22",
+"",
+"We want to sell",
+"We want to sell gift cards before Christmas. Fixed in the test version. The product page shows the wrong price when a discount is on."
+],
+[
+"2026-01-23",
+"ravi",
+"Texts for the German",
+"Texts for the German version are ready. The kitchen wants to know as well. Please approve the budget for the ads."
+],
+[
+"2026-01-24",
+"diego",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Can you have a look today? The home page loads in four seconds, it should be two."
+],
+[
+"2026-01-25",
+"ilse",
+"The menu on the",
+"The menu on the phone hides the categories. I will do it tomorrow."
+],
+[
+"2026-02-26",
+"diego",
+"Please approve the budget",
+"Please approve the budget for the ads. Can you have a look today? Can the shop show how many jars are left?"
+],
+[
+"2026-02-27",
+"diego",
+"The menu on the",
+"The menu on the phone hides the categories. Two customers asked about it."
+],
+[
+"2026-02-28",
+"amina",
+"Visitors leave at the",
+"Visitors leave at the address step, 38 percent of them. The kitchen wants to know as well."
+],
+[
+"2026-02-01",
+"diego",
+"Who can call the",
+"Who can call the bank about the payment contract? It is not urgent. The test version has the new basket, have a look."
+],
+[
+"2026-02-02",
+"diego",
+"Reviews need a check",
+"Reviews need a check before they appear. Fixed in the test version."
+],
+[
+"2026-02-03",
+"ravi",
+"The subscription for oats",
+"The subscription for oats every month is live. The kitchen wants to know as well."
+],
+[
+"2026-02-04",
+"ravi",
+"Returns: who pays the",
+"Returns: who pays the postage? Let us discuss it on Monday. Payment by card fails for customers in France."
+],
+[
+"2026-02-05",
+"",
+"I am on the",
+"I am on the train, will answer tonight. Can you have a look today? Meeting moved to Thursday at two, same link."
+],
+[
+"2026-02-06",
+"ilse",
+"We want to sell",
+"We want to sell gift cards before Christmas. I made a ticket for it."
+],
+[
+"2026-02-07",
+"ilse",
+"The menu on the",
+"The menu on the phone hides the categories. I made a ticket for it. Visitors leave at the address step, 38 percent of them."
+],
+[
+"2026-02-08",
+"diego",
+"Please approve the budget",
+"Please approve the budget for the ads. I made a ticket for it."
+],
+[
+"2026-02-09",
+"ilse",
+"Here is the planning",
+"Here is the planning of the next two weeks. Two customers asked about it."
+],
+[
+"2026-02-10",
+"diego",
+"We want to sell",
+"We want to sell gift cards before Christmas. Can you have a look today?"
+],
+[
+"2026-02-11",
+"ravi",
+"Reviews need a check",
+"Reviews need a check before they appear. We decided this last week, I think."
+],
+[
+"2026-02-12",
+"diego",
+"We want to sell",
+"We want to sell gift cards before Christmas. I will do it tomorrow. The home page loads in four seconds, it should be two."
+],
+[
+"2026-02-13",
+"",
+"Stock numbers from the",
+"Stock numbers from the kitchen are a day late. We decided this last week, I think."
+],
+[
+"2026-02-14",
+"",
+"The confirmation mail of",
+"The confirmation mail of an order goes to spam. I will do it tomorrow. Reviews need a check before they appear."
+],
+[
+"2026-02-15",
+"ilse",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. Let us discuss it on Monday. A customer ordered twice because the button did not react."
+],
+[
+"2026-02-16",
+"amina",
+"Texts for the German",
+"Texts for the German version are ready. The kitchen wants to know as well. Texts for the German version are ready."
+],
+[
+"2026-02-17",
+"ravi",
+"Visitors leave at the",
+"Visitors leave at the address step, 38 percent of them. It is not urgent. Here is the planning of the next two weeks."
+],
+[
+"2026-02-18",
+"",
+"Texts for the German",
+"Texts for the German version are ready. Please check it on your phone too. Thanks, that works for me."
+],
+[
+"2026-02-19",
+"diego",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. Please check it on your phone too. Search does not find products with a typing mistake."
+],
+[
+"2026-02-20",
+"ravi",
+"Payment by card fails",
+"Payment by card fails for customers in France. Can you have a look today?"
+],
+[
+"2026-02-21",
+"diego",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Let us discuss it on Monday. The menu on the phone hides the categories."
+],
+[
+"2026-02-22",
+"ilse",
+"The confirmation mail of",
+"The confirmation mail of an order goes to spam. Can you have a look today? Here is the planning of the next two weeks."
+],
+[
+"2026-03-23",
+"ravi",
+"Thanks, that works for",
+"Thanks, that works for me. Please check it on your phone too."
+],
+[
+"2026-03-24",
+"",
+"Returns: who pays the",
+"Returns: who pays the postage? I made a ticket for it. The shop was offline for ten minutes last night."
+],
+[
+"2026-03-25",
+"diego",
+"Delivery costs should be",
+"Delivery costs should be visible before the basket. Please check it on your phone too."
+],
+[
+"2026-03-26",
+"",
+"Delivery costs should be",
+"Delivery costs should be visible before the basket. We decided this last week, I think. Payment by card fails for customers in France."
+],
+[
+"2026-03-27",
+"diego",
+"Can the shop show",
+"Can the shop show how many jars are left? It is not urgent. Stock numbers from the kitchen are a day late."
+],
+[
+"2026-03-28",
+"amina",
+"The home page loads",
+"The home page loads in four seconds, it should be two. The kitchen wants to know as well."
+],
+[
+"2026-03-01",
+"ravi",
+"The subscription for oats",
+"The subscription for oats every month is live. Please check it on your phone too."
+],
+[
+"2026-03-02",
+"ravi",
+"The menu on the",
+"The menu on the phone hides the categories. Fixed in the test version."
+],
+[
+"2026-03-03",
+"diego",
+"Here is the planning",
+"Here is the planning of the next two weeks. We decided this last week, I think. I am on the train, will answer tonight."
+],
+[
+"2026-03-04",
+"amina",
+"The subscription for oats",
+"The subscription for oats every month is live. Can you have a look today? The confirmation mail of an order goes to spam."
+],
+[
+"2026-03-05",
+"",
+"Delivery costs should be",
+"Delivery costs should be visible before the basket. Fixed in the test version. Search does not find products with a typing mistake."
+],
+[
+"2026-03-06",
+"diego",
+"The shop was offline",
+"The shop was offline for ten minutes last night. I made a ticket for it. Search does not find products with a typing mistake."
+],
+[
+"2026-03-07",
+"diego",
+"Photos of the new",
+"Photos of the new products are in the shared folder. Can you have a look today? Can the shop show how many jars are left?"
+],
+[
+"2026-03-08",
+"diego",
+"Delivery costs should be",
+"Delivery costs should be visible before the basket. I will do it tomorrow."
+],
+[
+"2026-03-09",
+"ravi",
+"The subscription for oats",
+"The subscription for oats every month is live. Fixed in the test version."
+],
+[
+"2026-03-10",
+"",
+"The product page shows",
+"The product page shows the wrong price when a discount is on. Please check it on your phone too."
+],
+[
+"2026-03-11",
+"ilse",
+"Thanks, that works for",
+"Thanks, that works for me. Let us discuss it on Monday. Can we send a reminder to people with a full basket?"
+],
+[
+"2026-03-12",
+"diego",
+"Photos of the new",
+"Photos of the new products are in the shared folder. We decided this last week, I think."
+],
+[
+"2026-03-13",
+"ravi",
+"Who can call the",
+"Who can call the bank about the payment contract? We decided this last week, I think."
+],
+[
+"2026-03-14",
+"",
+"Payment by card fails",
+"Payment by card fails for customers in France. It is not urgent. I am on the train, will answer tonight."
+],
+[
+"2026-03-15",
+"ilse",
+"The test version has",
+"The test version has the new basket, have a look. The kitchen wants to know as well. We want to sell gift cards before Christmas."
+],
+[
+"2026-03-16",
+"ilse",
+"I am on the",
+"I am on the train, will answer tonight. The kitchen wants to know as well."
+],
+[
+"2026-03-17",
+"",
+"The menu on the",
+"The menu on the phone hides the categories. Two customers asked about it. A customer ordered twice because the button did not react."
+],
+[
+"2026-03-18",
+"",
+"Here is the planning",
+"Here is the planning of the next two weeks. The kitchen wants to know as well."
+],
+[
+"2026-03-19",
+"ilse",
+"We want to sell",
+"We want to sell gift cards before Christmas. We decided this last week, I think. The menu on the phone hides the categories."
+],
+[
+"2026-04-20",
+"ravi",
+"I am on the",
+"I am on the train, will answer tonight. Fixed in the test version. Photos of the new products are in the shared folder."
+],
+[
+"2026-04-21",
+"amina",
+"Can we send a",
+"Can we send a reminder to people with a full basket? Let us discuss it on Monday."
+],
+[
+"2026-04-22",
+"ravi",
+"We want to sell",
+"We want to sell gift cards before Christmas. I made a ticket for it. Can the shop show how many jars are left?"
+],
+[
+"2026-04-23",
+"diego",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Let us discuss it on Monday."
+],
+[
+"2026-04-24",
+"",
+"I am on the",
+"I am on the train, will answer tonight. Can you have a look today?"
+],
+[
+"2026-04-25",
+"amina",
+"Search does not find",
+"Search does not find products with a typing mistake. Two customers asked about it."
+],
+[
+"2026-04-26",
+"ilse",
+"Returns: who pays the",
+"Returns: who pays the postage? Please check it on your phone too."
+],
+[
+"2026-04-27",
+"",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. I made a ticket for it. The newsletter sign-up is hidden at the bottom."
+],
+[
+"2026-04-28",
+"amina",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. Two customers asked about it."
+],
+[
+"2026-04-01",
+"amina",
+"Search does not find",
+"Search does not find products with a typing mistake. It is not urgent."
+],
+[
+"2026-04-02",
+"ravi",
+"The home page loads",
+"The home page loads in four seconds, it should be two. Two customers asked about it."
+],
+[
+"2026-04-03",
+"amina",
+"Who can call the",
+"Who can call the bank about the payment contract? Can you have a look today?"
+],
+[
+"2026-04-04",
+"ravi",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. I made a ticket for it. Visitors leave at the address step, 38 percent of them."
+],
+[
+"2026-04-05",
+"diego",
+"Visitors leave at the",
+"Visitors leave at the address step, 38 percent of them. We decided this last week, I think."
+],
+[
+"2026-04-06",
+"amina",
+"Search does not find",
+"Search does not find products with a typing mistake. It is not urgent."
+],
+[
+"2026-04-07",
+"",
+"The shop was offline",
+"The shop was offline for ten minutes last night. Two customers asked about it."
+],
+[
+"2026-04-08",
+"ilse",
+"The menu on the",
+"The menu on the phone hides the categories. It is not urgent. The warehouse gets the orders at six in the morning."
+],
+[
+"2026-04-09",
+"",
+"Texts for the German",
+"Texts for the German version are ready. Please check it on your phone too. Returns: who pays the postage?"
+],
+[
+"2026-04-10",
+"",
+"Reviews need a check",
+"Reviews need a check before they appear. The kitchen wants to know as well."
+],
+[
+"2026-04-11",
+"ravi",
+"Here is the planning",
+"Here is the planning of the next two weeks. Fixed in the test version."
+],
+[
+"2026-04-12",
+"ravi",
+"Thanks, that works for",
+"Thanks, that works for me. It is not urgent."
+],
+[
+"2026-04-13",
+"ilse",
+"Delivery costs should be",
+"Delivery costs should be visible before the basket. Two customers asked about it."
+],
+[
+"2026-04-14",
+"ravi",
+"The shop was offline",
+"The shop was offline for ten minutes last night. Two customers asked about it."
+],
+[
+"2026-04-15",
+"amina",
+"Reviews need a check",
+"Reviews need a check before they appear. I made a ticket for it."
+],
+[
+"2026-04-16",
+"amina",
+"The shop was offline",
+"The shop was offline for ten minutes last night. Can you have a look today?"
+],
+[
+"2026-05-17",
+"diego",
+"Reviews need a check",
+"Reviews need a check before they appear. It is not urgent. I am on the train, will answer tonight."
+],
+[
+"2026-05-18",
+"",
+"The subscription for oats",
+"The subscription for oats every month is live. Let us discuss it on Monday."
+],
+[
+"2026-05-19",
+"ravi",
+"Thanks, that works for",
+"Thanks, that works for me. Please check it on your phone too. Search does not find products with a typing mistake."
+],
+[
+"2026-05-20",
+"ilse",
+"Stock numbers from the",
+"Stock numbers from the kitchen are a day late. Let us discuss it on Monday."
+],
+[
+"2026-05-21",
+"amina",
+"The subscription for oats",
+"The subscription for oats every month is live. Two customers asked about it. Invoices need the VAT number of business customers."
+],
+[
+"2026-05-22",
+"ilse",
+"The shop was offline",
+"The shop was offline for ten minutes last night. We decided this last week, I think."
+],
+[
+"2026-05-23",
+"ravi",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. Two customers asked about it. The subscription for oats every month is live."
+],
+[
+"2026-05-24",
+"amina",
+"Texts for the German",
+"Texts for the German version are ready. It is not urgent. Texts for the German version are ready."
+],
+[
+"2026-05-25",
+"diego",
+"The menu on the",
+"The menu on the phone hides the categories. We decided this last week, I think. Thanks, that works for me."
+],
+[
+"2026-05-26",
+"ilse",
+"The menu on the",
+"The menu on the phone hides the categories. Two customers asked about it."
+],
+[
+"2026-05-27",
+"ravi",
+"Can the shop show",
+"Can the shop show how many jars are left? Let us discuss it on Monday. The test version has the new basket, have a look."
+],
+[
+"2026-05-28",
+"diego",
+"Thanks, that works for",
+"Thanks, that works for me. Fixed in the test version. Here is the planning of the next two weeks."
+],
+[
+"2026-05-01",
+"",
+"I am on the",
+"I am on the train, will answer tonight. Let us discuss it on Monday. Can we send a reminder to people with a full basket?"
+],
+[
+"2026-05-02",
+"amina",
+"Here is the planning",
+"Here is the planning of the next two weeks. We decided this last week, I think."
+],
+[
+"2026-05-03",
+"amina",
+"Please approve the budget",
+"Please approve the budget for the ads. Can you have a look today?"
+],
+[
+"2026-05-04",
+"amina",
+"Reviews need a check",
+"Reviews need a check before they appear. Two customers asked about it. Meeting moved to Thursday at two, same link."
+],
+[
+"2026-05-05",
+"",
+"Photos of the new",
+"Photos of the new products are in the shared folder. It is not urgent. Here is the planning of the next two weeks."
+],
+[
+"2026-05-06",
+"ilse",
+"Please approve the budget",
+"Please approve the budget for the ads. Please check it on your phone too."
+],
+[
+"2026-05-07",
+"amina",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. I made a ticket for it."
+],
+[
+"2026-05-08",
+"ravi",
+"The test version has",
+"The test version has the new basket, have a look. Can you have a look today? Returns: who pays the postage?"
+],
+[
+"2026-05-09",
+"",
+"Stock numbers from the",
+"Stock numbers from the kitchen are a day late. We decided this last week, I think. Please approve the budget for the ads."
+],
+[
+"2026-05-10",
+"ravi",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. Two customers asked about it. Delivery costs should be visible before the basket."
+],
+[
+"2026-05-11",
+"",
+"Meeting moved to Thursday",
+"Meeting moved to Thursday at two, same link. Can you have a look today?"
+],
+[
+"2026-05-12",
+"ilse",
+"Thanks, that works for",
+"Thanks, that works for me. Fixed in the test version. Allergens must be a filter in the shop."
+],
+[
+"2026-05-13",
+"diego",
+"I am on the",
+"I am on the train, will answer tonight. Two customers asked about it."
+],
+[
+"2026-06-14",
+"amina",
+"Please approve the budget",
+"Please approve the budget for the ads. Let us discuss it on Monday. Search does not find products with a typing mistake."
+],
+[
+"2026-06-15",
+"diego",
+"Here is the planning",
+"Here is the planning of the next two weeks. I made a ticket for it. Photos of the new products are in the shared folder."
+],
+[
+"2026-06-16",
+"ravi",
+"Here is the planning",
+"Here is the planning of the next two weeks. We decided this last week, I think."
+],
+[
+"2026-06-17",
+"amina",
+"Returns: who pays the",
+"Returns: who pays the postage? Please check it on your phone too."
+],
+[
+"2026-06-18",
+"ilse",
+"Texts for the German",
+"Texts for the German version are ready. Fixed in the test version. We want to sell gift cards before Christmas."
+],
+[
+"2026-06-19",
+"",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. The kitchen wants to know as well. Allergens must be a filter in the shop."
+],
+[
+"2026-06-20",
+"",
+"Please approve the budget",
+"Please approve the budget for the ads. Fixed in the test version. A customer ordered twice because the button did not react."
+],
+[
+"2026-06-21",
+"ravi",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. I made a ticket for it. Reviews need a check before they appear."
+],
+[
+"2026-06-22",
+"diego",
+"Search does not find",
+"Search does not find products with a typing mistake. We decided this last week, I think. I am on the train, will answer tonight."
+],
+[
+"2026-06-23",
+"",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. I will do it tomorrow. The subscription for oats every month is live."
+],
+[
+"2026-06-24",
+"ravi",
+"The product page shows",
+"The product page shows the wrong price when a discount is on. I made a ticket for it."
+],
+[
+"2026-06-25",
+"",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. We decided this last week, I think. The confirmation mail of an order goes to spam."
+],
+[
+"2026-06-26",
+"amina",
+"The shop was offline",
+"The shop was offline for ten minutes last night. I will do it tomorrow."
+],
+[
+"2026-06-27",
+"diego",
+"Photos of the new",
+"Photos of the new products are in the shared folder. I will do it tomorrow. Delivery costs should be visible before the basket."
+],
+[
+"2026-06-28",
+"ravi",
+"Search does not find",
+"Search does not find products with a typing mistake. We decided this last week, I think."
+],
+[
+"2026-06-01",
+"ilse",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. It is not urgent."
+],
+[
+"2026-06-02",
+"",
+"Meeting moved to Thursday",
+"Meeting moved to Thursday at two, same link. We decided this last week, I think."
+],
+[
+"2026-06-03",
+"diego",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. Fixed in the test version."
+],
+[
+"2026-06-04",
+"ilse",
+"Delivery costs should be",
+"Delivery costs should be visible before the basket. We decided this last week, I think."
+],
+[
+"2026-06-05",
+"",
+"The shop was offline",
+"The shop was offline for ten minutes last night. I will do it tomorrow. The warehouse gets the orders at six in the morning."
+],
+[
+"2026-06-06",
+"ravi",
+"Stock numbers from the",
+"Stock numbers from the kitchen are a day late. Two customers asked about it. A customer ordered twice because the button did not react."
+],
+[
+"2026-06-07",
+"ravi",
+"Search does not find",
+"Search does not find products with a typing mistake. Fixed in the test version."
+],
+[
+"2026-06-08",
+"amina",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. Fixed in the test version."
+],
+[
+"2026-06-09",
+"diego",
+"The home page loads",
+"The home page loads in four seconds, it should be two. We decided this last week, I think. The confirmation mail of an order goes to spam."
+],
+[
+"2026-06-10",
+"",
+"Payment by card fails",
+"Payment by card fails for customers in France. Please check it on your phone too."
+],
+[
+"2026-07-11",
+"",
+"Stock numbers from the",
+"Stock numbers from the kitchen are a day late. Fixed in the test version. We want to sell gift cards before Christmas."
+],
+[
+"2026-07-12",
+"amina",
+"I am on the",
+"I am on the train, will answer tonight. I will do it tomorrow."
+],
+[
+"2026-07-13",
+"ilse",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Can you have a look today?"
+],
+[
+"2026-07-14",
+"amina",
+"Photos of the new",
+"Photos of the new products are in the shared folder. I will do it tomorrow. Photos of the new products are in the shared folder."
+],
+[
+"2026-07-15",
+"",
+"We want to sell",
+"We want to sell gift cards before Christmas. We decided this last week, I think."
+],
+[
+"2026-07-16",
+"diego",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. I will do it tomorrow."
+],
+[
+"2026-07-17",
+"diego",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. The kitchen wants to know as well. Search does not find products with a typing mistake."
+],
+[
+"2026-07-18",
+"ravi",
+"Thanks, that works for",
+"Thanks, that works for me. Two customers asked about it."
+],
+[
+"2026-07-19",
+"",
+"Payment by card fails",
+"Payment by card fails for customers in France. I will do it tomorrow."
+],
+[
+"2026-07-20",
+"",
+"Allergens must be a",
+"Allergens must be a filter in the shop. Please check it on your phone too. The product page shows the wrong price when a discount is on."
+],
+[
+"2026-07-21",
+"diego",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. Please check it on your phone too."
+],
+[
+"2026-07-22",
+"diego",
+"Here is the planning",
+"Here is the planning of the next two weeks. Two customers asked about it. Stock numbers from the kitchen are a day late."
+],
+[
+"2026-07-23",
+"",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. Fixed in the test version."
+],
+[
+"2026-07-24",
+"ravi",
+"Texts for the German",
+"Texts for the German version are ready. The kitchen wants to know as well."
+],
+[
+"2026-07-25",
+"",
+"Search does not find",
+"Search does not find products with a typing mistake. We decided this last week, I think. Can we send a reminder to people with a full basket?"
+],
+[
+"2026-07-26",
+"ilse",
+"The confirmation mail of",
+"The confirmation mail of an order goes to spam. Please check it on your phone too."
+],
+[
+"2026-07-27",
+"ilse",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. We decided this last week, I think. Please approve the budget for the ads."
+],
+[
+"2026-07-28",
+"ravi",
+"Visitors leave at the",
+"Visitors leave at the address step, 38 percent of them. Two customers asked about it."
+],
+[
+"2026-07-01",
+"amina",
+"I am on the",
+"I am on the train, will answer tonight. We decided this last week, I think."
+],
+[
+"2026-07-02",
+"ilse",
+"The product page shows",
+"The product page shows the wrong price when a discount is on. Two customers asked about it. Can the shop show how many jars are left?"
+],
+[
+"2026-07-03",
+"",
+"Here is the planning",
+"Here is the planning of the next two weeks. Please check it on your phone too."
+],
+[
+"2026-07-04",
+"diego",
+"The menu on the",
+"The menu on the phone hides the categories. I will do it tomorrow. Texts for the German version are ready."
+],
+[
+"2026-07-05",
+"",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. Can you have a look today? Visitors leave at the address step, 38 percent of them."
+],
+[
+"2026-07-06",
+"",
+"Allergens must be a",
+"Allergens must be a filter in the shop. We decided this last week, I think. Invoices need the VAT number of business customers."
+],
+[
+"2026-07-07",
+"ravi",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. Can you have a look today?"
+],
+[
+"2026-08-08",
+"",
+"The shop was offline",
+"The shop was offline for ten minutes last night. Please check it on your phone too."
+],
+[
+"2026-08-09",
+"",
+"Can we send a",
+"Can we send a reminder to people with a full basket? I made a ticket for it. The shop was offline for ten minutes last night."
+],
+[
+"2026-08-10",
+"",
+"Who can call the",
+"Who can call the bank about the payment contract? We decided this last week, I think. The test version has the new basket, have a look."
+],
+[
+"2026-08-11",
+"ilse",
+"Can we send a",
+"Can we send a reminder to people with a full basket? It is not urgent. Invoices need the VAT number of business customers."
+],
+[
+"2026-08-12",
+"",
+"Who can call the",
+"Who can call the bank about the payment contract? Please check it on your phone too. I am on the train, will answer tonight."
+],
+[
+"2026-08-13",
+"ilse",
+"The home page loads",
+"The home page loads in four seconds, it should be two. Two customers asked about it. Visitors leave at the address step, 38 percent of them."
+],
+[
+"2026-08-14",
+"ilse",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Please check it on your phone too."
+],
+[
+"2026-08-15",
+"ravi",
+"Who can call the",
+"Who can call the bank about the payment contract? The kitchen wants to know as well. Allergens must be a filter in the shop."
+],
+[
+"2026-08-16",
+"diego",
+"Please approve the budget",
+"Please approve the budget for the ads. I will do it tomorrow."
+],
+[
+"2026-08-17",
+"diego",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. Please check it on your phone too."
+],
+[
+"2026-08-18",
+"",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Please check it on your phone too."
+],
+[
+"2026-08-19",
+"ravi",
+"The shop was offline",
+"The shop was offline for ten minutes last night. Fixed in the test version."
+],
+[
+"2026-08-20",
+"",
+"We want to sell",
+"We want to sell gift cards before Christmas. I will do it tomorrow. Please approve the budget for the ads."
+],
+[
+"2026-08-21",
+"ilse",
+"Allergens must be a",
+"Allergens must be a filter in the shop. Fixed in the test version."
+],
+[
+"2026-08-22",
+"ilse",
+"The test version has",
+"The test version has the new basket, have a look. Let us discuss it on Monday. Meeting moved to Thursday at two, same link."
+],
+[
+"2026-08-23",
+"",
+"Here is the planning",
+"Here is the planning of the next two weeks. Fixed in the test version. The test version has the new basket, have a look."
+],
+[
+"2026-08-24",
+"",
+"The confirmation mail of",
+"The confirmation mail of an order goes to spam. Two customers asked about it. Returns: who pays the postage?"
+],
+[
+"2026-08-25",
+"ilse",
+"Photos of the new",
+"Photos of the new products are in the shared folder. Can you have a look today?"
+],
+[
+"2026-08-26",
+"ilse",
+"Reviews need a check",
+"Reviews need a check before they appear. I made a ticket for it."
+],
+[
+"2026-08-27",
+"amina",
+"The subscription for oats",
+"The subscription for oats every month is live. It is not urgent."
+],
+[
+"2026-08-28",
+"ravi",
+"Can we send a",
+"Can we send a reminder to people with a full basket? I made a ticket for it."
+],
+[
+"2026-08-01",
+"amina",
+"Who can call the",
+"Who can call the bank about the payment contract? The kitchen wants to know as well."
+],
+[
+"2026-08-02",
+"ravi",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Fixed in the test version."
+],
+[
+"2026-08-03",
+"",
+"Please approve the budget",
+"Please approve the budget for the ads. I made a ticket for it. Meeting moved to Thursday at two, same link."
+],
+[
+"2026-08-04",
+"",
+"Reviews need a check",
+"Reviews need a check before they appear. Fixed in the test version."
+],
+[
+"2026-09-05",
+"ilse",
+"The product page shows",
+"The product page shows the wrong price when a discount is on. Fixed in the test version. The warehouse gets the orders at six in the morning."
+],
+[
+"2026-09-06",
+"ilse",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. The kitchen wants to know as well. Here is the planning of the next two weeks."
+],
+[
+"2026-09-07",
+"amina",
+"Delivery costs should be",
+"Delivery costs should be visible before the basket. The kitchen wants to know as well. Invoices need the VAT number of business customers."
+],
+[
+"2026-09-08",
+"ilse",
+"The shop was offline",
+"The shop was offline for ten minutes last night. I made a ticket for it."
+],
+[
+"2026-09-09",
+"diego",
+"The menu on the",
+"The menu on the phone hides the categories. I made a ticket for it."
+],
+[
+"2026-09-10",
+"amina",
+"Allergens must be a",
+"Allergens must be a filter in the shop. Let us discuss it on Monday. Please approve the budget for the ads."
+],
+[
+"2026-09-11",
+"ravi",
+"Stock numbers from the",
+"Stock numbers from the kitchen are a day late. I will do it tomorrow."
+],
+[
+"2026-09-12",
+"ilse",
+"Here is the planning",
+"Here is the planning of the next two weeks. Fixed in the test version."
+],
+[
+"2026-09-13",
+"",
+"Thanks, that works for",
+"Thanks, that works for me. I made a ticket for it. Can we send a reminder to people with a full basket?"
+],
+[
+"2026-09-14",
+"amina",
+"Allergens must be a",
+"Allergens must be a filter in the shop. Can you have a look today?"
+],
+[
+"2026-09-15",
+"diego",
+"The home page loads",
+"The home page loads in four seconds, it should be two. We decided this last week, I think. The warehouse gets the orders at six in the morning."
+],
+[
+"2026-09-16",
+"ravi",
+"Can the shop show",
+"Can the shop show how many jars are left? Can you have a look today?"
+],
+[
+"2026-09-17",
+"",
+"Meeting moved to Thursday",
+"Meeting moved to Thursday at two, same link. The kitchen wants to know as well. Payment by card fails for customers in France."
+],
+[
+"2026-09-18",
+"diego",
+"The menu on the",
+"The menu on the phone hides the categories. I made a ticket for it."
+],
+[
+"2026-09-19",
+"",
+"The confirmation mail of",
+"The confirmation mail of an order goes to spam. The kitchen wants to know as well."
+],
+[
+"2026-09-20",
+"diego",
+"Who can call the",
+"Who can call the bank about the payment contract? Two customers asked about it. Invoices need the VAT number of business customers."
+],
+[
+"2026-09-21",
+"diego",
+"Delivery costs should be",
+"Delivery costs should be visible before the basket. We decided this last week, I think."
+],
+[
+"2026-09-22",
+"ilse",
+"The menu on the",
+"The menu on the phone hides the categories. I will do it tomorrow. Who can call the bank about the payment contract?"
+],
+[
+"2026-09-23",
+"diego",
+"Texts for the German",
+"Texts for the German version are ready. The kitchen wants to know as well. Allergens must be a filter in the shop."
+],
+[
+"2026-09-24",
+"ravi",
+"Here is the planning",
+"Here is the planning of the next two weeks. Please check it on your phone too."
+],
+[
+"2026-09-25",
+"",
+"Thanks, that works for",
+"Thanks, that works for me. The kitchen wants to know as well."
+],
+[
+"2026-09-26",
+"ilse",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. I will do it tomorrow."
+],
+[
+"2026-09-27",
+"diego",
+"Returns: who pays the",
+"Returns: who pays the postage? I made a ticket for it. The confirmation mail of an order goes to spam."
+],
+[
+"2026-09-28",
+"ravi",
+"Who can call the",
+"Who can call the bank about the payment contract? Can you have a look today? Meeting moved to Thursday at two, same link."
+],
+[
+"2026-09-01",
+"amina",
+"The test version has",
+"The test version has the new basket, have a look. Please check it on your phone too."
+],
+[
+"2026-10-02",
+"diego",
+"Delivery costs should be",
+"Delivery costs should be visible before the basket. Fixed in the test version."
+],
+[
+"2026-10-03",
+"diego",
+"Search does not find",
+"Search does not find products with a typing mistake. Please check it on your phone too. Can we send a reminder to people with a full basket?"
+],
+[
+"2026-10-04",
+"",
+"Visitors leave at the",
+"Visitors leave at the address step, 38 percent of them. We decided this last week, I think. Here is the planning of the next two weeks."
+],
+[
+"2026-10-05",
+"diego",
+"Who can call the",
+"Who can call the bank about the payment contract? We decided this last week, I think. Please approve the budget for the ads."
+],
+[
+"2026-10-06",
+"ravi",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. It is not urgent. Search does not find products with a typing mistake."
+],
+[
+"2026-10-07",
+"ravi",
+"I am on the",
+"I am on the train, will answer tonight. Two customers asked about it."
+],
+[
+"2026-10-08",
+"diego",
+"The home page loads",
+"The home page loads in four seconds, it should be two. I will do it tomorrow."
+],
+[
+"2026-10-09",
+"ravi",
+"Photos of the new",
+"Photos of the new products are in the shared folder. Please check it on your phone too."
+],
+[
+"2026-10-10",
+"diego",
+"Can the shop show",
+"Can the shop show how many jars are left? Please check it on your phone too. Stock numbers from the kitchen are a day late."
+],
+[
+"2026-10-11",
+"diego",
+"Texts for the German",
+"Texts for the German version are ready. We decided this last week, I think. The newsletter sign-up is hidden at the bottom."
+],
+[
+"2026-10-12",
+"ilse",
+"Photos of the new",
+"Photos of the new products are in the shared folder. I will do it tomorrow. The home page loads in four seconds, it should be two."
+],
+[
+"2026-10-13",
+"amina",
+"Can the shop show",
+"Can the shop show how many jars are left? Let us discuss it on Monday."
+],
+[
+"2026-10-14",
+"diego",
+"The home page loads",
+"The home page loads in four seconds, it should be two. Fixed in the test version."
+],
+[
+"2026-10-15",
+"ravi",
+"The product page shows",
+"The product page shows the wrong price when a discount is on. We decided this last week, I think. Who can call the bank about the payment contract?"
+],
+[
+"2026-10-16",
+"ilse",
+"Thanks, that works for",
+"Thanks, that works for me. Let us discuss it on Monday. Thanks, that works for me."
+],
+[
+"2026-10-17",
+"diego",
+"Meeting moved to Thursday",
+"Meeting moved to Thursday at two, same link. Let us discuss it on Monday. The confirmation mail of an order goes to spam."
+],
+[
+"2026-10-18",
+"ravi",
+"We want to sell",
+"We want to sell gift cards before Christmas. I made a ticket for it."
+],
+[
+"2026-10-19",
+"ravi",
+"I am on the",
+"I am on the train, will answer tonight. Can you have a look today? Allergens must be a filter in the shop."
+],
+[
+"2026-10-20",
+"",
+"Photos of the new",
+"Photos of the new products are in the shared folder. Let us discuss it on Monday."
+],
+[
+"2026-10-21",
+"",
+"The product page shows",
+"The product page shows the wrong price when a discount is on. I will do it tomorrow."
+],
+[
+"2026-10-22",
+"diego",
+"Thanks, that works for",
+"Thanks, that works for me. Can you have a look today? Delivery costs should be visible before the basket."
+],
+[
+"2026-10-23",
+"diego",
+"Here is the planning",
+"Here is the planning of the next two weeks. I will do it tomorrow. We want to sell gift cards before Christmas."
+],
+[
+"2026-10-24",
+"ravi",
+"The home page loads",
+"The home page loads in four seconds, it should be two. The kitchen wants to know as well. Here is the planning of the next two weeks."
+],
+[
+"2026-10-25",
+"",
+"The shop was offline",
+"The shop was offline for ten minutes last night. We decided this last week, I think."
+],
+[
+"2026-10-26",
+"ravi",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. Please check it on your phone too."
+],
+[
+"2026-11-27",
+"",
+"The warehouse gets the",
+"The warehouse gets the orders at six in the morning. Let us discuss it on Monday. Photos of the new products are in the shared folder."
+],
+[
+"2026-11-28",
+"amina",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. I will do it tomorrow."
+],
+[
+"2026-11-01",
+"ravi",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Fixed in the test version. A customer ordered twice because the button did not react."
+],
+[
+"2026-11-02",
+"ravi",
+"I am on the",
+"I am on the train, will answer tonight. We decided this last week, I think. The newsletter sign-up is hidden at the bottom."
+],
+[
+"2026-11-03",
+"",
+"The shop was offline",
+"The shop was offline for ten minutes last night. I will do it tomorrow. Can we send a reminder to people with a full basket?"
+],
+[
+"2026-11-04",
+"diego",
+"Payment by card fails",
+"Payment by card fails for customers in France. Please check it on your phone too. I am on the train, will answer tonight."
+],
+[
+"2026-11-05",
+"ravi",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Let us discuss it on Monday. A customer ordered twice because the button did not react."
+],
+[
+"2026-11-06",
+"",
+"The menu on the",
+"The menu on the phone hides the categories. Fixed in the test version. Allergens must be a filter in the shop."
+],
+[
+"2026-11-07",
+"",
+"Photos of the new",
+"Photos of the new products are in the shared folder. We decided this last week, I think. Delivery costs should be visible before the basket."
+],
+[
+"2026-11-08",
+"ilse",
+"Can we send a",
+"Can we send a reminder to people with a full basket? It is not urgent. Please approve the budget for the ads."
+],
+[
+"2026-11-09",
+"diego",
+"Here is the planning",
+"Here is the planning of the next two weeks. Let us discuss it on Monday. Reviews need a check before they appear."
+],
+[
+"2026-11-10",
+"",
+"Search does not find",
+"Search does not find products with a typing mistake. Can you have a look today? The newsletter sign-up is hidden at the bottom."
+],
+[
+"2026-11-11",
+"",
+"Thanks, that works for",
+"Thanks, that works for me. Fixed in the test version."
+],
+[
+"2026-11-12",
+"ilse",
+"Photos of the new",
+"Photos of the new products are in the shared folder. I made a ticket for it."
+],
+[
+"2026-11-13",
+"ilse",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. Please check it on your phone too."
+],
+[
+"2026-11-14",
+"ravi",
+"The home page loads",
+"The home page loads in four seconds, it should be two. Let us discuss it on Monday. Can we send a reminder to people with a full basket?"
+],
+[
+"2026-11-15",
+"ilse",
+"Photos of the new",
+"Photos of the new products are in the shared folder. Two customers asked about it. The confirmation mail of an order goes to spam."
+],
+[
+"2026-11-16",
+"ilse",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. I will do it tomorrow."
+],
+[
+"2026-11-17",
+"diego",
+"Payment by card fails",
+"Payment by card fails for customers in France. Let us discuss it on Monday."
+],
+[
+"2026-11-18",
+"ravi",
+"Photos of the new",
+"Photos of the new products are in the shared folder. Fixed in the test version. Please approve the budget for the ads."
+],
+[
+"2026-11-19",
+"amina",
+"Texts for the German",
+"Texts for the German version are ready. Fixed in the test version. I am on the train, will answer tonight."
+],
+[
+"2026-11-20",
+"ilse",
+"The test version has",
+"The test version has the new basket, have a look. I will do it tomorrow."
+],
+[
+"2026-11-21",
+"",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. Please check it on your phone too."
+],
+[
+"2026-11-22",
+"diego",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. Can you have a look today?"
+],
+[
+"2026-11-23",
+"ilse",
+"Allergens must be a",
+"Allergens must be a filter in the shop. It is not urgent."
+],
+[
+"2026-12-24",
+"ravi",
+"The product page shows",
+"The product page shows the wrong price when a discount is on. I will do it tomorrow."
+],
+[
+"2026-12-25",
+"ravi",
+"Can we send a",
+"Can we send a reminder to people with a full basket? Can you have a look today?"
+],
+[
+"2026-12-26",
+"ravi",
+"The product page shows",
+"The product page shows the wrong price when a discount is on. I made a ticket for it. We want to sell gift cards before Christmas."
+],
+[
+"2026-12-27",
+"",
+"Please approve the budget",
+"Please approve the budget for the ads. Two customers asked about it."
+],
+[
+"2026-12-28",
+"diego",
+"The newsletter sign-up is",
+"The newsletter sign-up is hidden at the bottom. I made a ticket for it. Search does not find products with a typing mistake."
+],
+[
+"2026-12-01",
+"ilse",
+"The subscription for oats",
+"The subscription for oats every month is live. Can you have a look today?"
+],
+[
+"2026-12-02",
+"ilse",
+"Reviews need a check",
+"Reviews need a check before they appear. I will do it tomorrow."
+],
+[
+"2026-12-03",
+"",
+"Invoices need the VAT",
+"Invoices need the VAT number of business customers. Let us discuss it on Monday. Visitors leave at the address step, 38 percent of them."
+],
+[
+"2026-12-04",
+"diego",
+"Please approve the budget",
+"Please approve the budget for the ads. Please check it on your phone too."
+],
+[
+"2026-12-05",
+"amina",
+"Thanks, that works for",
+"Thanks, that works for me. It is not urgent."
+],
+[
+"2026-12-06",
+"ravi",
+"Photos of the new",
+"Photos of the new products are in the shared folder. Two customers asked about it. Texts for the German version are ready."
+],
+[
+"2026-12-07",
+"amina",
+"A customer ordered twice",
+"A customer ordered twice because the button did not react. We decided this last week, I think. Can the shop show how many jars are left?"
+],
+[
+"2026-12-08",
+"amina",
+"Thanks, that works for",
+"Thanks, that works for me. I will do it tomorrow."
+],
+[
+"2026-12-09",
+"ravi",
+"The home page loads",
+"The home page loads in four seconds, it should be two. It is not urgent."
+],
+[
+"2026-12-10",
+"diego",
+"Visitors leave at the",
+"Visitors leave at the address step, 38 percent of them. Let us discuss it on Monday. We want to sell gift cards before Christmas."
+],
+[
+"2026-12-11",
+"ilse",
+"We want to sell",
+"We want to sell gift cards before Christmas. The kitchen wants to know as well. We want to sell gift cards before Christmas."
+],
+[
+"2026-12-12",
+"amina",
+"The product page shows",
+"The product page shows the wrong price when a discount is on. Fixed in the test version. Delivery costs should be visible before the basket."
+],
+[
+"2026-12-13",
+"amina",
+"I am on the",
+"I am on the train, will answer tonight. Let us discuss it on Monday."
+],
+[
+"2026-12-14",
+"diego",
+"The menu on the",
+"The menu on the phone hides the categories. Please check it on your phone too."
+],
+[
+"2026-12-15",
+"",
+"The test version has",
+"The test version has the new basket, have a look. Two customers asked about it. We want to sell gift cards before Christmas."
+],
+[
+"2026-12-16",
+"ilse",
+"Thanks, that works for",
+"Thanks, that works for me. It is not urgent."
+],
+[
+"2026-12-17",
+"ravi",
+"We want to sell",
+"We want to sell gift cards before Christmas. We decided this last week, I think."
+],
+[
+"2026-12-18",
+"amina",
+"The home page loads",
+"The home page loads in four seconds, it should be two. Let us discuss it on Monday. Payment by card fails for customers in France."
+],
+[
+"2026-12-19",
+"ilse",
+"Payment by card fails",
+"Payment by card fails for customers in France. Let us discuss it on Monday. Thanks, that works for me."
+],
+[
+"2026-12-20",
+"amina",
+"The menu on the",
+"The menu on the phone hides the categories. The kitchen wants to know as well."
+]
+]
+}
+}

@@ -51,6 +51,10 @@ if args[0] == 'evaluate':
         sys.exit(1)
     print(json.dumps(out))
     sys.exit()
+if args[0] == 'navigate':
+    browser_cdp.navigate(cdp, args[2], args[3])
+    print('navigated')
+    sys.exit()
 if args[0] == 'close':
     browser_cdp.close_tab(cdp, args[1])
     sys.exit()
@@ -73,13 +77,22 @@ async function provider(req, res) {
   const json = data => res.writeHead(200, {'Content-Type': 'application/json'}).end(JSON.stringify(data));
   if (path === '/robots.txt') {
     tabs++;
-    setCsrf(res, 'fixture-csrf');
+    // As LinkedIn itself: this page never sets the cookie. The other samples start with it, these three without.
+    if (!mode.startsWith('cookie-gone')) setCsrf(res, 'fixture-csrf');
     res.setHeader('Cache-Control', 'no-store');
     if (mode === 'loading') {
       return res.writeHead(200, {'Content-Type': 'text/html'}).end('<script src="/hold-document.js"></script>');
     }
     return res.writeHead(200, {'Content-Type': 'text/plain'}).end();
   }
+  if (path === '/feed/') {
+    requests.push('feed');
+    setCsrf(res, 'feed-csrf');
+    const to = {'cookie-gone-sign-in': '/uas/login', 'cookie-gone-checkpoint': '/checkpoint/challenge/fixture'}[mode];
+    return to ? res.writeHead(302, {Location: to}).end() :
+      res.writeHead(200, {'Content-Type': 'text/html'}).end('<title>Feed</title><iframe srcdoc="part of the feed"></iframe>');
+  }
+  if (path === '/uas/login' || path.startsWith('/checkpoint/')) return res.writeHead(200, {'Content-Type': 'text/html'}).end('<form></form>');
   if (mode === 'loading' && path === '/hold-document.js') {
     await new Promise(resolve => { releaseLoad = resolve; });
     return res.writeHead(200, {'Content-Type': 'text/javascript'}).end();
@@ -169,6 +182,16 @@ async function startBrowser() {
   }
 }
 
+// The fixture browser's own cookies (a throwaway profile), as a restart ends the ones without an end date
+const forgetCookies = async () => {
+  const {webSocketDebuggerUrl} = await (await fetch(cdp + '/json/version')).json();
+  const socket = new WebSocket(webSocketDebuggerUrl);
+  await once(socket, 'open');
+  socket.send(JSON.stringify({id: 1, method: 'Storage.clearCookies'}));
+  await once(socket, 'message');
+  socket.close();
+};
+
 const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) => {
   mode = name;
   tabs = 0;
@@ -177,7 +200,7 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   const home = join(tmp, name, 'home');
   await mkdir(home, {recursive: true});
   const cliTrace = join(tmp, name, 'cli');
-  const useGateway = ['managed', 'gateway', 'gateway-crash', 'loading'].includes(name);
+  const useGateway = ['managed', 'gateway', 'gateway-crash', 'loading', 'cookie-gone-gateway'].includes(name);
   const stacks = join(tmp, name, 'stacks');
   await mkdir(stacks, {recursive: true});
   const env = {...process.env, HOME: home, USERPROFILE: home, PYTHONPATH: tmp + delimiter + process.cwd(), LINKEDIN_REPLY_TEST_STACKS: stacks,
@@ -187,7 +210,7 @@ const sample = async (name, expected = ['Fixture reply 1', 'Fixture reply 2']) =
   if (useGateway) {
     const config = join(home, 'openclaw.json');
     await writeFile(config, JSON.stringify({browser: {defaultProfile: 'openclaw',
-      profiles: {openclaw: {cdpPort: Number(port), attachOnly: name.startsWith('gateway')}}}}));
+      profiles: {openclaw: {cdpPort: Number(port), attachOnly: name.includes('gateway')}}}}));
     Object.assign(env, {PATH: tmp + delimiter + env.PATH,
       OPENCLAW_CONFIG_PATH: config, LINKEDIN_REPLY_TEST_CDP: cdp, LINKEDIN_REPLY_TEST_CLI_TRACE: cliTrace});
   }
@@ -294,6 +317,14 @@ try {
   assert.deepEqual(switched.requests, ['identity', 'post', 'identity']);
   const rotated = await sample('cookie-rotation');
   assert.deepEqual(rotated.requests, ['identity', 'post', 'identity', 'post']);
+  // The browser restarted: LinkedIn's session cookie is gone. Each sample leaves one behind, so it is cleared first.
+  for (const [name, expected, outcome] of [['cookie-gone', ['Fixture reply 1'], 'sent'],
+    ['cookie-gone-gateway', ['Fixture reply 1'], 'sent'], ['cookie-gone-sign-in', [], 'failed'], ['cookie-gone-checkpoint', [], 'failed']]) {
+    await forgetCookies();
+    const gone = await sample(name, expected);
+    assert.deepEqual(gone.requests, expected.length ? ['feed', 'identity', 'post'] : ['feed'], name);
+    assert.match(timingLine(gone, 'chat'), new RegExp('outcome=' + outcome + '$'), name);
+  }
   for (const [name, report] of Object.entries({before, after, managed, gateway, crash, reader, uncertain})) {
     console.log(name, report.stdout.trim(), report.stderr.trim());
   }

@@ -34,7 +34,7 @@
 @media (hover:hover){.card :is(.card-foot,.card-source) .read-original:hover{color:var(--text)}}
 .foot-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;flex:1 1 0;min-width:0}.foot-links{display:contents}
 /* On a phone the row stays one line: Copy draft shows where it fits, else it is in Read result (it wraps under it, out of sight) */
-@media(max-width:560px){.foot-links{display:flex;flex-wrap:wrap;flex:1 1 0;min-width:min-content;height:1.5em;gap:30px 16px;overflow:clip;overflow-clip-margin:11px}.foot-links button{white-space:nowrap}.foot-links:has([data-practice]){display:contents}}
+@media(max-width:560px){.foot-links{display:flex;flex-wrap:wrap;flex:1 1 0;min-width:min-content;height:1.5em;gap:30px 16px;overflow:clip;overflow-clip-margin:11px}.foot-links button{white-space:nowrap}}
 .card .foot-links button{margin:0;padding:0;border:0;background:none;min-height:0;font-size:inherit;font-weight:600;color:var(--muted)}.card .foot-links button:hover{color:var(--text)}
 .card .first-tip .tip-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;min-height:0;min-width:0;margin:-4px -6px -4px 0;padding:0;border:0;border-radius:6px;background:none;box-shadow:none;color:var(--faint);font-size:16px;line-height:1;cursor:pointer}
 .card .first-tip .tip-x:hover{background:color-mix(in srgb,var(--c-accent) 16%,transparent);color:var(--text)}
@@ -195,7 +195,7 @@
 .send-top{display:grid;grid-template-columns:5em minmax(0,1fr);grid-template-columns:max-content minmax(0,1fr);column-gap:16px;margin:0 0 12px;border-top:1px solid var(--border);font-size:.92rem;line-height:1.5}
 .send-head,.send-head>div,#send-dialog #send-subject-label{display:grid;grid-column:1/-1;grid-template-columns:subgrid;margin:0}
 .send-head>div,#send-dialog #send-subject-label{align-items:baseline;min-height:22px;padding:7px 0;border-bottom:1px solid var(--border)}
-.send-head dt,#send-subject-label>span{color:var(--faint)}.send-head dd{margin:0;min-width:0;color:var(--text);overflow-wrap:break-word}
+.send-head dt,#send-subject-label>span{color:var(--faint)}.send-head dd{margin:0;min-width:0;color:var(--text);overflow-wrap:break-word;white-space:pre-line}
 #send-dialog:has(#send-editor[hidden]) #send-subject-label,#send-dialog #send-subject-label[hidden]{display:none}.send-top:has(.send-head:empty){display:none}
 #send-dialog #send-subject-label:focus-within{border-bottom-color:var(--c-accent,var(--mint))}
 #send-dialog #send-subject{display:block;width:100%;height:auto;min-height:0;transition:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;outline:0;resize:none;overflow:hidden;font:inherit;color:var(--text);field-sizing:content}

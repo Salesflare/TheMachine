@@ -36,8 +36,10 @@ def lowest(right, n, z=1.96):
 
 
 def written(world):
-    docs = [json.loads(line) for line in (HERE / f'{world}.jsonl').read_text().splitlines()]
-    known = make_set.WORLDS[world]
+    return prepared([json.loads(line) for line in (HERE / f'{world}.jsonl').read_text().splitlines()], make_set.WORLDS[world])
+
+
+def prepared(docs, known):
     for d in docs:
         own = {known[i][2].get('org') for i in d['about']} | {o for i in d['about'] for o in known[i][2].get('orgs', ())}
         d.update(about=set(d['about']), either=own | set(d.get('audit', ())))

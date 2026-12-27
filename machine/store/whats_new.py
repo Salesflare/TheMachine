@@ -42,6 +42,11 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'invite-from-todo', 'date': '2026-12-27', 'weight': 2, 'who': 'own-computer', 'service': 'calendar', 'title': 'Invite people from a to-do',
+     'text': 'Ask “put it on Thursday at 3 and invite Sam” on your own Google calendar. You see every guest first, and invitations go out when you approve.',
+     'art': 'meeting'},
+    {'id': 'documents-find-their-project', 'date': '2026-12-27', 'weight': 2, 'flag': 'docs_by_meaning', 'title': 'Notes find their project',
+     'text': 'A note or document that never names its project can now show on that project’s page, with why. I don’t find them all. Press Take off if one is wrong.', 'art': 'files'},
     {'id': 'read-google-docs', 'date': '2026-12-27', 'weight': 2, 'who': 'own-computer', 'service': 'gmail', 'title': 'Read my Google Docs',
      'text': 'If your Google sign-in already reaches your Drive, press Read my Google Docs in Docs and files. I then know what’s in them.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'files'},

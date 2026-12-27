@@ -5,7 +5,7 @@ the app folder above machine/."""
 import logging
 import os
 from pathlib import Path
-from machine import voice_prefs
+from machine import services, voice_prefs
 
 
 LAYER = 0
@@ -22,7 +22,7 @@ SOURCE_NOTES = ROOT / 'source-notes'
 
 
 SOURCE_NOTE_ALIASES = {'outlook_calendar': 'calendar', **{s: 'calendar' for s in ('icloud_calendar', 'caldav', 'proton_calendar', 'ics', 'exchange')}}
-SOURCE_NOTE_ALIASES.update(dict.fromkeys(('claude_code', 'codex_chat'), 'coding_chats'))
+SOURCE_NOTE_ALIASES.update(dict.fromkeys(services.INTERNAL, 'coding_chats'))
 
 
 # The OpenClaw agent workspace (memory/, data/, USER.md). Override with OPENCLAW_WORKSPACE.

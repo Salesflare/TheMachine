@@ -28,7 +28,7 @@ const org={id:'org:client.example',kind:'org',name:'Client Co',domain:'client.ex
 const project={id:'project:1',kind:'project',name:'Pilot',strength:1,last_at:day(2),signals:3,state:'active',ids:[],links:[],recent:[],around:[],open:{},documents:docs};
 const busy={...person,id:'email:kim@client.example',name:'Kim Lane',documents:full};
 const bare={...person,id:'email:lee@client.example',name:'Lee Park',documents:[]};
-const near={...project,id:'project:2',name:'Kitchen',documents:[docs[0],{id:41,title:'Cabinets and next steps',at:day(2),url:link(9),source:'notion',why:{near:3,names:['Ann Example','Kim Lane']}}]},posts=[];
+const near={...project,id:'project:2',name:'Kitchen',documents:[docs[0],{id:41,title:'Cabinets and next steps',at:day(2),url:link(9),source:'notion',why:{near:3,names:['Ann Example','Kim Lane']}},{id:42,title:'Measures',at:day(3),url:link(10),source:'notion',why:{near:3,names:[],beside:'Kitchen',by:'folder'}}]},posts=[];
 const nodes={[person.id]:person,[near.id]:near,[org.id]:org,[project.id]:project,[bare.id]:bare,[busy.id]:busy};
 const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -83,7 +83,7 @@ try{
   // On a project by meaning only: why, and off in one press, with Undo
   await page.goto(base+'#graph/'+encodeURIComponent(near.id));const guessed=page.locator('#people-view .record-docs li',{hasText:'Cabinets'}),whyLine=guessed.locator('.doc-why');await whyLine.waitFor();
   assert.match(await whyLine.innerText(),/^Close to 3 messages on this project, and names Ann Example and Kim Lane · Take off$/);
-  assert.equal(await page.locator('#people-view .record-docs .doc-why').count(),1);
+  assert.match(await page.locator('#people-view .record-docs li',{hasText:'Measures'}).locator('.doc-why').innerText(),/^In the same folder as “Kitchen” · Take off$/);
   const put=await guessed.evaluate(l=>{const a=l.querySelector('a,button.inline-node').getBoundingClientRect(),w=l.querySelector('.doc-why'),r=document.createRange();r.selectNodeContents(w);const b=r.getBoundingClientRect();return {left:b.left-a.left,gap:b.top-a.bottom}});
   assert.ok(Math.abs(put.left)<=1&&put.gap>=0&&put.gap<=6,`${width}: the reason under its title ${JSON.stringify(put)}`);
   if(shots)await page.locator('#people-view .record-docs').screenshot({path:`${shots}/near-${width}-${colorScheme}.png`});

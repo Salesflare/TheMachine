@@ -105,7 +105,6 @@ LAZY = {
     'photozoom': ('events-photo-zoom.js',),
     'samephoto': ('events-photos-same.js',),  # two WhatsApp messages that are one HD photo, from before wacli said so
     'voice': ('todos-chat-voice-rec.js',),
-    'practice': ('todos-practice.js',),
     'ask': ('todos-ask.js',),
     'calendar': ('calendar-view.css', 'calendar-view.js'),
     'clearrun': ('todos-clear.css', 'todos-clear-run.js'),
@@ -211,6 +210,7 @@ LAZY = {
     'chatgptask': ('shell-chatgpt-ask.js',),  # the card that asks to sign in with ChatGPT again (setupRender), and how a sign-in starts
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
     'aisheet': ('shell-ai-signin.js',),  # signing in to ChatGPT, Claude or Codex, in one sheet (aiSheet)
+    'aiswitch': ('shell-ai-switch.js',),  # that sheet after a sign-in while Included AI does the work; not in 'aisheet', which is at its budget
     'ownai': ('settings-own-ai.js',),  # Settings, Model: choosing the AI on a Machine that never had OpenClaw
     'telegramown': ('settings-telegram-own.js',),  # Settings, Notifications: The Machine's own Telegram bot, only with Telegram on
     'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
@@ -310,6 +310,7 @@ LAZY_WITH = {
     'restored': ('backup', 'settings'),  # asked for by Settings, Export once the backup part is in; wraps its EXPORT_OPTIONS entry
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
     'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
+    'aiswitch': ('aisheet',),  # asked for only by the sheet's asTest
     'aisheet': ('chatgptask', 'chatgptown'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for both before it draws
     'telegramown': ('settings',),  # asked for only by renderNotify
     'ownai': ('settings',),  # asked for only once Settings is in (renderModelUsage)

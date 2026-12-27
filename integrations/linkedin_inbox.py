@@ -4,7 +4,8 @@
 Calls LinkedIn's own internal messaging API (Voyager) from inside a tab of the
 openclaw Chrome profile, so no cookies leave the browser. The tab sits on
 linkedin.com/robots.txt, never on /messaging/, so nothing is opened in the UI and no
-conversation is marked as read. Reading never writes anything to LinkedIn.
+conversation is marked as read. Reading never writes anything to LinkedIn. Only when LinkedIn's session
+cookie is gone (it ends with the browser, the sign-in doesn't) does that tab open the feed, once, to get it back.
 
   linkedin-inbox list [--unread] [--limit N] [--json]
   linkedin-inbox show N|NAME [--limit N] [--json]   (N = number from `list`)
@@ -48,6 +49,8 @@ PROFILE = os.environ.get('LINKEDIN_INBOX_BROWSER_PROFILE', 'openclaw')
 # A DevTools address (e.g. http://127.0.0.1:9222) to talk to the browser directly instead of through OpenClaw.
 CDP = os.environ.get('LINKEDIN_INBOX_BROWSER_CDP', '')
 NEUTRAL_URL = 'https://www.linkedin.com/robots.txt'
+FEED_URL = 'https://www.linkedin.com/feed/'
+FEED_SECONDS, BACK_SECONDS = 12, 5  # with the reply itself (18 s) well within the 55 s an approved reply gets
 # LinkedIn rotates these hashes now and then; `discover` refreshes them into IDS_FILE.
 DEFAULT_IDS = {
     'conversations': 'messengerConversations.0d5e6781bbee71c3e51c8843c6519f48',
@@ -68,7 +71,7 @@ async () => {
   const P = __PARAMS__;
   if (location.host !== 'www.linkedin.com' || document.readyState === 'loading') return {error: 'not-ready'};
   const csrf = (document.cookie.match(/JSESSIONID="?([^";]+)/) || [])[1];
-  if (!csrf) return {error: 'signed-out'};
+  if (!csrf) return {error: 'signed-out', csrf: false};  // nothing was asked or sent: with_cookie may try again
   const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
              'x-restli-protocol-version': '2.0.0'};
   const get = async (u) => { const r = await fetch(u, {headers: h, credentials: 'include', signal: AbortSignal.timeout(12000)});
@@ -321,7 +324,7 @@ async () => {
       return {error: 'wrong-page'};
   } else if (location.host !== 'www.linkedin.com' || document.readyState === 'loading') return {error: 'not-ready'};
   const csrf = (document.cookie.match(/(?:^|;\s*)JSESSIONID="?([^";]+)/) || [])[1];
-  if (!csrf) return {error: 'signed-out'};
+  if (!csrf) return {error: 'signed-out', csrf: false};  // nothing was asked or sent: with_cookie may try again
   const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
              'x-restli-protocol-version': '2.0.0'};
   const get = async (u) => { const r = await fetch(u, {headers: h, credentials: 'include',
@@ -418,7 +421,7 @@ async () => {
   const P = __PARAMS__;
   if (location.origin !== 'https://www.linkedin.com' || location.pathname !== '/robots.txt') return {error: 'wrong-page'};
   const csrf = (document.cookie.match(/(?:^|;\s*)JSESSIONID="?([^";]+)/) || [])[1];
-  if (!csrf) return {error: 'signed-out'};
+  if (!csrf) return {error: 'signed-out', csrf: false};  // nothing was asked or sent: with_cookie may try again
   const h = {'csrf-token': csrf, 'x-restli-protocol-version': '2.0.0', 'accept': 'application/json'};
   try {
     const r = await fetch('/voyager/api/me', {headers: {...h, accept: 'application/vnd.linkedin.normalized+json+2.1'},
@@ -451,7 +454,7 @@ async () => {
   const P = __PARAMS__;
   if (location.host !== 'www.linkedin.com' || document.readyState === 'loading') return {error: 'not-ready'};
   const csrf = (document.cookie.match(/JSESSIONID="?([^";]+)/) || [])[1];
-  if (!csrf) return {error: 'signed-out'};
+  if (!csrf) return {error: 'signed-out', csrf: false};  // nothing was asked or sent: with_cookie may try again
   const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
              'x-restli-protocol-version': '2.0.0'};
   const checkpoint = (r) => r.redirected && /\/(checkpoint|authwall|challenge)/.test(r.url || '');
@@ -510,6 +513,14 @@ DISCOVER_JS = r"""
 """
 
 
+# Where the tab is now, and whether the session cookie every script needs is there.
+WHERE_JS = r"""
+() => ({host: location.host, path: location.pathname, csrf: /(?:^|;\s*)JSESSIONID="?[^";]/.test(document.cookie)})
+"""
+SIGN_IN_PAGE = re.compile(r'/(?:$|(?:login|uas/login|authwall|signup|checkpoint/(?:lg|rm))(?:/|$))')
+CHECKPOINT_PAGE = re.compile(r'/(?:checkpoint|challenge)(?:/|$)')
+
+
 class Fail(Exception):
     pass
 
@@ -553,6 +564,64 @@ def evaluate(label, js, timeout_ms=90000, *, cdp=None):
         return json.loads(out[start:])
     except ValueError:
         raise Fail('unexpected browser output: ' + out.strip()[:200])
+
+
+def navigate(label, url, *, cdp=None):
+    browser = CDP if cdp is None else cdp
+    if browser:
+        browser_cdp.navigate(browser, label, url, timeout=15)
+    else:
+        oc('navigate', '--target-id', label, url, timeout=30)
+
+
+def wait_for_page(label, seconds, there, *, cdp=None):
+    """Where the tab is (WHERE_JS) once there(where) says so, else the last place seen when the time is up."""
+    end, where = time.monotonic() + seconds, {}
+    while True:
+        try:
+            where = evaluate(label, WHERE_JS, 5000, cdp=cdp)
+        except browser_cdp.TargetCrashed:
+            raise
+        except Fail:  # between two pages: no page to ask
+            pass
+        if there(where) or time.monotonic() >= end:
+            return where
+        time.sleep(.25)
+
+
+def bring_cookie_back(label, *, cdp=None):
+    """JSESSIONID ends with the browser while the sign-in (li_at) stays, and the neutral page never sets it again: the
+    feed does. Opens it once in our own tab and goes back. None when the cookie is there, else what is wrong."""
+    def feed(where):
+        return where.get('host') == 'www.linkedin.com' and where.get('path') not in (None, '/robots.txt')
+
+    def problem(where):  # signed out, LinkedIn sets the cookie too, on its sign-in page: the page goes first
+        path = where['path'] if feed(where) else ''
+        return 'signed-out' if SIGN_IN_PAGE.match(path) else 'security-check' if CHECKPOINT_PAGE.match(path) else None
+
+    navigate(label, FEED_URL, cdp=cdp)
+    where = wait_for_page(label, FEED_SECONDS, lambda at: feed(at) and (at.get('csrf') or problem(at)), cdp=cdp)
+    if not feed(where):
+        raise Fail('LinkedIn did not answer in time')
+    if problem(where) or not where.get('csrf'):
+        return problem(where) or 'signed-out'
+    navigate(label, NEUTRAL_URL, cdp=cdp)
+    if wait_for_page(label, BACK_SECONDS, lambda at: at.get('path') == '/robots.txt', cdp=cdp).get('path') != '/robots.txt':
+        raise Fail('LinkedIn did not answer in time')
+    return None
+
+
+def with_cookie(label, script, *, cdp=None):
+    """Run script() (one of ours, in this tab). When it found no session cookie it asked and sent nothing, so the cookie
+    is brought back and it runs once more; any other answer or error stands. Never a third time."""
+    res = script()
+    if res.get('csrf') is not False:
+        return res
+    try:
+        problem = bring_cookie_back(label, cdp=cdp)
+    except (Fail, browser_cdp.CdpError, OSError, ValueError, subprocess.SubprocessError) as e:
+        return {'error': 'browser', 'detail': str(e)[:200]}
+    return {'error': problem} if problem else script()
 
 
 def lease(action):
@@ -859,6 +928,10 @@ def run(mode, which='', since=0, text='', **extra):
 
 
 def evaluate_when_ready(label, js, timeout_ms=90000, pause=1):
+    return with_cookie(label, lambda: evaluate_loaded(label, js, timeout_ms, pause))
+
+
+def evaluate_loaded(label, js, timeout_ms, pause):
     # `open` can return before the tab has committed to linkedin.com; the script reports that.
     for _ in range(10):
         res = evaluate(label, js) if timeout_ms==90000 else evaluate(label, js, timeout_ms)
@@ -1102,7 +1175,8 @@ def reply_locked(token, conversation, text, timings):
             start = time.monotonic()
             params = {'conversation': conversation, 'text': text, 'token': token, 'reply': True, 'send': True}
             try:
-                out = evaluate(label, SEND_JS.replace('__PARAMS__', json.dumps(params)), 18000, cdp=cdp)
+                js = SEND_JS.replace('__PARAMS__', json.dumps(params))
+                out = with_cookie(label, lambda: evaluate(label, js, 18000, cdp=cdp), cdp=cdp)
             except browser_cdp.TargetCrashed:
                 retire_reply_tab(label, cdp)
                 raise  # the next approval gets a new tab; this write may have landed
@@ -1113,7 +1187,7 @@ def reply_locked(token, conversation, text, timings):
                 log_send({'token': token, 'result': 'reply-not-written', 'to': target})
                 if code == 'wrong-page':
                     remember_tab(label, False, reply_ledger())
-                elif code == 'signed-out':
+                elif code in ('signed-out', 'security-check', 'browser'):
                     retire_reply_tab(label, cdp)
                 return {'sent': 'not-sent', 'code': code}
             start = time.monotonic()
@@ -1168,12 +1242,13 @@ def react_locked(a, entry):
             log_send({**entry, 'result': 'intent'})
             admitted = True
             params = {'conversation': a.conversation, 'message': a.message, 'emoji': a.emoji, 'remove': a.remove}
-            out = evaluate(label, REACT_JS.replace('__PARAMS__', json.dumps(params)), 18000, cdp=cdp)
+            js = REACT_JS.replace('__PARAMS__', json.dumps(params))
+            out = with_cookie(label, lambda: evaluate(label, js, 18000, cdp=cdp), cdp=cdp)
             if code := out.get('error'):
                 log_send({**entry, 'result': 'reply-not-written'})
                 if code == 'wrong-page':
                     remember_tab(label, False, reply_ledger())
-                elif code == 'signed-out':
+                elif code in ('signed-out', 'security-check', 'browser'):
                     retire_reply_tab(label, cdp)
                 return {'sent': 'not-sent', 'code': code}
             log_send({**entry, 'result': out.get('sent') or 'uncertain', 'status': out.get('status')})
@@ -1228,6 +1303,8 @@ def send_locked(a):
     err = res.get('error')
     if err == 'signed-out':
         raise Fail('LinkedIn is signed out in the OpenClaw browser; sign in there once and retry')
+    if err == 'security-check':
+        raise Fail('LinkedIn asked for a security check; finish it in the OpenClaw browser')
     if err == 'no-match':
         raise Fail('no recipient matches; use a number or name from `linkedin-inbox list`, or --profile SLUG')
     if err == 'ambiguous':

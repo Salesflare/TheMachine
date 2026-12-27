@@ -3,7 +3,7 @@ title: Calendar
 area: calendar
 summary: The week ahead in one place: meetings, to-dos that are due, snoozed to-dos and promises.
 covers: tab:calendar
-code: dashboard.html, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/briefings/rehearsal.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py
+code: dashboard.html, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py
 order: 1
 ---
 ## What it shows
@@ -103,7 +103,7 @@ With a self-hosted Machine you can also pick your own Photon address lookup, or 
 
 **Invite** adds people from your Graph, or any email address. It's there on your own calendar only. Who gets an invite is listed above the button, and the button says how many: **Add and invite 2**. Google sends the invitations when you tap it, not before. Without guests nobody is invited or gets an update.
 
-A to-do can offer a change too, like a pick-up to add. It shows exactly what changes, and only your **Add**, **Save** or **Delete** makes it.
+A to-do can offer a change too, like a pick-up to add. It shows exactly what changes, and only your **Add**, **Save** or **Delete** makes it. On your own Google calendar it can also [invite people](google-calendar.md#invite-people-from-a-to-do).
 
 No meetings yet? Without a calendar, **Connect your calendar** opens Connections: connect [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) or [another calendar](other-calendars.md).
 
@@ -134,16 +134,6 @@ When new messages about the meeting come in later, what they say goes on top as 
 It comes on the morning of a work day: the meeting's own day when it's in the afternoon, else the work day before. It is there to read: **Done** when you have read it. A promise or question in it that needs doing has its own to-do.
 
 Ask about the meeting in its chat, or add what you know: The Machine answers, or works your note into the briefing, like **Decide or bring**, and learns from it. Nothing is sent from a briefing.
-
-**Practice this meeting** is an early preview, off until `meeting_practice` in the [configuration guide](https://github.com/Salesflare/TheMachine/blob/main/docs/configuration.md) turns it on.
-
-With it on, when a Work briefing has history and something to settle, choose **Practice this meeting**. Add a goal if you like. Type or use the mic, check the words, then tap **Answer**. A simulation asks up to three questions based on the briefing and your answers. It doesn't know what anyone thinks. With a local voice available, it can read questions aloud after you use the mic.
-
-A meeting you just mailed about often has a to-do already, and then gets no briefing. **Practice this meeting** is on that to-do instead, until the meeting starts, and uses what the to-do and its messages say.
-
-When [Talk live](talk-live.md) is set up, choose **Practice by voice** to rehearse out loud instead. The simulated side speaks first and reacts to what you say, for up to 10 minutes. Its lines show as **Simulation**. If it stays silent, The Machine says so within seconds: choose **Try again**. Nothing said is kept in the to-do's chat.
-
-Choose **Get feedback** after an answer for one missed opportunity and a stronger reply when the briefing supports it. Practice uses your model and voice input settings. It can't approve anything, send messages, make promises or teach The Machine. Choose **Practice again** for another round, or close to discard it. Use the regular chat for changes you want to keep.
 
 Earlier meetings count when someone from outside is in both, whatever the meeting was called and whichever address they used. It reads the notes your Machine has: yours, your meeting app's, or the notes it mailed you, else the transcript or the notes in the calendar event. The newest ones weigh most, and a point settled later isn't shown as open.
 

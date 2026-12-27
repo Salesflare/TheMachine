@@ -36,6 +36,11 @@ class ChangelogTest(unittest.TestCase):
                     self.assertEqual(h['text'], changelog.sentence(h['text'], 22))
                     self.assertNotIn('o2782', h['refs'])
 
+    def test_a_line_about_a_feature_that_went_is_not_published(self):
+        for path in (changelog.FEED, changelog.OUT, *changelog.ARCHIVE.glob('*.md')):
+            for text in changelog.GONE:
+                self.assertNotIn(text, path.read_text(encoding='utf-8'), path)
+
     def test_author_line(self):
         self.assertEqual(changelog.author_line('Fixes a thing.\n\nChangelog: Fixed: long titles fit on phones\n'),
                          'Fixed: long titles fit on phones')

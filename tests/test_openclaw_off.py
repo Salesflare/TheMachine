@@ -248,10 +248,9 @@ class Needs(Here):
 
     def test_a_hosted_machine_hears_what_talk_can_do_there(self):
         hosted = {**self.config, 'manage_url': 'https://box.example/_manage', 'google_broker': {'url': 'https://cloud.example/x'}}
-        self.assertIn('Talk doesn’t work, also not on a watch, and a meeting can’t be practiced', ' '.join(openclaw_switch.less(hosted)))
+        self.assertIn('Talk doesn’t work, also not on a watch.', ' '.join(openclaw_switch.less(hosted)))
         said = ' '.join(openclaw_switch.less({**hosted, 'talk_live_hosted': True}))
         self.assertNotIn('Talk doesn’t work', said)
-        self.assertNotIn('practiced', said)
         self.assertIn('Talk on a watch works once', said)
 
     def test_who_answers_the_family_on_a_chatgpt_plan_is_said(self):

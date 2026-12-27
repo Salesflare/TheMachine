@@ -129,6 +129,11 @@ def tasks_key(token, owner):
     return 'tmtk1_' + hmac.new(token.encode(), b'tasks-extension\0' + owner.encode(), hashlib.sha256).hexdigest()
 
 
+def ai_chats_key(token, owner):
+    """The AI chats browser extension's key (machine/web/handler.py ai_chats_post), made as tasks_key is."""
+    return 'tmac1_' + hmac.new(token.encode(), b'ai-chats-extension\0' + owner.encode(), hashlib.sha256).hexdigest()
+
+
 def dashboard_cache_scope(token, owner):
     """Whose last data the dashboard may keep on a device (encrypted, see docs/architecture.md): another owner or a new
     Machine token is another scope, and the device drops what it kept for the old one. It says nothing about either."""

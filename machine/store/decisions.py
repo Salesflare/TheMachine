@@ -2180,8 +2180,8 @@ class DecisionsStore:
             if not ready or not action or action['kind'] not in (*SEND,'merge','prepare','finish','calendar','doc_write','linear','drive'):
                 raise OwnerError('This result changed or is no longer ready. Use its current buttons.', field='todo_changed')
             action = {k: v for k, v in action.items() if k != 'response_options'}  # private draft advice never goes in a send
-            if action['kind']=='drive' and (source in ('assistant','auto','auto_follow_up') or str(source).startswith('ai:')):
-                raise OwnerError('A change in Google Drive waits for the owner’s own press.')
+            if (action['kind']=='drive' or action['kind']=='calendar' and (action.get('guests') or action.get('removed'))) and (source in ('assistant','auto','auto_follow_up') or str(source).startswith('ai:')):
+                raise OwnerError('A change in Google Drive waits for the owner’s own press.' if action['kind']=='drive' else 'Inviting people waits for the owner’s own press.')
             off=abilities.refuse(self.config,action.get('account_id'))  # its Can do things was turned off since the draft
             if off:raise ValueError(off)
             if action.get('to_options'):

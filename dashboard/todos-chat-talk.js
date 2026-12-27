@@ -77,7 +77,7 @@ function talkTurnDone(items){const v=talk;if(!v||talk.state!=='live')return;if(!
 function talkChatSaid(v,id,said,request){const s=state.suggestions?.find(x=>x.id===id);
  if(!s||closed(s)||s.status==='snoozed'||v.told.has('quiet:'+id))return;
  const title=String(s.title||'').slice(0,200);
- if(said){v.told.delete('stop:'+id);talkTell(v,(v.notes.done||'{answer}').replace('{title}',title).replace('{answer}',said),'done',id);return}
+ if(said){v.told.delete('stop:'+id);const done=()=>talkTell(v,(v.notes.done||'{answer}').replace('{title}',title).replace('{answer}',said),'done',id);talkTell(v,()=>talkWanted(v,id,done),'done',id);return}
  if(v.told.has('stop:'+id))return;v.told.add('stop:'+id);
  talkTell(v,(v.notes.stopped||'').replace('{title}',title).replace('{request}',String(request||'').slice(0,300)),'stopped',id)}
 // Seen on screen: a draft shown in full (on its to-do, in its chat or on Talk's card) for a moment is told to the Machine
@@ -106,7 +106,7 @@ async function undoSend(id,approval){await micPost('talk_undo',{suggestion_id:id
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-voice-undo]');if(!b)return;e.preventDefault();b.disabled=true;
  try{await undoSend(b.dataset.sid,b.dataset.voiceUndo)}catch(err){errCaught(err);toast(err.message,true)}
  await refresh();if(chatOpen())chatPoll()});
-document.addEventListener('click',e=>{if(e.target.closest('[data-talk-undo]')&&talk){e.preventDefault();talkUndoSend(talk).then(r=>{if(r.error)toast(t('It was already on its way.'),true)});return}
+document.addEventListener('click',e=>{if(e.target.closest('[data-talk-undo]')&&talk){e.preventDefault();talkUndoSend(talk).then(r=>{if(r.shown)toast(r.shown,true)});return}
  const b=e.target.closest('[data-talk],[data-talk-main],[data-talk-end],[data-talk-close],[data-talk-mute]');if(!b)return;e.preventDefault();
  if(b.hasAttribute('data-talk-main')){if(typeof drawerClose==='function')drawerClose();if(talk?.main&&!talkViewOn()&&b.id==='side-talk'){talkAfterDrawer(talkGoView);return}talkMain();return}  // live, from another page: back to Talk
  if(b.hasAttribute('data-talk')){if(talk)talkEnd();else lazyRun('talk',()=>talkStart());return}

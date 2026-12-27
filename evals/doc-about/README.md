@@ -69,3 +69,44 @@ With 15,000 notes that is some 50 minutes of computing once, and then 0.2 s for 
 In `held`, 6 of the 9 unnamed documents it still missed name two or three people of the right project, the other 3 its only one. Two people of
 one project may say more than the vectors do; that was seen after the score, and these documents were written with at least two in each where
 a project has them, so it needs new documents to test.
+
+## More signs
+
+`placed.py` measures each further sign by itself and together; `--signs app` is what the app does (`machine/graph/doc_meaning.py`, `decide`). Two
+more sets were written by hand, each committed before it was scored: `fresh.jsonl` (117 documents, 90 links) and, after the rule was fixed on it,
+`last.jsonl` (69 documents, 45 links). They have documents that name nobody, family and colleagues who are on everything, attendance lists,
+meetings about many things, notes about a person, projects with the same people (in `last` at the same time), folders, linked notes, numbered
+titles, days, and in `last` a project of 300 messages, which are put together from 40 sentences. One author wrote the documents, the messages and
+the rules, so these sets say what a rule does, not how a real vault scores.
+
+- **Two or more people of one project named, and nobody else**: 6 more right in `held`, none wrong. The most useful one.
+- **A folder, a link or a numbered title shared with a document that is on a project for sure**: 5 more in `fresh`, none wrong.
+- **The project's days**: finds nothing by itself; it keeps projects with the same people apart.
+- **A note about a person is theirs**: takes away both wrong links in `held`, and 5 right ones in `tune` and `work`.
+- **Large and small projects compared as if each had 15 messages**: before this, `last` had 5 wrong links, all on the project of 300. Found on
+  `last` after it was scored, as was the rule for a title that names a person: so `last` is no unseen set for these two.
+- Left out: a document in passages (fewer found, more wrong), one person named with less nearness (1 more right, 3 wrong), nobody named at
+  all (2 right in `fresh`, 1 wrong in `held`), and the only person or organization a document names (organizations found in `held` from 59%
+  to 94%, but 18 recipes and travel notes with a side remark too).
+
+- **Only a set's own projects** (`--alone`, as a person has only their own): with fewer projects to be further from, `fresh` and `last` had 4
+  wrong links of 56. Since then a document near a project may name nobody from outside it, or must be at 0.48, and the project of the
+  document beside it must be the nearest of all, at 0.37. That took away all 4, and 1 right one.
+
+`fresh` and `last` have both been looked at while the rules changed. A set written by somebody else, who hadn't read the rules, was scored
+once, after the rule was fixed (2026-12-27, `placed.py FOLDER --set FILE.json --signs app`: one file with its own `records`, `messages` and
+`documents`): **43 links by meaning, 43 right** (at least 91.8%), and none on its 67 documents that belong nowhere. It found 44 of the 99
+project links: 1 of 36 documents that name nobody on the project, 27 of 43 that name one person and 16 of 20 that name more. Not tested
+there: documents beside each other, and many documents that name a project's people but are about something else. Loosening the rule needs a new
+such set.
+
+Links right and found, with only a set's own projects:
+
+| Set | Right, rules | App now | Found, rules | App now | Projects found |
+| --- | --- | --- | --- | --- | --- |
+| tune | 45 of 46 | 50 of 51 | 80% | 89% | 90% |
+| held | 120 of 121 | 138 of 139 | 71% | 82% | 87% |
+| fresh | 23 of 25 | 55 of 57 | 26% | 61% | 63% |
+| last | 8 of 8 | 26 of 26 | 18% | 58% | 54% |
+
+What still counts as wrong was put there by the rules (names), not by meaning.

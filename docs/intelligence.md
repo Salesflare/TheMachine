@@ -1677,9 +1677,9 @@ built separately at dispatch and is not part of the stored start. With `own_tran
 to-do's chat reads its ended runs from these rows (`run_record.chat_messages`) and loads with the Gateway gone. It
 shows the replies, saved results, the owner's own turns and each run's steps: as a to-do's run ends, its step lines
 and counts ("Used the browser on example.com · 3") are kept on its `runs` row (`steps`), worked out from the journal
-of its tool calls the way the chat words them, never a call's arguments. A run from before has no steps kept: while
-the Gateway answers, that to-do's chat reads the session as before, and with the Gateway gone it shows the rows
-without those steps. A running run still reads the session for its live reply.
+of its tool calls the way the chat words them, never a call's arguments. A run from before gets its steps once, from
+that same journal (`run_import.old_steps`). One whose reply or journal isn't kept has none: while the Gateway answers,
+that to-do's chat reads the session as before, and with the Gateway gone it shows the rows without those steps. A running run still reads the session for its live reply.
 
 | Table | One row per | Holds |
 | --- | --- | --- |

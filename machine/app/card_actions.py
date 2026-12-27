@@ -13,6 +13,7 @@ from machine.store import todo_context
 from machine.sources import chat_groups, other_calendars
 from machine.people import crm_fixes
 from machine.people import crm_import
+from machine.sending import calendar_guests
 from machine.sending import doc_writes
 from machine.sending import drive_writes
 from machine.sending import linear_writes
@@ -50,7 +51,8 @@ from machine.runs import result_files
 from machine.routines import changes as routine_changes
 from machine.skills import core as skills
 from machine.fleet import task_invites
-from machine import journal_scrub
+from machine import journal_scrub, talk_live
+from machine.runs import run_record
 from timeutil import local_tz, now
 from machine.owner_error import OwnerError
 from machine.kinds import SEND_NOW
@@ -109,6 +111,11 @@ def owner_turn(db, suggestion_id, job_id):
     turn = db.execute("SELECT id,feedback,created_at FROM decisions WHERE id=? AND suggestion_id=? AND source IN ('dashboard','telegram') AND choice='other'",
                       (job['decision_id'], suggestion_id)).fetchone() if job else None
     return turn if turn and str(turn['feedback'] or '').strip() else None
+
+
+def asked_by_voice(db, turn, job_id):
+    """Whether what this run works on was said in Talk: the message that began it, or one that came in while it worked."""
+    return any(str(x).startswith(talk_live.BY_TALK) for x in (turn['id'], *run_record.asked(db, job_id)))
 
 
 def draft_stays(ready, args, outcome, action):
@@ -436,6 +443,13 @@ class CardActionsApp:
             why=self.words_only(args,outcome,next_actions.actions(action),turn)
             if why:raise ValueError(why)
         doable=[a for a in next_actions.actions(action) if doable_now(a)]
+        by_ear=[a for a in doable if a['kind']=='finish'] if turn else []  # a last step on a site is never approved by voice (docs/talk-live.md)
+        if by_ear:
+            with self.store.connect() as db:by_ear=by_ear if asked_by_voice(db,turn,args.get('job_id')) else []
+        if by_ear and args.get('do_now') is True:
+            raise ValueError(f'The owner asked for this by voice, and {talk_live.LAST_STEP}. Save again with do_now:false; reply and body say, in one plain sentence, '
+                             f'that “{next_actions.label(by_ear[0])}” waits on the screen, in this to-do, for them to press.')
+        doable=[a for a in doable if a not in by_ear]
         if 'rename' in args and not isinstance(args['rename'],bool):raise ValueError('rename is true or false')
         if args.get('rename') is True and (early or not turn):  # their own title only on their own word, like the dashboard's Rename
             raise ValueError('rename needs the owner’s own message in this turn asking for that name; leave it out (title alone is the generated title)')
@@ -476,6 +490,11 @@ class CardActionsApp:
             # nobody wrote to (a heartbeat, a review) never does.
             if ready and not why and not args.get('job_id') and not (self.owner_said() if hasattr(self,'owner_said') else None):
                 why='no message from the owner approves it'
+            if ready and not why and turn:
+                with self.store.connect() as db:spoken=asked_by_voice(db,turn,args.get('job_id'))
+                if spoken:   # the voice model's words, never the owner's own: Talk asks them its own question about this draft
+                    if getattr(self,'talk',None):self.talk.want(args['suggestion_id'],ready[0]['revision'])
+                    why='the request came through Talk, in the voice’s words. Talk asks the owner itself, and their yes sends it'
             if why:
                 raise ValueError('Not sent: '+why+'. The owner sends only a draft they have seen. Save it again without send_now, '
                                  "with outcome:'needs_you' and needs:'check the draft and send it', and a body that says it is ready for them "
@@ -681,6 +700,9 @@ class CardActionsApp:
         except OwnerError:area=False  # in more than one area: no sign-in is this to-do's
         # A change in Drive, or on a calendar that isn't connected: what it names, read from Google now (drive_writes.py, other_calendars.py)
         drive_context=drive_writes.context(self.config,load_connector('docs'),CONNECTOR_HELPERS,args.get('next_actions',args.get('next_action')),area)
+        with self.store.connect() as db:  # guests: each one certain, or the owner is asked (machine/sending/calendar_guests.py)
+            calendar_events[('guests',)]=calendar_guests.check(db,args.get('suggestion_id') or '',row['event_ids'],args.get('next_actions',args.get('next_action')),calendar_events,self.owner_emails(),talk_live.BY_TALK,
+                                                               self.owner_said_words(self.owner_said()) if hasattr(self,'owner_said_words') else '')
         calendar_events={**calendar_events,**other_calendars.for_writes(self.config,args.get('next_actions',args.get('next_action')),area,self.owner_emails())}
         action=next_actions.validate(args.get('next_actions',args.get('next_action')),self.config,json.loads(row['account_ids']),options,threads,x_threads,whatsapp_chats,intercom_conversations,calendar_events,docs,senders,replied,telegram_chats,doc_context,spots,signal_chats,linear_context,teams_chats,imessage_chats,drive_context)
         return args,action,spots

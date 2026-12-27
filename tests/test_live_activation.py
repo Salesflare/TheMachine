@@ -7,6 +7,7 @@ import machine.app.review as machine_app_review
 import machine.app.workers as machine_app_workers
 import machine.config as machine_config
 import machine.main as machine_main
+from machine.app import workers
 import threading
 import time
 import timeutil
@@ -69,9 +70,19 @@ class LiveActivation(unittest.TestCase):
         """The hosting agent writes these without a restart: until 2026-12-26 a running app did not notice."""
         with self.assertLogs(machine_config.LOG, 'INFO'):
             for value in (True, False):
-                self.write(meeting_practice=value, steering=value)
+                self.write(steering=value)
                 self.assertTrue(self.app.follow_config())
-                self.assertEqual([self.app.config[k] for k in ('meeting_practice', 'steering')], [value, value])
+                self.assertEqual(self.app.config['steering'], value)
+
+    def test_the_setting_of_a_feature_that_went_changes_nothing(self):
+        """A config.json that still names it, sets it otherwise or drops it: no restart, no error, and the rest is applied."""
+        for before, after in ((None, True), (True, False), (True, None), ('odd', 7)):
+            running, saved = ({**json.loads(self.path.read_text()), **({} if v is None else {'meeting_practice': v})} for v in (before, after))
+            self.assertEqual(workers.live_changes(running, saved), workers.live_changes(saved, saved), (before, after))
+        self.write(meeting_practice=True, steering=True)
+        self.assertTrue(self.app.follow_config())
+        self.assertTrue(self.app.config['steering'])
+        self.assertNotIn('meeting_practice', self.app.config)
 
     def test_an_unreadable_file_changes_nothing(self):
         self.path.write_text('{')

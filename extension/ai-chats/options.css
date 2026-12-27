@@ -1,0 +1,20 @@
+.site { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 12px 0; }
+.site header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.site h2 { margin: 0; font-size: 16px; }
+.site p { margin: 6px 0 0; }
+.site footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-top: 12px; }
+.site footer p { flex: 1 1 200px; margin: 0; }
+.site footer button { flex: none; }
+.older { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.older h3 { margin: 0; font-size: 14px; }
+.site .stopped { color: var(--stop); }
+:root { --stop: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --stop: #ff8a80; } }
+.switch:disabled { opacity: .4; cursor: default; }
+.switch { appearance: none; flex: none; position: relative; width: 40px; height: 24px; margin: 0; border-radius: 12px; background: #8e8e93; cursor: pointer; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+.switch:checked { background: #1f8a4c; }
+.switch:checked::after { left: 19px; }
+.switch:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.machine { flex-wrap: wrap; margin: 16px 0 0; }
+.machine button { flex: none; }
