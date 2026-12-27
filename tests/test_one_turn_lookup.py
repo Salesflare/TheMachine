@@ -321,6 +321,17 @@ class Lookups(unittest.TestCase):
                 if not starts:
                     self.assertIn('the last words', self.asked[0])
 
+    def test_messages_over_the_limit_end_the_attempt_before_its_other_reads(self):
+        read = []
+        for name in ('one_turn_earlier', 'one_turn_skills'):
+            real = getattr(self.app, name)
+            seen = patch.object(self.app, name, lambda *args, real=real, name=name: read.append(name) or real(*args))
+            seen.start()
+            self.addCleanup(seen.stop)
+        with patch.object(self.app, 'one_turn_messages', lambda job, start: ('x' * (start.limit + 1), [{'id': 1}])):
+            self.assertEqual(len(self.do(draft())), 1)  # the full run
+        self.assertEqual((read, self.asked), ([], []))
+
     def test_a_second_press_has_the_earlier_result_and_the_owners_words_and_keeps_one_session(self):
         self.assertEqual(self.do(draft('Hi Tobias,\n\nIt came in.\n\nRobin')), [])
         with self.store.connect() as db:
