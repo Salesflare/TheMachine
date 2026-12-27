@@ -46,13 +46,20 @@ class BookingLink(unittest.TestCase):
         return booking_link.line(self.app)
 
     def test_a_press_with_nothing_kept_never_waits_for_the_look(self):
-        go, looks = threading.Event(), []
+        go, looking, looks = threading.Event(), threading.Event(), []
+
+        def look(store):
+            looks.append(1)
+            looking.set()
+            return go.wait(30) and MINE
+
         self.addCleanup(self.found)
         self.addCleanup(go.set)
-        with mock.patch.object(booking_link, 'sent_link', lambda store: looks.append(1) or go.wait(30) and MINE):
+        with mock.patch.object(booking_link, 'sent_link', look):
             began = time.monotonic()
             self.assertEqual([booking_link.line(self.app) for _ in range(3)], ['', '', ''])
             self.assertLess(time.monotonic() - began, 5)
+            self.assertTrue(looking.wait(20), 'the look runs beside it')  # its thread may start after the asks
             self.assertEqual(len(looks), 1, 'one looks at a time')
             go.set()
             self.found()
