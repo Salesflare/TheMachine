@@ -478,7 +478,7 @@ def write_saved(db, picks, stamp):
     picks = [p for p in picks if p['node'] not in mine]
     if not picks:
         return []
-    enrichment.offer_facts(db, [([p['node']], {person_birthday.FIELD: p['date']}, enrichment.RECORD) for p in picks], SOURCE, stamp)
+    enrichment.offer_facts(db, [([p['node']], {person_birthday.FIELD: p['date']}, enrichment.RECORD) for p in picks], SOURCE, stamp, picked=True)
     kept = {r[0]: r[1] for r in db.execute('SELECT identifier,value FROM person_facts WHERE field=? AND source=? AND identifier IN (SELECT value FROM json_each(?))',
                                            (person_birthday.FIELD, SOURCE, json.dumps(sorted({p['node'] for p in picks}))))}
     return [{'id': p['id'], 'name': p['name']} for p in picks

@@ -20,7 +20,7 @@ In the [Inbox](inbox.md), **Seen** marks the last message LinkedIn reports as re
 
 ## Titles and companies
 
-It also keeps the titles and companies of your LinkedIn connections up to date on the people already in your Graph, from your Connections list. It doesn't open their profiles or add new people. When someone's title or company changes, their timeline says so, like "Now Head of Sales at Acme, was Sales Lead at Acme".
+It also keeps the titles and companies of your LinkedIn connections up to date on the people already in your Graph, from your Connections list. It doesn't open their profiles or add new people. When someone's title or company changes, their timeline says so, like "Now Head of Sales at Acme, was Sales Lead at Acme". The first time it reads someone, it only fills in their details.
 
 The title comes from their headline, like "Head of Sales at Acme" or "VP Sales and Strategy", never a slogan. It finds them by their profile link, or by name and company. Without a company to compare, a full name only one person in your Graph has is enough. Their page also shows since when you're connected.
 

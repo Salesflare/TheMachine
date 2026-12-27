@@ -1738,10 +1738,12 @@ def drop_fact(db, identifier, field, source, value):
     return True
 
 
-def offer_facts(db, offers, source, now):
+def offer_facts(db, offers, source, now, picked=False):
     """Keeps what a connector read about people: offers are (identifiers, {field: value}, rank). A fact of a higher
-    rank stays; the same rank or higher replaces it. A field the same source now leaves empty (someone cleared their
-    Slack title) goes. People deleted permanently get nothing. Returns how many facts changed."""
+    rank stays; the same rank or higher replaces it, except that a source of the same rank that only says again what
+    another's replaced changes nothing (two that disagree would take turns at every read), unless the owner just picked
+    these values (picked: Save on an import). A field the same source now leaves empty (someone cleared their Slack
+    title) goes. People deleted permanently get nothing. Returns how many facts changed."""
     fact_tables(db)
     try:
         gone = forgotten_people.check(db)
@@ -1766,6 +1768,8 @@ def offer_facts(db, offers, source, now):
                 if row and (row[1] > rank or (row[0] == value and row[1] == rank)):
                     if row[0] == value:
                         db.execute('UPDATE person_facts SET seen_at=? WHERE identifier=? AND field=?', (now, identifier, field))
+                    continue
+                if row and row[1] == rank and row[2] != source and not picked and change_log.says_again(db, identifier, field, source, value, rank):
                     continue
                 change_log.replace(db, 'person_facts', (identifier, field), value, now, source)
                 db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?) ON CONFLICT(identifier,field) DO UPDATE SET '

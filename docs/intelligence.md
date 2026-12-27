@@ -1347,7 +1347,8 @@ scope or sign-in:
 - Each fact is kept in `person_facts` with where it came from and when, sealed like message contents, and never sent
   anywhere.
 - What someone says about themselves beats a record someone keeps about them (a contact, the directory, the CRM), which
-  beats a lookup's guess. Within one level the latest wins.
+  beats a lookup's guess. Within one level the latest news wins: a source that only repeats what it said before
+  doesn't take the place of another's newer value (`change_log.says_again`), so two that disagree don't take turns.
 - Headline and bio are read when their page opens, never copied into the graph. `profile.sources` in `graph` results
   says where each field came from.
 - Nothing from Outlook, Zoom, Intercom, Stripe, GitHub, WhatsApp or Telegram: what they read has no more than a name, an
