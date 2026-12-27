@@ -31,6 +31,7 @@ VALUE = 6000       # and of a script's answer
 STEPS = 25         # in one batch
 PLACED = 2         # seconds a whole download may take to get its name
 WAIT = 30          # seconds one wait may take
+BEGINS = 3         # seconds a download may take to begin, unless the page still waits for what a step asked
 THEIRS = 80        # seconds a call waits in all while the owner clicks or types in the live view: the engine ends a run it hears nothing of for 120
 UNSEEN = 2         # seconds between two looks at who has control while that can't be seen
 NAMED = 2.5        # seconds for a control named by its words to come
@@ -85,6 +86,16 @@ LOOKING = {'name': NAME, 'description': (  # for a run that only reads: what pol
     'parameters': {'type': 'object', 'required': ['action'], 'properties': {
         'action': {'type': 'string', 'enum': ['open', 'navigate', 'snapshot', 'act', 'screenshot', 'tabs', 'close', 'console', 'errors', 'requests']},
         'kind': {'type': 'string', 'enum': ['press', 'scrollIntoView', 'hover', 'wait', 'resize']}, **_LOOKING}}}
+
+
+NO_DOWNLOAD = ('No download began. None is coming either: see what came instead. download without a ref keeps the file a tab shows, pdf keeps a page that is meant to be printed, '
+               'and a link’s address can be opened.')
+
+
+def came_in(item):
+    """How much of a download is in."""
+    size, whole = item.get('size'), item.get('whole')
+    return '' if not size else f', {size / 1e6:.1f} of {whole / 1e6:.1f} MB so far' if whole else f', {size / 1e6:.1f} MB so far'
 
 
 class Said(str):
@@ -486,9 +497,28 @@ class Browser:
                     break
                 self.chrome.pause(0.3)
             coming += [item] if item['state'] in (None, 'inProgress') else []
-            yield f"A download began: {safe(item['name'])}" + (f', saved as {found}' + (' (read shows its words)' if found.lower().endswith('.pdf') and self.commands else '') if found else ', and was broken off' if item['state'] == 'canceled' else
-                                                               ' (it is still coming in: waitfordownload waits for it)' if item in coming else ' (its place on disk is not known)')
+            told = f"A download began: {safe(item['name'])}" + (f', saved as {found}' + (' (read shows its words)' if found.lower().endswith('.pdf') and self.commands else '') if found else ', and was broken off' if item['state'] == 'canceled' else
+                                                                f' (it is still coming in{came_in(item)}: waitfordownload waits for it)' if item in coming else ' (it is all in, but its place on disk is not known)')
+            if item not in coming:
+                tab.told_of = told
+            yield told
         tab.downloads = coming
+
+    def begun(self, tab):
+        """Waits for a download to begin: BEGINS, or as long as the same page still waits for an answer to what a step asked (a file being made)."""
+        started = time.monotonic()
+        while not tab.downloads and not tab.dialog and (waited := time.monotonic() - started) < WAIT and (waited < BEGINS or tab.loads == tab.stood and tab.asked - tab.resting):
+            self.chrome.pause(0.1)
+        return bool(tab.downloads)
+
+    def none_began(self, tab, notes=()):
+        """No download, and what there is instead: a tab it opened, the file or page a tab shows."""
+        said = str(self.news(tab, notes))  # a file that began just now is in it
+        return Said(said if 'A download began' in said else f'{NO_DOWNLOAD}\n{said}')
+
+    def steps(self, tab):
+        """A step on the page begins: what downloads there are from here on are of it."""
+        tab.told_of, tab.resting, tab.stood = None, set(tab.asked), tab.loads
 
     def saved(self, item):
         """Its place under a name of its own, or None (browser_files.keep)."""
@@ -573,13 +603,14 @@ class Browser:
             tab = self.pick(args)
             if not self.chrome.shows_file(tab):
                 raise Trouble('download needs the ref of what to click, like e12. Without one it keeps the file a tab shows, and this tab shows a page.')
+            self.steps(tab)
             self.chrome.keep_file(tab)
-            until = time.monotonic() + WAIT
-            while not tab.downloads and time.monotonic() < until:
-                self.chrome.pause(0.1)
-            return Said('\n'.join(self.downloads(tab)) or 'No download began.')
+            return Said('\n'.join(self.downloads(tab, WAIT))) if self.begun(tab) else self.none_began(tab)
+        tab = self.pick(args)
         said = self.do_act({**args, 'kind': 'click'})
-        return said if 'download began' in said else Said('No download began.\n' + said)
+        if not tab.downloads and ('A download began' in said or self.tab is not tab or not said.startswith('Done') or not self.begun(tab)):
+            return said if 'A download began' in said else Said(f'{NO_DOWNLOAD}\n{said}')
+        return Said('\n'.join([said, *self.downloads(tab, WAIT)]))
 
     def do_pdf(self, args):
         tab = self.pick(args)
@@ -597,10 +628,9 @@ class Browser:
 
     def do_waitfordownload(self, args):
         tab = self.pick(args)
-        until = time.monotonic() + WAIT
-        while not tab.downloads and time.monotonic() < until:
-            self.chrome.pause(0.3)
-        return Said('\n'.join(self.downloads(tab, WAIT)) or 'No download began.')
+        if tab.told_of and not tab.downloads:
+            return Said(f'Nothing more is coming in. {tab.told_of}')
+        return Said('\n'.join(self.downloads(tab, WAIT))) if self.begun(tab) else self.none_began(tab)
 
     def do_console(self, args):
         return self.told(args, self.chrome.console(self.pick(args)), 'The page wrote nothing to its console.')
@@ -638,6 +668,7 @@ class Browser:
             raise Trouble('batch needs actions: a list of steps, each with its kind.')
         if not self.place.scripts and any(s.get('kind') == 'evaluate' for s in steps):
             raise Trouble('Scripts in pages are switched off by the owner (browser.evaluateEnabled). Nothing was done.')
+        self.steps(tab)
         rows = tab.lines or []
         notes, done, read = [], 0, {ref: one['name'] for ref, one in tab.controls.items()} if tab.refs_of == tab.loads else {}
         for at, step in enumerate(steps[:STEPS]):

@@ -245,7 +245,7 @@ class Pages(unittest.TestCase):
     def test_a_download_and_an_upload(self):
         self.open('/files')
         said = self.act('click', ref=self.ref('Get the report'))
-        self.assertIn('A download began: report.csv (its place on disk is not known)', said)  # saved by its name, as the owner's own are
+        self.assertIn('A download began: report.csv (it is all in, but its place on disk is not known)', said)  # saved by its name, as the owner's own are
         good, bad = self.uploads / 'invoice.pdf', self.home / 'private.txt'
         good.write_text('x')
         bad.write_text('x')
@@ -654,8 +654,47 @@ class Pages(unittest.TestCase):
         threading.Timer(0.5, lambda: ((self.files / item['guid']).write_bytes(b'zip'), item.update(state='completed', size=3))).start()
         found = re.search(r'saved as (\S+)', self.do('waitfordownload'))[1]
         self.assertEqual(Path(found).read_bytes(), b'zip')
-        with mock.patch.object(browser, 'WAIT', 0.2):
+        self.assertIn(f'Nothing more is coming in. A download began: big.zip, saved as {found}', self.do('waitfordownload'))
+        with mock.patch.object(browser, 'BEGINS', 0.2):
+            self.act('press', key='Home')
             self.assertIn('No download began.', self.do('waitfordownload'))
+
+    def test_a_file_that_is_made_first_and_comes_in_slowly_is_waited_for(self):
+        with mock.patch.object(browser.shutil, 'which', lambda name: None):  # no OpenClaw here: Chrome is told where
+            self.open('/papers')
+        with mock.patch.object(browser, 'WAIT', 6):
+            said = self.do('download', ref=self.ref('Make the export'))
+            self.assertRegex(said, r'still coming in, [12]\.0 of 3\.0 MB so far')
+            found = re.search(r'saved as (\S+)', self.do('waitfordownload'))
+        self.assertEqual(Path(found[1]).stat().st_size, 3000000)
+        started = time.monotonic()
+        self.assertIn(found[1], self.do('waitfordownload'))  # asked once more: told again, at once
+        self.assertLess(time.monotonic() - started, 1)
+
+    def test_no_download_is_said_soon_with_what_came_instead(self):
+        for what, there in (('Does nothing', 'Nothing changed on the page'), ('See the bill', 'This tab shows a file, application/pdf'),
+                            ('Print the bill', 'Total 40 euro'), ('See it here', 'This tab shows a file, application/pdf')):
+            for how in ('download', 'click'):
+                with self.subTest(what=what, how=how):
+                    self.open('/papers')
+                    ref, started = self.ref(what), time.monotonic()
+                    said = self.do('download', ref=ref) if how == 'download' else self.act('click', ref=ref) + self.do('waitfordownload')
+                    self.assertLess(time.monotonic() - started, 9)
+                    self.assertIn('No download began', said)
+                    self.assertIn(there, said)
+
+    def test_a_download_that_openclaw_gave_a_name(self):
+        number, since = '12345678-1234-4123-8123-123456789abc', time.time()
+        item = {'name': 'My bill (May).pdf', 'guid': 'made-up-0005', 'since': since, 'size': 4, 'state': 'completed'}
+        (self.files / 'My bill (May).pdf').write_bytes(b'%PDF')
+        self.assertIsNone(self.b.saved(item))  # only under a number: this one can be the owner's
+        (self.files / f'{number}-My_bill_May_.pdf').write_bytes(b'%PDF')
+        found = self.b.saved(item)
+        self.assertEqual((Path(found).parent, Path(found).read_bytes()), (self.files, b'%PDF'))
+        self.assertIsNone(self.b.saved({**item, 'since': time.time() + 5}))
+        self.assertIsNone(self.b.saved({**item, 'name': 'Other.pdf'}))
+        (self.files / f'{number[:-1]}d-My bill (May).pdf').write_bytes(b'%PDF')
+        self.assertIsNone(self.b.saved(item))  # two of them: which one isn't clear
 
     def test_only_tabs_of_this_task(self):
         other = browser_start.browser_cdp.open_tab(self.place.base, self.origin + '/next')

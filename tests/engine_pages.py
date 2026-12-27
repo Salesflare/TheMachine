@@ -55,6 +55,9 @@ PAGES = {
       how.textContent = [matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light', Intl.DateTimeFormat().resolvedOptions().timeZone].join(' ');
       setTimeout(() => { throw new Error('it fell over') })</script>'''),
     '/tabs': page('Tabs', '<h1>Tabs</h1><a href="/next" target="_blank">In a new tab</a> <button onclick="window.open(\'/plain\')">Pop up</button>'),
+    '/papers': page('Papers', '''<h1>Papers</h1><a href="/made.csv">Make the export</a> <a href="/paper.pdf" target="_blank">See the bill</a> <a href="/paper.pdf">See it here</a>
+      <button onclick="window.open('/print')">Print the bill</button> <button>Does nothing</button>'''),
+    '/print': page('Print', '<h1>Bill 12</h1><p>Total 40 euro.</p>', 'print();'),
     '/files': page('Files', f'<h1>Files</h1><a href="/report.csv" download>Get the report</a><button type="button" onclick="f.click()">Add a file</button><input id="f" type="file" style="display:none" onchange="say(\'got \' + this.files[0].name)">{SAID}'),
     '/steps': page('Steps', f'<h1>Order</h1><button id="b" onclick="step()">Next</button>{SAID}', '''
 let n = 0; function step() { n++; if (n === 3) return say('ordered'); say('step ' + n); if (n === 2) b.textContent = 'Place order'; }'''),
@@ -115,6 +118,17 @@ class Site(http.server.BaseHTTPRequestHandler):
             kind, text = 'text/plain', 'Ghent,Genk,Geel'
         elif path.path == '/report.csv':
             kind, text, extra = 'text/csv', 'a,b\n1,2\n', (('Content-Disposition', 'attachment; filename="report.csv"'),)
+        elif path.path == '/made.csv':  # made first, then sent in parts
+            time.sleep(4)
+            self.send_response(200)
+            for name, value in (('Content-Type', 'text/csv'), ('Content-Length', '3000000'), ('Content-Disposition', 'attachment; filename="made.csv"')):
+                self.send_header(name, value)
+            self.end_headers()
+            for _ in range(3):
+                self.wfile.write(b'1,2\n' * 250000)
+                self.wfile.flush()
+                time.sleep(3)
+            return
         elif path.path == '/paper.pdf':  # shown in the tab itself
             kind, text = 'application/pdf', PAPER
         elif path.path == '/slow':
