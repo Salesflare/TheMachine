@@ -99,6 +99,8 @@ VOICE_EXAMPLES = 6        # the owner's own recent messages a draft gets to matc
 # draft's conversation when it has enough of them. A chat draft longer than the owner's own replies goes unused: they
 # type their own short one instead.
 CHAT_LENGTH_READ = 40     # the owner's own recent messages read for it, per conversation and per channel
+OWN_READ = 400         # of the owner's own messages on a chat to-do's channel, the newest: read for that
+EXAMPLES_READ = 200    # and for examples, of any channel
 CHAT_LENGTH_MIN = 5       # fewer says too little: then the channel's, then CHAT_LENGTH_FALLBACK
 CHAT_LENGTH_FALLBACK = 160  # characters: a chat draft with none of the owner's own messages to go by
 # Short never means leaving something out: a draft that skips a question they asked is worse, not better.
@@ -160,11 +162,13 @@ def own_predicate(kind, owner_slack_ids=()):
     return "json_extract(metadata,'$.from_me')=1", []
 
 
-# The owner's own messages of a kind, newest first: all, and those of some accounts; and which of some messages are theirs
+# The owner's own messages of a kind, newest first: all, and those of one account; and which of some messages are theirs.
+# One account at a time and +kind, so the account's index gives the newest first and it stops at the limit: for several at once, or by
+# kind, SQLite read every message there is.
 _OWN = {kind: 'SELECT id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ('
               f'{own_predicate(kind)[0]}) ORDER BY occurred_at DESC,id DESC LIMIT ?' for kind in EVENT_CHANNELS}
-_OWN_OF = {kind: 'SELECT id,account_id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND kind=? AND ('
-                 f'{own_predicate(kind)[0]}) AND account_id IN (SELECT value FROM json_each(?)) ORDER BY occurred_at DESC,id DESC LIMIT ?' for kind in EVENT_CHANNELS}
+_OWN_OF = {kind: 'SELECT id,account_id,source_id,occurred_at,title,body,metadata FROM events WHERE deleted=0 AND +kind=? AND ('
+                 f'{own_predicate(kind)[0]}) AND account_id=? ORDER BY occurred_at DESC,id DESC LIMIT ?' for kind in EVENT_CHANNELS}
 _OWN_AMONG = {kind: f'SELECT id FROM events WHERE deleted=0 AND kind=? AND ({own_predicate(kind)[0]}) AND id IN (SELECT value FROM json_each(?))' for kind in EVENT_CHANNELS}
 
 
@@ -603,19 +607,21 @@ class VoicesStore:
             accounts = {e.get('account_id') for e in mine if e.get('account_id')}
             if not accounts:
                 return None
-            rows = db.execute(_OWN_OF[kind], (kind, *own_predicate(kind, ids)[1], json.dumps(sorted(accounts)), scan)).fetchall()
+            rows = [r for a in sorted(accounts) for r in db.execute(_OWN_OF[kind], (kind, *own_predicate(kind, ids)[1], a, scan))]
+            rows = sorted(rows, key=lambda r: (r['occurred_at'] or '', r['id']), reverse=True)[:scan]
             sent = authorship.MachineSent.load(db)
         return kind, conversations, people, accounts, rows, sent
 
-    def own_examples(self, suggestion_id, limit=VOICE_EXAMPLES, scan=200):
+    def own_examples(self, suggestion_id, limit=VOICE_EXAMPLES, scan=EXAMPLES_READ, found=None):
         """The owner's own recent messages on the card's channel: in the same conversation first, then to the same
-        people, then on the same account. Real examples of how they write there, for the draft to match."""
-        found = self.card_own_messages(suggestion_id, scan)
+        people, then on the same account. Real examples of how they write there, for the draft to match. found:
+        card_own_messages, when it was read already."""
+        found = found or self.card_own_messages(suggestion_id, scan)
         if not found:
             return []
         kind, conversations, people, accounts, rows, sent = found
         picked = []
-        for row in rows:
+        for row in rows[:scan]:
             text = own_text(row['body'])
             if len(text.split()) < 2 or PROFILE_SKIP.match(text) or sent.wrote(row, unquoted(row['body'])):
                 continue
@@ -648,7 +654,7 @@ class VoicesStore:
                     break
         return out
 
-    def reply_length(self, suggestion_id, scan=400):
+    def reply_length(self, suggestion_id, scan=OWN_READ, found=None):
         """How long the owner's own messages are on a chat to-do's channel, for its draft to match: {'channel',
         'median', 'high' (9 in 10 are no longer), 'count', 'here' (counted in this conversation)}, from their last
         CHAT_LENGTH_READ in the to-do's conversation when it has CHAT_LENGTH_MIN, else on the channel; 'median' None
@@ -658,7 +664,7 @@ class VoicesStore:
         if not kinds or KINDS[kinds[0]]['family'] != CHAT:
             return None
         none = {'channel': EVENT_CHANNELS[kinds[0]], 'median': None, 'high': None, 'count': 0, 'here': False}
-        found = self.card_own_messages(suggestion_id, scan)
+        found = found or self.card_own_messages(suggestion_id, scan)
         if not found:
             return none
         kind, conversations, _, _, rows, sent = found
@@ -677,10 +683,10 @@ class VoicesStore:
         return {'channel': EVENT_CHANNELS[kind], 'median': round(statistics.median(ordered)), 'count': len(ordered),
                 'high': ordered[-(-9 * len(ordered) // 10) - 1], 'here': len(here) >= CHAT_LENGTH_MIN}
 
-    def reply_length_text(self, suggestion_id):
+    def reply_length_text(self, suggestion_id, found=None):
         """The length line of a chat to-do's draft: its target from the owner's own messages there (reply_length), or
         the fixed CHAT_LENGTH_FALLBACK without them. '' for a to-do whose channel isn't a chat."""
-        size = self.reply_length(suggestion_id)
+        size = self.reply_length(suggestion_id, found=found)
         if not size:
             return ''
         channel = size['channel']
@@ -701,14 +707,16 @@ class VoicesStore:
             kinds, events = self.card_channels(suggestion_id, db)
             voices = self.voices(db)
         here = [EVENT_CHANNELS[k] for k in kinds]
-        parts = [part for part in (self.reply_length_text(suggestion_id),) if part]
+        chat = kinds and KINDS[kinds[0]]['family'] == CHAT
+        own = self.card_own_messages(suggestion_id, OWN_READ if chat else EXAMPLES_READ)  # once, for the length and the examples
+        parts = [part for part in (self.reply_length_text(suggestion_id, own),) if part]
         if voices:
             parts.append('How the owner writes, per channel. A draft follows the block for the channel it goes out on, plus All; these '
                          'come from the owner\'s own messages and notes and win over general tone notes elsewhere. Follow each line as written, '
                          'no broader: a habit about how sentences start leaves names, places, brands and I capitalized unless the line '
                          'says those are lowercase too, and one channel\'s habits stay on that channel:\n' +
                          '\n'.join(f"- {v['channel']}{' (this card)' if v['channel'] in here else ''}:{voice_lines(v['text'])}" for v in voices))
-        examples = self.own_examples(suggestion_id)
+        examples = self.own_examples(suggestion_id, found=own)
         if examples:
             parts.append(f"The owner's own recent {examples[0]['channel']} messages, newest first. Match how these read (length, greeting, sign-off, "
                          'language, capitals, punctuation, emoji, formality), not what they say:\n' +

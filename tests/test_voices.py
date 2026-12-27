@@ -232,6 +232,14 @@ class Voices(unittest.TestCase):
         self.assertLess(prompt.index(machine_prompts_bias.PLAIN_WRITING), prompt.index('How the owner writes, per channel'))
         self.assertIn('wins where it differs', machine_prompts_bias.PLAIN_WRITING)
 
+    def test_the_owners_own_messages_on_a_chat_are_found_without_reading_every_message(self):
+        with self.store.connect() as db:
+            for kind, sql in machine_store_voices._OWN_OF.items():
+                args = (kind, *machine_store_voices.own_predicate(kind, ['U1'])[1], 'chat', 400)
+                plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql, args)]
+                self.assertIn('events_account_time (account_id=?)', plan[0], kind)
+                self.assertNotIn('USE TEMP B-TREE FOR ORDER BY', plan, kind)
+
     def test_a_chat_draft_gets_a_length_target_from_the_owners_own_replies_there(self):
         # No history to go by yet (one own message in the chat, a photo doesn't count): the fixed fallback.
         self.assertIn(f'under {machine_store_voices.CHAT_LENGTH_FALLBACK} characters', self.store.style_text(self.chat_sid))
