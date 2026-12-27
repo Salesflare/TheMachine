@@ -54,7 +54,7 @@ import time
 
 import i18n
 from machine.learning import memory_use
-from machine.search import changed_accounts
+from machine.search import changed_accounts, passed_on
 
 QUESTION_CHARS = 300
 SOURCES = 8                 # messages that go in, best first
@@ -452,7 +452,7 @@ def _scope_lines(scope):
         lines.append(f'Who “{_data(scope["unknown"])}” is, is not known here: no one has that as what they are to the one asking. Never say that nothing is from or with '
                      'them, and never name someone as them unless a message below says so plainly. '
                      'Someone who writes of their own (“my doctor”) means the writer\'s, never theirs: leave that out altogether, as it isn\'t what they ask. What a newsletter says is no one\'s wish. '
-                     'When a message below answers the question all the same, say what it says and who wrote it. Else say in one short sentence that you found nothing about it, as you do not know yet who '
+                     'Say in one short sentence that you found nothing about it, as you do not know yet who '
                      'that is, and that they can set it on that person\'s page in the Graph.')
     elif scope.get('unknown') and scope.get('mentioned'):
         asked = _data(scope['unknown'])
@@ -518,7 +518,7 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
             "are messages from their own mail and chats" + (", found for it." if scope else " that the search found for it, best match first.")
             if found or memory else "is what you know.")]
     if scope:
-        head += _scope_lines(scope) + _maybe_lines(scope, found)
+        head += _scope_lines(scope) + _maybe_lines(scope, found) + passed_on.lines(scope, found, _data)
     else:
         head.append(
             "First judge from what the words mean, not from how they are written, whether it asks something to be found "
@@ -592,16 +592,18 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
     return '\n'.join(parts) + tail
 
 
-def parse(answer, found, memory=None):
+def parse(answer, found, memory=None, scope=None):
     """{'answer', 'sources'} from the model's reply: the numbers taken out of the text and kept as links to the
     messages it cited, and only those: a message it didn't use is no source of the answer. memory: {tag: entry} of
     the promises, facts, summaries and meeting notes its prompt had; the ones it cited come back as 'memory', each as
-    what it is ({'type', 'id', 'title', 'from', 'at'}), never among the messages. None for NONE or an empty reply."""
+    what it is ({'type', 'id', 'title', 'from', 'at'}), never among the messages. None for NONE or an empty reply.
+    scope: with the messages that may be passed on about someone nobody knows (machine/search/passed_on.py)."""
     text = str(answer or '').strip()
     about = ABOUT.search(text)
     text = (text[:about.start()] + text[about.end():]).strip() if about else text
     who = WHO.search(text)
     text = (text[:who.start()] + text[who.end():]).strip() if who else text
+    text, said, by = passed_on.take(text, found, scope)
     if not text or NONE.match(text):
         return None
     cited, kept = [], []
@@ -616,6 +618,8 @@ def parse(answer, found, memory=None):
     shown = re.sub(r'[*_#`]+', '', shown).strip()
     if len(shown) > ANSWER_CHARS:
         shown = shown[:ANSWER_CHARS].rsplit(' ', 1)[0] + '…'
+    if said and not cited and not kept:  # beside the sentence that nobody knows who that is, never beside another answer
+        shown, cited, text = f'{said} {shown}', [by], text.replace(SHORT, '')
     picked = [found[n - 1] for n in cited]
     out = {'answer': shown, 'sources': [{k: s[k] for k in ('id', 'kind', 'title', 'from', 'at')} for s in picked]}
     if SHORT in text:  # what it read doesn't answer it all (machine/app/search_ask.py may look once more)
@@ -665,4 +669,4 @@ def ask(question, rows, run, lang='en', body=lambda text: text, scope=None, coun
         found.sort(key=lambda s: s['at'], reverse=bool(scope.get('newest')))  # oldest first: what was said, in order; what is new, newest first
         found.sort(key=lambda s: s['id'] not in (scope.get('named') or {}))  # from someone with the name asked about, first
         found.sort(key=lambda s: s['id'] in (scope.get('beyond') or {}))  # what is not from the place they named, last
-    return parse(run(prompt(question, found, lang, scope, memory, before, refers)), found, kept)
+    return parse(run(prompt(question, found, lang, scope, memory, before, refers)), found, kept, scope)

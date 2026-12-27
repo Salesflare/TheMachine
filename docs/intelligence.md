@@ -241,6 +241,9 @@ window read never pushes the real contact aside once the owner has dealt with th
   names more than two accounts (a bank, an invoicing service) passes on others', so there only the address counts.
 - Beside what the search finds for the question's subject, Ask reads at most four messages that only the question as they typed it, or the
   subject in another language, finds (`search_ask_typed`). They have places of their own, so nothing the subject found gives way.
+- Of someone nobody has as their "What they are to you" ("the roofer"), Ask passes on what a message says of them only beside the sentence that it
+  doesn't know who that is, and with who wrote it and when (`machine/search/passed_on.py`). Code keeps it only from a message that names what they
+  are or one right beside it in the same chat, and what has to do with health, money or law only from the owner's own messages. Nothing of it is kept.
 - A name that only a lookalike has is not read as that person: Ask looks for it in everyone's messages.
 - A prepared email to a lookalike address is checked before it is saved (`lookalike.problems`): a check about their
   message goes to the person at the address on record instead.

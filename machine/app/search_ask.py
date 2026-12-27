@@ -72,6 +72,7 @@ MAILBOX_FOUND = 5     # messages from each
 MAILBOX_SECONDS = 15  # for all of it; slower, and it says those couldn't be searched
 MAILBOX_WORDS = 4     # of the subject's words
 MAYBE, NAMESAKES, MAYBE_REST = 5, 4, 6  # people someone asked about may be, those by last name alone, and other messages read with theirs
+NAMING, BY_NAMING = 4, 4  # messages that name what someone nobody knows is, and those right beside them in a chat (search_ask_naming)
 SIGN_ROWS, SIGNS_EACH, THEIRS_EACH = 40, 2, 3  # messages looked at for who that is; of each one, those that may show it and those about the subject
 WAITING = 8           # first answers whose mailbox search still runs, kept for the page to ask on
 BROWSING = search_ask.BROWSING  # pages and searches from Browser history a question reads at most, beside the messages
@@ -815,7 +816,7 @@ class SearchAskApp:
             have = {r['id'] for r in shown}
             on = {r['id'] for r in rows if not about or any(names({w}, r) for w in name_words(about))}
             scope.update(named={}, none=False, weighed=(have | {r['id'] for r in rows}) - on)  # weighed: read only to see who it is
-            return shown + [r for r in rows if r['id'] not in have][:MAYBE_REST], scope
+            return self.search_ask_naming(scope, plan, about, area, days, only, shown + [r for r in rows if r['id'] not in have][:MAYBE_REST]), scope
         if only and not theirs(rows):
             latest = theirs(recent)[:search_ask.SCOPED_SOURCES]
             scope['newest'] = bool(latest and not days)
@@ -830,7 +831,37 @@ class SearchAskApp:
         scope['named'] = {r['id']: sender_name(_meta(r)) for r in theirs(rows)}
         scope['mentioned'] = any(names(asked, r) for r in rows if r['id'] not in scope['named'])
         scope.setdefault('none', not rows)
+        if scope['relation'] and not scope['named']:
+            rows = self.search_ask_naming(scope, plan, about, area, days, only, rows)
         return rows, scope
+
+    def search_ask_naming(self, scope, plan, about, area, days, only, rows):
+        """The rows with the messages that have a word for what someone nobody knows is (plan['signs']: "roofer", in the question's language and in
+        English), at most NAMING of them, and what was said right beside those in the same chat: the only ones the answer may pass
+        something on from (scope['naming'], scope['by_naming']: their ids; machine/search/passed_on.py). Bulk mail is none."""
+        accounts, signs = self.search_ask_within(area, only), [w for s in (*(plan.get('signs') or ()), scope['means']) for w in [name_words(s)] if w]
+        if not accounts or not signs:
+            return rows
+        words = ' '.join([about, *(plan.get('words') or ())]).strip()
+        with self.store.connect() as db:
+            found = embeddings.fts_ids(db, accounts, ' '.join(w for s in signs for w in s), SIGN_ROWS, kinds=list(graph.MESSAGE_KINDS))
+            place = {e: n for n, e in enumerate(embeddings.fts_ids(db, accounts, words, FOUND_IN_DAYS))} if words else {}
+        have = {r['id']: r for r in rows}
+        naming = [r for r in {**{r['id']: r for r in self.search_ask_event_rows(found, area)}, **have}.values()
+                  if r['kind'] in graph.MESSAGE_KINDS and any(names(s, r) for s in signs) and not related_noise(r) and (not days or self.search_ask_in(r, days))]
+        naming.sort(key=lambda r: r['occurred_at'], reverse=True)
+        naming.sort(key=lambda r: r['id'] not in place)  # about the subject first, then the newest
+        naming = naming[:NAMING]
+        with self.store.connect() as db:
+            beside = [r for r in ask_people.beside(db, lambda ids: self.search_ask_event_rows(ids, area), [r for r in naming if ask_people.chat_of(r)], {r['id'] for r in naming})
+                      if not ask_people.says_nothing(r)][:BY_NAMING]
+        scope.update(naming=[r['id'] for r in naming], by_naming=[r['id'] for r in beside])
+        more = {r['id'] for r in [*naming, *beside]} - set(have)
+        if more:
+            scope['none'] = False
+        if 'weighed' in scope:
+            scope['weighed'] |= {i for i in more if i not in place}
+        return rows + [r for r in naming if r['id'] not in have] + [{**r, 'near': True} for r in beside if r['id'] not in have]
 
     def search_ask_maybe(self, plan, about, area, days, only, mine):
         """([{'id', 'name', 'ids', 'label', 'namesake'}], rows): who a relation nobody has a label for may be, for the answer's turn to weigh, and
