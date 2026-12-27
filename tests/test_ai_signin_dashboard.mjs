@@ -15,7 +15,7 @@ const T=(k,...a)=>{let s=words[k]||k;for(const x of a)s=s.replace('{}',x);return
 const DEVICE='https://auth.openai.com/codex/device',CLAUDE='https://claude.ai/oauth/authorize?code=true&client_id=stand-in';
 const now=Date.now(),ago=m=>new Date(now-m*6e4).toISOString(),MANAGE='https://account.example/setup';
 const need=p=>({id:p+'-signed-out',text:`${p==='claude'?'Claude':'ChatGPT'} is signed out, so nothing new gets checked or prepared.`,url:MANAGE+'?step=model#model',action:'Sign in again',sheet:p,stay:true});
-let needs=[need('chatgpt')],state={state:'none'},next=null,status=200,posts=[],tests=[],hops=[],test=null,testing=null,mark='first',hang=0,own=null;
+let needs=[need('chatgpt')],state={state:'none'},next=null,status=200,posts=[],tests=[],hops=[],test=null,testing=null,mark='first',hang=0,own=null,broken=0;
 const answer=()=>({suggestions:[{id:'a1'.repeat(8),title:'Answer Dana about the workshop on Thursday',body:'Dana asks whether fourteen chairs are enough.',status:'pending',scope:'work',created_at:ago(40),event_ids:[1],source_line:'Gmail'}],
  promises:[],suggestion_counts:{pending:1},decisions:[],analyses:[],deliveries:[],review_health:{last_completed:ago(4)},review_runs:[],review_live:{runs:[]},reviews_on:true,check:{reviewed:ago(4),waiting:0},setup_hints:[],
  connectors:[{id:'mail',service:'gmail',email:'robin@larkspur.example',display_name:'Gmail',status:'ok'}],manage_url:MANAGE,needs_you:needs,chatgpt_own:own,ai_test:testing,
@@ -27,7 +27,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   try{const b=await readFile(file),ext=url.pathname.split('.').pop();res.setHeader('Content-Type',{svg:'image/svg+xml',png:'image/png',woff2:'font/woff2'}[ext]||'application/octet-stream');res.end(b)}catch{res.statusCode=404;res.end()}return}
  if(url.pathname==='/api/i18n'||url.pathname.startsWith('/i18n')){res.end(JSON.stringify(words));return}
  if(url.pathname==='/_machine/account-hop'){hops.push(body);res.setHeader('Content-Type','text/html');res.end('<title>account</title>');return}
- if(url.pathname==='/_machine/ai-signin'){res.statusCode=status;if(status!==200){res.end('');return}
+ if(url.pathname==='/_machine/ai-signin'){res.statusCode=status;if(status!==200||broken&&req.method==='POST'){if(status===200)res.statusCode=502;res.end('<h1>Bad gateway</h1>');return}
   if(req.method==='POST'){const b=JSON.parse(body);posts.push(b);if(b.do==='stop')state={state:'none'};else if(next){state=next;next=null}else if(b.do==='start')state={state:'starting'}}
   if(hang&&req.method==='POST'){hang--;return}  // the connection dropped: it got there, no answer ever comes back
   res.end(JSON.stringify({provider:url.searchParams.get('p'),...state,...state.state==='none'?{}:{mark}}));return}
@@ -115,7 +115,19 @@ try{
    state={state:'none'};next={state:'code',code:'QX7K-M42TD',url:DEVICE};hang=1;posts=[];await page.evaluate(()=>refresh());await line.click();await open.waitFor({timeout:30000});assert.equal(posts.length,1);await press('Close').click();await sheet.waitFor({state:'hidden'})}
   // too many codes, and an account without this: its own page, as before
   needs=[need('chatgpt')];await page.evaluate(()=>refresh());state={state:'none'};next={state:'wait'};await line.click();await says('That was a lot of new codes. Try again in an hour.');await press('Close').last().click();
-  status=404;await line.click();await settled(()=>hops,['to=ai'],'goes to the account pages');
+  status=404;await line.click();await settled(()=>hops,['to=ai'],'goes to the account pages');await page.waitForURL('**/account-hop');
+  // an account that answers with an error page: tried again, then its own page is offered; never "You're offline", which only the browser knows
+  const away=sheet.getByRole('button',{name:T('Manage on your account'),exact:true}),down=sheet.getByText(T('Can’t reach your account right now.'),{exact:true});
+  const never=async()=>assert.equal(await sheet.getByText(T('You’re offline. This goes on by itself once you’re back.')).count(),0);
+  hops=[];status=502;await page.goto(base+'/');await line.click();await down.waitFor({timeout:20000});await never();await shot('14-account-down');
+  // it answers again: the sheet goes on by itself
+  state={state:'none'};next={state:'code',code:'QX7K-M42TD',url:DEVICE};status=200;await open.waitFor({timeout:15000});await away.waitFor({state:'hidden'});
+  // the same with a code in view: the code stays
+  status=503;await down.waitFor({timeout:20000});await sheet.getByText('QX7K-M42TD').waitFor();await never();await shot('15-account-down-code');
+  // a no from the account: Try again, and its own page
+  status=200;state={state:'failed',error:'Your Machine is not running right now.'};await press('Try again').waitFor({timeout:15000});await shot('16-failed');await away.click();await settled(()=>hops,['to=ai'],'failed: the account pages');await page.waitForURL('**/account-hop');
+  // only the start gets an error page: offered as well
+  hops=[];state={state:'none'};broken=1;await page.goto(base+'/');await line.click();await down.waitFor({timeout:20000});await away.click();await settled(()=>hops,['to=ai'],'a start: the account pages');await page.waitForURL('**/account-hop');broken=0;
   await browser.close()}  // each its own: a second context in the same one sometimes hung
  assert.deepEqual(errors,[]);console.log('ok');
 }finally{await browser?.close();server.close()}

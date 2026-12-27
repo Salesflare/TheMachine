@@ -72,7 +72,8 @@ async function asCall(s,body){
  if([401,404].includes(r.status))return {state:'away'};
  const v=await asSoon(r.json()).catch(()=>null);if(!v?.state)throw Object.assign(Error(v?.error||'unavailable'),{offline:!v?.error});return v}
 // Asks how it stands (or starts, or hands Claude's code on) and draws it; null when nothing answered
-async function asAsk(s,body,first){try{const v=await asCall(s,body);if(aiSi!==s)return v;s.off=false;s.fails=0;
+async function asAsk(s,body,first){try{const v=await asCall(s,body);if(aiSi!==s)return v;s.off=false;if(!s.again||v.state!=='none')s.fails=s.down=0;  // a start that keeps failing counts on
+
   if(v.mark&&s.v.mark&&v.mark!==s.v.mark)s.opened=s.no=false;  // a newer attempt, from another tab: its own page and code first
   if(v.state==='away'){s.gone=1;asKept(null);$('#ai-sheet').close();asAway();return v}
   if(first&&v.state==='done')return v;
@@ -81,8 +82,10 @@ async function asAsk(s,body,first){try{const v=await asCall(s,body);if(aiSi!==s)
   if(v.state==='none'){if(!first&&!s.again)s.v={state:'stopped'}}else s.v=v.state==='link'&&s.no?{...v,refused:true}:v;if(v.state==='done')asDone(s);asDraw();return v}
  catch(e){if(aiSi!==s)return null;
   // an answer that says no (the Machine isn't running, not in the demo): that, with Try again. No answer: offline
-  if(navigator.onLine&&!e.offline&&!(e instanceof TypeError)){s.off=false;s.v={state:'failed',error:e.message};asDraw();return s.v}
-  s.fails=(s.fails||0)+1;s.off=!navigator.onLine||s.fails>1||!!body;asDraw();return null}}
+  if(navigator.onLine&&!e.offline&&!(e instanceof TypeError)){s.off=s.down=false;s.v={state:'failed',error:e.message};asDraw();return s.v}
+  // Offline only when this browser is. Else our side answered with an error, or not at all: tried again, and from the
+  // third time on (at once for a pasted code) it says so, with the account's page (asDown)
+  s.fails=(s.fails||0)+(e.message==='no answer'?2:1);s.off=!navigator.onLine;s.down=!s.off&&(s.fails>2||body?.do==='code');asDraw();return null}}
 async function asStart(s){s.v={state:'starting'};s.opened=s.back=false;s.first=false;s.test=s.say=s.no=null;s.since=Date.now();s.busy=1;asKeep();asDraw();
  const v=await asAsk(s,{do:'start',...s.p==='claude'?{renew:true}:{}});s.busy=0;if(s.quit)asStop(s,v);if(aiSi===s){s.again=!v;asPoll(s)}}
 // Not now, for the attempt this sheet showed only; one still being started ends as soon as it says which it is
@@ -113,8 +116,12 @@ const asLink=(act,label)=>html`<button type="button" class="link" data-as="${act
 const asOut=(href,label)=>html`<a href="${href}" target="_blank" rel="noopener">${label}&nbsp;↗</a>`;
 // The plan's own switch for codes: only when OpenAI refuses one, and where it is on each kind of plan
 const asRefused=()=>html`<details><summary>${t('OpenAI turns the code down?')}</summary><dl><div><dt>${t('Personal plan')}</dt><dd>${t('Turn on device code sign-in, at the bottom of ChatGPT’s security settings.')} ${asOut(AS_SECURITY,t('Open security settings'))}</dd></div><div><dt>${t('Business or Enterprise')}</dt><dd>${t('Turn on device code authentication under Codex Local, in your workspace’s permissions.')} ${asOut(AS_WORKSPACE,t('Open workspace permissions'))}<br>${t('Not the admin?')} ${asOut(AS_HELP,t('Show them how'))}</dd></div></dl></details>`;
+const asAccount=go=>state.manage_url?go('account',t('Manage on your account')):'';
+// Our side doesn't answer: with a code in view a line above it, else this is the step
+const asDown=go=>html`<p class="as-off" role="status">${state.manage_url?t('Can’t reach your account right now.'):t('Can’t reach your Machine right now. Try again in a moment.')}</p>${asAccount(go)}`;
 function asBody(s){const v=s.v,n=AS_NAME[s.p],later=html`<div class="as-more">${asLink('stop',t('Not now'))}</div>`;
  if(s.p==='own')return asOwn();
+ if(s.down&&!/code|link/.test(v.state))return html`${asDown(asGo)}${later}`;
  if(s.test||v.state==='done'){
   if(s.p==='codex')return html`<p role="status">${t('Codex is signed in. Hand a coding to-do to Codex to use it.')}</p>${asGo('close',t('Done'))}`;
   const say={works:t('It works. Your {} is doing the work.',n),limit:t('Your sign-in works. Only its limit is reached.'),included:t('Signed in. Your {} takes over from Included AI by itself.',n)}[s.say];
@@ -130,7 +137,7 @@ function asBody(s){const v=s.v,n=AS_NAME[s.p],later=html`<div class="as-more">${
  if(v.state==='expired')return html`<p role="status">${s.p==='claude'?t('This sign-in ran out. Start a new one to go on.'):t('This code ran out. Get a new one to go on.')}</p>${asGo('start',s.p==='claude'?t('Start again'):t('Get a new code'))}${s.p==='claude'?'':asRefused()}${later}`;
  if(v.state==='wait')return html`<p role="status">${t('That was a lot of new codes. Try again in an hour.')}</p>${asGo('close',t('Close'))}`;
  if(v.state==='missing')return html`<p>${t('Codex isn’t on this computer yet. Install it in a terminal, then try again.')}</p><pre class="signin-command">npm install -g @openai/codex</pre><div class="as-more"><button type="button" class="link" data-copy-command="npm install -g @openai/codex">${t('Copy command')}</button></div>${asGo('start',t('Try again'))}`;
- if(['failed','stopped'].includes(v.state))return html`<p role="status">${v.state==='failed'&&v.error?t(v.error):t('The sign-in didn’t finish. Try again.')}</p>${asGo('start',t('Try again'))}${s.p==='claude'?'':asRefused()}${later}`;
+ if(['failed','stopped'].includes(v.state))return html`<p role="status">${v.state==='failed'&&v.error?t(v.error):t('The sign-in didn’t finish. Try again.')}</p>${asGo('start',t('Try again'))}${s.p==='claude'?'':asRefused()}<div class="as-more">${asAccount(asLink)}${asLink('stop',t('Not now'))}</div>`;
  return s.off?later:html`${asWait(s.p==='claude'?t('Getting your sign-in from Claude…'):t('Getting a sign-in code from OpenAI…'))}${later}`}
 // The Machine's own ChatGPT sign-in: ChatGPT's page comes back by itself where The Machine's app or the Machine's own computer hears it, else its address is pasted here
 function asOwn(){const c=state.chatgpt_own||{};
@@ -141,7 +148,7 @@ function asOwn(){const c=state.chatgpt_own||{};
  return html`<p>${t('Say yes on ChatGPT’s page.')}</p>${paste?html`<label>${t('After you say yes, your browser shows a page that doesn’t open. That’s right. Copy that page’s address and paste it here:')}<input type="text" data-as-address autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1…"></label>`:''}${asWait(t('Waiting for ChatGPT…'))}<div class="as-more">${asLink('own',t('Try again'))}${paste?'':asLink('paste',t('Paste the address'))}${asLink('cancel',t('Cancel'))}</div>`}
 function asDraw(){const s=aiSi,d=$('#ai-sheet');if(!s||!d)return;
  const n=AS_NAME[s.p],again=s.p==='chatgpt'||s.p==='claude',c=state.chatgpt_own,done=s.say==='works'||s.say==='limit'||s.say==='included';
- const h=html`<form method="dialog"><div class="snooze-heading"><h2 id="as-title">${again||s.p==='own'&&(c?.ended||c?.dead)?t('Sign in to {} again',n):t('Sign in to {}',n)}</h2><button aria-label="${t('Close')}">×</button></div></form><div class="as-body">${s.off&&!done?html`<p class="as-off" role="status">${t('You’re offline. This goes on by itself once you’re back.')}</p>`:''}${asBody(s)}</div>`;
+ const h=html`<form method="dialog"><div class="snooze-heading"><h2 id="as-title">${again||s.p==='own'&&(c?.ended||c?.dead)?t('Sign in to {} again',n):t('Sign in to {}',n)}</h2><button aria-label="${t('Close')}">×</button></div></form><div class="as-body">${s.off&&!done?html`<p class="as-off" role="status">${t('You’re offline. This goes on by itself once you’re back.')}</p>`:s.down&&/code|link/.test(s.v.state)?asDown(asLink):''}${asBody(s)}</div>`;
  if(d.dataset.shown===h.s)return;const typed=d.querySelector('input')?.value,held=d.contains(document.activeElement)&&document.activeElement.tagName==='INPUT',open=d.querySelector('details')?.open;
  d.dataset.shown=h.s;setHTML(d,h);const f=d.querySelector('input');if(f&&typed)f.value=typed;if(f&&held)f.focus();if(open&&d.querySelector('details'))d.querySelector('details').open=true}
 const asCopy=text=>{try{navigator.clipboard?.writeText(text).catch(()=>{})}catch{}};
@@ -150,12 +157,13 @@ async function asClick(e){const s=aiSi,b=e.target.closest('[data-as]');if(!s||!b
  if(act==='close'||act==='stop')asKept(null);
  if(act==='close')return $('#ai-sheet').close();
  if(act==='stop'){if(s.busy)s.quit=1;else asStop(s,s.v);return $('#ai-sheet').close()}
+ if(act==='account'){s.gone=1;$('#ai-sheet').close();return asAway()}
  if(act==='start')return asStart(s);
  if(act==='test')return asTest(s,true);
  if(act==='paste'){s.paste=true;asDraw();$('#ai-sheet input')?.focus();return}
  if(b.disabled)return;b.disabled=true;
  try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});$('#ai-sheet').close()}else{cgTried=true;await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;asDraw();chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}
 async function asSubmit(e){const f=e.target.closest('[data-as-code]'),s=aiSi;if(!f)asKept(null);if(!f||!s)return;e.preventDefault();const code=f.elements.code.value.trim();if(!code)return f.elements.code.focus();
- f.elements.code.value='';const link=s.v;s.v={...s.v,state:'checking'};asDraw();if(!await asAsk(s,{do:'code',code,mark:link.mark})&&aiSi===s){s.v=link;asDraw();toast(t('Offline. Paste the code again once you’re back.'),true)}asPoll(s)}
+ f.elements.code.value='';const link=s.v;s.v={...s.v,state:'checking'};asDraw();if(!await asAsk(s,{do:'code',code,mark:link.mark})&&aiSi===s){s.v=link;asDraw();toast(s.off?t('Offline. Paste the code again once you’re back.'):t('Can’t reach your account right now. Try again.'),true)}asPoll(s)}
 // ChatGPT's answer holds a one-time code: only to the Machine, never shown again
 async function asAnswer(f){const text=f.value.trim();f.value='';if(aiSi)aiSi.paste=true;await cgAnswer(text);asDraw();chatgptAsk()}
