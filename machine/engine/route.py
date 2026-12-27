@@ -26,7 +26,7 @@ from pathlib import Path
 import chat_model
 import model_fallback
 import models
-from machine import chatgpt_plan, feature_flags, openclaw_gateway, openclaw_off
+from machine import answer_size, chatgpt_plan, feature_flags, openclaw_gateway, openclaw_off
 from machine.credentials import openclaw_side
 from machine.engine import claude_program, thinking, trial
 from machine.engine.trial import AT_HOME
@@ -202,6 +202,15 @@ def at_home(address):
         return urllib.parse.urlsplit(str(address or '')).hostname == 'localhost'
 
 
+def room(config, found, provider, model, unsaid=WINDOW):
+    """How many tokens this model takes at once here, as OpenClaw goes by it: the model's own size and the owner's lower limit
+    (contextTokens, of the model or of all runs), or the size OpenClaw's catalog has. unsaid: when nobody says it."""
+    entry = ((found.get('models') or {}).get('providers') or {}).get(provider)
+    listed = next((m for m in (entry.get('models') if isinstance(entry, dict) else None) or [] if isinstance(m, dict) and m.get('id') == model), {})
+    said = answer_size.sizes(listed) or answer_size.known(config.get('openclaw_package_dir'), provider, model)
+    return int(min([*said, *answer_size.main_model(found)[1]] if said else [unsaid, *answer_size.main_model(found)[1]]))
+
+
 def own_entry(config, found, entry, provider, model, asked=None):
     """The route of a provider that openclaw.json describes: Included AI, or one the owner added."""
     listed = next((m for m in entry.get('models') or [] if isinstance(m, dict) and m.get('id') == model), {})
@@ -220,8 +229,7 @@ def own_entry(config, found, entry, provider, model, asked=None):
     if way == 'completions':  # those we know better by their address; on this computer it says nothing, Ollama's is anyone's there
         host = urllib.parse.urlsplit(address).hostname
         way = next((known for known, url, _ in PROVIDERS.values() if url.startswith('https:') and urllib.parse.urlsplit(url).hostname == host), way)
-    window = listed.get('contextWindow') or (AT_HOME if way == 'ollama' else WINDOW)
-    return Route(address, key, model, provider, int(window), thinking.effort(config, provider, model, asked, way, listed), way, headers,
+    return Route(address, key, model, provider, room(config, found, provider, model, AT_HOME if way == 'ollama' else WINDOW), thinking.effort(config, provider, model, asked, way, listed), way, headers,
                  sized=bool(listed.get('contextWindow')))
 
 
@@ -242,7 +250,7 @@ def signed_in(config, model, background, refused=None, asked=None):
     effort = thinking.effort(config, 'openai', model, asked, 'chatgpt')
     if effort in ('max', thinking.ELSEWHERE):
         return None
-    return Route(PROVIDERS['openai'][1], token, model, 'openai', effort=effort, api='chatgpt', client=client)
+    return Route(PROVIDERS['openai'][1], token, model, 'openai', room(config, settings(config), 'openai', model), effort, 'chatgpt', client=client)
 
 
 def through_key(config):
@@ -283,7 +291,7 @@ def through_openclaw(config, model, asked=None):
             except (OSError, ValueError, AttributeError):
                 can = False
             _there[address] = (time.monotonic(), can)
-    return Route(address, key, model, 'openai', effort=effort) if can else None
+    return Route(address, key, model, 'openai', room(config, settings(config), 'openai', model), effort) if can else None
 
 
 def route(config, provider=None, model=None, background=True, asked=None):
@@ -336,7 +344,7 @@ def way_to(config, provider=None, model=None, background=True, asked=None):
     own = own or (through_openclaw(config, model, asked) if provider == 'openai' and not pinned else None)  # the route can't say which sign-in
     way, address, names = PROVIDERS[provider]
     key = '' if own else stored(config, found, provider, names)
-    return own or (Route(address, key, model, provider, effort=thinking.effort(config, provider, model, asked, way), api=way) if key else None)
+    return own or (Route(address, key, model, provider, room(config, found, provider, model), thinking.effort(config, provider, model, asked, way), way) if key else None)
 
 
 def more_there(config, background=True):
