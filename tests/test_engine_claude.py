@@ -262,6 +262,60 @@ class ClaudeTest(test_own_loop.Base):
         self.assertIn('Not Steven.', json.dumps(fake.asked[2]['messages'][-1]))
         self.assertEqual([i['text'] for i in self.kept() if i['type'] == 'message'], ['Do it', 'Only before March.', 'All done.', 'Not Steven.', 'Now for March.'])
 
+    def messages(self):
+        return [i['text'] for i in self.kept() if i['type'] == 'message']
+
+    def test_two_as_the_last_answer_ends(self):
+        """The program gives its model both in one, and says so of the two together: it went on hearing nothing until its time was up."""
+        fake, done = self.hearing(['All done.'], ['Now for March.'], says={1: ['Only before March.', 'Not Steven.']})
+        self.assertEqual((done.status, done.text, len(fake.asked)), ('ok', 'Now for March.', 2))
+        self.assertEqual(self.messages(), ['Do it', 'All done.', 'Only before March.', 'Not Steven.', 'Now for March.'])
+
+    def test_words_in_a_question_that_failed_are_not_read(self):
+        """The program says what is in its question before it asks. Without an answer nobody read it, and the next run has it."""
+        for says, script in (({'events': ['Not Steven.']}, ([asks()], *[(401, 'no')] * 3)), ({1: ['Not Steven.']}, (['All done.'], *[(401, 'no')] * 3))):
+            with self.subTest(says):
+                fake, done = self.hearing(*script, says=says)
+                self.assertEqual(done.status, 'error')
+                self.assertIn('Not Steven.', json.dumps(fake.asked[-1]['messages'][-1]))
+                self.assertNotIn('Not Steven.', self.messages())
+                self.tearDown()
+                self.setUp()
+
+    def lines(self, *said, words=('Not Steven.',)):
+        """What a run tells of these lines of the program's, in just this order: no process, nothing that depends on how busy it is here."""
+        out = []
+        turn = claude_program.Turn('r1', {'message': 'Do it', 'tools': [], 'rounds': 9, 'route': {'model': 'opus'}, 'hears': True}, out.append)
+        turn.proc = mock.Mock(pid=0)
+        turn.clear, turn.spoken = True, True
+        self.enterContext(mock.patch.object(claude_program.Turn, 'kill'))
+        for one in words:
+            turn.hears(one)
+        for one in said:
+            turn.said(one)
+        self.addCleanup(turn.end, 'aborted')
+        return turn, lambda: [i['text'] for line in out if line['type'] == 'items' for i in line['items']], lambda: [line['status'] for line in out if line['type'] == 'done']
+
+    def test_said_to_be_asked_right_before_the_end(self):
+        """Its words are out of its hands and no answer has them yet: the run doesn't end on what it answered before."""
+        event = lambda kind, **more: {'type': 'stream_event', 'event': {'type': kind, **more}}  # noqa: E731
+        answer = lambda text: [event('message_start', message={'model': 'opus'}), {'type': 'assistant', 'message': {'content': [{'type': 'text', 'text': text}]}},  # noqa: E731
+                               event('message_delta', delta={'stop_reason': 'end_turn'}), event('message_stop')]
+        replay, result = {'type': 'user', 'isReplay': True, 'message': {'content': 'Not Steven.'}}, {'type': 'result', 'is_error': False}
+        turn, texts, ends = self.lines(*answer('All done.'), replay, result)
+        self.assertEqual((texts(), ends()), (['All done.'], []))
+        for one in (*answer('Without him.'), result):
+            turn.said(one)
+        self.assertEqual((texts(), ends()), (['All done.', 'Not Steven.', 'Without him.'], ['ok']))
+        # it goes instead, or stands still: unread, so the next run has it
+        with mock.patch.object(claude_program, 'NEXT', 0.05):
+            turn, texts, ends = self.lines(*answer('All done.'), replay, result)
+            self.wait_for(ends)
+        self.assertEqual((texts(), ends()), (['All done.'], ['lost']))
+        # in the middle of an answer: it is in the one after that
+        turn, texts, ends = self.lines(*answer('All done.')[:2], replay, *answer('All done.')[2:], result, *answer('Without him.'), result)
+        self.assertEqual((texts(), ends()), (['All done.', 'Not Steven.', 'Without him.'], ['ok']))
+
     def test_what_never_reached_the_program_is_not_kept_as_read(self):
         """It ends as its first words are written: they can hold a message of the owner's, which then still waits."""
         with mock.patch.object(claude_program.Turn, 'write', side_effect=BrokenPipeError):
