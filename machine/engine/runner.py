@@ -57,7 +57,7 @@ def instructions(config, now, kind=kinds.KINDS['preparation'], switched=None):
             return ''
         return f'\n\n## {heading}\n' + (text if len(text) <= limit else text[:limit] + '\n[…shortened]')
     workspace = Path((config or {}).get('openclaw_workspace') or Path.home() / '.openclaw' / 'workspace').expanduser()
-    guides = {f'docs/{name}.md': (ROOT / 'docs' / f'{name}.md', f'docs/{name}.md', 40_000) for name in ('submitting-a-connector', 'adding-a-source')}
+    guides = {path: (ROOT / path, path, 40_000) for path in ('docs/submitting-a-connector.md', 'docs/adding-a-source.md')}
     parts = {**guides, 'PREPARATION.md': (ROOT / 'PREPARATION.md', 'Preparation rules', 30_000),
              'AGENTS.md': (ROOT / 'AGENTS.md', 'Assistant instructions (AGENTS.md, the parts for reviews)', 50_000, rules.for_reviews), 'USER.md': (workspace / 'USER.md', 'About the owner (USER.md)', OWNER_LIMIT)}
     has = {tool['name'] for tool in tools.tools_for(kind, switched)}

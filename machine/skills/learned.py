@@ -504,7 +504,8 @@ def opened(db, job_id):
     without an error, also those of earlier runs in the same session (a Try again goes on with what that one read). A
     skill that was only in the prompt's list isn't in it, and neither is a version written after it was opened."""
     folder = re.compile(r'(?:^|[/"\'\s])' + re.escape(skills.FOLDER) + r'/([a-z0-9-]+)/SKILL\.md')
-    calls = db.execute(f"""SELECT c.tool,c.params,c.started_at FROM preparation_calls c JOIN preparation_runs r ON r.job_id=c.job_id
+    # CROSS JOIN: the session's few runs first, then their calls. The other way round every call there ever was is read, hundreds of MB
+    calls = db.execute(f"""SELECT c.tool,c.params,c.started_at FROM preparation_runs r CROSS JOIN preparation_calls c ON c.job_id=r.job_id
         WHERE r.session_job_id=(SELECT session_job_id FROM preparation_runs WHERE job_id=?) AND c.finished_at IS NOT NULL AND c.error IS NULL
         AND c.tool IN ({','.join('?' * len(OPENING))}) ORDER BY c.started_at""", (str(job_id), *OPENING)).fetchall()
     out = {}

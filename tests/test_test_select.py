@@ -103,7 +103,7 @@ class Selection(unittest.TestCase):
         for path in ('docs/code-map.md', 'docs/help/routines.md'):
             got = picked(path)
             self.assertIsNotNone(got)
-            self.assertLess(len(got), 150, path)
+            self.assertLess(len(got), 170, path)  # the engine's own among them: its connector writer makes help articles (connector_builds.py)
         reads = lambda text: select.reads_doc(text, 'docs/code-map.md')  # noqa: E731
         for text in ("ROOT / 'docs' / 'code-map.md'", "(ROOT / 'docs').glob('*.md')", "'docs/' + name", "for folder in ('docs', 'site'):"):
             self.assertTrue(reads(text), text)
