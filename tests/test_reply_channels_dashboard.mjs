@@ -6,6 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {dashboardPage} from './dashboard-page.mjs';
 import {checkAlign} from './align_audit.mjs';
 import {inkAudit} from './ink_audit.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Every channel The Machine sends on (email, WhatsApp, LinkedIn, Telegram, Signal, Teams, Intercom, Slack) opens in the
@@ -92,7 +93,7 @@ try{
     await page.evaluate(()=>sendGo());await shot('sending');
    }finally{release();sendGate=null}
    await r;await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-error').textContent));
-   assert.equal(await button.getAttribute('aria-label'),'Send');assert.ok(await button.isEnabled())};
+   await settled(()=>button.getAttribute('aria-label'),'Send','the answer is in');assert.ok(await button.isEnabled())};  // the words above can still be the last send's
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.waitForFunction(()=>typeof state!=='undefined'&&state&&!document.querySelector('#tab-inbox').hidden);
   await page.evaluate(()=>document.querySelector('#tab-inbox').click());
