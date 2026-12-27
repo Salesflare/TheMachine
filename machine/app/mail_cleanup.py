@@ -24,8 +24,12 @@ of its own, each item with what this Machine may already do and never with more 
   asked for), Spam is the owner's own step: the row links to the mail in Gmail to mark it there (how: in_mail), and its
   sender is remembered as spam. Spam cleanup can be added with any mail account; with none, its template says so
   with Connect mail (cleanup_spam_needs).
-Once every item is settled, the to-do is done by itself."""
+Once every item is settled, the to-do is done by itself.
+
+With `spam_auto` on (machine/routines/spam_auto.py), a Spam cleanup on the template's own words moves what is surely spam by itself
+(spam_auto_pass) and only asks about the rest, on one to-do for both areas (cleanup_area). Not spam on its card puts a mail back."""
 import base64
+import datetime as dt
 import http.client
 import ipaddress
 import json
@@ -45,7 +49,7 @@ from machine.setup import browser_login
 from machine.help import chat as help_chat
 import model_service
 import i18n
-from machine.routines import mail_cleanup
+from machine.routines import mail_cleanup, spam_auto
 from machine.sources import ms_graph
 import next_actions
 from machine.routines import offers as routine_offers
@@ -130,6 +134,7 @@ class CleanupTemplate(routine_templates.Template):
     ACTIONS = {
         'routine_cleanup': 'routine_cleanup_action',
         'routine_offer': 'routine_offer_action',
+        'spam_back': 'spam_back_action',
     }
     STEP = 'routine offers'
 
@@ -186,8 +191,21 @@ class CleanupTemplate(routine_templates.Template):
             own = mail_cleanup.own_sites(db, self.config)
             mail_cleanup.learn_marks(db, ids, self.routines_stamp(), own)  # the owner's own spam marks: plain code, no model
             since = self.cleanup_since(db, run['routine_id'])
-            found = mail_cleanup.spam_candidates(db, ids, since, own) if ids else []
+            by_itself = spam_auto.on(self.config) and not routines.is_test(run)
+            if by_itself:
+                spam_auto.ensure(db)
+                spam_auto.learn_back(db, ids, self.routines_stamp(), own)  # what they took out of spam themselves
+            found = mail_cleanup.spam_candidates(db, ids, since, own, spam_auto.TEXT if by_itself else mail_cleanup.SNIPPET) if ids else []
+            if by_itself:
+                found = spam_auto.fresh(db, found)
             examples = mail_cleanup.marked_examples(db, ids, own) if mail_cleanup.for_model(found) else []
+        if by_itself and found:
+            if mail_cleanup.for_model(found):
+                if self.routine_held(run):
+                    return True  # a next step
+                self.background_started()
+            self.routine_spawn(lambda _: self.spam_auto_pass(run, found, since, examples), run['id'])
+            return True
         if not mail_cleanup.for_model(found):  # the check before any model: nothing new for it to read
             self.cleanup_finish_run(run, key, mail_cleanup.picked_spam(found, []))  # senders said Spam about before: no model
             return True
@@ -201,16 +219,7 @@ class CleanupTemplate(routine_templates.Template):
         """The spam pass: one model call with only the new mail by unknown senders (no agent, no tools), its picks kept
         only from that mail. They become one to-do per area after the run is settled; none, or a reply that isn't one,
         settles the run as nothing new or didn't work. Mail it didn't settle is read again by the next run."""
-        ask = getattr(self, 'cleanup_spam_model', None)  # tests and the sandbox: (prompt) -> reply
-        prompt = self.cleanup_spam_prompt(found, since, examples)
-        try:
-            if ask:
-                reply = ask(prompt)
-            else:
-                model = background_model(self.config)
-                reply = model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=SPAM_TIMEOUT, purpose='spam_pass')
-        except help_chat.Unavailable:
-            reply = None
+        reply = self.cleanup_spam_ask(self.cleanup_spam_prompt(found, since, examples))
         picks = mail_cleanup.spam_reply(reply)
         stamp = self.routines_stamp()
         with self.store.connect() as db:
@@ -225,6 +234,116 @@ class CleanupTemplate(routine_templates.Template):
                 routines.report(db, run['id'], nothing=True, why=i18n.t('No spam'), stamp=stamp)
         if picked and not routines.is_test(run):  # what each Spam will do is asked after the transaction: no network inside it
             self.cleanup_spam_todos(run, run['id'], picked)
+
+    def cleanup_spam_ask(self, prompt):
+        """The spam pass's one model call: its reply, or None."""
+        ask = getattr(self, 'cleanup_spam_model', None)  # tests and the sandbox: (prompt) -> reply
+        if ask:
+            return ask(prompt)
+        model = background_model(self.config)
+        try:
+            return model_service.run(self.config, prompt, '/'.join(model) if model else None, timeout=SPAM_TIMEOUT, purpose='spam_pass')
+        except help_chat.Unavailable:
+            return None
+
+    # --- what goes by itself (machine/routines/spam_auto.py) --------------------------------------------------------------
+
+    def spam_auto_pass(self, run, found, since, examples=()):
+        """Senders marked before first, without a model; then the one call over the rest: what it is sure about and the code lets
+        go is moved, what is left is on the to-do. A reply that isn't one fails the run: the next one reads the rest again."""
+        again = self.cleanup_spam_ways([c for c in mail_cleanup.picked_spam(found, []) if c.get('pick') == 'go'])
+        moved, left = self.spam_auto_move([(c, 'again') for c in again if c['how'] != 'in_mail'])  # in_mail: just not asked again
+        items = left + self.cleanup_spam_ways([c for c in mail_cleanup.picked_spam(found, []) if c.get('pick') != 'go'])
+        if mail_cleanup.for_model(found):
+            reply = self.cleanup_spam_ask(spam_auto.prompt(found, since, examples, spam_auto.about(self.profile_lines_view())))
+            picks = mail_cleanup.spam_reply(reply)
+            if picks is None:
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    self.routine_failed(db, run['id'], 'no_result' if reply else 'runtime_error', self.routines_stamp())
+                return
+            sure, asked = spam_auto.judged(found, picks)
+            ways = {c['event']: c for c in self.cleanup_spam_ways(asked)}
+            with self.store.connect() as db:
+                own, rest = mail_cleanup.own_sites(db, self.config), spam_auto.resting(db, timeutil.clock())
+                go = [(ways[c['event']], kind) for c, kind in sure if kind not in rest and c['event'] in ways
+                      and ways[c['event']]['how'] != 'in_mail' and spam_auto.may(db, c, own)]
+            n, _ = self.spam_auto_move(go)
+            moved += n
+            with self.store.connect() as db:
+                gone = {c['event'] for c in ways.values()} - {c['event'] for c in spam_auto.fresh(db, list(ways.values()))}
+                gone -= {r[0] for r in db.execute("SELECT event_id FROM mail_spam_moved WHERE state='failed'")}
+            items += [c for e, c in ways.items() if e not in gone]
+        listed, missed, made, added = self.cleanup_todos(run, 'spam', items) if items else (0, 0, 0, 0)
+        said = [i18n.t('Moved {} spam emails.', moved)] if moved else []
+        if listed or missed:
+            said.append(self.cleanup_said('spam', listed, made, missed, added))
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if missed:
+                routines.finish(db, run['id'], 'failed', self.routines_stamp(), why=' '.join(said))
+            else:
+                routines.report(db, run['id'], text=' '.join(said), nothing=not said, why=None if said else i18n.t('No spam'), stamp=self.routines_stamp())
+
+    def spam_auto_move(self, items):
+        """Moves these ([(item, kind)]) to spam, at most what today still allows. Returns (how many, the items left to ask about)."""
+        moved, left = 0, []
+        for item, kind in items:
+            midnight = self.routines_now().replace(hour=0, minute=0, second=0, microsecond=0)
+            day = midnight.astimezone(dt.timezone.utc).isoformat()
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                claimed = spam_auto.claim(db, item, kind, timeutil.clock().isoformat(), day)
+            if not claimed:
+                left.append(item)
+                continue
+            try:
+                done = self.cleanup_mark(self.cleanup_account(item['account']), item)[0] == 'done'
+            except Exception as error:  # noqa: BLE001 - the mailbox said no: it is asked about instead
+                LOG.warning('spam move failed error=%s', type(error).__name__)
+                done = False
+            if done:
+                moved += 1
+                continue
+            left.append(item)
+            with self.store.connect() as db:
+                spam_auto.failed(db, item['event'])
+        return moved, left
+
+    def spam_moved_view(self):
+        """What it moved by itself, for the routine's card."""
+        with self.store.connect() as db:
+            spam_auto.ensure(db)
+            return spam_auto.moved(db, mail_cleanup.own_sites(db, self.config))
+
+    def spam_back_action(self, name, args, owner_dashboard):
+        """Not spam on a mail it moved: back in the inbox, and its sender is never moved again."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner does this, on the dashboard')
+        event = args.get('event')
+        with self.store.connect() as db:
+            spam_auto.ensure(db)
+            found = spam_auto.moved_row(db, event) if isinstance(event, int) else None
+        account = self.cleanup_account(found[0]['account_id']) if found else None
+        if not account:
+            raise OwnerError('That email is gone')
+        try:
+            self.cleanup_unmark(account, found[1])
+        except Exception as error:  # noqa: BLE001 - said to the owner, who can move it in their mailbox
+            LOG.warning('spam back failed error=%s', type(error).__name__)
+            raise OwnerError('Couldn’t move it back. Try again, or move it in your mailbox.') from None
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            spam_auto.back(db, event, timeutil.clock().isoformat())
+        return self.routines_view()
+
+    def cleanup_unmark(self, account, item):
+        """A mail it moved to spam, back in the inbox: this mail only."""
+        if next_actions.outlook(account):
+            ms_graph.call(self.config, credential, account, 'messages.move', {'id': item['message']}, body={'destinationId': 'inbox'}, write=True)
+            return
+        next_actions.ThreadSnooze(self.config, credential, gog_read).write(
+            account, 'gmail.users.messages.modify', {'userId': 'me', 'id': item['message']}, {'addLabelIds': ['INBOX'], 'removeLabelIds': ['SPAM']})
 
     def cleanup_finish_run(self, run, key, found=()):
         """A run with nothing for a turn: Newsletter cleanup's, or Spam cleanup's with no mail to read (found: only mail
@@ -477,7 +596,7 @@ class CleanupTemplate(routine_templates.Template):
         areas, missed = {}, 0
         for item in items:
             account = self.cleanup_account(item['account'])
-            area = todo_areas.area_of_account(account) if account else None
+            account, area = self.cleanup_area(account, key) if account else (None, None)
             if area:
                 areas.setdefault(area, (account, []))[1].append(item)
             else:
@@ -515,6 +634,15 @@ class CleanupTemplate(routine_templates.Template):
             listed += len(mine)
             made += 1
         return listed, missed, made, added
+
+    def cleanup_area(self, account, key):
+        """(account, area) a cleanup to-do is made under. Spam with `spam_auto` on: one to-do for every mailbox, a Personal one as soon
+        as one of them is personal, so a Work to-do still never lists personal mail and nothing of it is a Work Fleet's."""
+        if key == 'spam' and spam_auto.on(self.config):
+            home = next((a for a in self.cleanup_accounts() if todo_areas.area_of_account(a) == todo_areas.PERSONAL), None)
+            if home:
+                return home, todo_areas.PERSONAL
+        return account, todo_areas.area_of_account(account)
 
     def cleanup_add(self, area, items):
         """Spam for an area whose spam to-do still has an item open: on that to-do, as many as fit (MAX_ITEMS), with

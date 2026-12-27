@@ -64,7 +64,13 @@ TEMPLATES = {
              'rule': HOURLY, 'was': ('Every morning, one to-do with spam that got through. Mark each one as spam or not.',),
              'words': 'Find clear spam from unknown senders since the last run: cold sales pitches, scams, phishing and fake '
                       'invoices. Leave out newsletters I signed up for, receipts and real people. Put them in one to-do where '
-                      'I pick Spam or Not spam for each.'},
+                      'I pick Spam or Not spam for each.',
+             # the offer above the to-dos (machine/routines/offers.py): true with `spam_auto` on or off
+             'offer': 'Every hour, finds spam that got through and clears it with you.',
+             # with `spam_auto` on (machine/routines/spam_auto.py)
+             'auto': {'what': 'Every hour, moves obvious spam that got through to your spam folder. A to-do only for what may be worth a look.',
+                      'words': 'Find spam from unknown senders since the last run. Move what is surely spam to my spam folder. Put the '
+                               'rest in one to-do, with why it may be worth a look, where I pick Spam or Not spam for each.'}},
     'digest': {'name': 'Daily digest', 'what': 'Every morning, the few newsletter pieces worth your time, picked for what you care about.',
                'words': 'Read my newsletters since the last run and pick the few pieces most worth my time, for what I care about. '
                         'Put them in one to-do, each with one line on why it matters and a link to the original.'},
@@ -203,9 +209,20 @@ def _flat(text):
     return ' '.join(str(text or '').split())
 
 
-def words(key):
+def _now(key, config):
+    """A template as it works on this Machine: Spam cleanup says what it does by itself while `spam_auto` is on."""
+    t = TEMPLATES[key]
+    return t['auto'] if 'auto' in t and (config or {}).get('spam_auto') is True else t
+
+
+def what(key, config=None):
+    """What a template does, in the owner's language."""
+    return i18n.t(_now(key, config)['what'])
+
+
+def words(key, config=None):
     """A template's words in the owner's language: what its routine's card and Edit show while they are its own."""
-    return i18n.t(TEMPLATES[key]['words'])
+    return i18n.t(_now(key, config)['words'])
 
 
 def is_own(key, text):
@@ -214,7 +231,8 @@ def is_own(key, text):
     if key not in TEMPLATES:
         return False
     t = TEMPLATES[key]
-    return _flat(text) in {_flat(t['words']), _flat(words(key)), _flat(t['what']), *map(_flat, t.get('was', ()))}
+    return _flat(text) in {_flat(t['words']), _flat(words(key)), _flat(t['what']), *map(_flat, t.get('was', ())),
+                           *(_flat(x) for x in t.get('auto', {}).values()), *(_flat(i18n.t(x)) for x in t.get('auto', {}).values())}
 
 
 BOUND = ('discover', 'revisit')  # edited searches stay inside their template's source and evidence checks
@@ -241,7 +259,7 @@ def view(db, spam_needs=None, config=None):
     so with Connect mail. One the owner adds many times, each with its own setup (many: Second-hand finds, one routine
     per search), is never added: Add opens its setup (setup) every time."""
     live = {r[0] for r in db.execute("SELECT origin FROM routines WHERE origin LIKE 'template:%' AND state IN ('on','paused')")}
-    return [{'key': key, 'name': i18n.t(t['name']), 'what': i18n.t(t['what']), 'added': not t.get('many') and 'template:' + key in live,
+    return [{'key': key, 'name': i18n.t(t['name']), 'what': what(key, config), 'added': not t.get('many') and 'template:' + key in live,
              **({'needs': spam_needs} if key == 'spam' and spam_needs else {}), **({'setup': True} if t.get('many') else {})}
             for key, t in TEMPLATES.items() if shown(config, key)]
 

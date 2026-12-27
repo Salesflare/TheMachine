@@ -1,2 +1,6 @@
 /*@lazy*/
 .rt .actions button.ghost.rt-on{border-color:var(--c-line-strong)}.rt .actions:has(.rt-on){flex-wrap:wrap;row-gap:8px}
+.rt-moved ul{list-style:none;margin:6px 0 0;padding:0}.rt-moved li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--c-line)}
+.rt-moved-what{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}.rt-moved-what>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-moved-what span,.rt-moved-what small,.rt-moved-back{color:var(--c-text-3);font-size:var(--fs-sm)}.rt-moved-what:hover b,.rt-moved-what:focus-visible b{text-decoration:underline;text-underline-offset:3px}
+.rt-moved li>.ghost{flex:none;border:1px solid var(--c-line-strong);width:auto;min-height:32px;margin:0;padding:4px 10px;border-radius:999px;font-size:var(--fs-sm)}.rt-moved-back{flex:none}
