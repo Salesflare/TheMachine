@@ -77,7 +77,7 @@ from machine.app import shop_todos
 from machine.todos import recurring
 from machine.routines import changes as routine_changes
 from machine import talk_live
-from timeutil import local_tz, now
+from timeutil import clock as wall_clock, local_tz, now
 from machine import todo_areas
 from machine import owner_name
 from machine import todo_states
@@ -1411,6 +1411,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             from machine.engine import runner  # only with the flag: an app that has it off loads none of it
             self._own_loop = runner.Runner(self)
         return self.__dict__.get('_own_loop')
+
+    def stepped_back_view(self):
+        """Settings, Model: the kinds of work OpenClaw does for now, as they kept failing in our engine (machine/engine/steps_back.py)."""
+        if openclaw_off.on(self.config) or not feature_flags.ours_by_default(self.config):return []
+        from machine.engine import steps_back
+        with self.store.connect() as db:return steps_back.shown(db,self.config,wall_clock())
 
     def own_model(self, loop, request):
         """A start as our own engine gets it. `own_loop_terra`, off: with Included AI, a run the owner asked for goes on the model of the drafts made

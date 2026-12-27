@@ -660,6 +660,8 @@ class StatusApp:
             result['ai_test'] = test
         result['ai_training'] = getattr(self, 'ai_training', None)  # the plan's training switch: todo, done or na (ai_training.py)
         result['chat_model'] = self.chat_model_view()
+        if back := self.stepped_back_view():  # work our engine leaves to OpenClaw for now
+            result['stepped_back'] = back
         try:  # the limit banner: a usage limit reached, which one and when it resets
             result['model_pause'] = self.model_pause()
             if silent := self.silent_item(result['needs_you'], (result.get('review_health') or {}).get('last_completed'), result['model_pause']):
