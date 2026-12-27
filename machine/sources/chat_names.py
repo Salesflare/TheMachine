@@ -18,7 +18,7 @@ from machine.sources import doc_shared
 
 LOG = logging.getLogger('personal-assistant')
 KINDS = ('whatsapp.message', 'whatsapp.call', 'signal.message', 'telegram.message')
-ADDRESS = re.compile(r'[^\s@]+@(?:g\.us|s\.whatsapp\.net|c\.us|lid|newsletter|broadcast)')
+ADDRESS = re.compile(r'(?<![^\s@])[^\s@]{1,80}@(?:g\.us|s\.whatsapp\.net|c\.us|lid|newsletter|broadcast)')
 NUMBER = re.compile(r'\+?[0-9][0-9 ().-]{4,}')
 NOTHING, PLAIN, PARTLY, NAMED = range(4)
 MEMBERS = 3
