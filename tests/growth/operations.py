@@ -117,6 +117,26 @@ def arriving(app):
             'chat names, looking back': lambda: settle({'names_back': 400}, lambda chats: {})}
 
 
+def drains_counted(app):
+    """A day's count of what the owner does again and again, in this process so it is seen, on a store where the first count is done."""
+    from machine.routines import drains
+    days = iter(range(10 ** 6))
+
+    def day():
+        app.config['time_drains'] = True
+        try:
+            return drains.step(app.store, app.config, data.NOW + data.dt.timedelta(days=next(days)), ('U00OWNER',))
+        finally:
+            app.config['time_drains'] = False
+
+    def filled():
+        with app.store.connect() as db:
+            return db.execute('SELECT 1 FROM time_drain_mark WHERE day IS NOT NULL').fetchone()
+    while not filled():
+        day()
+    return day
+
+
 def operations(app, ask, at):
     """[(kind, name, call)]"""
     from urllib.parse import quote
@@ -191,6 +211,7 @@ def operations(app, ask, at):
     for name, call in app_profile.background(app).items():
         out.append(('worker', name, call))
     out += [('worker', n, c) for n, c in arriving(app).items()]
+    out.append(('worker', 'time drains, a day', drains_counted(app)))
     out.append(('worker', 'graph build', lambda: app.graph_build(apart=False)))
     out.append(('tool', 'events, files on email, one area', files_search(app, common)))  # late: its first call adds files and a to-do
     asks = {  # last: the first adds messages, on which other lists would fill

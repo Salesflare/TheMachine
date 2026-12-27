@@ -22,10 +22,11 @@ CODE_NAME = re.compile(
 # doc_meaning.messages is a list of message ids, doc_meaning_state.mark the number of the rules and the vectors' model,
 # doc_meaning_state.why a code (doc_meaning.WHYS), doc_meaning_projects.last a day.
 # doc_about_names.words is a tag and checksums of a name's words, look a SHA-256 digest: never the name (graph_nodes has it, plain).
+# time_drain_times.ref is e: and a message's id, t: or s: and a to-do's, with a skill's slug after it.
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
 CODES = '''
-graph_says.what graph_about.what model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
+graph_says.what graph_about.what time_drain_times.ref model_use.provider model_use.purpose model_use.way runtime_calls.effort runtime_calls.error runtime_calls.provider runtime_runs.error runtime_runs.provider runtime_runs.thinking
 doc_about_names.words doc_about_names.look doc_meaning.messages doc_meaning_state.mark doc_meaning_state.why doc_meaning_projects.last quotes_left.cleared recall_files.stamp action_jobs.whatsapp_ack tool_servers.scope
 attachment_files.digest attachment_scan.name ai_questions.read_from experiments.digest
 activity_accounts.service activity_seen.ref search_order_counts.what outcomes.certainty agent_jobs.outcome ai_activity.outcome ai_activity.args ai_ledger.outcome

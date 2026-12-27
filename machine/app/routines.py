@@ -901,6 +901,11 @@ class RoutinesApp:
         except Exception:
             return set()
 
+    def time_drains_step(self):
+        """The day's count of what the owner does again and again (machine/routines/drains.py): nothing is shown or said."""
+        from machine.routines import drains
+        return drains.step(self.store, self.config, self.routines_now(), self.routines_owner_ids(), steps_apart.time_drains)
+
     def routine_job(self, origin):
         """The OpenClaw job a sorting row is for, read again (read-only), or None when it is gone or off."""
         job_id = str(origin or '')[9:]

@@ -132,7 +132,7 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'prompt_cut', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'steering', 'talk_live_watch')
+               'steering', 'talk_live_watch', 'time_drains')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -529,6 +529,11 @@ class WorkersApp:
                     result_search.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('result passages backfill error=%s', type(error).__name__)
+            try:  # what the owner does again and again, counted once a day (machine/routines/drains.py; `time_drains`, off)
+                with cpu.step('time_drains'):
+                    self.time_drains_step()
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('time drains error=%s', type(error).__name__)
             try:  # What's new: the morning's pick from the pool, once a day (machine/store/whats_new.py)
                 with cpu.step('whats_new'):
                     self.store.whats_new_pick(team=self.whats_new_team(), model=self.whats_new_model(), config=self.config)

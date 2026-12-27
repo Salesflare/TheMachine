@@ -1461,6 +1461,21 @@ def cmd_activity(config, args):
     print('\n'.join(todo_worth.lines(worth, timeutil.today())))
 
 
+
+def cmd_drains(config, args):
+    """What you do again and again, the most frequent first (machine/routines/drains.py). Reads the database itself, like the
+    experience commands, and changes nothing."""
+    from machine.routines import drains
+    _, db, _ = _experience_db(config, None)
+    try:
+        found = drains.report(db, timeutil.clock(), TZ, args.limit)
+    except sqlite3.OperationalError:
+        raise CliError('Nothing is counted here yet') from None
+    finally:
+        db.close()
+    out_json(found) if args.json else print('\n'.join(drains.lines(found)))
+
+
 def _experience_db(config, as_of):
     """The database for the experience commands: read-only, also while the service is down (machine/export/experience_inspector.py)."""
     from machine.export import experience_inspector as experience
@@ -1597,6 +1612,8 @@ def parser():
     add('sources', 'Connection health per source', cmd_sources)
     add('busy', 'What is running now (agent jobs, sends, preparations, reviews, routines and other background runs); exit status 3 while something runs, for scripts', cmd_busy)
     add('activity', 'Counts per day of the last 7 days: what you did with your to-dos and what The Machine closed itself; numbers only, read-only', cmd_activity)
+    c = add('drains', 'What you do again and again, the most frequent first, while time_drains is on; read-only', cmd_drains)
+    c.add_argument('--limit', type=int, default=10, help='how many (10)')
     c = add('experience', 'What is kept of the experience behind a to-do (seen, proposed, shown, decided, executed, outcome, learned) and what is not; read-only',
             cmd_experience)
     c.add_argument('id', help='to-do id or a unique start of it')
