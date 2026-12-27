@@ -1317,6 +1317,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             newer=request.get('_newer_reads') or ()
             text,views=inline_block(self,job['suggestion_id'],newer,part=True,sources=start_lookups.on(self.config))
             start.own=own_held(self,job['suggestion_id'],views,start_lookups.on(self.config))
+            start.mark('messages')  # apart from the days they name, in the timing line
             if text:  # what it holds goes with the request: the start that is sent marks them read
                 request['_inline_reads']=[{'id':v['id'],'version':v.get('version')} for v in views]
                 request['_newer_whole']=[v['id'] for v in views if v['id'] in set(newer)]
