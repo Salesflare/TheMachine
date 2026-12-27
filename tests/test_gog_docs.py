@@ -372,6 +372,12 @@ class Ids(Base):
         onboarding.disconnect(self.path, 'acme-gmail')
         self.assertEqual([a['id'] for a in json.loads(self.path.read_text())['accounts']], ['second'])
 
+    def test_a_work_fleet_taking_its_mailbox_back_takes_the_docs_along(self):
+        mail, home = {**MAIL, 'email': 'sam@acme.example', 'scope': 'personal'}, {**MAIL, 'id': 'home', 'email': 'sam@home.example', 'boundary': 'personal:home'}
+        config = google_api.upgrade({'accounts': [mail, home, {**DOCS, 'email': 'sam@acme.example'}, {**DOCS, 'id': 'home-docs', 'email': 'sam@home.example'}]})
+        going, _ = work_removal.sorted_out(config, ['acme.example'], ['acme'])
+        self.assertEqual({a['id'] for a, _ in going}, {'acme-gmail', 'acme-docs'})  # marked Personal or not: it reads with that sign-in
+
     def test_a_grant_that_lost_drive_is_asked_about_when_the_button_is_pressed(self):
         with patch.object(google_lookup, 'ask_again', side_effect=lambda config, account: self.scopes.discard(FULL)), self.assertRaises(onboarding.SetupError):
             self.config['accounts'] = [MAIL]
