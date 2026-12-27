@@ -5,7 +5,7 @@ import json
 import unittest
 from unittest import mock
 
-import preparation_state
+from machine.runs import preparation_state
 import test_engine_slack_wait
 from machine import main
 from machine.engine import kinds, runner

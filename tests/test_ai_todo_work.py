@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 
 from machine import chat_files
 import next_actions
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 import ai_access
 from machine.ai import apps as ai_apps
 from machine.store import todo_context

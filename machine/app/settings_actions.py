@@ -9,7 +9,7 @@ import time
 from machine.runs import activity
 from machine.runs import activity_log
 from machine.runs import todo_worth
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.sources import enrichment
 from machine import error_feed
 from machine.fleet import core as fleet

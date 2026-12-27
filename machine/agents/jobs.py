@@ -2200,7 +2200,7 @@ class AgentJobs:
             card = db.execute('SELECT suggestion_id FROM agent_jobs WHERE id=?', (job_id,)).fetchone() if changed else None
             if changed and status == 'failed':  # the error reports: the tool, its error kind and our own words for it, never the job's text (machine/error_feed.py)
                 try:
-                    error_feed.record(db, 'job', error_kind or 'failed', feed, 'agent_jobs.py', tool, None, self.version)
+                    error_feed.record(db, 'job', error_kind or 'failed', feed, 'machine/agents/jobs.py', tool, None, self.version)
                 except Exception:
                     pass  # recording an error must never cause one
         if card:

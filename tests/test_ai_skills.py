@@ -7,7 +7,7 @@ from unittest.mock import patch
 import ai_access
 from machine.graph import core as graph
 from machine.knowledge import core as privacy
-import preparation_state
+from machine.runs import preparation_state
 from machine.shared_graph import core as shared_graph
 from machine.skills import core as skills
 from machine.export import knowledge

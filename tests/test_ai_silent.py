@@ -15,7 +15,7 @@ from machine.models import claude_print
 from machine.help import chat as help_chat
 import model_check
 import model_fallback
-import preparation_state
+from machine.runs import preparation_state
 from machine import claude_signin
 from machine.app import ai_silent
 from machine.engine import runner as engine_runner

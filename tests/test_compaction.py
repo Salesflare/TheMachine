@@ -19,7 +19,7 @@ import test_kept_experience as tke
 import machine.main as machine_main
 from machine.export import inventory
 from machine import message_seal
-import preparation_state
+from machine.runs import preparation_state
 import retention
 from machine.runs import run_record
 from machine.runs import run_stamp

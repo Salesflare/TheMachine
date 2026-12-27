@@ -11,7 +11,7 @@ from machine import error_feed
 import machine.main as machine_main
 from machine.cards import card
 import model_fallback
-import preparation_state
+from machine.runs import preparation_state
 import timeutil
 from pinned import pinned
 

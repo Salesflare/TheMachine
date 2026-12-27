@@ -11,7 +11,7 @@ import time
 import urllib.parse
 
 from machine import abilities, openclaw_off
-import agent_jobs
+from machine.agents import jobs as agent_jobs
 from machine.setup import browser_login
 import browser_viewer
 from machine.agents import codex_signin

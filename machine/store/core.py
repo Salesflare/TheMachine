@@ -78,7 +78,7 @@ from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
 from machine.people import person_summary
 import portable
-import preparation_state
+from machine.runs import preparation_state
 from machine.todos import recurring
 from machine.routines import asked as routine_asks
 from machine.routines import core as routines

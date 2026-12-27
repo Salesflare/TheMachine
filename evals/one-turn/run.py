@@ -181,7 +181,7 @@ def seed(A, case, folder):
 def earlier(app, sid, run, answers, n, chat=False):
     """A Do it that ran before: its saved draft and what the owner said to it. The next press starts a session of its own.
     chat: it left no draft, and its session goes on in the to-do's chat. Returns what that session holds, as text."""
-    import preparation_state
+    from machine.runs import preparation_state
     app.config['one_turn_replies'] = False
     app.store.decide(sid, 'accept', '', f'eval-before-{n}', 'dashboard')
     sent = []

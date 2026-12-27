@@ -57,7 +57,7 @@ import re
 
 from machine.learning import loop as learning_loop
 from machine.learning import memory_use
-import preparation_state
+from machine.runs import preparation_state
 from machine.runs import run_record
 
 FLAG = 'keep_experience'
