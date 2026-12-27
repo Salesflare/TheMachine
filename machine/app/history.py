@@ -774,6 +774,7 @@ class HistoryApp:
         if own and self.computer_needed():
             return STEP_GAP_SECONDS
         self.warm_search_step(settings)
+        embeddings.keep_up(self.store.connect, settings)
         facts = self.store.embed_new_facts(settings)
         batch = OWN_BATCH if own else 16
         done = embeddings.embed_pending(self.store.connect, settings, batch)

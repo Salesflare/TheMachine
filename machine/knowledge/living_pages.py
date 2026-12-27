@@ -18,7 +18,7 @@ from machine.search import passages
 from machine.routines import triggers as routine_triggers
 import timeutil
 from i18n import t
-from machine import kinds, names, todo_states
+from machine import kinds, names, timing, todo_states
 from machine.owner_error import OwnerError
 from machine.store import browsing_refs
 from machine.store import events as event_store
@@ -324,7 +324,9 @@ def evidence(app, block, near=()):
             add(rows)
     with app.store.connect() as db:
         if talk:
-            for order in (embeddings.fts_ids(db, talk, ' '.join([block['find'], *block['terms']]), 60), list(near)):
+            with timing.phase('words'):
+                worded = embeddings.fts_ids(db, talk, ' '.join([block['find'], *block['terms']]), 60)
+            for order in (worded, list(near)):
                 rows = {r['id']: r for r in app.store.events(talk, event_ids=order, search_db=db)} if order else {}
                 add([rows[i] for i in order if i in rows])
         rests = app.store.events([a['id'] for a in accounts], event_ids=block.get('sources', []), search_db=db) if accounts else []
@@ -365,7 +367,7 @@ def by_meaning(app, block):
     if not talk or not settings:
         return []
     try:
-        return [hit[0] for hit in embeddings.related(app.store.connect, settings, talk, query=block['find'], limit=20, timeout=3, query_floor=NEAR)]
+        return [hit[0] for hit in embeddings.related(app.store.connect, settings, talk, query=block['find'], limit=20, timeout=3, query_floor=NEAR, indexed=True)]
     except embeddings.EmbeddingError:
         return []
 
