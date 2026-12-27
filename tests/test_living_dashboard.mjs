@@ -99,6 +99,11 @@ try{
    next=[20,{ops:[{op:'period',days:30}]}];await note.getByRole('button',{name:'Try again'}).click();await note.filter({hasText:'Last 30 days'}).waitFor()}
   // it can't: one line and one way on
   await say('add Acme',20,{cannot:{why:'brand',name:'Rankshift',what:'Acme',has:'Harbor Desk, Finch CRM'}});await note.filter({hasText:'Rankshift doesn’t follow Acme. It follows Harbor Desk, Finch CRM.'}).waitFor();
+  for(const [cannot,text] of [[{why:'same',what:'By AI model'},'“By AI model” already shows that.'],[{why:'same',what:''},'The page already shows that.'],[{why:'unsaid'},'It wasn’t clear what to change. Name the part of the page and what it should show.'],
+   [{why:'page',what:'pie chart'},'A page can’t do this: pie chart. It can show numbers, charts over time, tables, lists and your own words.'],[{why:'compare',name:'Trakkr',what:'By AI model'},'Trakkr gives only the latest numbers for “By AI model”, so there is no period before to compare with.'],
+   [{why:'compare',has:['Brands in AI answers','By AI model']},'Charts and numbers compare the first day with the last. These tables compare with the period before: Brands in AI answers, By AI model.'],
+   [{why:'data',what:'visitors per country'},'Nothing was found about “visitors per country”.']]){
+   await say('x',20,{cannot});await note.filter({hasText:text}).waitFor();assert.equal(await note.locator('a').count(),0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('cannot-'+cannot.why+(cannot.name?'-latest':''))}
   await say('failed payments',20,{cannot:{why:'connect',service:'stripe',name:'Stripe'}});await note.filter({hasText:'That needs Stripe.'}).waitFor();assert.equal(await note.locator('a').getAttribute('href'),'#connect=stripe');
   // the source can't be read
   page1.services[0]={...page1.services[0],state:'off',since:at};await page.reload();await page.locator('.pg-off').filter({hasText:'Rankshift can’t be read since'}).waitFor();
