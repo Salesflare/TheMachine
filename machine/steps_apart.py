@@ -49,7 +49,13 @@ def _documents_again(db, *given):
     return doc_meaning.again(db, *given) or ()
 
 
-READS = {'routine patterns': _patterns, 'quoting': _quoting, 'documents about': _documents_about, 'documents by meaning': _documents_meaning, 'documents again': _documents_again}  # each: (db, *plain values) to plain values, never None
+def _time_drains(db, *given):
+    from machine.routines import drains
+    return drains.look(db, *given)
+
+
+READS = {'routine patterns': _patterns, 'quoting': _quoting, 'documents about': _documents_about, 'documents by meaning': _documents_meaning, 'documents again': _documents_again,
+         'time drains': _time_drains}  # each: (db, *plain values) to plain values, never None
 
 
 def run(store, step, *args):
@@ -127,6 +133,18 @@ def documents_again(store, *given):
     if found is None:
         from machine.graph import doc_meaning
         return doc_meaning.again_here(store, *given)
+    return found
+
+
+def time_drains(store, *given):
+    """drains.look's answer from a child; None, nothing this time, without a free slot or when the child was stopped."""
+    try:
+        found = run(store, 'time drains', *given)
+    except (Busy, Stopped):
+        return None
+    if found is None:
+        from machine.routines import drains
+        return drains.look_here(store, *given)
     return found
 
 
