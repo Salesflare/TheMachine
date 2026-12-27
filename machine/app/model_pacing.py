@@ -44,7 +44,7 @@ SWITCH_FAILED = 600  # a run that began on the AI before the switch and failed t
 
 
 class ModelPacingApp:
-    ACTIONS = {'ai_switch': 'ai_switch_action'}
+    ACTIONS = {'ai_switch': 'ai_switch_action', 'model_trial': 'model_trial_action'}
 
     def note_usage_limit(self, receipt, draft_model=None):
         """A run ended on the sign-in's usage limit: everything the service starts waits until it resets (the time the
@@ -474,7 +474,31 @@ class ModelPacingApp:
             except Exception as error:  # noqa: BLE001 - Settings shows without it
                 LOG.error('model trials error=%s', type(error).__name__)
             self._model_trials = (time.monotonic(), found)
-        return found
+        pressed = self.__dict__.get('_model_trial') or {}
+        return [{**row, **pressed['said']} if row['model'] == pressed.get('model') else row for row in found]
+
+    def model_trial_action(self, name, args, owner_dashboard=False):
+        """Settings, Model: the whole trial of one of the models shown there, at the owner's press."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner picks the model, on the dashboard')
+        ref = args.get('model')
+        if ref not in [row['model'] for row in self.model_trials()]:
+            raise ValueError('model is one of those in model_trials')
+        if ((self.__dict__.get('_model_trial') or {}).get('said') or {}).get('state') != 'testing':
+            self._model_trial = {'model': ref, 'said': {'state': 'testing'}}
+            threading.Thread(target=self.model_trial_run, args=(ref,), name='model-trial-whole', daemon=True).start()
+        return {'model_trials': self.model_trials()}
+
+    def model_trial_run(self, ref):
+        code = 'rate_limited'
+        try:
+            from machine import quiet_trial  # as in model_trials
+            code = quiet_trial.whole(self.config, ref)
+        except Exception as error:  # noqa: BLE001 - the owner reads that it gave no answer
+            LOG.error('model trial error=%s', type(error).__name__)
+        # What says nothing of the model isn't kept (trial.PASSES_BY), so it is said here
+        self._model_trials = None
+        self._model_trial = {'model': ref, 'said': {'now': 'timed_out' if code is None else code} if code != '' else {}}
 
     def model_usage_worker(self):
         """Reads the AI sign-in's usage limits every five minutes, and a minute after a run ends (OpenClaw makes the

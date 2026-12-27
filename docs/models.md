@@ -290,7 +290,9 @@ isn’t on the list above, while nobody uses The Machine and not at night. A mod
 its limit costs nothing and is asked again an hour later, then daily. Until it passed, OpenClaw does the work. Settings, Model says what will be tested, when it was and how it went. On a hosted Machine only a Claude plan does it by itself, a minute after a start. The trial asks the model to use two made-up tools at once and answer from what they said, and checks that the answer comes word by word. A
 model that would be shown pictures (OpenAI's, Claude, and any that `openclaw.json` lists with image input) is shown two of one color each. OpenAI's own address and a Claude plan are asked to look
 on the web once; without that, the trial still passes. It takes about 1,500 tokens in and 250 out: under a cent on most models, about 3 cents at GPT-6 Astra's price (tokens measured on 2026-12-27 on five small models through OpenRouter). The look on the web and, on an
-address of your own, the long text below come on top. The result is kept per model and address in
+address of your own, the long text below come on top. A trial that runs by itself costs at most $0.10 by its own estimate (`machine/engine/trial_price.py`): it leaves out the look on
+the web on GPT-6 Astra and others as dear, and halves the long text until it fits. The price is the one in OpenRouter's list or the model's `cost` in `openclaw.json`; one nobody says counts as $10 and $50 per million
+tokens. Settings, Model says what wasn't tested, with a button that runs the whole trial without that limit. The result is kept per model and address in
 `engine-trials.json` next to the database, without the key or the address.
 
 On an address of your own, two more things count, as many such servers drop the start of a long text without saying so:

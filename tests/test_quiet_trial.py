@@ -26,7 +26,7 @@ class QuietTrial(Settings):
             db.execute('CREATE TABLE preparations(status TEXT)')
             db.commit()
         self.openclaw('mistral/mistral-made-up', profiles={'mistral': ('mistral', 'api_key')})
-        self.asked, self.codes, self.release = [], [], 'release-20261227-1000'
+        self.asked, self.codes, self.limits, self.release = [], [], [], 'release-20261227-1000'
         self.now = dt.datetime(2026, 12, 28, 14, 0, tzinfo=dt.timezone.utc)
         self.enterContext(mock.patch.object(timeutil, 'local_tz', return_value=dt.timezone.utc))
         self.enterContext(mock.patch.object(timeutil, 'now', side_effect=lambda: self.now.isoformat()))
@@ -35,8 +35,10 @@ class QuietTrial(Settings):
         self.enterContext(mock.patch.object(notify, 'active', return_value=False))
         self.seen = self.enterContext(mock.patch.object(notify, 'last_seen', return_value=0))
 
-    def run_trial(self, config, way, engine=None):
-        self.assertEqual(trial.row(config, way)['why'], 'stopped')  # written down before anything is asked
+    def run_trial(self, config, way, engine=None, by_itself=False):
+        if by_itself:
+            self.assertEqual(trial.row(config, way)['why'], 'stopped')  # written down before anything is asked
+        self.limits.append(by_itself)
         self.asked.append(way.model)
         code = self.codes.pop(0) if self.codes else None
         if not code:
@@ -125,6 +127,31 @@ class QuietTrial(Settings):
         self.assertIsNone(self.step())
         self.now = self.now.replace(hour=14)
         self.assertEqual(self.step(), '')
+
+    def test_the_owners_press_runs_all_of_it_and_a_dear_one_waits_for_that(self):
+        self.codes = ['dear']
+        self.assertEqual(self.step(), 'dear')
+        self.assertEqual(self.view()[0]['state'], 'dear')
+        self.release = 'release-20270103-1000'
+        self.assertIsNone(self.step(9 * DAY))
+        app = types.SimpleNamespace(config=self.config)
+        for name in ('model_trials', 'model_trial_run'):
+            setattr(app, name, types.MethodType(getattr(ModelPacingApp, name), app))
+        with self.assertRaises(Exception):
+            ModelPacingApp.model_trial_action(app, 'model_trial', {'model': 'mistral/mistral-made-up'})
+        with self.assertRaises(ValueError):
+            ModelPacingApp.model_trial_action(app, 'model_trial', {'model': 'openai/another'}, True)
+        self.codes = ['usage_limited']
+        app.model_trial_run('mistral/mistral-made-up')
+        self.assertEqual({k: app.model_trials()[0][k] for k in ('state', 'now')}, {'state': 'dear', 'now': 'usage_limited'})
+        with mock.patch('threading.Thread') as thread:
+            self.assertEqual(ModelPacingApp.model_trial_action(app, 'model_trial', {'model': 'mistral/mistral-made-up'}, True)['model_trials'][0]['state'], 'testing')
+            self.assertEqual(thread.call_count, 1)
+            ModelPacingApp.model_trial_action(app, 'model_trial', {'model': 'mistral/mistral-made-up'}, True)
+            self.assertEqual(thread.call_count, 1)  # one at a time
+        app.model_trial_run('mistral/mistral-made-up')
+        self.assertEqual(app.model_trials()[0]['state'], 'passed')
+        self.assertEqual(self.limits, [True, False, False])
 
     def test_settings_asks_at_most_once_a_minute(self):
         app = types.SimpleNamespace(config=self.config)
