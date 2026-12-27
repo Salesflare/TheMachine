@@ -349,6 +349,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   - `machine/app/ask_time.py`: the weeks before a feast or birthday a question asks for, and the messages that name the day it asks about (`search_time`).
   - `machine/app/ask_joined.py`: one question asked twice at once (the search box and the results page) is made once, and
     one typed over since stops.
+  - `machine/search/word_ranking.py`: which messages a search by words scores over a large history: the rarest words asked choose them
+    (common ones alone: the newest), once for all the searches that ask it at the same time. One typed over stops.
   - `machine/graph/labels.py`: people and organizations by what they are to the owner ("my accountant", "our bank"): the
     labels Ask's first turn picks from by meaning, and the hint the lookups by name give when no one has that name.
   - `machine/graph/name_starts.py`: where the names of organizations, projects and people begin or have a word, and who has a label:
