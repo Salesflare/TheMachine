@@ -19,7 +19,7 @@ import browser_login
 import browser_viewer
 from machine import locale_prefs
 import next_actions
-import preparation_state
+from machine import run_calls
 from machine import openclaw_cli
 from machine.cards import HANDOFF
 from machine.config import ROOT
@@ -142,15 +142,15 @@ SIGNIN_WATCH = 20  # seconds between looks at the browser while a task waits on 
 
 
 def step_params(call):
-    """What a run's browser step was given, {} for any other call. A fast step (preparation_state.FAST_STEP) reads as
+    """What a run's browser step was given, {} for any other call. A fast step (run_calls.FAST_STEP) reads as
     work on its tab: it clicks and types there like the browser tool's act."""
     try:
-        found = json.loads(call['params'] or '{}') if call['tool'] in preparation_state.BROWSER_TOOLS else {}
+        found = json.loads(call['params'] or '{}') if call['tool'] in run_calls.BROWSER_TOOLS else {}
     except (ValueError, TypeError):
         return {}
     if not isinstance(found, dict):
         return {}
-    return {'action': 'act', 'targetId': found.get('target_id')} if call['tool'] == preparation_state.FAST_STEP else found
+    return {'action': 'act', 'targetId': found.get('target_id')} if call['tool'] == run_calls.FAST_STEP else found
 
 
 def browser_wait(db, job_id, status, at=None, reason=None):
@@ -172,12 +172,12 @@ def browser_wait(db, job_id, status, at=None, reason=None):
         calls = [c for c in calls if c['tool'] != 'assistant_signals']
     streak = []
     for call in calls:
-        if call['tool'] not in preparation_state.BROWSER_TOOLS:
+        if call['tool'] not in run_calls.BROWSER_TOOLS:
             break
         streak.append(call)
     sign_in = status == 'blocked' and signin_handoff(reason)
     if not streak and sign_in:
-        streak = [c for c in calls if c['tool'] in preparation_state.BROWSER_TOOLS][:1]
+        streak = [c for c in calls if c['tool'] in run_calls.BROWSER_TOOLS][:1]
     if not streak:
         return None
     since = streak[-1]['started_at']
@@ -198,7 +198,7 @@ def run_page(db, job_id, calls):
             return None
         return found if tab is None or tab in (given.get('targetId'), given.get('label')) else None
 
-    tab = next((step_params(c).get('targetId') or step_params(c).get('label') for c in calls if c['tool'] in preparation_state.BROWSER_TOOLS), None)
+    tab = next((step_params(c).get('targetId') or step_params(c).get('label') for c in calls if c['tool'] in run_calls.BROWSER_TOOLS), None)
     tab = tab if isinstance(tab, str) and tab else None
     for call in calls:
         found = address(call, tab)
@@ -321,7 +321,7 @@ PEEK_WIDTH = 800  # pixels across: enough for a thumbnail and its larger view, s
 def browser_result(call):
     """The JSON a browser step answered with (OpenClaw wraps it as text between markers), or {}. A fast step's: its tab
     and the address it ended on."""
-    if call['tool'] == preparation_state.FAST_STEP:
+    if call['tool'] == run_calls.FAST_STEP:
         try:
             page = json.loads(call['result'] or '{}')['details']['page']
             return {'targetId': step_params(call).get('targetId'), 'url': page['url']}
@@ -494,13 +494,13 @@ def task_page(db, suggestion_id):
         current = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (suggestion_id,)).fetchone()
         if current and current[0] not in jobs:
             jobs.insert(0, current[0])
-        used = {r[0] for r in db.execute(f"SELECT DISTINCT job_id FROM preparation_calls WHERE tool IN {preparation_state.BROWSER_TOOLS} AND job_id IN ({','.join('?' * len(jobs))})", jobs)} if jobs else set()
+        used = {r[0] for r in db.execute(f"SELECT DISTINCT job_id FROM preparation_calls WHERE tool IN {run_calls.BROWSER_TOOLS} AND job_id IN ({','.join('?' * len(jobs))})", jobs)} if jobs else set()
         job = next((j for j in jobs if j in used), None)
         calls = db.execute('SELECT tool,params,result FROM preparation_calls WHERE job_id=? ORDER BY started_at DESC,rowid DESC LIMIT 200',
                            (job,)).fetchall() if job else []
     except sqlite3.OperationalError:
         return None
-    steps = [(step_params(c), c) for c in calls if c['tool'] in preparation_state.BROWSER_TOOLS]
+    steps = [(step_params(c), c) for c in calls if c['tool'] in run_calls.BROWSER_TOOLS]
     if not steps:
         return None
     want = next((p.get('targetId') or p.get('label') for p, _ in steps if p.get('targetId') or p.get('label')), None)
@@ -656,7 +656,7 @@ def preparing_line(tool, params, event_kinds=None):
     params = params if isinstance(params, dict) else {}
     if tool == 'exec':
         return preparing_command(params.get('command'))
-    if tool == preparation_state.FAST_STEP:
+    if tool == run_calls.FAST_STEP:
         return PREPARING_BROWSER['act']
     if tool == 'browser':
         request = {**params, **(params['request'] if isinstance(params.get('request'), dict) else {})}
@@ -665,7 +665,7 @@ def preparing_line(tool, params, event_kinds=None):
         action = params.get('action')
         return PREPARING_BROWSER.get(action, PREPARING_OTHER) if isinstance(action, str) else PREPARING_OTHER
     if tool == 'assistant_signals':
-        action = preparation_state.call_action(params)
+        action = run_calls.call_action(params)
         args = params.get('args') if isinstance(params.get('args'), dict) else {}
         if action == 'events':
             kinds = args.get('kinds') if isinstance(args.get('kinds'), list) else []
