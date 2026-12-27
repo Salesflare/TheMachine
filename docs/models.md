@@ -295,6 +295,8 @@ On an address of your own, two more things count, as many such servers drop the 
 - **A long text:** a word at the start of about 16,000 tokens has to come back. A model that needs more than ten minutes for it fails,
   as a to-do would take far too long on it. That is common without a graphics card.
 
+**Long conversations:** past 70% of what the model takes at once, a to-do's session is folded into the model's own notes. What it takes is its `contextWindow`, or the lower `contextTokens` of the model or of `agents.defaults`; 200,000 tokens when nothing says it. How full a session is goes by the model's own count of its last answer. The log has a line for each fold, with its seconds and the tokens before and after.
+
 A run that began in our engine skips a fallback model that isn't on the list. If the run then fails on its model, the retry goes to OpenClaw, which can use that fallback. While the main model's usage limit is reached and such a fallback works, new runs start in OpenClaw at once, and a to-do that was waiting for the limit's reset goes on there. When the AI service doesn't answer, the to-do waits and tries again without using up its own retries, or goes on with that fallback.
 To check one more, run `evals/own-loop/check_provider.py` with a key in a file; it prints the lines for the list. For
 your ChatGPT plan it takes no key: signed in with ChatGPT in The Machine, run it with `chatgpt` on that computer. It makes three

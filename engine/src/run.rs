@@ -58,6 +58,10 @@ struct Run {
     client: reqwest::Client,
     provider: Box<dyn Provider>,
     window: u64,
+    model: String,
+    over: bool,   // the provider said that it doesn't fit
+    known: Option<u64>, // tokens of the session before this run (counted)
+    thought: u64, // about how many of the tokens counted are this run's reasoning, which is not kept
     instructions: String,
     tools: Vec<Tool>,
     effort: Option<String>,
@@ -91,15 +95,29 @@ struct Answer {
 }
 
 const PICTURE: u64 = 1_500; // tokens, about
+const AROUND: u64 = 10; // of an item besides its words
 
-/// Tokens of this, roughly: only until the model has counted them itself.
+/// Tokens of this, roughly and rather too many: only until the model has counted them itself.
 fn estimate(value: &str) -> u64 {
     value.chars().count() as u64 / 3
 }
 
 fn size(items: &[Item]) -> u64 {
-    let pictures = |item: &Item| if let What::Message { images, .. } | What::Result { images, .. } = &item.what { images.len() as u64 } else { 0 };
-    items.iter().map(|item| estimate(&item.json().to_string()) + PICTURE * pictures(item)).sum()
+    items.iter().map(|item| match &item.what {
+        What::Message { text, images, .. } => AROUND + estimate(text) + PICTURE * images.len() as u64,
+        What::Call { name, arguments, .. } => AROUND + estimate(name) + estimate(arguments),
+        What::Result { output, images, .. } => AROUND + estimate(output) + PICTURE * images.len() as u64,
+        What::Thought => 0, // sealed: its length says nothing, and the model counts it itself
+    }).sum()
+}
+
+/// What this model counted of the session when it last answered, with an estimate of only what came since. None: nobody counted,
+/// or another model did.
+fn counted(told: &Value, model: &str) -> Option<u64> {
+    let items = told.as_array()?;
+    let at = items.iter().rposition(|item| item["counted"].is_u64())?;
+    let since: Vec<Item> = items[at + 1..].iter().filter_map(Item::read).collect();
+    (items[at]["by"] == model).then(|| items[at]["counted"].as_u64().unwrap_or_default() + size(&since))
 }
 
 fn said(items: &[Item]) -> String {
@@ -153,6 +171,11 @@ fn recent(items: &[Item], most: u64) -> &[Item] {
     &items[from..]
 }
 
+/// As the app keeps them: without the reasoning.
+fn kept(items: &[Item]) -> Vec<Value> {
+    items.iter().filter(|item| item.what != What::Thought).map(Item::json).collect()
+}
+
 impl Run {
     fn new(told: &Value, id: String, heard: UnboundedReceiver<Told>, client: reqwest::Client, say: Say) -> Result<Run, Failed> {
         let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
@@ -167,6 +190,10 @@ impl Run {
             provider: providers::provider(route, client.clone())?,
             client,
             window: route["window"].as_u64().unwrap_or(200_000),
+            model: text(&route["model"]),
+            known: counted(&told["items"], &text(&route["model"])),
+            thought: 0,
+            over: false,
             instructions: text(&told["instructions"]),
             tools: told["tools"].as_array().into_iter().flatten().map(tool).collect(),
             effort: route["effort"].as_str().map(str::to_string),
@@ -197,11 +224,13 @@ impl Run {
 
     async fn go(&mut self) -> Result<String, Failed> {
         self.keep("items", std::slice::from_ref(&self.start));
-        let mut full = size(&self.items) + estimate(&self.instructions);
+        let whole = |run: &Run| size(&run.items) + estimate(&run.instructions);
+        let mut full = self.known.map_or_else(|| whole(self), |known| known + size(std::slice::from_ref(&self.start)));
         loop {
             full += size(&self.words);
             if full as f64 > FULL * self.window as f64 {
-                self.fold().await?;
+                self.fold(if self.over { whole(self) } else { full }).await?;
+                self.over = false;
             }
             self.take_words();
             let last = self.rounds >= self.most;
@@ -209,7 +238,7 @@ impl Run {
             let answer = match self.answered(note, true).await {
                 Err(Failed { code: "context_overflow", .. }) if self.folds == 0 => {
                     self.give_back();
-                    full = u64::MAX / 2; // the model counts differently than we did: folded once for that
+                    (full, self.over) = (u64::MAX / 2, true); // the model counts differently than we did: folded once for that
                     continue;
                 }
                 other => other?,
@@ -226,7 +255,7 @@ impl Run {
             }
             let calls: Vec<Item> = items.iter().filter(|item| matches!(item.what, What::Call { .. })).cloned().collect();
             let (text, mut ends) = (said(&items), false);
-            self.add(items);
+            self.answer(items, full);
             if !calls.is_empty() {
                 let (results, over) = self.called(&calls).await?;
                 full += size(&results);
@@ -320,6 +349,7 @@ impl Run {
             let Some(route) = route else { return Err(failed) };
             self.provider = providers::provider(&route, self.client.clone())?;
             self.window = route["window"].as_u64().unwrap_or(200_000);
+            self.model = route["model"].as_str().unwrap_or_default().to_string();
             self.effort = route["effort"].as_str().map(str::to_string);
         }
     }
@@ -388,7 +418,8 @@ impl Run {
 
     /// The session goes on with this run's start as it was, the model's own notes of everything else, what it was told while it worked
     /// word for word, and its last steps whole.
-    async fn fold(&mut self) -> Result<(), Failed> {
+    async fn fold(&mut self, before: u64) -> Result<(), Failed> {
+        let began = Instant::now();
         if self.fold.is_empty() {
             return Err("context_overflow".into()); // a run of one answer: nothing to go on with
         }
@@ -407,7 +438,8 @@ impl Run {
         self.items = vec![self.start.clone(), Item::message(Role::User, &format!("{NOTES}{notes}"))];
         self.items.extend(told);
         self.items.extend(steps);
-        self.keep("fold", &self.items);
+        self.thought = 0;
+        self.tell("fold", json!({"items": kept(&self.items), "ms": began.elapsed().as_millis() as u64, "before": before, "after": size(&self.items) + estimate(&self.instructions)}));
         Ok(())
     }
 
@@ -417,7 +449,19 @@ impl Run {
         self.tokens[0] += used.input;
         self.tokens[1] += used.cached;
         self.tokens[2] += used.output;
+        self.thought += used.output.saturating_sub(size(&answer.items));
         used.input + used.output
+    }
+
+    /// An answer, kept with what the model counted of the session up to there: the next run in it goes by that.
+    fn answer(&mut self, items: Vec<Item>, full: u64) {
+        let mut said = kept(&items);
+        if let Some(last) = said.last_mut() {
+            last["counted"] = json!(full.saturating_sub(self.thought));
+            last["by"] = json!(self.model);
+        }
+        self.tell("items", json!({"items": said}));
+        self.items.extend(items);
     }
 
     fn add(&mut self, items: Vec<Item>) {
@@ -427,13 +471,38 @@ impl Run {
 
     /// Told to the app before anything is done with it, so its record is never behind. Reasoning stays here.
     fn keep(&self, kind: &str, items: &[Item]) {
-        let items: Vec<Value> = items.iter().filter(|item| item.what != What::Thought).map(Item::json).collect();
-        self.tell(kind, json!({"items": items}));
+        self.tell(kind, json!({"items": kept(items)}));
     }
 
     fn tell(&self, kind: &str, mut line: Value) {
         line["type"] = json!(kind);
         line["run"] = json!(self.id);
         let _ = self.say.send(line);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::Own;
+
+    #[test]
+    fn sealed_reasoning_and_escapes_weigh_nothing() {
+        let blob = Item { what: What::Thought, own: Some(Own { of: "x".into(), data: json!({"encrypted_content": "x".repeat(900_000)}) }) };
+        assert_eq!(size(&[blob]), 0);
+        let quotes: Item = What::Result { call: "c1".into(), output: "\"\n".repeat(300), images: vec![] }.into();
+        assert_eq!(size(&[quotes]), AROUND + 200);
+    }
+
+    #[test]
+    fn what_this_model_counted_goes_before_an_estimate() {
+        let old = json!({"type": "message", "role": "user", "text": "x".repeat(900_000)});
+        let mut answer = json!({"type": "message", "role": "assistant", "text": "Yes."});
+        assert_eq!(counted(&json!([old, answer]), "sol"), None);
+        (answer["counted"], answer["by"]) = (json!(105_000), json!("sol"));
+        let since = json!({"type": "result", "call": "c1", "output": "x".repeat(300)});
+        assert_eq!(counted(&json!([old, answer, since]), "sol"), Some(105_000 + AROUND + 100));
+        assert_eq!(counted(&json!([old, answer, since]), "terra"), None);
+        assert_eq!(counted(&json!([]), "sol"), None);
     }
 }

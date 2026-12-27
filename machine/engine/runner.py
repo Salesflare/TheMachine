@@ -515,6 +515,8 @@ class Runner:
                     self.read_now(run, said['items'])
             elif said['type'] == 'fold':
                 run.kept.fold([tools.kept(run, item) for item in said['items']])
+                if said.get('ms') is not None:  # not from an older engine
+                    LOG.info('engine folded a session job=%s seconds=%.1f before=%s after=%s window=%s', run.job, said['ms'] / 1000, said['before'], said['after'], run.way.window)
             elif said['type'] == 'asked':
                 run.asked.append(said)
                 run.turns.asked(said)
