@@ -92,11 +92,20 @@ def owner_context(text, limit=None):
     return '\n\n## About the owner (USER.md)\n' + (text[:limit] + '\n[…shortened]' if len(text) > limit else text)
 
 
+# A run's calls share the status read at its start, so a mail and the phone's notification of it in two calls became two to-dos.
+# "The same step", not "the same matter": with that, an agreement to sign joined another question of the same person in 6 of 6
+# calls (measured on a made-up day), with these words in none, and the doubles stay one either way.
+MADE_RULE = ('To-dos this review made or changed in the messages before these (newer than status). A message here that asks for the same '
+             'step, also from another app or sender, adds to that one (its id as card_id). Another step, payment or account is a to-do of '
+             'its own, also with the same person: ')
+
+
 def batch_prompt(accounts, views, status, claim, preferences='', facts='', promises='', batch_facts='', sources='', notes='',
-                 handoffs='', teammates='', first_look=False, list_rule=True, owner='', handled_next=True):
+                 handoffs='', teammates='', first_look=False, list_rule=True, owner='', handled_next=True, made=None):
     """One call's prompt: the fixed rules, what changes slowly (the owner's USER.md, accounts, language, sources, facts,
     what the owner did with to-dos, open promises), what is the same for the whole claim (its rules, notes, handoffs,
-    teammates, its context and status), then what is this call's own (the meeting notes rule, the messages)."""
+    teammates, its context and status), then what is this call's own (the meeting notes rule, the to-dos
+    this review made in its calls before it, the messages)."""
     slow = (owner_context(owner) + f'\n\nAccounts: {json.dumps(accounts)}\n' + i18n.prompt_rule() + sources
             + (f'\n\nFacts the owner told you earlier (true unless newer evidence says otherwise; {FACTS_YOU}):\n{facts}' if facts else '')
             + (f'\n\nWhat the owner did with to-dos in the last 30 days. Avoid kinds they dismissed or kept snoozing, follow their notes:\n{preferences}' if preferences else '')
@@ -122,6 +131,7 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
     context = {k: claim[k] for k in ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_todos_here', 'senders') if claim.get(k)}
     batch = ('\n\n' + '\n\n'.join(rules) if rules else '') + ('\n\nContext for this batch: ' + encoded(context) if context else '') \
         + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + ('\n\n' + MEETING_RULE if meeting else '') \
+        + ('\n\n' + MADE_RULE + encoded([{'id': i, 'title': t} for i, t in made.items()]) if made else '') \
         + '\n\nThe batch (' + str(len(views)) + ' messages): ' + encoded(views)
     return instructions(handled_next) + slow + batch
 

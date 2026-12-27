@@ -309,6 +309,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   The run record has what the calls used, as for an agent turn (the model that answered, tokens in without cache
   reads, tokens out), from what the model helper or the sign-in service says each answered call used. A call through
   the CLI says nothing.
+  The calls of one review share the to-do list read at its start; each later call also gets the id and title of the to-dos
+  made before it in that review, so a mail and the phone's notification of it in two calls stay one to-do.
 
 - **A night pause.** In the quiet hours (`ASSISTANT_QUIET_HOURS`, 00:00 to 07:00 by default, the ones the nightly
   update uses) no review of new signals starts: they are read and stored, and reviewed together 30 minutes before the
