@@ -328,6 +328,45 @@ class ImportTests(Rig):
         self.assertEqual(self.one("SELECT session_key FROM runs WHERE id='rev-9'"), run_record.SESSIONS['review'] + 'rev-9')
 
 
+class OldSteps(Rig):
+    """The step lines of runs that ended before those were kept, from the own journal, once: their chats need no OpenClaw then."""
+    def old(self, job, status='ok', reply=True, calls=1):
+        self.past(job, status=status)
+        with self.store.connect() as db:
+            run_record.open_run(db, job, 'preparation', self.then, suggestion_id=self.sid)
+            if reply:
+                run_record.add_turn(db, job, 'reply', 'The draft is ready.', self.then, 'history:1', source='import', suggestion_id=self.sid)
+            for n in range(calls):
+                db.execute("INSERT INTO preparation_calls(job_id,call_id,tool,params,started_at) VALUES(?,?,'browser',?,?)",
+                           (job, f'c{n}', json.dumps({'action': 'open', 'url': 'https://www.example.com/quote?id=7'}), self.then))
+
+    def steps(self, job):
+        with self.store.connect() as db:
+            kept = db.execute('SELECT steps FROM runs WHERE id=?', (job,)).fetchone()[0]
+        return kept and json.loads(kept)
+
+    def test_old_runs_get_their_steps_once_and_what_only_openclaw_has_stays_so(self):
+        for n in range(5):
+            self.old(f'whole{n}', calls=2)
+        self.old('failed', status='error', reply=False, calls=0)
+        self.old('no-reply', reply=False)
+        self.old('no-journal', calls=0)
+        self.assertEqual(run_import.old_steps(self.store, self.config, batch=2, pause=0), 6)
+        self.assertEqual(self.steps('whole4'), {'count': 2, 'steps': [{'line': ['Used the browser on {}', 'example.com'], 'n': 2}]})
+        self.assertEqual(self.steps('failed')['count'], 0)
+        self.assertIsNone(self.steps('no-reply'))  # its chat still asks OpenClaw
+        self.assertIsNone(self.steps('no-journal'))
+        self.assertIsNone(run_import.old_steps(self.store, self.config))  # once
+
+    def test_a_running_run_and_a_record_that_is_off_are_left(self):
+        self.old('going')
+        with self.store.connect() as db:
+            db.execute("UPDATE preparation_runs SET finished_at=NULL WHERE job_id='going'")
+        self.assertIsNone(run_import.old_steps(self.store, {**self.config, 'own_transcript': False}))
+        self.assertEqual(run_import.old_steps(self.store, self.config), 0)
+        self.assertIsNone(self.steps('going'))
+
+
 class DeletionWins(Rig):
     def forget(self, name, email):
         with self.store.connect() as db:
