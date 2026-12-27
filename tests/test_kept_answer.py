@@ -26,6 +26,19 @@ class KeptAnswer(unittest.TestCase):
     def ask(self, answer, **more):
         return self.kept.get('k', lambda: self.asked.append(answer) or answer, **more)
 
+    def test_now_never_waits_for_the_first_answer_either(self):
+        go = threading.Event()
+        self.addCleanup(go.set)
+        self.assertEqual(self.kept.now('k', lambda: go.wait(10) and 1, 'none yet'), 'none yet')
+        self.assertEqual(self.kept.now('k', lambda: self.asked.append(2), 'none yet'), 'none yet')
+        go.set()
+        self.settled()
+        self.assertEqual((self.kept.now('k', lambda: 3), self.asked), (1, []))
+        self.now = 3601  # past old: not said any more, found again
+        self.assertEqual(self.kept.now('k', lambda: 4, 'none yet'), 'none yet')
+        self.settled()
+        self.assertEqual(self.kept.now('k', lambda: 5), 4)
+
     def test_an_older_answer_is_given_at_once_and_found_again_beside_it(self):
         self.assertEqual((self.ask(1), self.ask(2), self.asked), (1, 1, [1]))
         self.now = 61

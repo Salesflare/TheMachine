@@ -2,8 +2,11 @@
 lately, never one from someone else, and none when they have none."""
 import datetime as dt
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import machine.main as machine_main
 from machine.app import booking_link, preparation
@@ -31,12 +34,64 @@ class BookingLink(unittest.TestCase):
                           'metadata': {'from': sender, 'to': f'{person}@harbor.example', 'thread_id': f't{self.count}', 'labels': list(labels)}})
         self.store.commit_page('g', {}, found)
 
+    def found(self):
+        end = time.monotonic() + 20
+        while booking_link._kept.finding and time.monotonic() < end:
+            time.sleep(0.01)
+        self.assertFalse(booking_link._kept.finding)
+
+    def line(self):
+        booking_link.line(self.app)  # the first ask only starts the look
+        self.found()
+        return booking_link.line(self.app)
+
+    def test_a_press_with_nothing_kept_never_waits_for_the_look(self):
+        go, looks = threading.Event(), []
+        self.addCleanup(self.found)
+        self.addCleanup(go.set)
+        with mock.patch.object(booking_link, 'sent_link', lambda store: looks.append(1) or go.wait(30) and MINE):
+            began = time.monotonic()
+            self.assertEqual([booking_link.line(self.app) for _ in range(3)], ['', '', ''])
+            self.assertLess(time.monotonic() - began, 5)
+            self.assertEqual(len(looks), 1, 'one looks at a time')
+            go.set()
+            self.found()
+            self.assertIn(MINE, booking_link.line(self.app))
+            self.assertEqual(len(looks), 1)
+
+    def test_a_look_that_fails_leaves_the_line_out(self):
+        with mock.patch.object(booking_link, 'sent_link', side_effect=OSError('no disk')):
+            self.assertEqual(self.line(), '')
+        self.found()
+
+    def test_the_round_has_it_ready_but_not_while_the_app_starts(self):
+        self.send(MINE, 'pia', 'tom', 'ann')
+        key = str(self.store.path)
+        for since in (None, time.monotonic()):
+            self.app.workers_since = since
+            booking_link.make_ready(self.app)
+            self.assertNotIn(key, {**booking_link._kept.found, **booking_link._kept.finding})
+        self.app.workers_since = time.monotonic() - booking_link.AFTER_START - 1
+        booking_link.make_ready(self.app)
+        self.found()
+        self.assertIn(MINE, booking_link.line(self.app))
+
+    def test_the_look_goes_no_further_than_an_accounts_newest_messages(self):
+        self.send(MINE, 'pia', 'tom', 'ann', days=30)
+        with mock.patch.object(booking_link, 'READ', 2):
+            self.assertEqual(booking_link.sent_link(self.store), '')
+        self.assertIn(MINE, booking_link.sent_link(self.store))
+        with self.store.connect() as db:
+            plan = ' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + booking_link._SENT, ('g', '2026', 5, '[]')))
+        self.assertIn('events_account_time (account_id=? AND occurred_at>?)', plan)
+        self.assertNotIn('SCAN events', plan)
+
     def test_the_link_sent_to_several_people_is_theirs(self):
         self.send(MINE + '?utm_source=a', 'pia', 'tom')
         self.assertEqual(booking_link.sent_link(self.store), '')  # two people: too few
         self.send(MINE + '/', 'ann')
         self.assertIn(booking_link.sent_link(self.store), (MINE, MINE + '/'))
-        line = booking_link.line(self.app)
+        line = self.line()
         self.assertIn(MINE, line)
         self.assertIn('never replaces a time', line)
         prompt = preparation.preparation_prompt({'job_id': 'j', 'suggestion_id': 's'}, config=self.app.config, booking=line)
@@ -53,7 +108,7 @@ class BookingLink(unittest.TestCase):
                 self.setUp()
                 self.send(*args, **options)
                 self.assertEqual(booking_link.sent_link(self.store), '')
-                self.assertEqual(booking_link.line(self.app), '')
+                self.assertEqual(self.line(), '')
 
     def test_the_newest_of_two_wins(self):
         self.send(MINE, 'pia', 'tom', 'ann', days=30)
