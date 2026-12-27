@@ -21,6 +21,7 @@ from machine.learning import facts_once
 from machine.learning import history_untie
 from machine.skills import learned_renames
 from machine.help import chat as help_chat
+import model_check
 import model_service
 import help_topics
 from machine.sources import imap_mail
@@ -639,8 +640,12 @@ class WorkersApp:
                 from machine import openclaw_switch  # only with the flag, as in recall_worker
                 with self.store.connect() as db:
                     busy = openclaw_switch.running(db)
+                    found = model_check.last(db)
+                    away = any(model_check.away(found, name, now()) for name in ('claude-cli', 'anthropic'))  # down: a try now would only make it wait longer
                 if busy:
                     wait = 60
+                    continue
+                if away:
                     continue
                 code = openclaw_switch.prove_claude(self.config)
                 if code:

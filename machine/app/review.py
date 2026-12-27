@@ -66,7 +66,6 @@ import next_actions
 from machine import notify
 from machine.shared_graph import core as shared_graph
 from machine import answer_size
-from machine import chatgpt_plan
 from machine import feature_flags
 from machine import night_pause
 from machine import speed_days
@@ -708,7 +707,7 @@ class ReviewApp:
                     return None
                 if self.switch_hold():
                     return None  # the AI is being switched: the next round, seconds later, is on the new one
-                self.review_paused = self.background_pause(first=bool(quick or dig), owner=asked, job='review', db=db, signals=True) or chatgpt_plan.pause(self.config)
+                self.review_paused = self.background_pause(first=bool(quick or dig), owner=asked, job='review', db=db, signals=True)
                 review_pause.note(db, self.review_paused)  # for a hosted Machine's stall alert
                 if self.review_paused:
                     return None
@@ -1040,6 +1039,10 @@ class ReviewApp:
                            (int(unfinished or error == review_loop.UNFINISHED), review_loop.UNFINISHED, now(), int(on_batch or unfinished), REVIEW_SESSION_PREFIX + run['run_id'], run['run_id']))
                 if unfinished:
                     notes.append(lambda: self.review_loop_noted('unfinished', f'review end ok, not closed: {cause}', 'review_end'))
+                if status == 'error' and (error == 'usage_limited' or self.plan_waits() or self.ai_away(db)):
+                    # Tried again now and then until the plan has room, or its provider is back: the last row says so, not one for each try
+                    db.execute("""DELETE FROM review_runs WHERE status='error' AND error=? AND run_id!=? AND finished_at>
+                                  coalesce((SELECT max(finished_at) FROM review_runs WHERE status!='error' OR error!=?),'')""", (named, run['run_id'], named))
                 if resumed:
                     notes.append(lambda: LOG.info('review runtime outcome=lost resumed=ok'))
                 elif error == 'usage_limited':

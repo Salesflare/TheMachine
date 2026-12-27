@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import threading
 
+import model_check
 import timeutil
 from machine import faults, feature_flags, notify, openclaw_off, openclaw_switch
 from machine.engine import claude_program, route as routes, thinking, trial
@@ -67,6 +68,9 @@ def step(config, connect, engine=None, now=None):
     with connect() as db:
         if not quiet(db, now):
             return None
+        ways = [found for found in ways if not model_check.away(model_check.last(db), found[0].split('/')[0], timeutil.now())]
+    if not ways:  # its provider is down: a try now says nothing of the model and would count as one
+        return None
     if not _one.acquire(blocking=False):
         return None
     try:

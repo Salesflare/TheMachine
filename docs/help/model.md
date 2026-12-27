@@ -6,7 +6,7 @@ covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
 ---
-**Settings**, **Model** shows which AI models do your work and how you're signed in, like with ChatGPT. Each model's line says what it's used for: **Reading and to-dos**, **Drafts**, or **Reading, to-dos and drafts** when one model does it all.
+**Settings**, **Model** shows which AI models do your work and how you're signed in, like with ChatGPT. Each model's line says what it's used for: **Reading and to-dos**, **Drafts**, or **Reading, to-dos and drafts** when one model does it all. If your ChatGPT or Claude plan doesn't have the chosen model, the next smaller one of your plan does the work, and the line says which one.
 
 The AIs you chat with, like Claude or ChatGPT connected to your Machine, are separate: adding, switching or removing one changes nothing here. See [Switch or add an AI](ai-connections.md#switch-or-add-an-ai).
 
@@ -129,6 +129,10 @@ When Included AI is used up for the month and you're also signed in to ChatGPT o
 **Stop using ChatGPT** ends that, and stays that way in later months. Turn it on again under Settings, **Model**.
 
 With no AI of your own, or when yours is at its limit too, work waits. The top of the dashboard says so, like "Included AI usage limit reached. Resets Jan 1." The line can come a minute or two late.
+
+ChatGPT doesn't tell your Machine when your plan has room again, so the line then has no time. What you asked for stays in place: its to-do says "Your AI is at its limit. I'll carry on when it has room again." Your Machine looks again every half hour or so and goes on by itself.
+
+When your ChatGPT or Claude sign-in ends, a to-do waits in the same way and says, for example, "ChatGPT is signed out. Sign in again and I'll carry on." Nothing you asked for is dropped.
 
 ## With a fallback
 

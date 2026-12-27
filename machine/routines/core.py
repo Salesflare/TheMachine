@@ -643,19 +643,20 @@ def run_now(db, routine_id, stamp):
     return begin(db, row['id'], 'now:' + stamp, stamp)
 
 
-def again(db, run_id, error, now_local):
+def again(db, run_id, error, now_local, rests=False):
     """A run that ended through no fault of its own (AGAIN_FOR) waits to be tried again, while that is still of use: the same
     day, before its next date. True when it does. It stays the one run of its date (routine_id, period) and gets a new id, so a
-    turn that was only thought to be over reports to a run that is no more: one date never has two results."""
+    turn that was only thought to be over reports to a run that is no more: one date never has two results.
+    `rests`: its AI does, at a limit or without a sign-in: no try is used up, it goes on once that is over (App.routine_held), that day."""
     row = db.execute('SELECT r.*,t.state AS routine_state,t.next_due FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?', (str(run_id),)).fetchone()
     tries = int(row['tries'] or 0) if row else 0
-    if not row or tries >= AGAIN_FOR.get(error, 0) or row['trial'] is not None or str(row['period']).startswith(('test:', 'sort:')):
+    if not row or tries >= AGAIN_FOR.get(error, 0) and not rests or row['trial'] is not None or str(row['period']).startswith(('test:', 'sort:')):
         return False
-    at = (now_local + dt.timedelta(minutes=AGAIN[tries])).replace(microsecond=0)
+    at = (now_local + dt.timedelta(minutes=AGAIN[min(tries, 2) if rests else tries])).replace(microsecond=0)
     if at.date() != now_local.date() or not of_use(row, at):
         return False
     return bool(db.execute("UPDATE routine_runs SET id=?,tries=?,retry_at=?,error=?,admitted_at=NULL WHERE id=? AND state='running' AND result IS NULL AND why IS NULL",
-                           (uuid.uuid4().hex, str(tries + 1), at.isoformat(), error, str(run_id))).rowcount)
+                           (uuid.uuid4().hex, str(min(tries + 1, len(AGAIN))), at.isoformat(), error, str(run_id))).rowcount)
 
 
 def of_use(run, at):

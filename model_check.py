@@ -263,6 +263,16 @@ def ask_recheck(db):
         note_model_check(db, {**found, 'recheck': True})
 
 
+AWAY_FRESH = 900  # seconds a failed check says something: it is made again well within this (RETRY_SECONDS)
+
+
+def away(found, provider, now_text):
+    """Whether this check says that the provider doesn't answer: it is down, and it is no limit, sign-in or refused key, and no fallback answers."""
+    if not found or found.get('ok') is not False or str(found.get('model') or '').split('/')[0] != provider or found.get('fallback') or any(found.get(k) for k in ('limit', 'signed_out', 'key_refused')):
+        return False
+    return (dt.datetime.fromisoformat(now_text) - dt.datetime.fromisoformat(found['at'])).total_seconds() < AWAY_FRESH
+
+
 def answering(db):
     """The AI answered its last check and nothing failed since that asks for another (ask_recheck)."""
     found = last(db)

@@ -16,11 +16,13 @@ from pathlib import Path
 from machine import locale_prefs
 import model_fallback
 from machine.runs import run_record
+import model_check
 import timeutil
-from machine import feature_flags, mail_senders, openclaw_off
+from machine import claude_plan, claude_signin, feature_flags, mail_senders, openclaw_off
+from machine.credentials import own_chatgpt
 from machine.engine import checks, claude_program, codes, finish, host, kinds, sessions, steps_back, tools, turn_log, writing
 from machine.engine.kinds import rules
-from machine.engine.route import WINDOW, after, more_there, next_way, reads_pictures, route, signs_in_there
+from machine.engine.route import WINDOW, after, more_there, next_way, on_claude, reads_pictures, route, signs_in_there
 from machine.sources.connectors import google_changes_prompt
 from machine.knowledge import page_work
 from machine.engine.tools import commands, documents, hand_over, owner_settings, policy, skill_list
@@ -32,6 +34,7 @@ TOLD = {'preparation': steering, 'page': page_work}  # the runs that hear what t
 OWNER_LIMIT = 40_000  # characters of USER.md, as the plugin gives (review-recovery.ts USER_MD_LIMIT)
 ROOT = Path(__file__).resolve().parents[2]
 GO_ON = '(The Machine started again in the middle of this. Go on from the last step above; what is done there is done.)'
+NEXT_MODEL = '(Go on from the last step above; what is done there is done. When there is only the message, begin with that.)'  # nothing about the change: it isn't the model's to tell
 TOO_BIG = '(Too big to be shown to you: {}. Say so where it matters; don\'t guess what is in it.)'
 BLIND = ("(You can't be shown the pictures that came with this: {}. The model in use here can't read pictures, whatever is said above about images in this "
          "message. Say so in the first sentence of your answer, and ask the owner to type what matters in them. Don't open or search for them, or for what may be "
@@ -80,7 +83,7 @@ class Run:
         self.handed = False  # its to-do goes on in OpenClaw
         self.lifts = None  # when the usage limit it ran into is over, as its provider said
         self.told_open = 0  # how often it stopped too early and heard what is still open
-        self.resumed, self.broke, self.outputs = False, False, {}  # broke: the engine ended, the run may go on
+        self.resumed, self.broke, self.steps, self.outputs = False, False, False, {}  # broke: the engine ended, the run may go on; steps: with another model
         self.read, self.checked, self.held = [], False, None  # for checks.py: what it was given and read, and a save held back once
         self.telling, self.told_now, self.hears = threading.RLock(), {}, False  # the owner's messages it was told while it worked and hasn't read: id -> words
         self.closing, self.closed, self.blocked, self.waits = threading.Lock(), False, False, False  # waits: its result leaves the owner a step (finish.waits); blocked: it ended on something the owner has to do
@@ -212,7 +215,12 @@ class Runner:
             return runtime_items.known(db, job)
 
     def route(self, request):
-        return route(self.app.config, request.get('provider'), request.get('model'), self.background(request), request.get('thinking'))
+        background = self.background(request)
+        way = route(self.app.config, request.get('provider'), request.get('model'), background, request.get('thinking'))
+        if way and way.api == claude_program.API and openclaw_off.on(self.app.config):  # that program can't change to the owner's fallback halfway, as after() has it for the others
+            over = getattr(self.app, 'limit_fallback', lambda: None)()
+            way = over and next_way(self.app.config, over, background, request.get('thinking')) or way
+        return way
 
     @staticmethod
     def background(request):
@@ -227,7 +235,7 @@ class Runner:
         """Whether the owner still wants this run, right before its first word goes out. While a to-do's start is in hand, a Stop is in
         the app's record alone (action_runs.py stop_stale_runs); once it runs, a Stop comes here."""
         still = getattr(self.app, 'still_starting', None)
-        return not run.stopped and (still is None or run.kind.name != 'preparation' or run.resumed or bool(run.told_open) or still({'job_id': run.job}))
+        return not run.stopped and (still is None or run.kind.name != 'preparation' or run.resumed or len(run.ways) > 1 or bool(run.told_open) or still({'job_id': run.job}))
 
     def handle(self, request):
         return getattr(self, request['action'])(request)
@@ -487,15 +495,21 @@ class Runner:
         return self.unfinished(run, said)
 
     def again(self, run):
-        """This run goes on in a fresh engine, once. Raises when it can't."""
-        if run.resumed or run.stopped:
+        """This run goes on in a fresh engine, once; on another model of the owner's Claude plan, once for each. Raises when it can't."""
+        steps, run.steps = run.steps, False
+        if run.resumed and not steps or run.stopped:
             raise RuntimeError('not a second time')
-        run.resumed, run.broke = True, False
-        with self.app.store.connect() as db:
-            runtime_items.mark(db, run.job, resumed=1)
-        LOG.warning('engine run goes on after a restart')
+        run.broke = False
+        if steps:
+            run.ways.append(on_claude(self.app.config, run.way.provider, run.way.model, run.thinking) or run.way)
+            LOG.info('engine goes on with another model of the plan')
+        else:
+            run.resumed = True
+            with self.app.store.connect() as db:
+                runtime_items.mark(db, run.job, resumed=1)
+            LOG.warning('engine run goes on after a restart')
         kept = run.kept.left()[0]
-        self.ask(run, (GO_ON + (PICTURES_AGAIN if run.attached else '')) if kept else run.message, images=run.attached)
+        self.ask(run, ((NEXT_MODEL if steps else GO_ON) + (PICTURES_AGAIN if run.attached else '')) if kept else run.message, images=run.attached)
 
     @staticmethod
     def hear(run, said):
@@ -506,6 +520,8 @@ class Runner:
             run.lifts = run.lifts or int(time.time()) + said['wait']  # of more than one: its own model's
         if said['type'] == 'done' and said['status'] == 'lost' and not run.stopped and not run.resumed:
             run.broke = True  # the engine ended: follow() goes on with it
+        elif said['type'] == 'done' and said.get('error') == 'no_model' and not run.stopped and run.way.api == claude_program.API and (claude_plan.there(run.config, run.way.model) or run.way.model) != run.way.model:
+            run.broke = run.steps = True  # the owner's plan doesn't have that model: follow() goes on with the next one
         elif said['type'] == 'done' and said['status'] != 'ok' and (run.stopped or not run.held):
             run.end(said)  # stopped or broken: known at once, also with a tool still busy
             threading.Thread(target=run.let_go, name='engine-run-over', daemon=True).start()  # that tool ends too
@@ -613,6 +629,7 @@ class Runner:
         if run.handed and not run.stopped and not commands.ended(run):
             said = CUT_OFF  # OpenClaw never starts beside a command of ours: the owner looks first
         self.settled(run.job, run.kind.name, said['status'], said.get('error') or self.why(run, said['status']) or said.get('error'))
+        self.look_again(run, said.get('error'))
         LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
         if run.kind.name in TOLD:
             LOG.info('engine run turns job=%s %s', run.job, run.turns.line())
@@ -624,6 +641,15 @@ class Runner:
             ended(run.job)
         if run.kind.name == 'page':
             page_work.go(self.app)
+
+    def look_again(self, run, error):
+        """The check of the AI goes now, when a run ended on something it can tell: a sign-in that ended, a provider that is down."""
+        if error == 'auth_failed' and run.way and run.way.api == claude_program.API:
+            claude_signin.refused()  # everything waits for them to sign in again, or for the check, to say it is fine
+        elif error not in ('provider_error', 'connection_error', 'no_model'):  # is it down? Then work nobody waits for is held until it answers (App.ai_away)
+            return
+        with self.app.store.connect() as db:
+            model_check.ask_recheck(db)
 
     def why(self, run, status):
         """What its row says beside how it ended, for steps_back: a to-do's run that left no result, or one whose time went while it
@@ -732,9 +758,12 @@ class Runner:
         if status == 'aborted' and run.kind.name != 'preparation':
             status = 'timed_out'  # as helpers/preparation-run.mjs: a review is stopped for its time only, and its tries count that
         failed = {'timed_out': 'runtime_timeout', 'aborted': 'runtime_aborted', 'lost': 'runtime_lost', 'error': run.done.get('error') or 'runtime_error'}.get(status)
+        why = WHY.get(failed)
+        if why == 'auth_failed' and run.way and run.way.api == 'chatgpt' and own_chatgpt.status(self.app.config).get('signed_in'):
+            why = 'provider_error'  # the sign-in is there, only its new token isn't yet: it waits, as for a service that is away
         return {'run_id': job, 'status': status, **({'error': failed, 'error_phase': 'model' if status == 'error' else 'runtime'} if failed else {}),
                 # as OpenClaw's receipt: the owner's sign-in or the AI service, not a bug and none of the to-do's own tries
-                **({'reason': WHY[failed]} if failed in WHY else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {}),
+                **({'reason': why} if why else {}), **({'retry_at': run.done['retry_at']} if run.done.get('retry_at') else {}),
                 **({'fallback_left': True} if failed == 'usage_limited' and more_there(self.app.config, run.background) else {})}
 
     def halt(self, job):

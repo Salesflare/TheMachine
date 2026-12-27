@@ -1,6 +1,8 @@
 """A model none of us checked is tried once by itself, at a quiet moment (machine/quiet_trial.py). The trial itself: test_engine_trial.py."""
 import contextlib
+import dataclasses
 import datetime as dt
+import json
 import sqlite3
 import sys
 import types
@@ -9,10 +11,11 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import model_check  # noqa: E402
 import timeutil  # noqa: E402
 from machine import faults, feature_flags, notify, quiet_trial  # noqa: E402
 from machine.app.model_pacing import ModelPacingApp  # noqa: E402
-from machine.engine import route as routes, trial  # noqa: E402
+from machine.engine import claude_program, route as routes, trial  # noqa: E402
 from test_engine_route import Settings  # noqa: E402
 
 DAY = dt.timedelta(days=1)
@@ -24,6 +27,7 @@ class QuietTrial(Settings):
         self.config |= {'database': str(self.folder / 'events.sqlite'), 'own_loop_first': True}
         with contextlib.closing(sqlite3.connect(self.config['database'])) as db:
             db.execute('CREATE TABLE preparations(status TEXT)')
+            db.execute('CREATE TABLE milestones(name TEXT PRIMARY KEY,at TEXT,detail TEXT)')
             db.commit()
         self.openclaw('mistral/mistral-made-up', profiles={'mistral': ('mistral', 'api_key')})
         self.asked, self.codes, self.limits, self.release = [], [], [], 'release-20261227-1000'
@@ -31,7 +35,9 @@ class QuietTrial(Settings):
         self.enterContext(mock.patch.object(timeutil, 'local_tz', return_value=dt.timezone.utc))
         self.enterContext(mock.patch.object(timeutil, 'now', side_effect=lambda: self.now.isoformat()))
         self.enterContext(mock.patch.object(faults, 'running_release', side_effect=lambda: self.release))
-        self.enterContext(mock.patch.object(trial, 'run', side_effect=self.run_trial))
+        self.run_it = mock.patch.object(trial, 'run', side_effect=self.run_trial)
+        self.run_it.start()
+        self.addCleanup(mock.patch.stopall)
         self.enterContext(mock.patch.object(notify, 'active', return_value=False))
         self.seen = self.enterContext(mock.patch.object(notify, 'last_seen', return_value=0))
 
@@ -51,6 +57,38 @@ class QuietTrial(Settings):
 
     def view(self):
         return quiet_trial.view(self.config)
+
+    def checked(self, **found):
+        with contextlib.closing(sqlite3.connect(self.config['database'])) as db:
+            db.execute("INSERT OR REPLACE INTO milestones(name,detail) VALUES(?,?)", (model_check.NAME, json.dumps({'at': self.now.isoformat(), **found})))
+            db.commit()
+
+    def test_the_plans_other_model_keeps_the_limit(self):
+        way = dataclasses.replace(routes.untried(self.config, 'mistral', 'mistral-made-up'), api=claude_program.API)
+        other, asked = dataclasses.replace(way, model='next'), []
+
+        def server(which):
+            asked.append(which.model)
+            raise trial.Failed('no_model' if which is way else 'tools')
+        self.run_it.stop()
+        with mock.patch.object(trial, 'server', server), mock.patch.object(routes, 'on_claude', return_value=other), \
+                mock.patch.object(trial, 'run', wraps=trial.run) as run:
+            self.assertEqual(run(self.config, way, by_itself=True), 'tools')
+        self.assertEqual(asked, ['mistral-made-up', 'next'])
+        self.assertIs(run.call_args.args[-1], True)
+
+    def test_nothing_is_tried_while_the_provider_is_down(self):
+        self.checked(model='mistral/other', ok=False, error='The provider answered 503')
+        self.assertIsNone(self.step())
+        self.assertEqual((self.asked, self.view()[0]['state']), ([], 'waits'))  # and it isn't one of its two tries
+        self.checked(model='openai/other', ok=False, error='The provider answered 503')  # another one is down
+        self.assertEqual(self.step(), '')
+
+    def test_it_is_tried_once_the_provider_answers_again(self):
+        self.checked(model='mistral/other', ok=False, error='The provider answered 503')
+        self.assertIsNone(self.step())
+        self.checked(model='mistral/other', ok=True)
+        self.assertEqual(self.step(), '')
 
     def test_once_and_never_again_after_a_pass(self):
         self.assertEqual(self.view(), [{'model': 'mistral/mistral-made-up', 'state': 'waits', 'uses': 'key'}])

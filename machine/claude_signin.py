@@ -137,6 +137,14 @@ def refusing():
         return _cache['refused'] is not None
 
 
+def out(config):
+    """Whether nothing can go on this sign-in now: it was refused (refused), or the last reading says there is none."""
+    found = read(config, wait=False)
+    with _lock:
+        held = _cache['refused'] is not None and _cache['refused'] == (stamp(),)
+    return held or bool(found) and found['signed_in'] is False
+
+
 def answered():
     """The AI's check passed: a refusal (refused) no longer holds."""
     with _lock:
