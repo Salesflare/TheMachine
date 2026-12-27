@@ -363,15 +363,24 @@ def label(action):
     return {'create': 'Add to calendar', 'update': 'Save event', 'delete': 'Delete event'}[action['op']]
 
 
+def room(steps):
+    """A to-do has at most three next steps. Several calendar changes come on top of those: one press approves them all."""
+    events = sum(step.get('kind') == 'calendar' for step in steps)
+    if events > MAX_STEPS:
+        raise OwnerError(f'At most {MAX_STEPS} calendar changes at once. Offer the first {MAX_STEPS} and say which are left')
+    if len(steps) - events > 3 or len(steps) > 3 and events < 2:
+        raise OwnerError('Offer one to three useful next actions, not a menu of everything')
+
+
 def which(action):
     """The event a step is about: two steps of one to-do never add or change the same one."""
     return action['account_id'], action.get('google_calendar') or '', action.get('event_id') or (action['title'].lower(), action['start'])
 
 
 def done_all(actions):
-    """As done, for changes approved together: "Added to Robin's calendar: 9 events"."""
-    if len(actions) == 1:
-        return done(actions[0])
+    """As done, for several calendar changes of one to-do ("Added to Robin's calendar: 9 events"); '' for anything else."""
+    if len(actions) < 2 or any(a.get('kind') != 'calendar' for a in actions):
+        return ''
     first, alike = actions[0], len({(a['op'], a['calendar_name']) for a in actions}) == 1
     people = len({g for a in actions for g in a.get('guests') or ()})
     text = {'create': 'Added to ', 'update': 'Changed on ', 'delete': 'Deleted from '}[first['op']] + first['calendar_name'] if alike else 'Changed in the calendar'

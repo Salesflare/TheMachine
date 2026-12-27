@@ -259,22 +259,10 @@ const calInvites=a=>[['Invites',a.guests],['No longer invited',a.removed],['Invi
 const calMails=a=>[a.guests?.length&&t('Everyone it invites gets an invitation by email.'),a.removed?.length&&t('Everyone it takes off gets a cancellation by email.'),calStay(a).length&&t('The other guests may get an update.')].filter(Boolean).join(' ');
 const calRows=a=>[['What',a.title],['When',a.when],...(a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?[['Was',a.was.title+', '+a.was.when]]:[]),...calText(a,'Where','location'),...calInvites(a),...calText(a,'Notes','notes'),...(a.google_account?[['Google account',a.google_account]]:[])];
 const calChangeText=a=>[a.title,a.when,a.op==='update'&&a.was&&(a.was.title!==a.title||a.was.when!==a.when)?t('Was: {}',a.was.title+', '+a.was.when):'',a.location?t('Where: {}',a.location):'',...calInvites(a).map(([k,v])=>t(k)+': '+v.split('\n').join(', ')),calMails(a),a.notes?t('Notes: {}',a.notes):''].filter(Boolean).join('\n');
-// Several calendar changes on one to-do: one list, one press (Store.confirm_steps). Every event is a line with its title and
-// time; what is the same for all (calendar, guests, place, notes) is said once under them, what differs on its own line.
-const calSteps=s=>taskActions(s).filter(a=>a.kind==='calendar'),calMany=s=>calSteps(s).length>1,calLeft=s=>calSteps(s).filter(a=>a.revision&&!sendBusy(a.state));
-// Some are still on their way: no button until all are through, then it names what is left
-const calGoing=s=>calMany(s)&&calSteps(s).some(a=>['queued','sending'].includes(a.state?.status));
-const calRest=a=>[['Calendar',a.calendar_name],...calRows(a).slice(2)],calSame=list=>{const all=list.map(calRest);return all[0].filter(r=>all.every(x=>x.some(y=>y[0]===r[0]&&y[1]===r[1])))};
-const calOne=list=>list.every(a=>a.op===list[0].op)?list[0].op:'',calInvited=list=>new Set(list.flatMap(a=>a.guests||[])).size;
-const calAll=list=>{const op=calOne(list),n=list.length,g=calInvited(list);return g?t({create:['Add {} event and invite {}','Add {} events and invite {}'],update:['Save {} event and invite {}','Save {} events and invite {}']}[op]||['Save {} change and invite {}','Save {} changes and invite {}'],n,g):t({create:['Add {} event','Add {} events'],update:['Save {} event','Save {} events'],delete:['Delete {} event','Delete {} events']}[op]||['Save {} change','Save {} changes'],n)};
-const calMailsAll=list=>[calInvited(list)&&t('Everyone invited gets an email for each event.'),list.some(a=>a.removed?.length)&&t('Everyone it takes off gets a cancellation by email.'),list.some(a=>calStay(a).length)&&t('The other guests may get an update.')].filter(Boolean).join(' ');
-const calRowsHtml=rows=>rows.map(([k,v])=>html`<div><dt>${k}</dt><dd>${v}</dd></div>`);
-function calListHtml(list){const same=calSame(list),op=calOne(list);
- return html`<ul class="cal-list">${list.map(a=>{const st=a.state||{},sent=st.status==='sent',busy=['queued','sending'].includes(st.status),own=calRest(a).filter(r=>!same.some(x=>x[0]===r[0]));
-  return html`<li><strong translate="no">${a.title}</strong><span class="cal-when">${sent?html`<span class="sent-ok">${t({create:'Added',update:'Changed',delete:'Deleted'}[a.op])}</span> · `:op?'':html`${t({create:'Add',update:'Change',delete:'Delete'}[a.op])} · `}${a.when}</span>${own.length?html`<dl class="cal-rows">${calRowsHtml(own)}</dl>`:''}${earlierLine(a,sent)}${sent?'':busy?html`<span class="cal-state">${t('Changing the calendar…')}</span>`:st.error?html`<span class="cal-state cal-bad" role="alert">${st.error}</span>`:''}</li>`})}</ul>${same.length?html`<dl class="cal-rows cal-same">${calRowsHtml(same)}</dl>`:''}`}
-function calGroup(s){const list=calSteps(s),mails=calMailsAll(calLeft(s));
- return html`<div class="draft cal-change" role="group" aria-label="${t('Calendar changes')}"><div class="dm">${viaIco(actionVia(list[0]))}<span>${t('{} calendar changes',list.length)}</span></div>${calListHtml(list)}${mails?html`<p class="fine muted">${mails}</p>`:''}</div>`}
-const calDoneAll=list=>{const op=calOne(list),n=list.length;return list.every(a=>a.calendar_name===list[0].calendar_name)&&op?t({create:'Added {} events to {}.',update:'Changed {} events on {}.',delete:'Deleted {} events from {}.'}[op],n,list[0].calendar_name):t('Made {} calendar changes.',n)};
+// Several calendar changes on one to-do are one list with one button (todos-cal-steps.js, LAZY 'calsteps'), which waits while some are
+// still on their way and then names what is left.
+const calSteps=s=>taskActions(s).filter(a=>a.kind==='calendar'),calMany=s=>calSteps(s).length>1,calLeft=s=>calSteps(s).filter(a=>a.revision&&!sendBusy(a.state)),
+ calGoing=s=>calMany(s)&&(calSteps(s).some(a=>['queued','sending'].includes(a.state?.status))||!calStepsIn()),calStepsIn=()=>lazyIn('calsteps')||(lazyRun('calsteps',render),false);
 // The text a draft sends, or a final step posts (its message; else what goes out). Edit changes exactly this.
 const LIN_BUSY={linear:'Changing it in Linear…',drive:'Changing it in Drive…'};
 const draftText=a=>a.kind==='finish'?(a.message||a.preview):a.kind==='calendar'?calChangeText(a):a.kind==='linear'?linWords(a):a.kind==='doc_write'?docWriteText(a):a.kind==='drive'?a.body||a.name||a.file_name||a.to:a.body;
@@ -331,7 +319,7 @@ function otherDraft(s,a){const o=a?.response_options?.alternative;if(!o)return '
 function draftBox(s,a,label){if(a.kind==='doc_write')return docWriteBox(s,a);if(a.kind==='linear'){const done=(a.state||s.action_status)?.status==='sent';
  return html`<div class="draft cal-change${done?html` sent`:''}" role="group" aria-label="Linear change"><div class="dm">${viaIco('linear')}<span>${t(LIN_DO[a.op],linearWhere(a))}</span></div>${earlierLine(a,done)}${linRows(a).length?html`<dl class="cal-rows">${linRows(a).map(([k,v])=>html`<div><dt>${t(k)}</dt><dd>${v}</dd></div>`)}</dl>`:''}${linWords(a)?html`<div class="lin-text" translate="no">${linWords(a)}</div>`:''}</div>`}
 if(a.kind==='drive')return driveBox(s,a);
-if(a.kind==='calendar'&&calMany(s))return calGroup(s);
+if(a.kind==='calendar'&&calMany(s))return calStepsIn()?calGroup(s):'';
 if(a.kind==='calendar'){const done=(a.state||s.action_status)?.status==='sent';
  return html`<div class="draft cal-change${done?html` sent`:''}" role="group" aria-label="Calendar change"><div class="dm">${viaIco(actionVia(a))}<span>${(done?CAL_DID:CAL_DO)[a.op]?t((done?CAL_DID:CAL_DO)[a.op],a.calendar_name):a.calendar_name}</span></div>${earlierLine(a,done)}<dl class="cal-rows">${calRows(a).map(([k,v])=>html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}</dl>${!done&&calMails(a)?html`<p class="fine muted">${calMails(a)}</p>`:''}</div>`}
 const fin=a.kind==='finish',st=a.state||s.action_status,sent=st?.status===(fin?'done':'sent')&&!snoozeUnverified(st),mail=['email','email_demo'].includes(a.kind),text=draftText(a);
@@ -608,7 +596,7 @@ const askQuestion=(s,smart,hint)=>{if(closed(s)||s.status==='snoozed'||hint)retu
 const needsAsk=s=>{const o=outOf(s),q=String(o.needs||'').trim();return o.state==='needs_you'&&(/\?$/.test(q)&&o.needs_first!==false||s.needs_owner===q&&!o.owner_step&&!s.owner_step&&!withTeammate(s))?q:''};
 const doVerb=s=>s.do_label||'Do it';
 // A draft's Send opens the preview first: the button says so.
-const sendLabel=(a,s)=>s&&a.kind==='calendar'&&calMany(s)&&calLeft(s).length?calAll(calLeft(s)):a.kind==='linear'?(a.label||LIN_LABEL[a.op]):a.kind==='calendar'?a.guests?.length?t(a.op==='create'?'Add and invite':'Save and invite')+' '+a.guests.length:a.removed?.length?'Save guest list':CAL_LABEL[a.op]:a.kind==='doc_write'?DOC_LABEL[a.op]:a.kind==='doc_reply'?'Review and post':[...PERSON_SENDS,'email_demo'].includes(a.kind)&&/^Send\b/.test(a.label||'')?reviewSend(a.label):a.label;
+const sendLabel=(a,s)=>s&&a.kind==='calendar'&&calMany(s)&&calLeft(s).length&&lazyIn('calsteps')?calAll(calLeft(s)):a.kind==='linear'?(a.label||LIN_LABEL[a.op]):a.kind==='calendar'?a.guests?.length?t(a.op==='create'?'Add and invite':'Save and invite')+' '+a.guests.length:a.removed?.length?'Save guest list':CAL_LABEL[a.op]:a.kind==='doc_write'?DOC_LABEL[a.op]:a.kind==='doc_reply'?'Review and post':[...PERSON_SENDS,'email_demo'].includes(a.kind)&&/^Send\b/.test(a.label||'')?reviewSend(a.label):a.label;
 // A step only the owner can do (a visit, a pickup; the review's owner_step): Mark done leads, and Plan it is what The Machine
 // can do around it (a calendar slot, directions, a message if plans change). Never Do it. Same rule as controls() in assistant.py.
 const ownerStep=s=>!!s.owner_step&&!closed(s)&&s.status!=='snoozed';
@@ -805,7 +793,7 @@ const unmerge=TODO.WITH_RESULT.includes(s.status)&&smart.some(a=>a.kind==='merge
 const sendNotes=!s.send_later?.unread&&(s.status==='prepared'||s.status==='completed')?smart.map(a=>{
  const st=a.state||s.action_status;
  if(a===tpSent||s.status==='completed'&&st?.status!=='sent')return '';
- if(a.kind==='calendar'&&calMany(s)){const went=calSteps(s).filter(x=>x.state?.status==='sent');return s.status==='completed'&&a===went[0]?html`<p class="note sent-ok">${calDoneAll(went)}</p>`:''}  // open: each line of the list says it
+ if(a.kind==='calendar'&&calMany(s))return s.status==='completed'&&calStepsIn()?calDoneNote(s,a):'';  // open: each line of the list says it
  const note=actionNote(a.kind==='intercom'&&st?{...st,as_name:a.as_name}:st,a.kind,a);
  if(!note)return '';
  const warn=snoozeUnconfirmed(st),ok=st.status==='sent'&&!snoozeUnverified(st);

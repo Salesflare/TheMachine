@@ -1,6 +1,6 @@
 // A lazy part (dashboard_parts.LAZY 'compose'): the send dialog. todos-list.js opens it through openSend(), nothing here until it's in.
 let sendTask=null,sendRevision=null,sendDraft=null,sendHeader=null,sendBatch=null;
-let sendPending=null,sendEvents=null;
+let sendPending=null;
 // Review and send opens on the draft itself, ready to edit, with Ask for changes (an instruction I redo the draft from) beside Send.
 function sendShow(){const edit=SENDS.includes(sendDraft.kind);$('#send-ask').hidden=true;$('#send-act').hidden=false;$('#send-ask-text').value='';$('#send-ask-open').hidden=!edit;
  setHTML($('#send-ask-pills'),changePills(sendDraft));
@@ -16,8 +16,8 @@ function sendFileFirst(on){const d=$('#send-dialog'),files=$('#send-files'),labe
  if(on)$('#send-preview').before(files);else $('#send-editor').after(files);label.nodeValue=on?t('Caption (optional)'):t('Message');$('#send-body').style.height=''}
 function sendCaptionFit(){const el=$('#send-body');if(!$('#send-dialog').classList.contains('with-file'))return;el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,Math.round(innerHeight*.4))+'px'}
 $('#send-body').addEventListener('input',sendCaptionFit);
-// step: 1 in Send all, 'one' for only this calendar change of several (a link to it)
-function sendOpen(id,revision,step){if(step!==1)sendBatch=null;sendEvents=null;sendFileFirst(false);$('#send-mailapp').hidden=true;$('#send-ask').hidden=true;$('#send-bounce').hidden=true;$('#send-act').hidden=false;$('#send-ask-open').hidden=$('#send-later').hidden=true;
+// step: 1 in Send all, 2 for only this calendar change of several (a link to it)
+function sendOpen(id,revision,step){if(step!==1)sendBatch=null;sendFileFirst(false);$('#send-mailapp').hidden=true;$('#send-ask').hidden=true;$('#send-bounce').hidden=true;$('#send-act').hidden=false;$('#send-ask-open').hidden=$('#send-later').hidden=true;
 const task=cardOf(id),draft=taskActions(task).find(a=>revision?a.revision===revision:a.kind==='email');
 if(!task||task.status!=='prepared'||!SEND_KINDS.includes(draft?.kind)){toast('That draft changed. Review the current result.',true);return}
 const st=draft.state||task.action_status;
@@ -33,12 +33,7 @@ if(draft.kind==='drive'){lazyRun('docwrite',()=>openDrive(id,draft));return}
 if(draft.kind==='linear'){$('#send-edit').hidden=true;$('#send-title').textContent={comment:'Post this comment?',state:'Change the status?',assign:'Reassign this issue?',create:'Create this issue?'}[draft.op];$('#send-confirm').textContent={comment:'Post',state:'Change',assign:'Reassign',create:'Create'}[draft.op];$('#send-preview').classList.remove('code');
 sendHeader=()=>sendRows([['Linear',draft.workspace],...(draft.op==='create'?[['Team',draft.team],['Title',draft.title]]:[['Issue',[draft.identifier,draft.issue_title].filter(Boolean).join(' ')]]),...(draft.op==='state'?[['Status',draft.state],...(draft.was?[['Was',draft.was]]:[])]:[]),...(draft.assignee?[['Assignee',draft.assignee]]:[])]);sendHeader();
 const words=draft.op==='comment'?draft.body:draft.op==='create'?draft.description||'':'';$('#send-preview').hidden=!words;sendBody(words);sendFine(draft.op==='comment'?'Posted as you. People on the issue see it.':'Changed as you in Linear.');$('#send-dialog').showModal();return}
-// A calendar change: exactly what it adds, changes or deletes; the tap here makes it, and only the guests it names hear about it.
-if(draft.kind==='calendar'&&step!=='one'&&calLeft(task).length>1){const list=calLeft(task);sendEvents=list.map(a=>a.revision);$('#send-edit').hidden=$('#send-bounce').hidden=$('#send-preview').hidden=true;$('#send-title').textContent=calAll(list)+'?';$('#send-confirm').textContent=calAll(list);
-sendHeader=()=>setHTML($('#send-head'),html`<div class="cal-review">${calListHtml(list)}</div>`);sendHeader();sendFine(calMailsAll(list)||'Nobody is invited or gets an update.');$('#send-dialog').showModal();return}
-if(draft.kind==='calendar'){$('#send-edit').hidden=true;$('#send-title').textContent={create:t('Add to {}?',draft.calendar_name),update:'Change this event?',delete:'Delete this event?'}[draft.op];$('#send-confirm').textContent=draft.guests?.length||draft.removed?.length?sendLabel(draft):{create:'Add',update:'Save',delete:'Delete'}[draft.op];$('#send-preview').classList.remove('code');
-sendHeader=()=>sendRows([['Calendar',draft.calendar_name],['What',draft.title],['When',draft.when],...(draft.op==='update'&&draft.was&&(draft.was.title!==draft.title||draft.was.when!==draft.when)?[['Was',draft.was.title+', '+draft.was.when]]:[]),...calText(draft,'Where','location'),...calInvites(draft),...(draft.notes?[]:calText(draft,'Notes','notes')),...(draft.google_account?[['Google account',draft.google_account]]:[])]);sendHeader();
-$('#send-preview').hidden=!draft.notes;sendBody(draft.notes||'');sendFine(calMails(draft)||(draft.op==='delete'?'Only this event goes. Nobody gets an update.':'Nobody is invited or gets an update.'));$('#send-dialog').showModal();return}
+if(draft.kind==='calendar')return lazyRun('calsteps',()=>calAsk(task,draft,step));
 $('#send-confirm').textContent=draft.kind==='merge'?'Merge now':draft.kind==='finish'?'Confirm':draft.kind==='doc_reply'?'Post now':'Send now';$('#send-preview').classList.toggle('code',draft.kind==='merge');
 // A fix to The Machine itself: what it changes, the files, and the full diff to read before merging.
 if(draft.kind==='merge'){$('#send-preview').hidden=false;$('#send-edit').hidden=true;$('#send-title').textContent='Merge this fix into The Machine?';
@@ -220,10 +215,10 @@ if(body!==original||subject!==undefined&&subject!==(s.subject||'')){const r=awai
  // The saved text is what goes out. When saving changed it (a blank line before the name), it shows first and Send waits.
  if(r.body!=null){sendDraft=s={...s,revision:r.revision,...(subject===undefined?{}:{subject}),[s.kind==='finish'?(s.message?'message':'preview'):'body']:r.body};self.keptGone?.();
   if(r.body.trim()!==body.trim()){if(mail)mailLoad(r.body);else $('#send-body').value=plainDraft(r.body);$('#send-error').textContent=t('Saved with a small change. Check the message, then send.');return}}}}
-const extra={later,...($('#send-recipients').hidden?{}:{recipients:sendRecipients()}),...(s.kind==='email'&&s.from_options?.length>1&&sendFrom?{sender:sendFrom}:{})};
+const extra={later,revisions:s.revisions,...($('#send-recipients').hidden?{}:{recipients:sendRecipients()}),...(s.kind==='email'&&s.from_options?.length>1&&sendFrom?{sender:sendFrom}:{})};
 // Several: Next keeps this one, the last Send sends each in order
 if(sendBatch){await lazyPart('sendlater');if(active())await sendBatchGo(extra,active);return}
-await sendConfirmed(sendTask,sendRevision,s.kind,sendEvents?{revisions:sendEvents}:extra);
+await sendConfirmed(sendTask,sendRevision,s.kind,extra);
 await sendDone(later,s.kind==='merge'?'Testing and merging the fix…':s.kind==='finish'?'On it. I’ll report back.':s.kind==='calendar'?'Changing the calendar…':s.kind==='doc_write'?docBusy(s):LIN_BUSY[s.kind]||'Sending your approved draft…',active());
 }catch(e){errCaught(e);if(active())$('#send-error').textContent=e.offline&&!e.slow?t('Offline. Send again when you’re back online.'):e.message;else if(s.go)toast(t('Reply not sent.'),true)}
 finally{release()}}

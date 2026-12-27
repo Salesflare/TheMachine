@@ -48,6 +48,7 @@ LAZY = {
     'compose': ('todos-send.js', 'todos-compose.js'),
     'kept': ('todos-kept.css', 'todos-kept.js'),
     'docwrite': ('todos-send-doc.js',),
+    'calsteps': ('todos-cal-steps.css', 'todos-cal-steps.js'),  # several calendar changes on one to-do
     'filewrite': ('todos-filewrite.css', 'todos-filewrite.js'),  # a Sheet or Slides edit (machine/sending/file_writes.py), drawn through fileW
     'aiedit': ('settings-ai-edit.css', 'settings-ai-edit.js'),  # a connected AI's Change panel, drawn through aiConnection
     'aitools': ('settings-ai-tools.css', 'settings-ai-tools.js'),  # the coding tools' fold in Settings, Apps; not in 'settings', which is at its budget
@@ -241,6 +242,7 @@ LAZY_WITH = {
     'logins': ('signin',), 'signinchrome': ('signin',), 'msshare': ('milestone',), 'split': ('graph',), 'crop': ('graph',), 'pages': ('graph', 'pageblocks', 'pagechange'), 'pageblocks': ('pages', 'pagechange', 'graph'), 'pagechange': ('pages', 'pageblocks'),
     'msgview': ('emailframe', 'rx', 'mailtext', 'convpeople', 'msgmedia', 'replychat'),  # replychat: only viewHead, which the viewer runs after its menu's
     'reactpick': ('rx',),  # lazyPart('rx') waits for both before drawing a message
+    'calsteps': ('compose',),  # calAsk: only sendOpen runs it
     'teamline': ('compose',),  # only the send dialog's editSend runs it
     'mention': ('compose',),  # only the send dialog's editSend and sendOpen run it
     'convpeople': ('msgview', 'compose'),

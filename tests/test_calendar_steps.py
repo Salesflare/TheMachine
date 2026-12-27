@@ -1,4 +1,4 @@
-"""Several calendar changes of one to-do, approved with one press (Store.confirm_steps). Made-up people, no provider."""
+"""Several calendar changes of one to-do, approved with one press (machine/store/calendar_steps.py). Made-up people, no provider."""
 import json
 import types
 import unittest
@@ -138,7 +138,7 @@ class Steps(unittest.TestCase):
         self.assertEqual(links(*['sent'] * 7, 'failed', 'sent'), ['Add to calendar'])
 
     def test_what_was_done_in_one_line(self):
-        done = lambda *found: calendar_writes.done_all([{'op': op, 'calendar_name': where, 'title': 'A'} for op, where in found])  # noqa: E731
+        done = lambda *found: calendar_writes.done_all([{'kind': 'calendar', 'op': op, 'calendar_name': where, 'title': 'A'} for op, where in found])  # noqa: E731
         self.assertEqual(done(('create', 'Kids'), ('create', 'Kids')), 'Added to Kids: 2 events')
         self.assertEqual(done(('create', 'Kids'), ('delete', 'Kids')), 'Changed in the calendar: 2 events')
 

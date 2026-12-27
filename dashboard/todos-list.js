@@ -42,7 +42,7 @@ const heldLine=e=>{const m=/^Not sent: (\S+@\S+) bounced\.$/.exec(e||'');return 
 // The send dialog is the lazy 'compose' part (todos-send.js): these open it once it's in, at once when it already is.
 function openSend(id,revision,step){toastNotAbout(id);lazyOpen('compose',()=>sendOpen(id,revision,step))}
 function openSendAll(id){toastNotAbout(id);lazyOpen('compose',()=>sendOpenAll(id))}
-function openSendLink(){const match=/^#send=([a-f0-9]{16})&revision=([a-f0-9]{12})(&edit=1)?(&all=1)?$/.exec(location.hash);if(match&&state.suggestions){lazyRun('compose',()=>{openSend(match[1],match[2],match[4]?0:'one');if(match[3]&&$('#send-dialog').open)editSend()});history.replaceState(null,'',location.pathname)}}
+function openSendLink(){const match=/^#send=([a-f0-9]{16})&revision=([a-f0-9]{12})(&edit=1)?(&all=1)?$/.exec(location.hash);if(match&&state.suggestions){lazyRun('compose',()=>{openSend(match[1],match[2],match[4]?0:2);if(match[3]&&$('#send-dialog').open)editSend()});history.replaceState(null,'',location.pathname)}}
 // Edit the draft yourself: Send then sends exactly the edited text.
 // The editor shows plain text: a link reads "words (address)" and Markdown marks are gone. Saving turns those links back
 // into links; an untouched text sends exactly as drafted.

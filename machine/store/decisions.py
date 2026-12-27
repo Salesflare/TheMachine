@@ -113,9 +113,6 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
     if sent.get('reply_todo'):
         settle_conversation_reply(db, sent['reply_todo'], job_id, now())
     sents = [payload(finished[a['revision']]) for a in steps if a['revision'] in finished and finished[a['revision']]['id'] != job_id] + [sent]
-    events = [s for s in sents if s.get('kind') == 'calendar']
-    if sent.get('kind') == 'calendar' and len(events) > 1:
-        note = calendar_writes.done_all(events)
     if any(s.get('still_owed') or s.get('owed_unsure') for s in sents):
         # A reply only promised the work (still_owed, judged on the words that went out): the to-do stays open for it.
         # One edited after that judgment (owed_unsure) keeps it open too, with no promise or day it may no longer say.
@@ -133,7 +130,7 @@ def settle_sent(store, db, suggestion_id, job_id, label='', note=None):
         store._decide(db, suggestion_id, 'snooze', (note or (i18n.t('Sent: {}', label) if label else i18n.t('Sent')))[:200],
                       CHECKIN_SENT_PREFIX + job_id, 'assistant', snoozed_until=until)
         return True
-    store._decide(db, suggestion_id, 'complete', (note or (i18n.t('Sent: {}', label) if label else i18n.t('Sent')))[:200], 'sent:' + job_id, 'assistant')
+    store._decide(db, suggestion_id, 'complete', (calendar_writes.done_all(sents) or note or (i18n.t('Sent: {}', label) if label else i18n.t('Sent')))[:200], 'sent:' + job_id, 'assistant')
     return True
 
 
@@ -2163,15 +2160,12 @@ class DecisionsStore:
         return json.dumps(basis,ensure_ascii=False)
 
     def confirm_action(self,suggestion_id,revision,approval_id,source,recipients=None,sender=None,hold=None,basis=None,later=None,check=None,within=None):
-        # within: the open transaction of several steps approved with one press (confirm_steps)
         # later: the moment the owner picked for it (Send later, machine/store/send_later.py): the same approval, only no outbox job yet
         # hold: seconds the send waits before the outbox takes it (a yes by voice: Undo in the chat meanwhile, undo_voice_send)
-        # basis: what allowed it, when the caller knows better than its source (the owner's words in chat: action_basis.chat)
+        # basis: what allowed it, when the caller knows better than its source (the owner's words in chat: action_basis.chat). within: the open transaction of several (calendar_steps)
         with contextlib.nullcontext(within) if within else self.connect() as db:
-            if not within:
-                db.execute('BEGIN IMMEDIATE')
-            if check and (existing := check(db)) is not None:
-                return existing
+            if not within:db.execute('BEGIN IMMEDIATE')
+            if check and (existing := check(db)) is not None:return existing
             row=db.execute('SELECT * FROM suggestions WHERE id=?',(suggestion_id,)).fetchone()
             action=next_actions.selected(row['next_action'],revision) if row else None
             proposals.keep(db, suggestion_id)  # what an approval is about is always in the log
@@ -2250,21 +2244,6 @@ class DecisionsStore:
             db.execute('UPDATE suggestions SET feedback_until=NULL WHERE id=?',(suggestion_id,))
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(suggestion_id,))
         return {'status':'queued'}
-
-    def confirm_steps(self, suggestion_id, revisions, approval_id, source):
-        """The calendar changes of one to-do, approved with one press: all of them are in the outbox or none is, so a restart
-        halfway goes on with the rest. Each is a send of its own (its own event id), so none goes out twice, one that fails
-        leaves the others alone, and pressing again only does what is left."""
-        if not isinstance(revisions, list) or not 2 <= len(revisions) <= calendar_writes.MAX_STEPS or len({str(r) for r in revisions}) != len(revisions):
-            raise ValueError('revisions is a list of the calendar steps that were shown')
-        with self.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            row = db.execute('SELECT next_action FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
-            steps = [next_actions.selected(row['next_action'], r) if row and row['next_action'] else None for r in revisions]
-            if any(not s or s['kind'] != 'calendar' for s in steps):
-                raise OwnerError('This result changed or is no longer ready. Use its current buttons.', field='todo_changed')
-            results = [self.confirm_action(suggestion_id, r, f'{approval_id}:{at}', source, within=db) for at, r in enumerate(revisions, 1)]
-        return {'status': 'queued', 'steps': results}
 
     def undo_voice_send(self, suggestion_id, approval_id):
         """Cancel an undoable send in the same transaction the worker uses to claim it."""

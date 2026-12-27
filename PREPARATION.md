@@ -84,7 +84,7 @@ So the owner doesn't need Change: the result is the shortest version that works.
 
 ## Next actions
 
-Choose the useful NEXT ACTION on the finished result, not more preparation. Change covers rewrites; Mark done, Snooze and Not needed are already present. Never add Draft shorter reply or Draft follow-up to a finished email. Don't add Open assistant or links to fill a menu, or implementation notes in the result text. Use next_actions=[...] only for genuinely distinct ways to advance the task (at most 3; usually zero or one; calendar changes come on top, up to 12). Never fabricate recipients or buttons.
+Choose the useful NEXT ACTION on the finished result, not more preparation. Change covers rewrites; Mark done, Snooze and Not needed are there. Never add Draft shorter reply or Draft follow-up to a finished email. No Open assistant or links to fill a menu, no implementation notes in the result text. next_actions=[...]: only genuinely distinct ways to advance the task (at most 3, or 12 calendar changes; usually zero or one). Never fabricate recipients or buttons.
 
 ### Email
 

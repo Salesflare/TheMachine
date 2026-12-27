@@ -28,7 +28,7 @@ try{
   await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await context.clock.setFixedTime(NOW);
   const page=await context.newPage();page.on('pageerror',e=>{errors.push(width+': '+e.message);if(process.env.DEBUG)console.log(e.stack.slice(0,700))});
   const show=async(list,at='prepared')=>{actions=list;status=at;await page.evaluate(()=>refresh())},shot=(what,name)=>shots?what.screenshot({path:`${shots}/calsteps-${name}-${width}-${scheme}.png`}):0;
-  const wait=async f=>{for(let i=0;i<150&&!f();i++)await page.waitForTimeout(20)},fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
+  const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth);
   calls=[];actions=Array.from({length:9},(_,n)=>event(n));status='prepared';
   await page.goto(base);const task=page.locator('#task-'+sid),lines=task.locator('.cal-list>li'),dialog=page.locator('#send-dialog');await task.waitFor();
   // The to-do: every event with its date, both guests once with who hears of it, and one button
@@ -44,7 +44,7 @@ try{
   assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1));assert.equal(calls.length,0);await shot(dialog,'review');
   // The date is on the same side of the name in every row
   assert.equal(new Set(await dialog.locator('.cal-list>li').evaluateAll(l=>l.map(x=>x.querySelector('.cal-when').getBoundingClientRect().top>=x.querySelector('strong').getBoundingClientRect().bottom))).size,1);
-  await page.locator('#send-confirm').click();await wait(()=>calls.length);await dialog.waitFor({state:'hidden'});
+  await page.locator('#send-confirm').click();await dialog.waitFor({state:'hidden'});
   assert.equal(calls.length,1);assert.deepEqual(calls[0].revisions,actions.map(a=>a.revision));
   // One didn't work: its line says so, and the button is for that one alone
   await show(actions.map((a,n)=>({...a,state:n===4?{status:'failed',error:'Google Calendar refused it (403). Nothing was changed.'}:n===8?{status:'queued'}:{status:'sent',at:NOW.toISOString()}})));
@@ -54,7 +54,7 @@ try{
   await show(actions.map((a,n)=>n===8?{...a,state:{status:'sent',at:NOW.toISOString()}}:a));await task.locator('[data-smart]').waitFor();
   assert.match(await task.locator('[data-smart]').textContent(),/Add 1 event and invite 2/);await shot(task,'failed');
   await task.locator('[data-smart]').click();await dialog.waitFor({state:'visible'});assert.match(await page.locator('#send-head').textContent(),/Training session 5/);assert.equal(await dialog.locator('.cal-list').count(),0);
-  await page.locator('#send-confirm').click();await wait(()=>calls.length>1);assert.deepEqual([calls[1].revision,calls[1].revisions],[rev(4),undefined]);await dialog.waitFor({state:'hidden'});
+  await page.locator('#send-confirm').click();await dialog.waitFor({state:'hidden'});assert.deepEqual([calls[1].revision,calls[1].revisions],[rev(4),undefined]);
   // What differs is on its own line; a mix says what each does
   await show([event(0),event(1,{guests:['sam@acme.example'],location:'Room 2'}),{...event(2),op:'delete',guests:undefined}]);await page.waitForFunction(()=>document.querySelectorAll('.cal-list>li').length===3);
   assert.match(await lines.nth(1).textContent(),/Where.*Room 2.*Invites.*Sam Lee/);assert.match(await lines.nth(2).textContent(),/Delete · Tue 19/);
