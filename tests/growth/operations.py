@@ -24,6 +24,8 @@ def ids_of(app):
         found['slack'] = one("SELECT max(id) FROM events WHERE kind='slack.message' AND history=0")
         found['meeting'] = one("SELECT max(id) FROM events WHERE kind='calendar.event' AND history=0 AND occurred_at<?", data.NOW.isoformat())
         found['todo'] = one("SELECT id FROM suggestions WHERE status NOT IN ('completed','dismissed') ORDER BY created_at DESC")
+        found['chat_todo'] = one("SELECT s.id FROM suggestions s WHERE s.status NOT IN ('completed','dismissed') AND "
+                                 "(SELECT count(*)=sum(e.kind='whatsapp.message') FROM json_each(s.event_ids) j JOIN events e ON e.id=j.value) ORDER BY s.created_at DESC")
         found['person'] = one("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC")
         found['person2'] = one("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC LIMIT 1 OFFSET 500")
         found['org'] = one("SELECT id FROM graph_nodes WHERE kind='org' ORDER BY strength DESC")
@@ -65,6 +67,15 @@ def ask_about(app, about, name='Wilma Fennick', **plan):
         if not found.get('sources'):
             raise LookupError('nothing read')
     return ask
+
+
+def own_on_a_chat(app, todo):
+    """The owner's own newest messages on a chat to-do's channel, for how they write. A few: as many as a start reads are not in a small store."""
+    def read():
+        found = app.store.card_own_messages(todo, 5)
+        if not found or len(found[4]) < 5:
+            raise LookupError('too few of their own messages')
+    return read
 
 
 def with_meaning(app, call):
@@ -185,6 +196,7 @@ def operations(app, ask, at):
         out.append(('Do it', 'what a run starts with', start))
         for block in ('rules', 'facts', 'retained', 'records', 'notes', 'files'):
             out.append(('Do it', f'start: {block}', lambda b=block: recall.recall(app, 'preparation', {'todo': at['todo']}).read(b)))
+        out.append(('Do it', 'start: their own messages on a chat', own_on_a_chat(app, at['chat_todo'])))
         out.append(('review', 'questions that slipped', lambda: app.store.slipped('growth')))
         out.append(('review', 'what a review starts with', lambda: [recall.recall(app, 'review', {}).read(b) for b in ('history', 'facts', 'promises', 'retained')]))
         out.append(('Do it', 'possibly related', lambda: app.related_lines(at['todo'])))
