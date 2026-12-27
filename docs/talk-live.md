@@ -242,8 +242,12 @@ turns, tools and rules in real calls, eight turns of each call needing the backe
 
 **The watch** takes GPT-Live where OpenClaw isn't used, and before that only with `talk_live_watch` on. Its bridge
 (`wear-talk-bridge.js`) empties the watch's speaker buffer on a Realtime event that GPT-Live doesn't have, so the page gives
-it that signal itself when the owner talks over the voice (`gptWords`). Tested with a stand-in for the watch only: the delay of
-a real one, and a spoken yes over it, are not measured yet.
+it that signal itself when the owner talks over the voice (`gptWords`). Tested with a stand-in for the watch only.
+
+The watch plays the voice later than the page hears it, and the owner's words come back later still: together about 1.1
+seconds in the one talk measured. So for a spoken yes the page counts the voice as still sounding for that long after its last
+sound (`gptAway`): a yes that began before the watch had finished the question doesn't count, and the question is asked again.
+The phone app can give the delay as it is now (`wear.lag`); without that it is 1.8 seconds.
 
 In the log, `talk live start` and `talk live end` name the surface (`wear` or `page`). The end of one on the watch brings
 `talk wear audio` too: how the sound reached the watch (`w_`), the phone (`p_`) and its page (`j_`). An end without that line

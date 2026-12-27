@@ -201,6 +201,13 @@ try{
   // has been quiet for long enough, a yes counts there too
   for(const [rest,counts] of [[300,false],[3000,true]]){await read(...quiet(50));await asks();await speak('assistant',QUESTION,clock+400);over=clock;
    await read([1000,0,.2],[1000,0,.2],[1000,0,.2],[rest,0,0]);const said='Yes'+(counts?', please.':'.');assert.equal(await yes(said)>over,counts,said)}
+  // On the watch the question is heard later, and the answer comes later still: by what the phone measured, else by 1.8 s.
+  // A yes that began before the watch had finished counts as over it, by its text's time or by the sound of it
+  let nth=0;if(phone&&scheme==='light')for(const [lag,rest,mic,counts] of [[null,40,0,false],[null,55,0,true],[600,20,0,false],[600,35,0,true],[2600,55,0,false],[2600,70,0,true],[0,40,0,false],[600,9,.3,false],[600,14,.3,true],[null,29,.3,false],[null,34,.3,true]]){
+   await page.evaluate(lag=>{talk.wear={lag:lag===null?undefined:()=>lag}},lag);await read(...quiet(90));await asks();await speak('assistant',QUESTION,clock+400);over=clock;
+   await read(...Array.from({length:20},()=>[60,0,.2]),...quiet(rest),...(mic?[[60,mic,0],[60,mic,0],...quiet(lag===null?14:20)]:[]));
+   const said='Yes, number '+'one two three four five six seven eight nine ten eleven'.split(' ')[nth++]+'.';assert.equal(await yes(said)>over,counts,JSON.stringify([lag,rest,mic]))}
+  await page.evaluate(()=>{talk.wear=null});
   await page.evaluate(()=>{talk.askClock=null;window.__skew=window.__at-window.__real();window.__at=0;const v=talk;v.ear=setInterval(()=>gptHear(v),60)});
 
   // A to-do that comes in is a note at the next pause
