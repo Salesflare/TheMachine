@@ -21,8 +21,8 @@ def lines(scope, found, data):
     if not naming:
         return []
     return [f'Messages {", ".join(naming)} may speak of “{data(scope["unknown"])}”' + (f', and {", ".join(beside)} were said right beside those' if beside else '') + '. When it is not plain who that is, but one of these '
-            'answers what they ask, keep the sentence that you do not know who that is and add a line of its own after it: SAID, that message\'s number, | yes or no, | one short sentence in the language of the question with who '
-            'wrote it, the day and what it says of what they ask. yes when the one asked about or the question has to do with health, money, a bank, law or insurance, and when in doubt; else no. When two differ, the latest. '
+            'answers what they ask, keep the sentence that you do not know who that is and add a line of its own after it: SAID, that message\'s number, | yes or no, | one short sentence in the language of the question: who '
+            'wrote it (the name exactly as it stands on that message, never translated; “you” for their own), the day it was written as a date (October 20, never “Saturday”) and what it says of what they ask. yes when the one asked about or the question has to do with health, money, a bank, law or insurance, and when in doubt; else no. When two differ, the latest. '
             'No SAID line when the writer means their own (“my roofer”) and they do not ask about that writer\'s, when they ask who that is, or when none answers it. Like: SAID 3 | no | Dad wrote on October 20 that the roofer won\'t come before March.']
 
 
@@ -31,7 +31,7 @@ def take(text, found, scope):
     line, text = SAID.search(text), ANY.sub('', text).strip()
     if not line:
         return text, '', 0
-    n, kind, said = int(line[1]), line[2].strip(' *_.').casefold(), ' '.join(re.sub(r'\[[A-Z]?\d{1,2}\]|[*_#`]+', '', line[3]).split())
+    n, kind, said = int(line[1]), line[2].strip(' *_.').casefold(), ' '.join(re.sub(r'\s*\[[A-Z]?\d{1,2}\]|[*_#`]+', '', line[3]).split())
     allowed = {*((scope or {}).get('naming') or ()), *((scope or {}).get('by_naming') or ())}
     if not 1 <= n <= len(found) or found[n - 1]['id'] not in allowed or not said or len(said) > MOST:
         return text, '', 0
