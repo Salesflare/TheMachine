@@ -1412,6 +1412,26 @@ class TaskFirstBrief(unittest.TestCase):
     def jobs(self):
         return agent_jobs.AgentJobs(self.store.connect, self.config, Path(self.tmp.name) / 'agent-jobs', card=self.app.agent_card)
 
+    def test_a_failure_from_before_the_to_do_was_closed_is_no_news_once_it_reopens(self):
+        jobs = object.__new__(agent_jobs.AgentJobs)
+        jobs.config = {}
+        with self.store.connect() as db:
+            db.executescript(agent_jobs.SCHEMA)
+            db.execute("INSERT INTO agent_jobs(id,suggestion_id,tool,place,status,brief,error,error_kind,turns,created_at,updated_at,finished_at) "
+                       "VALUES('aj1',?,'codex','local','failed','x','stopped','timeout',1,?,?,?)", (self.sid, *['2026-10-22T11:00:00+00:00'] * 3))
+
+            def shown():
+                card = {'id': self.sid}
+                jobs.annotate(db, [card])
+                return card.get('agent_job', {}).get('status')
+            self.assertEqual(shown(), 'failed')
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('d2',?,'complete','','dashboard','2026-10-22T12:00:00+00:00')", (self.sid,))
+            self.assertIsNone(shown(), 'it was closed after that')
+            db.execute("UPDATE agent_jobs SET status='result'")
+            self.assertEqual(shown(), 'result', 'what it made stays')
+            db.execute("UPDATE agent_jobs SET status='failed',finished_at='2026-10-22T13:00:00+00:00'")
+            self.assertEqual(shown(), 'failed', 'one handed off after that')
+
     def test_the_task_comes_first_then_the_note_then_background(self):
         brief = self.jobs().draft(self.sid)['brief']
         lines = brief.splitlines()
