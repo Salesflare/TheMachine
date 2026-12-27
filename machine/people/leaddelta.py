@@ -168,7 +168,7 @@ def match(connect, now):
                 if node:
                     matched += 1
                     phones = json.loads(r['phones'] or '[]')
-                    offer = {'title': r['title'] or '', 'company': r['company'] or '', 'location': r['location'] or '', 'phone': phones[0] if phones else '',
+                    offer = {'name': r['name'] or '', 'title': r['title'] or '', 'company': r['company'] or '', 'location': r['location'] or '', 'phone': phones[0] if phones else '',
                              **({'phones': phones} if len(phones) > 1 else {})}
                     changed += enrichment.offer_facts(db, [([node], offer, enrichment.RECORD, r['id'])], SOURCE, now, account=r['account_id'])
                     if r['moved_from']:

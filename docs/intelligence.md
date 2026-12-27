@@ -1357,13 +1357,31 @@ scope or sign-in:
 ### Where each detail comes from
 
 With `detail_sources` on (off by default), every value a source gives is kept with its source in `detail_sources`
-(`machine/sources/detail_sources.py`). Nothing shows or reads it yet; `person_facts` keeps the value that counts, as before.
+(`machine/sources/detail_sources.py`). `person_facts` keeps the one that counts, chosen by rules
+(`machine/sources/detail_rules.py`), and a person's page says where a detail comes from (`machine/people/detail_page.py`).
+No model decides or explains any of it.
 
 - **One row per person, detail, source and place it was read:** which account, which contact or message, first given, last
   changed, last read and on how many days. A source changes only its own row.
 - **Kept that was lost before:** the value of a source that lost, a Google contact's second phone number and its postal
   addresses (from your contacts, with the permission it already has), LeadDelta's other numbers, and whose a picture is.
-- **Which one counts:** `person_facts` decides, as before; `chosen` finds the row behind its value.
+- **Which one counts:** your word; then their own words (LinkedIn, Slack, X), a record about them (Google contacts, a CRM),
+  a look-up. Among equals: what you picked on an import, then the value that changed last at its source, by day. For a company,
+  then the one whose address they write from. Then what more kinds of source say, then what was first heard later.
+  LeadDelta copies LinkedIn and Google Calendar copies Google contacts, so each pair counts once.
+- **Birthdays** don't change, so the last change and what was heard later say nothing there.
+- **Several can be right:** phones, emails, addresses, websites and profile links all stay.
+- **Still equal:** the page shows both values with their sources and one press picks. The Birthdays routine names both dates
+  on the first of the two and makes no greeting to-do.
+- **One person with several addresses** is judged over all of them, on their page and in the build. `person_facts` keeps each
+  address's own value, so undoing a merge gives each its own back.
+- **How do you know this?** (`graph_detail`): pressing a detail shows its source and day, who else says it and what it was
+  before. **All sources** lists every one, with the message it was read in. Names are also counted from their latest 200
+  messages. Only you see this, on your own dashboard: it is never in the Graph's own rows or a shared record.
+- **Organizations:** their look-up, what you filled in and what you had before. Look-ups before the last one aren't kept.
+- **Not right** (`graph_not_right`) is kept in `person_edits` and `org_edits` (`not_right`): that value stays away for this person,
+  whoever repeats it, through rebuilds, merges and with the setting off again. Another value may come. Undo, or typing the
+  value yourself in Edit, takes it back. Emptying a title, place or LinkedIn in Edit does the same as Not right.
 - **Read and empty now** (an address taken off a contact): that record's row goes. A field that wasn't read leaves it.
 - **Switched on,** what is kept already gets its rows first: each fact, what it replaced (`changes`) and saved pictures. A
   picture whose source can't be told says `unknown`, and an account or message that isn't known stays empty.

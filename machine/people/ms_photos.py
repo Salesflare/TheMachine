@@ -189,7 +189,7 @@ def contacts(config, credential, account, read=None):
     out, link = [], None
     for _ in range(CONTACT_PAGES):
         try:
-            page = read('contacts.list', {'$link': link} if link else {'$select': 'emailAddresses,jobTitle,companyName', '$top': 500})
+            page = read('contacts.list', {'$link': link} if link else {'$select': 'emailAddresses,jobTitle,companyName,displayName', '$top': 500})
         except ms_graph.GraphError:
             break
         for contact in page.get('value') or []:
@@ -198,7 +198,7 @@ def contacts(config, credential, account, read=None):
             ids = list(dict.fromkeys('email:' + str(e.get('address')).strip().lower() for e in contact.get('emailAddresses') or []
                                      if isinstance(e, dict) and '@' in str(e.get('address') or '')))
             if ids:
-                out.append((str(contact['id']), ids, {'title': contact.get('jobTitle') or '', 'company': contact.get('companyName') or ''}))
+                out.append((str(contact['id']), ids, {'title': contact.get('jobTitle') or '', 'company': contact.get('companyName') or '', 'name': contact.get('displayName') or ''}))
         link = page.get('@odata.nextLink')
         if not link:
             break

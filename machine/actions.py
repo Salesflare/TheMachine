@@ -462,6 +462,13 @@ CRM_ACTIONS = {
     'graph_tag',
 }
 OWNER_ACTIONS |= CRM_ACTIONS
+# How do you know this? on a person's or organization's page (machine/people/detail_page.py): where a detail comes from
+# (reads only), and "Not right", which keeps a value away; the owner's own, from their dashboard only.
+DETAIL_ACTIONS = {
+    'graph_detail',
+    'graph_not_right',
+}
+OWNER_ACTIONS |= DETAIL_ACTIONS
 # Help (machine/help/chat.py) and Report a bug (support.report): the owner's own, from their dashboard only. help_ask answers
 # and changes nothing; help_article reads one public help article in the owner's language; bug_send sends what the
 # owner wrote, after their tap, with the scrubbed support report (bug_preview, the same report) only when they left

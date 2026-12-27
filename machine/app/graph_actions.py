@@ -63,6 +63,7 @@ from machine.learning import alert_rules
 from machine.learning import memory_use
 from machine.store import browsing_refs, events as event_store, proposals
 from machine import own_addresses
+from machine.people import detail_page
 from machine.people import person_birthday
 from machine.projects import split as project_split
 from machine.runs import result_files
@@ -395,6 +396,7 @@ class GraphActionsApp:
                'graph_org_edit': 'graph_org_edit_action', 'graph_org_wrong': 'graph_org_edit_action',
                'graph_new': 'graph_new_action', 'graph_org_delete': 'graph_new_action',
                'graph_picture': 'graph_picture_action', 'graph_pictures_found': 'graph_picture_action',
+               'graph_detail': 'graph_detail_action', 'graph_not_right': 'graph_detail_action',
                'graph_person_edit': 'graph_person_edit_action', 'graph_role': 'graph_role_action',
                'graph_warmup': 'graph_warmup_action', 'graph_same': 'graph_same_action',
                'graph_same_all': 'graph_same_all_action', 'graph_show_person': 'graph_show_person_action', 'person_invite_draft': 'person_invite_draft_action', 'graph_person_delete': 'graph_person_delete_action',
@@ -1823,6 +1825,20 @@ class GraphActionsApp:
             db.execute('BEGIN IMMEDIATE')
             done = graph.set_picture(db, args.get('node_id'), data, now(), reset=bool(args.get('reset')))
             graph_show.show_person_edit(db, done['node_id'], {'photo'})  # on their page at once (a person's or an organization's)
+            graph_show.show_org_edit(db, done['node_id'])
+        self.graph_later()
+        return done
+
+    def graph_detail_action(self, name, args, owner_dashboard=False):
+        """How do you know this? on a detail of someone's page (graph_detail, reads only), and "Not right" (graph_not_right)."""
+        if not owner_dashboard:
+            raise OwnerError('Only the owner sees where a detail comes from, on the dashboard')
+        if name == 'graph_detail':
+            with self.store.connect() as db:
+                return detail_page.answer(db, args.get('node_id'), args.get('field'), graph.Owner(self.config, db), args.get('value'))
+        with self.store.connect() as db:
+            done = graph.not_right(db, args.get('node_id'), args.get('field'), args.get('value'), now(), undo=args.get('undo') is True)
+            graph_show.show_person_edit(db, done['node_id'], {args.get('field')})
             graph_show.show_org_edit(db, done['node_id'])
         self.graph_later()
         return done

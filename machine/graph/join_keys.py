@@ -177,7 +177,9 @@ class Keys:
                 out['phones'][r[0]].add(digits(r[1]))
             for r in rows('SELECT identifier,fields FROM person_edits', 'SELECT identifier,fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))'):  # the owner's own edit
                 with contextlib.suppress(ValueError, AttributeError, TypeError):
-                    out['phones'][r[0]] |= {digits(v) for v in (json.loads(r[1]).get('phones') or {}).get('added') or ()}
+                    edits = json.loads(r[1])
+                    out['phones'][r[0]] |= {digits(v) for v in (edits.get('phones') or {}).get('added') or ()}
+                    out['phones'][r[0]] -= {digits(v) for v in (edits.get('not_right') or {}).get('phone') or ()}
             for r in rows('SELECT identifier,org,org_id FROM person_orgs', 'SELECT identifier,org,org_id FROM person_orgs WHERE identifier IN (SELECT value FROM json_each(?))'):  # where they said they work
                 out['orgs'][r[0]] |= {folded_words(r[1])} - {''} | ({r[2][4:]} if str(r[2] or '').startswith('org:') else set())
         return self._known

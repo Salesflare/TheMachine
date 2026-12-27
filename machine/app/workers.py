@@ -96,8 +96,8 @@ def google_photo_offers(config, account, read=None, facts=None):
     offers = []
     for method, params, scope, key in GOOGLE_PHOTO_LISTS:
         details = feature_flags.on(config, 'detail_sources')
-        if 'personFields' in params and details:
-            params = {**params, 'personFields': params['personFields'] + ',addresses'}
+        if details:
+            params = {**params, 'personFields': params['personFields'] + ',names,addresses'} if 'personFields' in params else {**params, 'readMask': params['readMask'] + ',names'}
         asked = tuple((params.get('personFields') or params['readMask']).split(',')) if details else ()
         token = None
         for _ in range(GOOGLE_PHOTO_PAGES):

@@ -20,7 +20,7 @@ import datetime as dt
 import json
 import re
 
-from machine.sources import enrichment
+from machine.sources import detail_rules, enrichment
 
 FIELDS = ('title', 'phone', 'linkedin_url')
 LABELS = {'title': 'Job title', 'phone': 'Phone', 'linkedin_url': 'LinkedIn'}
@@ -88,10 +88,10 @@ def emails_worth_checking(db, limit=MAX_PEOPLE):
 def known(db, ids):
     """{field: (value, at, from)}: the newest detail per field the Machine may write for a person with these
     identifiers, their own words (STATED) or the owner's own edit."""
-    best = {}
+    best, wrong = {}, enrichment.not_right(db, ids)
     for identifier, facts in enrichment.people_facts(db, FIELDS, ids).items():
         for field, (value, rank, source, seen_at) in facts.items():
-            if rank >= enrichment.STATED and source not in CRM_SOURCES and parse(seen_at):
+            if rank >= enrichment.STATED and source not in CRM_SOURCES and parse(seen_at) and not detail_rules.not_right(field, value, wrong.get(field) or ()):
                 if field not in best or parse(seen_at) > parse(best[field][1]):
                     best[field] = (value, seen_at, enrichment.FACT_SOURCES.get(source, source))
     group = sorted(ids)

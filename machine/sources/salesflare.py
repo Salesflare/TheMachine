@@ -731,7 +731,7 @@ def sync_salesflare(store, config, account, source=None):
             crm = crm[0] if isinstance(crm, list) and crm else crm
             part_of = {True: 'true', False: 'false'}.get(crm.get('part_of'), 'missing') if isinstance(crm, dict) else 'missing'
             info, contacts = salesflare_context(account, crm)
-            titles += [(['email:' + c['email']], {'title': c['role']}, enrichment.RECORD, c['id']) for c in contacts.values() if c['email'] and c['role']]
+            titles += [(['email:' + c['email']], {'title': c['role'], 'name': c['name']}, enrichment.RECORD, c['id']) for c in contacts.values() if c['email'] and c['role']]
             pictures += salesflare_pictures(crm)
             if crm.get('part_of') is False and account.get('join_pipelines'):
                 pipeline = salesflare_in_pipelines(source, crm_id, account['join_pipelines'])

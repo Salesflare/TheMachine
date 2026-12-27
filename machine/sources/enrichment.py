@@ -13,6 +13,7 @@ Work contacts are looked up too, on their own budget, with `people_url` (see peo
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import hashlib
 import heapq
 import http.client
@@ -22,6 +23,7 @@ import json
 import os
 import re
 import socket
+import sqlite3
 import ssl
 import urllib.error
 import urllib.parse
@@ -32,11 +34,12 @@ from pathlib import Path
 from machine import change_log
 from machine import feature_flags
 from machine import grant_history
+from machine import phone_numbers
 from machine import security_levels
 import timeutil
 from machine import folding, forgotten_people, mail_senders, people_names
 from machine.birth_dates import birthday_value
-from machine.sources import detail_sources
+from machine.sources import detail_rules, detail_sources
 from machine.site_names import readable_name, registrable, SECOND_LEVEL, website  # noqa: F401 (handed out as enrichment.<name> too)
 
 REFRESH_DAYS = 90
@@ -1765,8 +1768,10 @@ def detail_sources_step(connect, config, now, stop=lambda: False, batch=200):
             elif not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='detail_sources'").fetchone():
                 return 0
         elif state == 'on':
+            _own_code(db, config)
             return 0
         else:
+            _own_code(db, config)
             fact_tables(db)
             contact_tables(db)
             set_pref(db, 'detail_sources', state or 'fill:')
@@ -1785,6 +1790,98 @@ def detail_sources_step(connect, config, now, stop=lambda: False, batch=200):
     return filled
 
 
+def _own_code(db, config):
+    """Keeps the owner's calling code where the rules read it: a number without its own compares by it."""
+    code = phone_numbers.calling_code(config) or ''
+    if (pref(db, 'detail_code') or '') != code:
+        set_pref(db, 'detail_code', code)
+
+
+def rules_on(db):
+    """Whether the rules (detail_rules) choose the value that counts: once what was kept before has its rows."""
+    return _read_pref(db, 'detail_sources') == 'on'
+
+
+def own_code(db):
+    """The owner's calling code for the rules (_own_code), None without one."""
+    return _read_pref(db, 'detail_code') or None
+
+
+def _read_pref(db, key):
+    """pref without making its table: a Graph build only reads (machine/graph/setup.py, reads_only), else it starts over."""
+    try:
+        row = db.execute('SELECT value FROM enrich_prefs WHERE key=?', (key,)).fetchone()
+    except sqlite3.OperationalError:  # no look-up or source has run here yet
+        return None
+    return row and row[0]
+
+
+def not_right(db, identifiers):
+    """{field: [values]} the owner said "Not right" to on this person, by any of their identifiers (person_edits)."""
+    out = {}
+    for r in db.execute('SELECT fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))', (json.dumps(sorted(identifiers)),)):
+        for field, values in (json.loads(r[0]).get('not_right') or {}).items():
+            out[field] = list(dict.fromkeys([*out.get(field, ()), *values]))
+    return out
+
+
+def group_of(db, identifier):
+    """Every identifier of the person who has this one (graph_identifiers, machine/store/graph_identifiers.py)."""
+    try:
+        return {r[0] for r in db.execute('SELECT i.identifier FROM graph_identifiers m JOIN graph_identifiers i ON i.node_id=m.node_id '
+                                         'WHERE m.identifier=?', (identifier,))} | {identifier}
+    except sqlite3.OperationalError:  # no Graph here yet
+        return {identifier}
+
+
+def domains(identifiers):
+    return sorted({registrable(i.rsplit('@', 1)[1]) or i.rsplit('@', 1)[1] for i in identifiers if i.startswith('email:') and '@' in i})
+
+
+def settle(db, identifier, fields, now):
+    """The value that counts for one identifier, by the rules, from what its own sources say (never another identifier's: a
+    merge can come undone). Returns how many changed."""
+    rows, group, changed = detail_sources.of(db, identifier), group_of(db, identifier), 0
+    wrong, code = not_right(db, group), own_code(db)
+    for field in fields:
+        if field not in FACT_FIELDS:
+            continue
+        row = detail_rules.judge(field, rows.get(field) or [], code, wrong.get(field) or (), domains(group))['row']
+        had = db.execute('SELECT value,rank,source FROM person_facts WHERE identifier=? AND field=?', (identifier, field)).fetchone()
+        if (row and (row['value'], row['rank'], row['source'])) == (had and tuple(had)):
+            continue
+        change_log.replace(db, 'person_facts', (identifier, field), row and row['value'], now, row['source'] if row else had[2])
+        if row:
+            db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?) ON CONFLICT(identifier,field) DO UPDATE SET '
+                       'value=excluded.value,rank=excluded.rank,source=excluded.source,seen_at=excluded.seen_at',
+                       (identifier, field, row['value'], row['rank'], row['source'], row['seen_at']))
+        else:
+            db.execute('DELETE FROM person_facts WHERE identifier=? AND field=?', (identifier, field))
+        changed += 1
+    return changed
+
+
+def decider(db):
+    """decided for one build or page, or None with the rules off."""
+    return functools.partial(decided, db, own_code(db)) if rules_on(db) else None
+
+
+def decided(db, code, group, found, wrong):
+    """A person's facts over all their identifiers (found: people_facts' of each), each field once: where they differ, by
+    the rules over what every source says. wrong: what the owner said "Not right" to."""
+    out, asked = {}, None
+    for field in dict.fromkeys(f for facts in found for f in facts):
+        facts = [f[field] for f in found if field in f]
+        if len({f[0] for f in facts}) == 1 and not (field in wrong and detail_rules.not_right(field, facts[0][0], wrong[field], code)):
+            out[field] = max(facts, key=lambda f: (f[1], f[3]))
+            continue
+        asked = detail_sources.everyone(db, group) if asked is None else asked
+        row = detail_rules.judge(field, asked.get(field) or [], code, wrong.get(field) or (), domains(group))['row']
+        if row:
+            out[field] = (row['value'], row['rank'], row['source'], row['seen_at'])
+    return out
+
+
 def _forgotten(db):
     """identifier -> whether that person was deleted permanently."""
     try:
@@ -1794,20 +1891,25 @@ def _forgotten(db):
 
 
 def _source_says(db, identifier, fields, rank, source, now, account, ref, picked, event=None):
-    """Keeps all one source gives about someone beside other sources' (detail_sources), whichever value counts."""
-    own = detail_sources.of(db, identifier, source)
+    """Keeps all one source gives about someone beside other sources' (detail_sources), whichever value counts. Returns the
+    fields it says something else of than before."""
+    own, other = detail_sources.of(db, identifier, source), []
     for name, given in fields.items():
         field = detail_sources.MANY.get(name, name)
         if given is None or (name in FACT_FIELDS and any(many in fields for many, one in detail_sources.MANY.items() if one == name)):
             continue  # not told, or among all of them below
         if field == 'address':
             values = [v for v in given if v[0]]
+        elif field == 'name':  # as the source writes it; what they're called is counted from their messages
+            values = [(name, None)] if (name := ' '.join(str(given).split())[:200]) else []
         elif field in FACT_FIELDS:
             pairs = [v if isinstance(v, tuple) else (v, None) for v in (given if name in detail_sources.MANY else [given])]
             values = [(value, label) for value, label in ((clean_fact(field, v), label) for v, label in pairs) if value]
         else:
             continue
-        detail_sources.offered(db, identifier, field, values, rank, source, now, account, ref, picked, own.get(field) or [], event)
+        if detail_sources.offered(db, identifier, field, values, rank, source, now, account, ref, picked, own.get(field) or [], event):
+            other.append(field)
+    return other
 
 
 def add_fact(db, identifier, field, value, rank, source, now, ref=None):
@@ -1817,6 +1919,9 @@ def add_fact(db, identifier, field, value, rank, source, now, ref=None):
     value = clean_fact(field, value)
     if value is not None and details_on(db):
         detail_sources.offered(db, identifier, field, [(value, None)], rank, source, now, ref=ref)
+        if rules_on(db):
+            had = db.execute('SELECT 1 FROM person_facts WHERE identifier=? AND field=?', (identifier, field)).fetchone()
+            return bool(settle(db, identifier, [field], now)) and not had
     if value is None or db.execute('SELECT 1 FROM person_facts WHERE identifier=? AND field=?', (identifier, field)).fetchone():
         return False
     db.execute('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,?,?,?)', (identifier, field, value, int(rank), source, now))
@@ -1827,6 +1932,8 @@ def drop_fact(db, identifier, field, source, value):
     """Take back a fact a source kept, while it is still the one it kept (an undo). True when it went."""
     fact_tables(db)
     detail_sources.gone(db, [identifier], field, source)
+    if rules_on(db):
+        return bool(settle(db, identifier, [field], timeutil.stamp()))
     row = db.execute('SELECT value,source FROM person_facts WHERE identifier=? AND field=?', (identifier, field)).fetchone()
     if not row or row['source'] != source or row['value'] != value:
         return False
@@ -1844,15 +1951,19 @@ def offer_facts(db, offers, source, now, picked=False, account=None):
     these values (picked: Save on an import). A field the same source now leaves empty (someone cleared their Slack
     title) goes. People deleted permanently get nothing. Returns how many facts changed."""
     fact_tables(db)
-    gone, details = _forgotten(db), details_on(db)
+    gone, details, rules = _forgotten(db), details_on(db), rules_on(db)
     changed = 0
     for ids, fields, rank, *more in offers:
         ref, event = (*more, None, None)[:2]
         for identifier in dict.fromkeys(ids):
             if not isinstance(identifier, str) or ':' not in identifier or gone(identifier):
                 continue
-            if details:
-                _source_says(db, identifier, fields, rank, source, now, account, ref, picked, event)
+            other = _source_says(db, identifier, fields, rank, source, now, account, ref, picked, event) if details else ()
+            if rules:
+                changed += settle(db, identifier, other, now) if other else 0
+                db.execute('UPDATE person_facts SET seen_at=? WHERE identifier=? AND source=? AND field IN (SELECT value FROM json_each(?)) AND seen_at<?',
+                           (now, identifier, source, json.dumps([f for f in fields if f not in other]), now))
+                continue
             for field, raw in fields.items():
                 if field not in FACT_FIELDS:
                     continue
@@ -1893,6 +2004,10 @@ def drop_facts(db, identifiers, field, source, keep=None):
     """Removes a source's facts of a field under these identifiers (all but keep)."""
     fact_tables(db)
     detail_sources.gone(db, identifiers, field, source, keep)
+    if rules_on(db):  # another source's value counts again
+        for identifier in sorted(set(identifiers) - {keep}):
+            settle(db, identifier, [field], timeutil.stamp())
+        return
     change_log.keep_rows(db, 'person_facts', db.execute('SELECT * FROM person_facts WHERE field=? AND source=? AND identifier IN (SELECT value FROM json_each(?)) '
                                                         'AND identifier IS NOT ?', (field, source, json.dumps(sorted(identifiers)), keep)),
                          timeutil.stamp(), source)
@@ -1992,7 +2107,7 @@ def slack_facts(user):
     profile = user.get('profile') or {}
     if user.get('is_bot') or user.get('deleted') or not user.get('id'):
         return None
-    return (['slack:' + str(user['id'])], {'title': profile.get('title') or '', 'phone': profile.get('phone') or '',
+    return (['slack:' + str(user['id'])], {'name': profile.get('real_name') or user.get('real_name') or '', 'title': profile.get('title') or '', 'phone': profile.get('phone') or '',
                                            'timezone': user.get('tz') or ''}, STATED)
 
 
@@ -2027,6 +2142,9 @@ def google_facts(person, read=()):
         out.append((list(dict.fromkeys(ids + phone_ids)), {'addresses': lives}, RECORD))
     empty = {**({'title': '', 'company': ''} if 'organizations' in read and not org else {}), **({'phone': ''} if 'phoneNumbers' in read and not phones else {}),
              **({'birthday': ''} if 'birthdays' in read and not born else {}), **({'addresses': []} if 'addresses' in read and not lives else {})}
+    if 'names' in read:
+        given = min((n for n in person.get('names') or [] if isinstance(n, dict) and n.get('displayName')), key=lambda n: kind(n) != 'PROFILE', default={})
+        empty['name'] = str(given.get('displayName') or '')
     if empty:
         out.append((list(dict.fromkeys(ids + phone_ids)), empty, RECORD))
     return out

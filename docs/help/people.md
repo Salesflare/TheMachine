@@ -140,7 +140,7 @@ The edit fields use the full width of the page content. Phone and email rows lea
 
 In **Contact**, the LinkedIn link shows their public handle when available. Otherwise it reads **LinkedIn profile**. Both open the saved profile.
 
-Your edits stay, also when their details are looked up again, and through **Merge** and **Undo**. Empty a field to use the looked-up value again. An empty name brings back the one from their messages.
+Your edits stay, also when their details are looked up again, and through **Merge** and **Undo**. Empty a field to use the looked-up value again; where you can press a detail to see where it comes from, a found value you empty stays away. An empty name brings back the one from their messages.
 
 To change their picture, click it: **Upload a picture**, pick one found for them, or **Remove picture**. Before it's saved, crop it: drag to move it in the circle, and zoom with the slider, your mouse wheel or a pinch, out until the whole picture fits. Big phone photos are made small for you and come out the right way up. **Save** shows the new picture everywhere at once. It stays on your Machine.
 
@@ -192,6 +192,14 @@ That switch also stops the website read before a first meeting, and the web sear
 When the look-up has them, their page also shows their about text, since when they're in their current role and their two roles before it. Preparations read them too, the about text only when they have no bio of their own.
 
 Your connections fill in more with what they already read: a title, phone and time zone from Slack, a bio and place from X, a headline and photo from LinkedIn, job titles from Google contacts and Salesflare, and a contact's picture from Salesflare when it keeps one itself. Hover over the line under their name to see where it came from.
+
+## How do you know this?
+
+This is being tried out, so you may not see it yet. Press a detail on someone's page: their name, title, place, birthday or address. For a phone, email or link, press the word in front of it. One line says where it comes from, who else says it and what it was before.
+
+**All sources** lists each one. **Read** opens the message it was read in. When two sources disagree and nothing settles it, both show with their source: press the right one.
+
+**Not right** takes a value away for good, also when another source repeats it. A new value can still come. **Undo** or typing it yourself in **Edit** brings it back. It works on an organization's page too.
 
 Outlook adds the photos of colleagues at your organization and of your Outlook contacts, plus your contacts' job titles and companies ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 

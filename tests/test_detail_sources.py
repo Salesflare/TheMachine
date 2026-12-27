@@ -77,7 +77,7 @@ class DetailSources(unittest.TestCase):
             self.offer(source, {'title': title}, RECORD, at(hour))
             self.assertPicksTheSame([LEE], hour)
         with self.store.connect() as db:
-            self.assertEqual(enrichment.people_facts(db, ids=[LEE])[LEE]['title'][0], 'Manager')
+            self.assertEqual(enrichment.people_facts(db, ids=[LEE])[LEE]['title'][0], 'Engineer')  # Google changed its own last
         dice = random.Random(7)
         for seed in range(60):
             for n in range(25):

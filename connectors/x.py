@@ -181,7 +181,7 @@ def profiles(data, people):
         photo = str(p.get('photo') or '')
         out.append({'ids': ['x:' + str(uid)], 'rank': 2,
                     'facts': {'bio': p.get('bio') or '', 'location': p.get('location') or '', 'website': p.get('website') or '',
-                              'x': p.get('screen_name') or ''},
+                              'x': p.get('screen_name') or '', 'name': p.get('name') or ''},
                     'photo': photo.replace('_normal.', '_200x200.') if PHOTO.fullmatch(photo) else None})
     return out
 

@@ -548,7 +548,7 @@ def sync(store, config, account, helpers):
     store.commit_page(account['id'], state, events)
     label_projects(store, account, events, helpers)
     # What Salesforce keeps about the contacts on what was kept: their job title, as a record about them
-    offers = [{'ids': ['email:' + c['email']], 'facts': {'title': c['role']}, 'rank': 1, 'event': e['source_id']}
+    offers = [{'ids': ['email:' + c['email']], 'facts': {'title': c['role'], 'name': c.get('name') or ''}, 'rank': 1, 'event': e['source_id']}
               for e in events for c in e['metadata'].get('contacts') or () if c.get('role')]
     if offers:
         helpers.remember_profiles(store, 'salesforce', offers, account=account['id'])

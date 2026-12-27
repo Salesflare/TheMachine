@@ -1,0 +1,275 @@
+# Made-up cases for machine/sources/detail_rules.py, written before the rules (docs/intelligence.md, "Which one counts").
+# field [calling code or the domain they write from] | what each source says | the answer
+# A source: li linkedin, sl slack, x, np their own Google profile (their own words); go google, ld leaddelta, ou outlook,
+# fb facebook, sf salesflare, gc google_calendar, no notes (a record); lu a look-up; me the owner. #2: its second record.
+# *: the owner picked it on an import. @1 first given on day 1, @1>20 last changed on day 20, @5- another source had it already.
+# not V: the owner said "Not right" to V. The answer: same, both, history, one, undecided or none, and the value.
+
+# --- birthday
+birthday | go 1984-03-04 @1 | same 1984-03-04
+birthday | go 1984-03-04 @1 ; fb --03-04 @1 | same 1984-03-04
+birthday | fb --03-04 @1 ; go 1984-03-04 @9 | same 1984-03-04
+birthday | go --12-31 @1 ; gc --12-31 @2 ; fb --12-31 @3 | same --12-31
+birthday | go 1984-03-04 @1 ; fb 1984-04-03 @1 | undecided
+birthday | go 1984-03-04 @1 ; fb 1984-04-03 @30 | undecided
+birthday | go --03-04 @1>30 ; fb --04-03 @1 | undecided
+birthday | go --03-04 @1 ; gc --04-03 @2 | undecided
+birthday | go 1984-03-04 @1 ; fb 1984-04-03 @1 ; no --03-04 @1 | one 1984-03-04
+birthday | go 1984-04-03 @1 ; fb --03-04 @1 ; no --03-04 @5 | one --03-04
+birthday | go 1984-03-04 @1 ; fb 1984-04-03 @1 ; me 1984-04-03 @2 | one 1984-04-03
+birthday | go 1984-03-04 @1 ; me 1990-05-06 @2 | one 1990-05-06
+birthday | me 1990-05-06 @2 ; go 1984-03-04 @1>30 ; fb 1984-03-04 @40 | one 1990-05-06
+birthday | np 1979-07-08 @1 ; fb 1979-08-07 @30 | one 1979-07-08
+birthday | np --07-08 @1 ; go 1979-07-08 @1 | same 1979-07-08
+birthday | go --02-29 @1 ; fb --02-28 @1 | undecided
+birthday | go 1984-02-29 @1 ; fb --02-29 @1 | same 1984-02-29
+birthday | go 1984-03-04 @1 ; fb 1985-03-04 @1 | same --03-04
+birthday | go 1984-03-04 @1 ; fb 1985-03-04 @1 ; no 1984-03-04 @1 | same 1984-03-04
+birthday | go 1984-03-04 @1 ; fb* 1984-04-03 @5 | one 1984-04-03
+birthday | go 1984-03-04 @1 ; fb 1984-04-03 @1 ; not 1984-03-04 | same 1984-04-03
+birthday | go 1984-03-04 @1 ; not 1984-03-04 | none
+birthday | go 1984-03-04 @1 ; fb --03-04 @3 ; not --03-04 | none
+birthday | go#1 --05-01 @1 ; go#2 --05-02 @1 | undecided
+birthday | go#1 --05-01 @1 ; go#2 --05-01 @1 | same --05-01
+birthday | go 1984-03-04 @1 ; fb 1984-04-03 @1 ; gc --03-04 @1 ; no --04-03 @2 | one 1984-04-03
+
+# --- phone (the calling code of the owner's country)
+phone 32 | go +32 475 12 34 56 @1 | same +32 475 12 34 56
+phone 32 | go +32475123456 @1 ; sl 0475 12 34 56 @1 | same 0475 12 34 56
+phone 32 | go +32 (0)475 12.34.56 @1 ; ld 0032475123456 @1 | same
+phone 32 | go +32 475 12 34 56 @1 ; ld +32 9 234 56 78 @1 | both
+phone 32 | go +32 475 12 34 56 @1 ; sl +32 475 12 34 57 @2 | both
+phone 31 | go 06-12345678 @1 ; ld +31 6 12345678 @1 | same
+phone 31 | go 020 123 4567 @1 ; ld +31 20 123 4567 @1 ; sl 0612345678 @1 | both
+phone 33 | go 06 12 34 56 78 @1 ; ou +33 6 12 34 56 78 @1 | same
+phone 33 | go 01 23 45 67 89 @1 ; ou 06 12 34 56 78 @1 | both
+phone 49 | go 0151 23456789 @1 ; ld +49 (0)151 23456789 @1 | same
+phone 49 | go 030 1234567 @1 ; ld +49 151 23456789 @1 | both
+phone 34 | go +34 612 345 678 @1 ; ld 0034 612 345 678 @1 | same
+phone 34 | go +34 612 345 678 @1 ; ld +34 912 345 678 @1 | both
+phone 39 | go 333 1234567 @1 ; ld +39 333 1234567 @1 | same
+phone 39 | go 02 12345678 @1 ; ld +39 02 12345678 @1 | same
+phone 39 | go 02 12345678 @1 ; ld +39 333 1234567 @1 | both
+phone 44 | go 07700 900123 @1 ; ld +44 7700 900123 @1 | same
+phone 44 | go 07700 900123 @1 ; ld +44 20 7946 0958 @1 | both
+phone 1 | go (555) 010-0123 @1 ; ld +1 555 010 0123 @1 | same
+phone 1 | go 1-555-010-0123 @1 ; ld +15550100123 @1 | same
+phone 1 | go (555) 010-0123 @1 ; ld +1 555 010 0124 @1 | both
+phone 81 | go 090-1234-5678 @1 ; ld +81 90 1234 5678 @1 | same
+phone 81 | go 03-1234-5678 @1 ; ld +81 90 1234 5678 @1 | both
+phone | go +32 475 12 34 56 @1 ; ld 0032 475 12 34 56 @1 | same
+phone 32 | go +31 6 12345678 @1 ; ld 0612345678 @1 | both
+phone 32 | go +32 475 12 34 56 @1 ; ld +32 9 234 56 78 @1 ; not 0475 12 34 56 | same +32 9 234 56 78
+phone 32 | go 0475 12 34 56 @1 ; not +32475123456 | none
+phone 32 | go +32 475 12 34 56 @1 ; me +32 475 99 88 77 @3 | both +32 475 99 88 77
+phone 32 | go +32 475 12 34 56 @1 ; ou 0475/12.34.56 @1 ; fb +32 475 123 456 @1 | same
+phone 32 | go#1 +32 475 12 34 56 @1 ; go#2 0475123456 @1 | same
+
+# --- email
+email | go lee@globex.example @1 ; ld LEE@globex.example @1 | same
+email | go lee@globex.example @1 ; ld lee.moor@mail.example @1 | both
+email | go Lee.Moor@Globex.example @1 | same Lee.Moor@Globex.example
+email | go lee@globex.example @1 ; ld lee@globex.co.example @1 | both
+email | go lee@globex.example @1 ; not LEE@globex.example | none
+email | go lee@globex.example @1 ; ld lee.moor@mail.example @1 ; not lee@globex.example | same lee.moor@mail.example
+email | go lee+news@globex.example @1 ; ld lee@globex.example @1 | both
+email | sl josé@globex.example @1 ; go JOSÉ@globex.example @1 | same
+email | me lee@initech.example @2 ; go lee@globex.example @1 | both lee@initech.example
+email | go l.moor@globex.example @1 ; ld lmoor@globex.example @1 | both
+email | go#1 lee@globex.example @1 ; go#2 lee@globex.example @1 | same
+email | go lee@globex.example @1 ; ou lee@globex.example @3 ; sf lee@initech.example @1 | both
+
+# --- title
+title | li Sales Lead @1 | same Sales Lead
+title | li Sales Lead @1 ; go sales lead @1 | same Sales Lead
+title | li Sales Lead @1>20 ; ld Verkoper @1 | one Sales Lead
+title | go Sales Lead @1>20 ; ou Account Manager @1 | history Sales Lead
+title | go Sales Lead @1 ; ou Head of Sales @1>20 | history Head of Sales
+title | go Sales Lead @1>10 ; ou Head of Sales @1>20 | history Head of Sales
+title | go Sales Lead @1>30 ; ou Head of Sales @1>20 | history Sales Lead
+title | go Sales Lead @1 ; ou Head of Sales @1 | undecided
+title | go Sales Lead @1>20 ; ou Head of Sales @1>20 | undecided
+title | go Sales Lead @1 ; ou Head of Sales @1 ; sf Head of Sales @1 | one Head of Sales
+title | li Sales Lead @1 ; ld Sales Lead @1 ; go Head of Sales @1 | one Sales Lead
+title | ld Sales Lead @1 ; go Head of Sales @1 ; lu Head of Sales @1 | one Head of Sales
+title | li Sales Lead @1 ; go Head of Sales @1>20 | one Sales Lead
+title | go Sales Lead @1 ; ou Head of Sales @40 | one Head of Sales
+title | go Head of Sales @1>20 ; ou Sales Lead @25- | history Head of Sales
+title | me Boss @3 ; li Sales Lead @1>20 | one Boss
+title | li Sales Lead @1 ; not Sales Lead | none
+title | li Sales Lead @1 ; go sales lead @2 ; not SALES LEAD | none
+title | li Sales Lead @1 ; go Head of Sales @1 ; not Sales Lead | same Head of Sales
+title | li Head of Sales @1>30 ; not Sales Lead | same Head of Sales
+title | lu Sales Lead @1 | same Sales Lead
+title | lu Sales Lead @1 ; go Verkoopster @1 | one Verkoopster
+title | go Directeur Général @1 ; ou directeur general @1 | same Directeur Général
+title | go Geschäftsführer @1 ; ou GESCHÄFTSFÜHRER @1 | same Geschäftsführer
+title | go Director de Ventas @1 ; ou Diretor de Vendas @1>9 | history Diretor de Vendas
+title | go 営業部長 @1 ; ou 営業部長 @2 | same 営業部長
+title | go 営業部長 @1 ; ou 部長 @1>9 | history 部長
+title | go 영업 이사 @1>9 ; ou 영업 부장 @1 | history 영업 이사
+title | go Коммерческий директор @1 ; ou коммерческий директор @1 | same Коммерческий директор
+title | go 销售总监 @1 ; ld 销售经理 @1 | undecided
+title | go Responsabile vendite @1 ; ou responsabile  vendite @1 | same
+title | go Zaakvoerder @1 ; ou Zaakvoerder @1 ; ld CEO @1 | one Zaakvoerder
+title | go CEO & Founder @1 ; ou CEO, Founder @1 | same
+title | go#1 Sales Lead @1 ; go#2 Head of Sales @1 | undecided
+title | go#1 Sales Lead @1 ; go#2 Head of Sales @1>8 | history Head of Sales
+title | li Sales Lead @1 ; sl Head of Sales @1 | undecided
+title | li Sales Lead @1 ; sl Head of Sales @1 ; go Sales Lead @1 | one Sales Lead
+title | go* Sales Lead @5 ; ou Head of Sales @1>20 | one Sales Lead
+
+# --- company (the domain they write from)
+company | li Globex @1 | same Globex
+company | li Globex @1 ; go Globex Inc. @1 | same Globex
+company | go Globex BV @1 ; ou Globex B.V. @1 | same Globex BV
+company | go Globex GmbH @1 ; ou GLOBEX @1 | same
+company | go Globex S.A. @1 ; ou Globex SA @1 | same
+company | go Globex SAS @1 ; ou Globex @1 | same
+company | go Globex S.r.l. @1 ; ou Globex Srl @1 | same
+company | go Globex S.L. @1 ; ou Globex @1 | same
+company | go Globex Ltda @1 ; ou Globex @1 | same
+company | go 株式会社グロベックス @1 ; ou グロベックス @1 | same
+company | go 주식회사 글로벡스 @1 ; ou 글로벡스 @1 | same
+company | go ООО Глобекс @1 ; ou Глобекс @1 | same
+company | go 环球有限公司 @1 ; ou 环球 @1 | same
+company | go Globex @1 ; ou Initech @1 | undecided
+company globex.example | go Globex @1 ; ou Initech @1 | one Globex
+company initech.example | go Globex @1 ; ou Initech NV @1 | one Initech NV
+company | go Globex @1 ; ou Initech @1>20 | history Initech
+company globex.example | go Globex @1 ; ou Initech @1>20 | history Initech
+company | go Globex @1>30 ; ou Initech @1>20 | history Globex
+company | li Globex @1 ; ld Globex @1 ; go Initech @1 | one Globex
+company | ld Globex @1 ; go Initech @1 ; ou Initech @1 | one Initech
+company | li Initech @1>9 ; go Globex @1>20 | one Initech
+company | go Globex @1 ; ou Initech @50 | one Initech
+company | go globex.example @1 ; ou Globex @1 | same
+company | me Umbrella @1 ; li Globex @1>9 | one Umbrella
+company | li Globex @1 ; not Globex Inc | none
+company | li Globex @1 ; go Initech @1 ; not Globex | same Initech
+company | go Globex Group @1 ; ou Globex @1 | undecided
+company globex.example | go Globex Labs @1 ; ou Globex @1 | one Globex
+company | go Moor & Zonen @1 ; ou Moor en Zonen @1 | same
+company | go Globex @1 ; ou Initech @1 ; lu Globex @1 | one Globex
+
+# --- address (line, then /postal/country; a number in the line)
+address | go Kerkstraat 12, 9000 Gent/9000/BE @1 ; ou Kerkstraat 12, 9000 Ghent, Belgium/9000/BE @1 | same
+address | go Kerkstraat 12, 9000 Gent/9000/BE @1 ; ou Kerkstraat 14, 9000 Gent/9000/BE @1 | both
+address | go Kerkstraat 12, 9000 Gent/9000/BE @1 ; ou Rue Haute 5, 1000 Bruxelles/1000/BE @1 | both
+address | go 12 Rue de la Paix, 75002 Paris/75002/FR @1 ; ou 12, rue de la Paix, 75002 PARIS/75002/FR @1 | same
+address | go 12 Rue de la Paix, 75002 Paris/75002/FR @1 | same
+address | go Hauptstraße 5, 10115 Berlin/10115/DE @1 ; ou Hauptstr. 5, 10115 Berlin/10115/DE @1 | same
+address | go Hauptstraße 5a, 10115 Berlin/10115/DE @1 ; ou Hauptstraße 5b, 10115 Berlin/10115/DE @1 | both
+address | go Calle Mayor 7, 28013 Madrid/28013/ES @1 ; ou C/ Mayor 7, 28013 Madrid/28013/ES @1 | same
+address | go Via Roma 3, 00184 Roma/00184/IT @1 ; ou Via Roma 3, 00184 Rome/00184/IT @1 | same
+address | go 10 High St, London SW1A 1AA/SW1A 1AA/GB @1 ; ou 10 High Street, London, SW1A1AA/SW1A1AA/GB @1 | same
+address | go 100 Main St, Springfield, IL 62701/62701/US @1 ; ou 100 Main Street, Springfield IL 62701-1234/62701-1234/US @1 | same
+address | go 100 Main St, Springfield, IL 62701/62701/US @1 ; ou 100 Main St, Springfield, MA 01101/01101/US @1 | both
+address | go Damrak 1, 1012 LG Amsterdam/1012 LG/NL @1 ; ou Damrak 1, Amsterdam/1012LG/NL @1 | same
+address | go Damrak 1, 1012 LG Amsterdam/1012 LG/NL @1 ; ou Damrak 1, 1012 LG Amsterdam/1012 LG/ @1 | same
+address | go Kerkstraat 12, Gent// @1 ; ou kerkstraat 12,  gent// @1 | same
+address | go Kerkstraat 12, Gent// @1 ; ou Kerkstraat 12, Aalst// @1 | both
+address | go Kerkstraat 12, 9000 Gent/9000/BE @1 ; not Kerkstraat 12, Gent/9000/BE | none
+address | go Kerkstraat 12, 9000 Gent/9000/BE @1 ; ou Rue Haute 5, 1000 Bruxelles/1000/BE @1 ; not Kerkstraat 12, Gent/9000/BE | same
+address | go 1-2-3 Ginza, Chuo-ku, Tokyo 104-0061/104-0061/JP @1 ; ou 1-2-3 Ginza, Tokyo 1040061/1040061/JP @1 | same
+address | go Kerkstraat 12, 9000 Gent/9000/BE @1 ; ou Hoogstraat 12, 9000 Gent/9000/BE @1 | both
+address | go PO Box 12, 9000 Gent/9000/BE @1 ; ou Kerkstraat 12, 9000 Gent/9000/BE @1 | both
+
+# --- place
+location | li Ghent, Belgium @1 | same Ghent, Belgium
+location | li Ghent @1 ; go Ghent, Belgium @1 | same Ghent, Belgium
+location | li Belgium @1 ; go Ghent, Belgium @1 | same Ghent, Belgium
+location | li Ghent, Flemish Region, Belgium @1 ; ld Ghent, Belgium @1 | same Ghent, Flemish Region, Belgium
+location | go Ghent, Belgium @1 ; ou Antwerp, Belgium @1 | undecided
+location | go Ghent, Belgium @1 ; ou Antwerp, Belgium @1>20 | history Antwerp, Belgium
+location | li Ghent, Belgium @1 ; go Antwerp, Belgium @1>20 | one Ghent, Belgium
+location | go Ghent, Belgium @1 ; ou Antwerp, Belgium @1 ; sf antwerp @1 | one Antwerp, Belgium
+location | go Ghent, Belgium @1 ; ou Antwerp, Belgium @60 | one Antwerp, Belgium
+location | me Ostend @2 ; li Ghent, Belgium @1>20 | one Ostend
+location | li Ghent, Belgium @1 ; not Ghent | none
+location | li Ghent, Belgium @1 ; go Antwerp, Belgium @1 ; not Ghent, Belgium | same Antwerp, Belgium
+location | go München, Deutschland @1 ; ou münchen @1 | same München, Deutschland
+location | go São Paulo, Brasil @1 ; ou Sao Paulo @1 | same São Paulo, Brasil
+location | go 東京都 @1 ; ou 東京都 @1 | same 東京都
+location | go Paris, France @1 ; ou Paris, Texas @1 | undecided
+location | go York @1 ; ou New York @1 | undecided
+location | go Москва, Россия @1 ; ou Москва @1 | same Москва, Россия
+location | go Milano, Italia @1 ; ou Roma, Italia @1>4 | history Roma, Italia
+location | ld Madrid, Spain @1 ; li Madrid @1>5 ; go Sevilla, Spain @1>9 | one Madrid, Spain
+
+# --- site and profiles
+website | x https://www.globex.example/ @1 ; go http://globex.example @1 | same
+website | x https://globex.example/about @1 ; go https://globex.example @1 | both
+website | x https://lee.example @1 ; li https://globex.example @1 | both
+website | li https://globex.example @1 ; not http://www.globex.example/ | none
+website | x https://lee.example @1 ; li https://globex.example @1 ; not https://lee.example | same https://globex.example
+website | me https://moor.example @1 ; x https://lee.example @1 | both https://moor.example
+website | x https://Lee.Example @1 ; go https://lee.example/ @1 | same
+linkedin_url | li https://www.linkedin.com/in/lee-moor @1 ; ld https://linkedin.com/in/lee-moor/ @1 | same
+linkedin_url | li https://www.linkedin.com/in/lee-moor @1 ; go https://be.linkedin.com/in/lee-moor @1 | same
+linkedin_url | li https://www.linkedin.com/in/lee-moor @1 ; go https://www.linkedin.com/in/lee-moor-2 @1 | both
+linkedin_url | lu https://www.linkedin.com/in/lee-moor-9 @1 ; not https://linkedin.com/in/lee-moor-9 | none
+linkedin_url | me https://www.linkedin.com/in/lee @1 ; lu https://www.linkedin.com/in/lee-moor-9 @1 | both https://www.linkedin.com/in/lee
+x | x leemoor @1 ; go LeeMoor @1 | same
+x | x leemoor @1 ; go lee_moor @1 | both
+x | x leemoor @1 ; not leemoor | none
+
+# --- picture (a fingerprint of the file)
+picture | go aaa1 @1 ; ou aaa1 @1 | same aaa1
+picture | go aaa1 @1 ; fb bbb2 @1 | both
+picture | go aaa1 @1 ; fb bbb2 @1>9 | both
+picture | go aaa1 @1 ; not aaa1 | none
+picture | go aaa1 @1 ; fb bbb2 @1 ; not aaa1 | same bbb2
+picture | me ccc3 @2 ; go aaa1 @1 | both ccc3
+
+# --- time zone, headline and bio
+timezone | sl Europe/Brussels @1 | same Europe/Brussels
+timezone | sl Europe/Brussels @1 ; go Europe/Paris @1 | one Europe/Brussels
+timezone | sl Europe/Brussels @1>9 ; x Europe/Paris @1 | history Europe/Brussels
+headline | li Selling boats @1>9 ; x Boats and more @1 | history Selling boats
+headline | li Selling boats @1 ; x selling boats @1 | same
+headline | li Selling boats @1 ; not Selling boats | none
+bio | x Boats. @1 | same Boats.
+bio | x Boats. @1 ; sl Boats and family. @20 | one Boats and family.
+
+# --- the owner's word and removals, over everything
+title | me Boss @1 ; me#2 Chair @9 | history Chair
+title | go Sales Lead @1 ; ou Sales Lead @1 ; ld Sales Lead @1 ; not Sales Lead | none
+title | go Sales Lead @1>40 ; ou Head of Sales @1 ; not Sales Lead | same Head of Sales
+title | go Sales Lead @1 ; ou Head of Sales @1 ; not Sales Lead ; not Head of Sales | none
+title | lu Sales Lead @1 ; not Sales Lead | none
+title | lu Sales Lead @1 ; go Sales Lead @50 ; not Sales Lead | none
+title | lu Sales Lead @1 ; go Head of Sales @50 ; not Sales Lead | same Head of Sales
+company | lu Globex @1 ; go GLOBEX BV @9 ; not Globex | none
+company | li Globex @1>9 ; ld Initech @1 ; not Globex ; not Initech | none
+location | lu Ghent, Belgium @1 ; li Ghent @9 ; not Ghent, Belgium | none
+location | lu Ghent, Belgium @1 ; li Antwerp @9 ; not Ghent, Belgium | same Antwerp
+location | me Ostend @2 ; lu Ghent @1 ; not Ghent | same Ostend
+birthday | me 1990-05-06 @2 ; go 1990-05-06 @1 | same 1990-05-06
+birthday | me 1990-05-06 @2 ; go --05-06 @1 ; fb --06-05 @1 | one 1990-05-06
+birthday | go 1984-03-04 @1 ; fb 1984-04-03 @1 ; gc --05-05 @1 ; not 1984-03-04 ; not --04-03 | same --05-05
+birthday | fb 1984-04-03 @60 ; not --04-03 | none
+phone 32 | sl 0475 12 34 56 @1 ; go +32 475 12 34 56 @60 ; not 0475123456 | none
+phone 32 | sl 0475 12 34 56 @1 ; go +32 475 99 88 77 @60 ; not 0475123456 | same +32 475 99 88 77
+phone 44 | go 07700 900123 @1 ; not +44 7700 900123 | none
+phone 1 | go (555) 010-0123 @1 ; not +1 555 010 0123 | none
+company | me Umbrella @5 ; me#2 Umbrella Corp @9 | same
+email | me lee@globex.example @1 ; not lee@globex.example | none
+headline | x Boats @1 ; li Selling boats @1 ; not Boats | same Selling boats
+website | lu https://globex.example @1 ; go globex.example @1 ; not https://globex.example | none
+
+# --- three and more sources, late agreement and old sources
+title | go A1 Consultant @1 ; ou A1 Consultant @5- ; sf Partner @1>12 | history Partner
+title | go Partner @1>12 ; sf Partner @15- ; ou Consultant @1 | history Partner
+title | ld Consultant @1>12 ; li Partner @1>10 | one Partner
+title | go Consultant @1 ; sf Partner @1 ; ou Trainer @1 | undecided
+title | go Consultant @1 ; sf Partner @1 ; ou Trainer @1 ; lu Partner @1 | one Partner
+company | go Globex @1 ; sf Initech @1 ; ou Umbrella @1>5 | history Umbrella
+company | go Globex @1 ; ou Globex @1 ; sf Initech @1>5 | history Initech
+company | li Globex @1>5 ; sl Initech @1 | history Globex
+location | go Lyon @1 ; ou Lyon, France @1 ; sf Paris @1 | one Lyon, France
+location | go Lyon, France @1>20 ; ou France @1 ; sf Paris, France @1 | history Lyon, France
+birthday | go --01-01 @1 ; fb 1984-03-04 @1 | undecided
+birthday | go --01-01 @1 ; fb 1984-03-04 @1 ; no --03-04 @2 | one 1984-03-04
+phone 32 | go +32 475 12 34 56 @1 ; ld 0475123456 @1 ; sl +32 475 99 88 77 @1 ; ou 09 234 56 78 @1 | both
+phone 49 | go +49 151 23456789 @1 ; ou 0049 151 23456789 @8 ; ld 0151/23456789 @9 | same

@@ -172,7 +172,7 @@ class SalesforceTests(OrgCase):
         with self.store.connect() as db:
             self.assertEqual([r[0] for r in db.execute('SELECT p.name FROM projects p JOIN event_projects ep ON ep.project_id=p.id')], ['Globex rollout'])
         # The CRM's job title for the people on what was kept, as a record about them
-        self.assertIn((['email:ann@globex.example'], {'title': 'CTO'}, 1), [(o['ids'], o['facts'], o['rank']) for o in self.offered])
+        self.assertIn((['email:ann@globex.example'], {'title': 'CTO', 'name': 'Ann Example'}, 1), [(o['ids'], o['facts'], o['rank']) for o in self.offered])
 
     def test_a_bulk_update_past_a_page_in_one_second_is_read_in_turn_and_the_window_moves_on(self):
         # A bulk job stamps more rows than a page in the same second: from that second on, each run got the same first

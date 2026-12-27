@@ -249,7 +249,7 @@ def apply(db, found, node, raw, title, company, current, account=None):
         moved = bool(title and folded(old['title']) != folded(title) or company and folded(old['company']) != folded(company))
         if moved:  # the same line LeadDelta's connections write (crm.job_change), never twice for one move
             noted = int(crm.job_change(db, node, {k: v for k, v in old.items() if v}, {k: v for k, v in new.items() if v}, 'LinkedIn', current))
-    offer = {'headline': raw.get('headline') or '', 'title': title or '', 'company': company or '',
+    offer = {'name': raw.get('name') or '', 'headline': raw.get('headline') or '', 'title': title or '', 'company': company or '',
              'linkedin_url': profile_url(raw) or '', 'linkedin_since': since(raw)}  # None: keeps the one it had
     return enrichment.offer_facts(db, [([node], offer, enrichment.STATED)], 'linkedin', current, account=account), noted
 

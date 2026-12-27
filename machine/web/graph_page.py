@@ -6,7 +6,7 @@ import threading
 from machine.config import LOG
 from machine.fleet import core as fleet
 from machine.graph import boards as graph_boards, core as graph, updates as graph_updates
-from machine.people import crm, crm_fields, crm_import, record_log
+from machine.people import crm, crm_fields, crm_import, detail_page, record_log
 from machine.shared_graph import core as shared_graph
 from machine.timing import phase
 from timeutil import now
@@ -71,6 +71,11 @@ def record(app, node, source='', whose='team'):
             found['log'] = record_log.recent(db, graph.resolve(db, found['id']))
     except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
         LOG.info('recent changes error=%s', type(error).__name__)
+    try:  # where each detail comes from, when asked (machine/people/detail_page.py)
+        with app.store.connect() as db:
+            found.update(detail_page.page(db, found))
+    except (sqlite3.Error, ValueError, KeyError, TypeError) as error:
+        LOG.info('detail sources error=%s', type(error).__name__)
     if found.get('kind') == 'project':  # its follow-ups: on or not, the next one, what went out (machine/people/follow_ups.py)
         try:
             with app.store.connect() as db:

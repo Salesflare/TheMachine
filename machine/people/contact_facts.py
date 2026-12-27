@@ -70,12 +70,13 @@ def _contacts_now(db, node_id, kind):
         return None, None
     info = json.loads(row['info'] or '{}')
     group = set(info.get('identifiers') or ()) | {str(node_id)}
-    kept = graph.person_edits_for(db, group).get(kind) or {}
+    edits = graph.person_edits_for(db, group)
+    kept = edits.get(kind) or {}
     found = graph.found_contacts(group)[kind]
     stated = ' '.join(str((info.get('profile') or {}).get('phone') or '').split())
     if kind == 'phones' and graph.PHONE.fullmatch(stated):
         found.append(stated)
-    gone = {graph.contact_key(kind, v) for v in kept.get('removed', ())}
+    gone = {graph.contact_key(kind, v) for v in (*kept.get('removed', ()), *(edits.get('not_right') or {}).get(kind[:-1], ()))}
     return [v for v in found if graph.contact_key(kind, v) not in gone] + list(kept.get('added', ())), gone
 
 

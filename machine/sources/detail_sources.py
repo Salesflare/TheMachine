@@ -1,7 +1,7 @@
 """Where each detail about someone comes from (docs/intelligence.md, "Where each detail comes from"): with `detail_sources` on,
 every value a source gives is kept with its source, also one that loses against another's and one there was no place for (a
-second phone number, an address, whose picture it is). `person_facts` keeps the value that counts, as before; nothing shows
-or reads this table yet.
+second phone number, an address, whose picture it is). `person_facts` keeps the value that counts, by the rules of
+machine/sources/detail_rules.py; a person's page says where a value comes from when asked (machine/people/detail_page.py).
 
 One row per person, detail, value's source and place it was read: the connected account, its record there (`ref`, a contact
 or list row) or the message (`event_id`). A source that says something else changes its own row, never another's.
@@ -80,22 +80,35 @@ def rows(db, identifier, field):
     return of(db, identifier).get(field) or []
 
 
+def everyone(db, identifiers, fields=None):
+    """{field: rows} of a person by all their identifiers, or of many people for some fields; each row with its identifier."""
+    cursor = db.execute('SELECT id,identifier,field,value,rank,source,account_id,ref,event_id,place,how,first_at,changed_at,seen_at,days FROM detail_sources '
+                        'WHERE identifier IN (SELECT value FROM json_each(?)) AND (? IS NULL OR field IN (SELECT value FROM json_each(?))) ORDER BY id',
+                        (json.dumps(sorted(identifiers)), *[None if fields is None else json.dumps(list(fields))] * 2))
+    names, out = [d[0] for d in cursor.description], {}
+    for r in cursor:
+        row = dict(zip(names, tuple(r)))
+        out.setdefault(row['field'], []).append(row)
+    return out
+
+
 def chosen(found, fact):
-    """The row behind the value that counts, fact: person_facts' (value, source), which alone decides. None without one."""
+    """The row behind the value that counts, fact: person_facts' (value, source). None without one."""
     return max((r for r in found if fact and (r['source'], r['value']) == (fact[1], fact[0])), key=lambda r: (r['rank'], r['seen_at'], r['id']), default=None)
 
 
-def _add(db, identifier, field, value, rank, source, first_at, changed_at, seen_at, account=None, ref=None, place=None, event=None):
+def _add(db, identifier, field, value, rank, source, first_at, changed_at, seen_at, account=None, ref=None, place=None, event=None, how=None):
     db.execute('INSERT INTO detail_sources(identifier,field,value,rank,source,account_id,ref,event_id,place,how,first_at,changed_at,seen_at) '
                'VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
-               (identifier, field, value, int(rank), source, account, ref, event, place, HOW.get(source, 'field'), first_at, changed_at, seen_at))
+               (identifier, field, value, int(rank), source, account, ref, event, place, how or HOW.get(source, 'field'), first_at, changed_at, seen_at))
 
 
 def offered(db, identifier, field, values, rank, source, now, account=None, ref=None, picked=False, own=None, event=None):
     """What one source says now of one detail, all of it: [(value, its label or None)], [] when it says nothing any more.
     picked: the owner just chose these values. own: this source's rows of it, when the caller has them (of). event: the
     message it was read in, the latest one that says it; one message doesn't have all of someone's numbers. Call it before
-    person_facts changes (change_log.says_again)."""
+    person_facts changes (change_log.says_again). Returns whether it said anything else than before."""
+    other = False
     own, account, ref = of(db, identifier, source).get(field) or [] if own is None else own, account or None, str(ref) if ref else None
     mine = [r for r in own if (r['account_id'], r['ref']) == (account, ref)]
     # Kept before its account or record was known (fill): the same value is this one
@@ -108,19 +121,24 @@ def offered(db, identifier, field, values, rank, source, now, account=None, ref=
         if row or (mine and field not in LISTS):
             again, row = bool(row), row or mine[0]
             changed = now if picked or not again else row['changed_at']
-            state = (value if not again or field == LINK else row['value'], int(rank), account, ref, event, place, changed)
+            how = HOW.get(source) or ('picked' if picked else row['how'] if again else 'field')
+            state = (value if not again or field == LINK else row['value'], int(rank), account, ref, event, place, how, changed)
             another = row['seen_at'][:10] != now[:10]
-            if state != (row['value'], row['rank'], row['account_id'], row['ref'], row['event_id'], row['place'], row['changed_at']):
-                db.execute('UPDATE detail_sources SET value=?,rank=?,account_id=?,ref=?,event_id=?,place=?,changed_at=?,seen_at=?,days=? WHERE id=?',
+            if state != (row['value'], row['rank'], row['account_id'], row['ref'], row['event_id'], row['place'], row['how'], row['changed_at']):
+                other = other or not again or (state[1], how, changed) != (row['rank'], row['how'], row['changed_at'])
+                db.execute('UPDATE detail_sources SET value=?,rank=?,account_id=?,ref=?,event_id=?,place=?,how=?,changed_at=?,seen_at=?,days=? WHERE id=?',
                            (*state, now, row['days'] + another if again else 1, row['id']))
             elif another:  # the same again, which nearly every read is: the value isn't sealed anew
                 db.execute('UPDATE detail_sources SET seen_at=?,days=days+1 WHERE id=?', (now, row['id']))
             mine, loose = [r for r in mine if r is not row], [r for r in loose if r is not row]
             continue
         known = any(r['rank'] >= rank and same(field, r['value'], value) for r in rows(db, identifier, field)) or change_log.says_again(db, identifier, field, source, value, rank)
-        _add(db, identifier, field, value, rank, source, now, now if picked or not known else None, now, account, ref, place, event)
+        _add(db, identifier, field, value, rank, source, now, now if picked or not known else None, now, account, ref, place, event, 'picked' if picked and source not in HOW else None)
+        other = True
     if mine and not (event and field in LISTS):
         db.executemany('DELETE FROM detail_sources WHERE id=?', [(r['id'],) for r in mine])
+        other = True
+    return other
 
 
 def gone(db, identifiers, field, source, keep=None):
