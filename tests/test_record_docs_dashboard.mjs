@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Documents on a record's page (doc_links.for_record): a person's, an organization's and a project's page list their
@@ -87,7 +88,7 @@ try{
   assert.ok(Math.abs(put.left)<=1&&put.gap>=0&&put.gap<=6,`${width}: the reason under its title ${JSON.stringify(put)}`);
   if(shots)await page.locator('#people-view .record-docs').screenshot({path:`${shots}/near-${width}-${colorScheme}.png`});
   posts.length=0;await whyLine.getByRole('button',{name:'Take off'}).click();const undo=page.locator('#toast button',{hasText:'Undo'});await undo.waitFor();await undo.click();
-  for(let i=0;posts.length<2&&i<100;i++)await page.waitForTimeout(50);
+  await settled(()=>posts.length>=2,true,'both presses arrive');
   assert.deepEqual(posts,[{node_id:near.id,event_id:41},{node_id:near.id,event_id:41,back:true}]);
   // An attachment opens the message it came in
   if(width===1440){await page.goto(base+'#graph/'+encodeURIComponent(busy.id));const file=page.locator('#people-view .record-docs button[data-quote-event="23"]');await file.waitFor();

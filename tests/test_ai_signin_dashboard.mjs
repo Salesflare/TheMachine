@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdir, readFile} from 'node:fs/promises';
 import {brandFile, dashboardPage, screenshot} from './dashboard-page.mjs';
-import {quiet} from './page-calls.mjs';
+import {quiet,settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Signing in to ChatGPT, Claude or Codex again on a hosted Machine (dashboard/shell-ai-signin.js): one sheet over the page, one
@@ -54,7 +54,8 @@ try{
   await page.goto(base+'/');
   // ChatGPT: from the line in Needs you, a code, OpenAI's page, and the short question at the end
   const line=page.locator('#needs-you a[data-ai-sheet]');await line.click();await says('Getting a sign-in code from OpenAI…');
-  for(let i=0;i<200&&!posts.length;i++)await page.waitForTimeout(50);  // it first asks how it stands
+  // it first asks how it stands
+  await settled(()=>posts.length>0,true,'asked for a code');
   assert.deepEqual(posts,[{provider:'chatgpt',do:'start'}]);await shot('1-starting');
   state={state:'code',code:'QX7K-M42TD',url:DEVICE};const open=sheet.getByRole('link',{name:T('Copy code and open OpenAI')});await open.waitFor();
   assert.equal(await sheet.locator('.as-code').innerText(),'QX7K-M42TD');assert.equal(await sheet.locator('details').getAttribute('open'),null);await shot('2-code');
@@ -77,10 +78,10 @@ try{
   state={state:'failed'};await says('The sign-in didn’t finish. Try again.');await shot('9-failed');
   // Not now stops it
   next={state:'code',code:'RR22-88888',url:DEVICE};await press('Try again').click();await sheet.getByText('RR22-88888').waitFor();await press('Not now').click();await sheet.waitFor({state:'hidden'});
-  for(let i=0;i<50&&posts.at(-1).do!=='stop';i++)await page.waitForTimeout(50);assert.deepEqual(posts.at(-1),{provider:'chatgpt',do:'stop',mark});
+  await settled(()=>posts.at(-1),{provider:'chatgpt',do:'stop',mark},'Stop is told');
   await page.waitForFunction(()=>!document.documentElement.outerHTML.includes('RR22-88888'),null,{timeout:5000});  // a closed sheet leaves no code in the page
   // any page but OpenAI's own is never linked
-  next={state:'code',code:'RR22-88888',url:'https://evil.example/codex/device'};await line.click();await page.waitForTimeout(600);assert.equal(await sheet.locator('a[href*="evil"]').count(),0);await press('Close').click();
+  next={state:'code',code:'RR22-88888',url:'https://evil.example/codex/device'};const asked=posts.length;await line.click();await settled(()=>posts.length>asked,true,'asked for a code');await quiet(page);assert.equal(await sheet.locator('a[href*="evil"]').count(),0);await press('Close').click();
   // a sign-in that failed on the test: sign in again; Included AI in between: nothing to test
   state={state:'none'};test={state:'failed',why:'auth'};next={state:'done',at:new Date().toISOString()};await line.click();await says('Your sign-in didn’t work.');await press('Sign in again').waitFor();await press('Close').click();
   test=null;testing=null;state={state:'none'};next={state:'done',at:new Date(Date.now()+1).toISOString()};await line.click();await says('Signed in. Your {} takes over from Included AI by itself.','ChatGPT');await press('Done').click();
@@ -114,7 +115,7 @@ try{
    state={state:'none'};next={state:'code',code:'QX7K-M42TD',url:DEVICE};hang=1;posts=[];await page.evaluate(()=>refresh());await line.click();await open.waitFor({timeout:30000});assert.equal(posts.length,1);await press('Close').click();await sheet.waitFor({state:'hidden'})}
   // too many codes, and an account without this: its own page, as before
   needs=[need('chatgpt')];await page.evaluate(()=>refresh());state={state:'none'};next={state:'wait'};await line.click();await says('That was a lot of new codes. Try again in an hour.');await press('Close').last().click();
-  status=404;await line.click();for(let i=0;i<100&&!hops.length;i++)await page.waitForTimeout(50);assert.deepEqual(hops,['to=ai']);
+  status=404;await line.click();await settled(()=>hops,['to=ai'],'goes to the account pages');
   await browser.close()}  // each its own: a second context in the same one sometimes hung
  assert.deepEqual(errors,[]);console.log('ok');
 }finally{await browser?.close();server.close()}
