@@ -554,7 +554,7 @@ The rule is the same as for a tap: only what the owner has seen or heard, and ap
    For drafts it has to be the draft's own question, in the voice's words: a yes to "Want me to read it again?" sends nothing and
    the question is asked again (`own_question`). The words alone settle it only when the question has a verb of sending and nothing
    that isn't in a closed list per language (`asked_draft`, `SAYS`): a word that could change when, how, what or to whom ("later",
-   "first", "as a draft", "instead") is never on it. Anything else the small model reads (`talk_asked_it`, `evals/own-question`): it
+   "first", "as a draft", "instead") is never on it. Anything else the small model reads (`talk_asked_it`, `evals/own-question`; what the question repeats of the draft is recognized by code): it
    fills in when, how, what, to whom and what else, and code decides,
    from the moment the voice has said it, so the owner's yes rarely waits; it waits at most 4 seconds, and doubt or no answer is no
    yes. Without a small model that was measured (`CALIBRATED`), what the words leave open is asked again. "Send it." is an order of

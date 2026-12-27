@@ -14,5 +14,11 @@ one closed list (`WORDS`), so a kind of change nobody thought of still means "as
 how, what or to whom.
 
 Tune on the cases, then judge on sentences nobody tuned on: have them written anew (`--write`, or by hand) and add them afterwards.
-On 2026-12-27 each of five such sets of 385 found kinds the check didn't cover, until the last: GPT-6 Luna without reasoning (what
-Included AI runs) missed 2 of 220 real questions and took 0 of 165 others for one, in 1.2 seconds (95%: 1.7).
+On 2026-12-27 set after set of 385 from new writers found kinds the check didn't cover. On the last two, before they were tuned on,
+GPT-6 Luna without reasoning (what Included AI runs) missed 30 and 33 of 220 real questions and took 0 and 1 of 165 others for one,
+in 1.3 seconds (95%: 2.0). That is harder than life: of 57 times the real voice asked to send a draft in our recorded test rounds
+(English, Dutch, French), 54 were recognized before a spoken email address was, and all 57 since; 44 by the words alone.
+
+A draft in the prompt made the model write down the action instead of what was said ("Thursday morning" was gone, 3 of 165), so what
+a question repeats of the draft is recognized by code (`_left_out`): a whole phrase of its subject or text, never one with a time,
+an order, a form or a person in it.

@@ -47,9 +47,9 @@ def bare(person):
 
 
 class TalkSteps:
-    def talk_asked_it(self, question, said, names, wait=True):
+    def talk_asked_it(self, question, said, names, draft, wait=True):
         """Whether what the voice said last asks for this very yes, as the small model reads it. False without a clear answer in time, or
-        without a small model whose judgment was measured. names: who it goes to. wait False: only start asking."""
+        without a small model whose judgment was measured. names: who it goes to, draft: what was read out. wait False: only start asking."""
         given, kept = self.__dict__.get('own_question'), self.__dict__.setdefault('questions_asked', {})   # given: a test's own
         model = None if given else small_model(self.config)
         if not given and (not model or model[0].rpartition('/')[2] not in CALIBRATED):
@@ -71,8 +71,8 @@ class TalkSteps:
             return False
         waited = time.monotonic()
         thread.join(ASKED_SECONDS)
-        LOG.info('own question %s waited_ms=%d', question_answer(got[0], names) if got else 'no answer', (time.monotonic() - waited) * 1000)
-        return bool(got) and question_answer(got[0], names)
+        LOG.info('own question %s waited_ms=%d', question_answer(got[0], names, draft) if got else 'no answer', (time.monotonic() - waited) * 1000)
+        return bool(got) and question_answer(got[0], names, draft)
 
     def talk_steps(self, sid):
         """This to-do's steps as its buttons show them, numbered: {'step', 'action', 'state': ready, going or sent, 'why':

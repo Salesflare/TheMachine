@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest.mock import patch
 import dashboard_parts
 from machine.credentials import openclaw_side, own_chatgpt
+from machine.prompts.own_question import question_answer
 from machine.routines import mail_cleanup
 import timeutil
 from seams import patch_everywhere  # noqa: E402
@@ -788,6 +789,19 @@ class Api(unittest.TestCase):
                     self.again(talk_id)
                 else:
                     self.act('talk_end', {'id': talk_id})
+
+    def test_a_question_may_repeat_the_draft_but_not_say_when_or_to_whom(self):
+        form = 'english: {}\nasks: do_it\nwhat: same\nwhen: now\nto: {}\nversion: same\nway: same\npeople: same\nwho: assistant\nbesides: no\nchoice: no'
+        draft = 'Re: Offsite tomorrow\nHi Dana, I am running ten minutes late, see you tomorrow morning with Kim. Ask Kim Lee thing.'
+        for english, to, own in (('Shall I send the offsite reply?', 'none', True), ('Shall I tell Dana that you\'re ten minutes late?', 'Dana', True),
+                                 ('Shall I send the reply about Lisbon?', 'none', False), ('Shall I tell Dana you\'re twenty minutes late?', 'Dana', False),
+                                 ('Shall I send it ten minutes late?', 'none', False), ('Shall I send it in ten minutes?', 'none', False),
+                                 ('Shall I send it if you\'re ten minutes late?', 'none', False), ('Shall I send it tomorrow morning?', 'none', False),
+                                 ('Shall I send the reply about the offsite tomorrow?', 'none', False), ('Shall I send that with Kim?', 'none', False), ('Shall I send that Kim Lee thing?', 'none', False),
+                                 ('Do you want to send it?', 'none', False), ('Shall I send it to Dana at acme dot com?', 'dana at acme dot com', True),
+                                 ('Shall I send it to Dana at other dot com?', 'dana', False)):
+            with self.subTest(english=english):
+                self.assertIs(question_answer(form.format(english, to), ['dana@acme.com'] if 'dot com' in english else ['Dana'], draft), own)
 
     def test_a_yes_to_sending_it_another_way_is_no_order_to_send_it_now(self):
         for spoken, answer in (('Shall I send it tomorrow instead?', 'Yes, send it.'), ('Shall I send it tomorrow instead?', 'Send it.'), ('Shall I schedule it for tomorrow?', 'Yes, send it.'),

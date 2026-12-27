@@ -96,9 +96,9 @@ def main():
         if a.keep:
             with open(a.keep, 'a') as out:
                 out.write(json.dumps([*case, got], ensure_ascii=False) + '\n')
-        if question_answer(got, names) != (case[2] == 'own'):
+        if question_answer(got, names, talk_live.read_text([ASKED[case[0]][1]])) != (case[2] == 'own'):
             wrote[case[3]] = ' ; '.join(got.split('\n'))
-        return question_answer(got, names), seconds
+        return question_answer(got, names, talk_live.read_text([ASKED[case[0]][1]])), seconds
     first = [words(c) for c in cases]
     open_ = [n for n, (own, _) in enumerate(first) if own is None]
     with concurrent.futures.ThreadPoolExecutor(8) as pool:

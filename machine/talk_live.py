@@ -652,7 +652,12 @@ def same_name(word, name):
 
 
 def sentences(voice):
-    return [x for x in re.split(r'(?<=[.!?…])\s+|(?<=[。？！])', voice.strip()) if answer_words(x)]
+    return [x for x in re.split(r'(?<=[.!?…])\s+|(?<=[!?…])(?=[^\W\d_])|(?<=[。？！])', voice.strip()) if answer_words(x)]   # "at two!Send it?"
+
+
+def read_text(drafts):
+    """The drafts' subjects and texts, whose own words a question about them may repeat (own_question._left_out)."""
+    return '\n'.join(f"{d.get('subject') or ''}\n{d.get('text') or ''}".strip() for d in drafts)
 
 
 def goes_to(drafts):
@@ -669,12 +674,14 @@ def last_said(voice, drafts):
     ends = [heard_words(d.get('text') or '') for d in drafts]
     if before and any(' '.join(heard_words(before[0])) in ' '.join(x) for x in ends):
         before = []
-    words = last.split()   # "Thanks, Jo Shall I send it?": written down as one sentence
-    for n in range(min(12, len(words) - 1), 0, -1):
-        if any(x and x[-len(heard_words(' '.join(words[:n]))):] == heard_words(' '.join(words[:n])) for x in ends):
-            last = ' '.join(words[n:])
-            break
-    return ' '.join([*before, last])[-500:]
+
+    def own(sentence):   # "Thanks, Jo Shall I send it?": written down as one sentence
+        words = sentence.split()
+        for n in range(min(12, len(words) - 1), 0, -1):
+            if any(x and x[-len(heard_words(' '.join(words[:n]))):] == heard_words(' '.join(words[:n])) for x in ends):
+                return ' '.join(words[n:])
+        return sentence
+    return ' '.join(map(own, [*before, last]))[-500:]
 
 
 def asked_draft(voice, question, drafts, languages):
@@ -1643,7 +1650,7 @@ class Talk:
                 own = True   # "send it", whatever was asked last, but not when that was about sending it another way
             said = last_said(voice, c['drafts'])
             if own is None and said not in (meant or {}):
-                return 'meaning', {'question': c['question'], 'said': said, 'names': goes_to(c['drafts'])}
+                return 'meaning', {'question': c['question'], 'said': said, 'names': goes_to(c['drafts']), 'draft': read_text(c['drafts'])}
             judged = 'yes' if own or own is None and meant[said] else 'unclear'   # a yes to "Want me to read it again?"
         if judged != 'no' and len(c['items']) > 1 and NARROWED & set(answer_words(words)):
             found.pop('confirm', None)   # "just that one" of several: a new choice, with a question of its own
@@ -1666,7 +1673,7 @@ class Talk:
         return False if not last or any(heard_words(d.get('text') or '')[-len(last):] == last for d in c['drafts']) else None   # the draft's own last words
 
     def open_question(self, db, talk_id):
-        """{'question', 'said', 'names'} when the voice just asked something with a draft's question open and its words leave open what it was."""
+        """{'question', 'said', 'names', 'draft'} when the voice just asked something with a draft's question open and its words leave open what it was."""
         found = self.get(talk_id)
         c = found.get('confirm') or {}
         if not c.get('drafts'):
@@ -1675,7 +1682,7 @@ class Talk:
         voice = ' '.join(r['text'] for r in rows if r['role'] == 'assistant')
         if not re.search(r'[?？]|か[。.]?\s*$', last_said(voice, c['drafts'])) or self.own_question(c, voice, found.get('languages')) is not None:
             return None
-        return {'question': c['question'], 'said': last_said(voice, c['drafts']), 'names': goes_to(c['drafts'])}
+        return {'question': c['question'], 'said': last_said(voice, c['drafts']), 'names': goes_to(c['drafts']), 'draft': read_text(c['drafts'])}
 
     def answered(self, db, talk_id, found, c):
         """(status, what the voice asked, the owner's latest line since the question), status '' when there is one to judge."""
