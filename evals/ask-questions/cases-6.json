@@ -263,7 +263,7 @@
    19,
    "Pia Stone <pia@stonehomes.example>",
    "Keys",
-   "The spare keys are with the neighbour at number 9. Pia"
+   "The spare keys are with the neighbor at number 9. Pia"
   ],
   [
    "home",
@@ -277,7 +277,7 @@
    60.0,
    "Eva Hale",
    "Hale family",
-   "Which colour shall we paint the kitchen?"
+   "Which color shall we paint the kitchen?"
   ],
   [
    "wa",
@@ -677,7 +677,7 @@
      "wens"
     ]
    },
-   "fact": "New pruning shears or a garden centre voucher.",
+   "fact": "New pruning shears or a garden center voucher.",
    "needs": [
     "Doe maar iets"
    ]
@@ -701,7 +701,7 @@
      "cadeau"
     ]
    },
-   "fact": "New pruning shears or a garden centre voucher.",
+   "fact": "New pruning shears or a garden center voucher.",
    "needs": [
     "Doe maar iets"
    ]
@@ -863,7 +863,7 @@
      "spare"
     ]
    },
-   "fact": "With the neighbour at number 9 (said October 21).",
+   "fact": "With the neighbor at number 9 (said October 21).",
    "needs": [
     "The spare keys"
    ]
@@ -874,11 +874,11 @@
    "lang": "en",
    "q": "which color did we choose for the kitchen",
    "plan": {
-    "about": "kitchen paint colour",
+    "about": "kitchen paint color",
     "words": [
      "kitchen",
      "paint",
-     "colour",
+     "color",
      "keuken",
      "verf"
     ]
@@ -894,11 +894,11 @@
    "lang": "nl",
    "q": "welke kleur kreeg de keuken",
    "plan": {
-    "about": "kitchen paint colour",
+    "about": "kitchen paint color",
     "words": [
      "kitchen",
      "paint",
-     "colour",
+     "color",
      "keuken",
      "verf"
     ]
@@ -1125,7 +1125,7 @@
    "lang": "en",
    "q": "which color did we choose for the bathroom",
    "plan": {
-    "about": "bathroom paint colour",
+    "about": "bathroom paint color",
     "words": [
      "bathroom",
      "badkamer",
