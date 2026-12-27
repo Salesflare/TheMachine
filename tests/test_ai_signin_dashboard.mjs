@@ -21,6 +21,7 @@ const answer=()=>({suggestions:[{id:'a1'.repeat(8),title:'Answer Dana about the 
  connectors:[{id:'mail',service:'gmail',email:'robin@larkspur.example',display_name:'Gmail',status:'ok'}],manage_url:MANAGE,needs_you:needs,chatgpt_own:own,ai_test:testing,
  model_status:{model:'openai/gpt-6.2-sol',provider:'openai',chatgpt:true,plan:'plus',windows:[],checked_at:ago(1)},
  locale:{locale:'en-US',region:'US',language:ui,language_set:true,clock:'24',date_locale:'en-US',languages:{en:'English',nl:'Nederlands'},saveable:true}});
+let polls=0;  // times the sheet asked how a sign-in goes
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname.startsWith('/brand/')){const file=url.pathname.startsWith('/brand/logos/')?new URL('../dashboard/'+url.pathname.slice(7),import.meta.url):brandFile(url.pathname);
@@ -28,6 +29,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/i18n'||url.pathname.startsWith('/i18n')){res.end(JSON.stringify(words));return}
  if(url.pathname==='/_machine/account-hop'){hops.push(body);res.setHeader('Content-Type','text/html');res.end('<title>account</title>');return}
  if(url.pathname==='/_machine/ai-signin'){res.statusCode=status;if(status!==200||broken&&req.method==='POST'){if(status===200)res.statusCode=502;res.end('<h1>Bad gateway</h1>');return}
+  if(req.method!=='POST')polls++;
   if(req.method==='POST'){const b=JSON.parse(body);posts.push(b);if(b.do==='stop')state={state:'none'};else if(next){state=next;next=null}else if(b.do==='start')state={state:'starting'}}
   if(hang&&req.method==='POST'){hang--;return}  // the connection dropped: it got there, no answer ever comes back
   res.end(JSON.stringify({provider:url.searchParams.get('p'),...state,...state.state==='none'?{}:{mark}}));return}
@@ -81,7 +83,7 @@ try{
   await settled(()=>posts.at(-1),{provider:'chatgpt',do:'stop',mark},'Stop is told');
   await page.waitForFunction(()=>!document.documentElement.outerHTML.includes('RR22-88888'),null,{timeout:5000});  // a closed sheet leaves no code in the page
   // any page but OpenAI's own is never linked
-  next={state:'code',code:'RR22-88888',url:'https://evil.example/codex/device'};const asked=posts.length;await line.click();await settled(()=>posts.length>asked,true,'asked for a code');await quiet(page);assert.equal(await sheet.locator('a[href*="evil"]').count(),0);await press('Close').click();
+  next={state:'code',code:'RR22-88888',url:'https://evil.example/codex/device'};const asked=posts.length;await line.click();await settled(()=>posts.length>asked,true,'asked for a code');const seen=polls;await settled(()=>polls>=seen+2,true,'the sheet had that address twice');assert.equal(await sheet.locator('a[href*="evil"]').count(),0);await press('Close').click();
   // a sign-in that failed on the test: sign in again; Included AI in between: nothing to test
   state={state:'none'};test={state:'failed',why:'auth'};next={state:'done',at:new Date().toISOString()};await line.click();await says('Your sign-in didn’t work.');await press('Sign in again').waitFor();await press('Close').click();
   test=null;testing=null;state={state:'none'};next={state:'done',at:new Date(Date.now()+1).toISOString()};await line.click();await says('Signed in. Your {} takes over from Included AI by itself.','ChatGPT');await press('Done').click();
