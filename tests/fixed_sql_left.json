@@ -294,7 +294,7 @@
   "hide_warmup": 1,
   "link_cards": 2,
   "mark_resource": 1,
-  "open_between": 6,
+  "open_between": 4,
   "person_edit": 1,
   "person_edits_for": 1,
   "picture_links": 2,
@@ -302,7 +302,7 @@
   "projects_for": 1,
   "relate": 4,
   "set_picture": 1,
-  "set_role": 2,
+  "set_role": 1,
   "signature_pairs": 1,
   "spread": 1,
   "timeline": 5
