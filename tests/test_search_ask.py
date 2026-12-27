@@ -1260,9 +1260,10 @@ class OwnConnections(unittest.TestCase):
             self.assertNotIn('found nothing from or with', prompt)
             self.assertLess(prompt.index('The sauna is booked'), prompt.index('Any news on the sauna'))
         self.assertIn('[1] whatsapp from Zoë Quill', prompt)  # first, though the other is older
-        # part of a word, or only in the text, is no name of theirs, and neither is an address
-        for other in ('Zoel', 'Sauna', 'zoe@quill.example'):
+        # part of a word is no name of theirs, and neither is an address
+        for other in ('Zoel', 'zoe@quill.example'):
             self.assertIn(f'found nothing from or with {other}', self.about('the sauna?', person=other, about='sauna'))
+        self.assertIn('messages below name Sauna', self.about('the sauna?', person='Sauna', about='sauna'))  # only in the text: what those say
         # "with the name" never counts what the owner wrote
         with mock.patch.object(self.app, 'search_ask_owner', lambda db: lambda meta: True):
             self.assertIn('found nothing from or with Zoe', self.about('the sauna, said Zoe', person='Zoe', about='sauna'))

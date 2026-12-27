@@ -109,9 +109,9 @@ def name_words(name):
 
 
 def names(asked, row):
-    """Whether a message's own words have each word of a name, an ending after it too (Mila's, Milas)."""
-    words = {help_search.fold(w).casefold() for w in re.findall(r'\w+', f"{row['title'] or ''} {row['body'] or ''}")}
-    return bool(asked) and all(a in words or len(a) > 2 and any(w.startswith(a) for w in words) for a in asked)
+    """Whether a message's own words have each word of a name, with a short ending too (Milas). A chat's title is who it is with, no words of theirs."""
+    words = {help_search.fold(w).casefold() for w in re.findall(r'\w+', f"{'' if ask_people.chat_of(row) else row['title'] or ''} {row['body'] or ''}")}
+    return bool(asked) and all(a in words or len(a) > 2 and any(w.startswith(a) and len(w) <= len(a) + 2 for w in words) for a in asked)
 
 
 def sender_name(meta):
@@ -797,7 +797,8 @@ class SearchAskApp:
         if scope['relation'] and (maybe := self.search_ask_maybe(plan, about, area, days, only, mine)):
             scope['maybe'], shown = maybe
             have = {r['id'] for r in shown}
-            scope.update(named={}, none=False, weighed=have - {r['id'] for r in rows})  # weighed: read only to see who it is
+            on = {r['id'] for r in rows if not about or any(names({w}, r) for w in name_words(about))}
+            scope.update(named={}, none=False, weighed=have - on)  # weighed: read only to see who it is
             return shown + [r for r in rows if r['id'] not in have][:MAYBE_REST], scope
         if only and not theirs(rows):
             latest = theirs(recent)[:search_ask.SCOPED_SOURCES]
