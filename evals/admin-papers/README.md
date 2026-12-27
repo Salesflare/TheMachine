@@ -10,7 +10,11 @@ utilities in a mail, are the amounts and days right, and do the mails of one pur
 - `cases-fresh.json`: 24 more in 14 languages, 5 of them nothing to keep, written before any result of the first set was seen, to
   try a change on mail it wasn't made for.
 
-Both were written before a model read them. `FROZEN` has their checksums, and `run.py` stops when one differs. The
+- `cases-third.json`: 24 more in 17 languages, 16 of which neither other set has; 2 are nothing to keep, 10 are near misses (the same shop, amount or
+  days, but another purchase, invoice or meter). It was run once per model on the code of `79e17fb5`, with nothing changed after: this is the
+  number that counts. Its bar: 9 in 10 papers found, no wrong amount or day, no mixed rows, none paid without proof.
+
+All were written before a model read them. `FROZEN` has their checksums, and `run.py` stops when one differs. The
 checksums of `cases.json` were written down while its first run was going; the file is from before that run's prompts.
 
 ## The bar, set before the first run
@@ -29,15 +33,27 @@ purchases; none is called paid without proof.
 | those same replies, form fixed | fresh | 19/19 | 40/40 | 96/98 | 0 | 0 | 496 |
 | those same replies, form fixed | cases | 40/40 | 94/94 | 214/217 | 0 | 1 | 480 |
 | GPT-6.1 Terra, final version | cases | 38/40 | 85/85 | 199/217 | 0 | 1 | 409 |
+| Terra, after the review | cases | 40/40 | 87/87 | 207/210 | 0 | 3 | 420 |
+| the same | fresh | 19/19 | 39/39 | 96/97 | 0 | 0 | 407 |
+| Luna, after the review | cases | 40/40 | 88/88 | 208/210 | 0 | 1 | 502 |
+| the same | fresh | 19/19 | 39/39 | 95/97 | 0 | 0 | 523 |
+| **Luna, once** | **third** | **10/22** | 26/26 | 54/124 | 0 | 0 | 472 |
+| **Terra, once** | **third** | **10/22** | 28/28 | 56/125 | 0 | 0 | 422 |
 
+- **The third set misses its bar.** All 12 lost mails were lost before a model saw them: the sieve goes by words, and has none that fit
+  for Estonian, Latvian, Lithuanian, Slovenian, Icelandic, Romanian and Bulgarian (11 mails), and too few for Finnish (1). Of the 10 mails the models
+  were given, they found all 10. Seven of the ten near misses are among the lost, so those say nothing yet about mixing up purchases.
+- The sieve here has no help from the review and the first pass, which name receipts in any language on a real Machine. How much
+  that helps isn't measured.
+- The four "after the review" lines are on mail the code was made with. They are scored again after one more fix ("3.420 kWh"), from the same replies.
+- A sign that stands for several currencies ("$", "kr") kept as written is counted apart, neither right nor wrong.
 - The improvement: an amount and its currency in one field, more words in the sieve (receipts, price changes), a carrier's
   notice on the phone, and three clearer lines in the prompt.
 - The fresh set found what the first one didn't: three of its four replies called the mails "MAIL 18" instead of "18", and the
   reader dropped each such reply whole. The last lines score the same replies after that fix, without a new call: the fresh
   set is no longer untouched, so 19/19 is not a second independent result.
-- "Paid without proof" is one mail by its label only: an order confirmation that says it was paid by card.
-- Open: Terra leaves the currency out when a mail writes only "$" or "kr", and an amount without a currency isn't kept (4
-  of the 28 totals). A colleague's question about an invoice is kept as an invoice in three of the four scored runs.
+- "Paid without proof" is by its label only: a Swedish, a Korean and a Chinese order mail that name the amount paid.
+- Open: a colleague's question about an invoice is kept as an invoice in most runs.
 - Small sets: one mail is 2.5% of the first and 5% of the second. Made-up mails are shorter and cleaner than real ones.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/admin-papers/run.py --model gpt-6-luna
