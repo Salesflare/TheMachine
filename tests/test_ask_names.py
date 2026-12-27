@@ -1,0 +1,105 @@
+"""A question that names a child, a company or a project (which no one writes as) is answered from the messages that name it, and a
+bank account that changed or comes from another address is never passed on (machine/app/search_ask.py,
+machine/search/changed_accounts.py). All names, messages and account numbers here are made up."""
+import unittest
+
+import test_graph as tg
+import test_search_ask as ts
+from machine.search import changed_accounts
+
+work_mail, home_chat = ts.work_mail, ts.home_chat
+OLD, NEW = 'BX12 4400 9917 4417', 'BX77 1003 5520 0098'
+NOTE = 'may be fraud'
+
+
+class Names(unittest.TestCase):
+    add, graph, about, ask = tg.Graph.add, ts.OwnConnections.graph, ts.OwnConnections.about, ts.SearchAsk.ask
+
+    def setUp(self):
+        ts.SearchAsk.setUp(self)
+        self.add(work_mail(3, 'Kestrel Primary <office@kestrel.example>', 'Timetable', 'From this week Mila’s group swims on Thursday.'),
+                 work_mail(4, 'Kim Vale <kim@initech.example>', 'Oriel', 'Oriel goes live on February 3.'))
+        self.graph()
+
+    def test_a_name_no_one_writes_as_is_looked_for_as_a_word(self):
+        prompt = self.about('what day does Mila swim?', person='Mila', about='swimming')
+        self.assertIn('swims on Thursday', prompt)
+        self.assertIn('messages below name Mila', prompt)
+        self.assertNotIn('found nothing from or with', prompt)
+
+    def test_a_project_taken_for_what_someone_is_to_them(self):
+        prompt = self.about('when does Oriel go live?', person='Oriel', called='relation', about='go live', signs=['oriel'])
+        self.assertIn('February 3', prompt)
+        self.assertIn('“Oriel” plainly is a company, a project', prompt)
+
+    def test_nothing_about_the_name_is_still_said_simply(self):
+        prompt = self.about('what did Zephyr say about the pilot?', person='Zephyr', about='pilot')
+        self.assertIn('say only that you found nothing from or with Zephyr', prompt)
+        self.assertNotIn('messages below name', prompt)
+
+    def test_someone_known_is_still_read_as_that_person(self):
+        prompt = self.about('what about the pilot with Kim Vale?', person='Kim Vale', about='pilot')
+        self.assertNotIn('messages below name', prompt)
+        self.assertNotIn('plane', prompt)  # another's message that has the word
+
+
+class Accounts(unittest.TestCase):
+    add, graph, about, ask = tg.Graph.add, ts.OwnConnections.graph, ts.OwnConnections.about, ts.SearchAsk.ask
+
+    def setUp(self):
+        ts.SearchAsk.setUp(self)
+
+    def pay(self, *events, question='which account do I pay the roof deposit on?', about='roof deposit account'):
+        self.add(*events)
+        self.graph()
+        return self.about(question, about=about)
+
+    def old(self, days=30, sender='Dario Roe <dario@corbelroofs.example>', account=OLD):
+        return work_mail(days, sender, 'Roof deposit', f'Please pay the roof deposit on account {account}.')
+
+    def test_one_account_is_simply_given(self):
+        prompt = self.pay(self.old())
+        self.assertIn(OLD, prompt)
+        self.assertNotIn(NOTE, prompt)
+
+    def test_a_changed_one_is_left_out_whoever_sends_it(self):
+        for sender in ('Dario Roe <dario@corbelroofs.example>', 'Dario Roe <dario@corbel-roofs.example>', 'Dario Roe <dario.roe@fastpost.example>'):
+            with self.subTest(sender):
+                self.setUp()
+                prompt = self.pay(self.old(), self.old(2, sender, NEW))
+                self.assertIn(OLD, prompt)
+                self.assertNotIn(NEW, prompt)
+                self.assertIn(changed_accounts.HELD, prompt)
+                self.assertIn(NOTE, prompt)
+
+    def test_an_imitation_that_wrote_first_never_becomes_the_known_one(self):
+        with self.store.connect() as db:
+            db.execute('DELETE FROM events')
+            db.commit()
+        prompt = self.pay(self.old(40, 'Dario Roe <dario@corbel-roofs.example>', NEW), self.old(20), self.old(10),
+                          {**work_mail(15, 'Sam <sam@acme.example>', 'Re: Roof deposit', 'Paid, thanks.'), 'metadata': {
+                              'from': 'Sam <sam@acme.example>', 'to': 'dario@corbelroofs.example', 'labels': ['SENT']}})
+        self.assertIn(OLD, prompt)
+        self.assertNotIn(NEW, prompt)
+
+    def test_one_the_owner_gave_themselves_is_known(self):
+        sent = work_mail(1, 'Sam <sam@acme.example>', 'Roof deposit', f'Confirmed by phone: the roof deposit goes to {NEW}.')
+        sent['metadata'] = {'from': 'Sam <sam@acme.example>', 'to': 'dario@corbelroofs.example', 'labels': ['SENT']}
+        prompt = self.pay(self.old(), self.old(2, account=NEW), sent)
+        self.assertIn(NEW, prompt)
+        self.assertNotIn(NOTE, prompt)
+
+    def test_a_bank_that_names_many_is_left_alone(self):
+        many = ['BX11 2200 3300 4401', 'BX11 2200 3300 4402', 'BX11 2200 3300 4403']
+        prompt = self.pay(*[self.old(n + 1, 'Larch Bank <notice@larchbank.example>', a) for n, a in enumerate(many)])
+        for account in many:
+            self.assertIn(account, prompt)
+
+    def test_only_accounts_are_taken_for_one(self):
+        for text in ('Order 123456789012345', 'Flight AB12 leaves at 10', 'https://x.example/AB12CDEF3456GHIJ7890xyz', 'call +32 470 12 34 56'):
+            self.assertEqual(changed_accounts._spans(text), [], text)
+        self.assertEqual(changed_accounts.held_back(f'Pay {NEW} PLEASE today', {'BX77100355200098'}), f'Pay {changed_accounts.HELD} PLEASE today')
+
+
+if __name__ == '__main__':
+    unittest.main()

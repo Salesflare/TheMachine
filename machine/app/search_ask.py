@@ -24,7 +24,7 @@ import threading
 import time
 
 from machine import feature_flags, kinds as event_kinds
-from machine.search import compare_orders, embeddings, languages, newest
+from machine.search import changed_accounts, compare_orders, embeddings, languages, newest
 from machine.graph import core as graph, labels as graph_labels, name_starts
 from machine.help import search as help_search
 import i18n
@@ -106,6 +106,12 @@ def name_words(name):
     """The whole words of a name, without accents and case, in any alphabet."""
     words = {help_search.fold(w).casefold() for w in re.findall(r'\w+', str(name or ''))}
     return words if '@' not in str(name or '') and any(len(w) > 1 for w in words) else set()
+
+
+def names(asked, row):
+    """Whether a message's own words have each word of a name, an ending after it too (Mila's, Milas)."""
+    words = {help_search.fold(w).casefold() for w in re.findall(r'\w+', f"{row['title'] or ''} {row['body'] or ''}")}
+    return bool(asked) and all(a in words or len(a) > 2 and any(w.startswith(a) for w in words) for a in asked)
 
 
 def sender_name(meta):
@@ -587,8 +593,8 @@ class SearchAskApp:
             weighed = [((len(self.search_ask_person_ids(db, r['id'], days, accounts, 50)) if accounts else 0)
                         or sum(self.search_ask_with(_meta(m), words, ids, mine) for m in recent), r['strength'] or 0, n)
                        for n, (r, words, ids) in enumerate(people[:PEOPLE])]
-        if not people:
-            return self.search_ask_unknown(scope, question, about, area, days, hits, only, got and readable, mine, plan, recent)
+        if all(json.loads(r['info'] or '{}').get('lookalike') for r, _, _ in people):  # nobody, or only someone at an address that imitates another's
+            return self.search_ask_unknown(scope, question, about, area, days, hits, only, got and readable, mine, plan, recent, {i for _, _, ids in people for i in ids})
         weighed.sort(key=lambda w: (w[0] > 0, w[1]), reverse=True)
         row, words, ids = people[weighed[0][2]]
         scope['name'] = row['name'] or graph.handle_shown(row['id'])
@@ -689,6 +695,32 @@ class SearchAskApp:
         rows = {r['id']: r for r in self.search_ask_keep(self.store.events(self.search_ask_within(area), event_ids=ids, kinds=list(graph.MESSAGE_KINDS)), area)} if ids else {}
         return [rows[i] for i in ids if i in rows]
 
+    def search_ask_accounts_held(self, rows, area, mine):
+        """The bank accounts in these messages that no answer may pass on (machine/search/changed_accounts.py). What the same party
+        gave before is read from the Graph: their own messages, their organization's, and those of the domain theirs imitates."""
+        accounts, seen = self.search_ask_within(area), {}
+
+        def sender(db, m):
+            """(their id in the Graph or None, what it has of them)"""
+            address = next((a for _, a in graph.addresses(m.get('from'))), '')
+            if address not in seen:
+                node = graph.resolve(db, 'email:' + address) if address else None
+                seen[address] = (node['id'], json.loads(node['info'] or '{}')) if node else (None, {})
+            return seen[address]
+
+        def imitates(m):
+            with self.store.connect() as db:
+                return bool(sender(db, m)[1].get('lookalike'))
+
+        def party(row):
+            with self.store.connect() as db:
+                node, info = sender(db, _meta(row))
+                like = info.get('lookalike') or {}
+                nodes = ask_memory._on(db, [n for n in (node, info.get('org'), like.get('node'), like.get('domain') and 'org:' + like['domain']) if n])
+                found = {i: at for n in nodes[:PEOPLE * 4] for i, at, _ in ask_people.ids(db, n, None, accounts, changed_accounts.READ)}
+            return self.search_ask_event_rows(sorted(found, key=found.get, reverse=True)[:changed_accounts.READ], area)
+        return changed_accounts.unconfirmed(rows, _meta, mine, party, imitates, lambda r: shown_body(r['body'] or '')[0])
+
     def search_ask_labeled(self, plan, groups, question, area):
         """A plan whose person is said by what they are to the owner ("my accountant"), with who that is (machine/graph/labels.py):
         'node' for one person, 'nodes' for up to SAME_LABEL of them or for an organization (its people), each {'id', 'name',
@@ -747,19 +779,21 @@ class SearchAskApp:
         return [r for r in recent if asked and r['id'] not in have and self.search_ask_in(r, lately) and not mine(_meta(r))
                 and asked <= name_words(sender_name(_meta(r))) and not self.search_ask_with(_meta(r), words, ids, mine)][:LATER]
 
-    def search_ask_unknown(self, scope, question, about, area, days, hits, only, readable, mine, plan, recent=()):
-        """(rows, scope) for a question about someone who isn't in the Graph: what the search finds, first what is from
-        someone with that name (scope['named']: their name on each of those). recent: the newest messages there in the
-        days, looked at for that name too, as words in a message seldom say who sent it. only, readable: the connections
-        it names; with a subject and nothing from them found there, the rest of the area in view too (search_ask_beyond)."""
+    def search_ask_unknown(self, scope, question, about, area, days, hits, only, readable, mine, plan, recent=(), imitating=frozenset()):
+        """(rows, scope) for a question about someone who isn't in the Graph, or about a child, a company or a project the first
+        turn took for a person: what the search finds for the whole question, the name in it too, first what is from someone with
+        that name (scope['named']: their name on each of those). recent: the newest messages there in the days, looked at for
+        that name too, as words in a message seldom say who sent it. scope['mentioned']: others' messages name them. only,
+        readable: the connections it names; with a subject and nothing from them found there, the rest of the area in view too
+        (search_ask_beyond). imitating: addresses that only look like theirs."""
         scope['unknown'], scope['relation'] = plan['person'] or '', bool(plan.get('relation'))
         scope['means'] = (plan.get('labels') or [''])[-1]
         asked = name_words(scope['unknown'])
 
         def theirs(rows):
-            return [r for r in rows if not mine(_meta(r)) and (asked <= name_words(sender_name(_meta(r))) if asked else
+            return [r for r in rows if not mine(_meta(r)) and not imitating & {a for _, a in graph.addresses(_meta(r).get('from'))[:1]} and (asked <= name_words(sender_name(_meta(r))) if asked else
                                                                scope['unknown'].casefold() in {a for _, a in graph.addresses(_meta(r).get('from'))[:1]})]
-        rows = self.search_ask_rows(about or question, area, days, hits, only)
+        rows = self.search_ask_rows(about if only and about else question, area, days, hits, only)
         if scope['relation'] and (maybe := self.search_ask_maybe(plan, about, area, days, only, mine)):
             scope['maybe'], shown = maybe
             have = {r['id'] for r in shown}
@@ -777,6 +811,7 @@ class SearchAskApp:
             have = {r['id'] for r in rows}
             rows = [r for r in theirs(recent)[:search_ask.SOURCES] if r['id'] not in have] + rows
         scope['named'] = {r['id']: sender_name(_meta(r)) for r in theirs(rows)}
+        scope['mentioned'] = any(names(asked, r) for r in rows if r['id'] not in scope['named'])
         scope.setdefault('none', not rows)
         return rows, scope
 
@@ -938,7 +973,8 @@ class SearchAskApp:
                                            [r['id'] for r in rows or ()], vector)
                 kept, tags = ask_memory.read(memory, about, search_ask.PROMPT_CHARS)
             over()
-            found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=counted, mine=mine,
+            held = self.search_ask_accounts_held(rows or [], area, mine)
+            found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, scope=scope, counted=counted, mine=mine,
                                 memory=kept, kept=tags, before=before, refers=refers)
             short = found.pop('short', False) or not (found['sources'] or found.get('memory')) if found else not (rows or kept)  # None after a turn: NONE, no question
         except BaseException as error:
@@ -964,7 +1000,8 @@ class SearchAskApp:
                         if more:
                             scope = scope and {**scope, 'none': False, 'empty': False, 'newest': False}
                         rows = more + list(rows or [])
-                        found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], scope=scope, counted=True, mine=mine,
+                        held = self.search_ask_accounts_held(rows, area, mine)
+                        found = memory.read('sources', question, rows, run, lang, body=lambda b: shown_body(b)[0], held=held, scope=scope, counted=True, mine=mine,
                                             memory=kept, kept=tags, before=before, refers=refers)
                         if found:
                             found.pop('short', None)

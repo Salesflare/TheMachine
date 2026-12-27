@@ -334,6 +334,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     order; `tests/graph_equality.py` checks a store's Graph equals a build from scratch after each kind of change.
   - `machine/app/search_ask.py` (`SearchAskApp`): Ask from search: the messages a question in Search finds in the area
     in view and the one-shot turn that answers it (`search_ask.py` has the prompt and the answer).
+  - `machine/search/changed_accounts.py`: the bank accounts Ask leaves out of what its turn reads: changed, or from another
+    address than the party writes from. By shape, in every language; no model.
   - `machine/app/ask_people.py`: which of someone's messages a question about them reads, in groups too: by words, by meaning,
     just before the subject was named in one of their chats, and their newest, with what stands right beside the best of them.
   - `machine/app/ask_time.py`: the weeks before a feast or birthday a question asks for, and the messages that name the day it asks about (`search_time`).
