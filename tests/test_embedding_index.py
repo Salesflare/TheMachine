@@ -239,7 +239,7 @@ class Search(unittest.TestCase):
     def test_a_big_index_is_read_by_a_thread_while_searches_read_every_vector(self):
         probe, reads = self.fake.vector(), []
         real_read = emb.Index.read
-        with patch.object(emb, 'INLINE', 1000), \
+        with patch.object(emb, 'INLINE', 1000), patch.object(emb, 'WAIT', 0), \
                 patch.object(emb.Index, 'read', lambda index, db, model, changed: (reads.append(changed), real_read(index, db, model, changed))[1]):
             self.assertEqual(self.search(probe, 'plan'), self.every_vector(probe, 'plan'))
             for thread in threading.enumerate():
