@@ -448,7 +448,7 @@ def _a_trip(group, regular=frozenset()):
 
 def _town(place):
     """A place as a trip names it: "Porto-Francisco Sa Carneiro Airport (OPO)" is Porto, "NATAL INTL" Natal."""
-    text = PLACE_KIND.sub('', re.split(r'\s*[,(（]|\s+-\s+|(?<=[a-z])-(?=[A-Z])', str(place or ''))[0])
+    text = PLACE_KIND.sub('', re.split(r' ?[,(（]| - |(?<=[a-z])-(?=[A-Z])', ' '.join(str(place or '').split()))[0])
     text = ' '.join(w for w in text.split() if w.casefold().strip('.') not in AIRPORT_WORDS)
     text = text.title() if text.isupper() else text
     return text or str(place or '')
