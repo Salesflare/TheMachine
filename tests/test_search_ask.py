@@ -581,6 +581,64 @@ class AskMemory(unittest.TestCase):
         self.assertLessEqual({embeddings.query_text(q) for q in searched}, {*asked})
         self.assertEqual(len(asked), len(set(asked)), asked)
 
+    def test_the_question_is_searched_while_the_first_turn_reads_it(self):
+        """One after the other, each would wait for the one that comes later, and the search would fail."""
+        turn, here, model = threading.Event(), self.app.search_ask_rows, self.app.ask_model
+        searched, beside = threading.Event(), threading.Barrier(2, timeout=20)
+        question, asked = 'when does the pilot start this time?', []
+
+        def reads(config, text):
+            if 'reply with one JSON object' in text:
+                self.assertTrue(searched.wait(20), 'the search waited for the first turn')
+                turn.set()
+            return model(config, text)
+
+        def rows(words, *args, **more):
+            asked.append(words)
+            if words == question:
+                self.assertFalse(turn.is_set())
+                searched.set()
+            else:
+                beside.wait()  # the subject, and the subject with its words: side by side
+            return here(words, *args, **more)
+        self.plan = {'question': True, 'about': 'pilot', 'words': ['move', 'March']}
+        self.app.ask_model = reads
+        with mock.patch.object(self.app, 'search_ask_rows', rows):
+            found = self.ask(question, 'work')
+        self.assertEqual(found['answer'], 'Kim said the pilot moves to March.')
+        self.assertEqual(sorted(asked), sorted([question, 'pilot', 'pilot move March']))  # each once
+        self.assertEqual((len(self.plans), len(self.prompts)), (1, 1))
+
+    def test_a_question_whose_vector_did_not_come_is_searched_again(self):
+        """As before it was searched ahead: its own vector failed once, and the search for the answer asks anew."""
+        self.app.config = {**CONFIG, 'embeddings': {'url': 'http://embed.invalid', 'model': 'm', 'dims': 2}}
+        question, asked = 'when does the pilot start this time?', []
+
+        def embed(settings, texts, timeout=120):
+            asked.extend(texts)
+            if asked.count(embeddings.query_text(question)) == 1:
+                raise embeddings.EmbeddingError('busy')
+            return [[1.0, 0.0] for _ in texts]
+        for about in ('', 'pilot'):
+            with self.subTest(about=about), mock.patch.object(embeddings, 'embed', embed):
+                asked.clear()
+                self.app.store.__dict__.pop('asked_vectors', None)
+                self.plan = {'question': True, 'about': about}
+                self.assertEqual(self.ask(question, 'work')['answer'], 'Kim said the pilot moves to March.')
+                self.assertEqual(asked.count(embeddings.query_text(question)), 2)
+
+    def test_the_answer_reads_the_same_whichever_way_it_was_searched(self):
+        self.add(*(work_mail(9 + n, 'Lee Park <lee@initech.example>', f'Budget {n}', 'The pilot budget in March.') for n in range(12)))
+        for plan in ({'about': 'pilot', 'words': ['budget']}, {'about': 'pilot'}, {'about': ''}):
+            with self.subTest(plan=plan):
+                self.prompts.clear()
+                self.plan = {'question': True, **plan}
+                self.ask('when does the pilot budget start?', 'work')
+                found = self.app.search_ask_found
+                with mock.patch.object(self.app, 'search_ask_found', lambda *a: found(*a[:5])):  # nothing searched ahead
+                    self.ask('when does the pilot budget start?', 'work')
+                self.assertEqual(self.prompts[0], self.prompts[1])
+
     def test_nothing_matches_and_the_prompt_is_the_one_it_was(self):
         self.fact('The owner flies on Tuesdays.')  # no embeddings here: no fact by meaning
         self.store.promise({'direction': 'theirs', 'event_id': self.event('Lunch'), 'who': 'Lee Park', 'what': 'book the table'})
@@ -1045,6 +1103,33 @@ class MailboxSearch(unittest.TestCase):
         both = threading.Barrier(2, timeout=20)  # passes only when the two run at the same time
         self.mailbox = lambda: both.wait() is not None and ([], {})
         self.assertEqual(self.asked(about='nothing matches these words'), NOTHING)  # one after the other, both would have failed
+
+    def test_the_mailbox_search_runs_beside_the_search_here(self):
+        asked, here = threading.Event(), self.app.search_ask_rows
+        self.mailbox = lambda: asked.set() or ([], {})
+
+        def rows(*args, **more):
+            if args[0] == 'termination notice':
+                self.assertTrue(asked.wait(20), 'the mailbox was not asked before the search here was over')
+            return here(*args, **more)
+        with mock.patch.object(self.app, 'search_ask_rows', rows):
+            self.asked()
+        self.assertEqual(len(self.lookups), 1)  # the same words once the scope was known: it went on
+
+    def test_a_mailbox_search_with_other_words_than_the_scope_s_starts_anew(self):
+        stops, scoped = [], self.app.search_ask_scoped
+        self.app.mailbox_find = lambda ids, query, limit=5, stop=None: stops.append((query, stop)) or ([], {})
+        with mock.patch.object(self.app, 'search_ask_scoped', lambda *a, **k: (scoped(*a, **k)[0] or [], {'name': 'Vandelay Legal'})):
+            self.asked()
+        self.assertEqual([q for q, _ in stops], ['termination notice', '"Vandelay Legal" {termination notice}'])
+        self.assertTrue(stops[0][1].is_set())
+
+    def test_a_search_here_that_fails_ends_the_mailbox_s(self):
+        stops = []
+        self.app.mailbox_find = lambda ids, query, limit=5, stop=None: stops.append(stop) or ([], {})
+        with mock.patch.object(self.app, 'search_ask_found', side_effect=ValueError('no')):
+            self.assertEqual(self.asked(), {'error': True})
+        self.assertEqual([s.is_set() for s in stops], [True])
 
     def test_not_a_question_or_just_now_or_own_connection_never_searches(self):
         self.plan = {'question': True}
