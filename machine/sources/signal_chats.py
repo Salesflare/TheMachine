@@ -10,7 +10,7 @@ import sqlite3
 from pathlib import Path
 
 from machine import quotes, reactions
-from machine.sources import live_arrival
+from machine.sources import chat_names, live_arrival
 from machine.sources.rows import Skips
 from machine.text import encoded
 from machine.sources.reading import SourceError
@@ -155,6 +155,8 @@ def sync_signal(store, config, account, source=None):
                            coverage='Seven-day reread of the Signal mirror store, from the moment of linking. Nothing here talks to Signal.')
     checkpoint.update(mirror_last_ok=state_.get('last_ok'), linked_at=state_.get('linked_at'),
                       account_name=state_.get('name'))  # the linked account's own name, for its card (machine/names.py)
+    chat_names.settle(store, account, checkpoint, events, {str(r.get('chat_id')): r.get('chat_name') for r in rows if r.get('chat_name')},
+                      lambda _: {str(c['id']): c['name'] for c in source.chats(limit=100000)}, stamp.date().isoformat(), 'Signal')
     store.commit_page(account['id'], checkpoint, events)
     return {'mode': 'incremental', 'events': len(events), 'skipped': sum(skipped.values())}
 

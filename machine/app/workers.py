@@ -26,7 +26,7 @@ import help_topics
 from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
-from machine.app import reconnect_asks
+from machine.app import joined_calls, reconnect_asks
 from machine.browser import AGENT_DB
 from machine.runs import quotes_left
 from machine.cards import deadline_end, deadline_of
@@ -835,6 +835,12 @@ class WorkersApp:
             LOG.info('openclaw records error=%s', type(error).__name__)
             return None
 
+    def calls_once_step(self):
+        joined = joined_calls.join_doubled(self.store)
+        if joined:
+            LOG.info('calls joined=%d %s', sum(joined.values()), ' '.join(f'{k}={n}' for k, n in sorted(joined.items())))
+            self.graph_later()
+
     def style_step(self):
         """Every ten minutes: a finished profile's channel lines fill voices still empty, and a draft the owner
         answered themselves instead of sending becomes a lesson for the next drafts, and that to-do closes by itself."""
@@ -842,6 +848,7 @@ class WorkersApp:
         seeded, learned = self.store.seed_voices(), self.store.learn_sent_elsewhere()
         self.store.answered_elsewhere()
         self.store.imports_unquoted_once()  # one time: imported lines lose the quote marks around them (memory_import.parse)
+        self.calls_once_step()  # one time: a call kept more than once becomes one (machine/app/joined_calls.py)
         self.store.name_links_once()  # one time: facts already learned are tied to the record they name (machine/people/fact_links.py)
         with self.store.connect() as db:
             facts_once.run(db)  # one time: facts saved again from the same words of the owner's are one (machine/learning/facts_once.py)

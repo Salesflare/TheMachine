@@ -744,7 +744,7 @@ def owner_words(row, meta, owner):
         # (its member list is today's, not that day's)
         return [{'said': slack_text_named(said, names, unknown=SOMEONE_ON_SLACK), 'to': to, 'heard': heard, 'group': not partner, 'at': at}]
     if meta.get('from_me') is not True or meta.get('forwarded') or meta.get('revoked') or meta.get('no_content') \
-            or meta.get('security_code_omitted') or meta.get('request') or reactions.of(kind, meta, body.lstrip() if 'display_text' not in meta else None):
+            or meta.get('security_code_omitted') or meta.get('request') or reactions.silent(kind, meta, body.lstrip() if 'display_text' not in meta else None):
         return []  # a reaction is no words of theirs: its text may be the message it reacts to
     if kind == 'telegram.message' and meta.get('forwarded') is not False:
         return []  # kept before the mirror marked forwards: whose words they are is not known

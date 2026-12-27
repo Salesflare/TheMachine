@@ -13,7 +13,7 @@ import subprocess
 import time
 
 from machine.sources import chat_groups
-from machine.sources import live_arrival, phone_calls
+from machine.sources import chat_names, live_arrival, phone_calls, whatsapp_polls
 from machine.sources.connectors import load_connector
 from machine import quotes, reactions, table_names
 from machine.sources.rows import Skips
@@ -36,7 +36,7 @@ class WhatsApp:
         # WhatsApp), for chat_groups.refresh_whatsapp. Every other groups command changes a group: never here.
         # `contacts resolve` maps a mention's LID or number to the person's number and name from the local session.
         listed = command[:3] == ['groups', 'participants', 'list'] or command[:2] == ['contacts', 'resolve']
-        if command[:2] not in (['auth', 'status'], ['messages', 'list'], ['messages', 'changes'], ['chats', 'show'], ['chats', 'list'], ['profile', 'picture-info'], ['calls', 'list']) and not listed:
+        if command[:2] not in (['auth', 'status'], ['polls', 'list'], ['poll', 'show'], ['messages', 'list'], ['messages', 'changes'], ['chats', 'show'], ['chats', 'list'], ['profile', 'picture-info'], ['calls', 'list']) and not listed:
             raise SourceError('unsupported_whatsapp_method')
         env = os.environ.copy()
         env['WACLI_READONLY'] = '1'
@@ -229,7 +229,7 @@ def owner_whatsapp_chats(config, db, raw, task_chats, source=None):
             item['chat_id'] = chat_id
         else:
             continue
-        found[chat_id] = {'account_id': account['id'], 'name': name or 'WhatsApp chat', 'switched': True}
+        found[chat_id] = {'account_id': account['id'], 'name': chat_names.whatsapp(name, chat_id), 'switched': True}
     return found
 
 
@@ -334,11 +334,14 @@ def whatsapp_event(account, raw, named=None):
     sender = raw.get('SenderJID') or ''
     sender_known = bool(re.fullmatch(r'[0-9]+(?::[0-9]+)?@(?:s\.whatsapp\.net|lid)', sender))
     revoked = raw.get('Revoked') is True or raw.get('DeletedForMe') is True
-    metadata = {'chat_name': raw.get('ChatName') or 'WhatsApp chat', 'chat_id': jid,
+    chat_name, wrote = chat_names.whatsapp(raw.get('ChatName'), jid), chat_names.person(raw.get('SenderName'))
+    if not wrote:  # in a chat with one person, the chat's name is theirs
+        wrote = chat_name if not jid.endswith('@g.us') and chat_names.rank(chat_name) >= chat_names.PARTLY else 'Unknown sender'
+    metadata = {'chat_name': chat_name, 'chat_id': jid,
                 'message_id': mid, 'from_me': raw['FromMe'], 'sender_id': None if raw['FromMe'] else sender,
                 'sender_identity': 'authenticated_account_owner' if raw['FromMe'] else ('source_label_unverified' if sender_known else 'unknown'),
-                'from': 'You' if raw['FromMe'] else (raw.get('SenderName') or ('Unknown sender' if jid.endswith('@g.us') else raw.get('ChatName') or 'Unknown sender')),
-                'sender_display': 'You' if raw['FromMe'] else (raw.get('SenderName') or ('Unknown sender' if jid.endswith('@g.us') else raw.get('ChatName') or 'Unknown sender')),
+                'from': 'You' if raw['FromMe'] else wrote,
+                'sender_display': 'You' if raw['FromMe'] else wrote,
                 'sender_display_source': 'authenticated_account_owner' if raw['FromMe'] else 'source_label_unverified',
                 'edited': raw.get('Edited') is True, 'revoked': revoked, 'no_content': empty,
                 # the body is WhatsApp's DisplayText, not what the sender typed (a reaction's "Reacted 👍 to" with the
@@ -436,10 +439,12 @@ def call_events(account, rows, stamp):
             length = int((seen['terminate'] - seen['accept']).total_seconds()) if answered and seen.get('terminate', seen['accept']) > seen['accept'] else 0
         outcome = 'answered' if answered else 'missed' if direction == 'inbound' else 'no_answer'
         mine = direction == 'outbound'
-        name = next((r['chat_name'] for _, r in got if isinstance(r.get('chat_name'), str) and r['chat_name'].strip()), '') or 'WhatsApp chat'
+        name = next((r['chat_name'] for _, r in got if isinstance(r.get('chat_name'), str) and r['chat_name'].strip()), '')
+        name = chat_names.whatsapp(name, jid)
         caller = next((r['sender_name'] for _, r in got if isinstance(r.get('sender_name'), str) and r['sender_name'].strip()), '')
+        caller = chat_names.person(caller)
         sender = next((r['sender_jid'] for _, r in got if isinstance(r.get('sender_jid'), str) and r['sender_jid']), '')
-        who = 'You' if mine else (caller if jid.endswith('@g.us') else name) or caller or 'Unknown caller'
+        who = 'You' if mine else (caller if jid.endswith('@g.us') or chat_names.rank(name) < chat_names.PARTLY else name) or 'Unknown caller'
         body = CALL_LABEL[(outcome, media)] + (f', {phone_calls.duration_text(length)}' if answered and length else '')
         metadata = {'chat_name': name, 'chat_id': jid, 'call_id': cid, 'from_me': mine, 'direction': direction, 'media': media,
                     'outcome': outcome, 'duration_s': length if answered else 0, 'sender_id': None if mine else sender or None,
@@ -554,10 +559,29 @@ def sync_whatsapp(store, config, account, source=None):
         calls = call_events(account, call_rows(source.read(['calls','list','--after',call_start.isoformat(),'--before',before,'--limit','1000','--asc'])), stamp)
     except SourceError:
         calls = []
-    events = store_page(store, config, account, state, events + calls, raws)
+    events = whatsapp_polls.read(store, account, source, state, events + calls, raws)
+    names = {raw.get('ChatJID'): raw.get('ChatName') for raw in rows if isinstance(raw, dict) and raw.get('ChatName')}
+    chat_names.settle(store, account, state, events, names, lambda chats: chat_list(source, chats), stamp.date().isoformat(), 'WhatsApp', whatsapp_polls.older(state))
+    events = store_page(store, config, account, state, events, raws)
     if isinstance(source, WhatsApp) and not account.get('shared'):  # its groups' members, once a day each (machine/sources/chat_groups.py)
         chat_groups.refresh('whatsapp', store, config, account, source, now())
     return {'mode':'incremental','events':len(events),'filtered':sum(skipped.values())}
+
+
+def chat_list(source, chats):
+    """{chat id: name} of these chats as wacli has them now: its chat list, and for a person it lists under another id
+    (WhatsApp's hidden "…@lid") its local contacts, else their number. All read-only and local."""
+    try:
+        found = {c['jid']: c.get('name') for c in source.read(['chats', 'list', '--limit', '20000']) if isinstance(c, dict) and isinstance(c.get('jid'), str)}
+        people = [c for c in chats if not c.endswith('@g.us') and chat_names.rank(found.get(c)) < chat_names.NAMED]
+        for i in range(0, len(people), 50):
+            for r in source.read(['contacts', 'resolve', *people[i:i + 50]]):
+                if isinstance(r, dict) and r.get('resolved') is True:
+                    phone = re.sub(r'\D', '', str(r.get('phone') or ''))
+                    found[r.get('input')] = r['name'] if chat_names.rank(r.get('name')) == chat_names.NAMED else '+' + phone if phone else None
+    except SourceError:
+        return {}
+    return found
 
 
 def store_page(store, config, account, state, events, raws):

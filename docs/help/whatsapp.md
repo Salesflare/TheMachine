@@ -14,6 +14,10 @@ A photo, voice message or file without a caption shows as what it is, like "Phot
 
 A photo or video sent in HD is one message, like in WhatsApp, and a photo shows in its sharp version. An older HD photo can still show twice. Once both have been on screen, they become one the next time you open the chat.
 
+A chat goes by its name. When WhatsApp learns a group's name later, older messages get it too. A group without a name shows as "WhatsApp group" with a few of its members, and a person you haven't saved shows as their number.
+
+A vote in a poll shows as "Voted:" with the choice and the question. If your Machine can't read the choice, the vote stays out of your lists. A vote never needs a reply and never becomes a to-do.
+
 A reaction shows as a small emoji on the corner of the message it reacts to, like in WhatsApp. Tap it to see who reacted with what. A changed reaction replaces the old one, and one taken back is gone. A reaction never needs a reply and never becomes a to-do.
 
 In the Inbox and reply window, look beside the time on your messages. One gray check mark means sent, two gray check marks mean delivered, and two highlighted check marks mean read. If the status is unknown, only the time is shown.

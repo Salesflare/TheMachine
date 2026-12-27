@@ -106,6 +106,12 @@ def on(db):
     return getattr(db, 'keep_proposals', True) is not False
 
 
+def evidence_became(db, old, new):
+    """A message is another one now (machine/app/joined_calls.py): a proposal that rested on both keeps one line. Replaced,
+    never deleted: that would take its words (proposal_evidence_gone)."""
+    db.execute('UPDATE OR REPLACE proposal_evidence SET event_id=? WHERE event_id=?', (new, old))
+
+
 def _action(value):
     try:
         return json.loads(value) if isinstance(value, str) and value else None
