@@ -7,10 +7,12 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLEncoder;
+import java.util.Random;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -20,6 +22,18 @@ import org.junit.Test;
 /** SignInAnswer: OpenAI's or Google's page comes back to this phone, once, and nothing else is heard. No network but 127.0.0.1. */
 public class SignInAnswerTest {
     private static final String STATE = "abcdefghijklmnopqrstuvwxyz0123456789_-";
+
+    /** Below the ports the system gives out by itself (32768 and up): there another program could take it before the listener does. */
+    private static int freePort() throws Exception {
+        for (int i = 0; ; i++) {
+            int port = 20000 + new Random().nextInt(12000);
+            try (ServerSocket free = new ServerSocket(port, 1, InetAddress.getByName("127.0.0.1"))) {
+                return port;
+            } catch (IOException e) {
+                if (i > 20) throw e;
+            }
+        }
+    }
 
     private static String page(String host, String back, String state) throws Exception {
         return "https://" + host + "/api/accounts/authorize?client_id=x&redirect_uri=" + URLEncoder.encode(back, "UTF-8") + "&state=" + state;
@@ -79,10 +93,7 @@ public class SignInAnswerTest {
     public void saysWhenItsTimeRanOutButNotWhenItWasStopped() throws Exception {
         assertEquals(600000, SignInAnswer.LASTS); // as long as the Machine's own question
         for (boolean stopped : new boolean[] {false, true}) {
-            int port;
-            try (ServerSocket free = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
-                port = free.getLocalPort();
-            }
+            int port = freePort();
             SignInAnswer sign = SignInAnswer.of(page("accounts.google.com", "http://127.0.0.1:" + port + "/oauth2/callback", STATE));
             sign.lasts = stopped ? 60000 : 100;
             LinkedBlockingQueue<Boolean> late = new LinkedBlockingQueue<>();
@@ -100,10 +111,7 @@ public class SignInAnswerTest {
 
     @Test
     public void oneAnswerWithItsStateThenNobodyListens() throws Exception {
-        int port;
-        try (ServerSocket free = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
-            port = free.getLocalPort();
-        }
+        int port = freePort();
         SignInAnswer sign = SignInAnswer.of(page("auth.openai.com", "http://127.0.0.1:" + port + "/auth/callback", STATE));
         LinkedBlockingQueue<String> came = new LinkedBlockingQueue<>();
         CountDownLatch ended = new CountDownLatch(1);
