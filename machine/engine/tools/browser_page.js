@@ -4,7 +4,7 @@
 (() => {
   if (globalThis.machine) return;
   const ids = new WeakMap(), refs = new Map(), said = new Map();
-  let next = 1, listed = [], changes = 0, changed = performance.now();
+  let next = 1, listed = [], changes = 0, changed = performance.now(), restless = -Infinity;
   const CONTROL = new Set(['button', 'link', 'checkbox', 'radio', 'switch', 'tab', 'menuitem', 'menuitemcheckbox', 'menuitemradio',
     'option', 'treeitem', 'combobox', 'textbox', 'searchbox', 'spinbutton', 'slider', 'summary', 'file']);
   const TYPED = new Set(['textbox', 'searchbox', 'spinbutton', 'combobox', 'slider']);
