@@ -36,4 +36,4 @@ Het getal bij **Koppelingen** telt alleen bronnen die je hulp nodig hebben.
 
 Op je eigen computer controleert `assistant doctor` elke bron en vertelt het hoe je elk probleem kunt oplossen.
 
-Lukt het nog steeds niet? Zie [Hulp krijgen](get-support.md).
+Lukt het nog steeds niet? Zie [Contact opnemen met support](get-support.md).

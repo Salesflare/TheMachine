@@ -1,76 +1,84 @@
 ---
 title: Tastatur und Befehlspalette
 area: getting-started
-summary: Ruf alles im Dashboard über die Tastatur auf: die Palette, Seitenkürzel, die Navigation durch Aufgaben und Tastenkürzel für Aufgaben.
+summary: Greif über die Tastatur auf alles im Dashboard zu: die Palette, Tastenkürzel zum Wechseln, zum Navigieren durch Aufgaben und für Aufgaben.
 covers: keyboard
 code: dashboard.html
 order: 5
-translated: 6fb030048ca4553f
+translated: e2aa7924b72ccd72
 ---
 ## Die Palette
 
-Drücke auf dem Mac `⌘K`, unter Windows und Linux `Ctrl K` oder `/`, um **Suche und Befehle** zu öffnen. Gib einen Teil eines Namens ein: eine Aktion, eine Seite, eine Aufgabe, eine Person, eine Organisation, ein Projekt oder eine Nachricht. Wenn der Browserverlauf verbunden ist, erscheinen besuchte Seiten und Suchanfragen unter Browserverlauf. Navigiere mit den Pfeiltasten und Enter durch die Ergebnisse. Mit Esc schließt du die Palette. Zuletzt verwendete Befehle stehen ganz oben. Über **Alle Ergebnisse ansehen** findest du alle passenden Nachrichten.
+Drücke auf dem Mac `⌘K`, unter Windows und Linux `Ctrl K` oder `/`, um **Suche und Befehle** zu öffnen. Gib einen Teil eines Namens ein: eine Aktion, eine Seite, eine Aufgabe, eine Person, eine Organisation, ein Projekt oder eine Nachricht. Wenn der Browserverlauf verbunden ist, erscheinen besuchte Seiten und deine Suchanfragen unter Browserverlauf. Navigiere mit den Pfeiltasten und Enter durch die Ergebnisse oder schließe die Palette mit Esc. Zuletzt verwendete Befehle stehen zuerst. Über **Alle Ergebnisse ansehen** öffnest du alle passenden Nachrichten.
 
-Auf dem Handy tippst du auf das Suchsymbol in der oberen Leiste.
+Tippe auf dem Handy oben auf das Suchsymbol.
 
 ## Eine Frage stellen
 
-Gib eine Frage ein, zum Beispiel „Was hat Kim über das Pilotprojekt gesagt?“. Über den Ergebnissen erscheint eine kurze Antwort aus deinen eigenen E-Mails und Nachrichten, mit einem Link zu jeder verwendeten Nachricht. Die Antwort kommt in der Sprache, in der du fragst, und bezieht sich nur auf den Bereich, den du gerade ansiehst („Alle“, „Arbeit“ oder „Privat“). Ein Name oder ein paar Stichwörter lösen einfach eine Suche aus: Bei bis zu drei Wörtern werden nur Nachrichten angezeigt, die die meisten davon enthalten oder ihnen inhaltlich ähneln.
+Gib eine Frage ein, zum Beispiel „Was hat Kim über das Pilotprojekt gesagt?“. Eine kurze Antwort aus deinen eigenen Mails und Nachrichten erscheint über den Ergebnissen, mit einem Link zu jeder Nachricht, die dafür verwendet wurde. Die Antwort kommt in der Sprache, in der du fragst, und bezieht sich nur auf den Bereich, den du gerade ansiehst (Alle, Arbeit oder Privat). Ein Name oder ein paar Stichwörter lösen einfach eine Suche aus: Bei bis zu drei Wörtern werden nur Nachrichten angezeigt, die die meisten dieser Wörter enthalten oder ihnen inhaltlich nahekommen.
 
-Wenn deine Eingabe wie eine Frage klingt, erscheint sie als **Fragen:** beim ersten Ergebnis. Drücke Enter oder tippe darauf, um die Frage direkt zu stellen. Die übrigen Ergebnisse erscheinen darunter.
+Wenn deine Eingabe wie eine Frage klingt, ist das erste Ergebnis **Fragen:** mit deiner Frage. Drücke Enter oder tippe darauf, und die Frage wird sofort beantwortet. Die anderen Ergebnisse stehen darunter.
 
-Frag nach jemandem und einem Zeitraum, zum Beispiel „Was hat Kim letzte Woche gesagt?“. Dann liest die KI-Assistentin nur Nachrichten, die diese Person an den betreffenden Tagen geschrieben oder erhalten hat, und zwar in deiner Zeitzone. Wenn die Person in diesem Zeitraum nichts geschrieben hat, sagt die KI-Assistentin das und zeigt die neueste Nachricht mit Datum.
+Frag nach jemandem und einem Zeitraum, zum Beispiel „Was hat Kim letzte Woche gesagt?“. Dann liest die KI nur Nachrichten, die von oder mit dieser Person an diesen Tagen geschrieben wurden, und berücksichtigt deine Zeitzone. Wenn die Person in diesem Zeitraum nichts geschrieben hat, sagt die KI das und zeigt ihre neueste Nachricht mit Datum.
 
-Du kannst auch in beliebiger Sprache fragen, was jemand für dich ist, zum Beispiel „Was wollte meine Steuerberaterin?“ oder „Was hat unsere Bank gesagt?“. Die KI-Assistentin sucht auf der Seite der Person in [Graph](graph.md) nach **Was die Person für dich ist**. Wenn bis zu drei Personen diesen Eintrag haben, antwortet sie zu jeder Person mit Namen. Sind es mehr, fragt sie, welche Person du meinst.
+Die KI liest auch, was die Person in Gruppenchats geschrieben hat, unabhängig von der Sprache, sowie den Text unter ihren Fotos und Videos. Da andere selten dieselben Wörter verwenden wie du in deiner Frage, berücksichtigt die KI auch, was jemand kurz vor einem Ereignis geschrieben hat, sowie die neuesten Nachrichten. Wenn eine Nachricht auf die Antwort hindeutet, sie aber nicht ausdrücklich nennt, sagt die KI „Wahrscheinlich …“ und verlinkt auf die Nachricht. Wenn keine Nachricht weiterhilft, sagt die KI, dass sie es nicht weiß.
 
-Hat noch niemand diesen Eintrag? Dann sucht die KI-Assistentin nach Hinweisen in deinen Nachrichten. Wenn daraus klar hervorgeht, wer gemeint ist, antwortet sie etwa „Wahrscheinlich Ann Lee: …“, aber mit weniger Sicherheit. Wenn sie es nicht herausfinden kann, sagt sie das und fragt, um wen es geht. Mögliche Personen erscheinen unter der Antwort. Wähl eine aus: Sie wird als **Was die Person für dich ist** gespeichert und die Frage wird erneut beantwortet. Angezeigt werden nur Personen, zu denen es Nachrichten im gerade ausgewählten Bereich gibt.
+Frag auf dieselbe Weise nach einem Kind, einem Unternehmen oder einem Projekt, zum Beispiel „An welchem Tag geht Mila schwimmen?“. Die KI liest alle Nachrichten, in denen der Name vorkommt, ganz gleich, wer sie geschrieben hat. Nur wenn in keiner Nachricht etwas dazu steht, sagt sie, dass sie nichts gefunden hat.
 
-Frag nach einem deiner eigenen Postfächer oder Chat-Konten, zum Beispiel „Was gibt es Neues in meinem privaten Postfach?“, nach der Adresse oder „Was hat Kim auf WhatsApp geschickt?“. Dann liest die KI-Assistentin nur Nachrichten von dort und, wenn du nichts Weiteres angibst, die neuesten. Sie kennt den Status der Verbindung, zum Beispiel „Benötigt deine Hilfe“ unter Verbindungen, wann sie zuletzt gelesen wurde und ob sie bis zum Ende gelesen wurde. Sie liest sie nicht erneut.
+Bevor die KI dir ein Bankkonto für eine Zahlung nennt, vergleicht sie es mit früheren Angaben: Eine Kontonummer, die von den bisherigen Angaben dieser Person oder Organisation abweicht oder von einer anderen Adresse als deren Adresse stammt, könnte Betrug sein. Die KI lässt diese Nummer weg, weist darauf hin und nennt, falls vorhanden, die frühere Nummer. Wenn eine Nachricht eine geänderte Kontonummer nennt und der KI keine frühere bekannt ist, lässt sie die Nummer ebenfalls weg und sagt, wer die Nachricht geschrieben hat.
 
-Frag nach gerade eingegangenen Nachrichten, zum Beispiel „Vor 8 Minuten ist eine E-Mail in meinem Arbeitspostfach eingegangen“. Dann liest die KI-Assistentin alle Nachrichten, die ungefähr seit diesem Zeitpunkt dort eingegangen sind, unabhängig davon, wie du es formulierst. Sie findet eine Nachricht, sobald sie gelesen wurde, noch bevor sie geprüft wurde. Bei Namen werden Akzente und Bindestriche ignoriert: „Soren Kjaer“ findet Søren Kjær.
+Du kannst auch in beliebiger Sprache sagen, was jemand für dich ist, zum Beispiel „Was wollte mein Steuerberater?“ oder „Was hat unsere Bank gesagt?“. Die KI findet die Person über **Was die Person für dich ist** auf ihrer Seite im [Graph](graph.md). Wenn bis zu drei Personen diese Angabe haben, antwortet sie für die Person, zu deren Nachrichten die Frage passt, oder für jede Person einzeln mit Namen. Wenn mehr Personen infrage kommen, fragt sie, welche du meinst.
 
-Wenn es dort nichts zu deinem Thema gibt, sucht die KI-Assistentin auch im übrigen Bereich, den du gerade ansiehst, und sagt dir, wo sie etwas gefunden hat.
+Ist noch niemand so eingetragen? Dann sucht die KI anhand deiner Nachrichten nach möglichen Personen. Wenn die Nachrichten es deutlich machen, sagt sie zum Beispiel „Wahrscheinlich Ann Lee: …“, aber nicht mit Sicherheit. Wenn sie es nicht erkennen kann, sagt sie das und fragt, wer gemeint ist. Mögliche Personen erscheinen unter der Antwort. Wählst du eine aus, wird sie unter **Was die Person für dich ist** gespeichert und deine Frage erneut beantwortet. Angezeigt werden nur Personen mit Nachrichten im Bereich, den du gerade ansiehst.
 
-Wenn der Browserverlauf verbunden ist, kannst du nach deinen eigenen Suchaktivitäten fragen, zum Beispiel „Was habe ich diese Woche auf Google recherchiert?“. Dann liest die KI-Assistentin nur deine Suchanfragen aus diesen Tagen, jeweils mit den Seiten, die du direkt danach geöffnet hast. Die Antwort nennt die Themen, mit denen du dich beschäftigt hast. Fragst du, welche Seiten du gelesen hast, liest sie diese Seiten. Eine Seite, die du mehrmals geöffnet hast, wird hier und in der Suche nur einmal gezählt.
+Wenn jemand über diese Person geschrieben hat, sagt dir die KI auch das und nennt, wer wann darüber geschrieben hat: „Papa schrieb am 20. Oktober, dass der Dachdecker nicht vor März kommt. Ich weiß noch nicht, wer der Dachdecker ist.“ Bei Gesundheit, Geld oder rechtlichen Themen tut die KI das nur anhand dessen, was du selbst geschrieben hast.
 
-Wenn eine Adresse nicht verbunden ist, sagt die KI-Assistentin Bescheid: Füge sie unter Verbindungen hinzu. Ein persönliches Postfach ist nicht sichtbar, wenn „Arbeit“ ausgewählt ist, und umgekehrt.
+Frag nach einem deiner eigenen Postfächer oder Chat-Konten, zum Beispiel „Was gibt es Neues in meinen privaten Mails?“, nenne die Adresse oder frag „Was hat Kim auf WhatsApp geschickt?“. Die KI liest dann nur die Nachrichten von dort und, wenn du nichts Genaueres angibst, die neuesten. Sie weiß, wie es um diese Verbindung steht, zum Beispiel ob sie unter Verbindungen deine Hilfe braucht, wann sie zuletzt gelesen wurde und ob der Lesevorgang abgeschlossen wurde. Die KI liest die Verbindung nicht noch einmal aus.
 
-Die KI-Assistentin liest auch, was Machine zu deiner Frage bereits gespeichert hat: Versprechen, die noch offen oder in den letzten 30 Tagen geschlossen wurden, Erkenntnisse, Zusammenfassungen zu Personen, Projekten oder Organisationen, nach denen du fragst, Besprechungsnotizen, Dokumente und frühere KI-Ergebnisse.
+Frag nach etwas, das gerade eingegangen ist, zum Beispiel „Vor 8 Minuten kam eine E-Mail in meinem Arbeits-Postfach an“. Die KI liest dann alles, was seit ungefähr diesem Zeitpunkt dort eingegangen ist, unabhängig davon, welche Wörter du dafür verwendest. Eine Nachricht findet sie, sobald sie gelesen wurde, noch bevor sie überprüft wurde. Namen werden auch ohne Akzente und Bindestriche erkannt: Mit „Soren Kjaer“ findest du Søren Kjær.
 
-Jeder verwendete Eintrag wird unter der Antwort mit seiner Art angezeigt, etwa „Versprechen“, „Erkenntnis“, „Zusammenfassung“ oder „KI-Ergebnis“, und öffnet sich an seinem Speicherort. Gelesen werden nur passende Inhalte aus dem Bereich, den du gerade ansiehst.
+Wenn es im betreffenden Postfach nichts zu deinem Thema gibt, sucht die KI auch im restlichen Bereich, den du gerade ansiehst, und sagt dir, wo sie etwas gefunden hat.
 
-Fragst du, wie etwas früher war, zum Beispiel „Was haben wir Initech im Juni bezahlt?“ oder „vor der Verlängerung“, liest die KI-Assistentin auch Erkenntnisse, die inzwischen nicht mehr gelten. Dazu zeigt sie den Tag, an dem sie die Erkenntnis gewonnen hat, und den Tag, an dem sich etwas geändert hat. Hat es sich mehrmals geändert, erscheinen zuerst die Versionen, die in diesem Zeitraum bekannt waren. Das sind die Tage, an denen Machine die Änderung bemerkt hat, nicht unbedingt die Tage, an denen sie tatsächlich gültig wurde oder nicht mehr galt. Was du gelöscht hast, wird nicht wiederhergestellt.
+Wenn der Browserverlauf verbunden ist, kannst du auch nach deinem eigenen Surfverhalten fragen, zum Beispiel „Was habe ich diese Woche auf Google recherchiert?“. Die KI liest dann nur deine Suchanfragen von diesen Tagen. Zu jeder zeigt sie die Seiten, die du direkt danach geöffnet hast, und nennt die Themen, mit denen du dich beschäftigt hast. Fragst du, welche Seiten du gelesen hast, liest sie diese Seiten. Eine Seite, die du mehrmals geöffnet hast, zählt hier und in der Suche nur einmal.
 
-Während die KI-Assistentin die vorhandenen Informationen liest, durchsucht sie einmalig auch deine eigenen Postfächer im gerade ausgewählten Bereich, einschließlich älterer E-Mails. Das passiert nicht bei Fragen zur Funktionsweise der App, zu einer Anzahl oder zu deinen offenen Aufgaben und deinem Kalender. Wenn die vorhandenen Informationen die Frage vollständig beantworten, wartet die KI-Assistentin nicht auf die Suche in den Postfächern und speichert daraus nichts.
+Wenn du nach einer nicht verbundenen Adresse fragst, sagt die KI das und verweist dich auf Verbindungen. Ein privates Postfach ist nicht sichtbar, wenn der Bereich Arbeit ausgewählt ist, und umgekehrt.
 
-Wenn nur ein Teil der Antwort bereits vorliegt, erscheint dieser zuerst. Eine vollständigere Antwort ersetzt sie, falls die Postfächer weitere Informationen liefern. Ist noch nichts vorhanden, erscheint **Ich suche in deinen Postfächern …**. Danach antwortet die KI-Assistentin anhand der gefundenen Inhalte und verlinkt jede Nachricht. Durchsucht werden nur Gmail und Outlook, niemals eine Fleet. Ältere gefundene E-Mails dienen nur als Kontext, sie werden nicht als neue Aufgabe oder neues Versprechen gespeichert. Wenn ein Postfach nicht durchsucht werden konnte, sagt die KI-Assistentin Bescheid.
+Die KI liest auch, was die Machine zu deiner Frage bereits gespeichert hat: Versprechen (offene oder in den letzten 30 Tagen abgeschlossene), Erkenntnisse, die Zusammenfassung der Person, des Projekts oder der Organisation, nach der du fragst, Besprechungsnotizen, Dokumente und frühere KI-Ergebnisse.
 
-Wenn mehrere Personen denselben Namen haben, sagt die KI-Assistentin, welche Person sie meint. Hat eine weitere dieser Personen in den letzten 3 Stunden geschrieben, zeigt sie die Nachrichten beider Personen.
+Jeder Inhalt, den die Antwort verwendet, wird darunter mit seiner Art angezeigt, zum Beispiel Versprechen, Erkenntnis, Zusammenfassung oder KI-Ergebnis. Über den Eintrag öffnest du den Ort, an dem er gespeichert ist. Gelesen wird nur, was zur Frage passt und aus dem Bereich stammt, den du gerade ansiehst.
 
-Weitere Nachrichten erscheinen unter „Nachrichten“ nur, wenn sie deine Frage betreffen, von der Person stammen, nach der du gefragt hast, oder zum angefragten Zeitraum oder Postfach gehören. Über **Alle Ergebnisse ansehen** findest du die übrigen Nachrichten. Bei einer leeren Suche schlägt die KI-Assistentin nur eine Frage vor, zu der es Nachrichten gibt. Die Antwort sendet nichts und fügt keine Aufgabe hinzu. Dafür ist ein Modell erforderlich („Einstellungen“, „Modell“).
+Frag, wie etwas früher war, zum Beispiel „Wie viel haben wir im Juni an Initech gezahlt?“ oder „vor der Verlängerung“. Dann liest die KI auch Erkenntnisse, die nicht mehr gelten, und nennt den Tag, an dem sie sie gewonnen hat, sowie den Tag, an dem sich etwas geändert hat. Hat sich etwas mehrmals geändert, zeigt die KI zuerst die Versionen, die sie in diesem Zeitraum kannte. Das sind die Tage, an denen es der Machine aufgefallen ist, nicht unbedingt die Tage, an denen es wahr oder nicht mehr wahr wurde. Was du gelöscht hast, kommt nicht wieder.
 
-Wenn keine Antwort kommt, erklärt die KI-Assistentin den Grund: Das Modell antwortet gerade langsam (versuch es in einer Minute noch einmal), es ist nicht erreichbar (prüfe es unter „Einstellungen“, „Modell“) oder du hast zu viele Fragen in einer Stunde gestellt.
+Während die KI die vorhandenen Inhalte liest, durchsucht sie auch einmal deine eigenen Postfächer im gerade angezeigten Bereich, einschließlich älterer Mails. Das gilt nicht für Fragen zur Funktionsweise der App, zu einer Anzahl oder zu deinen offenen Aufgaben und deinem Kalender. Wenn die vorhandenen Inhalte die Frage vollständig beantworten, wartet die KI nicht auf die Mails und übernimmt nichts daraus.
+
+Wenn nur ein Teil der Antwort bereits vorhanden ist, wird dieser zuerst angezeigt. Eine ausführlichere Antwort ersetzt ihn, falls die Postfächer weitere Informationen enthalten. Wenn noch nichts vorhanden ist, erscheint **Ich suche in deinen Postfächern …**. Danach antwortet die KI anhand der gefundenen Inhalte und verlinkt auf jeden davon. Unterstützt werden nur Gmail und Outlook, keine Fleet. Ältere gefundene Mails dienen als Kontext, erzeugen aber keine neue Aufgabe und kein neues Versprechen. Wenn ein Postfach nicht durchsucht werden konnte, sagt die KI das.
+
+Wenn mehrere Personen denselben Namen haben, sagt die KI, wen sie meint. Hat eine andere Person mit diesem Namen in den letzten 3 Stunden geschrieben, zeigt die KI die Nachrichten von beiden.
+
+Andere Nachrichten werden nur unter Nachrichten angezeigt, wenn sie sich auf deine Frage beziehen, von der Person stammen, nach der du gefragt hast, oder aus dem Zeitraum beziehungsweise Postfach kommen, nach dem du gefragt hast. Unter **Alle Ergebnisse ansehen** findest du den Rest. Eine vorgeschlagene Frage bei einer leeren Suche wird nur angezeigt, wenn es Nachrichten dazu gibt. Die Antwort verschickt nichts und fügt keine Aufgabe hinzu. Dafür ist ein Modell erforderlich (**Einstellungen**, **Modell**).
+
+Wenn keine Antwort kommt, sagt die KI warum: Dein Modell antwortet gerade langsam (versuch es in einer Minute noch einmal), es ist nicht erreichbar (prüfe es unter **Einstellungen**, **Modell**) oder du hast zu viele Fragen in einer Stunde gestellt.
 
 ## Tastenkürzel
 
-Drücke `?`, um **Tastenkürzel** zu öffnen und die vollständige Liste für deinen Computer zu sehen.
+Drücke `?`, um **Tastenkürzel** mit der vollständigen Liste für deinen Computer zu öffnen.
 
-- Zu einer Seite springen: `G`, dann `T` für Aufgaben, `C` für Kalender, `R` für Routinen, `P` für Personen, `O` für Organisationen, `J` für Projekte, `F` für Fleet, `L` für Erkenntnisse, `N` für Verbindungen und `,` für Einstellungen. Mit `G` und anschließend `E` öffnest du die Ergebnisse der Nachrichtensuche.
-- Mit `N` fügst du eine neue Aufgabe hinzu. `O` startet [Durchsehen](cards.md). `T` startet Talk oder beendet Talk, wenn die Funktion gerade läuft. Mit `J` und `K` (oder `↓` und `↑`) bewegst du dich durch eine Liste. Enter öffnet einen Eintrag.
-- Bei einer Aufgabe: `E` benennt sie um, `S` stellt sie zurück, `D` markiert sie als erledigt und `R` öffnet den Chat dazu.
+- Eine Seite öffnen: `G`, dann `T` für Aufgaben, `C` für Kalender, `R` für Routinen, `P` für Personen, `O` für Organisationen, `J` für Projekte, `F` für Fleet, `L` für Erkenntnisse, `N` für Verbindungen, `,` für Einstellungen. Mit `G` und dann `E` öffnest du die Suchergebnisse für Nachrichten.
+- `N` fügt eine neue Aufgabe hinzu. `O` startet [Durchgehen](cards.md). `T` startet Talk oder beendet es, wenn es gerade läuft. Mit `J` und `K` (oder `↓` und `↑`) navigierst du durch eine Liste. Enter öffnet den ausgewählten Eintrag.
+- Bei einer Aufgabe: Mit `E` benennst du sie um, mit `S` stellst du sie zurück, mit `D` markierst du sie als erledigt und mit `R` schreibst du in ihren Chat.
 - Im Kalender: `T` springt zu heute, `J` und `K` (oder `→` und `←`) zum nächsten oder vorherigen Monat beziehungsweise zur nächsten oder vorherigen Woche. Mit `A`, `W` und `M` wechselst du zu Agenda, Woche und Monat.
-- Am Computer klappt `⌘B` auf dem Mac und `Ctrl B` unter Windows und Linux die Seitenleiste zu Symbolen ein und wieder aus.
+- Am Computer klappst du mit `⌘B` auf dem Mac oder `Ctrl B` unter Windows und Linux die Seitenleiste auf Symbole ein und wieder aus.
 
-Beim Tippen in einem Feld funktionieren die Tastenkürzel nicht.
+Während du in ein Feld schreibst, funktionieren die Tastenkürzel nicht.
 
-## Navigation
+## Mit der Tastatur navigieren
 
-- Wenn du mit der Tastatur eine Seite öffnest, liegt der Fokus auf dem ersten Eintrag.
-- Mit `J` oder `↓` springst du zur nächsten Aufgabe, mit `K` oder `↑` zur vorherigen. Auch der Anfang einer eingeklappten Liste lässt sich ansteuern: Mit Enter oder `→` öffnest du sie, mit `←` klappst du sie wieder ein.
-- Enter öffnet den Chat einer Aufgabe und setzt den Fokus ins Eingabefeld. Mit Esc verlässt du das Feld. Mit Esc ein zweites Mal schließt du den Chat und kehrst zur Aufgabe zurück. Ist das Feld leer, reicht ein Druck auf Esc zum Schließen.
-- Mit Esc schließt du auch Dialoge, die Palette und die Liste der Tastenkürzel. Der Fokus kehrt an seine vorherige Stelle zurück.
-- Mit Tab wechselst du zwischen den Schaltflächen. Das fokussierte Element wird durch einen Rahmen hervorgehoben.
+- Wenn du mit der Tastatur eine Seite öffnest, ist ihr erster Eintrag ausgewählt.
+- Mit `J` oder `↓` gehst du zur nächsten Aufgabe, mit `K` oder `↑` zur vorherigen. Auch der Kopf einer eingeklappten Liste ist ein eigener Punkt: Mit Enter oder `→` öffnest du die Liste, mit `←` klappst du sie wieder ein.
+- Enter öffnet bei einer Aufgabe ihren Chat, in den du sofort schreiben kannst. Mit Esc verlässt du das Eingabefeld. Drückst du Esc noch einmal, wird der Chat geschlossen und du kehrst zur Aufgabe zurück. Ist das Eingabefeld leer, reicht einmal Esc zum Schließen.
+- Esc schließt auch Dialoge, die Palette und die Liste der Tastenkürzel und setzt den Fokus zurück an die vorherige Stelle.
+- Mit Tab wechselst du zwischen den Schaltflächen. Das ausgewählte Element ist durch einen Ring markiert.
 
-## Nichts wird über eine Taste gesendet
+## Über Tastenkürzel wird nichts gesendet
 
-Keine Taste und kein Eintrag in der Palette sendet, genehmigt oder veröffentlicht etwas. Ein Eintrag wie „E-Mail prüfen“ öffnet nur den Entwurf. So kannst du ihn lesen, ändern und über die zugehörige Schaltfläche senden. Ausnahmen zeigen zuerst den vollständigen Entwurf: In [Durchsehen](cards.md) wird er mit Enter gesendet. Im Dialog zum Senden drückt Ctrl+Enter (⌘Enter auf dem Mac) auf **Jetzt senden**, auch während du die Nachricht schreibst.
+Über Tastenkürzel und Einträge in der Palette wird nichts gesendet, bestätigt oder veröffentlicht. Ein Eintrag wie „E-Mail überprüfen“ öffnet nur den Entwurf. Du kannst ihn lesen, ändern und über die Schaltfläche im Entwurf senden. Ausnahmen zeigen vorher den vollständigen Entwurf: Unter [Durchgehen](cards.md) wird er mit Enter gesendet. Im Dialog zum Senden löst Ctrl+Enter (⌘Enter auf dem Mac) **Jetzt senden** aus, auch während du die Nachricht schreibst.

@@ -133,7 +133,7 @@ Zapier, Make o tu propio script pueden añadir personas con una clave de Read & 
 
 Si tienes una Machine alojada, también puedes ir a la página de configuración en app.themachine.computer/setup: ve a **Más fuentes**, abre LinkedIn, inicia sesión cuando se te pida y pulsa **Conectar**. En tu propio ordenador, `assistant connect linkedin` hace lo mismo desde el terminal.
 
-Si conectas una segunda cuenta de LinkedIn, tendrá su propio navegador. Si LinkedIn cierra la sesión de tu Machine, consulta [Sesión cerrada en un sitio](signed-out.md).
+Si conectas una segunda cuenta de LinkedIn, tendrá su propio navegador. Si LinkedIn cierra la sesión de tu Machine, consulta [Se cerró la sesión de un sitio](signed-out.md).
 
 ## Si LinkedIn te pide un código
 

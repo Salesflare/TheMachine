@@ -133,7 +133,7 @@ Zapier, Make ou votre propre script peuvent ajouter des personnes avec une clé 
 
 Sur une Machine hébergée, vous pouvez aussi utiliser votre page de configuration sur app.themachine.computer/setup : accédez à **Autres sources**, ouvrez LinkedIn, ouvrez votre session lorsque vous y êtes invité, puis appuyez sur **Connecter**. Sur votre propre ordinateur, `assistant connect linkedin` permet de faire la même chose dans un terminal.
 
-Un deuxième compte LinkedIn dispose de son propre navigateur. Si LinkedIn déconnecte votre Machine, consultez l’article [Déconnecté d’un site](signed-out.md).
+Un deuxième compte LinkedIn dispose de son propre navigateur. Si LinkedIn déconnecte votre Machine, consultez l’article [Votre Machine a été déconnectée d’un site](signed-out.md).
 
 ## Si LinkedIn demande un code
 
