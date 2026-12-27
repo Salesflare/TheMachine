@@ -172,7 +172,11 @@ def decide(near, teams, given, whose, beside):
 def title_pattern(title):
     """A title without its numbers ("shop log #"), or None for one that has none, or nothing else."""
     text = folding.fold(title or '')
-    found = re.sub(r'\W*\d+\W*', '#', text)
+    first, *rest = re.split(r'\d+', text)
+    if not rest:
+        return None
+    around = ''.join(set(re.findall(r'\W', text)))  # what stands next to a number goes with it
+    found = '#'.join((first.rstrip(around), *(part.strip(around) for part in rest[:-1]), rest[-1].lstrip(around)))
     return found if found != text and re.search(r'[^\W\d]', found) else None
 
 
