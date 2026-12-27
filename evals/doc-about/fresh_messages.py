@@ -60,7 +60,7 @@ OF = {
         ('2026-09-24', 'hugo', 'Old customers', 'Customers from before 2023 pay half of what new ones pay. Do we raise them in one step or in two?'),
         ('2026-10-08', '', 'Re: Old customers', 'In two steps, and we tell them three months ahead. Nobody gets a surprise on the invoice.'),
         ('2026-11-02', 'sam', 'Letter to customers', 'Here is the text of the letter about the price increase. Short, and with the reason in the first line.'),
-        ('2026-12-03', 'marta', 'Reactions', 'Of the customers we wrote to, two percent cancelled and nine asked for a yearly plan.')],
+        ('2026-12-03', 'marta', 'Reactions', 'Of the customers we wrote to, two percent canceled and nine asked for a yearly plan.')],
     'summit': [
         ('2026-05-20', 'marta', 'A day with customers', 'I would like to invite customers for a day in September, with talks in the morning and workshops after lunch.'),
         ('2026-06-30', 'sam', 'The venue', 'The hall is booked for the 24th. The plan of the building is attached.'),
