@@ -42,6 +42,9 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'source-stopped', 'date': '2026-12-28', 'weight': 2, 'service': 'messages', 'title': 'A source that stops tells you',
+     'text': 'When Gmail or another source needs you to sign in again, you get one message that says since when nothing new came in. It opens the right Reconnect.',
+     'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},
     {'id': 'trip-line', 'date': '2026-12-28', 'weight': 2, 'flag': 'trip_line', 'service': 'messages', 'title': 'Your next trip, above your to-dos',
      'text': 'From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.',
      'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},

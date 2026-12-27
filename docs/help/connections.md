@@ -12,6 +12,10 @@ The **Connections** tab lists your sources by kind, with **Sign-ins** and **Chec
 
 A failed sync that a later one made up for is shown in gray; only a failure that is still the latest one is shown as a problem, with when it tries again.
 
+When a source needs you to sign in again, your Machine tells you once, within your work hours: "Gmail (sam@acme.com) needs you to sign in again. New mail hasn’t come in since Tue, Dec 22 at 14:10." Open it to land on **Reconnect**. If it still waits after 3 days, you get one reminder. Gmail and Google Calendar share a sign-in, so they are one message.
+
+Trouble that isn't yours to fix, like a service that's down or a limit, is tried again by itself. After a day, a line in **Needs you** says so. A source that brought in nothing in 60 days, or that you paused, only shows here.
+
 A connector your Machine built waits at least a minute between ordinary reads. It can read faster when it has more to bring in, then returns to its usual pace if several reads bring in nothing new. If its code stops working, for example after an update, only that connector stops. Its card says **Its code needs an update**: ask The Machine in chat to fix it, and it reads again by itself.
 
 Its counts show everything it brought in, its [history](history.md) too, what came in the last 24 hours and what isn't checked yet. A calendar counts its events.

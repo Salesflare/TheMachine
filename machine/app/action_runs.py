@@ -20,7 +20,7 @@ import i18n
 from machine.sending import drive_writes
 from machine.sending import linear_writes
 from machine.cards import ACTION_WORKING, deadline_of, hide_until, PREPARATION_WORKING, wait_return
-from machine.app import ai_send, ai_signin
+from machine.app import ai_send, ai_signin, source_stopped
 from machine.config import LOG
 from machine.delivery.deliver import deliver
 from machine.delivery.push import app_clear_step
@@ -190,6 +190,7 @@ class ActionRunsApp:
                 deliver(self.store, self.config)
                 self.notify_step()
                 ai_signin.step(self)  # a model sign-in that needs the owner: told once (phone, Telegram, email)
+                source_stopped.step(self)  # a source only the owner can start again: told once, and once more after 3 days
                 self.digest_step()
                 self.evening_step()
                 app_clear_step(self.store, self.config)  # notifications on phones for what no longer waits

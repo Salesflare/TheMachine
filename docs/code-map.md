@@ -367,6 +367,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   - `machine/connection_state.py`: how one connection is doing (a code, since when, Connections' own words, what it
     means for an answer), for Search's answers and connected AIs. The dashboard's `connectorHealth` says the same: both
     are checked against `tests/fixtures/connection_states.json`.
+  - `machine/app/source_stopped.py`: a source only the owner can start again (its sign-in ended, its access was taken
+    away) is told once an hour later and once more after 3 days, with a link to its Reconnect (`#reconnect=`).
   - `machine/app/ask_memory.py`: what Ask reads besides messages, as four blocks on the `ask` recall: promises, facts,
     the asked-about record's summary and meeting notes that match the question, cited as what they are.
   - `machine/app/recall.py` (`recall(app, purpose, about, budget)`): the one way a prompt reads memory. The review,

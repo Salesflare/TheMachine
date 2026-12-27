@@ -17,7 +17,7 @@ from machine.fleet import core as fleet
 from machine.graph import core as graph
 import i18n
 from machine import bot, busy_threads, feature_flags
-from machine.app import ai_signin, inbox, try_next
+from machine.app import ai_signin, inbox, source_stopped, try_next
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
@@ -734,6 +734,8 @@ class StatusApp:
                                  ability_note=i18n.t('After you agree in the extension, matching history goes to the AI preparing your to-dos.'))
             kind = docs_provider(self.config, account)
             connector.update(reconnect_help(account, manage, docs_offered(self.config, kind)))
+            if account and connector.get('error'):  # the sign-in a notice about it links to (#reconnect=)
+                connector['stop_ref'] = source_stopped.ref(account, connector['error'])
             if connector.get('error') == 'connector_code':  # an own connector whose code doesn't load: signing in again can't help, so no Reconnect
                 connector['code_note'] = i18n.t('This connector’s code needs an update: ask The Machine in chat to fix it.')
             if account and account.get('service') == 'notion' and isinstance(told.get('visible'), int):  # a pasted token sees only what is shared with it
