@@ -1129,6 +1129,9 @@ differently, the same topic in another source, an answer that already came in.
 - **What was learned, per task.** The facts and draft rules you taught it get a vector each too (`fact_vectors`). Once
   there are more than a few, a Do it run gets the ones learned on its to-do plus up to 8 closest in meaning (cosine 0.3
   or more), not the whole list. Without embeddings it picks by words and then by how much each fact still matters.
+- **What a to-do is about, asked ahead.** The 60 newest open to-dos have the vectors their Do it searches with ready: what
+  the to-do is about (for facts and draft rules) and what its notes are looked up by. They are kept in `todo_vectors`, so
+  a Do it right after a restart has them too: sealed where messages are, and gone when the to-do closes or is deleted.
 
 ### Which order is better
 

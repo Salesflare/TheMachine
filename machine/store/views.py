@@ -138,7 +138,7 @@ def copied(value):
 STATUS_QUIET = ('activity_accounts', 'activity_blocks', 'agent_result_receipts', 'ai_activity', 'ai_folded', 'ai_tokens',
                 'android_inbox', 'android_receipts', 'browser_inbox', 'chat_fast_sessions', 'digest_spend', 'draft_seen', 'email_bounce_cc_scan',
                 'email_bounce_scan', 'error_feed', 'event_passages', 'event_vector_changes', 'event_vector_skips', 'event_vectors',
-                'fact_vectors', 'forgotten_vectors', 'fleet_learn_vectors',
+                'fact_vectors', 'forgotten_vectors', 'todo_vectors', 'fleet_learn_vectors',
                 'gateway_starts', 'load_speed', 'speed_days', 'kinds_held', 'event_counts_saved', 'mail_met', 'mail_met_left', 'meet_log', 'network_aliases', 'network_looked', 'network_outbox', 'network_pins', 'network_replies',
                 'network_sealed', 'network_taken', 'network_twins', 'person_summary_runs', 'plain_key_pass', 'proposal_evidence', 'record_changes',
                 'action_states', 'outcomes', 'outcome_links', 'outcome_reply_scan', 'done_elsewhere_judged', 'done_elsewhere_turns', 'action_effects',
