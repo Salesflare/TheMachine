@@ -267,7 +267,11 @@ class TalkApp(TalkSteps):
             return self.talk.end(args.get('id'), env, closed=args.get('closed') is True)
         if name == 'talk_line':
             with self.store.connect() as db:
-                return self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)
+                kept = self.talk.line(db, args.get('id'), args.get('role'), args.get('text'), int(time.time() * 1000), args.get('from'), args.get('to'), args.get('turn'), args.get('sound') is True)
+                open_ = self.talk.open_question(db, args.get('id')) if args.get('role') == 'assistant' else None
+            if open_:   # while the owner answers, so their yes doesn't wait for it
+                self.talk_asked_it(**open_, wait=False)
+            return kept
         if name == 'talk_ask_send':
             return self.talk_said(args.get('id'), self.talk_ask_send(args))
         if name == 'talk_send':
@@ -610,8 +614,15 @@ class TalkApp(TalkSteps):
         if not found.get('confirm') and not talk_live.subject(found):
             return {'status': 'not_asked', 'say': talk_live.SAY['not_asked']}
         picking = 'picks' in (found.get('confirm') or {})
-        with self.store.connect() as db:
-            status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda item: self.talk_draft(item['sid'], item['revision'], item.get('to')), args.get('clock'))
+        meant = {}
+        for _ in range(3):   # the small model is asked outside the database, and then all is judged again as it is by then
+            with self.store.connect() as db:
+                status, asked = self.talk.answer(db, talk_id, int(time.time() * 1000), lambda item: self.talk_draft(item['sid'], item['revision'], item.get('to')), args.get('clock'), meant)
+            if status != 'meaning':
+                break
+            meant[asked['said']] = self.talk_asked_it(**asked)
+        if status == 'meaning':   # the voice went on talking every time: nothing was approved
+            status, asked = 'no_answer', None
         LOG.info('talk live answer %s', status)
         if picking:
             return self.talk_picks_answer(status, asked)

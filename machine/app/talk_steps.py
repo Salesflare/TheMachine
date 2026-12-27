@@ -3,16 +3,22 @@ truth for todo_details, read_draft and ask_to_send. Every step goes the way its 
 with its exact revision; what the voice can't do is said before it is offered. A mixin of assistant.App through TalkApp."""
 import json
 import re
+import threading
+import time
 
 from machine.sending import doc_writes
+import model_service
 import next_actions
 from machine import readback
 from machine import talk_live
 from machine import todo_states
 from machine.cards import todo_state
 from machine.chat import chat_name, chat_person
+from machine.config import LOG
+from machine.prompts.own_question import question_answer, question_prompt
 from machine.sending import calendar_writes, linear_writes
 from machine.text import _address, clamp
+from models import small_model
 
 # A clear yes does these. Not here, and why (SCREEN_ONLY): merge (a code change to look through), handoff (a form: what
 # the teammate gets to see), finish (docs/talk-live.md has what it takes), open (a link). prepare is the to-do's Do it
@@ -22,6 +28,8 @@ SCREEN_ONLY = {'merge': 'a code change to look through first', 'handoff': 'choos
                'finish': 'the last step, which they review and press on the screen',
                'email_demo': 'an example that goes nowhere'}
 WENT, GOING = ('sent', 'done'), ('queued', 'sending', 'local_preparation', 'uncertain', 'finish_uncertain')
+CALIBRATED = ('gpt-6-luna',)  # evals/own-question/check.py: without thinking, which was slower and no better
+ASKED_SECONDS = 4  # the owner's yes waits this long at most for what the voice's last words meant; it was asked when the voice said them
 NAMED = 6   # guests and events said by name; more are counted
 
 
@@ -39,6 +47,33 @@ def bare(person):
 
 
 class TalkSteps:
+    def talk_asked_it(self, question, said, names, wait=True):
+        """Whether what the voice said last asks for this very yes, as the small model reads it. False without a clear answer in time, or
+        without a small model whose judgment was measured. names: who it goes to. wait False: only start asking."""
+        given, kept = self.__dict__.get('own_question'), self.__dict__.setdefault('questions_asked', {})   # given: a test's own
+        model = None if given else small_model(self.config)
+        if not given and (not model or model[0].rpartition('/')[2] not in CALIBRATED):
+            return False
+        prompt = question_prompt(question, said)
+        thread, got, at = kept.get((question, said)) or (None, [], 0)
+        if not thread or time.monotonic() - at > 60:
+            def ask():
+                try:
+                    got.append(given(prompt) if given else model_service.run(self.config, prompt, model[0], 'off', timeout=20, purpose='own_question'))
+                except Exception as error:  # noqa: BLE001 - no answer is no yes
+                    LOG.info('own question error=%s', type(error).__name__)
+            thread, got, at = threading.Thread(target=ask, name='own-question', daemon=True), [], time.monotonic()
+            while len(kept) >= 8:
+                kept.pop(next(iter(kept)), None)
+            kept[(question, said)] = thread, got, at
+            thread.start()
+        if not wait:
+            return False
+        waited = time.monotonic()
+        thread.join(ASKED_SECONDS)
+        LOG.info('own question %s waited_ms=%d', question_answer(got[0], names) if got else 'no answer', (time.monotonic() - waited) * 1000)
+        return bool(got) and question_answer(got[0], names)
+
     def talk_steps(self, sid):
         """This to-do's steps as its buttons show them, numbered: {'step', 'action', 'state': ready, going or sent, 'why':
         why a yes can't do it ('' when it can)}. A step that went out is never ready, whatever list the to-do is on."""
