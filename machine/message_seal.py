@@ -200,6 +200,7 @@ DERIVED_JSON = (('action_jobs', 'payload', frozenset({'kind'})), ('scheduled_sen
 # INBOX + base64(nonce, sealed, tag). Deleted once the app has read it.
 INBOX = 'mci1:'
 WORD = re.compile(r'[^\W_]+')
+NOT_ASCII = re.compile(r'[^\x00-\x7f]')
 # The Machine's own signals (its Gateway's log, its own faults): logs, not anyone's message
 SYSTEM_KINDS = ('gateway.', 'machine.')
 
@@ -645,8 +646,7 @@ class Sealer:
         text = self.open_any(text)
         if not isinstance(text, str):
             return text
-        folded = ''.join(c for c in unicodedata.normalize('NFKD', text) if not unicodedata.combining(c)).casefold()
-        return ' '.join(self._word(w) for w in WORD.findall(folded))
+        return ' '.join([self._word(w) for w in WORD.findall(folded(text))])
 
     def key_hash(self, text):
         """A short keyed hash of a text, to match it again without keeping it (an email file's key, machine/search/attachment_passages.py)."""
@@ -658,6 +658,14 @@ class Sealer:
 
     def _word(self, word):
         return base64.b32encode(hashlib.blake2b(word.encode(), key=self._index, digest_size=8).digest()).decode().rstrip('=').lower()
+
+
+def folded(text):
+    """A text without its accents, casefolded. Only what isn't ASCII is looked at a character at a time: the search's triggers
+    run this over every text a write changes, with the write lock held."""
+    if text.isascii():
+        return text.lower()
+    return NOT_ASCII.sub(lambda c: '' if unicodedata.combining(c[0]) else c[0], unicodedata.normalize('NFKD', text)).casefold()
 
 
 def is_sealed(value):

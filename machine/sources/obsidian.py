@@ -43,6 +43,7 @@ KIND = 'obsidian.note'
 PATH_MAX = 512
 TEXT_MAX = 40000
 OPS_MAX = 200
+KEEP = 25  # notes a write transaction
 NOTES_MAX = 50000
 KNOWN_PAGE = 2000
 LABEL_MAX = 80
@@ -198,6 +199,21 @@ def plan(db, account, state, ops, vault, done, now_ms):
     state.update(mode='incremental', transport=account.get('transport') or TRANSPORT, notes=count,
                  coverage='Markdown notes in the vault, less hidden folders, the trash and the folders left out.')
     return list(events.values()), changes, state
+
+
+def keep(store, account, before, state, events, changes):
+    """What `plan` made of a batch, KEEP notes a write, so nobody waits for the lock while a whole batch goes in. Each part
+    is a page of its own (Store.commit_page) with its manifest rows: after a stop the parts before it are in, the rest is
+    sent again, and the state still says the batch isn't whole. before: the state `plan` was given."""
+    hashes, kept, before = dict(changes), 0, before or {}
+    same = all(before.get(k) == state.get(k) for k in ('vault', 'connection'))  # another vault's first read isn't whole before its end
+    unfinished = {**state, 'baseline': bool(same and before.get('baseline'))}
+    for start in range(0, max(len(events), 1), KEEP):
+        part, last = events[start:start + KEEP], start + KEEP >= len(events)
+        rows = [(e['source_id'], hashes[e['source_id']]) for e in part]
+        kept += store.commit_page(account['id'], state if last else unfinished, part, empty_receipt=False, earlier=kept, more=not last,
+                                  after=lambda db, rules, left, rows=rows: write_manifest(db, account['id'], rows))
+    return kept
 
 
 def write_manifest(db, account_id, changes):

@@ -815,11 +815,12 @@ class EventsStore:
         db.execute('UPDATE checkpoints SET state=? WHERE account_id=?', (in_order(state), account))
 
     def commit_page(self, account, state, events, record_sync=True, excluded_source_ids=(), android_inbox_ids=(), history=False,
-                    empty_receipt=True, guard=None, after=None, consumed=None):
+                    empty_receipt=True, guard=None, after=None, consumed=None, earlier=0, more=False):
         # The page AND its next cursor commit together. A killed fetch replays the page. history: new rows only (machine/store/history.py).
         # guard(db): checked first, in the page's own write transaction (BEGIN IMMEDIATE); False stores nothing of the
         # page (what guard wrote itself still commits). after(db, rules, left): in the same transaction, once the page is
         # written; rules are the exclusions it was judged by, left the source ids the rules or a forgotten person left out.
+        # more: a part of a page (obsidian.keep), whose Recent syncs row comes with its last part; earlier: the signals of the parts before it.
         events = [storable(e) for e in events]  # one half emoji failed the whole page, on every try
         rules = self.exclusions.get(account)
         left, quoted = set(), []  # quoted: (messages that went, their exact ties), whose tool calls go once this commits
@@ -839,6 +840,10 @@ class EventsStore:
                 excluded_source_ids = [*excluded_source_ids, *dropped]
                 left.update(dropped)
             routine = {e['source_id'] for e in events if excluded_by_rules(keeping, e)}
+        made = {}
+        if any(e['kind'] in passages.KINDS for e in events):  # its documents are split before the page takes the write lock
+            with self.connect() as db:
+                made = passages.ahead(db, account, events, self.sealer if self.protected else None)
         # a history page's commit doesn't wait for the disk: its place is saved after it, by a commit that does, and the log is
         # in order. So a power cut that takes the page back has taken its place back too, and it is read again
         with (write_turns.unsynced_from(self.connect) if history else self.connect()) as db:
@@ -1032,8 +1037,9 @@ class EventsStore:
                     if how == 'revoked':  # revoked before it was ever read here: that it existed is kept, it never had text here
                         event_versions.tombstone(db, new_id, event, values[-1], how)
                 if event['kind'] in passages.KINDS and not event['deleted']:  # its old passages went with the update (machine/search/passages.py triggers)
-                    passages.write(db, old['id'] if old else new_id, event['title'],
-                                   passages.blocks_of(event['kind'], event['title'], event['body'], given), self.sealer if self.protected else None)
+                    sealer = self.sealer if self.protected else None
+                    passages.write(db, old['id'] if old else new_id, event['title'], passages.blocks_of(event['kind'], event['title'], event['body'], given),
+                                   sealer, passages.ready(made, event, given, sealer))
                 if not history and (not old or facts or claimed_job is not None):
                     from machine.store import inbox_state
                     inbox_state.ingest(self, db, event, old['id'] if old else new_id)
@@ -1073,12 +1079,13 @@ class EventsStore:
                 # empty_receipt False (a source that pushes, read again on its own only for its checks): a read that
                 # found nothing is still a read that worked, but no Recent syncs row, and Last sync's count stays the
                 # last one that brought something
-                quiet = not empty_receipt and not changed
+                signals = earlier + len(changed)
+                quiet = more or not empty_receipt and not signals
                 if not quiet:
-                    self.record_sync_activity(db, account, 'success', signals=len(changed))
+                    self.record_sync_activity(db, account, 'success', signals=signals)
                 self.note_first_import(db, account, state)
                 db.execute('INSERT INTO checkpoints(account_id,state,last_success,last_sync_signals) VALUES(?,?,?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state,last_success=excluded.last_success,last_sync_signals=COALESCE(excluded.last_sync_signals,last_sync_signals),error=NULL,failures=0,retry_at=NULL',
-                           (account, in_order(state), now(), None if quiet else len(changed)))
+                           (account, in_order(state), now(), None if quiet else signals))
             else:
                 # Internal cursor/retry transitions are not successful source reads.
                 db.execute('INSERT INTO checkpoints(account_id,state) VALUES(?,?) ON CONFLICT(account_id) DO UPDATE SET state=excluded.state',

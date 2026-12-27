@@ -56,11 +56,11 @@ class ObsidianApp:
                 raise OwnerError('Obsidian isn’t connected on this Machine')
             with self.store.connect() as db:
                 try:
-                    events, changes, state = obsidian.plan(db, account, checkpoint(db, account['id']), ops, vault, done, now_ms)
+                    before = checkpoint(db, account['id'])
+                    events, changes, state = obsidian.plan(db, account, before, ops, vault, done, now_ms)
                 except obsidian.Refused:
                     raise OwnerError('Your Machine keeps up to 50,000 notes from a vault') from None
-            self.store.commit_page(account['id'], state, events, empty_receipt=False,
-                                   after=lambda db, rules, left: obsidian.write_manifest(db, account['id'], changes))
+            obsidian.keep(self.store, account, before, state, events, changes)
         if events:
             LOG.info('obsidian notes=%d gone=%d left_out=%d', sum(not e['deleted'] for e in events), sum(e['deleted'] for e in events), left_out)
         return {'accepted': len(ops), 'left_out': left_out, 'stored': len(events)}

@@ -1,19 +1,26 @@
 """Obsidian notes from The Machine desktop app (machine/sources/obsidian.py, machine/app/obsidian.py): what a batch
 keeps, changed notes only, deletes, what stays out, the area a connected AI may read, untrusted marking, and that
 nothing can write to a vault."""
+import contextlib
 import hashlib
 import json
 from pathlib import Path
+import shutil
+import signal
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import time
 import types
 import unittest
+from unittest import mock
 
 from machine import ai_access
 from machine.app import ai_access as ai_app
 import machine.main as machine_main
 from machine.owner_error import OwnerError
+from machine.search import passages
 from machine.sources import obsidian as ob
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,6 +57,41 @@ class Paths(unittest.TestCase):
                 ob.parse(args, NOW_MS)
         long = ob.parse({'ops': [note('A.md', 'x' * (ob.TEXT_MAX + 50))], 'vault': 'v'}, NOW_MS)[0][0]
         self.assertEqual(len(long['text']), ob.TEXT_MAX)
+
+
+KILLED = '''
+import json, os, signal, sys, types
+sys.path[:0] = [sys.argv[1]]
+from pathlib import Path
+import machine.main as machine_main
+from machine.sources import obsidian
+from machine.store import core
+folder, at, config, writes = Path(sys.argv[2]), int(sys.argv[3]), json.loads(sys.argv[4]), [0]
+store = machine_main.Store(folder / 'events.sqlite3', protect=True)
+account, args = obsidian.app_account(config), json.loads(sys.stdin.read())
+def count(statement):
+    if statement.lstrip()[:6].upper() in ('INSERT', 'UPDATE', 'DELETE'):
+        writes[0] += 1
+        if writes[0] >= at:
+            os.kill(os.getpid(), signal.SIGKILL)
+real = store.connect
+import contextlib
+@contextlib.contextmanager
+def connect(*args, **more):
+    with real(*args, **more) as db:
+        db.set_trace_callback(count)
+        try:
+            yield db
+        finally:
+            db.set_trace_callback(None)
+store.connect = connect
+ops, left_out, vault, done = obsidian.parse(args, int(sys.argv[5]))
+before = store.checkpoint(account['id'])
+with real() as db:
+    events, changes, state = obsidian.plan(db, account, before, ops, vault, done, int(sys.argv[5]))
+obsidian.keep(store, account, before, state, events, changes)
+print(writes[0])
+'''
 
 
 class Actions(unittest.TestCase):
@@ -127,6 +169,101 @@ class Actions(unittest.TestCase):
         self.assertNotIn('Call Avery', raw)  # sealed with message protection on
         self.assertNotIn('Plan.md', raw)  # the manifest keeps hashes only
         self.assertEqual(self.app.store.events(['obsidian'], event_ids=None, kinds=['obsidian.note'], query='Avery')[0]['title'], 'Plan')
+
+    def big(self, count=60, words='first'):
+        return [note(f'N{i}.md', f'# Part {i}\n\nThe {words} words of note {i}.') for i in range(count)]
+
+    def test_a_large_batch_goes_in_a_part_at_a_time_as_one_read(self):
+        """Its notes, their passages, the manifest and one Recent syncs row are as if it went in at once."""
+        self.connect()
+        parts = []
+        real = self.app.store.commit_page
+
+        def page(account, state, events, **how):
+            parts.append((len(events), state['baseline']))
+            return real(account, state, events, **how)
+        with mock.patch.object(self.app.store, 'commit_page', page):
+            self.assertEqual(self.send(*self.big(), done=True)['stored'], 60)
+            self.send(*self.big(words='second'), {'op': 'gone', 'key': ob.key_of('Z.md')})
+        self.assertEqual(parts, [(25, False), (25, False), (10, True), (25, True), (25, True), (10, True)])
+        self.assertEqual({r['version'] for r in self.events().values()}, {2})
+        self.assertEqual(len(self.known()), 60)
+        with self.app.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute("SELECT signals FROM sync_activity WHERE account_id='obsidian' ORDER BY rowid")], [60, 60])
+            self.assertEqual(db.execute("SELECT last_sync_signals FROM checkpoints WHERE account_id='obsidian'").fetchone()[0], 60)
+            self.assertEqual(db.execute('SELECT count(DISTINCT event_id) FROM doc_passages').fetchone()[0], 60)
+            self.assertEqual(db.execute('SELECT count(*) FROM event_versions').fetchone()[0], 60)
+        self.assertEqual(self.app.store.events(['obsidian'], event_ids=None, kinds=['obsidian.note'], query='second')[0]['version'], 2)
+
+    def test_another_vaults_first_batch_is_not_whole_before_its_end(self):
+        state = {'vault': 'Old', 'connection': 'a' * 32, 'baseline': True}
+        seen = []
+        store = types.SimpleNamespace(commit_page=lambda account, state, events, **how: seen.append(state['baseline']) or len(events))
+        events = [{'source_id': str(i)} for i in range(30)]
+        ob.keep(store, {'id': 'obsidian'}, state, {**state, 'vault': 'New'}, events, [(e['source_id'], 'h') for e in events])
+        self.assertEqual(seen, [False, True])
+
+    def test_notes_are_split_before_the_lock_is_taken(self):
+        self.connect()
+        self.send(*self.big(), done=True)
+        real, seen = passages.split, []
+
+        def split(blocks, *more):
+            with contextlib.closing(sqlite3.connect(self.db_path, timeout=0)) as other:
+                other.execute('BEGIN IMMEDIATE')  # raises while a write holds the lock
+                other.execute('ROLLBACK')
+            seen.append(1)
+            return real(blocks, *more)
+        with mock.patch.object(passages, 'split', split):
+            self.send(*self.big(words='second'))
+        self.assertEqual(len(seen), 60)  # each once
+
+    def test_killed_anywhere_every_note_is_in_whole_or_not_and_the_rest_comes_in_next(self):
+        """kill -9 at many places of a batch: each note with its passages, version and manifest row, or as it was."""
+        self.connect()
+        self.send(*self.big(), done=True)
+        batch = json.dumps({'ops': self.big(words='second'), 'vault': 'Notes', 'done': False, 'connection': self.connection})
+        with contextlib.closing(sqlite3.connect(self.db_path)) as db:
+            db.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+
+        def run(folder, at):
+            return subprocess.run([sys.executable, '-W', 'ignore', '-c', KILLED, str(ROOT), folder, str(at), json.dumps(self.app.config), str(NOW_MS)],
+                                  input=batch, capture_output=True, text=True, timeout=120)
+
+        def state(folder):
+            """{note: (version, its manifest hash, its passages' text)}, and whether every one of them agrees."""
+            store = machine_main.Store(Path(folder) / 'events.sqlite3', protect=True)
+            with store.connect() as db:
+                self.assertEqual(db.execute('PRAGMA quick_check').fetchone()[0], 'ok')
+                hashes = dict(db.execute('SELECT key,hash FROM obsidian_notes').fetchall())
+                rows = {r['source_id']: r for r in db.execute('SELECT id,source_id,body,version FROM events').fetchall()}
+                out = {}
+                for key, r in rows.items():
+                    text = ' '.join(p['text'] for p in db.execute('SELECT text FROM doc_passages WHERE event_id=? ORDER BY seq', (r['id'],)).fetchall())
+                    said = 'second' if 'second' in r['body'] else 'first'
+                    self.assertIn(f'The {said} words', text)
+                    self.assertEqual(hashes[key], hashlib.sha256(r['body'].encode()).hexdigest()[:16])
+                    self.assertEqual(r['version'], 2 if said == 'second' else 1)
+                    out[key] = said
+                return out, [r[0] for r in db.execute("SELECT signals FROM sync_activity WHERE account_id='obsidian' ORDER BY rowid")]
+        with tempfile.TemporaryDirectory() as folder:
+            def copy(name):
+                shutil.copytree(self.db_path.parent, Path(folder) / name)
+                return str(Path(folder) / name)
+            whole = copy('whole')
+            done = run(whole, 10 ** 9)
+            self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+            count = int(done.stdout.split()[-1])
+            found = set()
+            for at in (1, count // 5, count * 2 // 5, count // 2, count * 4 // 5, count):
+                place = copy(str(at))
+                self.assertEqual(run(place, at).returncode, -signal.SIGKILL, at)
+                notes, synced = state(place)
+                self.assertEqual((len(notes), synced), (60, [60]), at)
+                found.add(sum(said == 'second' for said in notes.values()))
+                self.assertEqual(run(place, 10 ** 9).returncode, 0)  # sent again, as the manifest says
+                self.assertEqual(set(state(place)[0].values()), {'second'}, at)
+            self.assertEqual(found, {0, 25, 50})
 
     def test_deletes_and_renames_go_and_the_manifest_follows(self):
         self.connect()
