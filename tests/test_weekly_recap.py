@@ -87,6 +87,18 @@ class WeeklyRecap(unittest.TestCase):
         self.assertEqual([m['action'] for m in sent], ['send'])
         return sent
 
+    def test_no_recap_on_the_day_it_was_set_up_nor_at_night(self):
+        friday = dt.datetime.fromisoformat(FRIDAY)
+        none = lambda *a: self.fail('nothing to tell yet')
+        with self.store.connect() as db:
+            db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", ((friday - dt.timedelta(hours=1)).isoformat(),))
+        self.assertIsNone(self.app.recap_step(current=friday, sender=none))
+        with self.store.connect() as db:
+            db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", ((friday - dt.timedelta(days=2)).isoformat(),))
+        night = friday.astimezone(timeutil.local_tz()).replace(hour=23, minute=30)
+        self.assertIsNone(self.app.recap_step(current=night.astimezone(dt.timezone.utc), sender=none))
+        self.send()
+
     def send_before(self):
         """A recap as sent before the page: each choice was its own message (556, 557, ...) with its own buttons."""
         self.send()
