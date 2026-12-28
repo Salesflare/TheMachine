@@ -3,7 +3,7 @@
   {
    "start": "2026-12-21",
    "end": "2026-12-27",
-   "summary": "Ask me to repeat it turns chat requests into routines. Replies show what they answer puts quoted messages above chat replies.",
+   "summary": "Ask me to repeat it lets you turn a request in any chat into a routine. Work chats under Work sorts Inbox conversations by what they’re about.",
    "highlights": [
     {
      "title": "Ask me to repeat it",
@@ -15,12 +15,13 @@
      ]
     },
     {
-     "title": "Replies show what they answer",
-     "text": "A chat reply that quotes a message now shows it on top, as in WhatsApp.",
+     "title": "Work chats under Work",
+     "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
      "app": "conversations",
      "help": "inbox",
      "refs": [
-      "o3434"
+      "o3422",
+      "o3415"
      ]
     },
     {
@@ -44,6 +45,48 @@
     }
    ],
    "added": [
+    {
+     "text": "Talk can approve a step by voice",
+     "day": "2026-12-27",
+     "refs": [
+      "o3942"
+     ]
+    },
+    {
+     "text": "Self-hosted users can invite guests to calendar events from a to-do",
+     "day": "2026-12-27",
+     "refs": [
+      "o3942"
+     ]
+    },
+    {
+     "text": "Documents can find their project by meaning (off by default)",
+     "day": "2026-12-27",
+     "refs": [
+      "o3942"
+     ]
+    },
+    {
+     "text": "ChatGPT and Claude chat history can be saved (off by default, per-site switch)",
+     "day": "2026-12-27",
+     "refs": [
+      "o3942"
+     ]
+    },
+    {
+     "text": "Google Docs can be read through Connections with an existing Google sign-in",
+     "day": "2026-12-27",
+     "refs": [
+      "o3935"
+     ]
+    },
+    {
+     "text": "Ask can find messages by speaker, time, and nearby chat context (off by default)",
+     "day": "2026-12-27",
+     "refs": [
+      "o3939"
+     ]
+    },
     {
      "text": "Adding instructions to running to-dos is available on the page, but off by default",
      "day": "2026-12-26",
@@ -221,9 +264,7 @@
      "day": "2026-12-21",
      "refs": [
       "o3434"
-     ],
-     "app": "conversations",
-     "help": "inbox"
+     ]
     },
     {
      "text": "Desktop recording offers to record Zoom meetings hosted by someone else",
@@ -238,7 +279,9 @@
      "refs": [
       "o3422",
       "o3415"
-     ]
+     ],
+     "app": "conversations",
+     "help": "inbox"
     },
     {
      "text": "Rankshift data can appear in Pages and chat; AI visibility is off by default",
@@ -284,6 +327,90 @@
     }
    ],
    "improved": [
+    {
+     "text": "Ask gives shorter plans and never leaves an answer blank",
+     "day": "2026-12-27",
+     "refs": [
+      "o3946"
+     ]
+    },
+    {
+     "text": "Ask answers questions about a person faster",
+     "day": "2026-12-27",
+     "refs": [
+      "o3945"
+     ]
+    },
+    {
+     "text": "Shared documents appear before personal notes in meaning-based results",
+     "day": "2026-12-27",
+     "refs": [
+      "o3945"
+     ]
+    },
+    {
+     "text": "Search shows word matches right away and handles full questions faster",
+     "day": "2026-12-27",
+     "refs": [
+      "o3944"
+     ]
+    },
+    {
+     "text": "Browser history searches rank results from the pages you visited",
+     "day": "2026-12-27",
+     "refs": [
+      "o3944"
+     ]
+    },
+    {
+     "text": "Signing in to an AI service happens inside the app",
+     "day": "2026-12-27",
+     "refs": [
+      "o3935"
+     ]
+    },
+    {
+     "text": "Talk understands “tomorrow” as the next day and accepts approval only for the question asked",
+     "day": "2026-12-27",
+     "refs": [
+      "o3935"
+     ]
+    },
+    {
+     "text": "Coding chats are read in full, even when they’re long",
+     "day": "2026-12-27",
+     "refs": [
+      "o3935"
+     ]
+    },
+    {
+     "text": "Unnamed chats show who’s in them, and WhatsApp polls show what was voted for",
+     "day": "2026-12-27",
+     "refs": [
+      "o3935"
+     ]
+    },
+    {
+     "text": "WhatsApp HD photos and videos appear at full quality, with replies and captions in place",
+     "day": "2026-12-27",
+     "refs": [
+      "o3933"
+     ]
+    },
+    {
+     "text": "Splitting or rejoining a project shows the change right away",
+     "day": "2026-12-27",
+     "refs": [
+      "o3933"
+     ]
+    },
+    {
+     "text": "To-do chats open faster and still work when OpenClaw is off",
+     "day": "2026-12-27",
+     "refs": [
+      "o3933"
+     ]
+    },
     {
      "text": "Running to-dos receive every new message in order, with its reply and files",
      "day": "2026-12-26",
@@ -622,6 +749,27 @@
     }
    ],
    "fixed": [
+    {
+     "text": "Calls no longer appear twice after reinstalling the phone app",
+     "day": "2026-12-27",
+     "refs": [
+      "o3935"
+     ]
+    },
+    {
+     "text": "Ask holds back bank account numbers from messages that say they changed",
+     "day": "2026-12-27",
+     "refs": [
+      "o3939"
+     ]
+    },
+    {
+     "text": "Approved final steps are no longer repeated after an interrupted run",
+     "day": "2026-12-27",
+     "refs": [
+      "o3939"
+     ]
+    },
     {
      "text": "Clicks inside embedded forms no longer repeat after a delay",
      "day": "2026-12-26",
@@ -1040,6 +1188,7 @@
     }
    ],
    "releases": [
+    "release-20261227-2039",
     "release-20261226-1957",
     "release-20261226-0518",
     "release-20261224-2218",
