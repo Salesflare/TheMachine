@@ -1262,7 +1262,7 @@ class ChangesKept(unittest.TestCase):
         self.assertEqual(self.LATER - later, set(), 'kept now, or gone: take it out of LATER')
         self.assertGreaterEqual(kept, 44)  # the Graph's writers, seen
         # the import's Undo statements (4), a summary's dismissed suggestion and Delete permanently (2), the sandbox's
-        # skills (1), a deletion of details and their table given up (3), and look-ups that were another company's, hold nothing or
+        # skills (1), a deletion of details and their table given up (3), the day of a job move (1), and look-ups that were another company's, hold nothing or
         # only lose a link or a date (6); a new exemption is counted here on purpose
         self.assertEqual(exempt, 17)
 
