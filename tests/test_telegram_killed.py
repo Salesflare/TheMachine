@@ -18,7 +18,8 @@ from machine import main as machine_main
 from machine.delivery import telegram_bot as bot
 
 ALL = bool(os.environ.get('ALL'))
-QUIET = .5   # seconds nothing happens before a scenario is over
+QUIET = .5   # seconds nothing happens before a scenario is over, once the app has read Telegram and owes no answer (Case.busy)
+GOING = 2    # the same while an answer is on its way: it may stay so for good, when Telegram's word on it never came
 MOST = 20    # and how long one may take
 DRAFT = 'Friday at ten works. ALPHA'
 MISSING = re.compile(r'lost: .* 0x|0 mails|0 answers|asked 0x')
@@ -31,7 +32,7 @@ class Case:
         self.folder = tempfile.TemporaryDirectory(prefix='telegram-killed-')
         self.root = Path(self.folder.name)
         self.address, self.close = rig.telegram()
-        self.pid, self.update, self.number = None, 0, 200
+        self.pid, self.update, self.number, self.polls = None, 0, 200, 0
         self.token = rig.OURS if kind == 'own' else rig.THEIRS
         settings = self.root / 'openclaw.json'
         settings.write_text(json.dumps({'channels': {'telegram': {'botToken': rig.THEIRS}}}))
@@ -69,6 +70,7 @@ class Case:
 
     # the app
     def start(self, kill=0):
+        self.polls = self.polled()
         self.pid = rig.start(self.root, self.address, self.config, kill)
 
     def ended(self):
@@ -91,6 +93,16 @@ class Case:
         found = rig.control(self.address)
         return found['bots'].get(self.token) or {'news': [], 'messages': {}}, len([c for c in found['calls'] if c[1] != 'getUpdates'])
 
+    def polled(self):
+        return rig.control(self.address)['calls'].count([self.token, 'getUpdates'])
+
+    def busy(self):
+        """On a busy computer a silence says little: the app may not have read anything since its start, or still have a message to answer."""
+        return self.polled() == self.polls or bool(self.rows("SELECT 1 FROM telegram_said WHERE machine_wrote IS NULL OR state='owed'"))
+
+    def going(self):
+        return bool(self.rows("SELECT 1 FROM telegram_said WHERE state='sending'"))
+
     def settled(self):
         """Until nothing happens any more: 9 when it was killed first."""
         until, still, last = time.time() + MOST, time.time(), None
@@ -102,7 +114,7 @@ class Case:
             now = (points, calls, len(mine['news']))
             if now != last:
                 last, still = now, time.time()
-            elif time.time() - still > QUIET and not mine['news']:
+            elif time.time() - still > QUIET and not mine['news'] and not self.busy() and (time.time() - still > GOING or not self.going()):
                 return None
             time.sleep(.03)
         raise AssertionError('it never became quiet')
