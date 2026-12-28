@@ -3,7 +3,7 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, what is under warranty, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/manuals.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
 **Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
@@ -21,6 +21,17 @@ Your Machine finds the orders, invoices, receipts, parcels and warranties in you
 Press a line to see what is known about it and which email says it. Its files open from there too.
 
 At first your Machine reads the past year a little at a time, the last two months first. On your own ChatGPT plan that takes a day or two, on Included AI a few weeks. The page says how far it came and when the rest is there.
+
+## What you add yourself
+
+Open something you bought to add what no email says:
+
+- **Add warranty or serial number**: the last day of the warranty, the serial number, and the warranty or receipt itself as a PDF or a photo. The file stays with the purchase.
+- **It arrived**: for a parcel no email says arrived. A return or warranty term that starts at the delivery starts then.
+- **Put with a purchase**: a parcel or warranty that stands on its own goes with what you bought around that time.
+- **Separate**: an email that is about something else gets its own line.
+
+**Undo** takes each of them back.
 
 ## Manuals
 

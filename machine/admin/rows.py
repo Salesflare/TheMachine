@@ -35,7 +35,7 @@ MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
 A_YEAR = {'week': 52, 'month': 12, 'quarter': 4, 'halfyear': 2, 'year': 1}
 GAPS = (('week', 6, 8), ('month', 26, 35), ('quarter', 85, 97), ('halfyear', 175, 190), ('year', 350, 380))  # days between payments
 FIELDS = ('supplier', 'total', 'currency', 'bought_on', 'side', 'items', 'return_by', 'warranty_until', 'serial', 'paid', 'plan', 'period', 'price',
-          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'manual')  # what the owner can set
+          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'manual', 'arrived', 'files', 'unfile')  # what the owner can set
 CORRECTIONS = ('set', 'apart', 'with', 'not')
 
 
@@ -469,11 +469,11 @@ def _mark(db, events):
 
 def take_back(db, said_id):
     """Undo of a correction: what the messages say stands again. Returns the refs to work out again (settle), [] when it is no more."""
-    held = db.execute('SELECT event_id FROM admin_said WHERE id=?', (said_id,)).fetchone()
+    held = db.execute('SELECT event_id,what_kind,said FROM admin_said WHERE id=?', (said_id,)).fetchone()
     if not held:
         return []
     db.execute('DELETE FROM admin_said WHERE id=?', (said_id,))
-    return _mark(db, [held['event_id']])
+    return _mark(db, [held['event_id'], *([json.loads(held['said'])['event']] if held['what_kind'] == 'with' else [])])  # both sides stand apart again
 
 
 def refs(db, said_id):
@@ -484,6 +484,16 @@ def refs(db, said_id):
 def _said(db, papers):
     return [dict(r) | {'said': json.loads(r['said'])} for r in db.execute(
         'SELECT id,row_id,event_id,what_kind,said FROM admin_said WHERE event_id IN (SELECT value FROM json_each(?)) ORDER BY id', (json.dumps(sorted({p['event'] for p in papers})),))]
+
+
+def _arrived(row, day):
+    for i in row.get('parcels', ()):
+        if i.get('state') not in lines.OVER:
+            i.update(state='delivered', delivered_on=day, by='owner')
+    for what, term in (('return', 'return_days'), ('warranty', 'warranty_months')):
+        k = row.get(what)
+        if k and not k.get('day') and k.get(term):
+            k['day'] = (_day(day) + dt.timedelta(days=k[term]) if what == 'return' else months_on(_day(day), k[term])).isoformat()
 
 
 def _put_right(rows, said):
@@ -511,7 +521,9 @@ def _put_right(rows, said):
                 row['next'] = {'day': value, 'how': 'owner'}
             elif field == 'serial':  # {item's place: number}
                 for n, serial in value.items() if isinstance(value, dict) else ():
-                    if str(n).isdigit() and int(n) < len(row.get('items', ())):
+                    if not row.get('items'):
+                        row['serial'] = flat(serial, 40)
+                    elif str(n).isdigit() and int(n) < len(row['items']):
                         row['items'][int(n)]['serial'] = flat(serial, 40)
             elif field == 'mine':  # an invoice from a new sender the owner says is theirs
                 row.pop('unconfirmed', None)
@@ -519,6 +531,12 @@ def _put_right(rows, said):
                 for item in row.get('items', ()):
                     if isinstance(value, dict) and item['name'] == value.get('name'):
                         item['manual'] = {k: v for k, v in value.items() if k != 'name'}
+            elif field == 'arrived':  # the parcels that were still coming; a term from the delivery has its day now
+                _arrived(row, value)
+            elif field == 'files':  # the owner's own (own.py)
+                row['files'] = [*row.get('files', ()), *value]
+            elif field == 'unfile':
+                row['files'] = [f for f in row.get('files', ()) if f['id'] != value]
             elif field == 'choice':  # Keep or Cancel (subs.py)
                 row['choice'] = value
             elif field.startswith('hide_'):  # taken off one section of the page (lines.py)
@@ -527,7 +545,7 @@ def _put_right(rows, said):
                 row['paid'] = {'on': flat(value, 10), 'how': 'owner'} if value else None
             else:
                 row[field] = value
-        if known := {f for f in c['said'] if f not in ('mine', 'choice', 'manual') and not f.startswith('hide_')}:
+        if known := {f for f in c['said'] if f not in ('mine', 'choice', 'manual', 'arrived', 'files', 'unfile') and not f.startswith('hide_')}:
             row['set'] = sorted({*row.get('set', ()), *known})
     return moved
 

@@ -10,7 +10,7 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import feature_flags, kinds, locale_prefs, openclaw_cli
-from machine.admin import find, late, lines, manuals, pace, page, papers, rows, shop, sieve, subs
+from machine.admin import find, late, lines, manuals, own, pace, page, papers, rows, shop, sieve, subs
 from machine.config import LOG
 from machine.learning import memory_use
 from machine.owner_error import OwnerError
@@ -195,6 +195,7 @@ class AdminApp:
         papers.new_day(db, today)
         subs.seed(db)
         rows.passed(db, today)
+        own.sweep(db, self.config)
 
     def admin_ask(self, text, usage=None, small=False):
         """The background model's answer; small: the small model's of the same sign-in (models.small_model), when it has one."""

@@ -7,7 +7,7 @@ import datetime as dt
 import json
 
 from machine import owner_name
-from machine.admin import find, lines, manuals, papers, rows, sieve, subs
+from machine.admin import find, lines, manuals, own, papers, rows, sieve, subs
 from machine.routines import subscriptions
 from machine.admin.checks import plain
 from machine.graph import core as graph
@@ -33,8 +33,8 @@ def _day(value):
 def _view(row_id, row):
     """What the page shows of a row: what its messages say, and which message says it."""
     keep = ('supplier', 'number', 'bought_on', 'bought_by', 'items', 'parcels', 'total', 'currency', 'paid', 'refunds', 'canceled', 'return', 'warranty',
-            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set')
-    return {'id': row_id, **{k: row[k] for k in keep if row.get(k)}}
+            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set', 'files', 'serial')
+    return {'id': row_id, **{k: row[k] for k in keep if row.get(k)}, **({'loose': True} if own.loose(row) else {})}
 
 
 def _read(db, ids):
@@ -135,12 +135,13 @@ def again(app, refs, today):
             return
 
 
-def change(app, row_id, said, stamp):
-    """Keep a correction and work its row out again. {'undo': its id}, or {} when the row is no more."""
-    kind = 'not' if said is None else 'set'
+def change(app, row_id, said, stamp, kind='set'):
+    """Keep a correction and work its row out again. {'undo': its id}, or {} when the row is no more. said: None (not theirs), a dict, or a
+    function of the database that keeps it and gives its id."""
+    kind = 'not' if said is None else kind
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        kept = rows.correct(db, row_id, kind, said, stamp)
+        kept = said(db) if callable(said) else rows.correct(db, row_id, kind, said, stamp)
         refs = rows.refs(db, kept) if kept else []
     if kept:
         again(app, refs, stamp[:10])
@@ -187,6 +188,22 @@ def act(app, args, stamp):
         return {'done': done, **({'undo': row_id} if done and op == 'off' else {})}
     if op == 'off' and args.get('kind') in (*lines.KINDS, 'subs', 'all'):
         return change(app, row_id, None if args['kind'] == 'all' else {'hide_' + args['kind']: True}, stamp)
+    if op == 'details':
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            said = own.details(db, row_id, args, stamp[:10])
+        return change(app, row_id, said, stamp) if said else {}
+    if op == 'near':
+        with app.store.connect() as db:
+            return {'rows': own.near(db, row_id, papers.areas(app.config.get('accounts') or []))}
+    if op == 'join':
+        return change(app, row_id, lambda db: own.join(db, row_id, str(args.get('with') or '')[:80], stamp), stamp)
+    if op == 'apart' and isinstance(args.get('event'), int):
+        return change(app, row_id, {'event': args['event']}, stamp, 'apart')
+    if op == 'arrived':
+        return change(app, row_id, {'arrived': stamp[:10]}, stamp)
+    if op == 'unfile':
+        return change(app, row_id, lambda db: own.unfile(db, row_id, str(args.get('file')), stamp), stamp)
     if op == 'mine':
         return change(app, row_id, {'mine': True}, stamp)
     if op == 'until' and args.get('field') in (RETURN, WARRANTY):

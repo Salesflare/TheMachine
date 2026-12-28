@@ -282,6 +282,24 @@ def remove(db, config, suggestion_id, file_id):
     return {'removed': True}
 
 
+def keep(db, draft, ids, decision_id):
+    """Uploads under a form's draft key that something other than a to-do keeps from now on (a purchase: machine/admin/own.py), until drop()."""
+    if not DRAFT.fullmatch('new:' + str(draft)):
+        raise ValueError(draft)
+    rows = check(db, 'new:' + str(draft), ids)
+    bind(db, decision_id, rows)
+    return [{'id': r['id'], 'name': r['name']} for r in rows]
+
+
+def drop(db, config, decision_id, but=()):
+    """The files kept under this, except these: gone, with their bytes."""
+    gone = [r['id'] for r in db.execute('SELECT id FROM chat_files WHERE decision_id=?', (decision_id,)) if r['id'] not in but]
+    for file_id in gone:
+        db.execute('DELETE FROM chat_files WHERE id=?', (file_id,))
+        (folder(config) / file_id).unlink(missing_ok=True)
+    return len(gone)
+
+
 def listed(db, decision_ids):
     """{decision id: [{id, name, type, size}]} for the chat."""
     out = {}
