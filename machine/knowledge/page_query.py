@@ -18,7 +18,7 @@ import time
 
 import timeutil
 from i18n import t
-from machine import folding, kinds, mail_senders, names, todo_states
+from machine import folding, kinds, names, todo_states
 from machine.knowledge import page_kept
 from machine.graph import core as graph
 from machine.graph import describe, positions, tally
@@ -711,7 +711,7 @@ class Desk:
         meta, mine = r['metadata'] or {}, own_message(r, self.app.store.owner_user_ids)
         node = db.execute("SELECT n.id,n.name,(SELECT o.name FROM graph_nodes o WHERE o.kind='org' AND o.id=json_extract(n.info,'$.org')) org FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE g.event_id=? AND n.kind='person' AND g.direct=1 LIMIT 2", (r['id'],)).fetchall()
         group = str(meta.get('chat_name') or meta.get('chat') or '') if meta.get('chat_kind') not in (None, 'dm') or meta.get('group') else ''
-        to = ', '.join(mail_senders.recipients(meta.get('to'))) or str(meta.get('chat_name') or '')
+        to = str(meta.get('to') if isinstance(meta.get('to'), str) else ', '.join(map(str, meta.get('to') or ())) or meta.get('chat_name') or '')
         who = to if mine else living_pages.sender(r)
         who = tally.clean_name(node[0]['name']) if len(node) == 1 and not group else tally.clean_name(re.sub(r'\s{0,9}<[^>]{0,300}>', '', who).strip(' "') or who)
         at = page_work.local(r)
