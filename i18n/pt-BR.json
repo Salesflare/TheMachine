@@ -11352,7 +11352,7 @@
   "one": "{} alteração aguardando envio.",
   "other": "{} alterações aguardando envio."
  },
- "{} channel": "{} canal",
+ "{} channel": "Canal do {}",
  "{} characters left for the personal line": "{} caracteres restantes para a linha pessoal",
  "{} checked": "{} verificados",
  "{} client threads": {
@@ -11539,7 +11539,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} mostra apenas os números mais recentes de “{1}”, então não há um período anterior para comparar.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} será excluído de vez, com seus movimentos. As mensagens e pessoas ficam.",
  "{} goes to": "{} vai para",
- "{} group": "{} grupo",
+ "{} group": "Grupo do {}",
  "{} guests": {
   "one": "{} convidado",
   "other": "{} convidados"
