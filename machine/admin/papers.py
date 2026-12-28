@@ -62,7 +62,8 @@ QUEUE_INDEXES = (  # after the columns a later version added
 GONE = ("DELETE FROM admin_buys WHERE id IN (SELECT row_id FROM admin_uses WHERE event_id={who}.id); "
         "DELETE FROM admin_contracts WHERE id IN (SELECT row_id FROM admin_uses WHERE event_id={who}.id); "
         "INSERT OR IGNORE INTO admin_state(name,value) SELECT 'again:'||r.ref_key,'' FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id "
-        "WHERE p.event_id={who}.id AND r.ref_key GLOB '[st]:*'; "
+        "WHERE (p.event_id={who}.id OR p.event_id IN (SELECT o.event_id FROM admin_uses u JOIN admin_uses o ON o.row_id=u.row_id WHERE u.event_id={who}.id)) "
+        "AND r.ref_key GLOB '[st]:*'; "  # also of what the owner put with it, from another supplier
         # a correction holds on to another message of its row, and goes with the last one
         "UPDATE admin_said SET event_id=(SELECT min(u.event_id) FROM admin_uses u WHERE u.row_id=admin_said.row_id AND u.event_id<>{who}.id) "
         "WHERE event_id={who}.id AND what_kind<>'apart'; DELETE FROM admin_said WHERE event_id={who}.id OR event_id IS NULL; "
@@ -117,6 +118,9 @@ PERIODS = ('week', 'month', 'quarter', 'halfyear', 'year')
 
 def ensure(db):
     from machine.admin import lines  # it reads this module's state
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='admin_event_gone' AND instr(sql,'admin_uses o')=0").fetchone():  # as version 31 made them
+        db.execute('DROP TRIGGER IF EXISTS admin_event_deleted')
+        db.execute('DROP TRIGGER IF EXISTS admin_event_gone')
     for sql in SCHEMA + TRIGGERS + lines.SCHEMA:
         db.execute(sql)
     held = {r[1] for r in db.execute('PRAGMA table_info(admin_queue)')}
