@@ -82,6 +82,11 @@ class DeletedTests(test_living_pages.Living):
                     page_gone.table(block, {1})
                 self.assertEqual(block['rows'], [])
 
+    def test_a_table_that_found_nothing_stays_as_it_is(self):
+        block = dict(find='what the garden architects ask', title='Quotes', rows=[], sources=[], read=dict(n=7), missing='Quotes')  # n: what it looked in
+        self.assertFalse(page_gone.table(block, {1}))
+        self.assertEqual(block['title'], 'Quotes')
+
     def test_another_message_changes_nothing(self):
         self.change()
         before = self.stored()

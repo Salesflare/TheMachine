@@ -26,7 +26,7 @@ def read_from(page):
 def table(b, lost):
     """A table read from messages without the rows that rest on a lost one, also when a row rests on others too: which words came from which isn't known. Whether it changed."""
     known, rests, rows = read_from({'blocks': [b]}), b.get('rests') or [], b.get('rows') or []
-    unsure = 'used' not in b and ((b.get('read') or {}).get('n') or 0) > len(known)  # from before all its messages were kept with it
+    unsure = bool(rows) and 'used' not in b and ((b.get('read') or {}).get('n') or 0) > len(known)  # from before all its messages were kept with it
     if not known & lost and not unsure:
         return False
     each = len(rests) == len(rows) and not unsure and known & lost <= {i for ids in rests for i in whole(ids)}
