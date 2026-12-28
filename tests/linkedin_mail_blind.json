@@ -1,0 +1,3601 @@
+[
+ {
+  "language": "en",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Harriet Colborne",
+    "company": "Tidewell Marine",
+    "link": "https://www.linkedin.com/in/harriet-colborne"
+   },
+   {
+    "id": "p2",
+    "name": "Marcus Yelland",
+    "company": "Brightfern Energy",
+    "link": null
+   },
+   {
+    "id": "p3",
+    "name": "Marcus Yelland",
+    "company": "Copperlane Studios",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Priya Ramanathan",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Owen Thackray",
+    "company": "Quillstone Partners",
+    "link": "https://www.linkedin.com/in/owen-thackray-7b2201"
+   },
+   {
+    "id": "p6",
+    "name": "Deborah Linfoot",
+    "company": "Quillstone Partners",
+    "link": null
+   },
+   {
+    "id": "p7",
+    "name": "Tom",
+    "company": "Harrow & Vance Joinery",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "accepted",
+    "day": "2026-10-04",
+    "name": "Harriet Colborne",
+    "link": "harriet-colborne",
+    "headline": "Head of Operations at Tidewell Marine",
+    "from": "Harriet Colborne via LinkedIn",
+    "suggested": [
+     [
+      "Owen Thackray",
+      "owen-thackray-7b2201",
+      "Partner at Quillstone Partners"
+     ],
+     [
+      "Deborah Linfoot",
+      "deborah-linfoot-40a",
+      "Office Manager at Quillstone Partners"
+     ],
+     [
+      "Callum Prewitt",
+      "callumprewitt",
+      "Naval architect"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-06",
+    "name": "Marcus Yelland",
+    "link": "marcus-yelland-19",
+    "headline": "Creative Director, Copperlane Studios",
+    "from": "Marcus Yelland via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-09",
+    "name": "Priya Ramanathan",
+    "link": "priya-ramanathan-ds",
+    "headline": "Data Scientist at Lowmoor Analytics",
+    "from": "Priya Ramanathan via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-12",
+    "name": "Owen Thackray",
+    "link": "owen-thackray-fencing",
+    "headline": "Owner, Thackray Fencing | ex-Quillstone Partners",
+    "from": "Owen Thackray via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-15",
+    "name": "Tom Ashdown",
+    "link": "tom-ashdown-1b",
+    "headline": "Joiner at Harrow & Vance Joinery",
+    "from": "Tom Ashdown via LinkedIn",
+    "suggested": [
+     [
+      "Marcus Yelland",
+      "myelland",
+      "Grid engineer at Brightfern Energy"
+     ],
+     [
+      "Lena Gorringe",
+      "lena-gorringe",
+      ""
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-02",
+    "name": "Harriet Colborne",
+    "link": "harriet-colborne",
+    "headline": "COO at Tidewell Marine",
+    "from": "Harriet Colborne via LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0,
+     5
+    ],
+    "title": "COO",
+    "company": "Tidewell Marine",
+    "connected": "2026-10-04"
+   },
+   "p3": {
+    "mails": [
+     1
+    ],
+    "title": "Creative Director",
+    "company": "Copperlane Studios",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "en",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Siobhán Kerrigan",
+    "company": "Larkmoor Foods",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Daniel Osterley",
+    "company": "Penhallow Insurance",
+    "link": "https://www.linkedin.com/in/daniel-osterley-3390/"
+   },
+   {
+    "id": "p3",
+    "name": "Grace Umeadi",
+    "company": "Northquay Robotics",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Rebecca Stainforth",
+    "company": "Vellum & Oak",
+    "link": "https://www.linkedin.com/in/beccastainforth"
+   },
+   {
+    "id": "p5",
+    "name": "Jonah Pickersgill",
+    "company": null,
+    "link": "https://www.linkedin.com/in/jonah-pickersgill"
+   },
+   {
+    "id": "p6",
+    "name": "Neil Abbotson",
+    "company": "Farrowgate Logistics",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "accepted",
+    "day": "2026-11-18",
+    "name": "Daniel Osterley",
+    "link": "daniel-osterley-3390",
+    "headline": "Building something new. Formerly Penhallow Insurance.",
+    "from": "Daniel Osterley via LinkedIn",
+    "suggested": [
+     [
+      "Grace Umeadi",
+      "graceumeadi",
+      "Robotics engineer at Northquay Robotics"
+     ],
+     [
+      "Neil Abbotson",
+      "neil-abbotson-8",
+      "Transport Planner at Farrowgate Logistics"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-22",
+    "name": "Daniel Osterley",
+    "link": "daniel-osterley-3390",
+    "headline": "Claims Director at Penhallow Insurance",
+    "from": "Daniel Osterley via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-01",
+    "name": "Siobhan Kerrigan",
+    "link": "siobhankerrigan",
+    "headline": "Larkmoor Foods - Senior Buyer",
+    "from": "Siobhan Kerrigan via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-03",
+    "name": "Rebecca Hollis",
+    "link": "beccastainforth",
+    "headline": "Bookbinder and founder at Vellum & Oak",
+    "from": "Rebecca Hollis via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-20",
+    "name": "Neil Abbotson",
+    "link": "neil-abbotson-music",
+    "headline": "Piano teacher | Accompanist | Sunday cricketer",
+    "from": "Neil Abbotson via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-21",
+    "name": "Jonah Pickersgill",
+    "link": "jonah-pickersgill",
+    "headline": "",
+    "from": "Jonah Pickersgill via LinkedIn",
+    "suggested": [
+     [
+      "Rebecca Hollis",
+      "beccastainforth",
+      "Bookbinder and founder at Vellum & Oak"
+     ],
+     [
+      "Asha Winterbourne",
+      "asha-winterbourne",
+      "Recruiter at Plumtree Talent"
+     ],
+     [
+      "Rory Dunmallet",
+      "rorydunmallet",
+      "Helping small teams do big things"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-05",
+    "name": "Grace",
+    "link": "grace-u-77",
+    "headline": "Northquay Robotics",
+    "from": "Grace via LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     2
+    ],
+    "title": "Senior Buyer",
+    "company": "Larkmoor Foods",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     0,
+     1
+    ],
+    "title": null,
+    "company": null,
+    "connected": "2026-11-18"
+   },
+   "p4": {
+    "mails": [
+     3
+    ],
+    "title": "Bookbinder and founder",
+    "company": "Vellum & Oak",
+    "connected": null
+   },
+   "p5": {
+    "mails": [
+     5
+    ],
+    "title": null,
+    "company": null,
+    "connected": "2026-10-21"
+   }
+  }
+ },
+ {
+  "language": "nl",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Sanne Verhulst",
+    "company": "Zilverduin Techniek",
+    "link": "https://www.linkedin.com/in/sanne-verhulst-4a81b2193"
+   },
+   {
+    "id": "p2",
+    "name": "Joris van den Eynde",
+    "company": "Brouwerij De Kromme Linde",
+    "link": null
+   },
+   {
+    "id": "p3",
+    "name": "Maaike Terpstra",
+    "company": "Gemeente Oosterwolde aan Zee",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Bart Hoekstra",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Lotte Wijngaarden",
+    "company": "Kiemkracht Advies",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Ruben Callebaut",
+    "company": "Transport Vlasmeer",
+    "link": "https://www.linkedin.com/in/rubencallebaut"
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-09-14",
+    "name": "Joris Van den Eynde",
+    "link": "joris-van-den-eynde-bier",
+    "headline": "Zaakvoerder bij Brouwerij De Kromme Linde",
+    "from": "Joris Van den Eynde via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-09-16",
+    "name": "Bart Hoekstra",
+    "link": "bart-hoekstra-55",
+    "headline": "Accountmanager bij Polderlicht Media",
+    "from": "Bart Hoekstra via LinkedIn",
+    "suggested": [
+     [
+      "Sanne Verhulst",
+      "sanne-verhulst-4a81b2193",
+      "Projectleider bij Zilverduin Techniek"
+     ],
+     [
+      "Lotte Wijngaarden",
+      "lottewijngaarden",
+      "Adviseur bij Kiemkracht Advies"
+     ],
+     [
+      "Dirk Oudshoorn",
+      "dirk-oudshoorn",
+      "Zzp'er in de bouw"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-21",
+    "name": "Lotte Wijngaarden",
+    "link": "lotte-wijngaarden-zorg",
+    "headline": "Verpleegkundige | Zorggroep Het Hoge Veer",
+    "from": "Lotte Wijngaarden via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-09-30",
+    "name": "Ruben Callebaut",
+    "link": "rubencallebaut",
+    "headline": "Planner bij Transport Vlasmeer",
+    "from": "Ruben Callebaut via LinkedIn",
+    "suggested": [
+     [
+      "Joris Van den Eynde",
+      "joris-van-den-eynde-bier",
+      "Zaakvoerder bij Brouwerij De Kromme Linde"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-11",
+    "name": "Ruben Callebaut",
+    "link": "rubencallebaut",
+    "headline": "Hoofd logistiek bij Koelhuis Spoorzicht | voorheen Transport Vlasmeer",
+    "from": "Ruben Callebaut via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-12",
+    "name": "Maaike",
+    "link": "maaike-t-gemeente",
+    "headline": "Beleidsmedewerker bij Gemeente Oosterwolde aan Zee",
+    "from": "Maaike via LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p2": {
+    "mails": [
+     0
+    ],
+    "title": "Zaakvoerder",
+    "company": "Brouwerij De Kromme Linde",
+    "connected": null
+   },
+   "p6": {
+    "mails": [
+     3,
+     4
+    ],
+    "title": "Hoofd logistiek",
+    "company": "Koelhuis Spoorzicht",
+    "connected": "2026-09-30"
+   }
+  }
+ },
+ {
+  "language": "nl",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Pieter Dewaele",
+    "company": "Notariaat Dewaele & Moens",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Pieter Dewaele",
+    "company": "Fietsatelier Trapwerk",
+    "link": null
+   },
+   {
+    "id": "p3",
+    "name": "Noor Slagmolen",
+    "company": "Stichting Buurtgroen",
+    "link": "https://www.linkedin.com/in/noorslagmolen"
+   },
+   {
+    "id": "p4",
+    "name": "Esmée de Ridder",
+    "company": "Halvemaan Software",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Wouter Kuipershoek",
+    "company": "Halvemaan Software",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Femke Brandsma",
+    "company": null,
+    "link": "https://www.linkedin.com/in/femke-brandsma-a1204"
+   },
+   {
+    "id": "p7",
+    "name": "Tijs Lammertink",
+    "company": "Bakkerij Lammertink",
+    "link": null
+   },
+   {
+    "id": "p8",
+    "name": "Hilde Goossenaerts",
+    "company": "Drukkerij Inktvis",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "accepted",
+    "day": "2026-12-01",
+    "name": "Pieter Dewaele",
+    "link": "pieterdewaele",
+    "headline": "Altijd onderweg 🚲",
+    "from": "Pieter Dewaele via LinkedIn",
+    "suggested": [
+     [
+      "Pieter Dewaele",
+      "pieter-dewaele-notaris",
+      "Notaris bij Notariaat Dewaele & Moens"
+     ],
+     [
+      "Hilde Goossenaerts",
+      "hilde-goossenaerts",
+      "Drukkerij Inktvis"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-03",
+    "name": "Esmee de Ridder",
+    "link": "esmee-de-ridder",
+    "headline": "Halvemaan Software - Productowner",
+    "from": "Esmee de Ridder via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-04",
+    "name": "Femke Brandsma",
+    "link": "femke-brandsma-a1204",
+    "headline": "Freelance tekstschrijver",
+    "from": "Femke Brandsma via LinkedIn",
+    "suggested": [
+     [
+      "Wouter Kuipershoek",
+      "wouterkuipershoek",
+      "Developer bij Halvemaan Software"
+     ],
+     [
+      "Noor Slagmolen",
+      "noorslagmolen",
+      "Coördinator bij Stichting Buurtgroen"
+     ],
+     [
+      "Gijs Oldenkamp",
+      "gijs-oldenkamp-9",
+      "Student bestuurskunde"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-09",
+    "name": "Anke Lammertink",
+    "link": "anke-lammertink",
+    "headline": "Mede-eigenaar bij Bakkerij Lammertink",
+    "from": "Anke Lammertink via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-17",
+    "name": "Wouter Kuipershoek",
+    "link": "wouter-kuipershoek-2",
+    "headline": "Makelaar bij Woonhuis Rivierenland",
+    "from": "Wouter Kuipershoek via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-20",
+    "name": "Hilde Goossenaerts",
+    "link": "hilde-goossenaerts",
+    "headline": "Drukkerij Inktvis",
+    "from": "Hilde Goossenaerts via LinkedIn",
+    "suggested": [
+     [
+      "Tijs Lammertink",
+      "tijs-lammertink",
+      "Bakker bij Bakkerij Lammertink"
+     ]
+    ]
+   }
+  ],
+  "expected": {
+   "p4": {
+    "mails": [
+     1
+    ],
+    "title": "Productowner",
+    "company": "Halvemaan Software",
+    "connected": null
+   },
+   "p6": {
+    "mails": [
+     2
+    ],
+    "title": "Freelance tekstschrijver",
+    "company": null,
+    "connected": "2026-11-04"
+   },
+   "p8": {
+    "mails": [
+     5
+    ],
+    "title": null,
+    "company": "Drukkerij Inktvis",
+    "connected": "2026-11-20"
+   }
+  }
+ },
+ {
+  "language": "de",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Jürgen Weidenhaupt",
+    "company": "Weidenhaupt Metallbau GmbH",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Annika Sölter",
+    "company": "Klarsicht Optik AG",
+    "link": "https://www.linkedin.com/in/annika-soelter"
+   },
+   {
+    "id": "p3",
+    "name": "Thomas Brinkschulte",
+    "company": "Stadtwerke Eichenfurt",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Miriam Falkenrath",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Lukas Ohlendorf",
+    "company": "Tannwald Pharma",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Katharina von Rehden",
+    "company": "Kanzlei Rehden Pohl",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-08-24",
+    "name": "Juergen Weidenhaupt",
+    "link": "juergen-weidenhaupt",
+    "headline": "Geschäftsführer bei Weidenhaupt Metallbau",
+    "from": "Juergen Weidenhaupt über LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-08-27",
+    "name": "Annika Sölter",
+    "link": "annika-soelter",
+    "headline": "Leiterin Marketing bei Klarsicht Optik AG",
+    "from": "Annika Sölter über LinkedIn",
+    "suggested": [
+     [
+      "Thomas Brinkschulte",
+      "thomas-brinkschulte-6",
+      "Netzplaner bei Stadtwerke Eichenfurt"
+     ],
+     [
+      "Lukas Ohlendorf",
+      "lukasohlendorf",
+      "Tannwald Pharma | Vertrieb Nord"
+     ],
+     [
+      "Beate Zumbusch",
+      "beate-zumbusch",
+      "Yogalehrerin"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-02",
+    "name": "Thomas Brinkschulte",
+    "link": "t-brinkschulte-coach",
+    "headline": "Coach für Führungskräfte | ehemals Stadtwerke Eichenfurt",
+    "from": "Thomas Brinkschulte über LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-08",
+    "name": "Miriam Falkenrath",
+    "link": "miriamfalkenrath",
+    "headline": "HR Business Partner bei Lindenhof Kliniken",
+    "from": "Miriam Falkenrath über LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-09-19",
+    "name": "Lukas Ohlendorf",
+    "link": "lukas-ohlendorf-ing",
+    "headline": "Bauingenieur bei Hallerbach Tiefbau",
+    "from": "Lukas Ohlendorf über LinkedIn",
+    "suggested": [
+     [
+      "Annika Sölter",
+      "annika-soelter",
+      "Leiterin Marketing bei Klarsicht Optik AG"
+     ],
+     [
+      "Miriam Falkenrath",
+      "m-falkenrath-b",
+      ""
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-13",
+    "name": "Katharina von Rehden",
+    "link": "katharina-von-rehden",
+    "headline": "Rechtsanwältin und Partnerin, Kanzlei Rehden Pohl",
+    "from": "Katharina von Rehden über LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "Geschäftsführer",
+    "company": "Weidenhaupt Metallbau",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     1
+    ],
+    "title": "Leiterin Marketing",
+    "company": "Klarsicht Optik AG",
+    "connected": "2026-08-27"
+   },
+   "p6": {
+    "mails": [
+     5
+    ],
+    "title": "Rechtsanwältin und Partnerin",
+    "company": "Kanzlei Rehden Pohl",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "de",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Stefan Achterberg",
+    "company": "Nordlicht Solartechnik",
+    "link": "https://www.linkedin.com/in/stefan-achterberg-0b7"
+   },
+   {
+    "id": "p2",
+    "name": "Stefan Achterberg",
+    "company": "Verlag Mondgasse",
+    "link": null
+   },
+   {
+    "id": "p3",
+    "name": "Selin Yurdakoç",
+    "company": "Rheinpfeil Mobility",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Heike Dombrowe",
+    "company": "Kita Sausewind",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Florian Rautenstrauß",
+    "company": "Bergkamm Outdoor GmbH",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Maren",
+    "company": "Agentur Funkenflug",
+    "link": null
+   },
+   {
+    "id": "p7",
+    "name": "Paul Giesbrecht",
+    "company": null,
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-10-28",
+    "name": "Stefan Achterberg",
+    "link": "stefan-achterberg-0b7",
+    "headline": "Selbstständiger Energieberater",
+    "from": "Stefan Achterberg über LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-07",
+    "name": "Stefan Achterberg",
+    "link": "stefan-achterberg-0b7",
+    "headline": "Vertriebsleiter bei Nordlicht Solartechnik",
+    "from": "Stefan Achterberg über LinkedIn",
+    "suggested": [
+     [
+      "Heike Dombrowe",
+      "heike-dombrowe",
+      "Leitung bei Kita Sausewind"
+     ],
+     [
+      "Stefan Achterberg",
+      "s-achterberg-lektor",
+      "Lektor im Verlag Mondgasse"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-10",
+    "name": "Selin Yurdakoc",
+    "link": "selin-yurdakoc",
+    "headline": "UX Designerin @ Rheinpfeil Mobility",
+    "from": "Selin Yurdakoc über LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-11",
+    "name": "Maren Teichgräber",
+    "link": "maren-teichgraeber",
+    "headline": "Art Direktorin bei Agentur Funkenflug",
+    "from": "Maren Teichgräber über LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-16",
+    "name": "Florian Rautenstrauß",
+    "link": "florian-rautenstrauss",
+    "headline": "Bergkamm Outdoor – Leiter Einkauf",
+    "from": "Florian Rautenstrauß über LinkedIn",
+    "suggested": [
+     [
+      "Paul Giesbrecht",
+      "paulgiesbrecht",
+      "Controller bei Sandtor Reederei"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-22",
+    "name": "Paul Giesbrecht",
+    "link": "paulgiesbrecht",
+    "headline": "Controller bei Sandtor Reederei",
+    "from": "Paul Giesbrecht über LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-25",
+    "name": "Florian Rautenstrauß",
+    "link": "florian-rautenstrauss",
+    "headline": "Kaufmännischer Leiter bei Bergkamm Outdoor",
+    "from": "Florian Rautenstrauß über LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0,
+     1
+    ],
+    "title": "Selbstständiger Energieberater",
+    "company": null,
+    "connected": "2026-10-07"
+   },
+   "p3": {
+    "mails": [
+     2
+    ],
+    "title": "UX Designerin",
+    "company": "Rheinpfeil Mobility",
+    "connected": null
+   },
+   "p5": {
+    "mails": [
+     4,
+     6
+    ],
+    "title": "Kaufmännischer Leiter",
+    "company": "Bergkamm Outdoor",
+    "connected": "2026-10-16"
+   }
+  }
+ },
+ {
+  "language": "fr",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Hélène Castagnier",
+    "company": "Atelier Boisclair",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Benoît Lavergnolle",
+    "company": "Groupe Mistralys",
+    "link": "https://www.linkedin.com/in/benoit-lavergnolle"
+   },
+   {
+    "id": "p3",
+    "name": "Amélie Rochebrune",
+    "company": "Clinique des Trois Tilleuls",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Karim Belhadri",
+    "company": "Oriflot Transports",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Sophie Marchandeau",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Jean-Baptiste Queyroux",
+    "company": "Domaine de la Serpe",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-09-03",
+    "name": "Castagnier Hélène",
+    "link": "helene-castagnier-bois",
+    "headline": "Gérante chez Atelier Boisclair",
+    "from": "Castagnier Hélène via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-05",
+    "name": "Sophie Marchandeau",
+    "link": "sophie-marchandeau-rh",
+    "headline": "Responsable RH chez Verdanse",
+    "from": "Sophie Marchandeau via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-09-10",
+    "name": "Benoît Lavergnolle",
+    "link": "benoit-lavergnolle",
+    "headline": "Directeur financier | Groupe Mistralys | Administrateur bénévole",
+    "from": "Benoît Lavergnolle via LinkedIn",
+    "suggested": [
+     [
+      "Karim Belhadri",
+      "karim-belhadri-31",
+      "Exploitant chez Oriflot Transports"
+     ],
+     [
+      "Amélie Rochebrune",
+      "amelierochebrune",
+      "Sage-femme, Clinique des Trois Tilleuls"
+     ],
+     [
+      "Lucie Fontanel-Drouet",
+      "lucie-fontanel-drouet",
+      "En quête de sens"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-15",
+    "name": "Karim Belhadri",
+    "link": "karimbelhadri",
+    "headline": "Professeur de mathématiques au Lycée des Garrigues Blanches",
+    "from": "Karim Belhadri via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-29",
+    "name": "Amélie Rochebrune",
+    "link": "amelie-rochebrune-immo",
+    "headline": "Conseillère immobilier chez Toits & Co du Sud, ex Clinique des Trois Tilleuls",
+    "from": "Amélie Rochebrune via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-02",
+    "name": "Jean Baptiste Queyroux",
+    "link": "jb-queyroux",
+    "headline": "Domaine de la Serpe - Vigneron",
+    "from": "Jean Baptiste Queyroux via LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "Gérante",
+    "company": "Atelier Boisclair",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     2
+    ],
+    "title": "Directeur financier",
+    "company": "Groupe Mistralys",
+    "connected": "2026-09-10"
+   },
+   "p6": {
+    "mails": [
+     5
+    ],
+    "title": "Vigneron",
+    "company": "Domaine de la Serpe",
+    "connected": "2026-10-02"
+   }
+  }
+ },
+ {
+  "language": "fr",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Nicolas Perrachon",
+    "company": "Papeterie Plume Grise",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Nicolas Perrachon",
+    "company": "Cabinet Orméa Conseil",
+    "link": null
+   },
+   {
+    "id": "p3",
+    "name": "Aïssatou Diakhaby",
+    "company": "Solidarité Rives Neuves",
+    "link": "https://www.linkedin.com/in/aissatou-diakhaby-5520"
+   },
+   {
+    "id": "p4",
+    "name": "Mathilde Escoffre",
+    "company": "Lumivrande",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Théo Garrandier",
+    "company": "Lumivrande",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Claire",
+    "company": "Boulangerie Pétrin d'Or",
+    "link": null
+   },
+   {
+    "id": "p7",
+    "name": "Vincent Hautecloche",
+    "company": "Banque du Vieux Pont",
+    "link": null
+   },
+   {
+    "id": "p8",
+    "name": "Inès Taravella",
+    "company": null,
+    "link": "https://www.linkedin.com/in/ines-taravella"
+   }
+  ],
+  "mails": [
+   {
+    "kind": "accepted",
+    "day": "2026-11-02",
+    "name": "Nicolas Perrachon",
+    "link": "nicolas-perrachon-conseil",
+    "headline": "Associé chez Cabinet Orméa Conseil",
+    "from": "Nicolas Perrachon via LinkedIn",
+    "suggested": [
+     [
+      "Nicolas Perrachon",
+      "n-perrachon",
+      "Papetier"
+     ],
+     [
+      "Mathilde Escoffre",
+      "mathilde-escoffre",
+      "Cheffe de projet chez Lumivrande"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-04",
+    "name": "Nicolas Perrachon",
+    "link": "nico-perrachon-photo",
+    "headline": "Photographe de mariage",
+    "from": "Nicolas Perrachon via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-06",
+    "name": "Aïssatou Diakhaby",
+    "link": "aissatou-diakhaby-5520",
+    "headline": "Agir ensemble, ici et maintenant",
+    "from": "Aïssatou Diakhaby via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-23",
+    "name": "Mathilde Escoffre",
+    "link": "mathilde-escoffre",
+    "headline": "Directrice de projet chez Nébulande",
+    "from": "Mathilde Escoffre via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-08",
+    "name": "Mathilde Escoffre",
+    "link": "mathilde-escoffre",
+    "headline": "Cheffe de projet chez Lumivrande",
+    "from": "Mathilde Escoffre via LinkedIn",
+    "suggested": [
+     [
+      "Théo Garrandier",
+      "theo-garrandier",
+      "Développeur chez Lumivrande"
+     ],
+     [
+      "Aïssatou Diakhaby",
+      "aissatou-diakhaby-5520",
+      "Agir ensemble, ici et maintenant"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-12",
+    "name": "Claire Bonnefille",
+    "link": "claire-bonnefille",
+    "headline": "Responsable boutique chez Boulangerie Pétrin d'Or",
+    "from": "Claire Bonnefille via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-14",
+    "name": "Vincent Hautecloche",
+    "link": "vincent-hautecloche",
+    "headline": "",
+    "from": "Vincent Hautecloche via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-19",
+    "name": "Inès Taravella",
+    "link": "ines-taravella",
+    "headline": "Avocate | Droit du travail",
+    "from": "Inès Taravella via LinkedIn",
+    "suggested": [
+     [
+      "Vincent Hautecloche",
+      "v-hautecloche-bvp",
+      "Chargé de clientèle chez Banque du Vieux Pont"
+     ]
+    ]
+   }
+  ],
+  "expected": {
+   "p2": {
+    "mails": [
+     0
+    ],
+    "title": "Associé",
+    "company": "Cabinet Orméa Conseil",
+    "connected": "2026-11-02"
+   },
+   "p3": {
+    "mails": [
+     2
+    ],
+    "title": null,
+    "company": null,
+    "connected": null
+   },
+   "p4": {
+    "mails": [
+     3,
+     4
+    ],
+    "title": "Directrice de projet",
+    "company": "Nébulande",
+    "connected": "2026-11-08"
+   },
+   "p8": {
+    "mails": [
+     7
+    ],
+    "title": "Avocate",
+    "company": null,
+    "connected": "2026-11-19"
+   }
+  }
+ },
+ {
+  "language": "es",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Íñigo Zubialde Arrieta",
+    "company": "Talleres Montefrío",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Lucía Peñarrocha",
+    "company": "Aceites Valdeoliva",
+    "link": "https://www.linkedin.com/in/lucia-penarrocha"
+   },
+   {
+    "id": "p3",
+    "name": "Rodrigo Cantillana",
+    "company": "Constructora Los Coihues",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "María José Tarancón",
+    "company": "Editorial Farolillo",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Andrés Villaseca",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Pablo Escuriaza",
+    "company": "Clínica Dental Miralmar",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-10-05",
+    "name": "Iñigo Zubialde Arrieta",
+    "link": "inigo-zubialde",
+    "headline": "Jefe de taller en Talleres Montefrío",
+    "from": "Iñigo Zubialde Arrieta a través de LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-08",
+    "name": "Lucía Peñarrocha",
+    "link": "lucia-penarrocha",
+    "headline": "Directora de exportación en Aceites Valdeoliva",
+    "from": "Lucía Peñarrocha a través de LinkedIn",
+    "suggested": [
+     [
+      "Rodrigo Cantillana",
+      "rodrigo-cantillana-cl",
+      "Jefe de obra en Constructora Los Coihues"
+     ],
+     [
+      "Pablo Escuriaza",
+      "pabloescuriaza",
+      "Odontólogo en Clínica Dental Miralmar"
+     ],
+     [
+      "Nuria Belloch Sanchís",
+      "nuria-belloch",
+      "Apasionada del marketing digital"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-12",
+    "name": "Andrés Villaseca",
+    "link": "andresvillaseca",
+    "headline": "Ingeniero de software en Nubarrón Labs",
+    "from": "Andrés Villaseca a través de LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-19",
+    "name": "Rodrigo Cantillana",
+    "link": "rodrigo-cantillana-chef",
+    "headline": "Chef ejecutivo en Restaurante La Higuera Vieja",
+    "from": "Rodrigo Cantillana a través de LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-12-03",
+    "name": "Lucía Peñarrocha",
+    "link": "lucia-penarrocha",
+    "headline": "Directora general en Bodegas Cerro Tordo | Ex Aceites Valdeoliva",
+    "from": "Lucía Peñarrocha a través de LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-12-05",
+    "name": "María José Tarancón",
+    "link": "mj-tarancon",
+    "headline": "Editora | Editorial Farolillo",
+    "from": "María José Tarancón a través de LinkedIn",
+    "suggested": [
+     [
+      "Lucía Peñarrocha",
+      "lucia-penarrocha",
+      "Directora general en Bodegas Cerro Tordo | Ex Aceites Valdeoliva"
+     ]
+    ]
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "Jefe de taller",
+    "company": "Talleres Montefrío",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     1,
+     4
+    ],
+    "title": "Directora general",
+    "company": "Bodegas Cerro Tordo",
+    "connected": "2026-10-08"
+   },
+   "p4": {
+    "mails": [
+     5
+    ],
+    "title": "Editora",
+    "company": "Editorial Farolillo",
+    "connected": "2026-12-05"
+   }
+  }
+ },
+ {
+  "language": "es",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Carmen Oyarzábal",
+    "company": "Seguros Puerta Clara",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Carmen Oyarzábal",
+    "company": null,
+    "link": "https://www.linkedin.com/in/carmen-oyarzabal-arq"
+   },
+   {
+    "id": "p3",
+    "name": "Javier Montesdeoca",
+    "company": "Hotel Risco Azul",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Valentina Quiroga Leiva",
+    "company": "Textiles Ñandutí Sur",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Emilio Barrachina",
+    "company": "Transportes Barrachina e Hijos",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Teresa Lizarrondo",
+    "company": "Colegio Los Almendros Altos",
+    "link": "https://www.linkedin.com/in/teresalizarrondo"
+   },
+   {
+    "id": "p7",
+    "name": "Diego",
+    "company": "Radio Cumbre Baja",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "accepted",
+    "day": "2026-09-07",
+    "name": "Carmen Oyarzábal",
+    "link": "carmen-oyarzabal-arq",
+    "headline": "Arquitecta y fundadora en Estudio Patio Norte",
+    "from": "Carmen Oyarzábal a través de LinkedIn",
+    "suggested": [
+     [
+      "Carmen Oyarzábal",
+      "c-oyarzabal-seguros",
+      "Agente en Seguros Puerta Clara"
+     ],
+     [
+      "Javier Montesdeoca",
+      "javier-montesdeoca",
+      "Hotel Risco Azul"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-11",
+    "name": "Valentina Quiroga",
+    "link": "valentina-quiroga-psi",
+    "headline": "Psicóloga clínica",
+    "from": "Valentina Quiroga a través de LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-18",
+    "name": "Quiroga Leiva, Valentina",
+    "link": "vquirogaleiva",
+    "headline": "Textiles Ñandutí Sur - Diseñadora textil",
+    "from": "Quiroga Leiva, Valentina a través de LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-24",
+    "name": "Rosa Barrachina",
+    "link": "rosa-barrachina",
+    "headline": "Administración en Transportes Barrachina e Hijos",
+    "from": "Rosa Barrachina a través de LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-02",
+    "name": "Diego Santurce",
+    "link": "diego-santurce",
+    "headline": "Locutor en Radio Cumbre Baja",
+    "from": "Diego Santurce a través de LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-26",
+    "name": "Javier Montesdeoca",
+    "link": "javier-montesdeoca",
+    "headline": "Hotel Risco Azul",
+    "from": "Javier Montesdeoca a través de LinkedIn",
+    "suggested": [
+     [
+      "Emilio Barrachina",
+      "emilio-barrachina",
+      "Gerente en Transportes Barrachina e Hijos"
+     ],
+     [
+      "Teresa Lizarrondo",
+      "teresalizarrondo",
+      "Directora en Colegio Los Almendros Altos"
+     ]
+    ]
+   }
+  ],
+  "expected": {
+   "p2": {
+    "mails": [
+     0
+    ],
+    "title": "Arquitecta y fundadora",
+    "company": "Estudio Patio Norte",
+    "connected": "2026-09-07"
+   },
+   "p3": {
+    "mails": [
+     5
+    ],
+    "title": null,
+    "company": "Hotel Risco Azul",
+    "connected": "2026-10-26"
+   },
+   "p4": {
+    "mails": [
+     2
+    ],
+    "title": "Diseñadora textil",
+    "company": "Textiles Ñandutí Sur",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "it",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Niccolò Bertarelli",
+    "company": "Officine Valsorda",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Giulia Santacroce",
+    "company": "Pastificio Grano Lento",
+    "link": "https://www.linkedin.com/in/giulia-santacroce-88"
+   },
+   {
+    "id": "p3",
+    "name": "Matteo Ruggeroni",
+    "company": "Studio Legale Ruggeroni",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Chiara Deodato",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Alessandro Pinzauti",
+    "company": "Marmi Colleverde",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Federica Lo Presti",
+    "company": "Agriturismo Fonte Cupa",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "accepted",
+    "day": "2026-10-14",
+    "name": "Niccolo Bertarelli",
+    "link": "niccolo-bertarelli",
+    "headline": "Responsabile qualità presso Officine Valsorda",
+    "from": "Niccolo Bertarelli tramite LinkedIn",
+    "suggested": [
+     [
+      "Alessandro Pinzauti",
+      "alessandropinzauti",
+      "Titolare di Marmi Colleverde"
+     ],
+     [
+      "Chiara Deodato",
+      "chiara-deodato-9",
+      "Biologa nutrizionista"
+     ],
+     [
+      "Tommaso Frassineti",
+      "tommaso-frassineti",
+      "Studente di economia"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-17",
+    "name": "Chiara Deodato",
+    "link": "chiara-deodato-9",
+    "headline": "Biologa nutrizionista",
+    "from": "Chiara Deodato tramite LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-20",
+    "name": "Matteo Ruggeroni",
+    "link": "matteo-ruggeroni-dj",
+    "headline": "DJ | Produttore musicale | Notte Obliqua Records",
+    "from": "Matteo Ruggeroni tramite LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-25",
+    "name": "Giulia Santacroce",
+    "link": "giulia-santacroce-88",
+    "headline": "Brand Manager presso Pastificio Grano Lento",
+    "from": "LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-30",
+    "name": "Giulia Santacroce",
+    "link": "giulia-santacroce-88",
+    "headline": "In cerca di nuove opportunità",
+    "from": "Giulia Santacroce tramite LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-13",
+    "name": "Lo Presti Federica",
+    "link": "federica-lopresti",
+    "headline": "Agriturismo Fonte Cupa | Titolare",
+    "from": "Lo Presti Federica tramite LinkedIn",
+    "suggested": [
+     [
+      "Giulia Santacroce",
+      "giulia-santacroce-88",
+      "Brand Manager presso Pastificio Grano Lento"
+     ]
+    ]
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "Responsabile qualità",
+    "company": "Officine Valsorda",
+    "connected": "2026-10-14"
+   },
+   "p2": {
+    "mails": [
+     3,
+     4
+    ],
+    "title": null,
+    "company": null,
+    "connected": null
+   },
+   "p6": {
+    "mails": [
+     5
+    ],
+    "title": "Titolare",
+    "company": "Agriturismo Fonte Cupa",
+    "connected": "2026-11-13"
+   }
+  }
+ },
+ {
+  "language": "it",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Marco Antonelli Giusti",
+    "company": "Farmacia del Gelso",
+    "link": "https://www.linkedin.com/in/marco-antonelli-giusti"
+   },
+   {
+    "id": "p2",
+    "name": "Elena Vanzolini",
+    "company": "Tessitura Filo d'Alba",
+    "link": null
+   },
+   {
+    "id": "p3",
+    "name": "Elena Vanzolini",
+    "company": "Comune di Roccamulino",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Davide Scarpellato",
+    "company": "Idraulica Scarpellato",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Ilaria Monteforte",
+    "company": "Cantiere Navale Punta Secca",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-08-31",
+    "name": "Elena Vanzolini",
+    "link": "elenavanzolini",
+    "headline": "Assessora alla cultura, Comune di Roccamulino",
+    "from": "Elena Vanzolini tramite LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-04",
+    "name": "Elena Vanzolini",
+    "link": "elena-vanzolini-yoga",
+    "headline": "Insegnante di yoga e meditazione",
+    "from": "Elena Vanzolini tramite LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-09-09",
+    "name": "Marco Antonelli",
+    "link": "marco-antonelli-giusti",
+    "headline": "Farmacista e titolare presso Farmacia del Gelso",
+    "from": "Marco Antonelli tramite LinkedIn",
+    "suggested": [
+     [
+      "Ilaria Monteforte",
+      "ilaria-monteforte",
+      "Progettista presso Cantiere Navale Punta Secca"
+     ],
+     [
+      "Elena Vanzolini",
+      "elenavanzolini",
+      "Assessora alla cultura, Comune di Roccamulino"
+     ],
+     [
+      "Davide Scarpellato",
+      "davide-scarpellato",
+      "Idraulico"
+     ],
+     [
+      "Renato Bucciarelli",
+      "renatobucciarelli",
+      ""
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-17",
+    "name": "Ilaria Monteforte",
+    "link": "ilaria-monteforte-hr",
+    "headline": "HR Specialist presso Gruppo Tramontana Servizi | prima in Cantiere Navale Punta Secca",
+    "from": "Ilaria Monteforte tramite LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-28",
+    "name": "Davide Scarpellato",
+    "link": "davide-scarpellato",
+    "headline": "Titolare di Idraulica Scarpellato",
+    "from": "Davide Scarpellato tramite LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     2
+    ],
+    "title": "Farmacista e titolare",
+    "company": "Farmacia del Gelso",
+    "connected": "2026-09-09"
+   },
+   "p3": {
+    "mails": [
+     0
+    ],
+    "title": "Assessora alla cultura",
+    "company": "Comune di Roccamulino",
+    "connected": null
+   },
+   "p4": {
+    "mails": [
+     4
+    ],
+    "title": "Titolare",
+    "company": "Idraulica Scarpellato",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "pt",
+  "known": [
+   {
+    "id": "p1",
+    "name": "João Figueirinhas",
+    "company": "Cerâmica Vale Torto",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Beatriz Salgueirinho",
+    "company": "Livraria Maré Cheia",
+    "link": "https://www.linkedin.com/in/beatriz-salgueirinho"
+   },
+   {
+    "id": "p3",
+    "name": "Thiago Vasconcelos Prado",
+    "company": "Agro Ipê-Rei",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Rita Nogueiral",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Gonçalo Pestaninha",
+    "company": "Metalúrgica Rio Fundo",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Gonçalo Pestaninha",
+    "company": "Surf Clube Areia Branca do Norte",
+    "link": null
+   },
+   {
+    "id": "p7",
+    "name": "Letícia Bragantini",
+    "company": "Cooperativa Sol Nascente do Cerrado",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-10-06",
+    "name": "Joao Figueirinhas",
+    "link": "joao-figueirinhas",
+    "headline": "Diretor de produção na Cerâmica Vale Torto",
+    "from": "Joao Figueirinhas via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-09",
+    "name": "Beatriz Salgueirinho",
+    "link": "beatriz-salgueirinho",
+    "headline": "Livreira, leitora e mãe da Alice",
+    "from": "Beatriz Salgueirinho via LinkedIn",
+    "suggested": [
+     [
+      "Thiago Vasconcelos Prado",
+      "thiago-vprado",
+      "Agrônomo na Agro Ipê-Rei"
+     ],
+     [
+      "Rita Nogueiral",
+      "ritanogueiral",
+      "Consultora de RH"
+     ],
+     [
+      "Letícia Bragantini",
+      "leticia-bragantini",
+      "Presidente | Cooperativa Sol Nascente do Cerrado"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-13",
+    "name": "Rita Nogueiral",
+    "link": "ritanogueiral",
+    "headline": "Consultora de RH",
+    "from": "Rita Nogueiral via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-18",
+    "name": "Gonçalo Pestaninha",
+    "link": "goncalo-pestaninha-surf",
+    "headline": "Treinador no Surf Clube Areia Branca do Norte",
+    "from": "Gonçalo Pestaninha via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-27",
+    "name": "Thiago Prado",
+    "link": "thiago-prado-ti",
+    "headline": "Analista de sistemas na Pixelume Tecnologia",
+    "from": "Thiago Prado via LinkedIn",
+    "suggested": [
+     [
+      "Beatriz Salgueirinho",
+      "beatriz-salgueirinho",
+      "Livreira, leitora e mãe da Alice"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-16",
+    "name": "Letícia",
+    "link": "leticia-b-coop",
+    "headline": "Cooperativa Sol Nascente do Cerrado",
+    "from": "Letícia via LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-24",
+    "name": "Beatriz Salgueirinho",
+    "link": "beatriz-salgueirinho",
+    "headline": "Sócia-gerente na Livraria Maré Cheia",
+    "from": "Beatriz Salgueirinho via LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "Diretor de produção",
+    "company": "Cerâmica Vale Torto",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     1,
+     6
+    ],
+    "title": "Sócia-gerente",
+    "company": "Livraria Maré Cheia",
+    "connected": "2026-10-09"
+   },
+   "p6": {
+    "mails": [
+     3
+    ],
+    "title": "Treinador",
+    "company": "Surf Clube Areia Branca do Norte",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "pl",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Małgorzata Świętochowicz",
+    "company": "Zielony Młyn Sp. z o.o.",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Krzysztof Dąbrowiecki",
+    "company": "Hurtownia Bursztynek",
+    "link": "https://www.linkedin.com/in/krzysztof-dabrowiecki"
+   },
+   {
+    "id": "p3",
+    "name": "Paweł Gołębiewicz",
+    "company": "Kancelaria Wrzosowa",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Agnieszka Leśniarek",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Tomasz Rzepniewski",
+    "company": "Drukarnia Kleks",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Zofia Hrynkiewska",
+    "company": "Fundacja Ciche Drzewa",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-09-08",
+    "name": "Malgorzata Swietochowicz",
+    "link": "malgorzata-swietochowicz",
+    "headline": "Kierownik sprzedaży w Zielony Młyn",
+    "from": "Malgorzata Swietochowicz przez LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-09-12",
+    "name": "Krzysztof Dąbrowiecki",
+    "link": "krzysztof-dabrowiecki",
+    "headline": "Właściciel, Hurtownia Bursztynek",
+    "from": "Krzysztof Dąbrowiecki przez LinkedIn",
+    "suggested": [
+     [
+      "Paweł Gołębiewicz",
+      "pawel-golebiewicz-adw",
+      "Adwokat, Kancelaria Wrzosowa"
+     ],
+     [
+      "Tomasz Rzepniewski",
+      "tomaszrzepniewski",
+      "Drukarnia Kleks"
+     ],
+     [
+      "Iwona Matuszczyk-Rej",
+      "iwona-matuszczyk-rej",
+      "Tłumaczka przysięgła"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-20",
+    "name": "Paweł Gołębiewicz",
+    "link": "pawel-golebiewicz-it",
+    "headline": "Programista Java | Kodownia Północ",
+    "from": "Paweł Gołębiewicz przez LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-09-23",
+    "name": "Agnieszka Leśniarek",
+    "link": "agnieszka-lesniarek",
+    "headline": "Główna księgowa w firmie Betonix Śląski",
+    "from": "Agnieszka Leśniarek przez LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-15",
+    "name": "Tomasz Rzepniewski",
+    "link": "t-rzepniewski-trener",
+    "headline": "Trener personalny, dawniej Drukarnia Kleks",
+    "from": "Tomasz Rzepniewski przez LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-30",
+    "name": "Hrynkiewska Zofia",
+    "link": "zofia-hrynkiewska",
+    "headline": "Prezeska zarządu – Fundacja Ciche Drzewa",
+    "from": "Hrynkiewska Zofia przez LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "Kierownik sprzedaży",
+    "company": "Zielony Młyn",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     1
+    ],
+    "title": "Właściciel",
+    "company": "Hurtownia Bursztynek",
+    "connected": "2026-09-12"
+   },
+   "p6": {
+    "mails": [
+     5
+    ],
+    "title": "Prezeska zarządu",
+    "company": "Fundacja Ciche Drzewa",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "pl",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Michał Wiśniowiecki-Bąk",
+    "company": "Rowerownia Szprycha",
+    "link": "https://pl.linkedin.com/in/michal-wisniowiecki-bak"
+   },
+   {
+    "id": "p2",
+    "name": "Joanna Pietrzykiewicz",
+    "company": "Szkoła Językowa Papuga",
+    "link": null
+   },
+   {
+    "id": "p3",
+    "name": "Joanna Pietrzykiewicz",
+    "company": "Logistyka Trzy Mosty",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Bartosz Ćwiertniak",
+    "company": "Studio Graficzne Pestka",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Ewa",
+    "company": "Kwiaciarnia Malwowa",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Grzegorz Sadłowicz",
+    "company": "Tartak Sadłowicz",
+    "link": null
+   },
+   {
+    "id": "p7",
+    "name": "Natalia Brzezińczyk",
+    "company": null,
+    "link": "https://www.linkedin.com/in/natalia-brzezinczyk-42c"
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-12-07",
+    "name": "Michał Wiśniowiecki-Bąk",
+    "link": "michal-wisniowiecki-bak",
+    "headline": "Współzałożyciel w Rowerownia Szprycha",
+    "from": "Michał Wiśniowiecki-Bąk przez LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-10",
+    "name": "Michał Wiśniowiecki",
+    "link": "michal-wisniowiecki-bak",
+    "headline": "Mechanik rowerowy w Rowerownia Szprycha",
+    "from": "Michał Wiśniowiecki przez LinkedIn",
+    "suggested": [
+     [
+      "Bartosz Ćwiertniak",
+      "bartosz-cwiertniak",
+      "Grafik, Studio Graficzne Pestka"
+     ],
+     [
+      "Natalia Brzezińczyk",
+      "natalia-brzezinczyk-42c",
+      "Fizjoterapeutka"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-12",
+    "name": "Joanna Pietrzykiewicz",
+    "link": "joanna-pietrzykiewicz-3",
+    "headline": "Lektorka języka hiszpańskiego",
+    "from": "Joanna Pietrzykiewicz przez LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-15",
+    "name": "Ewa Kalinowicz",
+    "link": "ewa-kalinowicz",
+    "headline": "Florystka w Kwiaciarnia Malwowa",
+    "from": "Ewa Kalinowicz przez LinkedIn",
+    "suggested": [
+     [
+      "Joanna Pietrzykiewicz",
+      "j-pietrzykiewicz-tsl",
+      "Spedytorka w Logistyka Trzy Mosty"
+     ],
+     [
+      "Grzegorz Sadłowicz",
+      "grzegorz-sadlowicz",
+      "Właściciel, Tartak Sadłowicz"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-21",
+    "name": "Bartosz Ćwiertniak",
+    "link": "bartosz-cwiertniak",
+    "headline": "Studio Graficzne Pestka | Grafik i ilustrator",
+    "from": "Bartosz Ćwiertniak",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0,
+     1
+    ],
+    "title": "Współzałożyciel",
+    "company": "Rowerownia Szprycha",
+    "connected": "2026-11-10"
+   },
+   "p4": {
+    "mails": [
+     4
+    ],
+    "title": "Grafik i ilustrator",
+    "company": "Studio Graficzne Pestka",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "ru",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Алёна Верещагина",
+    "company": "Студия «Белый Кит»",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Дмитрий Полозков",
+    "company": "СеверТрансЛад",
+    "link": "https://www.linkedin.com/in/dmitry-polozkov"
+   },
+   {
+    "id": "p3",
+    "name": "Ирина Самохвалова",
+    "company": "Клиника Ясный Взгляд",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Игорь Щеглов",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Марина Кочеткова",
+    "company": "Агентство Перекрёсток Идей",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Марина Кочеткова",
+    "company": "Банк Тихая Гавань",
+    "link": null
+   },
+   {
+    "id": "p7",
+    "name": "Руслан Гайнуллов",
+    "company": "Пекарня Тёплый Хлеб",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-10-01",
+    "name": "Алена Верещагина",
+    "link": "alena-vereshchagina",
+    "headline": "Арт-директор, Студия «Белый Кит»",
+    "from": "Алена Верещагина через LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-05",
+    "name": "Dmitry Polozkov",
+    "link": "dmitry-polozkov",
+    "headline": "Коммерческий директор в компании СеверТрансЛад",
+    "from": "Dmitry Polozkov через LinkedIn",
+    "suggested": [
+     [
+      "Ирина Самохвалова",
+      "irina-samohvalova",
+      "Офтальмолог, Клиника Ясный Взгляд"
+     ],
+     [
+      "Марина Кочеткова",
+      "marina-kochetkova-bank",
+      "Банк Тихая Гавань"
+     ],
+     [
+      "Олеся Журавина",
+      "olesya-zhuravina",
+      "Помогаю бизнесу расти"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-11",
+    "name": "Игорь Щеглов",
+    "link": "igor-shcheglov-dev",
+    "headline": "Backend-разработчик в компании Кодовая Верста",
+    "from": "Игорь Щеглов через LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-14",
+    "name": "Кочеткова Марина",
+    "link": "marina-kochetkova-pr",
+    "headline": "Агентство Перекрёсток Идей — PR-менеджер",
+    "from": "Кочеткова Марина через LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-23",
+    "name": "Руслан Гайнуллов",
+    "link": "ruslan-gainullov-law",
+    "headline": "Юрист | бывший управляющий, Пекарня Тёплый Хлеб",
+    "from": "Руслан Гайнуллов через LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-06",
+    "name": "Ирина Самохвалова",
+    "link": "irina-samohvalova-hr",
+    "headline": "HR-директор в компании Линия Ветра",
+    "from": "Ирина Самохвалова через LinkedIn",
+    "suggested": [
+     [
+      "Dmitry Polozkov",
+      "dmitry-polozkov",
+      "Коммерческий директор в компании СеверТрансЛад"
+     ]
+    ]
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "Арт-директор",
+    "company": "Студия «Белый Кит»",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     1
+    ],
+    "title": "Коммерческий директор",
+    "company": "СеверТрансЛад",
+    "connected": "2026-10-05"
+   },
+   "p5": {
+    "mails": [
+     3
+    ],
+    "title": "PR-менеджер",
+    "company": "Агентство Перекрёсток Идей",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "ja",
+  "known": [
+   {
+    "id": "p1",
+    "name": "白崎 遥",
+    "company": "株式会社みなも設計",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "黒須 健太郎",
+    "company": "ツバメ精機株式会社",
+    "link": "https://www.linkedin.com/in/kentaro-kurosu"
+   },
+   {
+    "id": "p3",
+    "name": "長谷部 真由美",
+    "company": "ひだまり出版",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "大久保 翔",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "仁科 亮介",
+    "company": "あおば橋物流",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "藤代",
+    "company": "株式会社こもれび商会",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "accepted",
+    "day": "2026-09-02",
+    "name": "白崎遥",
+    "link": "haruka-shirasaki",
+    "headline": "株式会社みなも設計 一級建築士",
+    "from": "白崎遥（LinkedIn経由）",
+    "suggested": [
+     [
+      "長谷部真由美",
+      "mayumi-hasebe",
+      "ひだまり出版 編集長"
+     ],
+     [
+      "黒須健太郎",
+      "kentaro-kurosu",
+      "ツバメ精機株式会社"
+     ],
+     [
+      "森脇 千尋",
+      "chihiro-moriwaki",
+      "学び続けるエンジニア"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-07",
+    "name": "Kentaro Kurosu",
+    "link": "kentaro-kurosu",
+    "headline": "ツバメ精機株式会社 / 海外営業部長",
+    "from": "Kentaro Kurosu（LinkedIn経由）",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-11",
+    "name": "大久保翔",
+    "link": "sho-okubo-22",
+    "headline": "合同会社ナナイロラボ 代表社員",
+    "from": "大久保翔（LinkedIn経由）",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-18",
+    "name": "藤代 奈緒",
+    "link": "nao-fujishiro",
+    "headline": "株式会社こもれび商会 広報",
+    "from": "藤代 奈緒（LinkedIn経由）",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-08",
+    "name": "仁科亮介",
+    "link": "ryosuke-nishina-fp",
+    "headline": "ファイナンシャルプランナー｜元あおば橋物流",
+    "from": "仁科亮介（LinkedIn経由）",
+    "suggested": [
+     [
+      "白崎遥",
+      "haruka-shirasaki",
+      "株式会社みなも設計 一級建築士"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-19",
+    "name": "長谷部 真由美",
+    "link": "mayumi-hasebe-piano",
+    "headline": "ピアノ教室 主宰",
+    "from": "長谷部 真由美（LinkedIn経由）",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "一級建築士",
+    "company": "株式会社みなも設計",
+    "connected": "2026-09-02"
+   },
+   "p2": {
+    "mails": [
+     1
+    ],
+    "title": "海外営業部長",
+    "company": "ツバメ精機株式会社",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "ja",
+  "known": [
+   {
+    "id": "p1",
+    "name": "高梨 大輔",
+    "company": "ほしぞらシステムズ株式会社",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "高梨 大輔",
+    "company": "高梨果樹園",
+    "link": null
+   },
+   {
+    "id": "p3",
+    "name": "結城 美咲",
+    "company": "カモメ旅行社",
+    "link": "https://www.linkedin.com/in/misaki-yuki-0419"
+   },
+   {
+    "id": "p4",
+    "name": "渡邊 恵",
+    "company": "しろくま冷蔵株式会社",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "小野寺 拓海",
+    "company": null,
+    "link": "https://www.linkedin.com/in/takumi-onodera"
+   },
+   {
+    "id": "p6",
+    "name": "榊原 直樹",
+    "company": "株式会社ゆきわり製薬",
+    "link": null
+   },
+   {
+    "id": "p7",
+    "name": "瀬川 彩",
+    "company": "カモメ旅行社",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-11-04",
+    "name": "高梨大輔",
+    "link": "daisuke-takanashi-dev",
+    "headline": "ほしぞらシステムズ株式会社 プロダクトマネージャー",
+    "from": "高梨大輔（LinkedIn経由）",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-27",
+    "name": "結城美咲",
+    "link": "misaki-yuki-0419",
+    "headline": "フリーランス通訳案内士",
+    "from": "結城美咲（LinkedIn経由）",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-09",
+    "name": "結城美咲",
+    "link": "misaki-yuki-0419",
+    "headline": "カモメ旅行社 企画課長",
+    "from": "結城美咲（LinkedIn経由）",
+    "suggested": [
+     [
+      "瀬川彩",
+      "aya-segawa",
+      "カモメ旅行社 添乗員"
+     ],
+     [
+      "高梨大輔",
+      "takanashi-orchard",
+      "高梨果樹園 三代目"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-13",
+    "name": "渡辺 恵",
+    "link": "megumi-watanabe-chef",
+    "headline": "カフェ店長",
+    "from": "渡辺 恵（LinkedIn経由）",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-16",
+    "name": "小野寺拓海",
+    "link": "takumi-onodera",
+    "headline": "",
+    "from": "小野寺拓海（LinkedIn経由）",
+    "suggested": [
+     [
+      "渡邊恵",
+      "megumi-w-shirokuma",
+      "しろくま冷蔵株式会社 経理"
+     ],
+     [
+      "榊原直樹",
+      "naoki-sakakibara",
+      "株式会社ゆきわり製薬 研究員"
+     ],
+     [
+      "三枝 由香",
+      "yuka-saegusa",
+      "人事コンサルタント"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-20",
+    "name": "榊原 直樹",
+    "link": "naoki-sakakibara",
+    "headline": "株式会社ゆきわり製薬｜主任研究員",
+    "from": "榊原 直樹（LinkedIn経由）",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "プロダクトマネージャー",
+    "company": "ほしぞらシステムズ株式会社",
+    "connected": null
+   },
+   "p3": {
+    "mails": [
+     1,
+     2
+    ],
+    "title": "フリーランス通訳案内士",
+    "company": null,
+    "connected": "2026-11-09"
+   },
+   "p5": {
+    "mails": [
+     4
+    ],
+    "title": null,
+    "company": null,
+    "connected": "2026-11-16"
+   },
+   "p6": {
+    "mails": [
+     5
+    ],
+    "title": "主任研究員",
+    "company": "株式会社ゆきわり製薬",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "zh",
+  "known": [
+   {
+    "id": "p1",
+    "name": "林晓棠",
+    "company": "青梧桐科技有限公司",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "欧阳子墨",
+    "company": "蓝鲸湾物流",
+    "link": "https://www.linkedin.com/in/zimo-ouyang"
+   },
+   {
+    "id": "p3",
+    "name": "陈嘉树",
+    "company": "半亩田食品",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "陈嘉树",
+    "company": "知远书局",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "赵雨桐",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "孙伯言",
+    "company": "云脊资本",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "accepted",
+    "day": "2026-09-06",
+    "name": "林晓棠",
+    "link": "xiaotang-lin",
+    "headline": "青梧桐科技 产品总监",
+    "from": "林晓棠（通过 LinkedIn）",
+    "suggested": [
+     [
+      "陈嘉树",
+      "jiashu-chen-food",
+      "半亩田食品 采购经理"
+     ],
+     [
+      "欧阳子墨",
+      "zimo-ouyang",
+      "蓝鲸湾物流"
+     ],
+     [
+      "顾念慈",
+      "nianci-gu",
+      "终身学习者"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-10",
+    "name": "Zimo Ouyang",
+    "link": "zimo-ouyang",
+    "headline": "蓝鲸湾物流 | 华东区总经理",
+    "from": "Zimo Ouyang（通过 LinkedIn）",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-13",
+    "name": "陈嘉树",
+    "link": "jiashu-chen-books",
+    "headline": "编辑 @ 知远书局",
+    "from": "陈嘉树（通过 LinkedIn）",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-25",
+    "name": "赵雨桐",
+    "link": "yutong-zhao-7",
+    "headline": "拾光传媒 客户经理",
+    "from": "赵雨桐（通过 LinkedIn）",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-17",
+    "name": "孙伯言",
+    "link": "boyan-sun-edu",
+    "headline": "教育创业者 | 前云脊资本投资经理",
+    "from": "孙伯言（通过 LinkedIn）",
+    "suggested": [
+     [
+      "林晓棠",
+      "xiaotang-lin",
+      "青梧桐科技 产品总监"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-29",
+    "name": "林晓棠",
+    "link": "lin-xiaotang-art",
+    "headline": "独立插画师",
+    "from": "林晓棠（通过 LinkedIn）",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "产品总监",
+    "company": "青梧桐科技",
+    "connected": "2026-09-06"
+   },
+   "p2": {
+    "mails": [
+     1
+    ],
+    "title": "华东区总经理",
+    "company": "蓝鲸湾物流",
+    "connected": null
+   },
+   "p4": {
+    "mails": [
+     2
+    ],
+    "title": "编辑",
+    "company": "知远书局",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "zh",
+  "known": [
+   {
+    "id": "p1",
+    "name": "張詠恩",
+    "company": "晨曦灣設計",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "何俊熙",
+    "company": "鹿角貿易行",
+    "link": "https://www.linkedin.com/in/chunhei-ho"
+   },
+   {
+    "id": "p3",
+    "name": "周沛珊",
+    "company": "竹溪牙醫診所",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "馬天朗",
+    "company": "鹿角貿易行",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Vivian",
+    "company": "晨曦灣設計",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "葉思齊",
+    "company": null,
+    "link": "https://www.linkedin.com/in/sze-chai-yip/"
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-10-10",
+    "name": "张咏恩",
+    "link": "wingyan-cheung",
+    "headline": "晨曦灣設計 室內設計師",
+    "from": "张咏恩（通过 LinkedIn）",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-12-02",
+    "name": "何俊熙",
+    "link": "chunhei-ho",
+    "headline": "麥穗餐飲集團 營運總監",
+    "from": "何俊熙（透過 LinkedIn）",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-22",
+    "name": "何俊熙",
+    "link": "chunhei-ho",
+    "headline": "鹿角貿易行 業務經理",
+    "from": "何俊熙（透過 LinkedIn）",
+    "suggested": [
+     [
+      "馬天朗",
+      "tinlong-ma",
+      "鹿角貿易行 倉務主任"
+     ],
+     [
+      "周沛珊",
+      "puishan-chow",
+      "竹溪牙醫診所 牙醫"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-24",
+    "name": "Vivian Kwong",
+    "link": "vivian-kwong",
+    "headline": "晨曦灣設計 市場主任",
+    "from": "Vivian Kwong（透過 LinkedIn）",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-01",
+    "name": "周沛珊",
+    "link": "puishan-chow-yoga",
+    "headline": "瑜伽導師｜自由工作者",
+    "from": "周沛珊（透過 LinkedIn）",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-07",
+    "name": "葉思齊",
+    "link": "sze-chai-yip",
+    "headline": "用數據說故事",
+    "from": "葉思齊（透過 LinkedIn）",
+    "suggested": [
+     [
+      "何俊熙",
+      "chunhei-ho",
+      "鹿角貿易行 業務經理"
+     ],
+     [
+      "羅梓晴",
+      "tszching-law",
+      "會計師"
+     ]
+    ]
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "室內設計師",
+    "company": "晨曦灣設計",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     1,
+     2
+    ],
+    "title": "營運總監",
+    "company": "麥穗餐飲集團",
+    "connected": "2026-10-22"
+   },
+   "p6": {
+    "mails": [
+     5
+    ],
+    "title": null,
+    "company": null,
+    "connected": "2026-11-07"
+   }
+  }
+ },
+ {
+  "language": "ko",
+  "known": [
+   {
+    "id": "p1",
+    "name": "서지안",
+    "company": "새물결소프트웨어",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "남궁현우",
+    "company": "두루미물류",
+    "link": "https://www.linkedin.com/in/hyunwoo-namgung"
+   },
+   {
+    "id": "p3",
+    "name": "김민준",
+    "company": "느티나무출판",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "김민준",
+    "company": "파란고래게임즈",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "윤채원",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "배도윤",
+    "company": "달항아리공방",
+    "link": null
+   },
+   {
+    "id": "p7",
+    "name": "한소라",
+    "company": "별밤호텔",
+    "link": "https://www.linkedin.com/in/sora-han-331"
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-10-02",
+    "name": "서지안",
+    "link": "jian-seo",
+    "headline": "새물결소프트웨어 백엔드 개발자",
+    "from": "서지안(LinkedIn을 통해)",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-07",
+    "name": "Hyunwoo Namgung",
+    "link": "hyunwoo-namgung",
+    "headline": "두루미물류 - 영업팀장",
+    "from": "Hyunwoo Namgung(LinkedIn을 통해)",
+    "suggested": [
+     [
+      "김민준",
+      "minjun-kim-games",
+      "파란고래게임즈 기획자"
+     ],
+     [
+      "한소라",
+      "sora-han-331",
+      "별밤호텔 마케팅 매니저"
+     ],
+     [
+      "오세린",
+      "serin-oh",
+      "취업 준비 중"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-12",
+    "name": "김민준",
+    "link": "minjun-kim-8841",
+    "headline": "안녕하세요, 반갑습니다",
+    "from": "김민준(LinkedIn을 통해)",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-16",
+    "name": "김민준",
+    "link": "minjun-kim-edit",
+    "headline": "느티나무출판 편집자",
+    "from": "김민준(LinkedIn을 통해)",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-21",
+    "name": "윤채원",
+    "link": "chaewon-yoon",
+    "headline": "해오름디자인 대표",
+    "from": "윤채원(LinkedIn을 통해)",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-08",
+    "name": "배도윤",
+    "link": "doyun-bae-tax",
+    "headline": "세무사 | 전 달항아리공방",
+    "from": "배도윤(LinkedIn을 통해)",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-22",
+    "name": "한소라",
+    "link": "sora-han-331",
+    "headline": "별밤호텔 총지배인",
+    "from": "한소라(LinkedIn을 통해)",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "백엔드 개발자",
+    "company": "새물결소프트웨어",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     1
+    ],
+    "title": "영업팀장",
+    "company": "두루미물류",
+    "connected": "2026-10-07"
+   },
+   "p3": {
+    "mails": [
+     3
+    ],
+    "title": "편집자",
+    "company": "느티나무출판",
+    "connected": null
+   },
+   "p7": {
+    "mails": [
+     6
+    ],
+    "title": "총지배인",
+    "company": "별밤호텔",
+    "connected": null
+   }
+  }
+ },
+ {
+  "language": "tr",
+  "known": [
+   {
+    "id": "p1",
+    "name": "Işıl Karabulutoğlu",
+    "company": "Mavi Pusula Yazılım",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "Çağrı Demirtaşlı",
+    "company": "Yedi Kule Lojistik",
+    "link": "https://www.linkedin.com/in/cagri-demirtasli"
+   },
+   {
+    "id": "p3",
+    "name": "Şeyma Aksungur",
+    "company": "Ihlamur Kozmetik",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "Burak Tekindor",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "Emre Gökçınar",
+    "company": "Gökçınar Mobilya",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "Zeynep Uluğbey",
+    "company": "Kuzey Rüzgârı Enerji",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-09-15",
+    "name": "Isil Karabulutoglu",
+    "link": "isil-karabulutoglu",
+    "headline": "Mavi Pusula Yazılım şirketinde Kıdemli Yazılım Mühendisi",
+    "from": "Isil Karabulutoglu (LinkedIn aracılığıyla)",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-09-19",
+    "name": "Çağrı Demirtaşlı",
+    "link": "cagri-demirtasli",
+    "headline": "Yedi Kule Lojistik şirketinde Operasyon Müdürü",
+    "from": "Çağrı Demirtaşlı (LinkedIn aracılığıyla)",
+    "suggested": [
+     [
+      "Şeyma Aksungur",
+      "seyma-aksungur",
+      "Ihlamur Kozmetik - Marka Müdürü"
+     ],
+     [
+      "Emre Gökçınar",
+      "emregokcinar",
+      "Gökçınar Mobilya"
+     ],
+     [
+      "Tuğçe Sarıkamışlı",
+      "tugce-sarikamisli",
+      "Öğrenci"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-09-26",
+    "name": "Burak Tekindor",
+    "link": "buraktekindor",
+    "headline": "Avukat, Tekindor Hukuk Bürosu",
+    "from": "Burak Tekindor (LinkedIn aracılığıyla)",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-04",
+    "name": "Selma Gökçınar",
+    "link": "selma-gokcinar",
+    "headline": "Gökçınar Mobilya - Muhasebe Sorumlusu",
+    "from": "Selma Gökçınar (LinkedIn aracılığıyla)",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-31",
+    "name": "Zeynep Uluğbey",
+    "link": "zeynep-ulugbey-doktor",
+    "headline": "Çocuk doktoru",
+    "from": "Zeynep Uluğbey (LinkedIn aracılığıyla)",
+    "suggested": [
+     [
+      "Çağrı Demirtaşlı",
+      "cagri-demirtasli",
+      "Yedi Kule Lojistik şirketinde Operasyon Müdürü"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-28",
+    "name": "Çağrı Demirtaşlı",
+    "link": "cagri-demirtasli",
+    "headline": "Genel Müdür Yardımcısı | Yedi Kule Lojistik",
+    "from": "Çağrı Demirtaşlı (LinkedIn aracılığıyla)",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "Kıdemli Yazılım Mühendisi",
+    "company": "Mavi Pusula Yazılım",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     1,
+     5
+    ],
+    "title": "Genel Müdür Yardımcısı",
+    "company": "Yedi Kule Lojistik",
+    "connected": "2026-09-19"
+   }
+  }
+ },
+ {
+  "language": "ar",
+  "known": [
+   {
+    "id": "p1",
+    "name": "أحمد عبد الرحمن الزهيري",
+    "company": "مؤسسة النخلة الذهبية",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "ليلى المنصوري",
+    "company": "دار الحبر الأزرق",
+    "link": "https://www.linkedin.com/in/layla-almansouri-77"
+   },
+   {
+    "id": "p3",
+    "name": "خالد الشرقاوي",
+    "company": "مصنع رمال الشرق",
+    "link": null
+   },
+   {
+    "id": "p4",
+    "name": "سارة الحداد",
+    "company": null,
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "يوسف بن عيسى",
+    "company": "بنك الواحة الخضراء",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "نورة القحطاني",
+    "company": "عيادات نبض المدينة",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-10-03",
+    "name": "احمد عبدالرحمن الزهيري",
+    "link": "ahmed-alzuhairi",
+    "headline": "مدير المشتريات لدى مؤسسة النخلة الذهبية",
+    "from": "احمد عبدالرحمن الزهيري عبر LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-10-06",
+    "name": "ليلى المنصوري",
+    "link": "layla-almansouri-77",
+    "headline": "محررة أولى في دار الحبر الأزرق",
+    "from": "ليلى المنصوري عبر LinkedIn",
+    "suggested": [
+     [
+      "خالد الشرقاوي",
+      "khaled-alsharqawi",
+      "مهندس إنتاج في مصنع رمال الشرق"
+     ],
+     [
+      "يوسف بن عيسى",
+      "youssef-benaissa",
+      "بنك الواحة الخضراء"
+     ],
+     [
+      "هالة درويش",
+      "hala-darwish-9",
+      "شغوفة بالتعليم"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-13",
+    "name": "خالد الشرقاوي",
+    "link": "khaled-sharkawy-law",
+    "headline": "محامٍ ومستشار قانوني",
+    "from": "خالد الشرقاوي عبر LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-10-18",
+    "name": "سارة الحداد",
+    "link": "sara-alhaddad",
+    "headline": "مصممة جرافيك في استوديو ظلال",
+    "from": "سارة الحداد عبر LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-03",
+    "name": "يوسف بن عيسى",
+    "link": "youssef-b-aissa-startup",
+    "headline": "مؤسس منصة دربك | سابقًا في بنك الواحة الخضراء",
+    "from": "يوسف بن عيسى عبر LinkedIn",
+    "suggested": [
+     [
+      "نورة القحطاني",
+      "noura-alqahtani-dr",
+      "طبيبة أسنان في عيادات نبض المدينة"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-26",
+    "name": "Layla Almansouri",
+    "link": "layla-almansouri-77",
+    "headline": "رئيسة التحرير في مجلة مرافئ",
+    "from": "Layla Almansouri عبر LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "مدير المشتريات",
+    "company": "مؤسسة النخلة الذهبية",
+    "connected": null
+   },
+   "p2": {
+    "mails": [
+     1,
+     5
+    ],
+    "title": "رئيسة التحرير",
+    "company": "مجلة مرافئ",
+    "connected": "2026-10-06"
+   }
+  }
+ },
+ {
+  "language": "ar",
+  "known": [
+   {
+    "id": "p1",
+    "name": "محمد السالمي",
+    "company": "شركة الموج الهادئ للنقل",
+    "link": null
+   },
+   {
+    "id": "p2",
+    "name": "محمد السالمي",
+    "company": "مكتبة سنابل",
+    "link": null
+   },
+   {
+    "id": "p3",
+    "name": "ريم العتيبي",
+    "company": "مجموعة أفق سبعة",
+    "link": "https://www.linkedin.com/in/reem-alotaibi-hr"
+   },
+   {
+    "id": "p4",
+    "name": "طارق بوزيان",
+    "company": "مقهى زاوية القمر",
+    "link": null
+   },
+   {
+    "id": "p5",
+    "name": "هند",
+    "company": "مكتبة سنابل",
+    "link": null
+   },
+   {
+    "id": "p6",
+    "name": "عمر الدباغ",
+    "company": null,
+    "link": "https://www.linkedin.com/in/omar-aldabbagh"
+   },
+   {
+    "id": "p7",
+    "name": "منى الخطيب",
+    "company": "مدرسة الغيمة البيضاء",
+    "link": null
+   }
+  ],
+  "mails": [
+   {
+    "kind": "message",
+    "day": "2026-12-04",
+    "name": "محمد السالمي",
+    "link": "mohammed-alsalmi-transport",
+    "headline": "شركة الموج الهادئ للنقل - مدير الأسطول",
+    "from": "محمد السالمي عبر LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-05",
+    "name": "هند المرزوقي",
+    "link": "hind-almarzouqi",
+    "headline": "أمينة مكتبة في مكتبة سنابل",
+    "from": "هند المرزوقي عبر LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-09",
+    "name": "عمر الدباغ",
+    "link": "omar-aldabbagh",
+    "headline": "مستشار تسويق مستقل",
+    "from": "عمر الدباغ عبر LinkedIn",
+    "suggested": [
+     [
+      "محمد السالمي",
+      "m-alsalmi-books",
+      "مكتبة سنابل"
+     ],
+     [
+      "ريم العتيبي",
+      "reem-alotaibi-hr",
+      "مديرة الموارد البشرية في مجموعة أفق سبعة"
+     ],
+     [
+      "طارق بوزيان",
+      "tarek-bouziane",
+      "صاحب مقهى زاوية القمر"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-14",
+    "name": "محمد السالمي",
+    "link": "mohammed-alsalmi-5",
+    "headline": "",
+    "from": "محمد السالمي عبر LinkedIn",
+    "suggested": []
+   },
+   {
+    "kind": "accepted",
+    "day": "2026-11-17",
+    "name": "طارق بوزيان",
+    "link": "tarek-bouziane",
+    "headline": "صاحب مقهى زاوية القمر",
+    "from": "طارق بوزيان عبر LinkedIn",
+    "suggested": [
+     [
+      "منى الخطيب",
+      "mona-alkhatib-teacher",
+      "معلمة في مدرسة الغيمة البيضاء"
+     ]
+    ]
+   },
+   {
+    "kind": "message",
+    "day": "2026-11-29",
+    "name": "منى الخطيب",
+    "link": "mona-khatib-pharma",
+    "headline": "صيدلانية في صيدليات ورد الشام الجديدة",
+    "from": "منى الخطيب عبر LinkedIn",
+    "suggested": []
+   }
+  ],
+  "expected": {
+   "p1": {
+    "mails": [
+     0
+    ],
+    "title": "مدير الأسطول",
+    "company": "شركة الموج الهادئ للنقل",
+    "connected": null
+   },
+   "p4": {
+    "mails": [
+     4
+    ],
+    "title": "صاحب",
+    "company": "مقهى زاوية القمر",
+    "connected": "2026-11-17"
+   },
+   "p6": {
+    "mails": [
+     2
+    ],
+    "title": "مستشار تسويق مستقل",
+    "company": null,
+    "connected": "2026-11-09"
+   }
+  }
+ }
+]

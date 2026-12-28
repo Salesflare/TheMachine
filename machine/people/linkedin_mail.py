@@ -5,7 +5,7 @@ connected. For someone who doesn't connect LinkedIn itself. Plain code, no model
 - Only mail whose sender the owner's own mail service checked (machine/sources/verified_sender.py). An IMAP mailbox has no
   such check, so it gives nothing.
 - By its kind and layout, never its words (machine/sources/linkedin_notice.py).
-- Who it is: their profile link, else their full name and the company their headline names (linkedin_connections.match).
+- Who it is: their profile link, else their full name and the company their headline names.
   Never a name alone, and nobody new.
 - Kept as source linkedin_mail with the mail and its day (job_news.keep): a mail never replaces something said later.
 
@@ -15,9 +15,9 @@ import datetime as dt
 import json
 import re
 
-from machine.graph import core as graph
+from machine import folding
 from machine.people import job_news, linkedin_connections
-from machine.sources import detail_sources, enrichment
+from machine.sources import detail_rules, detail_sources, enrichment
 from machine.sources.linkedin_notice import KEY, SENDER
 
 FLAG = 'linkedin_mail'
@@ -26,34 +26,73 @@ PREF = 'linkedin_mail:'
 PAGE = 20
 AGAIN = dt.timedelta(days=1)
 MEMBER = re.compile(r'ACoA[A-Za-z0-9_-]{20,}')  # a member's id in place of their own link
+PARTS = re.compile(r'\s*[|｜•·／]\s*|\s+[-–—/]\s+|\s*[,，、]\s*')  # between the parts of a headline
+EAST = re.compile('[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]')
+LEFT = frozenset(('ex', 'экс', '前', '元', '전'))  # before a company or a title: it is over
+AROUND = re.compile(r'\s[^\W\d_A-Z]{1,3}\s+[^\Wa-z\d_]')  # "Jefa en Acme": the company may be in it, and it isn't one we know
 
 
-def _named(found, person):
-    """The one person with this full name whose company the headline has in it, however the language says "at"."""
-    words = f" {graph.folded_words(person['headline'])} "
-    fits = [node for node in found['names'].get(graph.plain_name(person['name']), ()) if node not in found['linked']
-            and any(len(c) >= 4 and f' {c} ' in words for c in map(graph.folded_words, found['companies'].get(node, ())))]
-    return fits[0] if len(fits) == 1 else None
+def _name(text):
+    """A full name to compare: one word is none, whichever name comes first. Chinese, Japanese and Korean don't write a space."""
+    words = folding.letters(str(text or ''))
+    if any(EAST.search(w) for w in words):
+        return ''.join(words) if len(''.join(words)) >= 2 else None
+    return ' '.join(sorted(words)) if len(words) >= 2 else None
+
+
+def work(headline, known=()):
+    """(title, company) a headline says, either None. "Head of Sales at Acme" by itself. Another way of writing it only
+    around a company they are known at (`known`), so it works in any language: "Acme - Head of Sales", "Head of Sales, Acme",
+    "Kierownik w Acme". Never one they left ("ex Acme", "formerly at Acme"): there, more than a short word comes before it."""
+    parts = [p.strip(' .;:') for p in PARTS.split(' '.join(str(headline or '').split())) if p.strip(' .;:')][:2]
+    title, company = linkedin_connections.job(headline, known)
+    if company or not parts:
+        return title, company
+    first = parts[0].split()
+    for name in known:
+        key = detail_rules.company_key(name)
+        for i, part in enumerate(parts):
+            if key and detail_rules.company_key(part) == key:
+                return parts[1 - i] if len(parts) == 2 else None, name
+        for i in range(1, len(first)):
+            left, right = first[:i], first[i:]
+            if detail_rules.company_key(' '.join(right)) == key and len(left) > 1 and len(left[-1]) <= 3 and left[-1].casefold().strip('-') not in LEFT:
+                return ' '.join(left[:-1]), name
+            if EAST.search(name) and detail_rules.company_key(' '.join(left)) == key and right[0][0] not in LEFT:
+                return ' '.join(right), name
+    return (None if AROUND.search(parts[0]) else title), None
+
+
+def _who(db, items):
+    """[(event, when, person, node)] of the mails about someone known: by profile link, else by full name and company. A link
+    one of these mails gives also says whose the others with that link are."""
+    found, names, nodes = linkedin_connections.index(db), {}, [None] * len(items)
+    for r in db.execute("SELECT id,name FROM graph_nodes WHERE kind='person' ORDER BY id"):
+        if name := _name(r['name']):
+            names.setdefault(name, []).append(r['id'])
+    links = {k: v[0] for k, v in found['links'].items()}
+    for i, (_, _, person) in enumerate(items):
+        nodes[i] = links.get(person['link'].casefold())
+        if not nodes[i]:
+            fits = [n for n in names.get(_name(person['name']), ()) if any(job_news.same_part('company', work(person['headline'], [c])[1], c) for c in found['companies'].get(n, ()))]
+            if len(fits) == 1:
+                nodes[i] = links[person['link'].casefold()] = fits[0]
+    return [(event, at, person, node, found['companies'].get(node, ())) for (event, at, person), known in zip(items, nodes)
+            if (node := known or links.get(person['link'].casefold()))]
 
 
 def keep(db, account_id, items):
-    """Keeps what these mails say about the people they are of: items are (event id, when it was sent, read's), newest first.
-    Returns how many facts changed. The caller holds the transaction."""
-    if not items:
-        return 0
-    found, changed = linkedin_connections.index(db), 0
-    for event, at, person in items:
+    """Keeps what these mails say about the people they are of: items are (event id, when it was sent, linkedin_notice.read's),
+    newest first. Returns how many facts changed. The caller holds the transaction."""
+    changed = 0
+    for event, at, person, node, known in _who(db, items) if items else ():
         link, headline = person['link'], person['headline']
-        # twins=2: a full name only counts with the company
-        node = linkedin_connections.match(found, {'slug': link, 'member': link, 'name': person['name'], 'headline': headline}, twins=2) or _named(found, person)
-        if not node:
-            continue
-        title, company = linkedin_connections.job(headline, found['companies'].get(node, ()))
+        title, company = work(headline, sorted(known))
         own = linkedin_connections.profile_url({'slug': link}) if not MEMBER.fullmatch(link) else None
         stable = {'linkedin_url': own, 'linkedin_since': at[:10] if person['kind'] == 'accepted' else None}
         changed += job_news.keep(db, node, {k: v for k, v in stable.items() if v}, at, SOURCE, account_id, event)
         mine = {f: r for f, r in detail_sources.of(db, node, SOURCE).items() if f in ('title', 'company', 'headline')}
-        if any(r['seen_at'] > at for rows in mine.values() for r in rows) or not (title or company or person['kind'] == 'message' and headline):
+        if not headline or any(r['seen_at'] > at for rows in mine.values() for r in rows):
             continue  # a later mail said what they do, also when it no longer names the company this one does
         now = {'title': title, 'company': company, 'headline': headline}
         changed += job_news.keep(db, node, {k: v for k, v in now.items() if v}, at, SOURCE, account_id, event)

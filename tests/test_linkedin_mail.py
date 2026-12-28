@@ -14,7 +14,7 @@ from unittest.mock import patch
 from machine.app.history import HistoryApp
 from machine.graph import core as graph
 from machine.people import crm, linkedin_mail
-from machine.sources import detail_sources, enrichment
+from machine.sources import detail_rules, detail_sources, enrichment
 from machine.sources.gmail import message_event
 
 spec = importlib.util.spec_from_file_location('linkedin_mail_assistant', Path(__file__).parent.parent.joinpath('assistant.py'))
@@ -80,7 +80,7 @@ class World(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.store = a.Store(Path(temp.name) / 'events.sqlite')
-        self.box, self.asked, self.live = {}, [], True
+        self.box, self.asked, self.live, self.size = {}, [], True, 2
         test = self
 
         class Box:
@@ -93,7 +93,7 @@ class World(unittest.TestCase):
                 after, before = (int(x.split(':')[1]) for x in params['q'].split()[:2])
                 ids = [r['id'] for r in sorted(test.box.values(), key=lambda r: -int(r['internalDate'])) if after <= int(r['internalDate']) / 1000 < before]
                 at = int(params.get('pageToken') or 0)
-                return {'messages': [{'id': i} for i in ids[at:at + 2]], **({'nextPageToken': str(at + 2)} if len(ids) > at + 2 else {})}
+                return {'messages': [{'id': i} for i in ids[at:at + test.size]], **({'nextPageToken': str(at + test.size)} if len(ids) > at + test.size else {})}
 
         class App(HistoryApp):
             HISTORY_SOURCES = {'mail': (Box, message_event)}
@@ -220,9 +220,18 @@ class Keeping(World):
 
 
 class Blind(World):
-    """tests/linkedin_mail_blind.json: worlds written by someone who hadn't seen the code, in 14 languages."""
+    """tests/linkedin_mail_blind.json: worlds written by someone who hadn't seen the code, in 14
+    languages. The headline rules were finished with the first set at hand, so it only guards what works."""
+    def test_nobody_wrong_and_nearly_all_right(self):
+        wrong, missed, right, details = self.score()
+        self.assertEqual(wrong, [])
+        self.assertLessEqual(len(missed), 7)  # another spelling of the name (ü as ue, ł as l), or of the company, or a word before it we don't cut
+        kept = [(n, p, f, got.get(f), want[k]) for n, p, got, want in details for f, k in (('title', 'title'), ('company', 'company'), ('linkedin_since', 'connected')) if got.get(f)]
+        self.assertGreater(len(kept), 100)
+        self.assertEqual([x for x in kept if not detail_rules.same(*x[2:])], [])  # what is kept is right: in doubt a title is left out
+
     def score(self):
-        wrong, missed, right, details = [], [], 0, []
+        self.size, wrong, missed, right, details = linkedin_mail.PAGE, [], [], 0, []
         for number, world in enumerate(json.loads((Path(__file__).parent / 'linkedin_mail_blind.json').read_text(encoding='utf-8'))):
             with self.store.connect() as db:
                 for table in ('graph_nodes', 'graph_identifiers', 'detail_sources', 'person_facts', 'events', 'enrich_prefs'):

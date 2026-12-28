@@ -5,7 +5,7 @@ import email.utils
 import html.parser
 import re
 
-from machine.people_names import plain_name
+from machine import folding
 
 KEY = 'linkedin_person'  # in a read message's metadata
 SENDER = 'linkedin.com'
@@ -53,8 +53,8 @@ def read(headers, htmls):
         if at is None:
             continue
         said = texts[at][0]
-        who, sender = plain_name(said), plain_name(name)
-        if not who or not sender or who != sender and not sender.startswith(who + ' '):
+        who = ''.join(folding.letters(said))
+        if len(who) < 2 or who not in ''.join(folding.letters(name)):  # "Ada Quill via LinkedIn", in any language
             return None  # another layout than we know
         rest = texts[at + 1:]
         if kind == MESSAGE:
