@@ -401,4 +401,5 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .graph-today>summary::-webkit-details-marker{display:none}.graph-today>summary::before{content:none}.graph-today>summary:hover,.graph-today[open]>summary{color:var(--text)}
 .today-list{list-style:none;margin:var(--sp-2) 0 0;padding:0 0 0 14px;display:grid;gap:4px}.today-list li{display:flex;gap:8px;min-width:0;align-items:baseline}
 .today-list button{flex:none;min-height:0;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;font-weight:600;color:var(--text);cursor:pointer}.today-list button:hover{text-decoration:underline;text-underline-offset:3px}.today-what{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(pointer:coarse){.graph-today>summary{padding-block:10px;margin-top:-10px}.graph-today:not([open])>summary{margin-bottom:-10px}.today-list{gap:0;margin:0 0 -10px}.today-list li{position:relative;padding-block:10px}.today-list button::before{content:"";position:absolute;inset:0}.same-pair .graph-row{row-gap:12px}.same-pair .graph-row>.node:not(:focus-visible){padding-block:10px;margin-block:-10px}}
 /*@eager*/
