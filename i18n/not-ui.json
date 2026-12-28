@@ -1,5 +1,6 @@
 [
  "\"Source Serif 4\",Georgia,serif",
+ "\"of\" is one of these columns, as it is written here: {}. When none of them says it, leave \"answer\" out",
  "${graphBoards.length>1?",
  "${graphLocal?'':",
  "${n&&!graphNode&&words?",
