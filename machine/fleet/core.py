@@ -166,7 +166,7 @@ MEETING_DAYS, APPROVAL_DAYS = 7, 3
 # A waiting question tells the owner once: after it settled for NOTIFY_SETTLE seconds, so questions that
 # arrive together share one phone notification and one Telegram message, and never later than NOTIFY_MAX.
 NOTIFY_SETTLE, NOTIFY_MAX, NOTIFY_ROWS = 15, 60, 5
-NOTICE_KINDS = ('seat_request', 'joined', 'server_started', 'left', 'seat_confirmed', 'seat_declined', 'seat_moved')
+NOTICE_KINDS = ('seat_request', 'joined', 'server_started', 'left', 'seat_confirmed', 'seat_declined', 'seat_moved', 'owner')
 FLEET_ID = re.compile(r'fl_[0-9a-f]{16}')
 NOTICE_DAYS = 30
 DECIDED = {'once': 'Answered once', 'always': 'Answered, and always from now on', 'decline': 'Declined', 'never': 'Declined, and never from now on'}
