@@ -83,6 +83,7 @@ def background(app):
     for name in sorted(n for n in dir(type(app)) if n.endswith('_step') and not SKIPPED.search(n)):
         out[name] = getattr(app, name)
     out['warm_search_step'] = lambda: app.warm_search_step(data.MODEL)
+    out['look_back_step'] = lambda: app.look_back_step(data.NOW)
     return out
 
 
