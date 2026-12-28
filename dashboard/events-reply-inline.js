@@ -22,8 +22,9 @@ function gmCompose(d,s,list,redraw,stopFit,read,undo,on){const rich=$('#send-ric
   kb=d.querySelector('.snooze-heading [aria-haspopup=menu]'),menu=d.querySelector('[role=menu]'),drop=replyMenuButton(t('Discard draft'),mgIco('x')),
   trash=mgIcoBtn('x',t('Discard draft')),
   card=make('div',{class:'mg-card',role:'region','aria-label':t('Reply')}),me=make('span',{class:'mg-me'}),inner=make('div',{class:'mg-cbox'}),wide=matchMedia('(min-width:561px)');
- // Send, named, at the start of the bottom bar (Gmail's); the paperclip (a phone's camera beside it) in the top bar before ⋮
- const send=d.querySelector('.snooze-heading .reply-go');if(send){send.classList.add('mg-send');send.append(make('span',{},t('Send')));bar.append(send)}
+ // Send, named, at the start of the bottom bar (Gmail's), pressed without taking the focus: an address still being typed
+ // became a chip on the way down, its row wrapped and Send moved from under the finger; the paperclip (a phone's camera beside it) in the top bar before ⋮
+ const send=d.querySelector('.snooze-heading .reply-go');if(send){send.onmousedown=e=>e.preventDefault();send.classList.add('mg-send');send.append(make('span',{},t('Send')));bar.append(send)}
  trash.classList.add('mg-trash');bar.append(tools,trash);d.append(bar);drop.hidden=true;menu?.append(drop);card.append(me,inner);list.after(card);
  const parts=[$('#send-dialog .send-top'),$('#send-editor'),$('#send-files'),bar],marks=parts.map(n=>{const c=new Comment();n.before(c);return c});
  undo.push(()=>{for(const [i,c] of marks.entries())i<3?c.replaceWith(parts[i]):c.remove();$('#send-rich-link').before(tools);bar.remove();card.remove();drop.remove();
@@ -44,6 +45,8 @@ function gmCompose(d,s,list,redraw,stopFit,read,undo,on){const rich=$('#send-ric
   stay=e=>{if(!open||e.type==='click'&&inl())return;e.preventDefault();e.stopPropagation();shut()},
   // no Conversation info from the compose's top
   bare=e=>{if(open&&!inl()&&e.target.closest('.snooze-heading')&&!e.target.closest('a,button'))e.stopPropagation()};
+ // why it didn't send, below the card: never past the window's edge, where Send looked dead
+ const why=$('#send-error'),told=new MutationObserver(()=>open&&why.textContent&&why.scrollIntoView({block:'nearest'}));told.observe(why,{childList:true});undo.push(()=>told.disconnect());
  on(x,'click',stay);on(d,'cancel',stay);d.addEventListener('click',bare,true);undo.push(()=>d.removeEventListener('click',bare,true));
  on(wide,'change',()=>open&&place());
  s.openCompose=()=>open||go();
@@ -86,16 +89,20 @@ function gmBox(d,s,box,head,rich,put,on){const P=s.people,subject=$('#send-subje
   chip=(x,i)=>{const [q]=mailPeople(x),[n,a]=named(x);return html`<span class="to-chip"><button type="button" class="mg-chip" data-chip title="${q?mailFull(q):x}" translate="no"><span>${n||a}</span><span>${a}</span></button><button type="button" data-rm="${i}" aria-label="${t('Remove {}',x)}">×</button></span>`};
  const row=f=>html`<div class="reply-to" data-f="${f}"><dt>${f==='to'?html`<button type="button" class="mg-mode" data-mode aria-haspopup="menu" aria-label="${t('Reply mode')}" title="${t('Reply mode')}">${mgIco(mode())}</button>`:t(name[f])}</dt><dd>${f==='to'&&inl()&&!edit?html`<button type="button" class="mg-who" data-edit aria-label="${t('Edit recipients')}, ${line()}" title="${t('Edit recipients')}" translate="no">${line()}</button>`:html`${p[f].map(chip)}<input data-add type="email" multiple autocomplete="email" aria-label="${t(name[f])}">${f==='to'&&!inl()?html`<button type="button" class="reply-more" data-more aria-expanded="${String(more)}" aria-label="${t('Cc and Bcc')}" title="${t('Cc and Bcc')}"></button>`:''}`}</dd></div>`;
  const shown=()=>d.classList.toggle('mg-subj',!!(subj||(inl()?s.forward:more)||subject.value!==S));
- const draw=focus=>{const i=inl();if(i&&!p.to.length)edit=1;const all=i?edit:more,gone=leftNote(s,p.to.map(x=>mailPeople(x)[0]?.addr));  // left since this message (machine/people/departures.py)
+ const typed=()=>[...head.querySelectorAll('[data-add]')].filter(x=>x.value.trim()),draw=focus=>{const i=inl(),was=typed().map(x=>[x.closest('[data-f]').dataset.f,x.value]);if(i&&!p.to.length)edit=1;const all=i?edit:more,gone=leftNote(s,p.to.map(x=>mailPeople(x)[0]?.addr));  // left since this message (machine/people/departures.py)
   setHTML(head,html`${i&&from.length<2?'':html`<div><dt>${t('From')}</dt><dd translate="no">${from.length>1?html`<select class="mg-from" data-from aria-label="${t('From')}">${from.map((x,i)=>html`<option value="${i}"${x.from===s.from?html` selected`:''}>${x.from}</option>`)}</select>`:s.from}</dd></div>`}${row('to')}${all||!i&&p.cc.length?row('cc'):''}${all?row('bcc'):''}${gone?html`<div class="reply-left"><dt></dt><dd>${gone}</dd></div>`:''}`);
+  for(const [f,v] of was){const x=head.querySelector(`[data-f="${f}"] [data-add]`);if(x)x.value=v}  // still being typed
   shown();if(focus)head.querySelector(`[data-f="${focus}"] [data-add]`)?.focus({preventScroll:true})};
  const add=x=>{const f=x.closest('[data-f]').dataset.f,got=mailPeople(x.value).map(mailFull);if(!x.value.trim())return;
-  x.classList.toggle('bad',!got.length);if(!got.length)return;p[f]=[...new Set([...p[f],...got])];draw(f)};
+  x.classList.toggle('bad',!got.length);if(!got.length)return;p[f]=[...new Set([...p[f],...got])];x.value='';draw(f)};
  const pick=m=>{if(m==='fwd'){s.forwardTo?.();more=false;edit=1;return draw('to')}
   if(s.forward){s.unforward?.();s.people=P;p.to=[...P.to];subject.value=S;setHTML(box,mailQuote([...box.mails].reverse()))}
   p.cc=m==='1'?[...new Set([...p.cc,...P.cc])]:p.cc.filter(x=>!P.cc.includes(x));draw()};
  s.mode=pick;s.modeNow=mode;s.redraw=()=>draw();s.boxReset=()=>{more=false;edit=subj=0;draw()};
- s.toNow=()=>p.to;sendHeader=draw;draw();s.sendTo=()=>{for(const x of head.querySelectorAll('[data-add]'))add(x);return {...p,account_id:s.account}};
+ s.toNow=()=>p.to;sendHeader=draw;draw();
+ // send: a name typed without its address stops Send, else it went out to the others only
+ s.sendTo=send=>{for(const x of typed())add(head.querySelector(`[data-f="${x.closest('[data-f]')?.dataset.f}"] [data-add]`)||x);const [bad]=typed();
+  if(send&&bad){bad.classList.add('bad');bad.focus();throw Error(t('That isn’t an email address.'))}return {...p,account_id:s.account}};
  on(head,'click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.closest('[data-f]')?.dataset.f,v=b.dataset;
   if(v.rm!=null){p[f].splice(+v.rm,1);draw(f)}else if(v.more!=null){more=!more;draw()}else if(v.edit!=null){edit=1;draw('to')}
   else if(v.chip!=null)b.parentNode.classList.toggle('mg-addr');

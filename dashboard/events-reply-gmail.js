@@ -41,12 +41,14 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   files=o=>o.attachments?.length?html`<div class="mg-files">${o.attachments.map(a=>html`<div class="mg-file"><a href="${url(o,a)}" target="_blank" rel="noreferrer">${/^image\//.test(a.mime||'')?html`<img src="${url(o,a)}" alt="" loading="lazy">`:html`<span class="mg-doc">${CLIP}</span>`}<span class="mg-fname"><span translate="no">${a.name}</span><small>${fileSize(a.size)}</small></span></a><a class="mg-ico" href="${url(o,a)}" download="${a.name}" aria-label="${t('Download')}" title="${t('Download')}">${mgIco('d')}</a></div>`)}</div>`:'',
   said=o=>html`${meta(o)}<div class="email-body" data-ev="${o.event_id}"></div>${self.rxRender?.(o)||''}${files(o)}`,
   near=o=>html`<details class="reply-near mg-msg" data-rx-wrap${o.event_id===s.event||o.unread?html` open`:''}><summary class="mg-top">${head(o)}</summary>${said(o)}</details>`;
- let all=0,fit;
+ let all=0,fit,kept;
  // keep: 1 when it opens the folded ones or comes back from the compose, where they are (not scrolled to the newest)
  const draw=keep=>{const mails=[...box.mails||[]].sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at)),last=mails.pop(),x=rich.textContent.trim();if(!last)return;
+  // words kept on another message of the thread (a newer one came in since): their Draft card opens them there, to who they were for
+  const other=x?0:[last,...mails.toReversed()].find(o=>o.event_id!==s.event&&kept?.('event='+o.event_id)?.v),words=x||other&&kept('event='+other.event_id).v.b.trim();
   // never folding the answered or an unread one away
   const k=mails.length-3,at=mails.findIndex(o=>o.event_id===s.event),fold=!all&&k>1&&!(at>0&&at<=k)&&!mails.slice(1,k+1).some(o=>o.unread);
-  setHTML(list,html`${subj?html`<h3 class="mg-subject" translate="no">${subj}</h3>`:''}${fold?html`${near(mails[0])}<button type="button" class="reply-fold" data-unfold><span>${t(['{} more message','{} more messages'],k)}</span></button>${mails.slice(k+1).map(near)}`:mails.map(near)}<div class="reply-last mg-msg" data-rx-wrap><div class="mg-top">${head(last)}</div>${said(last)}</div>${x?html`<button type="button" class="mg-draft" data-mg-draft><b>${t('Draft')}</b><span>${x.slice(0,140)}</span></button>`:''}<div class="reply-acts"><button type="button" data-reply="">${mgIco('')}${t('Reply')}</button>${P?.cc.length?html`<button type="button" data-reply="1">${mgIco(1)}${t('Reply all')}</button>`:''}<button type="button" data-fwd>${mgIco('fwd')}${t('Forward')}</button></div>`);mailBodies(list,box.mails);
+  setHTML(list,html`${subj?html`<h3 class="mg-subject" translate="no">${subj}</h3>`:''}${fold?html`${near(mails[0])}<button type="button" class="reply-fold" data-unfold><span>${t(['{} more message','{} more messages'],k)}</span></button>${mails.slice(k+1).map(near)}`:mails.map(near)}<div class="reply-last mg-msg" data-rx-wrap><div class="mg-top">${head(last)}</div>${said(last)}</div>${words?html`<button type="button" class="mg-draft" data-mg-draft="${other?other.event_id:''}"><b>${t('Draft')}</b><span>${words.slice(0,140)}</span></button>`:''}<div class="reply-acts"><button type="button" data-reply="">${mgIco('')}${t('Reply')}</button>${P?.cc.length?html`<button type="button" data-reply="1">${mgIco(1)}${t('Reply all')}</button>`:''}<button type="button" data-fwd>${mgIco('fwd')}${t('Forward')}</button></div>`);mailBodies(list,box.mails);
   // the newest message's top under the head, as Gmail opens a thread: again once scrolled (a phone's head is smaller
   // then: the size watch below runs after that frame's scroll), and, as long as nobody scrolled, whenever a part of the
   // window changes size after (a late font, the head): else the newest drifted a few pixels off the head
@@ -72,11 +74,12 @@ function gmThread(d,s,box,undo,on){const rich=$('#send-rich-body'),list=make('di
   else if(v.mgTo!=null){e.preventDefault();const m=b.closest('.mg-msg').querySelector('.mg-meta');m.hidden=!m.hidden;b.ariaExpanded=String(!m.hidden)}
   else if(v.mg){e.preventDefault();reply(+v.mg,'')}
   else if(v.mgMore){e.preventDefault();mgMenu(b,[['1',t('Reply all')],['fwd',t('Forward')]],m=>reply(+v.mgMore,m),1)}
-  else if(v.mgDraft!=null)compose()
+  else if(v.mgDraft!=null)v.mgDraft?reply(+v.mgDraft):compose()
   else if(v.reply!=null)compose(v.reply);else if(v.fwd!=null)compose('fwd')});
  undo.push(convMailState(d,list,'.mg-msg','.mg-to'));
  // the conversation's older pages, and words kept for it (its Draft card), as they come in
- const seen=new MutationObserver(()=>draw()),kept=new MutationObserver(()=>{if(c.reading())draw(fit?0:1)});
- seen.observe(box,{childList:true});kept.observe(rich,{childList:true,subtree:true,characterData:true});
- d.addEventListener('close',()=>{seen.disconnect();kept.disconnect();for(const f of undo)f();d.classList.remove('mail-read')},{once:true});
+ const seen=new MutationObserver(()=>draw()),typed=new MutationObserver(()=>{if(c.reading())draw(fit?0:1)});
+ seen.observe(box,{childList:true});typed.observe(rich,{childList:true,subtree:true,characterData:true});
+ d.addEventListener('close',()=>{seen.disconnect();typed.disconnect();for(const f of undo)f();d.classList.remove('mail-read')},{once:true});
+ lazyRun('kept',()=>ktReady.then(()=>{kept=ktGet;if(list.isConnected&&c.reading()&&ktList.length)draw(fit?0:1)}));
  convRestore(d,s.event,()=>fit=0);if(gmWant?.id===s.event){const m=gmWant.m;gmWant=null;compose(m)}}
