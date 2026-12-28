@@ -294,7 +294,7 @@ class SchoolDaysApp:
         if len(needs) == 1:
             title, parts = f"{needs[0]['what']}: {line}", []
         else:
-            title, parts = line, [f"- {n['what']}" + (' (' + i18n.t('by {}', locale_prefs.day_text(dt.date.fromisoformat(n['by']))) + ')' if n['by'] else '') for n in needs]
+            title, parts = line, [f"- {n['what']}" + (' (' + i18n.t('by {} (a day)', locale_prefs.day_text(dt.date.fromisoformat(n['by']))) + ')' if n['by'] else '') for n in needs]
         body = [f"**{plan_todos.long_day_text(dt.date.fromisoformat(day['start']))}:** {label(day)}" + (f" ({day['who']})" if day['who'] else '') + '.']
         if work_day:
             body.append(i18n.t('{} is a work day for you.', locale_prefs.day_text(work_day)) if day['end'] != day['start'] else i18n.t('That is a work day for you.'))

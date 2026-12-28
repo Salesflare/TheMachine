@@ -42,8 +42,8 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
-    {'id': 'silent-stops', 'date': '2026-12-28', 'weight': 1, 'title': 'Things that stop now say so',
-     'text': 'A phone or Mac that went silent, a skill that switched itself off or LinkedIn that isn’t fully read: you get one message that says since when.', 'art': 'mail'},
+    {'id': 'silent-stops', 'date': '2026-12-28', 'weight': 1, 'title': 'You hear it when something stops',
+     'text': 'If your phone or Mac goes silent, a skill switches itself off or LinkedIn is only partly read, you get one message that says since when.', 'art': 'mail'},
     {'id': 'talk-gpt-live', 'date': '2026-12-28', 'weight': 3, 'who': 'hosted', 'flag': 'talk_live_hosted', 'title': 'Talk to me like to a person',
      'text': 'Talk runs on GPT-Live, OpenAI’s live voice model. I listen while I speak, so cut in and I stop. Pause to think and I wait. It sounds far more natural.',
      'action': {'label': 'Start Talk', 'run': 'talk'}, 'art': 'talk'},
@@ -94,8 +94,8 @@ ENTRIES = [
     {'id': 'source-stopped', 'date': '2026-12-28', 'weight': 2, 'service': 'messages', 'title': 'A source that stops tells you',
      'text': 'When Gmail or another source needs you to sign in again, you get one message that says since when nothing new came in. It opens the right Reconnect.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},
-    {'id': 'school-days', 'date': '2026-12-28', 'weight': 2, 'flag': 'school_days', 'service': 'messages', 'title': 'School closed? You know in time',
-     'text': 'Mail from school or a club says there’s no school, or a trip on Thursday? A line above your to-dos says so a week ahead. On a work day, it’s a to-do.', 'art': 'meeting'},
+    {'id': 'school-days', 'date': '2026-12-28', 'weight': 2, 'flag': 'school_days', 'service': 'messages', 'title': 'School closed? You’ll know in time',
+     'text': 'When mail from school or a club says there’s no school, or a trip on Thursday, a line above your to-dos tells you a week ahead. If it’s a work day for you, you get a to-do.', 'art': 'meeting'},
     {'id': 'trip-line', 'date': '2026-12-28', 'weight': 2, 'flag': 'trip_line', 'service': 'messages', 'title': 'Your next trip, above your to-dos',
      'text': 'From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.',
      'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},

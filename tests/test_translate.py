@@ -273,6 +273,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(T.string_problems('due must be YYYY-MM-DD', 'dueはYYYY-MM-DD形式です', 'ja', words), [], 'next to CJK text')
         self.assertEqual(T.literals('A new board needs stages: 2 to 7 names'), [], "the owner's message, not a field")
         self.assertEqual(T.literals('it is a key'), [])
+        self.assertEqual(T.literals('line is required'), ['line'], 'no list of values')
         self.assertEqual(T.literals('Use salesforce_broker in config.json'), ['salesforce_broker'])
 
 
