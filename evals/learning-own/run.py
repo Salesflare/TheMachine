@@ -21,10 +21,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path[:0] = [str(ROOT / 'tests'), str(ROOT)]
 import graph_equality  # noqa: E402
+import timeutil  # noqa: E402
 from machine.learning import history_notes  # noqa: E402
 from machine.main import Store  # noqa: E402
 
-NOW = dt.datetime.now(dt.timezone.utc)
+NOW = timeutil.clock(dt.timezone.utc)
 ME = 'sam@rivers.example'
 PRICE = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5)}
 SPEND = Path.home() / '.cache/learning-own-spend.json'
