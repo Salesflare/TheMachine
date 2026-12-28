@@ -71,7 +71,7 @@ async function ibRunSearch(seq,query){
  ibSearchDraw(names,messages,names.length||messages.length?html``
   :failed?html`<p class="ib-search-note"><button class="quiet" data-ib-again>${t('Couldn’t load. Try again')}</button></p>`:html`<p class="ib-search-note" role="status">${t(elsewhere?'Matches outside these filters.':'Nothing matches.')}
   ${elsewhere?html`<a href="#" data-ib-everywhere>${t('Search everywhere')}</a>`:''}</p>`,off);
- ibSearchList().querySelector('[data-ib-again]')?.addEventListener('click',ibQueueSearch);
+ $('[data-ib-again]')?.addEventListener('click',ibQueueSearch);
  ibSearchList().querySelector('[data-ib-everywhere]')?.addEventListener('click',e=>{
   e.preventDefault();scopeSet('all');ib.channel='';ibBar();self.ibSearchFilter();ibSearchField().focus()
  });
