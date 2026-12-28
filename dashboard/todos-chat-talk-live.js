@@ -341,7 +341,11 @@ function talkLine(v,role,text,item,span,mark){text=talkNoDash(String(text||'').t
 // Before anything that changes something: the owner's latest words must be words. A noise dropped after their last line,
 // or one odd word ("azk" taken as "ask"), gets "Sorry, say that again?" and nothing is done.
 const TALK_CHANGES=['end_talk','create_todo','todo_action','do_it','undo_last_action','report_bug','ask_machine'];
-const talkUnclear=(v,e)=>!!v.odd||v.dropped.has(v.respFor[e.response_id])||!!v.lastUser&&talkWords(v.lastUser).length===1&&!talkShort(v.lastUser);
+// One word is what they meant when the voice had just asked something ("Until when?" "Tomorrow."), and a sentence in a
+// language written without spaces is no single word.
+const talkOneWord=text=>{const w=talkWords(text);return w.length===1&&!talkShort(text)&&(w[0].normalize('NFC').match(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu)||[]).length<3};
+const talkReplied=v=>/[?？]\s*$/.test((v.recent||[]).findLast(x=>x.startsWith('Talk: '))||'');
+const talkUnclear=(v,e)=>!!v.odd||v.dropped.has(v.respFor[e.response_id])||!!v.lastUser&&talkOneWord(v.lastUser)&&!talkReplied(v);
 // The session was told the day it began: past midnight, "tomorrow" is another one. Told once, before anything with a day in it is done
 const talkDay=()=>localeDate(new Date(Date.now()),'en-US',{timeZone:talkZone(),weekday:'long',month:'long',day:'numeric',year:'numeric'});
 const TALK_DAYS=['todo_action','calendar','ask_chat','ask_machine','create_todo'];
