@@ -7,7 +7,7 @@ code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.p
 order: 3
 translated: 5108bb6f1f49b405
 ---
-Las tareas aparecen gracias a las revisiones: tu Machine comprueba lo que ha llegado en los últimos 15 minutos, aproximadamente.
+Las tareas aparecen gracias a las revisiones: tu Machine revisa lo que llega en unos 15 minutos como mucho.
 
 ## Te acabas de registrar
 
@@ -19,13 +19,13 @@ Si en la primera revisión no encuentra nada para ti, indica qué ha leído y te
 
 ## Las revisiones están desactivadas
 
-En la parte superior de Tareas aparece «Las revisiones están desactivadas, así que todavía no llegarán tareas». En una Machine alojada, pulsa **Activar las revisiones**. En tu propio ordenador, ejecuta `./install.sh --activate`.
+En la parte superior de Tareas aparece «Las revisiones están desactivadas, así que aún no llegan tareas». En una Machine alojada, pulsa **Activar las revisiones**. En tu propio ordenador, ejecuta `./install.sh --activate`.
 
 ## El límite de tu modelo
 
 Para reservar margen para tus propios chats, las revisiones se pausan cuando alcanzan aproximadamente el 65 % del límite de 5 horas de tu plan de IA y el 90 % del límite semanal. Si tienes un modelo de respaldo en otro plan, las revisiones no esperan. Consulta [Modelo](model.md).
 
-Mientras las revisiones están en espera, la parte superior del panel indica hasta cuándo, por ejemplo: «Las revisiones esperan hasta las 07:15 para reservar tu semana de ChatGPT». **Revisar ahora** inicia una revisión igualmente. En **Ajustes**, **Modelo** puedes consultar tus límites.
+Mientras las revisiones están en espera, la parte superior del panel indica hasta cuándo, por ejemplo: «Las revisiones esperan hasta las 07:15 para ahorrar tu semana de ChatGPT». **Revisar ahora** inicia una revisión igualmente. En **Ajustes**, **Modelo** puedes consultar tus límites.
 
 No se pierde nada: los mensajes recibidos se revisan en cuanto es posible. Tras una espera larga, primero se revisan los mensajes recientes de personas, y cada revisión también procesa parte de los más antiguos.
 
@@ -47,4 +47,4 @@ Cuando una revisión deja un mensaje de lado dos veces, pasa a estar apartado. *
 
 Si un mensaje hace que fallen todas las revisiones mientras tu IA funciona, también se aparta para que se revisen los demás.
 
-Si te ha escrito una persona conocida, alguien a quien conoces o un cliente, el mensaje se vuelve a revisar unos 3 días después de haber llegado. Esa revisión lo convierte en una tarea o lo cierra. Lo que hayas descartado o pospuesto seguirá así.
+Si el mensaje es de una persona que te escribe a ti, de alguien a quien conoces o de un cliente, se vuelve a revisar unos 3 días después de haber llegado. Esa revisión lo convierte en una tarea o lo cierra. Lo que hayas descartado o pospuesto seguirá así.

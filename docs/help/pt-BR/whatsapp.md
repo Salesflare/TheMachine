@@ -15,13 +15,13 @@ Ela começa como **Pessoal**. Se você usa o celular para trabalhar, escolha **T
 
 Uma foto, mensagem de voz ou arquivo sem legenda aparece identificado pelo tipo, como "Foto", com o respectivo ícone. Os avisos do próprio WhatsApp, como o aviso de criptografia ou a entrada de alguém em um grupo, não têm texto e são ignorados.
 
-Uma foto ou vídeo enviado em HD aparece como uma única mensagem, igual no WhatsApp, e a foto aparece na versão em alta resolução. Uma foto HD mais antiga ainda pode aparecer duas vezes. Depois que as duas versões aparecem na tela, elas viram uma só na próxima vez que você abrir a conversa.
+Uma foto ou vídeo enviado em HD aparece como uma única mensagem, como no WhatsApp, e a foto aparece na versão em alta resolução. Uma foto HD mais antiga ainda pode aparecer duas vezes. Depois que as duas versões aparecem na tela, elas viram uma só na próxima vez que você abrir a conversa.
 
 A conversa aparece com o nome dela. Quando o WhatsApp identifica o nome de um grupo mais tarde, as mensagens antigas também passam a aparecer com esse nome. Um grupo sem nome aparece como "Grupo do WhatsApp", junto com alguns participantes, e uma pessoa que você não salvou aparece pelo número.
 
 Uma votação aparece como "Votou:" junto com a opção escolhida e a pergunta. Se sua Machine não conseguir ler a opção, o voto não aparece nas suas listas. Um voto nunca precisa de resposta e nunca vira tarefa.
 
-Uma reação aparece como um emoji pequeno no canto da mensagem correspondente, igual no WhatsApp. Toque nela para ver quem reagiu e com qual emoji. Se alguém mudar a reação, a antiga será substituída. Se alguém remover uma reação, ela desaparece. Uma reação nunca precisa de resposta e nunca vira tarefa.
+Uma reação aparece como um emoji pequeno no canto da mensagem correspondente, como no WhatsApp. Toque nela para ver quem reagiu e com qual emoji. Se alguém mudar a reação, a antiga será substituída. Se alguém remover uma reação, ela desaparece. Uma reação nunca precisa de resposta e nunca vira tarefa.
 
 Na Caixa de entrada e na janela de resposta, veja os ícones ao lado do horário das suas mensagens. Um tique cinza significa que a mensagem foi enviada, dois tiques cinza significam que foi entregue e dois tiques destacados significam que foi lida. Se o status for desconhecido, só o horário aparece.
 

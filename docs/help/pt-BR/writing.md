@@ -22,7 +22,7 @@ Uma resposta no chat, como no WhatsApp, Telegram, Slack ou Teams, tem mais ou me
 
 A maneira mais rápida de ensinar: edite um rascunho antes de enviar. Ela aprende com o que você mudou.
 
-Ela aprende apenas com o que você mesma escreveu. Para e-mails, ela analisa as mensagens enviadas. Um rascunho enviado sem alterações nunca conta como algo que você escreveu, mesmo que você tenha escolhido a alternativa preparada.
+Ela aprende apenas com o que você escreveu. Para e-mails, ela analisa as mensagens enviadas. Um rascunho enviado sem alterações nunca conta como algo que você escreveu, mesmo que você tenha escolhido a alternativa preparada.
 
 Já usou OpenClaw? Os rascunhos leem o `USER.md`, não o `AGENTS.md` nem o `SOUL.md`. Mantenha as regras sobre como os rascunhos devem ficar em `USER.md` ou explique-as em **Pedir mudanças**.
 
@@ -40,4 +40,4 @@ Corrija onde encontrar o problema:
 - Ou diga isso no chat de qualquer tarefa, por exemplo: "Só uso minúsculas no início das frases, não em nomes". No chat, aparece **Salvo em Como você escreve**, com a opção **Editar**.
 - **Aprendizado**, **O que aprendi** mostra todas as linhas, cada uma com a opção **Editar**.
 
-Seja específica: os rascunhos seguem as orientações ao pé da letra. Só dizer "use minúsculas" também deixa os nomes em minúsculas. Já "as frases começam com minúscula, os nomes mantêm as maiúsculas" não. Os hábitos ficam restritos ao canal, então um hábito do chat nunca afeta seus e-mails.
+Use palavras exatas: os rascunhos seguem as orientações ao pé da letra. Só dizer "use minúsculas" também deixa os nomes em minúsculas. Já "as frases começam com minúscula, os nomes mantêm as maiúsculas" não. Os hábitos ficam restritos ao canal, então um hábito do chat nunca afeta seus e-mails.

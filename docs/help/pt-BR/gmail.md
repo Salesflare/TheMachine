@@ -20,7 +20,7 @@ Uma reação com emoji do Gmail aparece como um emoji pequeno abaixo do e-mail a
 
 ## Arquivos nos seus e-mails
 
-Sua Machine também guarda o texto de arquivos PDF, Word, Excel e PowerPoint anexados aos seus e-mails, dividido em partes e com a localização de cada parte: uma página, um título, as células de uma planilha ou um slide. O trabalho de uma tarefa, o Ask e uma IA conectada com **Mensagens** ativadas recebem a parte que responde à pergunta, junto com o nome do arquivo e o e-mail ao qual ele veio anexado.
+Sua Machine também guarda o texto de arquivos PDF, Word, Excel e PowerPoint anexados aos seus e-mails, dividido em partes e com a localização de cada parte: uma página, um título, as células de uma planilha ou um slide. O trabalho de uma tarefa, Perguntar e uma IA conectada com **Mensagens** ativadas recebem a parte que responde à pergunta, junto com o nome do arquivo e o e-mail ao qual ele veio anexado.
 
 - Um arquivo é uma fonte de conhecimento, nunca uma tarefa por si só.
 - Ele acompanha o e-mail: mantém a mesma classificação, Trabalho ou Pessoal (uma conversa pessoal em uma caixa de e-mails de trabalho continua como Pessoal), segue as mesmas regras e é removido junto com o e-mail. É criptografado quando a proteção de mensagens está ativada.
@@ -30,7 +30,7 @@ Sua Machine também guarda o texto de arquivos PDF, Word, Excel e PowerPoint ane
 
 ## O que ela pode enviar
 
-Um e-mail de uma tarefa, e só depois da sua aprovação. **Fazer** prepara um rascunho; **Revisar e enviar** abre o e-mail pronto para edição, e nada é enviado até você tocar em **Enviar agora**. **Fazer login com o Google** também pede ao Google permissão para enviar. Se você usar seu próprio app no seu próprio computador, o login permite apenas a leitura até você configurar o envio por conta própria.
+Um e-mail de uma tarefa, e só depois da sua aprovação. **Fazer** prepara um rascunho; **Revisar e enviar** abre o e-mail pronto para edição, e nada é enviado até você tocar em **Enviar agora**. **Entrar com o Google** também pede ao Google permissão para enviar. Se você usar seu próprio app no seu próprio computador, o login permite apenas a leitura até você configurar o envio por conta própria.
 
 Em **De**, na tela de revisão, há um seletor quando o Gmail permite que essa caixa de e-mails envie mensagens por um alias seu (um marcado como **Meus** em Configurações, [Seus endereços](settings.md#your-addresses)). Uma resposta a um e-mail recebido por esse alias começa por ele; um e-mail novo começa pelo endereço da sua caixa de e-mails. Logo antes do envio, o Gmail é consultado novamente. Se não confirmar o endereço, nada será enviado.
 
@@ -46,20 +46,20 @@ Em uma Machine hospedada:
 
 1. Abra sua página de configuração em app.themachine.computer/setup.
 2. Em **E-mail e agenda**, toque em **Conectar Google** e faça login. A tela do Google identifica Salesflare, responsável pela The Machine.
-3. O Gmail e o Google Calendar são conectados juntos.
+3. O Gmail e o Google Agenda são conectados juntos.
 
 Se você se cadastrou com o Google e permitiu o acesso ao Gmail e ao Calendar nessa tela, eles se conectam automaticamente. O envio só acontece com a sua aprovação.
 
-Ou, no painel: **Conexões**, **E-mail**, escolha Gmail e toque em **Fazer login com o Google**. Quando terminar, você volta ao painel.
+Ou, no painel: **Conexões**, **E-mail**, escolha Gmail e toque em **Entrar com o Google**. Quando terminar, você volta ao painel.
 
 No seu próprio computador, depois de [parear sua Machine com sua conta](friends.md#a-machine-on-your-own-computer):
 
 1. No painel, abra **Conexões**, depois **E-mail**, e escolha Gmail.
-2. Toque em **Fazer login com o Google** e faça login na aba que abrir. O Gmail e o Google Calendar são conectados juntos.
+2. Toque em **Entrar com o Google** e faça login na aba que abrir. O Gmail e o Google Agenda são conectados juntos.
 
 O pareamento vincula sua Machine à sua conta. O Gmail ainda precisa de um login próprio do Google. Se uma conexão do Gmail mostrar **Ainda não configurado**, toque em **Conectar Gmail** nela para conceder acesso. Até lá, ela fica aguardando e não conta como uma sincronização com falha.
 
-Se não estiver pareada ou você estiver usando seu próprio cliente OAuth do Google, abra **Usar seu próprio app** nessa tela ou execute `assistant connect gmail`. Toque em **Abrir o Google** e faça login. O Google Calendar do mesmo endereço também é conectado.
+Se não estiver pareada ou você estiver usando seu próprio cliente OAuth do Google, abra **Usar seu próprio app** nessa tela ou execute `assistant connect gmail`. Toque em **Abrir o Google** e faça login. O Google Agenda do mesmo endereço também é conectado.
 
 Em um navegador no computador da própria Machine, o processo continua automaticamente depois que você permite o acesso. No celular ou em outro computador, o navegador termina em uma página que não abre. É assim mesmo: copie o endereço dessa página, volte ao painel e toque em **Colar**. Fechou a página do Google ou voltou depois? A configuração continua aberta: toque em **Abrir o Google de novo**.
 
@@ -67,9 +67,9 @@ Talvez um administrador do Google Workspace precise permitir o app primeiro, no 
 
 ## Desconectar
 
-- Em uma Machine hospedada: toque em **Desconectar** ao lado do endereço na página de configuração. Isso remove o Gmail e o Calendar desse endereço, e sua Machine esquece o login. Suas outras Machines continuam conectadas. No painel, **Desconectar ↗** em Conexões leva você até lá. **Reconectar** nessa página permite fazer login de novo sem sair do painel.
+- Em uma Machine hospedada: toque em **Desconectar** ao lado do endereço na página de configuração. Isso remove o Gmail e o Calendar desse endereço, e sua Machine esquece o login. Suas outras Machines continuam conectadas. No painel, **Desconectar ↗** em Conexões leva você até lá. **Reconectar**, também em Conexões, permite fazer login de novo sem sair do painel.
 - No seu próprio computador: abra **Conexões**, selecione Gmail, toque em **Detalhes** e depois em **Desconectar**. A leitura é interrompida. O que já foi importado continua disponível. Quando nenhum outro serviço usar esse login do Google, ele será esquecido. Suas outras Machines continuam conectadas.
 
 ## Desinstalar no Google
 
-Na sua Conta do Google, abra Segurança, depois Suas conexões com apps e serviços de terceiros, e remova Salesflare (Fazer login com o Google ou hospedada) ou seu próprio app.
+Na sua Conta do Google, abra Segurança, depois Suas conexões com apps e serviços de terceiros, e remova Salesflare (se você usou Fazer login com o Google ou tem uma Machine hospedada) ou seu próprio app.

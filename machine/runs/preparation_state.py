@@ -757,6 +757,8 @@ READ_ACTIONS = {'assistant_signals': {'status', 'events', 'preparation_history'}
 # named here: a page opened in the owner's browser too, where a link can act for them.
 LOOKUPS = {'assistant_signals': {'related', 'graph', 'read_around', 'filter_messages', 'meeting_notes', 'mail_attachment', 'slack_read', 'correction_sources'},
            'browser': {'pdf', 'profiles'}}
+# Two of them write too, by what they are given: a meeting's notes added, two people joined, a thread shared. Only with nothing but these it is a look
+READS_WITH = {'graph': {'query', 'node_id', 'event_ids', 'limit', 'events', 'lines', 'boards', 'board'}, 'meeting_notes': {'day', 'query', 'event_id', 'field', 'offset'}}
 LOOKUP_TOOLS = {'read', 'web_search', 'web_fetch', 'memory_search', 'memory_get', 'view_image'}
 PAGE = 24000
 HISTORY_ROOM = 60000  # of answer_size.FULL: a page as the agent gets it, with room for the instruction
@@ -841,8 +843,10 @@ def looked(call):
     action = params.get('action') if call['tool'] in LOOKUPS else None
     if action not in LOOKUPS.get(call['tool'], ()) and call['tool'] not in LOOKUP_TOOLS:
         return None
-    given = params.get('args') if isinstance(params.get('args'), dict) else params
-    on = {k: v for k, v in given.items() if k not in ('action', 'suggestion_id', 'job_id', 'account_ids')}
+    given = {**params, **params['args']} if isinstance(params.get('args'), dict) else params  # some models put a part beside args
+    on = {k: v for k, v in given.items() if k not in ('action', 'args', 'suggestion_id', 'job_id', 'account_ids')}
+    if set(on) - READS_WITH.get(action, set(on)):
+        return None
     return ' '.join(filter(None, (call['started_at'][:16], call['tool'], action, short(on, 160))))
 
 

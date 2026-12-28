@@ -28,7 +28,7 @@ Funciona da mesma forma em uma Machine hospedada e no seu próprio computador.
 - Habilidades: seus guias práticos, estejam ativados ou não.
 - Contexto: briefings da equipe, linhas de resumo, promessas e tarefas em aberto.
 - O que aconteceu: tarefas encerradas, o que sua Machine propôs, o que você alterou e decidiu, o que foi enviado e quais foram os resultados. O texto das mensagens só é incluído se você ativar essa opção.
-- Fontes: de onde veio cada item, com o ID e a data, e quando uma mensagem foi alterada depois de ser lida. Se uma mensagem for excluída da fonte original, ficam apenas o ID e a data de envio. Mensagens que você excluiu e pessoas que você apagou ficam totalmente de fora.
+- Fontes: de onde veio cada item, com o ID e a data, e quando uma mensagem foi alterada depois de ser lida. Se uma mensagem for excluída da fonte original, ficam apenas o ID e a data da exclusão. Mensagens que você excluiu e pessoas que você apagou ficam totalmente de fora.
 - Como foi criado: qual modelo de IA e qual versão da sua Machine escreveu cada item, além das instruções usadas como ponto de partida.
 
 Contatos e tarefas também vêm em planilhas (CSV). Um README no início explica à IA como ler tudo. Envie o arquivo zip à IA como arquivo de conhecimento ou projeto.
