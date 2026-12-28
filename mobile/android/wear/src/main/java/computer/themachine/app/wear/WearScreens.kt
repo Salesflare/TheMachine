@@ -3,7 +3,10 @@ package computer.themachine.app.wear
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -41,7 +46,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,13 +94,12 @@ private fun ActionLabel(text: String, fontWeight: FontWeight? = null, icon: Int?
             )
             Spacer(Modifier.width(8.dp))
         }
-        Text(
+        FitText(
             text = text,
             style = style,
             fontWeight = fontWeight,
             textAlign = TextAlign.Center,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
     }
@@ -266,13 +269,12 @@ private fun StatusChip(text: String, tint: Color, iconRes: Int) {
             modifier = Modifier.size(14.dp),
         )
         Spacer(Modifier.width(6.dp))
-        Text(
+        FitText(
             text = text,
             color = tint,
             style = MaterialTheme.typography.labelSmall,
-            maxLines = 3,
+            maxLines = 1,
             textAlign = TextAlign.Center,
-            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false),
         )
     }
@@ -317,7 +319,7 @@ fun HomeScreen(
             item { ActiveRecordingRow(recordingState, nowElapsedMsProvider, onRecordClick, onRecordStop) }
         }
         if (listenState != ListenState.OFF) {
-            item { ListeningRow(listenState, onListenToggle, onListenStop) }
+            item { ListeningRow(listenState, listenSince, onListenToggle, onListenStop) }
         }
         if (liveTalkState is LiveTalkUiState.Live) {
             item { ActiveLiveTalkBanner(live = liveTalkState, onClick = onTalkClick) }
@@ -423,64 +425,80 @@ private fun MainHeader(state: WatchTodosState, onAdd: () -> Unit, onTalk: () -> 
     }
 }
 
-/** Something that runs: what it is, and Stop at its right. High on the round screen, so with some room at the sides. */
+/**
+ * Something that runs, in two short lines (what, and since when or how long), and Stop at its right. Low and never more
+ * lines, so the first to-do stays in view on a small watch.
+ */
 @Composable
-private fun RunningRow(text: String, note: String, noteColor: Color, icon: Int, container: Color, content: Color, iconTint: Color, stop: String, onClick: () -> Unit, onStop: () -> Unit) {
+private fun RunningRow(title: String, note: String, icon: Int, container: Color, content: Color, iconTint: Color, noteColor: Color, tap: String?, stop: String, onClick: () -> Unit, onStop: () -> Unit) {
     val w = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp
-    Row(Modifier.fillMaxWidth().padding(horizontal = (w * 0.05f).dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(
-            Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(container).clickable(onClick = onClick).padding(horizontal = 11.dp, vertical = 5.dp),
+    val small = w < 215
+    val height = if (small) 40.dp else 48.dp
+    val press = remember { MutableInteractionSource() }
+    val pressStop = remember { MutableInteractionSource() }
+    // Low to look at on a small watch, but a finger has 48 dp on both: their touch areas reach into the empty space above and
+    // below the row, up to where + and Talk begin
+    Row(Modifier.fillMaxWidth().padding(horizontal = (w * 0.05f).dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).fingerTall(height).clickable(press, indication = null, onClickLabel = tap, onClick = onClick), contentAlignment = Alignment.Center) { Row(
+            Modifier.fillMaxWidth().height(height).clip(CircleShape).background(container).indication(press, LocalIndication.current).padding(horizontal = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Icon(painterResource(icon), contentDescription = null, tint = iconTint, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(6.dp))
             Column {
-                // The narrow side of a small watch: no word is broken in two for a large font
+                // The row doesn't grow, so its text doesn't grow past it either
                 val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.let { if (it > 1.1f) 1.1f / it else 1f }
-                Text(
-                    text, color = content, fontSize = (if (w < 215) 13 else 15).sp * scale, lineHeight = 17.sp * scale, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                    style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto),
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(icon), contentDescription = null, tint = iconTint, modifier = Modifier.size(12.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(note, color = noteColor, style = MaterialTheme.typography.labelSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                }
+                val line = LocalTextStyle.current.copy(letterSpacing = 0.sp, fontSize = (if (small) 13 else 15).sp * scale, lineHeight = (if (small) 16 else 18).sp * scale)
+                FitText(title, color = content, style = line, fontWeight = FontWeight.SemiBold)
+                if (note.isNotEmpty()) FitText(note, color = noteColor, style = line.copy(fontSize = (if (small) 12 else 13).sp * scale))
+            }
+        } }
+        Box(Modifier.width(if (small) 48.dp else 52.dp).fingerTall(height).clickable(pressStop, indication = null, role = Role.Button, onClick = onStop), contentAlignment = Alignment.CenterEnd) {
+            Box(Modifier.size(if (small) 44.dp else 48.dp, height).clip(CircleShape).background(container).indication(pressStop, LocalIndication.current), contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_stop), contentDescription = stop, tint = content, modifier = Modifier.size(20.dp))
             }
         }
-        RoundIcon(R.drawable.ic_stop, stop, roundIconSize(), onStop, container = container, tint = content)
     }
 }
 
+/** Takes [height] in the layout and at least 48 dp for a finger, as much more above as below. */
+private fun Modifier.fingerTall(height: androidx.compose.ui.unit.Dp) = layout { measurable, constraints ->
+    val tall = maxOf(48.dp, height + 4.dp).roundToPx() // the list draws its top row a little smaller
+    val placed = measurable.measure(constraints.copy(minHeight = tall, maxHeight = tall))
+    layout(placed.width, height.roundToPx()) { placed.place(0, (height.roundToPx() - tall) / 2) }
+}
+
 /**
- * Listen all day is on: a red dot while the microphone is on; one tap pauses it (the microphone goes off at once),
- * another tap goes on. Off the wrist or at bedtime it says so, without the red dot: the microphone is off until the
+ * Listen all day is on: a red dot while the microphone is on, and since when; one tap pauses it (the microphone goes off at
+ * once), another tap goes on. Off the wrist or at bedtime it says so, without the red dot: the microphone is off until the
  * watch is back on the wrist (a tap still pauses it for good).
  */
 @Composable
-private fun ListeningRow(state: ListenState, onClick: () -> Unit, onStop: () -> Unit) {
+private fun ListeningRow(state: ListenState, since: String?, onClick: () -> Unit, onStop: () -> Unit) {
     val on = state == ListenState.LISTENING
+    val away = when (state) {
+        ListenState.OFF_WRIST -> stringResource(R.string.listen_row_off_wrist)
+        ListenState.BEDTIME -> stringResource(R.string.listen_row_bedtime)
+        else -> null
+    }
     RunningRow(
-        text = stringResource(if (state == ListenState.PAUSED) R.string.listen_paused else R.string.listen_on),
-        note = stringResource(
-            when (state) {
-                ListenState.PAUSED -> R.string.listen_tap_resume
-                ListenState.OFF_WRIST -> R.string.listen_off_wrist
-                ListenState.BEDTIME -> R.string.listen_bedtime
-                else -> R.string.listen_tap_pause
-            },
-        ),
-        noteColor = WearColors.OnSurfaceDim,
+        title = away ?: stringResource(if (state == ListenState.PAUSED) R.string.record_paused else R.string.listen_short),
+        note = if (away != null) stringResource(R.string.listen_row_mic_off) else if (on && since != null) stringResource(R.string.listen_from, since) else "",
         icon = if (on) R.drawable.ic_record else R.drawable.ic_pause,
         container = WearColors.SurfaceRaised,
         content = WearColors.OnSurface,
         iconTint = if (on) WearColors.RecordRed else WearColors.OnSurfaceDim,
+        noteColor = WearColors.OnSurfaceDim,
+        tap = stringResource(if (state == ListenState.PAUSED) R.string.listen_tap_resume else R.string.listen_tap_pause),
         stop = stringResource(R.string.listen_stop),
         onClick = onClick,
         onStop = onStop,
     )
 }
 
+/** How long it has recorded, second by second; it stands still in a pause. */
 @Composable
-private fun ActiveRecordingRow(recording: RecordingUiState.Recording, nowElapsedMsProvider: () -> Long, onClick: () -> Unit, onStop: () -> Unit) {
+internal fun recordedTime(recording: RecordingUiState.Recording, nowElapsedMsProvider: () -> Long): String {
     var elapsed by remember(recording) { mutableLongStateOf(recording.recordedMs(nowElapsedMsProvider())) }
     LaunchedEffect(recording) {
         while (true) {
@@ -488,19 +506,23 @@ private fun ActiveRecordingRow(recording: RecordingUiState.Recording, nowElapsed
             delay(1000L)
         }
     }
-    RunningRow(
-        text = stringResource(if (recording.paused) R.string.record_paused else R.string.record_active),
-        note = WatchProtocol.formatElapsed(elapsed),
-        noteColor = WearColors.OnRecordRed,
-        icon = if (recording.paused) R.drawable.ic_pause else R.drawable.ic_record,
-        container = WearColors.RecordRed,
-        content = WearColors.OnRecordRed,
-        iconTint = WearColors.OnRecordRed,
-        stop = stringResource(R.string.record_stop),
-        onClick = onClick,
-        onStop = onStop,
-    )
+    return WatchProtocol.formatElapsed(elapsed)
 }
+
+@Composable
+private fun ActiveRecordingRow(recording: RecordingUiState.Recording, nowElapsedMsProvider: () -> Long, onClick: () -> Unit, onStop: () -> Unit) = RunningRow(
+    title = stringResource(if (recording.paused) R.string.record_paused else R.string.record_active),
+    note = recordedTime(recording, nowElapsedMsProvider),
+    icon = if (recording.paused) R.drawable.ic_pause else R.drawable.ic_record,
+    container = WearColors.RecordRed,
+    content = WearColors.OnRecordRed,
+    iconTint = WearColors.OnRecordRed,
+    noteColor = WearColors.OnRecordRed,
+    tap = null,
+    stop = stringResource(R.string.record_stop),
+    onClick = onClick,
+    onStop = onStop,
+)
 
 @Composable
 private fun ActiveLiveTalkBanner(
@@ -556,6 +578,9 @@ fun LiveTalkScreen(
     onType: () -> Unit = {},
     onOnPhone: () -> Unit = {},
     onListenStop: () -> Unit = {},
+    recordingState: RecordingUiState = RecordingUiState.Idle,
+    nowElapsedMsProvider: () -> Long = { 0L },
+    onRecordStop: () -> Unit = {},
 ) {
     val live = state as? LiveTalkUiState.Live
     val ended = (state as? LiveTalkUiState.Ended)?.takeIf { words.lines.isNotEmpty() } // with nothing to read: the plain screen below
@@ -568,7 +593,10 @@ fun LiveTalkScreen(
             note = typedNote,
             endedNote = ended?.message.orEmpty(),
             listenState = listenState,
+            recording = recordingState as? RecordingUiState.Recording,
+            nowElapsedMsProvider = nowElapsedMsProvider,
             actions = TalkChatActions(
+                onRecordStop = onRecordStop,
                 onMuteToggle = onMuteToggle,
                 onEnd = onEnd,
                 onUndo = onUndo,

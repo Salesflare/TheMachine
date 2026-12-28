@@ -202,4 +202,9 @@
     <string name="talk_did_back">Wieder auf der Liste</string>
     <string name="talk_did_started">Damit begonnen</string>
     <string name="talk_did_added">Hinzugefügt: %1$s</string>
+    <string name="listen_short">Hört zu</string>
+    <string name="listen_from">seit %1$s</string>
+    <string name="listen_row_off_wrist">Nicht am Arm</string>
+    <string name="listen_row_bedtime">Schlafenszeit</string>
+    <string name="listen_row_mic_off">Mikro aus</string>
 </resources>
