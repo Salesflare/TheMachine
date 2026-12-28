@@ -20,7 +20,7 @@ De titel en deadline blijven zoals jij ze hebt ingesteld. The Machine vult de re
 
 Gedeelde projecten worden niet meegenomen. Dat geldt ook voor taken die iemand anders heeft toegevoegd of aan jou heeft toegewezen.
 
-Todoist bevat zowel werk als privé. Elke taak komt bij Werk of Privé terecht, afhankelijk van waar die over gaat, net als een to-do die je zelf toevoegt. Een taak die je in **Werk - The Machine** of **Privé - The Machine** zet, komt aan die kant terecht. Verplaats de taak naar de andere kant en de bijbehorende to-do verhuist mee. Todoist wordt nooit gedeeld met een Werk-Fleet.
+Todoist bevat zowel werk als privé. Elke taak komt bij Werk of Privé terecht, afhankelijk van waar die over gaat, net als een to-do die je zelf toevoegt. Een taak die je in **Work - The Machine** of **Personal - The Machine** zet, komt aan die kant terecht. Verplaats de taak naar de andere kant en de bijbehorende to-do verhuist mee. Todoist wordt nooit gedeeld met een Werk-Fleet.
 
 ## Afgerond in beide apps
 
@@ -32,19 +32,19 @@ Todoist bevat zowel werk als privé. Elke taak komt bij Werk of Privé terecht, 
 
 ## Je to-do's in Todoist
 
-Je openstaande to-do's verschijnen ook in Todoist, inclusief gesnoozede to-do's en to-do's waarop je wacht. Ze krijgen hun titel en deadline: privé-to-do's komen in een project met de naam **Privé - The Machine**, werkto-do's in **Werk - The Machine**. Je kunt deze projecten een andere naam geven. Een to-do waarvan het gebied nog niet zeker is, komt bij Werk terecht en verhuist zodra het gebied bekend is.
+Je openstaande to-do's verschijnen ook in Todoist, inclusief gesnoozede to-do's en to-do's waarop je wacht. Ze krijgen hun titel en deadline: privé-to-do's komen in een project met de naam **Personal - The Machine**, werkto-do's in **Work - The Machine**. Je kunt deze projecten een andere naam geven. Een to-do waarvan het gebied nog niet zeker is, komt bij Werk terecht en verhuist zodra het gebied bekend is.
 
-Met het gratis abonnement van Todoist komen ze in je Inbox als er geen ruimte is voor een nieuw project. Dat gebeurt ook als je dat project deelt. Elke to-do heeft één link **Openen in The Machine** in de beschrijving. Een kopie zonder die link krijgt in plaats daarvan het label **machine**.
+Met het gratis abonnement van Todoist komen ze in je Inbox als er geen ruimte is voor een nieuw project. Dat gebeurt ook als je dat project deelt. Elke to-do heeft één link **Open in The Machine** in de beschrijving. Een kopie zonder die link krijgt in plaats daarvan het label **machine**.
 
 Als je een to-do snoozet, blijft de kopie open en verhuist die naar de dag waarop de to-do terugkomt. Als je op anderen wacht, verhuist de kopie naar het moment waarop je weer contact moet opnemen. De oorspronkelijke deadline blijft in The Machine staan en ook in het deadlineveld van Todoist Pro en Business, tenzij je daar al een deadline hebt ingesteld.
 
 Verplaats je zelf een kopie naar een latere dag, dan verhuist de to-do mee, net als de andere kopieën. Een datum die The Machine heeft ingesteld, geldt nooit als een nieuwe snooze.
 
-In elk project voegt je Machine drie secties toe, in dezelfde volgorde als je to-do's in The Machine: bovenaan **Wacht op jou**, dan **In afwachting** en **Later** (gesnoozed), elk met de datum waarop de to-do terugkomt. Deze secties worden één keer aangemaakt en nooit verwijderd. Je eigen secties blijven zoals ze zijn. Sleep je een kopie naar een andere plek, dan blijft die daar staan totdat de to-do naar een andere sectie verhuist.
+In elk project voegt je Machine drie secties toe, in dezelfde volgorde als je to-do's in The Machine: bovenaan **Needs you** (wacht op jou), dan **Waiting** (in afwachting) en **Later** (gesnoozed), elk met de datum waarop de to-do terugkomt. Deze secties worden één keer aangemaakt en nooit verwijderd. Je eigen secties blijven zoals ze zijn. Sleep je een kopie naar een andere plek, dan blijft die daar staan totdat de to-do naar een andere sectie verhuist.
 
 Een kopie die is vastgezet voor een geplande melding blijft open en krijgt die datum totdat de to-do wordt gesloten of de reservering eindigt. Anders wordt een to-do die als afgerond geldt afgevinkt in Todoist en weer geopend als die terugkomt. Een nieuwe titel hier wordt ook overgenomen in de kopie, tenzij je de titel intussen in Todoist hebt gewijzigd. In dat geval blijft jouw titel staan.
 
-De berichten van de to-do blijven hier staan. Een eerder aangemaakt project met de naam **The Machine** wordt **Werk - The Machine**, inclusief de taken.
+De berichten van de to-do blijven hier staan. Een eerder aangemaakt project met de naam **The Machine** wordt **Work - The Machine**, inclusief de taken.
 
 - Verplaats je een kopie in Todoist naar een latere dag, dan wordt de to-do tot die dag gesnoozed en blijft de deadline hetzelfde.
 - Rond je de taak hier af of markeer je die als Niet nodig, dan wordt die ook in Todoist afgerond, ook als het een van je eigen taken is. Met **Ongedaan maken** open je die daar weer. Er wordt niets verwijderd in Todoist.

@@ -55,9 +55,9 @@ La primera vez, se abre una ventana para iniciar sesión. Si usas una Machine al
 
 Una página de tu Machine puede abrir la app en primer plano con su propio enlace, `computer.themachine.desktop://open`. El enlace solo abre la app o una de tus tareas.
 
-Si al hacer clic en **Abrir en The Machine** o **Chat** en una tarea de Todoist, Microsoft To Do o Google Tasks se abre el navegador, y estás en un ordenador donde usas la app de escritorio, la página te pregunta **¿Abrir esta tarea en la app de escritorio?** **Abrir** la abre en la app. La página del navegador también sigue funcionando.
+Si al hacer clic en **Open in The Machine** o **Chat** en una tarea de Todoist, Microsoft To Do o Google Tasks se abre el navegador, y estás en un ordenador donde usas la app de escritorio, la página te pregunta **¿Abrir esta tarea en la app de escritorio?** **Abrir** la abre en la app. La página del navegador también sigue funcionando.
 
-El enlace **Abrir en The Machine** que aparece en el texto de una copia de TickTick funciona igual.
+El enlace **Open in The Machine** que aparece en el texto de una copia de TickTick funciona igual.
 
 Si prefieres tener el panel como una app de Chrome o Edge, consulta [Instala la app](phone-app.md).
 

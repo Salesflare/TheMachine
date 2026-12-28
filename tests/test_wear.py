@@ -215,7 +215,7 @@ class WearBackendTest(unittest.TestCase):
         self.assertTrue(linked['matched'])
         self.assertEqual(linked['title'], 'Partner call')
 
-    def test_wear_todos_returns_for_you_count_order_and_summary_without_send_or_do_it(self):
+    def test_wear_todos_returns_for_you_count_order_and_summary(self):
         with self.store.connect() as db:
             rows = [
                 ('a' * 16, 'Normal recent', 'Check the invoice from North.', 'pending', '2026-12-07T12:00:00+00:00', None, None, None, None),
@@ -238,7 +238,8 @@ class WearBackendTest(unittest.TestCase):
         self.assertEqual(out['todos'][0]['due'], '2026-12-08')
         self.assertIn('Send to Sam', out['todos'][1]['summary'])
         for t in out['todos']:
-            self.assertEqual(set(t) - {'id', 'title', 'summary', 'due'}, set())
+            self.assertEqual(set(t) - {'id', 'title', 'summary', 'due', 'lead', 'writes'}, set())
+        self.assertEqual([t.get('lead') for t in out['todos']], ['Do it', None, 'Do it'])  # a ready draft: wear_todo says
         self.assertEqual(out['preparing'], 0)
 
         # The robot on the watch works along while a run for Do it is going, not once it waits, is stuck or hangs

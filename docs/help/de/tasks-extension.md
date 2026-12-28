@@ -18,7 +18,7 @@ Lies den Entwurf bis zum Ende, falls nötig, damit **Senden** verfügbar wird. M
 
 Mit **Zurückstellen** legst du fest, wann die Aufgabe wieder angezeigt wird. Mit **Nicht nötig** kannst du sie verwerfen und mit **Rückgängig** die Aktion rückgängig machen. Drücke Escape oder klicke außerhalb des Pop-ups, um es zu schließen.
 
-Solange die Erweiterung verbunden ist, ersetzt der Status in den Notizen der Aufgabe die Zeile **In The Machine öffnen**. Ohne die Erweiterung öffnet der Link weiterhin die Aufgabe. Ältere Kopien werden beim Synchronisieren entfernt. Deine eigenen Notizen bleiben erhalten.
+Solange die Erweiterung verbunden ist, ersetzt der Status in den Notizen der Aufgabe die Zeile **Open in The Machine**. Ohne die Erweiterung öffnet der Link weiterhin die Aufgabe. Ältere Kopien werden beim Synchronisieren entfernt. Deine eigenen Notizen bleiben erhalten.
 
 Die Erweiterung funktioniert mit den verbundenen Aufgaben-Apps: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) oder [Google Tasks](google-tasks.md). Aufgaben, die deine Machine noch nicht übernommen hat, haben keine Schaltfläche. Versuch es ein paar Minuten nach dem Hinzufügen noch einmal.
 

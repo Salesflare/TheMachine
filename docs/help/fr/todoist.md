@@ -34,13 +34,13 @@ Todoist contient vos tâches professionnelles et personnelles. Chaque tâche est
 
 Vos tâches ouvertes apparaissent aussi dans Todoist, y compris celles mises en attente et celles en attente d’une réponse, avec leur titre et leur date d’échéance : les tâches personnelles dans un projet appelé **Personal - The Machine**, et les tâches professionnelles dans **Work - The Machine**. Vous pouvez renommer ces projets. Une tâche dont la catégorie n’est pas encore certaine est classée dans Travail, puis déplacée une fois sa catégorie connue.
 
-Avec l’offre gratuite de Todoist, s’il n’y a plus de place pour un autre projet, les tâches sont ajoutées à votre boîte de réception. C’est aussi le cas si vous partagez le projet. Chaque tâche contient un lien **Ouvrir dans The Machine** dans sa description. Une copie créée sans ce lien reçoit plutôt l’étiquette **machine**.
+Avec l’offre gratuite de Todoist, s’il n’y a plus de place pour un autre projet, les tâches sont ajoutées à votre boîte de réception. C’est aussi le cas si vous partagez le projet. Chaque tâche contient un lien **Open in The Machine** dans sa description. Une copie créée sans ce lien reçoit plutôt l’étiquette **machine**.
 
 Quand vous mettez une tâche en attente, sa copie reste ouverte et est déplacée à la date de son retour. Quand elle attend une réponse, sa copie est déplacée à la date où il est temps de relancer. L’échéance d’origine reste dans The Machine et dans le champ d’échéance de Todoist avec les offres Pro et Business, sauf si vous avez déjà défini une échéance dans Todoist.
 
 Déplacez vous-même une copie à un jour ultérieur : la tâche suit, avec ses autres copies. Une date définie par The Machine ne compte jamais comme une nouvelle mise en attente.
 
-Dans chaque projet, votre Machine ajoute trois sections, dans le même ordre que vos tâches dans The Machine : **Vous attend** en premier, puis **En attente**, puis **Plus tard** (mises en attente), chacune avec la date de retour. Ces sections sont créées une fois et ne sont jamais supprimées. Vos propres sections restent telles quelles. Si vous faites glisser une copie ailleurs, elle y reste jusqu’à ce que sa tâche passe dans une autre section.
+Dans chaque projet, votre Machine ajoute trois sections, dans le même ordre que vos tâches dans The Machine : **Needs you** (vous attend) en premier, puis **Waiting** (en attente), puis **Later** (plus tard), chacune avec la date de retour. Ces sections sont créées une fois et ne sont jamais supprimées. Vos propres sections restent telles quelles. Si vous faites glisser une copie ailleurs, elle y reste jusqu’à ce que sa tâche passe dans une autre section.
 
 Une copie mise en attente pour une notification programmée reste ouverte et conserve cette date jusqu’à la clôture de sa tâche ou jusqu’à la fin de la mise en attente. Sinon, une tâche qui semble terminée est cochée dans Todoist, puis rouverte si elle réapparaît. Un nouveau titre ici est aussi appliqué à sa copie, sauf si vous avez modifié le titre dans Todoist depuis : dans ce cas, votre titre est conservé.
 

@@ -2931,7 +2931,8 @@ front of you.
   (`draft_on_screen`: on a to-do, in its chat or on Talk's card; in a browser or inside the desktop or phone app, which
   of those it cannot say), Talk live read the whole draft out (`draft_read_aloud`), or Siri on the iPhone app showed
   and said the whole draft before the owner confirmed it (`draft_on_siri`), or The Machine in Slack posted the whole
-  draft as the to-do's result (`draft_on_slack`; a yes written there sends only that text). Gemini on the Android app is not one:
+  draft as the to-do's result (`draft_on_slack`; a yes written there sends only that text), or the watch showed it to
+  its last line (`draft_on_watch`, `machine/app/wear_todo.py`; its Send, and a yes in the chat there, send only that text). Gemini on the Android app is not one:
   the app hands the draft to a model, which proves no reader, so no showing is kept. Sending a to-do to a page or a
   phone proves nothing about a reader and is not recorded. Everything else is unknown, never "not shown": a to-do's
   title and text on any surface, a next action that is not a message with recipients, a notification or digest in

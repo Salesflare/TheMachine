@@ -523,6 +523,7 @@
  "answer “{}”: its value comes from a result, like {q1.total:money}",
  "answer: {} at most; a value per month or per person is a table",
  "app is one of {}",
+ "approval is the watch's own id for this press",
  "area is work or personal",
  "args.profile.learnings is a list of {\"kind\", \"text\", \"confidence\", \"threads\"}, or [] when nothing general holds",
  "asked to slow down",

@@ -28,7 +28,7 @@ Anche le tue attività aperte compaiono in Google Tasks, incluse quelle posticip
 
 Le copie seguono lo stesso ordine delle tue attività in The Machine: prima quelle che richiedono il tuo intervento, poi quelle in attesa e infine quelle posticipate, ognuna con la data in cui torna attiva. Se ne trascini una altrove, resta lì finché l’ordine in The Machine non cambia.
 
-Quando posticipi un’attività, la relativa copia resta aperta e viene spostata al giorno in cui torna attiva. Se è in attesa di altre persone, la copia viene spostata al momento in cui è ora di ricontattarle. La scadenza originale resta nell’attività in The Machine. Nelle note della copia c’è una riga **Apri in The Machine**, insieme a qualsiasi altra nota che hai aggiunto.
+Quando posticipi un’attività, la relativa copia resta aperta e viene spostata al giorno in cui torna attiva. Se è in attesa di altre persone, la copia viene spostata al momento in cui è ora di ricontattarle. La scadenza originale resta nell’attività in The Machine. Nelle note della copia c’è una riga **Open in The Machine**, insieme a qualsiasi altra nota che hai aggiunto.
 
 Google Tasks conserva solo il giorno. Se sposti tu una copia a un giorno successivo, l’attività e le altre sue copie si spostano di conseguenza. Una data impostata da The Machine non viene mai considerata un nuovo posticipo.
 

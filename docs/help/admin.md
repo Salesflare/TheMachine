@@ -29,7 +29,7 @@ Open something you bought to add what no email says:
 
 - **Add warranty or serial number**: the last day of the warranty, the serial number, and the warranty or receipt itself as a PDF or a photo. The file stays with the purchase.
 - **It arrived**: for a parcel no email says arrived. A return or warranty term that starts at the delivery starts then.
-- **Put with a purchase**: a parcel or warranty that stands on its own goes with what you bought around that time.
+- **Add to a purchase**: a parcel or warranty that stands on its own goes with what you bought around that time.
 - **Separate**: an email that is about something else gets its own line.
 
 **Undo** takes each of them back.

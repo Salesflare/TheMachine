@@ -1198,7 +1198,7 @@ class WearOsCompanionTest(unittest.TestCase):
 
         english = parse('values')
         self.assertGreaterEqual(len(english), 35)
-        allow_same = {'app_name', 'talk_live_label', 'record_max_label'}
+        allow_same = {'app_name', 'talk_live_label', 'record_max_label', 'todo_chat'}  # Chat is their word too
         for folder in wear_langs:
             with self.subTest(folder=folder):
                 own = parse(folder)
