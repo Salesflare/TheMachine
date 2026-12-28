@@ -35,7 +35,8 @@ try{
   own={...OFFERED,links:true};await read();await box.getByText('To-dos there only have a link now.').waitFor();
   own={...OFFERED};await read();await box.getByText('Your to-dos can come from a bot of their own.').waitFor();await shot('offered');
   assert.equal(await field.count(),0);await button('Set up').click();await field.waitFor();assert.ok(await field.evaluate(e=>e===document.activeElement));await shot('token');
-  refuse='That bot already sends your to-dos. Make a new one.';await field.fill(TOKEN);await button('Connect').click();await page.getByText(refuse).waitFor();assert.equal(await field.inputValue(),'');refuse=null;
+  refuse='That bot already sends your to-dos. Make a new one.';await field.fill(TOKEN);await button('Connect').click();await page.getByText(refuse).waitFor();
+  await button('Connect').waitFor();assert.equal(await field.inputValue(),TOKEN,'a token that was not saved is still there');assert.ok(!(await page.content()).includes(TOKEN));refuse=null;
   await field.fill(TOKEN);await read();assert.equal(await field.inputValue(),TOKEN);  // a refresh leaves what is being typed
   await button('Connect').click();await box.getByText(`Press Start in @${NAME}.`).waitFor();assert.deepEqual(posts.at(-1),{do:'add',token:TOKEN});assert.ok(!(await page.content()).includes(TOKEN));
   assert.equal(await box.getByRole('link',{name:'Open Telegram ↗'}).getAttribute('href'),`https://t.me/${NAME}?start=machine`);await shot('start');

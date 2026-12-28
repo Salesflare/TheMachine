@@ -85,15 +85,16 @@ async function connectResumeNow(){const cut=connectCut;try{const r=await connect
 async function connectPick(){connectPicking++;connectCut++;if(connectRun?.signin)$('#signin-dialog')?.close();
  connectRun=connectSignin=connectForm=connectGbrain=null;clearTimeout(connectTimer);clearTimeout(signinTimer);
  try{showTab('health','add');await connectAddNow(true);await connectAddSettled()}finally{connectPicking--}}
-async function connectAddNow(force){if(connectRun)return;if(!force&&connectList&&Date.now()-connectListAt<60000)return;connectListAt=Date.now();
+// During a setup only while the list was never read (a reload): the menu beside it still needs every kind
+async function connectAddNow(force){if(connectRun&&connTiles.size)return;if(!force&&connectList&&Date.now()-connectListAt<60000)return;connectListAt=Date.now();
  // before the wait: a later call (a forced one from a sign-in's way back) wins over this one
  const n=++connectAddSeq;
  // a restart's few seconds: not an empty box
  const box=$('#connect-add');if(!box.childElementCount)setHTML(box,html`<p class="muted">Loading…</p>`);
- if(await connectResume()){renderConnectRun();return}
+ if(await connectResume()){renderConnectRun();if(connTiles.size)return}
  if(n!==connectAddSeq)return;
  const load=connectPost('connect_sources');connectAddLast=load.catch(()=>{});
- try{const list=await load;if(n!==connectAddSeq)return;connectList=list}catch(e){if(n!==connectAddSeq)return;errCaught(e);setHTML($('#connect-add'),html`<p class="error">${e.message}</p>`);return}renderConnectAdd()}
+ try{const list=await load;if(n!==connectAddSeq)return;connectList=list}catch(e){if(n!==connectAddSeq)return;errCaught(e);if(!connectRun)setHTML(box,html`<p class="error">${e.message}</p>`);return}renderConnectAdd()}
 // once the latest load has drawn (connectOpen)
 async function connectAddSettled(){for(let n=-1;n!==connectAddSeq;){n=connectAddSeq;await connectAddLast}}
 // Read my Google Docs: the account's own sign-in here already covers it, so one press connects it (gog_docs.connect)
@@ -163,8 +164,13 @@ function connectTile(x,why,tag){const inner=ext=>connectInner(x,why,ext,undefine
  if(x.signin&&!connectList.manage_url)return signin();
  return x.broker?(connectList.manage_url?html`<a class="connect-source" href="${safeHref(connectList.manage_url+(BROKER_LINK[x.service]||'#sources'))}" target="_blank" rel="noopener">${inner(true)}</a>`:''):html`<button type="button" class="connect-source" data-connect="${x.name}">${inner()}</button>`}
 // a setup ended before the list came: leave it
-function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return renderConnectRun();if(connectSignin)return renderConnectSignin();if(connectForm)return renderConnectForm();if(connectGbrain)return renderGbrain();if(!connectList?.sources)return connectDraw(box,'grid',html``);
- const src=connectList.sources.map(callsNow),by=new Map(src.map(x=>[x.name,x])),why=new Map();
+function renderConnectAdd(){const box=$('#connect-add'),all=connectList?.sources;if(all&&!((connectRun||connectSignin||connectForm||connectGbrain)&&connTiles.size))connKinds();
+ if(connectRun)return renderConnectRun();if(connectSignin)return renderConnectSignin();if(connectForm)return renderConnectForm();if(connectGbrain)return renderGbrain();if(!all)return connectDraw(box,'grid',html``);
+ const tiles=connTiles.get(connShown)||[],have=(state.connectors||[]).some(c=>healthGroup(c)===connShown)||connExtra.some(e=>e.g===connShown);
+ connectDraw(box,'grid',html`${connectList.saveable||connectList.manage_url?'':html`<p class="sub-note">Pick a source to connect.${html` This service can’t save its settings: use <code>assistant connect</code> in a terminal.`}</p>`}${tiles.length?connGroup(have?t('Add another'):'',tiles):''}`)}
+// Every kind's sources to add, for the list, the menu beside it and Suggested for you
+const connGroup=(h,tiles,cls='')=>html`<section class="connect-group${cls}">${h?html`<h4>${h}</h4>`:''}<div class="connect-sources">${tiles}</div></section>`;
+function connKinds(){const src=connectList.sources.map(callsNow),by=new Map(src.map(x=>[x.name,x])),why=new Map();
  // only one it can show
  for(const s of connectList.suggested||[]){const x=by.get(s.name),w=x&&!x.connected&&why.size<3&&connectWhy(s,x);if(w&&connectTile(x,w))why.set(s.name,w)}
  // A to Z in each group; a catch-all (last, groups.CATCH_ALL: Other email) after the rest
@@ -183,16 +189,14 @@ function renderConnectAdd(){const box=$('#connect-add');if(connectRun)return ren
  const extra=on.filter(([g,x])=>!(state.connectors||[]).some(c=>healthGroup(c)===g&&c.service===x.service)).flatMap(([g,x])=>(x.via?connectHave(x).filter(c=>healthGroup(c)!==g):[connectHave(x)[0]]).map(have=>(
   {g,k:/^(codex|gbrain)$/.test(x.name)?x.name:have?.id,c:{service:x.service,card_title:have?connTitle(have):x.label,card_subtitle:have?x.label:''},offer:x.offers?.includes(have?.id),on:x.name==='gbrain'?t('On'):t('Connected')}))).filter(e=>e.k);
  const picks=[...why].map(([n,w])=>connectTile(by.get(n),w));
- const order=new Intl.Collator(I18N.lang||'en',{sensitivity:'base'}),list=(h,tiles,cls='')=>html`<section class="connect-group${cls}">${h?html`<h4>${h}</h4>`:''}<div class="connect-sources">${tiles}</div></section>`;
- connTiles=new Map(CONNECT_GROUPS.map(([k])=>[k,groups.get(k).sort((a,b)=>a[2]-b[2]||order.compare(a[0],b[0])).map(([,tile])=>tile)]));
+ const order=new Intl.Collator(I18N.lang||'en',{sensitivity:'base'}).compare;
+ connTiles=new Map(CONNECT_GROUPS.map(([k])=>[k,groups.get(k).sort((a,b)=>a[2]-b[2]||order(a[0],b[0])).map(([,tile])=>tile)]));
  // Suggested for you: on top of Connections (the list, on a phone), each tile also in its own category, tagged Suggested
- const sug=$('#conn-suggested'),sugH=picks.length?list(t('Suggested for you'),picks,' suggested'):html``;if(sug.dataset.sig!==sugH.s){sug.dataset.sig=sugH.s;setHTML(sug,sugH)}
+ const sug=$('#conn-suggested'),sugH=picks.length?connGroup(t('Suggested for you'),picks,' suggested'):html``;if(sug.dataset.sig!==sugH.s){sug.dataset.sig=sugH.s;setHTML(sug,sugH)}
  // a category that only now has sources to add (the list came) joins the list
  // with the tiles in place (the list of kinds counts them), then the extra rows
  const sig=CONNECT_GROUPS.filter(([k])=>connTiles.get(k).length).map(([k])=>k).join(),sx=JSON.stringify(extra),newCats=sig!==connCatsSig,newExtra=sx!==connExtraSig;
- connCatsSig=sig;if(newExtra){connExtraSig=sx;connExtra=extra;drawConnectors()}if(newCats||newExtra)renderHealthTabs()
- const tiles=connTiles.get(connShown)||[],have=(state.connectors||[]).some(c=>healthGroup(c)===connShown)||extra.some(e=>e.g===connShown);
- connectDraw(box,'grid',html`${connectList.saveable||connectList.manage_url?'':html`<p class="sub-note">Pick a source to connect.${html` This service can’t save its settings: use <code>assistant connect</code> in a terminal.`}</p>`}${tiles.length?list(have?t('Add another'):'',tiles):''}`)}
+ connCatsSig=sig;if(newExtra){connExtraSig=sx;connExtra=extra;drawConnectors()}if(newCats||newExtra)renderHealthTabs()}
 // Codex (machine/agents/codex_signin.py): its own tile. It signs in with Codex's own device code, in the
 // sheet every AI sign-in has (shell-ai-signin.js).
 const codexSource=()=>({name:'codex',service:'codex',label:'Codex',broker:true,connected:connectList?.codex?.status==='connected'?1:0,...(connectList?.manage_url?{hosted_signin:'codex'}:{signin:'codex'})});
@@ -470,7 +474,7 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
   const guess=r.guessed?guessLine(r.guessed,c):'';
   body=html`<p class="note sent-ok"><span>${r.who?t('Connected as {} in {}.',r.who.name,r.who.workspace):r.change?'Saved.':r.reconnect?'Signed in again.':'Connected.'}</span> <span>${line}</span></p>${guess}<div class="actions">${c?html`<button type="button" class="primary" data-connect-card="${c.id}">Open its card</button>`:''}<button type="button" data-connect-back>${r.reconnect?'Back':'Add another'}</button></div>`}
  else{const cmd=!state.manage_url&&/(?:^|: )((?:assistant|wacli|gog|gh|openclaw)\b[^;]*)/.exec(r.fix||'');body=html`<p class="alert">${r.error||'Stopped'}${r.fix?'. '+r.fix[0].toUpperCase()+r.fix.slice(1)+'.':''}${r.learn?html` <a class="learn" href="${safeHref('https://themachine.computer/help/'+r.learn)}" target="_blank" rel="noopener">${t('Learn more')}</a>`:''}${r.open?html` <a class="browser-link" href="${safeHref(r.open.url)}" target="_blank" rel="noopener">${t('Open {} ↗',r.open.name)}</a>`:''}</p>${cmd?html`<pre class="signin-command">${cmd[1].trim()}</pre><button type="button" class="browser-link" data-copy-command="${cmd[1].trim()}">Copy command</button> `:''}<div class="actions"><button type="button" data-connect="${r.source}"${r.reconnect?html` data-connect-account="${r.reconnect}"${r.change?html` data-connect-change`:''}`:''}>Try again</button><button type="button" data-connect-back>Back</button></div>`}
- const panel=html`${head}${body}${r.state==='running'?html`<div class="actions"><button type="button" class="ghost" data-connect-stop>Cancel</button></div>`:''}</div>`;
+ const panel=html`${head}${body}${r.state==='running'?html`<div class="actions"><button type="button" data-connect-stop>Back</button></div>`:''}</div>`;
  // A question being answered keeps what was typed: only redraw when something changed.
  const sig=JSON.stringify([r.state,r.lines,q&&q.id,r.error,r.follow,!!connectCard(r),r.signin,r.code]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'run',panel);if(!q?.google)box.querySelector('#connect-answer')?.focus()}
 // After a source is added the running service reads it at once (live), or restarts to: wait until it answers with the new account,
