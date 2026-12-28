@@ -477,7 +477,8 @@ class Chrome:
 
     def mark(self, tab, ref=None, within=SIGN):
         """Right before the last step of a call: settle then also waits for the first sign of what that step did (`within` at most), and for
-        what the page puts up meanwhile without a word: a gray block, a spinner, the pressed button switched off."""
+        what the page puts up meanwhile without a word: a gray block, a spinner, the pressed button switched off, a part it emptied (`within`
+        at most)."""
         try:
             frame, session = tab.refs.get(ref, (tab.main, tab.session))
             inside = frame != tab.main  # then the page around it shows nothing
@@ -513,7 +514,7 @@ class Chrome:
             if state['restless']:
                 least = max(least, RESTLESS)
             if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked - older or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE):
-                if sign and waited < sign[2] and (tab.loads, state['changes']) == sign[:2] and not tab.dialog and not tab.downloads or sign and state['working'] and waited < SETTLE:
+                if sign and waited < sign[2] and ((tab.loads, state['changes']) == sign[:2] or state['emptied']) and not tab.dialog and not tab.downloads or sign and state['working'] and waited < SETTLE:
                     self.pause(0.05)
                     continue
                 if not state['busy'] or waited > SETTLE:

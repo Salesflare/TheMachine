@@ -82,12 +82,12 @@ FLAG = 'browser_whole_answers'
 MANY = 20  # changed lines from here on may be a page that was only drawn again (reworded)
 REDRAWN = ([], ['drawn again'])
 NEW_REFS = '\n(The page was drawn again. The refs you have still work for every control whose name is on the page once.)'  # browser_page.js, again()
-SAID = (('After act you get what changed, so no snapshot is needed then. ',
-         'Every answer waits until the page has come to rest and then has it, or after act what changed on it: a snapshot right after it says nothing new. '
-         'act takes query too: then also the parts of the page with those words, so press and read what you need in one step. '),
-        ('Put all steps you are sure of in one act,', 'Each call costs seconds, so put all steps you are sure of in one act,'),
-        ('fill in a whole form and click Next.', 'fill in a whole form and click Next or Save. Where a field gives suggestions: type, then click the one you mean by its name.'),
-        ('query with open, navigate or snapshot gives', 'query with open, navigate, act or snapshot gives'))
+SAID = (('After act you get what changed, so no snapshot is needed then. ',  # in all no longer than without the switch: every turn pays for it
+         'Each answer waits for the page to settle; after act it has what changed, and with query those parts too: no snapshot. '),
+        ('fill in a whole form and click Next.', 'fill in a form, click Next; type, then click a suggestion by name.'),
+        ('so one batch can search and open the result, or go through several pages.', 'one batch can search and open the result.'),
+        ('query with open, navigate or snapshot gives', 'query gives'),
+        ('For the next item go on in the same tab (navigate), not a new one.', 'For the next item navigate in the same tab.'))
 
 _LOOKING = {name: TOOL['parameters']['properties'][name] for name in ('url', 'targetId', 'query', 'from', 'urls', 'ref', 'key', 'textGone', 'timeMs', 'width', 'height', 'fullPage')}
 LOOKING = {'name': NAME, 'description': (  # for a run that only reads: what policy.browser_looks lets through, and no word of the rest

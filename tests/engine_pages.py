@@ -94,6 +94,11 @@ let n = 0; function step() { n++; if (n === 3) return say('ordered'); say('step 
     '/redrawn': page('Redrawn', '<h1>Rows</h1><button id="again">Draw again</button><button id="more">Change one</button><ul id="rows"></ul>',
                      '''let n = 0; const draw = () => { rows.innerHTML = Array.from({length: 60}, (_, i) => '<li><button>Open</button> <a href="#r' + i + '">Row ' + i + '</a> ' + (i === 7 ? 'count ' + n : '') + '</li>').join(''); }; draw();
                      again.onclick = draw; more.onclick = () => { n++; draw(); };'''),
+    '/fills': page('Fills', '<h1>Profile</h1><button id="first">General</button><button id="second">Address</button><button id="none">Nothing in it</button><div id="pane"><p>Name: Ada</p></div><div id="box"></div><button id="ask">Open the box</button>',
+                  '''first.onclick = () => { pane.innerHTML = ''; setTimeout(() => { pane.innerHTML = '<p>Name: Ada</p>'; }, 700); };
+                  second.onclick = () => { pane.innerHTML = ''; setTimeout(() => { pane.innerHTML = '<p>Street: Main 1</p>'; }, 700); };
+                  none.onclick = () => { pane.innerHTML = ''; };
+                  ask.onclick = () => { box.innerHTML = '<p>Sure?</p><button id="shut">Close the box</button>'; shut.onclick = () => { box.innerHTML = ''; }; };'''),
     '/late': page('Late', f'''<h1>Late</h1><button id="shows">Open the panel</button><button id="quiet">Do nothing</button><button id="save">Save it</button><button id="pay">Pay now</button>
       <input aria-label="Town" oninput="setTimeout(() => {{ towns.innerHTML = '<li role=option tabindex=0>Ghent</li>' }}, 400)"><ul id="towns" role="listbox"></ul><div id="panel"></div><div class="skeleton-old" style="height:20px;background:#ddd"></div>{SAID}''',
                   '''shows.onclick = () => setTimeout(() => { panel.innerHTML = '<div class="skeleton-row" style="height:40px;background:#ddd"></div>'; setTimeout(() => { panel.innerHTML = '<h2>The panel</h2><p>Phone: 123</p>'; }, 1100); }, 600);
