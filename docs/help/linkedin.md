@@ -28,7 +28,9 @@ It reads very slowly: one page at a time, minutes apart, a few dozen pages a day
 
 ## Job changes and birthdays
 
-Once a day it also reads LinkedIn's Catch up page: who changed jobs and whose birthday it is. That goes onto people already in your Graph. Work anniversaries are left out.
+This is still being tested and is off. On a Machine you run yourself, `linkedin_catch_up` in `config.json` turns it on.
+
+Once a day it then also reads LinkedIn's Catch up page: who changed jobs and whose birthday it is. That goes onto people already in your Graph. Work anniversaries are left out.
 
 A job change becomes a to-do only when someone you're really in touch with went to another company and you haven't talked since. It comes with a short draft where you usually write to them, and goes out only when you send it. That is at most one a day and two a week, and most weeks none.
 
@@ -82,10 +84,9 @@ It asks you once, with a to-do and a notification on a work day: which sequence,
 - LinkedIn couldn't be reached for a working day: it looks again once a day and goes on when that works. **Resume** tries right away.
 - LinkedIn is signed out: press **Sign in to LinkedIn**. It goes on by itself within a few hours of signing in.
 - LinkedIn's own limit was reached: it goes on by itself after a week. The account's daily limit is halved first. Raise it again under **Limits**.
-- LinkedIn asks for a security check: press **Open LinkedIn**, finish the check, then press **Resume**. It never goes on without you. All sequences on that LinkedIn account wait, and so does reading job changes and birthdays, until LinkedIn reads normally again.
+- LinkedIn asks for a security check: press **Open LinkedIn**, finish the check, then press **Resume**. It never goes on without you. All sequences on that LinkedIn account wait until LinkedIn reads normally again.
 - Pressing **Pause** on a sequence that stopped by itself keeps it off until you press **Resume**.
-
-- **Can do things** was turned off for LinkedIn: it goes on once that is on again.
+- **Send messages you approve** was turned off for LinkedIn, under **Details**: it goes on once that is on again.
 - Its LinkedIn account is no longer connected: connect LinkedIn, then approve the sequence again under **Edit**.
 
 A sequence you paused yourself stays paused until you resume it.
