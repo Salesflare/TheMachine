@@ -34,6 +34,9 @@ class Fields(unittest.TestCase):
             self.act('graph_field_save', kind='org', name='Odd', type='colour')
         org = 'org:globex.example'
         self.act('graph_field_set', node_id=org, field_id=renew['id'], value='2027-03-01')
+        self.act('graph_field_set', node_id=org, field_id=seats['id'], value='12,5')  # a decimal comma
+        with self.store.connect() as db:
+            self.assertEqual([f['value'] for f in graph.detail(db, org)['fields'] if f['name'] == 'Seats'], ['12.5'])
         self.act('graph_field_set', node_id=org, field_id=seats['id'], value='1,200')
         self.act('graph_field_set', node_id=org, field_id=plan['id'], value='pro')
         for field, value, error in ((seats, 'lots', 'a number'), (renew, 'next spring', 'a date'), (plan, 'Gold', 'one of Starter, Pro')):

@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS signal_state(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS signal_chats(id TEXT PRIMARY KEY, kind TEXT NOT NULL, name BLOB, updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS signal_messages(chat_id TEXT NOT NULL, author TEXT NOT NULL, sent_at INTEGER NOT NULL, from_me INTEGER NOT NULL,
   sender_name BLOB, text BLOB, media_type TEXT NOT NULL DEFAULT '', occurred_at TEXT NOT NULL, edited INTEGER NOT NULL DEFAULT 0,
-  deleted INTEGER NOT NULL DEFAULT 0, expires_at TEXT, quote_author TEXT, quote_sent_at INTEGER,
+  deleted INTEGER NOT NULL DEFAULT 0, expires_at TEXT, quote_author TEXT, quote_sent_at INTEGER, edited_as INTEGER,
   PRIMARY KEY(chat_id, author, sent_at));
 CREATE INDEX IF NOT EXISTS signal_messages_at ON signal_messages(occurred_at);
 CREATE INDEX IF NOT EXISTS signal_own_sent ON signal_messages(sent_at) WHERE from_me=1;
@@ -141,6 +141,9 @@ def connect(store, readonly=False):
         db = sqlite3.connect(path, timeout=30)
         db.execute('PRAGMA journal_mode=WAL')
         db.executescript(SCHEMA)
+        if 'edited_as' not in {r[1] for r in db.execute('PRAGMA table_info(signal_messages)')}:  # a store from before 2026-12-28
+            db.execute('ALTER TABLE signal_messages ADD COLUMN edited_as INTEGER')
+        db.execute('CREATE INDEX IF NOT EXISTS signal_edited_as ON signal_messages(edited_as) WHERE edited_as IS NOT NULL')
         try:
             path.chmod(0o600)
         except OSError:
@@ -195,17 +198,25 @@ def known_chat(db, chat_id):
 def keep_message(db, seal, m):
     """One message (again after an edit), its text and sender's name sealed. `m`: chat_id, author ('me' for the owner),
     sent_at (Signal's own timestamp in ms, which names a message), from_me, sender, text, media, edited, expires_at,
-    quote_author, quote_sent_at. Nothing in a chat with, or from, someone deleted permanently is kept."""
+    quote_author, quote_sent_at, edited_as (the latest edit's own timestamp). Nothing in a chat with, or from, someone deleted permanently is kept."""
     gone = forgotten(db)
     if gone(m['chat_id']) or gone(m['author']):
         return
     db.execute('INSERT INTO signal_messages(chat_id, author, sent_at, from_me, sender_name, text, media_type, occurred_at, edited, expires_at, '
-               'quote_author, quote_sent_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(chat_id, author, sent_at) DO UPDATE SET '
-               'text=excluded.text, media_type=excluded.media_type, edited=max(edited, excluded.edited), sender_name=excluded.sender_name',
+               'quote_author, quote_sent_at, edited_as) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(chat_id, author, sent_at) DO UPDATE SET '
+               'text=excluded.text, media_type=excluded.media_type, edited=max(edited, excluded.edited), sender_name=excluded.sender_name, '
+               'edited_as=coalesce(excluded.edited_as, edited_as)',
                (m['chat_id'], m['author'], int(m['sent_at']), int(m['from_me']), seal.seal(m['sender'][:200]), seal.seal(m['text'][:40000]),
                 m.get('media') or '', dt.datetime.fromtimestamp(int(m['sent_at']) / 1000, dt.timezone.utc).isoformat(), int(bool(m.get('edited'))),
-                m.get('expires_at'), m.get('quote_author'), m.get('quote_sent_at')))
+                m.get('expires_at'), m.get('quote_author'), m.get('quote_sent_at'), m.get('edited_as')))
     db.commit()
+
+
+def first_sent(db, author, sent_at):
+    """The timestamp a message is kept under. Once it was edited, Signal names it by its latest edit: in the next edit, a
+    reply, a reaction and a deletion."""
+    row = db.execute('SELECT sent_at FROM signal_messages WHERE edited_as=? AND author=?', (sent_at, author)).fetchone()
+    return row[0] if row else sent_at
 
 
 def keep_receipt(db, sender, at, timestamps, read):
@@ -249,7 +260,7 @@ def forget_people(db, ids):
 
 def remove_message(db, author, sent_at):
     """Deleted for everyone: the row stays, its text goes."""
-    db.execute('UPDATE signal_messages SET deleted=1, text=NULL WHERE author=? AND sent_at=?', (author, int(sent_at)))
+    db.execute('UPDATE signal_messages SET deleted=1, text=NULL WHERE author=? AND sent_at=?', (author, first_sent(db, author, int(sent_at))))
     db.commit()
 
 

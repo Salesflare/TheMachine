@@ -569,10 +569,11 @@ def clean_filters(raw, kind=None):
                 raise OwnerError('Board: one of your boards')
             value = int(value)
         elif key in ('value_min', 'value_max'):
-            try:
-                value = float(value.replace(',', '').replace(' ', '').lstrip('€$£'))
-            except ValueError:
-                raise OwnerError('Value: a number, like 12000') from None
+            from machine.people import crm_fixes
+            read = crm_fixes.money(value)  # 12.000 is twelve thousand, as when a project's value is saved
+            if not read:
+                raise OwnerError('Value: a number, like 12000')
+            value = float(read[0])
         elif key in ('last_from', 'last_to'):
             try:
                 value = dt.date.fromisoformat(value).isoformat()

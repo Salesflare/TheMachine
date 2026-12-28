@@ -3,7 +3,7 @@
 // status is (localCache), so Learning shows it offline: read as this part comes in, after the first list, and asked for
 // then only when the mark is another.
 let factsKept=null,factsAsked,factsComing,factsRead=false,factsSaved=0;
-const factsDraw=()=>{if(learnEdit==null)setHTML($('#facts'),learnedList())};
+const factsDraw=()=>{if(!learnHeld())setHTML($('#facts'),learnedList())};
 const factsFail=e=>{if(!e.offline)toast(e.message,true)};
 const factsSave=()=>{factsSaved=Date.now();localCache.put('learned',factsKept)};
 function factsLoad(){const mark=state.facts_mark;factsAsked=mark;

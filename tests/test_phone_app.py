@@ -108,6 +108,24 @@ class PhoneApp(unittest.TestCase):
             phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
         self.assertEqual(sorted(e['body'] for e in self.store.events([ACCOUNT['id']])), ['Sam Lee - On the Moto', 'Sam Lee - On the Pixel'])
 
+    def test_messages_in_a_row_in_one_chat_all_come_in(self):
+        """A chat app's notification says only its newest message: the ones before it stay until it is cleared."""
+        said = lambda text, at, **more: note(title='Sam Lee', text=text, at=AT_MS + at, category='msg', subtext='sam@example.com', **more)
+        bodies = lambda: [e['body'] for e in self.store.events([ACCOUNT['id']])]
+
+        def sync(*items, at):
+            with pinned(at):
+                self.accept(batch(*items))
+            with pinned((dt.datetime.fromisoformat(at) + dt.timedelta(minutes=2)).isoformat()):
+                phone_app.sync_android_app(self.store, CONFIG, ACCOUNT)
+        sync(said('Can you pick up Lee at five?', 0), said('Thanks!', 9000), at='2026-11-30T11:20:00+00:00')
+        self.assertEqual(bodies(), ['Sam Lee - Can you pick up Lee at five?\nSam Lee - Thanks!\nsam@example.com'])
+        sync(said('Thanks!', 20000), said('The side door', 30000), at='2026-11-30T11:30:00+00:00')  # shown again, then one more
+        self.assertEqual(bodies(), ['Sam Lee - Can you pick up Lee at five?\nSam Lee - Thanks!\nSam Lee - The side door\nsam@example.com'])
+        sync({**said('', 40000), 'change': 'removed'}, said('On my way', 50000), at='2026-11-30T11:40:00+00:00')  # read, then a new one
+        self.assertEqual(sorted(bodies())[0], 'Sam Lee - Can you pick up Lee at five?\nSam Lee - Thanks!\nSam Lee - The side door\nsam@example.com')
+        self.assertEqual(sorted(bodies())[1], 'Sam Lee - On my way\nsam@example.com')
+
     def test_an_upload_without_a_valid_token_or_with_android_off_is_refused(self):
         self.assertEqual(self.refused(batch(note()), token=''), (401, 'unknown_phone'))
         self.assertEqual(self.refused(batch(note()), token='tmph1_' + 'x' * 43), (401, 'unknown_phone'))

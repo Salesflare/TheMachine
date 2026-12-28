@@ -54,16 +54,16 @@ table is in the control plane's glossary (cloud/i18n/glossary.md) for the site a
 
 | Language | Gender | Rule |
 |---|---|---|
-| nl | masculine | hij, hem, zijn: "The Machine leest je mail. Hij stuurt je alleen wat telt." Never ze or haar for it. Assistant: assistent. |
-| fr | feminine | elle, la, sa, and feminine agreement (prête, connectée): "The Machine lit vos e-mails. Elle ..." Never il. Assistant: une assistante, votre assistante. |
-| de | feminine | sie, ihr, die, deine Machine: "The Machine liest deine Mails. Sie ..." Never er or sein. Assistant: Assistentin, KI-Assistentin. Also for German: Work Fleet, Family Fleet and Team Graph stay names (never Arbeits-Fleet, Familien-Fleet, Team-Graph); team brief is das Team-Briefing; the phone you carry is the Handy (never Telefon or Smartphone); Set aside (a paused review) is Beiseitegelegt, never Zurückgestellt (that is snooze); Ready is Bereit, never fertig; the owner of a record or a Fleet is the Inhaber; counted follow-ups are Nachfassnachrichten; a button or page named in a sentence goes in „…“. |
-| es | feminine | ella, la, su, and feminine agreement (lista, conectada): "tu Machine está lista". Never él. Assistant: una asistente, tu propia asistente. |
-| it | feminine | lei, la, sua, and feminine agreement (pronta, collegata): "la tua Machine è pronta". Never lui. Assistant: un’assistente, la tua assistente. The reader and people of unknown gender get neutral wording: Hai effettuato l’accesso, Ti diamo il benvenuto, Serve il tuo intervento, never Sei entrato, Benvenuto, richiede te. AI is IA, except in product names (Google AI Pro). Work Fleet: Fleet di lavoro; Family Fleet: Fleet di famiglia. |
-| pt-BR | feminine | ela, a, sua, dela, da, na, and feminine agreement (pronta, conectada): "sua Machine está pronta". Never ele, o, do, no. Assistant: uma assistente, sua assistente. The name too: da, na, pela The Machine, never de, em, do, no The Machine. Fleet is masculine (o Fleet, Fleet de Trabalho, Fleet da Família); vaga and Network are feminine (paga por, na Network). Write e-mail with a hyphen; follow-up stays follow-up (Fazer follow-up). |
-| zh-CN | none | No gender: say The Machine again, or 它 when a pronoun can't be left out. Never 他 or 她. Machine stays Machine, never 机器: your Machine is 你的Machine, also where it starts a sentence or does something (Roles your Machine reads: 你的Machine读到的角色), never The Machine or 你的The Machine. Assistant: 助手. No space between Chinese and a Latin word or number, “” quotes, one … for an ellipsis, menu paths as “设置”>“通知”. Words: thread or conversation 对话 (never 线程 or 讨论串 outside Slack); plan (ChatGPT, ours) 套餐; deal 商机, won 赢单, lost 丢单; Linear issue and Shortcut story 事项; newsletter 新闻邮件; Activity 动态; For you 待你处理; learning 心得 (never 学习心得); setup code 设置码; payment card 银行卡; Sign out 退出登录; pair 配对; account 账号 (a bank account stays 银行账户); share 分享, with 共享 only for a shared thing named as a noun (共享收件箱, 共享连接, 共享看板); tap or click 点击 (never 点按 or 轻点); Team Graph stays Team Graph (never 团队Graph). |
-| ja | none | No gender or pronoun: say The Machine again or leave the subject out. Assistant: アシスタント. |
-| ko | none | No gender or pronoun: say The Machine again or leave the subject out. Assistant: 어시스턴트. |
-| ru | feminine | она, её, and feminine agreement (готова, подключена, сама), after машина: "The Machine прочитала почту. Она ...". Never он or его for it. Speaking for itself: "Я застряла". Assistant: ассистентка, ваша ассистентка. An owner's or someone else's Machine is Machine, never The Machine (ваша Machine, Machine коллеги); several are Machine too (ваши Machine), never Machines or машины. Fleet and Graph are masculine: ваш Fleet, рабочий Fleet, семейный Fleet, этот Fleet. A person in a placeholder takes both forms: {} подтвердил(а). |
+| nl | masculine | hij, hem, zijn: "The Machine leest je mail. Hij stuurt je alleen wat telt." Never ze or haar for it. Assistant: assistent. A skill, a koppeling and a template: de skill (hem), de koppeling (die), het sjabloon. Quotes “…”. Join compounds: WhatsApp-groep, Slack-kanaal, desktopapp. |
+| fr | feminine | elle, la, sa, and feminine agreement (prête, connectée): "The Machine lit vos e-mails. Elle ..." Never il. Assistant: une assistante, votre assistante. Quotes « … », apostrophe ’. One person of unknown gender: cette personne, son, never ils or leur. Lines of what was done: A lu une note. |
+| de | feminine | sie, ihr, die, deine Machine: "The Machine liest deine Mails. Sie ..." Never er or sein. Assistant: Assistentin, KI-Assistentin. Also for German: Work Fleet, Family Fleet and Team Graph stay names (never Arbeits-Fleet, Familien-Fleet, Team-Graph); team brief is das Team-Briefing; the phone you carry is the Handy (never Telefon or Smartphone); Set aside (a paused review) is Beiseitegelegt, never Zurückgestellt (that is snooze); Ready is Bereit, never fertig; the owner of a record or a Fleet is the Inhaber; counted follow-ups are Nachfassnachrichten; a button or page named in a sentence goes in „…“. Always du; never start a sentence with Sie or Ihre for a person or The Machine (it reads as formal): Die Person. Before a slot with a time or day that may bring its own word, no am or um. Join compounds: Slack-Kanal, WhatsApp-Gruppe. |
+| es | feminine | ella, la, su, and feminine agreement (lista, conectada): "tu Machine está lista". Never él. Assistant: una asistente, tu propia asistente. Tú, and vosotros for several. One person of unknown gender: esa persona. Lines of what was done: Leyó una nota. |
+| it | feminine | lei, la, sua, and feminine agreement (pronta, collegata): "la tua Machine è pronta". Never lui. Assistant: un’assistente, la tua assistente. The reader and people of unknown gender get neutral wording: Hai effettuato l’accesso, Ti diamo il benvenuto, Serve il tuo intervento, never Sei entrato, Benvenuto, richiede te. AI is IA, except in product names (Google AI Pro). Work Fleet: Fleet di lavoro; Family Fleet: Fleet di famiglia. Quotes “…”, apostrophe ’. One person of unknown gender: la persona. Permissions are infinitives (Leggere i ticket), what was done is Ha letto una nota. |
+| pt-BR | feminine | ela, a, sua, dela, da, na, and feminine agreement (pronta, conectada): "sua Machine está pronta". Never ele, o, do, no. Assistant: uma assistente, sua assistente. The name too: da, na, pela The Machine, never de, em, do, no The Machine. Fleet is masculine (o Fleet, Fleet de Trabalho, Fleet da Família); vaga and Network are feminine (paga por, na Network). Write e-mail with a hyphen; follow-up stays follow-up (Fazer follow-up). Quotes “…”. One person of unknown gender: essa pessoa. Lines of what was done: Leu uma nota. Google Calendar is Google Agenda. |
+| zh-CN | none | No gender: say The Machine again, or 它 when a pronoun can't be left out. Never 他 or 她. Machine stays Machine, never 机器: your Machine is 你的Machine, also where it starts a sentence or does something (Roles your Machine reads: 你的Machine读到的角色), never The Machine or 你的The Machine. Assistant: 助手. No space between Chinese and a Latin word or number, “” quotes, one … for an ellipsis, menu paths as “设置”>“通知”. Words: thread or conversation 对话 (never 线程 or 讨论串 outside Slack); plan (ChatGPT, ours) 套餐; deal 商机, won 赢单, lost 丢单; Linear issue and Shortcut story 事项; newsletter 新闻邮件; Activity 动态; For you 待你处理; learning 心得 (never 学习心得); setup code 设置码; payment card 银行卡; Sign out 退出登录; pair 配对; account 账号 (a bank account stays 银行账户); share 分享, with 共享 only for a shared thing named as a noun (共享收件箱, 共享连接, 共享看板); tap or click 点击 (never 点按 or 轻点); Team Graph stays Team Graph (never 团队Graph). One other person is 对方, never 他们 or 它们. A button is 点击, its name in “”. Google Calendar is Google日历, Google Docs Google文档. |
+| ja | none | No gender or pronoun: say The Machine again or leave the subject out. Assistant: アシスタント. です/ます in sentences; buttons and labels end in a noun or verb, no 。. No space around Latin words. A slot with a day or time takes に or まで, a person さん only when it can be nobody else than a person. Google Calendar is Google カレンダー. |
+| ko | none | No gender or pronoun: say The Machine again or leave the subject out. Assistant: 어시스턴트. After a slot whose last sound is unknown: 을(를), 이(가), 은(는), 와(과), (으)로; a person is {}님. A button or page name goes in ‘…’, spoken or quoted words in “…”. 변경 사항, 받은편지함, 휴대폰; an Obsidian note is 노트. |
+| ru | feminine | она, её, and feminine agreement (готова, подключена, сама), after машина: "The Machine прочитала почту. Она ...". Never он or его for it. Speaking for itself: "Я застряла". Assistant: ассистентка, ваша ассистентка. An owner's or someone else's Machine is Machine, never The Machine (ваша Machine, Machine коллеги); several are Machine too (ваши Machine), never Machines or машины. Fleet and Graph are masculine: ваш Fleet, рабочий Fleet, семейный Fleet, этот Fleet. A person in a placeholder takes both forms: {} подтвердил(а). A slot is never declined: write around it so it stands in the nominative (Владелец: {}, ждём: {}, кому: {}), and no preposition that needs a case. A count outside a plural entry: Задач: {}, or дн., нед., мин. The owner has no known gender: Отвечено, Отмечено; other AIs are masculine (ваш ИИ). Quotes «…», ё where it belongs. |
 
 `tests/test_i18n.py` checks the forms that are always wrong (a masculine article before Machine or assistant, a
 masculine "I" in French, Spanish and Italian); the rest is for the translator to keep.
@@ -75,7 +75,7 @@ Product and brand names stay exactly as they are in every language, and the chec
 The Machine, Machine (an owner's own Machine: "your Machine"), The Machine Network, Network, Graph, Fleet, Telegram,
 Gmail, Google, Outlook, Microsoft, Slack, WhatsApp, LinkedIn, Intercom, Zoom, Stripe, GitHub, Salesflare, OpenClaw,
 ClawHub, Claude, Claude Code, Codex, ChatGPT, Trello, Shortcut, Granola, Fireflies, Tailscale, GPT-6.2 Sol, Sheets, Slides,
-Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, TickTick, Google Tasks, The Machine: Tasks (the browser extension), Signal (the app; a signal is a term below), iMessage.
+Linear, Notion, Trakkr, Rankshift, GBrain, Zapier, Siri, Gemini, Wear OS, Mac App Store, Microsoft To Do, Todoist, TickTick, Google Tasks, The Machine: Tasks (the browser extension), Signal (the app; a signal is a term below), iMessage.
 
 ## Terms
 
@@ -197,7 +197,7 @@ never The Machine. The table gives each language's verbs for starting and trying
 | pt-BR | Start: Quero minha Machine, Começar. Try: Experimente, Conheça. Never Obter or Pegue on a button (Pedir ajuda, Baixar o app). |
 | zh-CN | Start: 开通你的Machine, 开始使用. Try: 试用, 查看. Never 获取 for an app or a sign-up (获取验证码 for a code is fine; 下载手机应用 for the app). Labels are short: 查看, not 查看它们. |
 | ja | Start: Machineを始める, 始める. Try: 試す, 見る. Never 入手 or 取得 for an app or a sign-up (アプリをダウンロード). No あなた and no それら: 確認する, not それらを見る. An owner's Machine is Machine (自分のMachine when it needs a word), never The Machine. One word each time: ログイン, チームメンバー, 友達, オーナー, 人物 (people), ブラウザー, フォルダー, コンピューター (never パソコン), ホスティング版 / セルフホスト版 Machine, 標準 / 大容量 (Machine sizes), 撤回 (withdrawal), 出口ノード. No space between `{}` and a particle ({}件, {}に). Quote a button or screen name with 「」 (「送信」を押す). |
-| ko | Start: Machine 시작하기, 시작하기. Try: 사용해 보기, 보기. Never 받기 for an app or a sign-up (앱 다운로드). An owner's Machine is 내 Machine, never The Machine; "you(r)" is 나/내, never 본인, 사용자 or 당신; "we" is 저희, never 우리. Always 해요체, never 합니다. Words: Learning 배운 점, note 메모 (never 노트), meeting 회의, transcript 녹취록, calendar 캘린더, workspace 워크스페이스, teammate 팀원, pause 일시 중지, paste 붙여 넣어요, seat 시트, Work/Family Fleet 업무/가족 Fleet, Standard 표준, Signal (the app) Signal. Particles follow the sound: Fleet을, Signal을, `S`를. |
+| ko | Start: Machine 시작하기, 시작하기. Try: 사용해 보기, 보기. Never 받기 for an app or a sign-up (앱 다운로드). An owner's Machine is 내 Machine, never The Machine; "you(r)" is 나/내, never 본인, 사용자 or 당신; "we" is 저희, never 우리. Always 해요체, never 합니다. Words: Learning 배운 점, note 메모, meeting 회의, transcript 녹취록, calendar 캘린더, workspace 워크스페이스, teammate 팀원, pause 일시 중지, paste 붙여 넣어요, seat 시트, Work/Family Fleet 업무/가족 Fleet, Standard 표준, Signal (the app) Signal. Particles follow the sound: Fleet을, Signal을, `S`를. |
 | ru | Start: Создать свою Machine, Начать. Try: Попробовать, Посмотреть. Never Получить for an app or a sign-up (Скачать приложение). Buttons are an infinitive (Начать, Сохранить). |
 
 ## Not checked, but use these
@@ -242,31 +242,91 @@ The Inbox chip *To do* means the conversation still needs an action from the own
 | Drop to attach (release the files you are dragging to attach them to the reply) | Laat los om toe te voegen | Déposez pour joindre | Zum Anhängen ablegen | Suelta para adjuntar | Rilascia per allegare | Solte para anexar | 松开以添加附件 | ドロップして添付 | 놓아서 첨부 | Отпустите, чтобы прикрепить |
 | Nudge (a short follow-up on someone else's promise) | Herinneren | Relancer | Erinnern | Recordar | Sollecita | Lembrar | 提醒 | リマインド | 알림 보내기 | Напомнить |
 | Dismiss (a tip or suggestion The Machine raised, never a to-do: that is Not needed) | Afwijzen | Écarter | Verwerfen | Descartar | Scarta | Descartar | 忽略 | 却下 | 무시 | Отклонить |
-| task, Tasks (when it means a to-do: "All tasks", "View task") | to-do, To-do's | tâche, Tâches | Aufgabe, Aufgaben | tarea, Tareas | attività, Attività | tarefa, Tarefas | 待办, 待办 | ToDo, ToDo | 할 일, 할 일 | задача, Задачи |
+| task (when it means a to-do: "All tasks", "View task") | to-do, To-do's | tâche, Tâches | Aufgabe, Aufgaben | tarea, Tareas | attività, Attività | tarefa, Tarefas | 待办, 待办 | ToDo, ToDo | 할 일, 할 일 | задача, Задачи |
 | task (an agent's job: "your agent can use it in any task") | taak | tâche | Aufgabe | tarea | compito | tarefa | 任务 | タスク | 작업 | задание |
 | task page (the shared page for someone outside) | taakpagina | page de tâche | Aufgabenseite | página de tarea | pagina attività | página de tarefa | 待办页面 | ToDoページ | 할 일 페이지 | страница задачи |
 | Close / Regular / Occasional / Faint (closeness) | Hecht / Regelmatig / Af en toe / Zwak | Proche / Régulier / Occasionnel / Faible | Eng / Regelmäßig / Gelegentlich / Schwach | Cercano / Habitual / Ocasional / Débil | Stretto / Regolare / Occasionale / Debole | Próximo / Regular / Ocasional / Fraco | 密切 / 常联系 / 偶尔 / 疏远 | 親しい / 定期的 / ときどき / 疎遠 | 가까움 / 정기적 / 가끔 / 드묾 | Близкий / Регулярный / Изредка / Слабый |
 | Only about (a sharing limit) | Alleen over | Seulement à propos de | Nur über | Solo sobre | Solo su | Só sobre | 仅关于 | 次のみ | 다음만 | Только о |
 | Previous / Next (week, month, days) | one whole string per step ("Vorige week"), never "Previous {}": the word agrees with the noun | | | | | |  |  |  |  |
-| Work / Personal | Werk / Privé | Travail / Perso | Arbeit / Privat | Trabajo / Personal | Lavoro / Personale | Trabalho / Pessoal | 工作 / 个人 | 仕事 / 個人 | 업무 / 개인 | Работа / Личное |
-| People / Organizations / Projects | Personen / Organisaties / Projecten | Personnes / Organisations / Projets | Personen / Organisationen / Projekte | Personas / Organizaciones / Proyectos | Persone / Organizzazioni / Progetti | Pessoas / Organizações / Projetos | 人员 / 组织 / 项目 | 人物 / 組織 / プロジェクト | 사람 / 조직 / 프로젝트 | Люди / Организации / Проекты |
+| Work (an area) | Werk | Travail | Arbeit | Trabajo | Lavoro | Trabalho | 工作 | 仕事 | 업무 | Работа |
+| Personal (an area) | Privé | Perso | Privat | Personal | Personale | Pessoal | 个人 | 個人 | 개인 | Личное |
+| People | Personen | Personnes | Personen | Personas | Persone | Pessoas | 人员 | 人物 | 사람 | Люди |
+| Organizations | Organisaties | Organisations | Organisationen | Organizaciones | Organizzazioni | Organizações | 组织 | 組織 | 조직 | Организации |
+| Projects | Projecten | Projets | Projekte | Proyectos | Progetti | Projetos | 项目 | プロジェクト | 프로젝트 | Проекты |
 | Admin (a page: what you bought, its papers and returns; never a role) | Administratie | Administratif | Papierkram | Papeleo | Scartoffie | Papelada | 购买管理 | 購入管理 | 구매 관리 | Покупки |
 | plan (what you agreed in a chat to do on a day: "Plans from your chats"; never a subscription) | afspraak | rendez-vous | Verabredung | plan | appuntamento, impegno | compromisso | 安排 | 予定 | 약속 | план |
 | Can be returned (a purchase you can still return to the shop; never going back a screen) | Kan nog terug | Retour possible | Rückgabe möglich | Se puede devolver | Si può restituire | Dá para devolver | 可退货 | 返品できます | 반품 가능 | Можно вернуть |
-| Note, Notes (a page of its own in the Graph, next to People; not meeting notes or the Notes field on a record) | Notitie, Notities | Note, Notes | Notiz, Notizen | Nota, Notas | Nota, Note | Nota, Notas | 笔记 | メモ | 메모 | Заметка, Заметки |
+| Note (a page of its own in the Graph, next to People; not meeting notes or the Notes field on a record) | Notitie, Notities | Note, Notes | Notiz, Notizen | Nota, Notas | Nota, Note | Nota, Notas | 笔记 | メモ | 메모 | Заметка, Заметки |
 | Linked from (the notes that link to a page) | Gelinkt vanuit | Lié depuis | Verlinkt von | Enlazado desde | Collegato da | Vinculado de | 链接自 | リンク元 | 링크한 곳 | Ссылаются |
-| Trip, Trips (a dated note The Machine fills in from booking mail) | Reis, Reizen | Voyage, Voyages | Reise, Reisen | Viaje, Viajes | Viaggio, Viaggi | Viagem, Viagens | 行程 | 旅行 | 여행 | Поездка, Поездки |
-| Event, Events (a dated note The Machine fills in from ticket mail: a concert, a match, a conference; not a calendar event) | Evenement, Evenementen | Événement, Événements | Veranstaltung, Veranstaltungen | Evento, Eventos | Evento, Eventi | Evento, Eventos | 活动 | イベント | 이벤트 | Мероприятие, Мероприятия |
+| Trip (a dated note The Machine fills in from booking mail) | Reis, Reizen | Voyage, Voyages | Reise, Reisen | Viaje, Viajes | Viaggio, Viaggi | Viagem, Viagens | 行程 | 旅行 | 여행 | Поездка, Поездки |
+| Event (a dated note The Machine fills in from ticket mail: a concert, a match, a conference; not a calendar event) | Evenement, Evenementen | Événement, Événements | Veranstaltung, Veranstaltungen | Evento, Eventos | Evento, Eventi | Evento, Eventos | 活动 | イベント | 이벤트 | Мероприятие, Мероприятия |
 | Home (the notes about the owner's own home: its bills, appliances and upkeep; not the app's home page) | Thuis | Maison | Zuhause | Hogar | Casa | Casa | 家 | 自宅 | 집 | Дом |
 | Health (the notes about the owner's own health: appointments, doctors, medicines) | Gezondheid | Santé | Gesundheit | Salud | Salute | Saúde | 健康 | 健康 | 건강 | Здоровье |
 | Kids (the notes about the owner's children: their school, activities and care) | Kinderen | Enfants | Kinder | Hijos | Figli | Filhos | 孩子 | 子ども | 아이 | Дети |
 | board | bord | tableau | Board | tablero | bacheca | quadro | 看板 | ボード | 보드 | доска |
 | chat | chat | chat | Chat | chat | chat | chat | 聊天 | チャット | 채팅 | чат |
 | Reply in thread (Slack) | Reageren in thread | Répondre dans le fil | Im Thread antworten | Responder en el hilo | Rispondi nella conversazione | Responder na conversa | 在线程中回复 | スレッドで返信 | 스레드에서 답장 | Ответить в треде |
-| Careful / Standard (security) | Voorzichtig / Standaard | Prudent / Standard | Vorsichtig / Standard | Prudente / Estándar | Prudente / Standard | Cuidadoso / Padrão | 谨慎 / 标准 | 慎重 / 標準 | 신중 / 표준 | Осторожно / Стандарт |
-| Fleet rules | Fleet-regels | règles Fleet | Fleet-Regeln | reglas de Fleet | regole Fleet | regras do Fleet | Fleet 规则 | Fleet のルール | Fleet 규칙 | правила Fleet |
-| sign in / sign out | inloggen / uitloggen | se connecter / se déconnecter | anmelden / abmelden | iniciar sesión / cerrar sesión | accedi / esci | entrar / sair | 登录 / 退出登录 | ログイン / ログアウト | 로그인 / 로그아웃 | войти / выйти |
+| Careful (a security level) | Voorzichtig | Prudent | Vorsichtig | Prudente | Prudente | Cuidadoso | 谨慎 | 慎重 | 신중 | Осторожно |
+| Standard (a security level) | Standaard | Standard | Standard | Estándar | Standard | Padrão | 标准 | 標準 | 표준 | Стандарт |
+| Fleet rules | Fleet-regels | règles Fleet | Fleet-Regeln | reglas de Fleet | regole Fleet | regras do Fleet | Fleet规则 | Fleetのルール | Fleet 규칙 | правила Fleet |
+| sign in | inloggen | se connecter | anmelden | iniciar sesión | accedi | entrar | 登录 | ログイン | 로그인 | войти |
+| sign out | uitloggen | se déconnecter | abmelden | cerrar sesión | esci | sair | 退出登录 | ログアウト | 로그아웃 | выйти |
 | thinking (a model's level) | denktijd | réflexion | Nachdenken | razonamiento | ragionamento | raciocínio | 思考 | 思考 | 사고 | размышление |
+
+## One name per thing
+
+Decided when every text was read in all languages (2026-12-28), with the English words that set a trap. A row goes to the
+translator only when a text uses the words before the brackets, so give a row one English word or phrase. A capitalized
+row is a button, a page or a setting: a sentence that names it uses that label, in the language's own quotes.
+
+| English | nl | fr | de | es | it | pt-BR | zh-CN | ja | ko | ru |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Shop (the app Shop, capitalized; a shop or the store is the plain word) | Shop | Shop | Shop | Shop | Shop | Shop | Shop | Shop | Shop | Shop |
+| store (a web shop you buy from, never "to save", an app store or only a building) | winkel | boutique | Shop | tienda | negozio | loja | 商店 | ストア | 스토어 | магазин |
+| Reorders (the list of things to buy again) | Nabestellingen | Réachats | Nachbestellungen | Reposiciones | Riordini | Recompras | 复购 | 再注文 | 재주문 | Повторные покупки |
+| reorder (buy again, never change the order) | nabestellen | commander à nouveau | nachbestellen | reponer | riordinare | recomprar | 复购 | 再注文 | 재주문 | заказать повторно |
+| checkout (paying in a web shop, never leaving a hotel) | afrekenen | paiement | Bezahlvorgang | finalizar la compra | pagamento | finalizar a compra | 结账 | 購入手続き | 결제 | оформление заказа |
+| owner (of a Machine, Fleet or project) | eigenaar | propriétaire | Inhaber | propietario | proprietario | dono | 所有者 | オーナー | 소유자 | владелец |
+| phone (the device, never a call or a number) | telefoon | téléphone | Handy | móvil | telefono | celular | 手机 | スマートフォン | 휴대폰 | телефон |
+| brief (what The Machine tells you, never a letter) | briefing | brief | Briefing | resumen | brief | resumo | 简报 | ブリーフ | 브리프 | сводка |
+| briefing (before a meeting) | briefing | briefing | Briefing | resumen previo | briefing | briefing | 简报 | ブリーフィング | 브리핑 | сводка |
+| team brief | teambriefing | brief d’équipe | Team-Briefing | resumen del equipo | brief del team | resumo da equipe | 团队简报 | チームブリーフ | 팀 브리프 | сводка команды |
+| check-in (asking how it goes, never a hotel or flight) | opvolging | relance | Nachhaken | seguimiento | ricontatto | follow-up | 跟进 | 状況確認 | 상황 확인 | напоминание |
+| follow-up (a message after no reply) | opvolging, 1 opvolgbericht | relance | Nachfassen, 1 Nachfassnachricht | seguimiento | ricontatto | follow-up | 跟进 | フォローアップ | 후속 연락 | повторное сообщение |
+| met (had a meeting, not "got to know") | heeft ontmoet | a rencontré | hat getroffen | se reunió con | ha incontrato | se reuniu com | 见面 | 会いました | 만났어요 | встретился(лась) с |
+| free (no charge, unless it is time in a calendar; "free questions" is any question) | gratis, vrij | gratuit, libre | kostenlos, frei | gratis, libre | gratis, libero | grátis, livre | 免费, 空闲 | 無料, 空き | 무료, 비어 있는 | бесплатно, свободно |
+| plan (a paid ChatGPT, Claude or Machine plan; family plans are what the family does) | abonnement | forfait | Abo (yours), Tarif (a tier) | plan | piano | plano | 套餐 | プラン | 요금제 | тариф |
+| may not (is not allowed to, never "might not") | mag niet | n’est pas autorisé à | darf nicht | no puede | non è autorizzato a | não pode | 无权 | 許可されていません | 허용되지 않아요 | нельзя |
+| Included AI | Inbegrepen AI | IA incluse | Enthaltene KI | IA incluida | IA inclusa | IA incluída | 内置AI | 付属AI | 기본 제공 AI | Встроенный ИИ |
+| hosted (a Machine we run) | gehost | hébergée | gehostet | alojada | ospitata | hospedada | 托管 | ホスティング版 | 호스팅된 | Machine в облаке |
+| Talk (the button; in a sentence the voice conversation, after the comma) | Praten, spraakchat | Parler, conversation vocale | Sprechen, Sprachchat | Hablar, conversación por voz | Parla, conversazione vocale | Falar, conversa por voz | 对话, 语音对话 | 会話 | 대화 | Разговор |
+| Ask (the feature where you ask The Machine) | Vragen | Demander | Fragen | Preguntar | Chiedi | Perguntar | 询问 | 質問する | 물어보기 | Спросить |
+| Go through (to-dos one by one) | Doorlopen | Passer en revue | Durchgehen | Repasar | Esamina | Percorrer | 逐项处理 | 確認する | 검토하기 | Разобрать |
+| Take off | Weghalen | Retirer | Entfernen | Quitar | Togli | Tirar | 移除 | 取り外す | 제거 | Снять |
+| Read & edit (an access level) | Lezen en bewerken | Lecture et modification | Lesen und bearbeiten | Leer y editar | Lettura e modifica | Ler e editar | 读取和编辑 | 閲覧・編集 | 읽기 및 수정 | Чтение и изменение |
+| Can do things (a connection's switch) | Kan dingen doen | Peut agir | Kann Dinge tun | Puede hacer cosas | Può eseguire azioni | Pode fazer coisas | 可以执行操作 | 操作を実行できる | 작업 수행 가능 | Может выполнять действия |
+| Activity (the page) | Activiteit | Activité | Aktivität | Actividad | Movimenti | Atividade | 动态 | アクティビティ | 활동 | Активность |
+| area (Work or Personal) | gebied | espace | Bereich | área | area | área | 区域 | エリア | 영역 | раздел |
+| conversation | gesprek | conversation | Unterhaltung | conversación | conversazione | conversa | 对话 | 会話 | 대화 | переписка |
+| thread (an email thread; Slack's own word in Slack) | gesprek, thread | fil | Unterhaltung, Thread | hilo | thread | conversa | 对话, 线程 | スレッド | 스레드 | переписка, тред |
+| event (in a calendar) | afspraak | événement | Termin | evento | evento | evento | 活动 | 予定 | 일정 | событие |
+| meeting | meeting | réunion | Meeting | reunión | riunione | reunião | 会议 | 会議 | 회의 | встреча |
+| transcript | transcript (het) | transcription | Transkript | transcripción | trascrizione | transcrição | 转录文本 | 文字起こし | 녹취록 | расшифровка |
+| teammate | teamgenoot | collègue | Teammitglied | compañero | collega | colega | 队友 | チームメンバー | 팀원 | коллега |
+| connection (to a source; on LinkedIn a contact) | koppeling | connexion | Verbindung | conexión | connessione | conexão | 连接 | 接続 | 연결 | подключение |
+| connector (in ChatGPT or Claude) | connector | connecteur | Connector | conector | connettore | conector | 连接器 | コネクター | 커넥터 | коннектор |
+| pair (a device or this Machine) | koppelen | associer | koppeln | vincular | abbinare | parear | 配对 | ペアリング | 페어링 | сопряжение |
+| sequence (on LinkedIn) | reeks | séquence | Sequenz | secuencia | sequenza | sequência | 序列 | シーケンス | 시퀀스 | последовательность |
+| issue (in Linear or GitHub) | issue | ticket | Issue | incidencia | ticket | issue | 事项 | 課題 | 이슈 | задача |
+| merge (code; joining people or notes is the second word) | mergen, samenvoegen | fusionner | mergen, zusammenführen | fusionar | unire | mesclar | 合并 | マージ, 統合 | 병합 | объединить |
+| vault (Obsidian) | kluis | coffre | Vault | bóveda | vault | cofre | 仓库 | 保管庫 | 볼트 | хранилище |
+| backup | back-up | sauvegarde | Sicherung | copia de seguridad | backup | backup | 备份 | バックアップ | 백업 | резервная копия |
+| template | sjabloon (het) | modèle | Vorlage | plantilla | modello | modelo | 模板 | テンプレート | 템플릿 | шаблон |
+| token | token (het) | jeton | Token (das) | token | token | token | 令牌 | トークン | 토큰 | токен |
+| coding | codeer- | programmation | Programmier- | programación | programmazione | programação | 编程 | コーディング | 코딩 | программирование |
+| dashboard | dashboard | tableau de bord | Dashboard | panel | dashboard (la) | painel | 控制面板 | ダッシュボード | 대시보드 | панель управления |
+| newsletter | nieuwsbrief | newsletter | Newsletter | newsletter | newsletter | newsletter | 新闻邮件 | ニュースレター | 뉴스레터 | рассылка |
+| spam | spam | spam | Spam | spam | spam | spam | 垃圾邮件 | 迷惑メール | 스팸 | спам |
 
 ## Open questions for the maintainer
 

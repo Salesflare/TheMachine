@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {waitForAction} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Connections, a kind (here Other: the fixture gives no groups), one source: one short form like the account's setup page (onboarding.web_form), not a question at
@@ -78,7 +79,7 @@ try{
   await pane.getByRole('button',{name:'Connect'}).click();
   await pane.getByText('Sign in to LinkedIn on your Machine. This goes on by itself once you’re in.').waitFor();
   assert.deepEqual(started(),{name:'linkedin',form:true,answers:{},secret:'',scope:'work',company:'Acme'});
-  await page.waitForFunction(()=>true);await new Promise(r=>setTimeout(r,300));
+  await waitForAction(calls,'connect_site_signin');await new Promise(r=>setTimeout(r,300));
   assert.deepEqual(calls.filter(c=>c.action==='connect_site_signin').map(c=>c.args),[{site:'linkedin'}],'the sign-in opens by itself, once');
   const dialog=page.locator('#signin-dialog');await dialog.waitFor();
   assert.match(await dialog.innerText(),/LinkedIn/);

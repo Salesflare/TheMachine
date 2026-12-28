@@ -66,7 +66,6 @@ def load_school(store, config, base):
              {'kind': 'activity', 'place': 'club', 'what': 'Football match, home', 'who': 'Under 9s', 'start': match, 'time': '10:00', 'needs': []})]
     with store.connect() as db:
         ids = insert_events(db, [mail(key, 60 * (n + 1), 'home-gmail', title, sender, body) for n, (key, title, sender, body, _) in enumerate(says)], base)
-        db.execute('UPDATE events SET analyzed_version=version WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([ids[s[0]] for s in says]),))
         for key, _, _, _, day in says:
             school_days.mark(db, [(ids[key], 'home-gmail', base.isoformat())], school_days.WAIT, base.isoformat())
             day = {**day, 'start': day['start'].isoformat(), 'end': day['start'].isoformat(), 'noted': None}

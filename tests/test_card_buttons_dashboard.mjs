@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Card buttons: the next step, Snooze, Ask for changes (on a decision and on a ready draft), Mark done (on a phone atop the …), and a quiet … with
@@ -104,7 +105,7 @@ try{
   await card.getByRole('button',{name:'Wrong facts'}).click();await card.locator('#dismiss-p1').fill('price is old');
   assert.equal(await card.getByRole('button',{name:'Wrong facts'}).getAttribute('aria-pressed'),'true');
   await card.getByRole('button',{name:'Confirm not needed'}).click();
-  await page.waitForFunction(()=>true);await new Promise(r=>setTimeout(r,300));
+  await settled(()=>posts.filter(p=>p.choice==='reject').at(-1)?.suggestion_id,'p1');
   const saved=posts.filter(p=>p.choice==='reject').at(-1);assert.equal(saved.suggestion_id,'p1');assert.equal(saved.feedback,'Wrong facts: price is old');
   await page.screenshot({path:`/tmp/card-buttons-${width}.png`,fullPage:true});
   await context.close();

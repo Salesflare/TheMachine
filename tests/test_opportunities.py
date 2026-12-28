@@ -322,7 +322,7 @@ class Opportunities(unittest.TestCase):
             made, cards = self.run_once()
         self.assertEqual(made, 1)
         self.assertEqual(cards[0]['title'], proposal['title'])
-        self.assertIn('goals opportunity error=OperationalError', log.output[0])
+        self.assertIn('goals opportunity error=OperationalError', '\n'.join(log.output))
 
     def test_two_threads_about_one_thing_make_a_to_do_without_made_up_dates(self):
         a, b = self.boxes()

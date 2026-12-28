@@ -100,6 +100,14 @@ try{
   await d.locator('[data-fc-do="ask-withdraw"]').click();assert.deepEqual(await posted('ask-withdraw'),{do:'ask-withdraw',fleet:FA,origin:url});
   await d.locator('[data-fc-do="ask-pay"]').waitFor();
   await page.keyboard.press('Escape');assert.equal(await d.evaluate(e=>e.open),false);
+  // An answer that fails after the window was closed, or offline: the page stays where it is
+  hops.length=0;let held;await page.route('**/_machine/fleet-costs',route=>{held=route});
+  const ask=()=>pane(page,'family').locator('.fleet-acct button',{hasText:'What it costs'}).click();
+  await ask();await settled(()=>!!held,true,'the window asks');await page.keyboard.press('Escape');await settled(()=>d.evaluate(e=>e.open),false,'closed');
+  await held.abort();
+  held=null;await ask();await settled(()=>!!held,true,'it asks again');await context.setOffline(true);await held.abort();
+  await page.locator('#toast',{hasText:'reach your account'}).waitFor();assert.equal(new URL(page.url()).pathname,'/');assert.deepEqual(hops,[]);
+  await context.setOffline(false);await page.unroute('**/_machine/fleet-costs');
   // Leave: free, so here; an owner with others first hands it on
   await go(page,FA,'Leave this Fleet');
   assert.equal(await d.locator('h2').innerText(),'Leave The Does?');

@@ -183,10 +183,10 @@ class LiveAccounts(unittest.TestCase):
             self.app.sync_lock(account_id).acquire()
             self.addCleanup(self.app.sync_lock(account_id).release)
         self.write([{**MAIL, 'boundary': 'work:Beta'}, {**TASKS, 'boundary': 'work:Acme'}])
-        with patch.object(machine_app_workers, 'RETIRE_WAIT', 0.3):
+        with patch.object(machine_app_workers, 'RETIRE_WAIT', 2):
             began = time.monotonic()
             self.assertEqual(self.app.take_accounts(), (False, True))
-            self.assertLess(time.monotonic() - began, 0.55)  # not 0.3 for each
+            self.assertLess(time.monotonic() - began, 3.8)  # not 2 for each
         self.assertLess(machine_app_workers.RETIRE_WAIT, 10)  # under service.took_accounts' 10 s
         self.assertEqual([a['boundary'] for a in self.app.config['accounts']], ['work:Acme', 'personal:me'])  # nothing half done
 

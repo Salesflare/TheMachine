@@ -52,7 +52,7 @@ function ncDay(t,today){const d=new Date(today.getFullYear(),today.getMonth(),to
  const NUM={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10};
  if(t==='today'||t==='tonight')return d;if(t==='tomorrow'||t==='tmr')return add(1);
  let m=/^in (\d{1,3}|a|an|one|two|three|four|five|six|seven|eight|nine|ten) (day|week|month)s?$/.exec(t);
- if(m){const n=NUM[m[1]]||+m[1];if(m[2]==='month'){d.setMonth(d.getMonth()+n);return d}return add(m[2]==='week'?7*n:n)}
+ if(m){const n=NUM[m[1]]||+m[1];if(m[2]==='month'){const x=new Date(d.getFullYear(),d.getMonth()+n,d.getDate());return x.getDate()===d.getDate()?x:new Date(d.getFullYear(),d.getMonth()+n+1,0)}return add(m[2]==='week'?7*n:n)}
  if(t==='next week')return add(((8-d.getDay())%7)||7);
  if(t==='end of week'||t==='eow'||t==='this week')return add((5-d.getDay()+7)%7);
  if(t==='end of month'||t==='eom')return new Date(d.getFullYear(),d.getMonth()+1,0);
@@ -153,9 +153,10 @@ function ncAddFiles(list){const problems=[],draft=nc.draft;$('#nc-error').textCo
 const ncRepeatBase=()=>ncISO(nc.due||new Date());
 const ncRepeatChip=()=>nc.repeat?html`<button type="button" class="set" data-nc="repeat">${repeatText(nc.repeat,ncRepeatBase())}<span class="x" data-nc-drop="repeat:0" aria-label="${t('Doesn’t repeat')}">×</span></button>`:html`<button type="button" data-nc="repeat" aria-expanded="${nc.pick==='repeat'}">${t('Repeats')}</button>`;
 function ncRepeatPick(box){setHTML(box,rpListHTML(ncRepeatBase(),nc.repeat));
- const set=rule=>{nc.repeat=rule;ncPick(null);$('#nc-text').focus()};
+ const set=(rule,day)=>{if(day&&repeatText(rule,day)!==repeatText(rule,ncRepeatBase()))nc.due=new Date(day+'T00:00');nc.repeat=rule;ncPick(null);$('#nc-text').focus()};
  box.querySelector('[data-rp]')?.focus();
- box.querySelector('.rp-list').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(b.dataset.rp==='custom'){repeatCustom(box,rule=>set(rule));return}set(repeatOptions(ncRepeatBase())[+b.dataset.rp][0])});
+ box.querySelector('.rp-list').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(b.dataset.rp==='custom'){repeatCustom(box,set,ncRepeatBase());return}set(repeatOptions(ncRepeatBase())[+b.dataset.rp][0])});
  box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ncPick(null);$('#nc-text').focus()}})}
 // A due date moved after "Monthly on the first Monday": the same kind of day from the new date
-function ncRepeatFollow(){if(nc.repeat?.nth!=null&&nc.due)nc.repeat={...nc.repeat,nth:rpNth(nc.due)}}
+// (the last one stays the last one, also in a month where it is the fourth)
+function ncRepeatFollow(){const n=nc.repeat?.nth,d=nc.due;if(n!=null&&d&&!(n<0&&d.getDate()+7>new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))nc.repeat={...nc.repeat,nth:rpNth(d)}}

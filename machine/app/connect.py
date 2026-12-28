@@ -156,7 +156,7 @@ class ConnectApp:
                     source['mac'] = not hosted and imessage.on_mac()
                     source['replaces'] = bool(imessage.own_connectors(self.config))
                 if source['service'] == 'android':
-                    source['phone_app'] = 'only' if openclaw_off.never(self.config) else True  # only: no OpenClaw app to use instead
+                    source['phone_app'] = 'only' if openclaw_off.on(self.config) else True  # only: no Gateway that pairs the OpenClaw app instead
                     if notes is False:
                         source['connected'] = max(0, source['connected'] - 1)
             # Suggested for you: a few tiles this Machine has a signal for (connect_suggested), a setup that failed here first

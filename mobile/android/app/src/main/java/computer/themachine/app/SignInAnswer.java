@@ -25,6 +25,7 @@ final class SignInAnswer {
     static final int LASTS = 10 * 60 * 1000;
     static final int BIGGEST = 16 * 1024;
     static final int MOST = 16; // connections at once
+    static final int FREES = 1000; // ms: a listener just stopped keeps its port until its own thread is out of accept()
     private static final String BACK = "http://127.0.0.1:";
     // The page's host, where on this phone it comes back to, and the dashboard's event for it
     private static final String[][] PAGES = {{"auth.openai.com", "/auth/callback", "machinesignin"},
@@ -99,17 +100,30 @@ final class SignInAnswer {
 
     /**
      * Listens until the answer, the end of its time or stop(). page: what the browser shows then. came: the answer's
-     * query, once, on this listener's own thread; ended: always, last, true when its time ran out. False when the port is taken.
+     * query, once, on this listener's own thread; ended: always, last, true when its time ran out. False when the port is
+     * taken, and stays so for a second: a sign-in pressed again right after Cancel gets the port of the one just stopped.
      */
     boolean listen(String page, Consumer<String> came, Consumer<Boolean> ended) {
-        try {
-            server = new ServerSocket();
-            server.setReuseAddress(true);
-            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 16);
-            server.setSoTimeout(1000);
-        } catch (IOException e) {
-            stop();
-            return false;
+        for (long end = System.nanoTime() + FREES * 1_000_000L; server == null; ) {
+            ServerSocket one = null;
+            try {
+                one = new ServerSocket();
+                one.setReuseAddress(true);
+                one.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 16);
+                one.setSoTimeout(1000);
+                server = one;
+            } catch (IOException e) {
+                try {
+                    if (one != null) one.close();
+                    if (System.nanoTime() < end) Thread.sleep(20);
+                } catch (IOException | InterruptedException closed) {
+                    // on to the next try
+                }
+                if (System.nanoTime() >= end) {
+                    over = true;
+                    return false;
+                }
+            }
         }
         long until = System.nanoTime() + lasts * 1_000_000L;
         Thread thread = new Thread(() -> {

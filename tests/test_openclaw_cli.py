@@ -23,12 +23,15 @@ class Slots(unittest.TestCase):
         self.assertEqual(openclaw_cli.slots(0), openclaw_cli.MAX_SLOTS)  # unknown: as before, nearly no limit
 
     def test_never_more_than_the_slots_at_once(self):
-        running, most, lock = [0], [0], threading.Lock()
+        running, most, lock, two = [0], [0], threading.Lock(), threading.Event()
 
         def fake(args, **kw):
             with lock:
                 running[0] += 1
                 most[0] = max(most[0], running[0])
+                if running[0] == 2:
+                    two.set()
+            two.wait(20)  # the first until the second is there too, however late its thread starts
             time.sleep(0.05)
             with lock:
                 running[0] -= 1

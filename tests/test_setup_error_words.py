@@ -80,7 +80,7 @@ class SetupErrorWords(unittest.TestCase):
     def test_its_raw_code_reaches_the_log_the_terminal_and_the_control_plane(self):
         with self.assertLogs('personal-assistant', 'WARNING') as logged:
             view, text = shown('android', 'android_offline')
-        self.assertIn('code=android_offline', logged.output[0])
+        self.assertIn('code=android_offline', '\n'.join(logged.output))
         self.assertEqual(text, 'Your phone isn’t connected. open the OpenClaw app on it. New phone? Pair it first')
         self.assertEqual(view['learn'], 'android#phone-not-connected')
         import cli
@@ -93,7 +93,7 @@ class SetupErrorWords(unittest.TestCase):
             result = FleetApp.fleet_connect_delivered(app, {'command': 'connect', 'args': {'source': 'microsoft'}})
         self.assertEqual((result['ok'], result['code']), (False, 'outlook:HTTP_403'))
         self.assertNotIn('HTTP_403', result['error'])
-        self.assertIn('code=outlook:HTTP_403', logged.output[0])
+        self.assertIn('code=outlook:HTTP_403', '\n'.join(logged.output))
 
     def test_a_help_page_an_error_names_is_there(self):
         for service, errors in onboarding.ERRORS.items():

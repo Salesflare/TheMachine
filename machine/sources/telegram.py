@@ -79,7 +79,7 @@ class Telegram:
         ts, db, seal = self.open()
         with contextlib.closing(db):
             rows = db.execute("SELECT m.*, c.name chat_name, c.kind chat_kind FROM messages m JOIN chats c ON c.id=m.chat_id "
-                              "WHERE m.occurred_at>=? AND m.occurred_at<? AND c.skipped='' ORDER BY m.occurred_at DESC LIMIT 20000", (after, before)).fetchall()
+                              "WHERE m.occurred_at>=? AND m.occurred_at<? AND c.skipped='' ORDER BY m.occurred_at DESC,m.msg_id DESC LIMIT 20000", (after, before)).fetchall()
         rows.reverse()
         return [{**dict(r), 'text': seal.open(r['text']) if r['text'] is not None else None,
                  'reactions': json.loads(seal.open(r['reactions'])) if 'reactions' in r.keys() and r['reactions'] else None,
@@ -208,7 +208,8 @@ def sync_telegram(store, config, account, source=None):
     live_arrival.keep_read(checkpoint, full, after, stamp.isoformat(), max((e['occurred_at'] for e in events), default=None),
                            retained_days=config.get('bootstrap_days', 7), available_messages=len(rows),
                            coverage='Seven-day reread of the Telegram mirror store. Nothing here talks to Telegram.')
-    checkpoint.update(mirror_last_ok=state_.get('last_ok'), flood_until=state_.get('flood_until'))
+    live_arrival.mirror_heard(checkpoint, state_.get('last_ok'), stamp)
+    checkpoint.update(flood_until=state_.get('flood_until'))
     chat_names.settle(store, account, checkpoint, events, {str(r.get('chat_id')): r.get('chat_name') for r in rows if r.get('chat_name')},
                       lambda _: {str(c['id']): c['name'] for c in source.chats(limit=100000)}, stamp.date().isoformat(), 'Telegram')
     store.commit_page(account['id'], checkpoint, events)
