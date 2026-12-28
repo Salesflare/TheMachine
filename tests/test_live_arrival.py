@@ -12,6 +12,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from seams import patch_everywhere
 from machine.todos import check_now
 import machine.main as machine_main
 from machine.sources import live_arrival
@@ -34,6 +35,32 @@ def arrive(db, seal, mid, at=None):
     db.execute('INSERT INTO messages(chat_id, msg_id, from_me, sender_id, sender_name, text, occurred_at) VALUES (?,?,?,?,?,?,?)',
                ('7', mid, 0, '7', seal.seal('Sam Example'), seal.seal(f'Message {mid}'), at or ts.now()))
     db.commit()
+
+
+class QuietMirror(unittest.TestCase):
+    """A mirror whose service stopped, or can't reach Telegram: its store still reads fine, so its card says it."""
+
+    def test_a_mirror_that_stopped_without_a_word_shows_on_its_card(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        db, seal = mirror(str(Path(tmp.name) / 'tg'))
+        self.addCleanup(db.close)
+        account = {'id': 'tg', 'service': 'telegram', 'store': str(Path(tmp.name) / 'tg'), 'identity_sha256': ts.identity(4242), 'boundary': 'personal'}
+        store = machine_main.Store(Path(tmp.name) / 'events.sqlite')
+        at = dt.datetime.fromisoformat(ts.now())
+        error = lambda: store.snapshot([account])['connectors'][0]['error']
+
+        def read(minutes):
+            stamp = (at + dt.timedelta(minutes=minutes)).isoformat()
+            with patch_everywhere(machine_main, 'now', side_effect=lambda: stamp):
+                telegram_source.sync_telegram(store, {}, account)
+                return error()
+        ts.set_state(db, last_ok=at.isoformat())
+        self.assertIsNone(read(5))
+        self.assertIsNone(read(600))  # the computer just woke: the mirror gets the time to be back
+        self.assertEqual(read(635), 'telegram_offline')
+        ts.set_state(db, last_ok=(at + dt.timedelta(minutes=636)).isoformat())
+        self.assertIsNone(read(640))
 
 
 class Clock:

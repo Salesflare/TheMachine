@@ -21,6 +21,7 @@ LOOK_SECONDS = 3
 WAKE_GAP = 10  # seconds between two wakes of one source
 QUICK_MARGIN = 600  # a woken read reads back this far before the last read began
 FULL_SLACK = 30  # seconds: a round's own read, a little early, is the full one
+MIRROR_QUIET = dt.timedelta(minutes=30)  # a mirror notes every minute that it is there
 
 
 def stores():
@@ -117,6 +118,25 @@ def note_gap(store, config, account, source, state, stamp):
     if before is not None and oldest and dt.datetime.fromisoformat(oldest) < start:
         with store.connect() as db:
             read_gaps.arrived(db, account['id'], dt.datetime.fromisoformat(oldest), start, stamp)
+
+
+def mirror_heard(state, last_ok, stamp):
+    """Notes in a Telegram or Signal read's checkpoint when the mirror last reached its service, and since when this
+    Machine sees it quiet: its store still reads fine, so nothing else tells."""
+    state['mirror_last_ok'] = last_ok
+    if last_ok and stamp - dt.datetime.fromisoformat(last_ok) > MIRROR_QUIET:
+        state.setdefault('mirror_quiet', stamp.isoformat())
+    else:
+        state.pop('mirror_quiet', None)
+
+
+def mirror_offline(account, state, stamp):
+    """silent_failure's answer for a mirror that stopped without saying why, else None. Seen quiet for a while, not only
+    just now: after a computer wakes, the mirror gets the time to be back first."""
+    seen = state.get('mirror_quiet')
+    if not seen or stamp - dt.datetime.fromisoformat(seen) < MIRROR_QUIET:
+        return None
+    return {'error': f"{account['service']}_offline", 'silent_since': state['mirror_last_ok']}
 
 
 def keep_read(state, full, after, before, found, **full_only):
