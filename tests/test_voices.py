@@ -271,6 +271,15 @@ class Voices(unittest.TestCase):
         self.assertIn('(this conversation) ik check het even', text)  # the style samples stay beside it
         prompt = machine_app_preparation.preparation_prompt({'job_id': 'j' * 16, 'suggestion_id': self.chat_sid}, style=text)
         self.assertLess(prompt.index(machine_prompts_bias.PLAIN_WRITING), prompt.index('Length: '))  # the owner's own wins
+        # Its length and its examples come from the same messages, read once, and say the same as when each is read for itself.
+        real, scans = self.store.card_own_messages, []
+        with patch.object(machine_store_voices, 'EXAMPLES_SCAN', 4), patch.object(self.store, 'card_own_messages', lambda sid, scan: scans.append(scan) or real(sid, scan)):
+            alone, scans[:] = self.store.own_examples(self.chat_sid), []
+            once = self.store.style_text(self.chat_sid)
+        self.assertEqual((scans, len(alone)), ([machine_store_voices.LENGTH_SCAN], 2))  # a photo and one word are among the newest four
+        self.assertEqual(once.count('(this conversation)'), 2)
+        for example in alone:
+            self.assertIn(f"({example['where']}) {example['text']}", once)
         # Another chat with too few of its own: the channel's length, not the fallback.
         self.store.commit_page('phone', {}, [chat('o1', '2026-10-03T08:00:00+00:00', 'Can you send the address?', chat_id='c2')])
         other = self.store.suggest('address', 'Send the address', 'They ask.', [self.event_id('o1')])['id']
