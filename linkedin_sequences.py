@@ -48,7 +48,7 @@ from bisect import bisect_left, insort
 from heapq import heappop, heappush
 from pathlib import Path
 
-from machine import abilities
+from machine import abilities, services
 from machine.runs import activity_log
 from machine.people import crm, linkedin_check, linkedin_trouble
 from machine.sources import enrichment
@@ -106,7 +106,7 @@ WHY = {'replied': 'They wrote back', 'name': 'The LinkedIn profile has another n
        'unclear': 'Unclear whether it went out', 'expired': 'Didn’t accept within 21 days', 'stopped': 'Sequence stopped',
        'signed-out': 'LinkedIn is signed out in your Machine’s browser', 'security-check': 'LinkedIn asked for a security check',
        'limit': 'LinkedIn’s invite limit was reached', 'failed': 'LinkedIn couldn’t be reached', 'changed': 'Texts or timing changed',
-       'off': 'Can do things is off for LinkedIn', 'source': 'Added through a key that isn’t approved',
+       'off': '“Send messages you approve” is off for LinkedIn', 'source': 'Added through a key that isn’t approved',
        'restored': 'Restored from a backup: sends after it aren’t known here', 'owner': 'Stopped by you',
        'missing-first_name': 'No first name known', 'missing-name': 'No name known', 'missing-company': 'No company known',
        'missing-personal_line': 'No personal line', 'note-long': 'The invite note is too long with their personal line'}
@@ -1813,7 +1813,7 @@ def _goes_on(s):
     if why == 'signed-out':
         return t('It goes on by itself once LinkedIn is signed in.')
     if why == 'off':
-        return t('It goes on by itself once {} is on.', t('Can do things')) if known.get('paused') else None
+        return t('It goes on by itself once {} is on.', '“' + t(services.SERVICES['linkedin']['does']) + '”') if known.get('paused') else None
     if not known.get('look'):
         return None
     when = i18n.locale_prefs.at_text(next_open(hours_of(s), max(_at(known['look']), _at(now_iso())).astimezone(local_tz())))
