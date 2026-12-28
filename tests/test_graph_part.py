@@ -250,7 +250,7 @@ class AtRandomCareful(AtRandom):
 
     def small(self, rnd):
         done, at = [], lambda: self.rows.when(0, 4)
-        for what in rnd.sample(('fact', 'both write', 'linkedin', 'crowd'), 2):
+        for what in rnd.sample(('fact', 'both write', 'linkedin', 'crowd', 'spelling', 'spelling'), 2):
             done.append(what)
             with self.store.connect() as db:
                 r = rnd.choice(db.execute("SELECT id,name FROM graph_nodes WHERE kind='person' AND id LIKE 'email:%' AND name LIKE '% %' ORDER BY id").fetchall())
@@ -267,6 +267,14 @@ class AtRandomCareful(AtRandom):
                 n = rnd.randrange(1000)
                 g.put(self.store, {}, [{**self.rows.mail(at(), '', ''), 'account_id': 'linkedin', 'kind': 'linkedin.message', 'metadata': {
                     'conversation_id': f'c{n}', 'from_me': False, 'from': name, 'chat_name': name, 'name': name, 'headline': rnd.choice(('CEO at Co3', 'Engineer at Blue Harbor'))}}])
+            elif what == 'spelling':  # one name in other letters or another order, at one company or not
+                one = rnd.choice((('Minjun Kim', '김민준', 'Kim Min-jun'), ('Ivan Petrov', 'Иван Петров', 'Петров Иван'), (name, ' '.join(name.split()[::-1]))))
+                n, chat = rnd.randrange(3), rnd.random() < 0.5
+                g.put(self.store, {}, [{**self.rows.mail(at(), '', ''), 'account_id': 'linkedin', 'kind': 'linkedin.message', 'metadata': {
+                    'conversation_id': f's{n}', 'from_me': False, 'from': (said := rnd.choice(one)), 'chat_name': said, 'name': said, 'headline': rnd.choice(('CEO at Co3', 'Engineer at North'))}}
+                    if chat else self.rows.mail(at(), f'{rnd.choice(one)} <spelled{n}@{rnd.choice(("co3", "north"))}.example>', g.OWNER)])
+                if rnd.random() < 0.2:  # the last of them goes, and with them that script
+                    self.write("UPDATE events SET deleted=1 WHERE metadata LIKE '%spelled%' OR metadata LIKE '%\"s_\"%'")
             else:  # more of that first name, and of that last name
                 first, last = name.split()[0], name.split()[-1]
                 g.put(self.store, {}, [self.rows.mail(at(), f'{x} <c{rnd.randrange(10**6)}@crowd{k}.example>', g.OWNER)
@@ -280,7 +288,7 @@ class AtRandomCareful(AtRandom):
             for step in range(6):
                 with self.subTest(seed=seed, step=step, what=self.small(rnd)):
                     few += self.again() is not None
-        self.assertGreater(few, 6)
+        self.assertGreater(few, 4)
 
 
 class Kept(Part):

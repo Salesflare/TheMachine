@@ -323,6 +323,18 @@ person (`machine/graph/by_name.py`): plain code, worked out again each build.
   names and the other writes from, a phone number, LinkedIn profile or birthday (their email signature says some of these), or a small project.
   Another employer alone says little: people change jobs, and a company's website is often called otherwise than the company.
 
+#### Another script or order
+
+김민준, Kim Min-jun and Minjun Kim can be one person, and so can Иван Петров and Ivan Petrov, 王伟 and Wei Wang, or Jørgen and Joergen Holm
+(`machine/spelled.py`, `machine/graph/spellings.py`). Korean, Chinese, Cyrillic and Greek names are held against Latin ones by the Unicode data
+and plain rules for what people spell in two ways (Jung and Jeong, Yulia and Julia). No model, and no list of names.
+
+- **The spelling alone never joins.** One thing more has to agree: the company, a phone number, LinkedIn profile or birthday, a small project,
+  or two addresses at different websites on one mail. And only when it fits nobody else of that name on the same channel.
+- **Else at most a question**, when the two are the only ones of that name, under the limit below.
+- **Search** finds people by either spelling, also with the setting off. A last name alone too, except in Korean and Chinese.
+- **Not read**: Cantonese and Taiwanese spellings (Wong for 王), Japanese names, and short forms (Sasha for Alexander).
+
 You are asked about a name alone (Same person?, on People) only when one of the two is on an open to-do, and at most ten times in 30 days, your answers included.
 
 Who is one person already stays so, unless something says they are two. Then each gets their own back (`machine/graph/parted.py`):

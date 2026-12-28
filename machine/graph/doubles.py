@@ -18,7 +18,7 @@ import json
 
 import timeutil
 from machine import change_log, feature_flags, todo_states
-from machine.graph import by_name, chat_proof, core as graph, lists
+from machine.graph import by_name, chat_proof, core as graph, lists, spellings
 from machine.owner_error import OwnerError
 from machine.people import crm, person_summary
 from machine.store import facts
@@ -27,6 +27,7 @@ FLAG = 'people_doubles'
 ASKED_MOST = 10  # questions at a time, people and companies each
 ASKED_DAYS = 30  # one nobody answers goes, until there is new evidence
 NAME = 'Same name'  # and nothing else (same_person.likely_same)
+NAMES = (NAME, spellings.ASKED)  # a name alone
 SAME_PROFILE = 'the same LinkedIn profile'  # same_person.likely_same
 PROFILE, ADDRESS, PAGE, PEOPLE = 'same_profile', 'same_address', 'same_page', 'same_people'
 WHY = {PAGE: 'the same name and LinkedIn page', PEOPLE: 'the same name, and people with an address at both'}
@@ -182,7 +183,7 @@ def _merged(db, a, b, which, now, undo):
 # Asked once
 
 def with_open_todos(db, pairs, others):
-    """Of these pairs that have no more than a name in common (NAME), those where one of the two is on an open to-do: only then does it
+    """Of these pairs that have no more than a name in common (NAMES), those where one of the two is on an open to-do: only then does it
     matter now who is who (careful_names, machine/graph/by_name.py). At most ASKED_MOST in ASKED_DAYS, with the owner's answers of those days and
     `others`, how many are asked for a better reason."""
     people = {i for p in pairs for i in p[:2]}
@@ -197,9 +198,9 @@ def with_open_todos(db, pairs, others):
 def listed(db):
     """Same person? on People with careful_names on and this flag off: as before, a name alone only with an open to-do, ASKED_MOST in all."""
     found = graph.same_people(db, 300)
-    named = [pair(r['a']['id'], r['b']['id']) for r in found if r['why'] == NAME]
+    named = [pair(r['a']['id'], r['b']['id']) for r in found if r['why'] in NAMES]
     busy = {p[:2] for p in with_open_todos(db, named, min(ASKED_MOST, len(found) - len(named)))}
-    return [r for r in found if r['why'] != NAME or pair(r['a']['id'], r['b']['id']) in busy][:ASKED_MOST]
+    return [r for r in found if r['why'] not in NAMES or pair(r['a']['id'], r['b']['id']) in busy][:ASKED_MOST]
 
 
 def questions(db, names=False):
@@ -212,8 +213,8 @@ def questions(db, names=False):
         if SAME_PROFILE in said or r['why'] in chat_proof.ASKS.values():
             out.append((*pair(r['a']['id'], r['b']['id']), r['why']))
             had.add(out[-1][:2])
-        elif names and r['why'] == NAME:
-            named.append((*pair(r['a']['id'], r['b']['id']), NAME))
+        elif names and r['why'] in NAMES:
+            named.append((*pair(r['a']['id'], r['b']['id']), r['why']))
     at = {}
     for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person' ORDER BY strength DESC,id"):
         info = json.loads(r['info'] or '{}')

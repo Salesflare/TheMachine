@@ -548,6 +548,9 @@ class SearchAskApp:
             theirs = graph.name_words(r['name'], r['id'])
             if (words and words <= (set(theirs) | name_words(r['name']))) or name.lower() in ids or 'email:' + name.lower() in ids:
                 found.append((r, theirs, ids))
+        for node in name_starts.spelled_otherwise(db, name):  # 김민준 for who is here as Minjun Kim
+            if all(node != r['id'] for r, _, _ in found) and (r := graph.resolve(db, node)):
+                found.append((r, graph.name_words(r['name'], r['id']), {str(i).lower() for i in [r['id'], *(json.loads(r['info'] or '{}').get('ids') or ())]}))
         return found[:PEOPLE * 4]
 
     def search_ask_named(self, db, question, accounts):

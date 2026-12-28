@@ -10,11 +10,12 @@ import json
 import re
 import zlib
 
-from machine import folding, stamps
+from machine import folding, spelled, stamps
 
 KEPT = stamps.Kept(4, word='graph names')
 NAMES = "SELECT rowid,name FROM graph_nodes WHERE kind IN ('org','project')"
 PEOPLE = "SELECT rowid,id,name,info FROM graph_nodes WHERE kind='person'"
+NAMED = "SELECT id,name FROM graph_nodes WHERE kind='person' ORDER BY strength DESC,rowid"
 SYMBOLS, PARTS, WHOLE = re.compile(r'[$+<=>^`|~]'), re.compile('[a-z]+'), re.compile(r'\w+')
 LABELED = "SELECT id FROM graph_nodes WHERE json_extract(info,'$.role')<>''"
 
@@ -67,6 +68,12 @@ def people(db, asked, ids, words_of):
     kept = KEPT.get('people', _stamp(db), lambda: _people(db, words_of))
     named = set.intersection(*(set(_rows(kept, word)) for word in asked)) if asked else set()
     return sorted(named.union(*(_rows(kept, i) for i in ids)))
+
+
+def spelled_otherwise(db, name):
+    """The ids of the people whose name is this one in another script, order or spelling (machine/spelled.py), strongest first."""
+    name = str(name or '').strip()
+    return spelled.among(name, map(tuple, db.execute(NAMED))) if 2 < len(name) < 80 and '@' not in name or not name.isascii() else []
 
 
 def beginning(db, asked):

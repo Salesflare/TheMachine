@@ -54,7 +54,7 @@ from machine.sources import detail_rules, detail_sources, enrichment
 from machine.runs import experience
 from machine import forgotten_people
 from machine.graph import join_keys as graph_joins
-from machine.graph import publish as graph_publish, resume as graph_resume
+from machine.graph import name_starts, publish as graph_publish, resume as graph_resume
 from machine.help import search as help_search
 from machine.people import lookalike
 from machine import mail_senders, table_names, write_turns
@@ -580,7 +580,7 @@ def auto_side(address, threads, projects, accounts):
 JOINED_WHY = {'owner': 'merged by you', 'agent': 'merged by a review', 'directory': 'their Slack profile has this address',
               'message': 'same name, both on one message', 'thread': 'same name, both in one conversation',
               'profile': 'the same LinkedIn profile', 'signature': 'this number is in their own email', 'name': 'same full name on two channels',
-              'written': 'they wrote this address in their chat', 'booking': 'booked from the link in their chat', 'leaddelta': 'their LeadDelta contact lists this address',
+              'written': 'they wrote this address in their chat', 'booking': 'booked from the link in their chat', 'leaddelta': 'their LeadDelta contact lists this address', 'spelling': 'one name in two spellings, and more that agrees',
               'same_profile': 'same name and LinkedIn profile', 'same_address': 'same name and address at two websites of one company'}
 PHONE = re.compile(r'(?<![\w+])(?:\+|00)?\d[\d ()./-]{7,18}\d(?![\w])')
 QUOTED = re.compile(r'^(?:>|On .{4,200} wrote:\s*$|-{2,} ?(?:Original|Forwarded) |From: |Van: |Le .{4,200} a écrit|Am .{4,200} schrieb)', re.M)
@@ -1080,10 +1080,9 @@ def person_evidence(db, node_id, owner, limit=8):
 def find(db, text, limit=10, kinds=('person', 'project', 'org'), also=None, first='', among=None):
     """Nodes by name, address or handle; strongest first. also: more text to match per node (a Fleet member's name). first: this kind before the others.
     among: only these rows (their rowids, name_starts.people), so the others aren't read."""
-    words = [w for w in re.findall(r'[\w@.+-]+', str(text or '').casefold()) if len(w) > 1]
-    if not words:
-        return []
     folded = lambda s: s.lower() if s.isascii() else help_search.fold(s).casefold()  # any alphabet, without accents
+    if not (words := [w for w in re.findall(r'[\w@.+-]+', str(text or '').casefold()) if len(w) > 1]):
+        return []
     also, words, cursor = also or {}, [folded(w) for w in words], db.cursor()
     cursor.row_factory = None  # each node's text as plain values and folded once, only the matches read whole: all were read and folded per word
     texts = ((i, folded(f"{name} {i} {_opened_info(db, i) if 'mc1_sealed' in info else info} {also.get(i, '')}")) for i, name, info in cursor.execute(
@@ -1091,6 +1090,8 @@ def find(db, text, limit=10, kinds=('person', 'project', 'org'), also=None, firs
         'SELECT id,name,info FROM graph_nodes WHERE +kind IN (SELECT value FROM json_each(?)) AND rowid IN (SELECT value FROM json_each(?3)) ORDER BY kind=?2 DESC,strength DESC,rowid',
         (json.dumps(list(kinds)), first, *([json.dumps(list(among))] if among is not None else []))))
     found = list(itertools.islice((i for i, text in texts if all(w in text for w in words)), limit))
+    if len(found) < limit and 'person' in kinds and among is None:  # and who is called that in another script, order or spelling
+        found += [i for i in name_starts.spelled_otherwise(db, text) if i not in found][:limit - len(found)]
     rows = {r['id']: r for r in db.execute('SELECT * FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(found),))}
     return [rows[i] for i in found if i in rows]
 

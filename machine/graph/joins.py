@@ -8,7 +8,7 @@ import json
 from machine.people import leaddelta as leaddelta_people
 from machine.people import lookalike
 from machine.graph.core import Union, linkedin_key, most_seen, person_name, plain_name, signature_pairs
-from machine.graph import by_name, chat_proof
+from machine.graph import by_name, chat_proof, spellings
 
 
 def domain(identifier):
@@ -101,7 +101,9 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     sure, asked = chat_proof.find(db, read, union, keys, best, booking_links, part)
     for chat, address, why in sure:
         union.join(address, chat, why)
-    union.apart |= held.two.keys() if held else set()
+    if held:  # and under another spelling of their name, when one thing more agrees
+        unsure |= spellings.join(db, union, known, best, keys, held)
+        union.apart |= held.two.keys()
     asked = {**{pair: why for pair, why in unsure.items() if union.find(pair[0]) != union.find(pair[1])}, **asked}
     joined = collections.defaultdict(list)
     for a, b, why in union.edges:

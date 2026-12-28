@@ -112,6 +112,47 @@ class CarefulNames(unittest.TestCase):
                 say()
                 self.assertTrue(self.one(WORK, CHAT))
 
+    def test_another_spelling_of_the_name_and_one_thing_more_is_one_person(self):
+        for name, other in (('Minjun Kim', '김민준'), ('Kim Min-jun', 'Minjun Kim'), ('Ivan Petrov', 'Иван Петров'), ('Joergen Holm', 'Jørgen Holm')):
+            with self.subTest(other):
+                self.setUp()
+                self.mail(WORK, name=name)
+                self.chat(name=other)
+                self.assertFalse(self.one(WORK, CHAT))
+                self.assertEqual(self.asked(WORK, CHAT), 1)
+                self.chat('CEO at Globex', name=other)
+                self.assertFalse(self.one(WORK, CHAT, careful=False))
+                self.assertTrue(self.one(WORK, CHAT))
+                self.chat('Free', name=other)  # who is one already stays so
+                self.build(True, True)
+                self.assertTrue(self.now(WORK, CHAT))
+
+    def test_another_spelling_and_two_who_fit_joins_neither(self):
+        self.mail(WORK, name='Minjun Kim')
+        self.chat('CEO at Globex', name='김민준')
+        self.chat('Engineer at Globex', name='김민준', chat='li:bo')
+        self.assertFalse(self.one(WORK, CHAT))
+        self.assertFalse(self.now(WORK, 'li:bo'))
+        self.assertEqual(self.asked(WORK, CHAT), 0)  # nor a question: which of them it is, nobody can tell from a name
+
+    def test_another_spelling_and_something_against_it_is_two_people(self):
+        self.mail(WORK, name='Minjun Kim')
+        self.chat('CEO at Globex', name='김민준')
+        self.fact(WORK, 'birthday', '1980-01-02')
+        self.fact(CHAT, 'birthday', '1985-06-07')
+        self.assertFalse(self.one(WORK, CHAT))
+        self.assertEqual(self.asked(WORK, CHAT), 0)
+
+    def test_search_by_either_spelling(self):
+        self.mail(WORK, name='Minjun Kim')
+        self.mail(BO, name='Иван Петров')
+        self.one(WORK, BO)
+        with self.store.connect() as db:
+            found = lambda text: [r['id'] for r in graph.find(db, text)]
+            for text in ('김민준', 'Kim Min-jun', 'Minjun Kim', 'minjun'):
+                self.assertEqual(found(text), [WORK], text)
+            self.assertEqual((found('Petrov'), found('Ivan Petrov'), found('Петров')), ([BO], [BO], [BO]))
+
     def test_a_job_title_is_no_company(self):
         self.crowd(9, 9)
         self.mail('email:ann.lee@salesworks.example')

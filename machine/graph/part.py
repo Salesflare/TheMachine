@@ -21,7 +21,7 @@ import sqlite3
 import time
 
 from machine import own_addresses  # noqa: F401 - loaded before core, as setup does
-from machine.graph import chat_proof, core as graph, follow, lists, setup
+from machine.graph import chat_proof, core as graph, follow, lists, setup, spellings
 from machine.graph.follow import group
 from machine.graph.core import FREEMAIL, Union, linkedin_key, name_match, name_words, plain_name
 from machine.graph.same_person import PROJECT_EVIDENCE, SAME_BUCKET, SAME_MOST, project_weight, project_weights
@@ -292,8 +292,9 @@ class Part:
         self.fresh, self.old, self.rows_of, self.best = set(), set(), {}, {}
         self.due_of = None
         self.many, self.named, self.domains, self.written = {}, {}, set(), set()  # written: addresses in a chat of the part
-        self.weights_now, self.words_of = {}, {}
+        self.weights_now, self.words_of, self.now_in = {}, {}, collections.Counter()  # now_in: names in another script
         self.orgs = set()  # organization ids to be made again
+        self.scripts = set(had.get('scripts', ()))
         self._links()
         g.met_before_this, g.met_already = self.met_before, self.met_already
         self.firsts, self.chat_firsts = Firsts(self.stored, 'G', self), Firsts(self.stored, 'F', self)
@@ -302,6 +303,8 @@ class Part:
         while todo:  # past the limit before whom they can touch is looked up: when something changed of everyone, that takes longest
             todo = self.reach(self.take(todo, limit)) - self.fresh
         self.within(limit)
+        if g.keys.careful and any(not self.now_in[s] and not self.stored.find('P', s) - self.old for s in self.scripts):
+            raise Wider()  # nobody has a name in that script any more
 
     # Whose turn it is
 
@@ -421,6 +424,9 @@ class Part:
             for words in names:
                 numbers |= self._chats(i, words, now)
                 numbers |= self._numbers(i, words)
+        if self.g.keys.careful:
+            numbers |= self._spelled({n for i in new for n in (carried[i][0] if i in carried else None, *(row['best'].get(i) for row in was)) if n},
+                                     [carried[i][0] for i in new if i in carried])
         for domain in {domain_of(i) for i in new} - {''}:
             near = {self.who.text(n)[2:] for key in lookalike._keys(domain) for n in self.stored.find('k', key)}
             like = [d for d in {*near, *self.owner.domains} if d != domain and lookalike.confusable(d, domain)]
@@ -432,6 +438,13 @@ class Part:
                     numbers |= self.stored.find('g', d) | self.stored.find('g', domain)
             self.domains.add(domain)
         return out | self.people(numbers - self.old)
+
+    def _spelled(self, names, now):
+        """Who may have one of these names in another spelling (machine/graph/spellings.py). now: those they go by now."""
+        self.now_in.update(spellings.scripts(now))
+        if set(self.now_in) - self.scripts:
+            raise Wider()  # the first name in that script: every Latin one is held against it from now on
+        return set().union(*(self.stored.find('p', key) for name in names for key in spellings.keys(name, self.scripts)))
 
     def words(self, best, identifier):
         """name_words, once per name."""
@@ -766,6 +779,8 @@ def describe(g, union, nodes_of, made, live, last_day, history_events, strength,
         org_of.update({p[0]: ['box', 'org:' + domain, None] for p in people})
     met = g.met({i for ids in nodes_of.values() for i in ids if i.startswith('email:')})
     several, unsure = g.names_of(set().union(*nodes_of.values()) if nodes_of else ()), g.keys.unsure
+    careful = g.keys.careful
+    g.scripts = g.part.scripts if g.part else spellings.scripts({names[0] for names in several.values()}) if careful else set()
     for node, ids in nodes_of.items():
         n, a = by_id.get(node), alike.get(node)
         info = json.loads(n[9]) if n and isinstance(n[9], str) else n[9] if n else {}
@@ -804,8 +819,10 @@ def describe(g, union, nodes_of, made, live, last_day, history_events, strength,
                 marks.add('S:' + graph.folded_words(org_of[node][2]))
         if row['work']['on'] or row['work']['sides'] or row['work']['decided']:
             marks.add('T:')
-        common = {x: g.keys.careful.common[x] for names in row['full'].values() for x in names if x in g.keys.careful.common} if g.keys.careful else {}
-        if common or unsure & {x for names in row['full'].values() for x in names}:
+        common = {x: careful.common[x] for names in row['full'].values() for x in names if x in careful.common} if careful else {}
+        if careful:
+            marks |= spellings.marks(best.values(), g.scripts)
+        if common or careful and not careful.spelled.isdisjoint(ids) or unsure & {x for names in row['full'].values() for x in names}:
             marks.add('A:')
             row.update(small=g.keys.small_of(ids), common=common)
         out[node] = (row, marks)
@@ -843,7 +860,7 @@ def write(g, changed, made, domains, weights, config, kin, part, noted, mark):
     db, stored = g.db, part.stored if part else Stored(g.db, g.who)
     due, about = g.noted  # what came after the snapshot stays for the next build; what the publish wrote is no change
     follow.noted_until(db, due, about, noted[1])
-    of = {**state_now(g, config, kin), 'mark': {k: v for k, v in (mark or {}).items() if k not in FOLLOWED}, 'watched': follow.watched(db), 'weights': weights}
+    of = {**state_now(g, config, kin), 'mark': {k: v for k, v in (mark or {}).items() if k not in FOLLOWED}, 'watched': follow.watched(db), 'weights': weights, 'scripts': sorted(g.scripts)}
     rows, others = list(changed.items()), {k: v for k, v in lists.state(db).items() if k not in (KEPT, WRITING)}
     edits = graph._edits(db)  # each message deleted moves it (stamps.watch_removals), so none went between the snapshot and here
 

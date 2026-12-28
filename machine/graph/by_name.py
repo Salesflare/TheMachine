@@ -27,7 +27,7 @@ from machine.sources import enrichment
 
 FLAG = 'careful_names'
 BY_NAME = ('leaddelta', 'linkedin')  # sources that find people by name too: what they have is no word on who that is
-WHY = frozenset({'message', 'thread', 'name', 'profile', 'leaddelta'})  # joins that go by a name, whatever else they need
+WHY = frozenset({'message', 'thread', 'name', 'profile', 'leaddelta', 'spelling'})  # joins that go by a name, whatever else they need
 NO, ASK = 'no', 'ask'
 COMMON = 0.25   # others of one name to be expected among the owner's contacts: never on the name alone
 FIELDS = frozenset({'birthday', 'linkedin_url', 'location', 'company', 'phone'})
@@ -40,6 +40,7 @@ class ByName:
         self.db, self.read, self.keys = db, read, keys
         self.said, self._first = {}, None
         self.two = {}  # {pair that is two people: what says so}: not asked about either
+        self.spelled = set()  # identities whose name somebody else has in another spelling (machine/graph/spellings.py)
         self.common = {}  # {full name: whether it is common}, that a join or a question went by: the next build looks whether that changed
 
     def others(self, full):
@@ -67,23 +68,43 @@ class ByName:
             self.common[full] = self.size(full)
 
     def _told(self, full, one, other, met=False):
-        found, why = self._against(full, one, other, met)
+        return self._noted(one, other, *self._against(full, one, other, met))
+
+    def _noted(self, one, other, found, why):
         if found == NO:
             self.two.update({frozenset((a, b)): why for a in one for b in other})
         return found
 
-    def _against(self, full, one, other, met):
-        here, there = ([self._says(i) for i in sorted(ids)] for ids in (one, other))
-        every = lambda side, what: set().union(*(s[what] for s in side))
-        differ = lambda what: bool((a := every(here, what)) and (b := every(there, what)) and not a & b)
+    def sign(self, one, other):
+        """The same for two whose names are only alike (machine/graph/spellings.py): NO, ASK, or None when one thing more agrees."""
+        here, there = self._sides(one, other)
+        if why := self._two(here, there, one, other):
+            return self._noted(one, other, NO, why)
+        agrees = not self._differ(here, there, 'country') and (self._agree(here, there, one, other) or self._apart_sites(one, other) and self.keys.on_one_message(one, other))
+        return None if agrees else ASK
+
+    def _sides(self, one, other):
+        return ([self._says(i) for i in sorted(ids)] for ids in (one, other))
+
+    @staticmethod
+    def _differ(here, there, what):
+        a, b = (set().union(*(s[what] for s in side)) for side in (here, there))
+        return bool(a and b and not a & b)
+
+    def _two(self, here, there, one, other):
+        """What says these are two people whatever they are called, or None."""
         for what in ('born', 'profile'):
-            if differ(what):
-                return NO, what
+            if self._differ(here, there, what):
+                return what
         mails = lambda ids: [i for i in ids if i.startswith('email:')]
-        if any(self.read.talk_together(a, b) for a in mails(one) for b in mails(other)):
-            return NO, 'talk'
+        return 'talk' if any(self.read.talk_together(a, b) for a in mails(one) for b in mails(other)) else None
+
+    def _against(self, full, one, other, met):
+        here, there = self._sides(one, other)
+        if why := self._two(here, there, one, other):
+            return NO, why
         common = self.size(full)
-        if differ('country'):  # people move, and an address book is not kept up: not enough against a rare name
+        if self._differ(here, there, 'country'):  # people move, and an address book is not kept up: not enough against a rare name
             return (NO if common else ASK), 'country'
         return (ASK, 'common') if common and not (met and self._apart_sites(one, other) or self._agree(here, there, one, other)) else (None, None)
 

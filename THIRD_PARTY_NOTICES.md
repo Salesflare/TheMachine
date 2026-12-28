@@ -110,9 +110,10 @@ under CC0 1.0, the Android robot under CC BY 3.0, and others under their owners'
 
 The engine (`the-machine-engine`) reads voice messages with [opuscule](https://github.com/bryal/opuscule) 0.2.2, unchanged, under the [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/). Its source code is at that address and on [crates.io](https://crates.io/crates/opuscule/0.2.2).
 
-## Unicode CLDR number words
+## Unicode CLDR number words, and the Unicode Han Database
 
 `machine/learning/number_words.json` holds the words for numbers in some 20 languages, taken from the Unicode CLDR data in ICU by `scripts/number_words.py`.
+`machine/han_readings.txt` holds how Chinese characters read in Latin letters, taken from the Unicode Han Database (Unihan 16.0) by `scripts/han_readings.py`.
 
 ```
 UNICODE LICENSE V3
