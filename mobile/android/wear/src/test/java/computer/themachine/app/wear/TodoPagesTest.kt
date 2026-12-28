@@ -117,7 +117,7 @@ abstract class TodoPagesTest(private val size: String) {
 
     @Test
     fun anOlderMachineKeepsTodaysPageWithItsWholeText() {
-        show("9-old") { Page(TodoOpen(TODO.id, old = true)) }
+        show("9-old") { Page(TodoOpen(TODO.id, old = true, sureOld = true)) }
         rule.onAllNodesWithText("Write reply").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
         rule.onNodeWithText(TODO.summary).assertExists()
         rule.onNodeWithText("Talk").assertExists()
@@ -248,7 +248,7 @@ class TodoLinkTest {
         TodoLink.close()
         TodoLink.carry = { _, body, lost -> asked += body; if (away) lost() }
         TodoLink.clock = { now }
-        TodoLink.open(TODO.id)
+        TodoLink.open(context, TODO.id)
     }
 
     @After
@@ -339,15 +339,34 @@ class TodoLinkTest {
     }
 
     @Test
-    fun anOlderMachineOrPhoneAppIsSaidSo() {
+    fun anOlderMachineShowsTodaysPageFromTheFirstMoment() {
+        assertTrue("before any answer", state.old)
+        TodoLink.look(context)
+        answer(ok = false, why = "reach")
+        assertEquals("nothing said about a page it may not have", "", state.why)
         TodoLink.look(context)
         answer(ok = false, why = "old")
-        assertTrue(state.old)
+        assertTrue(state.old && state.sureOld)
         TodoLink.close()
-        TodoLink.open(TODO.id)
+        TodoLink.open(context, TODO.id)
+        assertTrue(state.old)
         TodoLink.look(context)
         now += TodoLink.WAIT_MS + 1
-        TodoLink.expire() // no answer at all
+        TodoLink.expire() // an older phone app: no answer at all
+        assertTrue(state.sureOld)
+    }
+
+    @Test
+    fun aMachineWithThePagesIsRememberedUntilItSaysOtherwise() {
+        readyDraft()
+        assertFalse(state.old)
+        TodoLink.close()
+        TodoLink.open(context, "b".repeat(16))
+        assertFalse(state.old)
+        TodoLink.look(context)
+        answer(ok = false, why = "old") // signed in to an older one
+        TodoLink.close()
+        TodoLink.open(context, TODO.id)
         assertTrue(state.old)
     }
 
