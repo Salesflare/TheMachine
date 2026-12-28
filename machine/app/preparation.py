@@ -979,7 +979,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # Both the memory log and the skill's evidence use what was actually kept in the prompt.
             memory_rows=memory.rows() if memory else []
             request['_input_event_ids']=[*json.loads(card['event_ids'] or '[]'),card['based_on'],
-                                         *request.pop('_newer_reads',()),*(v['id'] for v in request.get('_inline_reads',())),
+                                         *request.pop('_newer_reads',()),*(v['id'] for v in (*request.get('_inline_reads',()),*request.get('_related_reads',()))),
                                          *(row_id for kind,row_id,*_ in memory_rows if kind=='signal')]
             if memory:request['_memory'],request['_memory_for']=memory_rows,memory.purpose  # a retry resends its first start, with that start's list
             start.mark('text')
@@ -1308,6 +1308,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('related',memory.text('related'),start_message.RELATED,lambda:memory.drop('related'))  # by meaning, or by words without it
         except prep_context.RelatedLate as late:self.related_later(job,start,late)  # it comes with the run's next read
         except Exception as error:LOG.error('related error=%s at=%s',type(error).__name__,fault_where(error))
+        try:self.add_related(start,request,job['suggestion_id'],memory)  # the short ones of that list, whole (start_related.py; off)
+        except Exception as error:LOG.error('related whole error=%s',type(error).__name__)
         notes=''
         try:notes=memory.text('notes');start.add('notes',notes,start_message.RELATED,lambda:memory.drop('notes'))  # the owner's Obsidian notes (ObsidianApp.note_lines)
         except prep_context.NotesLate as late:self.notes_later(job,start,late)
@@ -1543,7 +1545,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             LOG.error('start refused kind=%s error=bridge_missing: the OpenClaw Gateway runs without the personal-assistant-bridge plugin; see its plugin errors at start, then restart it',
                       request.get('kind') or 'preparation')
         if sent.get('action')=='start' and receipt.get('status')=='admitted' and getattr(self,'run_reads',None):
-            self.run_reads.mark(sent['job_id'],sent.get('_inline_reads') or ())  # what the start that went holds (prep_reads.inline_block)
+            self.run_reads.mark(sent['job_id'],[*(sent.get('_inline_reads') or ()),*(sent.get('_related_reads') or ())])  # what the start that went holds (prep_reads.inline_block)
             self.handled_told(sent['job_id'],sent.get('_newer_whole') or ())
             if sent.get('_history_read'):self.start_history_read(sent['job_id'])
         if receipt.get('status')=='admitted' or receipt.get('status') in preparation_state.TERMINAL:
