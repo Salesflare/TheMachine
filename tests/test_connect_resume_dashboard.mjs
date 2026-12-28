@@ -6,7 +6,7 @@ const {chromium}=await import('./browser.mjs');
 
 // Connections, + Add, picking up where the owner left off (connect_running): a new Machine's Gmail setup through their
 // own Google app, left at Google's step, opens there again on Connections after a reload, in plain words with a button
-// for Google and never a file path. Cancel goes straight back to the list. Not paired yet, the Google sign-in says
+// for Google and never a file path. Back goes straight back to the list. Not paired yet, the Google sign-in says
 // which account pairing is about. The form's Google address fills in an empty Company, which says what a freelancer
 // puts there. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
@@ -23,7 +23,9 @@ const server=createServer(async(req,res)=>{
   if(action==='connect_cancel'){running=false;res.end(JSON.stringify({...RUN,state:'cancelled',question:null}));return}
   if(action==='connect_sources'){res.end(JSON.stringify({saveable:true,manage_url:null,paired:false,sources:[
    {name:'gmail',service:'gmail',label:'Gmail',group:'mail',what:'Your email, what comes in and what you send.',connected:0,broker:false,signin:'google',form:{ask:[['email','Google account']],secret:null,scope:true,company:''}},
-   {name:'calendar',service:'calendar',label:'Google Calendar',group:'mail',what:'Your meetings.',connected:0,broker:false,signin:'google',form:{ask:[['email','Google account']],secret:null,scope:true,company:''}}]}));return}
+   {name:'calendar',service:'calendar',label:'Google Calendar',group:'mail',what:'Your meetings.',connected:0,broker:false,signin:'google',form:{ask:[['email','Google account']],secret:null,scope:true,company:''}},
+   {name:'fireflies',service:'fireflies',label:'Fireflies',group:'meetings',what:'Meeting notes.',connected:0,broker:false,form:{ask:[],secret:'API key',scope:true,company:''}},
+   {name:'todoist',service:'todoist',label:'Todoist',group:'work',what:'Your tasks.',connected:0,broker:false,form:{ask:[],secret:'API key',scope:true,company:''}}]}));return}
   res.end('{}');return}
  res.end('{}');
 });
@@ -52,7 +54,15 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   await shot(page,`resume-google-${tag}`);
 
-  // Cancel: straight back to the list, and the setup ends on the Machine
+  // The menu beside it has every kind, as without a setup, though the list was never read before; the way out is the
+  // bordered Back every other step has, in line with what is above it
+  if(width>719){await page.locator('#health-tabs [data-health-pane="work"]').waitFor({timeout:5000});
+   assert.deepEqual(await page.locator('#health-tabs [data-health-pane]').evaluateAll(all=>all.map(b=>b.dataset.healthPane)),['mail','meetings','work','reviews'])}
+  assert.ok(await steps.isVisible(),'the setup stays while the list comes in');
+  {const way=await pane.locator('[data-connect-stop]').evaluate(b=>{const c=getComputedStyle(b),x=e=>Math.round(e.getBoundingClientRect().left);return {says:b.innerText,line:c.borderTopWidth!=='0px'&&!/^(transparent|rgba\(.*, 0\))$/.test(c.borderTopColor),off:x(b)-x(b.closest('.connect-run').querySelector('h3'))}});
+   assert.deepEqual(way,{says:'Back',line:true,off:0},tag)}
+
+  // Back: straight back to the list, and the setup ends on the Machine
   await pane.locator('[data-connect-stop]').click();
   await pane.locator('[data-connect-signin="gmail"]').waitFor();
   assert.equal(await pane.locator('.connect-google').count(),0);
