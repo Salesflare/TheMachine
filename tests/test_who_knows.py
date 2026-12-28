@@ -75,8 +75,50 @@ class WhoKnows(unittest.TestCase):
         self.mail(50, OWNER, [BO], thread='own')  # the owner wrote first
         self.mail(49, BO, [OWNER], thread='own')
         self.build()
-        self.assertEqual(self.known(ANN)['first_through'], {'id': 'email:' + JO, 'name': 'Jo', 'on': '2026-09-11'})
+        self.assertEqual(self.known(ANN)['first_through'], {'id': 'email:' + JO, 'name': 'Jo', 'on': '2026-09-11', 'event_id': 4})
         self.assertEqual(self.known(BO), {})
+
+    def first(self, mail, known=True, answers=(OWNER, ANN), **more):
+        """What Ann's page says when `mail` (sender, to, cc) was the first with her on it."""
+        self.setUp()
+        self.mail(300, CY, [OWNER], thread='the oldest')
+        if known:
+            self.talk(200, JO, 'before')
+        sender, to, cc = mail
+        self.mail(100, sender, to, cc, thread='meet', **more)
+        for n, who in enumerate(answers):
+            self.mail(99 - n, who, [ANN if who == OWNER else OWNER], thread='meet')
+        self.build()
+        return self.known(ANN).get('first_through', {}).get('name')
+
+    def test_first_in_touch_only_in_the_plain_case(self):
+        plain = (JO, [OWNER, ANN], [])
+        others = [f'p{n}@other{n}.example' for n in range(4)]
+        self.assertEqual(self.first(plain), 'Jo')
+        self.assertEqual(self.first((JO, [OWNER, ANN], others[:3])), 'Jo')
+        self.assertIsNone(self.first((JO, [OWNER, ANN], others)), 'a list of people')
+        self.assertIsNone(self.first(plain, known=False), 'a sender the owner never wrote')
+        self.assertIsNone(self.first(plain, answers=(OWNER,)), 'she never answered')
+        self.assertIsNone(self.first(plain, answers=(ANN,)), 'the owner never answered')
+        self.assertIsNone(self.first(plain, attachments=['invite.ics']), 'an invitation')
+        self.assertIsNone(self.first((BO, [OWNER, ANN], [])), 'her own colleague')
+
+    def test_first_in_touch_is_not_one_of_many_at_once(self):
+        self.mail(300, CY, [OWNER], thread='the oldest')
+        self.talk(200, JO, 'before')
+        for n in range(4):
+            self.mail(100, JO, [OWNER, f'p{n}@other{n}.example'], thread=f'also{n}', minute=n)
+        self.mail(100, JO, [OWNER, ANN], thread='meet', minute=9)
+        self.mail(99, OWNER, [ANN], thread='meet')
+        self.mail(98, ANN, [OWNER], thread='meet')
+        self.build()
+        self.assertEqual(self.known(ANN), {})
+
+    def test_the_counts_are_numbers(self):
+        self.first((JO, [OWNER, ANN], []))
+        self.app.config = {**self.config, 'people_known': None}  # also while it is off
+        got = self.app.first_through_counts('', {})
+        self.assertEqual({k: got[k] for k in ('ready', 'first_through', 'last_two_years', 'through')}, {'ready': True, 'first_through': 1, 'last_two_years': 1, 'through': 1})
 
     def test_a_relation_from_one_message_needs_a_second_sign(self):
         for n in (30, 20, 10):

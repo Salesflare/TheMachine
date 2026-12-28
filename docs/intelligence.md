@@ -336,8 +336,10 @@ model, nothing stored, read from the last year of the incremental lists.
 - **Who could introduce you**, on the page of someone you were never in touch with, and of an organization where you know nobody: people you
   are in touch with both ways on 3 days or more, and who were seen together with them (as above, on 3 days or more), or work at the same
   organization and had them on their mail to you on 2 days. Not for an address that is on most of someone's mail: an assistant's or an office's.
-- **First in touch: through a mail from Ann**: her mail was the first with this person on it. Not in the first 30 days of what was
-  read, where nobody can tell.
+- **First in touch: through a mail from Ann**: the first message of any kind with this person was her mail, to you both and at most 3 others, and within 30 days
+  you both wrote in its thread. You had written to Ann before, and she works somewhere else than this person. Not when she brought you more than 3 others within
+  a day, not for an invitation to a meeting, and not in the first 30 days of what was read, where nobody can tell.
+  `assistant raw first_through_counts` says for how many people it holds, in numbers only, also with it off.
 - **How they're related**: your own word always shows. What a review read in one message shows only when something else agrees: both are work
   contacts at one organization, seen together. The rest stays off the page, and what two people are to each other in private is yours to say.
 
@@ -1514,6 +1516,26 @@ company, phone numbers, website, LinkedIn link and address (`machine/people/sign
 - **Cost:** each different signature is read once, up to 12 in a turn and 48 in a run, about 300 tokens each. A new mail
   compares fingerprints, by code. Not during a backup or in the fleet's busy hours. An answer that isn't as asked is tried three times.
 - **`signature_reads`** says who is next and holds the fingerprint read last, no text. Switched off, what signatures gave goes within some minutes to hours.
+
+### Automatic replies
+
+With `departures` on (off by default, and only with `detail_sources` on), the automatic reply someone's address sends can say that they left their
+organization (`machine/people/departures.py`).
+
+- **Whose:** the automatic replies of the last year from people in the Graph, told by their headers. Never a mailing, a shared inbox,
+  a delivery report or your own.
+- **Reading it:** the background model reads each different reply once, in any language: left, away, or something else. A holiday, a leave, another role or a new
+  address is not leaving. "Left" counts only with the sentence that says so, which code finds back in the reply. Who to write to instead,
+  and a last day, count only where they stand in it.
+- **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
+  reply says they are only away, and when the message is deleted. It never makes a to-do.
+- **Where it shows:** on their page under their name, on a draft to that address, and in the send sheet ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
+  instead"). It never stops a send. A new email goes to another address of theirs once they wrote from it after the reply, and is never moved to the
+  person named instead, as its text is for someone else. A thread keeps its address. Nothing shows for a mailbox at a mail provider.
+- **Not right** takes it away for that address, also when another reply says it.
+- **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.
+- **How many there are:** `assistant raw departure_counts`, numbers only, also before you turn it on.
+- **How often it is right:** `evals/automatic-replies/README.md`.
 
 ### Where it shows
 

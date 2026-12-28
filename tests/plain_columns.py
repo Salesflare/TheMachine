@@ -44,7 +44,7 @@ bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.v
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
 browser_devices.prefer browser_ahead.device browser_ahead.dkey browser_retired.dkey browser_removals.device browser_dkey.dkey browser_reach.dkey
 ref_suggestion_events.ref ref_suggestion_accounts.ref ref_analysis_events.ref ref_card_use_events.ref ref_board_backfill_ask_events.ref
-ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept title_groups.title signature_reads.print
+ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept title_groups.title signature_reads.print departure_reads.print
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility
 deliveries.shown_drafts
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
@@ -143,7 +143,7 @@ WORDS = {
         network_looked.email network_people.email network_people.username network_people.name network_people.hint network_people.reasons network_pins.name
         network_sealed.asker network_sealed.me notify_app_devices.label phone_devices.label browser_devices.label org_aliases.undo org_edits.domain org_edits.fields org_logo_retries.domain
         org_logo_tries.domain org_profiles.domain org_profiles.profile own_address_choices.address own_addresses.address own_domains.domain
-        owner_numbers.number person_edits.identifier person_edits.fields person_facts.identifier signature_reads.identifier signature_reads.domain detail_sources.identifier person_orgs.identifier person_orgs.org
+        owner_numbers.number person_edits.identifier person_edits.fields person_facts.identifier signature_reads.identifier signature_reads.domain departure_reads.identifier detail_sources.identifier person_orgs.identifier person_orgs.org
         person_photo_tries.identifier person_photos.identifier person_profiles.identifier person_profiles.profile person_roles.identifier
         project_org_checks.org project_org_fills.org projects.name projects.org promises.who push_subscriptions.endpoint notify_desks.endpoint
         reconnect_asks.ask record_owners.owner record_owners.name role_corrections.identifier role_corrections.name
