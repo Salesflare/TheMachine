@@ -137,6 +137,25 @@ def drains_counted(app):
     return day
 
 
+def signatures_read(app):
+    """Email signatures (machine/people/signature_details.py) once everyone is queued: a run where new mail came in and nobody's signature is new."""
+    from machine.people import signature_details
+    from machine.sources import enrichment
+    found = {}
+
+    def run():
+        with app.store.connect() as db:
+            if not found:
+                signature_details.queue(db)
+                db.execute("UPDATE signature_reads SET state='done'")
+                found['last'] = db.execute('SELECT max(id) FROM events').fetchone()[0]
+            enrichment.set_pref(db, signature_details.STATE, str(found['last'] - 200))
+            signature_details.due(db, data.NOW)
+            return signature_details.prepare(db, app.config)
+    run()
+    return run
+
+
 def operations(app, ask, at):
     """[(kind, name, call)]"""
     from urllib.parse import quote
@@ -212,6 +231,7 @@ def operations(app, ask, at):
         out.append(('worker', name, call))
     out += [('worker', n, c) for n, c in arriving(app).items()]
     out.append(('worker', 'time drains, a day', drains_counted(app)))
+    out.append(('worker', 'email signatures, a run', signatures_read(app)))
     out.append(('worker', 'graph build', lambda: app.graph_build(apart=False)))
     out.append(('tool', 'events, files on email, one area', files_search(app, common)))  # late: its first call adds files and a to-do
     asks = {  # last: the first adds messages, on which other lists would fill

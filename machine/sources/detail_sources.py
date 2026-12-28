@@ -7,6 +7,7 @@ One row per person, detail, value's source and place it was read: the connected 
 or list row) or the message (`event_id`). A source that says something else changes its own row, never another's.
 
 - `value`: sealed at rest (message_seal.DERIVED). A picture's is a fingerprint of the saved file.
+- An organization has rows too, only from its people's signatures (machine/people/signature_details.py): `ref` is whose.
 - `place`: the source's own label (PLACES: work, mobile) or where in the message it stood.
 - `how`: a field of the source, code that read a message (`reader`: that code's version), AI, or the owner.
 - `rank`: as in person_facts: the owner 3, their own words 2, a record about them 1, a look-up 0.
@@ -30,12 +31,13 @@ SCHEMA = ('CREATE TABLE IF NOT EXISTS detail_sources(id INTEGER PRIMARY KEY,iden
           'rank INTEGER NOT NULL,source TEXT NOT NULL,account_id TEXT,ref TEXT,event_id INTEGER,place TEXT,how TEXT NOT NULL,reader INTEGER,'
           'first_at TEXT NOT NULL,changed_at TEXT,seen_at TEXT NOT NULL,days INTEGER NOT NULL DEFAULT 1)')
 INDEXES = ('CREATE INDEX IF NOT EXISTS detail_sources_of ON detail_sources(identifier,field)',
-           'CREATE INDEX IF NOT EXISTS detail_sources_event ON detail_sources(event_id) WHERE event_id IS NOT NULL')
+           'CREATE INDEX IF NOT EXISTS detail_sources_event ON detail_sources(event_id) WHERE event_id IS NOT NULL',
+           "CREATE INDEX IF NOT EXISTS detail_sources_signed ON detail_sources(identifier) WHERE source='signature'")
 MANY = {'phones': 'phone', 'addresses': 'address'}  # what an offer calls all of a source's values: the detail they are kept as
 LISTS = frozenset(MANY.values())  # details someone has several of: each value is a row of its own
 PICTURE, LINK = 'picture', 'picture_link'  # a saved picture (its fingerprint), and a link to one
 PLACES = frozenset({'home', 'work', 'mobile', 'main', 'other'})  # a source's label, else none: its own words can be anything
-HOW = {'owner': 'owner', 'notes': 'ai'}  # a source not here gives a field of its own
+HOW = {'owner': 'owner', 'notes': 'ai', 'signature': 'code'}  # a source not here gives a field of its own
 UNKNOWN = 'unknown'  # a picture saved before its source was kept
 
 
@@ -107,6 +109,30 @@ def of(db, identifier, source=None):
         row = dict(zip(names, tuple(r)))
         out.setdefault(row['field'], []).append(row)
     return out
+
+
+def said_of(db, identifier, source):
+    """Every row of one source on someone or an organization."""
+    return [r for found in of(db, identifier, source).values() for r in found]
+
+
+def only_from(db, identifier, source, event, now, ref=None):
+    """What a source said of someone in another message than this one goes (all of it without one), kept first in the log: the newest one says it
+    all. ref: only the rows of that one. Returns their fields."""
+    old = [r for r in said_of(db, identifier, source) if r['event_id'] != event and ref in (None, r['ref'])]
+    for r in old:
+        change_log.keep(db, 'detail_sources', {**r, 'identifier': identifier}, None, now, source, 'cleared')
+    db.executemany('DELETE FROM detail_sources WHERE id=?', [(r['id'],) for r in old])
+    return {r['field'] for r in old}
+
+
+def drop_value(db, identifier, field, source, value, now):
+    """One value a source gave of someone goes: it is kept for another now. Returns whether there was one."""
+    old = [r for r in rows(db, identifier, field) if r['source'] == source and same(field, r['value'], value)]
+    for r in old:
+        change_log.keep(db, 'detail_sources', {**r, 'identifier': identifier}, None, now, source, 'cleared')
+    db.executemany('DELETE FROM detail_sources WHERE id=?', [(r['id'],) for r in old])
+    return bool(old)
 
 
 def rows(db, identifier, field):

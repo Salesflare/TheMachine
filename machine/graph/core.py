@@ -2857,7 +2857,7 @@ def not_right(db, node_id, field, value, now, undo=False, actor='owner'):
         db.execute('BEGIN IMMEDIATE')
     node_id, value = str(node_id or ''), str(value or '').strip()
     row = db.execute("SELECT kind,info FROM graph_nodes WHERE id=? AND kind IN ('person','org')", (node_id,)).fetchone()
-    if not row or not value or len(value) > 4000 or field not in (DETAIL_FIELDS if row['kind'] == 'person' else ORG_FIELDS):
+    if not row or not value or len(value) > 4000 or field not in (DETAIL_FIELDS if row['kind'] == 'person' else {*ORG_FIELDS, 'phone', 'address'}):
         raise OwnerError('Say it on a detail of their page')
     if row['kind'] == 'org':
         domain = org_domain(db, node_id)

@@ -1399,7 +1399,7 @@ No model decides or explains any of it.
 - **How do you know this?** (`graph_detail`): pressing a detail shows its source and day, who else says it and what it was
   before. **All sources** lists each value once, with every source that says it and the message it was read in. Names are also counted from their latest 200
   messages. Only you see this, on your own dashboard: it is never in the Graph's own rows or a shared record.
-- **Organizations:** their look-up, what you filled in and what you had before. A look-up's earlier values are kept from the day
+- **Organizations:** their look-up, what you filled in, what you had before, and what [their people's signatures](#email-signatures) have in common. A look-up's earlier values are kept from the day
   this is on.
 - **Not right** (`graph_not_right`) is kept in `person_edits` and `org_edits` (`not_right`): that value stays away for this person,
   whoever repeats it, through rebuilds, merges and with the setting off again. It is kept with the day a source last changed
@@ -1420,6 +1420,31 @@ No model decides or explains any of it.
   too. Another source's value counts again at once. What you said "Not right" to is your own word and stays. A Work Fleet's
   rows and log lines go by account, and a person's with them. Values are sealed.
 - **In a terminal:** `assistant details "<name>"`, with `--json`, lists all of it. Read-only.
+
+### Email signatures
+
+With `signatures` on (off by default, and only with `detail_sources` on), the signature under someone's own mails fills in their title,
+company, phone numbers, website, LinkedIn link and address (`machine/people/signature_details.py`).
+
+- **Whose mail:** only what someone wrote themselves, without quoted or forwarded text. Never a shared inbox, a mailing, an automatic
+  mail or your own.
+- **Finding it** (`signature_block.py`): code looks in their latest six mails for a line with their own name near the end, what stands
+  under it, and what returns right above it in other threads. A short one under a reply ("Kim, sent from my phone") takes nothing away from the
+  fuller one before it.
+- **Reading it:** code reads numbers, links and addresses. The background model says who signs, which lines are that person's own
+  (not a banner's, a legal text's or a bank account's), what is their title and company, and what kind a number is that its country's numbering doesn't
+  tell. Nothing counts unless it stands in the block, and nothing at all when who signs isn't the sender: an assistant's
+  signature is not theirs.
+- **Addresses** (`signature_places.py`) are taken apart into street, number, postal code, city, region and country, with the line
+  as written beside them. One row per country says how its place line looks. What doesn't fit is asked in the same turn, and each part
+  has to stand in the line.
+- **The newest wins,** in the place of what their signature said before, which stays in the log. A detail counts from the day of its mail.
+- **Colleagues** (`signature_shared.py`): an address, number or website in the signatures of two people at one domain is their organization's.
+  It shows on the organization's page, two offices as two addresses with whose they are, and no longer on each person's. A mail
+  provider's addresses make no colleagues.
+- **Cost:** each different signature is read once, up to 12 in a turn and 48 in a run, about 300 tokens each. A new mail
+  compares fingerprints, by code. Not during a backup or in the fleet's busy hours. An answer that isn't as asked is tried three times.
+- **`signature_reads`** says who is next and holds the fingerprint read last, no text. Switched off, what signatures gave goes within some minutes to hours.
 
 ### Where it shows
 

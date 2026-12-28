@@ -201,6 +201,8 @@ This is being tried out, so you may not see it yet. Press a detail on someone's 
 
 **Not right** takes a value away for good, also when another source repeats it. A new value can still come, but an older title, organization or place doesn't: press **Edit**, then **All sources**, to see those. **Undo** or typing it yourself in **Edit** brings it back. It works on an organization's page too.
 
+The signature under someone's own emails fills in their title, phone numbers, website, LinkedIn and address. This is being tried out too. The newest one counts, and what you typed yourself always wins. What colleagues have in common, such as the office address and main number, shows on their organization's page.
+
 Outlook adds the photos of colleagues at your organization and of your Outlook contacts, plus your contacts' job titles and companies ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 
 People's WhatsApp and Telegram pictures come through your WhatsApp sync and your Telegram chats connection: up to 50 lookups a day each, only for people already in your Graph. WhatsApp groups share that daily limit. A Facebook birthdays import adds the profile picture of someone without a photo when you save it ([Routines](routines.md)). The pictures stay on your Machine.

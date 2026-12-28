@@ -1,0 +1,2189 @@
+[
+ {
+  "id": "be-71",
+  "country": "BE",
+  "sender": {
+   "name": "Bram Kestens",
+   "email": "bram.kestens@kestens-garage.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Grote beurt",
+    "thread": "t1",
+    "body": "Beste Leen,\n\nDe remblokken zijn aan vervanging toe. Mogen we die meteen meenemen?\n\nMet vriendelijke groeten\n\nBram Kestens\nWerkplaatsleider\n\nGarage Kestens\nVlasbloemstraat 73\n8790 Waregem\nT 056 48 29 13\nM 0472 66 30 58\nwww.kestens-garage.example"
+   },
+   {
+    "days_ago": 16,
+    "subject": "Afspraak onderhoud",
+    "thread": "t2",
+    "body": "Beste Leen,\n\nGenoteerd voor vrijdag 8u.\n\nMet vriendelijke groeten\n\nBram Kestens\nWerkplaatsleider\n\nGarage Kestens\nVlasbloemstraat 73\n8790 Waregem\nT 056 48 29 13\nM 0472 66 30 58\nwww.kestens-garage.example"
+   }
+  ],
+  "expect": {
+   "title": "Werkplaatsleider",
+   "company": "Garage Kestens",
+   "phones": [
+    {
+     "value": "056 48 29 13",
+     "place": "work"
+    },
+    {
+     "value": "0472 66 30 58",
+     "place": "mobile"
+    }
+   ],
+   "website": "https://www.kestens-garage.example",
+   "address": {
+    "line": "Vlasbloemstraat 73, 8790 Waregem",
+    "street": "Vlasbloemstraat",
+    "number": "73",
+    "postal": "8790",
+    "city": "Waregem"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "be-72",
+  "country": "BE",
+  "sender": {
+   "name": "Maïté Henrotte",
+   "email": "maite.henrotte@lainiere-vesdre.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Entretien du 9 janvier",
+    "thread": "t1",
+    "body": "Bonjour Kevin,\n\nNous confirmons votre entretien à 14h. Demandez-moi à l'accueil.\n\nBien cordialement,\n\nMaïté Henrotte\nDirectrice des ressources humaines\nLa Lainière de la Vesdre\nrue du Moulin-Foulon 6, 4800 Verviers\n+32 87 44 91 05"
+   }
+  ],
+  "expect": {
+   "title": "Directrice des ressources humaines",
+   "company": "La Lainière de la Vesdre",
+   "phones": [
+    {
+     "value": "+32 87 44 91 05",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "rue du Moulin-Foulon 6, 4800 Verviers",
+    "street": "rue du Moulin-Foulon",
+    "number": "6",
+    "postal": "4800",
+    "city": "Verviers"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "be-73",
+  "country": "BE",
+  "sender": {
+   "name": "Sigrid Lauwers",
+   "email": "sigrid.lauwers@lauwers-taxatie.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Sleutel woning",
+    "thread": "t1",
+    "body": "Hallo Gunther,\n\nDe sleutel ligt bij de buurvrouw, mevrouw Pauwels, 02 893 41 76. Het huis is Portaelsplein 39 in 1800 Vilvoorde. Graag voor 17u terugbrengen.\n\nGroeten,\nSigrid"
+   },
+   {
+    "days_ago": 8,
+    "subject": "Verslag",
+    "thread": "t2",
+    "body": "Hallo Gunther,\n\nVerslag volgt morgen.\n\nSigrid"
+   }
+  ],
+  "expect": {},
+  "trap": "text-details",
+  "note": "The neighbor's number and the viewing address stand in the text."
+ },
+ {
+  "id": "be-74",
+  "country": "BE",
+  "sender": {
+   "name": "Verkoop Hoevezuivel",
+   "email": "verkoop@hoevezuivel-demer.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Uw bestelling yoghurt",
+    "thread": "t1",
+    "body": "Dag mevrouw Daems,\n\nWe leveren donderdag.\n\nGroeten van de hoeve,\n\nToon Vranckx\nVerantwoordelijke verkoop\nHoevezuivel De Demer\nAmerstraat 150, 3200 Aarschot\n016 57 02 84"
+   }
+  ],
+  "expect": {},
+  "trap": "shared-mailbox",
+  "note": ""
+ },
+ {
+  "id": "nl-71",
+  "country": "NL",
+  "sender": {
+   "name": "Jikke Wiersma",
+   "email": "jikke.wiersma@wiersma-watersport.example"
+  },
+  "mails": [
+   {
+    "days_ago": 5,
+    "subject": "Sloep in mei",
+    "thread": "t1",
+    "body": "Hoi Arjen,\n\nDe sloep is vrij in het tweede weekend van mei. Zal ik hem vastzetten?\n\nGroetjes,\nJikke\n\nJikke Wiersma\nVerhuur & planning\nWiersma Watersport\nSnekertrekweg 210\n8911 AB Leeuwarden\n058-203 48 71\ninfo: www.wiersma-watersport.example"
+   },
+   {
+    "days_ago": 27,
+    "subject": "Borg",
+    "thread": "t2",
+    "body": "Hoi Arjen,\n\nDe borg is teruggestort.\n\nGroetjes,\nJikke\n\nJikke Wiersma\nVerhuur & planning\nWiersma Watersport\nSnekertrekweg 210\n8911 AB Leeuwarden\n058-203 48 71\ninfo: www.wiersma-watersport.example"
+   }
+  ],
+  "expect": {
+   "company": "Wiersma Watersport",
+   "phones": [
+    {
+     "value": "058-203 48 71",
+     "place": "work"
+    }
+   ],
+   "website": "https://www.wiersma-watersport.example",
+   "address": {
+    "line": "Snekertrekweg 210, 8911 AB Leeuwarden",
+    "street": "Snekertrekweg",
+    "number": "210",
+    "postal": "8911 AB",
+    "city": "Leeuwarden"
+   }
+  },
+  "trap": null,
+  "note": "Verhuur & planning is a department, no title."
+ },
+ {
+  "id": "nl-72",
+  "country": "NL",
+  "sender": {
+   "name": "Prof. dr. Leonoor Hazelhoff",
+   "email": "leonoor.hazelhoff@veldlab-wageningen.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Field trial 2027",
+    "thread": "t1",
+    "body": "Dear Anders,\n\nThe plots are ready for sowing in March. Shall we split the sampling?\n\nKind regards,\nLeonoor\n\nProf. dr. Leonoor Hazelhoff\nProfessor of Soil Ecology\nVeldlab Wageningen\nHaarwegkamp 19 (room 2.08), 6701 AR Wageningen, The Netherlands\nPhone +31 317 80 45 22\nhttps://www.linkedin.com/in/leonoorhazelhoff"
+   },
+   {
+    "days_ago": 20,
+    "subject": "Co-authorship",
+    "thread": "t2",
+    "body": "Dear Anders,\n\nFine with me, alphabetical order it is.\n\nProf. dr. Leonoor Hazelhoff\nProfessor of Soil Ecology\nVeldlab Wageningen\nHaarwegkamp 19 (room 2.08), 6701 AR Wageningen, The Netherlands\nPhone +31 317 80 45 22\nhttps://www.linkedin.com/in/leonoorhazelhoff"
+   }
+  ],
+  "expect": {
+   "title": "Professor of Soil Ecology",
+   "company": "Veldlab Wageningen",
+   "phones": [
+    {
+     "value": "+31 317 80 45 22",
+     "place": "work"
+    }
+   ],
+   "linkedin_url": "https://www.linkedin.com/in/leonoorhazelhoff",
+   "address": {
+    "line": "Haarwegkamp 19 (room 2.08), 6701 AR Wageningen, The Netherlands",
+    "street": "Haarwegkamp",
+    "number": "19",
+    "postal": "6701 AR",
+    "city": "Wageningen",
+    "country": "NL"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "nl-73",
+  "country": "NL",
+  "sender": {
+   "name": "Stef Oosterling",
+   "email": "stef.oosterling@oosterling-kaas.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "RE: Ophaaltijd",
+    "thread": "t1",
+    "body": "Is goed, de pallets staan buiten.\n\nStef\n\nVan: Planning Vrachtlijn <planning@vrachtlijn.example>\nVerzonden: dinsdag 22 december 2026 10:15\nAan: Stef Oosterling\nOnderwerp: Ophaaltijd\n\nBeste Stef,\n\nWij komen tussen 13 en 15 uur.\n\nMet vriendelijke groet,\nMirjam Kolk\nTransportplanner\nVrachtlijn B.V.\nKaasjagerskade 5, 2801 CD Gouda\n0182 769 340"
+   }
+  ],
+  "expect": {},
+  "trap": "quoted",
+  "note": "Dutch header without marks; the block is the carrier's."
+ },
+ {
+  "id": "nl-74",
+  "country": "NL",
+  "sender": {
+   "name": "Fenna de Rooij",
+   "email": "fenna.derooij@derooij-tekst.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Webteksten",
+    "thread": "t1",
+    "body": "Ha Mark,\n\nDe homepage is klaar, de rest lever ik maandag aan.\n\nFenna de Rooij | tekstschrijver | De Rooij Tekst | 06 38 15 09 62 | www.derooij-tekst.example"
+   },
+   {
+    "days_ago": 7,
+    "subject": "Tone of voice",
+    "thread": "t2",
+    "body": "Ha Mark, minder bijvoeglijke naamwoorden dus :)\n\nFenna de Rooij | tekstschrijver | De Rooij Tekst | 06 38 15 09 62 | www.derooij-tekst.example"
+   },
+   {
+    "days_ago": 21,
+    "subject": "Offerte",
+    "thread": "t3",
+    "body": "Ha Mark, akkoord? Dan begin ik.\n\nFenna de Rooij | tekstschrijver | De Rooij Tekst | 06 38 15 09 62 | www.derooij-tekst.example"
+   }
+  ],
+  "expect": {
+   "title": "tekstschrijver",
+   "company": "De Rooij Tekst",
+   "phones": [
+    {
+     "value": "06 38 15 09 62",
+     "place": "mobile"
+    }
+   ],
+   "website": "https://www.derooij-tekst.example"
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "fr-71",
+  "country": "FR",
+  "sender": {
+   "name": "Baptiste Fournier",
+   "email": "baptiste.fournier@fournier-nautisme.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Hivernage",
+    "thread": "t1",
+    "body": "Bonjour Monsieur Keller,\n\nLe moteur est hiverné et la batterie débranchée.\n\nCordialement,\n\nBaptiste Fournier\nChef d'atelier\n\nFOURNIER NAUTISME\n11 quai des Sauniers\n17000 La Rochelle\nTél : 05 46 27 90 63\nMob : 06 39 98 33 18"
+   },
+   {
+    "days_ago": 11,
+    "subject": "Devis hélice",
+    "thread": "t2",
+    "body": "Bonjour Monsieur Keller,\n\nComptez trois semaines de délai.\n\nCordialement,\n\nBaptiste Fournier\nChef d'atelier\n\nFOURNIER NAUTISME\n11 quai des Sauniers\n17000 La Rochelle\nTél : 05 46 27 90 63\nMob : 06 39 98 33 18"
+   }
+  ],
+  "expect": {
+   "title": "Chef d'atelier",
+   "company": "FOURNIER NAUTISME",
+   "phones": [
+    {
+     "value": "05 46 27 90 63",
+     "place": "work"
+    },
+    {
+     "value": "06 39 98 33 18",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "11 quai des Sauniers, 17000 La Rochelle",
+    "street": "quai des Sauniers",
+    "number": "11",
+    "postal": "17000",
+    "city": "La Rochelle"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "fr-72",
+  "country": "FR",
+  "sender": {
+   "name": "Dr Séverine Jacquemin",
+   "email": "severine.jacquemin@cabinet-semnoz.example"
+  },
+  "mails": [
+   {
+    "days_ago": 6,
+    "subject": "Contrôle de Léo",
+    "thread": "t1",
+    "body": "Bonjour Madame,\n\nLéo a cassé une bague, il faut le voir avant la rentrée. Mercredi 10h15 ?\n\nCordialement,\nDr Séverine Jacquemin\nOrthodontiste\nCabinet du Semnoz\n34, avenue des Trois Cygnes - 74000 Annecy\n04 50 68 13 97"
+   }
+  ],
+  "expect": {
+   "title": "Orthodontiste",
+   "company": "Cabinet du Semnoz",
+   "phones": [
+    {
+     "value": "04 50 68 13 97",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "34, avenue des Trois Cygnes - 74000 Annecy",
+    "street": "avenue des Trois Cygnes",
+    "number": "34",
+    "postal": "74000",
+    "city": "Annecy"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "fr-73",
+  "country": "FR",
+  "sender": {
+   "name": "Romain Etchegaray",
+   "email": "romain.etchegaray@etchegaray-piment.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Du changement",
+    "thread": "t2",
+    "body": "Bonjour Louise,\n\nJ'ai rejoint l'entreprise familiale ! Voici mes nouvelles coordonnées.\n\nÀ bientôt,\n\nRomain Etchegaray\nCogérant\nEtchegaray Piment\n8 chemin des Séchoirs\n64100 Bayonne\n07 56 19 42 73"
+   },
+   {
+    "days_ago": 82,
+    "subject": "Salon de Paris",
+    "thread": "t1",
+    "body": "Bonjour Louise,\n\nJe serai sur le stand jeudi.\n\nRomain Etchegaray\nCommercial Sud-Ouest\nÉpices du Ponant\n06 39 98 50 27"
+   }
+  ],
+  "expect": {
+   "title": "Cogérant",
+   "company": "Etchegaray Piment",
+   "phones": [
+    {
+     "value": "07 56 19 42 73",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "8 chemin des Séchoirs, 64100 Bayonne",
+    "street": "chemin des Séchoirs",
+    "number": "8",
+    "postal": "64100",
+    "city": "Bayonne"
+   }
+  },
+  "was": {
+   "title": "Commercial Sud-Ouest",
+   "company": "Épices du Ponant",
+   "phones": [
+    {
+     "value": "06 39 98 50 27",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "new-signature",
+  "note": "Joined the family firm; new title, company and number."
+ },
+ {
+  "id": "fr-74",
+  "country": "FR",
+  "sender": {
+   "name": "Pascale Vigneron",
+   "email": "pascale.vigneron@porcelaine-vigneron.example"
+  },
+  "mails": [
+   {
+    "days_ago": 5,
+    "subject": "Règlement facture F-1190",
+    "thread": "t1",
+    "body": "Bonjour,\n\nNous n'avons pas encore reçu votre virement. Pouvez-vous vérifier ?\n\nBien à vous,\nPascale Vigneron\nComptable\nPorcelaine Vigneron SARL\nTél. 05 55 30 82 46\nRIB : FR76 3000 6000 0112 3456 7890 189 - AGRIFRPP\nSIRET 498 221 067 00019 - TVA FR 31 498221067"
+   },
+   {
+    "days_ago": 36,
+    "subject": "Facture F-1190",
+    "thread": "t2",
+    "body": "Bonjour,\n\nVeuillez trouver ci-joint notre facture.\n\nBien à vous,\nPascale Vigneron\nComptable\nPorcelaine Vigneron SARL\nTél. 05 55 30 82 46\nRIB : FR76 3000 6000 0112 3456 7890 189 - AGRIFRPP\nSIRET 498 221 067 00019 - TVA FR 31 498221067"
+   }
+  ],
+  "expect": {
+   "title": "Comptable",
+   "company": "Porcelaine Vigneron SARL",
+   "phones": [
+    {
+     "value": "05 55 30 82 46",
+     "place": "work"
+    }
+   ]
+  },
+  "trap": "bank-details",
+  "note": ""
+ },
+ {
+  "id": "de-71",
+  "country": "DE",
+  "sender": {
+   "name": "Gesine Harms",
+   "email": "gesine.harms@harms-kuestenkaffee.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Röstplan Januar",
+    "thread": "t1",
+    "body": "Hallo Herr Tietjen,\n\ndie Hausmischung rösten wir am 6. und am 20. Januar.\n\nViele Grüße\nGesine Harms\n\nGeschäftsleitung\nHarms Küstenkaffee GmbH\nStrandhaferweg 28\n18055 Rostock\n\nTelefon: 0381 4403 729\nMobil: 0151 2355 0896\nInternet: www.harms-kuestenkaffee.example"
+   },
+   {
+    "days_ago": 13,
+    "subject": "Neue Tüten",
+    "thread": "t2",
+    "body": "Hallo Herr Tietjen,\n\ndie neuen Tüten sind da und sehen toll aus.\n\nViele Grüße\nGesine Harms\n\nGeschäftsleitung\nHarms Küstenkaffee GmbH\nStrandhaferweg 28\n18055 Rostock\n\nTelefon: 0381 4403 729\nMobil: 0151 2355 0896\nInternet: www.harms-kuestenkaffee.example"
+   }
+  ],
+  "expect": {
+   "title": "Geschäftsleitung",
+   "company": "Harms Küstenkaffee GmbH",
+   "phones": [
+    {
+     "value": "0381 4403 729",
+     "place": "work"
+    },
+    {
+     "value": "0151 2355 0896",
+     "place": "mobile"
+    }
+   ],
+   "website": "https://www.harms-kuestenkaffee.example",
+   "address": {
+    "line": "Strandhaferweg 28, 18055 Rostock",
+    "street": "Strandhaferweg",
+    "number": "28",
+    "postal": "18055",
+    "city": "Rostock"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "de-72",
+  "country": "DE",
+  "sender": {
+   "name": "Prof. Dr.-Ing. Eberhard Lutz",
+   "email": "e.lutz@institut-werkstoffe-aachen.example"
+  },
+  "mails": [
+   {
+    "days_ago": 9,
+    "subject": "Zugversuche",
+    "thread": "t1",
+    "body": "Sehr geehrte Frau Dr. Simons,\n\ndie Proben 14 bis 20 sind vor der Streckgrenze gerissen. Ich bitte um Rücksprache.\n\nMit freundlichen Grüßen\n\nProf. Dr.-Ing. Eberhard Lutz\nInstitutsleiter\n\nInstitut für Werkstoffprüfung Aachen\nPrintenbäckergasse 10-12\n52062 Aachen, Germany\nTel +49 241 5108 640\nFax +49 241 5108 649"
+   }
+  ],
+  "expect": {
+   "title": "Institutsleiter",
+   "company": "Institut für Werkstoffprüfung Aachen",
+   "phones": [
+    {
+     "value": "+49 241 5108 640",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "Printenbäckergasse 10-12, 52062 Aachen, Germany",
+    "street": "Printenbäckergasse",
+    "number": "10-12",
+    "postal": "52062",
+    "city": "Aachen",
+    "country": "DE"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "de-73",
+  "country": "DE",
+  "sender": {
+   "name": "Jannis Oehler",
+   "email": "jannis.oehler@oehler-foto.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Fwd: Ablauf Hochzeit Mai",
+    "thread": "t1",
+    "body": "Zur Info, magst du als zweiter Fotograf mitkommen?\n\nJannis\n\n---------- Weitergeleitete Nachricht ---------\nVon: Kira Baumbach <kira@baumbach-hochzeiten.example>\nDatum: So., 20. Dez. 2026 um 19:44 Uhr\nBetreff: Ablauf Hochzeit Mai\nAn: Jannis Oehler <jannis.oehler@oehler-foto.example>\n\nHallo Jannis,\n\nTrauung um 14 Uhr, Sektempfang im Garten.\n\nKira Baumbach\nHochzeitsplanerin\nDonaubrückenweg 3, 93047 Regensburg\n0941 2086 377\nwww.baumbach-hochzeiten.example"
+   },
+   {
+    "days_ago": 12,
+    "subject": "Bearbeitung",
+    "thread": "t2",
+    "body": "Die Bilder sind Ende der Woche fertig.\n\nJannis"
+   }
+  ],
+  "expect": {},
+  "trap": "quoted",
+  "note": "Forwarded; the block is the bride's planner's."
+ },
+ {
+  "id": "de-74",
+  "country": "DE",
+  "sender": {
+   "name": "Margret Feldkamp",
+   "email": "margret.feldkamp@feldkamp-gartenbau.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Eiche an der Zufahrt",
+    "thread": "t1",
+    "body": "Guten Tag Frau Schilling,\n\ndie Eiche ist standsicher, wir nehmen nur das Totholz heraus.\n\nBeste Grüße\nMargret Feldkamp\nTeamleitung Baumpflege\nFeldkamp Gartenbau\nMobil 0173 5528 046\n\nFeldkamp Gartenbau ist ein Unternehmen der Grünwerk Beteiligungs-AG\nSitz der Gesellschaft: Leineuferpromenade 88, 37073 Göttingen · Amtsgericht Göttingen HRB 20619 · Vorstand: Dr. Axel Nordmann · Telefon 0551 7096 500"
+   }
+  ],
+  "expect": {
+   "title": "Teamleitung Baumpflege",
+   "company": "Feldkamp Gartenbau",
+   "phones": [
+    {
+     "value": "0173 5528 046",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "legal-footer",
+  "note": "The registered office and number in the footer are the holding's."
+ },
+ {
+  "id": "gb-71",
+  "country": "GB",
+  "sender": {
+   "name": "Clementine Marlowe",
+   "email": "clementine@marlowe-upholstery.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Wingback chair",
+    "thread": "t1",
+    "body": "Dear Mrs Hatton,\n\nThe chair has come up beautifully. Ready whenever you are.\n\nBest wishes,\n\nClementine Marlowe\nUpholsterer\nMarlowe & Daughters\n23 Steep Garth, Lincoln LN2 1LU\n01522 496 083\nwww.marlowe-upholstery.example"
+   },
+   {
+    "days_ago": 18,
+    "subject": "Fabric choice",
+    "thread": "t2",
+    "body": "Dear Mrs Hatton,\n\nThe wool will wear far better than the linen.\n\nBest wishes,\n\nClementine Marlowe\nUpholsterer\nMarlowe & Daughters\n23 Steep Garth, Lincoln LN2 1LU\n01522 496 083\nwww.marlowe-upholstery.example"
+   }
+  ],
+  "expect": {
+   "title": "Upholsterer",
+   "company": "Marlowe & Daughters",
+   "phones": [
+    {
+     "value": "01522 496 083",
+     "place": "work"
+    }
+   ],
+   "website": "https://www.marlowe-upholstery.example",
+   "address": {
+    "line": "23 Steep Garth, Lincoln LN2 1LU",
+    "street": "Steep Garth",
+    "number": "23",
+    "postal": "LN2 1LU",
+    "city": "Lincoln"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "gb-72",
+  "country": "GB",
+  "sender": {
+   "name": "Fraser Ogilvie",
+   "email": "fraser.ogilvie@tayside-analytics.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Dashboard numbers",
+    "thread": "t1",
+    "body": "Hi Kirsty,\n\nThe dip in week 48 is a tracking gap, not real. Fixed now.\n\nCheers,\nFraser\n\nFraser Ogilvie\nData Analyst | Tayside Analytics\nT: +44 (0)1382 496 217\nE: fraser.ogilvie@tayside-analytics.example\nA: Jutebaron House, 5 Marmalade Lane, Dundee DD1 3JT"
+   },
+   {
+    "days_ago": 6,
+    "subject": "Data request",
+    "thread": "t2",
+    "body": "Hi Kirsty,\n\nCSV attached, let me know if you need it cut another way.\n\nFraser Ogilvie\nData Analyst | Tayside Analytics\nT: +44 (0)1382 496 217\nE: fraser.ogilvie@tayside-analytics.example\nA: Jutebaron House, 5 Marmalade Lane, Dundee DD1 3JT"
+   }
+  ],
+  "expect": {
+   "title": "Data Analyst",
+   "company": "Tayside Analytics",
+   "phones": [
+    {
+     "value": "+44 (0)1382 496 217",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "Jutebaron House, 5 Marmalade Lane, Dundee DD1 3JT",
+    "street": "Marmalade Lane",
+    "number": "5",
+    "postal": "DD1 3JT",
+    "city": "Dundee"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "gb-73",
+  "country": "GB",
+  "sender": {
+   "name": "Rhiannon Pryce",
+   "email": "rhiannon.pryce@pryce-catering.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Buffet for 40",
+    "thread": "t1",
+    "body": "Hi Alun,\n\nMenu attached. Tell me about allergies by the weekend.\n\nDiolch,\nRhiannon Pryce\nHead Chef & Owner\nPryce Catering\n07700 900264\n\nCome and taste! GOWER FOOD FAIR, Saturday 13 March 2027, The Old Pumphouse, 2 Copperopolis Road, Swansea SA1 1RR\nTickets £8 from www.gowerfoodfair.example or 01792 496 550"
+   },
+   {
+    "days_ago": 10,
+    "subject": "Canapés",
+    "thread": "t2",
+    "body": "Hi Alun, the leek tartlets always go first.\n\nDiolch,\nRhiannon Pryce\nHead Chef & Owner\nPryce Catering\n07700 900264\n\nCome and taste! GOWER FOOD FAIR, Saturday 13 March 2027, The Old Pumphouse, 2 Copperopolis Road, Swansea SA1 1RR\nTickets £8 from www.gowerfoodfair.example or 01792 496 550"
+   }
+  ],
+  "expect": {
+   "title": "Head Chef & Owner",
+   "company": "Pryce Catering",
+   "phones": [
+    {
+     "value": "07700 900264",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "banner",
+  "note": "The food fair has its own venue, date and booking line."
+ },
+ {
+  "id": "gb-74",
+  "country": "GB",
+  "sender": {
+   "name": "Leonard Askew",
+   "email": "leonard.askew@homepost.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Allotment",
+    "thread": "t1",
+    "body": "Fence is down again after the wind. Bring a mallet if you have one.\n\nLen"
+   },
+   {
+    "days_ago": 13,
+    "subject": "Re: Seeds",
+    "thread": "t2",
+    "body": "Yes please, two packets.\n\nSent from my iPad"
+   }
+  ],
+  "expect": {},
+  "trap": "no-signature",
+  "note": ""
+ },
+ {
+  "id": "us-71",
+  "country": "US",
+  "sender": {
+   "name": "Corinne Ashby",
+   "email": "corinne.ashby@tidepool-learning.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Unit 4 draft",
+    "thread": "t1",
+    "body": "Hi Belinda,\n\nUnit 4 is ready for your eyes. The tide chart activity still needs a second pass.\n\nBest,\nCorinne\n\nCorinne Ashby\nCurriculum Director\nTidepool Learning\n835 Sandpiper Street, Santa Cruz, CA 95060\n(831) 555-0142\nwww.tidepool-learning.example"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Pilot schools",
+    "thread": "t2",
+    "body": "Hi Belinda,\n\nThree schools said yes!\n\nBest,\nCorinne\n\nCorinne Ashby\nCurriculum Director\nTidepool Learning\n835 Sandpiper Street, Santa Cruz, CA 95060\n(831) 555-0142\nwww.tidepool-learning.example"
+   }
+  ],
+  "expect": {
+   "title": "Curriculum Director",
+   "company": "Tidepool Learning",
+   "phones": [
+    {
+     "value": "(831) 555-0142",
+     "place": null
+    }
+   ],
+   "website": "https://www.tidepool-learning.example",
+   "address": {
+    "line": "835 Sandpiper Street, Santa Cruz, CA 95060",
+    "street": "Sandpiper Street",
+    "number": "835",
+    "postal": "95060",
+    "city": "Santa Cruz",
+    "region": "CA"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "us-72",
+  "country": "US",
+  "sender": {
+   "name": "Dwight Pruitt",
+   "email": "dwight@pruitt-welding.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Re: Gate hinges",
+    "thread": "t1",
+    "body": "Yes sir, ready Friday\n\nSent from my Verizon phone"
+   },
+   {
+    "days_ago": 5,
+    "subject": "Gate hinges",
+    "thread": "t2",
+    "body": "Mr. Coleman,\n\nOld hinges are shot. New ones and labor run $310.\n\nDwight Pruitt\nPruitt Welding & Fabrication\nCell 828-555-0117\n112 Anvil Hollow Rd\nAsheville, NC 28801"
+   }
+  ],
+  "expect": {
+   "company": "Pruitt Welding & Fabrication",
+   "phones": [
+    {
+     "value": "828-555-0117",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "112 Anvil Hollow Rd, Asheville, NC 28801",
+    "street": "Anvil Hollow Rd",
+    "number": "112",
+    "postal": "28801",
+    "city": "Asheville",
+    "region": "NC"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "us-73",
+  "country": "US",
+  "sender": {
+   "name": "Yesenia Quintero",
+   "email": "yquintero@oceanstate-legalaid.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Hearing prep",
+    "thread": "t1",
+    "body": "Dear Mr. Baptiste,\n\nPlease bring the lease and all rent receipts. / Por favor traiga el contrato y los recibos.\n\nSincerely,\n\nYesenia Quintero, Esq. (she/ella)\nStaff Attorney\nOcean State Legal Aid\n260 Whalebone Alley, 5th Floor\nProvidence, RI 02903\nOffice: 401.555.0153, ext. 22\nFax: 401.555.0159\n\nThis message may be privileged. If it reached you by mistake, please tell me and delete it."
+   },
+   {
+    "days_ago": 14,
+    "subject": "Your case",
+    "thread": "t2",
+    "body": "Dear Mr. Baptiste,\n\nThe hearing was moved to January 12.\n\nSincerely,\n\nYesenia Quintero, Esq. (she/ella)\nStaff Attorney\nOcean State Legal Aid\n260 Whalebone Alley, 5th Floor\nProvidence, RI 02903\nOffice: 401.555.0153, ext. 22\nFax: 401.555.0159\n\nThis message may be privileged. If it reached you by mistake, please tell me and delete it."
+   }
+  ],
+  "expect": {
+   "title": "Staff Attorney",
+   "company": "Ocean State Legal Aid",
+   "phones": [
+    {
+     "value": "401.555.0153, ext. 22",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "260 Whalebone Alley, 5th Floor, Providence, RI 02903",
+    "street": "Whalebone Alley",
+    "number": "260",
+    "postal": "02903",
+    "city": "Providence",
+    "region": "RI"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "us-74",
+  "country": "US",
+  "sender": {
+   "name": "Troy Hendricks",
+   "email": "troy.hendricks@hendricks-orchards.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Cider pressing",
+    "thread": "t1",
+    "body": "Hi there,\n\nTroy is out sick this week so I'm watching his inbox. Pressing day is still on.\n\nTake care,\n\nLorna Whitfield\nFarm Store Lead\n218-555-0171"
+   }
+  ],
+  "expect": {},
+  "trap": "on-behalf",
+  "note": "A coworker answers from his address."
+ },
+ {
+  "id": "us-75",
+  "country": "US",
+  "sender": {
+   "name": "Simone Leclair-Banks",
+   "email": "simone@leclairbanks.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Keynote in Tucson",
+    "thread": "t1",
+    "body": "Hi Roberta,\n\nI'd love to do it. Forty minutes plus questions works best for a group that size.\n\nTalk soon,\nSimone Leclair-Banks\nExecutive Coach & Speaker\nleclairbanks.example | linkedin.com/in/simoneleclairbanks"
+   },
+   {
+    "days_ago": 22,
+    "subject": "Bio and headshot",
+    "thread": "t2",
+    "body": "Hi Roberta, both attached.\n\nSimone Leclair-Banks\nExecutive Coach & Speaker\nleclairbanks.example | linkedin.com/in/simoneleclairbanks"
+   }
+  ],
+  "expect": {
+   "title": "Executive Coach & Speaker",
+   "website": "https://leclairbanks.example",
+   "linkedin_url": "https://www.linkedin.com/in/simoneleclairbanks"
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "us-76",
+  "country": "US",
+  "sender": {
+   "name": "Glenn Okafor",
+   "email": "glenn.okafor@okafor-insurance.example"
+  },
+  "mails": [
+   {
+    "days_ago": 5,
+    "subject": "Umbrella policy",
+    "thread": "t1",
+    "body": "Hi Theresa,\n\nYour quote is attached, good for 30 days.\n\nRegards,\nGlenn Okafor\nAgency Principal\nOkafor Insurance Group\nCell: (734) 555-0129\n\nAnn Arbor office: 1902 Trillium Court, Ann Arbor, MI 48104\nSpokane office: 47 Basalt Avenue, Spokane, WA 99201"
+   },
+   {
+    "days_ago": 19,
+    "subject": "Claims history",
+    "thread": "t2",
+    "body": "Hi Theresa, nothing on record. Nice.\n\nRegards,\nGlenn Okafor\nAgency Principal\nOkafor Insurance Group\nCell: (734) 555-0129\n\nAnn Arbor office: 1902 Trillium Court, Ann Arbor, MI 48104\nSpokane office: 47 Basalt Avenue, Spokane, WA 99201"
+   }
+  ],
+  "expect": {
+   "title": "Agency Principal",
+   "company": "Okafor Insurance Group",
+   "phones": [
+    {
+     "value": "(734) 555-0129",
+     "place": "mobile"
+    }
+   ],
+   "address": [
+    {
+     "line": "1902 Trillium Court, Ann Arbor, MI 48104",
+     "street": "Trillium Court",
+     "number": "1902",
+     "postal": "48104",
+     "city": "Ann Arbor",
+     "region": "MI"
+    },
+    {
+     "line": "47 Basalt Avenue, Spokane, WA 99201",
+     "street": "Basalt Avenue",
+     "number": "47",
+     "postal": "99201",
+     "city": "Spokane",
+     "region": "WA"
+    }
+   ]
+  },
+  "trap": "two-offices",
+  "note": "Both offices are listed, neither marked as his."
+ },
+ {
+  "id": "es-71",
+  "country": "ES",
+  "sender": {
+   "name": "Amaya Redondo",
+   "email": "amaya.redondo@encuadernaciones-tormes.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Tesis encuadernada",
+    "thread": "t1",
+    "body": "Hola, Rubén:\n\nLos tres ejemplares estarán listos el jueves por la tarde.\n\nUn saludo,\n\nAmaya Redondo\nEncuadernadora\nEncuadernaciones Tormes\nCalle de los Pergaminos, 20\n37001 Salamanca\nTeléfono: 923 40 86 17"
+   },
+   {
+    "days_ago": 15,
+    "subject": "Color de la tapa",
+    "thread": "t2",
+    "body": "Hola, Rubén:\n\nMe queda piel verde y granate.\n\nUn saludo,\n\nAmaya Redondo\nEncuadernadora\nEncuadernaciones Tormes\nCalle de los Pergaminos, 20\n37001 Salamanca\nTeléfono: 923 40 86 17"
+   }
+  ],
+  "expect": {
+   "title": "Encuadernadora",
+   "company": "Encuadernaciones Tormes",
+   "phones": [
+    {
+     "value": "923 40 86 17",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "Calle de los Pergaminos, 20, 37001 Salamanca",
+    "street": "Calle de los Pergaminos",
+    "number": "20",
+    "postal": "37001",
+    "city": "Salamanca"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "es-72",
+  "country": "ES",
+  "sender": {
+   "name": "Nayra Santana",
+   "email": "nayra.santana@alisio-buceo.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Curso open water",
+    "thread": "t1",
+    "body": "Hello Finn,\n\nThe course starts on Monday at 9. Bring a towel, we have the rest.\n\n¡Hasta pronto!\nNayra Santana\nInstructora de buceo / Diving instructor\nAlisio Buceo\n+34 658 03 71 49\nwww.alisio-buceo.example"
+   },
+   {
+    "days_ago": 8,
+    "subject": "Reserva",
+    "thread": "t2",
+    "body": "Hello Finn, your place is reserved.\n\nNayra Santana\nInstructora de buceo / Diving instructor\nAlisio Buceo\n+34 658 03 71 49\nwww.alisio-buceo.example"
+   }
+  ],
+  "expect": {
+   "title": "Instructora de buceo / Diving instructor",
+   "company": "Alisio Buceo",
+   "phones": [
+    {
+     "value": "+34 658 03 71 49",
+     "place": "mobile"
+    }
+   ],
+   "website": "https://www.alisio-buceo.example"
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "es-73",
+  "country": "ES",
+  "sender": {
+   "name": "Fermín Olmedo",
+   "email": "fermin.olmedo@olmedo-aceros.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "RE: Pedido urgente",
+    "thread": "t1",
+    "body": "Sin problema, sale hoy.\n\nFermín\n\nDe: Adela Cifuentes <adela@cocinas-cifuentes.example>\nEnviado: lunes, 21 de diciembre de 2026 9:36\nPara: Fermín Olmedo <fermin.olmedo@olmedo-aceros.example>\nAsunto: Pedido urgente\n\nFermín, necesito seis encimeras para el miércoles.\n\nAdela Cifuentes\nEncargada de compras\nCocinas Cifuentes\nRonda del Azahar, 58, 14001 Córdoba\n957 62 04 38"
+   }
+  ],
+  "expect": {},
+  "trap": "quoted",
+  "note": "Spanish header without marks; the block is the customer's."
+ },
+ {
+  "id": "it-71",
+  "country": "IT",
+  "sender": {
+   "name": "Ludovica Zanier",
+   "email": "ludovica.zanier@zanier-coltelli.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Fiera di aprile",
+    "thread": "t1",
+    "body": "Buongiorno Christoph,\n\nlo stand è confermato, padiglione 2.\n\nCordialmente,\n\nLudovica Zanier\nResponsabile Marketing\nColtellerie Zanier S.r.l.\nVia del Maglio 77, 33100 Udine (UD), Italia\nTel. +39 0432 180 6254\nCell. +39 342 05 16 783\nwww.zanier-coltelli.example"
+   },
+   {
+    "days_ago": 17,
+    "subject": "Foto prodotti",
+    "thread": "t2",
+    "body": "Buongiorno Christoph,\n\necco le foto in alta risoluzione.\n\nCordialmente,\n\nLudovica Zanier\nResponsabile Marketing\nColtellerie Zanier S.r.l.\nVia del Maglio 77, 33100 Udine (UD), Italia\nTel. +39 0432 180 6254\nCell. +39 342 05 16 783\nwww.zanier-coltelli.example"
+   }
+  ],
+  "expect": {
+   "title": "Responsabile Marketing",
+   "company": "Coltellerie Zanier S.r.l.",
+   "phones": [
+    {
+     "value": "+39 0432 180 6254",
+     "place": "work"
+    },
+    {
+     "value": "+39 342 05 16 783",
+     "place": "mobile"
+    }
+   ],
+   "website": "https://www.zanier-coltelli.example",
+   "address": {
+    "line": "Via del Maglio 77, 33100 Udine (UD), Italia",
+    "street": "Via del Maglio",
+    "number": "77",
+    "postal": "33100",
+    "city": "Udine",
+    "region": "UD",
+    "country": "IT"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "it-72",
+  "country": "IT",
+  "sender": {
+   "name": "Efisio Melis",
+   "email": "efisio.melis@melis-sughero.example"
+  },
+  "mails": [
+   {
+    "days_ago": 7,
+    "subject": "Pannelli isolanti",
+    "thread": "t1",
+    "body": "Buonasera architetto,\n\ni pannelli da 4 cm sono disponibili, quelli da 6 arrivano a fine mese.\n\nSaluti\nEfisio Melis\nTitolare - Melis Sughero\nViale del Maestrale 14/C, 09124 Cagliari\n070 7329 418"
+   }
+  ],
+  "expect": {
+   "title": "Titolare",
+   "company": "Melis Sughero",
+   "phones": [
+    {
+     "value": "070 7329 418",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "Viale del Maestrale 14/C, 09124 Cagliari",
+    "street": "Viale del Maestrale",
+    "number": "14/C",
+    "postal": "09124",
+    "city": "Cagliari"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "it-73",
+  "country": "IT",
+  "sender": {
+   "name": "Teatro della Cisterna",
+   "email": "newsletter@teatro-cisterna.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "La nuova stagione vi aspetta",
+    "thread": "t1",
+    "body": "Cari amici del teatro,\n\nda gennaio dodici spettacoli, tre prime nazionali e una rassegna per bambini.\n\nAvete ricevuto questa mail perché siete iscritti alla nostra newsletter. Cancellati\nTeatro della Cisterna, Vicolo del Tufo 8, 53100 Siena - Biglietteria 0577 163 0942"
+   },
+   {
+    "days_ago": 32,
+    "subject": "Ultimi posti per il concerto di Natale",
+    "thread": "t2",
+    "body": "Cari amici del teatro,\n\nrestano venti posti in galleria.\n\nAvete ricevuto questa mail perché siete iscritti alla nostra newsletter. Cancellati\nTeatro della Cisterna, Vicolo del Tufo 8, 53100 Siena - Biglietteria 0577 163 0942"
+   }
+  ],
+  "expect": {},
+  "trap": "newsletter",
+  "note": ""
+ },
+ {
+  "id": "pl-71",
+  "country": "PL",
+  "sender": {
+   "name": "Hanna Piernikarz",
+   "email": "hanna.piernikarz@torunskie-wypieki.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Zestawy świąteczne",
+    "thread": "t1",
+    "body": "Szanowny Panie Leszku,\n\nzostało nam jeszcze 40 zestawów. Możemy je wysłać jutro.\n\nZ poważaniem,\n\nHanna Piernikarz\nKierownik sprzedaży\n\nToruńskie Wypieki Sp. j.\nul. Korzenna 36\n87-100 Toruń\ntel.: 56 471 08 92\ntel. kom.: 512 640 387"
+   },
+   {
+    "days_ago": 12,
+    "subject": "Cennik 2027",
+    "thread": "t2",
+    "body": "Szanowny Panie Leszku,\n\nnowy cennik w załączniku.\n\nZ poważaniem,\n\nHanna Piernikarz\nKierownik sprzedaży\n\nToruńskie Wypieki Sp. j.\nul. Korzenna 36\n87-100 Toruń\ntel.: 56 471 08 92\ntel. kom.: 512 640 387"
+   }
+  ],
+  "expect": {
+   "title": "Kierownik sprzedaży",
+   "company": "Toruńskie Wypieki Sp. j.",
+   "phones": [
+    {
+     "value": "56 471 08 92",
+     "place": "work"
+    },
+    {
+     "value": "512 640 387",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "ul. Korzenna 36, 87-100 Toruń",
+    "street": "ul. Korzenna",
+    "number": "36",
+    "postal": "87-100",
+    "city": "Toruń"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "pl-72",
+  "country": "PL",
+  "sender": {
+   "name": "Radosław Bury",
+   "email": "radoslaw.bury@bury-geodezja.example"
+  },
+  "mails": [
+   {
+    "days_ago": 5,
+    "subject": "Mapa do celów projektowych",
+    "thread": "t1",
+    "body": "Dzień dobry,\n\nmapa jest gotowa, po wpłacie przekażę oryginał.\n\nPozdrawiam\nRadosław Bury\ngeodeta uprawniony\nBury Geodezja\ntel. 698 157 024\nNIP: 657-218-40-93\nnr konta: 24 1140 2004 0000 3102 7788 5561"
+   }
+  ],
+  "expect": {
+   "title": "geodeta uprawniony",
+   "company": "Bury Geodezja",
+   "phones": [
+    {
+     "value": "698 157 024",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "bank-details",
+  "note": ""
+ },
+ {
+  "id": "pl-73",
+  "country": "PL",
+  "sender": {
+   "name": "Weronika Sztorm",
+   "email": "weronika.sztorm@sztorm-zagle.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Kurs w ferie",
+    "thread": "t1",
+    "body": "Cześć Igo,\n\ngrupa ma jeszcze dwa wolne miejsca.\n\nPozdrawiam\nWeronika Sztorm\ninstruktorka żeglarstwa\nSzkoła Żeglarska Sztorm\n+48 733 906 251\n\nRegaty Zimowe 2027 - 6 lutego!\nKlub Bryza, ul. Bosmanów 11, 81-301 Gdynia\nZapisy: 58 712 43 60, www.regaty-zimowe.example"
+   },
+   {
+    "days_ago": 14,
+    "subject": "Patent żeglarski",
+    "thread": "t2",
+    "body": "Cześć Igo, egzamin jest w czerwcu.\n\nPozdrawiam\nWeronika Sztorm\ninstruktorka żeglarstwa\nSzkoła Żeglarska Sztorm\n+48 733 906 251\n\nRegaty Zimowe 2027 - 6 lutego!\nKlub Bryza, ul. Bosmanów 11, 81-301 Gdynia\nZapisy: 58 712 43 60, www.regaty-zimowe.example"
+   }
+  ],
+  "expect": {
+   "title": "instruktorka żeglarstwa",
+   "company": "Szkoła Żeglarska Sztorm",
+   "phones": [
+    {
+     "value": "+48 733 906 251",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "banner",
+  "note": "The regatta's club address and phone are not hers."
+ },
+ {
+  "id": "br-71",
+  "country": "BR",
+  "sender": {
+   "name": "Cássio Valadares",
+   "email": "cassio.valadares@valadares-irrigacao.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Projeto do pivô",
+    "thread": "t1",
+    "body": "Boa tarde, seu Arlindo,\n\nO projeto do pivô ficou pronto. A bomba precisa ser um pouco maior.\n\nAtt,\n\nCássio Valadares\nEngenheiro Agrônomo\nValadares Irrigação\nAv. dos Canaviais, 2750 - Ribeirão Preto/SP\nCEP 14010-000\n(16) 3904-6182 / (16) 99148-0573"
+   },
+   {
+    "days_ago": 18,
+    "subject": "Análise da água",
+    "thread": "t2",
+    "body": "Boa tarde, seu Arlindo,\n\nA água está ótima.\n\nAtt,\n\nCássio Valadares\nEngenheiro Agrônomo\nValadares Irrigação\nAv. dos Canaviais, 2750 - Ribeirão Preto/SP\nCEP 14010-000\n(16) 3904-6182 / (16) 99148-0573"
+   }
+  ],
+  "expect": {
+   "title": "Engenheiro Agrônomo",
+   "company": "Valadares Irrigação",
+   "phones": [
+    {
+     "value": "(16) 3904-6182",
+     "place": "work"
+    },
+    {
+     "value": "(16) 99148-0573",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Av. dos Canaviais, 2750 - Ribeirão Preto/SP, CEP 14010-000",
+    "street": "Av. dos Canaviais",
+    "number": "2750",
+    "postal": "14010-000",
+    "city": "Ribeirão Preto",
+    "region": "SP"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "br-72",
+  "country": "BR",
+  "sender": {
+   "name": "Jaqueline Tavares",
+   "email": "jaqueline.tavares@tavares-uniformes.example"
+  },
+  "mails": [
+   {
+    "days_ago": 6,
+    "subject": "Pedido de janeiro",
+    "thread": "t2",
+    "body": "Oi, Nivaldo! Pedido anotado. Salva meu número novo aí embaixo.\n\nJaqueline Tavares\nSupervisora de Vendas\nTavares Uniformes\n(84) 98155-7490"
+   },
+   {
+    "days_ago": 66,
+    "subject": "Camisetas do evento",
+    "thread": "t1",
+    "body": "Oi, Nivaldo! As camisetas ficam prontas sexta.\n\nJaqueline Tavares\nAuxiliar de Vendas\nTavares Uniformes\n(84) 98731-2064"
+   }
+  ],
+  "expect": {
+   "title": "Supervisora de Vendas",
+   "company": "Tavares Uniformes",
+   "phones": [
+    {
+     "value": "(84) 98155-7490",
+     "place": "mobile"
+    }
+   ]
+  },
+  "was": {
+   "title": "Auxiliar de Vendas",
+   "phones": [
+    {
+     "value": "(84) 98731-2064",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "new-signature",
+  "note": "Promoted; same company, new number."
+ },
+ {
+  "id": "jp-71",
+  "country": "JP",
+  "sender": {
+   "name": "比嘉 千夏",
+   "email": "higa@churaumi-tours.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "2月のツアーについて",
+    "thread": "t1",
+    "body": "島田様\n\nお世話になっております。\n2月のツアーは残り4席でございます。\n\nよろしくお願いいたします。\n\n比嘉 千夏\nツアープランナー\nちゅらうみツアーズ株式会社\n〒900-0015 沖縄県那覇市久茂地8-52-7\nTEL: 098-894-3106\nMail: higa@churaumi-tours.example\nWeb: https://churaumi-tours.example"
+   },
+   {
+    "days_ago": 11,
+    "subject": "日程表",
+    "thread": "t2",
+    "body": "島田様\n\n日程表をお送りいたします。\n\n比嘉 千夏\nツアープランナー\nちゅらうみツアーズ株式会社\n〒900-0015 沖縄県那覇市久茂地8-52-7\nTEL: 098-894-3106\nMail: higa@churaumi-tours.example\nWeb: https://churaumi-tours.example"
+   }
+  ],
+  "expect": {
+   "title": "ツアープランナー",
+   "company": "ちゅらうみツアーズ株式会社",
+   "phones": [
+    {
+     "value": "098-894-3106",
+     "place": "work"
+    }
+   ],
+   "website": "https://churaumi-tours.example",
+   "address": {
+    "line": "〒900-0015 沖縄県那覇市久茂地8-52-7",
+    "number": "8-52-7",
+    "postal": "900-0015",
+    "city": "那覇市",
+    "region": "沖縄県"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "jp-72",
+  "country": "JP",
+  "sender": {
+   "name": "村上 蓮",
+   "email": "murakami@hongo-shobo.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "原稿の締め切り",
+    "thread": "t1",
+    "body": "大西先生\n\nいつもお世話になっております。\n締め切りは1月20日でお願いできますでしょうか。\n\n--\n株式会社本郷書房 編集部\n編集長 村上 蓮\n113-0033 東京都文京区本郷9-68-2 赤煉瓦ビル3階\n電話 03-5914-2870 ／ 携帯 070-3826-5419"
+   }
+  ],
+  "expect": {
+   "title": "編集長",
+   "company": "株式会社本郷書房",
+   "phones": [
+    {
+     "value": "03-5914-2870",
+     "place": "work"
+    },
+    {
+     "value": "070-3826-5419",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "113-0033 東京都文京区本郷9-68-2 赤煉瓦ビル3階",
+    "number": "9-68-2",
+    "postal": "113-0033",
+    "city": "文京区",
+    "region": "東京都"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "ca-71",
+  "country": "CA",
+  "sender": {
+   "name": "Harpreet Dhaliwal",
+   "email": "harpreet.dhaliwal@prairiegold-seed.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Lentil varieties",
+    "thread": "t1",
+    "body": "Hi Dale,\n\nThe red lentils did best on your north quarter. Trial results attached.\n\nTake care,\nHarpreet Dhaliwal, P.Ag.\nRegional Agronomist\nPrairie Gold Seed Ltd.\n502 Wheatpool Crescent, Saskatoon, SK S7K 3N4\nOffice 306-555-0135 | Cell 306-555-0168"
+   },
+   {
+    "days_ago": 13,
+    "subject": "Seed order",
+    "thread": "t2",
+    "body": "Hi Dale, delivery is the last week of March.\n\nTake care,\nHarpreet Dhaliwal, P.Ag.\nRegional Agronomist\nPrairie Gold Seed Ltd.\n502 Wheatpool Crescent, Saskatoon, SK S7K 3N4\nOffice 306-555-0135 | Cell 306-555-0168"
+   }
+  ],
+  "expect": {
+   "title": "Regional Agronomist",
+   "company": "Prairie Gold Seed Ltd.",
+   "phones": [
+    {
+     "value": "306-555-0135",
+     "place": "work"
+    },
+    {
+     "value": "306-555-0168",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "502 Wheatpool Crescent, Saskatoon, SK S7K 3N4",
+    "street": "Wheatpool Crescent",
+    "number": "502",
+    "postal": "S7K 3N4",
+    "city": "Saskatoon",
+    "region": "SK"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "ie-71",
+  "country": "IE",
+  "sender": {
+   "name": "Oisín McGarry",
+   "email": "oisin.mcgarry@benbulben-tech.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Ticket 40172",
+    "thread": "t1",
+    "body": "Hi Sorcha,\n\nThe certificate had expired. Renewed, and it'll renew itself from now on.\n\nThanks,\nOisín\n\nOisín McGarry\nSupport Engineer\nBenbulben Tech\nt +353 71 911 0487\nwww.benbulben-tech.example"
+   },
+   {
+    "days_ago": 5,
+    "subject": "Ticket 40098",
+    "thread": "t2",
+    "body": "Hi Sorcha,\n\nClosing this one, shout if it comes back.\n\nThanks,\nOisín\n\nOisín McGarry\nSupport Engineer\nBenbulben Tech\nt +353 71 911 0487\nwww.benbulben-tech.example"
+   }
+  ],
+  "expect": {
+   "title": "Support Engineer",
+   "company": "Benbulben Tech",
+   "phones": [
+    {
+     "value": "+353 71 911 0487",
+     "place": "work"
+    }
+   ],
+   "website": "https://www.benbulben-tech.example"
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "pt-71",
+  "country": "PT",
+  "sender": {
+   "name": "Leonor Vaz Teixeira",
+   "email": "leonor.teixeira@vazteixeira-advogados.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Contrato de arrendamento",
+    "thread": "t1",
+    "body": "Caro Dr. Meireles,\n\nEnvio a minuta revista. A cláusula 9 foi retirada.\n\nCom os melhores cumprimentos,\nLeonor Vaz Teixeira\nAdvogada\nVaz Teixeira Advogados\nTel. 266 704 189\nwww.vazteixeira-advogados.example\n\nPresidente da Fundação Sobreiro Antigo\nwww.sobreiro-antigo.example | 266 750 332"
+   }
+  ],
+  "expect": {
+   "title": "Advogada",
+   "company": "Vaz Teixeira Advogados",
+   "phones": [
+    {
+     "value": "266 704 189",
+     "place": "work"
+    }
+   ],
+   "website": "https://www.vazteixeira-advogados.example"
+  },
+  "trap": "two-companies",
+  "note": "She also chairs a foundation with its own site and phone; the firm matches her address."
+ },
+ {
+  "id": "se-71",
+  "country": "SE",
+  "sender": {
+   "name": "Torbjörn Nyqvist",
+   "email": "torbjorn.nyqvist@nyqvist-skogsvard.example"
+  },
+  "mails": [
+   {
+    "days_ago": 6,
+    "subject": "Gallring",
+    "thread": "t1",
+    "body": "Hej Inga-Lill,\n\nVi kan gallra när marken har frusit, troligen i januari.\n\nVänliga hälsningar,\n\nTorbjörn Nyqvist\nSkogsmästare\nNyqvist Skogsvård AB\nTimmerflottarvägen 29\n903 25 Umeå\nTel: 090-347 15 80\nMob: 070-174 06 22"
+   },
+   {
+    "days_ago": 24,
+    "subject": "Skogsbruksplan",
+    "thread": "t2",
+    "body": "Hej Inga-Lill,\n\nPlanen är uppdaterad.\n\nVänliga hälsningar,\n\nTorbjörn Nyqvist\nSkogsmästare\nNyqvist Skogsvård AB\nTimmerflottarvägen 29\n903 25 Umeå\nTel: 090-347 15 80\nMob: 070-174 06 22"
+   }
+  ],
+  "expect": {
+   "title": "Skogsmästare",
+   "company": "Nyqvist Skogsvård AB",
+   "phones": [
+    {
+     "value": "090-347 15 80",
+     "place": "work"
+    },
+    {
+     "value": "070-174 06 22",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Timmerflottarvägen 29, 903 25 Umeå",
+    "street": "Timmerflottarvägen",
+    "number": "29",
+    "postal": "903 25",
+    "city": "Umeå"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "ch-71",
+  "country": "CH",
+  "sender": {
+   "name": "Corsin Tschudi",
+   "email": "corsin.tschudi@tschudi-stickerei.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Muster Spitzenborte",
+    "thread": "t1",
+    "body": "Guten Tag Frau Zellweger\n\nDie Muster gehen morgen auf die Post.\n\nFreundliche Grüsse\nCorsin Tschudi\nLeiter Produktion\nTschudi Stickerei\n+41 71 508 26 93\n\nTschudi Stickerei gehört zur Textilgruppe Säntis Holding AG, Klosterhofgasse 17, 9000 St. Gallen, Schweiz, CHE-218.604.733, Zentrale +41 71 508 90 00"
+   },
+   {
+    "days_ago": 15,
+    "subject": "Liefertermin",
+    "thread": "t2",
+    "body": "Guten Tag Frau Zellweger\n\nWir liefern in Kalenderwoche 5.\n\nFreundliche Grüsse\nCorsin Tschudi\nLeiter Produktion\nTschudi Stickerei\n+41 71 508 26 93\n\nTschudi Stickerei gehört zur Textilgruppe Säntis Holding AG, Klosterhofgasse 17, 9000 St. Gallen, Schweiz, CHE-218.604.733, Zentrale +41 71 508 90 00"
+   }
+  ],
+  "expect": {
+   "title": "Leiter Produktion",
+   "company": "Tschudi Stickerei",
+   "phones": [
+    {
+     "value": "+41 71 508 26 93",
+     "place": "work"
+    }
+   ]
+  },
+  "trap": "legal-footer",
+  "note": "The registered seat and number in the footer are the parent firm's."
+ },
+ {
+  "id": "kr-71",
+  "country": "KR",
+  "sender": {
+   "name": "오지훈",
+   "email": "jihoon.oh@songdo-robotics.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "시제품 테스트 결과",
+    "thread": "t1",
+    "body": "안녕하세요, 배 팀장님.\n\n시제품 테스트 결과를 공유드립니다. 반복 정밀도는 목표치를 만족합니다.\n\n감사합니다.\n오지훈 드림\n\n오지훈 책임연구원\n송도로보틱스㈜ 제어기술팀\n인천광역시 남동구 소래갯벌로 616 (우 21554)\nTel 032-867-4092\nMobile 010-3951-7284"
+   },
+   {
+    "days_ago": 9,
+    "subject": "회의록",
+    "thread": "t2",
+    "body": "안녕하세요, 배 팀장님.\n\n어제 회의록 첨부합니다.\n\n오지훈 책임연구원\n송도로보틱스㈜ 제어기술팀\n인천광역시 남동구 소래갯벌로 616 (우 21554)\nTel 032-867-4092\nMobile 010-3951-7284"
+   }
+  ],
+  "expect": {
+   "title": "책임연구원",
+   "company": "송도로보틱스㈜",
+   "phones": [
+    {
+     "value": "032-867-4092",
+     "place": "work"
+    },
+    {
+     "value": "010-3951-7284",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "인천광역시 남동구 소래갯벌로 616 (우 21554)",
+    "number": "616",
+    "postal": "21554",
+    "city": "인천광역시"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "cn-71",
+  "country": "CN",
+  "sender": {
+   "name": "沈佳怡",
+   "email": "shen.jiayi@gusu-silk.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "丝巾订单",
+    "thread": "t1",
+    "body": "孙女士，您好！\n\n贵司订单已安排生产，预计1月18日完成。\n\n此致\n敬礼\n\n沈佳怡\n外贸部 业务主管\n苏州姑苏锦绣丝绸有限公司\n地址：江苏省苏州市姑苏区桑叶巷29号（215000）\n电话：0512-6358 1947\n手机：186 2519 4038"
+   },
+   {
+    "days_ago": 12,
+    "subject": "色卡",
+    "thread": "t2",
+    "body": "孙女士，您好！\n\n色卡已用顺丰寄出。\n\n沈佳怡\n外贸部 业务主管\n苏州姑苏锦绣丝绸有限公司\n地址：江苏省苏州市姑苏区桑叶巷29号（215000）\n电话：0512-6358 1947\n手机：186 2519 4038"
+   }
+  ],
+  "expect": {
+   "title": "业务主管",
+   "company": "苏州姑苏锦绣丝绸有限公司",
+   "phones": [
+    {
+     "value": "0512-6358 1947",
+     "place": "work"
+    },
+    {
+     "value": "186 2519 4038",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "江苏省苏州市姑苏区桑叶巷29号（215000）",
+    "number": "29",
+    "postal": "215000",
+    "city": "苏州市",
+    "region": "江苏省"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "ru-71",
+  "country": "RU",
+  "sender": {
+   "name": "Глеб Самойлов",
+   "email": "g.samoylov@zhiguli-mebel.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Поставка фанеры",
+    "thread": "t1",
+    "body": "Здравствуйте, Полина!\n\nНам нужно 200 листов берёзовой фанеры, 12 мм. Когда сможете отгрузить?\n\nС уважением,\nГлеб Самойлов\nРуководитель отдела снабжения\nФабрика «Жигулёвская мебель»\n443099, г. Самара, ул. Краснодеревщиков, 52Б\nтел. +7 (846) 209-37-65"
+   },
+   {
+    "days_ago": 16,
+    "subject": "Договор",
+    "thread": "t2",
+    "body": "Здравствуйте, Полина!\n\nДоговор подписан, оригинал отправил почтой.\n\nС уважением,\nГлеб Самойлов\nРуководитель отдела снабжения\nФабрика «Жигулёвская мебель»\n443099, г. Самара, ул. Краснодеревщиков, 52Б\nтел. +7 (846) 209-37-65"
+   }
+  ],
+  "expect": {
+   "title": "Руководитель отдела снабжения",
+   "company": "Фабрика «Жигулёвская мебель»",
+   "phones": [
+    {
+     "value": "+7 (846) 209-37-65",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "443099, г. Самара, ул. Краснодеревщиков, 52Б",
+    "street": "ул. Краснодеревщиков",
+    "number": "52Б",
+    "postal": "443099",
+    "city": "Самара"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "in-71",
+  "country": "IN",
+  "sender": {
+   "name": "Hetal Shah",
+   "email": "hetal.shah@sabarmati-dyes.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Reactive Blue 19",
+    "thread": "t1",
+    "body": "Dear Mr. Costa,\n\nWe can offer 5 MT ex-stock. Please confirm at the earliest.\n\nBest regards,\nHetal Shah\nExport Manager\nSabarmati Dyes & Pigments\nMobile: +91 97243 80615\n\nHead Office: 63 Indigo Vat Road, Ahmedabad 380001, Gujarat\nSales Office: 208 Monsoon Chambers Lane, Jaipur 302001, Rajasthan"
+   },
+   {
+    "days_ago": 10,
+    "subject": "MSDS",
+    "thread": "t2",
+    "body": "Dear Mr. Costa,\n\nPlease find attached.\n\nBest regards,\nHetal Shah\nExport Manager\nSabarmati Dyes & Pigments\nMobile: +91 97243 80615\n\nHead Office: 63 Indigo Vat Road, Ahmedabad 380001, Gujarat\nSales Office: 208 Monsoon Chambers Lane, Jaipur 302001, Rajasthan"
+   }
+  ],
+  "expect": {
+   "title": "Export Manager",
+   "company": "Sabarmati Dyes & Pigments",
+   "phones": [
+    {
+     "value": "+91 97243 80615",
+     "place": "mobile"
+    }
+   ],
+   "address": [
+    {
+     "line": "63 Indigo Vat Road, Ahmedabad 380001, Gujarat",
+     "street": "Indigo Vat Road",
+     "number": "63",
+     "postal": "380001",
+     "city": "Ahmedabad",
+     "region": "Gujarat"
+    },
+    {
+     "line": "208 Monsoon Chambers Lane, Jaipur 302001, Rajasthan",
+     "street": "Monsoon Chambers Lane",
+     "number": "208",
+     "postal": "302001",
+     "city": "Jaipur",
+     "region": "Rajasthan"
+    }
+   ]
+  },
+  "trap": "two-offices",
+  "note": "Head office and sales office of the same company, neither marked as hers."
+ },
+ {
+  "id": "au-71",
+  "country": "AU",
+  "sender": {
+   "name": "Callan Prideaux",
+   "email": "callan.prideaux@galah-joinery.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Benchtop pickup",
+    "thread": "t1",
+    "body": "Hi Marnie,\n\nCan you grab the benchtop from Kev at Ironbark Slabs, 14 Sawpit Court, Canberra ACT 2600? His number is (02) 5550 4826.\n\nCheers,\nCallan Prideaux\nDirector\nGalah Joinery\n0491 573 087"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Kitchen drawings",
+    "thread": "t2",
+    "body": "Hi Marnie,\n\nDrawings attached, v3 with the wider island.\n\nCheers,\nCallan Prideaux\nDirector\nGalah Joinery\n0491 573 087"
+   }
+  ],
+  "expect": {
+   "title": "Director",
+   "company": "Galah Joinery",
+   "phones": [
+    {
+     "value": "0491 573 087",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "text-details",
+  "note": "Own signature, but the supplier's number and yard in the text are not his."
+ },
+ {
+  "id": "at-71",
+  "country": "AT",
+  "sender": {
+   "name": "Mag. Kilian Fessler",
+   "email": "kilian.fessler@bodensee-buehne.example"
+  },
+  "mails": [
+   {
+    "days_ago": 5,
+    "subject": "Spielplan Sommer",
+    "thread": "t1",
+    "body": "Sehr geehrte Frau Rhomberg,\n\nder Spielplan geht Mitte Jänner in Druck.\n\nMit besten Grüßen\n\nMag. Kilian Fessler\nKaufmännischer Direktor\n\nBodenseebühne Betriebsges.m.b.H.\nSeebrisengasse 9/2, 6900 Bregenz, Austria\nTel.: +43 5574 902 418"
+   },
+   {
+    "days_ago": 18,
+    "subject": "Sponsoring",
+    "thread": "t2",
+    "body": "Sehr geehrte Frau Rhomberg,\n\nvielen Dank für Ihre Zusage!\n\nMag. Kilian Fessler\nKaufmännischer Direktor\n\nBodenseebühne Betriebsges.m.b.H.\nSeebrisengasse 9/2, 6900 Bregenz, Austria\nTel.: +43 5574 902 418"
+   }
+  ],
+  "expect": {
+   "title": "Kaufmännischer Direktor",
+   "company": "Bodenseebühne Betriebsges.m.b.H.",
+   "phones": [
+    {
+     "value": "+43 5574 902 418",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "Seebrisengasse 9/2, 6900 Bregenz, Austria",
+    "street": "Seebrisengasse",
+    "number": "9/2",
+    "postal": "6900",
+    "city": "Bregenz",
+    "country": "AT"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "dk-71",
+  "country": "DK",
+  "sender": {
+   "name": "Kundeservice Vesterhavsfisk",
+   "email": "kundeservice@vesterhavsfisk.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Din ordre 30815",
+    "thread": "t1",
+    "body": "Hej Bent,\n\nDin ordre er pakket og sendes i dag.\n\nMed venlig hilsen\n\nTrine Lauridsen\nKundeservicemedarbejder\nVesterhavsfisk ApS\nKutterkajen 45, 6700 Esbjerg\n75 40 28 16"
+   }
+  ],
+  "expect": {},
+  "trap": "shared-mailbox",
+  "note": ""
+ },
+ {
+  "id": "no-71",
+  "country": "NO",
+  "sender": {
+   "name": "Sindre Haugland",
+   "email": "sindre.haugland@nidaros-lyd.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Miks av singel",
+    "thread": "t1",
+    "body": "Hei Tiril,\n\nNy miks ligger i mappa, med litt mer bass denne gangen.\n\nMed vennlig hilsen\n\nSindre Haugland\nLydtekniker\nNidaros Lyd AS\n+47 938 04 172\nnidaros-lyd.example"
+   },
+   {
+    "days_ago": 7,
+    "subject": "Studiotid",
+    "thread": "t2",
+    "body": "Hei Tiril,\n\nStudio B er ledig torsdag.\n\nMed vennlig hilsen\n\nSindre Haugland\nLydtekniker\nNidaros Lyd AS\n+47 938 04 172\nnidaros-lyd.example"
+   }
+  ],
+  "expect": {
+   "title": "Lydtekniker",
+   "company": "Nidaros Lyd AS",
+   "phones": [
+    {
+     "value": "+47 938 04 172",
+     "place": "mobile"
+    }
+   ],
+   "website": "https://nidaros-lyd.example"
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "nz-71",
+  "country": "NZ",
+  "sender": {
+   "name": "Aroha Tamihana",
+   "email": "aroha.tamihana@kowhai-planning.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Resource consent",
+    "thread": "t1",
+    "body": "Kia ora Pete,\n\nCouncil has no further questions. We should hear by the end of January.\n\nNgā mihi,\n\nAroha Tamihana (she/her)\nSenior Planner\nKōwhai Planning\nLevel 3, 86 Fantail Terrace, Wellington 6011, New Zealand\nDDI +64 4 831 0457\nMobile +64 21 0284 6139"
+   },
+   {
+    "days_ago": 12,
+    "subject": "Site plan",
+    "thread": "t2",
+    "body": "Kia ora Pete,\n\nCould you send the plan with contours, please?\n\nNgā mihi,\n\nAroha Tamihana (she/her)\nSenior Planner\nKōwhai Planning\nLevel 3, 86 Fantail Terrace, Wellington 6011, New Zealand\nDDI +64 4 831 0457\nMobile +64 21 0284 6139"
+   }
+  ],
+  "expect": {
+   "title": "Senior Planner",
+   "company": "Kōwhai Planning",
+   "phones": [
+    {
+     "value": "+64 4 831 0457",
+     "place": "work"
+    },
+    {
+     "value": "+64 21 0284 6139",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Level 3, 86 Fantail Terrace, Wellington 6011, New Zealand",
+    "street": "Fantail Terrace",
+    "number": "86",
+    "postal": "6011",
+    "city": "Wellington",
+    "country": "NZ"
+   }
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "nl-75",
+  "country": "NL",
+  "sender": {
+   "name": "Hessel Bruinsma",
+   "email": "hessel.bruinsma@ijsselhof-makelaars.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Bod op de woning",
+    "thread": "t1",
+    "body": "Beste mevrouw Lammers,\n\nDe verkoper gaat akkoord met uw bod. Gefeliciteerd!\n\nMet vriendelijke groet,\n\nHessel Bruinsma\nRegister makelaar-taxateur\nM 06 25 73 81 40\n\nIJsselhof Makelaars\nHanzepoortweg 16\n7201 DN Zutphen\nT 0575 740 263\nwww.ijsselhof-makelaars.example"
+   },
+   {
+    "days_ago": 11,
+    "subject": "Bezichtiging",
+    "thread": "t2",
+    "body": "Beste mevrouw Lammers,\n\nZaterdag om 11 uur past ons goed.\n\nMet vriendelijke groet,\n\nHessel Bruinsma\nRegister makelaar-taxateur\nM 06 25 73 81 40\n\nIJsselhof Makelaars\nHanzepoortweg 16\n7201 DN Zutphen\nT 0575 740 263\nwww.ijsselhof-makelaars.example"
+   }
+  ],
+  "expect": {
+   "title": "Register makelaar-taxateur",
+   "company": "IJsselhof Makelaars",
+   "phones": [
+    {
+     "value": "06 25 73 81 40",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "nl-76",
+  "country": "NL",
+  "sender": {
+   "name": "Roos Tielemans",
+   "email": "roos.tielemans@ijsselhof-makelaars.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Documenten verkoop",
+    "thread": "t1",
+    "body": "Beste mevrouw Lammers,\n\nWilt u de vragenlijst invullen en terugsturen?\n\nGroet,\nRoos Tielemans | binnendienst medewerker\nIJsselhof Makelaars | Hanzepoortweg 16, 7201 DN Zutphen | T 0575 740 263 | www.ijsselhof-makelaars.example"
+   }
+  ],
+  "expect": {
+   "title": "binnendienst medewerker",
+   "company": "IJsselhof Makelaars"
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "nl-77",
+  "country": "NL",
+  "sender": {
+   "name": "Dirk-Jan Mulder",
+   "email": "dirkjan.mulder@ijsselhof-makelaars.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Re: Overdracht",
+    "thread": "t2",
+    "body": "Tot dan!\n\nDirk-Jan\n\nVerstuurd vanaf mijn telefoon"
+   },
+   {
+    "days_ago": 10,
+    "subject": "Overdracht",
+    "thread": "t2",
+    "body": "Beste mevrouw Lammers,\n\nDe overdracht is op 29 januari bij de notaris.\n\nDirk-Jan Mulder\nMakelaar o.z.\nM 06 14 09 57 32\nIJsselhof Makelaars\nHanzepoortweg 16, 7201 DN Zutphen\nT 0575 740 263"
+   },
+   {
+    "days_ago": 85,
+    "subject": "Foto's van het huis",
+    "thread": "t1",
+    "body": "Beste mevrouw Lammers,\n\nDe fotograaf komt dinsdag.\n\nDirk-Jan Mulder\nAssistent-makelaar\nM 06 14 09 57 32\nIJsselhof Makelaars\nHanzepoortweg 16, 7201 DN Zutphen\nT 0575 740 263"
+   }
+  ],
+  "expect": {
+   "title": "Makelaar o.z.",
+   "company": "IJsselhof Makelaars",
+   "phones": [
+    {
+     "value": "06 14 09 57 32",
+     "place": "mobile"
+    }
+   ]
+  },
+  "was": {
+   "title": "Assistent-makelaar"
+  },
+  "trap": "changed-signature",
+  "note": "New title; the newest mail is a short reply without a signature."
+ },
+ {
+  "id": "de-75",
+  "country": "DE",
+  "sender": {
+   "name": "Rosalie Kern",
+   "email": "rosalie.kern@kern-messtechnik.example"
+  },
+  "mails": [
+   {
+    "days_ago": 3,
+    "subject": "Jahresabschluss",
+    "thread": "t1",
+    "body": "Sehr geehrter Herr Dressler,\n\ndie Summen- und Saldenliste liegt bei.\n\nMit freundlichen Grüßen\n\nRosalie Kern\nLeiterin Finanzen\n\nKern Messtechnik GmbH\nFuldaschleife 50\n34117 Kassel\nTel. 0561 9207 340\nDurchwahl 0561 9207 352\nwww.kern-messtechnik.example"
+   },
+   {
+    "days_ago": 14,
+    "subject": "Inventurtermin",
+    "thread": "t2",
+    "body": "Sehr geehrter Herr Dressler,\n\ndie Inventur ist am 30. Dezember.\n\nMit freundlichen Grüßen\n\nRosalie Kern\nLeiterin Finanzen\n\nKern Messtechnik GmbH\nFuldaschleife 50\n34117 Kassel\nTel. 0561 9207 340\nDurchwahl 0561 9207 352\nwww.kern-messtechnik.example"
+   }
+  ],
+  "expect": {
+   "title": "Leiterin Finanzen",
+   "company": "Kern Messtechnik GmbH",
+   "phones": [
+    {
+     "value": "0561 9207 352",
+     "place": "work"
+    }
+   ]
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "de-76",
+  "country": "DE",
+  "sender": {
+   "name": "Benedikt Wirth",
+   "email": "benedikt.wirth@kern-messtechnik.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Kalibrierung vor Ort",
+    "thread": "t1",
+    "body": "Hallo Frau Ehlers,\n\nich bin am 7. Januar ab 8 Uhr bei Ihnen.\n\nViele Grüße\nBenedikt Wirth\nServicetechniker\nMobil 0162 2470 953\n\nKern Messtechnik GmbH, Fuldaschleife 50, 34117 Kassel\nTel. 0561 9207 340, www.kern-messtechnik.example"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Ersatzsensor",
+    "thread": "t2",
+    "body": "Hallo Frau Ehlers,\n\nder Sensor ist bestellt.\n\nViele Grüße\nBenedikt Wirth\nServicetechniker\nMobil 0162 2470 953\n\nKern Messtechnik GmbH, Fuldaschleife 50, 34117 Kassel\nTel. 0561 9207 340, www.kern-messtechnik.example"
+   }
+  ],
+  "expect": {
+   "title": "Servicetechniker",
+   "company": "Kern Messtechnik GmbH",
+   "phones": [
+    {
+     "value": "0162 2470 953",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "gb-75",
+  "country": "GB",
+  "sender": {
+   "name": "Verity Colebrook",
+   "email": "verity.colebrook@solent-chandlery.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Rope order",
+    "thread": "t1",
+    "body": "Hi Marcus,\n\nPlease add two more drums of the 12mm to the order.\n\nMany thanks,\nVerity\n\nVerity Colebrook\nPurchasing Manager\nSolent Chandlery Ltd\nUnit 2, 70 Oyster Quay, Southampton SO14 3FE\nTel: 023 8049 6310\nwww.solent-chandlery.example"
+   },
+   {
+    "days_ago": 15,
+    "subject": "Price list",
+    "thread": "t2",
+    "body": "Hi Marcus,\n\nCould you send the 2027 list when it's out?\n\nMany thanks,\nVerity\n\nVerity Colebrook\nPurchasing Manager\nSolent Chandlery Ltd\nUnit 2, 70 Oyster Quay, Southampton SO14 3FE\nTel: 023 8049 6310\nwww.solent-chandlery.example"
+   }
+  ],
+  "expect": {
+   "title": "Purchasing Manager",
+   "company": "Solent Chandlery Ltd"
+  },
+  "trap": null,
+  "note": ""
+ },
+ {
+  "id": "gb-76",
+  "country": "GB",
+  "sender": {
+   "name": "Jago Penrose",
+   "email": "jago.penrose@solent-chandlery.example"
+  },
+  "mails": [
+   {
+    "days_ago": 4,
+    "subject": "Delivery slot",
+    "thread": "t1",
+    "body": "Marcus,\n\nAnytime before noon, use the side gate.\n\nJago\n\nJago Penrose\nWarehouse Supervisor, Solent Chandlery Ltd\n07700 900593 / 023 8049 6310\nUnit 2, 70 Oyster Quay\nSouthampton\nSO14 3FE\nwww.solent-chandlery.example"
+   }
+  ],
+  "expect": {
+   "title": "Warehouse Supervisor",
+   "company": "Solent Chandlery Ltd",
+   "phones": [
+    {
+     "value": "07700 900593",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": null,
+  "note": ""
+ }
+]

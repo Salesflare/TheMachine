@@ -27,7 +27,7 @@ const TITLE={field:'title',value:'Head of Sales',own:false,can_say_not_right:tru
 const GONE={...TITLE,value:'',can_say_not_right:false,values:[{...TITLE.values[0],agrees:false},TITLE.values[1]]};
 const ORG='org:globex.example';
 const org=on=>({id:ORG,kind:'org',name:'Globex',strength:3,closeness:'close',last_at:day(-1),signals:40,ids:['globex.example'],people:[{id:ID,name:'Sam Rivera'}],side:'work',edited:[],fields:[],tags:[],links:[],recent:[],around:[],open:{},
- profile:{website:'https://globex.example',linkedin_url:'https://www.linkedin.com/company/globex-example',about:'Globex makes pumps for ships and harbors.',industry:'Machinery',city:'Ghent',country:'Belgium'},...(on?{details:{on:true}}:{})});
+ profile:{website:'https://globex.example',linkedin_url:'https://www.linkedin.com/company/globex-example',about:'Globex makes pumps for ships and harbors.',industry:'Machinery',city:'Ghent',country:'Belgium'},...(on?{details:{on:true,phones:[{value:'+3292251122'}],addresses:[{value:'{"line":"Meir 5, 2000 Antwerpen"}',line:'Meir 5, 2000 Antwerpen',people:['Ann Maes','Bo Claes','Eva Smet','Tom Baert']},{value:'{"line":"Kouter 12, 9000 Gent"}',line:'Kouter 12, 9000 Gent',people:['Lee Bos','Kim Peeters']}]}}:{})});
 let person=fresh();const calls=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -104,6 +104,8 @@ try{
   await page.keyboard.press('Escape');
   // An organization's page
   await page.evaluate(id=>people(id),ORG);const other=page.locator('#people-view .org-page');await other.waitFor();
+  // What its people's email signatures have in common: the number, and each office with whose it is
+  assert.deepEqual((await other.locator('.person-contact .kv').allInnerTexts()).slice(2).map(x=>x.replace(/\s+/g,' ').trim()),['Phone +32 9 225 11 22 Copy','Address Meir 5, 2000 Antwerpen Ann Maes, Bo Claes and 2 more Copy','Address Kouter 12, 9000 Gent Lee Bos, Kim Peeters Copy']);
   await other.locator('[data-known=website]').click();await other.locator('.known-box',{hasText:'December 20'}).waitFor();
   assert.equal(calls.at(-1).args.node_id,ORG);await wide();await shot('8-organization');
   assert.deepEqual(errors,[]);await context.close();

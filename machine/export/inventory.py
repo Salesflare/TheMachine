@@ -82,7 +82,7 @@ _BY_PART = {
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
     'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
         graph_org_asks graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
-        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups owner_numbers person_edits person_facts detail_sources person_orgs
+        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups signature_reads owner_numbers person_edits person_facts detail_sources person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
         project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_meaning_projects doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
@@ -117,7 +117,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # needs for a while. `ephemeral`: phone notification lines, with a bound. Only the last two go by a clock, and a
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
-REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable title_groups') + list(list_refs.MIRRORS)
+REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable title_groups signature_reads') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox telegram_said digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
@@ -319,7 +319,8 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     own_address_fetched account:account_id
     person_edits person:identifier
     person_facts person:identifier message:event_id* account:account_id
-    detail_sources person:identifier message:event_id* account:account_id
+    signature_reads person:identifier message:event_id*
+    detail_sources person:identifier person:ref message:event_id* account:account_id
     person_orgs person:identifier message:event_id- account:account_id
     person_photo_tries person:identifier
     person_photos person:identifier

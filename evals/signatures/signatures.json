@@ -1,0 +1,1466 @@
+[
+ {
+  "id": "be-1",
+  "country": "BE",
+  "sender": {
+   "name": "Lotte Claes",
+   "email": "lotte@timmerwerk-claes.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nMet vriendelijke groet,\n\nLotte Claes\nProjectleider\nTimmerwerk Claes BV\nKerkstraat 14 bus 3\n9000 Gent\nT 09 225 11 22 | M 0476 12 98 34\nwww.timmerwerk-claes.example\nBTW BE 0412.555.666"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nMet vriendelijke groet,\n\nLotte Claes\nProjectleider\nTimmerwerk Claes BV\nKerkstraat 14 bus 3\n9000 Gent\nT 09 225 11 22 | M 0476 12 98 34\nwww.timmerwerk-claes.example\nBTW BE 0412.555.666"
+   }
+  ],
+  "expect": {
+   "title": "Projectleider",
+   "company": "Timmerwerk Claes BV",
+   "phones": [
+    {
+     "value": "+3292251122",
+     "place": "work"
+    },
+    {
+     "value": "+32476129834",
+     "place": "mobile"
+    }
+   ],
+   "website": "https://www.timmerwerk-claes.example",
+   "address": {
+    "line": "Kerkstraat 14 bus 3, 9000 Gent",
+    "country": "BE",
+    "street": "Kerkstraat",
+    "number": "14",
+    "postal": "9000",
+    "city": "Gent"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "nl-1",
+  "country": "NL",
+  "sender": {
+   "name": "Joost de Wit",
+   "email": "j.dewit@dakenzo.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nGroeten,\nJoost\n\n--\nJoost de Wit | Accountmanager\nDak & Zo B.V.\nHavenweg 210-B, 3089 JK Rotterdam\n+31 (0)10 433 21 00 / +31 6 24 55 10 98"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nGroeten,\nJoost\n\n--\nJoost de Wit | Accountmanager\nDak & Zo B.V.\nHavenweg 210-B, 3089 JK Rotterdam\n+31 (0)10 433 21 00 / +31 6 24 55 10 98"
+   }
+  ],
+  "expect": {
+   "title": "Accountmanager",
+   "company": "Dak & Zo B.V.",
+   "phones": [
+    {
+     "value": "+31104332100",
+     "place": "work"
+    },
+    {
+     "value": "+31624551098",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Havenweg 210-B, 3089 JK Rotterdam",
+    "country": "NL",
+    "street": "Havenweg",
+    "number": "210-B",
+    "postal": "3089 JK",
+    "city": "Rotterdam"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "fr-1",
+  "country": "FR",
+  "sender": {
+   "name": "MARTIN Élodie",
+   "email": "elodie.martin@atelier-lune.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nCordialement,\n\nÉlodie MARTIN\nResponsable achats\nAtelier Lune SAS\n27 bis rue des Tanneurs\n69005 Lyon\nTél. : 04 72 00 11 22\nPort. : 06 12 34 56 78\nSIRET 812 345 678 00021 – RCS Lyon"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nCordialement,\n\nÉlodie MARTIN\nResponsable achats\nAtelier Lune SAS\n27 bis rue des Tanneurs\n69005 Lyon\nTél. : 04 72 00 11 22\nPort. : 06 12 34 56 78\nSIRET 812 345 678 00021 – RCS Lyon"
+   }
+  ],
+  "expect": {
+   "title": "Responsable achats",
+   "company": "Atelier Lune SAS",
+   "phones": [
+    {
+     "value": "+33472001122",
+     "place": "work"
+    },
+    {
+     "value": "+33612345678",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "27 bis rue des Tanneurs, 69005 Lyon",
+    "country": "FR",
+    "street": "rue des Tanneurs",
+    "number": "27 bis",
+    "postal": "69005",
+    "city": "Lyon"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "de-1",
+  "country": "DE",
+  "sender": {
+   "name": "Dr. Heike Brandt",
+   "email": "h.brandt@brandt-optik.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nMit freundlichen Grüßen\n\nDr. Heike Brandt\nLeiterin Entwicklung\n\nBrandt Optik GmbH\nAm Alten Hafen 7a\nD-20457 Hamburg\nTel.: +49 40 3344 556-12\nFax: +49 40 3344 556-99\nMobil: 0171 5554433\nGeschäftsführer: Olaf Brandt, Amtsgericht Hamburg HRB 123456, USt-IdNr. DE123456789\nIBAN DE89 3704 0044 0532 0130 00"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nMit freundlichen Grüßen\n\nDr. Heike Brandt\nLeiterin Entwicklung\n\nBrandt Optik GmbH\nAm Alten Hafen 7a\nD-20457 Hamburg\nTel.: +49 40 3344 556-12\nFax: +49 40 3344 556-99\nMobil: 0171 5554433\nGeschäftsführer: Olaf Brandt, Amtsgericht Hamburg HRB 123456, USt-IdNr. DE123456789\nIBAN DE89 3704 0044 0532 0130 00"
+   }
+  ],
+  "expect": {
+   "title": "Leiterin Entwicklung",
+   "company": "Brandt Optik GmbH",
+   "phones": [
+    {
+     "value": "+4940334455612",
+     "place": "work"
+    },
+    {
+     "value": "+491715554433",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Am Alten Hafen 7a, D-20457 Hamburg",
+    "country": "DE",
+    "street": "Am Alten Hafen",
+    "number": "7a",
+    "postal": "20457",
+    "city": "Hamburg"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "gb-1",
+  "country": "GB",
+  "sender": {
+   "name": "Priya Shah",
+   "email": "priya.shah@northmill.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nBest,\nPriya\n\nPriya Shah (she/her)\nHead of Partnerships, Northmill Ltd\nUnit 6, Canal Works, 18 Weaver Street, Manchester M4 6BF\nt: 0161 496 0123  m: 07700 900456\nNorthmill Ltd is registered in England no. 07654321. Registered office: 1 King Street, London EC2V 8AU"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nBest,\nPriya\n\nPriya Shah (she/her)\nHead of Partnerships, Northmill Ltd\nUnit 6, Canal Works, 18 Weaver Street, Manchester M4 6BF\nt: 0161 496 0123  m: 07700 900456\nNorthmill Ltd is registered in England no. 07654321. Registered office: 1 King Street, London EC2V 8AU"
+   }
+  ],
+  "expect": {
+   "title": "Head of Partnerships",
+   "company": "Northmill Ltd",
+   "phones": [
+    {
+     "value": "+441614960123",
+     "place": "work"
+    },
+    {
+     "value": "+447700900456",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Unit 6, Canal Works, 18 Weaver Street, Manchester M4 6BF",
+    "country": "GB",
+    "street": "Weaver Street",
+    "number": "18",
+    "postal": "M4 6BF",
+    "city": "Manchester"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "us-1",
+  "country": "US",
+  "sender": {
+   "name": "Marcus Bell",
+   "email": "marcus@riverforkroasters.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nMarcus Bell\nCo-Founder & CEO\nRiverfork Roasters\n1420 NE Alder St, Suite 200\nPortland, OR 97232\nO: (503) 555-0142  C: (503) 555-0177\nlinkedin.com/in/marcusbell-coffee\n\n\"The best cup starts with the farmer\""
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nMarcus Bell\nCo-Founder & CEO\nRiverfork Roasters\n1420 NE Alder St, Suite 200\nPortland, OR 97232\nO: (503) 555-0142  C: (503) 555-0177\nlinkedin.com/in/marcusbell-coffee\n\n\"The best cup starts with the farmer\""
+   }
+  ],
+  "expect": {
+   "title": "Co-Founder & CEO",
+   "company": "Riverfork Roasters",
+   "phones": [
+    {
+     "value": "+15035550142",
+     "place": "work"
+    },
+    {
+     "value": "+15035550177",
+     "place": "mobile"
+    }
+   ],
+   "linkedin_url": "https://www.linkedin.com/in/marcusbell-coffee",
+   "address": {
+    "line": "1420 NE Alder St, Suite 200, Portland, OR 97232",
+    "country": "US",
+    "street": "NE Alder St",
+    "number": "1420",
+    "postal": "97232",
+    "city": "Portland",
+    "region": "OR"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "es-1",
+  "country": "ES",
+  "sender": {
+   "name": "Lucía Romero",
+   "email": "lucia.romero@cerámicasur.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nUn saludo,\n\nLucía Romero Gil\nDirectora Comercial\nCerámica Sur, S.L.\nC/ Alfareros, 33 - 2º B\n41010 Sevilla (Sevilla)\nMóvil 655 112 233 · Tel. 954 001 122"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nUn saludo,\n\nLucía Romero Gil\nDirectora Comercial\nCerámica Sur, S.L.\nC/ Alfareros, 33 - 2º B\n41010 Sevilla (Sevilla)\nMóvil 655 112 233 · Tel. 954 001 122"
+   }
+  ],
+  "expect": {
+   "title": "Directora Comercial",
+   "company": "Cerámica Sur, S.L.",
+   "phones": [
+    {
+     "value": "+34655112233",
+     "place": "mobile"
+    },
+    {
+     "value": "+34954001122",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "C/ Alfareros, 33 - 2º B, 41010 Sevilla (Sevilla)",
+    "country": "ES",
+    "street": "C/ Alfareros",
+    "number": "33",
+    "postal": "41010",
+    "city": "Sevilla",
+    "region": "Sevilla"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "it-1",
+  "country": "IT",
+  "sender": {
+   "name": "Paolo Ferri",
+   "email": "ferri@studioferri.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nCordiali saluti\nIng. Paolo Ferri\n\nStudio Ferri Associati\nVia Garibaldi 45/B - 40125 Bologna (BO)\nTel 051 001122 - Cell. 333 4455667\nP.IVA 01234567890"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nCordiali saluti\nIng. Paolo Ferri\n\nStudio Ferri Associati\nVia Garibaldi 45/B - 40125 Bologna (BO)\nTel 051 001122 - Cell. 333 4455667\nP.IVA 01234567890"
+   }
+  ],
+  "expect": {
+   "company": "Studio Ferri Associati",
+   "phones": [
+    {
+     "value": "+39051001122",
+     "place": "work"
+    },
+    {
+     "value": "+393334455667",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Via Garibaldi 45/B - 40125 Bologna (BO)",
+    "country": "IT",
+    "street": "Via Garibaldi",
+    "number": "45/B",
+    "postal": "40125",
+    "city": "Bologna",
+    "region": "BO"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "pl-1",
+  "country": "PL",
+  "sender": {
+   "name": "Anna Zielińska",
+   "email": "a.zielinska@zielona-farma.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nPozdrawiam serdecznie,\nAnna Zielińska\nKierownik sprzedaży\n\nZielona Farma Sp. z o.o.\nul. Polna 8/12\n61-812 Poznań\ntel. kom. 601 234 567\nNIP 779-00-11-222, KRS 0000123456"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nPozdrawiam serdecznie,\nAnna Zielińska\nKierownik sprzedaży\n\nZielona Farma Sp. z o.o.\nul. Polna 8/12\n61-812 Poznań\ntel. kom. 601 234 567\nNIP 779-00-11-222, KRS 0000123456"
+   }
+  ],
+  "expect": {
+   "title": "Kierownik sprzedaży",
+   "company": "Zielona Farma Sp. z o.o.",
+   "phones": [
+    {
+     "value": "+48601234567",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "ul. Polna 8/12, 61-812 Poznań",
+    "country": "PL",
+    "street": "ul. Polna",
+    "number": "8/12",
+    "postal": "61-812",
+    "city": "Poznań"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "br-1",
+  "country": "BR",
+  "sender": {
+   "name": "Rafael Moreira",
+   "email": "rafael@moreiradesign.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nAbraços,\n\nRafael Moreira\nDiretor de Arte | Moreira Design\nRua das Acácias, 250 - Sala 12\nPinheiros, São Paulo - SP, 05422-010\n(11) 98877-6655"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nAbraços,\n\nRafael Moreira\nDiretor de Arte | Moreira Design\nRua das Acácias, 250 - Sala 12\nPinheiros, São Paulo - SP, 05422-010\n(11) 98877-6655"
+   }
+  ],
+  "expect": {
+   "title": "Diretor de Arte",
+   "company": "Moreira Design",
+   "phones": [
+    {
+     "value": "+5511988776655",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Rua das Acácias, 250 - Sala 12, Pinheiros, São Paulo - SP, 05422-010",
+    "country": "BR",
+    "street": "Rua das Acácias",
+    "number": "250",
+    "postal": "05422-010",
+    "city": "São Paulo",
+    "region": "SP"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "jp-1",
+  "country": "JP",
+  "sender": {
+   "name": "佐藤 健",
+   "email": "sato@hoshi-kiki.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nよろしくお願いいたします。\n\n--------------------\n株式会社星機器\n営業部 課長 佐藤 健\n〒530-0001 大阪府大阪市北区梅田2-4-9\nTEL 06-6123-4567 FAX 06-6123-4568\n携帯 080-1234-5678\n--------------------"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nよろしくお願いいたします。\n\n--------------------\n株式会社星機器\n営業部 課長 佐藤 健\n〒530-0001 大阪府大阪市北区梅田2-4-9\nTEL 06-6123-4567 FAX 06-6123-4568\n携帯 080-1234-5678\n--------------------"
+   }
+  ],
+  "expect": {
+   "title": "課長",
+   "company": "株式会社星機器",
+   "phones": [
+    {
+     "value": "+81661234567",
+     "place": "work"
+    },
+    {
+     "value": "+818012345678",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "〒530-0001 大阪府大阪市北区梅田2-4-9",
+    "country": "JP",
+    "street": "北区梅田",
+    "number": "2-4-9",
+    "postal": "530-0001",
+    "city": "大阪市",
+    "region": "大阪府"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "ca-1",
+  "country": "CA",
+  "sender": {
+   "name": "Noémie Gagnon",
+   "email": "ngagnon@boreal-arpentage.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nNoémie Gagnon, a.-g.\nDirectrice de projet\nBoréal Arpentage inc.\n880, rue Saint-Joseph Est, bureau 300\nQuébec (QC) G1K 3B9\nTél. : 418 555-0190, poste 12"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nNoémie Gagnon, a.-g.\nDirectrice de projet\nBoréal Arpentage inc.\n880, rue Saint-Joseph Est, bureau 300\nQuébec (QC) G1K 3B9\nTél. : 418 555-0190, poste 12"
+   }
+  ],
+  "expect": {
+   "title": "Directrice de projet",
+   "company": "Boréal Arpentage inc.",
+   "phones": [
+    {
+     "value": "+14185550190",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "880, rue Saint-Joseph Est, bureau 300, Québec (QC) G1K 3B9",
+    "country": "CA",
+    "street": "rue Saint-Joseph Est",
+    "number": "880",
+    "postal": "G1K 3B9",
+    "city": "Québec",
+    "region": "QC"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "ie-1",
+  "country": "IE",
+  "sender": {
+   "name": "Ciarán Walsh",
+   "email": "ciaran@walshandco.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nRegards,\nCiarán Walsh\nSolicitor\nWalsh & Co\n14 Mount Street Upper, Dublin 2, D02 K8N4\n+353 1 555 0133 | +353 86 555 0144"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nRegards,\nCiarán Walsh\nSolicitor\nWalsh & Co\n14 Mount Street Upper, Dublin 2, D02 K8N4\n+353 1 555 0133 | +353 86 555 0144"
+   }
+  ],
+  "expect": {
+   "title": "Solicitor",
+   "company": "Walsh & Co",
+   "phones": [
+    {
+     "value": "+35315550133",
+     "place": "work"
+    },
+    {
+     "value": "+353865550144",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "14 Mount Street Upper, Dublin 2, D02 K8N4",
+    "country": "IE",
+    "street": "Mount Street Upper",
+    "number": "14",
+    "postal": "D02 K8N4",
+    "city": "Dublin 2"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "pt-1",
+  "country": "PT",
+  "sender": {
+   "name": "Inês Duarte",
+   "email": "ines.duarte@vinhasdosol.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nCom os melhores cumprimentos,\nInês Duarte\nGestora de Exportação\nVinhas do Sol, Lda.\nRua do Almada 112, 3.º Esq.\n4050-037 Porto, Portugal\n+351 912 000 111"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nCom os melhores cumprimentos,\nInês Duarte\nGestora de Exportação\nVinhas do Sol, Lda.\nRua do Almada 112, 3.º Esq.\n4050-037 Porto, Portugal\n+351 912 000 111"
+   }
+  ],
+  "expect": {
+   "title": "Gestora de Exportação",
+   "company": "Vinhas do Sol, Lda.",
+   "phones": [
+    {
+     "value": "+351912000111",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Rua do Almada 112, 3.º Esq., 4050-037 Porto, Portugal",
+    "country": "PT",
+    "street": "Rua do Almada",
+    "number": "112",
+    "postal": "4050-037",
+    "city": "Porto"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "se-1",
+  "country": "SE",
+  "sender": {
+   "name": "Erik Lindqvist",
+   "email": "erik.lindqvist@fjallteknik.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nMed vänlig hälsning\nErik Lindqvist\nServicechef\nFjällteknik AB\nStorgatan 5, 831 30 Östersund\nVäxel: 063-55 01 00\nMobil: 070-555 01 22\nfjallteknik.example"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nMed vänlig hälsning\nErik Lindqvist\nServicechef\nFjällteknik AB\nStorgatan 5, 831 30 Östersund\nVäxel: 063-55 01 00\nMobil: 070-555 01 22\nfjallteknik.example"
+   }
+  ],
+  "expect": {
+   "title": "Servicechef",
+   "company": "Fjällteknik AB",
+   "phones": [
+    {
+     "value": "+4663550100",
+     "place": "work"
+    },
+    {
+     "value": "+46705550122",
+     "place": "mobile"
+    }
+   ],
+   "website": "https://fjallteknik.example",
+   "address": {
+    "line": "Storgatan 5, 831 30 Östersund",
+    "country": "SE",
+    "street": "Storgatan",
+    "number": "5",
+    "postal": "831 30",
+    "city": "Östersund"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "ch-1",
+  "country": "CH",
+  "sender": {
+   "name": "Reto Ammann",
+   "email": "reto.ammann@ammann-uhren.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nFreundliche Grüsse\n\nReto Ammann\nInhaber\n\nAmmann Uhren AG\nBahnhofplatz 3\nCH-3011 Bern\n+41 31 555 01 20 (direkt)\n+41 79 555 01 21"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nFreundliche Grüsse\n\nReto Ammann\nInhaber\n\nAmmann Uhren AG\nBahnhofplatz 3\nCH-3011 Bern\n+41 31 555 01 20 (direkt)\n+41 79 555 01 21"
+   }
+  ],
+  "expect": {
+   "title": "Inhaber",
+   "company": "Ammann Uhren AG",
+   "phones": [
+    {
+     "value": "+41315550120",
+     "place": "work"
+    },
+    {
+     "value": "+41795550121",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Bahnhofplatz 3, CH-3011 Bern",
+    "country": "CH",
+    "street": "Bahnhofplatz",
+    "number": "3",
+    "postal": "3011",
+    "city": "Bern"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "kr-1",
+  "country": "KR",
+  "sender": {
+   "name": "김민수",
+   "email": "minsu.kim@haneul-soft.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\n감사합니다.\n\n김민수 과장\n하늘소프트(주) 개발팀\n서울특별시 강남구 테헤란로 152 (06236)\nT. 02-555-0101  M. 010-5555-0102"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\n감사합니다.\n\n김민수 과장\n하늘소프트(주) 개발팀\n서울특별시 강남구 테헤란로 152 (06236)\nT. 02-555-0101  M. 010-5555-0102"
+   }
+  ],
+  "expect": {
+   "title": "과장",
+   "company": "하늘소프트(주)",
+   "phones": [
+    {
+     "value": "+8225550101",
+     "place": "work"
+    },
+    {
+     "value": "+821055550102",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "서울특별시 강남구 테헤란로 152 (06236)",
+    "country": "KR",
+    "street": "테헤란로",
+    "number": "152",
+    "postal": "06236",
+    "city": "서울특별시"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "cn-1",
+  "country": "CN",
+  "sender": {
+   "name": "李娜",
+   "email": "lina@donghai-trade.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\n祝好\n\n李娜 | 采购经理\n东海贸易有限公司\n上海市浦东新区世纪大道88号 200120\n电话：+86 21 5555 0110\n手机：138 5555 0111"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\n祝好\n\n李娜 | 采购经理\n东海贸易有限公司\n上海市浦东新区世纪大道88号 200120\n电话：+86 21 5555 0110\n手机：138 5555 0111"
+   }
+  ],
+  "expect": {
+   "title": "采购经理",
+   "company": "东海贸易有限公司",
+   "phones": [
+    {
+     "value": "+862155550110",
+     "place": "work"
+    },
+    {
+     "value": "+8613855550111",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "上海市浦东新区世纪大道88号 200120",
+    "country": "CN",
+    "street": "世纪大道",
+    "number": "88",
+    "postal": "200120",
+    "city": "上海市"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "ru-1",
+  "country": "RU",
+  "sender": {
+   "name": "Ольга Соколова",
+   "email": "o.sokolova@volga-print.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nС уважением,\nОльга Соколова\nглавный бухгалтер\nООО «Волга Принт»\n443010, г. Самара, ул. Куйбышева, д. 95\nтел. 8 (846) 255-01-30, моб. +7 927 555-01-31"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nС уважением,\nОльга Соколова\nглавный бухгалтер\nООО «Волга Принт»\n443010, г. Самара, ул. Куйбышева, д. 95\nтел. 8 (846) 255-01-30, моб. +7 927 555-01-31"
+   }
+  ],
+  "expect": {
+   "title": "главный бухгалтер",
+   "company": "ООО «Волга Принт»",
+   "phones": [
+    {
+     "value": "+78462550130",
+     "place": "work"
+    },
+    {
+     "value": "+79275550131",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "443010, г. Самара, ул. Куйбышева, д. 95",
+    "country": "RU",
+    "street": "ул. Куйбышева",
+    "number": "95",
+    "postal": "443010",
+    "city": "Самара"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "in-1",
+  "country": "IN",
+  "sender": {
+   "name": "Arjun Mehta",
+   "email": "arjun.mehta@lotusgrid.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nWarm regards,\nArjun Mehta\nVP Engineering, LotusGrid Pvt. Ltd.\n4th Floor, Prestige Tower, 22 Residency Road, Bengaluru 560025, Karnataka, India\nMob: 98450 55501"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nWarm regards,\nArjun Mehta\nVP Engineering, LotusGrid Pvt. Ltd.\n4th Floor, Prestige Tower, 22 Residency Road, Bengaluru 560025, Karnataka, India\nMob: 98450 55501"
+   }
+  ],
+  "expect": {
+   "title": "VP Engineering",
+   "company": "LotusGrid Pvt. Ltd.",
+   "phones": [
+    {
+     "value": "+919845055501",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "4th Floor, Prestige Tower, 22 Residency Road, Bengaluru 560025, Karnataka, India",
+    "country": "IN",
+    "street": "Residency Road",
+    "number": "22",
+    "postal": "560025",
+    "city": "Bengaluru",
+    "region": "Karnataka"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "au-1",
+  "country": "AU",
+  "sender": {
+   "name": "Tom Hargreaves",
+   "email": "tom@coastalsurvey.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nCheers,\n\nTom Hargreaves\nOperations Manager\nCoastal Survey Pty Ltd\n7/55 Harbour Esplanade\nDocklands VIC 3008\n(03) 5550 1234 | 0491 570 156"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nCheers,\n\nTom Hargreaves\nOperations Manager\nCoastal Survey Pty Ltd\n7/55 Harbour Esplanade\nDocklands VIC 3008\n(03) 5550 1234 | 0491 570 156"
+   }
+  ],
+  "expect": {
+   "title": "Operations Manager",
+   "company": "Coastal Survey Pty Ltd",
+   "phones": [
+    {
+     "value": "+61355501234",
+     "place": "work"
+    },
+    {
+     "value": "+61491570156",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "7/55 Harbour Esplanade, Docklands VIC 3008",
+    "country": "AU",
+    "street": "Harbour Esplanade",
+    "number": "7/55",
+    "postal": "3008",
+    "city": "Docklands",
+    "region": "VIC"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "dk-1",
+  "country": "DK",
+  "sender": {
+   "name": "Mette Holm",
+   "email": "mette@holmkeramik.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nVenlig hilsen\nMette Holm\nHolm Keramik ApS\nNørregade 22, 2. sal, 8000 Aarhus C\nTlf. 86 55 01 10 / mobil 20 55 01 11\nCVR 12 34 56 78"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nVenlig hilsen\nMette Holm\nHolm Keramik ApS\nNørregade 22, 2. sal, 8000 Aarhus C\nTlf. 86 55 01 10 / mobil 20 55 01 11\nCVR 12 34 56 78"
+   }
+  ],
+  "expect": {
+   "company": "Holm Keramik ApS",
+   "phones": [
+    {
+     "value": "+4586550110",
+     "place": "work"
+    },
+    {
+     "value": "+4520550111",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Nørregade 22, 2. sal, 8000 Aarhus C",
+    "country": "DK",
+    "street": "Nørregade",
+    "number": "22",
+    "postal": "8000",
+    "city": "Aarhus C"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "at-1",
+  "country": "AT",
+  "sender": {
+   "name": "Mag. Eva Huber",
+   "email": "huber@huber-recht.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nMag. Eva Huber\nRechtsanwältin\nHuber Rechtsanwälte OG\nMariahilfer Straße 88/2/10, 1070 Wien\n+43 1 555 01 40\n+43 664 5550141"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nMag. Eva Huber\nRechtsanwältin\nHuber Rechtsanwälte OG\nMariahilfer Straße 88/2/10, 1070 Wien\n+43 1 555 01 40\n+43 664 5550141"
+   }
+  ],
+  "expect": {
+   "title": "Rechtsanwältin",
+   "company": "Huber Rechtsanwälte OG",
+   "phones": [
+    {
+     "value": "+4315550140",
+     "place": "work"
+    },
+    {
+     "value": "+436645550141",
+     "place": "mobile"
+    }
+   ],
+   "address": {
+    "line": "Mariahilfer Straße 88/2/10, 1070 Wien",
+    "country": "AT",
+    "street": "Mariahilfer Straße",
+    "number": "88/2/10",
+    "postal": "1070",
+    "city": "Wien"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "be-2",
+  "country": "BE",
+  "sender": {
+   "name": "Jan Willems",
+   "email": "jan@willems-group.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nKim Peeters\nAssistente van Jan Willems\nWillems Group\n+32 475 55 01 02"
+   }
+  ],
+  "expect": {},
+  "trap": "assistant"
+ },
+ {
+  "id": "us-2",
+  "country": "US",
+  "sender": {
+   "name": "Dana Ortiz",
+   "email": "dana.ortiz@larkfield.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Fwd: Quote",
+    "thread": "t1",
+    "body": "See below, looks fine to me.\nDana\n\n---------- Forwarded message ---------\nFrom: Rick Stone <rick@stonepaving.example>\nDate: Mon, Dec 7, 2026 at 9:12 AM\nSubject: Quote\nTo: Dana Ortiz <dana.ortiz@larkfield.example>\n\nHere is the quote.\n\nRick Stone\nOwner, Stone Paving\n(303) 555-0188"
+   }
+  ],
+  "expect": {},
+  "trap": "forwarded"
+ },
+ {
+  "id": "fr-2",
+  "country": "FR",
+  "sender": {
+   "name": "Hugo Lambert",
+   "email": "hugo.lambert@verger-bio.example"
+  },
+  "mails": [
+   {
+    "days_ago": 1,
+    "subject": "Re: Livraison",
+    "thread": "t1",
+    "body": "Ok pour mardi.\n\nEnvoyé de mon iPhone\n\nLe lun. 7 déc. 2026 à 10:02, Zoé Petit <zoe@petit.example> a écrit :\n> Bonjour Hugo,\n> Mardi ?\n> Zoé Petit\n> 06 99 88 77 66"
+   },
+   {
+    "days_ago": 3,
+    "subject": "Prix",
+    "thread": "t2",
+    "body": "Bonjour,\n\nVoici les prix.\n\nHugo Lambert\nChef de culture\nVerger Bio\n06 55 50 10 20"
+   },
+   {
+    "days_ago": 40,
+    "subject": "Salon",
+    "thread": "t3",
+    "body": "À bientôt !\n\nHugo Lambert\nOuvrier agricole\nVerger Bio\n06 55 50 10 19"
+   }
+  ],
+  "expect": {
+   "title": "Chef de culture",
+   "company": "Verger Bio",
+   "phones": [
+    {
+     "value": "+33655501020",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "reply short"
+ },
+ {
+  "id": "nl-2",
+  "country": "NL",
+  "sender": {
+   "name": "Sanne Bos",
+   "email": "sanne@bosadvies.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nSanne Bos\nAdviseur bij Bos Advies\n06 55 50 12 13\n\nKom naar onze open dag op 14 januari in De Hallen, Hannie Dankbaarpassage 47, 1053 RT Amsterdam! Bel 020 555 01 60 om je in te schrijven."
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nSanne Bos\nAdviseur bij Bos Advies\n06 55 50 12 13\n\nKom naar onze open dag op 14 januari in De Hallen, Hannie Dankbaarpassage 47, 1053 RT Amsterdam! Bel 020 555 01 60 om je in te schrijven."
+   }
+  ],
+  "expect": {
+   "title": "Adviseur",
+   "company": "Bos Advies",
+   "phones": [
+    {
+     "value": "+31655501213",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "event banner"
+ },
+ {
+  "id": "de-2",
+  "country": "DE",
+  "sender": {
+   "name": "Jonas Keller",
+   "email": "jonas.keller@kellerbau.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Hallo,\n\nBitte ruf den Elektriker an: Herr Vogt, 0172 5550999.\n\nJonas"
+   }
+  ],
+  "expect": {},
+  "trap": "number in text"
+ },
+ {
+  "id": "it-2",
+  "country": "IT",
+  "sender": {
+   "name": "Giulia Conti",
+   "email": "giulia.conti@freemail.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nGiulia\n\nGiulia Conti\n347 5550182\nBonifico: IBAN IT60 X054 2811 1010 0000 0123 456, BIC BLOPIT22"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nGiulia\n\nGiulia Conti\n347 5550182\nBonifico: IBAN IT60 X054 2811 1010 0000 0123 456, BIC BLOPIT22"
+   }
+  ],
+  "expect": {
+   "phones": [
+    {
+     "value": "+393475550182",
+     "place": "mobile"
+    }
+   ]
+  },
+  "trap": "bank"
+ },
+ {
+  "id": "gb-2",
+  "country": "GB",
+  "sender": {
+   "name": "Oliver Grant",
+   "email": "oliver@grantpartners.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nOliver Grant\nPartner\nGrant & Partners LLP\nLondon: 20 Fleet Street, London EC4Y 1AA, +44 20 7946 0101\nEdinburgh: 5 Queen Street, Edinburgh EH2 1JE, +44 131 496 0102"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nOliver Grant\nPartner\nGrant & Partners LLP\nLondon: 20 Fleet Street, London EC4Y 1AA, +44 20 7946 0101\nEdinburgh: 5 Queen Street, Edinburgh EH2 1JE, +44 131 496 0102"
+   }
+  ],
+  "expect": {
+   "title": "Partner",
+   "company": "Grant & Partners LLP",
+   "phones": [
+    {
+     "value": "+442079460101",
+     "place": "work"
+    },
+    {
+     "value": "+441314960102",
+     "place": "work"
+    }
+   ],
+   "address": [
+    {
+     "line": "20 Fleet Street, London EC4Y 1AA",
+     "country": "GB",
+     "street": "Fleet Street",
+     "number": "20",
+     "postal": "EC4Y 1AA",
+     "city": "London"
+    },
+    {
+     "line": "5 Queen Street, Edinburgh EH2 1JE",
+     "country": "GB",
+     "street": "Queen Street",
+     "number": "5",
+     "postal": "EH2 1JE",
+     "city": "Edinburgh"
+    }
+   ]
+  },
+  "trap": "two offices"
+ },
+ {
+  "id": "es-2",
+  "country": "ES",
+  "sender": {
+   "name": "Marta Vidal",
+   "email": "marta.vidal@puertoverde.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nDiego Santos\nJefe de compras\nPuerto Verde S.A.\n+34 600 555 010"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nDiego Santos\nJefe de compras\nPuerto Verde S.A.\n+34 600 555 010"
+   }
+  ],
+  "expect": {},
+  "trap": "colleague"
+ },
+ {
+  "id": "us-3",
+  "country": "US",
+  "sender": {
+   "name": "",
+   "email": "kelly.nguyen@brightpath.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nKelly Nguyen, MSW\nProgram Director\nBrightpath\nhttps://www.brightpath.example/team?utm=x\n800.555.0199 x204"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nKelly Nguyen, MSW\nProgram Director\nBrightpath\nhttps://www.brightpath.example/team?utm=x\n800.555.0199 x204"
+   }
+  ],
+  "expect": {
+   "title": "Program Director",
+   "company": "Brightpath",
+   "phones": [
+    {
+     "value": "+18005550199",
+     "place": "work"
+    }
+   ],
+   "website": "https://www.brightpath.example"
+  },
+  "trap": null
+ },
+ {
+  "id": "pl-2",
+  "country": "PL",
+  "sender": {
+   "name": "Piotr Nowak",
+   "email": "piotr@nowak-serwis.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nPiotr\n\nWysłane z iPhone'a"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nPiotr\n\nWysłane z iPhone'a"
+   }
+  ],
+  "expect": {},
+  "trap": "no signature"
+ },
+ {
+  "id": "br-2",
+  "country": "BR",
+  "sender": {
+   "name": "Camila Prado",
+   "email": "camila@pradoalimentos.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nAtt,\nCAMILA PRADO\nAnalista Financeiro\nPrado Alimentos Ltda | CNPJ 12.345.678/0001-90\nTel: (41) 3355-0110 Ramal 22\nBanco 341 Ag 1234 C/C 56789-0"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nAtt,\nCAMILA PRADO\nAnalista Financeiro\nPrado Alimentos Ltda | CNPJ 12.345.678/0001-90\nTel: (41) 3355-0110 Ramal 22\nBanco 341 Ag 1234 C/C 56789-0"
+   }
+  ],
+  "expect": {
+   "title": "Analista Financeiro",
+   "company": "Prado Alimentos Ltda",
+   "phones": [
+    {
+     "value": "+554133550110",
+     "place": "work"
+    }
+   ]
+  },
+  "trap": "bank"
+ },
+ {
+  "id": "nl-3",
+  "country": "NL",
+  "sender": {
+   "name": "Bas Hendriks",
+   "email": "bas@hendriks-fietsen.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nBas\n\nHendriks Fietsen\nLangestraat 9, 3811 AA Amersfoort\n033 555 01 70"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nBas\n\nHendriks Fietsen\nLangestraat 9, 3811 AA Amersfoort\n033 555 01 70"
+   }
+  ],
+  "expect": {
+   "company": "Hendriks Fietsen",
+   "phones": [
+    {
+     "value": "+31335550170",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "Langestraat 9, 3811 AA Amersfoort",
+    "country": "NL",
+    "street": "Langestraat",
+    "number": "9",
+    "postal": "3811 AA",
+    "city": "Amersfoort"
+   }
+  },
+  "trap": "first name"
+ },
+ {
+  "id": "de-3",
+  "country": "DE",
+  "sender": {
+   "name": "Weber, Sabine",
+   "email": "s.weber@weber-logistik.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nWeber Logistik GmbH\n\ni.A. Sabine Weber\nDisposition\nIndustriestr. 40 | 70565 Stuttgart\nTelefon 0711/555-0180\nTelefax 0711/555-0189"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nWeber Logistik GmbH\n\ni.A. Sabine Weber\nDisposition\nIndustriestr. 40 | 70565 Stuttgart\nTelefon 0711/555-0180\nTelefax 0711/555-0189"
+   }
+  ],
+  "expect": {
+   "company": "Weber Logistik GmbH",
+   "phones": [
+    {
+     "value": "+497115550180",
+     "place": "work"
+    }
+   ],
+   "address": {
+    "line": "Industriestr. 40, 70565 Stuttgart",
+    "country": "DE",
+    "street": "Industriestr.",
+    "number": "40",
+    "postal": "70565",
+    "city": "Stuttgart"
+   }
+  },
+  "trap": null
+ },
+ {
+  "id": "gb-3",
+  "country": "GB",
+  "sender": {
+   "name": "Accounts - Fenwick",
+   "email": "t.fenwick@fenwickjoinery.example"
+  },
+  "mails": [
+   {
+    "days_ago": 2,
+    "subject": "Re: planning",
+    "thread": "t1",
+    "body": "Thanks for the update, that works for us.\n\nKind regards\nTom Fenwick\nFinance Manager\nFenwick Joinery\n\nWe have moved! From 1 January find us at The Old Mill, Bridge Road, Leeds LS2 7XX.\nWinner, Regional Joiner of the Year 2025\nTel 0113 496 0190"
+   },
+   {
+    "days_ago": 9,
+    "subject": "Numbers",
+    "thread": "t2",
+    "body": "Hi,\n\nCould you send the numbers before Friday?\n\nKind regards\nTom Fenwick\nFinance Manager\nFenwick Joinery\n\nWe have moved! From 1 January find us at The Old Mill, Bridge Road, Leeds LS2 7XX.\nWinner, Regional Joiner of the Year 2025\nTel 0113 496 0190"
+   }
+  ],
+  "expect": {
+   "title": "Finance Manager",
+   "company": "Fenwick Joinery",
+   "phones": [
+    {
+     "value": "+441134960190",
+     "place": "work"
+    }
+   ]
+  },
+  "trap": "moved banner"
+ }
+]

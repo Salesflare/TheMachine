@@ -1,0 +1,91 @@
+[
+ {
+  "domain": "ijsselhof-makelaars.example",
+  "members": [
+   "nl-75",
+   "nl-76",
+   "nl-77"
+  ],
+  "expect": {
+   "website": "https://www.ijsselhof-makelaars.example",
+   "phones": [
+    {
+     "value": "0575 740 263",
+     "place": "work"
+    }
+   ],
+   "addresses": [
+    {
+     "line": "Hanzepoortweg 16, 7201 DN Zutphen",
+     "street": "Hanzepoortweg",
+     "number": "16",
+     "postal": "7201 DN",
+     "city": "Zutphen",
+     "seen_for": [
+      "nl-75",
+      "nl-76",
+      "nl-77"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "domain": "kern-messtechnik.example",
+  "members": [
+   "de-75",
+   "de-76"
+  ],
+  "expect": {
+   "website": "https://www.kern-messtechnik.example",
+   "phones": [
+    {
+     "value": "0561 9207 340",
+     "place": "work"
+    }
+   ],
+   "addresses": [
+    {
+     "line": "Fuldaschleife 50, 34117 Kassel",
+     "street": "Fuldaschleife",
+     "number": "50",
+     "postal": "34117",
+     "city": "Kassel",
+     "seen_for": [
+      "de-75",
+      "de-76"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "domain": "solent-chandlery.example",
+  "members": [
+   "gb-75",
+   "gb-76"
+  ],
+  "expect": {
+   "website": "https://www.solent-chandlery.example",
+   "phones": [
+    {
+     "value": "023 8049 6310",
+     "place": "work"
+    }
+   ],
+   "addresses": [
+    {
+     "line": "Unit 2, 70 Oyster Quay, Southampton SO14 3FE",
+     "street": "Oyster Quay",
+     "number": "70",
+     "postal": "SO14 3FE",
+     "city": "Southampton",
+     "seen_for": [
+      "gb-75",
+      "gb-76"
+     ]
+    }
+   ]
+  }
+ }
+]

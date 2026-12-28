@@ -15,7 +15,7 @@ from machine import chat_files
 from machine.search import embeddings
 from machine.sources import enrichment
 from machine import error_feed
-from machine.people import fact_sort, fact_ties
+from machine.people import fact_sort, fact_ties, signature_details
 from machine.sources import google_api
 from machine.learning import facts_once
 from machine.learning import history_untie
@@ -883,6 +883,14 @@ class WorkersApp:
         LOG.info('%s status=%s asked=%s found=%s', pass_.__name__, found.get('error') or 'ok', state['asked'], found)
         return found
 
+    def signatures_step(self):
+        """Reads some signatures (machine/people/signature_details.py), or, switched off, takes away what they gave, a few people a write."""
+        with self.store.connect() as db:
+            if not signature_details.on(db, self.config):
+                signature_details.clear(db)
+                return False
+        return not backup.RUNNING.locked() and self.fact_ties_step(signature_details, 'signatures')
+
     def openclaw_records_step(self):
         """OpenClaw's own skills and the jobs routine_imports does not take, kept read-only as records, at most once a
         day (machine/routines/openclaw_records.py). Plain code, no model turn. A pass that fails is tried again the next day."""
@@ -927,6 +935,7 @@ class WorkersApp:
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
             if feature_flags.on(self.config, fact_sort.FLAG):
                 self.fact_ties_step(fact_sort, 'facts-sorted')  # the facts on people's pages: all once, then the new ones, once a day at most
+            self.signatures_step()  # contact details from the signatures under people's mails (machine/people/signature_details.py)
             self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)

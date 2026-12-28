@@ -42,6 +42,8 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'email-signatures', 'date': '2026-12-28', 'weight': 1, 'flag': 'signatures', 'service': 'messages', 'title': 'Details from email signatures',
+     'text': 'Titles, phone numbers and addresses from people’s own signatures are now on their page. What colleagues share is on their organization’s.', 'art': 'profile'},
     {'id': 'known-about-tidy', 'date': '2026-12-28', 'weight': 1, 'flag': 'people_facts_sorted', 'title': 'What I know about someone, tidier',
      'text': 'On someone’s page, allergies and diets now come first and doubles are gone. If two facts can’t both be true, one press says which is right.', 'art': 'profile'},
     {'id': 'chat-plans', 'date': '2026-12-28', 'weight': 2, 'flag': 'chat_plans', 'service': 'calendar', 'title': 'Plans from your chats',
