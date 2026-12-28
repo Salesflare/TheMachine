@@ -141,7 +141,7 @@ try{
     return {rows:new Set(tabs.map(b=>Math.round(b.getBoundingClientRect().top))).size,cut:tabs.filter(b=>b.scrollWidth>b.clientWidth+1||b.getBoundingClientRect().right>innerWidth-15).length,wide:document.documentElement.scrollWidth>innerWidth}},words);await shot('tabs-'+lang);assert.deepEqual(fits,{rows:2,cut:0,wide:false},lang)}
   await page.evaluate(()=>puDraw());await press(page.getByText('Show all 13'));assert.equal(await inNorth.count(),13);
   await press(line('subs','Morning Paper').locator('.pu-t'));const pays=line('subs','Morning Paper').getByLabel('Paid by');assert.deepEqual(await pays.locator('option').allInnerTexts(),['Bluebird','Northwind','Personal']);await toView(pays);await shot('payer');
-  await pays.selectOption('work:Bluebird');await page.locator('#toast',{hasText:'Moved to Bluebird'}).waitFor();assert.deepEqual([posts.findLast(p=>p.op==='payer').to],['work:Bluebird']);data=household();await open();
+  await pays.selectOption('work:Bluebird');await page.locator('#toast',{hasText:'Moved to Bluebird'}).waitFor();assert.deepEqual([posts.findLast(p=>p.op==='payer').payer],['work:Bluebird']);data=household();await open();
   // a subscription: what it costs and when, Keep or Cancel, and a cancel that only shows the way out
   await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));const film=line('subs','Streamly').locator('.pu-in'),filmText=(await film.innerText()).replace(/\s+/g,' ');
   for(const part of['Price €9.99 a month','New price Goes up to €12.99 on Feb 1','A year €119.88 worked out','Next charge Tue, Jan 5 worked out','Payments Dec 5 €9.99','Keep','Cancel it','Not right'])assert.ok(filmText.includes(part),part+' in '+filmText);assert.ok(!filmText.includes('Emails'),'a payment’s receipt stands once');

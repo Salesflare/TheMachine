@@ -54,7 +54,7 @@ class Payers(unittest.TestCase):
         self.paid(35, account='north', period='month')
         self.read()
         row = self.groups()[1]['Nimbus']
-        got = self.ask('payer', id=row['id'], to='personal')
+        got = self.ask('payer', id=row['id'], payer='personal')
         self.assertEqual(self.groups()[1]['Nimbus']['payer'], 'personal')
         (kept,) = self.contracts()
         self.assertEqual(kept['side'], 'personal', 'also for whoever reads the row elsewhere')
@@ -69,12 +69,12 @@ class Payers(unittest.TestCase):
         self.paid(5, period='month')
         self.read()
         with self.assertRaises(ValueError):
-            self.ask('payer', id=self.groups()[1]['Nimbus']['id'], to='work:Elsewhere')
+            self.ask('payer', id=self.groups()[1]['Nimbus']['id'], payer='work:Elsewhere')
 
     def test_the_company_name_is_not_kept_in_the_open(self):
         self.paid(5, period='month')
         self.read()
-        self.ask('payer', id=self.groups()[1]['Nimbus']['id'], to='work:Bluebird')
+        self.ask('payer', id=self.groups()[1]['Nimbus']['id'], payer='work:Bluebird')
         with self.store.connect() as db:
             self.assertFalse([tuple(r) for r in db.execute("SELECT name,value FROM admin_state WHERE name||value LIKE '%bluebird%' OR name||value LIKE '%nimbus%'")])
 
