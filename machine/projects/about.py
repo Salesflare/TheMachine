@@ -91,10 +91,10 @@ def _facts(db, node):
     if not (_table(db, 'facts') and _table(db, 'fact_about')):
         return []
     has_end = graph._has_column(db, 'facts', 'valid_until')
-    current = "AND (f.valid_until IS NULL OR f.valid_until >= date('now'))" if has_end else ''
+    current = "AND (f.valid_until IS NULL OR f.valid_until >= ?)" if has_end else ''
     return [{**dict(r), 'text': accounts.masked(r['text'])} for r in db.execute(f"SELECT f.id,f.text,f.suggestion_id FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' {current} "
                       "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id=?) "
-                      'ORDER BY f.created_at DESC LIMIT 8', (node,)).fetchall()]
+                      'ORDER BY f.created_at DESC LIMIT 8', (*([timeutil.today().isoformat()] if has_end else []), node)).fetchall()]
 
 
 def _promises(db, event_ids):

@@ -235,7 +235,7 @@ class StoreReader:
         (others were merged into it): ended (past their end day, retired or not yet), merged into another or
         moved into a skill, a writing style or a record (HISTORY). One the owner forgot has no merged_into: never here,
         nor are those merged into it (forgetting a condensed fact forgets what it said)."""
-        today = timeutil.clock().date().isoformat()
+        today = timeutil.today().isoformat()
         with self.store.connect() as db:
             rows = [dict(r) for r in db.execute("SELECT * FROM facts WHERE kind IN ('fact','draft') AND ((removed_at IS NOT NULL AND merged_into IS NOT NULL) "
                                                 'OR (removed_at IS NULL AND valid_until IS NOT NULL AND valid_until<?)) ORDER BY created_at,id', (today,))]
