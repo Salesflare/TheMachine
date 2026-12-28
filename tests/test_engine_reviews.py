@@ -386,7 +386,7 @@ class Reviews(test_own_loop.Base):
         self.assertEqual(int(said.split('}', 1)[0]), kinds.TOLD)
 
     def test_which_kinds_must_end(self):
-        self.assertEqual({name: kind.told for name, kind in kinds.KINDS.items() if kind.must_end}, {'review': kinds.TOLD, 'preparation': 1, 'page': 1, 'connector': 2})
+        self.assertEqual({name: kind.told for name, kind in kinds.KINDS.items() if kind.must_end}, {'review': kinds.TOLD, 'preparation': 1, 'page': 1, 'pagemaker': 1, 'connector': 2})
         self.assertTrue(all(kind.ends_with for kind in kinds.KINDS.values() if kind.must_end))
 
     def test_stopped_for_its_time(self):
