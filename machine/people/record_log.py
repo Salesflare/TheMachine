@@ -190,7 +190,7 @@ def recent(db, row, limit=LIMIT):
         return []
     info = _json(row['info'], {})
     # its ids as one JSON list, bound to each json_each(?): every query stays a fixed string
-    ids = json.dumps(list(dict.fromkeys([row['id'], *(info.get('identifiers') or [])])))
+    ids = json.dumps(list(dict.fromkeys([row['id'], *(info.get('identifiers') or []), *(info.get('aliases') or [])])))
     out, wanted = [], set()
     steps = [lambda: _facts(db, ids, out), lambda: _ai(db, row['id'], out)]
     if row['kind'] == 'person':

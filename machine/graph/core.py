@@ -1920,7 +1920,7 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
     out = {'you_promised': [], 'they_promised': [], 'cards': [], 'known': []}
     row = db.execute("SELECT kind,name,info FROM graph_nodes WHERE id=?", (node_id,)).fetchone()
     project = row if row and row['kind'] == 'project' else None
-    ids = list(dict.fromkeys([node_id, *((json.loads(row['info'] or '{}').get('identifiers') or []) if row else [])]))
+    ids = person_summary.identifiers(db, node_id)
     on_node = 'SELECT 1 FROM json_each({}) j CROSS JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=?'
     try:
         elses = graph_promises.of_others(db, node_id)

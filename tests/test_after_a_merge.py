@@ -1,0 +1,97 @@
+"""What the owner said about someone or a company still holds once two records are one: it was kept under an id that is no
+record of its own any more (machine/people/fact_links.py now_ids, machine/graph/core.py join_edits)."""
+import json
+import unittest
+
+import test_doubles
+import test_people_around
+import timeutil
+from machine.app import review_facts
+from machine.graph import core as graph
+from machine.learning import team_learnings
+from machine.people import crm, fact_links, record_log
+from machine.store import facts as fact_store
+
+HOME, WORK = 'email:' + test_doubles.HOME, 'email:' + test_doubles.WORK
+
+
+class AfterAMerge(unittest.TestCase):
+    setUp, fresh, mail, build, build_, two, companies = (vars(test_doubles.Doubles)[n] for n in ('setUp', 'fresh', 'mail', 'build', 'build_', 'two', 'companies'))
+
+    def merge(self):
+        """The same person twice, joined: (the id that is left, the one that is gone)."""
+        with self.store.connect() as db:
+            graph.merge(db, HOME, WORK, True, timeutil.stamp(), 'owner')
+        self.build()
+        with self.store.connect() as db:
+            left = {r[0] for r in db.execute('SELECT id FROM graph_nodes WHERE id IN (?,?)', (HOME, WORK))}
+        self.assertEqual(len(left), 1)
+        return left.pop(), None
+
+    def gone(self):
+        """The id a merge of the two takes away, found on a Machine of its own."""
+        self.two()
+        self.build()
+        gone = ({HOME, WORK} - {self.merge()[0]}).pop()
+        self.fresh()
+        self.two()
+        self.build()
+        return gone
+
+    def tell(self, node, text):
+        return self.store.fact_add(node, text)['id']
+
+    def test_a_personal_fact_stays_out_of_work_and_keeps_its_name(self):
+        gone = self.gone()
+        fact = self.tell(gone, 'Allergic to nuts and shellfish')
+        accounts = self.config['accounts']
+        self.merge()
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_nodes SET info=json_set(info,'$.side','personal') WHERE kind='person'")
+            f = {'id': fact, 'text': 'Allergic to nuts and shellfish', 'kind': 'fact', 'side': None, 'not_private': 1, 'suggestion_id': None}
+            fact_store.with_about(db, [f])
+            self.assertEqual([len(fact_store.area_facts(db, [dict(f)], area, accounts)) for area in ('work', 'personal')], [0, 1])
+            self.assertEqual(fact_links.unnamed(f['text'], f['about'], fact_links.records(db, f['about'])), 'Ann Lee')
+
+    def test_learning_the_review_and_the_page_still_know_whom_it_is_about(self):
+        gone = self.gone()
+        fact = self.tell(gone, 'Wants invoices as a PDF')
+        left = self.merge()[0]
+        self.assertEqual([f['about'] for f in self.store.learned() if f['id'] == fact], [[{'id': left, 'name': 'Ann Lee'}]])
+        with self.store.connect() as db:
+            on = [r[0] for r in db.execute('SELECT event_id FROM graph_events WHERE node_id=?', (left,))]
+            self.assertEqual(review_facts.about_waiting(db, on), {fact})
+            self.assertEqual([f['id'] for f in graph.open_between(db, left)['known']], [fact])
+        # Not about them, from Learning: off their page too
+        self.assertTrue(self.store.fact_unlink(fact, left)['general'])
+        self.assertEqual([f['about'] for f in self.store.learned() if f['id'] == fact], [[]])
+
+    def test_it_is_never_a_learning_about_no_one(self):
+        gone = self.gone()
+        self.tell(gone, 'Is going through a difficult time at home')
+        self.merge()
+        with self.store.connect() as db:
+            self.assertEqual(team_learnings._rows(db, team_learnings._TAUGHT_FACTS[team_learnings._fact_form(db)], (10,)), [])
+
+    def test_a_companys_facts_go_along_to_the_one_it_is_part_of(self):
+        self.companies()
+        alias, target = 'org:glx.example', 'org:globex.example'
+        fact = self.tell(alias, 'Pays its invoices within 60 days')
+        with self.store.connect() as db:
+            crm.merge_orgs(db, alias, target)
+        self.build()
+        with self.store.connect() as db:
+            self.assertEqual([f['id'] for f in graph.open_between(db, target)['known']], [fact])
+            row = db.execute('SELECT * FROM graph_nodes WHERE id=?', (target,)).fetchone()
+            self.assertIn(fact, [c.get('fact') for c in record_log.recent(db, row)])
+        self.assertEqual([f['about'] for f in self.store.learned() if f['id'] == fact], [[{'id': target, 'name': 'Globex'}]])
+        with self.store.connect() as db:  # split off: its own again
+            crm.split_org(db, alias)
+        self.build()
+        with self.store.connect() as db:
+            self.assertEqual([f['id'] for f in graph.open_between(db, alias)['known']], [fact])
+            self.assertNotIn('known', graph.open_between(db, target))
+
+
+if __name__ == '__main__':
+    unittest.main()

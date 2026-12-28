@@ -24,6 +24,9 @@ link_named_all one time for the facts already there, which leaves one entry unde
 later save of the same fact."""
 import functools
 import json
+import sqlite3
+
+from machine.store import graph_identifiers
 
 BY = 'name'            # fact_about.by for a link read from the fact's words
 EDGE = '.,;:!?()[]{}"“”‘’\'«»'
@@ -167,9 +170,40 @@ def known(db, names, value):
     return next(iter(have)) if len(have) == 1 else None
 
 
+def now_ids(db, node_ids):
+    """{id: the record it is in the Graph now}, without those that are none. A fact keeps the id its record had when it was
+    told: since a merge that is one of a person's other ids, or an organization that is part of another."""
+    from machine.people import crm  # it imports the Graph
+    asked = {str(i) for i in node_ids}
+    there = lambda ids: {r[0] for r in db.execute('SELECT id FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),))}  # noqa: E731
+    out = {i: i for i in there(asked)}
+    left = asked - set(out)
+    if not left:
+        return out
+    out.update((identifier, node) for node, identifier in sorted(graph_identifiers.having(db, sorted(left)), reverse=True))
+    try:
+        part_of = {i: crm.canonical(db, i) for i in left if i.startswith('org:')}
+    except sqlite3.OperationalError:  # a bare graph without merged organizations
+        part_of = {}
+    have = there(set(part_of.values()))
+    out.update((i, node) for i, node in part_of.items() if node in have)
+    return out
+
+
+def every_id(db, node_ids):
+    """These records' ids with the other ones each is known under (now_ids the other way round)."""
+    out = dict.fromkeys(node_ids)
+    for (info,) in db.execute('SELECT info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(list(out)),)).fetchall():
+        info = json.loads(info or '{}')
+        out.update(dict.fromkeys(str(i) for i in [*(info.get('identifiers') or ()), *(info.get('aliases') or ())]))
+    return list(out)
+
+
 def records(db, node_ids):
-    """{node id: {'name', 'kind', 'side'}} for the records facts are about. side: a person's, work or personal."""
-    ids, out = sorted(node_ids), {}
+    """{node id: {'name', 'kind', 'side'}} for the records facts are about, each under the id asked for, also one that is
+    part of another by now (now_ids). side: a person's, work or personal."""
+    now, out = now_ids(db, node_ids), {}
+    ids = sorted(set(now.values()))
     for at in range(0, len(ids), 500):
         part = ids[at:at + 500]
         for r in db.execute('SELECT id,kind,name,info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(part),)):
@@ -178,7 +212,7 @@ def records(db, node_ids):
             except (ValueError, AttributeError):
                 side = None
             out[r['id']] = {'name': ' '.join(str(r['name'] or '').replace('<<<', '').replace('>>>', '').split()), 'kind': r['kind'], 'side': side}
-    return out
+    return {i: out[node] for i, node in now.items() if node in out}
 
 
 def on_side(about, who, area):
@@ -219,7 +253,7 @@ def todo_records(db, suggestion_id):
         try:
             info = json.loads(r['info'] or '{}')
             out.update(str(i) for i in info.get('identifiers') or ())
-            out.update([str(info['org'])] if info.get('org') else [])
+            out.update(every_id(db, [str(info['org'])]) if info.get('org') else [])
         except (ValueError, AttributeError):
             continue
     return out

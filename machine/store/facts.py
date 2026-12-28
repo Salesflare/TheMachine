@@ -1111,8 +1111,7 @@ class FactsStore:
             db.execute('BEGIN IMMEDIATE')
             if not db.execute('SELECT 1 FROM facts WHERE id=?', (int(fact_id),)).fetchone():
                 raise ValueError('Unknown fact')
-            node = db.execute('SELECT id,info FROM graph_nodes WHERE id=?', (str(node_id),)).fetchone()
-            ids = list(dict.fromkeys([str(node_id), *((json.loads(node['info'] or '{}').get('identifiers') or []) if node else [])]))
+            ids = fact_links.every_id(db, [str(node_id)])
             db.executemany("INSERT INTO fact_about(fact_id,node_id,by,created_at,removed_at) VALUES(?,?,'owner',?,?) "
                            "ON CONFLICT(fact_id,node_id) DO UPDATE SET removed_at=excluded.removed_at,by='owner' WHERE removed_at IS NULL",
                            [(int(fact_id), i, now(), now()) for i in ids])
@@ -1186,8 +1185,7 @@ class FactsStore:
     def person_account(self, node_id, fact_id):
         """The whole account number behind a masked one on this record's page, for Copy."""
         with self.connect() as db:
-            node = db.execute('SELECT info FROM graph_nodes WHERE id=?', (str(node_id),)).fetchone()
-            ids = [str(node_id), *((json.loads(node['info'] or '{}').get('identifiers') or []) if node else [])]
+            ids = fact_links.every_id(db, [str(node_id)])
             row = db.execute("SELECT f.text,a.part FROM facts f JOIN fact_about a ON a.fact_id=f.id AND a.removed_at IS NULL WHERE f.id=? AND f.removed_at IS NULL "
                              'AND a.node_id IN (SELECT value FROM json_each(?))', (int(fact_id), json.dumps(ids))).fetchone()
         found = row and accounts.number(row['text'], row['part'] == accounts.PART)
@@ -1610,8 +1608,10 @@ class FactsStore:
             last = db.execute("SELECT max(offered_at) FROM edits_offered WHERE edit_id LIKE 'condense:%'").fetchone()[0]
             facts = [dict(r) for r in db.execute('SELECT id,kind,fact_kind,valid_until,text,created_at,source,kept_at FROM facts WHERE removed_at IS NULL ORDER BY kind,id')]
             about = {}
-            for r in db.execute('SELECT a.fact_id,coalesce(n.name,a.node_id) name FROM fact_about a LEFT JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL'):
-                about.setdefault(r['fact_id'], []).append(r['name'])
+            tied = db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL').fetchall()
+            who = fact_links.records(db, {r['node_id'] for r in tied})
+            for r in tied:
+                about.setdefault(r['fact_id'], []).append(who[r['node_id']]['name'] if r['node_id'] in who else r['node_id'])
             if len(facts) < least or (last and (max(f['created_at'] for f in facts) <= last or
                                                 dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(last) < dt.timedelta(hours=every_hours))):
                 return ''

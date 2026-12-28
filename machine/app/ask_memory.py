@@ -111,7 +111,7 @@ def _on(db, nodes):
     orgs = [n for n in nodes if str(n).startswith('org:')]
     if orgs:
         nodes += [r[0] for r in db.execute("SELECT a FROM graph_links WHERE kind='member' AND b IN (SELECT value FROM json_each(?))", (json.dumps(orgs),))]
-    return list(dict.fromkeys(nodes))
+    return fact_links.every_id(db, nodes)  # what was told about someone before a merge is under the id they had then
 
 
 def _in_area(db, node, accounts):

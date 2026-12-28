@@ -329,6 +329,7 @@ def for_review(app, limit=None):
                 return ''
             marks = ','.join('?' for _ in signals)
             nodes = {r[0] for r in db.execute(f'SELECT DISTINCT node_id FROM graph_events WHERE probable=0 AND event_id IN ({marks})', signals)}
+            nodes = set(fact_links.every_id(db, sorted(nodes)))
             text = ' '.join(r[0] or '' for r in db.execute(f'SELECT title FROM events WHERE id IN ({marks})', signals))
             found, names, asked, close = find(db, nodes, text, signals, embeddings.settings(app.config))
             found = matches(db, found, nodes, names, asked, close)
