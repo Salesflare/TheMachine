@@ -19,6 +19,7 @@ from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_fixes
 from machine.people import crm_import
+from machine.people import departures
 from machine.graph import doc_links, doc_meaning, doubles
 from machine.search import attachment_passages, embeddings, languages, word_ranking
 from machine.search.embeddings import RELATED_ASKED, related_query
@@ -402,7 +403,7 @@ class GraphActionsApp:
                'graph_warmup': 'graph_warmup_action', 'graph_same': 'graph_same_action',
                'graph_same_all': 'graph_same_all_action', 'graph_show_person': 'graph_show_person_action', 'person_invite_draft': 'person_invite_draft_action', 'graph_person_delete': 'graph_person_delete_action',
                'graph_person_org': 'graph_person_org_action', 'graph_relation': 'graph_relation_action',
-               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'graph_people_check': 'graph_people_check', 'doc_meaning_counts': 'doc_meaning_counts', 'board_save': 'board_action',
+               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'graph_people_check': 'graph_people_check', 'doc_meaning_counts': 'doc_meaning_counts', 'departure_counts': 'departure_counts', 'board_save': 'board_action',
                'board_delete': 'board_action', 'board_dismiss': 'board_action',
                'project_visibility': 'project_visibility_action', 'project_save': 'project_action',
                'project_outcome': 'project_action', 'project_archive': 'project_action',
@@ -594,6 +595,10 @@ class GraphActionsApp:
         """What became of the documents looked at by meaning, and why: numbers only, to judge `docs_by_meaning` by (doc_meaning.counts)."""
         with self.store.connect() as db:
             return doc_meaning.counts(db, self.config)
+
+    def departure_counts(self, name, args, owner_dashboard=False):
+        """How many automatic replies the last year has and what those that were read say: numbers only (machine/people/departures.py)."""
+        return departures.counts(self.store.connect, self.config)
 
     def graph_find(self, query, cursor=0, limit=30, kind=''):
         """The Graph's search, a page at a time: every person, organization and project that matches, strongest first;

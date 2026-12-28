@@ -1515,6 +1515,22 @@ company, phone numbers, website, LinkedIn link and address (`machine/people/sign
   compares fingerprints, by code. Not during a backup or in the fleet's busy hours. An answer that isn't as asked is tried three times.
 - **`signature_reads`** says who is next and holds the fingerprint read last, no text. Switched off, what signatures gave goes within some minutes to hours.
 
+### Automatic replies
+
+With `departures` on (off by default, and only with `detail_sources` on), the automatic reply someone's address sends can say that they left their
+organization (`machine/people/departures.py`).
+
+- **Whose:** the automatic replies of the last year from people in the Graph, told by their headers. Never a mailing, a shared inbox,
+  a delivery report or your own.
+- **Reading it:** the background model reads each different reply once, in any language: left, away, or something else. A holiday, a leave, another role or a new
+  address is not leaving. "Left" counts only with the sentence that says so, which code finds back in the reply. Who to write to instead,
+  and a last day, count only where they stand in it.
+- **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
+  reply says they are only away, and when the message is deleted. It never makes a to-do.
+- **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.
+- **How many there are:** `assistant raw departure_counts`, numbers only, also before you turn it on.
+- **How often it is right:** `evals/automatic-replies/README.md`.
+
 ### Where it shows
 
 People rows (photo or initials, and job title), their page (title, place, their local time, phone, LinkedIn, X, website,

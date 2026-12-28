@@ -108,6 +108,7 @@ LEFT_OUT = {
         'graph_due', 'graph_person', 'graph_find', 'graph_who_due', 'graph_about', 'graph_noted', 'graph_touched', 'graph_kept', 'graph_left', 'graph_lists'},
     'what kind of work each job title is, for a page\'s counts (machine/graph/positions.py): read again from the titles': {'title_groups'},
     'whose email signature was read last, by its fingerprint (machine/people/signature_details.py): read again from the mail': {'signature_reads'},
+    'which automatic replies say that someone left (machine/people/departures.py): read again from the mail': {'departure_reads'},
     'the ids of a JSON list as rows, an index rebuilt from the list (machine/store/list_refs.py)': {
         'ref_suggestion_events', 'ref_suggestion_accounts', 'ref_analysis_events', 'ref_card_use_events',
         'ref_board_backfill_ask_events', 'ref_graph_unnamed_events'},
