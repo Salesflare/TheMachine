@@ -17,6 +17,7 @@ from machine import message_seal
 from machine.chat_stores import signal_store
 from machine.export import moving
 import onboarding
+import portable
 from machine.app import graph_actions
 from machine.export import home as home_export
 from test_backup import LEE, NOW, Machine
@@ -209,6 +210,23 @@ class Stops(Machine):
         self.assertFalse(self.new_config.exists())
         shutil.rmtree(self.new / 'workspace/signal')
         self.assertEqual(self.restore(self.key)['applied']['people'], 0)
+
+    def test_what_a_killed_restore_had_opened_goes_at_the_next_one(self):
+        self.new.mkdir()
+        left, own = self.new / '.data.restore-killed', self.new / '.data.restore-with-own-files'
+        for work in (left, own):
+            (work / 'restored/export').mkdir(parents=True)
+            (work / 'restored/export/events.sqlite').write_text('opened messages')
+            (work / 'password').write_text('the repository password')
+        (own / 'aside').mkdir()
+        (own / 'aside/USER.md').write_text('mine')
+        running = self.new / '.data.restore-running'
+        running.mkdir()
+        with open(running / backup.LOCK_NAME, 'w') as handle:
+            portable.lock(handle, blocking=False)
+            self.restore(self.key)
+        self.assertEqual(sorted(p.name for p in self.new.glob('.data.restore-*')), [running.name, own.name])
+        self.assertEqual([p.name for p in own.rglob('*') if p.is_file() and p.name != backup.LOCK_NAME], ['USER.md'])
 
     def test_the_owners_own_pending_export_stays_when_a_restore_is_refused(self):
         self.new_config = self.new / 'data/config.json'

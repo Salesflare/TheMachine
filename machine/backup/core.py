@@ -1576,6 +1576,23 @@ def _take_back(data, before, placed, place=None):
     moving.take_back(data, before, placed, place)
 
 
+def _clear_restores(data):
+    """What a restore that was killed left next to the data folder goes: the messages it had opened, the snapshot, the
+    repository's password. Its copies of files that were here before (`before`, `aside`) stay, for the owner. Not one that runs."""
+    for work in [p for p in data.parent.iterdir() if p.name.startswith(f'.{data.name}.restore-') and p.is_dir()]:
+        with open(work / LOCK_NAME, 'a') as handle:
+            try:
+                portable.lock(handle, blocking=False)
+            except BlockingIOError:
+                continue
+            for path in list(work.iterdir()):
+                if path.name not in ('before', 'aside', LOCK_NAME):
+                    portable.shred_tree(path)
+            portable.unlock(handle)
+        if not any(p.is_file() for name in ('before', 'aside') for p in (work / name).rglob('*')):
+            portable.shred_tree(work)
+
+
 def restore(recovery_key, repository, config_path, snapshot=None, workspace=None, openclaw_home=None, binary='restic',
             now=None, home=None, cache_dir=None, env_file=None, earlier_key=None, restricted=False):
     """Put a snapshot back on a clean install with the recovery key only (its password and the message key both come
@@ -1597,6 +1614,8 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
     config_path = Path(config_path).expanduser()
     password = message_seal.repository_password(recovery_key)  # a typo is caught here, before anything is read
     data = config_path.parent
+    data.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _clear_restores(data)
     if moving.occupied(config_path):
         with contextlib.suppress(OSError, ValueError, AttributeError):  # one a stopped restore left: never imported without its journal
             if json.loads((moving._staged_dir(config_path) / 'staged.json').read_text()).get('source') == 'backup':
@@ -1604,10 +1623,10 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         raise BackupError(f'{data} already has connected sources, maybe from a restore a crash or power cut stopped half '
                           'way. A restore only goes onto a clean install: with the service stopped, move that folder '
                           'aside (keep it until the restore works), then restore again.')
-    data.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     work = Path(portable.private_dir(data.parent, f'.{data.name}.restore-'))
-    keep_work = False
+    keep_work, busy = False, open(work / LOCK_NAME, 'a')
     try:
+        portable.lock(busy, blocking=False)
         _write_private(work / 'password', password + '\n')
         restic = Restic(str(repository), work / 'password', binary, env_file, cache_dir)
         with contextlib.suppress(BackupError):  # a lock the lost computer left; the next line says what else is wrong
@@ -1721,5 +1740,6 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                 'applied': applied, 'restricted': limited, 'held': done.get('held') or {}, 'notes': done.get('notes') or [],
                 'reconnect': done.get('reconnect') or []}
     finally:
+        busy.close()
         if not keep_work:
             portable.shred_tree(work)
