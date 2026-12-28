@@ -113,6 +113,7 @@ Microsoft 365 and Outlook.com. `machine/sources/ms_graph.py` reads them through 
 - If a conversation scan reaches its 10-page limit before the last page, it stops with `outlook_conversation_scan_incomplete` without moving any messages.
 - Messages deleted for good, rather than moved to Deleted Items, are found by an hourly check (see [Deleted at the source](#deleted-at-the-source)).
 - Shared calendars sync by delta like the main one.
+- Outlook's delta calls a meeting outside the days read "removed" whenever it is changed there, deleted or not. A meeting kept from before those days therefore stays, also when it is deleted in Outlook later.
 
 **Signing in right after connecting:** Microsoft can refuse a new sign-in for a few minutes while it takes the permissions. A broker account whose `connected_at` is less than 15 minutes old retries with backoff (`microsoft_signin_pending`), and a broker that answers 503 or 429 is asked again after its `Retry-After` (`microsoft_broker_busy`). Later refusals show `microsoft_signin_expired` and retry every 3 hours, or as soon as you connect the account again.
 
@@ -147,7 +148,7 @@ Any mailbox a mail app reads over IMAP: iCloud, Yahoo, Fastmail, an internet pro
 
 Seven past and thirty future days, recurring events expanded, incremental sync token with a daily full refresh. A missing event is "unavailable", not "canceled". Context for email and preparation, not a reminder feed.
 
-An event keeps its title, times, status, description, location, organizer, guests (with their answers and booked rooms), Google's Meet link (`video`) and the files attached to the invite. Those files are links only (`attachments`: up to 10 of `{title, url, type}`, titles cut to 120 characters, http and https links only): The Machine never downloads or opens them. They show under **Files** in the meeting's details, the review sees them with the event, and a meeting's briefing gets their titles. They live on the event, so they go with it: a meeting canceled or deleted at its source loses them, like its description, in its row and its earlier readings, and Delete permanently takes the meeting. Google Calendar only: Outlook keeps an event's files behind a separate call per event (`/events/{id}/attachments`), so Outlook Calendar reads none.
+An event keeps its title, times, status, description, location, organizer, guests (with their answers and booked rooms), the link of its Google Meet or, from Outlook, Teams call (`video`) and the files attached to the invite. Those files are links only (`attachments`: up to 10 of `{title, url, type}`, titles cut to 120 characters, http and https links only): The Machine never downloads or opens them. They show under **Files** in the meeting's details, the review sees them with the event, and a meeting's briefing gets their titles. They live on the event, so they go with it: a meeting canceled or deleted at its source loses them, like its description, in its row and its earlier readings, and Delete permanently takes the meeting. Google Calendar only: Outlook keeps an event's files behind a separate call per event (`/events/{id}/attachments`), so Outlook Calendar reads none.
 
 ### Other calendars: iCloud, CalDAV, calendar links and Exchange Server
 
