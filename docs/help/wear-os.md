@@ -18,9 +18,17 @@ The watch never holds your Machine's address, cookies or credentials. Every requ
 3. Your to-dos arrive from your phone by themselves, without opening the phone app. Until the first ones come, the watch says **Updating…**.
 4. Optional: add the **Add a to-do** tile, the **Talk** tile, the **To-dos** tile, the **To-dos** watch face complication, and **The Machine** tile (the little Machine, below).
 
+## The main screen
+
+The watch opens on your to-dos. At the top is the little Machine with how many wait for you, **+** to add a to-do on its left and **Talk** on its right. Below them are your first five to-dos. Tap one to open it, or **All to-dos** for the rest.
+
+Further down are **Record meeting**, **Listen all day** if you turned it on, and **Use The Machine watch face** while your watch has another face.
+
+A recording or listening that's on has its own row at the very top, with a stop button. While you talk, **Talk** has a row there too: tap it to go back.
+
 ## Add a to-do by voice
 
-**Add a to-do** is the first button on the watch's main screen, and has its own tile. Press it and say what needs doing: the watch listens at once, and when you stop talking your Machine adds it as a to-do, as **New to-do** does in the app. **Added** shows its title. For a few minutes, **Undo** removes it as if never added. To type instead, press **Keyboard**. The first time, the watch asks for the microphone.
+**+** is at the top of the watch's main screen, and **Add a to-do** has its own tile. Press it and say what needs doing: the watch listens at once, and when you stop talking your Machine adds it as a to-do, as **New to-do** does in the app. **Added** shows its title. For a few minutes, **Undo** removes it as if never added. To type instead, press **Keyboard**. The first time, the watch asks for the microphone.
 
 Without your phone nearby, the watch keeps it and it goes to your Machine when your phone is back.
 
@@ -44,17 +52,25 @@ When another app opens The Machine, Talk waits for your tap on **Talk**.
 
 Open any to-do on the watch and tap **Talk** to talk about that to-do alone (up to 10 minutes; sidebar Talk lasts up to 30 minutes, with a last-minute countdown).
 
-Audio uses the watch mic and speaker, or connected Bluetooth earbuds when present, streaming through your paired Android phone. Talk over it to interrupt. The watch mic is on only while **Live** and unmuted, and audio is never stored. An ongoing activity keeps Talk going with the screen off, and saying goodbye ends it.
+Audio uses the watch mic and speaker, or connected Bluetooth earbuds when present, streaming through your paired Android phone. Talk over it to interrupt. The watch mic is on only during Talk and while unmuted, and audio is never stored. An ongoing activity keeps Talk going with the screen off, and saying goodbye ends it.
+
+Talk looks like a chat: what you said on the right, what The Machine said on the left, and a line for what it did, such as **Snoozed until Mon 9:00 AM** or **Draft to Sam is waiting**. Turn the crown or swipe to read back. **End** with the time is at the top, and the microphone at the bottom right mutes you. Swiping back to the main screen keeps Talk going.
+
+Can't speak? Press the keyboard at the bottom left and type. The Machine answers aloud. A typed "yes" never sends anything: while it asks whether to send, the watch says **Say yes aloud to send it.**
+
+With a to-do open, **Continue on phone** opens that to-do's chat on your phone.
+
+The words are only on the screen while you look: they're hidden when the screen dims, when the watch is locked or off your wrist, and they're gone when you close Talk. The watch never saves them.
 
 If the link to your phone drops for a moment, the watch shows **Reconnecting…** and picks the same Talk back up. If Talk is already open on your computer, the watch offers **End it and start here**.
 
 Sending by voice uses your Machine's same rules: the whole draft is read aloud (recipients, Cc, Bcc, subject, files and text), only a clear yes sends, **Undo** counts down on the watch screen and by voice, and too-long drafts wait for your phone or computer screen.
 
-The watch does not show drafts or mark them as seen. You can read drafts yourself on your phone or computer.
+The watch does not show drafts or mark them as seen: when one is read out, it only says **Read you the draft**. You can read drafts yourself on your phone or computer.
 
 ## To-dos on your wrist
 
-Add the **To-dos** complication to your watch face to see how many to-dos wait in **For you**: the same number **For you** shows in the app. Tap it to open the watch app. The **To-dos** tile shows the top 3 titles, and the watch app lists all of **For you** in the app's order. Asks from your Fleet, and any to-dos past the first 100, stay on your phone; the list ends with how many.
+Add the **To-dos** complication to your watch face to see how many to-dos wait in **For you**: the same number **For you** shows in the app. Tap it to open the watch app. The **To-dos** tile shows the top 3 titles, and **All to-dos** in the watch app lists all of **For you** in the app's order. Asks from your Fleet, and any to-dos past the first 100, stay on your phone; the list ends with how many.
 
 Tap any to-do to read its title, one-line summary and when it's due ("Due tomorrow", "Due Thu"), then tap **Talk**, **Mark done**, or **Snooze**. There is no direct Send button on the watch; sending happens only through Talk's readback and confirmation, or on your phone or computer.
 
@@ -70,7 +86,7 @@ On other watch faces, our complication is **To-dos**: the count of what needs yo
 
 ### The Machine watch face
 
-On Wear OS 6 the watch app brings its own watch face. It shows up in your watch face list when the app installs, but your face never changes unless you choose it. To use it, press **Use The Machine watch face** at the bottom of the watch app, or touch and hold your watch face and pick **The Machine**. Wear OS asks once whether the app may change your face; if you said no, pick it from the list instead.
+On Wear OS 6 the watch app brings its own watch face. It shows up in your watch face list when the app installs, but your face never changes unless you choose it. To use it, press **Use The Machine watch face** at the bottom of the watch app's main screen, or touch and hold your watch face and pick **The Machine**. Wear OS asks once whether the app may change your face; if you said no, pick it from the list instead.
 
 The button only shows while the face isn't yours yet.
 
@@ -102,7 +118,7 @@ Audio is deleted from both the watch and the phone as soon as your Machine confi
 
 An experiment, off unless you turn it on yourself with `"wear_listen_all_day": true` in your Machine's `config.json`. It isn't offered anywhere else. Then the watch's main screen shows **Listen all day**.
 
-While it listens, **Listening all day** is first on the main screen, with a red dot, and the watch face shows its ongoing icon. One tap pauses it and turns the mic off. **Stop listening** ends it.
+While it listens, **Listening all day** has a row at the top of the main screen, with a red dot, and the watch face shows its ongoing icon. One tap pauses it and turns the mic off. The stop button beside it ends it, as does **Stop listening** further down, which also says since when it's on. During **Talk** it shows at the top too.
 
 The watch keeps only voice: sound with the pitch of someone talking, a pitch that moves as a voice's does. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine. A piece during a calendar meeting joins that meeting's notes.
 

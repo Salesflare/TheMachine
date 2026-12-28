@@ -80,6 +80,8 @@ ENTRIES = [
      'text': 'On a company’s page you now see whom you know there. If that’s nobody, you see who could introduce you.', 'art': 'profile'},
     {'id': 'doubles-merge', 'date': '2026-12-28', 'weight': 1, 'flag': 'people_doubles', 'title': 'Doubles merge themselves',
      'text': 'When two contacts are certainly the same person, I make them one. Undo on their page puts everything back where it was.', 'art': 'profile'},
+    {'id': 'watch-todos-first', 'date': '2026-12-28', 'weight': 1, 'title': 'Your watch, to-dos first',
+     'text': 'The watch app opens on your to-dos, and Talk is now a chat you can read back. Can’t speak? Type, and I answer aloud.', 'art': 'wrist'},
     {'id': 'known-about-tidy', 'date': '2026-12-28', 'weight': 1, 'flag': 'people_facts_sorted', 'title': 'What I know about someone, tidier',
      'text': 'On someone’s page, allergies and diets now come first and doubles are gone. If two facts can’t both be true, one press says which is right.', 'art': 'profile'},
     {'id': 'ask-from-connected-ai', 'date': '2026-12-28', 'weight': 2, 'title': 'Ask me from Claude or ChatGPT',
