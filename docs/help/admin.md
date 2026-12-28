@@ -3,7 +3,7 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, what is under warranty, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/manuals.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
 **Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
@@ -21,6 +21,10 @@ Your Machine finds the orders, invoices, receipts, parcels and warranties in you
 Press a line to see what is known about it and which email says it. Its files open from there too.
 
 At first your Machine reads the past year a little at a time, the last two months first. On your own ChatGPT plan that takes a day or two, on Included AI a few weeks. The page says how far it came and when the rest is there.
+
+## Manuals
+
+Open something you bought and press **Find the manual**. Your Machine searches the web once, with only the name of the thing, and links the manual when it finds it on the maker's own site. The link stays with the purchase. When it isn't sure, it says so. It never looks for manuals by itself, and only offers it for things with a model name in the email.
 
 ## Subscriptions
 

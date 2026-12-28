@@ -9,8 +9,8 @@ import time
 
 from connectors import shop as shop_connector
 import i18n
-from machine import feature_flags, kinds, locale_prefs
-from machine.admin import find, late, lines, pace, page, papers, rows, shop, sieve, subs
+from machine import feature_flags, kinds, locale_prefs, openclaw_cli
+from machine.admin import find, late, lines, manuals, pace, page, papers, rows, shop, sieve, subs
 from machine.config import LOG
 from machine.learning import memory_use
 from machine.owner_error import OwnerError
@@ -39,6 +39,52 @@ class AdminApp:
         if not owner_dashboard or not self.admin_on():
             raise OwnerError('Admin is off on this Machine.')
         return page.act(self, args, now())
+
+    def admin_manual(self, row_id, n, stamp, wait=False):
+        """The page's Find the manual for the nth thing of a purchase: {'looking'} while its search runs in a thread of its own
+        (wait: the page asks again), then {'done'} with the purchase as it is now, or {'missing': why}: no search can run."""
+        looks = self.__dict__.setdefault('admin_looks', {})
+        with self.store.connect() as db:
+            item = manuals.item_of(db, row_id, n)
+        if not item:
+            raise ValueError(row_id)
+        key = (row_id, item['name'])
+        if looks.get(key) == 'looking':
+            return {'looking': True}
+        if key in looks:
+            said = looks.pop(key)
+            return {'missing': said} if said else {'done': True, 'manual': item.get('manual')}
+        if wait or not manuals.asks(item, stamp):
+            return {'done': True, 'manual': item.get('manual')}
+        if self.template('discover').discover_missing():  # no web search on this Machine, or Look up work contacts is off
+            return {'missing': 'search'}
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if not manuals.reserve(db, stamp):
+                return {'missing': 'today'}
+        looks[key] = 'looking'
+        threading.Thread(target=self.admin_manual_look, args=(row_id, item, stamp, key), name='admin-manual', daemon=True).start()
+        return {'looking': True}
+
+    def admin_manual_look(self, row_id, item, stamp, key):
+        said = 'search'
+        try:
+            got = self.template('discover').discover_search(manuals.query(item))
+            if got is not None:  # None: the search itself failed, so nothing is known
+                peek = getattr(self, 'admin_page_there', None)  # tests: (url) -> where it ends
+                found = next((m for m in manuals.best(item, got)[:manuals.TRIED] if manuals.there(item, m['url'], *([peek] if peek else ()))), None)
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    refs = manuals.keep(db, row_id, item, found, stamp)
+                if refs:
+                    page.again(self, refs, stamp[:10])
+                said = ''
+        except openclaw_cli.SlotBusy:
+            said = 'busy'
+        except (sqlite3.Error, OSError, ValueError, KeyError, TypeError) as error:
+            LOG.warning('admin manual error=%s', type(error).__name__)
+        finally:
+            self.admin_looks[key] = said
 
     def admin_late(self, today):
         """The to-do for a parcel that is late, quiet, and closing it by itself."""
