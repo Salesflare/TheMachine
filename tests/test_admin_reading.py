@@ -2,11 +2,13 @@
 by side, never past a limit, and truthful about how far it is. Made-up mail and a stand-in model; nothing leaves the test."""
 import datetime as dt
 import json
+import re
 import threading
 import time
 import unittest
 from unittest import mock
 
+from machine import timing
 from machine.admin import pace, page, papers, sieve
 from machine.app import admin_reading
 from tests import test_admin
@@ -161,7 +163,7 @@ class Reading(unittest.TestCase):
             sieve.collect(db, sieve.look(db, '2025-05-16'), NOW)
             sieve.collect(db, sieve.look(db, '2025-05-16'), NOW)
             db.execute('UPDATE admin_queue SET sure=2')
-            said = lambda **more: pace.note(db, NOW, '2025-05-16', **more) or json.loads(papers.state(db, 'reading'))  # noqa: E731
+            said = lambda **more: pace.note(db, NOW, pace.look(db, '2025-05-16'), **more) or json.loads(papers.state(db, 'reading'))  # noqa: E731
             at = lambda x: dt.datetime.fromisoformat(x['by'])  # noqa: E731
             now = dt.datetime.fromisoformat(NOW)
             self.assertEqual(at(said(fast=True, rate=4)) - now, dt.timedelta(minutes=30))  # two calls
@@ -170,8 +172,39 @@ class Reading(unittest.TestCase):
             self.assertEqual(at(said(fast=True, rate=4)).date(), now.date() + dt.timedelta(days=1))
             db.execute('UPDATE admin_queue SET done_at=?', (NOW,))
             papers.state(db, 'bottom', '1')
-            self.assertIsNone(pace.note(db, NOW, '2025-05-16', True))
+            self.assertIsNone(pace.note(db, NOW, pace.look(db, '2025-05-16'), True))
             self.assertEqual(papers.state(db, 'reading'), '')
+
+    def test_no_round_reads_the_mailbox_while_it_holds_the_database(self):
+        """A count over all messages took 41 seconds inside a write on a large Machine, and everything else that writes waited."""
+        self.orders(12, on='2026-03-02')
+        plans, plain_execute = set(), timing.StoreConnection.execute
+
+        def execute(db, sql, parameters=()):
+            if db.in_transaction and ' events' in sql and sql.lstrip()[:6].upper() in ('SELECT', 'WITH R', 'INSERT', 'UPDATE', 'DELETE'):
+                for row in plain_execute(db, 'EXPLAIN QUERY PLAN ' + sql, parameters).fetchall():
+                    plans.add((row[3], ' '.join(sql.split())))
+            return plain_execute(db, sql, parameters)
+
+        with mock.patch.object(timing.StoreConnection, 'execute', execute):
+            for _ in range(3):
+                self.step()
+        wide = [p for p in plans if re.search(r'(SCAN|SEARCH) (events|e)\b', p[0]) and not re.search(r'\((rowid|id|INTEGER PRIMARY KEY)=\?\)|rowid=\?', p[0])]
+        self.assertEqual(wide, [])
+
+    def test_the_mail_still_to_look_at_is_counted_once_and_from_an_index(self):
+        self.orders(40, on='2026-03-02')
+        with self.store.connect() as db:
+            papers.state(db, 'bottom', '41')
+            self.assertEqual(pace._unlooked(db, '2025-05-16', 41), '41 40')
+            papers.state(db, 'unlooked', '41 40')
+            self.assertEqual(pace._unlooked(db, '2025-05-16', 30), '41 40')  # its share is near enough
+            self.assertEqual(pace.look(db, '2025-05-16')['left'], 40)
+            papers.state(db, 'bottom', '30')
+            self.assertAlmostEqual(pace.look(db, '2025-05-16')['left'], 40 * 30 / 41)
+            self.assertEqual(pace._unlooked(db, '2025-05-16', 11), '11 10')  # half way: counted again
+            plan = ' '.join(r[3] for r in db.execute('EXPLAIN QUERY PLAN SELECT count(*) FROM events INDEXED BY events_account_time WHERE account_id=? AND occurred_at>=? AND id<?', ('a', 'b', 1)))
+            self.assertIn('COVERING INDEX events_account_time', plan)
 
 
 if __name__ == '__main__':

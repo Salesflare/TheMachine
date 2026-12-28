@@ -225,12 +225,18 @@ def update(db, scanned):
         _put(db, row)
 
 
-def seed(db):
-    """Once: what the routine's to-dos listed before Admin was there, the oldest first. In a write transaction."""
+def before(db):
+    """What the routine's to-dos listed before Admin was there, or None once seed() has it. Outside a write: no index finds these."""
     if papers.state(db, 'subs'):
+        return None
+    return [first_pass.meta(r) for r in db.execute('SELECT metadata FROM events WHERE kind=? AND deleted=0 ORDER BY id DESC LIMIT ?', (subscriptions.KIND, SEEDED))]
+
+
+def seed(db, held):
+    """Once: what before() found, the oldest first. In a write transaction."""
+    if held is None or papers.state(db, 'subs'):
         return
     papers.state(db, 'subs', 'done')
-    held = [first_pass.meta(r) for r in db.execute('SELECT metadata FROM events WHERE kind=? AND deleted=0 ORDER BY id DESC LIMIT ?', (subscriptions.KIND, SEEDED))]
     want = ('key', 'name', 'amount', 'currency', 'period', 'next', 'event', 'account', 'area')
     feed(db, [r for m in reversed(held) for r in m.get('rows') or () if isinstance(r, dict) and all(r.get(k) for k in want)])
 

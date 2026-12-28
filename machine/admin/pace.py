@@ -15,6 +15,9 @@ WEEK_USED = 75     # percent of the plan's week, by the plan's own word: above i
 FAST, SLOW = 60, 4  # calls an hour, until the real pace is known
 A_CALL = 4000      # tokens a call takes, until ENOUGH of them have said so themselves
 ENOUGH = 20
+# every account there are messages of, one seek each
+ACCOUNTS = ('WITH RECURSIVE a(id) AS (SELECT min(account_id) FROM events UNION ALL SELECT (SELECT min(account_id) FROM events WHERE account_id>a.id) FROM a WHERE a.id IS NOT NULL) '
+            'SELECT id FROM a WHERE id IS NOT NULL')
 AHEAD = 0.005      # calls a message takes that wasn't looked at yet, both kinds together
 
 
@@ -39,27 +42,41 @@ def week_full(config, usage, now_s=None):
     return None
 
 
-def _unlooked(db, since):
-    """How many messages of these months weren't looked at yet, counted again only when the look went on."""
-    bottom = papers.state(db, 'bottom') or '0'
-    at, _, n = papers.state(db, 'unlooked').partition(' ')
-    if at != bottom:
-        n = db.execute('SELECT count(*) FROM events WHERE id<? AND occurred_at>=? AND deleted=0', (int(bottom), since)).fetchone()[0] if int(bottom) > 1 else 0
-        papers.state(db, 'unlooked', f'{bottom} {n}')
-    return int(n)
+def _unlooked(db, since, bottom):
+    """'<where the look stood> <how many messages of these months were below it>'. Counted from an index alone, and again only when
+    the look has come half way: in between its share is near enough for a day and an hour."""
+    held = papers.state(db, 'unlooked')
+    at = int(held.partition(' ')[0] or 0)
+    if bottom <= 1 or bottom <= at <= bottom * 2:
+        return held
+    n = 0
+    for (account,) in db.execute(ACCOUNTS):
+        n += db.execute('SELECT count(*) FROM events INDEXED BY events_account_time WHERE account_id=? AND occurred_at>=? AND id<?', (account, since, bottom)).fetchone()[0]
+    return f'{bottom} {n}'
 
 
-def note(db, stamp, since, fast, rate=None, paused=False):
-    """What the page says of the first reading, worked out now (page.reading reads it): the day everything after is read, when the
-    rest will be, and whether it waits for the plan. In a write transaction."""
+def look(db, since):
+    """What note() goes by, or None when all is read. Outside a write: over a large mailbox that isn't in memory yet these take long."""
     if not papers._held_left(db):
+        return None
+    bottom = int(papers.state(db, 'bottom') or 0)
+    reads = db.execute('SELECT count(*) FROM admin_queue WHERE done_at IS NULL AND sure>0 AND tries<?', (papers.TRIES,)).fetchone()[0]
+    counted = _unlooked(db, since, bottom)
+    at, _, n = counted.partition(' ')
+    return {'reads': reads, 'open': sieve.open_lines(db), 'counted': counted, 'left': int(n) * bottom / int(at) if n and bottom > 1 else 0}
+
+
+def note(db, stamp, seen, fast, rate=None, paused=False):
+    """What the page says of the first reading, worked out now (page.reading reads it): the day everything after is read, when the
+    rest will be, and whether it waits for the plan. seen: look(). In a write transaction."""
+    if not seen:
         return papers.forget(db, 'reading')
     if rate:
         papers.state(db, 'rate', f'{rate:.1f}')
     rate = float(papers.state(db, 'rate') or 0) if fast else 0
-    reads = db.execute('SELECT count(*) FROM admin_queue WHERE done_at IS NULL AND sure>0 AND tries<?', (papers.TRIES,)).fetchone()[0]
-    back, lines = sieve.open_lines(db)
-    calls = -(-reads // papers.MAILS) + -(-lines // sieve.ASK_LINES) + _unlooked(db, since) * AHEAD
+    papers.state(db, 'unlooked', seen['counted'])
+    back, lines = seen['open']
+    calls = -(-seen['reads'] // papers.MAILS) + -(-lines // sieve.ASK_LINES) + seen['left'] * AHEAD
     hours = calls / max(rate or (FAST if fast else SLOW), 1)
     day = papers.PLAN_TOKENS_DAY if fast else papers.HELD_TOKENS_DAY
     done, used = map(int, (papers.state(db, 'all') or '0 0').split())
