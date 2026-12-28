@@ -58,6 +58,7 @@ from machine.sources.gmail import machine_notice, MAIL_KINDS
 from machine.store.review import bulk_kind, own_message, review_view
 from machine.store.views import address_names
 from machine.text import clamp
+from machine.timing import graph_built, phase
 from machine.web.handler import event_glance
 from machine.meetings import meeting_notes
 from machine.learning import alert_rules
@@ -600,13 +601,15 @@ class GraphActionsApp:
         kind (person, org, project): that kind before the others."""
         offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit), 50))
         with self.store.connect() as db:
-            marks = self.graph_fleet_marks(db)
-            with word_ranking.stoppable(db):  # reads every name: stops when typed over
+            with phase('search_fleet'):
+                marks = self.graph_fleet_marks(db)
+            with phase('search_names'), word_ranking.stoppable(db):  # reads every name: stops when typed over
                 hits = graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind)
             hits, found = labels.first(db, query, hits), []
-            for r in hits[offset:offset + limit]:
-                word_ranking.look()
-                found.append(graph.node_view(r, graph.neighbours(db, r['id'], 6)))
+            with phase('search_links'):
+                for r in hits[offset:offset + limit]:
+                    word_ranking.look()
+                    found.append(graph.node_view(r, graph.neighbours(db, r['id'], 6)))
             if not offset and self.about_you_match(db, query):  # the owner's own address or name: About you, first
                 found.insert(0, {'id': graph.ME, 'kind': graph.ME, 'name': graph.ABOUT_YOU, 'links': []})
             return graph.with_fleet(db, {'found': found, 'next': str(offset + limit) if len(hits) > offset + limit else None}, marks)
@@ -874,7 +877,10 @@ class GraphActionsApp:
         builds = self.__dict__.setdefault('graph_builds', set())
         builds.add(here)
         try:
-            return self._graph_build(lock_last, apart, keep)
+            summary = self._graph_build(lock_last, apart, keep)
+            if not (summary or {}).get('skipped'):
+                graph_built()
+            return summary
         finally:
             builds.discard(here)
 

@@ -7,7 +7,7 @@ const {chromium}=await import('./browser.mjs');
 // searches is the newest, and one that was stopped and typed again is asked again: never "Nothing found." or an error.
 const dashboard=await dashboardPage();
 const person=name=>({id:'email:'+name+'@client.example',kind:'person',name,strength:1,last_at:new Date().toISOString().slice(0,10),signals:2,ids:[],links:[],edited:[],joined:[]});
-const asked=[];let stopRobin;const robinStopped=new Promise(ok=>stopRobin=ok);
+const asked=[];let stopRobin;const robinStopped=new Promise(ok=>stopRobin=ok);let stopWren;const wrenStopped=new Promise(ok=>stopWren=ok);
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
@@ -15,6 +15,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
  if(url.pathname==='/api/graph/list'){res.end(JSON.stringify({items:[],next:null,total:0}));return}
  if(url.searchParams.get('q')){const q=url.searchParams.get('q'),turn=url.searchParams.get('turn');asked.push({path:url.pathname,q,turn});
   if(url.pathname!=='/api/graph'){res.end(JSON.stringify(url.pathname==='/api/events'?[]:url.pathname==='/api/inbox'?{names:[],messages:[]}:{cards:[],next:null}));return}
+  if(q==='wren'&&asked.filter(a=>a.q===q).length===1){await wrenStopped;res.statusCode=409;res.end('{"error":"Typed over"}');return}
   if(q==='robin'&&asked.filter(a=>a.q===q).length===1){await robinStopped;res.statusCode=409;res.end('{"error":"Typed over"}');return}
   res.end(JSON.stringify({found:[person(q)],next:null}));return}
  if(url.pathname==='/api/graph'){res.end(JSON.stringify({list_counts:{people:2,quiet:0,new:0,work:0,personal:0,orgs:0,warmup:0,projects:0,projects_done:0},counts:{},
@@ -43,6 +44,15 @@ try{
  asked.length=0;await page.keyboard.press('Control+k');await page.fill('#pal-q','vale');
  await until(()=>['/api/graph','/api/cards/done','/api/events'].every(p=>asked.some(a=>a.path===p)),'the window searches');
  assert.equal(new Set(asked.map(a=>a.turn)).size,1);assert.match(asked[0].turn,/^[a-z0-9]{6,20}\.\d+$/);assert.notEqual(asked[0].turn.split('.')[0],turns[0][0]);
+ await page.keyboard.press('Escape');
+ // A dialog's picker (who a new to-do is about): the same, on a turn of its own
+ asked.length=0;await page.evaluate(()=>{ncOpen();ncPick('about')});await page.fill('#nc-find','wren');await until(()=>has('wren'),'the picker asks');
+ await page.fill('#nc-find','wren h');await until(()=>has('wren h'),'and asks again');await page.fill('#nc-find','wren');
+ const said=[];await page.exposeFunction('pickerSaid',x=>said.push(x));
+ await page.evaluate(()=>{new MutationObserver(()=>pickerSaid(document.querySelector('#nc-hits').textContent)).observe(document.querySelector('#nc-hits'),{childList:true,subtree:true})});
+ stopWren();await until(async()=>(await page.locator('#nc-hits').textContent()).trim().startsWith('wren')&&asked.filter(a=>a.q==='wren').length===2,'the picker finds them');
+ assert.ok(!said.some(x=>x.includes('Nobody')),'a stopped search never says nobody');
+ const own=asked.map(a=>a.turn.split('.'));assert.equal(new Set(own.map(t=>t[0])).size,1);assert.ok(own[0][0].endsWith('p'));assert.deepEqual(own.map(t=>+t[1]),[...own.map(t=>+t[1])].sort((x,y)=>x-y));
  await context.close();
  assert.deepEqual(errors,[]);
  console.log('typed over search dashboard ok');

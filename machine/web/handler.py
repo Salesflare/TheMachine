@@ -50,7 +50,7 @@ from machine.store import card_explanations, decision_rows, message_view
 from machine.store.review import own_message
 from machine.store.views import DONE_FIRST
 from machine.text import ATTACHMENT_INLINE, code_text, encoded, shown_body
-from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, phase, sizes, slow_page, view_is, waited
+from machine.timing import _REQUEST_TIMING, SLOW_REQUEST_SECONDS, aside, close_kept, core_wait, first_since, phase, sizes, slow_page, view_is, waited
 from machine.web import comments
 from machine.web import graph_page
 from machine.web import status_delta
@@ -222,6 +222,11 @@ def record_word(node):
     return {'org': 'org', 'project': 'project'}.get(node.partition(':')[0], 'person')
 
 
+def list_word(name):
+    """'list_people' and the like for the slow-request line; a name that is none of the Graph's lists is only 'list'."""
+    return f'list_{name}' if name in graph.PAGED or name in ('warmup', 'hidden_senders') else 'list'
+
+
 def extension_size(request, most):
     """The size of a browser extension's request over the owner's sign-in (its own Origin; never a web page's), or None
     once it was refused."""
@@ -301,6 +306,8 @@ def make_handler(app):
             if self.started is None or timing is None:
                 return
             total = time.monotonic() - self.started - timing.get('waited', 0)  # a wait on purpose is not slowness
+            view = timing.get('view')
+            first = first_since(view) if view and (getattr(self, 'path', '') or '').startswith('/api/graph') else ''
             embed_pace.answered(urllib.parse.urlsplit(getattr(self, 'path', '') or '').path, total)
             if total < SLOW_REQUEST_SECONDS:
                 if line := slow_page(timing, total):
@@ -309,8 +316,8 @@ def make_handler(app):
             path = urllib.parse.urlsplit(getattr(self, 'path', '') or '').path[:80]
             speed_days.note('slow_list' if path.rstrip('/').endswith('/api/status') else 'slow_other', total)
             phases = ''.join(f' {name}={seconds:.1f}s' for name, seconds in timing.get('phases', {}).items())
-            if timing.get('view'):  # which of the pages on one path it was (Graph: mine, team, a person): a fixed word, never whose
-                phases = f' view={timing["view"]}' + phases
+            if view:  # which of the pages on one path it was (Graph: mine, team, a person, a search): a fixed word, never whose
+                phases = f' view={view}{first}' + phases
             phases += sizes(timing)
             read = busy_threads.disk_read()
             phases += f' read={(read - timing["disk"]) / 1e6:.0f}MB' if read is not None and timing.get('disk') is not None else ''
@@ -918,8 +925,10 @@ def make_handler(app):
                 if path.path == '/api/cards/done':
                     self.typed(args, 'done', lambda: app.store.done_page(args.get('cursor') or 0, args.get('limit') or 30, args.get('q', ''), args.get('scope', ''), args.get('id', '')))
                 elif args.get('ids') == '1':  # the ids its filters keep, for the Projects board
+                    view_is(list_word(args.get('list')) + '_ids')
                     self.output(200, app.graph_list_ids(args.get('list', ''), {k: args[k] for k in crm.FILTERS if k in args}))
                 else:
+                    view_is(list_word(args.get('list')))
                     self.output(200, app.graph_list(args.get('list', ''), args.get('sort', ''), args.get('cursor') or 0, args.get('limit') or 30,
                                                     {k: args[k] for k in crm.FILTERS if k in args}))
             except (ValueError, sqlite3.OperationalError):
@@ -929,6 +938,7 @@ def make_handler(app):
             # a person's or organization's timeline, a page and a source at a time
             args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
             try:
+                view_is(record_word(args.get('node', '').removeprefix('team:')) + '_timeline')
                 self.output(200, app.graph_timeline(args.get('node', ''), args.get('source', ''), args.get('cursor') or 0,
                                                     args.get('limit') or 40, whose=args.get('whose', 'team')))
             except (ValueError, sqlite3.OperationalError):
@@ -941,14 +951,18 @@ def make_handler(app):
                 params = urllib.parse.parse_qs(path.query)
                 view, team_node, thread = params.get('view', [''])[0], node.startswith('team:'), params.get('thread', [''])[0]
                 if thread and app.fleet:  # a client thread a teammate shared, in full
+                    view_is('team_thread')
                     with app.store.connect() as db:
                         self.output(200, app.fleet.team_thread(db, thread))
                 elif view == 'shared' and app.fleet:  # What's shared: counts, lists and the first share's look-over
+                    view_is('shared')
                     self.output(200, app.fleet.graph_overview(params.get('fleet', [''])[0]))
                 elif view == 'held' and app.fleet:  # this week's held-back threads, from the weekly report
+                    view_is('held')
                     with app.store.connect() as db:
                         self.output(200, {'held': app.fleet.held_back(db)})
                 elif team_node and app.fleet:
+                    view_is('team_' + record_word(node.removeprefix('team:')))
                     with app.store.connect() as db:
                         found = app.fleet.team_detail(db, node)
                     team = found.get('team') or {}
@@ -962,14 +976,18 @@ def make_handler(app):
                     found = graph_page.SAME.answer(('team', str(app.store.path), lists), lambda: graph_page.team(app, lists))
                     self.output(200, status_delta.changes(found, params.get('since', [''])[0], status_delta.GRAPH))
                 elif view == 'projects':  # open projects to put a to-do on (the project picker on a to-do)
+                    view_is('pick_project')
                     with app.store.connect() as db:
                         self.output(200, {'projects': graph.project_choices(db)})
                 elif query.strip():
                     asked = {k: v[0] for k, v in params.items()}
+                    view_is('search_page' if 'kind' in asked else 'search')  # the Graph page's own, or the search window's and the dialogs'
                     self.typed(asked, 'graph', lambda: app.graph_find(query, asked.get('cursor') or 0, kind=asked.get('kind', '')))
                 elif node.startswith('note:'):  # a trip's or an event's page, from its band in Calendar (machine/app/note_pages.py)
+                    view_is('note')
                     self.output(200, app.note_page(node))
                 elif node and app.about_you_node(node):  # the owner's own record, also by one of their addresses
+                    view_is('about_you')
                     self.output(200, {**app.about_you(), 'can_share': app.contact_shareable()})  # Share my contact
                 elif node and params.get('part', [''])[0] == 'head':  # the record's head first; its timeline comes with the whole page
                     view_is(record_word(node) + '_head')
@@ -984,6 +1002,7 @@ def make_handler(app):
                     self.output(200, graph_page.SAME.answer(('record', str(app.store.path), node, source, whose),
                                                             lambda: graph_page.record(app, node, source, whose)))
                 elif params.get('part', [''])[0] == 'pick':  # what a dialog about a project or a person picks from
+                    view_is('pick_lists')
                     with app.store.connect() as db:
                         self.output(200, {'board_list': graph_boards.board_list(db), 'person_names': graph_boards.person_names(db)})
                 else:

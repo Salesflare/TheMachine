@@ -25,7 +25,7 @@ function rtFindShow(){const box=$('#rt-touch-find'),vv=window.visualViewport;if(
  top+=8;const d=r.top<top?r.top-top:r.bottom>bottom?Math.min(r.bottom-bottom,r.top-top):0;if(d)(rtScroller($('#routines-view'))||window).scrollBy(0,d)}
 window.visualViewport?.addEventListener('resize',()=>{if(rtFind)rtFindShow()});
 function rtFindType(q){const f=rtFind;if(!f)return;f.q=q.trim();clearTimeout(f.timer);f.seq++;f.enter=false;if(f.q.length<2){f.hits=null;f.wait=false;rtFindPaint();return}
- f.wait=true;f.timer=setTimeout(async()=>{const seq=f.seq,want=f.q;let hits=[];try{hits=await pickerFind(want,rtFindKeep(rtTouchOf().people||[]))}catch(e){errCaught(e)}
+ f.wait=true;f.timer=setTimeout(async()=>{const seq=f.seq,want=f.q;let hits=[];try{hits=await pickerFind(want,rtFindKeep(rtTouchOf().people||[]))}catch(e){if(seq===f.seq)errCaught(e)}
   if(rtFind!==f||seq!==f.seq)return;f.hits=hits;f.wait=false;rtFindPaint();if(f.enter){f.enter=false;rtFindPick(0)}},200)}
 function rtFindPick(i){const h=rtFind?.hits?.[i],b=$(`#rt-touch-hits [data-hit="${i}"]`);if(!h||!b)return;rtTouchSet({add:h.id},b).then(ok=>{if(ok)$('#routines-view [data-touch-find]')?.focus({preventScroll:true})})}
 $('#routines-view').addEventListener('input',e=>{if(e.target.closest('#rt-touch-find'))rtFindType(e.target.value)});

@@ -283,7 +283,7 @@ const pjOrgField=p=>{const o=p.org_node,q=(p.orgq||'').trim(),exact=(p.orgHits||
  return html`<fieldset class="ed-projects ed-org"><legend>Organization</legend>${o?html`<ul><li><span title="${o.name}">${o.name}</span>${!p.orgSet&&['auto','backfill','review'].includes(o.by)?html`<small class="muted">From its people</small>`:''}<button type="button" class="icon" data-pj-org-drop aria-label="Take ${o.name} off">×</button></li></ul>`
   :html`<input name="orgq" value="${p.orgq||''}" list="project-dialog-orgs" placeholder="Search or add one" aria-label="Organization" autocomplete="off"><datalist id="project-dialog-orgs">${(p.orgHits||[]).map(x=>html`<option value="${x.name}">${x.domain||''}</option>`)}</datalist>${q&&!exact?html`<button type="button" class="link pj-org-new" data-pj-org-new>Add “${q}” as new</button>`:''}`}</fieldset>`};
 async function pjOrgFind(q){const seq=pjOrgFind.seq=(pjOrgFind.seq||0)+1;let hits=[];
- if(q.length>=2){try{const r=await request('api/graph?q='+encodeURIComponent(q));hits=(r.found||[]).filter(n=>n.kind==='org').slice(0,8).map(n=>({id:n.id,name:n.name,domain:n.domain||''}))}catch{}}
+ if(q.length>=2){try{const r=await graphFound(q,'o');hits=r.filter(n=>n.kind==='org').slice(0,8).map(n=>({id:n.id,name:n.name,domain:n.domain||''}))}catch{}}
  if(seq!==pjOrgFind.seq||!pj||pj.org_node)return;pj.orgHits=hits;const f=$('#project-form'),i=f.elements.orgq;if(!i)return;
  setHTML(f.querySelector('#project-dialog-orgs'),html`${hits.map(x=>html`<option value="${x.name}">${x.domain}</option>`)}`);pjOrgNew()}
 const pjOrgNew=()=>{const f=$('#project-form'),i=f.elements.orgq;if(!i||!pj)return;const q=i.value.trim(),exact=pj.orgHits.some(x=>x.name.toLowerCase()===q.toLowerCase());let b=f.querySelector('[data-pj-org-new]');
@@ -368,7 +368,8 @@ const DUPE_KIND={person:'person',org:'org',project:'project'};
 function recDupesSoon(f,kind){clearTimeout(recDupesSoon.t);recDupesSoon.t=setTimeout(()=>recDupes(f,kind),250)}
 async function recDupes(f,kind){const box=f.querySelector('[data-rec-dupes]');if(!box||!DUPE_KIND[kind])return;const seq=recDupes.seq=(recDupes.seq||0)+1;
  const asks=[f.elements.email?.value,f.elements.website?.value,f.elements.name?.value].map(v=>String(v||'').trim()).filter(v=>v.length>=3);let hits=[];
- for(const q of asks){try{const r=await request('api/graph?q='+encodeURIComponent(q));hits.push(...(r.found||[]).filter(n=>n.kind===DUPE_KIND[kind]||kind==='person'&&n.kind==='me'&&q.includes('@')))}catch{}}
+ for(const q of asks){if(seq!==recDupes.seq)return;  /* typed on: the newer check's searches aren't stopped by this one's next */
+  try{const r=await graphFound(q,'d');hits.push(...r.filter(n=>n.kind===DUPE_KIND[kind]||kind==='person'&&n.kind==='me'&&q.includes('@')))}catch{}}
  if(seq!==recDupes.seq||!box.isConnected)return;hits=[...new Map(hits.map(n=>[n.id,n])).values()].slice(0,3);
  const sub=n=>n.kind==='person'?((n.ids||[]).find(i=>i.startsWith('email:'))||'').slice(6):n.kind==='org'?n.domain||'':n.state||'';
  setHTML(box,hits.some(n=>n.kind==='me')?html`<p>That’s your own address.</p><button type="button" class="link" data-rec-open="me">About you</button>`:hits.length?html`<p>Already in your Graph?</p>${hits.map(n=>html`<button type="button" class="link" data-rec-open="${n.id}">${n.name}${sub(n)?html`<small>${sub(n)}</small>`:''}</button>`)}`:'');box.hidden=!hits.length}

@@ -311,6 +311,22 @@ def view_is(word):
         timing['view'] = word
 
 
+_BUILDS = [0]  # Graph builds published since the start
+_ANSWERED = {}  # {a Graph page's word: _BUILDS when it was last answered}
+
+
+def graph_built():
+    """A Graph build was published: the next ask of each page works out again what it keeps between requests."""
+    _BUILDS[0] += 1
+
+
+def first_since(view):
+    """' first=start' or ' first=build' for the slow-request line: nobody asked this page since the app started, or since
+    the last Graph build. '' for any other ask. Called once for each request that is over."""
+    before, _ANSWERED[view] = _ANSWERED.get(view), _BUILDS[0]
+    return ' first=start' if before is None else ' first=build' if before != _BUILDS[0] else ''
+
+
 def waited(seconds):
     """Time this request waited on purpose (a to-do's run waiting for its Slack reads): not slow, so left out of the log."""
     timing = getattr(_REQUEST_TIMING, 'value', None)

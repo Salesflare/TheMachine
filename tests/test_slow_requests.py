@@ -1,6 +1,7 @@
 import http.client
 from contextlib import closing
 import json
+import re
 import sqlite3
 import tempfile
 import sys
@@ -389,6 +390,33 @@ class SlowRequests(unittest.TestCase):
     def test_a_thread_is_named_by_a_fixed_word(self):
         for name, word in {'Thread-12 (graph_worker)': 'graph_worker', 'history': 'history', 'Thread-3': 'thread', 'sync-17': 'sync', '9': 'other'}.items():
             self.assertEqual(busy_threads._word(name), word)
+
+    def test_every_graph_request_is_named_by_a_fixed_word_and_the_first_after_a_start_or_a_build(self):
+        """Eleven slow Graph requests within four seconds said nothing about which kind they were: a search, a dialog or the
+        owner's own record."""
+        port, own = self.serve(), 'secretclient'
+        words = {f'/api/graph?q={own}&kind=org': 'search_page', f'/api/graph?q={own}': 'search', '/api/graph?view=projects': 'pick_project', '/api/graph?part=pick': 'pick_lists',
+                 f'/api/graph?node=note:{own}': 'note', f'/api/graph?node=project:{own}': 'project', f'/api/graph?node=project:{own}&part=head': 'project_head',
+                 f'/api/graph/timeline?node=org:{own}': 'org_timeline', '/api/graph/list?list=people': 'list_people', '/api/graph/list?list=projects_done&ids=1': 'list_projects_done_ids',
+                 f'/api/graph/list?list={own}': 'list', '/api/graph?part=lists': 'mine_lists', '/api/graph': 'mine'}
+
+        def line(path):
+            with patch_everywhere(a, 'SLOW_REQUEST_SECONDS', 0), self.assertLogs(a.LOG, 'WARNING') as logged:
+                conn = http.client.HTTPConnection('127.0.0.1', port, timeout=10)
+                conn.request('GET', path, headers={'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'})
+                conn.getresponse().read(); conn.close()
+                found = self.slow_line(logged, 'slow request method=GET path=/api/graph')
+            self.assertNotIn(own, found)
+            return re.search(r' view=(\S+)( first=\w+)?', found).groups()
+        with patch.dict(timing._ANSWERED, clear=True), patch.object(a.App, 'about_you_node', return_value=False):
+            for path, word in words.items():
+                with self.subTest(word):
+                    self.assertEqual([line(path), line(path)], [(word, ' first=start'), (word, None)])
+            timing.graph_built()
+            self.assertEqual([line('/api/graph'), line('/api/graph'), line('/api/graph?view=projects')],
+                             [('mine', ' first=build'), ('mine', None), ('pick_project', ' first=build')])
+        with patch.object(a.App, 'about_you_node', return_value=True), patch.object(a.App, 'about_you', return_value={}), patch.object(a.App, 'contact_shareable', return_value=False):
+            self.assertEqual(line(f'/api/graph?node=email:{own}')[0], 'about_you')
 
     def test_a_slow_graph_page_says_which_kind_of_page_and_what_took_long_never_whose(self):
         port = self.serve()

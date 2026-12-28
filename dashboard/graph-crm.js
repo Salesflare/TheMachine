@@ -92,8 +92,8 @@ function crmOrgOpen(mode){const name=$('#people-view .graph-detail>.name-row h3'
  setHTML($('#crm-form'),mode==='org-same'?html`${crmHead('Same organization as…')}<p class="ed-note">${name} and the one you pick become one organization, with their people, projects and notes. Split off undoes it.</p><label class="ed-field">Which organization?<input name="q" list="crm-orgs" placeholder="A name from your Graph" autocomplete="off" maxlength="100"></label><datalist id="crm-orgs"></datalist>${crmFoot('Merge')}`
   :html`${crmHead('Add a website')}<p class="ed-note">One more website of ${name}, like its .io next to its .com. People with an address there join it.</p><label class="ed-field">Website<input name="website" inputmode="url" placeholder="acme.io" autocomplete="off" maxlength="200"></label>${crmFoot('Add')}`);
  crmShow();$('#crm-form input').focus()}
-async function crmOrgSearch(q){const seq=crmOrgSearch.seq=(crmOrgSearch.seq||0)+1;if(q.length<2)return;try{const r=await request('api/graph?q='+encodeURIComponent(q));if(seq!==crmOrgSearch.seq||!crm)return;
- const orgs=(r.found||[]).filter(n=>n.kind==='org'&&n.id!==crm.id);for(const o of orgs)crm.found.set(o.name.toLowerCase(),o.id);setHTML($('#crm-orgs'),html`${orgs.map(o=>html`<option value="${o.name}">${o.domain||''}</option>`)}`)}catch{}}
+async function crmOrgSearch(q){const seq=crmOrgSearch.seq=(crmOrgSearch.seq||0)+1;if(q.length<2)return;try{const r=await graphFound(q,'c');if(seq!==crmOrgSearch.seq||!crm)return;
+ const orgs=r.filter(n=>n.kind==='org'&&n.id!==crm.id);for(const o of orgs)crm.found.set(o.name.toLowerCase(),o.id);setHTML($('#crm-orgs'),html`${orgs.map(o=>html`<option value="${o.name}">${o.domain||''}</option>`)}`)}catch{}}
 const crmAfter=async(id)=>{graphMineBoards=null;pagerDrop('graph');if(id&&graphNode&&id!==graphNode)return graphOpen(id);await people(graphNode,true)};
 $('#crm-form').addEventListener('click',e=>{if(e.target.closest('[data-crm-close]'))$('#crm-dialog').close();
  if(e.target.closest('[data-crm-fixes]')&&crm?.mode==='import'){crm.fixOpen=!crm.fixOpen;crmImportDraw()}

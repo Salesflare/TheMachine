@@ -116,7 +116,10 @@ const graphPeople=(...a)=>lazyIn('graph')?people(...a):lazyPart('graph').then(()
 // A picker's search (a new to-do's Person, Stay in touch's Someone else): the Graph's own search, the matches keep(n)
 // lets through, at most six, each with its line (a person's address, an organization's domain); its rows (.nc-hits),
 // data-hit their index, none when it found nobody
-const pickerFind=(q,keep)=>request('api/graph?q='+encodeURIComponent(q)).then(r=>(r.found||[]).filter(keep).slice(0,6).map(n=>({id:n.id,name:n.name,note:n.kind==='person'?(n.ids||[])[0]||'':n.kind==='org'?n.domain||'Organization':'Project'})));
+// A dialog's search of the Graph as you type (field: one letter for each field): the server stops the one before it
+// (machine/web/newest.py). That one fails with status 409, never an empty answer.
+const graphFound=(q,field)=>request('api/graph?q='+encodeURIComponent(q)+'&turn='+PAL_PAGE+field+'.'+ ++graphAsked).then(r=>r.found||[]);
+const pickerFind=(q,keep)=>graphFound(q,'p').then(r=>r.filter(keep).slice(0,6).map(n=>({id:n.id,name:n.name,note:n.kind==='person'?(n.ids||[])[0]||'':n.kind==='org'?n.domain||'Organization':'Project'})));
 const pickerFindRows=(hits,none)=>hits.length?html`${hits.map((h,i)=>html`<li><button type="button" data-hit="${i}"><span translate="no">${h.name}</span>${h.note?html`<small>${String(h.note).replace(/<[^>]*>/g,'').trim()}</small>`:''}</button></li>`)}`:html`<li class="nc-read">${none}</li>`;
 // Graph: People (closest, gone quiet, new), Projects and Organizations.
 const GRAPH_PANES=['people','projects','orgs'];

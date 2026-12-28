@@ -120,7 +120,7 @@ function ncPick(k){nc.pick=k;nc.hits=[];const box=$('#nc-pick');if(!box)return;n
 async function ncSearch(k,q){q=q.trim();const list=$('#nc-hits');if(!list)return;if(q.length<2){nc.hits=[];list.replaceChildren();return}
  try{if(k==='about')nc.hits=await pickerFind(q,n=>['person','org','project'].includes(n.kind)&&!nc.about.some(a=>a.id===n.id));
   else{const r=await request('api/events?account=all&kind=message&q='+encodeURIComponent(q));nc.hits=(Array.isArray(r)?r:[]).filter(e=>NC_SOURCE[e.kind]).filter(e=>!nc.attach.some(a=>a.id===e.id)).slice(0,6).map(ncHit)}}
- catch(e){nc.hits=[]}
+ catch(e){if(e.status===409)return;nc.hits=[]}  /* stopped: a newer one is on its way */
  if(nc.pick!==k||$('#nc-find')?.value.trim()!==q)return;
  setHTML(list,k==='about'?pickerFindRows(nc.hits,'Nobody by that name.'):nc.hits.length?html`${nc.hits.map((h,i)=>html`<li><button type="button" class="nc-msg" data-hit="${i}"><span class="nc-msg-title" translate="no">${h.title}</span><small><span class="nc-src">${h.source}</span>${[h.who,h.when].filter(Boolean).map(x=>html`<span class="nc-msg-meta">${x}</span>`)}</small></button></li>`)}`:html`<li class="nc-read">No messages match.</li>`)}
 function ncChoose(i){const h=nc.hits[i];if(!h)return;if(nc.pick==='about')nc.about.push({id:h.id,name:h.name});else nc.attach.push({id:h.id,title:h.title});ncPick(null);$('#nc-text').focus()}
