@@ -147,7 +147,8 @@ class Builds(test_own_loop.Base):
     def test_someones_own_files_are_not_copied_and_a_shipped_connector_stays(self):
         fake = FakeModel([tool(1, 'code_read', path='.env'), tool(2, 'code_read', path='connectors/rss.py')], [tool(3, 'connector_result', question='Which one?')])
         self.machine(fake)
-        self.ended(self.ask())
+        done = self.ended(self.ask())
+        self.assertEqual(done['state'], 'question', done)
         env, rss = self.back(fake.asked[1])
         self.assertIn('There is no', env)
         self.assertIn('RSS = 1', rss)
