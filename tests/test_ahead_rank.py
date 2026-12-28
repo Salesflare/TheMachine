@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from machine.runs import run_record
 import timeutil
-from machine.store import ahead_rank
+from machine.store import ahead_budget, ahead_rank
 from machine.web.handler import make_handler
 from test_ahead_hold import Fake, usage
 
@@ -18,6 +18,16 @@ class Ranked(Fake):
     def ranked(self):
         self.app.ahead_rank_at = -ahead_rank.CHECK_SECONDS
         return self.app.ahead_rank_step()
+
+    def test_how_often_drafts_are_used_is_read_before_the_write_lock(self):
+        sid, locked = self.card('ordinary'), []
+
+        def share(db, kind, real=ahead_budget.share):
+            locked.append(db.in_transaction)
+            return real(db, kind)
+        with patch.object(ahead_budget, 'share', share):
+            self.assertEqual(self.ranked(), sid)
+        self.assertEqual(locked, [False])
 
     def prep(self, sid):
         return self.q('SELECT job_id,decision_id,status FROM preparations WHERE suggestion_id=?', sid)[0]
