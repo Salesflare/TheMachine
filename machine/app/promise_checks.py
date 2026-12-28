@@ -14,6 +14,7 @@ from machine import change_log, table_names
 from machine.graph import core as graph
 import i18n
 import next_actions
+from machine.app import promise_look
 from machine.app.follow_ups import activity_who, newer_activity, NEWER_KINDS, WINDOW_ROWS
 from machine.config import LOG
 from machine.kinds import SENDS
@@ -398,6 +399,7 @@ class PromiseChecksApp:
         self.store.settle_due_promises()
         if not (self.config.get('review_worker') or {}).get('enabled'):
             return
+        promise_look.step(self)
         twins = self.promise_twin_step()  # a promise given again with a new date moves the first one before anything is carded
         with self.store.connect() as db:
             since = (dt.datetime.fromisoformat(now()) - dt.timedelta(days=1)).isoformat()

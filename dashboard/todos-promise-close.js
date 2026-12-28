@@ -6,6 +6,8 @@ async function promiseClose(b){b.disabled=true;const m=b.closest('details');if(m
   if(r&&!r.card){const u=make('button',{type:'button'},'Undo');u.onclick=()=>sharePost('promise_reopen',{id:r.id,note:r.note_before??null}).then(()=>{toast(t('Open again.'));refresh()},err=>toast(err.message,true))
    $('#toast').append(' ',u);toastFor(15000)}
   refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}}
+// Put back on one a second look set aside (promise_look.py): open again, for good
+async function promiseBack(b){b.disabled=true;const m=b.closest('details');if(m)m.open=false;try{await sharePost('promise_reopen',{id:Number(b.dataset.promiseBack)});toast(t('Open again.'));refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}}
 // Do it (the owner's promise) or Nudge (theirs) in a promise's ⋯: its to-do now, prepared (a nudge: a short follow-up
 // to send), or the one it has already. Do it, and either on a promise that is a to-do already ("Open its to-do"), open
 // that to-do's chat. A new Nudge stays on the list, so the owner goes on through their promises: a toast says it is on its
