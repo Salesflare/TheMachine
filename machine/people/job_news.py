@@ -164,6 +164,20 @@ def told(db, node_id):
     return line and {**{p: line['said'].get(p) for p in (*PARTS, 'via')}, 'at': line['at'].isoformat(), 'routes': _routes(line)}
 
 
+def between_companies(change):
+    """Whether a move of recent() is to another company, both known: never a new title or a headline put differently."""
+    old, new = change['old'].get('company'), change['new'].get('company')
+    return bool(old and new) and not same_company(old, new)
+
+
+def in_a_todo(db, name, since):
+    """Whether a to-do of these days names this person already (LinkedIn's mail about the same move, the review's own, a
+    congratulation), so one move never makes two."""
+    full = f' {folded(name)} '
+    return any(full in f" {folded(f'{title} {body}')} " for title, body in
+               db.execute("SELECT title,body FROM suggestions WHERE created_at>=? AND +created_at>''", (since,)))  # by its index suggestions_first
+
+
 def recent(db, since):
     """The moves that were so since then (an ISO time), of people still in the Graph: [{'node_id', 'old', 'new', 'at', 'routes': the
     names of what saw it}]. old: also the company their page had when a route only knew that they moved."""

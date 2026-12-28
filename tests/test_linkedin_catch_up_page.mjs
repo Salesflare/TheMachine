@@ -20,7 +20,7 @@ const page = (cards, {lang = 'en', heading = 'Catch up', main = true, tail = ''}
 <header><nav><a href="/in/the-owner/">Me</a></nav></header><${main ? 'main' : 'div'}><section><h2>${heading}</h2><div><div><div role="list">${cards.join('')}</div></div></div></section></${main ? 'main' : 'div'}>
 <script>window.never = 1; fetch('/never-asked')</script><script>x.push("{\\"badgeSource\\":\\"BADGE_MY_NETWORK\\",\\"badgeInfo\\":{\\"count\\":4}}")</script>${tail}</body></html>`;
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium', args: ['--no-sandbox', '--disable-dev-shm-usage']});
 const context = await browser.newContext({locale: 'en-US'});
 let answer, asked = [];
 await context.route('**/*', route => {
