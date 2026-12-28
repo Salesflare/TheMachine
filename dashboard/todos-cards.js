@@ -629,7 +629,7 @@ const areaOrg=id=>(state.areas||[]).find(a=>a.id===id)?.name||String(id).slice(5
 const areaName=id=>id==='personal'?t('Personal'):manyWork()?t('Work at {}',areaOrg(id)):t('Work');
 const moveText=id=>id==='personal'?t('Move to Personal'):manyWork()?t('Move to Work at {}',areaOrg(id)):t('Move to Work');
 const movedText=id=>id==='personal'?t('Moved to Personal'):manyWork()?t('Moved to Work at {}',areaOrg(id)):t('Moved to Work');
-// area_open: the owner gave none and nothing placed it yet: Not sure yet, and any of them can be picked
+// area_open: the owner gave none and nothing placed it yet: Not placed yet, and any of them can be picked
 const moveTargets=s=>!s.area||closed(s)?[]:(state.areas||[]).filter(a=>s.area_open||a.id!==s.area);
 // Personal as a chip on its line, under All (Work is the default, and the Work or Personal filter says it already);
 // Area under Details shows either and changes it (the picker).
@@ -783,7 +783,7 @@ function techPanel(s,ask){return s.preparation_status==='blocked'&&s.preparation
 // line: its area when it can't move (Work isn't on the line), how it repeats in full, and who added it (with when).
 function cardFields(s){const f=(k,v,attr)=>html`<div><dt>${t(k)}</dt><dd><button type="button" class="field" ${attr}="${s.id}"><span translate="no">${v}</span></button></dd></div>`,ro=(k,v)=>html`<div><dt>${t(k)}</dt><dd class="ro">${v}</dd></div>`;
  const rule=!closed(s)&&s.repeats?.rule?repeatText(s.repeats.rule,s.repeats.anchor):'',came=cameIn(s);
- return html`<dl class="card-fields">${f('Name',codeText(s.title),'data-rename')}${s.project_node?f('Project',s.project_node.name,'data-card-project'):''}${moveTargets(s).length?f('Area',s.area_open?t('Not sure yet'):areaName(s.area),'data-card-area'):s.scope&&!closed(s)?ro('Area',s.scope==='work'?t('Work'):t('Personal')):''}${s.done_when?html`<div><dt>${t('Done when')}</dt><dd class="ro" translate="no">${s.done_when}</dd></div>`:''}${rule?ro('Repeats',rule):''}${came?ro('Added',html`${time(came,true)}${s.origin==='owner'?html` · <span>${t('by you')}</span>`:''}`):''}</dl>`}
+ return html`<dl class="card-fields">${f('Name',codeText(s.title),'data-rename')}${s.project_node?f('Project',s.project_node.name,'data-card-project'):''}${moveTargets(s).length?f('Area',s.area_open?t('Not placed yet'):areaName(s.area),'data-card-area'):s.scope&&!closed(s)?ro('Area',s.scope==='work'?t('Work'):t('Personal')):''}${s.done_when?html`<div><dt>${t('Done when')}</dt><dd class="ro" translate="no">${s.done_when}</dd></div>`:''}${rule?ro('Repeats',rule):''}${came?ro('Added',html`${time(came,true)}${s.origin==='owner'?html` · <span>${t('by you')}</span>`:''}`):''}</dl>`}
 // A merged fix stays reversible for a day.
 const unmerge=TODO.WITH_RESULT.includes(s.status)&&smart.some(a=>a.kind==='merge'&&Date.parse((a.state||s.action_status)?.undo_until||'')>Date.now())?html`<button data-id="${s.id}" data-unmerge="1">Undo merge</button>`:'';
 // Title first, then one quiet line: its state (when the section doesn't say it already), due, how it repeats, who, their
