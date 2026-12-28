@@ -41,7 +41,7 @@ async function aiSheetLink(){if(aiLinking)return;aiLinking=1;try{await asLinked(
 async function asLinked(){while(aiSi&&!$('#ai-sheet')?.open)await new Promise(r=>setTimeout(r,60));if(aiSi)return;  // one just closing: right after it
  const m=/^#signin-ai=(chatgpt|claude|codex)$/.exec(location.hash),k=asKept(),p=m?m[1]:k?.p;if(!p)return;const back=k?.p===p;
  // the ChatGPT this Machine works with may be its own sign-in: that one's sheet
- const own=()=>{const c=state.chatgpt_own;return (p==='own'||p==='chatgpt')&&(c?.dead||c?.waiting)&&c},out=()=>back||p==='codex'||own()||(state.needs_you||[]).some(i=>i.sheet===p);
+ const own=()=>{const c=state.chatgpt_own;return (p==='own'||p==='chatgpt')&&(c?.dead||c?.start||c?.waiting)&&c},out=()=>back||p==='codex'||own()||(state.needs_you||[]).some(i=>i.sheet===p);
  // nothing read: the link stays, and the next read that works comes back to it (openConnectLink)
  for(let n=0;m&&n<3&&!out();n++){if(!await asSoon(refresh()).catch(()=>false)||aiSi||location.hash!==m[0])return;if(!shownCached)break}
  if(m)history.replaceState(history.state,'',location.pathname+location.search);
@@ -49,7 +49,7 @@ async function asLinked(){while(aiSi&&!$('#ai-sheet')?.open)await new Promise(r=
  // a link in an old message, with that sign-in working again: nothing to do
  if(!out()){toast(t('You’re signed in to {} already.',AS_NAME[p]));return}
  aiSheet(p)}
-async function aiSheet(p,{have,from,steps}={}){if(p==='chatgpt'&&state.chatgpt_own?.dead)p='own';if(!state.manage_url&&/^(chatgpt|claude)$/.test(p))return showSettings('model');
+async function aiSheet(p,{have,from,steps}={}){if(p==='chatgpt'&&(state.chatgpt_own?.dead||state.chatgpt_own?.start))p='own';if(!state.manage_url&&/^(chatgpt|claude)$/.test(p))return showSettings('model');
  const kept=asKept(),back=kept?.p===p,s=aiSi={p,from,back,steps,v:{state:have?'done':'starting'},off:!navigator.onLine,opened:back&&kept.opened,since:back?kept.at:Date.now()};
  let d=$('#ai-sheet');if(!d){d=make('dialog',{id:'ai-sheet','aria-labelledby':'as-title'});document.body.append(d);d.addEventListener('click',asClick);d.addEventListener('submit',asSubmit);d.addEventListener('close',asClosed);
   for(const on of ['input','change'])d.addEventListener(on,e=>{const f=e.target.closest('[data-as-address]'),x=f?.value.trim();if(x&&(on==='change'||x.includes('state=')))asAnswer(f)})}

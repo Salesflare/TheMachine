@@ -75,10 +75,12 @@ try{
   assert.ok(await sheet.evaluate(e=>e.scrollWidth<=e.clientWidth),'no sideways scroll');await shot('hand');
   await press('Open in The Machine’s app').click();await sheet.getByText('Go on in the app.').waitFor();await shot('hand-sent');
   assert.deepEqual(await page.evaluate(()=>went),[small?'computer.themachine.app://connected?h=connect%3Dchatgpt':'computer.themachine.desktop://open?connect=chatgpt']);
+  assert.equal(await sheet.locator('strong').count(),0);own={...OUT,start:true};await page.evaluate(()=>refresh().then(()=>asDraw()));await sheet.locator('strong').first().waitFor();  // a first one says what it means, before the press
   own={...IN,welcome:false};await sheet.getByText('You’re signed in to ChatGPT.').waitFor({timeout:15000});await press('Done').click();  // done in the app: this page follows
   own={...OUT};await page.evaluate(()=>refresh());await page.evaluate(()=>{location.hash='#connect=chatgpt'});await press('Paste an address instead').click();
   await sheet.getByText('Copy that page’s address, come back here and paste it.').waitFor();
   const [tab]=await Promise.all([context.waitForEvent('page'),press('Sign in with ChatGPT').click()]);await tab.close();await sheet.locator('[data-as-address]').waitFor();
+  own=null;await page.goto('about:blank');await page.goto(`http://machine.example:${server.address().port}/#connect=chatgpt`);await page.getByText('This isn’t available on this Machine.').waitFor();
   await context.close();
  }
  stores={};
