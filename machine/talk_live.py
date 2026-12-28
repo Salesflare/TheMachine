@@ -509,7 +509,10 @@ YES = {lang: tuple({w for word in group for w in re.findall(r'\w+', ''.join(c fo
        for lang, pair in YES.items()}
 NO_START = {'no', 'nope', 'nah', 'nee', 'neen', 'niet', 'nein', 'non', 'nao', 'wait', 'wacht', 'warte', 'attends', 'espera',
             'aspetta', 'stop', 'cancel', 'dont', 'hold', 'undo', 'never', 'not', 'нет', 'не', 'стоп', 'подожди', 'подождите',
-            'отмена', 'いいえ', 'いや', 'まって', '아니', '아니요', '아뇨', '잠깐', '不', '不要', '不用', '等等', '别'}
+            'отмена', 'attendez', 'arrete', 'annule', 'stopp', 'halt', 'annulla', 'cancela', 'espere', 'annuleer'}
+# Written without spaces between words, or with the ending on it ("不要发", "아니에요", "待ってください"): a no by how the answer begins
+NO_BEGINS = ('いいえ', 'いや', 'まって', '待って', 'ちょっと待', 'やめて', '아니', '아뇨', '잠깐', '잠시만', '기다려', '취소', '하지마', '不', '等等', '等一下', '别', '取消', '先别')
+NO_BEGINS = tuple(unicodedata.normalize('NFKD', word) for word in NO_BEGINS)   # as answer_words() reads them: Hangul in its letters
 
 
 def answer_words(text):
@@ -537,7 +540,7 @@ def clear_answer(text, languages=('en',), names=()):
     found = answer_words(text)
     if not found:
         return 'unclear'
-    if found[0] in NO_START:
+    if found[0] in NO_START or found[0].startswith(NO_BEGINS):
         return 'no'
     if '?' in str(text) or '？' in str(text):
         return 'unclear'

@@ -583,6 +583,15 @@ class Tools(unittest.TestCase):
             self.assertEqual(yes(text), 'unclear', text)
         for text in ('no', 'No.', 'Nee, wacht even.', 'Wait.', 'Don’t send it.', 'Stop'):
             self.assertEqual(yes(text), 'no', text)
+        for text in ('아니요.', '아니에요, 보내지 마세요.', '잠깐만요.', '不要发。', '等一下', '别发', '待ってください。', 'いいえ、送らないで。', 'Attendez.', 'Arrête !', 'Stopp.'):
+            self.assertEqual(yes(text, ['ko', 'zh', 'ja']), 'no', text)
+        for text, lang in (('네, 보내 주세요.', 'ko'), ('好的，发吧。', 'zh'), ('はい、送って。', 'ja')):
+            self.assertEqual(yes(text, [lang]), 'yes', text)
+        # "Yes" and then "no, wait": it isn't sent
+        ask, at = 'Dana에게 이 답장을 이메일로 보낼까요?', lambda role, text, a, b: {'role': role, 'text': text, 'from': a, 'to': b}
+        spans = [at('assistant', ask, 0, 1000), at('user', '네.', 1200, 1500), at('assistant', '보낼게요.', 1600, 2500), at('user', '아니요, 잠깐만요.', 4000, 5000)]
+        self.assertEqual(t.live_answer(spans[:3], 0, ask, True)[0], '')
+        self.assertEqual(t.live_answer(spans, 0, ask, True)[0], 'unclear')
         self.assertEqual(yes('Oui, envoie-le', ['en', 'fr']), 'yes')       # their language, when they speak it
         self.assertEqual(yes('Ja, ist gut.', ['de']), 'yes')
 
