@@ -33,12 +33,19 @@ final class WalkTest: XCTestCase {
 
     private func shot(_ name: String) { ask("/shot?n=" + name) }
 
+    /// Waited for; when it isn't there, a picture and what the screen has are kept (test.log).
+    private func see(_ what: XCUIElement, _ name: String, _ wait: TimeInterval = 60) {
+        if what.waitForExistence(timeout: wait) { return print("WALK saw \(name)") }
+        shot("missing")
+        print("WALK missing \(name)\n\(app.debugDescription)")
+        XCTFail("not there: \(name)")
+    }
+
+    /// The to-do list's heading, "For you" with its number.
+    private var todos: XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'For you'")).firstMatch }
+
     private func tap(_ what: XCUIElement, _ name: String, _ wait: TimeInterval = 30) {
-        guard what.waitForExistence(timeout: wait) else {
-            shot("missing")
-            print("WALK missing \(name)\n\(app.debugDescription)")
-            return XCTFail("not there: \(name)")
-        }
+        see(what, name, wait)
         what.tap()
         print("WALK tapped \(name)")
     }
@@ -51,17 +58,17 @@ final class WalkTest: XCTestCase {
     func testWalk() {
         // Sign in: the app's start page, iOS's own question, the account's page in the sheet, and back in the app
         app.launch()
-        XCTAssertTrue(named("Sign in").waitForExistence(timeout: 60))
+        see(named("Sign in"), "the start page")
         shot("01-start")
         tap(named("Sign in"), "Sign in")
         tap(phone.buttons["Continue"], "iOS: sign in with themachine.computer")
-        XCTAssertTrue(named("Sign in as Robin").waitForExistence(timeout: 40))
+        see(named("Sign in as Robin"), "the account's page", 40)
         shot("02-account")
         tap(named("Sign in as Robin"), "the account's button")
         XCTAssertEqual(said("back in the app")?["verifier"] as? Bool, true, "the app's own verifier came with it")
 
         // To-dos
-        XCTAssertTrue(app.staticTexts["For you"].firstMatch.waitForExistence(timeout: 60))
+        see(todos, "the to-dos")
         // Notifications: our own question first, then iOS's
         if named("Not now").waitForExistence(timeout: 15) {
             shot("03-notifications")
@@ -86,7 +93,7 @@ final class WalkTest: XCTestCase {
         // ChatGPT's sign-in: the sheet, and its answer back to the dashboard through this phone's own 127.0.0.1
         ask("/chatgpt")
         tap(phone.buttons["Continue"], "iOS: sign in with openai.com")
-        XCTAssertTrue(named("Continue as Robin").waitForExistence(timeout: 40))
+        see(named("Continue as Robin"), "ChatGPT's page", 40)
         shot("07-chatgpt")
         tap(named("Continue as Robin"), "ChatGPT's button")
         XCTAssertTrue((said("sign-in answer")?["detail"] as? String ?? "").hasPrefix("code=walk&state="), "the answer reached the dashboard")
@@ -95,11 +102,11 @@ final class WalkTest: XCTestCase {
         // Talk: started from the menu, live, and ended
         app.terminate()
         app.launch()  // signed in still: no start page
-        XCTAssertTrue(app.staticTexts["For you"].firstMatch.waitForExistence(timeout: 60))
+        see(todos, "the to-dos")
         tap(named("Open the menu"), "the menu")
         tap(named("Talk"), "Talk")
         if phone.buttons["Allow"].waitForExistence(timeout: 10) { shot("08-microphone"); phone.buttons["Allow"].tap() }
-        XCTAssertTrue(app.staticTexts["Live"].firstMatch.waitForExistence(timeout: 30))
+        see(app.staticTexts["Live"].firstMatch, "Live", 30)
         Thread.sleep(forTimeInterval: 4)
         shot("09-talk")
         tap(named("End"), "End")
@@ -114,7 +121,7 @@ final class WalkTest: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         ask("/push?tag=" + todo)
         let notice = phone.otherElements.matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
-        XCTAssertTrue(notice.waitForExistence(timeout: 30), "it shows")
+        see(notice, "the notification", 30)
         shot("11-notification")
         print("WALK notification says: \(notice.label)")
         print("WALK the extension asked the Machine: \(said("notice asked", 5) { $0["app"] as? Bool == true } != nil)")
@@ -122,6 +129,6 @@ final class WalkTest: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
         Thread.sleep(forTimeInterval: 5)
         shot("12-opened")
-        XCTAssertTrue(app.textViews["Message"].firstMatch.exists || app.staticTexts["For you"].firstMatch.exists)
+        XCTAssertTrue(app.textViews["Message"].firstMatch.exists || todos.exists)
     }
 }

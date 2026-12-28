@@ -41,6 +41,6 @@ echo "::endgroup::"
 status=0
 xcodebuild -project "$here/Walk.xcodeproj" -scheme Walk -sdk iphonesimulator -destination "id=$device" \
   -derivedDataPath "$work/walk" -resultBundlePath "$work/walk.xcresult" test > "$out/test.log" 2>&1 || status=$?
-grep -E '^WALK (tapped|token|no |notif|the ext)|error:|Test Case|Executed' "$out/test.log" | head -n 60 || true
+grep -E '^WALK (tapped|saw|missing|token|no |notif|the ext)|error:|Test Case|Executed' "$out/test.log" | head -n 60 || true
 cat "$out/front.log"
 exit $status
