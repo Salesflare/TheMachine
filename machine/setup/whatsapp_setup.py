@@ -7,27 +7,14 @@ import shlex
 from contextlib import contextmanager
 from pathlib import Path
 
-import portable
 from machine.setup import service
 from machine.setup import wacli_release
+from machine.sources.whatsapp import store_busy
 
 
 def _ob():
     import onboarding
     return onboarding
-
-
-def store_busy(store):
-    """Whether another wacli (such as your own sync) holds the store: then that one keeps it synced."""
-    try:
-        with open(Path(store) / 'LOCK', 'a') as lock:
-            portable.lock(lock, blocking=False)
-            portable.unlock(lock)
-        return False
-    except BlockingIOError:
-        return True
-    except OSError:
-        return False
 
 
 def store_units(store):

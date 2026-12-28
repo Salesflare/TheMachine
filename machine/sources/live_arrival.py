@@ -121,7 +121,7 @@ def note_gap(store, config, account, source, state, stamp):
 
 
 def mirror_heard(state, last_ok, stamp):
-    """Notes in a Telegram or Signal read's checkpoint when the mirror last reached its service, and since when this
+    """Notes in a WhatsApp, Telegram or Signal read's checkpoint when the mirror last reached its service, and since when this
     Machine sees it quiet: its store still reads fine, so nothing else tells."""
     state['mirror_last_ok'] = last_ok
     if last_ok and stamp - dt.datetime.fromisoformat(last_ok) > MIRROR_QUIET:

@@ -12,6 +12,7 @@ import sqlite3
 import subprocess
 import time
 
+import portable
 from machine.sources import chat_groups
 from machine.sources import chat_names, live_arrival, phone_calls, whatsapp_polls
 from machine.sources.connectors import load_connector
@@ -501,6 +502,28 @@ def arrived_late(source, token, floor):
     return (max(floor, oldest - dt.timedelta(seconds=1)) if oldest else None), got['next_checkpoint']
 
 
+def store_busy(store):
+    """Whether another wacli (such as your own sync) holds the store: then that one keeps it synced."""
+    try:
+        with open(Path(store) / 'LOCK', 'a') as lock:
+            portable.lock(lock, blocking=False)
+            portable.unlock(lock)
+        return False
+    except BlockingIOError:
+        return True
+    except OSError:
+        return False
+
+
+def last_synced(store, stamp):
+    """When wacli last kept this store in step: now while its sync holds it, else when the store last changed."""
+    folder = Path(store).expanduser()
+    if store_busy(folder):
+        return stamp.isoformat()
+    seen = [s[0] for s in live_arrival.files_seen(folder / 'wacli.db') if s]
+    return dt.datetime.fromtimestamp(max(seen) / 1e9, dt.timezone.utc).isoformat() if seen else None
+
+
 def sync_whatsapp(store, config, account, source=None):
     source = source or WhatsApp(config, account)
     linked = source.profile()
@@ -553,6 +576,8 @@ def sync_whatsapp(store, config, account, source=None):
         retained_days=config.get('bootstrap_days', 7), available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())),
         upstream_live_sync='Not established by a successful local read',
         coverage='Incremental reads with a daily replay of the retained window. No network sync, backfill or media download by this collector.')
+    if account.get('store'):
+        live_arrival.mirror_heard(state, last_synced(account['store'], stamp), stamp)
     if changes:
         state['changes'] = changes
     if not state.get(whatsapp_hd.SINCE) and any(isinstance(raw, dict) and 'AssociationType' in raw for raw in rows):

@@ -121,6 +121,18 @@ class WhatsAppTests(unittest.TestCase):
    with patch.object(machine_sources_whatsapp,'arrived_late',return_value=(None,None)):
     pin.move(minutes=1);machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)
    self.assertNotIn('LATE-3',ids())
+ def test_a_sync_that_stopped_running_shows_on_its_card(self):
+  # wacli's sync holds its store while it runs; without it the store still reads fine and nothing comes in
+  import datetime as dt,portable
+  from pinned import pinned
+  folder=Path(self.tmp.name)/'wa';folder.mkdir();(folder/'wacli.db').touch();mine={**account,'service':'whatsapp','boundary':'personal','store':str(folder)}
+  src=machine_sources_whatsapp.WhatsApp({},mine);start=dt.datetime.now(dt.timezone.utc)
+  def read(minutes):
+   with pinned((start+dt.timedelta(minutes=minutes)).isoformat()),patch.object(src,'profile',return_value={}),patch.object(src,'read',return_value={'messages':[]}):
+    machine_sources_whatsapp.sync_whatsapp(self.store,{},mine,src);return self.store.snapshot([mine])['connectors'][0]['error']
+  with open(folder/'LOCK','a') as held:
+   portable.lock(held,blocking=False);self.assertIsNone(read(300));self.assertIsNone(read(340));portable.unlock(held)
+  self.assertIsNone(read(345));self.assertEqual(read(380),'whatsapp_offline')
  def test_a_message_right_where_a_full_window_splits_comes_in(self):
   # wacli leaves out both --after and --before, by whole seconds
   import datetime as dt
