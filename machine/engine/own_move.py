@@ -7,6 +7,7 @@ is signed in to here and a Claude plan stays with its own `claude` program. What
 still read there: the assistant's notes and skills, the rules for its tools, and the tool servers with their keys (KEEP, lost)."""
 import dataclasses
 import functools
+import importlib
 import json
 import os
 import re
@@ -228,7 +229,7 @@ def bring(config, used, path, prove):
 def along(path, config, then=lambda config: None):
     """A hosted Machine that is off (openclaw_off.takes_over) gets its AI in our own file, as it is; `config`, the caller's, follows. then: what has
     to go well with it before it counts. Else everything is as it was. Its keys work already, so nothing is asked again."""
-    from machine import openclaw_switch
+    openclaw_switch = importlib.import_module('machine.openclaw_switch')  # far above this one
     place = folder(path)
     forget(path)
     found, settings = take(config, openclaw_switch.used_models(config), place), place / 'settings.json'
