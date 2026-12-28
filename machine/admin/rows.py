@@ -432,15 +432,21 @@ def _contract(db, g, area, shops, clear, today):
     proves = _proof(papers, shops)
     kind = 'utility' if any(p['about'] == 'utility' for p in papers) else 'subscription'
     charges = {}
-    for p in papers:  # an invoice and its receipt are one payment
+
+    def one(c, p):
+        """Whether a paper is about this payment: an invoice and its receipt are, and so are the supplier's receipt and the payment service's."""
+        if (c['site'] in admin_papers.PAYERS) != (p.get('site') in admin_papers.PAYERS):
+            return True  # each has a number of its own
+        return c['number'] == p['invoice'] if c['number'] and p.get('invoice') else c['role'] != p['role']
+    for p in papers:
         if p.get('total') and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement'):
             on = p.get('date') or p['at'][:10]
             key = next((k for k, c in charges.items() if c['total'] == p['total'] and c['currency'] == p['currency'] and abs((_day(c['on']) - _day(on)).days) <= 5
-                        and (c['number'] == p['invoice'] if c['number'] and p.get('invoice') else c['role'] != p['role'])), p['id'])
-            charges[key] = {'on': on, 'total': p['total'], 'currency': p['currency'], 'event': p['event'], 'role': p['role'], 'number': p.get('invoice') or charges.get(key, {}).get('number'),
+                        and one(c, p)), p['id'])
+            charges[key] = {'on': on, 'total': p['total'], 'currency': p['currency'], 'event': p['event'], 'role': p['role'], 'site': p.get('site'), 'number': p.get('invoice') or charges.get(key, {}).get('number'),
                             'paid': proves(p) or charges.get(key, {}).get('paid', False)}
     charges = sorted(charges.values(), key=lambda c: c['on'])
-    charges = [{k: v for k, v in c.items() if k not in ('role', 'number') and v} for c in charges]
+    charges = [{k: v for k, v in c.items() if k not in ('role', 'site', 'number') and v} for c in charges]
     period, how = _period(papers, charges)
     until = _runs(papers, period, today)
     stated = _last(papers, 'next')

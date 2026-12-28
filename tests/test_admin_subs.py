@@ -83,6 +83,15 @@ class Subs(unittest.TestCase):
         row, = got['rows']
         self.assertEqual((len(row['charges']), row['currency'], got['yearly']), (2, 'USD', [['USD', '144.00']]))
 
+    def test_a_payment_the_payment_service_confirms_too_is_one(self):
+        for days in (40, 10):
+            self.paid(days, period='month', invoice=f'N-88{days}')
+            self.mail('Ontvangstbewijs', f'Nimbus Pro € 9,00 transactie 77120{days}', {'role': 'receipt', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'total': '9.00', 'currency': 'EUR', 'invoice': f'77120{days}'},
+                      sender='PayPal <service@paypal.com>', on=on(1 - days))
+        self.read()
+        row, = self.subs()['rows']
+        self.assertEqual(len(row['charges']), 2)
+
     def test_what_the_routine_confirms_is_on_the_list_and_steps_aside_for_the_contract(self):
         self.receipts()
         self.add()
