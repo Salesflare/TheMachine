@@ -17,6 +17,10 @@ NOTES = ('', 'Result saved. The service itself executed nothing.',
          'Result saved and the to-do is snoozed until then. Do not also add an automation or reminder for it.',
          'Check scheduled. The to-do comes back with the result. Do not also add an automation or reminder for it.',
          'Result saved; the confirmed step went through, so the card is done.')
+# What a save says of something it did beside it, word for word (machine/app/card_actions.py); any other words, as of one not kept, are read
+DONE_TOO = {'procedure': 'kept: after a check it becomes a skill for later tasks on this site or workflow',
+            'method': 'saved: the to-do shows it with Edit and Undo, and the next one follows it',
+            'doc_created': 'being made now in the owner’s own Drive, private to them; the to-do shows its link'}
 
 
 def action(arguments):
@@ -80,4 +84,9 @@ def ends(kind, arguments, output):
         return set(answer) <= REVIEWED and answer.get('status') == 'complete'
     if kind.name == 'routine':  # not saved: once more in the owner's voice; a recipe that wasn't kept: it can pass a better one
         return set(answer) <= {'saved', 'recipe', 'next'} and answer.get('saved') is True and answer.get('recipe', 'kept') == 'kept'
+    if answer.get('status') == 'held':  # it lands by itself, or comes back as a run of its own (machine/app/handled_check.py)
+        begins, ends_with = preparation_state.HELD
+        note = str(answer.get('note'))
+        return set(answer) == {'status', 'note'} and note.startswith(begins) and note.endswith(ends_with)
+    answer = {k: v for k, v in answer.items() if k not in DONE_TOO or v != DONE_TOO[k]}
     return set(answer) <= FIELDS and answer.get('status') in SAVED and (answer.get('note') or '') in NOTES

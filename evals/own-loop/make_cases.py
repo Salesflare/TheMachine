@@ -135,7 +135,7 @@ case('a11', 'plain', 'gmail', 'Answer Yara: can the chairs come a week later?', 
      facts=['The canteen with the fourteen Demir chairs opens on Wednesday January 20, 2027; everything must be in place on Tuesday January 19.'])
 
 case('b02', 'lookup', 'gmail', 'Tell Femke who has the key of the depot', 'Femke needs the depot key tomorrow and asks who has it.',
-     [['Femke Aerts <femke@aertsinterieur.example>', '2026-12-09T17:30',
+     [['Femke Aerts <femke@aertsinterieur.example>', '2026-12-10T08:30',
        'Hi Robin,\n\nI have to pick up the panels from your depot tomorrow, Friday. Who has the key at the moment, and until what time is somebody there?\n\nFemke', 'Key of the depot']],
      'Lien has the key now (Bas handed it to her on Tuesday December 8), and she is at the depot on Friday until 15:30. Not Bas, and not the earlier closing time of 17:00.',
      others=[['slack', 'Bas Willems', '2026-12-01T09:00', 'I have the depot key this week, call me if you need to get in. Depot is open till 17:00 as always.'],

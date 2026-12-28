@@ -407,7 +407,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   changes (rewritten in place, in one transaction with the check that nobody took it in hand) or is done already (it
   looks done, never closed under them). A draft they edited, have open to send or sent stays, with a short line in the
   chat. For a draft made ahead, or with `draft_before_slack: false`, the save is held on the Machine
-  (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
+  (`preparation_runs.held`, sealed) and the run ends its turn, in our own engine without asking the model anything more
+  (`machine/engine/finish.py`). It lands by itself once those reads are in, at most 15
   minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn
   judges it: done already closes it by itself; otherwise the run's session carries on with those messages to read
   (sealed with the run, `preparation_runs.held_note`), since its draft may be stale. That happens once per save, with

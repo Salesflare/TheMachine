@@ -252,6 +252,7 @@ class Start(unittest.TestCase):
         with self.rich(related='\n\nRELATED secret words'), self.assertLogs(preparation.LOG, logging.INFO) as logs:
             self.step()
         line = next(r.getMessage() for r in logs.records if 'preparation start timing' in r.getMessage())
+        self.assertRegex(line, r' chars=[a-z_]+:\d+(,[a-z_]+:\d+)+$')  # names and sizes, never text
         self.assertRegex(line, r'context=full build=\d+\.\ds runner=\d+\.\ds status=admitted own=\w+ parts=')
         self.assertNotIn('secret', line)
         start = start_message.StartMessage(3000)

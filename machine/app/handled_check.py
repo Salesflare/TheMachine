@@ -34,7 +34,7 @@ from machine.sources.slack import slack_evidence_threads, slack_threads_fresh, s
 from models import background_model, openclaw_model
 from timeutil import now
 from machine import model_reply, todo_states
-from machine.store import action_outcomes, decision_rows, evidence_moments, judged_words, sent_echo, thread_rows
+from machine.store import action_outcomes, decision_rows, evidence_moments, judged_words, sent_echo, steering, thread_rows
 from machine.store.promises import sent_job_id
 from machine.store.decisions import HoldSuperseded
 from machine.kinds import TO_PERSON
@@ -447,13 +447,14 @@ class HandledCheckApp:
         kept = json.dumps({'args': {k: v for k, v in args.items() if k not in ('_wait', '_held')}, 'actions': actions}, ensure_ascii=False)
         with self.store.connect() as db:
             found = preparation_state.hold_save(db, str(args.get('job_id')), kept, now())
+            steering.before_save(db, args.get('job_id'))  # as any save: not over the head of a message nobody read
         reading = f"Slack has read the conversations with {hold.names} ({', '.join(hold.pending)})"
         if not found:  # no run on record to keep it with: the run saves again later
             raise ValueError(f'Before this goes to the owner, {reading}, since it may be done there already. Save again as it is '
                              'in a few minutes, its steps included.')
-        return {'status': 'held', 'note': f'Saved and held: it goes to the owner by itself once {reading}, at most '
-                f'{HOLD_SECONDS // 60} minutes from now, and closes by itself if what came there shows it done already. '
-                "Nothing is left for you: end your turn now. Don't wait, check or save it again."}
+        begins, ends = preparation_state.HELD
+        return {'status': 'held', 'note': f'{begins}{reading}, at most {HOLD_SECONDS // 60} minutes from now, and closes by itself '
+                f'if what came there shows it done already. {ends}'}
 
     def held_step(self):
         """Every few seconds (the action worker): held saves are looked at in their own thread, since one may take a

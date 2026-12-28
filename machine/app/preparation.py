@@ -1007,8 +1007,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if action=='start':
             # Where a start's time went, before the AI sees it: putting its message together (by part) and the runner's
             # call to the Gateway. Part names and seconds only (docs/operations.md).
-            LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s own=%s parts=%s reads=%s',job['job_id'],
-                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.own,'-' if kept else start.slowest(),'-' if kept else start.read())
+            LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s own=%s parts=%s reads=%s chars=%s',job['job_id'],
+                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.own,'-' if kept else start.slowest(),'-' if kept else start.read(),'-' if kept else start.chars())
             if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built,None if kept else start.spans)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (machine/runs/result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
@@ -1254,7 +1254,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
         build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools,booking)+briefing+explain
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
-        start.cut={name:len(parts[name]) for name in gone}
+        start.cut={name:len(parts[name]) for name in gone};start.inside={name:len(text) for name,text in parts.items()}
         start.mark('base')
         for block in set(gone)&{'facts','retained','rules'}:memory.drop(block)
         # the same parts for a plain reply done in one turn (one_turn.py), and the rule on a draft's options
@@ -1278,7 +1278,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('status',self.start_status(job),start_message.NEWER)  # what most runs asked for first (start_status.py)
         except Exception as error:LOG.error('start status error=%s',type(error).__name__)
         try:  # the calls of its earlier runs, short: read once the start that holds them went (preparation_gateway)
-            text=self.start_history(job)
+            text=self.start_history(job,own_tools is not None)
             if text:
                 request['_history_read']=True
                 start.add('no_history' if text.strip()==start_status.NO_HISTORY else 'history',text,start_message.NEWER,lambda:request.pop('_history_read',None))
