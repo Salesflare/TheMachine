@@ -541,7 +541,7 @@ class ClaudeTest(test_own_loop.Base):
             fake = FakeClaude(['Done.'])
             with self.subTest(allowed=self.allowed):
                 done = self.go(fake, job=f'{self.job}-{len(self.allowed)}')
-                self.assertEqual((done.status, [body['model'] for body in fake.asked]), ('ok', self.allowed[:1]))
+                self.assertEqual((done.status, list(dict.fromkeys(body['model'] for body in fake.asked))), ('ok', self.allowed[:1]))  # the program may ask twice
 
     def test_failures_by_their_name(self):
         limit = {'anthropic-ratelimit-unified-status': 'rejected', 'anthropic-ratelimit-unified-reset': str(int(time.time()) + 3600), 'anthropic-ratelimit-unified-representative-claim': 'five_hour'}

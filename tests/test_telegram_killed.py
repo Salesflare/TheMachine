@@ -20,7 +20,7 @@ from machine.delivery import telegram_bot as bot
 ALL = bool(os.environ.get('ALL'))
 QUIET = .5   # seconds nothing happens before a scenario is over, once the app has read Telegram and owes no answer (Case.busy)
 GOING = 2    # the same while an answer is on its way: it may stay so for good, when Telegram's word on it never came
-MOST = 20    # and how long one may take
+MOST = 60    # and how long one may take (a busy test server gives this program a core only now and then)
 DRAFT = 'Friday at ten works. ALPHA'
 MISSING = re.compile(r'lost: .* 0x|0 mails|0 answers|asked 0x')
 

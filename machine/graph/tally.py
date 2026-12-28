@@ -27,20 +27,18 @@ def clean_name(name):
 
 
 def headlines(db, accounts):
-    """{person: their latest LinkedIn headline}, their own words about what they do. accounts: the LinkedIn ones."""
-    theirs, out = {}, {}
-    for node, event, headline in db.execute(
-            "SELECT g.node_id,e.id,json_extract(e.metadata,'$.headline') said FROM events e JOIN graph_events g ON g.event_id=e.id "
-            "WHERE e.account_id IN (SELECT value FROM json_each(?)) AND e.kind='linkedin.message' AND e.deleted=0 AND said IS NOT NULL ORDER BY e.occurred_at",
+    """{person: their latest LinkedIn headline}, their own words about what they do. accounts: the LinkedIn ones. Read from the rows
+    themselves, as core.headline does for one person: SQL can't see these fields where messages are protected."""
+    out = {}
+    for node, metadata in db.execute(
+            "SELECT g.node_id,e.metadata FROM events e JOIN graph_events g ON g.event_id=e.id "
+            "WHERE e.account_id IN (SELECT value FROM json_each(?)) AND e.kind='linkedin.message' AND e.deleted=0 ORDER BY e.occurred_at DESC",
             (json.dumps(accounts),)):
-        if isinstance(headline, str) and headline.strip():
-            theirs.setdefault(node, []).append((event, headline))
-    while theirs:  # each one's newest that is no group's, which only the row itself says (SQL can't read that field where messages are protected)
-        last = {node: found.pop() for node, found in theirs.items()}
-        groups = {r['id'] for r in db.execute('SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([e for e, _ in last.values()]),))
-                  if loaded(r['metadata']).get('group') is not None}
-        out.update({node: ' '.join(headline.split())[:200] for node, (event, headline) in last.items() if event not in groups})
-        theirs = {node: found for node, found in theirs.items() if found and node not in out}
+        if node in out:
+            continue
+        meta = loaded(metadata)
+        if isinstance(meta.get('headline'), str) and meta['headline'].strip() and not meta.get('group'):
+            out[node] = ' '.join(meta['headline'].split())[:200]
     return out
 
 
