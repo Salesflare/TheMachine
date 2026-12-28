@@ -460,6 +460,9 @@ move the data folder aside (keep it until the restore works), then restore again
 store the first try left in the workspace, it names the folder: move that aside too. Ids or digests in a journal the
 snapshot doesn't hold are skipped.
 
+**A snapshot of a newer version** (its database's schema version) is refused before anything is put in place: the older
+version wouldn't know which of its texts are sealed, and those could never be opened again. Update, then restore.
+
 **`--restricted`:** the owner can still restore without such a journal. What of it can be trusted is still applied
 (an incomplete journal's whole lists, an older one's deletions and permissions taken back), but the rest of what was
 deleted after the snapshot may be back, and the Machine starts restricted: connected AIs are Off, follow-ups and learnings

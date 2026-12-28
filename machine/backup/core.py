@@ -60,7 +60,7 @@ import threading
 from machine.backup import apart
 from machine.export import chat_mirrors
 from machine import message_seal
-from machine.store import seal_all
+from machine.store import schema_version, seal_all
 import portable
 import timeutil
 
@@ -843,6 +843,16 @@ def _snapshot_salt(tree, meta):
     """The forgotten-people key in the snapshot's own database (None before its first deletion): a journal of this
     Machine has the same one."""
     return _salt_in(tree / 'copies' / 'data' / Path(meta.get('database') or 'events.sqlite').name)
+
+
+def _version_in(tree, meta):
+    """The schema version of the snapshot's main database (0 when it can't be told)."""
+    path = tree / 'copies' / 'data' / Path(meta.get('database') or 'events.sqlite').name
+    try:
+        with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True)) as db:
+            return schema_version.version(db)
+    except sqlite3.Error:
+        return 0
 
 
 def _salt_in(path):
@@ -1649,6 +1659,9 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         restic.restore(f'{picked["id"]}:{picked["paths"][0]}', tree)
         meta = json.loads((tree / 'meta' / 'backup.json').read_text())
         _join(tree / 'copies', meta.get('cut') or {})
+        if _version_in(tree, meta) > schema_version.SCHEMA_VERSION:  # a text it seals and this version doesn't know would never open again
+            raise BackupError('This backup was made by a newer version of The Machine: update The Machine first, then restore again. '
+                              'Nothing was changed.')
         found, why = _read_journal((tree / 'meta' / 'journal.json').read_text)
         # a newer journal than the snapshot's own (a later night's, or one sent since): deletions and revocations made since
         later = sorted([(s, '/journal.json') for s in restic.snapshots(JOURNAL)] + [(s, '/meta/journal.json') for s in snaps],

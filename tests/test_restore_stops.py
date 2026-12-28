@@ -22,6 +22,7 @@ import onboarding
 import portable
 from machine.app import graph_actions
 from machine.export import home as home_export
+from machine.store import schema_version
 from test_backup import LEE, NOW, Machine
 
 
@@ -235,6 +236,13 @@ class Stops(Machine):
             self.restore(self.key)
         self.assertEqual(sorted(p.name for p in self.new.glob('.data.restore-*')), [running.name, own.name])
         self.assertEqual([p.name for p in own.rglob('*') if p.is_file() and p.name != backup.LOCK_NAME], ['USER.md'])
+
+    def test_a_backup_of_a_newer_version_is_refused_before_anything_is_put_in_place(self):
+        with mock.patch.object(schema_version, 'SCHEMA_VERSION', schema_version.SCHEMA_VERSION - 1), \
+                self.assertRaisesRegex(backup.BackupError, 'update The Machine first'):
+            self.restore(self.key)
+        self.assertFalse(self.new_config.exists())
+        self.assertEqual(self.restore(self.key)['applied']['people'], 1)
 
     def test_the_owners_own_pending_export_stays_when_a_restore_is_refused(self):
         self.new_config = self.new / 'data/config.json'
