@@ -17,8 +17,8 @@ import datetime as dt
 import json
 
 import timeutil
-from machine import change_log, feature_flags
-from machine.graph import chat_proof, core as graph, lists
+from machine import change_log, feature_flags, todo_states
+from machine.graph import by_name, chat_proof, core as graph, lists
 from machine.owner_error import OwnerError
 from machine.people import crm, person_summary
 from machine.store import facts
@@ -26,6 +26,7 @@ from machine.store import facts
 FLAG = 'people_doubles'
 ASKED_MOST = 10  # questions at a time, people and companies each
 ASKED_DAYS = 30  # one nobody answers goes, until there is new evidence
+NAME = 'Same name'  # and nothing else (same_person.likely_same)
 SAME_PROFILE = 'the same LinkedIn profile'  # same_person.likely_same
 PROFILE, ADDRESS, PAGE, PEOPLE = 'same_profile', 'same_address', 'same_page', 'same_people'
 WHY = {PAGE: 'the same name and LinkedIn page', PEOPLE: 'the same name, and people with an address at both'}
@@ -115,7 +116,7 @@ def step(connect, config, now):
     with connect() as db:
         found = [(a, b, which) for a, b, which in certain_people(db) if not decided(db, a, b)]
         companies = certain_companies(db)
-        asks = _all_asked(db)
+        asks = _all_asked(db, config)
     done = 0
     for a, b, which in found:
         with connect() as db:
@@ -180,16 +181,37 @@ def _merged(db, a, b, which, now, undo):
 
 # Asked once
 
-def questions(db):
+def with_open_todos(db, pairs):
+    """Of these pairs that have no more than a name in common (NAME), those where one of the two is on an open to-do: only then does it
+    matter now who is who (careful_names, machine/graph/by_name.py)."""
+    people = {i for p in pairs for i in p[:2]}
+    busy = {r[0] for r in db.execute(
+        f"SELECT DISTINCT g.node_id FROM suggestions s JOIN ref_suggestion_events j ON j.suggestion_id=s.id JOIN graph_events g ON g.event_id=j.ref "
+        f"WHERE s.status IN ({','.join('?' * len(todo_states.OPEN))}) AND g.probable=0 AND g.node_id IN (SELECT value FROM json_each(?))",
+        (*todo_states.OPEN, json.dumps(sorted(people))))} if people else set()
+    return [p for p in pairs if busy & set(p[:2])]
+
+
+def listed(db):
+    """Same person? on People with careful_names on and this flag off: as before, a name alone only with an open to-do, ASKED_MOST in all."""
+    found = graph.same_people(db, 300)
+    named = [pair(r['a']['id'], r['b']['id']) for r in found if r['why'] == NAME]
+    busy = {p[:2] for p in with_open_todos(db, named)}
+    return [r for r in found if r['why'] != NAME or pair(r['a']['id'], r['b']['id']) in busy][:ASKED_MOST]
+
+
+def questions(db, names=False):
     """[(a, b, why)] of the people the owner could be asked about, likeliest first: only with something that says more than a name,
     their LinkedIn profile (another surname too: people marry) or their own chat. A name alone, one company or the same people around
-    them are what a namesake has as well."""
-    out, had = [], set()
+    them are what a namesake has as well. names: careful_names is on, so also a name alone when one of the two has an open to-do, last."""
+    out, had, named = [], set(), []
     for r in graph.same_people(db, 300):
         said = r['why'].split(', ')
         if SAME_PROFILE in said or r['why'] in chat_proof.ASKS.values():
             out.append((*pair(r['a']['id'], r['b']['id']), r['why']))
             had.add(out[-1][:2])
+        elif names and r['why'] == NAME:
+            named.append((*pair(r['a']['id'], r['b']['id']), NAME))
     at = {}
     for r in db.execute("SELECT id,name,info FROM graph_nodes WHERE kind='person' ORDER BY strength DESC,id"):
         info = json.loads(r['info'] or '{}')
@@ -200,11 +222,11 @@ def questions(db):
             two = pair(people[0][0], people[1][0])
             if two not in had and not decided(db, *two):
                 out.append((*two, SAME_PROFILE))
-    return out
+    return out + with_open_todos(db, named)
 
 
-def _all_asked(db):
-    return [*questions(db), *((*pair(r['a']['id'], r['b']['id']), r['why']) for r in crm.org_doubles(db, 200))]
+def _all_asked(db, config):
+    return [*questions(db, feature_flags.on(config, by_name.FLAG)), *((*pair(r['a']['id'], r['b']['id']), r['why']) for r in crm.org_doubles(db, 200))]
 
 
 def _note_asked(db, asks, now):

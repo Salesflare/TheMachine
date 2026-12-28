@@ -256,7 +256,7 @@ class AtRandomCareful(AtRandom):
                 r = rnd.choice(db.execute("SELECT id,name FROM graph_nodes WHERE kind='person' AND id LIKE 'email:%' AND name LIKE '% %' ORDER BY id").fetchall())
             who, name = r['id'], r['name']
             if what == 'fact':
-                field, value = rnd.choice((('birthday', '1980-01-02'), ('birthday', '1981-03-04'), ('location', 'Ghent, Belgium'), ('location', 'Lyon, France'),
+                field, value = rnd.choice((('birthday', '1980-01-02'), ('birthday', '1981-03-04'), ('location', 'Ghent, Belgium'), ('location', 'Lyon, France'), ('phone', '+1 555 010 0199'), ('phone', '15550100199'),
                                            ('linkedin_url', 'https://linkedin.com/in/one'), ('linkedin_url', 'https://linkedin.com/in/two')))
                 self.write("INSERT OR REPLACE INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,1,'google',?)", who, field, value, NOW)
             elif what == 'both write':
