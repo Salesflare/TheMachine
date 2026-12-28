@@ -5,17 +5,25 @@ that fails or is stopped half way takes back everything it had put in place; an 
 refused, not deleted. What a journal names that the snapshot doesn't hold is skipped. Made-up data only, in a
 temporary folder (test_backup's Machine)."""
 import base64
+import contextlib
 import json
+import shutil
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import assistant
 from machine.backup import core as backup
 from machine import message_seal
+from machine.chat_stores import signal_store
 from machine.export import moving
 import onboarding
+import portable
 from machine.app import graph_actions
 from machine.export import home as home_export
+from machine.store import schema_version
+from seams import patch_everywhere
 from test_backup import LEE, NOW, Machine
 
 
@@ -163,7 +171,9 @@ class Stops(Machine):
         self.assertFalse((self.new / 'workspace' / 'memory' / 'people.md').exists())  # Lee's line never stays behind
         self.assertEqual([p.name for p in (self.new / 'data').rglob('*') if p.is_file()] if (self.new / 'data').exists() else [], [])
         self.assertFalse(backup.folder(self.new / 'data' / 'events.sqlite').exists())
+        self.assertFalse((self.new / 'data' / backup.UNFINISHED).exists())
         done = self.restore(self.key)  # the next try starts clean and applies everything
+        self.assertIsNone(backup.unfinished(self.new_config))
         self.assertEqual(done['applied']['people'], 1)
         self.assert_lee_gone()
 
@@ -185,12 +195,55 @@ class Stops(Machine):
         with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=KeyboardInterrupt), \
                 mock.patch.object(backup, '_take_back'), self.assertRaises(KeyboardInterrupt):
             self.restore(self.key)  # as if the power went: nothing taken back
+        with mock.patch.object(sys, 'argv', ['assistant.py', '--config', str(self.new_config), 'serve']), \
+                patch_everywhere(assistant, 'App') as app, self.assertRaisesRegex(SystemExit, 'stopped half way'):
+            assistant.main()  # the computer starts again, and its service with it
+        app.assert_not_called()
         moving._staged_dir(self.new_config).mkdir(parents=True, exist_ok=True)  # as if its opened export stayed
         (moving._staged_dir(self.new_config) / 'staged.json').write_text(json.dumps({'source': 'backup'}))
         with self.assertRaisesRegex(backup.BackupError, 'move that folder aside'):
             self.restore(self.key)
         self.assertTrue(self.new_config.exists())
         self.assertFalse(moving._staged_dir(self.new_config).exists())
+
+    def test_a_chat_store_a_crash_left_in_the_workspace_is_named(self):
+        store = self.space / 'signal'
+        with contextlib.closing(signal_store.connect(store)):
+            pass
+        config = json.loads(self.config_path.read_text())
+        config['accounts'].append({'id': 'sig', 'service': 'signal', 'store': str(store)})
+        self.config_path.write_text(json.dumps(config))
+        self.assertTrue(self.nightly()['ok'])
+        shutil.copytree(store, self.new / 'workspace/signal')
+        with self.assertRaisesRegex(moving.MoveError, 'its own Signal chats store in .*workspace/signal'):
+            self.restore(self.key)
+        self.assertFalse(self.new_config.exists())
+        shutil.rmtree(self.new / 'workspace/signal')
+        self.assertEqual(self.restore(self.key)['applied']['people'], 0)
+
+    def test_what_a_killed_restore_had_opened_goes_at_the_next_one(self):
+        self.new.mkdir()
+        left, own = self.new / '.data.restore-killed', self.new / '.data.restore-with-own-files'
+        for work in (left, own):
+            (work / 'restored/export').mkdir(parents=True)
+            (work / 'restored/export/events.sqlite').write_text('opened messages')
+            (work / 'password').write_text('the repository password')
+        (own / 'aside').mkdir()
+        (own / 'aside/USER.md').write_text('mine')
+        running = self.new / '.data.restore-running'
+        running.mkdir()
+        with open(running / backup.LOCK_NAME, 'w') as handle:
+            portable.lock(handle, blocking=False)
+            self.restore(self.key)
+        self.assertEqual(sorted(p.name for p in self.new.glob('.data.restore-*')), [running.name, own.name])
+        self.assertEqual([p.name for p in own.rglob('*') if p.is_file() and p.name != backup.LOCK_NAME], ['USER.md'])
+
+    def test_a_backup_of_a_newer_version_is_refused_before_anything_is_put_in_place(self):
+        with mock.patch.object(schema_version, 'SCHEMA_VERSION', schema_version.SCHEMA_VERSION - 1), \
+                self.assertRaisesRegex(backup.BackupError, 'update The Machine first'):
+            self.restore(self.key)
+        self.assertFalse(self.new_config.exists())
+        self.assertEqual(self.restore(self.key)['applied']['people'], 1)
 
     def test_the_owners_own_pending_export_stays_when_a_restore_is_refused(self):
         self.new_config = self.new / 'data/config.json'

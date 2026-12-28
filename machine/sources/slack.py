@@ -312,6 +312,15 @@ def slack_raw_title(event):
     return ('#' + str(event['metadata'].get('channel_name') or '') + ': ' + (body.splitlines()[0] if body else '(message)'))[:1000]
 
 
+def slack_deleted(raw):
+    """The stamp of the message this one says is deleted, or None. Slack says it in three ways: message_deleted, a
+    tombstone in the message's place while its thread stays, and a message_changed into that tombstone."""
+    if raw.get('subtype') == 'message_deleted':
+        return raw.get('deleted_ts')
+    stamp = raw.get('message') or {} if raw.get('subtype') == 'message_changed' else raw
+    return stamp.get('ts') if stamp.get('subtype') == 'tombstone' else None
+
+
 def slack_event(account, channel, raw, names=None):
     """names: {Slack member id: name} (graph_lookups.slack_names): the title names people, never their member id."""
     stamp = raw.get('message', raw) if raw.get('subtype') == 'message_changed' else raw
@@ -342,9 +351,11 @@ def slack_event(account, channel, raw, names=None):
                                    for r in counts[:100] if isinstance(r, dict) and isinstance(r.get('name'), str)
                                    and type(r.get('count')) is int] if isinstance(counts, list) else []
     title = slack_names.slack_title(channel['name'], body, names or {})
+    gone = bool(slack_deleted(raw))  # its place and its thread stay, its words go (the store empties it)
     return {'account_id': account['id'], 'source_id': channel['id'] + ':' + ts,
             'kind': 'slack.message', 'occurred_at': dt.datetime.fromtimestamp(float(ts), dt.timezone.utc).isoformat(),
-            'title': title, 'body': body[:40000], 'metadata': metadata, 'deleted': False}
+            'title': '' if gone else title, 'body': '' if gone else body[:40000], 'metadata': metadata, 'deleted': gone,
+            **({'gone': 'deleted'} if gone else {})}
 
 
 def slack_error(error):

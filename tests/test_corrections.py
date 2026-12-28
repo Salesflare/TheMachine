@@ -228,7 +228,9 @@ class Corrections(Fixture):
         prompt = machine_app_preparation.chat_prompt({'job_id': 'j' * 32, 'suggestion_id': 's1'}, {})
         self.assertIn('correction_sources', prompt)
         self.assertIn('fix_source', prompt)
-        self.assertIn('stays theirs', corrections.PROMPT)  # the owner's own text on a GBrain page
+        self.assertIn('stays theirs', corrections.prompt(True))  # the owner's own text on a GBrain page
+        self.assertNotIn('GBrain', corrections.prompt())  # most Machines keep none: nothing is said about its pages
+        self.assertNotIn('{', corrections.prompt() + corrections.prompt(True))
         plugin = (ROOT / 'openclaw-plugin' / 'index.ts').read_text()
         self.assertIn("'correction_sources', 'fix_source'", plugin)
         self.assertNotIn('fix_source', machine_actions.DASHBOARD_ACTIONS)  # the agent's call, never the page's

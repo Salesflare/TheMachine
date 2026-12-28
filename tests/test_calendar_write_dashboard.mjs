@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {leaveAsks} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Changing a calendar from The Machine: New event (with a calendar picker) on the owner's own calendars and shared ones
@@ -119,6 +120,12 @@ try{
   assert.ok(await page.locator('#cal-f-notes').isVisible());assert.equal(await page.locator('#cal-f-see-notes').isVisible(),false);
   await page.locator('#cal-f-notes').fill('Bring the spare key');
   await page.locator('#cal-f-title').fill('Pick-up from daycare');await page.locator('#cal-f-date').fill(day(3));
+  // A start moved past the end takes the end along, as long as the event was, also past midnight and back
+  {const at=async start=>{await page.locator('#cal-f-start').fill(start);return [await page.locator('#cal-f-end').inputValue(),await page.locator('#cal-f-until').inputValue()]};
+   await at('10:00');await page.locator('#cal-f-end').fill('12:30');
+   assert.deepEqual(await at('11:00'),['12:30',day(3)],'a start before the end leaves the end');await at('10:00');await page.locator('#cal-f-end').fill('12:30');
+   assert.deepEqual(await at('13:00'),['15:30',day(3)]);assert.deepEqual(await at('13:30'),['16:00',day(3)],'the minutes typed after the hour');
+   assert.deepEqual(await at('23:00'),['01:30',day(4)]);assert.deepEqual(await at('09:00'),['11:30',day(3)])}
   await page.locator('#cal-f-start').fill('16:00');await page.locator('#cal-f-end').fill('16:30');await page.locator('#cal-f-where').fill('Daycare');
   await fits(page);
   if(shots)await page.locator('#cal-dialog').screenshot({path:`${shots}/calwrite-new-${width}-${scheme}.png`});
@@ -168,6 +175,9 @@ try{
   await page.locator('#cal-f-cal').selectOption('kid');assert.ok(await page.locator('#cal-f-invite-wrap').isHidden(),'no invites from a shared calendar');
   await page.locator('#cal-f-cal').selectOption('cal');assert.ok(await page.locator('#cal-f-invite-wrap').isVisible());
   assert.equal(await page.locator('#cal-f-fine').textContent(),'Nobody is invited.');assert.equal(await page.locator('#cal-f-save').textContent(),'Add');
+  // What was typed isn't lost by a stray Escape: it asks once
+  await page.locator('#cal-f-title').fill('Coffee');await leaveAsks(page,page.locator('#cal-dialog'),()=>page.keyboard.press('Escape'));
+  await page.evaluate(()=>calEditor());await page.locator('#cal-dialog[open]').waitFor();await page.locator('#cal-f-cal').selectOption('cal');
   await page.locator('#cal-f-title').fill('Coffee with Sam');
   await page.locator('#cal-f-where').pressSequentially('labath',{delay:40});await page.locator('#cal-f-where-sug button').first().waitFor();
   assert.ok(lookups.length<=2&&lookups.at(-1)[1]==='labath','debounced: not a lookup per key, '+JSON.stringify(lookups));
@@ -244,6 +254,10 @@ try{
   await page.locator('#new-menu [data-new-what="event"]').click();await page.locator('#cal-dialog').waitFor({state:'visible'});
   assert.deepEqual(await page.locator('#cal-f-cal option').allTextContents(),['owner@example.com','Kid’s calendar']);
   assert.deepEqual([await page.locator('#cal-f-date').inputValue(),await page.locator('#cal-f-start').inputValue()],[day(1),'09:00'],'a late-night new event starts tomorrow morning');
+  // Saved with the Calendar out of view: its weeks are asked again when it opens, so the event is there
+  await page.waitForFunction(()=>calWeeks.size&&![...calWeeks.values()].some(w=>w.loading));await page.evaluate(()=>{for(const w of calWeeks.values())w.at=Date.now()});
+  await page.locator('#cal-f-title').fill('Dentist');await page.locator('#cal-dialog [type="submit"]').click();await page.locator('#cal-dialog').waitFor({state:'hidden'});
+  assert.ok(await page.locator('#calendar').isHidden());await page.waitForFunction(()=>calWeeks.size&&[...calWeeks.values()].every(w=>!w.at));
   await context.close()}
  // A load still on its way when an event is deleted: the page asks again, and the older answer, landing last, doesn't
  // bring the event back

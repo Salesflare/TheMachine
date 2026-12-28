@@ -90,6 +90,8 @@ On a phone, a message opens as its own screen. Tap the back arrow at the top lef
 
 An email reply looks like Gmail's. Press **Reply**, **Reply all** or **Forward** to write, with the cursor in your text. The icon before the names switches between the three. Pick **From** when you have more than one address. The arrow next to **To** shows Bcc and the subject. Tap a name for its address, or its × to remove it. Your signature and the quoted email, behind **•••**, go below your text.
 
+Everyone on the email is kept, however many. One email goes to at most 500 people: with more, The Machine says so when you send, and nothing goes out.
+
 On a computer the reply opens as a card under the last message, the thread still above it, with your photo beside it. The names show as one line: click it to change To, Cc and Bcc.
 
 The menu at the start switches Reply, Reply all and Forward, and has **Edit subject** and **Pop out**, which opens the reply over the whole window.
@@ -104,7 +106,7 @@ WhatsApp takes one file a message, and what you type goes under it. An email or 
 
 Press **Forward** under an email's thread to send it to someone else. It goes as a new email, not in the thread, with the email and its attachments under your text. Remove an attachment with its ×.
 
-Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Conversation info**, **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Conversation info** and **Open in** there too.
+Press the sparkle (**Draft it for me**) for a draft you can change. It replaces what you typed; **Undo** brings that back. Nothing goes out until you press send. The **⋮** menu at the top right has **Conversation info**, **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Conversation info** and **Open in** there too.
 
 In the Inbox and in a conversation window, **Conversation info** is marked with a circled i. Outside the Inbox, the **⋮** menu also offers **Open in Inbox** if the conversation is in your Inbox. It opens the same message there. Your browser's Back button returns to the page the conversation came from.
 
@@ -114,7 +116,7 @@ The button says **Sending…** as soon as you press it. The conversation stays o
 
 When you open the conversation from a [to-do](cards.md), the sent reply counts toward that to-do. A nudge sends it back to **Waiting on others**. When your Machine needs to read what the reply did, the to-do shows that the reply was sent and that it's checking what is left.
 
-If you close the window without sending, your text is kept for next time. If a reply couldn't be saved after you switched conversations, a notice says it wasn't sent. Open the original conversation to find your draft again.
+If you close the window without sending, your text is kept for next time, in an email with the people, subject and **From** you changed. If a reply couldn't be saved after you switched conversations, a notice says it wasn't sent. Open the original conversation to find your draft again.
 
 A sent reply shows in Activity like any message you send. If **Send later** or a forward was saved but couldn't be queued, it waits in a to-do so you can send it from there.
 

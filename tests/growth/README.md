@@ -9,6 +9,7 @@ step. The counts don't depend on how busy the computer is. Made-up data only; ne
 | `sweep.py` | Runs them on one store, three times each: first, again, and after one new mail |
 | `table.py` | Compares sweeps of two or more sizes and says what grows |
 | `causes.py` | The statements and places in the code behind the growth |
+| `holds.py` | Which writes hold the database's one write lock, and how much work each does meanwhile |
 | `sqlwatch.py` | The counting. As `sitecustomize` it also records whole test runs |
 | `data.py`, `app_profile.py` | The made-up store in four sizes; the app served without its workers |
 
@@ -20,6 +21,7 @@ python3 tests/growth/sweep.py /root/run/medium medium.json 'project'    # only w
 python3 tests/growth/table.py medium.json large.json        # what grows; --all, --state first|again|mail
 python3 tests/growth/table.py large.json --sql 'record, project'        # its statements
 python3 tests/growth/causes.py medium.json large.json 40
+python3 tests/growth/holds.py /root/run/medium holds.json    # the longest writes of each operation
 ```
 
 `tests/test_growth.py` runs the same list on two small stores in the test set and fails when something new grows.

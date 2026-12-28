@@ -126,6 +126,13 @@ def reads(config):
     return direct(config) and (bool(own(config)) or not openclaw_off.unused(config))
 
 
+def doctor(config):
+    """The doctor's line (mark, words, fix) where OpenClaw is off, so its pairing says nothing."""
+    if reads(config):
+        return '✓', 'Telegram: The Machine answers your bot itself', ''
+    return '✗', 'Telegram has no bot that The Machine can use', 'dashboard: Settings, Notifications, Telegram'
+
+
 def resting():
     return _rest['until'] > time.monotonic()
 

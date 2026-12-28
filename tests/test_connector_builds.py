@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import test_own_loop  # noqa: E402
 from machine import actions, main  # noqa: E402
+from machine.engine import runner as main_runner  # noqa: E402
 from machine.engine.tools import connector_files, policy  # noqa: E402
 from machine.sources import connector_builds as builds  # noqa: E402
 from test_own_loop import FakeModel, says  # noqa: E402
@@ -106,6 +107,21 @@ class Builds(test_own_loop.Base):
         self.assertEqual(self.made.action('connector_build_state', {'job': done['job']}), done)
         self.assertEqual(len(fake.asked), 4)  # nobody pays to hear that it is in place
 
+    def test_threads_that_ask_for_the_engine_at_once_get_the_same_one(self):
+        app, made, got = self.machine(FakeModel()), [], []
+
+        def runner(owner, really=main_runner.Runner):
+            time.sleep(0.2)  # as on a busy computer: the others ask while it is made
+            made.append(really(owner))
+            return made[-1]
+        with mock.patch.object(main_runner, 'Runner', runner):
+            threads = [threading.Thread(target=lambda: got.append(app.own_loop())) for _ in range(4)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+        self.assertEqual((len(made), len(got), {id(loop) for loop in got}), (1, 4, {id(made[0])}))
+
     def test_the_template_is_there_and_a_todo_left_in_it_never_goes_in(self):
         fake = FakeModel([tool(1, 'code_read', path='connectors/birdbox.py'), END], [says('I stop.')], [says('Still.')], [says('No.')])
         self.machine(fake)
@@ -147,7 +163,8 @@ class Builds(test_own_loop.Base):
     def test_someones_own_files_are_not_copied_and_a_shipped_connector_stays(self):
         fake = FakeModel([tool(1, 'code_read', path='.env'), tool(2, 'code_read', path='connectors/rss.py')], [tool(3, 'connector_result', question='Which one?')])
         self.machine(fake)
-        self.ended(self.ask())
+        done = self.ended(self.ask())
+        self.assertEqual(done['state'], 'question', done)
         env, rss = self.back(fake.asked[1])
         self.assertIn('There is no', env)
         self.assertIn('RSS = 1', rss)

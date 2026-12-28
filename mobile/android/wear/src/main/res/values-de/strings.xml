@@ -207,4 +207,20 @@
     <string name="listen_row_off_wrist">Nicht am Arm</string>
     <string name="listen_row_bedtime">Schlafenszeit</string>
     <string name="listen_row_mic_off">Mikro aus</string>
+    <string name="todo_open_phone">Auf dem Handy öffnen</string>
+    <string name="todo_chat">Chat</string>
+    <string name="todo_read_all">Alles lesen</string>
+    <string name="todo_voice">Etwas sagen</string>
+    <string name="todo_voice_stop">Stopp</string>
+    <string name="todo_no_reach">Deine Machine ist nicht erreichbar.</string>
+    <string name="todo_old_machine">Loslegen und Chat gibt es hier, sobald deine Machine und die Handy-App aktuell sind.</string>
+    <string name="todo_more_phone">Frühere Nachrichten sind auf deinem Handy.</string>
+    <string name="action_not_needed">Nicht nötig</string>
+    <string name="draft_send">Senden</string>
+    <string name="draft_to">An</string>
+    <string name="draft_file">Angehängt</string>
+    <string name="draft_too_long">Zu lang, um ihn hier zu lesen.</string>
+    <string name="draft_changed">Er hat sich geändert. Lies ihn noch einmal.</string>
+    <string name="draft_unsure">Nicht sicher, ob es rausging. Sieh auf dem Handy nach.</string>
+    <string name="todo_more">Mehr</string>
 </resources>

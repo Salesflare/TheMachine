@@ -17,7 +17,7 @@ Posez des questions sur ces chiffres dans le chat ou retrouvez-les dans la reche
 
 ## Ce que l’intégration peut faire
 
-Rien dans Trakkr. Elle se contente de lire et ne modifie jamais vos marques, vos prompts ni vos paramètres.
+Rien dans Trakkr. L’intégration se contente de lire et ne modifie jamais vos marques, vos prompts ni vos paramètres.
 
 ## Ce qu’il vous faut
 

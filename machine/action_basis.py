@@ -13,7 +13,7 @@ keeps its older wording for them.
 A basis is a small JSON object: {'kind': one of KINDS, ...}. Kinds:
 - todo, telegram, voice: the owner's tap on the to-do's own button (Send, Confirm, Merge, Try again), in the
   dashboard, in Telegram or by voice. 'approval' is that tap's approval id. A voice one made with Siri on the iPhone
-  app has 'via': 'siri', with the Android app's assistant (Gemini) 'via': 'android' (siri()).
+  app has 'via': 'siri', with the Android app's assistant (Gemini) 'via': 'android' (siri()). A todo one pressed on the watch has 'via': 'watch' (watch()).
 - card: the owner pressed Send on The Machine's card in their AI's chat (ChatGPT: machine.app.ai_access.ai_tool_send_draft), on
   the draft it showed. 'approval' is that press's approval id.
 - ai_approval: a connected AI requested a send and reported the owner's words. 'connection' and 'name' identify the
@@ -85,6 +85,11 @@ def siri(approval_id, via=SIRI):
     assistant (via 'android': Gemini as a rule, but the app can't see which). A voice approval, made with that assistant. An older Machine reads it as any voice
     approval."""
     return {'kind': 'voice', 'approval': str(approval_id or ''), 'via': via if via in ASSISTANTS else SIRI}
+
+
+def watch(approval_id):
+    """Send pressed on the watch, under the whole draft it showed (machine/app/wear_todo.py)."""
+    return {'kind': 'todo', 'approval': str(approval_id or ''), 'via': 'watch'}
 
 
 def for_outbox(source, approval_id):

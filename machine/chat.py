@@ -187,7 +187,7 @@ def chat_draft(action):
     if not to and (action.get('to_name') or action.get('to_email')):  # a chat send names its person apart from the channel
         to = [str(action.get('to_name') or action.get('to_email'))]
     to = [chat_plain_name(t) for t in to if not CHAT_HANDLE.fullmatch(t.strip())]
-    return {'kind': action['kind'], 'to': [clamp(t, 200) for t in to[:10]], 'subject': clamp(str(action.get('subject') or ''), 300),
+    return {'kind': action['kind'], 'to': [clamp(t, 200) for t in to], 'subject': clamp(str(action.get('subject') or ''), 300),
             'body': chat_text(action['body'], chars=8000), 'reply': bool(action.get('in_reply_to') or action.get('thread_id'))}
 
 
@@ -599,20 +599,25 @@ def unseen_draft(db, suggestion_id, revision, job_id=None):
         return 'no message from the owner approves it'
     if not saved or saved['saved_at'] >= turn['created_at']:
         return 'the owner has not seen this draft before their latest message'
-    if turn['surface'] == 'slack' and not shown_in_slack(db, suggestion_id, revision, row['next_action'], turn['created_at']):
-        return 'Slack has not shown the owner this draft as it is now'
+    if turn['surface'] in SHOWS and not shown_there(db, suggestion_id, revision, row['next_action'], turn['created_at'], SHOWS[turn['surface']][0]):
+        return SHOWS[turn['surface']][1]
     return None
 
 
-def shown_in_slack(db, suggestion_id, revision, next_action, before):
-    """Whether Slack showed this exact draft, whole, before the owner wrote there (machine/bot/run.py, result_text).
-    In Slack the to-do isn't in front of them: what they wrote there approves only the text Slack showed them."""
+# Where the to-do's draft isn't in front of the owner as they write: the showing that place keeps, and why a send is refused without it
+SHOWS = {'slack': ('draft_on_slack', 'Slack has not shown the owner this draft as it is now'),
+         'wear': ('draft_on_watch', 'the watch has not shown the owner this draft as it is now')}
+
+
+def shown_there(db, suggestion_id, revision, next_action, before, signal):
+    """Whether Slack (machine/bot/run.py, result_text) or the watch (machine/app/wear_todo.py) showed this exact draft, whole,
+    before the owner wrote there: what they wrote there approves only the text they were shown."""
     action = next_actions.selected(next_action, revision)
     if not action:
         return False
     at = int(dt.datetime.fromisoformat(before).timestamp() * 1000)
-    return bool(db.execute("SELECT 1 FROM draft_seen WHERE suggestion_id=? AND revision=? AND digest=? AND signal_kind='draft_on_slack' AND seen_at<?",
-                           (suggestion_id, revision, talk_live.digest(action), at)).fetchone())
+    return bool(db.execute("SELECT 1 FROM draft_seen WHERE suggestion_id=? AND revision=? AND digest=? AND signal_kind=? AND seen_at<?",
+                           (suggestion_id, revision, talk_live.digest(action), signal, at)).fetchone())
 
 
 AGENT_WORK_NOTE = ('Work handed to Claude Code or Codex on this card, oldest first. It is part of the card\'s state, like a sent '

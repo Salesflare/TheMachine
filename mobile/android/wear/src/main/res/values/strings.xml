@@ -211,4 +211,20 @@
     <string name="listen_row_off_wrist">Off the wrist</string>
     <string name="listen_row_bedtime">Bedtime</string>
     <string name="listen_row_mic_off">mic off</string>
+    <string name="todo_open_phone">Open on phone</string>
+    <string name="todo_chat">Chat</string>
+    <string name="todo_read_all">Read it all</string>
+    <string name="todo_voice">Say something</string>
+    <string name="todo_voice_stop">Stop</string>
+    <string name="todo_no_reach">Couldn\'t reach your Machine.</string>
+    <string name="todo_old_machine">Do it and the chat work here once your Machine and phone app are up to date.</string>
+    <string name="todo_more_phone">Earlier messages are on your phone.</string>
+    <string name="action_not_needed">Not needed</string>
+    <string name="draft_send">Send</string>
+    <string name="draft_to">To</string>
+    <string name="draft_file">Attached</string>
+    <string name="draft_too_long">This one is too long to read here.</string>
+    <string name="draft_changed">It changed. Read it again.</string>
+    <string name="draft_unsure">Not sure it went. Check on your phone.</string>
+    <string name="todo_more">More</string>
 </resources>

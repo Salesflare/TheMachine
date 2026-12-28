@@ -48,7 +48,7 @@ from bisect import bisect_left, insort
 from heapq import heappop, heappush
 from pathlib import Path
 
-from machine import abilities
+from machine import abilities, services
 from machine.runs import activity_log
 from machine.people import crm, linkedin_check, linkedin_trouble
 from machine.sources import enrichment
@@ -69,6 +69,7 @@ PASS_SECONDS = 120
 SCAN_PAGES, SCAN_OVERLAP_MS = 6, 3600000  # reads for an answer before a message, and how far before the sync's last whole scan
 SEND_ORDER = 'due_at,id'
 CHECK_MINUTES = 30   # how often pending invites are checked for an accept
+EXPIRE_LOOKS = 3     # profiles looked at before they expire, per check
 NOTE_MAX = 200       # the reader's limit on an invite note
 TEXT_MAX = 2000
 VARS = ('first_name', 'name', 'company', 'personal_line')
@@ -101,12 +102,12 @@ PEOPLE_COLUMNS = ('id,slug,name,first_name,source,step,state,due_at,started_at,i
                   'updated_at')
 # Why a person stopped or the sequence paused, as the dashboard says it
 WHY = {'replied': 'They wrote back', 'name': 'The LinkedIn profile has another name', 'not-found': 'No LinkedIn profile at that link',
-       'already-connected': 'Already connected', 'already-invited': 'Already invited', 'refused': 'LinkedIn refused it',
+       'double': 'In this sequence already, with another link', 'already-connected': 'Already connected', 'already-invited': 'Already invited', 'refused': 'LinkedIn refused it',
        'unreachable': 'Couldn’t be reached, 2 tries', 'gone': 'Its LinkedIn account is no longer connected',
        'unclear': 'Unclear whether it went out', 'expired': 'Didn’t accept within 21 days', 'stopped': 'Sequence stopped',
        'signed-out': 'LinkedIn is signed out in your Machine’s browser', 'security-check': 'LinkedIn asked for a security check',
        'limit': 'LinkedIn’s invite limit was reached', 'failed': 'LinkedIn couldn’t be reached', 'changed': 'Texts or timing changed',
-       'off': 'Can do things is off for LinkedIn', 'source': 'Added through a key that isn’t approved',
+       'off': '“Send messages you approve” is off for LinkedIn', 'source': 'Added through a key that isn’t approved',
        'restored': 'Restored from a backup: sends after it aren’t known here', 'owner': 'Stopped by you',
        'missing-first_name': 'No first name known', 'missing-name': 'No name known', 'missing-company': 'No company known',
        'missing-personal_line': 'No personal line', 'note-long': 'The invite note is too long with their personal line'}
@@ -730,11 +731,21 @@ def _gate(s, kind, first, now, limits_for_account, sends, starts):
 
 # ------------------------------------------------------------------ people
 
+# A profile link can hold LinkedIn's own id for them instead of their name in links; its capitals count
+MEMBER_ID = re.compile(r'ACoAA[\w-]{20,60}')
+
+
+def slug_key(slug):
+    """The slug as it is kept: in lower case, but LinkedIn's own id as it is."""
+    return slug if MEMBER_ID.fullmatch(slug) else slug.casefold()
+
+
 def slug_of(url):
     """The profile slug in a LinkedIn profile link (linkedin.com/in/<slug>), or None."""
     import urllib.parse
     key = graph.linkedin_key(url)
-    return urllib.parse.unquote(key) if key and 2 <= len(key) <= 100 else None
+    own = MEMBER_ID.search(str(url)) if key and key.startswith('acoaa') else None
+    return own[0] if own and own[0].casefold() == key else urllib.parse.unquote(key) if key and 2 <= len(key) <= 100 else None
 
 
 def parse_people(text):
@@ -793,7 +804,7 @@ def add(db, sid, name, slug, source, at=None, company=None, line=None):
     they were, with the name given now), or 'exists' (they are or were in it already, any other state: nothing changes, their line neither)."""
     at = at or now_iso()
     s = get(db, sid)
-    old = db.execute('SELECT * FROM linkedin_welcome_people WHERE sequence=? AND slug=?', (sid, slug.casefold())).fetchone()
+    old = db.execute('SELECT * FROM linkedin_welcome_people WHERE sequence=? AND slug=?', (sid, slug_key(slug))).fetchone()
     if old is not None and (old['state'] != 'stopped' or old['why'] not in ('name', 'unreachable') or s is None):
         return 'exists'
     line, steps = clean_line(line), s['steps'] if s else []
@@ -806,7 +817,7 @@ def add(db, sid, name, slug, source, at=None, company=None, line=None):
     due = _utc(_at(at) + dt.timedelta(minutes=first['after'] * UNITS[first['unit']])) if first else at
     # token: the root of their send ids, random, so a later person never gets the send id of one deleted before
     db.execute("INSERT INTO linkedin_welcome_people(sequence,slug,name,company,source,token,step,state,due_at,started_at,updated_at,personal_line) "
-               "VALUES(?,?,?,?,?,?,?,'waiting',?,?,?,?)", (sid, slug.casefold(), name, company, source, secrets.token_hex(8),
+               "VALUES(?,?,?,?,?,?,?,'waiting',?,?,?,?)", (sid, slug_key(slug), name, company, source, secrets.token_hex(8),
                                                            first['key'] if first else 'done', due if first else at, at, at, line))
     if line or not uses_line(steps):
         return 'added'
@@ -1387,22 +1398,20 @@ def _go_on(connect, reader, s, at):
 
 
 def accepts(connect, reader, s, at):
-    """Pending invites, checked for an accept with one read of the newest connections; ones past EXPIRE_DAYS end."""
+    """Pending invites, checked for an accept with one read of the connections made since the last check (after a long
+    pause too). One past EXPIRE_DAYS ends only once LinkedIn, asked about them alone, still says they aren't connected."""
     with connect() as db:
         rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting' AND step='accept' AND due_at<=?",
                           (s['id'], at)).fetchall()
-        old = {r['id'] for r in rows if _at(r['invited_at']) + dt.timedelta(days=EXPIRE_DAYS) <= _at(at)}
-        for person_id in old:
-            _end(db, person_id, 'expired', 'expired', at)
-    rows = [r for r in rows if r['id'] not in old]
     if not rows:
         return {}
-    code, out, err = reader('relationship', *[a for r in rows for a in ('--profile', r['slug'])])
+    last = min(_at(r['due_at']) for r in rows) - dt.timedelta(minutes=2 * CHECK_MINUTES)  # a check sets the next one CHECK_MINUTES on
+    code, out, err = reader('relationship', *[a for r in rows for a in ('--profile', r['slug'])], '--since', str(int(last.timestamp() * 1000)))
     if code or out is None:
         met = _trouble(connect, s, 'relationship', (code, out, err), at)
         return {} if met.get('wait') == 'busy' else met
     _worked(connect, s, 'relationship')
-    seen = 0
+    seen, late = 0, []
     first_invite = next((x['key'] for x in s['steps'] if x['type'] == 'invite'), None)
     with connect() as db:
         for r in rows:
@@ -1412,8 +1421,22 @@ def accepts(connect, reader, s, at):
                 _log(db, r['id'], 'accept', 'connected', at)
                 advance(db, s, r, r['invited_step'] or first_invite, at, accepted_at=when.isoformat())
                 seen += 1
-            else:
-                _move(db, r['id'], 'accept', _utc(_at(at) + dt.timedelta(minutes=CHECK_MINUTES)), at)
+                continue
+            if _at(r['invited_at']) + dt.timedelta(days=EXPIRE_DAYS) <= _at(at):
+                late.append(r)
+            _move(db, r['id'], 'accept', _utc(_at(at) + dt.timedelta(minutes=CHECK_MINUTES)), at)
+    for r in late[:EXPIRE_LOOKS]:  # the others with the next check
+        preview, met = _profile(connect, reader, s, r, at)
+        if met and (met.get('pause') or met.get('wait')):
+            return {} if met.get('wait') == 'busy' else met
+        with connect() as db:
+            if not met and preview.get('relationship') == 'connected':
+                _log(db, r['id'], 'accept', 'connected', at)
+                advance(db, s, db.execute('SELECT * FROM linkedin_welcome_people WHERE id=?', (r['id'],)).fetchone(),
+                        r['invited_step'] or first_invite, at, accepted_at=_at(at).isoformat())
+                seen += 1
+            elif not met:
+                _end(db, r['id'], 'expired', 'expired', at)
     return {'checked': len(rows), 'accepted': seen}
 
 
@@ -1481,6 +1504,20 @@ def _stops(db, s, read, code, out, err, at):
     return why
 
 
+def _double(db, row, member):
+    """Whether this LinkedIn member is in the sequence already, through another link: nothing goes to them twice."""
+    return bool(member and db.execute("SELECT 1 FROM linkedin_welcome_people p WHERE p.sequence=? AND p.member=? AND p.id!=? AND (p.state!='stopped' OR EXISTS "
+                                      '(SELECT 1 FROM linkedin_welcome_steps s WHERE s.person_id=p.id AND s.kind IS NOT NULL)) LIMIT 1',
+                                      (row['sequence'], member, row['id'])).fetchone())
+
+
+def _named(db, row, slug):
+    """Someone added by LinkedIn's own id is kept by their name in links from the first look on, as everyone is (Delete
+    permanently finds them by it); by the id while somebody in the sequence has that name."""
+    if slug and MEMBER_ID.fullmatch(row['slug']):
+        db.execute('UPDATE OR IGNORE linkedin_welcome_people SET slug=? WHERE id=?', (slug_key(slug), row['id']))
+
+
 def _profile(connect, reader, s, row, at):
     """The profile as LinkedIn shows it (the invite preview, no write): (preview, None) or (None, what happened)."""
     code, out, err = reader('invite', '--profile', row['slug'], '--json')
@@ -1491,9 +1528,13 @@ def _profile(connect, reader, s, row, at):
         if row['name'] and not same_person(row['name'], preview.get('name')):
             _end(db, row['id'], 'stopped', 'name', at)
             return None, {'stopped': row['id'], 'why': 'name'}
+        if _double(db, row, preview.get('member')):
+            _end(db, row['id'], 'stopped', 'double', at)
+            return None, {'stopped': row['id'], 'why': 'double'}
         first = first_name(row['first_name'] or row['name'], preview.get('first') or str(preview.get('name') or '').split(' ')[0])
         db.execute('UPDATE linkedin_welcome_people SET first_name=?,name=?,member=? WHERE id=?',
                    (first, preview.get('name') or row['name'], preview.get('member'), row['id']))
+        _named(db, row, preview.get('slug'))
     return preview, None
 
 
@@ -1644,12 +1685,18 @@ def message(connect, reader, row, s, x, at, still=lambda: True):
             with connect() as db:
                 _end(db, row['id'], 'stopped', 'name', at)
             return {'stopped': row['id'], 'why': 'name'}
-        if not row['first_name'] or not row['name']:
-            shown = str(preview.get('name') or '')
-            person.update(name=row['name'] or shown, first_name=row['first_name'] or first_name(row['name'], shown.split(' ')[0]))
-            with connect() as db:
+        shown = str(preview.get('name') or '')
+        person.update(name=row['name'] or shown, first_name=row['first_name'] or first_name(row['name'], shown.split(' ')[0]))
+        with connect() as db:
+            double = _double(db, row, pinned)
+            if double:
+                _end(db, row['id'], 'stopped', 'double', at)
+            else:
                 db.execute('UPDATE linkedin_welcome_people SET name=?,first_name=?,member=? WHERE id=?',
                            (person['name'], person['first_name'], pinned, row['id']))
+                _named(db, row, preview.get('slug'))
+        if double:
+            return {'stopped': row['id'], 'why': 'double'}
     text = _text(connect, row, x, person, at)
     if text is None:
         return {'stopped': row['id'], 'why': 'missing'}
@@ -1813,7 +1860,7 @@ def _goes_on(s):
     if why == 'signed-out':
         return t('It goes on by itself once LinkedIn is signed in.')
     if why == 'off':
-        return t('It goes on by itself once {} is on.', t('Can do things')) if known.get('paused') else None
+        return t('It goes on by itself once {} is on.', '“' + t(services.SERVICES['linkedin']['does']) + '”') if known.get('paused') else None
     if not known.get('look'):
         return None
     when = i18n.locale_prefs.at_text(next_open(hours_of(s), max(_at(known['look']), _at(now_iso())).astimezone(local_tz())))
@@ -1955,7 +2002,7 @@ def activity_lines(db, limit):
         who = r['name'] or r['slug']
         what = i18n.t('LinkedIn invite to {}', who) if r['kind'] == 'invite' else i18n.t('LinkedIn message to {}', who)
         out.append(activity_log._line('messages', f"welcome:{r['id']}", r['at'], what, outcome, status, where='LinkedIn',
-                                      by=i18n.t('{}, approved once', r['seq'] or 'LinkedIn welcome'),
+                                      by=i18n.t('{}, approved once', r['seq']) if r['seq'] else i18n.t('A deleted LinkedIn sequence, approved once'),
                                       detail=activity_log._clip(r['text'] or '', 160) or None,
                                       # exactly what went, when the line above cuts it: a personal line may be in it
                                       **({'sent': {'log': r['text']}} if len(r['text'] or '') > 160 else {})))

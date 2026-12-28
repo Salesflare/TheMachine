@@ -403,7 +403,7 @@ class DriveTransport:
             raise OwnerError('Only an approved change in Drive uses the Drive transport')
         account = next((a for a in accounts(self.config, self.connector) if a.get('id') == action['account_id']), None)
         if not account:
-            raise OwnerError('That Google connection is no longer here, or may not do things anymore. Nothing was changed.')
+            raise OwnerError('That Google connection is gone or isn’t allowed to do things anymore. Nothing was changed.')
         try:
             drive = Drive(self.config, self.connector, self.helpers, account)
         except self.helpers.SourceError:

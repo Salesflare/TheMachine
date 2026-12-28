@@ -55,6 +55,7 @@ ALLOWED = [
     ('evals/school-days/school-a/cases.json', 'programme'), ('evals/school-days/school-a/cases.json', 'licence'), ('evals/school-days/school-a/cases.json', 'theatre'),  # French, and its writer's own words, frozen (evals/school-days/FROZEN)
     ('evals/school-days/school-c/days.json', 'organise'), ('evals/school-days/school-c/lookalikes.json', 'Centre'), ('evals/school-days/school-c/neighbors.json', 'centre'), ('evals/school-days/school-c/lookalikes.json', 'programme'),  # French, and a British school's own name
     ('evals/school-days/school-b/cases.json', 'Centre'), ('evals/school-days/school-b/cases.json', 'organisée'),
+    ('evals/prepared-ahead/cases.json', 'cancelled'), ('evals/prepared-ahead/make_cases.py', 'cancelled'),  # as its senders write it; frozen before its first run
     ('q3.json', 'Earl Grey'),  # a tea's name, in evals/todo-quality's frozen held-out set
 ]
 

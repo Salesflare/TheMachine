@@ -15,7 +15,7 @@ import machine.app.status as machine_app_status
 import machine.main as machine_main
 import machine.text as machine_text
 from machine import todo_states
-from machine.app import review_status
+from machine.app import batch_review, review_status
 
 SESSION = 'agent:main:assistant-review-signals-' + 'a' * 32
 CUT = 64000  # OpenClaw's tool-result cut
@@ -94,6 +94,19 @@ class ReadOnce(Store):
         self.evidence = ids['m1']
         self.first = self.card(1, ids['m1'])
         self.card(2, ids['m1'], 'completed')
+
+    def test_the_log_counts_what_went_to_fit(self):
+        whole = {'suggestions': [{'id': f'o{n}', 'title': 'Call Kim', 'body_start': 'x' * 100} for n in range(3)], 'done': [f'd{n} Pay 40 euros (2026-11-08)' for n in range(12)]}
+        size = len(machine_text.encoded(whole))
+        self.assertEqual(review_status.left(whole), {'done_dropped': 0, 'open_shortened': 0})
+        some = review_status.fit(json.loads(json.dumps(whole)), limit=size - 1)
+        self.assertEqual(review_status.left(some), {'done_dropped': 12 - len(some['done']), 'open_shortened': 0})
+        self.assertIn(len(some['done']), range(1, 12))
+        tight = review_status.fit(json.loads(json.dumps(whole)), limit=400)
+        self.assertEqual(review_status.left(tight), {'done_dropped': 12, 'open_shortened': sum('body_start' not in c for c in tight['suggestions'])})
+        self.assertGreater(review_status.left(tight)['open_shortened'], 0)
+        said = batch_review.part_sizes([], tight, {}, {'handled_next': True, 'plans': ()})
+        self.assertRegex(said, r'messages=2 done_dropped=12 open_shortened=[1-3]$')
 
     def test_a_second_status_in_the_same_review_gives_only_what_changed(self):
         whole = self.status(_review_session=SESSION)

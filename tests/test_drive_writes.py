@@ -476,7 +476,7 @@ class CalendarsNotConnected(unittest.TestCase):
         self.assertEqual(other_calendars.for_writes(config, self.NEW, None, (), read)[('calendar', 'Tennis club')]['account_id'], 'cal')
 
     def test_never_around_a_connected_calendar_nor_a_whole_series_nor_guests(self):
-        for value, why in (({**self.NEW, 'calendar': cal.PARTNER['calendar_id']}, 'no calendar'), ({**self.NEW, 'calendar': 'School'}, 'view only'), ({**self.NEW, 'calendar': 'Nothing'}, 'Tennis club'),
+        for value, why in (({**self.NEW, 'calendar': cal.PARTNER['calendar_id']}, 'marked writable'), ({**self.NEW, 'calendar': 'School'}, 'view only'), ({**self.NEW, 'calendar': 'Nothing'}, 'Tennis club'),
                            ({**self.NEW, 'calendar': 'primary'}, 'can’t be changed'), ({'kind': 'calendar', 'op': 'delete', 'calendar': self.CLUB, 'event': 'series'}, 'repeating series'),
                            ({'kind': 'calendar', 'op': 'delete', 'calendar': self.CLUB, 'event': 'guests'}, 'has guests'), ({'kind': 'calendar', 'op': 'delete', 'calendar': self.CLUB, 'event': 'gone'}, 'no event')):
             with self.subTest(why), self.assertRaisesRegex(OwnerError, why):

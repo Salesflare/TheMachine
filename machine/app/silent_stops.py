@@ -25,6 +25,7 @@ from timeutil import local_tz
 NAME = 'silent_stop:'
 EVERY = dt.timedelta(minutes=5)
 READS_OFF = dt.timedelta(days=2)
+AWAKE = dt.timedelta(minutes=70)  # a phone or Mac gets this long after the computer woke: The Machine app checks in every hour
 AWAY, BEFORE = dt.timedelta(days=3), dt.timedelta(days=7)  # silent this long, with something new in the week before
 SKILL_NEWS = dt.timedelta(days=14)  # one that went off longer ago is no news
 
@@ -64,6 +65,14 @@ def reads_off_text(account, off):
             t('Older {} messages haven’t been read since {}. New messages still come in.', label, _when(since)))
 
 
+def _tried(db, account, at):
+    """Whether the last day's try of what reads_off tells was made: after a night or weekend asleep it wasn't yet, and may go well."""
+    states = [(history.get(db, account['id']) or {}).get('state') or {}]
+    if account.get('service') == 'linkedin':
+        states.append(linkedin_connections.get_state(db, account['id']))
+    return all(s.get('stopped_until', '') > at.isoformat() for s in states if s.get('failed_since'))
+
+
 def _away(db, account, at):
     """Since when a phone or Mac that brought something in the week before is silent, once that is AWAY; else None."""
     row = db.execute('SELECT * FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
@@ -76,8 +85,8 @@ def _away(db, account, at):
 
 
 def standing(app, at):
-    """{key: what tell_once says} of everything stopped now."""
-    out, t = {}, i18n.t
+    """{key: what tell_once says} of everything stopped now. One not tried since the computer woke waits."""
+    out, t, woke = {}, i18n.t, at - getattr(app, 'silent_awake_since', at) < AWAKE
     with app.store.connect() as db:
         failing = {r[0] for r in db.execute("SELECT account_id FROM checkpoints WHERE coalesce(error,'')<>''")}
         for account in app.config.get('accounts') or ():
@@ -89,14 +98,15 @@ def standing(app, at):
                 label = (SERVICES.get(names.account_service(account)) or {}).get('name') or account['service']
                 title = t('{} is only partly read', label)
                 body = reads_off_text(account, off) + ' ' + t('It tries again every day. Open {} in your Machine’s browser to see if it asks you something.', label)
-                out[_key('reads', account['id'])] = {'full': (title, title, body), 'plain': (title, title, body), 'links': link()}
+                out[_key('reads', account['id'])] = {'full': (title, title, body), 'plain': (title, title, body), 'links': link(),
+                                                     'waits': not _tried(db, account, at)}
             elif account.get('service') in ('android', 'imessage') and not account.get('shared') and (since := _away(db, account, at)):
                 mac = account['service'] == 'imessage'
                 title = t('Your Mac isn’t connected') if mac else t('Your phone isn’t sending')
                 body = t('No iMessages have come in from it since {}. Open The Machine desktop app on your Mac.', _when(since)) if mac else \
                     t('Nothing has come in from its apps since {}. Open {} on your phone and check that notification access is on.', _when(since),
                       'The Machine' if account.get('transport') == 'machine_app' else 'OpenClaw')
-                out[_key('away', account['id'])] = {'full': (title, title, body), 'plain': (title, title, body), 'links': link()}
+                out[_key('away', account['id'])] = {'full': (title, title, body), 'plain': (title, title, body), 'links': link(), 'waits': woke}
         after = (at - SKILL_NEWS).isoformat()
         skills.ensure(db)
         for r in db.execute("SELECT id,name,note,updated_at FROM skills WHERE origin='learned' AND status='off' AND updated_at>=?", (after,)).fetchall():
@@ -116,5 +126,7 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
     last = getattr(app, 'silent_looked_at', None)
     if last and dt.timedelta(0) <= at - last < EVERY:
         return {}
+    if not last or not dt.timedelta(0) <= at - last < 3 * EVERY:  # it started, or was asleep
+        app.silent_awake_since = at
     app.silent_looked_at = at
     return source_stopped.tell_once(app, NAME, standing(app, at), at, push, telegram, mail)

@@ -196,6 +196,12 @@ def connector_says(account, service):
     return {**({'what': what} if isinstance(what, str) and what else {}), **({'acts': acts} if acts else {}), **({'picks': picks} if picks else {})}
 
 
+def calendar_reads_only(config, account):
+    """Whether this is a Google calendar whose sign-in may only read, as Connect Google's: its card then offers no changes.
+    From the last check (may_write, never asked inside the status); not known yet counts as reading."""
+    return calendar_writes.writable(account) and not calendar_writes.may_write(config, credential, account, next_actions.granted_scopes, wait=False)
+
+
 def docs_write_offered(config, kind):
     """Where Allow edits signs in: Microsoft's Files.ReadWrite.All through the control plane (microsoft_docs_write), on a
     hosted Machine once its account page offers it (`docs_write_consent`, like docs_consent), on a self-hosted one through

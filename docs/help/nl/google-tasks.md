@@ -9,7 +9,7 @@ translated: 67d671646ed82eba
 ---
 ## Verplaats je taken
 
-Koppel Google Tasks om de openstaande taken uit je lijsten toe te voegen. De titels en deadlines worden ook overgenomen. Elke taak komt in Werk of Privé terecht, afhankelijk van waar die over gaat, net als een to-do die je zelf toevoegt. Een taak die je in **Werk - The Machine** of **Privé - The Machine** zet, komt in die categorie terecht en de kaart ervan toont **Werk en privé**. Onlangs afgeronde taken worden bewaard als context en worden geen to-do's.
+Koppel Google Tasks om de openstaande taken uit je lijsten toe te voegen. De titels en deadlines worden ook overgenomen. Elke taak komt in Werk of Privé terecht, afhankelijk van waar die over gaat, net als een to-do die je zelf toevoegt. Een taak die je in **Work - The Machine** of **Personal - The Machine** zet, komt in die categorie terecht en de kaart ervan toont **Werk en privé**. Onlangs afgeronde taken worden bewaard als context en worden geen to-do's.
 
 Verplaats een taak tussen die twee lijsten en de bijbehorende to-do verhuist mee. Google Tasks wordt nooit gedeeld met een Werk-Fleet.
 
@@ -24,11 +24,11 @@ Bij grote lijsten kan het importeren een paar rondes duren. **Activiteit** toont
 
 ## Je to-do's in Google Tasks
 
-Je open to-do's verschijnen ook in Google Tasks, inclusief gesnoozede to-do's en to-do's die op anderen wachten. Ze krijgen hun deadline en een link naar de to-do in The Machine in de notities van de taak: to-do's voor Privé komen in een lijst met de naam **Privé - The Machine**, en to-do's voor Werk in **Werk - The Machine**. Je kunt deze lijsten een andere naam geven. Een to-do waarvan de categorie nog niet zeker is, komt in Werk terecht en verhuist zodra de categorie bekend is.
+Je open to-do's verschijnen ook in Google Tasks, inclusief gesnoozede to-do's en to-do's die op anderen wachten. Ze krijgen hun deadline en een link naar de to-do in The Machine in de notities van de taak: to-do's voor Privé komen in een lijst met de naam **Personal - The Machine**, en to-do's voor Werk in **Work - The Machine**. Je kunt deze lijsten een andere naam geven. Een to-do waarvan de categorie nog niet zeker is, komt in Werk terecht en verhuist zodra de categorie bekend is.
 
 Kopieën staan in dezelfde volgorde als je to-do's in The Machine: eerst de to-do's die je aandacht nodig hebben, dan de to-do's die op anderen wachten en daarna de gesnoozede to-do's, elk met de datum waarop die terugkomt. Sleep een kopie naar een andere plek en die blijft daar staan totdat de volgorde in The Machine verandert.
 
-Als je een to-do snoozet, blijft de kopie open en verhuist die naar de dag waarop de to-do terugkomt. Als de to-do op anderen wacht, verhuist de kopie naar het moment waarop je weer moet opvolgen. De oorspronkelijke deadline blijft staan op de to-do in The Machine. In de notities van een kopie staat één regel **Openen in The Machine**, naast alles wat je zelf hebt toegevoegd.
+Als je een to-do snoozet, blijft de kopie open en verhuist die naar de dag waarop de to-do terugkomt. Als de to-do op anderen wacht, verhuist de kopie naar het moment waarop je weer moet opvolgen. De oorspronkelijke deadline blijft staan op de to-do in The Machine. In de notities van een kopie staat één regel **Open in The Machine**, naast alles wat je zelf hebt toegevoegd.
 
 Google Tasks bewaart alleen de dag. Verplaats je zelf een kopie naar een latere dag, dan verhuist de to-do mee, samen met de andere kopieën. Een datum die The Machine heeft ingesteld, geldt nooit als een nieuwe snooze.
 

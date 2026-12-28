@@ -25,7 +25,8 @@ waits quietly for the one morning summary.
 
 ### Telegram
 
-Telegram uses OpenClaw's existing bot and message route, never a second poller.
+Telegram uses OpenClaw's existing bot and message route, never a second poller. **Send** under a draft the message shows whole
+sends it, on every channel. A longer one is shown first: email, LinkedIn, Slack, X and WhatsApp there, the others on the dashboard.
 
 **Sending safely**
 

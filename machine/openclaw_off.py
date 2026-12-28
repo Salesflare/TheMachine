@@ -74,8 +74,8 @@ def chooses_ai(config):
 
 
 def offers(config, service):
-    """Whether a source can be connected here: the Gateway's own log can't without a Gateway."""
-    return not (never(config) and service == 'gateway')
+    """Whether a source can be connected here: the Gateway's own log can't without a Gateway that works for The Machine."""
+    return not (on(config) and not lean(config) and service == 'gateway')
 
 
 def note(config, text):

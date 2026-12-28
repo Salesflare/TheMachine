@@ -1,13 +1,13 @@
 ---
 title: Rankshift
 area: connections
-summary: Dagelijkse cijfers over hoe vaak AI-antwoorden je merk noemen, van Rankshift. Rankshift leest alleen gegevens.
+summary: Dagelijkse cijfers over hoe vaak AI-antwoorden je merk noemen, van Rankshift. De koppeling leest alleen.
 covers: connector:rankshift
 code: connectors/rankshift.py, onboarding.py
 site: Connect, Remove
 translated: 53f08d61096c45e5
 ---
-## Wat Rankshift leest
+## Wat er wordt gelezen
 
 De cijfers die Rankshift bijhoudt over je eigen merk in AI-antwoorden, zoals die van ChatGPT, Perplexity en Gemini: de afgelopen 30 dagen zodra je koppelt, en daarna elke nieuwe dag.
 
@@ -15,11 +15,11 @@ Per dag: je zichtbaarheid (in hoeveel AI-antwoorden je merk wordt genoemd), je a
 
 Stel vragen over deze cijfers in chat of bekijk ze in Zoeken. Ze leiden nooit tot to-do's.
 
-## Wat Rankshift kan doen
+## Wat de koppeling kan doen
 
-Niets in Rankshift. Het leest alleen gegevens en verandert nooit je prompts, merken of instellingen.
+Niets in Rankshift. De koppeling leest alleen en verandert nooit je prompts, merken of instellingen.
 
-## Waar Rankshift om vraagt
+## Wat je nodig hebt
 
 Een Rankshift API-token. Met één token kun je de gegevens van één project lezen. API-toegang is inbegrepen bij de betaalde abonnementen van Rankshift.
 

@@ -81,7 +81,8 @@ A message, note or event deleted or revoked where it lives is deleted here too, 
 
 - **Gmail:** history's deleted messages, and a message that answers 404 when it is read. Moved to the Trash is not deleted.
 - **Outlook and IMAP:** their changes never name a deleted message, so once an hour the messages kept from the last 30 days (at most 2,000) are compared with the mailbox. One missing there counts only with proof: Outlook answers 404 for it or has it among Recoverable Items' deletions; IMAP no longer has its UID in its folder (same `UIDVALIDITY`) and finds its `Message-ID` in no folder. Moved to another folder or to Deleted Items or the Trash is not deleted; a renumbered folder, a message without a `Message-ID` or a folder that can't be opened proves nothing, and a check that fails waits for the next one.
-- **Slack, Microsoft Teams and Granola:** a deleted message or note.
+- **Slack:** a deletion Slack names (`message_deleted`), or the tombstone it leaves in a message's place while its thread stays, also when that comes as an edit (`slack_deleted`). That first message keeps its place without its words, so its thread still hangs under it. A message without replies just leaves Slack's pages: one stored in the stretch a page covers that the page lacks is asked for by itself, and counts only when Slack answers `thread_not_found` (`slack_absent_turn`). The daily read covers the last 7 days and known threads 30; an older message's deletion isn't seen.
+- **Microsoft Teams and Granola:** a deleted message or note, in Teams also when Graph no longer says who wrote it.
 - **WhatsApp, Telegram and Signal:** a message revoked for everyone or deleted. A row with nothing to read (a notice or placeholder) is not a deletion.
 - **Calendars:** an event gone from a complete read of the window is deleted. A canceled meeting is a change of status, not a deletion: its title and time stay, its status becomes canceled and its description is cleared.
 

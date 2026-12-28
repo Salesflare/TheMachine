@@ -205,6 +205,52 @@ class Scheduling(unittest.TestCase):
         self.assertEqual(self.ann.box.meet_decide('c1', 'book'), {'state': 'booked'})
         self.assertEqual(len(self.ann.booked), 1)
 
+    def refusing(self):
+        """Ann's calendar can only be read: the booking is refused, and an email draft with the time takes its place."""
+        self.emails, tries = [], []
+        self.ann.box.meet_book = lambda session: tries.append(session['id']) or {'status': 'refused'}
+        self.ann.box.meet_email = lambda card, session: self.emails.append((card, session['email'], json.loads(session['slot']))) or True
+        return tries
+
+    def test_a_calendar_that_refuses_the_booking_leaves_an_email_draft_and_is_not_tried_again(self):
+        for proposer_first in (True, False):
+            with self.subTest(proposer_first=proposer_first):
+                self.setUp()
+                tries = self.refusing()
+                self.ann.box.meet_start('c1', 'bob@two.example', 'Bob', start='2026-11-03', days=1)
+                self.run_both()
+                slot, card = json.loads(self.ann.session('asker')['slot']), next(iter(self.bob.cards))
+                if proposer_first:
+                    self.ann.box.meet_decide('c1', 'book')
+                self.bob.box.meet_decide(card, 'book')
+                self.run_both()
+                if not proposer_first:
+                    self.assertEqual(self.ann.box.meet_decide('c1', 'book'), {'state': 'email'})
+                    self.run_both()
+                self.assertEqual(self.emails, [('c1', 'bob@two.example', slot)])
+                self.assertEqual((self.ann.session('asker')['state'], self.ann.session('asker')['note']), ('fallback', 'refused'))
+                self.assertIn(card, self.bob.closed)
+                self.assertNotIn('c1', self.ann.closed)  # its email is still to send
+                with self.assertRaisesRegex(ValueError, 'no longer open'):
+                    self.ann.box.meet_decide('c1', 'book')
+                self.assertEqual(len(tries), 1)
+
+    def test_a_refused_booking_without_a_draft_can_be_tapped_again(self):
+        self.refusing()
+        self.ann.box.meet_email = lambda card, session: False
+        self.ann.box.meet_start('c1', 'bob@two.example', 'Bob', start='2026-11-03', days=1)
+        self.run_both()
+        self.bob.box.meet_decide(next(iter(self.bob.cards)), 'book')
+        self.run_both()
+        self.assertEqual(self.ann.box.meet_decide('c1', 'book'), {'state': 'failed'})
+        self.assertEqual(self.ann.session('asker')['state'], 'proposed')
+
+    def test_nobody_is_asked_for_a_time_this_machine_cannot_book(self):
+        self.assertEqual(self.ann.box.meet_start('c1', 'bob@two.example', 'Bob', start='2026-11-03', days=1, book=False), 'fallback')
+        self.run_both()
+        self.assertEqual((self.net.sent, self.bob.cards), ([], {}))
+        self.assertEqual([(l['what'], l['outcome']) for l in self.ann.log()], [('fallback', 'read_only')])
+
     def test_other_time_renegotiates_on_the_same_todos(self):
         self.ann.box.meet_start('c1', 'bob@two.example', 'Bob', start='2026-11-03', days=2)
         self.run_both()

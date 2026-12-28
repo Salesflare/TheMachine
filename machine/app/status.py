@@ -33,7 +33,7 @@ from machine.credentials import health as credentials_health, own_chatgpt
 from machine.app import review_status
 from machine.store.views import STATUS_NARROW, STATUS_QUIET, SYNC_TABLES, status_tables
 from machine.timing import aside, answering, phase, view_is
-from machine.sources.connectors import (connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
+from machine.sources.connectors import (calendar_reads_only, connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
                                         reconnect_help, SIGNIN_ONLY)
 from machine.text import clamp
 from machine import message_seal
@@ -234,8 +234,9 @@ def chatgpt_signin_item(config, manage):
 def oauth_signin_item(provider, manage, config=None):
     if provider == 'chatgpt' and config and own_chatgpt.asks(config):  # The Machine's own sign-in, in Settings
         return {'id': 'chatgpt-signed-out', 'text': ai_signin.signout_text(provider)[1], 'url': '#settings/model', 'action': 'Sign in again', 'sheet': 'own', 'stay': True}
+    here = not manage and openclaw_off.on(config)  # chosen and signed in to in Settings, Model
     return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
-            'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
+            'url': ai_signin.ai_step(manage) if manage else '#settings/model' if here else None, 'action': 'Sign in again' if manage or here else 'Run: openclaw models auth login',
             **({'sheet': provider} if manage and provider in ai_signin.SHEETS else {}), 'stay': True}
 
 
@@ -259,7 +260,7 @@ def needs_you(config, checked=None):
     # The main model can't run (no sign-in or key for its provider): nothing gets reviewed, the first look neither
     model = main_model(config)
     provider = model_check.oauth_signed_out(config, checked, model)
-    choose = openclaw_off.chooses_ai(config)  # in Settings (machine/app/own_ai.py), else on the host's setup page
+    choose = openclaw_off.chooses_ai(config) or not manage and openclaw_off.on(config)  # in Settings (machine/app/own_ai.py), else on the host's setup page
     if openclaw_off.ours(config) and not model:
         items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model', 'action': 'Choose', 'stay': True})
     if config.get(openclaw_off.AI):  # its AI was taken over from OpenClaw, whose folder still holds the notes and skills
@@ -729,6 +730,10 @@ class StatusApp:
                 LOG.error('card name error=%s', type(error).__name__)
             connector.update(connector_says(account, connector.get('service', 'gmail')))
             connector.update(abilities.view(account) if account else {})
+            if account and calendar_reads_only(self.config, account):  # no switch for what it can't do; one that is off can go on again
+                connector.pop('acts', None)
+                connector['ability_labels'].pop(abilities.ACTIONS, None)
+                connector.update(abilities=[abilities.SIGNALS], ability_switches=[] if connector['signals'] else [abilities.SIGNALS])
             if 'browser_prepare' in connector:  # its one switch, with what it does (connect.py saves it)
                 connector.update(ability_switches=['browser_prepare'],
                                  ability_labels={'browser_prepare': i18n.t('Use it to prepare to-dos')},

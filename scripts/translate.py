@@ -257,7 +257,7 @@ def literals(key):
     if field and field not in NOT_FIELDS:
         out.append(field)
         # "op is comment, state or create" lists values; "issue is the id or identifier (like ENG-12)" describes one
-        if m[2] == 'is' and not re.match(r'(?:the|a|an|one) ', m[3].strip()):
+        if m[2] == 'is' and not re.match(r'(?:the|a|an|one) |required$', m[3].strip()):
             out += ENUM.findall(m[3].strip().split(':')[0].split(';')[0])
         out += QUOTED.findall(key)
     return list(dict.fromkeys(out))
@@ -640,15 +640,24 @@ def label_catalog(lang):
     return catalog, {k[:k.index(' (')] for k in catalog if k.endswith(')') and ' (' in k}
 
 
+# What The Machine writes into a task app, always in English (machine/todos/task_sync.py, connectors/): a page about those
+# may name it as it stands there. "Waiting" only as the category or a section: it is the Inbox's list too
+TASK_APPS = re.compile(r'Todoist|Microsoft To Do|Google Tasks')
+
+
 def app_labels(lang, body, known=None):
     """{english label: the app's translation} for every **label** in the article that lang's catalog has, so the
     article names a button the way the app shows it. A label the catalog also has with a context ("Start" and
     "Start (a button)") is left to the model: the bare key may be another meaning (a time field's label). known: label_catalog(lang)."""
     catalog, ambiguous = known or label_catalog(lang)
-    out = {}
+    out, left = {}, set()
+    if TASK_APPS.search(body):
+        left = {'Open in The Machine'} | ({'Waiting'} if 'category **Waiting**' in body else set())
+        if 'your Machine adds three sections' in body:
+            left |= {'Needs you', 'Waiting', 'Later'}
     for label in BOLD.findall(body):
         bare = label.strip().rstrip('.:')
-        if isinstance(catalog.get(bare), str) and not HOLE.search(bare) and bare not in ambiguous:
+        if bare not in left and isinstance(catalog.get(bare), str) and not HOLE.search(bare) and bare not in ambiguous:
             out[bare] = catalog[bare]
     return out
 

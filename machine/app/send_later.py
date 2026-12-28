@@ -89,7 +89,8 @@ class SendLaterApp:
 
     def send_later_check(self, row):
         """The conversation read now, outside any transaction: who wrote first ([] nobody). Unread when it can't be read
-        to its end."""
+        to its end. A mailbox whose Read mail is off is left alone, also the one it goes from: a read here keeps what it
+        finds, and that switch says no."""
         action = json.loads(row['payload'])
         if action['kind'] == 'email_demo':
             return []
@@ -102,6 +103,8 @@ class SendLaterApp:
         news = []
         for account_id in sorted(watch['accounts'] & set(accounts)):
             account = accounts[account_id]
+            if not abilities.signals_on(account):
+                continue
             if account.get('service') == 'slack':
                 news += self.send_later_slack(account, action, watch, row)
             elif account.get('service', 'gmail') in READABLE:
@@ -110,7 +113,7 @@ class SendLaterApp:
                 raise Unread(why='service ' + str(account.get('service')))
         if action['kind'] == 'email':  # they may write to another mailbox of the owner's: read too, when it can be
             for account in accounts.values():
-                if account.get('service', 'gmail') in MAIL_SERVICES and account['id'] not in watch['accounts']:
+                if account.get('service', 'gmail') in MAIL_SERVICES and account['id'] not in watch['accounts'] and abilities.signals_on(account):
                     try:
                         self.send_later_read(account, row['approved_at'])
                     except Unread as error:
