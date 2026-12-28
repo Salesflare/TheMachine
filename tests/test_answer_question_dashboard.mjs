@@ -98,7 +98,7 @@ try{
   assert.match(await line('r1'),/^Needs you: Your draft is preserved/);
   // The prepared-ahead one that stopped to ask: Needs your help, its question, Answer leads and Try again is there
   assert.match(await page.locator('#task-p1').innerText(),/Needs your help/);
-  assert.deepEqual(await page.locator('#task-p1 .ask-q p').allTextContents(),['Send it to billing@example.com or to Sam directly?']);
+  assert.deepEqual(await page.locator('#task-p1 .ask-q p').allTextContents(),['Needs you: Send it to billing@example.com or to Sam directly?']);
   assert.deepEqual(await page.locator('#task-p1 .ask-send button.primary').allTextContents(),['Answer']);assert.equal(await page.locator('#task-p1 [data-choice="retry"]').count(),1);
   assert.equal(await page.locator('#task-p1 [data-choice="accept"]').count(),0);
   if(process.env.SHOTS_DIR)await page.locator('#task-p1').screenshot({path:`${process.env.SHOTS_DIR}/prepared-ahead-blocker-${width}.png`});

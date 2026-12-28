@@ -344,12 +344,13 @@ def _fleet(db, limit, tables):
         outcome = ('refused' if low.startswith(('declined', 'refused', 'never', 'no ')) or 'declined' in low
                    else 'pending' if low.startswith('waiting') else 'done')
         name = _clip(r['name'], 60) or i18n.t('a teammate')
-        what = i18n.t('From {}: {}', name, _clip(r['what'], 200)) if r['direction'] == 'in' else i18n.t('To {}: {}', name, _clip(r['what'], 200))
+        own = r['kind'] == 'discover' and low == 'default'  # what the security level turned on or off here: nobody was asked
+        what = _clip(r['what'], 200) if own else i18n.t('From {}: {}', name, _clip(r['what'], 200)) if r['direction'] == 'in' else i18n.t('To {}: {}', name, _clip(r['what'], 200))
         # the status in a word; what the rule or the Machine said in full under it (as the Fleet's log kept it)
         status = (i18n.t('Declined') if outcome == 'refused' else i18n.t('Waiting for you') if outcome == 'pending'
-                  else i18n.t('Asked') if r['direction'] == 'out' else i18n.t('Answered'))
+                  else i18n.t('Done') if own else i18n.t('Asked') if r['direction'] == 'out' else i18n.t('Answered'))
         yield _line('fleet', r['id'], r['at'], what, outcome, status, 'Fleet', None,
-                    detail=None if re.fullmatch(r'answered|declined|waiting for you|asked \d*', low.strip()) else _clip(said[:1].upper() + said[1:], 200))
+                    detail=None if own or re.fullmatch(r'answered|declined|waiting for you|asked \d*', low.strip()) else _clip(said[:1].upper() + said[1:], 200))
 
 
 def _learnings(db, limit, tables):

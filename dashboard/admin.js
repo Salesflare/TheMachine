@@ -26,7 +26,9 @@ function puFit(){const lines=[...puView.querySelectorAll('.pu-m')],set=(m,n)=>{c
   const dots=[...m.querySelectorAll('i')];for(const d of dots)d.hidden=false;const first=dots.find(d=>d.getBoundingClientRect().left-left<1);if(first)first.hidden=true;
   return m.scrollHeight<=m.clientHeight+1};
  for(const m of lines.filter(m=>m.offsetHeight>28||m.querySelector('[hidden]')||m.querySelector('.pu-s').textContent!==m.querySelector('.pu-s').dataset.full)){let most=m.querySelector('.pu-s').dataset.full.length;if(set(m,most))continue;
-  let low=8;while(most-low>1){const n=low+most>>1;if(set(m,n))low=n;else most=n}set(m,low)}}
+  let low=8;while(most-low>1){const n=low+most>>1;if(set(m,n))low=n;else most=n}set(m,low)}
+ for(const s of puView.querySelectorAll('.pu-t[aria-expanded=false]>span')){const full=s.dataset.full;s.textContent=full;let low=1,most=full.length;if(s.scrollWidth<=s.clientWidth)continue;
+  while(most-low>1){const n=low+most>>1;s.textContent=puShort(full,n);if(s.scrollWidth<=s.clientWidth)low=n;else most=n}s.textContent=puShort(full,low)}}  /* cut here, not by CSS: that leaves a gap before "and 1 more" */
 const puSure=html`<span class="pu-q">${t('Not sure')}</span>`;
 const puFrom=(k,what)=>k.how==='worked out'?k.return_days?t(k.from==='delivery'?['{} day from delivery','{} days from delivery']:['{} day from the order','{} days from the order'],k.return_days):
  k.warranty_months?k.warranty_months%12?t(k.from==='delivery'?['{} month from delivery','{} months from delivery']:['{} month from the order','{} months from the order'],k.warranty_months):t(k.from==='delivery'?['{} year from delivery','{} years from delivery']:['{} year from the order','{} years from the order'],k.warranty_months/12):'':'';
@@ -60,7 +62,7 @@ function puSubs(r){const ahead=d=>d&&d>=puData.today,soon=d=>ahead(d)&&puDays(d)
 const PU={way:puWay,back:puBack,kept:puKept,subs:puSubs,all:puAll};
 
 function puRow(r,kind){const[meta,value,small,cls='',links=[]]=PU[kind](r),key=kind+':'+r.id,open=puOpen===key,name=puName(r),[a,thing,b]=puNamed(r);
- return html`<li data-pu="${key}"><div class="pu-line"><div><button type="button" class="pu-t" aria-expanded="${open}" translate="no">${a}<span>${thing}</span>${b}</button>${puMeta(meta)}${links.length?html`<span class="pu-links">${links}</span>`:''}</div>
+ return html`<li data-pu="${key}"><div class="pu-line"><div><button type="button" class="pu-t" aria-expanded="${open}" aria-label="${name}" translate="no">${a}<span data-full="${thing}">${thing}</span>${b}</button>${puMeta(meta)}${links.length?html`<span class="pu-links">${links}</span>`:''}</div>
  <div class="pu-r ${cls}">${value}${small?html`<small>${small}</small>`:''}</div><button type="button" class="pu-x" data-pu-off title="${t('Not right')}" aria-label="${t('Not right: {}',name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>${open?puInside(r,kind):''}</li>`}
 // The opened line: each thing known, with the message it is from
 const puFact=(facts,name,...value)=>facts.push(html`<dt>${name}</dt><dd>${value}</dd>`),puBy=event=>event?html` · ${puMail(event,t('Email'))}`:'';
@@ -77,7 +79,7 @@ function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=
  if(n.length)add(t('Number (a reference)'),html`<bdi translate="no">${n.join(' · ')}</bdi>`);
  if(r.usage)add(t('Used'),(+r.usage.usage).toLocaleString(DL)+' '+(r.usage.unit||''),r.usage.usage_to?html` <small>${t('{} to {}',puDay(r.usage.usage_from||r.usage.usage_to),puDay(r.usage.usage_to))}</small>`:'');
  if(r.charges.length>1)add(t('Payments'),r.charges.slice(-4).reverse().map(c=>html`<span>${puMail(c.event,puDay(c.on))} <small>${puMoney(c.total,c.currency)}</small></span>`));
- add(t('Emails'),puEmails(r,puFiles[r.id]));
+ const paid=new Set(r.charges.length>1?r.charges.slice(-4).map(c=>c.event):[]),files=puFiles[r.id],mails=r.papers.filter(p=>!paid.has(p.event)||files?.[p.event]?.length);if(mails.length)add(t('Emails'),puEmails({papers:mails},files).reverse());
  const pick=(to,label)=>html`<button type="button" class="${to?'ghost':'quiet'}" data-pu-choose="${to}">${label}</button>`;
  return html`<div class="pu-in"><dl>${facts}</dl>${r.choice==='cancel'&&way?html`<div class="pu-ask">${way.to?html`<label>${t('A draft to {} asks them to cancel it. It goes only when you send it.',way.to)}</label><button type="button" class="primary" data-pu-write>${t('Review and send')}</button>`:''}${way.link?html`<a class="pu-a" href="${safeURL(way.link)}" target="_blank" rel="noreferrer">${t('Open their cancel page')} ↗</a>`:way.to?'':html`<label>${t('Cancel it in their app or on their site.')}</label>`}</div>`:''}
  <div class="pu-ask">${r.kind!=='subscription'||r.canceled?'':r.choice?html`<span>${r.choice==='keep'?t('Kept'):t('Canceling')}</span>${pick('',t('Undo'))}${r.choice==='cancel'&&!way?pick('cancel',t('Show how to cancel')):''}`:html`${pick('keep',t('Keep'))}${pick('cancel',t('Cancel it'))}`}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div></div>`}
