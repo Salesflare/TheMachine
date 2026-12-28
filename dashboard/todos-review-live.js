@@ -140,7 +140,7 @@ const learnedAny=()=>['profile','voices','facts','rules_waiting','facts_ended','
 const goalsBox=()=>state.goals?lazyIn('goals')?goalsSection():(lazyRun('goals',()=>lazyRun('learning',()=>learnEdit==null&&setHTML($('#facts'),learnedList()))),''):'';
 const flLearned=()=>learnedAny()?html`<a class="link fl-learned" href="#learning=learned">${t('See what I’ve learned')}</a>`:'';
 // Since the week before the first look began, as it read that too: "December 18"
-const flSince=v=>localeDate(new Date(new Date(v)-7*864e5),DL,{month:'long',day:'numeric'}).replaceAll(' ','\u00a0');
+const flSince=v=>localeDate(new Date(new Date(v)-7*864e5),DL,{month:'long',day:'numeric'}).replace(/ /g,'\u00a0');
 function firstLookEnd(){const d=state.first_look_done;if(!d||d.todos>1)return '';
  if(d.failed)return html`<div class="empty all-clear first-look-end"><img class="sticker" src="brand/sad.webp" alt=""><div><span class="fl-read">${t('The first look did not finish.')}</span></div>${state.reviews_on?checkButton():''}</div>`;
  const kinds=flList(d.kinds,FL_KINDS),read=flList(d.read,FL_READ);
