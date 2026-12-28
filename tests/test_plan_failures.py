@@ -394,7 +394,7 @@ class Works(unittest.TestCase):
 FAULTS = ('limit 5h', 'limit week', 'ended', 'renew', 'renew 503', 'renew 400', 'restart', 'model gone', 'model unlisted', 'down', 'limit before', 'ended before', 'signin away')
 
 
-SOME = ('limit 5h', 'restart')  # what the usual run does here, the sign-ins that end in test_plan_failures_signin.py; FAULTS=all does every one
+SOME = ('limit 5h', 'restart')  # what the usual run does here, the sign-ins that end in test_plan_failures_signin.py and _signed_out.py; FAULTS=all does every one
 
 
 class Failures(Works):
