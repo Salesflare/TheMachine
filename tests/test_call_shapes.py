@@ -13,7 +13,7 @@ from machine.sending import linear_writes
 import next_actions as n
 import test_doc_writes
 from machine import kinds
-from machine.app import preparation
+from machine.app import graph_actions, preparation
 
 ROOT = Path(__file__).parent.parent
 SOURCES = ('PREPARATION.md', 'machine/app/preparation.py', 'machine/sources/connectors.py', 'machine/new_post.py', 'machine/sending/github_route.py',
@@ -197,6 +197,10 @@ class CallShapes(unittest.TestCase):
         for kind in kinds.TO_PERSON:
             self.assertIn(kinds.SENDS[kind]['name'], drafts)
         self.assertNotIn('support inbox', said)
+
+    def test_the_rules_say_how_often_the_graph_is_rebuilt(self):
+        said = re.search(r'from every account, rebuilt every (\d+) minutes', (ROOT / 'AGENTS.md').read_text())
+        self.assertEqual(int(said[1]) * 60, graph_actions.GRAPH_EVERY_SECONDS)
 
 
 if __name__ == '__main__':
