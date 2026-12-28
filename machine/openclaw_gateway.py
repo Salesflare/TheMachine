@@ -3,9 +3,9 @@
 Every `openclaw` command (bar a few, such as `status` and `health`) starts with a cleanup that takes OpenClaw's database
 under its maintenance lock. It backs off only from a Gateway that holds its lifecycle lock, and a starting Gateway holds
 none until it binds its port, about 15 s in (2026-11-30 on a desktop: 15.1 s). So a command run meanwhile takes the
-lock, and the starting Gateway exits on "offline maintenance" (systemd starts it again). The app's own commands ask
-`starting` first: the model-status poll skips that round (models.py), and a model turn's CLI fallback waits for the
-Gateway (machine/help/chat.py). The sign-in service waits the same way after it starts the Gateway (credentials/openclaw_side.py).
+lock, and the starting Gateway exits on "offline maintenance" (systemd starts it again). The app's own commands
+ask `starting` first, all in one place (machine/openclaw_cli.py): work in the background skips that round, what the owner
+waits for waits for the Gateway. The sign-in service waits the same way after it starts the Gateway (credentials/openclaw_side.py).
 
 The port, like OpenClaw finds its own: the Gateway unit's `--port`, else OPENCLAW_GATEWAY_PORT in that unit's
 environment, else in ours, else `gateway.port` in openclaw.json, else 18789. The unit's environment is read for that one

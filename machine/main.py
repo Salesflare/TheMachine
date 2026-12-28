@@ -308,7 +308,7 @@ class App(*APP_MIXINS):
                        'slack': (None, slack_event)}  # Slack's client is the collector's own (SyncApp.slack_source)
 
     def __init__(self, config, config_path=None):
-        openclaw_cli.closed = openclaw_off.on(config)
+        openclaw_cli.closed, openclaw_cli.gateway = openclaw_off.on(config), config
         openclaw_use.start(config)
         heal_timezone(config, config_path)
         upgrade_accounts(config, config_path)
