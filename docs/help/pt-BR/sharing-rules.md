@@ -14,7 +14,7 @@ Decida o que sua Machine conta ao seu Fleet. Na aba **Fleet**, abra **Compartilh
 
 - **Perguntar antes**: você vê cada pergunta e decide.
 - **Sempre**: sua Machine responde sozinha.
-- **Nunca**: ela não responde.
+- **Nunca**: ela responde que não.
 - **Nomes**: define se a resposta pode dizer quem é, como pelo nome de uma pessoa convidada, ou se omite os nomes.
 
 Ela nunca compartilha um e-mail inteiro nem o assunto das suas reuniões. Na sua Família, **Perguntas** (como "Alguma novidade sobre o tapete?") ficam como Perguntar antes ou Nunca, com **Sempre** para uma pessoa de cada vez: veja [Família](family.md#always-for-one-person). **Diferente para alguém? Adicione uma exceção** define uma regra para uma pessoa.
@@ -25,7 +25,7 @@ As regras só podem ser alteradas no painel, nunca por mensagem. Depois de uma r
 
 Em um Fleet de Trabalho padrão, quem conhece alguém, o contexto das reuniões e quem cuida dos e-mails compartilhados têm apenas as opções **Sempre** e **Nunca**. Com **Sempre**, sua Machine responde usando apenas o que o [Graph da equipe](team-graph.md) já compartilha com a equipe, e menciona apenas as pessoas que ele compartilha. Uma regra salva como **Perguntar antes** funciona como **Sempre**.
 
-Enquanto o Graph da equipe não estiver compartilhando, quem conhece alguém e o contexto das reuniões também continuam com **Perguntar antes**. O mesmo vale para um Fleet Cauteloso. Veja [Fleets](fleet.md#answered-by-itself-in-a-work-fleet).
+Enquanto o Graph da equipe não estiver compartilhando, quem conhece alguém e o contexto das reuniões também continuam com **Perguntar antes**. O mesmo vale para um Fleet Cuidadoso. Veja [Fleets](fleet.md#answered-by-itself-in-a-work-fleet).
 
 ## Quando alguém pergunta pela primeira vez
 

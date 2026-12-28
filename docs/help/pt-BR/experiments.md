@@ -1,7 +1,7 @@
 ---
 title: Experimentos
 area: cards
-summary: Teste o que faz você aparecer mais nas respostas de IA. A Machine encontra os tópicos e escreve as páginas. Você inicia cada teste, e ela conta com transparência o que aconteceu.
+summary: Teste o que faz você aparecer mais nas respostas de IA. A The Machine encontra os tópicos e escreve as páginas. Você inicia cada teste, e ela conta com transparência o que aconteceu.
 covers: experiments
 code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
 translated: 0f6c19342d037b84
@@ -21,7 +21,7 @@ Mais ou menos uma vez por semana, ela analisa seus números para encontrar tópi
 A tarefa mostra o teste completo: o que mudaria, o que ela observou e como o resultado será avaliado. Os tópicos que recebem uma página são escolhidos por sorteio, e os demais ficam como estão para servir de comparação.
 
 1. Abra cada página, toque em **Copiar** e cole o conteúdo no seu site. Os títulos e os trechos em negrito também são copiados.
-2. Toque em **Está no ar**. Isso apenas inicia a medição. A Machine não publica as páginas por você.
+2. Toque em **Está no ar**. Isso apenas inicia a medição. A The Machine não publica as páginas por você.
 
 ## Se seu site está no GitHub
 

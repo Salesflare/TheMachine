@@ -34,7 +34,7 @@ En el panel Compartir, **Añadir una excepción** configura **Siempre** para las
 
 - Te pregunta primero sobre salud, dinero, trabajo, problemas legales, regalos y sorpresas, relaciones, contraseñas y códigos, cualquier asunto privado o confidencial, los asuntos de otras personas o dónde estás. También si algo no está claro. Puede que se le escape algo, así que configúralo para alguien a quien normalmente responderías de todos modos.
 - Primero recibes una notificación con **Detener**. La tarea muestra la respuesta y sus mensajes: puedes cambiarla, **Enviar ahora**, **Detener** o **Rechazar**. Si no haces nada, se envía entre 10 y 18 minutos después. Por la noche, espera hasta la mañana.
-- Cerca de las fiestas en las que se suelen hacer regalos y de su cumpleaños, cualquier cosa que se haya comprado o reservado te pregunta primero.
+- Cerca de las fiestas en las que se suelen hacer regalos y de su cumpleaños, te pregunta antes sobre cualquier cosa que se haya comprado o reservado.
 - Las respuestas solo se envían si proceden de un correo de un remitente verificado por tu servicio de correo, o de un hilo en el que hayas escrito. Si un mensaje posterior cambia las cosas, o trata de otra casa, coche o persona, te pregunta primero.
 - Como máximo, 3 al día. La otra persona ve que la respuesta se envió automáticamente. **Actividad** también muestra cada respuesta, con **Pregúntame primero** para desactivar Siempre.
 
@@ -58,6 +58,6 @@ Si recibís el mismo correo, factura o formulario y uno de los dos marca su tare
 
 ## Reglas
 
-De forma predeterminada, se comparten los horarios libres y ocupados, y las tareas, los planes y las preguntas te consultan primero. Cámbialo en el panel Compartir: consulta [Reglas para compartir](sharing-rules.md).
+De forma predeterminada, se comparten los horarios libres y ocupados, y se te pregunta antes en el caso de las tareas, los planes y las preguntas. Cámbialo en el panel Compartir: consulta [Reglas para compartir](sharing-rules.md).
 
 Un Fleet familiar es gratis. Las Machines alojadas en él cuestan {price.family_pair} al mes por las dos primeras en conjunto y, a partir de ahí, {price.family_seat} por cada una, sin IVA. Consulta [Planes y facturación](plans-and-billing.md).

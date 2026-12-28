@@ -15,7 +15,7 @@ Alguns sites, como LinkedIn, X e sites protegidos por uma verificação do Cloud
 1. Na página de configuração, abaixo do navegador da sua Machine, selecione **Tailscale** e toque em **Entrar no Tailscale**. Entre na sua conta ou crie uma conta grátis.
 2. Instale o Tailscale em um computador de casa que fique ligado e entre nele com a mesma conta. Não use um celular: ele entra em suspensão.
 3. Configure esse computador como nó de saída. A página de configuração mostra o menu do sistema dele. No Linux, execute `sudo tailscale set --advertise-exit-node`.
-4. Toque em **Abrir no Tailscale** e permita o acesso: **Configurações da Machine**, **Editar configurações de rota**, **Usar como nó de saída**, **Salvar**. No mesmo menu, selecione **Desativar expiração da chave**.
+4. Toque em **Abrir no Tailscale** e permita o acesso: Machine settings, Edit route settings, Use as exit node, Save. No mesmo menu, selecione Disable key expiry.
 
 A página de configuração marca cada etapa automaticamente. Se houver apenas um nó de saída, seu navegador começa a usá-lo na hora. Se houver mais de um, escolha um e toque em **Usar este nó de saída**.
 

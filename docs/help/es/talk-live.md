@@ -20,11 +20,11 @@ La barra tiene **Silenciar** y **Terminar**. Di adiós y la conversación termin
 
 ## Habla sobre todas tus tareas
 
-Toca **Hablar** en la barra lateral (en el menú, si estás en un móvil). The Machine te dice cuántas tareas hay pendientes y va haciendo una por una las que están en **Para ti**, en el orden en que aparecen en tu lista. Te avisa cuando una tarea que está **Preparando…** está lista.
+Toca **Hablar** en la barra lateral (en el menú, si estás en un móvil). The Machine te dice cuántas tareas hay pendientes y va repasando una por una las que están en **Para ti**, en el orden en que aparecen en tu lista. Te avisa cuando una tarea que está **Preparando…** está lista.
 
 Hablar tiene su propia página: la tarea en la que está aparece arriba, con su borrador y **Abrir el chat**. Mientras tu Machine trabaja en esa tarea, el robot la muestra abajo y, debajo, indica lo que está haciendo, como «Escribiendo el borrador».
 
-Pídele que lea un borrador, lo cambie, lo posponga, lo marque como hecho o pase al siguiente. Lo que digas sobre una tarea se añade a su chat. Menciona las tareas nuevas cuando haya una pausa. Di «añade una tarea para...» para añadir una sin perder el hilo.
+Pídele que lea o cambie un borrador, que posponga la tarea, que la marque como hecha o que pase a la siguiente. Lo que digas sobre una tarea se añade a su chat. Menciona las tareas nuevas cuando haya una pausa. Di «añade una tarea para...» para añadir una sin perder el hilo.
 
 Al limpiar spam o boletines, te dice en pocas palabras de qué trata cada correo y te pregunta qué quieres hacer. Responde como lo harías con una persona: «todo es spam», «quédate con el segundo» o «saltar» para dejarlo. Te repite tus elecciones y solo las guarda cuando das un sí claro, por ejemplo, **Guardar elección**. La tarea no cambia antes de eso.
 
@@ -58,17 +58,17 @@ Para enviar un borrador, díselo. The Machine lo lee en voz alta (a quién va di
 
 - Envía exactamente el borrador que ha leído. Si omite a una persona, un Cc o Bcc, un archivo, una cantidad, un «no» o el destino de un enlace, no se envía nada y te dice qué ha omitido. Si lo omite dos veces, el borrador queda en pantalla para que lo revises. Si el borrador cambia, lo lee y vuelve a preguntarte.
 - Si un borrador es demasiado largo para leerlo en voz alta (más de 4.000 caracteres o más de 20 personas), queda en pantalla para que lo revises. Si no respondes a una pregunta en 3 minutos, caduca.
-- Si no dices que sí claramente, no se envía nada. El sí tiene que responder a la pregunta sobre el envío, el evento o el problema. Decir que sí a «¿Quieres que lo vuelva a leer?» no hace nada.
+- Si no dices que sí claramente, no se envía nada. El sí tiene que responder a la pregunta sobre el envío, el evento o la incidencia. Decir que sí a «¿Quieres que lo vuelva a leer?» no hace nada.
 - Si ya has visto u oído un borrador, no vuelve a leerlo. Solo te pregunta algo como «¿Se lo envío a Pat?».
-- Lo mismo se aplica a otros pasos de una tarea: añadir eventos, invitar a personas o cambiar un problema de Linear. Hablar te dice qué va a pasar y un solo sí puede confirmar varias acciones.
+- Lo mismo se aplica a otros pasos de una tarea: añadir eventos, invitar a personas o cambiar una incidencia de Linear. The Machine te dice qué va a pasar y un solo sí puede confirmar varias acciones.
 - «¿Qué he enviado?» hace que lea el mensaje enviado.
-- Estos pasos requieren la pantalla: el último paso en un sitio (enviar un formulario, reservar, pagar o aceptar condiciones), iniciar sesión o pasarle algo a un compañero de equipo. Hablar te lo indica y el botón aparece en la tarjeta. Pregunta por qué y te lo explicará.
-- Los eventos y los problemas se gestionan por voz con la voz más reciente. Si un evento está en otro lugar y tiene su propia zona horaria, queda en pantalla. Los demás se indican según tu hora.
-- Para un evento o un problema, hace una sola pregunta completa: qué, cuándo, dónde, la nota y quién. Si te lo pregunta con otras palabras, te lo pregunta una vez más. Después dice «Aprueba este elemento en la pantalla» y lo abre allí.
+- Estos pasos requieren la pantalla: el último paso en un sitio (enviar un formulario, reservar, pagar o aceptar condiciones), iniciar sesión o pasarle algo a un compañero de equipo. The Machine te lo indica y el botón aparece en la tarjeta. Pregunta por qué y te lo explicará.
+- Los eventos y las incidencias se gestionan por voz con la voz más reciente. Si un evento está en otro lugar y tiene su propia zona horaria, queda en pantalla. Los demás se indican según tu hora.
+- Para un evento o una incidencia, hace una sola pregunta completa: qué, cuándo, dónde, la nota y quién. Si te lo pregunta con otras palabras, te lo pregunta una vez más. Después dice «Aprueba este elemento en la pantalla» y lo abre allí.
 - Di «envía todos los que están listos» y te dirá quiénes son en una sola pregunta. Si dices que sí, los envía todos.
-- Después de que digas que sí, Hablar muestra **Deshacer** con una cuenta atrás. Tócalo o di «deshacer» o «espera». Cuando tenga la certeza, dice «Cancelado»; si ya es demasiado tarde, también te lo indica.
-- Si la llamada termina antes de que Hablar sepa si se ha enviado algo, te lo dice. La tarea también lo muestra.
-- Una vez enviado, Hablar dice «Enviado» y la tarea muestra **Enviado a** esa persona, junto con la hora. Si no se ha podido enviar, Hablar te explica por qué. Pregunta «¿se ha enviado?» cuando quieras: lo comprueba, no lo adivina.
+- Después de que digas que sí, aparece **Deshacer** con una cuenta atrás. Tócalo o di «deshacer» o «espera». Cuando tenga la certeza, dice «Cancelado»; si ya es demasiado tarde, también te lo indica.
+- Si la llamada termina antes de que The Machine sepa si se ha enviado algo, te lo dice. La tarea también lo muestra.
+- Una vez enviado, The Machine dice «Enviado» y la tarea muestra **Enviado a** esa persona, junto con la hora. Si no se ha podido enviar, te explica por qué. Pregunta «¿se ha enviado?» cuando quieras: lo comprueba, no lo adivina.
 
 También puedes tocar **Aprobar**.
 
@@ -76,18 +76,18 @@ Di «hazlo» para iniciar The Machine en la tarea, igual que con **Hazlo**. Di �
 
 ## Elige una voz
 
-En **Ajustes**, **General**, en **Entrada de voz**, elige una **Voz** y toca reproducir para escucharla. Cedar es la voz predeterminada. La voz Cove de ChatGPT no está disponible.
+En **Ajustes**, **General**, en **Entrada de voz**, elige una **Voz** y toca reproducir para escucharla. **Cedar** es la voz predeterminada. La voz Cove de ChatGPT no está disponible.
 
 ## Un registro en el chat
 
-Todo lo que se dice aparece en el chat de la tarea, debajo de una línea **Habló en vivo**, para que puedas volver a leerlo más tarde.
+Todo lo que se dice aparece en el chat de la tarea, debajo de una línea **Conversación en directo**, para que puedas volver a leerlo más tarde.
 
 ## Qué necesitas
 
 En una Machine alojada por nosotros, Hablar en directo funciona con cualquier IA e incluye 60 minutos al mes.
 
 - La primera vez, te pregunta si puede enviar tu voz a Microsoft Azure.
-- **Ajustes**, **General**, **Entrada de voz** muestra los minutos que te quedan. Hablar te avisa cuando te quedan 10.
+- **Ajustes**, **General**, **Entrada de voz** muestra los minutos que te quedan. The Machine te avisa cuando te quedan 10.
 - Los minutos nuevos se añaden el día 1. Hasta entonces, puedes seguir usando el micrófono en un chat.
 - Si tienes tu propia clave de API de OpenAI, Hablar seguirá funcionando con ella cuando se agoten los minutos incluidos. OpenAI cobra por minuto y la barra te lo indica.
 
@@ -101,10 +101,10 @@ Si usas tu propio ordenador, tu Machine necesita una de estas opciones:
 ## Si no funciona
 
 - **El micrófono está bloqueado**: permite el acceso al micrófono para este sitio en los ajustes del navegador.
-- **El micrófono está desactivado para The Machine**: en la aplicación de escritorio, actívalo en los ajustes del ordenador. En un Mac: Ajustes del Sistema, Privacidad y seguridad, Micrófono.
+- **El micrófono está desactivado para The Machine**: en la app de escritorio, actívalo en los ajustes del ordenador. En un Mac: Ajustes del Sistema, Privacidad y seguridad, Micrófono.
 - **No se ha podido iniciar el micrófono**: puede que otra aplicación lo esté usando. Ciérrala e inténtalo de nuevo.
-- **No se ha podido iniciar Hablar en directo**: comprueba que has iniciado sesión en ChatGPT o que la clave de OpenAI es correcta, e inténtalo de nuevo.
-- **Hablar ha tardado demasiado en iniciarse** o la IA de tu Machine **no responde**: inténtalo de nuevo dentro de un minuto.
-- **Hablar ha terminado por su cuenta**: el servicio de voz ha terminado la llamada. Oirás dos notas cortas y Hablar te dirá si queda algo por enviar. Vuelve a empezar para continuar.
-- **Hablar en directo ha perdido la conexión**: vuelve a empezar. Lo que se ha dicho permanece en el chat.
+- **La conversación en directo no pudo empezar**: comprueba que has iniciado sesión en ChatGPT o que la clave de OpenAI es correcta, e inténtalo de nuevo.
+- **La conversación ha tardado demasiado en iniciarse** o la IA de tu Machine **no responde**: inténtalo de nuevo dentro de un minuto.
+- **La conversación terminó sola**: el servicio de voz ha terminado la llamada. Oirás dos notas cortas y The Machine te dirá si queda algo por enviar. Vuelve a empezar para continuar.
+- **La conversación en directo perdió la conexión**: vuelve a empezar. Lo que se ha dicho permanece en el chat.
 - Si te dice que no entiende lo que dices, comprueba el micrófono o escribe en el chat.

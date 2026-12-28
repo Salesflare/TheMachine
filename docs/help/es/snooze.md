@@ -17,7 +17,7 @@ En un ordenador, puedes usar el teclado para controlar el menú: `↑` y `↓` s
 
 El mensaje que aparece después indica hasta cuándo se pospone, como «Pospuesta hasta mañana 08:00». ¿La pospusiste por error? Pulsa **Deshacer** en el mensaje para que la tarea vuelva enseguida.
 
-Las tareas pospuestas un día o más vuelven a la hora que hayas elegido para ellas, y las tareas de trabajo esperan hasta un día laborable. El menú te indica qué día. Si se lo dices hablando a Talk, Siri, el asistente de Android o una app de IA, «mañana» significa mañana, incluso si es fin de semana. Configura ambas opciones en [Horario laboral](work-hours.md).
+Las tareas pospuestas un día o más vuelven a la hora que hayas elegido para ellas, y las tareas de trabajo esperan hasta un día laborable. El menú te indica qué día. Si se lo dices hablando a Hablar, Siri, el asistente de Android o una app de IA, «mañana» significa mañana, incluso si es fin de semana. Configura ambas opciones en [Horario laboral](work-hours.md).
 
 También puedes pedirlo en **Pedir cambios**, por ejemplo: «recuérdame esto el próximo martes». Las tareas que tienen que esperar hasta una fecha también aparecen en **Vuelve más tarde**, junto con la hora a la que volverán.
 
@@ -35,6 +35,6 @@ La tarea aparece en **Vuelve más tarde** y en el [Calendario](calendar.md), el 
 
 Si solo llegan correos automáticos relacionados con la tarea, como una actualización de entrega, la tarea conserva esos correos y sigue pospuesta. Si llega un mensaje de una persona, falla un pago, hay una nueva fecha de vencimiento o ocurre algo urgente, vuelve de inmediato.
 
-La conversación sigue en la [Bandeja de entrada](inbox.md), con «Tarea pospuesta hasta», la hora y el nombre de la tarea debajo. Para archivar también la conversación, posponla en la Bandeja de entrada.
+La conversación sigue en la [Bandeja de entrada](inbox.md), con «Tarea pospuesta hasta», la hora y el nombre de la tarea debajo. Para apartar también la conversación, posponla en la Bandeja de entrada.
 
 En Outlook, los mensajes de la Bandeja de entrada solo se mueven a una carpeta de pospuestos cuando Outlook confirma la respuesta. Si no puede confirmarla, los mensajes se quedan donde están. Busca el aviso en **Para ti** y comprueba Outlook antes de volver a enviar la respuesta. Consulta [Microsoft](microsoft.md).

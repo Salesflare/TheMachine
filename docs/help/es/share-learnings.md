@@ -47,7 +47,7 @@ El mismo interruptor desactiva los [aprendizajes del equipo](fleet.md#team-learn
 
 ## Votos
 
-Tu Machine también recibe aprendizajes de otras Machines. Una vez al día, te pregunta brevemente: ¿habría cambiado algo en tu Machine durante la última semana? Solo se envía el voto. Nunca recibes tus propios aprendizajes.
+Tu Machine también recibe aprendizajes de otras Machines. Una vez al día, una breve comprobación pregunta: ¿habría cambiado algo en tu Machine durante la última semana? Solo se envía el voto. Nunca recibes tus propios aprendizajes.
 
 Para votar que un aprendizaje es útil o que no es relevante, hace falta un caso concreto de la última semana: una tarea o algo que hayas pedido en el chat, descrito en términos generales y revisado como un caso de uso. Si no hay ningún caso, tu Machine se abstiene y el voto no cuenta. Si no ha habido actividad durante una semana, no se vota.
 

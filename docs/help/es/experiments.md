@@ -25,15 +25,15 @@ La tarea muestra la prueba completa: qué cambiaría, qué ha observado y cómo 
 
 ## Si tu sitio web está en GitHub
 
-Si tienes GitHub conectado y usas Claude como IA en tu propio ordenador Linux, al pulsar **Editar** en el objetivo también se te pedirá el **Repositorio de GitHub del sitio web**. Las pruebas nuevas incluirán el cambio en el código de tu sitio web, listo para integrar.
+Si tienes GitHub conectado y usas Claude como IA en tu propio ordenador Linux, al pulsar **Editar** en el objetivo también se te pedirá el **Repositorio de GitHub del sitio web**. Las pruebas nuevas incluirán el cambio en el código de tu sitio web, listo para fusionar.
 
 Solo pueden cambiar archivos de páginas, como texto, estilos y plantillas, nunca paquetes, scripts ni ajustes. No se leen los archivos que contienen claves.
 
-**Código para** en la tarea muestra todas las líneas. **Integrar y empezar** crea una solicitud de cambios con ese código exacto y la integra cuando pasan las comprobaciones, según lo permita tu repositorio. Si hace falta una revisión, espera a que se complete. Si tu repositorio usa una cola de integración, tienes que integrar tú la solicitud de cambios. Si falla una comprobación, no se integra nada y una tarea explica el motivo.
+**Código para** en la tarea muestra todas las líneas. **Fusionar y empezar** crea una solicitud de cambios con ese código exacto y la integra cuando pasan las comprobaciones, según lo permita tu repositorio. Si hace falta una revisión, espera a que se complete. Si tu repositorio usa una cola de fusión, tienes que fusionar tú la solicitud de cambios. Si falla una comprobación, no se integra nada y una tarea explica el motivo.
 
 El código se aplica sobre la versión más reciente de tu sitio web. Si entretanto se modifica, se cambia de nombre o se elimina uno de los mismos archivos, no se integra nada y se prepara una nueva propuesta. En el caso poco frecuente de que eso ocurra justo en el momento de la integración, una tarea te lo indica y no se mide nada.
 
-Al integrar el cambio también se publica, si tu repositorio lo hace. La medición empieza cuando GitHub indica que tu sitio web está actualizado o cuando pulsas **Está activo**.
+Al fusionar el cambio también se publica, si tu repositorio lo hace. La medición empieza cuando GitHub indica que tu sitio web está actualizado o cuando pulsas **Está activo**.
 
 ## Apartar una propuesta
 

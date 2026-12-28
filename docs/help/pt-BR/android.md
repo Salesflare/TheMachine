@@ -13,9 +13,9 @@ As notificações do seu celular Android, pelo app da The Machine. Códigos de u
 
 Em apps com várias contas, como Gmail ou Slack, só deixam de chegar as notificações da conta conectada, quando a linha da conta na notificação corresponde exatamente ao endereço ou espaço de trabalho dessa conta. Sem uma conexão ou enquanto ela estiver com problemas, as notificações chegam. As que já chegaram continuam lá.
 
-As mensagens no chat com o próprio bot do Telegram da sua Machine são notificações dela. Elas são mantidas, mas nunca são lidas como tarefas nem aparecem como origem de uma tarefa.
+As mensagens no chat com o próprio bot do Telegram da sua Machine são notificações dela. Elas são mantidas, mas nunca são lidas para criar tarefas nem aparecem como origem de uma tarefa.
 
-As notificações de outros apps sempre chegam, incluindo WhatsApp, Teams, LinkedIn, X, Salesflare e Google Calendar, porque as conexões desses apps leem apenas parte do que eles notificam ou não conseguem identificar a conta a que uma notificação se refere. Pelo app OpenClaw, as notificações de WhatsApp, Telegram, Signal e Discord não chegam.
+As notificações de outros apps sempre chegam, incluindo WhatsApp, Teams, LinkedIn, X, Salesflare e Google Agenda, porque as conexões desses apps leem apenas parte do que eles notificam ou não conseguem identificar a conta a que uma notificação se refere. Pelo app OpenClaw, as notificações de WhatsApp, Telegram, Signal e Discord não chegam.
 
 As pessoas que escrevem para você pelo Messenger, Instagram ou mensagem de texto também entram no seu Graph, mesmo quando só aparecem no celular. Se o nome completo corresponder a uma única pessoa que você conhece, a conversa será vinculada a ela. Caso contrário, a conversa fica separada, mas você pode mesclá-la. Se duas pessoas que você conhece tiverem esse nome, a conversa não será vinculada a nenhuma delas. Um primeiro nome, um nome de usuário ou uma mensagem de alguém novo não será vinculado a ninguém.
 

@@ -11,13 +11,13 @@ translated: b48ff2c6ac5273ae
 
 Ao passar uma tarefa **Por e-mail**, toque em **Adicionar uma página da tarefa** (ou **Não, obrigado**).
 
-1. Confira a prévia. **Deixar de fora** qualquer parte que a pessoa não deve ver; **Restaurar** coloca a parte de volta.
+1. Confira a prévia. Toque em **Deixar de fora** nas partes que a pessoa não deve ver; **Restaurar** coloca a parte de volta.
 2. Escolha por quanto tempo o link fica ativo: 7, 14 ou 30 dias.
 3. Toque em **Adicionar ao e-mail**. O link será incluído no seu rascunho, e você envia o e-mail.
 
 ## O que a outra pessoa vê
 
-A tarefa e o que você escolheu mostrar, com três respostas: Vou cuidar disso, Feito ou Não consigo fazer isso. A resposta aparece na sua tarefa.
+A tarefa e o que você escolheu mostrar, com três respostas: Já estou nisso, Feito ou Não consigo fazer isso. A resposta aparece na sua tarefa.
 
 Toque em **Página da tarefa** na tarefa para abrir a página no navegador e ver como ela aparece para a outra pessoa.
 

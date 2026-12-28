@@ -25,7 +25,7 @@ También conserva como información el texto de los archivos PDF, Word, Excel y 
 - La respuesta se añade a la conversación de Outlook del correo al que responde.
 - Se adjuntan los archivos, hasta 18 MB en total. Si no se puede adjuntar uno, no se envía nada.
 - Cuando Outlook confirma la respuesta, los mensajes de la conversación que están en la bandeja de entrada se mueven a una carpeta de pospuestos durante unos días (3, salvo que la tarea indique otra cosa). Vuelven entonces o cuando alguien responde, y nunca permanecen allí después de la fecha límite.
-- La tarea sigue en **Para ti** y muestra **Enviando…** mientras Outlook lo comprueba. No puedes editar la respuesta durante ese tiempo. Si Outlook no puede confirmarla, la conversación no se mueve y el aviso sigue en **Para ti**. Comprueba Outlook antes de volver a enviarla. Cuando se haya gestionado la respuesta, pulsa **Hecho**.
+- La tarea sigue en **Para ti** y muestra **Enviando…** mientras Outlook lo comprueba. No puedes editar la respuesta durante ese tiempo. Si Outlook no puede confirmarla, la conversación no se mueve y el aviso sigue en **Para ti**. Comprueba Outlook antes de volver a enviarla. Cuando la respuesta esté resuelta, pulsa **Marcar como hecha**.
 
 El calendario nunca se modifica.
 
@@ -43,7 +43,7 @@ En una Machine alojada:
 
 1. Abre tu página de configuración en app.themachine.computer/setup.
 2. Pulsa **Conectar Microsoft** e inicia sesión.
-3. Si Microsoft pide la aprobación del administrador, envíale el enlace de Microsoft 365 (**Copiar enlace**). Cuando lo apruebe, todo el mundo de tu organización podrá conectarse. Si eres el administrador, pulsa **Soy el administrador: aprobar ahora**.
+3. Si Microsoft pide la aprobación del administrador, envía el enlace a tu administrador de Microsoft 365 (**Copiar enlace**). Cuando lo apruebe, todo el mundo de tu organización podrá conectarse. Si eres el administrador, pulsa **Soy el administrador: aprobar ahora**.
 
 También puedes hacerlo desde el panel: **Conexiones**, **Correo**, elige Outlook y pulsa **Iniciar sesión con Microsoft**. El enlace para el administrador está justo debajo del botón.
 
