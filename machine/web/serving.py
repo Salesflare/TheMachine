@@ -5,6 +5,7 @@ import gzip
 import hashlib
 import hmac
 import json
+import logging
 import re
 import subprocess
 import time
@@ -15,6 +16,8 @@ from machine.config import PROXY_KEY_NAME, ROOT, proxy_key_path
 from machine.web import comments
 from machine import todo_states
 import portable
+
+LOG = logging.getLogger('personal-assistant')
 
 
 _DASHBOARD_VERSION = {}
@@ -28,7 +31,11 @@ def dashboard_version():
     except OSError:
         return ''
     if _DASHBOARD_VERSION.get('mtime') != mtime:
-        page = dashboard_parts.assemble(ROOT).encode('utf-8')
+        try:
+            page = dashboard_parts.assemble(ROOT).encode('utf-8')
+        except Exception as error:  # noqa: BLE001 - an update put its files here and this process is still the release before it
+            LOG.warning('dashboard version kept error=%s', type(error).__name__)
+            return _DASHBOARD_VERSION.get('version', '')
         _DASHBOARD_VERSION.update(mtime=mtime, version=hashlib.sha256(page).hexdigest()[:12])
     return _DASHBOARD_VERSION['version']
 

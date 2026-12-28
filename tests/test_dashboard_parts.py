@@ -12,6 +12,7 @@ import subprocess
 import tempfile
 import unittest
 from html.parser import HTMLParser
+from unittest import mock
 
 import dashboard_parts
 import machine.web.serving as machine_web_serving
@@ -95,6 +96,14 @@ class DashboardParts(unittest.TestCase):
                          .replace('__UI_VERSION__', machine_web_serving.dashboard_version()).replace('__BASE__', '/base/')
                          .replace('__CACHE_SCOPE__', machine_web_serving.dashboard_cache_scope('token', 'owner')))
         self.assertNotIn('/*@include dashboard/', page)
+
+    def test_an_open_page_keeps_its_version_while_an_update_puts_its_files_here(self):
+        # The release before the update still runs, and may not be able to read the new files: every status poll asks for the version
+        before = machine_web_serving.dashboard_version()
+        with mock.patch.dict(machine_web_serving._DASHBOARD_VERSION, mtime=('changed',)), \
+                mock.patch.object(dashboard_parts, '_leaf', return_value=object()), self.assertLogs('personal-assistant', 'WARNING'):
+            self.assertEqual(machine_web_serving.dashboard_version(), before)
+        self.assertEqual(machine_web_serving.dashboard_version(), before)
 
     def test_the_parts_that_load_later_are_whole_parts_and_lose_nothing(self):
         # dashboard_parts.LAZY: each group's .js parts are parts of the main script (the page's last script) and its
