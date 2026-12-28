@@ -197,8 +197,9 @@ site says so next to it. A suspended Claude account also stops Claude Code on th
 
 - **One switch per site**, off at first. It asks the browser for that one site (`permissions.request`). Off removes the
   scripts, the permission and the chats that still waited; a deletion that waited still goes. A page that was open already
-  stops being read at once: `page.js` asks `relay.js` for a yes each time, and gets none once the switch is off or the
-  extension was removed or loaded again. Delete what was read erases that site's notes here, and a chat that
+  stops being read at once: `page.js` asks `relay.js` for a yes each time, and the background right before it reads, and gets
+  none once the switch is off or the extension was removed or loaded again. Off counts from the press: a chat already on its
+  way to the Machine arrives, nothing after it is sent (`leaving`, `background.js`). Delete what was read erases that site's notes here, and a chat that
   began before that moment never comes in again.
 - **Pairing** goes over the owner's sign-in to their Machine, as the Tasks extension's (`POST /api/ai-chats/extension`, header
   `X-Ai-Chats-Key`). The site's pages can't reach the key or what waits. A hosted Machine's own host is remembered at the

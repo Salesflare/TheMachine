@@ -20,6 +20,10 @@ const BODY_MAX = 7 * 1024 * 1024;
 // Content scripts can't read the pairing or what waits
 if (chrome.storage.local.setAccessLevel) chrome.storage.local.setAccessLevel({accessLevel: 'TRUSTED_CONTEXTS'}).catch(() => {});
 
+// How many presses of off still wait their turn below, by site: from the press on, nothing of it is read, kept or sent any more
+const leaving = {};
+const isOn = (state, service) => !!state.sites[service]?.on && !leaving[service];
+
 let turn = Promise.resolve();
 // One change of what is stored at a time
 function alone(work) {
@@ -62,14 +66,14 @@ async function ownHost(machine) {
   }
 }
 
-// One request to the paired Machine, once its address is known to be the same Machine still
-async function tell(state, body) {
+// One request to the paired Machine, once its address is known to be the same Machine still. `still`: asked right before it goes
+async function tell(state, body, still = () => true) {
   if (Address.machineAddress(state.machine).hosted) {
     const own = await ownHost(state.machine);
     if (!own.host) return {status: own.status, data: {}};
     if (own.host !== state.upload) return {status: 403, data: {error: 'other_machine'}};
   }
-  return ask(state.machine, body, state.key);
+  return still() ? ask(state.machine, body, state.key) : {off: true};
 }
 
 // One request to the Machine: {status, data}, or {status: 0} offline (a redirect is never followed)
@@ -237,7 +241,7 @@ function sized(chat) {
 async function keep(service, chat, who, older) {
   const state = await load();
   const site = state.sites[service];
-  if (!site?.on || site.until > Date.now()) return;
+  if (!isOn(state, service) || site.until > Date.now()) return;
   const account = who ? await hashOf(state, service, who) : '';
   if (account && site.account && account !== site.account) return end(service, 'account');
   state.sites[service] = {on: true, last: site.last, account: site.account || account};  // it reads again: a stop is over
@@ -262,7 +266,8 @@ async function send(state) {
     if (item.next > Date.now()) continue;
     const [service, id] = key.split(':');
     if (item.older && state.older[service]?.paused) continue;
-    const got = await tell(state, item.gone ? {op: 'gone', service, id} : {op: 'chat', service, chat: item.chat});
+    const got = await tell(state, item.gone ? {op: 'gone', service, id} : {op: 'chat', service, chat: item.chat}, () => item.gone || isOn(state, service));
+    if (got.off) continue;  // the press of off, next in turn, throws it away
     state.signedOut = signedOut(got) || got.status === 401;
     if (![200, 400].includes(got.status)) break;  // the Machine is away, busy or signed out: all of it waits
     if (got.data.outcome === 'later' || got.data.outcome === 'off') item.next = Date.now() + HOUR;
@@ -302,7 +307,7 @@ async function handle(message, sender) {
   // A site's page only gives what it holds; which site comes from the tab's address, never from the page
   const service = sender.tab && sender.frameId === 0 && AiChatSites.serviceOf(sender.url);
   if (!service) return {};
-  if (message.op === 'live') return {on: !!(await load()).sites[service]?.on};
+  if (message.op === 'live') return {on: isOn(await load(), service)};
   if (message.op === 'chat' && message.chat) await keep(service, message.chat, String(message.who || ''), await isOlderTab(service, sender.tab.id));
   if (message.op === 'gone') await gone(service, message.id);
   if (message.op === 'stop') await (['refused', 'signin'].includes(message.why) ? end(service, message.why) : stop(service, 'changed'));
@@ -311,7 +316,18 @@ async function handle(message, sender) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  alone(() => handle(message || {}, sender)).then(reply, () => reply({}));
+  const work = () => handle(message || {}, sender);
+  const settings = sender.id === chrome.runtime.id && String(sender.url || '').split(/[?#]/)[0] === chrome.runtime.getURL('options.html');
+  if (message?.op === 'live' && !settings) {  // asked before every read: it never waits for what is being sent
+    work().then(reply, () => reply({}));
+    return true;
+  }
+  const off = !settings ? [] : message?.op === 'disconnect' ? Object.keys(SITES) : message?.op === 'turn' && message.on !== true && Object.hasOwn(SITES, message.service) ? [message.service] : [];
+  for (const service of off) {
+    leaving[service] = (leaving[service] || 0) + 1;
+    sayLive(service, false);
+  }
+  alone(work).finally(() => { for (const service of off) leaving[service]--; }).then(reply, () => reply({}));
   return true;
 });
 chrome.alarms.onAlarm.addListener(alarm => {
