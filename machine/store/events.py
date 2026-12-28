@@ -368,6 +368,25 @@ def hashed_with_updated(old, event, digest_event):
     return old['content_hash'] == hashlib.sha256(encoded({**digest_event, 'metadata': metadata}).encode()).hexdigest()
 
 
+def own_answer_added(old, event, digest_event):
+    """Whether a stored calendar event is this same one, kept before the owner's own answer was read from Outlook (ms_graph
+    _own_answer: its organizer has no `self` yet): without that answer, what came in now has the hash it has."""
+    if event['kind'] != 'calendar.event' or event['deleted']:
+        return False
+    now_, before = digest_event['metadata'], json.loads(old['metadata'])
+    if 'self' not in (now_.get('organizer') or {}) or 'self' in (before.get('organizer') or {}):
+        return False
+    was = next((a for a in before.get('attendees') or [] if a.get('self')), None)
+    guests = [{**a, 'responseStatus': was.get('responseStatus')} if a.get('self') else a
+              for a in now_.get('attendees') or [] if was or not a.get('self')]
+    body = event['body']
+    if len(guests) < len(now_['attendees']):  # the owner's own line was added, so also to the last line of the text
+        head, _, _ = body.rpartition('Participants: ')
+        body = head + 'Participants: ' + ', '.join(a.get('email', a.get('displayName', '')) for a in guests) if guests else head.rstrip('\n')
+    metadata = {**now_, 'organizer': {k: v for k, v in now_['organizer'].items() if k != 'self'}, 'attendees': guests}
+    return old['content_hash'] == hashlib.sha256(encoded({**digest_event, 'body': body, 'metadata': metadata}).encode()).hexdigest()
+
+
 def found_news_line(last_success):
     """From when found mail counts as news: the last sync less FOUND_NEWS_SLACK, None when the account never synced."""
     try:
@@ -972,8 +991,9 @@ class EventsStore:
                                  + (',occurred_at,deleted' if mail_kind or chat else '')
                                  + (',body' if mail_kind or spacing_reread or chat else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
-                if old and old['content_hash'] != digest and hashed_with_updated(old, event, digest_event):
-                    # not a version: the same event, its hash from before the "updated" stamp was left out of it
+                if old and old['content_hash'] != digest and (hashed_with_updated(old, event, digest_event) or own_answer_added(old, event, digest_event)):
+                    # not a version: the same event, its hash from before the "updated" stamp was left out of it, or before
+                    # the owner's own answer was read
                     db.execute('UPDATE events SET content_hash=? WHERE id=?', (digest, old['id']))
                     old = {**dict(old), 'content_hash': digest}
                 if chat and old and old['content_hash'] != digest and not history:

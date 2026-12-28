@@ -1146,8 +1146,25 @@ def _when(value, all_day, zone=None):
     return {'dateTime': _stamp(value.get('dateTime'), value.get('timeZone')).isoformat()}
 
 
-def calendar_item(raw, owner):
-    """A Graph event as a Google Calendar one (the fields calendar_event reads)."""
+def _own_answer(raw, owner, organizer, attendees):
+    """The owner's own answer, on their own calendar: the event's responseStatus and isOrganizer. Their line in the guest list
+    often stays 'none' in their copy, and there is none when an alias or a group was invited. organizer always gets `self`
+    here, true or not: a stored event without it is from before this was read (store/events.py own_answer_added)."""
+    if raw.get('isOrganizer') is None:
+        return
+    organizer['self'] = bool(raw['isOrganizer'])
+    said = (raw.get('responseStatus') or {}).get('response')
+    if said in (None, 'none'):
+        return
+    me = next((a for a in attendees if a.get('self')), None)
+    if me:
+        me['responseStatus'] = RESPONSES.get(said, 'needsAction')
+    elif not organizer['self']:
+        attendees.append({'email': owner, 'displayName': '', 'responseStatus': RESPONSES.get(said, 'needsAction'), 'self': True})
+
+
+def calendar_item(raw, owner, own=True):
+    """A Graph event as a Google Calendar one (the fields calendar_event reads). own: it is on the owner's own calendar."""
     if '@removed' in raw:
         return {'id': raw['id'], 'status': 'cancelled'}
     all_day = bool(raw.get('isAllDay'))
@@ -1165,6 +1182,8 @@ def calendar_item(raw, owner):
             'updated': raw.get('lastModifiedDateTime'), 'location': ((raw.get('location') or {}).get('displayName') or None),
             'organizer': {'email': str(organizer.get('address') or '').lower(), 'displayName': organizer.get('name') or ''},
             'attendees': attendees, 'description': raw.get('bodyPreview') or '', 'webLink': web_link(raw.get('webLink'))}
+    if own:
+        _own_answer(raw, owner, item['organizer'], attendees)
     if raw.get('createdDateTime'):
         item['created'] = raw['createdDateTime']
     if raw.get('seriesMasterId'):
@@ -1177,13 +1196,13 @@ def calendar_item(raw, owner):
     return item
 
 
-def calendar_items(values, owner):
+def calendar_items(values, owner, own=True):
     """Each Graph event as calendar_item has it. One it can't read (a time missing or unreadable) comes as
     {'id', 'unreadable'}, which sync_calendar counts and skips, instead of failing the page and every one after it."""
     out = []
     for raw in values:
         try:
-            out.append(calendar_item(raw, owner))
+            out.append(calendar_item(raw, owner, own))
         except (KeyError, TypeError, ValueError, AttributeError):
             out.append({'id': str(raw.get('id') or '') if isinstance(raw, dict) else '', 'unreadable': 'outlook_invalid_event'})
     return out
@@ -1193,10 +1212,10 @@ def calendar_items(values, owner):
 # view delta gives an occurrence only its id, type, times and seriesMasterId, and the series master with the rest.
 # An exception (one occurrence the organizer changed) carries all of its own and keeps them.
 SERIES_FIELDS = ('subject', 'location', 'organizer', 'attendees', 'bodyPreview', 'webLink', 'isAllDay', 'showAs',
-                 'sensitivity', 'lastModifiedDateTime', 'originalStartTimeZone', 'originalEndTimeZone')
+                 'sensitivity', 'lastModifiedDateTime', 'originalStartTimeZone', 'originalEndTimeZone', 'isOrganizer', 'responseStatus')
 _series = {}  # (account, calendar) -> {series master id: its SERIES_FIELDS}, seen on earlier pages or read once
 SERIES_KEPT = 2000
-CALENDAR_READ = 2  # raise to read every Outlook calendar's window again after a change in how it is read (sync_calendar)
+CALENDAR_READ = 3  # raise to read every Outlook calendar's window again after a change in how it is read (sync_calendar)
 
 
 def _remember_series(known, master):
@@ -1276,7 +1295,7 @@ def calendar_call(config, credential, account, method, params):
             return _calendar_view(config, credential, account, owner, calendar_id, params)  # no delta for this one
         raise
     values = series_masters(config, credential, account, calendar_id, page.get('value', []))
-    out = {'items': calendar_items(values, owner)}
+    out = {'items': calendar_items(values, owner, own=calendar_id == 'primary')}  # another calendar's answers are its owner's
     if page.get('@odata.nextLink'):
         out['nextPageToken'] = page['@odata.nextLink']
     if page.get('@odata.deltaLink'):
@@ -1290,7 +1309,7 @@ def _calendar_view(config, credential, account, owner, calendar_id, params):
         'id': calendar_id, 'startDateTime': params['timeMin'], 'endDateTime': params['timeMax'], '$top': 100}
     page = call(config, credential, account, 'calendars.view', query, headers={'Prefer': ['outlook.timezone="UTC"']})
     values = series_masters(config, credential, account, calendar_id, page.get('value', []))
-    out = {'items': calendar_items(values, owner)}
+    out = {'items': calendar_items(values, owner, own=False)}
     if page.get('@odata.nextLink'):
         out['nextPageToken'] = page['@odata.nextLink']
     else:

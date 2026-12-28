@@ -784,6 +784,64 @@ class CalendarSync(Base):
         self.assertIn('startDateTime=', delta[0])  # the whole window again, not the old delta
         self.assertEqual(self.store.checkpoint(self.cal['id'])['outlook_read'], ms_graph.CALENDAR_READ)
 
+    @staticmethod
+    def invite(event_id='i1', day=3, **extra):
+        return {'id': event_id, 'type': 'singleInstance', 'subject': 'Pilot review', 'isAllDay': False, 'bodyPreview': 'The numbers',
+                'start': {'dateTime': f'2099-01-{day:02d}T09:00:00.0000000', 'timeZone': 'UTC'},
+                'end': {'dateTime': f'2099-01-{day:02d}T10:00:00.0000000', 'timeZone': 'UTC'},
+                'organizer': {'emailAddress': {'address': 'bo@client.test', 'name': 'Bo'}},
+                'attendees': [{'emailAddress': {'address': a, 'name': ''}, 'status': {'response': 'none'}} for a in ('alex@acme.test', 'cy@client.test')],
+                'lastModifiedDateTime': '2099-01-01T00:00:00Z', **extra}
+
+    def sync_at(self, moment, *values):
+        self.fake.delta = [{'value': list(values), '@odata.deltaLink': G + '/me/calendarView/delta?$deltatoken=next'}]
+        with patch_everywhere(timeutil, 'now', return_value=moment):
+            machine_sources_calendar.sync_calendar(self.store, self.config, self.cal)
+
+    def event_rows(self):
+        with self.store.connect() as db:
+            return {r['source_id']: {**dict(r), 'metadata': json.loads(r['metadata'])}
+                    for r in db.execute("SELECT * FROM events WHERE kind='calendar.event'")}
+
+    def test_the_owners_own_answer_is_the_events_not_their_line_in_the_guest_list(self):
+        me = lambda item: next((a for a in item['attendees'] if a.get('self')), None)
+        for said, answer in (('declined', 'declined'), ('accepted', 'accepted'), ('tentativelyAccepted', 'tentative'), ('notResponded', 'needsAction')):
+            item = ms_graph.calendar_item(self.invite(isOrganizer=False, responseStatus={'response': said}), 'alex@acme.test')
+            self.assertEqual((me(item)['responseStatus'], item['organizer']['self'], len(item['attendees'])), (answer, False, 2))
+        group = self.invite(isOrganizer=False, responseStatus={'response': 'accepted'},
+                            attendees=[{'emailAddress': {'address': 'team@acme.test', 'name': 'Team'}, 'status': {'response': 'none'}}])
+        self.assertEqual(me(ms_graph.calendar_item(group, 'alex@acme.test')),  # invited through a group: still their answer
+                         {'email': 'alex@acme.test', 'displayName': '', 'responseStatus': 'accepted', 'self': True})
+        mine = ms_graph.calendar_item(self.invite(isOrganizer=True, responseStatus={'response': 'organizer'}, attendees=[]), 'alex@acme.test')
+        self.assertEqual((mine['organizer']['self'], mine['attendees']), (True, []))
+        shared = ms_graph.calendar_item(self.invite(isOrganizer=True, responseStatus={'response': 'organizer'}), 'alex@acme.test', own=False)
+        self.assertNotIn('self', shared['organizer'])  # someone else's calendar: its owner's answer, not this owner's
+        self.assertEqual(me(shared)['responseStatus'], 'needsAction')
+
+    def test_a_declined_outlook_meeting_leaves_the_calendar_and_a_series_has_the_answer_of_its_master(self):
+        answer = {'isOrganizer': False, 'responseStatus': {'response': 'declined'}}
+        occurrence = {'id': 'o1', 'type': 'occurrence', 'seriesMasterId': 'S1', 'start': self.invite(day=4)['start'], 'end': self.invite(day=4)['end']}
+        self.sync_at('2099-01-01T00:00:00+00:00', self.invite(**answer), {**self.invite('S1'), 'type': 'seriesMaster', **answer}, occurrence)
+        self.assertEqual([a['responseStatus'] for a in self.event_rows()['o1']['metadata']['attendees']], ['declined', 'needsAction'])
+        self.assertEqual(self.store.calendar([self.cal['id']], '2099-01-01T00:00:00+00:00', '2099-01-08T00:00:00+00:00'), [])
+
+    def test_answers_read_for_the_first_time_never_have_kept_meetings_reviewed_again(self):
+        told = {'isOrganizer': False, 'responseStatus': {'response': 'accepted'}}
+        group = {'attendees': [{'emailAddress': {'address': 'team@acme.test', 'name': 'Team'}, 'status': {'response': 'none'}}]}
+        alone = {'attendees': []}
+        invites = lambda **more: [self.invite('i1', **more), self.invite('i2', **group, **more), self.invite('i3', **alone, **more)]
+        self.sync_at('2099-01-01T00:00:00+00:00', *invites())  # as an older version read them: nothing said about the owner
+        self.sync_at('2099-01-02T01:00:00+00:00', *invites(**told))
+        rows = self.event_rows()
+        for row in rows.values():
+            self.assertEqual(row['version'], 1)
+            self.assertEqual([a['responseStatus'] for a in row['metadata']['attendees'] if a.get('self')], ['accepted'])
+        self.sync_at('2099-01-03T02:00:00+00:00', *invites(**told))  # read once more: still the same
+        self.assertEqual({r['version'] for r in self.event_rows().values()}, {1})
+        self.sync_at('2099-01-04T03:00:00+00:00', *invites(isOrganizer=False, responseStatus={'response': 'declined'}))
+        self.assertEqual({r['version'] for r in self.event_rows().values()}, {2})  # an answer that changes is news, as on Google
+
+
 class Sending(Base):
     def action(self, **extra):
         value = {'kind': 'email', 'label': 'Send reply', 'account_id': 'acme-outlook', 'to': ['bo@client.test'], 'subject': 'Re: Quote',
