@@ -215,6 +215,21 @@ class AfterAMerge(unittest.TestCase):
                     with self.store.connect() as db:
                         self.assertEqual([[f['id'] for f in graph.open_between(db, n)['known']] for n in (left, gone)], [[told[0]], [told[1]]])
 
+    def test_a_company_split_off_has_its_own_custom_fields_again(self):
+        self.companies()
+        alias, target = 'org:glx.example', 'org:globex.example'
+        with self.store.connect() as db:
+            field = crm_fields.save_field(db, {'kind': 'org', 'name': 'Contract'})['id']
+            crm_fields.set_value(db, alias, field, 'Yearly', '2026-12-01T10:00:00+00:00')
+            crm_fields.set_value(db, target, field, 'Monthly', '2026-12-01T10:00:00+00:00')
+            crm.merge_orgs(db, alias, target, now='2026-12-03T10:00:00+00:00')
+        self.build()
+        with self.store.connect() as db:
+            crm_fields.set_value(db, target, field, 'By quarter', '2026-12-04T10:00:00+00:00')
+            crm.split_org(db, alias)
+        self.build()
+        self.assertEqual([self.shirt(o, field) for o in (target, alias)], ['By quarter', 'Yearly'])
+
     def test_a_split_of_a_merge_from_before_they_were_remembered(self):
         left, gone, _ = self.on_both()
         with self.store.connect() as db:

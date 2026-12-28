@@ -93,12 +93,12 @@ def apart(db, sides, since, now):
                     kept['not_right'] = {**(kept.get('not_right') or {}), **{f: {**((kept.get('not_right') or {}).get(f) or {}), **said} for f, said in more.items()}}
             if kept != now_rows.get(i, {}):
                 changed[i] = kept
-        _values_back(db, ids, here, since)
+        values_back(db, ids, here, since)
     if changed or page != _rows(db, [here]).get(here, {}):
         graph._write_person_edits(db, {**changed, here: page}, here, now, 'owner', 'split')
 
 
-def _values_back(db, ids, here, since):
+def values_back(db, ids, here, since):
     """The custom fields' values a save on the joined page replaced, unless it emptied the field."""
     back = {}
     for r in db.execute("SELECT old_row FROM changes WHERE node_id IN (SELECT value FROM json_each(?)) AND tbl='crm_values' "
