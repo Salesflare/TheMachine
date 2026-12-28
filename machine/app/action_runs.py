@@ -235,7 +235,7 @@ class ActionRunsApp:
                 # Automated follow-ups in a row: the next from the same account waits its gap (follow_ups.SEND_GAP); another account's goes
                 # A paused board or project: Send without asking and sends queued before the pause wait (follow_ups.paused_send)
                 # Only on work days: Send without asking queued for a day off waits for the next work day (follow_ups.off_day_send)
-                held=(follow_ups.held_until(db,found['id'],stamp) or follow_ups.paused_send(db,found['id'],stamp) or follow_ups.off_day_send(db,found['id'],stamp,self.follow_up_work())) if found['status']=='queued' else None
+                held=(follow_ups.held_until(db,found['id'],stamp) or follow_ups.paused_send(db,found['id'],stamp) or follow_ups.off_day_send(db,found['id'],stamp,self.follow_up_work(db))) if found['status']=='queued' else None
                 if held:
                     if replies is True:behind.add(talk)  # looked at again each time: here a retry_at only ever means a busy browser
                     else:db.execute("UPDATE action_jobs SET retry_at=? WHERE id=? AND status='queued'",(held,found['id']))

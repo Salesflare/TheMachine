@@ -23,7 +23,8 @@ its own settings, or off). One setting holds:
   come from their Work hours (work_week; Monday to Friday when none are set). On a day off nothing is drafted and
   nothing goes out by itself (Send without asking waits, off_day). Waits still count calendar days; what comes due on a
   day off (and the longest wait) moves to the next work day at the start of the owner's hours (next_workday), and is
-  drafted there within the usual pacing (BATCH, DRAFTING, PER_DAY, the outbox's SEND_GAP).
+  drafted there within the usual pacing (BATCH, DRAFTING, PER_DAY, the outbox's SEND_GAP). January 1 is a day off, and so
+  is a public holiday on a Google holidays calendar the owner follows (days_off, read by App.follow_up_holidays).
 
 A project is due (schedule) when the owner wrote last, nobody answered for `days`, it had fewer than `max` follow-ups
 since their last reply, its stage is on, and it isn't won, lost, Stalled, archived or owned by a teammate (their own
@@ -114,6 +115,7 @@ import difflib
 import json
 import random
 import re
+import sqlite3
 
 from machine.runs import activity_log
 from machine.people import bounces
@@ -136,6 +138,7 @@ CREATE TABLE IF NOT EXISTS follow_up_ends(project_id INTEGER NOT NULL,after_even
 CREATE TABLE IF NOT EXISTS follow_up_sends(job_id TEXT PRIMARY KEY,batch TEXT NOT NULL,grp TEXT NOT NULL,sender TEXT NOT NULL,queued_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS follow_up_sends_batch ON follow_up_sends(grp,batch);
 CREATE TABLE IF NOT EXISTS follow_up_pace(sender TEXT PRIMARY KEY,next_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS follow_up_days_off(day TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS follow_up_threads(event_id INTEGER PRIMARY KEY,sends TEXT,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS follow_up_basis(suggestion_id TEXT PRIMARY KEY,basis TEXT NOT NULL,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS follow_up_holds(job_id TEXT PRIMARY KEY,suggestion_id TEXT NOT NULL,why TEXT NOT NULL,news TEXT,at TEXT NOT NULL);
@@ -247,17 +250,69 @@ def clean(raw, stage_names=()):
 
 # ------------------------------------------------------------------ work days
 
+HOLIDAYS = re.compile(r'[a-z-]+\.(?P<where>.+?)(?P<official>\.official)?(?P<end>#holiday@group\.v\.calendar\.google\.com)', re.I)
+PUBLIC = 'Public holiday'    # how the English one describes a day off; Valentine's Day and the like are an "Observance"
+HOLIDAY_DAYS = 90            # how far ahead they are read
+HOLIDAYS_EVERY = 12 * 3600   # seconds between two reads, and after one that failed:
+HOLIDAYS_RETRY = 3600
+
+
+def holidays_calendar(calendar_id):
+    """(the calendar to read, whether every day on it is a public holiday) for one of Google's holidays calendars the owner
+    follows, in any language; None for any other calendar. The usual one mixes days off with observances and says which is
+    which in its own language, so its English version is read; its "official" version has days off only."""
+    found = HOLIDAYS.fullmatch(str(calendar_id or ''))
+    if not found:
+        return None
+    return (str(calendar_id), True) if found['official'] else ('en.' + found['where'] + found['end'], False)
+
+
+def holidays_in(items, official=False):
+    """The dates (ISO) of the public holidays among a holidays calendar's events."""
+    out = set()
+    for e in items or ():
+        first, last = ((e.get(k) or {}).get('date') for k in ('start', 'end'))
+        if not first or e.get('status') == 'cancelled' or not (official or str(e.get('description') or '').startswith(PUBLIC)):
+            continue
+        day = dt.date.fromisoformat(first)
+        end = dt.date.fromisoformat(last) if last else day
+        out.add(first)
+        while (day := day + dt.timedelta(days=1)) < end:
+            out.add(day.isoformat())
+    return out
+
+
+def days_off(db):
+    """The public holidays ahead, as last read (keep_days_off); none before the first read."""
+    try:
+        return {r[0] for r in db.execute('SELECT day FROM follow_up_days_off')}
+    except sqlite3.OperationalError:  # no follow-ups on this Machine yet
+        return set()
+
+
+def keep_days_off(db, days, whole):
+    """whole: every calendar was read, so a day that is gone there goes; else what was known stays too."""
+    if whole:
+        db.execute('DELETE FROM follow_up_days_off')
+    db.executemany('INSERT OR IGNORE INTO follow_up_days_off(day) VALUES(?)', [(d,) for d in sorted(days)])
+
 WORK_DAYS = (1, 2, 3, 4, 5)  # ISO weekdays when the owner set none: Monday to Friday
 WORK_START = '08:00'         # the start of the owner's hours when they set none
 
 
-def work_week(days=None, start=None, zone=None, sides=None):
+def work_week(days=None, start=None, zone=None, sides=None, off=()):
     """The owner's work days for follow-ups, from their Work hours (assistant.WORK_HOURS, its time zone): {'days',
     'start' (hour, minute), 'zone', 'sides'}. sides: {account_id: 'work' or 'personal'} (graph.account_side), for the
-    area of a project on no board."""
+    area of a project on no board. off: the public holidays (ISO dates) on their holidays calendars (days_off)."""
     picked = sorted({int(d) for d in (days or ()) if str(d).isdigit() and 1 <= int(d) <= 7}) or list(WORK_DAYS)
     match = re.fullmatch(r'\s*([01]?\d|2[0-3]):([0-5]\d)\s*', str(start or '')) or re.fullmatch(r'(\d\d):(\d\d)', WORK_START)
-    return {'days': picked, 'start': (int(match[1]), int(match[2])), 'zone': zone or dt.timezone.utc, 'sides': dict(sides or {})}
+    return {'days': picked, 'start': (int(match[1]), int(match[2])), 'zone': zone or dt.timezone.utc, 'sides': dict(sides or {}),
+            'off': frozenset(off)}
+
+
+def works_on(day, work):
+    """Whether this local date is a work day: one of theirs, not January 1 and not a public holiday they follow."""
+    return day.isoweekday() in work['days'] and (day.month, day.day) != (1, 1) and day.isoformat() not in work['off']
 
 
 def area(db, project, sides=None):
@@ -278,7 +333,7 @@ def workdays_on(settings, project_area='work'):
 
 
 def is_workday(when, work):
-    return parse(when).astimezone(work['zone']).isoweekday() in work['days']
+    return works_on(parse(when).astimezone(work['zone']).date(), work)
 
 
 def next_workday(when, work):
@@ -287,8 +342,8 @@ def next_workday(when, work):
     when = parse(when)
     local = when.astimezone(work['zone'])
     day = local.date()
-    for _ in range(8):
-        if day.isoweekday() in work['days']:
+    for _ in range(60):
+        if works_on(day, work):
             start = dt.datetime.combine(day, dt.time(*work['start']), tzinfo=work['zone'])
             return max(when, start.astimezone(when.tzinfo))
         day += dt.timedelta(days=1)
