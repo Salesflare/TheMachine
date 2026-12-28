@@ -516,7 +516,7 @@ class BatchReviewApp:
             LOG.info('batch review long bodies shortened=%s deferred=%s', len(long), len(never))
         if long and first_look:
             self.note_look_reason('too_long')
-        status = self.action('status', {'_review_session': session})
+        status, claim = review_status.for_batch(self, session, claim, [v['id'] for v in views if isinstance(v.get('id'), int)])
         context = dict(handled_next=self.handled_next_on(), plans=self.__dict__.get('_batch_plans') or (), preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md(),

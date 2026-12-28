@@ -202,3 +202,65 @@ class OpenHere(Store):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ForBatch(Store):
+    def setUp(self):
+        super().setUp()
+        self.ids = self.events(message(1, thread_id='t1', **{'from': 'Robin Vale <robin@acme.example>'}),
+                               message(2, thread_id='t2', **{'from': 'Karin Lund <karin@other.example>'}),
+                               message(3, thread_id='t3', **{'from': 'Ines Roth <ines@third.example>'}))
+        self.robin, self.kim, self.ines = (self.card(n, self.ids[f'm{n}']) for n in (1, 2, 3))
+        self.done = self.card(4, self.ids['m1'], 'completed')
+        chat = {**message(5, 'whatsapp.message', chat_id='c5@s.whatsapp.net', sender_display='Robin Vale', chat_name='Robin Vale'), 'body': 'All good, Karin got it yesterday'}
+        self.new = self.events(chat)['m5']
+
+    def read(self, **flags):
+        self.app.config = {'accounts': [], **flags}
+        return review_status.for_batch(self.app, SESSION, {'analysis_id': 'a1'}, [self.new])
+
+    def test_off_it_is_the_status_of_any_review(self):
+        status, claim = self.read()
+        self.assertEqual(claim, {'analysis_id': 'a1'})
+        self.assertIn('review_health', status)
+        self.assertTrue(all(c['dedupe_key'] for c in status['suggestions']))
+
+    def test_lean_leaves_out_what_no_answer_uses(self):
+        status, claim = self.read(review_status_lean=True)
+        self.assertEqual(set(status), {'suggestions', 'done', 'decisions', 'note'})
+        self.assertEqual({c['id'] for c in status['suggestions']}, {self.robin, self.kim, self.ines})
+        self.assertTrue(all(set(c) == {'id', 'title', 'body_start'} for c in status['suggestions']))
+        self.assertTrue(status['done'][0].startswith(self.done))
+        self.assertEqual(claim, {'analysis_id': 'a1'})
+
+    def test_a_state_that_matters_stays(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='snoozed',snoozed_until='2027-01-04T08:00:00+00:00' WHERE id=?", (self.kim,))
+        lean, lines = self.read(review_status_lean=True)[0], self.read(review_status_lines=True)[0]
+        self.assertEqual(next(c for c in lean['suggestions'] if c['id'] == self.kim)['status'], 'snoozed')
+        self.assertIn('"status":"snoozed"', next(c for c in lines['suggestions'] if c.startswith(self.kim)))
+
+    def test_lines_list_every_open_to_do_and_the_near_ones_with_their_text(self):
+        status, claim = self.read(review_status_lines=True)
+        self.assertEqual({c.split(' ', 1)[0] for c in status['suggestions']}, {self.robin, self.kim, self.ines})
+        near = {c['id']: c for c in claim['open_todos_here']}
+        self.assertEqual(set(near), {self.robin, self.kim})  # the sender, by mail before; the one the text names
+        self.assertEqual(near[self.robin]['shares_with_signals'], [self.new])
+        self.assertIn('Robin waits for the revised quote', near[self.robin]['body'])
+
+    def test_one_already_whole_comes_once_and_a_first_name_on_many_to_dos_says_nothing(self):
+        with self.store.connect() as db:
+            self.assertEqual([c['id'] for c in review_status.near(db, [self.new], todo_states.OPEN, {self.robin})], [self.kim])
+        for n in range(3):
+            self.card(10 + n, self.ids['m2'])
+        with self.store.connect() as db:
+            self.assertEqual([c['id'] for c in review_status.near(db, [self.new], todo_states.OPEN)], [self.robin])
+
+    def test_a_long_list_keeps_its_done_ones(self):
+        for n in range(200):
+            self.card(100 + n, self.ids['m3'], title=f'{n} ' + 'x' * 80)
+        now, lines = self.read()[0], self.read(review_status_lines=True)[0]
+        self.assertGreater(review_status.left(now)['done_dropped'], 0)
+        self.assertEqual(review_status.left(lines)['done_dropped'], 0)
+        self.assertEqual(len(lines['suggestions']), 203)
+        self.assertLess(len(machine_text.encoded(lines)), len(machine_text.encoded(now)))

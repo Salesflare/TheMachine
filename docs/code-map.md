@@ -417,7 +417,9 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   - `machine/app/review_status.py`: a signal review's status, light and read once. `light` lists every open to-do
     by its title and `body_start` and every done one as a line, kept under the review page size by `fit`; `read_once`
     gives a second status in the same review only the to-dos new or changed since (on `RunReads`); `here` puts the
-    open to-dos on the claim's own threads, chats and senders whole in its reply (`open_todos_here`).
+    open to-dos on the claim's own threads, chats and senders whole in its reply (`open_todos_here`). `for_batch` gives a
+    batched review its own, shorter one with `review_status_lean` or `review_status_lines` (both off); `near` finds the
+    open to-dos of someone with the sender's name or named in the text.
   - `machine/app/claim_reply.py`: what a claim (`begin_analysis`) carries next to its signals: the boards with only
     the claim's own projects (`boards`), one whole board on request (`lookup`, `graph` `board`), and `fit`, which
     keeps the whole reply under the review page size and says in `left_out` what it dropped.

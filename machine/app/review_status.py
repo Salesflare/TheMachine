@@ -10,12 +10,20 @@ now gives:
   in the claim's reply (open_todos_here), where the review needs them whole.
 - read_once: a second status in the same review gives only the to-dos new or changed since the review read it, as
   RunReads does for a to-do's own run (prep_reads.py); again:true reads it whole.
-The CLI, the dashboard, chats and a to-do's run keep compact_status."""
+The CLI, the dashboard, chats and a to-do's run keep compact_status.
+
+A batched review (machine/app/batch_review.py) has no tools: it can't read one to-do in full, nor name a key. Two flags,
+both off, give it a status of its own (for_batch), so the done to-dos stay on a long list:
+- review_status_lean: the light status without what no answer uses (the key, connections, counts, the usual status).
+- review_status_lines: that, and each open to-do as one line; the ones the messages may be about come with their text
+  (near), beside open_todos_here."""
+from collections import Counter
 import hashlib
 import json
 import re
 
-from machine import message_seal
+from machine import feature_flags, folding, message_seal, todo_states
+from machine.app import same_ask
 from machine.store.conversation import CONTEXT_KEYS, one_to_one
 from machine.store.review import REVIEW_PAGE_CHARS, REVIEW_SESSION_PREFIX
 from machine import answer_size
@@ -23,9 +31,14 @@ from machine.text import clamp, encoded
 
 BODY_START = 120   # characters of an open to-do's body in the light status
 HERE_MAX, HERE_CHARS = 10, 7000  # open_todos_here: to-dos and characters at most
+NEAR_MAX, NEAR_CHARS = 12, 6000  # near: the same
+NAME_SHARED = 3  # open to-dos a first name may be on and still say who is meant
 HERE_EVIDENCE = 20  # of a to-do's evidence, the messages its thread, chat and sender are read from
 NOTE = ('suggestions: the open to-dos, body_start is only the beginning; done: id, title (day closed). status with suggestion_id '
         'gives one in full; events and related read signals.')
+LEAN_NOTE = 'suggestions: the open to-dos, body_start is only the beginning; done: id, title (day closed).'
+LINES_NOTE = ('suggestions: every open to-do as id, title and its state; open_todos_here has the ones these messages may be about, with their '
+              'text; done: id, title (day closed).')
 AGAIN = ('Read earlier in this review, so left out: {n} to-dos as you read them. Shown: only the ones new or changed since. '
          'Only when the list is no longer in front of you, read it whole with again:true.')
 LEFT = 'Left out to stay whole: {done} done to-dos (the oldest) and the body_start of {short} open ones (the oldest).'
@@ -36,8 +49,8 @@ def is_review(args):
     return str(args.get('_review_session') or '').startswith(REVIEW_SESSION_PREFIX)
 
 
-def light(compact):
-    """compact_status's reply made lighter: every open to-do in short, every done one as a line."""
+def light(compact, lean=False, lines=False):
+    """compact_status's reply made lighter: every open to-do in short, every done one as a line. lean, lines: for_batch's."""
     open_, done = [], []
     for card in compact['suggestions']:
         card = dict(card)
@@ -49,17 +62,25 @@ def light(compact):
                 card.pop(key, None)
             if card.get('latest_feedback'):
                 card['latest_feedback'] = clamp(str(card['latest_feedback']), 160)
+            if lean:
+                card.pop('dedupe_key', None)
+                if card.get('status') == 'pending':
+                    card.pop('status')
+            if lines:
+                extra = {k: v for k, v in card.items() if k not in ('id', 'title', 'body_start')}
+                card = f"{card['id']} {card.get('title') or ''}" + (' ' + encoded(extra) if extra else '')
             open_.append(card)
         else:
             extra = {k: v for k, v in card.items() if k not in ('id', 'status', 'title', 'dedupe_key', 'closed_at')}
             done.append(f"{card['id']} {card.get('title') or ''}" + (f" ({str(card['closed_at'])[:10]})" if card.get('closed_at') else '')
                         + (' [dismissed]' if card.get('status') == 'rejected' else '') + (' ' + encoded(extra) if extra else ''))
-    return fit({'review_health': compact['review_health'], 'suggestion_counts': compact['suggestion_counts'],
-                'connectors': [{k: c[k] for k in ('id', 'service', 'display_name', 'error', 'pending') if c.get(k)} for c in compact['connectors']],
-                'suggestions': open_, 'done': done,
+    head = {} if lean else {
+        'review_health': compact['review_health'], 'suggestion_counts': compact['suggestion_counts'],
+        'connectors': [{k: c[k] for k in ('id', 'service', 'display_name', 'error', 'pending') if c.get(k)} for c in compact['connectors']]}
+    return fit({**head, 'suggestions': open_, 'done': done,
                 'decisions': [{k: d[k] for k in ('suggestion_id', 'choice', 'feedback') if d.get(k)} for d in compact['decisions']
                               if str(d.get('feedback') or '').strip()][:15],
-                'note': NOTE})
+                'note': LINES_NOTE if lines else LEAN_NOTE if lean else NOTE})
 
 
 def fit(result, limit=None):
@@ -67,7 +88,7 @@ def fit(result, limit=None):
     Every open to-do stays listed by its id and title, and what was left out is said."""
     limit = answer_size.room(REVIEW_PAGE_CHARS) if limit is None else limit
     done = short = 0
-    cards = iter(reversed(result['suggestions']))
+    cards = iter([c for c in reversed(result['suggestions']) if isinstance(c, dict)])  # a line has nothing left to shorten
     while answer_size.size(result) > limit:
         if result['done']:
             result['done'].pop()
@@ -160,3 +181,53 @@ def here(db, event_ids, open_states):
         if len(found) >= HERE_MAX:
             break
     return found
+
+
+def named(names, text, common):
+    """Whether a text names one of these people: all words of a name, or one of four letters or more that few open to-dos share."""
+    return any(name <= text or any(len(w) > 3 and common.get(w, 0) <= NAME_SHARED for w in name & text) for name in names)
+
+
+def near(db, event_ids, open_states, listed=()):
+    """The open to-dos beside those in open_todos_here (listed) that these signals may be about: of someone with the sender's
+    name, in another app, or of someone the text names. Newest first, in here()'s shape, at most NEAR_MAX within NEAR_CHARS."""
+    signals = [(same_ask.names([r]), frozenset(folding.words(f"{r['title'] or ''} {r['body'] or ''}")), r['id']) for r in db.execute(
+        'SELECT id,account_id,kind,title,body,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(list(event_ids)),))]
+    cards = []
+    for card in db.execute('SELECT id,title,body,event_ids FROM suggestions WHERE status IN (SELECT value FROM json_each(?)) ORDER BY created_at DESC',
+                           (json.dumps(list(open_states)),)).fetchall():
+        try:
+            ids = [i for i in json.loads(card['event_ids'] or '[]') if isinstance(i, int)][:same_ask.EVIDENCE]
+        except (TypeError, ValueError):
+            continue
+        cards.append((card, set(same_ask.names(db.execute(
+            'SELECT account_id,kind,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(ids),)).fetchall()))))
+    common = Counter(w for _, people in cards for w in set().union(*people))
+    found, size = [], 0
+    for card, people in cards:
+        if card['id'] in listed or not people:
+            continue
+        shared = sorted(i for who, text, i in signals if any(same_ask.one_name(a, b) for a in who for b in people) or named(people, text, common))
+        if not shared:
+            continue
+        one = {'id': card['id'], 'title': card['title'], 'body': clamp(card['body'] or '', 400), 'shares_with_signals': shared[:6]}
+        size += len(encoded(one))
+        if size > NEAR_CHARS or len(found) >= NEAR_MAX:
+            break
+        found.append(one)
+    return found
+
+
+def for_batch(app, session, claim, event_ids):
+    """(status, claim) for a batched review's prompt: with the flags off, both as they are for any review."""
+    lines = feature_flags.on(app.config, 'review_status_lines')
+    if not lines and not feature_flags.on(app.config, 'review_status_lean'):
+        return app.action('status', {'_review_session': session}), claim
+    status = light(app.agent_status(), lean=True, lines=lines)
+    if lines:
+        listed = claim.get('open_todos_here') or []
+        with app.store.connect() as db:
+            more = near(db, event_ids, todo_states.OPEN, {c['id'] for c in listed})
+        if more:
+            claim = {**claim, 'open_todos_here': [*listed, *more]}
+    return status, claim
