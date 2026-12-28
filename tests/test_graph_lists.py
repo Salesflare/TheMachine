@@ -402,7 +402,7 @@ class Checked(Base):
             self.assertTrue(at['message'] and at['person'])
             with self.store.connect() as db:
                 every = {table: [tuple(r) for r in db.execute(f'SELECT * FROM {table}')] for table in lists.OF_MESSAGES}
-            self.assertEqual(self.part(5), {})  # round and round: everyone and everything at least once
+            self.assertEqual(self.part(), {})  # everyone and everything once
             with self.store.connect() as db:
                 for table in set(lists.OF_MESSAGES) - {'graph_who_due'}:  # notes of whom a chat read again is about, no list
                     self.assertEqual([tuple(r) for r in db.execute(f'SELECT * FROM {table}')], every[table], table)
@@ -421,6 +421,25 @@ class Checked(Base):
                 with self.store.connect() as db:
                     self.assertTrue(fill.wanted(db))
 
+
+    def test_in_parts_it_ends_once_everything_is_read(self):
+        self.fill()
+        g.build(self.store)
+        with self.store.connect() as db:
+            events, people = ({r[0] for r in db.execute(sql)} for sql in ('SELECT id FROM events', 'SELECT n FROM graph_who'))
+        middle = {'message': sorted(events)[len(events) // 2], 'person': sorted(people)[len(people) // 2]}
+        for began in ({}, middle, {'message': max(events) + 9, 'person': max(people) + 9}):  # the last: whoever it stopped at is gone
+            with self.subTest(began=began), mock.patch.object(fill, 'PIECE', 40), mock.patch.object(fill, 'PEOPLE', 20), \
+                    mock.patch.object(fill.time, 'monotonic', return_value=0), mock.patch.object(fill.time, 'sleep') as rests:  # its minute never ends
+                rests.side_effect = lambda _: self.assertLess(rests.call_count, 2 * (len(events) + len(people)), 'round and round')
+                with self.store.connect() as db:
+                    lists.set_state(db, {**lists.state(db), 'part': began})
+                read, added, apply, added_up = set(), set(), fill.lists.Lists.apply, fill.lists.Lists.added_up
+                with mock.patch.object(fill.lists.Lists, 'apply', lambda it, ids: (read.update(ids), apply(it, ids))[1]), \
+                        mock.patch.object(fill.lists.Lists, 'added_up', lambda it, n: (added.add(n), added_up(it, n))[1]):
+                    self.assertEqual(self.part(), {})
+                self.assertLessEqual(events, read)
+                self.assertEqual(people, added)
 
     def test_lists_that_contradict_themselves_never_fail_a_build(self):
         self.fill()
