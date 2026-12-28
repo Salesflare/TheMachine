@@ -310,6 +310,37 @@ class Checked(Base):
         self.assertTrue(g.build(self.store)['from_lists'])
         self.assertSame(want)
 
+    def test_wrong_lists_are_emptied_in_steps_and_nobody_reads_them_meanwhile(self):
+        self.fill()
+        g.build(self.store)
+        every = (*lists.OF_MESSAGES, 'graph_who')
+
+        def left(db):
+            return sum(db.execute(f'SELECT count(*) FROM {table}').fetchone()[0] for table in every)
+        with mock.patch.object(fill, 'OUT', 200):
+            with self.store.connect() as db:
+                before = left(db)
+                fill.empty_first(db)
+                self.assertEqual((left(db), bool(fill.readable(db)), bool(fill.ready(db, g.CONFIG, NOW)), fill.wanted(db)), (before, False, False, True))
+            self.assertGreater(before, 800)
+            for _ in range(2):
+                with self.store.connect() as db:
+                    self.assertTrue(fill.step(db, g.CONFIG, NOW))
+                    self.assertEqual(before - left(db), 200)
+                    before = left(db)
+            with contextlib.suppress(RuntimeError), self.store.connect() as db:  # the app stops in the middle of a step
+                fill.step(db, g.CONFIG, NOW)
+                raise RuntimeError
+            g.put(self.store, {}, [self.rows.mail(self.rows.when(0, 1), g.fmt(1), g.OWNER)])
+            want = self.from_messages()
+            self.assertFalse(g.build(self.store)['from_lists'])
+            self.assertSame(want)
+            with self.store.connect() as db:
+                self.assertEqual((left(db), bool(fill.readable(db)), fill.wanted(db)), (before, False, True))
+            self.fill()
+        self.assertTrue(g.build(self.store)['from_lists'])
+        self.assertSame(want)
+
     def test_mail_that_comes_in_all_the_time_holds_no_check_up(self):
         """Before the snapshot, while the messages are read and while the lists are: both sides are of one moment."""
         self.fill()
