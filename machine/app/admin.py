@@ -3,21 +3,23 @@ machine/admin/papers.py chooses the mail and checks what a small model call read
 purchases and contracts; Ask reads them (admin_block), and so does the Admin page (machine/admin/page.py). A mixin of App
 (APP_MIXINS). It sends nothing and shares nothing; its one to-do is a parcel that is late (machine/admin/late.py)."""
 import datetime as dt
+import json
 import sqlite3
 import threading
 import time
 
 from connectors import shop as shop_connector
 import i18n
-from machine import feature_flags, kinds, locale_prefs, openclaw_cli
-from machine.admin import find, late, lines, manuals, own, pace, page, papers, rows, shop, sieve, subs
+from machine import chat_files, feature_flags, kinds, locale_prefs, openclaw_cli
+from machine.admin import by_hand, find, late, lines, manuals, near, own, pace, page, papers, rows, same, second, shop, sieve, subs
+from machine.app import sent_files
 from machine.config import LOG
 from machine.learning import memory_use
 from machine.owner_error import OwnerError
 from machine.store import outcomes
 from models import background_model, small_model
 import portable
-from timeutil import now
+from timeutil import local_day_text, now
 
 FLAG = 'admin'
 EVERY = 600              # seconds between two looks for mail to read
@@ -52,8 +54,11 @@ class AdminApp:
         if looks.get(key) == 'looking':
             return {'looking': True}
         if key in looks:
-            said = looks.pop(key)
-            return {'missing': said} if said else {'done': True, 'manual': item.get('manual')}
+            if said := looks.pop(key):
+                return {'missing': said}
+            with self.store.connect() as db:  # again: it may have been kept just after the look above
+                item = manuals.item_of(db, row_id, n) or item
+            return {'done': True, 'manual': item.get('manual')}
         if wait or not manuals.asks(item, stamp):
             return {'done': True, 'manual': item.get('manual')}
         if self.template('discover').discover_missing():  # no web search on this Machine, or Look up work contacts is off
@@ -77,7 +82,7 @@ class AdminApp:
                     db.execute('BEGIN IMMEDIATE')
                     refs = manuals.keep(db, row_id, item, found, stamp)
                 if refs:
-                    page.again(self, refs, stamp[:10])
+                    page.again(self, refs, local_day_text(stamp))
                 said = ''
         except openclaw_cli.SlotBusy:
             said = 'busy'
@@ -86,20 +91,65 @@ class AdminApp:
         finally:
             self.admin_looks[key] = said
 
+    def admin_near(self, stamp):
+        """The quiet lines over the to-dos (near.py)."""
+        with self.store.connect() as db:
+            return near.view(db, local_day_text(stamp))
+
+    def admin_receipt(self, draft, file, stamp, wait=False):
+        """A photo or file of a receipt, uploaded for the page's Add a purchase, read in a thread of its own: {'looking'}, then {'form': what it is
+        filled with} or {'missing': why}. Only its own words count (papers.checked); it is kept only when the owner saves."""
+        looks = self.__dict__.setdefault('admin_receipts', {})
+        if draft not in looks:
+            if wait:
+                return {'missing': 'read'}
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                (_, name, data), = chat_files.waiting(db, self.config, f'new:{draft}', [file])
+                if not by_hand.reserve(db, stamp):
+                    return {'missing': 'today'}
+            while len(looks) >= 20:
+                looks.pop(next(iter(looks)))
+            looks[draft] = None
+            threading.Thread(target=self.admin_receipt_look, args=(draft, name, data, stamp), name='admin-receipt', daemon=True).start()
+        found = looks[draft]
+        return {'looking': True} if found is None else {'missing': 'read'} if not found else {'form': by_hand.form(found)}
+
+    def admin_receipt_look(self, draft, name, data, stamp):
+        from machine.help import chat as help_chat
+        found = {}
+        try:
+            words = getattr(self, 'admin_words', None) or (lambda name, data: sent_files.words(self, name, data, ''))  # tests
+            mail, owner = by_hand.mail(words(name, data), stamp), self.config.get('owner_name') or portable.owner_name()
+            reply = self.admin_ask(papers.prompt([mail], owner, i18n.language_name(locale_prefs.language_of(self.config))))
+            found = by_hand.best((papers.parse(reply, [mail], owner) or {}).get(mail['id'], ()))
+        except (help_chat.Unavailable, OwnerError, OSError, ValueError, TypeError, KeyError) as error:
+            LOG.info('admin receipt not read error=%s', type(error).__name__)
+        self.admin_receipts[draft] = found
+
+    def admin_receipt_read(self, draft):
+        """What was read of the receipt this form was filled from, once."""
+        return self.__dict__.get('admin_receipts', {}).pop(draft, None) or {}
+
     def admin_late(self, today):
         """The to-do for a parcel that is late, quiet, and closing it by itself."""
+        self.admin_late_over(today)
         with self.store.connect() as db:
-            over, found = late.over(db, today), late.due(db, today)
+            found = late.due(db, today)
+        if found:
+            title, body = late.text(found)
+            work = found['row']['side'] == 'work'
+            self.store.suggest(f"{late.KEY}{found['event']}", title, body, [found['event']], 'now', work=work, personal=not work, quiet=True)
+
+    def admin_late_over(self, today):
+        with self.store.connect() as db:
+            over = late.over(db, today)
         if over:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 for row, why in over:
                     if db.execute('SELECT status FROM suggestions WHERE id=?', (row['id'],)).fetchone()[0] == row['status']:
                         outcomes.close_replaced(db, row, 'admin-late:' + row['id'], why, now())
-        if found:
-            title, body = late.text(found)
-            work = found['row']['side'] == 'work'
-            self.store.suggest(f"{late.KEY}{found['event']}", title, body, [found['event']], 'now', work=work, personal=not work, quiet=True)
 
     def admin_look(self, stamp, limit, held=True):
         """New mail that may hold a paper is noted, and when there is none a stretch of the mail from before; whether there is more."""
@@ -127,19 +177,26 @@ class AdminApp:
         if thread and thread.is_alive():
             return False
         stamp = now()
-        today = stamp[:10]
+        today = local_day_text(stamp)  # the owner's own day; the budget counts by the day of the stamps
         try:
             fast = self.admin_fast()
             waits = fast and bool(self.admin_waits())
+            with self.store.connect() as db:
+                second.begin(db, stamp)
+                same.begin(db)
             self.admin_look(stamp, sieve.BATCH, held=not fast)  # on their own plan admin_rounds looks at the older mail, once the last two months are read
+            with self.store.connect() as db:
+                left, listed = pace.look(db, self.admin_since(stamp)), subs.before(db)  # before the write lock
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 sieve.stop(db, stamp)
-                self.admin_day(db, today)
+                same.left(db)
+                self.admin_day(db, today, listed)
+                near.pick(db, today)
                 while lines.fill(db):  # once, after the update that brought the page
                     pass
                 held = papers._held_left(db)
-                pace.note(db, stamp, self.admin_since(stamp), fast, paused=waits)
+                pace.note(db, stamp, held and left, fast, paused=waits)
             self.admin_settle(today, SETTLE_SECONDS)
             self.admin_late(today)
             if self.admin_shop_due(today):
@@ -152,8 +209,9 @@ class AdminApp:
                 self._admin_thread.start()
                 return True
             with self.store.connect() as db:
-                if not papers.waiting(db) or not (papers.room(db, stamp) or papers.room(db, stamp, 0, 'asks', sieve.ASKS_DAY)):
-                    return False
+                reads = same.waits(db) or papers.waiting(db) and (papers.room(db, stamp) or papers.room(db, stamp, 0, 'asks', sieve.ASKS_DAY))
+            if not reads:
+                return self.admin_second()
         except (sqlite3.Error, ValueError, KeyError, TypeError) as error:  # the next round goes on from the same place
             LOG.warning('admin step error=%s', type(error).__name__)
             return False
@@ -167,6 +225,43 @@ class AdminApp:
         self._admin_thread = threading.Thread(target=self.admin_read, name='admin-read', daemon=True)
         self._admin_thread.start()
         return True
+
+    def admin_same(self):
+        """A round over rows just worked out: the ones of different senders that are one order, as far as plain code can tell (same.py).
+        True when there were any to look at."""
+        with self.store.connect() as db:
+            marks, found, then = same.look(db, papers.areas(self.config.get('accounts') or []))
+        if marks:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                same.note(db, marks, found, then)
+        return bool(marks)
+
+    def admin_same_ask(self):
+        """The question about the pairs plain code can't tell, one call. True when it was answered."""
+        from machine.help import chat as help_chat
+        with self.store.connect() as db:
+            pairs = same.asking(db, papers.areas(self.config.get('accounts') or []))
+        if not pairs:
+            return False
+        text, used, reply = same.question(pairs), [], None
+        tokens = papers.tokens_of(text) + same.ANSWER
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if not same.reserve(db, now(), pairs, tokens):
+                return False
+        try:
+            reply = self.admin_ask(text, used)
+        except help_chat.Unavailable:
+            LOG.info('admin same: no model now')
+        except (OSError, ValueError, TypeError) as error:
+            LOG.warning('admin same error=%s', type(error).__name__)
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            n = same.answered(db, pairs, reply, tokens, used)
+        LOG.info('admin same pairs=%d one=%d', len(pairs), n)
+        self.admin_settle(now()[:10])
+        return bool(reply)
 
     def admin_shop_due(self, today):
         """Once a day, only while a Personal purchase may still have to come: Shop is asked for the orders since that one, in
@@ -187,15 +282,16 @@ class AdminApp:
         while rows.settle(self.store, self.config.get('accounts') or [], today):
             pass
 
-    def admin_day(self, db, today):
+    def admin_day(self, db, today, listed=None):
         """Once a day: a contract whose next payment day passed is worked out again."""
         if papers.state(db, 'day') == today:
             return
         papers.state(db, 'day', today)
-        papers.new_day(db, today)
-        subs.seed(db)
+        papers.new_day(db, now()[:10])
+        subs.seed(db, listed)
         rows.passed(db, today)
         own.sweep(db, self.config)
+        same.sweep(db)
 
     def admin_ask(self, text, usage=None, small=False):
         """The background model's answer; small: the small model's of the same sign-in (models.small_model), when it has one."""
@@ -268,13 +364,14 @@ class AdminApp:
     def admin_read(self):
         """The slow pace: the first question when mail waits for it, then one call over the newest mails to read, and their rows
         worked out. Returns how many papers it kept."""
+        self.admin_same_ask()
         self.admin_question()
         stamp = now()
         with self.store.connect() as db:
             mails, copies = papers.pending(db, stamp, papers.areas(self.config.get('accounts') or []))
         kept = self.admin_read_mails(mails, copies) if mails or copies else 0
         if kept:
-            self.admin_settle(stamp[:10], TURN_SECONDS)
+            self.admin_settle(local_day_text(stamp), TURN_SECONDS)
         return kept or 0
 
 
@@ -287,9 +384,12 @@ def block(app, about, room):
     metas = {}
 
     def allowed(events):
-        held = about['keep'](app.store.events(about['accounts'], event_ids=events, kinds=[*papers.MAIL_KINDS, *papers.NOTICE_KINDS, papers.SHOP_KIND]))
+        with app.store.connect() as db:  # added by hand: no message, but on one of these accounts (by_hand.py)
+            mine = {r[0] for r in db.execute('SELECT event_id FROM admin_papers WHERE event_id<0 AND event_id IN (SELECT value FROM json_each(?)) AND account_id IN (SELECT value FROM json_each(?))',
+                                             (json.dumps(events), json.dumps(list(about['accounts']))))}
+        held = about['keep'](app.store.events(about['accounts'], event_ids=[e for e in events if e > 0], kinds=[*papers.MAIL_KINDS, *papers.NOTICE_KINDS, papers.SHOP_KIND]))
         metas.update({r['id']: r for r in held})
-        return set(metas)
+        return set(metas) | mine
     with app.store.connect() as db:
         found, total = find.search(db, bought, allowed, about.get('bought_days'))
     if not found:
@@ -309,6 +409,9 @@ def block(app, about, room):
         if used + len(text) + 1 > room and entries:
             break
         used += len(text) + 1
+        if event < 0:  # nothing to open
+            lines.append(text)
+            continue
         message = metas[event]
         memory_use.note('signal', event, text, 'match', source='signal', at=message['occurred_at'])
         lines.append(text)

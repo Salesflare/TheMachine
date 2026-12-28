@@ -3,7 +3,7 @@ import base64
 import unittest
 
 from machine import chat_files
-from machine.admin import own
+from machine.admin import own, papers
 from tests import test_admin, test_admin_page
 
 PDF = base64.b64encode(b'%PDF-1.4 a warranty').decode()
@@ -98,6 +98,28 @@ class Own(unittest.TestCase):
         got = self.ask()
         self.assertTrue(got['way']['rows'][0]['loose'])
         self.assertEqual(sorted(self.names(got['all'])), ['Scarf', 'Wool coat'])  # neither purchase is lost
+
+    def test_a_deleted_email_leaves_the_purchase_it_was_put_with(self):
+        self.order()
+        stray = self.mail('Your parcel', 'Parcel 05225678901234 is on its way.', {'role': 'parcel', 'parcels': [{'number': '05225678901234', 'state': 'shipped'}]}, sender='DPD <info@dpd.be>', on='2026-06-11')
+        self.read()
+        row = self.ask()['way']['rows'][0]
+        self.ask('join', id=row['id'], **{'with': self.ask('near', id=row['id'])['rows'][0]['id']})
+        self.read()  # nothing is left to work out
+        with self.store.connect() as db:
+            db.execute('DELETE FROM events WHERE id=?', (stray,))
+        self.read()
+        self.assertEqual(self.names(self.ask()['all']), ['Wool coat'])
+
+    def test_an_update_replaces_the_triggers_version_31_made(self):
+        def held(db):
+            return dict(db.execute("SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('admin_event_gone','admin_event_deleted')").fetchall())
+        with self.store.connect() as db:
+            now = held(db)
+            db.execute('DROP TRIGGER admin_event_gone')
+            db.execute('CREATE TRIGGER admin_event_gone AFTER DELETE ON events BEGIN DELETE FROM admin_papers WHERE event_id=old.id; END')
+            papers.ensure(db)
+            self.assertEqual(held(db), now)
 
     def test_an_email_that_is_about_something_else_stands_apart(self):
         self.order()

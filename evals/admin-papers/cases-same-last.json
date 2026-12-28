@@ -1,0 +1,1352 @@
+[
+ {
+  "id": 1,
+  "lang": "da",
+  "order": "S1",
+  "on": "2026-01-03",
+  "from": "Torvet Online <orders@torvetonline.example>",
+  "title": "Bekræftelse på din ordre hos Torvet Online",
+  "body": "Hej Kim,\n\nTak for din bestilling hos Torvet Online. Din ordre på Vandflaske i rustfrit stål, 750 ml, er bekræftet. Varen sælges af Fuglsang Bolig.\n\nOrdrenummer: FA-8231-152\nTotal: 197,00 DKK\n\nHar du brug for hjælp, kan du svare på denne e-mail.\n\nVenlig hilsen\nTorvet Online"
+ },
+ {
+  "id": 2,
+  "lang": "da",
+  "order": "S1",
+  "on": "2026-01-03",
+  "from": "Fuglsang Bolig <info@fuglsangbolig.example>",
+  "title": "Fuglsang Bolig bekræfter din ordre",
+  "body": "Hej Kim,\n\nFuglsang Bolig bekræfter din bestilling af en vandflaske i rustfrit stål, 750 ml. Bestillingen blev afgivet gennem Torvet Online.\n\nTorvet Online-ordrenummer: FA-8231-152\nVores ordrenummer: KG-48775\nPris: 197,00 DKK\n\nHar du brug for hjælp til din ordre, kan du svare på denne e-mail.\n\nVenlig hilsen\nFuglsang Bolig"
+ },
+ {
+  "id": 3,
+  "lang": "pt",
+  "order": "S2",
+  "on": "2026-01-06",
+  "from": "Tržnice Plus <orders@trznice-plus.example>",
+  "title": "Confirmação da sua encomenda na Tržnice Plus",
+  "body": "Olá, Kim,\n\nObrigado pela sua encomenda na Tržnice Plus. A sua encomenda de Suporte para telemóvel para automóvel foi confirmada. O artigo é vendido por Malý Dílna.\n\nNúmero da encomenda: 715-8288857-6639\nTotal: 12,99 EUR\n\nSe precisar de ajuda, pode responder a este e-mail.\n\nCom os melhores cumprimentos,\nTržnice Plus"
+ },
+ {
+  "id": 4,
+  "lang": "pt",
+  "order": "S2",
+  "on": "2026-01-07",
+  "from": "Malý Dílna <info@maldlna.example>",
+  "title": "A sua encomenda foi expedida",
+  "body": "Olá, Kim,\n\nA sua encomenda feita através da Tržnice Plus foi expedida. O artigo é um suporte para telemóvel para automóvel.\n\nTransportadora: DPD\nNúmero de rastreio: 01500048134252\nNúmero da encomenda: 97450\n\nSe precisar de ajuda com esta encomenda, pode responder a este e-mail.\n\nCom os melhores cumprimentos,\nMalý Dílna"
+ },
+ {
+  "id": 5,
+  "lang": "pt",
+  "order": "S2",
+  "on": "2026-01-08",
+  "from": "DPD <noreply@dpd.com>",
+  "title": "A sua encomenda chega hoje",
+  "body": "Olá, Kim,\n\nTemos uma atualização sobre a sua encomenda: a encomenda 01500048134252 chega hoje.\n\nEsta mensagem é um aviso de entrega da DPD. Se precisar de ajuda, pode responder a este e-mail.\n\nAgradecemos a sua atenção a esta notificação. Esperamos que esta informação seja útil para acompanhar a chegada da sua encomenda.\n\nCom os melhores cumprimentos,\nDPD"
+ },
+ {
+  "id": 6,
+  "lang": "fi",
+  "order": "S3",
+  "on": "2026-01-09",
+  "from": "Koopjesplein <orders@koopjesplein.example>",
+  "title": "Tilausvahvistus Koopjespleiniltä",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi Koopjespleinissä. Vahvistamme markkinapaikkatilauksesi. Tuote: pellavainen pöytäliina, 140 × 220 cm. Myyjä: Prairie Goods. Tilausnumero: AL-3848-594. Tilauksen kokonaissumma on 141,99 €.\n\nJos tarvitset apua tilaukseen liittyen, voit vastata tähän viestiin.\n\nYstävällisin terveisin,\nKoopjesplein-asiakaspalvelu\norders@koopjesplein.example"
+ },
+ {
+  "id": 7,
+  "lang": "fi",
+  "order": "S3",
+  "on": "2026-01-10",
+  "from": "Prairie Goods <info@prairiegoods.example>",
+  "title": "Lasku tilauksestasi",
+  "body": "Hei Kim,\n\nLähetämme tässä Prairie Goodsin laskun. Laskun numero on INVBJ7144, ja sen viite on AL-3848-594. Lasku koskee pellavaista pöytäliinaa. Laskun kokonaissumma on 141,99 €.\n\nJos sinulla on kysyttävää laskusta, ota meihin yhteyttä vastaamalla tähän viestiin.\n\nYstävällisin terveisin,\nPrairie Goods\ninfo@prairiegoods.example"
+ },
+ {
+  "id": 8,
+  "lang": "cs",
+  "order": "S4",
+  "on": "2026-01-12",
+  "from": "Deniz Kitap <info@denizkitap.example>",
+  "title": "Potvrzení objednávky",
+  "body": "Dobrý den, Kim,\n\nděkujeme za nákup v internetovém obchodě Deniz Kitap. Potvrzujeme přijetí vaší objednávky. Objednané zboží: sáčky do vysavače, deset kusů. Číslo objednávky: AC4313. Celková částka objednávky je 148,99 Kč.\n\nPotřebujete-li s objednávkou pomoci, odpovězte na tento e-mail.\n\nS pozdravem,\nDeniz Kitap\ninfo@denizkitap.example"
+ },
+ {
+  "id": 9,
+  "lang": "cs",
+  "order": "S4",
+  "on": "2026-01-12",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Potvrzení platby PayPal",
+  "body": "Dobrý den, Kim,\n\nposíláme potvrzení o platbě. Majitel účtu zaplatil společnosti Deniz Kitap částku 148,99 Kč. Kód transakce: neuveden.\n\nPokud potřebujete s touto platbou pomoci, obraťte se na podporu PayPal odpovědí na tento e-mail.\n\nDěkujeme, že používáte PayPal.\n\nS pozdravem,\nTým PayPal\nservice@paypal.com"
+ },
+ {
+  "id": 10,
+  "lang": "cs",
+  "order": "S4",
+  "on": "2026-01-14",
+  "from": "GLS <noreply@gls-group.eu>",
+  "title": "Informace o zásilce GLS",
+  "body": "Dobrý den, Kim,\n\nzásilka od Deniz Kitap je na cestě. Číslo zásilky: 60072049541. Doručení očekávejte zítra.\n\nPokud potřebujete s oznámením pomoci, odpovězte na tento e-mail.\n\nDěkujeme za pozornost a přejeme příjemný den.\n\nS pozdravem,\nZákaznický servis GLS\nnoreply@gls-group.eu"
+ },
+ {
+  "id": 11,
+  "lang": "hu",
+  "order": "S5",
+  "on": "2026-01-15",
+  "from": "Piactér <orders@piacter.example>",
+  "title": "Rendelés visszaigazolása – Piactér",
+  "body": "Kedves Kim!\n\nKöszönjük a Piactéren leadott rendelésedet. A rendelésedben szerepel: Fényerő-szabályozható LED asztali lámpa – dimmelhető LED íróasztali lámpa. Az eladó: Metsäpuoti.\n\nRendelésszám: 0737432293\nVégösszeg: 118,00 Ft\n\nHa segítségre van szükséged, kérjük, fordulj hozzánk bizalommal.\n\nÜdvözlettel,\nPiactér"
+ },
+ {
+  "id": 12,
+  "lang": "hu",
+  "order": "S5",
+  "on": "2026-01-15",
+  "from": "Metsäpuoti <info@metspuoti.example>",
+  "title": "Köszönjük a Piactéren leadott rendelésedet",
+  "body": "Kedves Kim!\n\nKöszönjük, hogy a Piactéren a Metsäpuotitól rendeltél. Rendelésed terméke: dimmelhető LED asztali lámpa. A termék ára 118,00 Ft.\n\nHa kérdésed van, kérjük, jelezd felénk, és szívesen segítünk.\n\nKöszönjük, hogy a Metsäpuotit választottad!\n\nÜdvözlettel,\nMetsäpuoti"
+ },
+ {
+  "id": 13,
+  "lang": "tr",
+  "order": "S6",
+  "on": "2026-01-18",
+  "from": "Anadolu Ev <info@anadoluev.example>",
+  "title": "Sipariş onayı – Anadolu Ev",
+  "body": "Merhaba Kim,\n\nAnadolu Ev internet mağazamızdan verdiğiniz sipariş için teşekkür ederiz. Siparişiniz alındı.\n\nÜrün: Gri seyahat yastığı\nSipariş numarası: JM1068\nToplam: 236,95 TL\n\nSiparişinizle ilgili sorularınız varsa yardım istemekten çekinmeyin. Size yardımcı olmaktan memnuniyet duyarız.\n\nTeşekkürler,\nAnadolu Ev"
+ },
+ {
+  "id": 14,
+  "lang": "tr",
+  "order": "S6",
+  "on": "2026-01-18",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Anadolu Ev ödemeniz tamamlandı",
+  "body": "Merhaba Kim,\n\nAnadolu Ev’de yaptığınız 236,95 TL tutarındaki ödeme başarıyla gerçekleşti.\n\nReferans: JM1068\n\nBu e-posta, ödemenizin tamamlandığını bildirmek için gönderilmiştir. Sorularınız varsa yardım istemekten çekinmeyin.\n\nSaygılarımızla,\nKlarna"
+ },
+ {
+  "id": 15,
+  "lang": "nl",
+  "order": "S7",
+  "on": "2026-01-21",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Orderbevestiging – Kauppahalli",
+  "body": "Hoi Kim,\n\nBedankt voor je bestelling bij Kauppahalli. Je bestelde product is: Tuinslang 25 m – tuinslang voor de tuin. Verkocht door Pohjola Varuste.\n\nBestelnummer: 856-1833616-2433\nTotaal: € 40,00\n\nHeb je hulp nodig of een vraag over je bestelling? Laat het ons weten, we helpen je graag.\n\nMet vriendelijke groet,\nKauppahalli"
+ },
+ {
+  "id": 16,
+  "lang": "nl",
+  "order": "S7",
+  "on": "2026-01-22",
+  "from": "Pohjola Varuste <info@pohjolavaruste.example>",
+  "title": "Uw bestelling is verzonden",
+  "body": "Hallo Kim,\n\nPohjola Varuste meldt dat uw bestelling is verzonden. Het gaat om het bestelde product. De marketplace-bestelling is 856-1833616-2433. Deze update bevestigt de verzendmelding; bewaar dit bericht gerust bij uw bestelgegevens.\n\nHulp nodig? We helpen u graag.\n\nMet vriendelijke groet,\nPohjola Varuste"
+ },
+ {
+  "id": 17,
+  "lang": "nl",
+  "order": "S7",
+  "on": "2026-01-24",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Update over uw bestelling",
+  "body": "Hallo Kim,\n\nDe marketplace meldt dat het product uit uw orderbevestiging vandaag is afgeleverd. We delen deze update zodat u op de hoogte bent van de bezorgstatus. Raadpleeg uw orderbevestiging voor de productnaam.\n\nHulp nodig? We helpen u graag.\n\nMet vriendelijke groet,\nKauppahalli"
+ },
+ {
+  "id": 18,
+  "lang": "en",
+  "order": "S8",
+  "on": "2026-01-24",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Order confirmation: EF-6115-347",
+  "body": "Hello Kim,\n\nYour marketplace order is confirmed. The item is Yoga Mat, 6 mm, Purple, sold by Klit & Kyst. The order number is EF-6115-347, and the total is $26.95 USD. Keep this message for your order records.\n\nNeed help? We’re happy to help.\n\nRegards,\nÇarşı Merkezi"
+ },
+ {
+  "id": 19,
+  "lang": "en",
+  "order": "S8",
+  "on": "2026-01-24",
+  "from": "Klit & Kyst <info@klitkyst.example>",
+  "title": "Seller confirmation for your order",
+  "body": "Hello Kim,\n\nKlit & Kyst confirms your order for the purple 6 mm yoga mat through Çarşı Merkezi. The marketplace order number is EF-6115-347. This message is the seller’s confirmation of the order and can be kept with your order records.\n\nNeed help? We’re happy to help.\n\nRegards,\nKlit & Kyst"
+ },
+ {
+  "id": 20,
+  "lang": "en",
+  "order": "S8",
+  "on": "2026-01-25",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Your order is out for delivery",
+  "body": "Hello Kim,\n\nYour marketplace order EF-6115-347 is out for delivery today. We’re sharing this update so you know the current delivery status. Keep this email handy for reference while you follow the order’s progress.\n\nNeed help? We’re happy to help.\n\nRegards,\nÇarşı Merkezi"
+ },
+ {
+  "id": 21,
+  "lang": "da",
+  "order": "S9",
+  "on": "2026-01-27",
+  "from": "Torvet Online <orders@torvetonline.example>",
+  "title": "Bekræftelse på din ordre hos Torvet Online",
+  "body": "Kim,\nTak for din ordre hos Torvet Online. Din marketplace-bestilling er bekræftet.\nProdukt: Børne-regnjakke – størrelse 116\nSælger: Kék Madár Bolt\nOrdrenummer: 4295629669\nI alt: 73,99 DKK\nHar du brug for hjælp, kan du svare på denne e-mail.\nVenlig hilsen\nTorvet Online\nAutomatisk besked"
+ },
+ {
+  "id": 22,
+  "lang": "da",
+  "order": "S9",
+  "on": "2026-01-27",
+  "from": "Kék Madár Bolt <info@kkmadrbolt.example>",
+  "title": "Vi bekræfter din bestilling",
+  "body": "Kim,\nTak for din bestilling. Vi bekræfter din ordre på regnjakke, størrelse 116, via Torvet Online.\nTorvet Online-ordrenummer: 4295629669\nVores ordrenummer: 92495\nPris: 73,99 DKK\nHar du brug for hjælp, kan du svare på denne e-mail.\nVenlig hilsen\nKék Madár Bolt\nAutomatisk besked"
+ },
+ {
+  "id": 23,
+  "lang": "pt",
+  "order": "S10",
+  "on": "2026-01-30",
+  "from": "Tržnice Plus <orders@trznice-plus.example>",
+  "title": "Confirmação da encomenda no Tržnice Plus",
+  "body": "Olá, Kim,\nA sua encomenda no Tržnice Plus está confirmada.\nProduto: Cinto de couro castanho, 95 cm\nVendido por: Oak Lantern\nNúmero da encomenda: 709-3035076-7682\nTotal: 168,00 EUR\nObrigado por comprar no marketplace Tržnice Plus.\nSe precisar de ajuda, responda a esta mensagem.\nCom os melhores cumprimentos,\nTržnice Plus\nMensagem automática."
+ },
+ {
+  "id": 24,
+  "lang": "pt",
+  "order": "S10",
+  "on": "2026-01-31",
+  "from": "Oak Lantern <info@oaklantern.example>",
+  "title": "A sua encomenda foi enviada",
+  "body": "Olá, Kim,\nA sua encomenda do cinto de couro, feita através do Tržnice Plus, foi enviada. Esta mensagem confirma o envio.\nTransportadora: PostNL\nNúmero de seguimento: 3SQ00004688920\nNúmero da encomenda Oak Lantern: 33335\nSe precisar de ajuda, responda a esta mensagem.\nCom os melhores cumprimentos,\nOak Lantern\nMensagem automática."
+ },
+ {
+  "id": 25,
+  "lang": "pt",
+  "order": "S10",
+  "on": "2026-02-01",
+  "from": "PostNL <noreply@postnl.nl>",
+  "title": "A sua encomenda chega hoje",
+  "body": "Olá, Kim,\nA encomenda com o número de seguimento 3SQ00004688920 chega hoje. Esta notificação da PostNL informa sobre a chegada da sua encomenda.\nGuarde esta mensagem para referência, se precisar de consultar novamente os dados da encomenda.\nSe precisar de ajuda, responda a esta mensagem.\nCom os melhores cumprimentos,\nPostNL\nMensagem automática."
+ },
+ {
+  "id": 26,
+  "lang": "fi",
+  "order": "S11",
+  "on": "2026-02-02",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Vahvistus tilauksestasi GH-9381-419",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi Kauppahallissa. Tilauksesi on vahvistettu.\n\nTuote: Valurautainen paistinpannu, 28 cm\nMyyjä: Het Zeepatelier\nTilausnumero: GH-9381-419\nTilauksen kokonaissumma: 227,50 €\n\nVoit tarkistaa tilauksen tiedot tästä viestistä. Tarvitsetko apua? Vastaa tähän viestiin, niin autamme mielellämme.\n\nYstävällisin terveisin,\nKauppahallin tilaustiimi"
+ },
+ {
+  "id": 27,
+  "lang": "fi",
+  "order": "S11",
+  "on": "2026-02-03",
+  "from": "Het Zeepatelier <info@hetzeepatelier.example>",
+  "title": "Lasku INV32427",
+  "body": "Hei Kim,\n\nTässä on Het Zeepatelierin lasku tilaukseesi liittyen.\n\nTuote: valurautapannu, 28 cm\nLaskun numero: INV32427\nViite: GH-9381-419\nMaksettava yhteensä: 227,50 €\n\nPidä laskun numero ja viite tallessa maksua varten. Jos sinulla on kysyttävää tästä laskusta, vastaa tähän viestiin.\n\nYstävällisin terveisin,\nHet Zeepatelierin asiakaspalvelu"
+ },
+ {
+  "id": 28,
+  "lang": "cs",
+  "order": "S12",
+  "on": "2026-02-05",
+  "from": "Saaren Kello <info@saarenkello.example>",
+  "title": "Potvrzení objednávky 35685",
+  "body": "Dobrý den, Kim,\n\nděkujeme za objednávku v internetovém obchodě Saaren Kello. Potvrzujeme její přijetí.\n\nProdukt: Sada světel na jízdní kolo, přední a zadní\nČíslo objednávky: 35685\nCelkem: 104,50 Kč\n\nPodrobnosti objednávky najdete v tomto e-mailu. Potřebujete-li pomoc, odpovězte na tuto zprávu.\n\nS pozdravem,\nTým Saaren Kello"
+ },
+ {
+  "id": 29,
+  "lang": "cs",
+  "order": "S12",
+  "on": "2026-02-05",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Potvrzení platby společnosti Saaren Kello",
+  "body": "Dobrý den, Kim,\n\npotvrzujeme přijetí vaší platby prostřednictvím služby PayPal.\n\nZaplatili jste 104,50 Kč společnosti Saaren Kello.\n\nToto potvrzení se vztahuje k uvedené platbě. Potřebujete-li pomoc s platbou, odpovězte na tuto zprávu.\n\nS pozdravem,\nTým PayPal"
+ },
+ {
+  "id": 30,
+  "lang": "cs",
+  "order": "S12",
+  "on": "2026-02-07",
+  "from": "DHL <noreply@dhl.de>",
+  "title": "Oznámení o zásilce",
+  "body": "Dobrý den, Kim,\n\nmáme pro vás oznámení o zásilce od Saaren Kello.\n\nČíslo zásilky: 00340434000036027645\nZásilka dorazí zítra.\n\nČíslo zásilky můžete použít při dotazu na její doručení. Potřebujete-li pomoc, odpovězte na tuto zprávu.\n\nS pozdravem,\nTým DHL"
+ },
+ {
+  "id": 31,
+  "lang": "hu",
+  "order": "S13",
+  "on": "2026-02-08",
+  "from": "Piactér <orders@piacter.example>",
+  "title": "Visszaigazolás: Piactér-rendelés",
+  "body": "Kedves Kim!\n\nKöszönjük a Piactéren leadott rendelésedet. A rendelés visszaigazolása:\nTermék: Gyapjú takaró, 130 × 170 cm\nEladó: De Houten Haan\nRendelésszám: 6838207004\nVégösszeg: 173,50 Ft\n\nHa segítségre van szükséged, fordulj a Piactér ügyfélszolgálatához. Köszönjük, hogy a Piacteret választottad.\n\nÜdvözlettel,\nPiactér"
+ },
+ {
+  "id": 32,
+  "lang": "hu",
+  "order": "S13",
+  "on": "2026-02-08",
+  "from": "De Houten Haan <info@dehoutenhaan.example>",
+  "title": "Köszönjük a Piactéren leadott rendelésedet",
+  "body": "Kedves Kim!\n\nKöszönjük, hogy a Piactéren keresztül a De Houten Haan termékét választottad. Örülünk a rendelésednek. A rendelt termék: 130 × 170 cm-es gyapjútakaró. Az ára 173,50 Ft.\n\nHa kérdésed van, kérj segítséget a Piactértől. Köszönjük a bizalmadat.\n\nÜdvözlettel,\nDe Houten Haan"
+ },
+ {
+  "id": 33,
+  "lang": "tr",
+  "order": "S14",
+  "on": "2026-02-11",
+  "from": "Hračky Sova <info@hrakysova.example>",
+  "title": "Siparişiniz onaylandı",
+  "body": "Merhaba Kim,\n\nHračky Sova internet mağazamız üzerinden verdiğiniz sipariş için teşekkür ederiz. Siparişiniz onaylandı.\nÜrün: Kırmızı köpek göğüs tasması, M beden\nSipariş numarası: BC7200\nToplam: 131,95 TL\n\nYardım gerekiyorsa Hračky Sova'ya ulaşabilirsiniz. Siparişinizle ilgili bu bilgileri gerektiğinde kullanabilirsiniz.\n\nSaygılarımızla,\nHračky Sova"
+ },
+ {
+  "id": 34,
+  "lang": "tr",
+  "order": "S14",
+  "on": "2026-02-11",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Hračky Sova ödemeniz tamamlandı",
+  "body": "Merhaba Kim,\n\nHračky Sova'daki 131,95 TL tutarındaki satın alma veya ödeme işleminiz başarıyla gerçekleşti. Referans: BC7200. Klarna, işlemin tamamlandığını bildirir.\n\nYardım gerekiyorsa Klarna'nın yardım kanallarından destek alabilirsiniz. Bu bildirim, satın alma veya ödemenizin durumunu açıkça göstermek için gönderilmiştir.\n\nSaygılarımızla,\nKlarna"
+ },
+ {
+  "id": 35,
+  "lang": "nl",
+  "order": "S15",
+  "on": "2026-02-14",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Je bestelling via Kauppahalli is bevestigd",
+  "body": "Beste Kim,\n\nBedankt voor je bestelling via Kauppahalli. Hierbij bevestigen we de bestelling.\nProduct: Aquarelverf, 24 kleuren\nVerkoper: Loja do Mar\nBestelnummer: L395G735\nTotaal: € 124,99\n\nHeb je hulp nodig, raadpleeg dan de helpinformatie van Kauppahalli. Dank je wel voor je bestelling.\n\nMet vriendelijke groet,\nKauppahalli"
+ },
+ {
+  "id": 36,
+  "lang": "nl",
+  "order": "S15",
+  "on": "2026-02-15",
+  "from": "Loja do Mar <info@lojadomar.example>",
+  "title": "Uw product is verzonden",
+  "body": "Beste Kim,\n\nDe verkoper heeft uw donkergroene merinomuts verzonden. Deze verzendupdate hoort bij marketplacebestelling L395G735. De status is door de verkoper aan ons doorgegeven.\n\nHeeft u hulp nodig? We helpen u graag met uw vragen over deze update.\n\nMet vriendelijke groet,\nLoja do Mar"
+ },
+ {
+  "id": 37,
+  "lang": "nl",
+  "order": "S15",
+  "on": "2026-02-17",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Uw product is vandaag afgeleverd",
+  "body": "Beste Kim,\n\nVolgens de marketplace is de Dark Green Merino Hat vandaag afgeleverd. Deze melding is gebaseerd op de bezorgstatus die de marketplace heeft doorgegeven. We hopen dat u uw product in goede orde heeft ontvangen.\n\nHeeft u hulp nodig? We helpen u graag.\n\nMet vriendelijke groet,\nKauppahalli"
+ },
+ {
+  "id": 38,
+  "lang": "en",
+  "order": "S16",
+  "on": "2026-02-17",
+  "from": "Cartwheel Market <orders@cartwheelmarket.example>",
+  "title": "Your Cartwheel Market order is confirmed",
+  "body": "Hi Kim,\n\nYour marketplace order is confirmed. The item is Dark Green Merino Hat, sold by Tisza Szerszám. Your order number is 613-8001393-5738, and the total is $202.50.\n\nIf you need help, we're happy to assist with questions about your order.\n\nBest,\nCartwheel Market"
+ },
+ {
+  "id": 39,
+  "lang": "en",
+  "order": "S16",
+  "on": "2026-02-17",
+  "from": "Tisza Szerszám <info@tiszaszerszm.example>",
+  "title": "Confirmation of your Cartwheel Market order",
+  "body": "Hi Kim,\n\nTisza Szerszám confirms your order for a dark green merino hat through Cartwheel Market. This confirmation is for marketplace order 613-8001393-5738.\n\nIf you need help, we're happy to assist with questions about this confirmation.\n\nBest regards,\nTisza Szerszám"
+ },
+ {
+  "id": 40,
+  "lang": "en",
+  "order": "S16",
+  "on": "2026-02-18",
+  "from": "Cartwheel Market <orders@cartwheelmarket.example>",
+  "title": "Your order is out for delivery today",
+  "body": "Hi Kim,\n\nYour Cartwheel Market order 613-8001393-5738 is out for delivery today. This update reflects the delivery status currently reported for your order.\n\nIf you need help, we're happy to assist with questions about this delivery update.\n\nBest,\nCartwheel Market"
+ },
+ {
+  "id": 41,
+  "lang": "da",
+  "order": "S17",
+  "on": "2026-02-20",
+  "from": "Torvet Online <orders@torvetonline.example>",
+  "title": "Confirmação da sua encomenda 826-5845179-5269",
+  "body": "Olá, Kim!\n\nA sua encomenda no Torvet Online está confirmada. O produto encomendado é: Filtros de café nº 4, 200 unidades. Vendido por Kobberkedlen.\n\nTotal: 180,00 DKK.\n\nSe precisar de ajuda com a encomenda, contacte o apoio do Torvet Online.\n\nObrigado por comprar connosco.\nEquipa Torvet Online"
+ },
+ {
+  "id": 42,
+  "lang": "da",
+  "order": "S17",
+  "on": "2026-02-20",
+  "from": "Kobberkedlen <info@kobberkedlen.example>",
+  "title": "A Kobberkedlen confirmou a sua encomenda",
+  "body": "Olá, Kim!\n\nConfirmamos a sua encomenda de filtros de café. O número da encomenda no Torvet Online é 826-5845179-5269; o nosso número de encomenda é DL-49403.\n\nPreço: 180,00 DKK.\n\nSe tiver dúvidas sobre esta encomenda, contacte-nos e teremos todo o gosto em ajudar.\n\nCom os melhores cumprimentos,\nKobberkedlen"
+ },
+ {
+  "id": 43,
+  "lang": "pt",
+  "order": "S18",
+  "on": "2026-02-23",
+  "from": "Tržnice Plus <orders@trznice-plus.example>",
+  "title": "Confirmação da encomenda AJ-2808-516",
+  "body": "Olá, Kim!\n\nA sua encomenda na Tržnice Plus foi confirmada. Encomendou: Velas de cera de abelha, 12 unidades. O produto é vendido por Bluebird Outfitters.\n\nTotal: 225,99 EUR.\n\nSe precisar de ajuda com a encomenda, contacte o apoio da Tržnice Plus.\n\nObrigado por escolher a Tržnice Plus.\nEquipa Tržnice Plus"
+ },
+ {
+  "id": 44,
+  "lang": "pt",
+  "order": "S18",
+  "on": "2026-02-24",
+  "from": "Bluebird Outfitters <info@bluebirdoutfitters.example>",
+  "title": "A sua encomenda foi enviada",
+  "body": "Olá, Kim!\n\nA sua encomenda de velas de cera de abelha, feita através da Tržnice Plus, já foi enviada. O número da nossa encomenda é DD7995.\n\nTransportadora: DHL\nNúmero de rastreamento: 00340434000082291820\n\nSe precisar de ajuda com a encomenda, contacte-nos.\n\nCom os melhores cumprimentos,\nBluebird Outfitters"
+ },
+ {
+  "id": 45,
+  "lang": "pt",
+  "order": "S18",
+  "on": "2026-02-25",
+  "from": "DHL <noreply@dhl.de>",
+  "title": "A sua encomenda chega hoje",
+  "body": "Olá, Kim!\n\nTemos uma atualização sobre a sua encomenda: a encomenda 00340434000082291820 chega hoje.\n\nPode usar o número da encomenda para a identificar. Se precisar de ajuda, contacte o apoio da DHL.\n\nObrigado por escolher a DHL.\nCom os melhores cumprimentos,\nDHL"
+ },
+ {
+  "id": 46,
+  "lang": "fi",
+  "order": "S19",
+  "on": "2026-02-26",
+  "from": "Koopjesplein <orders@koopjesplein.example>",
+  "title": "Tilausvahvistus – lintulauta katolla",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi Koopjespleinissä. Vahvistamme markkinapaikkatilauksesi: Lintulauta katolla – lintujen ruokinta-automaatti. Tuotteen myyjä on Dům U Lípy. Tilausnumero: KM-3901-663. Tilauksen kokonaissumma on 238,95 €.\n\nTarvitsetko apua tilaukseen liittyen? Ota yhteyttä lähettäjään.\n\nYstävällisin terveisin,\nKoopjesplein-tilaustiimi"
+ },
+ {
+  "id": 47,
+  "lang": "fi",
+  "order": "S19",
+  "on": "2026-02-27",
+  "from": "Dům U Lípy <info@dmulpy.example>",
+  "title": "Lasku INVKE-81171",
+  "body": "Hei Kim,\n\nTässä on Dům U Lípy -myyjän lasku. Laskun numero on INVKE-81171 ja viite on KM-3901-663. Laskun kokonaissumma on 238,95 €. Tuote: lintulauta katolla.\n\nJos sinulla on kysyttävää laskusta, ota yhteyttä lähettäjään.\n\nYstävällisin terveisin,\nDům U Lípy"
+ },
+ {
+  "id": 48,
+  "lang": "cs",
+  "order": "S20",
+  "on": "2026-03-01",
+  "from": "Fietserij Bos <info@fietserijbos.example>",
+  "title": "Potvrzení objednávky",
+  "body": "Dobrý den, Kim,\n\nděkujeme za objednávku v našem vlastním internetovém obchodě Fietserij Bos. Potvrzujeme objednávku produktu „dřevěná šachová souprava“. Číslo objednávky je 56545. Celková částka objednávky činí 49,99 Kč.\n\nPotřebujete-li pomoc s objednávkou, obraťte se na odesílatele tohoto e-mailu.\n\nS pozdravem,\nTým Fietserij Bos"
+ },
+ {
+  "id": 49,
+  "lang": "cs",
+  "order": "S20",
+  "on": "2026-03-01",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Potvrzení o platbě",
+  "body": "Dobrý den, Kim,\n\npotvrzujeme, že jste zaplatil(a) 49,99 Kč společnosti Fietserij Bos. Toto je potvrzení o platbě. Kód transakce: PP-KQRM-ZXTA.\n\nPokud potřebujete pomoc s touto platbou, obraťte se na podporu PayPal.\n\nS pozdravem,\nPayPal"
+ },
+ {
+  "id": 50,
+  "lang": "cs",
+  "order": "S20",
+  "on": "2026-03-03",
+  "from": "DHL <noreply@dhl.de>",
+  "title": "Informace o zásilce",
+  "body": "Dobrý den, Kim,\n\ninformujeme vás o zásilce od společnosti Fietserij Bos. Číslo zásilky je 00340434000002691592. Zásilka dorazí zítra.\n\nPotřebujete-li pomoc s touto zásilkou, obraťte se na odesílatele tohoto e-mailu.\n\nS pozdravem,\nDHL"
+ },
+ {
+  "id": 51,
+  "lang": "hu",
+  "order": "S21",
+  "on": "2026-03-04",
+  "from": "Piactér <orders@piacter.example>",
+  "title": "Rendelésed visszaigazolása – Piactér",
+  "body": "Kedves Kim!\n\nKöszönjük a Piactéren leadott rendelésedet. A rendelésed adatai:\n\nTermék: Rozsdamentes acél kulacs, 750 ml\nEladó: Zöld Kosár\nRendelésszám: 5083447475\nVégösszeg: 177,50 Ft\n\nHa kérdésed van a rendeléseddel kapcsolatban, kérjük, fordulj hozzánk segítségért. Örülünk, hogy a Piactéren vásároltál.\n\nÜdvözlettel,\nA Piactér csapata"
+ },
+ {
+  "id": 52,
+  "lang": "hu",
+  "order": "S21",
+  "on": "2026-03-04",
+  "from": "Zöld Kosár <info@zldkosr.example>",
+  "title": "Köszönjük a Piactéren leadott rendelésedet!",
+  "body": "Kedves Kim!\n\nKöszönjük, hogy a Piactéren keresztül a Zöld Kosarat választottad. Rendelésedben egy 750 ml-es rozsdamentes acél kulacs szerepel, 177,50 Ft értékben.\n\nHa kérdésed van a termékkel vagy a rendeléseddel kapcsolatban, kérjük, vedd fel velünk a kapcsolatot. Köszönjük a bizalmadat, és örülünk, hogy tőlünk vásároltál.\n\nÜdvözlettel,\nA Zöld Kosár csapata"
+ },
+ {
+  "id": 53,
+  "lang": "tr",
+  "order": "S22",
+  "on": "2026-03-07",
+  "from": "Casa Pinheiro <info@casapinheiro.example>",
+  "title": "Sipariş onayı – Casa Pinheiro",
+  "body": "Kim,\n\nCasa Pinheiro web mağazamızdan verdiğiniz sipariş için teşekkür ederiz. Siparişiniz onaylandı. Sipariş bilgilerinizi aşağıda bulabilirsiniz:\n\nÜrün: Araç için telefon tutucu\nSipariş numarası: HJ-61088\nToplam: 60,00 TL\n\nSiparişinizle ilgili yardıma ihtiyaç duyarsanız bize ulaşabilirsiniz. Alışverişiniz için teşekkür eder, Casa Pinheiro’yu tercih ettiğiniz için memnuniyet duyarız.\n\nSaygılarımızla,\nCasa Pinheiro"
+ },
+ {
+  "id": 54,
+  "lang": "tr",
+  "order": "S22",
+  "on": "2026-03-07",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Je betaling bij Casa Pinheiro is gelukt",
+  "body": "Hallo Kim,\n\nDe betaling van 60,00 TRY voor je aankoop bij Casa Pinheiro is gelukt. Je referentie is HJ-61088.\n\nHeb je vragen over deze betaling? Neem dan contact op met Klarna voor hulp. Vermeld bij je vraag de referentie, zodat we je bericht kunnen herkennen. Bedankt dat je Klarna gebruikt.\n\nMet vriendelijke groet,\nKlarna"
+ },
+ {
+  "id": 55,
+  "lang": "nl",
+  "order": "S23",
+  "on": "2026-03-10",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Bevestiging van je bestelling – Kauppahalli",
+  "body": "Hallo Kim,\n\nBedankt voor je bestelling via Kauppahalli. Hieronder vind je de gegevens van je bestelling:\n\nProduct: Linnen tafelkleed, 140 x 220 cm\nVerkoper: Mavi Kapı\nBestelnummer: 971-6459017-4516\nTotaalbedrag: 90,95 €\n\nHeb je hulp nodig met je bestelling? Neem dan contact met ons op. Bedankt voor je aankoop via Kauppahalli.\n\nMet vriendelijke groet,\nHet Kauppahalli-team"
+ },
+ {
+  "id": 56,
+  "lang": "nl",
+  "order": "S23",
+  "on": "2026-03-11",
+  "from": "Mavi Kapı <info@mavikap.example>",
+  "title": "Je product is verzonden",
+  "body": "Hoi Kim,\n\nDe verkoper heeft je product verzonden. Dit betreft je marketplace-bestelling met nummer 971-6459017-4516. We sturen je deze melding zodat je op de hoogte bent van de verzending.\n\nHulp nodig? Raadpleeg de marketplace voor informatie over je bestelling.\n\nMet vriendelijke groet,\nMavi Kapı\nDit is een automatisch bericht."
+ },
+ {
+  "id": 57,
+  "lang": "nl",
+  "order": "S23",
+  "on": "2026-03-13",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Je product is vandaag bezorgd",
+  "body": "Hoi Kim,\n\nVolgens de marketplace is het product zoals vermeld in je orderbevestiging vandaag bezorgd. We hopen dat alles goed is aangekomen.\n\nHulp nodig? Raadpleeg de marketplace voor informatie over je bestelling.\n\nMet vriendelijke groet,\nKauppahalli\nDit is een automatisch bericht."
+ },
+ {
+  "id": 58,
+  "lang": "en",
+  "order": "S24",
+  "on": "2026-03-13",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Your marketplace order is confirmed",
+  "body": "Hi Kim,\n\nThis is your order confirmation from Çarşı Merkezi. Your marketplace order is for Vacuum Cleaner Bags, 10 Pieces, sold by Verde Horta. Order number: J780E371. Total: USD 188.95.\n\nNeed help? Please refer to your marketplace order for information.\n\nKind regards,\nÇarşı Merkezi\nThis is an automated message."
+ },
+ {
+  "id": 59,
+  "lang": "en",
+  "order": "S24",
+  "on": "2026-03-13",
+  "from": "Verde Horta <info@verdehorta.example>",
+  "title": "Verde Horta confirms your order",
+  "body": "Hi Kim,\n\nVerde Horta confirms the vacuum cleaner bags, 10 pieces, associated with your Çarşı Merkezi order. The marketplace order number is J780E371.\n\nNeed help? Please refer to your marketplace order for information.\n\nKind regards,\nVerde Horta\nThis is an automated message."
+ },
+ {
+  "id": 60,
+  "lang": "en",
+  "order": "S24",
+  "on": "2026-03-14",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Your order is out for delivery",
+  "body": "Hi Kim,\n\nThe marketplace reports that your order J780E371 is out for delivery today. Please keep this update for reference.\n\nNeed help? Please refer to your marketplace order for information.\n\nKind regards,\nÇarşı Merkezi\nThis is an automated message."
+ },
+ {
+  "id": 61,
+  "lang": "da",
+  "order": "S25",
+  "on": "2026-03-16",
+  "from": "Torvet Online <orders@torvetonline.example>",
+  "title": "Bekræftelse af din ordre hos Torvet Online",
+  "body": "Hej Kim,\n\nTak for din bestilling hos Torvet Online. Din marketplace-bestilling er bekræftet.\n\nProdukt: Dæmpbar LED-bordlampe til skrivebordet.\nSælges af Fuglsang Bolig.\nOrdrenummer: 271-8400179-2818.\nSamlet beløb: 107,99 DKK.\n\nHvis du har brug for hjælp til din ordre, kan du kontakte kundeservice.\n\nTak for din interesse. Venlig hilsen,\nTorvet Online"
+ },
+ {
+  "id": 62,
+  "lang": "da",
+  "order": "S25",
+  "on": "2026-03-16",
+  "from": "Fuglsang Bolig <info@fuglsangbolig.example>",
+  "title": "Din ordre hos Fuglsang Bolig er bekræftet",
+  "body": "Hej Kim,\n\nFuglsang Bolig bekræfter din bestilling af en dæmpbar LED-lampe.\n\nTorvet Online-ordrenummer: 271-8400179-2818.\nVores ordrenummer: 99607.\nPris: 107,99 DKK.\n\nHvis du har spørgsmål eller brug for hjælp vedrørende ordren, er du velkommen til at kontakte os. Denne besked bekræfter din bestilling.\n\nVenlig hilsen,\nFuglsang Bolig"
+ },
+ {
+  "id": 63,
+  "lang": "pt",
+  "order": "S26",
+  "on": "2026-03-19",
+  "from": "Feira Viva <orders@feiraviva.example>",
+  "title": "Confirmação da sua encomenda na Feira Viva",
+  "body": "Olá Kim,\n\nObrigado pela sua encomenda na Feira Viva. Confirmamos a sua encomenda.\n\nProduto: Almofada de viagem cinzenta, acessório de viagem.\nVendido por Malý Dílna.\nNúmero da encomenda: L244K932.\nTotal: 46,00 €.\n\nSe precisar de ajuda com esta encomenda, contacte o apoio ao cliente. Agradecemos a sua preferência.\n\nCumprimentos,\nFeira Viva"
+ },
+ {
+  "id": 64,
+  "lang": "pt",
+  "order": "S26",
+  "on": "2026-03-20",
+  "from": "Malý Dílna <info@maldlna.example>",
+  "title": "A sua encomenda foi expedida",
+  "body": "Olá Kim,\n\nInformamos que a almofada de viagem cinzenta foi expedida. A encomenda foi realizada através da Feira Viva.\n\nTransportadora: DHL.\nNúmero de rastreamento: 00340434000087090522.\nNúmero da encomenda na Malý Dílna: ML8156.\n\nEsta mensagem confirma o envio da sua encomenda. Se precisar de ajuda, contacte o apoio ao cliente.\n\nCumprimentos,\nMalý Dílna"
+ },
+ {
+  "id": 65,
+  "lang": "pt",
+  "order": "S26",
+  "on": "2026-03-21",
+  "from": "DHL <noreply@dhl.de>",
+  "title": "A sua encomenda chega hoje",
+  "body": "Olá Kim,\n\nA sua encomenda, com o número de envio 00340434000087090522, chega hoje.\n\nEsta é uma notificação sobre a sua encomenda. Se precisar de ajuda, consulte o apoio ao cliente.\n\nAgradecemos a sua atenção a esta mensagem. Para qualquer questão relacionada com a encomenda, contacte o apoio ao cliente.\n\nCumprimentos,\nDHL"
+ },
+ {
+  "id": 66,
+  "lang": "fi",
+  "order": "S27",
+  "on": "2026-03-22",
+  "from": "Koopjesplein <orders@koopjesplein.example>",
+  "title": "Potvrzení objednávky 104-7391549-6867",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi Koopjespleinissä. Vahvistamme tilauksesi 104-7391549-6867.\n\nTuote: Puutarhaletku 25 m\nMyyjä: Prairie Goods\nYhteensä: 239,99 €\n\nTarvitsetko apua tilaukseesi liittyen? Ota yhteyttä asiakaspalveluun.\n\nYstävällisin terveisin,\nKoopjesplein"
+ },
+ {
+  "id": 67,
+  "lang": "fi",
+  "order": "S27",
+  "on": "2026-03-23",
+  "from": "Prairie Goods <info@prairiegoods.example>",
+  "title": "Lasku INVLD3650",
+  "body": "Hei Kim,\n\nTässä Prairie Goods -myyjän lasku tilaukseesi liittyen. Laskun numero on INVLD3650, ja viitteenä on tilaus 104-7391549-6867.\n\nTuote: Puutarhaletku 25 m\nYhteensä: 239,99 €\n\nJos sinulla on kysyttävää laskusta, ota yhteyttä asiakaspalveluun.\n\nYstävällisin terveisin,\nPrairie Goods"
+ },
+ {
+  "id": 68,
+  "lang": "cs",
+  "order": "S28",
+  "on": "2026-03-25",
+  "from": "Deniz Kitap <info@denizkitap.example>",
+  "title": "Potvrzení objednávky KM-89215",
+  "body": "Dobrý den, Kim,\n\nděkujeme za objednávku v internetovém obchodě Deniz Kitap. Potvrzujeme objednávku KM-89215.\n\nProdukt: Podložka na jógu 6 mm, fialová\nCelkem: 82,99 Kč\n\nPotřebujete-li pomoc s objednávkou, obraťte se na zákaznickou podporu.\n\nS pozdravem,\nDeniz Kitap"
+ },
+ {
+  "id": 69,
+  "lang": "cs",
+  "order": "S28",
+  "on": "2026-03-25",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Potvrzení o platbě pro Deniz Kitap",
+  "body": "Dobrý den, Kim,\n\nPayPal potvrzuje, že jste zaplatil(a) částku 82,99 Kč společnosti Deniz Kitap. Platba se vztahuje k objednávce KM-89215.\n\nKód transakce: KM-89215\n\nPotřebujete-li pomoc s touto platbou, obraťte se na zákaznickou podporu PayPal.\n\nS pozdravem,\nPayPal"
+ },
+ {
+  "id": 70,
+  "lang": "cs",
+  "order": "S28",
+  "on": "2026-03-27",
+  "from": "DPD <noreply@dpd.com>",
+  "title": "Informace o zásilce 01500051028406",
+  "body": "Dobrý den, Kim,\n\ninformujeme vás, že zásilka od Deniz Kitap s číslem 01500051028406 dorazí zítra.\n\nPotřebujete-li pomoc s informacemi o zásilce, obraťte se na zákaznickou podporu DPD.\n\nDěkujeme, že využíváte naše oznámení o zásilkách.\n\nS pozdravem,\nDPD"
+ },
+ {
+  "id": 71,
+  "lang": "hu",
+  "order": "S29",
+  "on": "2026-03-28",
+  "from": "Piactér <orders@piacter.example>",
+  "title": "Rendelésed visszaigazolása – Piactér",
+  "body": "Kedves Kim!\n\nKöszönjük, hogy a Piactéren vásároltál. Rendelésedet ezennel visszaigazoljuk.\n\nTermék: Gyermek esőkabát – 116-os méret\nEladó: Metsäpuoti\nRendelésszám: E797C955\nVégösszeg: 161,95 Ft\n\nA rendelés adatait ebben az e-mailben találod. Ez az automatikus üzenet a vásárlásodról szól. Kérdés vagy segítség esetén keresd ügyfélszolgálatunkat.\n\nÜdvözlettel,\nPiactér"
+ },
+ {
+  "id": 72,
+  "lang": "hu",
+  "order": "S29",
+  "on": "2026-03-28",
+  "from": "Metsäpuoti <info@metspuoti.example>",
+  "title": "Köszönjük a Piactéren leadott rendelésedet",
+  "body": "Kedves Kim!\n\nKöszönjük, hogy a Piactéren leadott rendelésedben a Metsäpuotit választottad. Örülünk, hogy tőlünk vásároltál.\n\nTermék: Gyermek esőkabát 116-os méretben\nÁr: 161,95 Ft\n\nA rendelésedhez kapcsolódó termékinformációkért fordulj hozzánk bizalommal. Ha kérdésed vagy segítségre van szükséged, keress minket. Ez az üzenet a Piactéren leadott vásárlásodhoz kapcsolódik.\n\nÜdvözlettel,\nA Metsäpuoti csapata"
+ },
+ {
+  "id": 73,
+  "lang": "tr",
+  "order": "S30",
+  "on": "2026-03-31",
+  "from": "Anadolu Ev <info@anadoluev.example>",
+  "title": "Siparişiniz onaylandı – Anadolu Ev",
+  "body": "Merhaba Kim,\n\nAnadolu Ev web mağazamızdan verdiğiniz sipariş için teşekkür ederiz. Siparişinizi onaylıyoruz.\n\nÜrün: Kahverengi deri kemer, 95 cm\nSipariş numarası: 16272\nToplam: 193,00 TL\n\nSipariş bilgilerinizi bu e-postada bulabilirsiniz. Bu otomatik mesaj sipariş onayınız olarak gönderilmiştir. Yardıma ihtiyacınız olursa müşteri hizmetlerimizle iletişime geçin.\n\nSaygılarımızla,\nAnadolu Ev"
+ },
+ {
+  "id": 74,
+  "lang": "tr",
+  "order": "S30",
+  "on": "2026-03-31",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Anadolu Ev ödemeniz tamamlandı",
+  "body": "Merhaba Kim,\n\nAnadolu Ev alışverişiniz için 193,00 TL tutarındaki ödemeniz başarıyla gerçekleşti.\n\nReferans: 16272\n\nBu e-posta ödemenizin tamamlandığını bildirmek için gönderilmiştir. İşlemle ilgili bu bilgileri saklayabilirsiniz. Yardıma ihtiyacınız olursa destek ekibimizle iletişime geçebilirsiniz. Herhangi bir konuda yardıma ihtiyacınız olursa bize ulaşabilirsiniz.\n\nSaygılarımızla,\nKlarna"
+ },
+ {
+  "id": 75,
+  "lang": "nl",
+  "order": "S31",
+  "on": "2026-04-03",
+  "from": "Koopjesplein <orders@koopjesplein.example>",
+  "title": "Je bestelling bij Koopjesplein is bevestigd",
+  "body": "Hallo Kim,\n\nBedankt voor je bestelling bij Koopjesplein. We bevestigen je aankoop.\n\nProduct: Gietijzeren pan – 28 cm\nVerkoper: Pohjola Varuste\nBestelnummer: A724K280\nTotaal: € 105,95\n\nJe vindt de bestelgegevens in deze e-mail. Dit bericht is de automatische bevestiging van je bestelling. Heb je hulp nodig, neem dan contact op met onze klantenservice.\n\nMet vriendelijke groet,\nKoopjesplein"
+ },
+ {
+  "id": 76,
+  "lang": "nl",
+  "order": "S31",
+  "on": "2026-04-04",
+  "from": "Pohjola Varuste <info@pohjolavaruste.example>",
+  "title": "Je product is verzonden",
+  "body": "Kim,\n\nHet bestelde product is verzonden. Deze verzendmelding betreft marketplace-bestelling A724K280.\n\nHulp nodig? We helpen je graag.\n\nMet vriendelijke groet,\nPohjola Varuste"
+ },
+ {
+  "id": 77,
+  "lang": "nl",
+  "order": "S31",
+  "on": "2026-04-06",
+  "from": "Koopjesplein <orders@koopjesplein.example>",
+  "title": "Je product is geleverd",
+  "body": "Kim,\n\nHet product “Bicycle Lights Set, Front and Rear” is vandaag geleverd. Dit is de bezorgmelding van Koopjesplein voor het product dat in je orderbevestiging staat.\n\nHulp nodig? We helpen je graag.\n\nMet vriendelijke groet,\nKoopjesplein"
+ },
+ {
+  "id": 78,
+  "lang": "en",
+  "order": "S32",
+  "on": "2026-04-06",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Order confirmation C069H744",
+  "body": "Hi Kim,\n\nYour Çarşı Merkezi marketplace order is confirmed. The product is “Bicycle Lights Set, Front and Rear,” sold by Klit & Kyst. Your order number is C069H744, and the total is $122.50 USD.\n\nNeed help? We’re here to help.\n\nBest,\nÇarşı Merkezi"
+ },
+ {
+  "id": 79,
+  "lang": "en",
+  "order": "S32",
+  "on": "2026-04-06",
+  "from": "Klit & Kyst <info@klitkyst.example>",
+  "title": "Order confirmed",
+  "body": "Hi Kim,\n\nWe confirm your order for the bicycle lights set, front and rear. The order was placed through Çarşı Merkezi, and its order number is C069H744.\n\nNeed help? We’re here to help.\n\nBest regards,\nKlit & Kyst"
+ },
+ {
+  "id": 80,
+  "lang": "en",
+  "order": "S32",
+  "on": "2026-04-07",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Your order is out for delivery",
+  "body": "Hi Kim,\n\nYour Çarşı Merkezi marketplace order C069H744 is out for delivery today. This is an update on the delivery status of your order.\n\nNeed help? We’re here to help.\n\nBest,\nÇarşı Merkezi"
+ },
+ {
+  "id": 81,
+  "lang": "da",
+  "order": "S33",
+  "on": "2026-04-09",
+  "from": "Torvet Online <orders@torvetonline.example>",
+  "title": "Confirmação da sua encomenda 0283169132",
+  "body": "Hej Kim,\n\nTak for din ordre hos Torvet Online. Vi bekræfter din bestilling af “Uldtæppe i uld, 130 × 170 cm”, solgt af Kék Madár Bolt.\n\nOrdrenummer: 0283169132\nOrdretotal: 232,95 DKK\n\nHar du brug for hjælp til din ordre, er du velkommen til at kontakte os.\n\nVenlig hilsen\nTorvet Online"
+ },
+ {
+  "id": 82,
+  "lang": "da",
+  "order": "S33",
+  "on": "2026-04-09",
+  "from": "Kék Madár Bolt <info@kkmadrbolt.example>",
+  "title": "Din ordre hos Kék Madár Bolt",
+  "body": "Hej Kim,\n\nKék Madár Bolt bekræfter din ordre på et uldtæppe. Du bestilte det via Torvet Online under ordrenummer 0283169132. Vores ordrenummer er GH0824.\n\nPris: 232,95 DKK.\n\nHar du spørgsmål eller brug for hjælp, er du velkommen til at kontakte os.\n\nVenlig hilsen\nKék Madár Bolt"
+ },
+ {
+  "id": 83,
+  "lang": "pt",
+  "order": "S34",
+  "on": "2026-04-12",
+  "from": "Tržnice Plus <orders@trznice-plus.example>",
+  "title": "A sua encomenda na Tržnice Plus está confirmada",
+  "body": "Olá, Kim,\n\nA sua encomenda na Tržnice Plus está confirmada. O artigo “Peitoral para cão, tamanho M, vermelho” é vendido por Oak Lantern.\n\nNúmero da encomenda: 7888831285\nTotal: 108,00 €\n\nSe precisar de ajuda com a encomenda, estamos disponíveis para ajudar.\n\nCom os melhores cumprimentos,\nTržnice Plus"
+ },
+ {
+  "id": 84,
+  "lang": "pt",
+  "order": "S34",
+  "on": "2026-04-13",
+  "from": "Oak Lantern <info@oaklantern.example>",
+  "title": "A sua encomenda foi expedida",
+  "body": "Olá, Kim,\n\nA Oak Lantern informa que a sua encomenda feita através da Tržnice Plus já foi expedida. O artigo é um peitoral para cão.\n\nTransportadora: PostNL\nNúmero de seguimento: 3SQ00093885671\nNúmero da encomenda Oak Lantern: GA-19561\n\nSe precisar de ajuda, estamos aqui para ajudar.\n\nCom os melhores cumprimentos,\nOak Lantern"
+ },
+ {
+  "id": 85,
+  "lang": "pt",
+  "order": "S34",
+  "on": "2026-04-14",
+  "from": "PostNL <noreply@postnl.nl>",
+  "title": "A sua encomenda chega hoje",
+  "body": "Olá, Kim,\n\nEste é um aviso da PostNL sobre a sua encomenda. A encomenda com o número de seguimento 3SQ00093885671 chega hoje.\n\nPrecisa de ajuda com este aviso? Estamos aqui para ajudar. Agradecemos a sua atenção a esta notificação.\n\nCom os melhores cumprimentos,\nPostNL"
+ },
+ {
+  "id": 86,
+  "lang": "fi",
+  "order": "S35",
+  "on": "2026-04-15",
+  "from": "Koopjesplein <orders@koopjesplein.example>",
+  "title": "Potvrzení objednávky z Koopjesplein",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi! Koopjesplein-markkinapaikan tilauksesi on vahvistettu.\n\nTuote: Akvarellimaalit – 24 värin setti\nMyyjä: Het Zeepatelier\nTilausnumero: KG-1178-848\nTilauksen kokonaissumma: 189,95 €\n\nJos tarvitset apua tilaukseesi liittyen, ota yhteyttä asiakaspalveluumme.\n\nYstävällisin terveisin,\nKoopjespleinin asiakaspalvelu"
+ },
+ {
+  "id": 87,
+  "lang": "fi",
+  "order": "S35",
+  "on": "2026-04-16",
+  "from": "Het Zeepatelier <info@hetzeepatelier.example>",
+  "title": "Lasku tilauksesta KG-1178-848",
+  "body": "Hei Kim,\n\nTässä on Het Zeepatelierin lasku tilauksestasi. Laskun viitenumero auttaa yhdistämään laskun oikeaan tilaukseen.\n\nLaskun numero: INVFC1945\nViite: KG-1178-848\nTuote: Akvarellimaalit\nLaskun kokonaissumma: 189,95 €\n\nJos sinulla on kysyttävää laskusta tai tilauksesta, ota yhteyttä asiakaspalveluumme.\n\nYstävällisin terveisin,\nHet Zeepatelier"
+ },
+ {
+  "id": 88,
+  "lang": "cs",
+  "order": "S36",
+  "on": "2026-04-18",
+  "from": "Saaren Kello <info@saarenkello.example>",
+  "title": "Potvrzení objednávky",
+  "body": "Dobrý den, Kim,\n\nDěkujeme za váš nákup. Vaše objednávka z internetového obchodu Saaren Kello byla potvrzena.\n\nProdukt: merino čepice, tmavě zelená\nČíslo objednávky: 56727\nCelková částka: 95,00 Kč\n\nPokud potřebujete s objednávkou pomoci, obraťte se na zákaznickou podporu.\n\nS pozdravem,\nSaaren Kello"
+ },
+ {
+  "id": 89,
+  "lang": "cs",
+  "order": "S36",
+  "on": "2026-04-18",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Potvrzení o platbě",
+  "body": "Dobrý den, Kim,\n\nPayPal potvrzuje, že jste zaplatili částku 95,00 Kč příjemci Saaren Kello.\n\nToto potvrzení se vztahuje k uvedené platbě. Kód transakce: —\n\nPokud potřebujete pomoc s platbou, navštivte zákaznickou podporu PayPal.\n\nS pozdravem,\nPayPal"
+ },
+ {
+  "id": 90,
+  "lang": "cs",
+  "order": "S36",
+  "on": "2026-04-20",
+  "from": "DPD <noreply@dpd.com>",
+  "title": "Informace o zásilce",
+  "body": "Dobrý den, Kim,\n\nzásilka od Saaren Kello dorazí zítra.\n\nČíslo zásilky: 01500050537667\n\nPokud potřebujete pomoci s informacemi o zásilce, obraťte se na zákaznickou podporu DPD.\n\nDěkujeme, že využíváte naše služby.\n\nS pozdravem,\nDPD"
+ },
+ {
+  "id": 91,
+  "lang": "hu",
+  "order": "S37",
+  "on": "2026-04-21",
+  "from": "Piactér <orders@piacter.example>",
+  "title": "Rendelés-visszaigazolás – Piactér",
+  "body": "Kedves Kim!\n\nKöszönjük a Piactér piacterén leadott rendelését. Ez az üzenet a rendelés visszaigazolása.\nTermék: Kávéfilter No. 4 – 200 darabos kiszerelés\nEladó: De Houten Haan\nRendelésszám: 243-6872427-1266\nVégösszeg: 165,50 Ft\n\nKérdése van a visszaigazolással kapcsolatban? Segítségért forduljon a Piactér ügyfélszolgálatához.\n\nÜdvözlettel,\nPiactér"
+ },
+ {
+  "id": 92,
+  "lang": "hu",
+  "order": "S37",
+  "on": "2026-04-21",
+  "from": "De Houten Haan <info@dehoutenhaan.example>",
+  "title": "Köszönjük a rendelését",
+  "body": "Kedves Kim!\n\nKöszönjük, hogy a Piactéren a De Houten Haan termékét rendelte meg. Örömmel visszaigazoljuk a megrendelését.\nTermék: 4-es kávéfilter, 200 darabos csomag\nÁr: 165,50 Ft\n\nEzt az üzenetet a megrendelésével kapcsolatos tájékoztatásként küldjük. Ha segítségre van szüksége, forduljon a De Houten Haan ügyfélszolgálatához.\n\nÜdvözlettel,\nDe Houten Haan"
+ },
+ {
+  "id": 93,
+  "lang": "tr",
+  "order": "S38",
+  "on": "2026-04-24",
+  "from": "Hračky Sova <info@hrakysova.example>",
+  "title": "Sipariş onayınız – Hračky Sova",
+  "body": "Merhaba Kim,\n\nHračky Sova web mağazamızdan verdiğiniz sipariş için teşekkür ederiz. Sipariş onayınız aşağıdadır.\nÜrün: 12 adet balmumu mum\nSipariş numarası: 32858\nToplam: 193,50 TL\n\nBu e-posta sipariş bilgilerinizi gözden geçirmeniz için gönderilmiştir. Siparişinizle ilgili yardıma ihtiyacınız olursa Hračky Sova ile iletişime geçebilirsiniz.\n\nİyi günler,\nHračky Sova"
+ },
+ {
+  "id": 94,
+  "lang": "tr",
+  "order": "S38",
+  "on": "2026-04-24",
+  "from": "Mollie <no-reply@mollie.com>",
+  "title": "Betaling bij Hračky Sova geslaagd",
+  "body": "Merhaba Kim,\n\nHračky Sova'dan yaptığınız 193,50 TL tutarındaki satın alma veya ödeme başarıyla gerçekleşti.\nİşlem referansı: 32858\n\nBu mesaj, işleminizin durumunu bildirmek amacıyla gönderilmiştir. Satın alma veya ödemenizle ilgili yardıma ihtiyacınız varsa Mollie destek ekibiyle iletişime geçebilirsiniz.\n\nSaygılarımızla,\nMollie"
+ },
+ {
+  "id": 95,
+  "lang": "nl",
+  "order": "S39",
+  "on": "2026-04-27",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Bevestiging van je bestelling bij Kauppahalli",
+  "body": "Hallo Kim,\n\nBedankt voor je bestelling via Kauppahalli. Hieronder vind je de bevestiging van je marketplacebestelling.\nProduct: Vogelvoederhuisje met dak\nVerkocht door: Loja do Mar\nBestelnummer: 949-4903282-4960\nTotaal: € 83,95\n\nDit bericht bevat de gegevens van je bestelling. Heb je hulp nodig met deze bevestiging? Neem dan contact op met de klantenservice van Kauppahalli.\n\nMet vriendelijke groet,\nKauppahalli"
+ },
+ {
+  "id": 96,
+  "lang": "nl",
+  "order": "S39",
+  "on": "2026-04-28",
+  "from": "Loja do Mar <info@lojadomar.example>",
+  "title": "Uw product is verzonden",
+  "body": "Kim,\n\nLoja do Mar laat u weten dat uw product is verzonden. Deze verzending hoort bij uw marktplaatsbestelling met nummer 949-4903282-4960. Dit is een automatische update van de verkoper.\n\nHulp nodig? We helpen u graag.\n\nMet vriendelijke groet,\nLoja do Mar"
+ },
+ {
+  "id": 97,
+  "lang": "nl",
+  "order": "S39",
+  "on": "2026-04-30",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Uw product is bezorgd",
+  "body": "Kim,\n\nDe marktplaats meldt dat het product uit uw orderbevestiging vandaag, 30 april 2026, is bezorgd. Dit is een automatische bezorgmelding van Kauppahalli.\n\nHulp nodig? We helpen u graag.\n\nMet vriendelijke groet,\nKauppahalli"
+ },
+ {
+  "id": 98,
+  "lang": "en",
+  "order": "S40",
+  "on": "2026-04-30",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Order confirmation: Wooden Chess Set",
+  "body": "Hello Kim,\n\nYour marketplace order is confirmed. The product is listed as “Wooden Chess Set” and is sold by Tisza Szerszám. Your order number is 0194033746, and the total is $57.99 USD.\n\nNeed help? We’re here to help.\n\nRegards,\nÇarşı Merkezi"
+ },
+ {
+  "id": 99,
+  "lang": "en",
+  "order": "S40",
+  "on": "2026-04-30",
+  "from": "Tisza Szerszám <info@tiszaszerszm.example>",
+  "title": "Seller confirmation for order 0194033746",
+  "body": "Hello Kim,\n\nTisza Szerszám confirms your wooden chess set order with Çarşı Merkezi. The order number is 0194033746. This is an automatic confirmation from the seller.\n\nNeed help? We’re here to help.\n\nRegards,\nTisza Szerszám"
+ },
+ {
+  "id": 100,
+  "lang": "en",
+  "order": "S40",
+  "on": "2026-05-01",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Your order is out for delivery",
+  "body": "Hello Kim,\n\nThe marketplace reports that order 0194033746 is out for delivery today, May 1, 2026. This is an automatic delivery update from Çarşı Merkezi.\n\nNeed help? We’re here to help.\n\nRegards,\nÇarşı Merkezi"
+ },
+ {
+  "id": 101,
+  "lang": "da",
+  "order": "L1a",
+  "on": "2026-05-10",
+  "from": "Torvet Online <orders@torvetonline.example>",
+  "title": "Bekræftelse på ordre 134-1222087-0150",
+  "body": "Hej Kim,\n\nTak for din bestilling hos Torvet Online. Dette er en bekræftelse på din markedspladsordre. Produkt: hundesele, størrelse M, rød. Varen sælges af Fuglsang Bolig. Ordrenummer: 134-1222087-0150. Samlet beløb: 95,95 DKK.\n\nHar du brug for hjælp til ordren, er du velkommen til at kontakte os.\n\nVenlig hilsen\nTorvet Online"
+ },
+ {
+  "id": 102,
+  "lang": "da",
+  "order": "L1b",
+  "on": "2026-05-10",
+  "from": "Tisza Szerszám <info@tiszaszerszm.example>",
+  "title": "Din ordre BE6942 er bekræftet",
+  "body": "Hej Kim,\n\nTak fordi du handlede på tiszaszerszm.example. Vi bekræfter hermed din bestilling på vores hjemmeside. Produkt: hundesele, størrelse M, rød. Ordrenummer: BE6942. Samlet beløb: 95,95 DKK.\n\nHar du spørgsmål eller brug for hjælp til din ordre, er du velkommen til at kontakte os.\n\nMed venlig hilsen\nTisza Szerszám"
+ },
+ {
+  "id": 103,
+  "lang": "pt",
+  "order": "L2a",
+  "on": "2026-05-12",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Confirmação da encomenda 194-5237355-0248",
+  "body": "Olá, Kim,\n\nA sua encomenda no marketplace da Çarşı Merkezi está confirmada. Produto: frigideira de ferro fundido, 28 cm. Vendido por Saaren Kello. Número da encomenda: 194-5237355-0248. Total: 233,00 €.\n\nSe precisar de ajuda com esta encomenda, estamos disponíveis para ajudar. Obrigado por escolher a Çarşı Merkezi.\n\nCom os melhores cumprimentos,\nÇarşı Merkezi"
+ },
+ {
+  "id": 104,
+  "lang": "pt",
+  "order": "L2b",
+  "on": "2026-05-12",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Encomenda confirmada: 727-0341586-7151",
+  "body": "Olá, Kim,\n\nConfirmamos a sua encomenda no marketplace da Çarşı Merkezi. O artigo encomendado é uma frigideira de ferro fundido, 28 cm, vendida por Saaren Kello. Referência da encomenda: 727-0341586-7151. O valor total é 233,00 €.\n\nCaso necessite de ajuda relativamente à encomenda, pode contactar-nos. Agradecemos a sua preferência.\n\nAtenciosamente,\nÇarşı Merkezi"
+ },
+ {
+  "id": 105,
+  "lang": "fi",
+  "order": "L3a",
+  "on": "2026-05-14",
+  "from": "Mavi Kapı <info@mavikap.example>",
+  "title": "Tilauksesi EC7364 vahvistus",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi Mavi Kapı -verkkokaupassa osoitteessa mavikap.example. Vahvistamme tilauksesi. Tuote: joogamatto, 6 mm, violetti. Tilausnumero: EC7364. Yhteensä: 206,50 €.\n\nJos tarvitset apua tilaukseen liittyen, voit ottaa meihin yhteyttä. Tämä viesti on tilausvahvistuksesi.\n\nYstävällisin terveisin\nMavi Kapı"
+ },
+ {
+  "id": 106,
+  "lang": "fi",
+  "order": "L3b",
+  "on": "2026-05-15",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Megrősítettük a 685-1052264-6305 rendelést",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi Kauppahallin markkinapaikalla. Tilauksesi 685-1052264-6305 on vahvistettu. Tuote on yoga mat 6 mm, purple, ja sen myyjä on Mavi Kapı. Tilauksen kokonaissumma on 206,50 €.\n\nJos tarvitset apua tilaukseesi liittyen, ota yhteyttä Kauppahalliin.\n\nYstävällisin terveisin,\nKauppahalli"
+ },
+ {
+  "id": 107,
+  "lang": "cs",
+  "order": "L4a",
+  "on": "2026-05-16",
+  "from": "Oak Lantern <info@oaklantern.example>",
+  "title": "Potvrzení objednávky LA8735",
+  "body": "Dobrý den, Kim,\n\nDěkujeme za objednávku v internetovém obchodě Oak Lantern. Objednávka LA8735 byla potvrzena. Objednaný produkt: LED desk lamp, dimmable. Celková částka objednávky je 64,50 Kč.\n\nPotřebujete-li pomoc s objednávkou, obraťte se na Oak Lantern.\n\nS pozdravem,\nOak Lantern"
+ },
+ {
+  "id": 108,
+  "lang": "cs",
+  "order": "L4b",
+  "on": "2026-05-16",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Potvrzení o platbě",
+  "body": "Dobrý den, Kim,\n\nToto je potvrzení o platbě přes PayPal. Majitel účtu zaplatil 64,50 Kč příjemci Fuglsang Bolig. Platba je zaznamenána jako uskutečněná.\n\nPokud potřebujete pomoc s touto platbou, obraťte se na podporu PayPal.\n\nS pozdravem,\nPayPal"
+ },
+ {
+  "id": 109,
+  "lang": "hu",
+  "order": "L5a",
+  "on": "2026-05-18",
+  "from": "Zöld Kosár <info@zldkosr.example>",
+  "title": "Visszaigazolás a JD8123 rendelésről",
+  "body": "Kedves Kim!\n\nKöszönjük a Zöld Kosár webáruházában leadott rendelését. A JD8123 számú rendelést visszaigazoltuk. A rendelt termék: autós telefontartó. A rendelés teljes összege 134,50 Ft.\n\nHa segítségre van szüksége a rendeléssel kapcsolatban, forduljon a Zöld Kosárhoz.\n\nÜdvözlettel,\nZöld Kosár"
+ },
+ {
+  "id": 110,
+  "lang": "hu",
+  "order": "L5b",
+  "on": "2026-05-18",
+  "from": "Zöld Kosár <info@zldkosr.example>",
+  "title": "Visszaigazolás a 28419 rendelésről",
+  "body": "Kedves Kim!\n\nKöszönjük, hogy a Zöld Kosár webáruházát választotta. A 28419 számú rendelést visszaigazoltuk. A rendelés tartalma: autós telefontartó. A fizetendő teljes összeg 134,50 Ft.\n\nHa kérdése van, vagy segítségre van szüksége a rendeléssel kapcsolatban, forduljon a Zöld Kosárhoz.\n\nÜdvözlettel,\nZöld Kosár"
+ },
+ {
+  "id": 111,
+  "lang": "tr",
+  "order": "L6a",
+  "on": "2026-05-20",
+  "from": "Feira Viva <orders@feiraviva.example>",
+  "title": "Siparişiniz onaylandı | 265-3644822-2825",
+  "body": "Merhaba Kim,\n\nFeira Viva üzerinden verdiğiniz sipariş onaylandı. Bilgileri aşağıda bulabilirsiniz:\nÜrün: bird feeder with roof\nSatıcı: Klit & Kyst\nSipariş numarası: 265-3644822-2825\nToplam: 58,50 TL\n\nYardıma mı ihtiyacınız var? Siparişinizle ilgili destek için bizimle iletişime geçebilirsiniz.\n\nSevgiler,\nFeira Viva\norders@feiraviva.example"
+ },
+ {
+  "id": 112,
+  "lang": "tr",
+  "order": "L6b",
+  "on": "2026-05-20",
+  "from": "Mavi Kapı <info@mavikap.example>",
+  "title": "Mavi Kapı sipariş onayı | KC6018",
+  "body": "Merhaba Kim,\n\nMavi Kapı web sitemiz mavikap.example üzerinden verdiğiniz siparişi onaylıyoruz. Sipariş ayrıntılarınız:\nÜrün: bird feeder with roof\nSipariş numarası: KC6018\nToplam tutar: 58,50 TL\n\nBu mesaj sipariş onayınızdır. Yardıma ihtiyaç duyarsanız bizimle iletişime geçebilirsiniz.\n\nİyi günler,\nMavi Kapı\ninfo@mavikap.example"
+ },
+ {
+  "id": 113,
+  "lang": "nl",
+  "order": "L7a",
+  "on": "2026-05-22",
+  "from": "Koopjesplein <orders@koopjesplein.example>",
+  "title": "Bevestiging van uw bestelling | 579-0268327-1308",
+  "body": "Hallo Kim,\n\nUw bestelling via Koopjesplein is bevestigd. Hieronder staan de gegevens:\nProduct: merino hat, dark green\nVerkoper: Dům U Lípy\nBestelnummer: 579-0268327-1308\nTotaal: € 95,99\n\nHeeft u hulp nodig met deze bestelling? Neem dan gerust contact met ons op.\n\nMet vriendelijke groet,\nKoopjesplein\norders@koopjesplein.example"
+ },
+ {
+  "id": 114,
+  "lang": "nl",
+  "order": "L7b",
+  "on": "2026-05-22",
+  "from": "Koopjesplein <orders@koopjesplein.example>",
+  "title": "Uw bestelling is bevestigd | 464-6143574-2854",
+  "body": "Goedendag Kim,\n\nBedankt voor uw bestelling op Koopjesplein. De bestelling is bevestigd; u vindt de details hieronder:\nProduct: merino hat, dark green\nVerkoper: Dům U Lípy\nBestelnummer: 464-6143574-2854\nTotaalbedrag: € 95,99\n\nVragen of hulp nodig? Neem gerust contact met ons op.\n\nHartelijke groet,\nKoopjesplein\norders@koopjesplein.example"
+ },
+ {
+  "id": 115,
+  "lang": "en",
+  "order": "L8a",
+  "on": "2026-05-24",
+  "from": "Anadolu Ev <info@anadoluev.example>",
+  "title": "Your Anadolu Ev order is confirmed | MK8256",
+  "body": "Hello Kim,\n\nYour order on our website, anadoluev.example, is confirmed. Here are the order details:\nProduct: wool blanket 130 x 170 cm\nOrder number: MK8256\nTotal: US$ 202.50\n\nNeed help with your order? Please get in touch with us for assistance.\n\nBest,\nAnadolu Ev\ninfo@anadoluev.example"
+ },
+ {
+  "id": 116,
+  "lang": "en",
+  "order": "L8b",
+  "on": "2026-05-25",
+  "from": "Tržnice Plus <orders@trznice-plus.example>",
+  "title": "Your order 818-6042294-3955 is confirmed",
+  "body": "Hello, Kim,\n\nYour marketplace order is confirmed. The order includes a wool blanket 130 x 170 cm, sold by Anadolu Ev. The total is USD 202.50.\n\nIf you need help with this order, please contact us.\n\nThank you for shopping with Tržnice Plus.\n\nTržnice Plus"
+ },
+ {
+  "id": 117,
+  "lang": "da",
+  "order": "L9a",
+  "on": "2026-05-26",
+  "from": "Kobberkedlen <info@kobberkedlen.example>",
+  "title": "Ordrebekræftelse – HA2064",
+  "body": "Hej Kim,\n\nTak for din bestilling i Kobberkedlens webshop. Vi bekræfter hermed ordre HA2064 på et brunt læderbælte, 95 cm. Det samlede beløb er 86,00 DKK.\n\nHar du brug for hjælp, er du velkommen til at kontakte os.\n\nTak, fordi du handler hos Kobberkedlen.\n\nVenlig hilsen\nKobberkedlen"
+ },
+ {
+  "id": 118,
+  "lang": "da",
+  "order": "L9b",
+  "on": "2026-05-26",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Kvittering for din betaling",
+  "body": "Hej Kim,\n\nHer er din PayPal-kvittering. Der er betalt 86,00 DKK til Klit & Kyst.\n\nHvis du har brug for hjælp til betalingen, kan du kontakte PayPal.\n\nTak, fordi du bruger PayPal.\n\nVenlig hilsen\nPayPal"
+ },
+ {
+  "id": 119,
+  "lang": "pt",
+  "order": "L10a",
+  "on": "2026-05-28",
+  "from": "Deniz Kitap <info@denizkitap.example>",
+  "title": "Confirmação da encomenda ME9011",
+  "body": "Olá, Kim,\n\nA sua encomenda ME9011 na loja online da Deniz Kitap está confirmada. O artigo encomendado é uma mangueira de jardim de 25 m. O total da encomenda é 172,50 EUR.\n\nSe precisar de ajuda, estamos disponíveis para ajudar.\n\nAgradecemos a sua preferência.\n\nCom os melhores cumprimentos,\nDeniz Kitap"
+ },
+ {
+  "id": 120,
+  "lang": "pt",
+  "order": "L10b",
+  "on": "2026-05-28",
+  "from": "Deniz Kitap <info@denizkitap.example>",
+  "title": "A sua encomenda 08399 foi confirmada",
+  "body": "Olá, Kim,\n\nConfirmamos a sua encomenda 08399 na loja online da Deniz Kitap. A encomenda inclui uma mangueira de jardim de 25 m, pelo total de 172,50 EUR.\n\nPrecisa de ajuda? Estamos aqui para ajudar. Consulte esta mensagem para encontrar os detalhes da sua encomenda.\n\nObrigado por escolher a Deniz Kitap.\n\nCom os melhores cumprimentos,\nDeniz Kitap"
+ },
+ {
+  "id": 121,
+  "lang": "fi",
+  "order": "L11a",
+  "on": "2026-05-30",
+  "from": "Kauppahalli <orders@kauppahalli.example>",
+  "title": "Tilausvahvistus – Kauppahalli",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi Kauppahallin markkinapaikalla. Vahvistamme tällä viestillä tilauksesi.\n\nTuote: pölynimuripussit, 10 kappaletta\nMyyjä: Loja do Mar\nTilausnumero: 504-4224195-7855\nTilauksen kokonaissumma: 10,99 €\n\nJos tarvitset apua tähän tilaukseen liittyen, ota yhteyttä asiakaspalveluun. Tämä viesti sisältää tilauksesi vahvistustiedot.\n\nYstävällisin terveisin,\nKauppahalli\nAsiakaspalvelu"
+ },
+ {
+  "id": 122,
+  "lang": "fi",
+  "order": "L11b",
+  "on": "2026-05-30",
+  "from": "Anadolu Ev <info@anadoluev.example>",
+  "title": "Tilaus vahvistettu – Anadolu Ev",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi Anadolu Ev -verkkokaupassa. Vahvistamme tällä viestillä anadoluev.example-verkkosivustolla tekemäsi tilauksen.\n\nTuote: pölynimuripussit, 10 kappaletta\nTilausnumero: EF7765\nTilauksen kokonaissumma: 10,99 €\n\nJos haluat apua tilaukseesi liittyen, ota yhteyttä asiakaspalveluumme. Tämä vahvistus sisältää tilauksesi keskeiset tiedot.\n\nYstävällisin terveisin,\nAnadolu Ev\nAsiakaspalvelu"
+ },
+ {
+  "id": 123,
+  "lang": "cs",
+  "order": "L12a",
+  "on": "2026-06-01",
+  "from": "Cartwheel Market <orders@cartwheelmarket.example>",
+  "title": "Potvrzení objednávky – Cartwheel Market",
+  "body": "Dobrý den, Kim,\n\nDěkujeme za objednávku na tržišti Cartwheel Market. Tímto potvrzujeme její přijetí.\n\nPoložka objednávky: nerezová láhev na vodu, 750 ml\nProdejce: Malý Dílna\nČíslo objednávky: 229-7147479-3366\nCelková částka: 112,50 Kč\n\nPotřebujete pomoc s objednávkou? Obraťte se na zákaznickou podporu. Tato zpráva slouží jako potvrzení uvedené objednávky.\n\nS pozdravem,\nCartwheel Market\nZákaznická podpora"
+ },
+ {
+  "id": 124,
+  "lang": "cs",
+  "order": "L12b",
+  "on": "2026-06-01",
+  "from": "Cartwheel Market <orders@cartwheelmarket.example>",
+  "title": "Vaše objednávka je potvrzena",
+  "body": "Dobrý den, Kim,\n\nVaše objednávka na tržišti Cartwheel Market je potvrzena. Níže najdete její údaje.\n\nProdukt: nerezová láhev na vodu, 750 ml\nProdejce: Malý Dílna\nČíslo objednávky: 962-3748037-4992\nCelkem: 112,50 Kč\n\nPokud potřebujete s objednávkou pomoci, obraťte se na zákaznickou podporu. Děkujeme, že jste si vybrali Cartwheel Market.\n\nS pozdravem,\nCartwheel Market\nZákaznická podpora"
+ },
+ {
+  "id": 125,
+  "lang": "hu",
+  "order": "L13a",
+  "on": "2026-06-03",
+  "from": "De Houten Haan <info@dehoutenhaan.example>",
+  "title": "Megrendelés-visszaigazolás – De Houten Haan",
+  "body": "Kedves Kim!\n\nKöszönjük a rendelésedet a De Houten Haan webáruházában. Visszaigazoljuk a dehoutenhaan.example weboldalon leadott rendelésedet.\n\nTermék: méhviaszgyertyák, 12 darab\nRendelésszám: KA6095\nVégösszeg: 128,99 Ft\n\nHa segítségre van szükséged a rendeléssel kapcsolatban, fordulj ügyfélszolgálatunkhoz. Ez az üzenet a rendelés visszaigazolása.\n\nÜdvözlettel,\nDe Houten Haan\nÜgyfélszolgálat"
+ },
+ {
+  "id": 126,
+  "lang": "hu",
+  "order": "L13b",
+  "on": "2026-06-04",
+  "from": "Piactér <orders@piacter.example>",
+  "title": "Rendelés-visszaigazolás – 943-9979885-4348",
+  "body": "Kedves Kim!\n\nKöszönjük a Piactéren leadott rendelését. A rendelés adatai: méhviaszgyertyák, 12 darab; eladó: De Houten Haan. Rendelésszám: 943-9979885-4348. A rendelés végösszege 128,99 Ft.\n\nHa kérdése van a rendeléssel kapcsolatban, kérjen segítséget ügyfélszolgálatunktól.\n\nÜdvözlettel,\nA Piactér csapata"
+ },
+ {
+  "id": 127,
+  "lang": "tr",
+  "order": "L14a",
+  "on": "2026-06-05",
+  "from": "Verde Horta <info@verdehorta.example>",
+  "title": "Sipariş onayınız – GA2263",
+  "body": "Merhaba Kim,\n\nVerde Horta web mağazamızdan verdiğiniz siparişi onaylıyoruz. Siparişiniz: sulu boya, 24 renk. Sipariş numaranız GA2263; toplam tutar 232,95 TL.\n\nSiparişinizle ilgili sorularınız varsa yardım için bize ulaşabilirsiniz. Size yardımcı olmaktan memnuniyet duyarız.\n\nTeşekkürler,\nVerde Horta"
+ },
+ {
+  "id": 128,
+  "lang": "tr",
+  "order": "L14b",
+  "on": "2026-06-05",
+  "from": "PayPal <service@paypal.com>",
+  "title": "PayPal ödeme makbuzu",
+  "body": "Merhaba Kim,\n\nPayPal ödemeniz için makbuzunuz aşağıdadır. Loja do Mar'a 232,95 TL ödeme yaptınız.\n\nİşlem kodu: [işlem kodu]\n\nBu makbuzla ilgili yardıma ihtiyacınız varsa PayPal destek ekibinden yardım alabilirsiniz.\n\nSaygılarımızla,\nPayPal"
+ },
+ {
+  "id": 129,
+  "lang": "nl",
+  "order": "L15a",
+  "on": "2026-06-07",
+  "from": "Het Zeepatelier <info@hetzeepatelier.example>",
+  "title": "Bevestiging van uw bestelling – KM6985",
+  "body": "Hallo Kim,\n\nBedankt voor uw bestelling in de webshop van Het Zeepatelier. We bevestigen uw bestelling van de fietsverlichtingsset, voor- en achterlicht. Uw bestelnummer is KM6985. Het totaalbedrag is € 49,50.\n\nHeeft u een vraag over uw bestelling? Neem dan contact op met onze klantenservice; we helpen u graag.\n\nMet vriendelijke groet,\nHet Zeepatelier"
+ },
+ {
+  "id": 130,
+  "lang": "nl",
+  "order": "L15b",
+  "on": "2026-06-07",
+  "from": "Het Zeepatelier <info@hetzeepatelier.example>",
+  "title": "Uw bestelling is bevestigd",
+  "body": "Beste Kim,\n\nUw bestelling bij de webshop van Het Zeepatelier is bevestigd. U bestelde de fietsverlichtingsset, voor- en achterlicht. Bestelnummer: 97982. Totaal: € 49,50.\n\nWe helpen u graag als u vragen heeft over deze bestelling. Neem daarvoor contact op met onze klantenservice.\n\nHartelijke groet,\nHet Zeepatelier"
+ },
+ {
+  "id": 131,
+  "lang": "en",
+  "order": "L16a",
+  "on": "2026-06-09",
+  "from": "Tržnice Plus <orders@trznice-plus.example>",
+  "title": "Order confirmation: 408-6851601-5494",
+  "body": "Hi Kim,\n\nThanks for shopping with Tržnice Plus. Your marketplace order is confirmed.\n\nItem: kids raincoat size 116\nSold by: Casa Pinheiro\nOrder: 408-6851601-5494\nTotal: 141.99 USD\n\nNeed help? Please contact customer support for assistance with this order.\n\nRegards,\nTržnice Plus"
+ },
+ {
+  "id": 132,
+  "lang": "en",
+  "order": "L16b",
+  "on": "2026-06-09",
+  "from": "De Houten Haan <info@dehoutenhaan.example>",
+  "title": "Your order GJ7041 is confirmed",
+  "body": "Hello Kim,\n\nYour order placed on dehoutenhaan.example is confirmed. Here are the order details:\n\nProduct: kids raincoat size 116\nOrder: GJ7041\nTotal: 141.99 USD\n\nPlease keep this message for your records. If you need help, contact customer support.\n\nKind regards,\nDe Houten Haan"
+ },
+ {
+  "id": 133,
+  "lang": "da",
+  "order": "L17a",
+  "on": "2026-06-11",
+  "from": "Torvet Online <orders@torvetonline.example>",
+  "title": "Ordrebekræftelse: 282-1929457-7922",
+  "body": "Hej Kim,\n\nTak for din bestilling hos Torvet Online. Din ordre på markedspladsen er bekræftet.\n\nVare: travel pillow, grey\nSolgt af: Kék Madár Bolt\nOrdre: 282-1929457-7922\nI alt: 192,95 DKK\n\nHar du brug for hjælp, kan du kontakte kundeservice.\n\nVenlig hilsen\nTorvet Online"
+ },
+ {
+  "id": 134,
+  "lang": "da",
+  "order": "L17b",
+  "on": "2026-06-11",
+  "from": "Torvet Online <orders@torvetonline.example>",
+  "title": "Din ordre 577-4667142-6670 er bekræftet",
+  "body": "Hej Kim,\n\nVi bekræfter din ordre på Torvet Online. Her er oplysningerne om dit køb på markedspladsen:\n\nProdukt: travel pillow, grey\nSælger: Kék Madár Bolt\nOrdrenummer: 577-4667142-6670\nTotal: 192,95 DKK\n\nHvis du har brug for hjælp, bedes du kontakte kundeservice.\n\nMed venlig hilsen\nTorvet Online"
+ },
+ {
+  "id": 135,
+  "lang": "pt",
+  "order": "L18a",
+  "on": "2026-06-13",
+  "from": "Fietserij Bos <info@fietserijbos.example>",
+  "title": "Confirmação da encomenda LB9724",
+  "body": "Olá, Kim,\n\nA sua encomenda feita em fietserijbos.example está confirmada. Consulte os detalhes abaixo:\n\nProduto: linen tablecloth 140 x 220 cm\nEncomenda: LB9724\nTotal: 173,95 €\n\nSe precisar de ajuda, contacte o apoio ao cliente. Esta mensagem confirma os dados da sua encomenda.\n\nCom os melhores cumprimentos,\nFietserij Bos"
+ },
+ {
+  "id": 136,
+  "lang": "pt",
+  "order": "L18b",
+  "on": "2026-06-14",
+  "from": "Çarşı Merkezi <orders@carsimerkezi.example>",
+  "title": "Confirmação do pedido 532-3905948-4188",
+  "body": "Olá, Kim,\n\nConfirmamos o seu pedido no nosso marketplace. O artigo «toalha de mesa de linho 140 x 220 cm» foi vendido por Fietserij Bos. O número do pedido é 532-3905948-4188 e o total é 173,95 €.\n\nSe precisar de ajuda com o pedido, responda a este email.\n\nCom os melhores cumprimentos,\nÇarşı Merkezi"
+ },
+ {
+  "id": 137,
+  "lang": "fi",
+  "order": "L19a",
+  "on": "2026-06-15",
+  "from": "Pohjola Varuste <info@pohjolavaruste.example>",
+  "title": "Tilausvahvistus JL6012",
+  "body": "Hei Kim,\n\nKiitos tilauksestasi Pohjola Varusteen verkkokaupassa. Tilausvahvistuksesi koskee tuotetta ”puinen shakkipeli”. Tilausnumero on JL6012, ja tilauksen kokonaissumma on 218,99 €.\n\nJos tarvitset apua tilaukseesi liittyen, vastaa tähän sähköpostiin.\n\nYstävällisin terveisin,\nPohjola Varuste"
+ },
+ {
+  "id": 138,
+  "lang": "fi",
+  "order": "L19b",
+  "on": "2026-06-15",
+  "from": "PayPal <service@paypal.com>",
+  "title": "PayPal-maksukuitti",
+  "body": "Hei Kim,\n\nTämä on PayPal-kuitti maksusta. Tilin haltija maksoi 218,99 € Casa Pinheirolle. Maksuun liittyy tapahtumakoodi.\n\nJos tarvitset apua tähän maksuun liittyen, vastaa tähän sähköpostiin.\n\nYstävällisin terveisin,\nPayPal"
+ },
+ {
+  "id": 139,
+  "lang": "cs",
+  "order": "L20a",
+  "on": "2026-06-17",
+  "from": "Bluebird Outfitters <info@bluebirdoutfitters.example>",
+  "title": "Objednávka CB1831 potvrzena",
+  "body": "Dobrý den, Kim,\n\nDěkujeme za objednávku v internetovém obchodě Bluebird Outfitters. Potvrzujeme objednávku produktu „kávové filtry č. 4, 200 kusů“. Číslo objednávky je CB1831 a celková částka činí 54,50 Kč.\n\nPokud potřebujete s objednávkou pomoci, odpovězte na tento e-mail.\n\nS pozdravem,\nBluebird Outfitters"
+ },
+ {
+  "id": 140,
+  "lang": "cs",
+  "order": "L20b",
+  "on": "2026-06-17",
+  "from": "Bluebird Outfitters <info@bluebirdoutfitters.example>",
+  "title": "Potvrzení objednávky 10760",
+  "body": "Dobrý den, Kim,\n\nDěkujeme za objednávku v internetovém obchodě Bluebird Outfitters. Potvrzujeme objednávku produktu „kávové filtry č. 4, 200 kusů“. Číslo objednávky je 10760 a celková částka činí 54,50 Kč.\n\nPokud potřebujete s objednávkou pomoci, odpovězte na tento e-mail.\n\nS pozdravem,\nBluebird Outfitters"
+ },
+ {
+  "id": 141,
+  "lang": "hu",
+  "order": "L21a",
+  "on": "2026-06-19",
+  "from": "Piactér <orders@piacter.example>",
+  "title": "Rendelés visszaigazolása – 303-4020600-3140",
+  "body": "Szia Kim!\n\nMegerősítjük a Piactéren leadott rendelésedet. A rendelés terméke: piros, M-es kutyahám. Az eladó: Metsäpuoti.\n\nRendelésszám: 303-4020600-3140\nVégösszeg: 181,50 HUF\n\nHa segítségre van szükséged, fordulj ügyfélszolgálatunkhoz.\n\nÜdvözlettel,\nPiactér"
+ },
+ {
+  "id": 142,
+  "lang": "hu",
+  "order": "L21b",
+  "on": "2026-06-19",
+  "from": "Fietserij Bos <info@fietserijbos.example>",
+  "title": "Bestelling bevestigd – CD0184",
+  "body": "Szia Kim!\n\nKöszönjük a fietserijbos.example weboldalon leadott rendelésedet. Visszaigazoljuk a piros, M-es kutyahámra vonatkozó rendelést.\n\nRendelésszám: CD0184\nVégösszeg: 181,50 HUF\n\nHa kérdésed van vagy segítségre van szükséged, fordulj hozzánk bizalommal.\n\nÜdvözlettel,\nFietserij Bos"
+ },
+ {
+  "id": 143,
+  "lang": "tr",
+  "order": "L22a",
+  "on": "2026-06-21",
+  "from": "Feira Viva <orders@feiraviva.example>",
+  "title": "Sipariş onayı – 834-0375285-6350",
+  "body": "Merhaba Kim,\n\nFeira Viva üzerinden verdiğin siparişi onaylıyoruz. Siparişindeki ürün: 28 cm döküm tava. Satıcı: Tisza Szerszám.\n\nSipariş numarası: 834-0375285-6350\nToplam tutar: 188,00 TRY\n\nYardım gerekiyorsa müşteri hizmetlerimizle iletişime geçebilirsin.\n\nSevgiler,\nFeira Viva"
+ },
+ {
+  "id": 144,
+  "lang": "tr",
+  "order": "L22b",
+  "on": "2026-06-21",
+  "from": "Feira Viva <orders@feiraviva.example>",
+  "title": "Sipariş onayı – 040-4685904-9897",
+  "body": "Kim merhaba,\n\nPazar yerimizde oluşturduğun siparişin onaylandığını bildiririz. Ürün: 28 cm döküm tava. Ürünün satıcısı Tisza Szerszám.\n\nSipariş numarası: 040-4685904-9897\nToplam: 188,00 TRY\n\nSiparişinle ilgili yardıma ihtiyaç duyarsan müşteri hizmetlerimize ulaşabilirsin.\n\nSaygılarımızla,\nFeira Viva"
+ },
+ {
+  "id": 145,
+  "lang": "nl",
+  "order": "L23a",
+  "on": "2026-06-23",
+  "from": "Prairie Goods <info@prairiegoods.example>",
+  "title": "Bestelling bevestigd – LE3362",
+  "body": "Hallo Kim,\n\nJe bestelling via onze website prairiegoods.example is bevestigd. Het gaat om de paarse yogamat van 6 mm.\n\nBestelnummer: LE3362\nTotaalbedrag: 76,00 EUR\n\nHeb je hulp nodig of een vraag over je bestelling? Neem dan contact op met onze klantenservice.\n\nHartelijke groet,\nPrairie Goods"
+ },
+ {
+  "id": 146,
+  "lang": "nl",
+  "order": "L23b",
+  "on": "2026-06-24",
+  "from": "Koopjesplein <orders@koopjesplein.example>",
+  "title": "Bevestiging van je bestelling",
+  "body": "Hallo Kim,\n\nBedankt voor je bestelling bij Koopjesplein. Dit is de bevestiging van je marketplace-bestelling. Je bestelde yoga mat 6 mm, purple, verkocht door Prairie Goods. Je bestelnummer is 409-2760855-1071. Het totaalbedrag is 76,00 EUR.\n\nHeb je hulp nodig? Neem contact met ons op via orders@koopjesplein.example.\n\nMet vriendelijke groet,\nKoopjesplein"
+ },
+ {
+  "id": 147,
+  "lang": "en",
+  "order": "L24a",
+  "on": "2026-06-25",
+  "from": "Hračky Sova <info@hrakysova.example>",
+  "title": "Your webshop order is confirmed",
+  "body": "Hello Kim,\n\nThanks for shopping with Hračky Sova. This email confirms your webshop order for the LED desk lamp, dimmable. Your order number is KA5332, and the total is 61.50 USD.\n\nNeed help? Please contact us at info@hrakysova.example.\n\nBest regards,\nHračky Sova"
+ },
+ {
+  "id": 148,
+  "lang": "en",
+  "order": "L24b",
+  "on": "2026-06-25",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Your PayPal receipt",
+  "body": "Hello Kim,\n\nThis is your PayPal receipt. You paid 61.50 USD to Metsäpuoti. This message confirms the payment details shown here. Please keep this receipt for your records.\n\nIf you need help, contact PayPal at service@paypal.com.\n\nThank you for using PayPal.\n\nKind regards,\nPayPal"
+ },
+ {
+  "id": 149,
+  "lang": "da",
+  "order": "L25a",
+  "on": "2026-06-27",
+  "from": "Fuglsang Bolig <info@fuglsangbolig.example>",
+  "title": "Bekræftelse på din bestilling",
+  "body": "Hej Kim,\n\nTak for din bestilling hos Fuglsang Bolig. Din webshopbestilling på phone holder for the car er bekræftet. Ordrenummeret er DK1384, og det samlede beløb er 137,95 DKK.\n\nHar du brug for hjælp? Skriv til os på info@fuglsangbolig.example.\n\nVenlig hilsen,\nFuglsang Bolig"
+ },
+ {
+  "id": 150,
+  "lang": "da",
+  "order": "L25b",
+  "on": "2026-06-27",
+  "from": "Fuglsang Bolig <info@fuglsangbolig.example>",
+  "title": "Vi har modtaget din webshopbestilling",
+  "body": "Hej Kim,\n\nDin bestilling hos Fuglsang Bolig er bekræftet. Bestillingen gælder phone holder for the car. Du kan bruge ordrenummer 18807, hvis du har spørgsmål til bestillingen. Det samlede beløb er 137,95 DKK.\n\nHar du brug for hjælp, er du velkommen til at kontakte os på info@fuglsangbolig.example.\n\nMed venlig hilsen,\nFuglsang Bolig"
+ }
+]

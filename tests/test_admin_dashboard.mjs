@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {quiet,trackRequests} from './page-calls.mjs';
 import {base} from './head-states.mjs';
-import {NOW,empty,household} from './admin-household.mjs';
+import {NOW,empty,household,companies} from './admin-household.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The Admin page (dashboard/admin.js, flag `admin`): nothing of it without the flag; its lists at 390 and 1440, light and dark,
@@ -13,13 +13,13 @@ const {chromium}=await import('./browser.mjs');
 // screenshots. Made-up purchases only (admin-household.mjs).
 const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=process.env.SHOTS;
 const ASSET={'/brand/serif.woff2':['font/woff2','brand/fonts/source-serif-4-latin.woff2'],'/brand/sans.woff2':['font/woff2','brand/fonts/inter-latin.woff2'],'/brand/wave.webp':['image/webp','brand/wave.webp'],'/brand/avatar.png':['image/png','brand/app-icon-192.png']};
-let on=true,data=household(),fails=false;const posts=[],uploads=[],errors=[];
-const status=()=>({...base(),admin_page:on||undefined,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
-const answer=a=>{if(a.op==='page')return data;if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf',part:'2'}]},manuals:data.kept.rows.find(r=>r.id===a.id)?.items[0].name.includes('Voltaro P9')?[0]:[]};
+let on=true,data=household(),fails=false,near=[];const posts=[],uploads=[],errors=[];
+const status=()=>({...base(),admin_page:on||undefined,near,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
+const answer=a=>{if(a.op==='page')return data;if(a.op==='section')return household()[a.kind];if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf',part:'2'}]},manuals:data.kept.rows.find(r=>r.id===a.id)?.items[0].name.includes('Voltaro P9')?[0]:[]};
  if(a.op==='search')return {rows:a.text==='phone'?data.kept.rows.filter(r=>r.items[0].name.startsWith('Phone')):[],more:false};
- if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='manual')return a.wait?{done:true,manual:{url:'https://support.voltaro.example/p9.pdf',title:'Voltaro P9 user manual'}}:{looking:true};if(['off','arrived','join','apart','details','unfile'].includes(a.op))return {undo:7};if(a.op==='near')return {rows:data.all.rows.slice(0,3)};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
+ if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='manual')return a.wait?{done:true,manual:{url:'https://support.voltaro.example/p9.pdf',title:'Voltaro P9 user manual'}}:{looking:true};if(['off','arrived','join','apart','details','unfile','correct','new','same','payer'].includes(a.op))return {undo:7};if(a.op==='receipt')return a.wait?{form:{name:'Tent Fjell 2',supplier:'Kampeerhuis',total:'249.00',currency:'EUR',date:'2024-05-04',more:0}}:{looking:true};if(a.op==='shown'||a.op==='close')return {near:[]};if(a.op==='near')return {rows:data.all.rows.slice(0,3)};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
 const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fixture.invalid').pathname,send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
- if(path==='/')return send('text/html',dashboard);
+ if(path==='/')return send('text/html',dashboard.replace('__BASE__','/'));
  if(req.method==='POST'){let s='';for await(const c of req)s+=c;const p=JSON.parse(s||'{}');if(p.action==='chat_upload'){uploads.push([req.headers['x-upload'],p.args]);return send('application/json','{"id":"cf_0123456789abcdef0123"}')}if(p.action!=='admin_page')return send('application/json','{}');posts.push(p.args);
   if(fails){res.statusCode=400;return send('application/json','{"error":"Not now"}')}return send('application/json',JSON.stringify(answer(p.args)))}
  if(path==='/api/status')return send('application/json',JSON.stringify(status()));
@@ -35,28 +35,34 @@ try{
    await page.screenshot({path:`${SHOTS}/${name}-${width}-${colorScheme}.png`});if(full)await page.setViewportSize({width,height:phone?844:900})};
   const press=l=>phone?l.tap():l.click(),
     // a row drawn again while the page scrolls to it: once more, on the new one
-    toView=async(l,left=5)=>{try{await l.scrollIntoViewIfNeeded()}catch(e){if(!left||!/not attached/.test(e.message))throw e;await toView(l,left-1)}},line=(kind,name)=>page.locator(`[data-pu^="${kind}:"]`,{hasText:name}),open=async()=>{await page.goto('about:blank');await page.goto(url+'#admin');await page.locator('.pu').first().waitFor()};
+    toView=async(l,left=5)=>{try{await l.scrollIntoViewIfNeeded()}catch(e){if(!left||!/not attached/.test(e.message))throw e;await toView(l,left-1)}},line=(kind,name)=>page.locator(`[data-pu^="${kind}:"]`,{hasText:name}),open=async()=>{await page.goto('about:blank');await page.goto(url+'#admin');await page.locator('.pu').first().waitFor()},
+    tab=async id=>{const b=page.locator(`[data-pu-tab="${id}"]`);if(await b.getAttribute('aria-selected')!=='true'){await press(b);await page.locator(`[data-pu-tab="${id}"][aria-selected="true"]`).waitFor()}},tabs=()=>page.locator('[data-pu-tab]').evaluateAll(l=>l.map(b=>b.innerText.replace(/\s+/g,' ').trim()));
   // without the flag: no tab, and nothing asked, by its link either
   on=false;posts.length=0;await page.goto(url+'#admin');await page.locator('nav [data-tab="routines"]').waitFor({state:'attached'});await quiet(page);
   assert.equal(await page.locator('#tab-admin').getAttribute('hidden'),'');assert.equal(posts.length,0);assert.ok(await page.locator('#admin').isHidden());
   on=true;data=household();await open();
   assert.equal(await page.locator('#page-head .page-title').innerText(),'Admin');assert.equal(await page.title(),'The Machine · Admin');assert.equal(await page.locator('#tab-admin .nl').textContent(),'Admin');
-  assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 4','Can be returned 3','Under warranty 5','Subscriptions and contracts 6 About €1,403 and $144 a year','Vouchers, inspections and certificates 3','All purchases']);
+  assert.deepEqual(await tabs(),['On its way 4','Returns and warranty 8','Subscriptions 6','Vouchers 3','All']);assert.equal(new URL(page.url()).hash,'#admin/way');
+  // a tab is a step: Back goes to the one before, the last one is there again next time, and none is cut off
+  await tab('subs');assert.equal(new URL(page.url()).hash,'#admin/subs');await tab('all');await page.goBack();await line('subs','Notely').waitFor();assert.equal(new URL(page.url()).hash,'#admin/subs');await open();await line('subs','Notely').waitFor();
+  await page.goto('about:blank');await page.goto(url+'#admin/docs');await line('docs','Boiler').waitFor();
+  const wide=await page.evaluate(()=>{const row=document.querySelector('.pu .sub-tabs');for(const b of row.children)b.firstChild.textContent+=' und Bescheinigungen';const r=[...row.children].map(b=>b.getBoundingClientRect());return r.every(b=>b.left>=0&&b.right<=innerWidth)&&document.documentElement.scrollWidth<=innerWidth});assert.ok(wide,'every tab in view, in long languages too');await open();
   // each line says one thing, one value
   const says=async(kind,name)=>(await line(kind,name).first().innerText()).replace(/·/g,'').replace(/\s+/g,' ').trim();
-  assert.equal(await says('way','Floor lamp'),'Floor lamp Nordlys Home At Corner Kiosk, code 4821 Pick up by Sat, Jan 2');
-  assert.equal(await says('way','Running shoes'),'Running shoes Stridewell Out for delivery Track at DPD Today');
-  assert.equal(await says('way','Coffee grinder'),'Coffee grinder Kettle & Kin Shipped Dec 26 Wed, Dec 30');
-  assert.match(await says('way','Bookshelf'),/Delayed on Dec 19 Late was due Dec 17$/);
-  assert.equal(await says('back','Wool coat'),'Wool coat Fjordline €189.00 until Wed, Dec 30 2 days left');
-  assert.match(await says('back','Desk chair'),/30 days from delivery until Fri, Jan 15 18 days left$/);
-  assert.equal(await says('all','Notebooks'),'Notebooks and pens Pine & Paper Dec 21 Paid $24.00');  // the sign the email gives, and no pill
-  assert.equal(await page.locator('.pu-q').count(),2);  // only where it can be settled: no delivery seen, and an invoice from a new sender
-  assert.equal(await says('subs','Canvasly'),'Canvasly Pro Trial ends Jan 2 €15.00 a month');
-  assert.equal(await says('subs','Wattly'),'Wattly Comfort Vast Electricity Cancel by Jan 31 €95.00 a month');
-  assert.match(await says('subs','Streamly'),/^Streamly Standard Next charge Jan 5 Goes up to €12\.99 on Feb 1 €9\.99 a month$/);
-  assert.match(await says('subs','Notely'),/Next charge Jan 15 Was \$10\.00 \$12\.00 a month$/);
+  await tab('way');assert.equal(await says('way','Floor lamp'),'Floor lamp Nordlys Home At Corner Kiosk, code 4821 Pick up by Sat, Jan 2');
+  await tab('way');assert.equal(await says('way','Running shoes'),'Running shoes Stridewell Out for delivery Track at DPD Today');
+  await tab('way');assert.equal(await says('way','Coffee grinder'),'Coffee grinder Kettle & Kin Shipped Dec 26 Wed, Dec 30');
+  await tab('way');assert.match(await says('way','Bookshelf'),/Delayed on Dec 19 Late was due Dec 17$/);
+  await tab('back');assert.equal(await says('back','Wool coat'),'Wool coat Fjordline €189.00 until Wed, Dec 30 2 days left');
+  await tab('back');assert.match(await says('back','Desk chair'),/30 days from delivery until Fri, Jan 15 18 days left$/);
+  await tab('all');assert.equal(await says('all','Notebooks'),'Notebooks and pens Pine & Paper Dec 21 Paid $24.00');  // the sign the email gives, and no pill
+  assert.equal(await page.locator('.pu-q').count(),1);await tab('back');assert.equal(await page.locator('.pu-q').count(),1);  // only where it can be settled: no delivery seen, and an invoice from a new sender
+  await tab('subs');assert.equal(await says('subs','Canvasly'),'Canvasly Pro Trial ends Jan 2 €15.00 a month');
+  await tab('subs');assert.equal(await says('subs','Wattly'),'Wattly Comfort Vast Electricity Cancel by Jan 31 €95.00 a month');
+  await tab('subs');assert.match(await says('subs','Streamly'),/^Streamly Standard Next charge Jan 5 Goes up to €12\.99 on Feb 1 €9\.99 a month$/);
+  await tab('subs');assert.match(await says('subs','Notely'),/Next charge Jan 15 Was \$10\.00 \$12\.00 a month$/);
   // in bounds, a line at most three lines high, the values on one right edge
+  let dots=0,outs=0,mores=0;for(const id of['way','back','subs','docs','all']){await tab(id);
   await page.evaluate(()=>document.activeElement.blur());  // the line in focus shows its ✕
   const boxes=await page.evaluate(()=>({wide:document.documentElement.scrollWidth,lines:[...document.querySelectorAll('.pu-line')].map(l=>{const b=l.getBoundingClientRect(),r=l.querySelector('.pu-r').getBoundingClientRect(),t=l.querySelector('.pu-t').getBoundingClientRect(),m=l.querySelector('.pu-m').getBoundingClientRect(),k=l.querySelector('.pu-links')?.getBoundingClientRect(),x=l.querySelector('.pu-x').getBoundingClientRect();
    return {right:Math.round(b.right-r.right),rule:parseFloat(getComputedStyle(document.querySelector('.pu-list li+li'),'::before').right),left:Math.round(t.left-b.left),text:(k||m).bottom-t.top,apart:r.left-t.right,mid:x.height?Math.abs(x.top+x.height/2-b.top-b.height/2):0}})}));
@@ -69,36 +75,37 @@ try{
    more:[...document.querySelectorAll('.pu-t')].filter(b=>/ and 1 more$/.test(b.textContent)).map(b=>{const r=document.createRange();r.selectNodeContents(b.lastChild);return r.getBoundingClientRect().right<=b.getBoundingClientRect().right+1&&b.scrollWidth<=b.clientWidth+1}),
    gaps:[...document.querySelectorAll('.pu-t>span')].map(s=>{const r=document.createRange();r.selectNodeContents(s);return Math.abs(s.getBoundingClientRect().right-r.getBoundingClientRect().right)})}));
   assert.ok(fit.gaps.every(g=>g<1),'no gap after a name that is cut');
-  assert.ok(fit.dots.length>20&&fit.dots.every(Boolean));assert.ok(fit.out.every(Boolean));if(phone)assert.ok(fit.out.length);assert.equal(fit.cut,0);assert.ok(fit.more.length&&fit.more.every(Boolean));
+  dots+=fit.dots.length;outs+=fit.out.length;mores+=fit.more.length;assert.ok(fit.dots.every(Boolean));assert.ok(fit.out.every(Boolean));assert.equal(fit.cut,0);assert.ok(fit.more.every(Boolean));
   for(const[shown,full]of fit.shops)if(!phone||full.length<30)assert.equal(shown,full);else assert.ok(shown===full||shown.length>=16&&shown.endsWith('…'),shown);
-  await shot('page',true);
+  await shot('tab-'+id,true)}
+  assert.ok(dots>20&&mores);if(phone)assert.ok(outs);
   // ✕: a computer on hover and focus, a phone never; the opened line has Not right
-  const coat=line('back','Wool coat').first(),x=coat.locator('.pu-x');
+  await tab('back');const coat=line('back','Wool coat').first(),x=coat.locator('.pu-x');
   if(phone)assert.ok(await x.isHidden());else{await page.mouse.move(5,5);assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'0');await coat.hover();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1');assert.ok(await coat.evaluate(l=>l.querySelector('.pu-r').getBoundingClientRect().right<=l.querySelector('.pu-x').getBoundingClientRect().left),'the value makes room for ✕');await shot('hover');
-   await page.mouse.move(5,5);await coat.locator('.pu-t').focus();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1')}
-  await press(line('kept','Phone').first().locator('.pu-t'));const inside=line('kept','Phone').locator('.pu-in');await inside.getByText('invoice-2026-88.pdf').waitFor();
+   await page.mouse.move(5,5);await page.keyboard.press('Tab');await coat.locator('.pu-t').focus();assert.equal(await x.evaluate(e=>getComputedStyle(e).opacity),'1')}
+  await tab('back');await press(line('kept','Phone').first().locator('.pu-t'));const inside=line('kept','Phone').locator('.pu-in');await inside.getByText('invoice-2026-88.pdf').waitFor();
   const text=(await inside.innerText()).replace(/\s+/g,' ');for(const part of['356938035643809','BR-1001','€704.95','Delivered Jun 9','until Jun 9, 2028 · 2 years from delivery','Invoice','Not right'])assert.ok(text.includes(part),part+' in '+text);
   assert.equal(await inside.getByText('invoice-2026-88.pdf').getAttribute('href'),'api/attachment?id=&event=2001&part=2');
-  await toView(line('kept','Phone'));await shot('open');await press(line('kept','Phone').first().locator('.pu-t'));assert.equal(await page.locator('.pu-in').count(),0);
+  await tab('back');await toView(line('kept','Phone'));await shot('open');await press(line('kept','Phone').first().locator('.pu-t'));assert.equal(await page.locator('.pu-in').count(),0);
   // a parcel to pick up says where, the code and until when, with no dot before the first part; two more are offered, one more is shown
-  await press(line('way','Floor lamp').first().locator('.pu-t'));const pick=(await line('way','Floor lamp').locator('.pu-in dd').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());
-  assert.ok(pick.some(x=>/Corner Kiosk · Code 4821 · by Sat, Jan 2/.test(x)),pick.join('|'));assert.ok(pick.every(x=>!x.startsWith('·')),pick.join('|'));await press(line('way','Floor lamp').first().locator('.pu-t'));
+  await tab('way');await press(line('way','Floor lamp').first().locator('.pu-t'));const pick=(await line('way','Floor lamp').locator('.pu-in dd').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());
+  assert.ok(pick.some(x=>/Corner Kiosk · Code 4821 · by Sat, Jan 2/.test(x)),pick.join('|'));assert.ok(pick.every(x=>!x.startsWith('·')),pick.join('|'));await tab('way');await press(line('way','Floor lamp').first().locator('.pu-t'));
   // off one section only, with Undo; it goes at once
-  posts.length=0;if(phone){await press(coat.locator('.pu-t'));await press(coat.locator('.pu-in [data-pu-off]'))}else{await coat.hover();await x.click()}
-  assert.equal(await line('back','Wool coat').count(),0);assert.equal(await line('all','Wool coat').count(),1);assert.match(await page.locator('#toast').innerText(),/^Wool coat taken off\s+Undo$/);await shot('taken-off');
-  const off=posts.find(p=>p.op==='off');assert.equal(off.kind,'back');await press(page.locator('#toast button'));await line('back','Wool coat').waitFor();assert.deepEqual(posts.find(p=>p.op==='undo'),{op:'undo',undo:7});
+  await tab('back');posts.length=0;if(phone){await press(coat.locator('.pu-t'));await press(coat.locator('.pu-in [data-pu-off]'))}else{await coat.hover();await x.click()}
+  await tab('back');assert.equal(await line('back','Wool coat').count(),0);await tab('all');assert.equal(await line('all','Wool coat').count(),1);assert.match(await page.locator('#toast').innerText(),/^Wool coat taken off\s+Undo$/);await shot('taken-off');
+  const off=posts.find(p=>p.op==='off');assert.equal(off.kind,'back');await press(page.locator('#toast button'));await tab('back');await line('back','Wool coat').waitFor();assert.deepEqual(posts.find(p=>p.op==='undo'),{op:'undo',undo:7});
   // under All purchases: the purchase, everywhere
-  await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').locator('.pu-in [data-pu-off]'));assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal(posts.filter(p=>p.op==='off').at(-1).kind,'all');
-  await press(page.locator('#toast button'));await line('all','Wool coat').waitFor();
+  await tab('all');await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').locator('.pu-in [data-pu-off]'));assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal(posts.filter(p=>p.op==='off').at(-1).kind,'all');
+  await press(page.locator('#toast button'));await tab('all');await line('all','Wool coat').waitFor();
   // the manual: looked up only on a press, then a link to the maker's own site, or that there is none
-  await press(line('kept','Phone').locator('.pu-t'));const tel=line('kept','Phone').locator('.pu-in');await tel.getByText('Find the manual').waitFor();assert.ok(!posts.some(p=>p.op==='manual'));
+  await tab('back');await press(line('kept','Phone').locator('.pu-t'));const tel=line('kept','Phone').locator('.pu-in');await tel.getByText('Find the manual').waitFor();assert.ok(!posts.some(p=>p.op==='manual'));
   await press(tel.getByText('Find the manual'));await tel.getByText('Looking…').waitFor();await tel.getByText('Open the manual').waitFor({timeout:9000});
   assert.equal(await tel.getByText('Open the manual').getAttribute('href'),'https://support.voltaro.example/p9.pdf');assert.equal(await tel.getByText('Find the manual').count(),0);
-  await line('kept','Phone').scrollIntoViewIfNeeded();await shot('manual');await press(line('kept','Phone').locator('.pu-t'));
+  await tab('back');await line('kept','Phone').scrollIntoViewIfNeeded();await shot('manual');await press(line('kept','Phone').locator('.pu-t'));
   // what the owner adds: a warranty day, a serial number of one of the things, and the document
   data=household();const last=data.kept.rows.find(r=>r.items[0].name.startsWith('Phone'));last.files=[{id:'cf_0123456789abcdef0123',name:'Warranty card.pdf'}];last.warranty={day:'2028-06-09',how:'owner'};await open();
-  assert.equal(await line('kept','Phone').locator('.pu-links a').getAttribute('href'),'api/chat-file?id=cf_0123456789abcdef0123');
-  await press(line('kept','Phone').locator('.pu-t'));const mine=line('kept','Phone').locator('.pu-in');await press(mine.getByText('Add warranty or serial number'));const form=mine.locator('.pu-form');
+  await tab('back');assert.equal(await line('kept','Phone').locator('.pu-links a').getAttribute('href'),'api/chat-file?id=cf_0123456789abcdef0123');
+  await tab('back');await press(line('kept','Phone').locator('.pu-t'));const mine=line('kept','Phone').locator('.pu-in');await press(mine.getByText('Add warranty or serial number'));const form=mine.locator('.pu-form');
   assert.equal(await form.locator('[name=warranty]').inputValue(),'2028-06-09');await form.locator('[name=warranty]').fill('2029-06-09');await form.locator('select').selectOption('1');await form.locator('[name=serial]').fill('SN 1');
   await form.locator('[type=file]').setInputFiles({name:'Card.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});await toView(form.locator('.primary'));await shot('add');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await press(form.locator('.primary'));await page.locator('#toast',{hasText:'Saved'}).waitFor();
@@ -106,49 +113,86 @@ try{
   await press(mine.getByText('Remove'));await page.locator('#toast',{hasText:'Removed'}).waitFor();
   await press(mine.getByText('Separate an email'));await press(mine.getByText('Separate',{exact:true}).first());assert.equal((await page.waitForFunction(()=>true),posts.filter(p=>p.op==='apart').length),1);await quiet(page);
   // a parcel no purchase is known of goes with one; one that arrived says so
-  data=household();data.way.rows.unshift({id:'b:stray',bought_on:'2026-12-26',items:[],parcels:[{carrier:'DPD',number:'05225678901299',state:'shipped',at:'2026-12-27T08:00:00+00:00',event:4001,expected:'2026-12-29'}],papers:[{event:4001,role:'parcel',at:'2026-12-27'}],only_parcel:true,loose:true});data.way.n=5;await open();
+  data=household();data.way.rows.unshift({id:'b:stray',bought_on:'2026-12-26',items:[],parcels:[{carrier:'DPD',number:'05225678901299',state:'shipped',at:'2026-12-27T08:00:00+00:00',event:4001,expected:'2026-12-29'}],papers:[{event:4001,role:'parcel',at:'2026-12-27'}],only_parcel:true,loose:true});data.way.n=5;await open();await tab('way');
   const stray=page.locator('[data-pu="way:b:stray"]');await press(stray.locator('.pu-t'));assert.equal(await stray.getByText('Add warranty').count(),0);await press(stray.getByText('Add to a purchase'));await stray.locator('.pu-pick').first().waitFor();await toView(stray);await shot('put-with');
   await press(stray.locator('.pu-pick').first());await page.locator('#toast',{hasText:'Added to the purchase'}).waitFor();assert.deepEqual(posts.find(p=>p.op==='join'),{op:'join',id:'b:stray',with:data.all.rows[0].id});
-  await press(line('way','Coffee grinder').locator('.pu-t'));await press(line('way','Coffee grinder').getByText('It arrived'));await page.locator('#toast',{hasText:'Coffee grinder arrived'}).waitFor();assert.ok(posts.some(p=>p.op==='arrived'));
+  // one tap on the line says it came, gone at once, with Undo; and one press for all that should have come
+  await tab('way');const came=line('way','Coffee grinder').getByRole('button',{name:'It arrived: Coffee grinder'});assert.ok(await came.isVisible());assert.ok(await came.evaluate(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y-6);return e===b}),'a finger’s size');
+  await press(came);await page.locator('#toast',{hasText:'Coffee grinder arrived'}).waitFor();assert.deepEqual(posts.findLast(p=>p.op==='arrived').ids,[data.all.rows.find(r=>r.items[0].name==='Coffee grinder').id]);await press(page.locator('#toast button'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='undo').undo,7);
+  data=household();data.way.rows.push(...['Garden hose','Desk mat'].map((name,n)=>({id:'b:late'+n,bought_on:'2026-12-01',supplier:'Tern Tools',items:[{name}],parcels:[{state:'shipped',at:'2026-12-04T10:00:00+00:00',event:4100+n,expected:'2026-12-0'+(7+n)}],papers:[{event:4100+n,role:'parcel',at:'2026-12-04'}]})));data.way.n=6;await open();await tab('way');
+  assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 3','Should be here by now 3 Mark all arrived']);await shot('late',true);
+  await press(page.getByText('Mark all arrived'));await page.locator('#toast',{hasText:'3 marked as arrived'}).waitFor();assert.equal(posts.findLast(p=>p.op==='arrived').ids.length,3);
+  // the last one gone: the tab stays, and says so
+  data=household();data.way.rows=data.way.rows.slice(0,1);data.way.n=1;await open();await tab('way');data=household();data.way={rows:[],n:0};await press(page.getByRole('button',{name:/^It arrived/}));await page.getByText('Nothing here now').waitFor();await tab('subs');
   data=household();await open();
+  // by who pays: each its own total and no other, long ones folded, and one choice moves a line
+  data=companies();await open();await tab('subs');const heads=()=>page.locator('#pu-list h3').evaluateAll(l=>l.map(h=>h.innerText.replace(/\s+/g,' ').trim())),sums=()=>page.locator('.pu-sum').allInnerTexts();
+  assert.deepEqual(await heads(),['Bluebird 4','Northwind 13','Personal 5']);assert.deepEqual(await sums(),['About €1,068 a year · 1 varies','About €7,860 and $144 a year · 1 varies · 2 unclear','About €1,403 a year']);
+  const inNorth=page.locator('#pu-list section',{hasText:'Northwind'}).locator('[data-pu]');assert.equal(await inNorth.count(),5);assert.match((await inNorth.first().innerText()).replace(/\s+/g,' '),/^Notely/);assert.match(await says('subs','Adreach'),/varies$/);
+  await page.evaluate(()=>scrollTo(0,0));await shot('payers',true);
+  // longer words than English: still two rows on a phone, and none cut off
+  if(phone)for(const [lang,words] of Object.entries({de:['Unterwegs','Rückgabe und Garantie','Abonnements','Gutscheine','Alle'],fr:['En route','Retours et garantie','Abonnements','Bons d’achat','Tout']})){const fits=await page.locator('#pu-tabs .sub-tabs').evaluate((box,words)=>{const tabs=[...box.children];tabs.forEach((b,i)=>{b.firstChild.data=words[i]+' '});
+    return {rows:new Set(tabs.map(b=>Math.round(b.getBoundingClientRect().top))).size,cut:tabs.filter(b=>b.scrollWidth>b.clientWidth+1||b.getBoundingClientRect().right>innerWidth-15).length,wide:document.documentElement.scrollWidth>innerWidth}},words);await shot('tabs-'+lang);assert.deepEqual(fits,{rows:2,cut:0,wide:false},lang)}
+  await page.evaluate(()=>puDraw());await press(page.getByText('Show all 13'));assert.equal(await inNorth.count(),13);
+  await press(line('subs','Morning Paper').locator('.pu-t'));const pays=line('subs','Morning Paper').getByLabel('Paid by');assert.deepEqual(await pays.locator('option').allInnerTexts(),['Bluebird','Northwind','Personal']);await toView(pays);await shot('payer');
+  await pays.selectOption('work:Bluebird');await page.locator('#toast',{hasText:'Moved to Bluebird'}).waitFor();assert.deepEqual([posts.findLast(p=>p.op==='payer').payer],['work:Bluebird']);data=household();await open();
   // a subscription: what it costs and when, Keep or Cancel, and a cancel that only shows the way out
-  await press(line('subs','Streamly').locator('.pu-t'));const film=line('subs','Streamly').locator('.pu-in'),filmText=(await film.innerText()).replace(/\s+/g,' ');
+  await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));const film=line('subs','Streamly').locator('.pu-in'),filmText=(await film.innerText()).replace(/\s+/g,' ');
   for(const part of['Price €9.99 a month','New price Goes up to €12.99 on Feb 1','A year €119.88 worked out','Next charge Tue, Jan 5 worked out','Payments Dec 5 €9.99','Keep','Cancel it','Not right'])assert.ok(filmText.includes(part),part+' in '+filmText);assert.ok(!filmText.includes('Emails'),'a payment’s receipt stands once');
-  await toView(line('subs','Streamly'));await shot('subscription');await press(film.getByText('Cancel it'));await film.getByText('Review and send').waitFor();assert.equal(posts.at(-1).choice,'cancel');
-  assert.equal(await film.getByText('Open their cancel page').getAttribute('href'),'https://streamly.example/cancel');assert.match(await says('subs','Streamly'),/Canceling/);await shot('cancel');
-  await press(film.getByText('Undo'));await film.getByText('Keep',{exact:true}).waitFor();await press(film.getByText('Keep',{exact:true}));await film.getByText('Kept',{exact:true}).waitFor();await press(line('subs','Streamly').locator('.pu-t'));
-  await press(line('subs','Wattly').locator('.pu-t'));const wattText=(await line('subs','Wattly').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['A year €1,184.20 last yearly bill','Contract ends','Contracted power 9.2 kVA','Used 3,480 kWh','771200'])assert.ok(wattText.includes(part),part+' in '+wattText);
-  assert.equal(await line('subs','Wattly').getByText('Keep',{exact:true}).count(),0);await press(line('subs','Wattly').locator('.pu-t'));
+  await tab('subs');await toView(line('subs','Streamly'));await shot('subscription');await press(film.getByText('Cancel it'));await film.getByText('Review and send').waitFor();assert.equal(posts.at(-1).choice,'cancel');
+  assert.equal(await film.getByText('Open their cancel page').getAttribute('href'),'https://streamly.example/cancel');await tab('subs');assert.match(await says('subs','Streamly'),/Canceling/);await shot('cancel');
+  await press(film.getByText('Undo'));await film.getByText('Keep',{exact:true}).waitFor();await press(film.getByText('Keep',{exact:true}));await film.getByText('Kept',{exact:true}).waitFor();await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));
+  await tab('subs');await press(line('subs','Wattly').locator('.pu-t'));const wattText=(await line('subs','Wattly').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['A year €1,184.20 last yearly bill','Contract ends','Contracted power 9.2 kVA','Used 3,480 kWh','771200'])assert.ok(wattText.includes(part),part+' in '+wattText);
+  await tab('subs');assert.equal(await line('subs','Wattly').getByText('Keep',{exact:true}).count(),0);await press(line('subs','Wattly').locator('.pu-t'));
   // what counts until a day: a voucher with its worth, and I used it takes it off
-  assert.equal(await says('docs','Boiler'),'Boiler inspection Inspection Morel Heating Check again by Jan 18');assert.equal(await says('docs','Harbor'),'Harbor Books Voucher Valid until Jun 20 €50.00');
-  await press(line('docs','Harbor').locator('.pu-t'));const gift=(await line('docs','Harbor').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['Worth €50.00','HB-4471','Valid until','I used it','Not right'])assert.ok(gift.includes(part),part+' in '+gift);
-  await toView(line('docs','Harbor'));await shot('voucher');await press(line('docs','Harbor').getByText('I used it'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='off').kind,'docs');assert.equal(await line('docs','Harbor').count(),0);await open();
+  await tab('docs');assert.equal(await says('docs','Boiler'),'Boiler inspection Inspection Morel Heating Check again by Jan 18');assert.equal(await says('docs','Harbor'),'Harbor Books Voucher Valid until Jun 20 €50.00');
+  await tab('docs');await press(line('docs','Harbor').locator('.pu-t'));const gift=(await line('docs','Harbor').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['Worth €50.00','HB-4471','Valid until','I used it','Not right'])assert.ok(gift.includes(part),part+' in '+gift);
+  await tab('docs');await toView(line('docs','Harbor'));await shot('voucher');await press(line('docs','Harbor').getByText('I used it'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='off').kind,'docs');assert.equal(await line('docs','Harbor').count(),0);await open();
+  // a fact put right, on a purchase and on a contract; the amount as this person writes it
+  await tab('all');await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').getByText('Correct',{exact:true}));const fix=page.locator('[data-pu-fix]');await toView(fix);assert.equal(await fix.locator('[name=name]').inputValue(),'Wool coat');await shot('correct');
+  await fix.locator('[name=total]').fill('90.00');await fix.locator('[name=side]').selectOption('work');await press(fix.locator('.primary'));await quiet(page);const fixed=posts.findLast(p=>p.op==='correct');assert.deepEqual([fixed.name,fixed.total,fixed.side],['Wool coat','90.00','work']);
+  await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));await press(line('subs','Streamly').getByText('Correct',{exact:true}));assert.equal(await fix.locator('[name=name]').count(),0);assert.equal(await fix.locator('[name=plan]').count(),1);await press(fix.getByText('Cancel',{exact:true}));await press(line('subs','Streamly').locator('.pu-t'));
+  // two senders, maybe one order: the line asks, the opened line shows the other one and takes yes or no
+  data=household();const twin=data.all.rows.find(r=>r.supplier==='Fjordline');twin.supplier='Marktplein · Fjordline';twin.number='7741902386';twin.numbers=['FJ-88121'];twin.same={id:'b:other',supplier:'Fjord Retail',items:[{name:'Coat, wool, dark blue'}],bought_on:'2026-12-10',total:'189.00',currency:'EUR'};await open();
+  await tab('all');await toView(line('all','Wool coat'));await shot('same');await press(line('all','Wool coat').getByText('Same order?'));const both=(await line('all','Wool coat').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['7741902386 · FJ-88121','Coat, wool, dark blue Fjord Retail','Yes, one order','No, two orders'])assert.ok(both.includes(part),part+' in '+both);
+  await tab('all');await toView(line('all','Wool coat').locator('.pu-same'));await shot('same-open');await press(page.getByText('No, two orders'));await quiet(page);assert.deepEqual(posts.findLast(p=>p.op==='same'),{op:'same',id:twin.id,with:'b:other',yes:false});data=household();await open();
+  // a purchase no email tells of: the receipt fills in what is empty, what was typed stays
+  await toView(page.locator('[data-pu-add]').first());await press(page.locator('[data-pu-add]').first());const add=page.locator('[data-pu-new]');await add.locator('[name=name]').fill('Tent');
+  await add.locator('[name=receipt]').setInputFiles({name:'receipt.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});await page.getByText('Check what it says, then save.').waitFor();
+  assert.deepEqual(await add.locator('input:not([type=file])').evaluateAll(l=>l.map(x=>x.value)),['Tent','Kampeerhuis','249.00','EUR','2024-05-04']);await toView(add);await shot('add');
+  await press(add.locator('.primary'));await quiet(page);const made=posts.findLast(p=>p.op==='new');assert.deepEqual([made.name,made.day,made.file],['Tent','2024-05-04','cf_0123456789abcdef0123']);assert.equal(await add.count(),0);await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.startsWith('Added'));
+  // what comes near: quiet lines over the to-dos, told once, that open their line here; no count
+  near=[{id:data.docs.rows.find(r=>r.supplier==='Harbor Books').id,kind:'voucher',section:'docs',day:'2027-01-08',name:'Harbor Books',side:'personal'},{id:data.back.rows[0].id,kind:'return',section:'back',day:'2026-12-29',name:'A very long name of a thing bought in a shop far away that goes on',side:'personal'}];
+  posts.length=0;await page.goto('about:blank');await page.goto(url);await page.locator('.trip-line').nth(1).waitFor();assert.match((await page.locator('.trip-line').first().innerText()).replace(/\s+/g,' '),/^Harbor Books Voucher, valid until /);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.waitForTimeout(1700);assert.equal(posts.filter(p=>p.op==='shown').length,1);await shot('near');
+  await press(page.locator('[data-near-x]').nth(1));await quiet(page);assert.equal(await page.locator('.trip-line').count(),1);assert.equal(posts.findLast(p=>p.op==='close').kind,'return');
+  await press(page.locator('[data-near]').first());await line('docs','Harbor').locator('.pu-in').waitFor();near=[];
   // refused: it comes back, with the error
-  fails=true;await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
+  fails=true;await tab('back');await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
   // what isn't sure is settled in the opened line
-  await press(line('back','Bluetooth').locator('.pu-t'));await line('back','Bluetooth').locator('input[type=date]').fill('2027-01-05');await toView(line('back','Bluetooth'));await shot('not-sure');await Promise.all([page.waitForResponse(r=>r.request().postData()?.includes('"until"')),press(line('back','Bluetooth').getByText('Save'))]);await quiet(page);
+  await tab('back');await press(line('back','Bluetooth').locator('.pu-t'));await line('back','Bluetooth').locator('input[type=date]').fill('2027-01-05');await page.evaluate(()=>puDraw());assert.equal(await line('back','Bluetooth').locator('input[type=date]').inputValue(),'2027-01-05','what is typed stays through a redraw');await toView(line('back','Bluetooth'));await shot('not-sure');await Promise.all([page.waitForResponse(r=>r.request().postData()?.includes('"until"')),press(line('back','Bluetooth').getByText('Save'))]);await quiet(page);
   assert.equal(posts.find(p=>p.op==='until').day,'2027-01-05');
-  await press(line('all','Garden').locator('.pu-t'));await press(line('all','Garden').getByText('This is mine'));await quiet(page);assert.ok(posts.some(p=>p.op==='mine'));
+  await tab('all');await press(line('all','Garden').locator('.pu-t'));await press(line('all','Garden').getByText('This is mine'));await quiet(page);assert.ok(posts.some(p=>p.op==='mine'));
   // the rest of a section, the next purchases, a search that goes on typing through a redraw
-  await open();await press(page.getByText('Show all 5'));assert.equal(await page.locator('[data-pu^="kept:"]').count(),5);await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();
-  data=household();data.kept.rows=data.kept.rows.slice(0,4);data.kept.n=4;await open();assert.equal(await page.locator('[data-pu^="kept:"]').count(),4);assert.equal(await page.getByText('Show all 4').count(),0);data=household();await open();
-  await page.locator('#pu-find').fill('phone');await page.waitForFunction(()=>document.querySelector('#pu-n').textContent==='1');assert.ok(await page.locator('#pu-find').evaluate(e=>e===document.activeElement));await page.locator('#pu-all').evaluate(e=>e.scrollIntoView({block:'nearest'}));await shot('search');
-  await page.locator('#pu-find').fill('zebra');await page.getByText('Nothing found').waitFor();await page.locator('#pu-find').fill('');await line('all','Wool coat').waitFor();
+  data=household();data.kept.rows=data.kept.rows.slice(0,3);await open();await tab('back');assert.equal(await page.locator('[data-pu^="kept:"]').count(),3);await press(page.getByText('Show all 5'));await page.waitForFunction(()=>document.querySelectorAll('[data-pu^="kept:"]').length===5);await tab('all');await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();
+  // a search is there on every tab, goes over all of it, and a tab ends it
+  data=household();await open();await tab('subs');await page.locator('#pu-find').fill('phone');await page.locator('.pu-hits',{hasText:'1 found'}).waitFor();assert.equal(await page.locator('[data-pu-tab][aria-selected="true"]').count(),0);assert.ok(await page.locator('#pu-find').evaluate(e=>e===document.activeElement));await shot('search');await tab('subs');assert.equal(await page.locator('#pu-find').inputValue(),'');await line('subs','Notely').waitFor();
+  await page.locator('#pu-find').fill('zebra');await page.getByText('Nothing found').waitFor();await page.locator('#pu-find').fill('');await tab('all');await line('all','Wool coat').waitFor();
   // nothing yet, and while the first reading goes on
-  data=empty(null);await open();assert.equal((await page.locator('.pu').innerText()).replace(/\s+/g,' '),'Nothing here yet Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves.');await shot('empty');
+  data=empty(null);await open();assert.equal((await page.locator('.pu').innerText()).replace(/\s+/g,' '),'Nothing here yet Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves. Add a purchase');await shot('empty');
   data=empty({});await open();assert.match(await page.locator('.pu').innerText(),/^Reading your mail/);
   const reads=(hours,more)=>({to:'2026-11-14',by:new Date(+NOW+hours*36e5).toISOString(),...more});
   for(const[hours,says,more]of[[.4,/follows within the hour\./],[5,/follows today\./],[24,/follows tomorrow\./],[24*6,/follows in about 6 days\./],[24*40,/over the next weeks\./],[5,/when your AI plan has room again\./,{waits:true}]]){
    data={...household(),reading:reads(hours,more)};await open();const said=await page.locator('#pu-top').innerText();assert.match(said,/Back to Nov\s14 so far\. /);assert.match(said,says)}
   data={...household(),reading:reads(5)};data.kept=empty().kept;await open();await shot('reading',true);
   // what it finds shows up by itself while it reads, not under someone who fills something in
-  data={...household(),reading:reads(4)};data.all.rows[0]={...data.all.rows[0],id:'b:fresh',items:[{name:'Fresh umbrella',qty:1}]};await page.evaluate(()=>puLoad(true));await line('all','Fresh umbrella').waitFor();
+  data={...household(),reading:reads(4)};data.all.rows[0]={...data.all.rows[0],id:'b:fresh',items:[{name:'Fresh umbrella',qty:1}]};await page.evaluate(()=>puLoad(true));await tab('all');await line('all','Fresh umbrella').waitFor();
   // and what was opened further stays open meanwhile
-  data={...household(),reading:reads(4)};await open();await press(page.getByText('Show all 5'));await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();const had=await page.locator('[data-pu^="all:"]').count();
-  await page.evaluate(()=>puLoad(true));await quiet(page);assert.equal(await page.locator('[data-pu^="kept:"]').count(),5);assert.equal(await page.locator('[data-pu^="all:"]').count(),had);await page.getByText('May 2025').waitFor();
+  data={...household(),reading:reads(4)};await open();await tab('all');await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();const had=await page.locator('[data-pu^="all:"]').count();
+  await page.evaluate(()=>puLoad(true));await quiet(page);assert.equal(await page.locator('[data-pu^="all:"]').count(),had);await page.getByText('May 2025').waitFor();
   // it doesn't load: the error stays, with Try again, also when it comes at once
   fails=true;await page.goto('about:blank');await page.goto(url+'#admin');await page.locator('[data-pu-again]').waitFor();await page.evaluate(()=>new Promise(r=>lateShow(r)));assert.equal((await page.locator('#admin').innerText()).replace(/\s+/g,' ').trim(),'Not now Try again');
-  fails=false;data=household();await press(page.locator('[data-pu-again]'));await line('all','Wool coat').waitFor();
+  fails=false;data=household();await press(page.locator('[data-pu-again]'));await tab('all');await line('all','Wool coat').waitFor();
   // the menu, with the second icon the owner may pick, next to its neighbors
   if(SHOTS){data=household();await open();if(phone)await page.locator('#menu-button, [aria-label="Menu"]').first().tap().catch(()=>{});await quiet(page);const nav=page.locator('nav[aria-label="Sections"]');
    for(const icon of['drawer','receipt']){if(icon==='receipt')await page.evaluate(()=>{document.querySelector('#tab-admin svg').innerHTML='<path d="M6 3.5v17l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5v-17z"/><path d="M9.5 8.5h5M9.5 12.5h5"/>'});

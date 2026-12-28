@@ -29,9 +29,20 @@
 .pu-in dt{color:var(--c-text-3)}.pu-in dd{margin:0;color:var(--c-text);overflow-wrap:anywhere}.pu-in dd small{color:var(--c-text-2);font-size:inherit}.pu-in dd>span{display:block}
 .pu-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0}.pu-ask label{flex:1 0 100%;color:var(--c-text-2);font-size:var(--fs-sm)}.pu-ask input{width:auto;margin:0}.pu-ask button{margin:0}.pu-ask .quiet,.pu-ask .ghost{padding-inline:12px}.pu-ask>:is(.quiet,.ghost):first-child{margin-left:-12px}.pu-ask .primary+.pu-a{margin-left:12px}
 .pu-form{display:grid;gap:12px;max-width:380px;margin:14px 0 0}.pu-form label,.pu-near p{display:grid;gap:4px;margin:0;color:var(--c-text-2);font-size:var(--fs-sm)}.pu-form :is(input,select){width:100%;margin:0}.pu-form .pu-ask{margin:0}
+.pu-money{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px}.pu-box .pu-form{margin:0}
+.pu-same{margin:0 0 var(--sp-3);padding-top:12px;border-top:1px solid var(--line)}.pu-same p{margin:0 0 8px}.pu-same small{color:var(--muted)}
+.pu-bar{display:flex;gap:var(--sp-3);align-items:center}.pu-bar .pu-find{flex:1 1 auto;min-width:0}.pu-bar button{flex:none;margin:0}
+/* every tab readable at once: they wrap rather than scroll */
+.pu .sub-tabs{flex-wrap:wrap;gap:6px;margin:calc(-1*var(--tap)) 0;overflow:visible;-webkit-mask-image:none;mask-image:none}
+.pu-in dd select{max-width:100%}.pu-in dt:has(+dd select){align-self:center}.pu-sum{margin:0 0 var(--sp-2);color:var(--c-text-2);font-size:var(--fs-sm)}.pu h3 [data-pu-came]{flex:none;align-self:center;width:auto;min-height:32px;margin:-4px 0 -4px auto;padding:4px 12px;border:1px solid var(--c-line-strong);border-radius:999px;font:var(--fw-medium) var(--fs-sm)/1.3 var(--sans)}
+/* the check that says a parcel came: always there, over the line's own press area */
+.pu-line.pu-tick{grid-template-columns:auto minmax(0,1fr) auto}
+.pu-list button.pu-ok{position:relative;z-index:1;display:grid;place-items:center;width:26px;height:26px;min-height:0;margin:0;padding:0;border:1.5px solid var(--c-line-strong);border-radius:50%;background:none;box-shadow:none;color:var(--c-text-3)}
+.pu-ok::after{content:"";position:absolute;inset:-10px}.pu-ok svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pu-list button.pu-ok:focus-visible{box-shadow:var(--ring)}@media(hover:hover){.pu-list button.pu-ok:hover{border-color:var(--c-accent);background:var(--c-accent-tint);color:var(--c-text)}}
 .pu-near{display:grid;gap:2px;margin:14px 0 0}.pu-near .pu-pick{display:grid;gap:1px;width:calc(100% + 24px);margin:0 -12px;padding:8px 12px;border:0;border-radius:var(--r-sm,8px);background:none;box-shadow:none;color:var(--c-text);font:inherit;font-size:var(--fs-sm);text-align:left;overflow-wrap:anywhere}.pu-near .pu-pick:hover{background:var(--c-hover)}.pu-near small{color:var(--c-text-2);font-size:inherit}
 .pu-list button.pu-more{display:block;width:100%;min-height:44px;margin:0;padding:0 20px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--c-text-2);font:var(--fw-medium) var(--fs-sm)/1 var(--sans);text-align:left}
-.pu input.pu-find{display:block;width:100%;margin:0 0 var(--sp-3)}
+.pu input.pu-find{display:block;margin:0}
 .pu-month{margin:var(--sp-4) 0 var(--sp-2);color:var(--c-text-3);font:var(--fw-medium) var(--fs-sm)/1.3 var(--sans)}.pu-month:first-child{margin-top:0}
 .pu-box{padding:14px 20px;border:1px solid var(--c-line);border-radius:var(--r-lg);background:var(--c-surface);box-shadow:var(--shadow-sm);color:var(--c-text-2);font-size:var(--fs-sm);line-height:1.45}.pu-box p{margin:0}
 .pu-box strong{display:block;color:var(--c-text);font:var(--fw-strong) var(--fs-md)/1.4 var(--sans)}

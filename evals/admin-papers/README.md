@@ -124,3 +124,41 @@ before the prompt knew any of it, then run once (Luna, $0.005):
 - The one lost never reached a model: a car test certificate whose number stands in groups of four. The plain rules count such a number since, so the set says nothing more about that.
 - A length of time counts when its number stands in the mail, or the words the model copied for it do ("twee maanden", "un mes"). What follows from it is worked out by plain code and says so.
 - The four older sets, asked again with this prompt: 40/40, 19/19, 22/22 and 71/71 papers, amounts and days 100%, 100%, 100% and 99.4%, no rows mixed.
+
+## The second look
+
+`second.py` runs `machine/admin/second.py` on the mailbox of thirteen months (`mailbox.py`, 59,744 messages, 14,638 of them handled) with the
+fifth set's 36 mails put in it as handled before vouchers, inspections, certificates and terms were known. Half of the rest got a later
+day in its text, as offers and newsletters have; without that only 39 subjects are left to ask about.
+
+| | |
+| --- | --- |
+| subjects asked about | 4,836 in 49 questions, 257,299 tokens |
+| mail read after a yes | 115, 37,804 tokens |
+| all together | 295,103 tokens (the most it may use: 500,000) |
+| of the 28 that add something | 24 found |
+| kept of mail that adds nothing | 0 |
+
+One run, made-up mail. The four it missed: a store credit and a green card for a car, and two bills with only their power or terms new.
+
+For it, the reader names a voucher, an inspection or a certificate in one field instead of two (`about`), which it had filled in wrongly in two of the
+answers. All five sets were read again: 28/28, 39/40, 19/19, 22/22 and 69/71 papers; amounts 97.2, 100, 100, 100 and 100%; no two purchases mixed.
+
+## One order, one row
+
+`same.py` (its header has the commands) checks `machine/admin/same.py`: marketplaces, sellers, payment services and parcel companies write about one order, and
+two like orders stay two. The bar: 95% of the orders on one row, no row that mixes two.
+
+| set | orders and look-alike pairs | one row before | plain code | with the question | mixed |
+| --- | --- | --- | --- | --- | --- |
+| `cases-same.json`, written by hand, 8 languages | 44 and 26 | 38.6% | 86.4% | 100% | 0 |
+| `cases-same-fresh.json`, written by hand, 11 languages | 22 and 12 | 40.9% | 90.9% | 95.5% | 0 |
+| `cases-same-written.json`, worded by a model, 8 languages | 40 and 25 | 42.5% | 82.5% | 95.0% | 0 |
+| `cases-same-last.json`, worded by a model, 8 languages | 40 and 25 | 40.0% | 70.0% | **95.0%** | 0 |
+
+- **Only the last row is a first run on mail the code had never seen.** It was frozen and scored once, and nothing was changed after it.
+- The three others are after changes made because of them. Their first runs: the second set 19 of 22 with one wrong join, the third 32 of 40 with none.
+- 38 of 40 is exactly the bar, and small sets are uncertain: one order more or less is 2.5%. The two written sets share their kinds of cases, so the last one tests new shops, things, words and mostly new languages, not new situations.
+- The two missed in the last set are faults of the set: the model that worded it named another thing in the marketplace's "delivered" notice than in the order (paint, then a hat). Staying apart is right there; the set is frozen, so the score stays as it is.
+- Known weak spot, from the third set: a marketplace's "delivered" notice with neither a number nor the thing's name, when more than one order fits. It stays a row of its own, and the page asks "Same order?".
+- The questions cost 5,800 to 20,800 tokens for a set. When the model isn't sure, the owner is asked: 1, 0, 11 and 6 pairs.

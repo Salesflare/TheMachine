@@ -8,7 +8,7 @@ import datetime as dt
 import json
 
 from machine import chat_files
-from machine.admin import papers, rows
+from machine.admin import by_hand, papers, rows
 from machine.admin.checks import flat
 
 FILES = 'admin:files'
@@ -56,7 +56,8 @@ def unfile(db, row_id, file_id, stamp):
 
 
 def sweep(db, config):
-    """Once a day: files no purchase has any more."""
+    """Once a day: files no purchase has any more, after the purchases added by hand that were taken out."""
+    by_hand.sweep(db)
     kept, off = set(), set()
     for r in db.execute("SELECT said FROM admin_said WHERE what_kind='set'"):
         said = json.loads(r['said'])

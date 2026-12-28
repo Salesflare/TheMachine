@@ -1,0 +1,1397 @@
+[
+ {
+  "id": 1,
+  "lang": "nl",
+  "order": "S1",
+  "on": "2026-03-02",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Bedankt voor je bestelling 7741902386",
+  "body": "Hoi Alex,\n\nWe hebben je bestelling 7741902386 ontvangen.\n\nBraun Verla Shampoo Gevoelige Hoofdhuid Voordeelverpakking 6 x 250 ml\nAantal: 1\nVerkocht door Drogist Van Dam\n\nTotaal € 31,90\nBezorging: woensdag 4 maart\n\nMarktplein"
+ },
+ {
+  "id": 2,
+  "lang": "nl",
+  "order": "S1",
+  "on": "2026-03-02",
+  "from": "Drogist Van Dam <info@drogistvandam.example>",
+  "title": "Je bestelling bij Drogist Van Dam",
+  "body": "Beste klant,\n\nDank voor je bestelling DVD-88121 (Marktplein-bestelnummer 7741902386).\n\nVerla sensitive shampoo 250ml 6-pack   € 31,90\nBetaald: € 31,90\n\nJe kunt het tot 30 dagen na ontvangst terugsturen."
+ },
+ {
+  "id": 3,
+  "lang": "nl",
+  "order": "S1",
+  "on": "2026-03-04",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Je pakket komt vandaag",
+  "body": "Hoi Alex,\n\nBraun Verla Shampoo Gevoelige Hoofdhuid is onderweg en wordt vandaag bezorgd tussen 14:00 en 17:00.\n\nMarktplein"
+ },
+ {
+  "id": 4,
+  "lang": "nl",
+  "order": "S2",
+  "on": "2026-03-05",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Bestelling 7741955012 is bevestigd",
+  "body": "Hoi Alex,\n\nBedankt! Je bestelling 7741955012:\n\n1x Pannenset Ferro 5-delig RVS  € 89,00\nVerkoper: Keukenhal Noord\n\nTotaal € 89,00"
+ },
+ {
+  "id": 5,
+  "lang": "nl",
+  "order": "S2",
+  "on": "2026-03-06",
+  "from": "Keukenhal Noord <orders@keukenhalnoord.example>",
+  "title": "Verzonden: Ferro kookpottenset",
+  "body": "Dag Alex,\n\nJe Ferro kookpottenset (5 st.) is verzonden met PostNL. Volgnummer 3SKHNO123456789.\nBestelling KN2026-4410, geplaatst via Marktplein.\n\nKeukenhal Noord"
+ },
+ {
+  "id": 6,
+  "lang": "nl",
+  "order": "S2",
+  "on": "2026-03-07",
+  "from": "PostNL <noreply@postnl.nl>",
+  "title": "Je pakket komt eraan",
+  "body": "Je pakket 3SKHNO123456789 wordt vandaag bezorgd tussen 11:15 en 13:15."
+ },
+ {
+  "id": 7,
+  "lang": "nl",
+  "order": "S3",
+  "on": "2026-03-09",
+  "from": "Fietsgigant <service@fietsgigant.example>",
+  "title": "Orderbevestiging FG-300918",
+  "body": "Beste Alex,\n\nWe hebben je order FG-300918 goed ontvangen.\n\nFietstas Tornado dubbel 40L zwart  € 54,95\nVerzending  € 4,95\nTotaal  € 59,90"
+ },
+ {
+  "id": 8,
+  "lang": "nl",
+  "order": "S3",
+  "on": "2026-03-09",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Je betaling aan Fietsgigant Retail BV",
+  "body": "Hallo Alex,\n\nJe hebt € 59,90 EUR betaald aan Fietsgigant Retail BV.\nTransactiecode 7HK22119XP449021B\nDatum: 9 maart 2026"
+ },
+ {
+  "id": 9,
+  "lang": "nl",
+  "order": "S3",
+  "on": "2026-03-10",
+  "from": "bpost <noreply@bpost.be>",
+  "title": "Je pakje van Fietsgigant is onderweg",
+  "body": "Dag Alex,\n\nEen pakje van Fietsgigant is onderweg naar jou. Barcode 323212345678901234567890.\nVerwachte levering: 11 maart 2026."
+ },
+ {
+  "id": 10,
+  "lang": "nl",
+  "order": "S4",
+  "on": "2026-03-12",
+  "from": "Woonwarenhuis Lys <klant@woonlys.example>",
+  "title": "Bevestiging van je bestelling WL-5519",
+  "body": "Dag Alex, bedankt voor bestelling WL-5519.\n\n1 Vloerkleed Atlas 160x230 € 149,00\n\nBetaalwijze: achteraf met Klarna\nTotaal € 149,00"
+ },
+ {
+  "id": 11,
+  "lang": "nl",
+  "order": "S4",
+  "on": "2026-03-13",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Je aankoop bij Woon Lys",
+  "body": "Hoi Alex,\n\nJe aankoop bij Woon Lys van € 149,00 staat klaar in de app. Betaal voor 12 april 2026.\nBestelnummer WL-5519"
+ },
+ {
+  "id": 12,
+  "lang": "nl",
+  "order": "S4",
+  "on": "2026-04-10",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Bedankt voor je betaling",
+  "body": "We hebben je betaling van € 149,00 voor je aankoop bij Woon Lys ontvangen op 10 april 2026."
+ },
+ {
+  "id": 13,
+  "lang": "nl",
+  "order": "S5",
+  "on": "2026-03-16",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Bestelling 7742013344 ontvangen",
+  "body": "Hoi Alex,\n\n1x LEGIO Technique Kraanwagen 42108   € 74,99\nVerkoop door: Speelbos\nTotaal € 74,99\n\nBestelnummer 7742013344"
+ },
+ {
+  "id": 14,
+  "lang": "nl",
+  "order": "S5",
+  "on": "2026-03-17",
+  "from": "Speelbos <winkel@speelbos.example>",
+  "title": "Factuur F2026-0771",
+  "body": "Factuur F2026-0771\nDatum 17-03-2026\nReferentie Marktplein 7742013344\n\nTechnique 42108 kraanwagen  1 x 74,99\nTotaal incl. 21% btw  € 74,99"
+ },
+ {
+  "id": 15,
+  "lang": "nl",
+  "order": "S6",
+  "on": "2026-03-19",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Je bestelling 7742077120",
+  "body": "Hoi Alex,\n\nJe hebt 2 artikelen besteld.\n\nWaterkoker Pico 1,7 L   € 39,95   Verkoper: Huisraad Direct\nTheedoeken set van 6   € 14,50   Verkoper: Linnenkast\n\nTotaal € 54,45"
+ },
+ {
+  "id": 16,
+  "lang": "nl",
+  "order": "S6",
+  "on": "2026-03-20",
+  "from": "Huisraad Direct <orders@huisraaddirect.example>",
+  "title": "Order HD-9120 verzonden",
+  "body": "Dag Alex,\n\nJe Pico waterkoker 1.7 liter is verstuurd. Order HD-9120, € 39,95, besteld via Marktplein (7742077120)."
+ },
+ {
+  "id": 17,
+  "lang": "nl",
+  "order": "S6",
+  "on": "2026-03-20",
+  "from": "Linnenkast <hallo@linnenkast.example>",
+  "title": "We hebben je bestelling ingepakt",
+  "body": "Hoi Alex, je bestelling LK443 (6 theedoeken, € 14,50) gaat vandaag op de post. Marktplein nr. 7742077120."
+ },
+ {
+  "id": 18,
+  "lang": "de",
+  "order": "S7",
+  "on": "2026-03-03",
+  "from": "Basarona <bestellung@basarona.example>",
+  "title": "Ihre Bestellung 302-5519204-7713",
+  "body": "Guten Tag Alex,\n\nvielen Dank für Ihre Bestellung 302-5519204-7713.\n\nKaffeemühle Mahlwerk Pro 200, elektrisch, 150 W, schwarz    49,99 €\nVerkauf durch: Küchenprofi Nord\nSumme: 49,99 €\nZustellung: Freitag, 6. März"
+ },
+ {
+  "id": 19,
+  "lang": "de",
+  "order": "S7",
+  "on": "2026-03-04",
+  "from": "Küchenprofi Nord <versand@kuechenprofi-nord.example>",
+  "title": "Versandbestätigung",
+  "body": "Hallo Alex,\n\nIhre elektrische Mühle \"Pro 200\" wurde heute mit DHL verschickt.\nSendungsnummer 00340434123456789012\nIhre Bestellnummer bei Basarona: 302-5519204-7713\nBetrag: 49,99 €"
+ },
+ {
+  "id": 20,
+  "lang": "de",
+  "order": "S7",
+  "on": "2026-03-05",
+  "from": "DHL <noreply@dhl.de>",
+  "title": "Ihr Paket kommt morgen",
+  "body": "Ihre Sendung 00340434123456789012 von Küchenprofi Nord wird voraussichtlich am 6. März 2026 zugestellt."
+ },
+ {
+  "id": 21,
+  "lang": "de",
+  "order": "S8",
+  "on": "2026-03-08",
+  "from": "Technikhalle <service@technikhalle.example>",
+  "title": "Auftragsbestätigung TH-771209",
+  "body": "Vielen Dank für Ihren Auftrag TH-771209.\n\nKopfhörer Sono X4 kabellos    129,00 €\nVersand    0,00 €\nGesamtbetrag    129,00 €"
+ },
+ {
+  "id": 22,
+  "lang": "de",
+  "order": "S8",
+  "on": "2026-03-08",
+  "from": "PayPal <service@paypal.de>",
+  "title": "Beleg für Ihre Zahlung an TH Handels GmbH",
+  "body": "Sie haben eine Zahlung über 129,00 € EUR an TH Handels GmbH (service@technikhalle.example) gesendet.\nTransaktionscode 4XX90127LM3318842\n8. März 2026"
+ },
+ {
+  "id": 23,
+  "lang": "de",
+  "order": "S8",
+  "on": "2026-03-10",
+  "from": "DHL <noreply@dhl.de>",
+  "title": "Ihr Paket ist da: Technikhalle",
+  "body": "Hallo Alex, das Paket 00340434998877665544 von Technikhalle wurde heute zugestellt."
+ },
+ {
+  "id": 24,
+  "lang": "de",
+  "order": "S9",
+  "on": "2026-03-11",
+  "from": "Basarona <bestellung@basarona.example>",
+  "title": "Ihre Bestellung 302-6620188-0092",
+  "body": "Guten Tag Alex,\n\nBohrmaschine Stark BM 18 V mit 2 Akkus    119,00 €\nVerkauf und Versand durch Werkzeug Weller\nSumme: 119,00 €"
+ },
+ {
+  "id": 25,
+  "lang": "de",
+  "order": "S9",
+  "on": "2026-03-11",
+  "from": "Werkzeug Weller <shop@werkzeug-weller.example>",
+  "title": "Vielen Dank für Ihren Einkauf (WW-20417)",
+  "body": "Hallo Alex,\n\nwir haben Ihre Bestellung WW-20417 erhalten und packen sie gerade.\n\nAkku-Bohrschrauber Stark BM18, 2 Akkus, Koffer    119,00 €\n\nBestellt über Basarona."
+ },
+ {
+  "id": 26,
+  "lang": "de",
+  "order": "S10",
+  "on": "2026-03-15",
+  "from": "Basarona <bestellung@basarona.example>",
+  "title": "Bestellung eingegangen: 302-7001822-4410",
+  "body": "Guten Tag Alex,\n\nTapetenkleister Rollfix 5 kg    18,90 €\nVerkauf durch: Farben Kraus\nSumme: 18,90 €"
+ },
+ {
+  "id": 27,
+  "lang": "de",
+  "order": "S10",
+  "on": "2026-03-18",
+  "from": "Farben Kraus <rechnung@farben-kraus.example>",
+  "title": "Rechnung RE-2026-3391",
+  "body": "Rechnung RE-2026-3391 vom 18.03.2026\nBestellung 302-7001822-4410\n\n1 Eimer Kleister Rollfix 5kg    15,88 €\nMwSt. 19%    3,02 €\nGesamt    18,90 €\nBereits bezahlt."
+ },
+ {
+  "id": 28,
+  "lang": "de",
+  "order": "S11",
+  "on": "2026-03-21",
+  "from": "Möbelhof <info@moebelhof.example>",
+  "title": "Ihre Bestellung MH-48812",
+  "body": "Danke für Ihre Bestellung MH-48812!\n\nRegal Nora Eiche 80x180    229,00 €\nLieferung    39,00 €\nGesamt    268,00 €\nLieferung in ca. 2 Wochen"
+ },
+ {
+  "id": 29,
+  "lang": "de",
+  "order": "S11",
+  "on": "2026-03-21",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Zahlung erhalten",
+  "body": "Hallo Alex, deine Zahlung über 268,00 € an Möbelhof ist eingegangen. Referenz MH-48812."
+ },
+ {
+  "id": 30,
+  "lang": "de",
+  "order": "S12",
+  "on": "2026-03-25",
+  "from": "Basarona <bestellung@basarona.example>",
+  "title": "Ihre Bestellung 302-8112300-5561",
+  "body": "Guten Tag Alex,\n\nWanderschuhe Tessin Herren Gr. 43 braun    139,95 €\nHändler: Bergsport Lang\nSumme: 139,95 €"
+ },
+ {
+  "id": 31,
+  "lang": "de",
+  "order": "S12",
+  "on": "2026-03-26",
+  "from": "Bergsport Lang <service@bergsport-lang.example>",
+  "title": "Unterwegs zu dir",
+  "body": "Servus Alex,\n\ndeine Tessin Wanderstiefel (43) sind raus! DPD Paketnummer 01985512345678. Auftrag BL-6612."
+ },
+ {
+  "id": 32,
+  "lang": "de",
+  "order": "S12",
+  "on": "2026-03-27",
+  "from": "Basarona <bestellung@basarona.example>",
+  "title": "Paket in Zustellung",
+  "body": "Ihr Artikel Wanderschuhe Tessin wird heute zugestellt. DPD 01985512345678"
+ },
+ {
+  "id": 33,
+  "lang": "fr",
+  "order": "S13",
+  "on": "2026-03-04",
+  "from": "Le Grand Bazar <commande@legrandbazar.example>",
+  "title": "Confirmation de commande 408-1192837",
+  "body": "Bonjour Alex,\n\nMerci pour votre commande 408-1192837.\n\nCafetière à piston Lumen 1 L inox    34,90 €\nVendu par Maison Perrin\nTotal : 34,90 €\nLivraison prévue le 7 mars 2026"
+ },
+ {
+  "id": 34,
+  "lang": "fr",
+  "order": "S13",
+  "on": "2026-03-05",
+  "from": "Maison Perrin <contact@maisonperrin.example>",
+  "title": "Votre commande est expédiée",
+  "body": "Bonjour,\n\nVotre commande MP5521 (réf. Le Grand Bazar 408-1192837) a été confiée à Colissimo.\n\nPresse-café Lumen, 1 litre : 34,90 €"
+ },
+ {
+  "id": 35,
+  "lang": "fr",
+  "order": "S14",
+  "on": "2026-03-08",
+  "from": "Librairie des Arcades <boutique@arcades.example>",
+  "title": "Commande LA-9902 confirmée",
+  "body": "Bonjour Alex,\n\n3 livres    47,60 €\nPort offert\nTotal réglé : 47,60 €\nCommande LA-9902"
+ },
+ {
+  "id": 36,
+  "lang": "fr",
+  "order": "S14",
+  "on": "2026-03-08",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Reçu pour votre paiement à SARL Arcades Livres",
+  "body": "Vous avez envoyé un paiement de 47,60 € EUR à SARL Arcades Livres.\nNuméro de transaction 90K11827TT5520013\n8 mars 2026"
+ },
+ {
+  "id": 37,
+  "lang": "fr",
+  "order": "S14",
+  "on": "2026-03-11",
+  "from": "Mondial Relay <noreply@mondialrelay.fr>",
+  "title": "Votre colis est disponible",
+  "body": "Bonjour Alex, votre colis 48120933 envoyé par Librairie des Arcades vous attend au Relais Tabac du Port jusqu’au 25 mars 2026."
+ },
+ {
+  "id": 38,
+  "lang": "fr",
+  "order": "S15",
+  "on": "2026-03-14",
+  "from": "Le Grand Bazar <commande@legrandbazar.example>",
+  "title": "Commande 408-2210046 enregistrée",
+  "body": "Bonjour Alex,\n\nTrottinette pliable Zéphyr enfant bleue    59,00 €\nVendeur : Jouets Colibri\nTotal : 59,00 €"
+ },
+ {
+  "id": 39,
+  "lang": "fr",
+  "order": "S15",
+  "on": "2026-03-14",
+  "from": "Jouets Colibri <bonjour@jouetscolibri.example>",
+  "title": "Nous préparons votre commande",
+  "body": "Bonjour Alex,\n\nMerci ! Nous préparons votre trottinette Zéphyr bleue (enfant), commandée sur Le Grand Bazar.\nCommande JC-3017\nMontant : 59,00 €"
+ },
+ {
+  "id": 40,
+  "lang": "fr",
+  "order": "S16",
+  "on": "2026-03-18",
+  "from": "Le Grand Bazar <commande@legrandbazar.example>",
+  "title": "Commande 408-3300917",
+  "body": "Bonjour Alex,\n\nAspirateur balai Turbine V7    189,00 €\nVendu par ElectroSud\nTotal : 189,00 €"
+ },
+ {
+  "id": 41,
+  "lang": "fr",
+  "order": "S16",
+  "on": "2026-03-19",
+  "from": "ElectroSud <facture@electrosud.example>",
+  "title": "Facture FA26-1180",
+  "body": "Facture FA26-1180 du 19/03/2026\nCommande : 408-3300917\nBalai aspirant V7 Turbine    157,50 € HT\nTVA    31,50 €\nTotal TTC    189,00 €"
+ },
+ {
+  "id": 42,
+  "lang": "fr",
+  "order": "S16",
+  "on": "2026-03-20",
+  "from": "Le Grand Bazar <commande@legrandbazar.example>",
+  "title": "Livré : Aspirateur balai Turbine V7",
+  "body": "Votre colis a été livré aujourd’hui."
+ },
+ {
+  "id": 43,
+  "lang": "fr",
+  "order": "S17",
+  "on": "2026-03-24",
+  "from": "Atelier Mimosa <bonjour@ateliermimosa.example>",
+  "title": "Votre commande AM-0412",
+  "body": "Bonjour Alex,\n\nVase Galet terracotta    42,00 €\nLivraison    5,90 €\nTotal    47,90 €\nCommande AM-0412 du 24 mars 2026"
+ },
+ {
+  "id": 44,
+  "lang": "fr",
+  "order": "S17",
+  "on": "2026-03-24",
+  "from": "Mollie <no-reply@mollie.com>",
+  "title": "Paiement réussi",
+  "body": "Votre paiement de 47,90 € à Atelier Mimosa a réussi.\nRéférence : AM-0412\n24 mars 2026"
+ },
+ {
+  "id": 45,
+  "lang": "fr",
+  "order": "S18",
+  "on": "2026-03-27",
+  "from": "Le Grand Bazar <commande@legrandbazar.example>",
+  "title": "Commande 408-4471920",
+  "body": "Bonjour Alex,\n\nLot de 10 ampoules LED E27 9W    22,90 €\nVendu par Lumière et Cie\nTotal : 22,90 €"
+ },
+ {
+  "id": 46,
+  "lang": "fr",
+  "order": "S18",
+  "on": "2026-03-28",
+  "from": "DHL <noreply@dhl.fr>",
+  "title": "Votre colis arrive",
+  "body": "Votre envoi JJD014600012345678901 de Lumière et Cie arrive le 30 mars 2026."
+ },
+ {
+  "id": 47,
+  "lang": "fr",
+  "order": "S18",
+  "on": "2026-03-28",
+  "from": "Lumière et Cie <commandes@lumiereetcie.example>",
+  "title": "Expédition de vos ampoules",
+  "body": "Bonjour Alex,\nVos 10 ampoules E27 LED sont parties. Suivi DHL JJD014600012345678901. Montant 22,90 €."
+ },
+ {
+  "id": 48,
+  "lang": "en",
+  "order": "S19",
+  "on": "2026-03-02",
+  "from": "Everymart <orders@everymart.example>",
+  "title": "Your Everymart order 114-8820193-2210",
+  "body": "Hello Alex,\n\nThanks for your order 114-8820193-2210.\n\nWireless Earbuds Aria 3 with Charging Case, White    $49.99 USD\nSold by: Soundcrate\nOrder total: $49.99 USD\nArriving Thursday, March 5"
+ },
+ {
+  "id": 49,
+  "lang": "en",
+  "order": "S19",
+  "on": "2026-03-03",
+  "from": "Soundcrate <hello@soundcrate.example>",
+  "title": "Your Aria 3 is on its way",
+  "body": "Hi Alex,\n\nYour Aria 3 earbuds (white) shipped with UPS, tracking 1Z999AA10123456784.\nOrder SC-20918, placed on Everymart. Total 49.99 USD."
+ },
+ {
+  "id": 50,
+  "lang": "en",
+  "order": "S19",
+  "on": "2026-03-05",
+  "from": "UPS <noreply@ups.com>",
+  "title": "UPS Update: Package Out for Delivery",
+  "body": "Package 1Z999AA10123456784 from SOUNDCRATE is out for delivery today."
+ },
+ {
+  "id": 51,
+  "lang": "en",
+  "order": "S20",
+  "on": "2026-03-07",
+  "from": "Oakline Home <orders@oaklinehome.example>",
+  "title": "Order OL-55120 confirmed",
+  "body": "Hi Alex,\n\nBookcase Harlan, 5 shelves    £139.00\nDelivery    £9.99\nTotal    £148.99\n\nOrder OL-55120, 7 March 2026"
+ },
+ {
+  "id": 52,
+  "lang": "en",
+  "order": "S20",
+  "on": "2026-03-07",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Receipt for your payment to Oakline Furnishings Ltd",
+  "body": "You sent a payment of £148.99 GBP to Oakline Furnishings Ltd.\nTransaction ID 2AB55871KD990123C\n7 March 2026"
+ },
+ {
+  "id": 53,
+  "lang": "en",
+  "order": "S20",
+  "on": "2026-03-10",
+  "from": "DPD <noreply@dpd.co.uk>",
+  "title": "Your Oakline Home parcel arrives tomorrow",
+  "body": "Your parcel 15501234567890 from Oakline Home will be with you on 11 March 2026."
+ },
+ {
+  "id": 54,
+  "lang": "en",
+  "order": "S21",
+  "on": "2026-03-12",
+  "from": "Everymart <orders@everymart.example>",
+  "title": "Your Everymart order 114-9917221-0045",
+  "body": "Hello Alex,\n\nDog Bed Orthopedic Large Grey    $64.00 USD\nSold by: Happy Paws Supply\nOrder total: $64.00 USD"
+ },
+ {
+  "id": 55,
+  "lang": "en",
+  "order": "S21",
+  "on": "2026-03-12",
+  "from": "Happy Paws Supply <care@happypaws.example>",
+  "title": "We got your order!",
+  "body": "Hi Alex,\n\nThanks for ordering from us on Everymart! We are packing:\n\nOrthopaedic dog bed, size L, grey - 64.00 USD\nOur order number is HP-7719."
+ },
+ {
+  "id": 56,
+  "lang": "en",
+  "order": "S22",
+  "on": "2026-03-16",
+  "from": "Everymart <orders@everymart.example>",
+  "title": "Your Everymart order 114-1002938-7741",
+  "body": "Hello Alex,\n\nStainless Water Bottle 1L Twin Pack    $27.50 USD\nSold by: Trailhead Goods\nOrder total: $27.50 USD"
+ },
+ {
+  "id": 57,
+  "lang": "en",
+  "order": "S22",
+  "on": "2026-03-18",
+  "from": "Trailhead Goods <billing@trailheadgoods.example>",
+  "title": "Invoice TG-10277",
+  "body": "Invoice TG-10277\nMarch 18, 2026\nMarketplace order: 114-1002938-7741\n2 x Steel bottle 1000 ml    27.50 USD\nPaid in full"
+ },
+ {
+  "id": 58,
+  "lang": "en",
+  "order": "S23",
+  "on": "2026-03-22",
+  "from": "Pine & Thread <shop@pineandthread.example>",
+  "title": "Thanks for your order #40981",
+  "body": "Hi Alex,\n\nMerino Cardigan, Forest, M    £89.00\nTotal £89.00\nOrder #40981"
+ },
+ {
+  "id": 59,
+  "lang": "en",
+  "order": "S23",
+  "on": "2026-03-22",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Your purchase at Pine and Thread",
+  "body": "Hi Alex, you made a purchase of £89.00 at Pine and Thread on 22 March 2026. Pay in 3 instalments. Merchant reference 40981."
+ },
+ {
+  "id": 60,
+  "lang": "en",
+  "order": "S23",
+  "on": "2026-03-24",
+  "from": "Royal Mail <no-reply@royalmail.com>",
+  "title": "We have your item",
+  "body": "Your item AB123456789GB from Pine & Thread is on its way."
+ },
+ {
+  "id": 61,
+  "lang": "en",
+  "order": "S24",
+  "on": "2026-03-29",
+  "from": "Everymart <orders@everymart.example>",
+  "title": "Your Everymart order 114-5521100-8832",
+  "body": "Hello Alex,\n\nUSB-C Hub 7 Ports Aluminium    $35.00 USD\nSold by: Portside Tech\nOrder total: $35.00 USD"
+ },
+ {
+  "id": 62,
+  "lang": "en",
+  "order": "S24",
+  "on": "2026-04-02",
+  "from": "Everymart <orders@everymart.example>",
+  "title": "Your package was delivered",
+  "body": "USB-C Hub 7 Ports was delivered on April 2."
+ },
+ {
+  "id": 63,
+  "lang": "en",
+  "order": "S24",
+  "on": "2026-03-30",
+  "from": "Portside Tech <ship@portsidetech.example>",
+  "title": "Shipping confirmation",
+  "body": "Hello Alex,\n\n7-in-1 USB C hub (aluminum), qty 1, has left our warehouse.\nEverymart order 114-5521100-8832\nCarrier: USPS 9400111899223344556677"
+ },
+ {
+  "id": 64,
+  "lang": "es",
+  "order": "S25",
+  "on": "2026-03-03",
+  "from": "Mercadia <pedidos@mercadia.example>",
+  "title": "Hemos recibido tu pedido 66120934817",
+  "body": "Hola Alex:\n\nFreidora de aire Brisa 5 L negra    79,90 €\nVendido por Hogar Levante\nTotal del pedido: 79,90 €\nPedido 66120934817"
+ },
+ {
+  "id": 65,
+  "lang": "es",
+  "order": "S25",
+  "on": "2026-03-04",
+  "from": "Hogar Levante <tienda@hogarlevante.example>",
+  "title": "Pedido enviado",
+  "body": "Hola Alex:\n\nTu freidora sin aceite Brisa (5 litros) ya va de camino con GLS, n.º 61234567890.\nPedido de Mercadia 66120934817. Importe 79,90 €."
+ },
+ {
+  "id": 66,
+  "lang": "es",
+  "order": "S26",
+  "on": "2026-03-09",
+  "from": "Zapatería Olmo <pedidos@zapateriaolmo.example>",
+  "title": "Confirmación del pedido ZO-1182",
+  "body": "Gracias por tu compra, Alex.\n\nBotines Marta piel marrón 38    95,00 €\nTotal    95,00 €\nPedido ZO-1182 del 9 de marzo de 2026"
+ },
+ {
+  "id": 67,
+  "lang": "es",
+  "order": "S26",
+  "on": "2026-03-09",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Recibo de tu pago a Calzados Olmo SL",
+  "body": "Has enviado un pago de 95,00 € EUR a Calzados Olmo SL.\nId. de transacción 5RT20918XX7713204\n9 de marzo de 2026"
+ },
+ {
+  "id": 68,
+  "lang": "es",
+  "order": "S27",
+  "on": "2026-03-13",
+  "from": "Mercadia <pedidos@mercadia.example>",
+  "title": "Tu pedido 66120990121 está confirmado",
+  "body": "Hola Alex:\n\nJuego de sábanas algodón 150 cm azul    45,50 €\nVendedor: Textil Romero\nTotal del pedido: 45,50 €"
+ },
+ {
+  "id": 69,
+  "lang": "es",
+  "order": "S27",
+  "on": "2026-03-14",
+  "from": "Textil Romero <hola@textilromero.example>",
+  "title": "¡Gracias por comprar en nuestra tienda de Mercadia!",
+  "body": "Hola Alex:\n\nEstamos preparando tus sábanas azules de algodón (cama 150).\nPedido TR-884\nTotal 45,50 €"
+ },
+ {
+  "id": 70,
+  "lang": "es",
+  "order": "S28",
+  "on": "2026-03-17",
+  "from": "Mercadia <pedidos@mercadia.example>",
+  "title": "Pedido 66121055310",
+  "body": "Hola Alex:\n\nCargador rápido 65 W doble USB-C    29,99 €\nVendido por Electro Duero\nTotal del pedido: 29,99 €"
+ },
+ {
+  "id": 71,
+  "lang": "es",
+  "order": "S28",
+  "on": "2026-03-18",
+  "from": "Electro Duero <facturas@electroduero.example>",
+  "title": "Factura ED-26-3318",
+  "body": "Factura ED-26-3318\nFecha: 18/03/2026\nSu pedido: 66121055310\nCargador 65W 2 puertos    24,79 €\nIVA 21%    5,20 €\nTotal    29,99 €"
+ },
+ {
+  "id": 72,
+  "lang": "es",
+  "order": "S29",
+  "on": "2026-03-23",
+  "from": "Vinos del Valle <pedidos@vinosdelvalle.example>",
+  "title": "Pedido VV-2210",
+  "body": "Hola Alex:\n\nCaja 6 botellas Tinto Reserva    58,20 €\nEnvío    4,80 €\nTotal    63,00 €"
+ },
+ {
+  "id": 73,
+  "lang": "es",
+  "order": "S29",
+  "on": "2026-03-24",
+  "from": "GLS <noreply@gls-spain.es>",
+  "title": "Tu envío de Vinos del Valle",
+  "body": "Tu envío 61299887766 de Vinos del Valle se entregará el 25 de marzo de 2026."
+ },
+ {
+  "id": 74,
+  "lang": "es",
+  "order": "S30",
+  "on": "2026-03-28",
+  "from": "Mercadia <pedidos@mercadia.example>",
+  "title": "Tu pedido 66121100456",
+  "body": "Hola Alex:\n\nTaladro percutor Fuerte 750 W    54,00 €\nVendido por Ferretería Gil\nTotal del pedido: 54,00 €"
+ },
+ {
+  "id": 75,
+  "lang": "es",
+  "order": "S30",
+  "on": "2026-03-30",
+  "from": "Ferretería Gil <envios@ferreteriagil.example>",
+  "title": "Su paquete ha salido",
+  "body": "Hola Alex, su taladro Fuerte 750W ha salido hoy. N.º de pedido 66121100456. SEUR 08123456789012."
+ },
+ {
+  "id": 76,
+  "lang": "it",
+  "order": "S31",
+  "on": "2026-03-05",
+  "from": "Bazarone <ordini@bazarone.example>",
+  "title": "Conferma ordine 171-3348201",
+  "body": "Ciao Alex,\n\ngrazie per il tuo ordine 171-3348201.\n\nMacchina per pasta Nonna 150 mm    46,00 €\nVenduto da Casa Ferri\nTotale: 46,00 €"
+ },
+ {
+  "id": 77,
+  "lang": "it",
+  "order": "S31",
+  "on": "2026-03-06",
+  "from": "Casa Ferri <spedizioni@casaferri.example>",
+  "title": "Il tuo ordine è partito",
+  "body": "Ciao Alex,\n\nla tua sfogliatrice Nonna 150 è stata spedita con DHL: 1234567890.\nOrdine Bazarone 171-3348201 - 46,00 €"
+ },
+ {
+  "id": 78,
+  "lang": "it",
+  "order": "S32",
+  "on": "2026-03-10",
+  "from": "Ottica Riva <ordini@otticariva.example>",
+  "title": "Ordine OR-7750 ricevuto",
+  "body": "Gentile Alex,\n\nOcchiali da sole Lido neri    118,00 €\nTotale ordine    118,00 €\nOrdine OR-7750 del 10 marzo 2026"
+ },
+ {
+  "id": 79,
+  "lang": "it",
+  "order": "S32",
+  "on": "2026-03-10",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Ricevuta del pagamento a Riva Vision Srl",
+  "body": "Hai inviato un pagamento di 118,00 € EUR a Riva Vision Srl.\nCodice transazione 8LM77120QQ5561902\n10 marzo 2026"
+ },
+ {
+  "id": 80,
+  "lang": "it",
+  "order": "S33",
+  "on": "2026-03-16",
+  "from": "Bazarone <ordini@bazarone.example>",
+  "title": "Conferma ordine 171-4419027",
+  "body": "Ciao Alex,\n\nZaino da trekking Alpe 45 L verde    72,00 €\nVenduto da Monti Sport\nTotale: 72,00 €"
+ },
+ {
+  "id": 81,
+  "lang": "it",
+  "order": "S33",
+  "on": "2026-03-16",
+  "from": "Monti Sport <ordini@montisport.example>",
+  "title": "Abbiamo ricevuto il tuo ordine da Bazarone",
+  "body": "Ciao Alex,\n\ngrazie! Prepariamo lo zaino Alpe 45 (verde), 72,00 €.\nNumero interno MS-2093"
+ },
+ {
+  "id": 82,
+  "lang": "it",
+  "order": "S34",
+  "on": "2026-03-20",
+  "from": "Bazarone <ordini@bazarone.example>",
+  "title": "Conferma ordine 171-5520318",
+  "body": "Ciao Alex,\n\nLampada da tavolo Sfera bianca    33,50 €\nVenduto da Luce Viva\nTotale: 33,50 €"
+ },
+ {
+  "id": 83,
+  "lang": "it",
+  "order": "S34",
+  "on": "2026-03-21",
+  "from": "Luce Viva <fatture@luceviva.example>",
+  "title": "Fattura 2026/0918",
+  "body": "Fattura 2026/0918 del 21/03/2026\nRif. ordine 171-5520318\nLampada Sfera    27,46 €\nIVA 22%    6,04 €\nTotale    33,50 €"
+ },
+ {
+  "id": 84,
+  "lang": "it",
+  "order": "S35",
+  "on": "2026-03-26",
+  "from": "Profumeria Iris <ordini@profumeriairis.example>",
+  "title": "Ordine PI-3381",
+  "body": "Ciao Alex,\n\nAcqua di colonia Agrumi 100 ml    52,00 €\nTotale    52,00 €"
+ },
+ {
+  "id": 85,
+  "lang": "it",
+  "order": "S35",
+  "on": "2026-03-26",
+  "from": "Mollie <no-reply@mollie.com>",
+  "title": "Pagamento completato",
+  "body": "Il tuo pagamento di 52,00 € a Profumeria Iris è andato a buon fine il 26 marzo 2026."
+ },
+ {
+  "id": 86,
+  "lang": "pl",
+  "order": "S36",
+  "on": "2026-03-06",
+  "from": "Targowisko <zamowienia@targowisko.example>",
+  "title": "Potwierdzenie zakupu 99120-44187",
+  "body": "Cześć Alex,\n\nBlender kielichowy Wir 1200 W    219,00 zł\nSprzedawca: AGD Jantar\nRazem: 219,00 zł\nNumer zakupu 99120-44187"
+ },
+ {
+  "id": 87,
+  "lang": "pl",
+  "order": "S36",
+  "on": "2026-03-07",
+  "from": "AGD Jantar <sklep@agdjantar.example>",
+  "title": "Paczka nadana",
+  "body": "Dzień dobry,\n\nblender Wir 1200W został wysłany kurierem DPD, numer 13123456789012.\nZakup na Targowisku nr 99120-44187. Kwota 219,00 zł."
+ },
+ {
+  "id": 88,
+  "lang": "pl",
+  "order": "S37",
+  "on": "2026-03-11",
+  "from": "Targowisko <zamowienia@targowisko.example>",
+  "title": "Potwierdzenie zakupu 99121-10277",
+  "body": "Cześć Alex,\n\nPlecak szkolny Lis dla dzieci    89,90 zł\nSprzedawca: Kolorowy Kącik\nRazem: 89,90 zł"
+ },
+ {
+  "id": 89,
+  "lang": "pl",
+  "order": "S37",
+  "on": "2026-03-12",
+  "from": "Kolorowy Kącik <kontakt@kolorowykacik.example>",
+  "title": "Dziękujemy za zakupy na Targowisku",
+  "body": "Dzień dobry Alex,\n\npakujemy: tornister dziecięcy Lis, 89,90 zł. Zamówienie KK/512."
+ },
+ {
+  "id": 90,
+  "lang": "pl",
+  "order": "S38",
+  "on": "2026-03-17",
+  "from": "Księgarnia Sowa <zamowienia@ksiegarniasowa.example>",
+  "title": "Zamówienie KS-60218 przyjęte",
+  "body": "Dzień dobry Alex,\n\nAtlas ptaków Polski    64,00 zł\nDostawa    9,99 zł\nRazem    73,99 zł\nZamówienie KS-60218"
+ },
+ {
+  "id": 91,
+  "lang": "pl",
+  "order": "S38",
+  "on": "2026-03-17",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Potwierdzenie płatności na rzecz Sowa Media Sp. z o.o.",
+  "body": "Wysłano płatność 73,99 zł PLN do Sowa Media Sp. z o.o.\nIdentyfikator transakcji 1BC90018WE2230177\n17 marca 2026"
+ },
+ {
+  "id": 92,
+  "lang": "pl",
+  "order": "S39",
+  "on": "2026-03-23",
+  "from": "Targowisko <zamowienia@targowisko.example>",
+  "title": "Potwierdzenie zakupu 99122-70031",
+  "body": "Cześć Alex,\n\nKoc elektryczny Ciepło 150x180    159,00 zł\nSprzedawca: Dom i Sen\nRazem: 159,00 zł"
+ },
+ {
+  "id": 93,
+  "lang": "pl",
+  "order": "S39",
+  "on": "2026-03-24",
+  "from": "Dom i Sen <faktury@domisen.example>",
+  "title": "Faktura FV/2026/03/771",
+  "body": "Faktura FV/2026/03/771 z dnia 24.03.2026\nDotyczy zakupu 99122-70031\nKoc grzewczy 150x180    159,00 zł brutto\nZapłacono"
+ },
+ {
+  "id": 94,
+  "lang": "pl",
+  "order": "S40",
+  "on": "2026-03-28",
+  "from": "Sklep Herbaciany <sklep@herbaciany.example>",
+  "title": "Zamówienie SH-118",
+  "body": "Dzień dobry Alex,\n\nZestaw herbat zimowych    74,50 zł\nRazem    74,50 zł"
+ },
+ {
+  "id": 95,
+  "lang": "pl",
+  "order": "S40",
+  "on": "2026-03-30",
+  "from": "DPD <noreply@dpd.pl>",
+  "title": "Paczka od Sklep Herbaciany",
+  "body": "Paczka 13198765432109 od Sklep Herbaciany zostanie doręczona 31 marca 2026."
+ },
+ {
+  "id": 96,
+  "lang": "sv",
+  "order": "S41",
+  "on": "2026-03-04",
+  "from": "Handelstorget <order@handelstorget.example>",
+  "title": "Orderbekräftelse 550192837",
+  "body": "Hej Alex,\n\nTack för din beställning 550192837.\n\nRegnställ Skur barn 110 blå    499,00 SEK\nSäljs av Barnboden\nTotalt: 499,00 SEK"
+ },
+ {
+  "id": 97,
+  "lang": "sv",
+  "order": "S41",
+  "on": "2026-03-05",
+  "from": "Barnboden <hej@barnboden.example>",
+  "title": "Din order är skickad",
+  "body": "Hej Alex,\n\nBarnregnset Skur (storlek 110, blått) är på väg med PostNord 00373500123456789012.\nHandelstorget order 550192837. 499,00 SEK."
+ },
+ {
+  "id": 98,
+  "lang": "sv",
+  "order": "S42",
+  "on": "2026-03-13",
+  "from": "Cykelverket <order@cykelverket.example>",
+  "title": "Tack för din order CV-20771",
+  "body": "Hej Alex,\n\nCykelhjälm Vind M vit    649,00 SEK\nFrakt    49,00 SEK\nTotalt    698,00 SEK"
+ },
+ {
+  "id": 99,
+  "lang": "sv",
+  "order": "S42",
+  "on": "2026-03-13",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Ditt köp hos Cykelverket",
+  "body": "Hej Alex, ditt köp hos Cykelverket på 698,00 SEK är registrerat. Betala senast 12 april 2026. Order CV-20771"
+ },
+ {
+  "id": 100,
+  "lang": "sv",
+  "order": "S43",
+  "on": "2026-03-19",
+  "from": "Handelstorget <order@handelstorget.example>",
+  "title": "Orderbekräftelse 550244910",
+  "body": "Hej Alex,\n\nStekpanna Järn 28 cm    379,00 SEK\nSäljs av Köksmästarn\nTotalt: 379,00 SEK"
+ },
+ {
+  "id": 101,
+  "lang": "sv",
+  "order": "S43",
+  "on": "2026-03-19",
+  "from": "Köksmästarn <kund@koksmastarn.example>",
+  "title": "Vi packar din beställning",
+  "body": "Hej Alex!\n\nTack för att du handlat hos oss via Handelstorget.\n\nGjutjärnspanna 28 cm    379,00 SEK\nOrdernummer KM-9918"
+ },
+ {
+  "id": 102,
+  "lang": "sv",
+  "order": "S44",
+  "on": "2026-03-27",
+  "from": "Handelstorget <order@handelstorget.example>",
+  "title": "Orderbekräftelse 550301177",
+  "body": "Hej Alex,\n\nTrådlös mus Pilt svart    249,00 SEK\nSäljs av Datahörnan\nTotalt: 249,00 SEK"
+ },
+ {
+  "id": 103,
+  "lang": "sv",
+  "order": "S44",
+  "on": "2026-03-28",
+  "from": "Datahörnan <faktura@datahornan.example>",
+  "title": "Faktura 77120",
+  "body": "Faktura 77120\n2026-03-28\nErt ordernr: 550301177\nMus Pilt, svart    249,00 SEK varav moms 49,80 SEK\nBetald"
+ },
+ {
+  "id": 104,
+  "lang": "nl",
+  "order": "L1a",
+  "on": "2026-04-02",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Bestelling 7743011200",
+  "body": "Hoi Alex,\n\n1x Nivella Bodylotion 400 ml    € 6,49\nVerkoop door Marktplein\nTotaal € 6,49"
+ },
+ {
+  "id": 105,
+  "lang": "nl",
+  "order": "L1b",
+  "on": "2026-04-02",
+  "from": "Drogist Van Dam <info@drogistvandam.example>",
+  "title": "Je bestelling DVD-90011",
+  "body": "Dank voor je bestelling DVD-90011.\n\nNivella bodylotion 400ml    € 6,49\nTotaal betaald € 6,49"
+ },
+ {
+  "id": 106,
+  "lang": "nl",
+  "order": "L2a",
+  "on": "2026-04-04",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Bestelling 7743055871",
+  "body": "Hoi Alex,\n\n1x Telefoonhoes Nova 9 zwart    € 14,95\nVerkoper: Hoesjeshal\nTotaal € 14,95"
+ },
+ {
+  "id": 107,
+  "lang": "nl",
+  "order": "L2b",
+  "on": "2026-04-04",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Bestelling 7743055902",
+  "body": "Hoi Alex,\n\n1x Telefoonhoes Nova 9 zwart    € 14,95\nVerkoper: Hoesjeshal\nTotaal € 14,95"
+ },
+ {
+  "id": 108,
+  "lang": "de",
+  "order": "L3a",
+  "on": "2026-04-06",
+  "from": "Basarona <bestellung@basarona.example>",
+  "title": "Ihre Bestellung 302-9001234-1111",
+  "body": "USB-Kabel 2 m schwarz    7,99 €\nVerkauf durch: Kabelwelt\nSumme: 7,99 €"
+ },
+ {
+  "id": 109,
+  "lang": "de",
+  "order": "L3b",
+  "on": "2026-04-07",
+  "from": "Technikhalle <service@technikhalle.example>",
+  "title": "Auftragsbestätigung TH-780015",
+  "body": "Vielen Dank für Ihren Auftrag TH-780015.\n\nUSB Kabel schwarz 2m    7,99 €\nGesamtbetrag    7,99 €"
+ },
+ {
+  "id": 110,
+  "lang": "de",
+  "order": "L4a",
+  "on": "2026-04-08",
+  "from": "Werkzeug Weller <shop@werkzeug-weller.example>",
+  "title": "Bestellung WW-21900",
+  "body": "Hallo Alex,\n\nAkku Stark 18 V 4 Ah    59,00 €\nGesamt    59,00 €\n\nDanke für Ihren Einkauf direkt in unserem Shop."
+ },
+ {
+  "id": 111,
+  "lang": "de",
+  "order": "L4b",
+  "on": "2026-04-08",
+  "from": "Basarona <bestellung@basarona.example>",
+  "title": "Ihre Bestellung 302-9110022-7710",
+  "body": "Akku Stark 18V 4Ah    62,50 €\nVerkauf durch: Werkzeug Weller\nSumme: 62,50 €"
+ },
+ {
+  "id": 112,
+  "lang": "fr",
+  "order": "L5a",
+  "on": "2026-04-03",
+  "from": "Le Grand Bazar <commande@legrandbazar.example>",
+  "title": "Commande 408-5500120",
+  "body": "Bonjour Alex,\n\nGourde inox 500 ml bleue    19,90 €\nVendu par Nomade\nTotal : 19,90 €"
+ },
+ {
+  "id": 113,
+  "lang": "fr",
+  "order": "L5b",
+  "on": "2026-04-03",
+  "from": "Nomade <boutique@nomade.example>",
+  "title": "Votre commande NO-3312",
+  "body": "Bonjour Alex,\n\nMerci pour votre achat sur notre site.\n2 x Gourde inox 500 ml bleue    39,80 €\nTotal    39,80 €"
+ },
+ {
+  "id": 114,
+  "lang": "fr",
+  "order": "L6a",
+  "on": "2026-04-06",
+  "from": "Librairie des Arcades <boutique@arcades.example>",
+  "title": "Commande LA-9950",
+  "body": "2 romans    18,40 €\nTotal réglé : 18,40 €"
+ },
+ {
+  "id": 115,
+  "lang": "fr",
+  "order": "L6b",
+  "on": "2026-04-06",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Reçu pour votre paiement à Boulangerie Martin",
+  "body": "Vous avez envoyé un paiement de 18,40 € EUR à Boulangerie Martin.\nNuméro de transaction 11K00827TT5520999\n6 avril 2026"
+ },
+ {
+  "id": 116,
+  "lang": "en",
+  "order": "L7a",
+  "on": "2026-04-01",
+  "from": "Everymart <orders@everymart.example>",
+  "title": "Your Everymart order 114-6000100-1000",
+  "body": "Phone Charger 20W    $12.99 USD\nSold by: Everymart\nOrder total: $12.99 USD"
+ },
+ {
+  "id": 117,
+  "lang": "en",
+  "order": "L7b",
+  "on": "2026-04-02",
+  "from": "Portside Tech <ship@portsidetech.example>",
+  "title": "Order PT-5561",
+  "body": "Hello Alex,\n\n20W phone charger    12.99 USD\nTotal    12.99 USD\nThanks for shopping at portsidetech.example"
+ },
+ {
+  "id": 118,
+  "lang": "en",
+  "order": "L8a",
+  "on": "2026-04-05",
+  "from": "Pine & Thread <shop@pineandthread.example>",
+  "title": "Thanks for your order #41200",
+  "body": "Wool Socks 3-pack    £18.00\nTotal £18.00"
+ },
+ {
+  "id": 119,
+  "lang": "en",
+  "order": "L8b",
+  "on": "2026-04-05",
+  "from": "Pine & Thread <shop@pineandthread.example>",
+  "title": "Thanks for your order #41203",
+  "body": "Wool Socks 3-pack    £18.00\nTotal £18.00"
+ },
+ {
+  "id": 120,
+  "lang": "en",
+  "order": "L9a",
+  "on": "2026-04-09",
+  "from": "Oakline Home <orders@oaklinehome.example>",
+  "title": "Order OL-56001 confirmed",
+  "body": "Table Lamp Ivy    £35.00\nTotal    £35.00"
+ },
+ {
+  "id": 121,
+  "lang": "en",
+  "order": "L9b",
+  "on": "2026-04-09",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Receipt for your payment to Greenleaf Nursery",
+  "body": "You sent a payment of £35.00 GBP to Greenleaf Nursery.\nTransaction ID 3AB55871KD990777D\n9 April 2026"
+ },
+ {
+  "id": 122,
+  "lang": "es",
+  "order": "L10a",
+  "on": "2026-04-02",
+  "from": "Mercadia <pedidos@mercadia.example>",
+  "title": "Pedido 66121200001",
+  "body": "Camiseta básica blanca M    9,95 €\nVendido por Mercadia\nTotal del pedido: 9,95 €"
+ },
+ {
+  "id": 123,
+  "lang": "es",
+  "order": "L10b",
+  "on": "2026-04-03",
+  "from": "Textil Romero <hola@textilromero.example>",
+  "title": "Pedido TR-901",
+  "body": "Camiseta blanca básica talla M    9,95 €\nTotal 9,95 €\nCompra en textilromero.example"
+ },
+ {
+  "id": 124,
+  "lang": "es",
+  "order": "L11a",
+  "on": "2026-04-07",
+  "from": "GLS <noreply@gls-spain.es>",
+  "title": "Tu envío",
+  "body": "Tu envío 61200000011 de Hogar Levante llega el 8 de abril de 2026."
+ },
+ {
+  "id": 125,
+  "lang": "es",
+  "order": "L11b",
+  "on": "2026-04-06",
+  "from": "Vinos del Valle <pedidos@vinosdelvalle.example>",
+  "title": "Pedido VV-2290",
+  "body": "Caja 6 botellas Blanco Joven    49,00 €\nTotal    49,00 €\nEnviamos con GLS."
+ },
+ {
+  "id": 126,
+  "lang": "it",
+  "order": "L12a",
+  "on": "2026-04-04",
+  "from": "Bazarone <ordini@bazarone.example>",
+  "title": "Conferma ordine 171-6600101",
+  "body": "Padella antiaderente 28 cm    24,90 €\nVenduto da Casa Ferri\nTotale: 24,90 €"
+ },
+ {
+  "id": 127,
+  "lang": "it",
+  "order": "L12b",
+  "on": "2026-04-05",
+  "from": "Bazarone <ordini@bazarone.example>",
+  "title": "Conferma ordine 171-6600388",
+  "body": "Padella antiaderente 28 cm    24,90 €\nVenduto da Pentole Rossi\nTotale: 24,90 €"
+ },
+ {
+  "id": 128,
+  "lang": "it",
+  "order": "L13a",
+  "on": "2026-04-08",
+  "from": "Casa Ferri <spedizioni@casaferri.example>",
+  "title": "Ordine CF-881 confermato",
+  "body": "Tagliere in legno    21,00 €\nTotale    21,00 €\nGrazie per aver acquistato sul nostro sito."
+ },
+ {
+  "id": 129,
+  "lang": "it",
+  "order": "L13b",
+  "on": "2026-04-08",
+  "from": "Bazarone <ordini@bazarone.example>",
+  "title": "Conferma ordine 171-7000222",
+  "body": "Ciotola in legno d’ulivo    28,00 €\nVenduto da Casa Ferri\nTotale: 28,00 €"
+ },
+ {
+  "id": 130,
+  "lang": "pl",
+  "order": "L14a",
+  "on": "2026-04-02",
+  "from": "Targowisko <zamowienia@targowisko.example>",
+  "title": "Potwierdzenie zakupu 99130-00012",
+  "body": "Kubek termiczny 450 ml    39,00 zł\nSprzedawca: Dom i Sen\nRazem: 39,00 zł"
+ },
+ {
+  "id": 131,
+  "lang": "pl",
+  "order": "L14b",
+  "on": "2026-04-02",
+  "from": "AGD Jantar <sklep@agdjantar.example>",
+  "title": "Zamówienie AJ-7001",
+  "body": "Kubek termiczny 450 ml    39,00 zł\nRazem 39,00 zł\nZakup w sklepie agdjantar.example"
+ },
+ {
+  "id": 132,
+  "lang": "pl",
+  "order": "L15a",
+  "on": "2026-04-06",
+  "from": "DPD <noreply@dpd.pl>",
+  "title": "Twoja paczka",
+  "body": "Paczka 13100000000001 od Kolorowy Kącik zostanie doręczona 7 kwietnia 2026."
+ },
+ {
+  "id": 133,
+  "lang": "pl",
+  "order": "L15b",
+  "on": "2026-04-05",
+  "from": "Księgarnia Sowa <zamowienia@ksiegarniasowa.example>",
+  "title": "Zamówienie KS-61000",
+  "body": "Album o Tatrach    99,00 zł\nRazem    99,00 zł\nWysyłka kurierem DPD"
+ },
+ {
+  "id": 134,
+  "lang": "sv",
+  "order": "L16a",
+  "on": "2026-04-01",
+  "from": "Handelstorget <order@handelstorget.example>",
+  "title": "Orderbekräftelse 550400001",
+  "body": "Handduk vit 70x140    129,00 SEK\nSäljs av Handelstorget\nTotalt: 129,00 SEK"
+ },
+ {
+  "id": 135,
+  "lang": "sv",
+  "order": "L16b",
+  "on": "2026-04-01",
+  "from": "Köksmästarn <kund@koksmastarn.example>",
+  "title": "Order KM-10021",
+  "body": "Handduk vit 70x140    129,00 SEK\nTotalt 129,00 SEK\nTack för ditt köp i vår webbutik."
+ },
+ {
+  "id": 136,
+  "lang": "sv",
+  "order": "L17a",
+  "on": "2026-04-05",
+  "from": "Cykelverket <order@cykelverket.example>",
+  "title": "Tack för din order CV-21100",
+  "body": "Cykellås 1 m    299,00 SEK\nTotalt    299,00 SEK"
+ },
+ {
+  "id": 137,
+  "lang": "sv",
+  "order": "L17b",
+  "on": "2026-04-05",
+  "from": "Klarna <no-reply@klarna.com>",
+  "title": "Ditt köp hos Nordlins Blommor",
+  "body": "Hej Alex, ditt köp hos Nordlins Blommor på 299,00 SEK är registrerat."
+ },
+ {
+  "id": 138,
+  "lang": "nl",
+  "order": "L18a",
+  "on": "2026-04-08",
+  "from": "Speelbos <winkel@speelbos.example>",
+  "title": "Je bestelling SB-4410",
+  "body": "Puzzel Wereldkaart 1000 stukjes    € 17,99\nTotaal € 17,99\nBesteld op speelbos.example"
+ },
+ {
+  "id": 139,
+  "lang": "nl",
+  "order": "L18b",
+  "on": "2026-04-09",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Bestelling 7743200119",
+  "body": "1x Puzzel Wereldkaart 1000 stukjes    € 17,99\nVerkoper: Boekhandel Punt\nTotaal € 17,99"
+ },
+ {
+  "id": 140,
+  "lang": "en",
+  "order": "L19a",
+  "on": "2026-04-12",
+  "from": "Everymart <orders@everymart.example>",
+  "title": "Your Everymart order 114-7000001-0001",
+  "body": "Dog Bed Orthopedic Large Grey    $64.00 USD\nSold by: Happy Paws Supply\nOrder total: $64.00 USD"
+ },
+ {
+  "id": 141,
+  "lang": "en",
+  "order": "L19b",
+  "on": "2026-04-12",
+  "from": "Happy Paws Supply <care@happypaws.example>",
+  "title": "Order HP-8001",
+  "body": "Orthopaedic dog bed, size L, grey - 64.00 USD\nYour Everymart order 114-7000001-0999"
+ },
+ {
+  "id": 142,
+  "lang": "de",
+  "order": "L20a",
+  "on": "2026-04-13",
+  "from": "Bergsport Lang <service@bergsport-lang.example>",
+  "title": "Auftrag BL-6900",
+  "body": "Trekkingstöcke Tessin, 1 Paar    49,95 €\nGesamt    49,95 €"
+ },
+ {
+  "id": 143,
+  "lang": "de",
+  "order": "L20b",
+  "on": "2026-04-14",
+  "from": "Basarona <bestellung@basarona.example>",
+  "title": "Ihre Bestellung 302-9300777-2020",
+  "body": "Trekkingstöcke Tessin 1 Paar    49,95 €\nVerkauf durch: Alpenladen\nSumme: 49,95 €"
+ },
+ {
+  "id": 144,
+  "lang": "fr",
+  "order": "L21a",
+  "on": "2026-04-10",
+  "from": "Maison Perrin <contact@maisonperrin.example>",
+  "title": "Commande MP5800",
+  "body": "Théière fonte 1 L    44,00 €\nTotal    44,00 €\nAchat en boutique en ligne maisonperrin.example"
+ },
+ {
+  "id": 145,
+  "lang": "fr",
+  "order": "L21b",
+  "on": "2026-04-10",
+  "from": "Atelier Mimosa <bonjour@ateliermimosa.example>",
+  "title": "Votre commande AM-0499",
+  "body": "Théière en fonte 1 L    44,00 €\nTotal    44,00 €"
+ },
+ {
+  "id": 146,
+  "lang": "en",
+  "order": "L22a",
+  "on": "2026-04-15",
+  "from": "UPS <noreply@ups.com>",
+  "title": "UPS Update",
+  "body": "Package 1Z999AA10999999999 from TRAILHEAD GOODS arrives today."
+ },
+ {
+  "id": 147,
+  "lang": "en",
+  "order": "L22b",
+  "on": "2026-04-13",
+  "from": "Soundcrate <hello@soundcrate.example>",
+  "title": "Order SC-21400",
+  "body": "Aria 3 case, black    15.00 USD\nTotal 15.00 USD\nWe ship with UPS."
+ },
+ {
+  "id": 148,
+  "lang": "nl",
+  "order": "L23a",
+  "on": "2026-04-14",
+  "from": "Keukenhal Noord <orders@keukenhalnoord.example>",
+  "title": "Bestelling KN2026-4900",
+  "body": "Ferro koekenpan 28 cm    € 39,00\nTotaal € 39,00"
+ },
+ {
+  "id": 149,
+  "lang": "nl",
+  "order": "L23b",
+  "on": "2026-04-14",
+  "from": "Marktplein <bestelling@marktplein.example>",
+  "title": "Bestelling 7743290045",
+  "body": "1x Koekenpan Ferro 24 cm    € 34,00\nVerkoper: Keukenhal Noord\nTotaal € 34,00"
+ },
+ {
+  "id": 150,
+  "lang": "es",
+  "order": "L24a",
+  "on": "2026-04-14",
+  "from": "Ferretería Gil <envios@ferreteriagil.example>",
+  "title": "Pedido FG-1200",
+  "body": "Juego de brocas 20 piezas    19,95 €\nTotal    19,95 €"
+ },
+ {
+  "id": 151,
+  "lang": "es",
+  "order": "L24b",
+  "on": "2026-04-14",
+  "from": "Mercadia <pedidos@mercadia.example>",
+  "title": "Pedido 66121300888",
+  "body": "Juego de brocas 20 piezas    19,95 €\nVendido por Bricolandia\nTotal del pedido: 19,95 €"
+ },
+ {
+  "id": 152,
+  "lang": "sv",
+  "order": "L25a",
+  "on": "2026-04-10",
+  "from": "Barnboden <hej@barnboden.example>",
+  "title": "Order BB-7001",
+  "body": "Barnmössa Skur 52 röd    149,00 SEK\nTotalt 149,00 SEK"
+ },
+ {
+  "id": 153,
+  "lang": "sv",
+  "order": "L25b",
+  "on": "2026-04-10",
+  "from": "Handelstorget <order@handelstorget.example>",
+  "title": "Orderbekräftelse 550455512",
+  "body": "Barnmössa Skur 52 röd    149,00 SEK\nSäljs av Klädskåpet\nTotalt: 149,00 SEK"
+ },
+ {
+  "id": 154,
+  "lang": "it",
+  "order": "L26a",
+  "on": "2026-04-12",
+  "from": "Monti Sport <ordini@montisport.example>",
+  "title": "Ordine MS-2200",
+  "body": "Borraccia termica Alpe    25,00 €\nTotale    25,00 €"
+ },
+ {
+  "id": 155,
+  "lang": "it",
+  "order": "L26b",
+  "on": "2026-04-13",
+  "from": "PayPal <service@paypal.com>",
+  "title": "Ricevuta del pagamento a Trattoria Bella",
+  "body": "Hai inviato un pagamento di 25,00 € EUR a Trattoria Bella.\nCodice transazione 9LM77120QQ5561911\n13 aprile 2026"
+ }
+]
