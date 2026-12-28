@@ -139,7 +139,13 @@ try{
   assert.deepEqual(asked,[data.dm.query]);
   assert.equal(await box.locator('.convo-main').innerText(),'Great, thanks 🙏');assert.deepEqual(await box.locator('.convo-this').allInnerTexts(),['This message']);
   assert.ok((await says()).length>5&&await inView(box.locator('.convo-main')));
-  const n=(await says()).length;await box.locator('[data-convo-earlier]').click();await box.locator('.convo-say',{hasText:'beta build'}).waitFor();
+  const n=(await says()).length;
+  // Scrolled up to the top the earlier ones load by themselves (events-viewer.js) and the button goes: a press that scrolls
+  // to it first was too late on a slow server. The frames: the viewer has heard of its own scroll to the opened message
+  const scrolled=await dialog.evaluate(async d=>{for(let i=0;i<2;i++)await new Promise(requestAnimationFrame);const at=d.scrollTop;d.scrollTop=0;return at>0});
+  if(width<560)assert.ok(scrolled,'on a phone it opens scrolled to the message');
+  if(!scrolled)await box.locator('[data-convo-earlier]').click();
+  await box.locator('.convo-say',{hasText:'beta build'}).waitFor();
   assert.deepEqual(asked,[data.dm.query,data.dm_earlier.query],'Show earlier pages the opened conversation');
   assert.equal((await says()).length,n+1);assert.equal(await box.locator('.convo-main').count(),1);assert.equal(await box.locator('[data-convo-earlier]').count(),0);await centered();
   await close();await closed();
