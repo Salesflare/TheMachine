@@ -394,6 +394,80 @@ class Fleet(unittest.TestCase):
         self.assertEqual({c['key'] for c in self.relay.sent('/claim') if c.get('release')}, keys)
         self.assertEqual(self.claim_rows(), [])
 
+    def test_an_account_labeled_personal_is_not_work_for_a_fleet_whatever_its_boundary(self):
+        account = lambda i, boundary, **more: {'id': i, 'service': 'gmail', 'email': i + '@acme.example', 'boundary': boundary, **more}
+        for accounts, work in (([account('a', 'work:Acme'), account('b', 'work:Acme', scope='personal')], ['a']),
+                               ([account('b', 'work:Acme', scope='personal'), account('c', 'personal:Home')], []),
+                               ([account('b', 'work:Acme', scope='personal'), account('d', '')], []),
+                               ([account('d', ''), account('e', '', scope='personal')], ['d']),
+                               ([account('a', 'work:Acme', scope='work'), account('c', 'personal:Home', scope='work')], ['a'])):
+            with self.subTest(accounts=[(a['id'], a.get('scope')) for a in accounts]):
+                self.assertEqual(fleet.work_accounts({'accounts': accounts}), work)
+
+    def shared_card(self, about, status='accepted'):
+        """A to-do of the owner's on an email a teammate got too: (its message, its id)."""
+        item = mail('work', 1, 'sam@client.example', 'owner@acme.example', cc=TEAM, message_id=f'<{about}@client.example>')
+        self.store.commit_page('work', {}, [item])
+        with self.store.connect() as db:
+            event = db.execute('SELECT id FROM events WHERE source_id=?', (item['source_id'],)).fetchone()[0]
+        return event, self.card(status, item['source_id'])
+
+    def only_you(self, event, choice='private'):
+        from machine.shared_graph import core as sg
+        with self.store.connect() as db:
+            sg.ensure(db)
+            sg.set_hand(db, event, choice)
+
+    def test_an_email_that_stays_with_the_owner_is_never_claimed_and_a_claim_from_before_is_withdrawn(self):
+        """Only you, and someone kept private: no teammate hears who is on it, also when that was chosen after the claim."""
+        from machine.shared_graph import core as sg
+        key = lambda about: fleet.hashlib.sha256(('s' * 64 + '\n' + about + '@client.example').encode()).hexdigest()
+        released = lambda: [c['key'] for c in self.relay.sent('/claim') if c.get('release')]
+        self.fleet.set_rule('work', 'pat1', 'handling', 'always')
+        event, card = self.shared_card('secret')
+        self.only_you(event)
+        self.fleet.claims_round()
+        self.assertEqual(self.relay.sent('/claim'), [])
+        self.relay.claims[key('secret')] = 'pat1'
+        self.fleet.claims_round()
+        self.assertEqual([(r['holder_name'], r['mine']) for r in self.claim_rows()], [('Pat', 0)])  # who else is on it still shows
+        del self.relay.claims[key('secret')]
+        self.only_you(event, 'team')
+        self.fleet.claims_round()
+        self.fleet.claims_round()
+        self.assertEqual([c['key'] for c in self.relay.sent('/claim')], [key('secret')])
+        self.only_you(event)
+        self.fleet.claims_round()
+        self.fleet.claims_round()
+        self.assertEqual(released(), [key('secret')])  # once, and not claimed again
+        self.assertEqual(self.relay.claims, {})
+        self.assertFalse([r for r in self.claim_rows() if r['mine']])
+        self.shared_card('person')
+        self.fleet.claims_round()
+        self.assertEqual(self.relay.claims, {key('person'): 'me1'})
+        with self.store.connect() as db:
+            sg.keep_private(db, 'email:sam@client.example')
+        self.fleet.claims_round()
+        self.assertEqual(self.relay.claims, {})
+
+    def test_what_stays_with_the_owner_is_not_announced_as_handled(self):
+        event, card = self.shared_card('secret', 'completed')
+        with self.store.connect() as db:
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES('d1',?,'done','','dashboard',?)",
+                       (card, fleet.timeutil.now()))
+        self.fleet.set_rule('work', 'pat1', 'handling', 'always')
+
+        def told():
+            self.fleet.handled_round()
+            with self.store.connect() as db:
+                return db.execute('SELECT count(*) FROM fleet_handled').fetchone()[0]
+        self.only_you(event)
+        self.assertEqual(told(), 0)
+        self.only_you(event, None)
+        self.assertGreater(told(), 0)  # as before
+        self.only_you(event)
+        self.assertEqual(told(), 0)  # taken back
+
     def claim_rows(self):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT * FROM fleet_claims')]

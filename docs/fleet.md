@@ -77,6 +77,8 @@ When an email reaches you and a teammate (or a shared address like info@), the f
 - The other's to-do says "<teammate> is on it", with **I'll handle it** to take it over.
 - Once one of you closes theirs, the other's open to-do says "Done: <teammate> already handled this", with **Mark done**
   first. It then offers no handoff. If they reopen theirs, so does yours.
+- An email that stays with you is never told to the others: a Personal to-do, **Only you**, someone you keep private. What was
+  told before is withdrawn. You still see who else is on it.
 - Claims travel as a hash keyed with the Fleet's secret, never the email ([What the Network sees](network.md#what-the-network-sees)).
 - A Family Fleet does the same for a to-do you both have, by email, bill or form, as a quiet line that never closes it: see
   [Family](family.md#already-did-this).
