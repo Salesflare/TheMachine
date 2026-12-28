@@ -34,7 +34,7 @@ Other Machines may vote on a learning you shared, without knowing who sent it.
 
 New learnings go without asking, checked the same way. If you chose to be asked each time before, that stays.
 
-Learnings from your Personal to-dos still ask first. If you had turned on sending them automatically yourself before, they go by themselves too, as you chose.
+Learnings from your Personal to-dos still ask first. How you write, when your Machine learned that on a Personal to-do, is left out of them, so you aren’t asked about it. If you had turned on sending them automatically yourself before, they go by themselves too, as you chose.
 
 Every learning sent, also what went by itself, is listed exactly as it went in Settings, **Activity** and in Fleet, **Activity**. Tap **Withdraw** there and the team no longer sees it. The Machine does that by itself when a note it learned from turns out too private.
 
