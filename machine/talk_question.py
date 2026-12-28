@@ -458,3 +458,16 @@ def plain_yes(answer, languages, count=1, adds=False):
         if re.fullmatch('(?:%s)*%s(?:%s)*' % (any_of(yes + ways('polite')), any_of(yes), any_of(yes + ways('polite'))), normal(answer, lang) + gap):
             return True
     return False
+
+
+def long_day_text(moment):
+    """'Tuesday, January 12' or 'Tuesday 12 January', in words so that a wrong day is easy to see; 'dinsdag 12 januari', '1月12日火曜日'."""
+    lang = locale_prefs.language().partition('-')[0]
+    weekday = WEEKDAYS.get(lang, WEEKDAYS['en']).split()[moment.weekday()]
+    if lang in ('zh', 'ja', 'ko'):
+        return f'{moment.month}월 {moment.day}일 {weekday}' if lang == 'ko' else f'{moment.month}月{moment.day}日{weekday}'
+    month = MONTHS.get(lang, MONTHS['en']).split()[moment.month - 1]
+    if lang == 'en' and (locale_prefs.region(locale_prefs._current['locale']) or locale_prefs.DEFAULT_REGION) in locale_prefs.MONTH_FIRST:
+        return f'{weekday}, {month} {moment.day}'
+    return {'de': f'{weekday}, {moment.day}. {month}', 'es': f'{weekday} {moment.day} de {month}', 'pt': f'{weekday}, {moment.day} de {month}',
+            'ru': f'{weekday}, {moment.day} {month}'}.get(lang, f'{weekday} {moment.day} {month}')

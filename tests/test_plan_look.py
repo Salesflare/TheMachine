@@ -9,7 +9,7 @@ from unittest.mock import patch
 import models
 import next_actions
 import test_plan_todos as base
-from machine import locale_prefs, todo_states
+from machine import locale_prefs, talk_question, todo_states
 from machine.app import plan_look, plan_todos
 from machine.meetings import chat_plans
 from machine.prompts.plan_look import PLAN_LOOK
@@ -156,7 +156,7 @@ class PlanLook(unittest.TestCase):
                                        ('es', 'es-ES', 'martes 12 de enero'), ('it', 'it-IT', 'martedì 12 gennaio'), ('pt-BR', 'pt-BR', 'terça-feira, 12 de janeiro'), ('ru', 'ru-RU', 'вторник, 12 января'),
                                        ('ja', 'ja-JP', '1月12日火曜日'), ('zh-CN', 'zh-CN', '1月12日星期二'), ('ko', 'ko-KR', '1월 12일 화요일')):
             locale_prefs._current.update(locale=locale, language=language)
-            self.assertEqual(locale_prefs.long_day_text(day), text)
+            self.assertEqual(talk_question.long_day_text(day), text)
 
     def test_beside_the_review_a_failure_stays_there(self):
         self.app.plan_look_turn = lambda prompt: (_ for _ in ()).throw(RuntimeError('down'))

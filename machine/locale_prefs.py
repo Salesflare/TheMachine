@@ -305,20 +305,6 @@ def day_text(moment, weekday=True, year=False, lang=None):
     return text
 
 
-def long_day_text(moment):
-    """'Tuesday, January 12' or 'Tuesday 12 January', in words so that a wrong day is easy to see; 'dinsdag 12 januari', '1月12日火曜日'."""
-    from machine.talk_question import MONTHS, WEEKDAYS  # it reads this module
-    lang = language().partition('-')[0]
-    weekday = WEEKDAYS.get(lang, WEEKDAYS['en']).split()[moment.weekday()]
-    if lang in ('zh', 'ja', 'ko'):
-        return f'{moment.month}월 {moment.day}일 {weekday}' if lang == 'ko' else f'{moment.month}月{moment.day}日{weekday}'
-    month = MONTHS.get(lang, MONTHS['en']).split()[moment.month - 1]
-    if lang == 'en' and (region(_current['locale']) or DEFAULT_REGION) in MONTH_FIRST:
-        return f'{weekday}, {month} {moment.day}'
-    return {'de': f'{weekday}, {moment.day}. {month}', 'es': f'{weekday} {moment.day} de {month}', 'pt': f'{weekday}, {moment.day} de {month}',
-            'ru': f'{weekday}, {moment.day} {month}'}.get(lang, f'{weekday} {moment.day} {month}')
-
-
 def span_text(start, end):
     """'Oct 19–23' or '19–23 Oct'; across months 'Oct 30 – Nov 5' or '30 Oct – 5 Nov'."""
     if (start.month, start.year) == (end.month, end.year) and language() in ('zh-CN', 'ja', 'ko'):

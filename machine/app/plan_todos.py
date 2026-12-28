@@ -24,12 +24,12 @@ from machine import feature_flags, todo_states
 from machine.app import plan_days
 from machine.config import LOG
 from machine.graph import core as graph
-from machine.locale_prefs import long_day_text
 from machine.meetings import calendar_busy, chat_plans
 from machine.sources.calendar import calendar_edit_times
 from machine.sources.connectors import writable_calendars
 from machine.store.conversation import CONTEXT_KEYS, conversation_ids
 from machine.store.review import own_message
+from machine.talk_question import long_day_text
 from timeutil import local_tz, now
 
 KEY = 'chat-plan:'
