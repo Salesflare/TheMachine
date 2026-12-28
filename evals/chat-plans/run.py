@@ -26,9 +26,6 @@ OWNER = {'name': 'Sam Rivers', 'email': 'sam@rivers.example', 'company': 'Rivers
 
 
 # --loose: the first of two steps only names the chats another model should look at (second_look.py --loose)
-LOOSE = ('"plans": [{"event_id": id}],',
-         'Plans: when a chat might settle that the owner and someone else will do something together or be somewhere on a particular day, add its latest message to `plans`. '
-         'Only a first pick, someone else decides: when in doubt, add it. A plan makes no to-do and changes no other key.')
 
 
 def moment(text):
@@ -170,7 +167,7 @@ def main():
     spend, report = Spend(a.spend, a.cap, a.effort), {}
     if a.loose:
         from machine.meetings import chat_plans
-        chat_plans.FIELD, chat_plans.RULE = LOOSE
+        chat_plans.FIELD, chat_plans.RULE = chat_plans.LOOSE
     for arm in a.arms.split(','):
         got, left, lost = {}, 0, []
         for group in groups:

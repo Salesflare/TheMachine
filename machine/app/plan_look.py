@@ -1,0 +1,136 @@
+"""Plans agreed in a chat on Included AI (flag chat_plans): its small review model misses a third of them, so the review only names the
+chats that may hold one (chat_plans.LOOSE) and the better model reads each of those once, a short question of its own
+(machine/prompts/plan_look.py). Measured together in evals/chat-plans: 74 of 75 found, one on a wrong day.
+
+What it says counts only when the owner wrote in that chat too and the day is still ahead. It gives a day and a time, no title and no
+words: those come from the chat. A new answer about a chat is how its plan stands now, so an open to-do for another day closes.
+"In 8 days" is a week from today in some languages, and it took 3 of 20 such ways to count a day too late: where the chat holds one and the
+day is one of the two it can mean, the to-do asks which (either).
+
+It counts as review work on Included AI's month. Nothing is named or asked while that month is at its step-down (ahead_budget.better_room).
+It runs beside the review, never holding it up; what a restart interrupts is not asked again until that chat has a new message."""
+import datetime as dt
+import json
+import re
+import threading
+import time
+
+import chat_model
+import model_service
+import models
+from machine import feature_flags, todo_states
+from machine.app import plan_todos
+from machine.config import LOG
+from machine.meetings import chat_plans
+from machine.prompts.plan_look import plan_look_prompt
+from machine.store import ahead_budget
+
+NAMES, DECIDES = ('gpt-6-luna',), f'{models.INCLUDED}/gpt-6.1-terra'  # the pair evals/chat-plans measured
+SECONDS = 60
+DAY_MAX = 40  # chats asked about in a day, over twice a busy person's
+TEXT_MAX = 1500
+_WEEK = (r'(?:in|über|binnen)\s+(?:8|acht)\s+tagen|dans\s+(?:8|huit)\s+jours|aujourd.hui\s+en\s+huit|(?:over|binnen)\s+(?:8|acht)\s+dagen|'
+         r'(?:tra|fra)\s+(?:8|otto)\s+giorni|oggi\s+a\s+otto|(?:en|dentro\s+de)\s+(?:8|ocho)\s+d[ií]as|hoy\s+en\s+ocho|(?:em|daqui\s+a)\s+(?:8|oito)\s+dias|hoje\s+a\s+oito')
+_TWO = r'dans\s+(?:15|quinze)\s+jours|(?:tra|fra)\s+(?:15|quindici)\s+giorni|(?:en|dentro\s+de)\s+(?:15|quince)\s+d[ií]as|(?:em|daqui\s+a)\s+(?:15|quinze)\s+dias'
+COUNTS = ((7, re.compile(rf'(?<!\w)(?:{_WEEK})(?!\w)', re.I)), (14, re.compile(rf'(?<!\w)(?:{_TWO})(?!\w)', re.I)))
+
+
+def on(app, model):
+    """Whether this review names chats for the better model: both are Included AI's, and its month has room."""
+    return (feature_flags.on(app.config, 'chat_plans') and models.included(app.config) and str(model or '').rpartition('/')[2] in NAMES
+            and chat_model.allowed(app.config, DECIDES) and ahead_budget.better_room(getattr(app, 'included_budget_seen', (None, None))[1], time.time()))
+
+
+def either(day, messages):
+    """(the two days a chat's own way to count can mean, the message that says it), when the day given is one of them; else None. Counted from a named day
+    ("Friday in 8 days") the given day is seldom one of them, and it was right on those."""
+    for days, said in COUNTS:
+        for m in reversed(messages):
+            first = m['at'].date() + dt.timedelta(days=days)
+            if day in (first, first + dt.timedelta(days=1)) and said.search(m['text']):
+                return [first.isoformat(), (first + dt.timedelta(days=1)).isoformat()], m['id']
+    return None
+
+
+def read(text, messages, current):
+    """(the plan or None, whether the answer could be read)."""
+    try:
+        said = json.loads(text[text.index('{'):text.rindex('}') + 1])
+        agreed = said['agreed']
+    except (ValueError, TypeError, KeyError):
+        return None, False
+    if agreed is not True:
+        return None, agreed is False
+    day, clock = chat_plans.day_in(said.get('day')), str(said.get('time') or '')
+    clock = clock if re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d', clock) else None
+    last = messages[-1]
+    if not day or day > current.date() + dt.timedelta(days=chat_plans.AHEAD_DAYS) or (day.isoformat(), clock or '99') <= (current.date().isoformat(), current.strftime('%H:%M')):
+        return None, False
+    two, said_id = either(day, messages) or (None, None)
+    return {'event_id': last['id'], 'asked_id': last['id'], 'at': last['at'].isoformat(), 'was': None, 'day': day.isoformat(), 'time': clock,
+            'where': None, 'what': None, 'either': two, 'said_id': said_id}, True
+
+
+def _ask(app, messages):
+    prompt = plan_look_prompt([(m['at'], 'owner' if m['owner'] else m['name'] or m['who'], m['text'][:TEXT_MAX]) for m in messages])
+    given = app.__dict__.get('plan_look_turn')
+    return given(prompt) if given else model_service.run(app.config, prompt, DECIDES, timeout=SECONDS, purpose='plan_look')
+
+
+def _room(app, chat_id, last_id, today):
+    """Whether this chat is asked about: once per newest message, DAY_MAX a day."""
+    seen = app.__dict__.setdefault('plan_looks', {'day': None, 'count': 0, 'last': {}})
+    if seen['day'] != today:
+        seen.update(day=today, count=0)
+    if seen['last'].get(chat_id) == last_id or seen['count'] >= DAY_MAX:
+        return False
+    seen['last'][chat_id] = last_id
+    seen['count'] += 1
+    return True
+
+
+def keep(app, entries, batch, current=None):
+    """The chats a review named, each read once by the better model: the ids of the to-dos made."""
+    tz, current = plan_todos.moment_now(current)
+    chats, made, counts = {}, [], {}
+    with app.store.connect() as db:
+        for entry in entries:
+            if not (row := plan_todos.own_chat(app, db, entry.get('event_id'), batch)):
+                continue
+            row = next(iter(plan_todos.batch_after(db, row, batch)), row)
+            messages = plan_todos.chat(db, row, app.store.owner_user_ids, tz)
+            if messages and any(m['owner'] for m in messages) and any(not m['owner'] for m in messages):
+                chats[plan_todos.chat_key(row)] = (row, messages)
+    for chat_id, (row, messages) in chats.items():
+        if not _room(app, chat_id, messages[-1]['id'], current.date()):
+            continue
+        plan, clear = read(_ask(app, messages), messages, current)
+        why = 'plan' if plan else 'none' if clear else 'unclear'
+        counts[why] = counts.get(why, 0) + 1
+        if not clear:
+            continue
+        with app.store.connect() as db:
+            still = [k for k in plan_todos.kept(db) if k[1] == chat_id and k[4] in todo_states.OPEN_NOT_SNOOZED]
+            told = {k[0]: set(json.loads(db.execute('SELECT event_ids FROM suggestions WHERE id=?', (k[0],)).fetchone()[0])) for k in still}
+        ids = {m['id'] for m in messages}
+        # Only one whose own messages it has just read: an older plan is not called off by being out of sight
+        other = [sid for sid, _, day, clock, _ in still if told[sid] <= ids and not (plan and day == plan['day'] and (clock == plan['time'] or not plan['time'] or not clock))]
+        if other:
+            plan_todos.gone(app, other, 'newer' if plan else 'off')
+        if plan and (sid := plan_todos.offer(app, plan, row, messages, tz)):
+            made.append(sid)
+    if counts:
+        LOG.info('chat plans looked=%s offered=%d', counts, len(made))
+    return made
+
+
+def later(app, entries, batch):
+    """keep, beside the review."""
+    def run():
+        try:
+            keep(app, entries, batch)
+        except Exception as error:  # noqa: BLE001 - no answer: no to-do, and the review is none the wiser
+            LOG.warning('chat plans look error=%s', type(error).__name__)
+    if app.__dict__.get('plan_look_turn'):
+        return run()
+    threading.Thread(target=run, name='plan-look', daemon=True).start()

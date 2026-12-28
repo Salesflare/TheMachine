@@ -157,3 +157,16 @@ what failed before: hard day words (22), called off or changed (15), groups (15)
 - With 3 plans per language, that one mistake also puts German at 2 of 3. Over both blind sets it is 12 of 13.
 - "The owner wrote in it" changed nothing here: Terra itself refused the groups and the plans of others. On the other two sets it stopped all of Terra's wrong ones.
 - Luna passed on 52 of the 66 chats, all 34 with a plan among them. $0.06 in all.
+
+## Ways to count days, for Terra alone (2026-12-28)
+
+`day-counts/cases.json`: 20 agreed chats whose day is counted in a language's own way ("heute in 8 Tagen", "aujourd'hui en huit", "de hoy en ocho"),
+or sounds as if ("in 10 Tagen", "Saturday week"). Frozen before its one run, a measure: the prompt is not changed after it. $0.0115.
+
+**17 of 20 right.** The three wrong are the same plain one, taken a day too late: "heute in 8 Tagen", "dans huit jours", "vandaag over 8 dagen", each a
+week from today. Right were "aujourd'hui en huit", "oggi a otto", "de hoy en ocho", "de hoje a oito", those counted from a named day ("Freitag in acht
+Tagen", "mardi en huit") and the literal ones. More than two wrong was the line, so the product asks: where a chat holds such words and the day is one of
+the two they can mean, the to-do offers both (`either` in `machine/app/plan_look.py`). For "in 15 days" too, where both days are said.
+
+What the product adds to the way measured here: at most 30 messages of a week, `Plan with <name>` as its title, and no more than 40 chats a day. How the
+days turn out on real Machines is in the log once a day, as counts (`chat plans offered=… added=… other_day=…`, `plan_todos.days`).
