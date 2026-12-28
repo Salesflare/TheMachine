@@ -12,7 +12,7 @@
    "2026-12-21"
   ],
   "unreleased": [],
-  "summary": "Talk runs on GPT-Live, so you can cut in any time. Ask Search what your accountant asked for, and it knows who that is.",
+  "summary": "Talk runs on GPT-Live, so you can cut in any time. Ask me what your accountant asked for: I know who that is.",
   "highlights": [
    {
     "title": "Talk to me like you’d talk to a person",
@@ -27,7 +27,7 @@
    },
    {
     "title": "Ask me the way you’d ask a colleague",
-    "text": "“What did my accountant ask for?” I know who that is. Or describe the people you’re after, like “customers in London I haven’t spoken to since summer”. Big mailboxes got much faster: in our test, a whole question went from 4 seconds to 0.4.",
+    "text": "“What did my accountant ask for?” I know who that is. Or describe the people you’re after, like “customers in London I haven’t spoken to since summer”. Big mailboxes got much faster: in our test with a million messages, a whole question went from 4 seconds to 0.4.",
     "refs": [
      "o3844",
      "o3542",
@@ -74,7 +74,9 @@
      "o3946"
     ],
     "app": "routines",
-    "help": "routines"
+    "help": "routines",
+    "image": "routine.webp",
+    "alt": "“Every Wednesday, send me a list of open invoices” in a chat, and the routine it became"
    },
    {
     "title": "Chat with me on Telegram",
@@ -82,7 +84,9 @@
     "refs": [
      "o3905"
     ],
-    "help": "telegram"
+    "help": "telegram",
+    "image": "telegram.webp",
+    "alt": "A chat: “When does my sister land?” with the answer, and a to-do with the buttons Do it and Snooze"
    }
   ],
   "also": {
