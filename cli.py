@@ -93,7 +93,7 @@ def load_config(path):
         if config.get('timezone'):
             TZ = timeutil.zone(config['timezone'])
         assistant.locale_prefs.configure(config)
-        openclaw_cli.closed = openclaw_off.on(config)
+        openclaw_cli.closed, openclaw_cli.gateway = openclaw_off.on(config), config
         openclaw_use.start(config)
         return config
     except OSError as error:

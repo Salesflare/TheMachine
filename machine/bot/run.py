@@ -39,8 +39,9 @@ JSON = re.compile(r'\{.*\}', re.S)
 
 
 def help_text():
-    return i18n.t('Ask me anything about your messages, meetings and people, or tell me what to do. I answer where you ask, so in a '
-                  'channel everyone can read it. Add “tell me privately” to get it in a direct message. Nothing is sent without your OK.')
+    return i18n.t('Hi! Ask me about your messages, meetings and people, like “What did I promise this week?”, or give me something to do, '
+                  'like “Draft a reply to the last email from the bank”. In a channel everyone can read my answer: add “tell me privately” to get it in a direct message. '
+                  'Nothing is sent without your OK.')
 
 
 def quick(text, help_words=None):
@@ -86,11 +87,23 @@ def before_it(app, entry):
         return [told(body['text'], said, file_there(app, body) if body.get('files') and not body.get('read') else '', '\n'.join(body.get('read') or ())) for body, said in jobs.before(db, entry)]
 
 
-def file_there(app, body):
-    """Where the message with the file is, for the to-do offered for it; without a Slack connection here, only that it is in Slack."""
+def files(app, entry):
+    """The texts of the files that came with this message and the ones before it, to look in."""
+    with app.store.connect() as db:
+        return [words for body, _ in jobs.before(db, entry) for words in body.get('read') or ()] + (entry['body'].get('read') or [])
+
+
+def in_slack(app, body):
+    """The link to their message, where their own Slack is connected here (a to-do's run can then read what is around it), else ''."""
     host = next((a.get('slack_host') for a in app.config.get('accounts', []) if a.get('service') == 'slack' and a.get('team_id') == body.get('tenant')), None)
     at = body.get('message') or {}
-    return f". A to-do for it has this link in its text: https://{host}/archives/{at.get('channel')}/p{str(at.get('ts')).replace('.', '')}" if host and at.get('ts') else '; it is in Slack'
+    return f"https://{host}/archives/{at.get('channel')}/p{str(at.get('ts')).replace('.', '')}" if host and at.get('ts') else ''
+
+
+def file_there(app, body):
+    """Where the message with the file is, for the to-do offered for it; without a Slack connection here, only that it is in Slack."""
+    link = in_slack(app, body)
+    return '. A to-do for it has this link in its text: ' + link if link else '; it is in Slack'
 
 
 def explained(body):
@@ -316,7 +329,7 @@ def asked_plainly(app, entry):
     lines = [*lines, 'With is "work"' + (', or with points' if others else '') + ', reply with these keys only: no calls and no answer. '
              'With is "none", add a few words back as "answer".']
     with looking(app, entry):
-        found = owner_tools.ask(app, 'slack', str(body.get('text') or '') or NO_WORDS, app.bot_turn, before=before_it(app, entry), given=body.get('read') or (), first=(keys, lines), hand=True)
+        found = owner_tools.ask(app, 'slack', str(body.get('text') or '') or NO_WORDS, app.bot_turn, before=before_it(app, entry), given=body.get('read') or (), files=files(app, entry), first=(keys, lines), hand=True)
     if found.get('error'):
         return say(app, entry, found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.'), kind='error')
     said = found.get('first') or found
@@ -339,7 +352,7 @@ def question(app, entry):
     own words. Of the thread, it gets at most what "this" stands for, marked as other people's, as everyone there may
     read the answer."""
     with looking(app, entry):
-        found = owner_tools.ask(app, 'slack', str(entry['body'].get('text') or '') or NO_WORDS, app.bot_turn, before=before_it(app, entry), given=entry['body'].get('read') or (),
+        found = owner_tools.ask(app, 'slack', str(entry['body'].get('text') or '') or NO_WORDS, app.bot_turn, before=before_it(app, entry), given=entry['body'].get('read') or (), files=files(app, entry),
                                 refers=entry['body'].get('refers') or '', hand=True)
     if found.get('work_on'):
         return carry_out(app, entry, {'id': found['work_on']}, go=True)
@@ -365,6 +378,8 @@ def carry_out(app, entry, card, go=False):
         with app.store.connect() as db:
             files = [chat_files.save_bytes(db, app.config, sid if there else 'new:' + draft, name, data, timeutil.now())['id'] for name, data in sent]
         if not there:
+            if explained(entry['body']) and (link := in_slack(app, entry['body'])):
+                text += '\n' + link  # "this" is in the thread, whose words are no part of the to-do
             app.new_card({'text': text, 'via': 'slack', **({'draft': draft, 'files': files} if files else {})}, suggestion_id=sid)
         if not entry['suggestion_id']:
             with app.store.connect() as db:

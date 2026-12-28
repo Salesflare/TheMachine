@@ -65,6 +65,21 @@ class OwnerAsk(unittest.TestCase):
                 self.assertIn(body, read)
                 self.assertIn(f'“{who}” is {sender.split(" <")[0]}', read)
 
+    def test_nothing_found_is_said_in_time(self):
+        """A further look that hangs isn't waited for: Ask's own words say that there is nothing."""
+        over, model = threading.Event(), self.model
+        self.addCleanup(over.set)
+        self.reply = 'I found nothing about the parking spots. [0]'
+
+        def slow(config, text):
+            if 'Round 1, you called' in text:
+                over.wait(20)
+            return model(config, text)
+        self.app.ask_tool = lambda *_a, **_k: {'answer': 'I found nothing about the parking spots.', 'sources': [], 'missing': 'x'}
+        with mock.patch.object(owner_tools, 'NOTHING_SECONDS', .1):
+            found = owner_tools.ask(self.app, 'slack', 'What about the parking spots?', lambda t: slow(None, t))
+        self.assertEqual(found['answer'], 'I found nothing about the parking spots.')
+
     def test_who_someone_is_starts_from_what_they_are_to_the_owner(self):
         self.by_name = 'Ruben Smit'
         self.ask('slack', 'Who is Ruben Smit?')

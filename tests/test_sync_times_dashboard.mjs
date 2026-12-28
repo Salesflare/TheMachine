@@ -53,6 +53,8 @@ try{
  assert.match(await rows.nth(0).innerText(),new RegExp('^'+(today?'Yesterday':'Today')+' 08:18 · Synced, 0 new or changed$'));
  assert.equal(await recent.locator('.mono').count(),0,'times in the card font, not monospace');
  assert.equal(await recent.locator('time').first().getAttribute('datetime'),linkedin.sync_activity[0].at);
+ // only a source without an error is caught up
+ assert.deepEqual(await page.evaluate(()=>['work-linkedin','work-x'].map(id=>syncPlain(state.connectors.find(c=>c.id===id)).some(l=>l.startsWith('Caught up')))),[true,false]);
  // made up for by a later sync: calm, without its old Retry time
  for(const i of [1,2,4,5]){const row=rows.nth(i);
   assert.equal(await row.locator('.error').count(),0,await row.innerText());

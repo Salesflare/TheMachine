@@ -34,16 +34,18 @@ _WS = b' \t\r\n\f\x00'
 _DELIM = b'()<>[]{}/%'
 
 
-def excerpt(data, mime, limit=TEXT_LIMIT, seconds=APART_SECONDS):
+def excerpt(data, mime, limit=TEXT_LIMIT, seconds=APART_SECONDS, rows=False):
     """Up to `limit` characters of a file's text, tidied (one space between words, at most one blank line), or ''. A PDF
-    gets at most `seconds`."""
+    gets at most `seconds`. rows: a PDF's tables keep their columns (_rows)."""
     if mime == 'application/pdf':
-        return apart(data, limit, seconds)
+        return apart(data, limit, seconds, rows=rows)
     return _read(data, mime, limit)
 
 
-def _read(data, mime, limit, pages=False):
+def _read(data, mime, limit, pages=False, rows=False):
     try:
+        if mime == 'application/pdf' and rows:
+            return re.sub(r'[\x00-\x08\x0b-\x1f\x7f�]', '', re.sub(r'(?<![ \t])[ \t]+\n', '\n', pdf_text(data, limit, rows=True))).strip()[:limit]
         if mime == 'application/pdf' and pages:  # a page a part, '\f' between them (machine/search/passages.py says which page)
             return '\f'.join(tidy(p, limit) for p in pdf_text(data, limit * 2, sep='\f').split('\f')).strip('\f')[:limit]
         if mime == 'application/pdf':  # only in the process apart() starts
@@ -57,13 +59,13 @@ def _read(data, mime, limit, pages=False):
     return tidy(text, limit)
 
 
-def apart(data, limit=TEXT_LIMIT, seconds=APART_SECONDS, pages=False):
+def apart(data, limit=TEXT_LIMIT, seconds=APART_SECONDS, pages=False, rows=False):
     """excerpt of a PDF, read in a process of its own: one made to keep the reader busy or fill memory ends there, and
     gives '' like any file without text. pages: its pages apart, '\\f' between them."""
     if seconds <= 0 or not data.startswith(b'%PDF-'):
         return ''
     try:
-        done = subprocess.run([sys.executable, '-I', __file__, str(limit), *(['pages'] if pages else [])], input=data,
+        done = subprocess.run([sys.executable, '-I', __file__, str(limit), *(['pages'] if pages else ['rows'] if rows else [])], input=data,
                               capture_output=True, timeout=seconds)
     except (subprocess.TimeoutExpired, OSError):
         return ''
@@ -365,8 +367,63 @@ def _decode(raw, cmap):
     return ''.join(out)
 
 
-def _show(content, fonts, out, limit, budget):
-    """Append the text a content stream shows to out; False once out holds `limit` characters or the work budget is spent."""
+def _times(a, b):
+    """Two PDF matrices (a b c d e f), a applied first."""
+    return (a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3],
+            a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5])
+
+
+class _Spots(list):
+    """Where on the page each text is: (its place in the text so far, x, y, size)."""
+    page, line, saved, leading = (1, 0, 0, 1, 0, 0), (1, 0, 0, 1, 0, 0), (), 0
+
+    def moved(self, op, n):
+        if op == b'q':
+            self.saved = (*self.saved[-50:], self.page)
+        elif op == b'Q' and self.saved:
+            *self.saved, self.page = self.saved
+        elif op == b'cm' and len(n) >= 6:
+            self.page = _times(n[-6:], self.page)
+        elif op == b'BT':
+            self.line = (1, 0, 0, 1, 0, 0)
+        elif op == b'Tm' and len(n) >= 6:
+            self.line = tuple(n[-6:])
+        elif op == b'TL' and n:
+            self.leading = n[-1]
+        elif op in (b'Td', b'TD') and len(n) >= 2:
+            self.line = _times((1, 0, 0, 1, n[-2], n[-1]), self.line)
+            self.leading = -n[-1] if op == b'TD' else self.leading
+        elif op in (b'T*', b"'", b'"'):
+            self.line = _times((1, 0, 0, 1, 0, -self.leading), self.line)
+
+    def shown(self, at, size):
+        m = _times(self.line, self.page)
+        self.append((at, m[4], m[5], abs(size * m[3]) or size))
+
+
+def _rows(out, spots):
+    """A page's text with what stands on one line, apart, on one line and about as far apart: an empty cell stays a gap, so the
+    number after it isn't read as its column's."""
+    if not spots:
+        return ''.join(out)
+    unit, left = sorted(s[3] for s in spots)[len(spots) // 2] / 2, min(s[1] for s in spots)
+    text, last = ''.join(out[:spots[0][0]]), None
+    for (at, x, y, size), after in zip(spots, [*(s[0] for s in spots[1:]), len(out)]):
+        piece = ''.join(out[at:after])
+        if last and abs(y - last[1]) < size * .4 and x > last[0]:
+            if x - last[2] > size * 1.2:
+                text = text.rstrip()
+                text += ' ' * max(3, min(300, round((x - left) / unit)) - (len(text) - text.rfind('\n') - 1))
+            elif text.endswith('\n'):
+                text = text.rstrip() + ' '
+        text += piece
+        last = x, y, x + len(piece.strip()) * size / 2
+    return text
+
+
+def _show(content, fonts, out, limit, budget, spots=None):
+    """Append the text a content stream shows to out; False once out holds `limit` characters or the work budget is spent.
+    spots: takes where each text is."""
     cmap, operands, array, y = None, [], None, None
     font_size, shown = 10.0, 0  # shown: characters of the last string, to tell a word gap from kerning
     for tok in _tokens(content):
@@ -385,6 +442,8 @@ def _show(content, fonts, out, limit, budget):
             operands.append(tok)
         else:
             op = tok[1]
+            if spots is not None:
+                spots.moved(op, [o[1] for o in operands if o[0] == 'n'])
             if op == b'Tf' and len(operands) >= 2 and operands[-2][0] == '/':
                 cmap = fonts.get(operands[-2][1])
                 if operands[-1][0] == 'n' and operands[-1][1] > 0:
@@ -393,10 +452,14 @@ def _show(content, fonts, out, limit, budget):
                 if op != b'Tj':
                     out.append('\n')
                 text = _decode(operands[-1][1], cmap)
+                if spots is not None and text.strip():
+                    spots.shown(len(out), font_size)
                 out.append(text)
                 shown = len(text)
             elif op == b'TJ' and operands and operands[-1][0] == 'a':
                 shown = 0
+                if spots is not None and any(p[0] == 's' and _decode(p[1], cmap).strip() for p in operands[-1][1]):
+                    spots.shown(len(out), font_size)
                 for part in operands[-1][1]:
                     if part[0] == 's':
                         text = _decode(part[1], cmap)
@@ -424,8 +487,8 @@ def _show(content, fonts, out, limit, budget):
     return True
 
 
-def pdf_text(data, limit=TEXT_LIMIT * 2, sep='\n\n'):
-    """The text a PDF shows, in page order, `sep` after each page, or '' (see the module's note)."""
+def pdf_text(data, limit=TEXT_LIMIT * 2, sep='\n\n', rows=False):
+    """The text a PDF shows, in page order, `sep` after each page, or '' (see the module's note). rows: with its tables' columns."""
     if not data.startswith(b'%PDF-'):
         return ''
     tail = data[-4096:]
@@ -438,7 +501,10 @@ def pdf_text(data, limit=TEXT_LIMIT * 2, sep='\n\n'):
     fonts = _fonts(objects)
     out = _Out()
     for page in _pages(objects, data):
-        going = all(_show(content, fonts, out, limit, budget) for content in page)
+        spots, begins = _Spots() if rows else None, len(out)
+        going = all(_show(content, fonts, out, limit, budget, spots) for content in page)
+        if rows:
+            out[begins:] = [_rows(out[begins:], [(at - begins, *spot) for at, *spot in spots])]
         out.append(sep)
         if not going:
             break
@@ -452,4 +518,4 @@ if __name__ == '__main__':  # apart(): the PDF on stdin, its text on stdout
         resource.setrlimit(resource.RLIMIT_CPU, (APART_SECONDS, APART_SECONDS))
     except (ImportError, OSError, ValueError):  # Windows has none of this: the time limit alone
         pass
-    sys.stdout.buffer.write(_read(sys.stdin.buffer.read(), 'application/pdf', int(sys.argv[1]), sys.argv[2:3] == ['pages']).encode())
+    sys.stdout.buffer.write(_read(sys.stdin.buffer.read(), 'application/pdf', int(sys.argv[1]), sys.argv[2:3] == ['pages'], sys.argv[2:3] == ['rows']).encode())

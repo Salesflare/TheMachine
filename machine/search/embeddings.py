@@ -357,7 +357,7 @@ def fit(text, per_input, bytes_per_token=1.0):
 # A program here takes about 1 MB of memory for each token of the longest request it ever got, and never gives it back. 2,000
 # letters are some 500 tokens in most languages, and 2,000 figures 2,000.
 TOKENS_MOST = 800
-PIECES = re.compile(r'[^\W\d_]+|\s*\d|[^\w\s]|_')
+PIECES = re.compile(r'[^\W\d_]+|\s?\d|[^\w\s]|_')
 
 
 def lighter(text, most=TOKENS_MOST):

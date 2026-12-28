@@ -67,13 +67,14 @@ try{
  // A model none of us checked: that it will be tested, and then when and how it went
  trials=[{model:'mistral/made-up-1',state:'waits',uses:'key'},{model:'claude-cli/made-up-2',state:'waits',uses:'plan'},{model:'mistral/made-up-3',state:'passed',uses:'key',at:new Date().toISOString()},
   {model:'mistral/made-up-4',state:'failed',uses:'key',at:new Date().toISOString(),why:'no_tools'},{model:'home/made-up-5',state:'failed',uses:'home',at:new Date().toISOString(),why:'something_new'},
-  {model:'openai/made-up-6',state:'passed',uses:'key',at:new Date().toISOString(),unsearched:true},{model:'home/made-up-7',state:'dear',uses:'key',at:new Date().toISOString()}];
+  {model:'openai/made-up-6',state:'passed',uses:'key',at:new Date().toISOString(),unsearched:true},{model:'home/made-up-7',state:'dear',uses:'key',at:new Date().toISOString()},{model:'openai/made-up-8',state:'passed',uses:'key',at:new Date().toISOString(),looked_with:'gpt-6-luna'}];
  await page.evaluate(()=>refresh());
  await page.locator('#model-panel strong[title="mistral/made-up-1"]').waitFor();
  const tried=await page.locator('#model-panel small').allTextContents(),line=w=>assert.equal(tried.filter(s=>w.test(s)).length,1,w+' in '+tried.join(' | '));
  line(/^Will be tested once while you’re away, for 10 cents at most on your key\.$/);line(/^Will be tested once while you’re away, with a small part of your plan\.$/);
- line(/^Tested .+\. It works with The Machine’s own engine\.$/);line(/^Tested .+\. It didn’t pass, so its work goes on as before\. It can’t use tools well\. Run the whole test$/);line(/^Tested .+ It gave no good answer\. Run the whole test$/);
- line(/own engine\. Web search wasn’t tested, to stay under 10 cents\. Run the whole test$/);line(/^Not tested yet: that may cost more than 10 cents on your key\. Run the whole test$/);
+ line(/^Tested on .+\. It works with The Machine’s own engine\.$/);line(/^Tested on .+\. It didn’t pass, so its work goes on as before\. This model can’t use tools well\. Run the whole test$/);line(/^Tested on .+ This model gave no good answer\. Run the whole test$/);
+ line(/own engine\. Web search wasn’t tested, to stay under 10 cents, so to-dos and routines go on as before\. Run the whole test$/);line(/^Not tested yet: that may cost more than 10 cents on your key\. Run the whole test$/);
+ line(/own engine\. Web search was tested with GPT-6 Luna, on the same key\.$/);
  assert.equal(await page.locator('#model-panel [data-model-trial]').count(),4,'a button where something is left to test');
  assert.ok(await page.evaluate(()=>document.querySelector('#model-panel').getBoundingClientRect().right<=innerWidth));
  if(process.env.SHOT){await page.locator('#model-panel').screenshot({path:process.env.SHOT})}

@@ -3,261 +3,198 @@
   {
    "start": "2026-12-21",
    "end": "2026-12-27",
-   "summary": "Ask me to repeat it lets you turn a request in any chat into a routine. Work chats under Work sorts Inbox conversations by what they’re about.",
+   "summary": "Talk runs on GPT-Live, so you can cut in any time. Ask Search what your accountant asked for, and it knows who that is.",
    "highlights": [
     {
-     "title": "Ask me to repeat it",
-     "text": "Say “do this every Wednesday” or “keep an eye on it” in any chat and I make it a routine.",
-     "app": "routines",
-     "help": "routines",
+     "title": "Talk to me like you’d talk to a person",
+     "text": "Talk now runs on GPT-Live, OpenAI’s newest live voice model. I listen while I speak, so cut in any time and I stop. Stop halfway through a sentence and I wait for the rest. Say “tell Pat Thursday works”: I write it, read it to you, and send it once you say yes. A clear yes also puts a meeting in your calendar. On a Machine we host you need no key, and 60 minutes a month are included.",
+     "help": "talk-live",
      "refs": [
-      "o3844"
-     ]
+      "o3903",
+      "o3942"
+     ],
+     "image": "talk.webp",
+     "alt": "A conversation in Talk: “Tell Pat Thursday works.” The reply is read out, and a yes sends it."
     },
     {
-     "title": "Work chats under Work",
-     "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
-     "app": "conversations",
-     "help": "inbox",
-     "refs": [
-      "o3422",
-      "o3415"
-     ]
-    },
-    {
-     "title": "The documents between you",
-     "text": "A person, organization or project now lists the files and links in your messages with them, from Google Docs to PDFs.",
+     "title": "Ask me the way you’d ask a colleague",
+     "text": "“What did my accountant ask for?” I know who that is. Or describe the people you’re after, like “customers in London I haven’t spoken to since summer”. Big mailboxes got much faster: in our test, a whole question went from 4 seconds to 0.4.",
      "app": "graph",
-     "help": "graph",
+     "help": "keyboard",
      "refs": [
-      "o3874"
-     ]
+      "o3844",
+      "o3542",
+      "o3944",
+      "o3796",
+      "o3685",
+      "o3665"
+     ],
+     "image": "ask.webp",
+     "alt": "“What did my accountant ask for?” in Search, with a short answer and the two messages it comes from"
     },
     {
-     "title": "Drafts that know your calendar",
-     "text": "When a message asks about Friday at 11 or next week, I look at your calendar before I start writing.",
+     "title": "Watch me work",
+     "text": "Press Do it and I sit next to your to-do, reading, thinking and typing, with a line that says what I’m on, like “Reading the PDF”. I also start sooner and look several things up at once.",
      "app": "todos",
      "help": "do-it",
      "refs": [
-      "o3699",
-      "o3685"
-     ]
-    }
-   ],
-   "added": [
+      "o3903",
+      "o3893",
+      "o3924",
+      "o3917",
+      "o3915"
+     ],
+     "image": "work.webp",
+     "alt": "The robot typing on a small laptop"
+    },
     {
-     "text": "Talk can approve a step by voice",
-     "day": "2026-12-27",
+     "title": "I live on your wrist now",
+     "text": "The Machine for Wear OS is on Google Play, with a watch face of its own. I wave when you raise your wrist, get busy while I prepare your to-dos and cheer when they’re all done. Your next to-dos, Talk and meeting notes are a tap away.",
+     "help": "wear-os",
      "refs": [
-      "o3942"
+      "o3341"
+     ],
+     "image": "watch.webp",
+     "alt": "The Machine’s watch face: the time, the robot with a badge of three to-dos, steps, heart rate and battery"
+    },
+    {
+     "title": "Say it once, and I keep doing it",
+     "text": "Type “every Wednesday, send me a list of open invoices” in the chat and it becomes a routine. Waiting for someone? Snooze a to-do until they reply. And if a bill suddenly has another bank account, I warn you before you pay.",
+     "app": "routines",
+     "help": "routines",
+     "refs": [
+      "o3844",
+      "o3946"
      ]
     },
     {
-     "text": "Self-hosted users can invite guests to calendar events from a to-do",
-     "day": "2026-12-27",
-     "refs": [
-      "o3942"
-     ]
-    },
-    {
-     "text": "Documents can find their project by meaning (off by default)",
-     "day": "2026-12-27",
-     "refs": [
-      "o3942"
-     ]
-    },
-    {
-     "text": "ChatGPT and Claude chat history can be saved (off by default, per-site switch)",
-     "day": "2026-12-27",
-     "refs": [
-      "o3942"
-     ]
-    },
-    {
-     "text": "Google Docs can be read through Connections with an existing Google sign-in",
-     "day": "2026-12-27",
-     "refs": [
-      "o3935"
-     ]
-    },
-    {
-     "text": "Ask can find messages by speaker, time, and nearby chat context (off by default)",
-     "day": "2026-12-27",
-     "refs": [
-      "o3939"
-     ]
-    },
-    {
-     "text": "Adding instructions to running to-dos is available on the page, but off by default",
-     "day": "2026-12-26",
-     "refs": [
-      "o3932",
-      "o3931",
-      "o3928"
-     ]
-    },
-    {
-     "text": "Connect a Telegram bot to ask questions, create approved to-dos, and send photos or voice messages",
-     "day": "2026-12-25",
+     "title": "Chat with me on Telegram",
+     "text": "Give me a bot of my own there and ask me anything, by text, voice or photo. Your to-dos come with the same buttons.",
+     "help": "telegram",
      "refs": [
       "o3905"
      ]
-    },
+    }
+   ],
+   "also": {
+    "text": "A person’s page lists the documents between you, Projects and Team open about four times faster, and WhatsApp voice notes can show as text. Rankshift and Trakkr connect, and The Machine is in the Microsoft 365 Copilot store.",
+    "refs": [
+     "o3874",
+     "o3877",
+     "o3872",
+     "o3862",
+     "o3665",
+     "o3674",
+     "o3891",
+     "o3220"
+    ]
+   },
+   "added": [
     {
-     "text": "Sign in to ChatGPT for The Machine on your own computer with a paid plan",
-     "day": "2026-12-25",
+     "text": "On a Machine we host, Talk runs on GPT-Live, OpenAI’s live voice model: it listens while it speaks, waits when you pause, and needs no key of your own",
+     "day": "2026-12-26",
      "refs": [
       "o3903"
-     ]
-    },
-    {
-     "text": "Move, rename, or share Drive files and manage calendar events with one approval",
-     "day": "2026-12-25",
-     "refs": [
-      "o3901"
-     ]
-    },
-    {
-     "text": "Without OpenClaw, voice messages can use your speech model, Included AI, or this computer",
-     "day": "2026-12-25",
-     "refs": [
-      "o3909"
-     ]
-    },
-    {
-     "text": "Machines can run without OpenClaw when that option is enabled",
-     "day": "2026-12-24",
-     "refs": [
-      "o3891"
-     ]
-    },
-    {
-     "text": "Analytics connections include Rankshift and Trakkr for everyone, plus Search Console on personal computers",
-     "day": "2026-12-24",
-     "refs": [
-      "o3891"
-     ]
-    },
-    {
-     "text": "Search can answer questions about connected analytics data",
-     "day": "2026-12-24",
-     "refs": [
-      "o3891"
-     ]
-    },
-    {
-     "text": "People, organizations, and projects can include related files, links, and documents",
-     "day": "2026-12-24",
-     "refs": [
-      "o3874"
      ],
-     "app": "graph",
-     "help": "graph"
+     "help": "talk-live"
     },
     {
-     "text": "Assigned support and project work is more likely to become a to-do",
-     "day": "2026-12-24",
+     "text": "See the robot at work beside a to-do being prepared, reading, thinking or typing",
+     "day": "2026-12-25",
      "refs": [
-      "o3870",
-      "o3867"
-     ]
+      "o3903",
+      "o3893"
+     ],
+     "app": "todos",
+     "help": "do-it"
     },
     {
-     "text": "Reviews show who is expected to act next on each conversation",
-     "day": "2026-12-24",
+     "text": "Snooze a to-do until they reply, and it comes back when their message arrives",
+     "day": "2026-12-27",
      "refs": [
-      "o3879"
-     ]
-    },
-    {
-     "text": "Search can find matching text in email attachments and other languages, but these options are off by default",
-     "day": "2026-12-24",
-     "refs": [
-      "o3870"
-     ]
-    },
-    {
-     "text": "Voice notes are transcribed with Included AI for everyone",
-     "day": "2026-12-24",
-     "refs": [
-      "o3872"
-     ]
+      "o3946"
+     ],
+     "help": "snooze"
     },
     {
      "text": "Repeating tasks requested in chat can become routines",
      "day": "2026-12-23",
      "refs": [
       "o3844"
+     ]
+    },
+    {
+     "text": "Find people in the Graph by describing them, like “customers in London I haven’t spoken to since summer”",
+     "day": "2026-12-22",
+     "refs": [
+      "o3542"
      ],
-     "app": "routines",
-     "help": "routines"
+     "app": "graph",
+     "help": "graph"
     },
     {
-     "text": "The Machine's own AI engine can handle prepared work, reviews, routines, and browser tasks (off by default)",
-     "day": "2026-12-23",
+     "text": "The Machine for Wear OS is on Google Play, with a watch face of its own, Talk, your to-dos and meeting notes",
+     "day": "2026-12-24",
      "refs": [
-      "o3854"
+      "o3341"
+     ],
+     "help": "wear-os"
+    },
+    {
+     "text": "Give The Machine a Telegram bot of its own and ask it anything there, also with a photo or a voice message",
+     "day": "2026-12-25",
+     "refs": [
+      "o3905"
+     ],
+     "help": "telegram"
+    },
+    {
+     "text": "People, organizations, and projects can include related files, links, and documents",
+     "day": "2026-12-24",
+     "refs": [
+      "o3874"
      ]
     },
     {
-     "text": "ChatGPT sign-in works on phones, desktop apps, and browsers (off by default)",
-     "day": "2026-12-23",
+     "text": "A bill that names another bank account than before says so before you pay",
+     "day": "2026-12-27",
      "refs": [
-      "o3736",
-      "o3717"
+      "o3946"
+     ],
+     "help": "cards"
+    },
+    {
+     "text": "On a Machine we host, a yes in Talk also approves a calendar event or a change to a Linear issue",
+     "day": "2026-12-27",
+     "refs": [
+      "o3942"
+     ],
+     "help": "talk-live"
+    },
+    {
+     "text": "Sort and move Inbox conversations by Work or Personal, with the active filter shown",
+     "day": "2026-12-21",
+     "refs": [
+      "o3422",
+      "o3415"
      ]
     },
     {
-     "text": "WhatsApp voice notes and photos can show their words in the Inbox (off by default)",
+     "text": "File, move or rename things in Google Drive from a to-do, after your OK",
+     "day": "2026-12-25",
+     "refs": [
+      "o3901"
+     ],
+     "help": "google-drive"
+    },
+    {
+     "text": "Turn on Read photos and voice notes for WhatsApp, and the Inbox shows what a voice note or photo says",
      "day": "2026-12-23",
      "refs": [
       "o3665",
       "o3674"
-     ]
-    },
-    {
-     "text": "To-do drafts can be prepared when opened (off by default)",
-     "day": "2026-12-22",
-     "refs": [
-      "o3614",
-      "o3574",
-      "o3553"
-     ]
-    },
-    {
-     "text": "Talk with GPT-Live is available as an optional feature (off by default)",
-     "day": "2026-12-22",
-     "refs": [
-      "o3574"
-     ]
-    },
-    {
-     "text": "ChatGPT sign-in is available on self-hosted Machines (off by default)",
-     "day": "2026-12-22",
-     "refs": [
-      "o3574"
-     ]
-    },
-    {
-     "text": "Pages can be shaped by voice or by hand, with live numbers",
-     "day": "2026-12-22",
-     "refs": [
-      "o3542"
-     ]
-    },
-    {
-     "text": "Optional goal experiments can suggest actions and show their results (off by default)",
-     "day": "2026-12-22",
-     "refs": [
-      "o3514"
-     ]
-    },
-    {
-     "text": "An optional Machine watch face is available in the Wear app",
-     "day": "2026-12-22",
-     "refs": [
-      "o3341"
-     ]
+     ],
+     "help": "whatsapp"
     },
     {
      "text": "Chat replies show the message they quote above the reply",
@@ -267,127 +204,195 @@
      ]
     },
     {
-     "text": "Desktop recording offers to record Zoom meetings hosted by someone else",
+     "text": "On Included AI too, WhatsApp voice notes can be written out: turn it on under Connections",
+     "day": "2026-12-24",
+     "refs": [
+      "o3872"
+     ],
+     "help": "whatsapp"
+    },
+    {
+     "text": "Connect Rankshift or Trakkr to see how often AI answers name your brand; Search Console works on your own computer",
+     "day": "2026-12-24",
+     "refs": [
+      "o3891"
+     ],
+     "help": "rankshift"
+    },
+    {
+     "text": "Ask in Search about the numbers of your Rankshift or Trakkr connection",
+     "day": "2026-12-24",
+     "refs": [
+      "o3891"
+     ]
+    },
+    {
+     "text": "The Machine is in the Microsoft 365 Copilot agent store, so you can ask Copilot about your to-dos",
+     "day": "2026-12-22",
+     "refs": [
+      "o3220"
+     ],
+     "help": "ai-connections"
+    },
+    {
+     "text": "Messenger and Instagram messages your Android phone shows are matched to the person who wrote them",
+     "day": "2026-12-23",
+     "refs": [
+      "o3844"
+     ],
+     "help": "android"
+    },
+    {
+     "text": "In a Work Fleet, a line says when a teammate just emailed or met the client you’re writing to",
+     "day": "2026-12-22",
+     "refs": [
+      "o3542"
+     ],
+     "help": "team-graph"
+    },
+    {
+     "text": "On your own computer, invite guests to a calendar event from a to-do, and see each one before you approve",
+     "day": "2026-12-27",
+     "refs": [
+      "o3942"
+     ],
+     "help": "google-calendar"
+    },
+    {
+     "text": "On your own computer, The Machine can read your Google Docs with the Google sign-in you already have",
+     "day": "2026-12-27",
+     "refs": [
+      "o3935"
+     ],
+     "help": "docs"
+    },
+    {
+     "text": "On your own computer, sign in with your paid ChatGPT plan for The Machine itself, so answers come sooner",
+     "day": "2026-12-25",
+     "refs": [
+      "o3903"
+     ],
+     "help": "model"
+    },
+    {
+     "text": "On your own computer, a to-do can also change events in your other Google calendars, after your OK",
+     "day": "2026-12-25",
+     "refs": [
+      "o3901"
+     ]
+    },
+    {
+     "text": "On your own computer, The Machine can work without OpenClaw: one command brings your AI along",
+     "day": "2026-12-25",
+     "refs": [
+      "o3895"
+     ],
+     "help": "without-openclaw"
+    },
+    {
+     "text": "The Linux desktop app also offers to record a Zoom meeting that someone else hosts",
      "day": "2026-12-21",
      "refs": [
       "o3440"
-     ]
-    },
-    {
-     "text": "Sort and move Inbox conversations by Work or Personal, with the active filter shown",
-     "day": "2026-12-21",
-     "refs": [
-      "o3422",
-      "o3415"
      ],
-     "app": "conversations",
-     "help": "inbox"
-    },
-    {
-     "text": "Rankshift data can appear in Pages and chat; AI visibility is off by default",
-     "day": "2026-12-21",
-     "refs": [
-      "o3404"
-     ]
-    },
-    {
-     "text": "Trakkr visibility scores can appear in Pages and chat; AI visibility is off by default",
-     "day": "2026-12-21",
-     "refs": [
-      "o3410"
-     ]
-    },
-    {
-     "text": "Owner-only Listen all day experiment uses meeting transcripts; off by default",
-     "day": "2026-12-21",
-     "refs": [
-      "o3405"
-     ]
-    },
-    {
-     "text": "Owner-only Listen all day experiment labels speakers; off by default",
-     "day": "2026-12-21",
-     "refs": [
-      "o3432"
-     ]
-    },
-    {
-     "text": "Owner-only Listen all day experiment adds topic titles to conversation notes; off by default",
-     "day": "2026-12-21",
-     "refs": [
-      "o3408"
-     ]
-    },
-    {
-     "text": "What's new now includes a reminder about the Already replied warning before another email reply",
-     "day": "2026-12-21",
-     "refs": [
-      "o3414"
-     ]
+     "help": "desktop-app"
     }
    ],
    "improved": [
     {
-     "text": "Ask gives shorter plans and never leaves an answer blank",
-     "day": "2026-12-27",
+     "text": "Ask Search “what did my accountant ask for?”: it knows who someone is to you",
+     "day": "2026-12-23",
      "refs": [
-      "o3946"
+      "o3844"
+     ],
+     "help": "people"
+    },
+    {
+     "text": "Search and large mailboxes work faster with lots of data",
+     "day": "2026-12-23",
+     "refs": [
+      "o3844",
+      "o3796",
+      "o3685",
+      "o3665"
      ]
     },
     {
-     "text": "Ask answers questions about a person faster",
-     "day": "2026-12-27",
-     "refs": [
-      "o3945"
-     ]
-    },
-    {
-     "text": "Shared documents appear before personal notes in meaning-based results",
-     "day": "2026-12-27",
-     "refs": [
-      "o3945"
-     ]
-    },
-    {
-     "text": "Search shows word matches right away and handles full questions faster",
+     "text": "Search shows word matches right away, and a whole question finds messages much faster",
      "day": "2026-12-27",
      "refs": [
       "o3944"
      ]
     },
     {
-     "text": "Browser history searches rank results from the pages you visited",
-     "day": "2026-12-27",
+     "text": "Do it starts faster and has looked most things up before it begins, so it needs fewer rounds",
+     "day": "2026-12-26",
      "refs": [
-      "o3944"
+      "o3924",
+      "o3917"
+     ],
+     "app": "todos",
+     "help": "do-it"
+    },
+    {
+     "text": "To-do lists load faster, even with large mailboxes",
+     "day": "2026-12-24",
+     "refs": [
+      "o3884",
+      "o3882"
      ]
     },
     {
-     "text": "Signing in to an AI service happens inside the app",
-     "day": "2026-12-27",
+     "text": "People, Projects, and Team pages open faster with lots of information",
+     "day": "2026-12-24",
      "refs": [
-      "o3935"
+      "o3877",
+      "o3874",
+      "o3872",
+      "o3862"
      ]
     },
     {
-     "text": "Talk understands “tomorrow” as the next day and accepts approval only for the question asked",
+     "text": "When ChatGPT or Claude needs you to sign in again, you do it right in the app",
      "day": "2026-12-27",
      "refs": [
       "o3935"
+     ],
+     "help": "model"
+    },
+    {
+     "text": "To-dos are easier to scan on phones and computers",
+     "day": "2026-12-26",
+     "refs": [
+      "o3922"
      ]
     },
     {
-     "text": "Coding chats are read in full, even when they’re long",
-     "day": "2026-12-27",
+     "text": "Do it checks your calendar for dates mentioned in messages",
+     "day": "2026-12-23",
      "refs": [
-      "o3935"
+      "o3699"
      ]
     },
     {
-     "text": "Unnamed chats show who’s in them, and WhatsApp polls show what was voted for",
-     "day": "2026-12-27",
+     "text": "Completed-looking to-dos stay reopenable for a day before closing automatically",
+     "day": "2026-12-24",
      "refs": [
-      "o3935"
+      "o3885"
+     ]
+    },
+    {
+     "text": "Results use your language, even with smaller AI models or messages in another language",
+     "day": "2026-12-25",
+     "refs": [
+      "o3901"
+     ]
+    },
+    {
+     "text": "Meeting briefings get priority so they can arrive before the meeting",
+     "day": "2026-12-26",
+     "refs": [
+      "o3924"
      ]
     },
     {
@@ -398,14 +403,85 @@
      ]
     },
     {
-     "text": "Splitting or rejoining a project shows the change right away",
+     "text": "Reviews catch more missing or changed details in to-dos",
+     "day": "2026-12-24",
+     "refs": [
+      "o3884"
+     ]
+    },
+    {
+     "text": "Google sign-in reconnects automatically across your computer, phone, and desktop app",
+     "day": "2026-12-25",
+     "refs": [
+      "o3895"
+     ]
+    },
+    {
+     "text": "Routines start sooner, run on time during reviews, and respond to failed GitHub checks",
+     "day": "2026-12-25",
+     "refs": [
+      "o3905",
+      "o3903"
+     ]
+    },
+    {
+     "text": "Unnamed chats show who’s in them, and WhatsApp polls show what was voted for",
+     "day": "2026-12-27",
+     "refs": [
+      "o3935"
+     ]
+    },
+    {
+     "text": "Your draft shows right away, while Slack is still being checked",
+     "day": "2026-12-22",
+     "refs": [
+      "o3574"
+     ]
+    },
+    {
+     "text": "Ask answers questions about a person faster",
+     "day": "2026-12-27",
+     "refs": [
+      "o3945"
+     ]
+    },
+    {
+     "text": "A to-do’s chat opens faster",
      "day": "2026-12-27",
      "refs": [
       "o3933"
      ]
     },
     {
-     "text": "To-do chats open faster and still work when OpenClaw is off",
+     "text": "Ask gives shorter plans and never leaves an answer blank",
+     "day": "2026-12-27",
+     "refs": [
+      "o3946"
+     ]
+    },
+    {
+     "text": "Shared documents appear before personal notes in meaning-based results",
+     "day": "2026-12-27",
+     "refs": [
+      "o3945"
+     ]
+    },
+    {
+     "text": "Browser history searches rank results from the pages you visited",
+     "day": "2026-12-27",
+     "refs": [
+      "o3944"
+     ]
+    },
+    {
+     "text": "Talk understands “tomorrow” as the next day and accepts approval only for the question asked",
+     "day": "2026-12-27",
+     "refs": [
+      "o3935"
+     ]
+    },
+    {
+     "text": "Splitting or rejoining a project shows the change right away",
      "day": "2026-12-27",
      "refs": [
       "o3933"
@@ -427,21 +503,6 @@
      ]
     },
     {
-     "text": "Meeting briefings get priority so they can arrive before the meeting",
-     "day": "2026-12-26",
-     "refs": [
-      "o3924"
-     ]
-    },
-    {
-     "text": "Do it starts faster, and drafts appear as they are written",
-     "day": "2026-12-26",
-     "refs": [
-      "o3924",
-      "o3917"
-     ]
-    },
-    {
      "text": "Answers follow the language used in writing notes, even when the dashboard uses another language",
      "day": "2026-12-26",
      "refs": [
@@ -449,18 +510,13 @@
      ]
     },
     {
-     "text": "To-do cards are easier to scan on phones and computers",
-     "day": "2026-12-26",
-     "refs": [
-      "o3922"
-     ]
-    },
-    {
-     "text": "Do it runs faster",
+     "text": "Do it takes fewer turns, and a finished run closes at once",
      "day": "2026-12-25",
      "refs": [
       "o3915"
-     ]
+     ],
+     "app": "todos",
+     "help": "do-it"
     },
     {
      "text": "AI settings make sign-in and usage limits clearer, and keep selected tabs visible",
@@ -481,29 +537,7 @@
      ]
     },
     {
-     "text": "Routines start sooner, run on time during reviews, and respond to failed GitHub checks",
-     "day": "2026-12-25",
-     "refs": [
-      "o3905",
-      "o3903"
-     ]
-    },
-    {
-     "text": "Google sign-in reconnects automatically across your computer, phone, and desktop app",
-     "day": "2026-12-25",
-     "refs": [
-      "o3895"
-     ]
-    },
-    {
      "text": "Google access recovery gives one clear reconnect request and retries automatically",
-     "day": "2026-12-25",
-     "refs": [
-      "o3901"
-     ]
-    },
-    {
-     "text": "Results use your language, even with smaller AI models or messages in another language",
      "day": "2026-12-25",
      "refs": [
       "o3901"
@@ -525,35 +559,19 @@
      ]
     },
     {
-     "text": "People, Projects, and Team pages open faster with lots of information",
+     "text": "New messages are sorted by who acts next, with one look back at what nobody answered",
      "day": "2026-12-24",
      "refs": [
-      "o3877",
-      "o3874",
-      "o3872",
-      "o3862"
+      "o3879",
+      "o3717"
      ]
     },
     {
-     "text": "To-do lists load faster, even with large mailboxes",
+     "text": "Support conversations, cards and stories assigned to you become to-dos more often",
      "day": "2026-12-24",
      "refs": [
-      "o3884",
-      "o3882"
-     ]
-    },
-    {
-     "text": "Reviews catch more missing or changed details in to-dos",
-     "day": "2026-12-24",
-     "refs": [
-      "o3884"
-     ]
-    },
-    {
-     "text": "Completed-looking to-dos stay reopenable for a day before closing automatically",
-     "day": "2026-12-24",
-     "refs": [
-      "o3885"
+      "o3870",
+      "o3867"
      ]
     },
     {
@@ -571,37 +589,11 @@
      ]
     },
     {
-     "text": "Search and large mailboxes work faster with lots of data",
-     "day": "2026-12-23",
-     "refs": [
-      "o3844",
-      "o3796",
-      "o3685",
-      "o3665"
-     ]
-    },
-    {
      "text": "Long to-do lists stay responsive as they grow",
      "day": "2026-12-23",
      "refs": [
       "o3699",
       "o3685"
-     ],
-     "app": "todos",
-     "help": "do-it"
-    },
-    {
-     "text": "To-dos and search can identify who someone is to you",
-     "day": "2026-12-23",
-     "refs": [
-      "o3844"
-     ]
-    },
-    {
-     "text": "Do it checks your calendar for dates mentioned in messages",
-     "day": "2026-12-23",
-     "refs": [
-      "o3699"
      ]
     },
     {
@@ -612,32 +604,10 @@
      ]
     },
     {
-     "text": "Quick replies answer calendar questions in one turn",
-     "day": "2026-12-23",
-     "refs": [
-      "o3796"
-     ]
-    },
-    {
      "text": "The app says when your own AI takes over from Included AI",
      "day": "2026-12-23",
      "refs": [
       "o3844"
-     ]
-    },
-    {
-     "text": "The watch face uses less memory and no longer gets stuck showing an empty face",
-     "day": "2026-12-23",
-     "refs": [
-      "o3755",
-      "o3736"
-     ]
-    },
-    {
-     "text": "Reviews look back once for messages left unanswered (off by default)",
-     "day": "2026-12-23",
-     "refs": [
-      "o3717"
      ]
     },
     {
@@ -656,31 +626,10 @@
      ]
     },
     {
-     "text": "Do it can handle a nudge in one turn, and email file searches no longer slow down a run",
+     "text": "The search in email files no longer holds up the start of Do it",
      "day": "2026-12-22",
      "refs": [
       "o3614"
-     ]
-    },
-    {
-     "text": "One-turn replies can handle to-dos with more steps behind them (off by default)",
-     "day": "2026-12-22",
-     "refs": [
-      "o3542"
-     ]
-    },
-    {
-     "text": "AI replies can go straight to your chosen AI for one-turn requests (off by default)",
-     "day": "2026-12-22",
-     "refs": [
-      "o3553"
-     ]
-    },
-    {
-     "text": "Finished drafts appear while Slack is still being checked",
-     "day": "2026-12-22",
-     "refs": [
-      "o3574"
      ]
     },
     {
@@ -750,6 +699,105 @@
    ],
    "fixed": [
     {
+     "text": "Clicks no longer get lost while the to-do list refreshes",
+     "day": "2026-12-25",
+     "refs": [
+      "o3911"
+     ]
+    },
+    {
+     "text": "To-dos no longer close too early when a message only appears handled",
+     "day": "2026-12-25",
+     "refs": [
+      "o3901"
+     ]
+    },
+    {
+     "text": "To-dos stay open until all work is done, and unrelated updates no longer close them",
+     "day": "2026-12-23",
+     "refs": [
+      "o3854"
+     ]
+    },
+    {
+     "text": "Ready drafts stay intact when a to-do changes, including when several are ready",
+     "day": "2026-12-26",
+     "refs": [
+      "o3922"
+     ]
+    },
+    {
+     "text": "WhatsApp messages received late no longer go missing from the Inbox",
+     "day": "2026-12-21",
+     "refs": [
+      "o3429"
+     ]
+    },
+    {
+     "text": "Slack forwards, app posts, and shared files now include their message content",
+     "day": "2026-12-22",
+     "refs": [
+      "o3474"
+     ]
+    },
+    {
+     "text": "Teams, IMAP, and Intercom no longer skip older messages when catching up",
+     "day": "2026-12-22",
+     "refs": [
+      "o3481"
+     ]
+    },
+    {
+     "text": "To-dos paused by an Included AI limit resume automatically when access returns",
+     "day": "2026-12-25",
+     "refs": [
+      "o3913"
+     ]
+    },
+    {
+     "text": "Deleted calendar events stay deleted when older answers arrive",
+     "day": "2026-12-23",
+     "refs": [
+      "o3685"
+     ]
+    },
+    {
+     "text": "On iPhone, sharing a few things in a row to The Machine keeps all of them",
+     "day": "2026-12-21",
+     "refs": [
+      "o3451"
+     ]
+    },
+    {
+     "text": "New event has its Notes box again, and Done on several Inbox conversations in a row all count",
+     "day": "2026-12-21",
+     "refs": [
+      "o3466"
+     ]
+    },
+    {
+     "text": "Talk replies stay in order and Talk remains available after restarts",
+     "day": "2026-12-25",
+     "refs": [
+      "o3915",
+      "o3909"
+     ]
+    },
+    {
+     "text": "Text you typed in one chat no longer turns up in another one",
+     "day": "2026-12-22",
+     "refs": [
+      "o3472"
+     ]
+    },
+    {
+     "text": "A recording from the watch is written down only once",
+     "day": "2026-12-25",
+     "refs": [
+      "o3913"
+     ]
+    },
+    {
      "text": "Calls no longer appear twice after reinstalling the phone app",
      "day": "2026-12-27",
      "refs": [
@@ -764,31 +812,10 @@
      ]
     },
     {
-     "text": "Approved final steps are no longer repeated after an interrupted run",
-     "day": "2026-12-27",
-     "refs": [
-      "o3939"
-     ]
-    },
-    {
      "text": "Clicks inside embedded forms no longer repeat after a delay",
      "day": "2026-12-26",
      "refs": [
       "o3931"
-     ]
-    },
-    {
-     "text": "Stopped runs no longer show pages they opened as unresponsive",
-     "day": "2026-12-26",
-     "refs": [
-      "o3931"
-     ]
-    },
-    {
-     "text": "Ready drafts stay intact when a to-do changes, including when several are ready",
-     "day": "2026-12-26",
-     "refs": [
-      "o3922"
      ]
     },
     {
@@ -806,53 +833,10 @@
      ]
     },
     {
-     "text": "Sensitive browser actions only happen on pages the to-do has just checked",
-     "day": "2026-12-26",
-     "refs": [
-      "o3917"
-     ]
-    },
-    {
      "text": "Briefing labels in French and Chinese no longer appear fully bold",
      "day": "2026-12-26",
      "refs": [
       "o3925"
-     ]
-    },
-    {
-     "text": "Talk replies stay in order and Talk remains available after restarts",
-     "day": "2026-12-25",
-     "refs": [
-      "o3915",
-      "o3909"
-     ]
-    },
-    {
-     "text": "Clicks no longer get lost while the to-do list refreshes",
-     "day": "2026-12-25",
-     "refs": [
-      "o3911"
-     ]
-    },
-    {
-     "text": "To-dos paused by an Included AI limit resume automatically when access returns",
-     "day": "2026-12-25",
-     "refs": [
-      "o3913"
-     ]
-    },
-    {
-     "text": "To-dos no longer close too early when a message only appears handled",
-     "day": "2026-12-25",
-     "refs": [
-      "o3901"
-     ]
-    },
-    {
-     "text": "Watch audio is transcribed once; phone upload fix is coming in a future version",
-     "day": "2026-12-25",
-     "refs": [
-      "o3913"
      ]
     },
     {
@@ -874,14 +858,6 @@
      "day": "2026-12-24",
      "refs": [
       "o3882"
-     ]
-    },
-    {
-     "text": "Private threads stay private during sharing, even without a matching Graph record",
-     "day": "2026-12-24",
-     "refs": [
-      "o3884",
-      "o3874"
      ]
     },
     {
@@ -913,13 +889,6 @@
      ]
     },
     {
-     "text": "To-dos stay open until all work is done, and unrelated updates no longer close them",
-     "day": "2026-12-23",
-     "refs": [
-      "o3854"
-     ]
-    },
-    {
      "text": "Usage-limit messages are given only once",
      "day": "2026-12-23",
      "refs": [
@@ -927,53 +896,10 @@
      ]
     },
     {
-     "text": "Talk handles confirmations correctly and recovers after reloads (off by default)",
-     "day": "2026-12-23",
-     "refs": [
-      "o3756",
-      "o3736"
-     ]
-    },
-    {
      "text": "An answer that was cut off no longer leaves the page stuck loading",
      "day": "2026-12-23",
      "refs": [
       "o3717"
-     ]
-    },
-    {
-     "text": "Do it no longer saves links to files that were never created",
-     "day": "2026-12-23",
-     "refs": [
-      "o3736"
-     ]
-    },
-    {
-     "text": "Telegram sends only the draft shown with the message",
-     "day": "2026-12-23",
-     "refs": [
-      "o3736"
-     ]
-    },
-    {
-     "text": "Deleted calendar events stay deleted when older answers arrive",
-     "day": "2026-12-23",
-     "refs": [
-      "o3685"
-     ]
-    },
-    {
-     "text": "A broken custom connector no longer prevents the dashboard from opening",
-     "day": "2026-12-23",
-     "refs": [
-      "o3699"
-     ]
-    },
-    {
-     "text": "A cut-off watch recording now becomes notes from the clips it saved",
-     "day": "2026-12-22",
-     "refs": [
-      "o3487"
      ]
     },
     {
@@ -998,24 +924,10 @@
      ]
     },
     {
-     "text": "Teams, IMAP, and Intercom no longer skip older messages when catching up",
-     "day": "2026-12-22",
-     "refs": [
-      "o3481"
-     ]
-    },
-    {
      "text": "Intercom replies promising follow-up no longer close the to-do",
      "day": "2026-12-22",
      "refs": [
       "o3475"
-     ]
-    },
-    {
-     "text": "Slack forwards, app posts, and shared files now include their message content",
-     "day": "2026-12-22",
-     "refs": [
-      "o3474"
      ]
     },
     {
@@ -1026,45 +938,10 @@
      ]
     },
     {
-     "text": "Text you typed in one chat no longer turns up in another one",
-     "day": "2026-12-22",
-     "refs": [
-      "o3472"
-     ]
-    },
-    {
      "text": "A person's page no longer closes the field you're editing, and an update never cuts off Talk or a recording",
      "day": "2026-12-22",
      "refs": [
       "o3467"
-     ]
-    },
-    {
-     "text": "Digests are retried after delivery fails, without being sent twice",
-     "day": "2026-12-22",
-     "refs": [
-      "o3465"
-     ]
-    },
-    {
-     "text": "Leaving a Work Fleet no longer removes another company's accounts or messages",
-     "day": "2026-12-22",
-     "refs": [
-      "o3460"
-     ]
-    },
-    {
-     "text": "Work Fleets only share their own company's connections and information",
-     "day": "2026-12-22",
-     "refs": [
-      "o3457"
-     ]
-    },
-    {
-     "text": "New event has its Notes box again, and Done on several Inbox conversations in a row all count",
-     "day": "2026-12-21",
-     "refs": [
-      "o3466"
      ]
     },
     {
@@ -1075,24 +952,10 @@
      ]
     },
     {
-     "text": "On iPhone, sharing a few things in a row to The Machine keeps all of them",
-     "day": "2026-12-21",
-     "refs": [
-      "o3451"
-     ]
-    },
-    {
      "text": "Email sending handles large Outlook attachments and stops safely when a recipient is refused",
      "day": "2026-12-21",
      "refs": [
       "o3450"
-     ]
-    },
-    {
-     "text": "Renaming a project to a name already in use no longer combines or deletes projects",
-     "day": "2026-12-21",
-     "refs": [
-      "o3452"
      ]
     },
     {
@@ -1124,27 +987,6 @@
      ]
     },
     {
-     "text": "WhatsApp messages received late no longer go missing from the Inbox",
-     "day": "2026-12-21",
-     "refs": [
-      "o3429"
-     ]
-    },
-    {
-     "text": "The Machine's own Telegram notices no longer appear as to-do evidence",
-     "day": "2026-12-21",
-     "refs": [
-      "o3423"
-     ]
-    },
-    {
-     "text": "Mail history imports no longer stall on deeply nested messages",
-     "day": "2026-12-21",
-     "refs": [
-      "o3421"
-     ]
-    },
-    {
      "text": "Done and Snooze work for IMAP and Outlook mail without endless retries",
      "day": "2026-12-21",
      "refs": [
@@ -1173,10 +1015,60 @@
      ]
     },
     {
-     "text": "Canceling a Pages block edit restores the original list",
+     "text": "Leaving a Work Fleet no longer removes another company's accounts or messages",
+     "day": "2026-12-22",
+     "refs": [
+      "o3460"
+     ]
+    },
+    {
+     "text": "Work Fleets only share their own company's connections and information",
+     "day": "2026-12-22",
+     "refs": [
+      "o3457"
+     ]
+    },
+    {
+     "text": "Renaming a project to a name already in use no longer combines or deletes projects",
      "day": "2026-12-21",
      "refs": [
-      "o3402"
+      "o3452"
+     ]
+    },
+    {
+     "text": "Private threads stay private during sharing, even without a matching Graph record",
+     "day": "2026-12-24",
+     "refs": [
+      "o3884",
+      "o3874"
+     ]
+    },
+    {
+     "text": "Telegram sends only the draft shown with the message",
+     "day": "2026-12-23",
+     "refs": [
+      "o3736"
+     ]
+    },
+    {
+     "text": "Sensitive browser actions only happen on pages the to-do has just checked",
+     "day": "2026-12-26",
+     "refs": [
+      "o3917"
+     ]
+    },
+    {
+     "text": "Approved final steps are no longer repeated after an interrupted run",
+     "day": "2026-12-27",
+     "refs": [
+      "o3939"
+     ]
+    },
+    {
+     "text": "Digests are retried after delivery fails, without being sent twice",
+     "day": "2026-12-22",
+     "refs": [
+      "o3465"
      ]
     },
     {
@@ -1184,6 +1076,48 @@
      "day": "2026-12-21",
      "refs": [
       "o3398"
+     ]
+    },
+    {
+     "text": "Canceling a Pages block edit restores the original list",
+     "day": "2026-12-21",
+     "refs": [
+      "o3402"
+     ]
+    },
+    {
+     "text": "Mail history imports no longer stall on deeply nested messages",
+     "day": "2026-12-21",
+     "refs": [
+      "o3421"
+     ]
+    },
+    {
+     "text": "Do it no longer saves links to files that were never created",
+     "day": "2026-12-23",
+     "refs": [
+      "o3736"
+     ]
+    },
+    {
+     "text": "A broken custom connector no longer prevents the dashboard from opening",
+     "day": "2026-12-23",
+     "refs": [
+      "o3699"
+     ]
+    },
+    {
+     "text": "Stopped runs no longer show pages they opened as unresponsive",
+     "day": "2026-12-26",
+     "refs": [
+      "o3931"
+     ]
+    },
+    {
+     "text": "The Machine's own Telegram notices no longer appear as to-do evidence",
+     "day": "2026-12-21",
+     "refs": [
+      "o3423"
      ]
     }
    ],
@@ -1200,28 +1134,38 @@
   {
    "start": "2026-12-14",
    "end": "2026-12-20",
-   "summary": "A holiday look brings snow to the dashboard through early January. A softer look adds a still wash of color behind the app.",
+   "summary": "Your to-dos show up inside ChatGPT and Claude. A holiday look brings snow and a Santa hat until January 4.",
    "highlights": [
     {
-     "title": "A holiday look",
-     "text": "Until early January, snow falls on the dashboard and the robot wears a Santa hat.",
+     "title": "Find me inside ChatGPT and Claude",
+     "text": "Ask either one what needs you today, and your to-dos show up right in the chat. Press Do it, mark one done or have a draft rewritten there. In ChatGPT you can press Send too, with Undo.",
+     "app": "settings/apps",
+     "help": "ai-connections",
+     "refs": [
+      "o3206",
+      "o3133",
+      "o3139"
+     ]
+    },
+    {
+     "title": "I dressed up for the holidays",
+     "text": "Until January 4, snow falls on the dashboard and I wear a Santa hat. Not in the mood? Turn it off in Settings, This device.",
      "help": "dashboard",
      "refs": [
       "o3299"
      ]
     },
     {
-     "title": "A softer look",
-     "text": "A still wash of color now sits behind the app, with your to-dos on top.",
-     "help": "dashboard",
+     "title": "Tell me what you’re working toward",
+     "text": "Give me a goal, or confirm one I found, and to-dos that help you get there show up sooner.",
+     "app": "learning",
      "refs": [
-      "o3285",
-      "o3296"
+      "o3208"
      ]
     },
     {
-     "title": "Meeting notes, checked",
-     "text": "Every meeting with notes or a transcript gets The Machine’s own notes too.",
+     "title": "I write my own meeting notes",
+     "text": "After a meeting with notes or a transcript I add notes of my own, with names corrected and facts checked against the files you shared.",
      "app": "calendar",
      "help": "calendar",
      "refs": [
@@ -1229,28 +1173,64 @@
      ]
     },
     {
-     "title": "iMessage from your Mac",
-     "text": "Your iMessage and SMS chats can come in from Messages on your Mac, with replies sent after your OK.",
-     "app": "conversations",
-     "help": "imessage",
-     "refs": [
-      "o3048"
-     ]
+     "title": "Take my skills with you",
+     "text": "Eight ready-made skills, like Never miss a follow-up, come with me in ChatGPT and Claude, and are on ClawHub for OpenClaw.",
+     "refs": []
     }
    ],
+   "also": {
+    "text": "A still wash of color sits behind the app, WhatsApp group replies can mention people, and LinkedIn invites and follow-ups go out as a sequence you approve first. The Machine is in Microsoft’s store for Edge add-ons too.",
+    "refs": [
+     "o3285",
+     "o3296",
+     "o3304",
+     "o3223"
+    ]
+   },
    "added": [
     {
-     "text": "Private pages stay updated from messages (off by default)",
-     "day": "2026-12-20",
+     "text": "Your to-dos show as cards in Claude and ChatGPT, with Do it, done and undo right in the chat",
+     "day": "2026-12-16",
      "refs": [
-      "o3357"
+      "o3206"
+     ],
+     "app": "settings/apps",
+     "help": "ai-connections"
+    },
+    {
+     "text": "A holiday look appears on the dashboard each year from December 14 through January 4",
+     "day": "2026-12-18",
+     "refs": [
+      "o3299"
      ]
     },
     {
-     "text": "Le Chat setup is available in Settings, Apps, but not in its marketplace yet",
-     "day": "2026-12-20",
+     "text": "Tell The Machine your goals, or confirm one it found, and to-dos that help show up sooner",
+     "day": "2026-12-16",
      "refs": [
-      "o3372"
+      "o3208"
+     ],
+     "app": "learning"
+    },
+    {
+     "text": "The Machine adds meeting notes with corrected names and facts checked against shared files",
+     "day": "2026-12-14",
+     "refs": [
+      "o3051"
+     ]
+    },
+    {
+     "text": "In ChatGPT, a to-do card can send a ready email draft when you press Send, with Undo",
+     "day": "2026-12-15",
+     "refs": [
+      "o3133"
+     ]
+    },
+    {
+     "text": "In Claude and ChatGPT, a to-do card can rewrite a ready email draft without sending it",
+     "day": "2026-12-15",
+     "refs": [
+      "o3139"
      ]
     },
     {
@@ -1261,32 +1241,87 @@
      ]
     },
     {
-     "text": "Delegate an outcome from a goal with “Take care of this”",
-     "day": "2026-12-19",
+     "text": "Set up LinkedIn invites and follow-ups as a sequence; nothing goes out before you approve it",
+     "day": "2026-12-17",
      "refs": [
-      "o3339"
+      "o3223"
+     ],
+     "app": "connections",
+     "help": "linkedin"
+    },
+    {
+     "text": "React to LinkedIn messages with an emoji, right from The Machine",
+     "day": "2026-12-16",
+     "refs": [
+      "o3208"
+     ],
+     "help": "linkedin"
+    },
+    {
+     "text": "Some to-dos offer a second draft or suggested edits when they fit",
+     "day": "2026-12-14",
+     "refs": [
+      "o2972"
      ]
     },
     {
-     "text": "Routines can revisit opportunities and decisions when new email changes the picture",
+     "text": "Say “read me my brief” to your connected AI to hear your morning summary",
+     "day": "2026-12-16",
+     "refs": [
+      "o3208"
+     ],
+     "app": "settings/apps",
+     "help": "ai-connections"
+    },
+    {
+     "text": "Ask your connected AI what’s on your calendar and who you’re meeting",
+     "day": "2026-12-16",
+     "refs": [
+      "o3208"
+     ],
+     "app": "settings/apps",
+     "help": "ai-connections"
+    },
+    {
+     "text": "Eight ready-made skills, like Never miss a follow-up, come with The Machine in ChatGPT and are on ClawHub for OpenClaw",
+     "day": "2026-12-16",
+     "refs": []
+    },
+    {
+     "text": "Try next: one feature that fits how you work, at most every three days, at the top of To-dos; off in Settings, General",
      "day": "2026-12-19",
      "refs": [
-      "o3342"
+      "o3350"
      ]
     },
     {
-     "text": "Connected AIs can answer to-do questions and continue work on that same to-do",
-     "day": "2026-12-19",
+     "text": "Replies in Intercom can carry files, such as a PDF a customer asked for",
+     "day": "2026-12-15",
      "refs": [
-      "o3316"
+      "o3121"
      ]
     },
     {
-     "text": "The watch answers common list and meeting questions instantly and can add to-dos by voice",
-     "day": "2026-12-19",
+     "text": "Fireflies meeting notes and transcripts appear alongside other notes in Calendar",
+     "day": "2026-12-14",
      "refs": [
-      "o3336"
+      "o3052"
      ]
+    },
+    {
+     "text": "IMessage on a Mac can appear in your Inbox and to-dos, with replies after approval",
+     "day": "2026-12-15",
+     "refs": [
+      "o3048"
+     ]
+    },
+    {
+     "text": "Add The Machine to Le Chat from Settings, Apps",
+     "day": "2026-12-20",
+     "refs": [
+      "o3372"
+     ],
+     "help": "mistral"
     },
     {
      "text": "Save a screenshot or file as private background for a to-do",
@@ -1297,49 +1332,42 @@
      "help": "ai-connections"
     },
     {
-     "text": "Try next: one feature that fits how you work, at most every three days, at the top of To-dos; off in Settings, General",
+     "text": "Go through adds Not needed, and keyboard controls work throughout",
+     "day": "2026-12-15",
+     "refs": [
+      "o3142"
+     ]
+    },
+    {
+     "text": "Delegate an outcome from a goal with “Take care of this”",
      "day": "2026-12-19",
      "refs": [
-      "o3350"
+      "o3339"
      ]
     },
     {
-     "text": "Coding chat uploads from other computers are not yet available",
+     "text": "Connected AIs can answer to-do questions and continue work on that same to-do",
      "day": "2026-12-19",
      "refs": [
-      "o3334"
+      "o3316"
      ]
     },
     {
-     "text": "An owner-only, off-by-default experiment lets the watch listen all day",
-     "day": "2026-12-19",
-     "refs": [
-      "o3343"
-     ]
-    },
-    {
-     "text": "A holiday look appears on the dashboard each year from December 14 through January 4",
-     "day": "2026-12-18",
-     "refs": [
-      "o3299"
-     ]
-    },
-    {
-     "text": "Billing controls are coming to Settings on hosted Machines",
+     "text": "On a Machine we host, your plan and billing are in Settings, Account",
      "day": "2026-12-18",
      "refs": [
       "o3269"
      ]
     },
     {
-     "text": "Data export and sign-in management are coming to Settings on hosted Machines",
+     "text": "On a Machine we host, export everything and manage how you sign in from Settings",
      "day": "2026-12-18",
      "refs": [
       "o3268"
      ]
     },
     {
-     "text": "Fleet costs, starting a Fleet, and leaving a Fleet are coming to the Fleet tab on hosted Machines",
+     "text": "On a Machine we host, see what a Fleet costs, start one or leave one in the Fleet tab",
      "day": "2026-12-18",
      "refs": [
       "o3267"
@@ -1347,11 +1375,21 @@
      "help": "fleet"
     },
     {
-     "text": "Eligible hosted Work Fleets can add The Machine to Slack from Connections; currently enabled for testers",
-     "day": "2026-12-18",
-     "refs": [
-      "o3264"
-     ]
+     "text": "The Machine’s skills are in Claude’s directory as one plugin, for the Claude apps and Claude Code",
+     "day": "2026-12-17",
+     "refs": []
+    },
+    {
+     "text": "The Machine for Edge is in Microsoft’s store for Edge add-ons",
+     "day": "2026-12-17",
+     "refs": [],
+     "help": "browser"
+    },
+    {
+     "text": "The Machine is in the integration directories of Notion and Shortcut",
+     "day": "2026-12-17",
+     "refs": [],
+     "app": "connections"
     },
     {
      "text": "New models from your AI plan show up in the model picker by themselves",
@@ -1361,18 +1399,13 @@
      ]
     },
     {
-     "text": "LinkedIn sequences, including welcome messages, are on by default; new messages still need approval",
-     "day": "2026-12-17",
-     "refs": [
-      "o3223"
-     ]
-    },
-    {
-     "text": "Goals, setup through a connected AI, skills over MCP, the calendar and spoken brief for connected AIs, and LinkedIn reactions are on by default",
+     "text": "Ask your connected AI what’s connected, or for a link to add a source",
      "day": "2026-12-16",
      "refs": [
       "o3208"
-     ]
+     ],
+     "app": "settings/apps",
+     "help": "ai-connections"
     },
     {
      "text": "Connected AIs can read your meeting notes with Messages on, add people and companies, and match how you write to someone",
@@ -1411,45 +1444,10 @@
      ]
     },
     {
-     "text": "In ChatGPT, a to-do card can send a ready email draft when you press Send, with Undo",
-     "day": "2026-12-15",
-     "refs": [
-      "o3133"
-     ]
-    },
-    {
-     "text": "In Claude and ChatGPT, a to-do card can rewrite a ready email draft without sending it",
-     "day": "2026-12-15",
-     "refs": [
-      "o3139"
-     ]
-    },
-    {
-     "text": "Replies in Intercom can carry files, such as a PDF a customer asked for",
-     "day": "2026-12-15",
-     "refs": [
-      "o3121"
-     ]
-    },
-    {
-     "text": "IMessage on a Mac can appear in your Inbox and to-dos, with replies after approval",
-     "day": "2026-12-15",
-     "refs": [
-      "o3048"
-     ]
-    },
-    {
      "text": "An AI can approve access to a self-hosted Machine with a passkey, from any browser",
      "day": "2026-12-15",
      "refs": [
       "o3150"
-     ]
-    },
-    {
-     "text": "Go through adds Not needed, and keyboard controls work throughout",
-     "day": "2026-12-15",
-     "refs": [
-      "o3142"
      ]
     },
     {
@@ -1481,27 +1479,6 @@
      ]
     },
     {
-     "text": "The Machine adds meeting notes with corrected names and facts checked against shared files",
-     "day": "2026-12-14",
-     "refs": [
-      "o3051"
-     ]
-    },
-    {
-     "text": "Fireflies meeting notes and transcripts appear alongside other notes in Calendar",
-     "day": "2026-12-14",
-     "refs": [
-      "o3052"
-     ]
-    },
-    {
-     "text": "Some to-dos offer a second draft or suggested edits when they fit",
-     "day": "2026-12-14",
-     "refs": [
-      "o2972"
-     ]
-    },
-    {
      "text": "Some to-dos explain a choice and link to an earlier message or learned rule",
      "day": "2026-12-14",
      "refs": [
@@ -1518,41 +1495,63 @@
    ],
    "improved": [
     {
-     "text": "Listen all day on Wear saves battery and filters background noise (owner-only experiment)",
-     "day": "2026-12-20",
+     "text": "The dashboard has a still, colorful wash behind its pages, with clearer card edges and a stronger wash on phones",
+     "day": "2026-12-18",
      "refs": [
-      "o3396",
-      "o3394",
-      "o3387"
+      "o3285",
+      "o3296"
      ]
     },
     {
-     "text": "Listen all day remembers its status after restarts (owner-only experiment)",
-     "day": "2026-12-20",
+     "text": "The to-do list has fewer already answered chats, team requests, and unsolicited pitches",
+     "day": "2026-12-14",
      "refs": [
-      "o3383"
+      "o2985"
      ]
     },
     {
-     "text": "Listen all day no longer creates a separate notes to-do for each conversation (owner-only experiment)",
-     "day": "2026-12-20",
+     "text": "A payment, booking or event already done from another to-do shows Already done before you confirm it again",
+     "day": "2026-12-19",
      "refs": [
-      "o3388"
+      "o3337"
+     ],
+     "help": "do-it"
+    },
+    {
+     "text": "See when you already replied to the same email before you send another reply",
+     "day": "2026-12-19",
+     "refs": [
+      "o3317"
+     ],
+     "help": "card-chat"
+    },
+    {
+     "text": "To-dos show what you act on and when they came in; the area is under Details, work in progress pulses gently, and long text ends in \"…\" instead of fading",
+     "day": "2026-12-18",
+     "refs": [
+      "o3283"
+     ],
+     "help": "cards"
+    },
+    {
+     "text": "The dashboard refreshes faster, and to-dos prepare sooner when meaning search is slow",
+     "day": "2026-12-14",
+     "refs": [
+      "o2973"
      ]
     },
     {
-     "text": "Listen all day action items require clear owner commitment (owner-only experiment)",
-     "day": "2026-12-20",
+     "text": "Your Machine prepares your highest-ranked to-dos first and gives work you ask for priority",
+     "day": "2026-12-14",
      "refs": [
-      "o3390"
+      "o2975"
      ]
     },
     {
-     "text": "What changed? now tracks updates across mail and chat, separately for Work and Personal",
-     "day": "2026-12-20",
+     "text": "LinkedIn and X replies from to-dos send faster",
+     "day": "2026-12-14",
      "refs": [
-      "o3376",
-      "o3378"
+      "o3038"
      ]
     },
     {
@@ -1561,6 +1560,27 @@
      "refs": [
       "o3374",
       "o3378"
+     ]
+    },
+    {
+     "text": "The top of To-dos is calmer, with each fact once and sections that line up",
+     "day": "2026-12-15",
+     "refs": [
+      "o3095"
+     ]
+    },
+    {
+     "text": "Project boards show booked calls, offer to merge duplicate projects, and keep tiles inside their lanes",
+     "day": "2026-12-17",
+     "refs": [
+      "o3236"
+     ]
+    },
+    {
+     "text": "Phone pages have consistent space below the top bar",
+     "day": "2026-12-18",
+     "refs": [
+      "o3295"
      ]
     },
     {
@@ -1576,22 +1596,6 @@
      "refs": [
       "o3365"
      ]
-    },
-    {
-     "text": "Improved: a payment, booking, form or calendar, Linear or doc change already done from another to-do shows Already done before you confirm it again",
-     "day": "2026-12-19",
-     "refs": [
-      "o3337"
-     ],
-     "help": "do-it"
-    },
-    {
-     "text": "Improved: see when you already replied to the same email before sending another reply",
-     "day": "2026-12-19",
-     "refs": [
-      "o3317"
-     ],
-     "help": "card-chat"
     },
     {
      "text": "Catch the Zzz has a night sky, glowing Z's and a result card, and fills a phone's screen",
@@ -1658,14 +1662,6 @@
      ]
     },
     {
-     "text": "The Machine in Slack answers from your real to-dos and calendar, and replies to hello and thanks right away",
-     "day": "2026-12-18",
-     "refs": [
-      "o3272"
-     ],
-     "help": "slack"
-    },
-    {
      "text": "Skills moved from Settings to Learning",
      "day": "2026-12-18",
      "refs": [
@@ -1673,22 +1669,6 @@
      ],
      "app": "learning=skills",
      "help": "skills"
-    },
-    {
-     "text": "To-dos show what you act on and when they came in; the area is under Details, work in progress pulses gently, and long text ends in \"…\" instead of fading",
-     "day": "2026-12-18",
-     "refs": [
-      "o3283"
-     ],
-     "help": "cards"
-    },
-    {
-     "text": "The dashboard has a still, colorful wash behind its pages, with clearer card edges and a stronger wash on phones",
-     "day": "2026-12-18",
-     "refs": [
-      "o3285",
-      "o3296"
-     ]
     },
     {
      "text": "Connected AI message search shows exact matches first and filters by account, participant and dates",
@@ -1706,20 +1686,6 @@
      ]
     },
     {
-     "text": "Phone pages have consistent space below the top bar",
-     "day": "2026-12-18",
-     "refs": [
-      "o3295"
-     ]
-    },
-    {
-     "text": "Coding chats include conversations stored in additional Claude configuration folders",
-     "day": "2026-12-18",
-     "refs": [
-      "o3310"
-     ]
-    },
-    {
      "text": "WhatsApp and Signal group mentions show names instead of IDs",
      "day": "2026-12-18",
      "refs": [
@@ -1731,13 +1697,6 @@
      "day": "2026-12-18",
      "refs": [
       "o3273"
-     ]
-    },
-    {
-     "text": "Project boards show booked calls, offer to merge duplicate projects, and keep tiles inside their lanes",
-     "day": "2026-12-17",
-     "refs": [
-      "o3236"
      ]
     },
     {
@@ -1853,13 +1812,6 @@
      ]
     },
     {
-     "text": "The top of To-dos is calmer, with each fact once and sections that line up",
-     "day": "2026-12-15",
-     "refs": [
-      "o3095"
-     ]
-    },
-    {
      "text": "To-do cards keep their place, size, and draft while a change is being made",
      "day": "2026-12-15",
      "refs": [
@@ -1888,20 +1840,6 @@
      ]
     },
     {
-     "text": "Your Machine prepares your highest-ranked to-dos first and gives work you ask for priority",
-     "day": "2026-12-14",
-     "refs": [
-      "o2975"
-     ]
-    },
-    {
-     "text": "The dashboard refreshes faster, and to-dos prepare sooner when meaning search is slow",
-     "day": "2026-12-14",
-     "refs": [
-      "o2973"
-     ]
-    },
-    {
      "text": "Slack and Zoom connect directly; Stripe offers updated options, and existing connections keep working",
      "day": "2026-12-14",
      "refs": [
@@ -1920,20 +1858,6 @@
      "day": "2026-12-14",
      "refs": [
       "o2979"
-     ]
-    },
-    {
-     "text": "LinkedIn and X replies from to-dos send faster",
-     "day": "2026-12-14",
-     "refs": [
-      "o3038"
-     ]
-    },
-    {
-     "text": "The to-do list has fewer already answered chats, team requests, and unsolicited pitches",
-     "day": "2026-12-14",
-     "refs": [
-      "o2985"
      ]
     },
     {
@@ -1981,10 +1905,74 @@
    ],
    "fixed": [
     {
+     "text": "Sending a reply starts right away, even when the database is busy",
+     "day": "2026-12-16",
+     "refs": [
+      "o3194"
+     ]
+    },
+    {
+     "text": "To-dos that wait for a date come back on that date, and The Machine does the check it promised",
+     "day": "2026-12-17",
+     "refs": [
+      "o3246"
+     ]
+    },
+    {
+     "text": "Old emails you archive or move no longer turn into new to-dos",
+     "day": "2026-12-18",
+     "refs": [
+      "o3275"
+     ]
+    },
+    {
+     "text": "Replies stay visible when you reopen a conversation. The to-do shows that your reply was sent, then updates as soon as it knows whether anything is left to do",
+     "day": "2026-12-17",
+     "refs": [
+      "o3241"
+     ]
+    },
+    {
+     "text": "The first tap on Chat opens a to-do chat on phones",
+     "day": "2026-12-18",
+     "refs": [
+      "o3303"
+     ]
+    },
+    {
+     "text": "Chats stay in the Inbox when their last to-do is done",
+     "day": "2026-12-16",
+     "refs": [
+      "o3189"
+     ]
+    },
+    {
+     "text": "To-dos carry on when their AI provider is overloaded",
+     "day": "2026-12-17",
+     "refs": [
+      "o3240"
+     ]
+    },
+    {
+     "text": "Prepared web forms can be completed directly, with fewer unnecessary questions",
+     "day": "2026-12-19",
+     "refs": [
+      "o3311"
+     ]
+    },
+    {
      "text": "Notes to-dos show the full summary and open the complete notes",
      "day": "2026-12-20",
      "refs": [
       "o3391"
+     ]
+    },
+    {
+     "text": "Search works while an Inbox conversation is open, and a snoozed to-do's line says which to-do it is",
+     "day": "2026-12-16",
+     "refs": [
+      "o3188",
+      "o3194"
      ]
     },
     {
@@ -2001,13 +1989,6 @@
      "day": "2026-12-20",
      "refs": [
       "o3366"
-     ]
-    },
-    {
-     "text": "Canceled jobs stop running and stay canceled, even when canceled just after they start",
-     "day": "2026-12-19",
-     "refs": [
-      "o3356"
      ]
     },
     {
@@ -2032,13 +2013,6 @@
      ]
     },
     {
-     "text": "Long Claude Code sessions, also ones used through Remote Control, are read as coding chats again",
-     "day": "2026-12-19",
-     "refs": [
-      "o3332"
-     ]
-    },
-    {
      "text": "Connected AIs show recognizable product names instead of confusing connection labels",
      "day": "2026-12-19",
      "refs": [
@@ -2053,24 +2027,10 @@
      ]
     },
     {
-     "text": "Prepared web forms can be completed directly, with fewer unnecessary questions",
-     "day": "2026-12-19",
-     "refs": [
-      "o3311"
-     ]
-    },
-    {
      "text": "People lists no longer show a chat service as someone's name",
      "day": "2026-12-19",
      "refs": [
       "o3309"
-     ]
-    },
-    {
-     "text": "Old emails you archive or move no longer turn into new to-dos",
-     "day": "2026-12-18",
-     "refs": [
-      "o3275"
      ]
     },
     {
@@ -2081,24 +2041,10 @@
      ]
     },
     {
-     "text": "A draft is sent from Slack only after Slack showed it to you",
-     "day": "2026-12-18",
-     "refs": [
-      "o3276"
-     ]
-    },
-    {
      "text": "Connected AI email can be undone until it starts and stops if you take away access",
      "day": "2026-12-18",
      "refs": [
       "o3239"
-     ]
-    },
-    {
-     "text": "The first tap on Chat opens a to-do chat on phones",
-     "day": "2026-12-18",
-     "refs": [
-      "o3303"
      ]
     },
     {
@@ -2110,38 +2056,10 @@
      ]
     },
     {
-     "text": "Links in a to-do's text no longer show as raw markup, and the offline notice lines up with the headings",
-     "day": "2026-12-18",
-     "refs": [
-      "o3274"
-     ]
-    },
-    {
      "text": "LinkedIn sequences wait and retry after a Gateway or browser restart instead of pausing",
      "day": "2026-12-18",
      "refs": [
       "o3284"
-     ]
-    },
-    {
-     "text": "To-dos that wait for a date come back on that date, and The Machine does the check it promised",
-     "day": "2026-12-17",
-     "refs": [
-      "o3246"
-     ]
-    },
-    {
-     "text": "To-dos carry on when their AI provider is overloaded",
-     "day": "2026-12-17",
-     "refs": [
-      "o3240"
-     ]
-    },
-    {
-     "text": "Replies stay visible when you reopen a conversation. The to-do shows that your reply was sent, then updates as soon as it knows whether anything is left to do",
-     "day": "2026-12-17",
-     "refs": [
-      "o3241"
      ]
     },
     {
@@ -2208,20 +2126,6 @@
      ]
     },
     {
-     "text": "Disconnect and Withdraw reach older Machines even if they cannot remove an excluded site’s history",
-     "day": "2026-12-17",
-     "refs": [
-      "o3159"
-     ]
-    },
-    {
-     "text": "A mail connection that timed out can no longer damage the Machine's database",
-     "day": "2026-12-16",
-     "refs": [
-      "o3204"
-     ]
-    },
-    {
      "text": "LinkedIn sequences send the message after someone accepts",
      "day": "2026-12-16",
      "refs": [
@@ -2244,33 +2148,11 @@
      ]
     },
     {
-     "text": "Chats stay in the Inbox when their last to-do is done",
-     "day": "2026-12-16",
-     "refs": [
-      "o3189"
-     ]
-    },
-    {
-     "text": "Search works while an Inbox conversation is open, and a snoozed to-do's line says which to-do it is",
-     "day": "2026-12-16",
-     "refs": [
-      "o3188",
-      "o3194"
-     ]
-    },
-    {
      "text": "TickTick syncs tasks both ways, even when its Inbox is empty",
      "day": "2026-12-16",
      "refs": [
       "o3194",
       "o3198"
-     ]
-    },
-    {
-     "text": "Sending a reply starts right away, even when the database is busy",
-     "day": "2026-12-16",
-     "refs": [
-      "o3194"
      ]
     },
     {
@@ -2295,13 +2177,6 @@
      "refs": [
       "o3184",
       "o3172"
-     ]
-    },
-    {
-     "text": "Updates on slower Machines no longer fail while the app is starting",
-     "day": "2026-12-16",
-     "refs": [
-      "o3205"
      ]
     },
     {
@@ -2338,20 +2213,6 @@
      "day": "2026-12-15",
      "refs": [
       "o3090"
-     ]
-    },
-    {
-     "text": "Notes about your own life no longer appear as facts about people you message",
-     "day": "2026-12-15",
-     "refs": [
-      "o3061"
-     ]
-    },
-    {
-     "text": "Running the Windows install command again keeps The Machine on signed releases",
-     "day": "2026-12-15",
-     "refs": [
-      "o3076"
      ]
     },
     {
@@ -2433,10 +2294,59 @@
      ]
     },
     {
+     "text": "A mail connection that timed out can no longer damage the Machine's database",
+     "day": "2026-12-16",
+     "refs": [
+      "o3204"
+     ]
+    },
+    {
+     "text": "Notes about your own life no longer appear as facts about people you message",
+     "day": "2026-12-15",
+     "refs": [
+      "o3061"
+     ]
+    },
+    {
+     "text": "Disconnect and Withdraw reach older Machines even if they cannot remove an excluded site’s history",
+     "day": "2026-12-17",
+     "refs": [
+      "o3159"
+     ]
+    },
+    {
+     "text": "Canceled jobs stop running and stay canceled, even when canceled just after they start",
+     "day": "2026-12-19",
+     "refs": [
+      "o3356"
+     ]
+    },
+    {
      "text": "Confetti uses brighter colors in light mode",
      "day": "2026-12-14",
      "refs": [
       "o3009"
+     ]
+    },
+    {
+     "text": "Running the Windows install command again keeps The Machine on signed releases",
+     "day": "2026-12-15",
+     "refs": [
+      "o3076"
+     ]
+    },
+    {
+     "text": "Updates on slower Machines no longer fail while the app is starting",
+     "day": "2026-12-16",
+     "refs": [
+      "o3205"
+     ]
+    },
+    {
+     "text": "Links in a to-do's text no longer show as raw markup, and the offline notice lines up with the headings",
+     "day": "2026-12-18",
+     "refs": [
+      "o3274"
      ]
     }
    ],
@@ -2453,20 +2363,25 @@
   {
    "start": "2026-12-07",
    "end": "2026-12-13",
-   "summary": "Email and chats now share one Inbox. Routines can run when something happens, like a customer reporting a bug.",
+   "summary": "Email and chats share one Inbox that shows who is waiting on whom. A routine can start when something happens, not only on a schedule.",
    "highlights": [
     {
-     "title": "One Inbox for email and chat",
-     "text": "Read and answer your email and chats in one list that shows who is waiting on whom.",
+     "title": "All your email and chats, one Inbox",
+     "text": "Email, WhatsApp, Slack and more sit in one list that shows who is waiting on whom. Answer right there. On a phone, swipe right when it’s done or left to snooze, and its to-dos go along.",
      "app": "conversations",
      "help": "inbox",
      "refs": [
-      "o2807"
+      "o2579",
+      "o2807",
+      "o2576",
+      "o2599",
+      "o2825",
+      "o2888"
      ]
     },
     {
-     "title": "Routines that run when something happens",
-     "text": "Tell it what to watch for, like: whenever a customer reports a bug, check GitHub and prepare a follow-up.",
+     "title": "I start when something happens",
+     "text": "Not every routine needs a time. Say “whenever a customer reports a bug, check GitHub and prepare a follow-up”, and I start the moment one comes in.",
      "app": "routines",
      "help": "routines",
      "refs": [
@@ -2474,44 +2389,51 @@
      ]
     },
     {
-     "title": "Record meetings without a bot",
-     "text": "Record meeting notes from Android or Wear OS, or record calls on Linux without a bot joining.",
+     "title": "I fill in the long forms",
+     "text": "Do it goes through forms and wizards faster now. I stop before anything is sent or paid, so the last press is yours.",
+     "app": "todos",
+     "help": "do-it",
+     "refs": [
+      "o2943",
+      "o2976"
+     ]
+    },
+    {
+     "title": "I look around the web for you",
+     "text": "Once a week I look for what could change what you do, and I make a to-do only when I find something.",
+     "app": "routines",
+     "refs": [
+      "o2897"
+     ]
+    },
+    {
+     "title": "I take notes, no bot joins",
+     "text": "Record a meeting from the Android app, or a call on Linux. Nobody extra shows up in the call.",
      "app": "calendar",
      "help": "desktop-app",
      "refs": [
       "o2625",
       "o2630",
       "o2634",
-      "o2629",
-      "o2552"
-     ]
-    },
-    {
-     "title": "Discoveries from the web",
-     "text": "Once a week it looks for what could change what you do, and makes a to-do only when it finds something.",
-     "app": "routines",
-     "help": "routines",
-     "refs": [
-      "o2897"
-     ]
-    },
-    {
-     "title": "Add a to-do from your watch",
-     "text": "Press Add a to-do on your Wear OS watch and say it.",
-     "help": "wear-os",
-     "refs": [
-      "o2545",
-      "o2549",
-      "o2551"
+      "o2629"
      ]
     }
    ],
+   "also": {
+    "text": "PDFs and Office files in your email are searchable, and WhatsApp messages show when they were read. The Machine is in the marketplaces of Google Workspace, Microsoft and Todoist.",
+    "refs": [
+     "o2962",
+     "o2798",
+     "o2810",
+     "o2815"
+    ]
+   },
    "added": [
     {
-     "text": "With Goals on, a goal found in your messages asks on its own to-do, answered right there",
-     "day": "2026-12-13",
+     "text": "Inbox brings email and chat conversations together with their status and next action",
+     "day": "2026-12-08",
      "refs": [
-      "o2965"
+      "o2579"
      ]
     },
     {
@@ -2519,54 +2441,14 @@
      "day": "2026-12-13",
      "refs": [
       "o2947"
-     ],
-     "app": "routines",
-     "help": "routines"
-    },
-    {
-     "text": "A weekly Discoveries routine finds web updates that could affect your work",
-     "day": "2026-12-13",
-     "refs": [
-      "o2897"
-     ],
-     "app": "routines",
-     "help": "routines"
-    },
-    {
-     "text": "Reactions on LinkedIn messages and X direct messages show on the message",
-     "day": "2026-12-13",
-     "refs": [
-      "o2926"
      ]
     },
     {
-     "text": "Google Docs and Word files are saved as searchable knowledge by default",
-     "day": "2026-12-13",
+     "text": "Reply to messages from the Inbox, timelines, and search in a ready-to-send window",
+     "day": "2026-12-08",
      "refs": [
-      "o2920",
-      "o2915"
-     ]
-    },
-    {
-     "text": "Email attachments can provide searchable text from PDFs and Office files",
-     "day": "2026-12-13",
-     "refs": [
-      "o2962"
-     ]
-    },
-    {
-     "text": "Learning can also learn how you work from what you write in Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn and X, and keep learning as new messages come in (off by default)",
-     "day": "2026-12-13",
-     "refs": [
-      "o2881",
-      "o2958"
-     ]
-    },
-    {
-     "text": "Inbox conversations show what was done between messages",
-     "day": "2026-12-12",
-     "refs": [
-      "o2908"
+      "o2576",
+      "o2599"
      ]
     },
     {
@@ -2574,39 +2456,29 @@
      "day": "2026-12-12",
      "refs": [
       "o2825"
-     ],
-     "app": "conversations",
-     "help": "inbox"
-    },
-    {
-     "text": "Add Connect the dots as a weekly routine to find related to-dos across conversations",
-     "day": "2026-12-12",
-     "refs": [
-      "o2894"
-     ],
-     "app": "routines",
-     "help": "routines"
-    },
-    {
-     "text": "React to individual messages with emoji from conversations",
-     "day": "2026-12-12",
-     "refs": [
-      "o2840"
      ]
     },
     {
-     "text": "The Inbox is on by default for email and chats from your connected accounts",
-     "day": "2026-12-11",
+     "text": "A weekly Discoveries routine finds web updates that could affect your work",
+     "day": "2026-12-13",
      "refs": [
-      "o2807"
+      "o2897"
      ]
     },
     {
-     "text": "Check when outgoing Signal, Telegram and LinkedIn messages were read in the Inbox",
-     "day": "2026-12-11",
+     "text": "Android can record meeting notes from the app, a meeting prompt, Quick Settings or a home-screen widget",
+     "day": "2026-12-09",
      "refs": [
-      "o2827",
-      "o2854"
+      "o2625",
+      "o2630",
+      "o2634"
+     ]
+    },
+    {
+     "text": "Record meetings on Linux without adding a bot to the call",
+     "day": "2026-12-09",
+     "refs": [
+      "o2629"
      ]
     },
     {
@@ -2626,10 +2498,107 @@
      ]
     },
     {
+     "text": "Email attachments can provide searchable text from PDFs and Office files",
+     "day": "2026-12-13",
+     "refs": [
+      "o2962"
+     ]
+    },
+    {
+     "text": "React to individual messages with emoji from conversations",
+     "day": "2026-12-12",
+     "refs": [
+      "o2840"
+     ]
+    },
+    {
      "text": "Cancel a reply or to-do message while it’s still waiting to send",
      "day": "2026-12-11",
      "refs": [
       "o2820"
+     ]
+    },
+    {
+     "text": "Post to Slack channels and reply in threads from the Inbox",
+     "day": "2026-12-11",
+     "refs": [
+      "o2777"
+     ]
+    },
+    {
+     "text": "Talk can handle spam and newsletter cleanups by voice and explain screen-only steps",
+     "day": "2026-12-08",
+     "refs": [
+      "o2607"
+     ]
+    },
+    {
+     "text": "Sign in on a new device with a phone passkey or an email link",
+     "day": "2026-12-07",
+     "refs": [
+      "c966",
+      "o2522"
+     ]
+    },
+    {
+     "text": "The Inbox is on by default for email and chats from your connected accounts",
+     "day": "2026-12-11",
+     "refs": [
+      "o2807"
+     ]
+    },
+    {
+     "text": "Google Docs and Word files are saved as searchable knowledge by default",
+     "day": "2026-12-13",
+     "refs": [
+      "o2920",
+      "o2915"
+     ]
+    },
+    {
+     "text": "Add Connect the dots as a weekly routine to find related to-dos across conversations",
+     "day": "2026-12-12",
+     "refs": [
+      "o2894"
+     ]
+    },
+    {
+     "text": "Email replies appear inline on computers, with a Gmail-style thread layout",
+     "day": "2026-12-10",
+     "refs": [
+      "o2772",
+      "o2713",
+      "o2766",
+      "o2739"
+     ]
+    },
+    {
+     "text": "WhatsApp calls appear in the chat where they happened",
+     "day": "2026-12-09",
+     "refs": [
+      "o2665"
+     ]
+    },
+    {
+     "text": "Reactions on LinkedIn messages and X direct messages show on the message",
+     "day": "2026-12-13",
+     "refs": [
+      "o2926"
+     ]
+    },
+    {
+     "text": "Inbox conversations show what was done between messages",
+     "day": "2026-12-12",
+     "refs": [
+      "o2908"
+     ]
+    },
+    {
+     "text": "Check when outgoing Signal, Telegram and LinkedIn messages were read in the Inbox",
+     "day": "2026-12-11",
+     "refs": [
+      "o2827",
+      "o2854"
      ]
     },
     {
@@ -2647,13 +2616,6 @@
      ]
     },
     {
-     "text": "Post to Slack channels and reply in threads from the Inbox",
-     "day": "2026-12-11",
-     "refs": [
-      "o2777"
-     ]
-    },
-    {
      "text": "Open Record meeting from the Android app's + menu",
      "day": "2026-12-11",
      "refs": [
@@ -2662,27 +2624,16 @@
      ]
     },
     {
+     "text": "The Machine is in the marketplaces of Google Workspace, Microsoft and Todoist",
+     "day": "2026-12-10",
+     "refs": [],
+     "app": "connections"
+    },
+    {
      "text": "WhatsApp group pictures appear in the Inbox and conversations",
      "day": "2026-12-10",
      "refs": [
       "o2793"
-     ]
-    },
-    {
-     "text": "An agent for Microsoft 365 Copilot is built, and not available until Microsoft approves it",
-     "day": "2026-12-10",
-     "refs": [
-      "o2782"
-     ]
-    },
-    {
-     "text": "Email replies appear inline on computers, with a Gmail-style thread layout",
-     "day": "2026-12-10",
-     "refs": [
-      "o2772",
-      "o2713",
-      "o2766",
-      "o2739"
      ]
     },
     {
@@ -2745,27 +2696,10 @@
      ]
     },
     {
-     "text": "Android can record meeting notes from the app, a meeting prompt, Quick Settings or a home-screen widget",
-     "day": "2026-12-09",
-     "refs": [
-      "o2625",
-      "o2630",
-      "o2634"
-     ],
-     "app": "calendar"
-    },
-    {
      "text": "Older Notion pages are added to searchable history",
      "day": "2026-12-09",
      "refs": [
       "o2675"
-     ]
-    },
-    {
-     "text": "WhatsApp calls appear in the chat where they happened",
-     "day": "2026-12-09",
-     "refs": [
-      "o2665"
      ]
     },
     {
@@ -2791,13 +2725,6 @@
      ]
     },
     {
-     "text": "Approve, pause or stop LinkedIn welcome sequences in Connections",
-     "day": "2026-12-09",
-     "refs": [
-      "o2645"
-     ]
-    },
-    {
      "text": "Detail windows on phones slide in with Back navigation",
      "day": "2026-12-09",
      "refs": [
@@ -2812,49 +2739,6 @@
      ]
     },
     {
-     "text": "Record meetings on Linux without adding a bot to the call",
-     "day": "2026-12-09",
-     "refs": [
-      "o2629"
-     ],
-     "app": "calendar"
-    },
-    {
-     "text": "Inbox brings email and chat conversations together with their status and next action",
-     "day": "2026-12-08",
-     "refs": [
-      "o2579"
-     ],
-     "app": "conversations",
-     "help": "inbox"
-    },
-    {
-     "text": "Reply to messages from the Inbox, timelines, and search in a ready-to-send window",
-     "day": "2026-12-08",
-     "refs": [
-      "o2576",
-      "o2599"
-     ],
-     "app": "conversations",
-     "help": "inbox"
-    },
-    {
-     "text": "Wear OS keeps to-dos in sync, shows more, and lets you add them by voice",
-     "day": "2026-12-08",
-     "refs": [
-      "o2545",
-      "o2549",
-      "o2551"
-     ]
-    },
-    {
-     "text": "Talk can handle spam and newsletter cleanups by voice and explain screen-only steps",
-     "day": "2026-12-08",
-     "refs": [
-      "o2607"
-     ]
-    },
-    {
      "text": "Notion pages and meeting notes now include their text in The Machine",
      "day": "2026-12-08",
      "refs": [
@@ -2862,33 +2746,10 @@
      ]
     },
     {
-     "text": "Watch meeting recordings now create a to-do that opens the finished notes",
-     "day": "2026-12-08",
-     "refs": [
-      "o2552"
-     ],
-     "app": "calendar"
-    },
-    {
      "text": "A changelog of every day's new features, improvements and fixes, linked from What's new",
      "day": "2026-12-08",
      "refs": [
       "o2621"
-     ]
-    },
-    {
-     "text": "Talk, check top to-dos, and review meeting notes on Wear OS",
-     "day": "2026-12-07",
-     "refs": [
-      "o2539"
-     ]
-    },
-    {
-     "text": "Sign in on a new device with a phone passkey or an email link",
-     "day": "2026-12-07",
-     "refs": [
-      "c966",
-      "o2522"
      ]
     },
     {
@@ -2918,6 +2779,38 @@
      ]
     },
     {
+     "text": "New messages arrive faster from Gmail, IMAP, WhatsApp, Telegram, and Signal",
+     "day": "2026-12-08",
+     "refs": [
+      "o2614",
+      "o2612",
+      "o2609"
+     ]
+    },
+    {
+     "text": "On a phone, swipe an Inbox conversation right to mark it done or left to snooze it; the buttons no longer cover the preview",
+     "day": "2026-12-12",
+     "refs": [
+      "o2888"
+     ]
+    },
+    {
+     "text": "Important to-dos are easier to find, and important work stays out of Older",
+     "day": "2026-12-13",
+     "refs": [
+      "o2922",
+      "o2939"
+     ]
+    },
+    {
+     "text": "New Slack and Outlook messages are checked sooner",
+     "day": "2026-12-09",
+     "refs": [
+      "o2619",
+      "o2626"
+     ]
+    },
+    {
      "text": "Ask, to-do preparations, and connected AIs can find the most relevant parts of documents",
      "day": "2026-12-13",
      "refs": [
@@ -2933,11 +2826,41 @@
      ]
     },
     {
-     "text": "Important to-dos are easier to find, and important work stays out of Older",
-     "day": "2026-12-13",
+     "text": "LinkedIn replies reuse the browser tab so they can send sooner",
+     "day": "2026-12-11",
      "refs": [
-      "o2922",
-      "o2939"
+      "o2817",
+      "o2839",
+      "o2844"
+     ]
+    },
+    {
+     "text": "Google Tasks and Google Sheets and Slides edits are open to everyone on hosted Machines",
+     "day": "2026-12-09",
+     "refs": [
+      "o2654"
+     ]
+    },
+    {
+     "text": "People and organization pictures can be cropped, and saved pictures appear everywhere at once",
+     "day": "2026-12-10",
+     "refs": [
+      "o2756"
+     ]
+    },
+    {
+     "text": "Task app copies match to-do titles, status, order, and Todoist sections",
+     "day": "2026-12-08",
+     "refs": [
+      "o2595",
+      "o2597"
+     ]
+    },
+    {
+     "text": "To-do messages open in the same window as Inbox conversations, with replies and to-do markers",
+     "day": "2026-12-10",
+     "refs": [
+      "o2760"
      ]
     },
     {
@@ -2959,13 +2882,6 @@
      "day": "2026-12-12",
      "refs": [
       "o2901"
-     ]
-    },
-    {
-     "text": "On a phone, swipe an Inbox conversation right to mark it done or left to snooze it; the buttons no longer cover the preview",
-     "day": "2026-12-12",
-     "refs": [
-      "o2888"
      ]
     },
     {
@@ -2997,15 +2913,6 @@
      ]
     },
     {
-     "text": "LinkedIn replies reuse the browser tab so they can send sooner",
-     "day": "2026-12-11",
-     "refs": [
-      "o2817",
-      "o2839",
-      "o2844"
-     ]
-    },
-    {
      "text": "Salesflare email rows show the customer and subject in the Inbox, and Conversation info lists each other participant once",
      "day": "2026-12-11",
      "refs": [
@@ -3020,13 +2927,6 @@
      ]
     },
     {
-     "text": "LinkedIn welcome setup has roomier fields and a working setup button on the first visit",
-     "day": "2026-12-11",
-     "refs": [
-      "o2842"
-     ]
-    },
-    {
      "text": "Reorder to-dos can open checkout for the same item and quantity at the store",
      "day": "2026-12-10",
      "refs": [
@@ -3038,20 +2938,6 @@
      "day": "2026-12-10",
      "refs": [
       "o2754"
-     ]
-    },
-    {
-     "text": "To-do messages open in the same window as Inbox conversations, with replies and to-do markers",
-     "day": "2026-12-10",
-     "refs": [
-      "o2760"
-     ]
-    },
-    {
-     "text": "People and organization pictures can be cropped, and saved pictures appear everywhere at once",
-     "day": "2026-12-10",
-     "refs": [
-      "o2756"
      ]
     },
     {
@@ -3097,13 +2983,6 @@
      ]
     },
     {
-     "text": "Google Tasks and Google Sheets and Slides edits are open to everyone on hosted Machines",
-     "day": "2026-12-09",
-     "refs": [
-      "o2654"
-     ]
-    },
-    {
      "text": "The Inbox stays up to date and shows when channels were last checked",
      "day": "2026-12-09",
      "refs": [
@@ -3125,42 +3004,10 @@
      ]
     },
     {
-     "text": "New Slack and Outlook messages are checked sooner",
-     "day": "2026-12-09",
-     "refs": [
-      "o2619",
-      "o2626"
-     ]
-    },
-    {
-     "text": "Wear OS meeting recordings can be paused and resumed",
-     "day": "2026-12-09",
-     "refs": [
-      "o2627"
-     ]
-    },
-    {
      "text": "Open in menus show the app's icon",
      "day": "2026-12-09",
      "refs": [
       "o2661"
-     ]
-    },
-    {
-     "text": "New messages arrive faster from Gmail, IMAP, WhatsApp, Telegram, and Signal",
-     "day": "2026-12-08",
-     "refs": [
-      "o2614",
-      "o2612",
-      "o2609"
-     ]
-    },
-    {
-     "text": "Task app copies match to-do titles, status, order, and Todoist sections",
-     "day": "2026-12-08",
-     "refs": [
-      "o2595",
-      "o2597"
      ]
     },
     {
@@ -3233,10 +3080,76 @@
    ],
    "fixed": [
     {
+     "text": "Inbox replies start as soon as you press Send, and WhatsApp replies can go out while the mirror is running",
+     "day": "2026-12-11",
+     "refs": [
+      "o2847"
+     ]
+    },
+    {
+     "text": "Routines no longer stay stuck running, and Run now starts sooner",
+     "day": "2026-12-13",
+     "refs": [
+      "o2930"
+     ]
+    },
+    {
+     "text": "Snoozing a to-do no longer hides its conversation, and new messages bring snoozed conversations back",
+     "day": "2026-12-13",
+     "refs": [
+      "o2933"
+     ]
+    },
+    {
+     "text": "Replies no longer create duplicate to-dos or reopen an already handled wait",
+     "day": "2026-12-08",
+     "refs": [
+      "o2590",
+      "o2592"
+     ]
+    },
+    {
+     "text": "Read and scroll through emails while their pictures load",
+     "day": "2026-12-11",
+     "refs": [
+      "o2829"
+     ]
+    },
+    {
      "text": "Contact pictures show up sooner for new chats, and Inbox rows keep the person's picture after you reply",
      "day": "2026-12-13",
      "refs": [
       "o2941"
+     ]
+    },
+    {
+     "text": "Search finds messages when all search words appear in the title",
+     "day": "2026-12-08",
+     "refs": [
+      "o2561"
+     ]
+    },
+    {
+     "text": "Get a notice with a sign-in link when your ChatGPT or other model sign-in ends",
+     "day": "2026-12-12",
+     "refs": [
+      "o2859"
+     ]
+    },
+    {
+     "text": "Email keeps blank lines between paragraphs and in sign-offs",
+     "day": "2026-12-11",
+     "refs": [
+      "o2814",
+      "o2846"
+     ]
+    },
+    {
+     "text": "The Inbox view chips fit on phones, with every view reachable and counts that read as counts",
+     "day": "2026-12-12",
+     "refs": [
+      "o2891",
+      "o2893"
      ]
     },
     {
@@ -3258,27 +3171,6 @@
      ]
     },
     {
-     "text": "Included AI can complete first-pass reviews reliably",
-     "day": "2026-12-13",
-     "refs": [
-      "o2980"
-     ]
-    },
-    {
-     "text": "Quick reviews wait until the AI is ready",
-     "day": "2026-12-13",
-     "refs": [
-      "o2942"
-     ]
-    },
-    {
-     "text": "Routines no longer stay stuck running, and Run now starts sooner",
-     "day": "2026-12-13",
-     "refs": [
-      "o2930"
-     ]
-    },
-    {
      "text": "Slack DM reply boxes work after sending a reply, and to-do labels no longer repeat",
      "day": "2026-12-13",
      "refs": [
@@ -3286,38 +3178,10 @@
      ]
     },
     {
-     "text": "Snoozing a to-do no longer hides its conversation, and new messages bring snoozed conversations back",
-     "day": "2026-12-13",
-     "refs": [
-      "o2933"
-     ]
-    },
-    {
-     "text": "Reviews no longer repeatedly retry the same unfinished batch",
-     "day": "2026-12-13",
-     "refs": [
-      "o2932"
-     ]
-    },
-    {
      "text": "Business OneDrive Word files open correctly",
      "day": "2026-12-13",
      "refs": [
       "o2919"
-     ]
-    },
-    {
-     "text": "Deleted or unshared Notion pages no longer appear in search",
-     "day": "2026-12-13",
-     "refs": [
-      "o2906"
-     ]
-    },
-    {
-     "text": "Get a notice with a sign-in link when your ChatGPT or other model sign-in ends",
-     "day": "2026-12-12",
-     "refs": [
-      "o2859"
      ]
     },
     {
@@ -3332,14 +3196,6 @@
      "day": "2026-12-12",
      "refs": [
       "o2899"
-     ]
-    },
-    {
-     "text": "The Inbox view chips fit on phones, with every view reachable and counts that read as counts",
-     "day": "2026-12-12",
-     "refs": [
-      "o2891",
-      "o2893"
      ]
     },
     {
@@ -3378,13 +3234,6 @@
      ]
     },
     {
-     "text": "Graph record alignment, the mobile back link, and readable LinkedIn profile labels",
-     "day": "2026-12-12",
-     "refs": [
-      "o2837"
-     ]
-    },
-    {
      "text": "To-dos finished before their first notification move to Done with Undo, and finished to-dos no longer show below Inbox conversations",
      "day": "2026-12-11",
      "refs": [
@@ -3396,13 +3245,6 @@
      "day": "2026-12-11",
      "refs": [
       "o2848"
-     ]
-    },
-    {
-     "text": "Inbox replies start as soon as you press Send, and WhatsApp replies can go out while the mirror is running",
-     "day": "2026-12-11",
-     "refs": [
-      "o2847"
      ]
     },
     {
@@ -3418,20 +3260,6 @@
      "day": "2026-12-11",
      "refs": [
       "o2832"
-     ]
-    },
-    {
-     "text": "Read and scroll through emails while their pictures load",
-     "day": "2026-12-11",
-     "refs": [
-      "o2829"
-     ]
-    },
-    {
-     "text": "Background Graph work is less likely to interrupt a hosted Machine",
-     "day": "2026-12-11",
-     "refs": [
-      "o2828"
      ]
     },
     {
@@ -3467,14 +3295,6 @@
      "day": "2026-12-11",
      "refs": [
       "o2819"
-     ]
-    },
-    {
-     "text": "Email keeps blank lines between paragraphs and in sign-offs",
-     "day": "2026-12-11",
-     "refs": [
-      "o2814",
-      "o2846"
      ]
     },
     {
@@ -3517,13 +3337,6 @@
      "day": "2026-12-10",
      "refs": [
       "o2791"
-     ]
-    },
-    {
-     "text": "Watch Talk no longer marks drafts as seen just because the phone loaded them in the background",
-     "day": "2026-12-10",
-     "refs": [
-      "o2795"
      ]
     },
     {
@@ -3670,14 +3483,6 @@
      ]
     },
     {
-     "text": "WhatsApp sync handles empty chat windows and unrelated posts without failing",
-     "day": "2026-12-09",
-     "refs": [
-      "o2658",
-      "o2652"
-     ]
-    },
-    {
      "text": "Inbox opens correctly even before its parts finish loading",
      "day": "2026-12-09",
      "refs": [
@@ -3689,13 +3494,6 @@
      "day": "2026-12-09",
      "refs": [
       "o2648"
-     ]
-    },
-    {
-     "text": "Permanently deleting a person also removes their LinkedIn send details",
-     "day": "2026-12-09",
-     "refs": [
-      "o2647"
      ]
     },
     {
@@ -3714,37 +3512,6 @@
      ]
     },
     {
-     "text": "Wear OS Talk audio is clearer, and lost connections reconnect without blocking the next session",
-     "day": "2026-12-08",
-     "refs": [
-      "o2546",
-      "o2559",
-      "o2567"
-     ]
-    },
-    {
-     "text": "Replies no longer create duplicate to-dos or reopen an already handled wait",
-     "day": "2026-12-08",
-     "refs": [
-      "o2590",
-      "o2592"
-     ]
-    },
-    {
-     "text": "Search finds messages when all search words appear in the title",
-     "day": "2026-12-08",
-     "refs": [
-      "o2561"
-     ]
-    },
-    {
-     "text": "Undo on the watch now removes a newly added to-do completely",
-     "day": "2026-12-08",
-     "refs": [
-      "o2563"
-     ]
-    },
-    {
      "text": "Project edits explain when a name is already in use",
      "day": "2026-12-08",
      "refs": [
@@ -3756,21 +3523,6 @@
      "day": "2026-12-08",
      "refs": [
       "o2553"
-     ]
-    },
-    {
-     "text": "Older time zone names no longer block sign-up or stop a Machine from starting",
-     "day": "2026-12-07",
-     "refs": [
-      "o2531",
-      "c971"
-     ]
-    },
-    {
-     "text": "Large Outlook messages now sync without attachments instead of blocking later mail",
-     "day": "2026-12-07",
-     "refs": [
-      "o2535"
      ]
     },
     {
@@ -3827,6 +3579,78 @@
      "day": "2026-12-07",
      "refs": [
       "c969"
+     ]
+    },
+    {
+     "text": "Permanently deleting a person also removes their LinkedIn send details",
+     "day": "2026-12-09",
+     "refs": [
+      "o2647"
+     ]
+    },
+    {
+     "text": "Large Outlook messages now sync without attachments instead of blocking later mail",
+     "day": "2026-12-07",
+     "refs": [
+      "o2535"
+     ]
+    },
+    {
+     "text": "Background Graph work is less likely to interrupt a hosted Machine",
+     "day": "2026-12-11",
+     "refs": [
+      "o2828"
+     ]
+    },
+    {
+     "text": "Deleted or unshared Notion pages no longer appear in search",
+     "day": "2026-12-13",
+     "refs": [
+      "o2906"
+     ]
+    },
+    {
+     "text": "Older time zone names no longer block sign-up or stop a Machine from starting",
+     "day": "2026-12-07",
+     "refs": [
+      "o2531",
+      "c971"
+     ]
+    },
+    {
+     "text": "Reviews no longer repeatedly retry the same unfinished batch",
+     "day": "2026-12-13",
+     "refs": [
+      "o2932"
+     ]
+    },
+    {
+     "text": "Quick reviews wait until the AI is ready",
+     "day": "2026-12-13",
+     "refs": [
+      "o2942"
+     ]
+    },
+    {
+     "text": "Included AI can complete first-pass reviews reliably",
+     "day": "2026-12-13",
+     "refs": [
+      "o2980"
+     ]
+    },
+    {
+     "text": "Graph record alignment, the mobile back link, and readable LinkedIn profile labels",
+     "day": "2026-12-12",
+     "refs": [
+      "o2837"
+     ]
+    },
+    {
+     "text": "WhatsApp sync handles empty chat windows and unrelated posts without failing",
+     "day": "2026-12-09",
+     "refs": [
+      "o2658",
+      "o2652"
      ]
     }
    ],

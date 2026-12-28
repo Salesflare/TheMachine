@@ -14,6 +14,7 @@ from unittest.mock import patch
 import timeutil
 import machine.main as machine_main
 from machine.briefings import prep as meeting_prep
+from machine.fleet import core as fleet
 from machine.store import own_cards, views
 from test_status_kept import WORK, mail as mail_now
 
@@ -94,6 +95,38 @@ class OwnCards(unittest.TestCase):
             shown, made = self.made()
             self.assertEqual((name, made), (name, set(self.todos)))
             self.assertEqual(shown, self.from_nothing(), name)
+
+    def test_a_round_of_the_fleet_makes_none_again(self):
+        def meta(key, value):
+            with self.store.connect() as db:
+                db.execute('INSERT OR REPLACE INTO fleet_meta(key,value) VALUES(?,?)', (key, json.dumps(value)))
+        with self.store.connect() as db:
+            fleet.ensure(db)
+            views.stamps.watch(db, views.CARD_TABLES)  # as the next start does
+        meta('directory', {'fleets': []})
+        for mode in ('on', 'compare'):  # how every Machine has it that nobody set
+            self.store.config = {**self.config, 'own_cards': mode}
+            self.shown()
+            meta('graph_fetched_at', mode)
+            shown, made = self.made()
+            self.assertEqual((made, shown), (set(), self.from_nothing()), mode)
+
+    def test_what_a_to_do_reads_of_the_fleet_makes_it_again(self):
+        real = views.ViewsStore._card_views
+
+        def reads(store, db, cards, jobs, *timely):  # a view that says something of the Fleets this Machine is in
+            real(store, db, cards, jobs, *timely)
+            found = db.execute("SELECT value FROM fleet_meta WHERE key='directory'").fetchone()
+            for c in cards:
+                c['fleets'] = found and found[0]
+        with self.store.connect() as db:
+            fleet.ensure(db)
+            views.stamps.watch(db, views.CARD_TABLES)  # as the next start does
+        with patch.object(views.ViewsStore, '_card_views', reads):
+            for name in ('One', 'Two'):
+                with self.store.connect() as db:
+                    db.execute("INSERT OR REPLACE INTO fleet_meta(key,value) VALUES('directory',?)", (name,))
+                self.assertTrue(all(f'"fleets": "{name}"' in c for c in self.shown().values()))
 
     def cost(self):
         """(queries, rows handed over) of the to-dos' views in one list."""
@@ -288,7 +321,7 @@ class OwnCards(unittest.TestCase):
         self.assertEqual(self.made()[1], set(self.todos))
 
     def test_a_check_is_of_the_whole_list_and_one_to_do_or_a_page_of_done_starts_none(self):
-        self.shown(); own_cards.OWN_CARDS.checked = {}
+        self.shown(); own_cards.OWN_CARDS.checked = dict.fromkeys((False, True), float('-inf'))
         self.store.decide(self.todos[0], 'other', 'Shorter', 'd1', 'dashboard')
         self.shown(self.todos[:3])
         self.assertIsNone(own_cards.OWN_CARDS.checking)
@@ -351,7 +384,7 @@ class OwnCards(unittest.TestCase):
 
     def check(self):
         with patch.object(own_cards, 'CHECK_AFTER', 1):
-            own_cards.OWN_CARDS.checked = {}
+            own_cards.OWN_CARDS.checked = dict.fromkeys((False, True), float('-inf'))
             self.shown()
             while thread := own_cards.OWN_CARDS.checking:
                 thread.join(10)
@@ -375,6 +408,30 @@ class OwnCards(unittest.TestCase):
         self.moment += dt.timedelta(days=1); timeutil.pin(self.moment)
         self.shown(); self.store.decide(self.todos[4], 'complete', '', 'd5', 'dashboard')
         self.assertEqual(self.made()[1], {self.todos[4]})
+
+    def test_it_is_on_for_everyone_and_off_where_they_said_so(self):
+        for value, how in ((None, 'on'), ('on', 'on'), (True, 'on'), ('compare', 'compare'), ('off', 'off'), (False, 'off')):
+            self.assertEqual(own_cards.mode({} if value is None else {'own_cards': value}), how, value)
+        del self.config['own_cards']
+        self.shown()
+        self.store.decide(self.todos[0], 'complete', '', 'd1', 'dashboard')
+        self.assertEqual(self.made()[1], {self.todos[0]})
+        self.config['own_cards'] = 'off'
+        self.shown()
+        self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
+        self.assertEqual(self.made()[1], set(self.todos))
+
+    def test_a_start_is_not_slowed_down_by_a_check(self):
+        own, looked = own_cards.OWN_CARDS, []
+        own.clear()
+        with patch.object(own, '_check_soon', lambda *a: looked.append(1)):
+            for n, (since, checks) in enumerate(((0, 0), (own_cards.CHECK_FIRST + 1, 1))):
+                own.begun = own_cards.time.monotonic() - since
+                self.shown()
+                self.store.decide(self.todos[n], 'complete', '', f'd{n}', 'dashboard')
+                looked.clear()
+                self.shown()
+                self.assertEqual(bool(looked), bool(checks))
 
     def test_what_only_time_changed_is_a_difference_unless_the_view_says_it_looked_at_the_clock(self):
         self.config['own_cards'] = 'compare'

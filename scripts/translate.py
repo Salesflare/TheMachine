@@ -175,8 +175,8 @@ def instructions(lang, texts, what, words=None):
         'Never use an em dash (—), also where this language\'s own typography would (as in Russian "X — это Y"): '
         'write a colon, a comma or two sentences instead.',
         'Keep these names exactly as written, never translated or inflected into another word: ' + ', '.join(words['names']) + '.',
-        'Keep exactly as they are: placeholders in braces ({}, {0}, {1}; a translation may number them {0}, {1} to '
-        'reorder), text in angle brackets (<job id>), URLs, email addresses, file names, commands, code, JSON, numbers '
+        'Keep exactly as they are: placeholders in braces ({}, {0}, {1}; a number says which value it is, so {0} stays '
+        'the same value wherever your sentence puts it), text in angle brackets (<job id>), URLs, email addresses, file names, commands, code, JSON, numbers '
         'and people, company and place names.',
         'Text that code or a model reads stays as written, also inside instructions meant for a model: field names, '
         'keys, enum and op values (due, op, create, done) and date formats (YYYY-MM-DD). Only the words around them '
@@ -309,11 +309,22 @@ def hole_positions(holes):
     return sorted(numbered) if len(numbered) == len(holes) else None
 
 
+def numbered(text):
+    """text with its {} as {0}, {1}, ... when it has two or more: what a translation has to keep apart."""
+    if HOLE.findall(text).count('{}') < 2:
+        return text
+    count = iter(range(len(text)))
+    return re.sub(r'\{\}', lambda m: '{%d}' % next(count), text)
+
+
 def holes_ok(key, text):
-    """The same placeholders as the key: each argument filled as many times ({} may be numbered {0}, {1} to reorder,
-    and a key that repeats {0} keeps repeating it)."""
-    got = hole_positions(HOLE.findall(text))
-    return got is not None and got == hole_positions(HOLE.findall(key))
+    """The same placeholders as the key: each argument filled as many times (a key that repeats {0} keeps repeating it).
+    With two or more a translation numbers them: {} fills in the order the language puts them, so a count and a name
+    that trade places ("{} of {}" in Korean) read as each other, and nothing shows it."""
+    want, got = HOLE.findall(key), HOLE.findall(text)
+    if len(want) > 1 and '{}' in got:
+        return False
+    return hole_positions(got) is not None and hole_positions(got) == hole_positions(want)
 
 
 def string_problems(key, text, lang, words):
@@ -322,7 +333,8 @@ def string_problems(key, text, lang, words):
         return ['empty']
     out = []
     if not holes_ok(key, text):
-        out.append('keep every placeholder ({}, or {0} {1} to reorder) exactly as many times as in the English')
+        out.append('keep every placeholder exactly as many times as in the English' + (', and by its number: '
+                   + numbered(key) if len(HOLE.findall(key)) > 1 else ''))
     if '—' in text:
         out.append(no_em_dash(text))
     if key in KIND_FIRST and (m := HOLE.search(text)) and m[0] in ('{}', '{0}') and text[:m.start()].strip():
@@ -383,11 +395,12 @@ def source(key, value, means=None):
     else the key when it says more ("Close (a closeness)", "{} tickets (to an event)" for a plural entry). The words
     the code reads (literals: "tomorrow" in "option is 2h, tomorrow, 3d or 1w") go with it the first time, not only
     in the retry's notes, so a language that would translate them gets it right at once."""
+    english = {form: numbered(text) for form, text in value.items()} if isinstance(value, dict) else numbered(value)
     if key in (means or {}):
-        out = {'english': value, 'meaning': means[key]}
+        out = {'english': english, 'meaning': means[key]}
     else:
         shown = value.get('other') if isinstance(value, dict) else value
-        out = {'english': value, 'meaning': key} if shown != key else {'english': value}
+        out = {'english': english, 'meaning': numbered(key)} if shown != key else {'english': english}
     keep = literals(key)
     return {**out, 'keep': keep} if keep else out
 

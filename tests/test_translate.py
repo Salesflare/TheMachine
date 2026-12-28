@@ -174,14 +174,14 @@ class Checks(unittest.TestCase):
         for key in words['means']:
             self.assertIn(key, en)
         sent = T.source(to, en[to], words['means'])
-        self.assertEqual(sent['english'], '{} to {}')
+        self.assertEqual(sent['english'], '{0} to {1}')
         self.assertIn('kind of message', sent['meaning'])
         payloads = []
-        T.translate_entries('sv', [to], en, words, lambda lang, how, payload, cache: payloads.append(payload) or {'t': {'0': '{} till {}'}})
+        T.translate_entries('sv', [to], en, words, lambda lang, how, payload, cache: payloads.append(payload) or {'t': {'0': '{0} till {1}'}})
         self.assertIn(json.dumps(words['means'][to], ensure_ascii=False), payloads[0])  # a language no catalog has yet
-        for lang, wrong in (('de', 'Von {} an {}'), ('fr', 'De {} à {}'), ('ru', 'От {0} к {1}'), ('sv', 'Från {} till {}')):
+        for lang, wrong in (('de', 'Von {0} an {1}'), ('fr', 'De {0} à {1}'), ('ru', 'От {0} к {1}'), ('sv', 'Från {0} till {1}')):
             self.assertTrue(T.string_problems(to, wrong, lang, words), wrong)
-        for lang, right in (('de', '{} an {}'), ('ja', '{}（{}宛）'), ('zh-CN', '发给{1}的{0}')):
+        for lang, right in (('de', '{0} an {1}'), ('ja', '{0}（{1}宛）'), ('zh-CN', '发给{1}的{0}')):
             self.assertEqual(T.string_problems(to, right, lang, words), [], right)
         for lang in T.languages():
             cat = T.load(lang)
@@ -204,6 +204,18 @@ class Checks(unittest.TestCase):
         self.assertTrue(T.string_problems('Snooze it', 'Faites-le', 'fr', words), 'a glossary term')
         self.assertTrue(T.string_problems('Done', 'Fait — oui', 'fr', words), 'no em dash')
         self.assertTrue(T.string_problems('Your Machine is ready', 'Le Machine est prêt', 'fr', words), 'The Machine is she')
+
+    def test_two_placeholders_are_numbered(self):
+        # "{} of {} added" came back as "전체 {}명 중 {}명": 5 of 3 instead of 3 of 5, in seven languages, and every check passed
+        words, key = T.glossary(), 'Added {} events to {}.'
+        self.assertTrue(T.string_problems(key, '{}에 일정 {}개를 추가했어요.', 'ko', words), 'which is which')
+        self.assertTrue(T.string_problems(key, '{1}에 일정 {}개를 추가했어요.', 'ko', words), 'one of the two')
+        self.assertEqual(T.string_problems(key, '{1}에 일정 {0}개를 추가했어요.', 'ko', words), [])
+        self.assertEqual(T.string_problems('Open {}', 'Ouvrir {}', 'fr', words), [], 'one says enough')
+        self.assertEqual(T.source(key, {'one': 'Added {} event to {}.', 'other': key})['english'],
+                         {'one': 'Added {0} event to {1}.', 'other': 'Added {0} events to {1}.'}, 'the model reads the numbers')
+        self.assertEqual(T.source('{} from {} (a source)', '{} from {}'), {'english': '{0} from {1}', 'meaning': '{0} from {1} (a source)'})
+        self.assertEqual(T.source('Open {}', 'Open {}'), {'english': 'Open {}'})
 
     def test_a_name_spelled_like_a_term_stays_the_name(self):
         # the glossary's "signal = シグナル" was read into the app's name too: a right answer ("Signal") was refused and asked
