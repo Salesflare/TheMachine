@@ -77,7 +77,9 @@ async () => {
   if (!csrf) return {error: 'signed-out', csrf: false};  // nothing was asked or sent: with_cookie may try again
   const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
              'x-restli-protocol-version': '2.0.0'};
+  const checkpoint = (r) => r.redirected && /\/(checkpoint|authwall|challenge)/.test(r.url || '');
   const get = async (u) => { const r = await fetch(u, {headers: h, credentials: 'include', signal: AbortSignal.timeout(12000)});
+    if (checkpoint(r)) throw Object.assign(Error('security check'), {code: 'security-check'});
     // Only 401 means signed out; a 403 can be a checkpoint or a refused query on a signed-in browser.
     if (r.status === 401) throw Object.assign(Error('signed-out'), {code: 'signed-out'});
     if (!r.ok) throw Object.assign(Error('http ' + r.status), {code: 'query-failed', status: r.status});
@@ -388,8 +390,10 @@ async () => {
   if (!csrf) return {error: 'signed-out', csrf: false};  // nothing was asked or sent: with_cookie may try again
   const h = {'csrf-token': csrf, 'accept': 'application/vnd.linkedin.normalized+json+2.1',
              'x-restli-protocol-version': '2.0.0'};
+  const checkpoint = (r) => r.redirected && /\/(checkpoint|authwall|challenge)/.test(r.url || '');
   const get = async (u) => { const r = await fetch(u, {headers: h, credentials: 'include',
       ...(P.reply ? {signal: AbortSignal.timeout(6000), cache: 'no-store'} : {})});
+    if (checkpoint(r)) throw Object.assign(Error('security check'), {code: 'security-check'});
     // Only 401 means signed out; a 403 can be a checkpoint or a refused query on a signed-in browser.
     if (r.status === 401) throw Object.assign(Error('signed-out'), {code: 'signed-out'});
     if (!r.ok) throw Object.assign(Error('http ' + r.status), {code: 'query-failed', status: r.status});
@@ -460,12 +464,13 @@ async () => {
       {method: 'POST', headers: {...h, 'content-type': 'text/plain;charset=UTF-8'}, credentials: 'include',
        ...(P.reply ? {signal: AbortSignal.timeout(8000), redirect: 'error'} : {}),
        body: JSON.stringify(body)});
-    const t = await r.text();
     const measured = P.reply ? {timings} : {};
+    // A security check in the middle: whether it went is unknown, it is never sent again, and the caller stops.
+    if (checkpoint(r)) return {sent: 'uncertain', error: 'security-check', target, ...measured};
+    const t = await r.text();
     if (!r.ok) return {sent: r.status >= 500 ? 'uncertain' : 'failed', status: r.status, target, detail: t.slice(0, 300), ...measured};
-    if (P.reply && /text\/html/i.test(r.headers.get('content-type') || '')) return {sent: 'uncertain', timings};
     const urn = (t.match(/urn:li:msg_message:[^"]+/) || [])[0] || null;
-    if (P.reply && !urn) return {sent: 'uncertain', timings};  // verify by origin token; never post again
+    if (!urn) return {sent: 'uncertain', ...(P.reply ? {} : {target}), ...measured};  // a page, or no message in the answer: verify by origin token; never post again
     const conv = (t.match(/urn:li:msg_conversation:[^"]+/) || [])[0] || target.conversationUrn || null;
     return {sent: 'sent', status: r.status, target, messageUrn: urn, conversationUrn: conv, ...measured};
   } catch (e) { return {sent: 'uncertain', target, detail: String(e).slice(0, 200), ...(P.reply ? {timings} : {})}; }
@@ -555,6 +560,7 @@ async () => {
   // A security check in the middle: whether it went is unknown, and the caller stops.
   if (checkpoint(r)) return {sent: 'uncertain', error: 'security-check', target};
   const t = await r.text();
+  if (r.ok && /^\s*</.test(t)) return {sent: 'uncertain', status: r.status, target};  // a page, not LinkedIn's answer
   if (r.ok) return {sent: 'sent', status: r.status, target, invitation: (t.match(/urn:li:(?:fsd_)?invitation:[^"]+/) || [])[0] || null};
   if (r.status >= 500) return {sent: 'uncertain', status: r.status, target, detail: t.slice(0, 300)};
   // A refusal: nothing went out. Some refusals say it was never needed.
@@ -1145,6 +1151,14 @@ def prior_send(token):
     return None
 
 
+def cmd_receipt(a):
+    # JSON: what the send log knows of this send id, without the browser: sent, uncertain (never send it again) or null
+    known = prior_send(a.token) or {}
+    result = known.get('result')
+    print(json.dumps({'sent': result if result in (None, 'sent') else 'uncertain', 'at': known.get('at'), 'text': known.get('text') or next(
+        (e['text'] for e in entries_of(send_entries()[0], a.token) if e.get('text')), None), 'conversationUrn': known.get('conversation')}, ensure_ascii=False))
+
+
 def cmd_send_people(a):
     # JSON: who each logged send went to, by send id, for Delete permanently to pick the ones to forget
     try:
@@ -1388,7 +1402,7 @@ def send_locked(a):
         return out
 
     res = with_tab(NEUTRAL_URL, go)
-    err = res.get('error')
+    err = res.get('error') if 'sent' not in res else None  # after the write: what is known of it, printed below
     if err == 'signed-out':
         raise Fail('LinkedIn is signed out in the OpenClaw browser; sign in there once and retry')
     if err == 'security-check':
@@ -1654,6 +1668,9 @@ def main():
     p = sub.add_parser('verify-invite', help='JSON: did the invite with this token go out?')
     p.add_argument('--send-id', '--token', dest='token', required=True)
     p.set_defaults(fn=cmd_verify_invite)
+    p = sub.add_parser('receipt', help='JSON: what the send log knows of this send id (no browser)')
+    p.add_argument('--send-id', '--token', dest='token', required=True)
+    p.set_defaults(fn=cmd_receipt)
     p = sub.add_parser('discover', help='refresh LinkedIn query ids after LinkedIn changes them')
     p.set_defaults(fn=cmd_discover)
     p = sub.add_parser('send-people', help='JSON: who each logged send went to, by send id (no texts)')

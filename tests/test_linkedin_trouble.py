@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 
 import assistant
 from machine.app import sequence_stops, source_stopped
-from machine.people import linkedin_trouble as trouble
+from machine.people import linkedin_check, linkedin_trouble as trouble
 from machine import notify
 import linkedin_sequences as seq
 from pinned import pinned
@@ -25,7 +25,7 @@ LIMIT = (4, {'sent': 'failed', 'status': 429, 'error': 'limit'}, '')
 HOUR, DAY = dt.timedelta(hours=1), dt.timedelta(days=1)
 
 
-class Trouble(Rig):
+class Setup(Rig):
     def setUp(self):
         super().setUp()
         self.sid = self.make('existing', ['Hi {first_name}', 'And again'], hours=NINE_TO_FIVE,
@@ -67,6 +67,8 @@ class Trouble(Rig):
         with pinned(at.isoformat()):
             return sequence_stops.step(self.app, at, push=self.push, telegram=Mock(), mail=Mock())
 
+
+class Trouble(Setup):
     # ---- tried again, then paused
 
     def test_an_unknown_failure_is_tried_again_and_goes_on(self):
@@ -407,6 +409,145 @@ class ReaderSays(unittest.TestCase):
         self.assertEqual(inbox.failed_line(inbox.browser_cdp.CdpError('ada')), 'linkedin-inbox-failed step=page class=cdperror')
         r = subprocess.run([sys.executable, str(path), 'send', '--profile', 'x', '--text', ' '], capture_output=True, text=True, timeout=60)
         self.assertEqual((r.returncode, trouble.told(r.stderr)), (2, ('start', 'fail', '')))
+
+
+
+class Safe(Setup):
+    """A security check stops the whole account, the owner's Pause always wins, and a crash after a send is found again."""
+
+    def second(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE linkedin_welcome_people SET due_at='2027-01-01T00:00:00+00:00' WHERE sequence=? AND slug='bo-example'", (self.sid,))
+        return self.make('existing', ['Hello {first_name}'], hours=NINE_TO_FIVE, **{'cy-example': ('Cy Example', 'connected')})
+
+    def person_of(self, slug):
+        with self.store.connect() as db:
+            return dict(db.execute('SELECT * FROM linkedin_welcome_people WHERE slug=?', (slug,)).fetchone())
+
+    def test_a_check_after_a_message_is_unclear_and_stops_the_whole_account(self):
+        other = self.second()
+        self.reader.answers['send'] = (4, {'sent': 'uncertain', 'error': 'security-check'}, '')
+        self.assertEqual(self.step(TUESDAY)['pause'], 'security-check')
+        self.assertEqual((self.person_of('ada-example')['state'], self.person_of('ada-example')['why']), ('stopped', 'unclear'))
+        self.assertEqual(self.state(), ('paused', 'security-check'))
+        self.works()
+        calls = len(self.reader.calls)
+        for hours in (1, 2, 26):
+            self.step(TUESDAY + hours * HOUR)
+        self.assertEqual((self.state(other), len(self.reader.calls)), (('paused', 'security-check'), calls))  # LinkedIn isn't asked anything
+
+    def test_it_goes_on_only_after_resume_and_a_read_that_worked_since(self):
+        other = self.second()
+        self.fails((2, None, 'linkedin-inbox: linkedin asked for a security check; finish it'))
+        self.step(TUESDAY)
+        self.works()
+        self.synced(TUESDAY + HOUR)  # reads can work all along: no sign that the check is finished
+        self.step(TUESDAY + HOUR)
+        self.assertEqual((self.state(), self.state(other)), (('paused', 'security-check'),) * 2)
+        with self.store.connect() as db:
+            seq.resume_all(db, 'li', 'security-check', (TUESDAY + 2 * HOUR).isoformat())
+        self.assertEqual(self.step(TUESDAY + 2 * HOUR), {'wait': 'security-check'})
+        self.assertEqual(self.sends(), [])
+        self.synced(TUESDAY + 2.1 * HOUR)
+        self.assertIn('sent', self.step(TUESDAY + 2.2 * HOUR))
+
+    def test_a_check_another_read_met_stops_them_and_one_waiting_for_something_else(self):
+        other = self.second()
+        with self.store.connect() as db:
+            seq.pause(db, other, 'off', TUESDAY.isoformat(), trouble={'paused': TUESDAY.isoformat()})
+            linkedin_check.met(db, 'li', TUESDAY.isoformat())
+        self.step(TUESDAY)
+        self.step(TUESDAY + HOUR)
+        self.assertEqual((self.state(), self.state(other), self.reader.calls), (('paused', 'security-check'), ('paused', 'off'), []))
+
+    def test_the_syncs_own_check_holds_them_until_it_works(self):
+        self.synced(TUESDAY, 'linkedin_security_check')
+        self.assertEqual(self.step(TUESDAY), {'wait': 'security-check'})
+        self.assertEqual((self.state(), self.reader.calls), (('on', None), []))
+        self.synced(TUESDAY + HOUR)
+        self.assertIn('sent', self.step(TUESDAY + HOUR))
+
+    # ---- the owner's Pause
+
+    def test_the_owners_pause_replaces_an_automatic_one(self):
+        self.fails()
+        self.day_of_failures()
+        self.assertEqual(self.state(), ('paused', 'failed'))
+        with self.store.connect() as db:
+            seq.pause(db, self.sid, None, by='owner')
+        self.assertEqual(self.state(), ('paused', None))
+        self.works()
+        for days in (2, 3, 9):
+            self.step(TUESDAY + days * DAY)
+        self.assertEqual(self.state(), ('paused', None))
+
+    def test_the_owners_pause_while_it_looks_wins(self):
+        self.fails()
+        self.day_of_failures()
+        self.works()
+        real = self.reader
+
+        def looked(*args):
+            with self.store.connect() as db:
+                seq.pause(db, self.sid, None, by='owner')
+            return real(*args)
+        self.step(TUESDAY + 2 * DAY, reader=looked)
+        self.assertEqual(self.state(), ('paused', None))
+
+    def test_a_pause_of_its_own_never_replaces_the_owners(self):
+        with self.store.connect() as db:
+            seq.pause(db, self.sid, None, by='owner')
+            seq.pause(db, self.sid, 'failed', trouble={'paused': TUESDAY.isoformat()})
+        self.assertEqual(self.state(), ('paused', None))
+
+    # ---- a crash right after the write
+
+    def crash(self, at):
+        """The write goes out, and the Machine stops before it notes that."""
+        real, sent = self.reader, []
+
+        def stops(*args):
+            if '--yes' in args:
+                sent.append(args)
+                raise KeyboardInterrupt
+            return real(*args)
+        with self.assertRaises(KeyboardInterrupt):
+            self.step(at, reader=stops)
+        return sent[0][sent[0].index('--send-id') + 1]
+
+    def test_a_confirmed_message_goes_on_to_the_next_step(self):
+        send_id = self.crash(TUESDAY)
+        self.reader.answers['receipt'] = (0, {'sent': 'sent', 'at': TUESDAY.isoformat(), 'text': 'Hi Ada', 'conversationUrn': 'urn:li:msg_conversation:C9'}, '')
+        self.assertIn('known', self.step(TUESDAY + dt.timedelta(minutes=2)))
+        self.assertEqual(self.reader.calls[-1], ('receipt', '--send-id', send_id))
+        ada = self.person_of('ada-example')
+        self.assertEqual((ada['state'], ada['step'], ada['conversation']), ('waiting', self.key(self.sid, 1), 'urn:li:msg_conversation:C9'))
+        with self.store.connect() as db:
+            [row] = db.execute('SELECT outcome,text,send_id FROM linkedin_welcome_steps WHERE person_id=?', (ada['id'],)).fetchall()
+        self.assertEqual(tuple(row), ('sent', 'Hi Ada', send_id))
+        self.assertEqual(self.sends(), [])
+
+    def test_an_unresolved_one_stays_unclear_and_nothing_known_is_sent_once(self):
+        self.crash(TUESDAY)
+        self.reader.answers['receipt'] = (0, {'sent': 'uncertain', 'at': TUESDAY.isoformat()}, '')
+        self.assertEqual(self.step(TUESDAY + HOUR)['why'], 'unclear')
+        self.assertEqual((self.person_of('ada-example')['why'], self.sends()), ('unclear', []))
+        self.works()
+        send_id = self.crash(TUESDAY + 2 * HOUR)  # Bo, whose write never reached the reader's log
+        self.step(TUESDAY + 2.1 * HOUR)
+        self.assertEqual([c[c.index('--send-id') + 1] for c in self.sends()], [send_id])
+
+    def test_a_confirmed_invite_waits_for_the_accept(self):
+        sid = self.make('connect', ['Hi {first_name}', 'Hi {first_name}', 'Thanks'], hours=NINE_TO_FIVE, **{'di-example': ('Di Example', None)})
+        with self.store.connect() as db:
+            seq.pause(db, self.sid, None, by='owner')
+        self.step(TUESDAY)  # not connected: on to the invite
+        self.crash(TUESDAY)
+        self.reader.profiles['di-example']['relationship'] = 'invited'  # as LinkedIn shows them now
+        self.reader.answers['receipt'] = (0, {'sent': 'sent', 'at': TUESDAY.isoformat(), 'text': 'Hi Di'}, '')
+        self.assertIn('known', self.step(TUESDAY + HOUR))
+        di = self.person_of('di-example')
+        self.assertEqual((di['state'], di['step'], di['invited_at'], self.state(sid)), ('waiting', 'accept', TUESDAY.isoformat(), ('on', None)))
 
 
 if __name__ == '__main__':

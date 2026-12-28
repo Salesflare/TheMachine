@@ -45,6 +45,8 @@ class FakeReader:
         if cmd == 'send' and '--yes' not in args and args[1] == '--profile':  # the reader's send preview, as its JS shapes it
             p = self.profiles.get(args[2])
             return (0, {'preview': {'recipientUrn': p['member'], 'name': p['name']}}, '') if p else (2, None, 'linkedin-inbox: no recipient matches')
+        if cmd == 'receipt':  # what the reader's log knows of a send id: nothing, unless a test says so
+            return self.answers.get(cmd, (0, {'sent': None}, ''))
         answer = self.answers.get(cmd, (0, {'sent': 'sent', 'conversationUrn': 'urn:li:msg_conversation:C1'}, ''))
         return answer
 
