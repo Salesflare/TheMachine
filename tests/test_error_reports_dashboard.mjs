@@ -17,7 +17,7 @@ function renderAgain(){return null.x}
 addEventListener('test-boom',()=>{setTimeout(renderBoom);setTimeout(renderBoom)});addEventListener('test-nope',()=>{loadNope()});addEventListener('test-again',()=>setTimeout(renderAgain))</script>`;
 const dashboard=(await dashboardPage()).replace(/<\/html>\s*$/,own+'</html>');
 let view,posts;
-const reset=on=>{view={offer:true,vote:true,errors:on,network:true,ask:null,last_shared:null};posts=[]};
+const reset=on=>{view={offer:true,vote:true,errors:on,improve:{on:true,off:[],ask:[],more:false},network:true,ask:null,last_shared:null};posts=[]};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  const asset={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'}[url.pathname];
@@ -25,7 +25,7 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[],voices:[],facts:[],team_learnings:view}));return}
  if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
-  if(action==='set_error_reports'){view={...view,errors:args.on};res.end(JSON.stringify({team_learnings:view}));return}
+  if(action==='set_help_improve'){view={...view,errors:args.on,improve:{...view.improve,on:args.on}};res.end(JSON.stringify({team_learnings:view}));return}
   if(action==='client_error'){res.end(JSON.stringify({ok:true,counted:args.errors.length}));return}}
  res.statusCode=404;res.end('{}');
 });
@@ -51,20 +51,20 @@ try{
  assert.deepEqual({file:nope.file,function:nope.function},{file:'dashboard.html',function:'loadNope'});
  assert.equal(nope.message,'Nope for sam@example.com','the page sends the raw message; the service normalizes it (test_error_feed.py)');
  assert.deepEqual(unexpected,[]);
- // The Settings switch: on, and turning it off posts set_error_reports
+ // The Settings switch: on, and turning it off stops the reports with the rest
  await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="security"]').click();
- const sw=page.locator('#share-errors');await sw.waitFor();
+ const sw=page.locator('#improve-switch');await sw.waitFor();
  assert.equal(await sw.getAttribute('aria-checked'),'true');
  const row=page.locator('#settings-share');
- assert.match(await row.textContent(),/Send error reports.*Never your messages, names or addresses\./s);
+ assert.match(await row.textContent(),/Help improve The Machine.*error reports/s);
  for(const [w,h] of [[1440,900],[1440,700],[390,844]]){
   await page.setViewportSize({width:w,height:h});await sw.scrollIntoViewIfNeeded();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal scroll at '+w);
   if(shots)await page.screenshot({path:`${shots}/settings-errors-${w}x${h}.png`});
  }
  await page.setViewportSize({width:1440,height:900});
- await sw.click();await page.locator('#share-errors[aria-checked="false"]').waitFor();
- assert.deepEqual(posts.at(-1),{action:'set_error_reports',args:{on:false}});
+ await sw.click();await page.locator('#improve-switch[aria-checked="false"]').waitFor();
+ assert.deepEqual(posts.at(-1),{action:'set_help_improve',args:{on:false}});
  // Off: nothing is posted
  const before=reports().length;
  await page.evaluate(()=>dispatchEvent(new Event('test-again')));

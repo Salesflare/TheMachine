@@ -46,10 +46,10 @@ Repeats of the same error are counted, not sent again. At most one batch goes ev
 
 Background work waits when your AI plan's limits run low, to keep room for your own chats (see [Your AI model](model.md)).
 
-With error reports on, your Machine also tells us once a day how often that happened: per pause, the hour, which limit, how long and how many jobs waited. Nothing about what the jobs were.
+While error reports go, your Machine also tells us once a day how often that happened: per pause, the hour, which limit, how long and how many jobs waited. Nothing about what the jobs were.
 
 ## Turn it off
 
-In **Settings**, **Security**, turn off **Send error reports**. Nothing more is recorded or sent, and what was waiting is deleted. Errors still show on your own Machine, which can offer a fix.
+In **Settings**, **Security**, turn off **Help improve The Machine**. It also stops [learnings, votes](share-learnings.md) and Help topics. Nothing more is recorded or sent, and what was waiting is deleted. Errors still show on your own Machine, which can offer a fix.
 
 See [Security and privacy](security-and-privacy.md).
