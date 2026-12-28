@@ -56,7 +56,7 @@ from machine.engine import own_install
 from machine.setup.nightly import health
 from machine.setup import service
 from machine.setup import steps as setup_steps
-from machine import bridge_wait, claude_signin, openclaw_off, openclaw_switch, own_place, services, update_watch
+from machine import bridge_wait, claude_signin, openclaw_gateway, openclaw_off, openclaw_switch, own_place, services, update_watch
 from machine.dashboard_link import dashboard_link
 from onboarding import expand, write_private
 
@@ -1773,7 +1773,7 @@ def staged_swap(facts, stamp, restart, fingerprint):
         return failed('this install leaves restarting the Gateway to its owner ("gateway_restart": false in config.json)')
     if not gateway_idle(f'restarting {unit} with the new bridge'):
         return failed(f'the memory index was still running after {swap_minutes(local_rebuild())}')
-    if work_running():  # something started during that wait
+    if work_running() or openclaw_gateway.wait({}) is None:  # something started during that wait; or the Gateway itself is still starting
         return wait_for_idle()
     say(f'Installing the local bridge with {unit} stopped, then starting it again (no swap inside a running Gateway), and'
         ' accepting its declared OpenClaw capabilities (see README Security model).')
@@ -1895,7 +1895,7 @@ def heartbeat_job_off(openclaw):
 def quiet_openclaw(facts, stamp):
     """Set OpenClaw defaults where nothing is set yet. Keep the keys set once in `stamp` and return those set now."""
     openclaw = facts.get('openclaw')
-    if not openclaw:
+    if not openclaw or openclaw_gateway.wait({}) is None:  # still starting: a change of its settings would end that, so the next update does it
         return []
     settings = onboarding.openclaw_settings()
     try:

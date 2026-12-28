@@ -92,7 +92,7 @@ GATEWAY_READY = openclaw_gateway.READY
 READY_POLL = openclaw_gateway.POLL
 DEFAULT_GATEWAY_PORT = openclaw_gateway.DEFAULT_PORT
 STARTING = ('ECONNREFUSED', 'Gateway not reachable', 'unavailable during gateway startup')
-gateway_port, accepts, state_dir = openclaw_gateway.port, openclaw_gateway.accepts, openclaw_gateway.state_dir
+gateway_port, accepts, up, state_dir = openclaw_gateway.port, openclaw_gateway.accepts, openclaw_gateway.up, openclaw_gateway.state_dir
 
 
 def databases(config):
@@ -212,13 +212,13 @@ class Side:
     `quiet` -> None or why not now (quiet.busy): checked right before every pause, so OpenClaw is never paused while a
     to-do run, a review or a chat turn is under way. `force` skips it (a move the owner asks for with --now).
     A Gateway someone else stopped is left alone: never stopped and never started by this.
-    `ready` -> whether the Gateway accepts connections now (tests pass a fake; by default its loopback port)."""
+    `ready` -> whether the Gateway is done starting (tests pass a fake; by default it is asked on its loopback port)."""
 
     def __init__(self, config, run=subprocess.run, probe=None, quiet=None, sleep=time.sleep, clock=time.monotonic,
                  ready=None):
         self.config, self.run, self._probe, self.quiet, self.force = config or {}, run, probe, quiet, False
         self.sleep, self.clock = sleep, clock
-        self.ready = ready or (lambda: accepts(gateway_port(self.config, self.run)))
+        self.ready = ready or (lambda: up(gateway_port(self.config, self.run)))
         self.forced = None  # why it was busy when the last pause went ahead anyway (pause's `wait` ran out)
         self.started = None  # when resume last started the Gateway (the clock's time): answers waits for it to come up
 
