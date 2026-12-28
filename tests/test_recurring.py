@@ -208,6 +208,16 @@ class Series(unittest.TestCase):
         self.assertEqual(self.act('repeat_read', text='ogni 2 settimane')['rule'], {'unit': 'week', 'n': 2})
         self.assertEqual(self.act('repeat_read', text='last Friday')['rule'], {'unit': 'month', 'n': 1, 'nth': -1})
 
+    def test_a_day_named_in_the_words_is_the_day_it_repeats_on(self):
+        monday = self.act('card_new', text='Send the numbers', due='2026-11-02')
+        read = self.act('repeat_read', text='every Friday')
+        self.assertTrue(read['named'])
+        got = self.act('card_repeat', suggestion_id=monday['id'], repeat=read['rule'], anchor=read['anchor'])['repeats']
+        self.assertEqual(D.fromisoformat(got['anchor']).weekday(), 4)
+        got = self.act('card_repeat', suggestion_id=monday['id'], words='repeat this every Wednesday')['repeats']  # changed in its chat
+        self.assertEqual(D.fromisoformat(got['anchor']).weekday(), 2)
+        self.assertFalse(self.act('repeat_read', text='every 2 weeks')['named'])  # no day named: from the to-do's own date
+
     def test_more_repeat_change_skip_and_stop(self):
         made = self.act('card_new', text='Water the plants', due='2026-11-02')
         got = self.act('card_repeat', suggestion_id=made['id'], repeat='weekly')
