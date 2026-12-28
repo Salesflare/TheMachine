@@ -646,6 +646,15 @@ class RunnerTest(Base):
         self.assertEqual(self.wait(runs)['status'], 'ok')
         self.assertEqual(len(fake.asked), 1)  # it went on, and only then ended
 
+    def test_half_an_emoji_in_an_answer_does_not_silence_the_run(self):
+        """A page or a service that cuts a text in the middle of an emoji: no pipe and no database takes that half."""
+        self.answers['events'] = {'text': 'See you there \ud83d'}
+        fake = FakeModel([calls('events', 1, query='x\ud83d')], [says('Read it.')])
+        runs = runner.Runner(self.app(fake), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertIn('See you there \ufffd', json.dumps(fake.asked[1]['input'], ensure_ascii=False))
+
     def test_what_stays_with_openclaw(self):
         fake = FakeModel()
         start = {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
