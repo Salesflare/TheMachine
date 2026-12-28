@@ -18,10 +18,11 @@ import uuid
 from email.utils import parseaddr
 
 import timeutil
+from i18n import t
 from machine import kinds
 from machine import said_dates
 from machine.graph import describe
-from machine.knowledge import living_pages, note_pages
+from machine.knowledge import living_pages, note_pages, page_fill
 from machine.knowledge import page_shape as shape
 from machine.people.follow_ups import READ_CHANNELS
 from machine.routines import triggers as routine_triggers
@@ -41,7 +42,7 @@ AGAIN = 60    # seconds before the next of them
 OLD = 86_400  # a table is read again when its page is opened and it is older
 CLOSEST = 6   # messages whose conversations and senders are looked at too (around)
 SENDER_DAYS = 400
-ROWS, RESTS = 30, 5  # of a table, and the messages kept with each row
+ROWS, RESTS = 150, 5  # of a table (a page shows the first 30), and the messages kept with each row
 COLUMNS, SHORT = 3, 60  # as many as a phone shows side by side; characters of what wasn't found
 GIVEN = 14_000  # characters of messages a run begins with
 LOOKS = 2  # searches before a run may say that nothing is there
@@ -89,7 +90,7 @@ def update(app, node, change, stamp=False):
 def pending(app, op, near=True, service=None, new=True):
     """A sentence's `find` as a block that waits to be filled. service: one that isn't connected, for what to say when nothing is there."""
     talks, records = living_pages.talks(app), living_pages.figures.RECORDS
-    return dict(EMPTY if new else {}, find=shape.line(op['find'], 300), terms=shape.strings(op.get('terms'), 14, 60), wait=True, near=near, missing='',
+    return dict(EMPTY if new else {}, find=shape.line(op['find'], 300), terms=shape.strings(list(dict.fromkeys(op['terms'] if isinstance(op.get('terms'), list) else ())), 48, 60), wait=True, near=near, missing='', want=[shape.plain_head(c.rstrip(' ?')) for c in shape.strings(op.get('columns'), COLUMNS, 40)], replied_in=next((shape.plain_head(c.rstrip(' ?')) for c in shape.strings(op.get('columns'), COLUMNS, 40)[1:] if str(op.get('replied') or '').rstrip(' ?').casefold() == c.rstrip(' ?').casefold()), ''),
                 **{'from': [s for s in shape.strings(op.get('from'), 4, 40) if s in records or s in talks]},
                 **({'service': service} if service else {}),
                 **({'language': shape.line(op['language'], 30)} if isinstance(op.get('language'), str) and op['language'].strip() else {}))
@@ -174,7 +175,7 @@ def go_on(app, node):
     def again(page):
         for block in page['blocks']:
             if block.get('missing') and not block.get('rows'):
-                block.update(wait=True, missing='')
+                block.update(wait=True, missing='', deep=True)  # looked at already: now a run that searches further
         if waits(page) and not active(page):
             work = page.get('work') or {}
             page['work'] = dict(state='waiting', say=work.get('say') or page['title'], at=timeutil.now(), asked=work.get('asked') or [], looked=work.get('looked') or [], tries=0)
@@ -246,6 +247,13 @@ def begin(app, page):
             return dict(page, work=dict(page['work']))
     if not (page := update(app, node, begun)):
         return None  # stopped meanwhile
+    page_fill.fill(app, page, job)
+    with app.store.connect() as db:
+        page = of_job(db, job)
+    if not page:
+        return None  # stopped, or everything on it is over
+    if not waits(page) and not page['work'].get('new'):
+        return over(app, node)
     message = start(app, page)
     model = getattr(app, 'background_override', lambda kind: None)(KIND)  # never a larger one than background work gets
     request = {'action': 'start', 'kind': KIND, 'background': bool(work.get('quiet')), 'job_id': job, 'message': message, **(dict(zip(('provider', 'model'), model)) if model else {})}
@@ -386,8 +394,8 @@ def filled(page, block, title):
     if block.pop('called', None) == block['title']:  # unless the owner named it since
         block['title'] = title
     block.update(wait=None, looked=None)
-    block.pop('given', None)
-    block.pop('was', None)
+    for k in ('given', 'was', 'deep'):
+        block.pop(k, None)
     instead = block.pop('instead', None) or ()
     page['blocks'] = [b for b in page['blocks'] if b['key'] not in instead]
 
@@ -530,7 +538,7 @@ def save(app, args):
     columns = [shape.plain_head(c) for c in shape.strings(args.get('columns'), 6, 60)]
     if given and not 2 <= len(columns) <= COLUMNS:
         raise ValueError(f'columns: 2 or {COLUMNS} short names, the first for what each row is about. Leave out what they did not ask for')
-    ids = {i for row in given if isinstance(row, dict) for i in numbers_in(row)}
+    ids, replied = {i for row in given if isinstance(row, dict) for i in numbers_in(row)}, [i for i in range(len(columns)) if any(isinstance(row, dict) and has_answer(row, i) for row in given)]
     with app.store.connect() as db:
         page = of_job(db, job)
         if not page:
@@ -541,12 +549,12 @@ def save(app, args):
             if told <= LOOKS:  # then it is taken as it is: a run that won't look further must end
                 raise ValueError('Search first: at least two times, with other words, also in the other languages their messages are in, and with the names of firms or people that send such messages')
         read = visible(app, db, [*sorted(ids)[:400], *sorted({*whole(args.get('_page_ids')), *whole(block.get('given'))} - ids)[:600]])
-        there = {i: r for i, r in read.items() if i in ids}
+        there = {i: dict(r, answered=answered(app, db, r)) if replied else r for i, r in read.items() if i in ids}
     own = {living_pages.sender(r).split('<')[0].strip().casefold() for r in there.values() if own_message(r, app.store.owner_user_ids)} - {''}
     rows, rests_on, left_out, rested = [], [], [], set()  # rested: every message a kept row rests on, more than are kept with it
     for n, row in enumerate(given[:ROWS]):
         try:
-            cells, rests = checked(row, len(columns), there)
+            cells, rests = checked(row, len(columns), there, args.get('_page_soft'))
             named(cells[0], [there[i] for i in rests], own)
             if any(JOINED.search(c + ', ') for c in cells):
                 raise ValueError('one row for each name, never a list of them in a cell')
@@ -575,8 +583,9 @@ def save(app, args):
         if rows:
             known = shape.name_words([r['body'] for r in there.values()], [*(living_pages.sender(r).split('<')[0] for r in there.values()), *(w for said in page['work']['asked'] for w in said.split()[1:])])
             keep = block.get('columns') if block.get('wait') == 'again' and len(block['columns']) == len(columns) else None
+            block.pop('beside', None)
             block.update(columns=keep or [shape.sentence(c, block.get('language', ''), known) for c in columns], rows=rows, rests=rests_on, sources=list(dict.fromkeys(i for ids in rests_on for i in ids)),
-                         at=timeutil.now(), missing=missing, more=max(0, len(given) - ROWS), unsure=args.get('all') is False or bool(left_out) or bool(args.get('_page_more')), read=read_of([there[i] for i in rested]))
+                         at=timeutil.now(), replied=replied[:1], missing=missing, more=max(0, len(given) - ROWS), unsure=args.get('all') is False or bool(left_out) or bool(args.get('_page_more')), read=read_of([there[i] for i in rested]))
             filled(page, block, shape.sentence(block['title'] or block['find'][:100], block.get('language', ''), known))
         elif missing and not given:
             if block.get('wait') == 'again':
@@ -587,7 +596,7 @@ def save(app, args):
     left = update(app, page['id'], fill, stamp=True)
     if rows:
         marked(app, page['id'], key)
-        others = beside(app, page['id'], job, dict(block, columns=columns, rows=rows), rested)
+        others = beside(app, page['id'], job, dict(block, columns=columns, rows=rows), rested) if not args.get('_page_whole') else ()  # it read them all (page_fill)
         if others:
             return dict(saved=True, left=left, **({'left_out': left_out[:12]} if left_out else {}), not_in_a_row=others,
                         now='These seem to belong in it too and are in no row. Save the whole table again with a row for each that does.')
@@ -625,13 +634,13 @@ def beside(app, node, job, block, rested):
     """What a table should have had as well: the messages found for it that no row rests on, looked at with one small question once a run. The run
     hears which ones are one more of what was asked for; those it still leaves out are counted on the page."""
     told, more = block.get('told') == job, None
-    ids = block.get('should') or [] if told else [m['id'] for m in living_pages.evidence(app, block, most=60)[0]]
+    ids = block.get('should') or [] if told else [m['id'] for m in living_pages.evidence(app, block, most=page_fill.READ)[0]]
     with app.store.connect() as db:
         rows = visible(app, db, [*ids, *rested])
     talk = lambda r: (r['account_id'], routine_triggers.thread_key(r))  # noqa: E731 - not their own answers, nor what is in a conversation the table has already
     covered = {talk(rows[i]) for i in rested if i in rows}
-    left = [i for i in ids if i in rows and i not in rested and talk(rows[i]) not in covered and not own_message(rows[i], app.store.owner_user_ids)][:40]
-    briefs = [living_pages.brief(rows[i], block, 200) for i in left]
+    left = [i for i in ids if i in rows and i not in rested and talk(rows[i]) not in covered and not own_message(rows[i], app.store.owner_user_ids)][:100]
+    briefs = [living_pages.brief(rows[i], block, 200 if len(left) < 50 else 120) for i in left]
     if told or not left:
         more = left
     else:
@@ -676,7 +685,20 @@ def whole(ids):
 def numbers_in(row):
     """The message ids a row names, for itself and for its counts."""
     cells = row.get('cells') if isinstance(row.get('cells'), list) else []
-    return {*whole(row.get('from')), *(i for c in cells if isinstance(c, dict) for i in whole(c.get('count')) + whole([c.get('sent')]))}
+    return {*whole(row.get('from')), *(i for c in cells if isinstance(c, dict) for i in whole(c.get('count')) + whole([c.get('sent')]) + whole([c.get('answered')]))}
+
+
+def has_answer(row, at):
+    cells = row.get('cells')
+    return isinstance(cells, list) and at < len(cells) and isinstance(cells[at], dict) and 'answered' in cells[at]
+
+
+def answered(app, db, row):
+    """Whether the owner wrote back in the same conversation, among the next messages."""
+    if own_message(row, app.store.owner_user_ids):
+        return True
+    after = event_store.conversation_ids(db, row, row['occurred_at'], '9999', 6, side='after')
+    return any(own_message(r, app.store.owner_user_ids) and routine_triggers.thread_key(r) == routine_triggers.thread_key(row) for r in visible(app, db, after).values())
 
 
 def named(name, given, own):
@@ -692,15 +714,20 @@ def named(name, given, own):
                 raise ValueError(f'the sender of that message is {living_pages.sender(r).split("<")[0].strip()}')
 
 
-def checked(row, width, there):
-    """(cells, the ids they rest on) of a row whose numbers its messages have; ValueError says what isn't in them."""
+def checked(row, width, there, soft=False):
+    """(cells, the ids they rest on) of a row whose numbers its messages have; ValueError says what isn't in them.
+    soft: a cell that isn't is left empty, when the row has another."""
     if not isinstance(row, dict) or not isinstance(row.get('cells'), list) or len(row['cells']) != width:
         raise ValueError(f'cells has one value for each of the {width} columns')
     rests = [i for i in dict.fromkeys(whole(row.get('from'))) if i in there]
     cells = []
     for cell in row['cells']:
         sent = cell.get('sent') if isinstance(cell, dict) else None
-        if isinstance(cell, dict) and sent is None:
+        if isinstance(cell, dict) and 'answered' in cell:
+            if not whole([cell['answered']]) or cell['answered'] not in there:
+                raise ValueError('answered is the id of a message you read')
+            cells.append(t('Yes') if there[cell['answered']].get('answered') else t('Not yet'))
+        elif isinstance(cell, dict) and sent is None:
             counted = [i for i in dict.fromkeys(whole(cell.get('count'))) if i in there]
             if not counted:
                 raise ValueError('count is a list of ids of messages you read')
@@ -718,8 +745,11 @@ def checked(row, width, there):
     if not rests:
         raise ValueError('from: the ids of the messages this row comes from')
     given_in = [there[i] for i in rests]
-    for cell, given in zip(cells, row['cells']):
+    for at, (cell, given) in enumerate(zip(cells, row['cells'])):
         lost = [] if isinstance(given, dict) else not_said(cell, given_in)
+        if lost and soft and at and sum(map(bool, cells)) > 2:
+            cells[at] = ''
+            continue
         if lost:
             raise ValueError(f'{lost[0]} isn’t in the messages named in from. Write it as they do, name the message that has it, or leave the cell empty; '
                              'a number of messages is {"count":[their ids]}, the day one was sent {"sent":its id}')

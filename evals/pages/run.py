@@ -9,6 +9,7 @@ closes the same doors itself (an empty home, no connection but the relay and the
 import argparse
 import datetime as dt
 import json
+import logging
 import os
 import re
 import shutil
@@ -79,7 +80,13 @@ def machine(args, folder, path):
     app.background_pause = lambda **kw: None
     app.page_ready = lambda node: None
     app.routine_spawn = lambda target, key: target(key)
-    app.routine_trigger_model = lambda prompt: relay(args, SMALL, prompt)
+    app.said = []  # what the small model gave for each question of a page, kept with its result
+
+    def asked(prompt):
+        start, got = time.monotonic(), relay(args, SMALL, prompt)
+        app.said.append(dict(kind=prompt[:30], seconds=round(time.monotonic() - start, 1), note=prompt[-300:] if 'last reply' in prompt[-1500:] or '"only"' in prompt[-900:] else '', reply=got[:1500]))
+        return got
+    app.routine_trigger_model = asked
     return app
 
 
@@ -89,21 +96,23 @@ def words(page, cannot, spoken):
     out = [f'TITLE {page["title"]}', f'PERIOD {page["days"]} days' if page.get('timed') else '', 'FROM ' + ', '.join([s['name'] for s in page['services']] + (['messages'] if page['messages'] else []))]
     for b in page['blocks']:
         out.append(f'\nBLOCK {b["type"]}: {b.get("title") or b.get("name") or ""}')
+        out += ['LARGE ON TOP: ' + ' | '.join(' '.join(x for x in (a['name'], cell(a['value']), f'({", ".join(map(cell, a["shared"]))}' + (f' and {a["more"]} more)' if a['more'] else ')') if a.get('shared') else f'({cell(a["rests"])})' if a['rests'] else '') if x) for a in b['answers'])] if b.get('answers') else ['**What you asked can’t be worked out from this.**'] if b.get('unanswered') else []
         if b['type'] == 'numbers':
+            out += [f'**Its last numbers are from {b["ends"]}.**'] if b.get('ends') else []
             out += [f'{x["name"]}: {x["value"]}{x["unit"]}' + (f' ({x["before"]} in the period before)' if x.get('before') is not None else '') for x in b['tiles']]
         elif b['type'] == 'chart' and b.get('days_shown'):
             out += [f'**Its last numbers are from {b["ends"]}.**' if b.get('ends') else ''] + [f'line chart, days {b["days_shown"][0]} to {b["days_shown"][-1]}'] + [f'{s["name"]}: last values {s["values"][-8:]}{b["unit"]}' for s in b['series']]
         elif b.get('counts') is not None:
             out += [f'counted, of {b["what"]} in all, drawn as bars that open the names'] + [f'{c["name"]}: {c["n"]}' for c in b['counts'][:40]] + ([f'**And {len(b["counts"]) - 40} more**'] if len(b['counts']) > 40 else [])
         elif b.get('rows') and not b.get('pipeline'):
-            out += [f'**{len(b["rows"])} of {b.get("total") or len(b["rows"]) + b["more"]}, with a button for all of them** {b.get("what") or ""}' if b.get('more') and not b.get('find') else f'{b["what"]}' if b.get('what') else '', 'columns: ' + ' | '.join(map(str, b.get('columns') or ()))] + [' | '.join(map(cell, r)) for r in b['rows'][:40]]
+            out += [f'**{len(b["rows"])} of {b.get("total") or len(b["rows"]) + b["more"]}, with a button for all of them** {b.get("what") or ""}' if b.get('more') else f'{b["what"]}' if b.get('what') else '', 'columns: ' + ' | '.join(map(str, b.get('columns') or ()))] + [' | '.join(map(cell, r)) for r in b['rows'][:40]]
         elif b.get('pipeline'):
             out.append('value per stage, drawn as one bar each: ' + json.dumps({s['name']: sum(p['value'] or 0 for p in b['pipeline']['projects'] if p['stage'] == s['name']) for s in b['pipeline']['stages']}))
         elif b['type'] in ('text', 'list'):
             out.append(b.get('text') or '\n'.join('- ' + i['text'] for i in b['items']))
         else:
             out.append('**Not filled yet**' if b.get('wait') else f'**Nothing was found about “{b["missing"]}”.**' if b.get('missing') else '**None in this period**')
-        out += [f'**And {b["more"]} more**' if b.get('more') and b.get('find') else '', f'**Not found: {b["missing"]}**' if b.get('rows') and b.get('missing') else f'**{b["beside"]} more messages may belong here.**' if b.get('beside') else '**There may be more than this.**' if b.get('unsure') and b.get('rows') else '', f'**{b["note"]}**' if b.get('note') else '',
+        out += [f'**Not found: {b["missing"]}**' if b.get('rows') and b.get('missing') else f'**{b["beside"]} more messages may belong here.**' if b.get('beside') else '**There may be more than this.**' if b.get('unsure') and b.get('rows') else '', f'**{b["note"]}**' if b.get('note') else '',
                 f'**From {b["read"]["n"]} messages**' if b.get('read') and b.get('rows') else '']
     if page.get('wants'):
         out.append(f'**The page is empty and says: {page["wants"]}**')
@@ -141,6 +150,7 @@ def one(args, app, case, truth):
     from machine.knowledge import page_work
     act = lambda op, **more: app.living_action('living_page', dict(more, op=op), True)  # noqa: E731
     before, start = spent(args), time.monotonic()
+    app.said.clear()
     node = act('new')['id']
     out = dict(n=case['n'], say=case['say'], lang=case['lang'])
     try:
@@ -159,7 +169,7 @@ def one(args, app, case, truth):
     after = spent(args)
     text = words(page, got.get('cannot'), case['lang'])
     out.update(seconds=round(time.monotonic() - start, 1), tokens=after['tokens_in'] + after['tokens_out'] - before['tokens_in'] - before['tokens_out'], calls=after['calls'] - before['calls'],
-               ids=[b.get('table') or b.get('metrics') or b.get('metric') or ('messages' if b.get('find') else b['type']) for b in page['blocks']], page=page, text=text, shape=shape(page))
+               ids=[b.get('table') or b.get('metrics') or b.get('metric') or ('messages' if b.get('find') else b['type']) for b in page['blocks']], page=page, text=text, shape=shape(page), said=list(app.said))
     act('drop', id=node)
     out['judged'] = judge(args, case, truth, text)
     return out
@@ -193,6 +203,7 @@ def main():
         del os.environ[name]
     os.environ.update(HOME=str(folder), PATH='/usr/bin:/bin', XDG_CONFIG_HOME=str(folder), XDG_DATA_HOME=str(folder), XDG_RUNTIME_DIR=str(folder))
     fence(args.engine)
+    logging.basicConfig(level=logging.INFO, format='LOG %(message)s')
     sys.path[:0] = [args.app, str(HERE)]
     import timeutil
     import world

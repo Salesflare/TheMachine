@@ -145,6 +145,15 @@ try{
   await founders.locator('summary').click();await founders.getByRole('link',{name:'Person 74'}).waitFor();assert.equal(await founders.getByRole('link').count(),75);assert.equal(posts.findLast(a=>a.op==='who').group,'founder');await shot('kept-open');
   await card('b2').getByText('30 of 40 shown').waitFor();await card('b2').getByRole('button',{name:'Show all'}).click();await card('b2').getByRole('link',{name:'Person 39'}).waitFor();assert.equal(await card('b2').getByText('shown').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await card('b3').getByRole('button',{name:'Harbor check-in'}).waitFor();
+  // one answer large on top of the rows it rests on, or that it can't be worked out
+  const bills={...kept,columns:['Month','Amount'],rows:[['January','€182.00'],['July','€78.00'],['October','€78.00']],total:3,more:0};
+  page1={...whole(),blocks:[{...bills,key:'b1',name:'Energy bills',answers:[{name:'Total',value:'€338.00',rests:'3 added up'},{name:'Lowest',value:'€78.00',rests:'',shared:['July','October'],more:0}]},
+   {...bills,key:'b2',name:'Bathroom',columns:['Project','Stage'],rows:[[{to:'project:8',text:'Bathroom'},'Being done']],answers:[{name:'Stage',value:'Being done',rests:{to:'project:8',text:'Bathroom'}}]},
+   {...bills,key:'b3',name:'Two currencies',unanswered:true}]};
+  await page.reload();const answer=card('b1').locator('.pg-answer');await answer.getByText('€338.00').waitFor();await answer.getByText('July, October').waitFor();
+  assert.ok(await page.evaluate(()=>document.querySelector('.pg-answer').getBoundingClientRect().bottom<document.querySelector('.pg-card table').getBoundingClientRect().top));
+  await card('b2').locator('.pg-answer').getByRole('link',{name:'Bathroom'}).waitFor();await card('b3').getByText('What you asked can’t be worked out from this.').waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('answers');
   await context.close()}
  assert.deepEqual(errors,[]);
 }catch(e){for(const c of browser?.contexts()||[])for(const p of c.pages())console.error('Error on the page:',errors,(await p.locator('main').innerText()).slice(0,600).replace(/\n+/g,' | '));throw e}

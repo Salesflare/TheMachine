@@ -9,7 +9,7 @@ from pathlib import Path
 import machine.main as main
 import timeutil
 from machine.graph import boards, core as graph
-from machine.knowledge import living_pages, page_shape
+from machine.knowledge import living_pages, page_fill, page_shape
 from machine.owner_error import OwnerError
 from pinned import pinned
 
@@ -47,6 +47,8 @@ class Boards(unittest.TestCase):
         return (self.clock.at - dt.timedelta(days=days)).isoformat()
 
     def answer(self, prompt):
+        if prompt.startswith(page_fill.WORDS[:60]):  # asked on the side, at the same time
+            return '{}'
         self.asked.append(prompt)
         return json.dumps(self.reply)
 

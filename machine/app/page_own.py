@@ -109,6 +109,9 @@ def board(db, row):
     still = lambda days: sorted((p for p in here if p['days'] >= days and p['stage'] not in (last, graph.STALLED)), key=lambda p: -p['days'])  # noqa: E731
     node = lambda p: link(f'project:{p["id"]}', p['name'])  # noqa: E731
 
+    valued = any(p['value'] is not None for p in here)
+    worth = lambda i: '' if everyone[i]['value'] is None else dict(money=everyone[i]['value'])  # noqa: E731
+
     def stages(days):
         return [[name, str(sum(p['stage'] == name for p in here)), average([p['days'] for p in here if p['stage'] == name])] for name in names if name != graph.STALLED or was_stalled]
 
@@ -126,11 +129,11 @@ def board(db, row):
         'moves': dict(name=t('Who moved'), columns=[t('Project'), t('Move'), t('When')],
                       rows=lambda days: [[node(s), f'{s["was"] or t("New")} → {s["to"]}', s['day']] for s in reversed(steps) if within(s['day'], days)]),
         'still': dict(name=t('Who didn’t move'), columns=[t('Project'), t('Stage'), t('Days there')], rows=lambda days: [[node(p), p['stage'], str(p['days'])] for p in still(days)]),
-        'reached': dict(name=t('Who reached {}', last), columns=[t('Project'), t('When'), t('Days it took')],
-                        rows=lambda days: [[node(s), s['day'], str((dt.date.fromisoformat(s['day']) - dt.date.fromisoformat(came[s['id']])).days) if came.get(s['id'], s['day']) != s['day'] else '']
+        'reached': dict(name=t('Who reached {}', last), columns=[t('Project'), t('When'), t('Value') if valued else t('Days it took')],
+                        rows=lambda days: [[node(s), s['day'], worth(s['id']) if valued else str((dt.date.fromisoformat(s['day']) - dt.date.fromisoformat(came[s['id']])).days) if came.get(s['id'], s['day']) != s['day'] else '']
                                            for s in reversed(ended) if within(s['day'], days)]),
     }
-    if any(p['value'] is not None for p in here):  # drawn by the board's own Pipeline box, which does the sums
+    if valued:  # drawn by the board's own Pipeline box, which does the sums
         tables['value'] = dict(name=t('Pipeline value'), columns=[], rows=lambda days: [], fixed=True, pipeline=dict(
             stages=listed + ([dict(name=graph.STALLED, side=True)] if row['side'] else []), projects=[{k: p[k] for k in ('value', 'outcome', 'stage', 'close_date', 'at')} for p in here]))
         tables['worth'] = dict(name=t('What each project is worth'), columns=[t('Project'), t('Stage'), t('Value')], fixed=True,

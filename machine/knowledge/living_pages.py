@@ -3,6 +3,7 @@ on it are machine/knowledge/page_figures.py's and are read each time it is shown
 'living', the whole page in `data`), the owner's sentence through the small model with a time limit (what is on the page or in the
 numbers there are is done at once), a page that waits for a service's first read
 (`wants`), a table read in plain code where our engine can't (look_up; what has to be found in their messages is work of its own, machine/knowledge/page_work.py), and the pages made before 2026-12-22, which had copies of numbers in them (converted)."""
+import concurrent.futures
 import datetime as dt
 import hashlib
 import json
@@ -14,7 +15,7 @@ from machine.search import embeddings
 from machine.knowledge import note_pages
 from machine.knowledge import page_figures as figures
 from machine.knowledge import page_shape as shape
-from machine.knowledge import page_work
+from machine.knowledge import page_fill, page_work
 from machine.search import passages
 from machine.routines import triggers as routine_triggers
 import timeutil
@@ -125,11 +126,11 @@ def used(db, node):
 
 def shown(app, db, page, data, withheld):
     """The page as the dashboard gets it (page_shape.view)."""
-    accounts = [a['id'] for a in app.config['accounts']]
+    accounts, services = [a['id'] for a in app.config['accounts']], {a['id']: names.account_service(a) for a in app.config['accounts']}
 
     def there(ids):
         rows = app.store.events(accounts, event_ids=ids, search_db=db) if ids and accounts else []
-        return {r['id']: {k: r[k] for k in ('id', 'title', 'kind', 'occurred_at')} for r in rows if not withheld(r) and r['kind'] not in kinds.BROWSING}
+        return {r['id']: dict({k: r[k] for k in ('id', 'title', 'kind', 'occurred_at')}, service=services.get(r['account_id'], '')) for r in rows if not withheld(r) and r['kind'] not in kinds.BROWSING}
     out = shape.view(page, data, there)
     work = page.get('work') if page_work.waits(page) or page_work.active(page) else None  # what still waited can be gone from the page
     out['work'] = {k: work.get(k) for k in ('state', 'why', 'until', 'doing', 'say', 'quiet')} if work else None
@@ -241,10 +242,16 @@ def say(app, node, request, waited=False):
         page = read(db, node, data)
     by_name = [s for s, v in data['not_connected'].items() if v['name'].casefold() in request.casefold()]
     told = dict(data, mail=subjects(app), messages=talks(app), not_connected={**{s: v for s, v in data['not_connected'].items() if s not in data['same'] or s in by_name}, **{s: dict(name=n, what='') for s, n in data['reading'].items()}})
+    pool = concurrent.futures.ThreadPoolExecutor(1)
+    more = pool.submit(page_fill.other_words, app, request)
+    pool.shutdown(wait=False)  # only a page that looks in messages waits for them
     try:
         ops, cannot = shape.ask(run, page, request, told)
     except shape.Refused:
         raise OwnerError('That didn’t work, so nothing changed.') from None
+    for op in ops:
+        if op.get('find'):
+            op['terms'] = [*(op['terms'] if isinstance(op.get('terms'), list) else ()), *more.result()]
     if cannot and cannot.get('why') == 'brand':
         what = not_followed(str(cannot.get('what') or ''), request, data)
         cannot = dict(cannot, what=what) if what else None if ops else dict(why='data')
@@ -277,7 +284,7 @@ def say(app, node, request, waited=False):
             cannot = cannot or dict(why='unclear', what=t('What should this page show?'))
         if done and cannot and cannot['why'] in ('data', 'unsaid'):
             cannot = None  # nothing it looked for is missing, and what is still looked for says so itself
-        if done and cannot and cannot['why'] in ('chat', 'page') and whole_of(str(cannot.get('what') or ''), request):
+        if done and cannot and cannot['why'] in ('chat', 'page') and (not cannot.get('what') or re.search(rf'\b{after["days"]}\b', cannot['what']) or whole_of(str(cannot.get('what') or ''), request)):
             cannot = None  # a question the page answers: there is nothing else to do
         if not done and not cannot:
             named = next((shape.name(b, data) for o in filled for b in page['blocks'] if b['key'] == o.get('key')), '')
@@ -383,6 +390,9 @@ def who(app, node, key, group=None):
     with app.store.connect() as db:
         data, _ = sources(app, db, used(db, node))
         block = next((b for b in read(db, node, data)['blocks'] if b['key'] == key and b.get('table')), None)
+        if not block and (found := next((b for b in read(db, node, data)['blocks'] if b['key'] == key and b.get('find')), None)):
+            rows = [r for _, r in shape.rows_of(found)]
+            return dict(rows=rows, total=len(rows))
     source = block and shape.names(data)[1].get(block['table'])
     if not source:
         raise OwnerError('This list is gone.')
@@ -390,7 +400,7 @@ def who(app, node, key, group=None):
     if group is not None and table.get('open'):
         rows = table['open'](by, only, str(group))
     else:
-        rows = table['read'](30, by, only)['rows'] if table.get('read') else table['rows'](30)
+        rows = shape.read(table, block, 30)['rows']
     return dict(rows=rows[:SHOWN], total=len(rows))
 
 
@@ -450,7 +460,7 @@ def evidence(app, block, near=(), most=MESSAGES):
     with app.store.connect() as db:
         if talk:
             with timing.phase('words'):
-                worded = embeddings.fts_ids(db, talk, ' '.join([block['find'], *block['terms']]), 60)
+                worded = embeddings.fts_ids(db, talk, ' '.join([block['find'], *block['terms']]), max(60, most))
             for order in (worded, list(near)):
                 rows = {r['id']: r for r in app.store.events(talk, event_ids=order, search_db=db)} if order else {}
                 add([rows[i] for i in order if i in rows])

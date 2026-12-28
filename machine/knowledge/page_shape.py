@@ -15,6 +15,9 @@ import re
 
 import timeutil
 from i18n import t
+from machine import names as names_of
+from machine.graph import describe
+from machine.knowledge import page_answer
 
 COMPARED = 3  # lines next to the owner's own: more can't be told apart
 BLOCKS = 20
@@ -26,10 +29,16 @@ without it a new block comes last:
 {"op":"add","type":"chart","metric":"id in DATA","with":["brand in DATA"],"to":0}
 {"op":"add","type":"numbers","metrics":["id"]}
 {"op":"add","type":"table","table":"id in DATA"}, and for one whose DATA has "by" or "only" also "by":"one of them", "only":{...} and a "title" that says what it shows
-{"op":"add","type":"table","title":"a short name","find":"what it should show, with the period they name","terms":["word"],"from":["id under records or messages"]}
+{"op":"add","type":"table","title":"a short name","columns":["Firm","Price"],"find":"what it should show, with the period they name","terms":["word"],"from":["id under records or messages"]}
 {"op":"add","type":"text","text":"the owner's words"} or {"op":"add","type":"list","title":"a short name for it","items":["Call Oak"]}
+A table or chart that is to answer one thing also gets "answer":[{"how":"total"}], and it is worked out from its rows and shown large above them. how is count (how many rows), total, average, highest, lowest,
+next or last (a day), value (what a column says of the one thing they ask about), yes (yes or no: whether there is any; only for a table of services) or gap (a chart: how far from the brand in "with"). "of" names
+the column when more than one could be meant. The most expensive and the cheapest is two answers. Give it whenever one number, day, name, or yes or no is the answer: "how many", "how much in all", "which month most",
+"do I have", "when is the next", "at what stage is". Not for who, which ones or an overview.
+A table of services can also have "where":["names or words"]: only the rows with one of them, as they are written there. When they ask about one project, stage, person, goal or a few, name those, not the whole list. In a count, "unknown" is the group nothing is known of (who has no
+company: {"table":"own/people/count","by":"organization","where":["unknown"],"answer":[{"how":"count"}]}). A question that has an answer gets only that one table or chart. What is usual per week is an average; the most, the least or the usual over time without a period they name gets a period of 90.
 {"op":"period","days":90}: the days the whole page shows. {"op":"set","key":"...","days":7} only when they want another period for one block
-{"op":"set","key":"...", then only what changes: "with" (the whole new list), "metric", "metrics", "as":"line" or "table", "title", "text", "items", "by", "only" (whole),
+{"op":"set","key":"...", then only what changes: "with" (the whole new list), "metric", "metrics", "as":"line" or "table", "title", "text", "items", "by", "only" (whole), "where", "answer",
 "sort":"a column of a table from messages, or date" (with "order":"up" or "down" only when they say which way),
 "find" (what a table from messages should show instead, like only some of it; whole, with its "terms" and "from")}
 {"op":"move","key":"...","to":0}  {"op":"remove","key":"..."}  {"op":"rename","title":"the page's new name"}
@@ -47,20 +56,22 @@ deals), projects, everyone they know with their organizations, birthdays, promis
 called "Alpha testers", in whatever language they ask. When two boards fit, take the likelier one. Who or what is moving through a board gets its
 numbers (now, moved, new, reached), then its tables stages, each, moves, still and reached. A question about only one of these gets that table alone: each (which stage each project is in), value (the amount per stage),
 worth (the amount of each project), still (what doesn't move).
-What others still owe the owner, like an answer or a document, is own/promises/theirs. What didn't move, without a board they name, is own/projects/still. Metrics without a brand are counts: numbers, never a chart.
+What others still owe the owner, like an answer, a review or a document, also what is late, is own/promises/theirs. What didn't move, without a board they name, is own/projects/still. Metrics without a brand are counts: numbers, never a chart.
 One table with the right "by" and "only" answers a question about people, organizations, birthdays, promises, meetings or documents: never a "find" for
 those, and no second table they didn't ask for. Which companies, countries, positions or industries people have, or how many of each, is own/people/count by that, also when they
 ask no number ("at which companies do they work"); own/people/list is only for who they are. "by" is what a count goes by. "only" keeps a part, with these keys:
 position: any of founder (also CEO, owner, managing director), sales, marketing, technology, product, design, operations, finance, people, consulting, support, legal, health,
-education, media, other; title: one exact job ("CTO, technical director"); connection: where they know them from, an id like linkedin, only when they name it; organization; country: two letters;
+education, media, other; title: one exact job, or what people call themselves, in every language ("CTO, technical director"; "founder, oprichter, Gründer"); connection: where they know them from, an id like linkedin, only when they name it; organization ("*" for everybody who is at one); country: two letters;
 industry: in English; tag: one in use (an investor, a reseller: look there before position); quiet: no contact for at least so many days; recent: contact in the last so many days.
-For the calendar: with: a person or organization; title: what it is called, all the words it may be written with, in English, their language and as they say it ("run, running, hardlopen");
-when: today, tomorrow, this_week, next_week, this_month or next_month; from and until: days. How often or how long they do something, or meet, is own/calendar/weeks: also sport, classes and other habits, which are in their calendar, not in messages. What goes per week gets only that
+For promises: with (a person or organization) and late (true: only what is past its day). For the calendar: with: a person or organization; title: what it is called, all the words it may be written with, in English, their language and as they say it ("run, running, hardlopen");
+when: today, tomorrow, this_week, next_week, this_month or next_month; from and until: days (one day, like Wednesday: both the same). Every how many weeks one meeting comes back is seen from its days: own/calendar/meetings with a "from" 90 days ago. How often or how long they do something, or meet, in a week is own/calendar/weeks: also sport, classes and other habits, which are in their calendar, not in messages. So is a meeting, call or check-in by its name: own/calendar/meetings with that title. What goes per week gets only that
 table, no numbers next to it.
 A trip, flight, hotel, parcel, bill, price or complaint is in messages: a "find", never the calendar. A subject that services has no metrics or tables for is a table with "find": it is looked up in all of the owner's messages, notes and
 meetings. "from" names a record that has it, or the one app or calendar they mean, else it is []. "find" keeps their own names and
-words. terms are up to 14 other single words people write in such messages (parcel, delivery, locker for "what I ordered"), in English and
-in the request's language and the languages MAIL is in, in each form they would use (quote and quotes, offerte), also what stands in such a message itself (boarding, gate for a flight;
+words. "columns" are 2 or 3 short plain names: first what each row is about (a person, a firm, a month, a trip), then only what they ask to know of it, such as Price, Date or Thanked; to compare offers also what differs. What the owner did or not is
+one column that says it was done, never what is still to do; only when that is whether the owner wrote back to the message (answered it, thanked for it) also "replied":"Thanked", that column's name; whether something was paid, sent or done stands in the messages. "per":"channel" also counts the rows
+per app they came in by, and then each row is one person who wrote, never an app (birthday wishes, compliments, requests). terms are up to 30 other single words people write in such messages (parcel, delivery, locker for "what I ordered"): for the main word its form in each of English, Dutch, German, French, Spanish, Italian, Portuguese
+and the languages of REQUEST and MAIL (birthday, verjaardag, Geburtstag, anniversaire), and other sorts of the same thing (train, ferry, booking next to flight; membership, plan next to subscription), in each form they would use (quote and quotes), also what stands in such a message itself (boarding, gate for a flight;
 disappointed, failed, slow, refund for a complaint), never generic ones like page, date or conversation.
 A table with "compares" gives each row's average over the page's days and how it moved from as many days before.
 Titles are short and in sentence case: Customer complaints, AI visibility.
@@ -76,7 +87,7 @@ look there instead),
 "compare" (they want the period before next to a chart, or to numbers or a table whose DATA has no "compares"; what is the id of that metric or table),
 "page" (no block can show it or do it, such as a pie chart, a color, hours of the day, a forecast, a file or sharing the page; what is that, in two or
 three of their own words),
-"data" (neither services nor messages can have it; what is missing, in a few of their own words),
+"data" (neither services nor messages can have it, like how many people work at a company: DATA has the ones the owner knows; what is missing, in a few of their own words),
 "chat" (not something to show: an errand, such as sending, reminding, or doing something every week, or asking what they should do
 or what you think; then ops stays empty, unless they ask for a page as well. A question that numbers or a table from their messages
 answer, or all there is on a customer, a call or a project, is something to show), "unclear" (only when a wrong guess would cost them work; what: a
@@ -94,7 +105,7 @@ education, media, other; country two letters; quiet and recent in days; with a p
 # After the request: before it, the small model took Dutch for German
 LANGUAGE = '\nWrite title, find and language in the language of the words of REQUEST itself, whatever DATA is in.'
 NOTES = {'nothing': '\nYour last reply has no ops and no cannot. Give the ops, or say in cannot why nothing changes.',
-         'empty': '\nYour last reply leaves the page empty. Reply again and add blocks for its subject too.',
+         'empty': '\nYour last reply leaves the page empty. Reply again and add blocks for its subject too, or say in cannot that nothing here can have it.',
          'ask': '\nDo not ask back: do it with the likeliest reading, they can undo it. A subject that is not in services is a table with "find".',
          'sort': '\nThat table has no such column to sort by. Remove it and add one with a "find" that asks for the column too, and "sort" on it.',
          'number': '\nYour last reply had numbers from DATA in its words. Those go out of date: reply again with the same ops, those words without numbers.'}
@@ -191,6 +202,19 @@ def name_words(texts, names=()):
     return inside | {w for part in (calendar.day_name, calendar.month_name) for w in part}
 
 
+def asked_of(block, op):
+    """What a block has to answer, and of which rows: `answer`, `where` and `per`, as the model or a tap gives them."""
+    if 'answer' in op:
+        block['answer'] = page_answer.wanted(op['answer'])
+    if 'where' in op and 'find' not in block:
+        block['where'] = strings(op['where'] if isinstance(op['where'], list) else [op['where']], 8, 80)
+    if 'per' in op and 'find' in block:
+        block['per'] = 'channel' if op['per'] == 'channel' else None
+    for k in ('answer', 'where', 'per'):
+        if k in block and not block[k]:
+            block.pop(k)
+
+
 def fields(block, op, data):
     """The parts of a block an operation names, checked against what there is."""
     metrics, tables = names(data)
@@ -244,6 +268,9 @@ def fields(block, op, data):
         clean = tables[block['table']]['tables'][block['table']].get('clean')
         for k in ('by', 'only'):
             was[k] = block.pop(k, None)
+        loose = {k: v for k, v in op.items() if k in (tables[block['table']]['tables'][block['table']].get('only') or ()) and k != 'title' and v}
+        if loose and 'only' not in op:  # a filter given next to the table instead of in `only`
+            op = dict(op, only=loose)
         if clean:  # what it counts by and the part it keeps (machine/app/page_kept.py)
             block.update({k: v for k, v in clean(op, was if was['table'] == block['table'] else {}).items() if v})
     elif kind == 'text':
@@ -262,6 +289,14 @@ def fields(block, op, data):
             raise Refused('items')
     else:
         raise Refused('type')
+    if kind in ('table', 'chart'):
+        if was['table'] and block.get('table') != was['table']:  # another list: what was asked of the one before doesn't go for it
+            block.pop('where', None)
+            block.pop('answer', None)
+        asked_of(block, op)
+        only, now = block.get('only') or {}, str(timeutil.clock(timeutil.local_tz()).date())
+        if block.get('answer') and only.get('from', now) < now and not only.get('until'):  # how many since a day is until now, not what is still to come
+            block['only'] = dict(only, until=now)
 
 
 def apply(page, ops, data):
@@ -395,7 +430,12 @@ def chart(block, service, days):
     return dict(unit=m['unit'], good=m['good'], own=service['own'], others=[k for k in m['series'] if k != service['own']], days_shown=[d for d, _ in own],
                 change=change(own, days), series=[dict(name=service['own'], values=[v for _, v in own])]
                 + [dict(name=k, values=[v.get(d) for d, _ in own]) for k, v in lines], starts=own[0][0] if short else None,
-                ends=own[-1][0] if dt.date.fromisoformat(own[-1][0]) < timeutil.clock(timeutil.local_tz()).date() - dt.timedelta(days=2) else None)
+                ends=stopped(own))
+
+
+def stopped(series):
+    """The day of a series' last number when that is a while ago, so that it isn't taken for today's."""
+    return series[-1][0] if dt.date.fromisoformat(series[-1][0]) < timeutil.clock(timeutil.local_tz()).date() - dt.timedelta(days=2) else None
 
 
 def tiles(block, metrics, days):
@@ -416,6 +456,51 @@ def tiles(block, metrics, days):
     return out
 
 
+def read(table, block, days):
+    """What a table of services shows now, {columns, rows, total, ...} or {counts, ...}, with only the rows a block's `where` names; the names no row
+    has are in `missing`."""
+    got = dict(table['read'](days, block.get('by'), block.get('only') or {})) if table.get('read') else dict(columns=table['columns'], rows=table['rows'](days))
+    got.setdefault('total', len(got.get('rows', ())))
+    only = block.get('only') or {}
+    for k in ('organization', 'with'):  # of a few they name, one that isn't there is said
+        several_ = [w.strip() for w in str(only.get(k) or '').split(',') if w.strip()]
+        if table.get('read') and 1 < len(several_) < 9:
+            none = [w for w in several_ if not table['read'](days, block.get('by'), dict(only, **{k: w}))['total']]
+            got['missing'] = ', '.join(none)[:80]
+    names_ = [w for one_ in block.get('where') or () for w in one_.split(',') if w.strip()]
+    if not names_ or table.get('pipeline'):
+        return got
+    counts, all_of = got.get('counts'), got['total']
+    say = (lambda c: c['name'] + ('' if c['key'] else ' · unknown')) if counts is not None else lambda r: ' · '.join(map(page_answer.text, r))
+    kept_, listed = [r for r in (counts if counts is not None else got['rows']) if describe.said(say(r), ','.join(names_))], counts if counts is not None else got['rows']
+    missing = [w.strip() for w in names_ if not any(describe.said(say(r), w) for r in listed)]
+    if counts is not None:
+        return dict(got, counts=kept_, missing=', '.join(missing)[:80], note='')
+    return dict(got, rows=kept_, total=len(kept_), what=t('{} of {}', len(kept_), all_of), missing=', '.join(missing)[:80], empty=not kept_)
+
+
+def answered(block, got, days=0):
+    """The answers a block is asked for, worked out from all its rows (machine/knowledge/page_answer.py). got: read's, or a table from messages."""
+    today = str(timeutil.clock(timeutil.local_tz()).date())
+    if got.get('counts') is not None:
+        groups = got['counts']
+        if [a['how'] for a in block['answer']] in (['count'], ['total']) and not block.get('where'):
+            unknown = sum(g['n'] for g in groups if not g['key'])  # they are in the bars, never in the number of what is known
+            return [dict(name=t('How many'), value=str(got['total'] - unknown), rests=t('{} not known', unknown) if unknown else '')]
+        wants = [dict(a, how='value' if a['how'] == 'count' else a['how']) for a in block['answer']]
+        return page_answer.worked_out([{k: v for k, v in a.items() if k != 'of'} for a in wants], ['', t('How many')], [[g['name'], str(g['n'])] for g in groups], True, today)
+    if any(a['how'] == 'yes' for a in block['answer']) and not (block.get('where') or block.get('only') or block.get('find')):
+        raise page_answer.Unclear('yes only goes with "where" or "only": that there are rows at all says nothing of what they ask')
+    rows = got['rows']
+    if got.get('partial') and len(rows) > 1 and any(a['how'] in ('average', 'lowest') for a in block['answer']):
+        rows = rows[1:]  # a week that isn't over yet has no say in what a week is like
+    if block.get('find'):  # yes or no can't be told from messages: the rows say it themselves
+        block = dict(block, answer=[a for a in block['answer'] if a['how'] != 'yes' and (a['how'] != 'value' or len(rows) <= page_answer.MOST)])
+    elif not block.get('where') and not block.get('only') and len(rows) > 1 and any(a['how'] == 'value' for a in block['answer']):
+        raise page_answer.Unclear('value is of the one thing they ask about: name it in "where", as its row does. The rows: ' + '; '.join(page_answer.text(r[0]) for r in rows[:40]))
+    return page_answer.worked_out(block['answer'], got['columns'], rows, not block.get('find'), today)
+
+
 def view(page, data, there=lambda ids: {}):
     """The page with its numbers, as the dashboard draws it. A block whose source is gone isn't shown and comes back with
     it: `gone` names the services to connect again, `lost` is a board that was removed. there: {event ID: its message} of the ones still there."""
@@ -431,9 +516,21 @@ def view(page, data, there=lambda ids: {}):
             messages.update(found)
             if block.get('rests'):
                 block = dict(block, rows=[r for r, ids in zip(block['rows'], block['rests']) if any(i in found for i in ids)])
-            b['beside'] = len(block.get('beside') or ())
+            b['beside'], b['total'] = len(block.get('beside') or ()), len(block['rows'])
+            if block.get('replied') and block.get('answer'):  # how many are left is counted below; the rows themselves may leave out who is done
+                block = dict(block, answer=[a for a in block['answer'] if a['how'] != 'count'])
+            if block.get('answer') and block['rows']:
+                b.update(replied(block, lambda: answered(block, dict(columns=block['columns'], rows=[r for _, r in rows_of(block)]))))
+            if block.get('replied'):  # what is still to do is what they asked for: how many
+                at = block['replied'][0]
+                b['answers'] = [*(b.get('answers') or ()), dict(name=t('{}: not yet', block['columns'][at]), value=str(sum(r[at] == t('Not yet') for r in b['rows'])), rests='')]
+            apps = {app_of(m) for m in found.values()}
+            if not (b['rows'] and all(r[0] in apps for r in b['rows'])) and (block.get('per') or any(all(r[c] in apps for r in b['rows']) for c in range(1, len(block['columns'])) if b['rows'])) and block.get('rests'):
+                came = collections.Counter(app_of(found[next(i for i in ids if i in found)]) for ids in block['rests'] if any(i in found for i in ids))
+                b['answers'] = [*(b.get('answers') or ()), *(dict(name=k, value=str(n), rests='') for k, n in came.most_common())]
             b.update(name=block['title'], rows=[r for _, r in rows_of(block)], keys=[k for k, _ in rows_of(block)], find=True, at=block['at'])
-            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'given', 'told', 'should'):
+            b.update(rows=b['rows'][:ROWS], more=len(b['rows'][ROWS:]) + (block.get('more') or 0))
+            for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'given', 'told', 'should', 'want', 'replied', 'replied_in', 'deep'):
                 b.pop(k, None)
         elif block['type'] in ('chart', 'numbers', 'table'):
             ids = [block['metric']] if block['type'] == 'chart' else block['metrics'] if block['type'] == 'numbers' else [block['table']]
@@ -450,17 +547,18 @@ def view(page, data, there=lambda ids: {}):
             if block['type'] == 'chart':
                 b['with'] = compared_with(block['with'], service['metrics'][block['metric']]['series'], service['own'])
                 b.update(chart(b, service, days))
+                if block.get('answer'):
+                    lines = [(s['name'], {d: v for d, v in zip(b['days_shown'], s['values']) if v is not None}) for s in b['series']]
+                    b.update(replied(block, lambda: page_answer.drawn(block['answer'], lines, b['unit'])))
             elif block['type'] == 'numbers':
-                b['tiles'] = tiles(block, metrics, days)
+                b.update(tiles=tiles(block, metrics, days), ends=min((d for d in (stopped(metrics[i]['metrics'][i]['series'][metrics[i]['own']]) for i in ids if i in metrics and not metrics[i]['metrics'][i].get('count')) if d), default=None))
             else:
                 table = service['tables'][block['table']]
-                if table.get('read'):
-                    got = table['read'](days, block.get('by'), block.get('only') or {})
-                    timed = timed or bool(got.pop('timed', False))
-                    b.update(got, more=len(got.get('rows', ())[ROWS:]), rows=got.get('rows', [])[:ROWS], columns=got.get('columns', []))
-                else:
-                    rows = table['rows'](days)
-                    b.update(columns=table['columns'], rows=rows[:ROWS], own=service['own'], more=len(rows[ROWS:]), total=len(rows), pipeline=table.get('pipeline'))
+                got = read(table, block, days)
+                timed = timed or bool(got.pop('timed', False))
+                if block.get('answer'):  # a drawing of stages has no rows to work one out from
+                    b.update(dict(answers=None, unanswered=True, answer=None) if table.get('pipeline') else replied(block, lambda: answered(block, got)))
+                b.update(got, more=len(got.get('rows', ())[ROWS:]), rows=got.get('rows', [])[:ROWS], columns=got.get('columns', []), own=service['own'], pipeline=table.get('pipeline'))
         out.append(b)
     services = [{k: s.get(k) for k in ('id', 'service', 'name', 'state', 'updated', 'since', 'first', 'last')} for s in used.values()]
     return dict(id=page['id'], title=page['title'], days=page['days'], blocks=out, services=services, boards=data.get('boards', []), lost=lost, gone=[dict(id=k, name=v) for k, v in gone.items()],
@@ -468,13 +566,26 @@ def view(page, data, there=lambda ids: {}):
                 timed=timed, undo=bool(page.get('past')), wants=page.get('wants'))
 
 
+def app_of(message):
+    """The app a message came in by, as it is called."""
+    return names_of.service_name(message['service'])
+
+
+def replied(block, work):
+    """{answers} of a block, or that it can't be worked out from what is there."""
+    try:
+        return dict(answers=work() or None, answer=None)
+    except page_answer.Unclear:
+        return dict(answers=None, unanswered=True, answer=None)
+
+
 def outline(page, data):
     """What the model gets: the page's blocks as they are set, and what there is to show, with the latest of each number."""
-    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'unsure', 'read', 'given', 'service', 'service_name', 'beside', 'told', 'should')
+    skip = ('items', 'rows', 'sources', 'fixed', 'mark', 'at', 'terms', 'from', 'language', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'unsure', 'read', 'given', 'service', 'service_name', 'beside', 'told', 'should', 'want', 'replied', 'replied_in', 'deep')
     blocks = [dict({k: v for k, v in b.items() if k not in skip}, name=name(b, data), **({'items': [i['text'] for i in b['items']]} if b['type'] == 'list' else {}),
                    **({'text': b['text'][:200]} if b['type'] == 'text' else {})) for b in page['blocks']]
     services = [dict(name=s['name'], **({'own': s['own']} if s['own'] else {}), **({'about': s['about']} if s.get('about') else {}), metrics={k: dict(name=m['name'], unit=m['unit'], latest=latest(m, page['days']), **({'compares': True} if m.get('count') else {})) for k, m in s['metrics'].items()},
-                     tables={k: dict(name=v['name'], **({'compares': True} if v.get('compares') else {}), **({'by': v['by']} if v.get('by') else {}), **({'only': v['only']} if v.get('only') else {}),
+                     tables={k: dict(name=v['name'], **({'shows': v['shows']} if v.get('shows') else {}), **({'compares': True} if v.get('compares') else {}), **({'by': v['by']} if v.get('by') else {}), **({'only': v['only']} if v.get('only') else {}),
                                    **({'top': [' '.join(map(said, r)) for r in v['rows'](page['days'])[:v['top']]]} if v.get('top') else {})) for k, v in s['tables'].items() if not v.get('old')})
                 for s in data['services'].values() if not s.get('quiet') or any(str(i).startswith(s['id'] + '/') for b in page['blocks'] for i in (b.get('table'), *(b.get('metrics') or ())))]
     return ('PAGE ' + json.dumps(dict(title=page['title'], days=page['days'], blocks=blocks), ensure_ascii=False) + '\nDATA ' + json.dumps(dict(
@@ -556,12 +667,29 @@ def nothing_left(page, data, before):
     services = {t: s['tables'][t] for s in data['services'].values() for t in s['tables']}
     for block in page['blocks']:
         only, table = block.get('only'), services.get(block.get('table')) or {}
-        if block['key'] in before or not only or 'position' in only or not table.get('read'):  # positions are read from the titles after this
+        if block['key'] not in before and table.get('pipeline') and (block.get('where') or block.get('answer')):
+            return f'{block["table"]} is a drawing of all stages. For one stage or a few, or to add up, take {block["table"].removesuffix("value")}worth, with "where" (the stages that are meant, like all but the last for what is not won) and "answer"'
+        if block['key'] in before or not table or table.get('pipeline') or not (only or block.get('where') or block.get('answer')) or 'position' in (only or {}):  # positions are read from the titles after this
             continue
-        got = table['read'](page['days'], block.get('by'), only)
-        if got.get('empty', not got['total']):
+        got = read(table, block, page['days'])
+        if got.get('missing') and (got.get('rows') or got.get('counts')):
+            groups = [c['name'] for c in read(table, dict(block, where=None, only={k: v for k, v in (only or {}).items() if k != 'organization'}, **({'by': 'organization'} if 'organization' in (table.get('by') or ()) else {})), page['days']).get('counts') or ()]
+            near = [g for g in groups if any(describe.said(g, w) for w in re.findall(r'\w{4,}', got['missing']))][:8]
+            return f'"{"where" if block.get("where") else "only"}" of {block["table"]}: {got["missing"]} is not there{", but these are: " + ", ".join(near) if near else ""}. Each name between commas is one organization or person: give all they named again, each as it is there'
+        if block.get('where') and not got.get('counts') and not got.get('rows'):
+            every = read(table, dict(block, where=None), page['days'])
+            return (f'"where" {json.dumps(block["where"], ensure_ascii=False)} fits no row of {block["table"]}. Its rows: '
+                    + json.dumps([' | '.join(map(page_answer.text, r)) for r in every['rows'][:40]] if every.get('counts') is None else [c['name'] for c in every['counts'][:40]], ensure_ascii=False)
+                    + '. Name the ones that are meant, or leave "where" out, or take a "find" when it is about something else')
+        if block.get('answer') and (got.get('rows') or got.get('counts')):
+            try:
+                answered(block, got)
+            except page_answer.Unclear as error:
+                return f'"answer" of {block["table"]} can not be worked out: {error}. Change it, or leave it out'
+        if only and got.get('empty', not got['total']):
             return (f'"only" {json.dumps(only, ensure_ascii=False)} keeps nothing of {block["table"]}. Names are matched by their words: put a comma between two of them, '
-                    'and leave "title" out when they mean all there are, like every meeting. If it is right as it is, give it again')
+                    'and leave "title" out when they mean all there are, like every meeting. If it is right as it is, give it again'
+                    + ('. What is in their calendar is called: ' + json.dumps(table['called'](), ensure_ascii=False) if table.get('called') else ''))
     return ''
 
 
@@ -581,8 +709,10 @@ def ask(model, page, request, data):
                     raise Refused('nothing')
                 return [], dict(why='unsaid')
             after, _ = apply(page, [o for o in ops if not o.get('find')], data)
-            if not again and not cannot and not after['blocks'] and not any(o.get('find') for o in ops) and any(o.get('op') == 'period' for o in ops):
-                raise Refused('empty')
+            if not cannot and not after['blocks'] and not page['blocks'] and not any(o.get('find') for o in ops):
+                if not again:
+                    raise Refused('empty')
+                cannot = None if any(o.get('op') == 'period' for o in ops) else dict(why='data', what='')
             if not again and not ops and cannot.get('why') == 'unclear':
                 raise Refused('ask')
             if cannot and cannot.get('why') == 'unclear' and any(o.get('op') != 'rename' for o in ops):
@@ -593,6 +723,8 @@ def ask(model, page, request, data):
                 raise Refused('number')
             if any(len(o['with']) > COMPARED for o in ops if isinstance(o.get('with'), list)):
                 cannot = cannot or dict(why='many', what=str(COMPARED))
+            if not page['blocks'] and not any(o.get('op') == 'period' for o in ops) and any(str(o.get('table')).endswith('/weeks') and any(a['how'] in ('highest', 'lowest', 'average') for a in page_answer.wanted(o.get('answer') or []) or ()) for o in ops):
+                ops.insert(0, dict(op='period', days=90, language=''))  # what is usual, or the most, isn't seen in a month
             return ops, cannot
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             note = NOTES.get(str(error)) or f'\nYour last reply did not fit ({type(error).__name__}: {str(error)[:400]}). Reply again with only the JSON.'
