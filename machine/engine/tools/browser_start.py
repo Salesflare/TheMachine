@@ -29,7 +29,7 @@ from machine.browser_control import private_host
 LAYER = 3
 PROFILE = 'openclaw'
 FIRST_PORT = 11  # OpenClaw's own profile without a port: the Gateway's, and this many on
-UP = 20          # seconds for Chrome to answer
+UP = 60          # seconds for Chrome to answer: its first start on a slow Mac took 30. The engine ends a run it hears nothing of for 120
 FLAGS = ('--no-first-run', '--no-default-browser-check', '--disable-sync', '--disable-background-networking', '--disable-component-update',
          '--disable-features=Translate,MediaRouter', '--disable-session-crashed-bubble', '--hide-crash-restore-bubble', '--password-store=basic')  # as OpenClaw's
 CHROMES = ('google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
@@ -190,7 +190,7 @@ def can(where):
     return bool(where.folder and not where.attached and os.name == 'posix' and chrome(where))
 
 
-def let_go(where, within=UP):
+def let_go(where, within=20):
     """The assistant's browser closed before OpenClaw has it again: two programs must never want one profile. False: it still has it."""
     if answers(where.base):
         stop(where)
