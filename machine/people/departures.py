@@ -24,7 +24,7 @@ from machine import bounce_reports, feature_flags, forgotten_people, mail_sender
 from machine.ai_text import untrusted
 from machine.graph import core as graph
 from machine.people import signature_shared
-from machine.sources import detail_sources, enrichment
+from machine.sources import detail_sources, enrichment, verified_sender
 from machine.text import said_in, unquoted
 
 FLAG = 'departures'
@@ -316,10 +316,14 @@ def left(db, addresses):
 
 
 def newer(db, addresses):
-    """{address someone left: another one of theirs, that they wrote from since}: where a new email to them goes."""
+    """{address someone left: another one of theirs, that they wrote from since}: where a new email to them goes. Only by a
+    reply whose sender their mail service checked (verified_sender): anyone can write a From, and any other keeps the address and its line."""
     from machine.people import bounces  # noqa: PLC0415 - it asks this module
     out = {}
     for address, found in left(db, addresses).items():
+        reply = db.execute('SELECT metadata FROM events WHERE id=? AND deleted=0', (found['event_id'],)).fetchone()
+        if not reply or json.loads(reply[0] or '{}').get(verified_sender.KEY) is not True:
+            continue
         others = [a for a in bounces.person_emails(db, address) if a != address]
         gone = {*left(db, others), *bounces.flags(db, others)}
         wrote = {a: at for a in others if a not in gone and (at := db.execute('SELECT max(at) FROM mail_met WHERE who=? AND sent=0', (a,)).fetchone()[0]) and at[:10] > found['said_on']}

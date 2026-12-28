@@ -156,8 +156,8 @@ class Said(unittest.TestCase):
     LEE, NEW = 'lee@globex.example', 'kim@initech.example'
     DRAFT = {'kind': 'email', 'account_id': 'work', 'to': ['kim@globex.example'], 'subject': 'Hello', 'body': 'Hi Kim'}
 
-    def gone(self, *more):
-        self.auto(5)
+    def gone(self, *more, **reply):
+        self.auto(5, **reply)
         self.add(tg.mail(4, 'Sam <sam@acme.com>', self.LEE, labels=['SENT']), tg.mail(3, f'Lee Bos <{self.LEE}>', 'sam@acme.com'), *more)
         self.run_once({**LEFT, 'last_day': ''})
 
@@ -183,8 +183,25 @@ class Said(unittest.TestCase):
             self.assertEqual(bounces.steer(db, None, ['kim@globex.example', self.LEE])[1], [self.LEE, 'kim@globex.example'])
             self.assertNotIn('left', bounces.mark_draft(db, {**self.DRAFT, 'to': [self.LEE]}))
 
+    def wrote_since(self, **reply):
+        """They left, and wrote from another address of theirs after it."""
+        self.gone(**reply)
+        with self.store.connect() as db:
+            graph.person_edit(db, KIM, {'emails': ['kim@globex.example', self.NEW]}, tg.NOW.isoformat())
+        self.add(tg.mail(1, f'Kim Peeters <{self.NEW}>', 'sam@acme.com'))
+        self.build()
+        with self.store.connect() as db:
+            while mail_met.step(db):
+                pass
+
+    def test_a_reply_whose_sender_nobody_checked_moves_no_email(self):
+        self.wrote_since()
+        with self.store.connect() as db:
+            self.assertEqual(bounces.steer(db, self.DRAFT, [])[0], self.DRAFT)
+            self.assertIn('kim@globex.example', bounces.mark_draft(db, self.DRAFT)['left'], 'the draft still says it')
+
     def test_a_new_email_goes_to_the_address_they_write_from_now(self):
-        self.gone()
+        self.gone(verified_sender=True)
         with self.store.connect() as db:
             graph.person_edit(db, KIM, {'emails': ['kim@globex.example', self.NEW]}, tg.NOW.isoformat())
         self.build()
