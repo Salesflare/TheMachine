@@ -51,14 +51,21 @@ def told(err):
     return '', error[1] if error else '', ''
 
 
-def name(read, code, out, err):
-    """One failed run for the log: which read, the exit code, the reader's step and the error's class. Never a text of it."""
+def failure(read, code, out, err):
+    """One failed run, to keep: which read, the exit code, the reader's step and the error's class (and LinkedIn's HTTP
+    status). Codes only, never a text of it."""
     step, kind, status = told(err)
     said = (out or {}).get('error')
     if not kind and isinstance(said, str) and re.fullmatch(r'[a-z-]{1,30}', said):
         kind = said
-    status = status or (out or {}).get('status')
-    return f"read={read} exit={int(code)} step={step or '-'} class={kind or '-'}" + (f' status={status}' if str(status or '').isdigit() else '')
+    status = str(status or (out or {}).get('status') or '')
+    return {'read': read, 'exit': int(code), **({'step': step} if step else {}), **({'class': kind} if kind else {}),
+            **({'status': int(status)} if re.fullmatch(r'[0-9]{3}', status) else {})}
+
+
+def line(failure):
+    """The same for the log."""
+    return ' '.join(f"{k}={failure.get(k, '-')}" for k in ('read', 'exit', 'step', 'class', 'status'))
 
 
 def meaning(code, out, err):

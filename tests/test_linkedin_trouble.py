@@ -180,12 +180,14 @@ class Trouble(Rig):
             seq.stop(db, self.sid)
         sid = self.make('connect', ['Hi {first_name}.', 'Want to connect?', 'Thanks!'], hours=NINE_TO_FIVE, **{'cy-example': ('Cy Example', None)})
         self.reader.answers['invite'] = LIMIT
-        self.assertEqual(self.step(TUESDAY), {'pause': 'limit'})
+        self.assertIn('skipped', self.step(TUESDAY))  # the message half: not connected
+        self.assertEqual(self.step(TUESDAY + HOUR / 60), {'pause': 'limit'})
         [card] = self.todos(TUESDAY)
         self.assertIn('at a slower pace', card['body'])
         self.works()
         calls = len(self.reader.calls)
-        self.assertEqual(self.step(TUESDAY + 6 * DAY), {'wait': 'limit'})
+        self.step(TUESDAY + 6 * DAY)
+        self.assertEqual(self.state(sid), ('paused', 'limit'))
         self.assertEqual(self.step(TUESDAY + 7 * DAY + HOUR), {'resumed': sid})
         self.assertEqual(len(self.reader.calls), calls)
         with self.store.connect() as db:
@@ -279,7 +281,7 @@ class Trouble(Rig):
         self.assertIn('exit=2', line)
         self.assertNotIn('ada', line.lower())
         with self.store.connect() as db:
-            self.assertIn('step=open-tab', seq.get(db, self.sid)['trouble']['failure'])  # also after the log is gone
+            self.assertEqual(seq.get(db, self.sid)['trouble']['failure'], {'read': 'sync', 'exit': 2, 'step': 'open-tab', 'class': 'odd-answer', 'status': 403})  # also after the log is gone
 
 
 class Meaning(unittest.TestCase):
@@ -294,7 +296,7 @@ class Meaning(unittest.TestCase):
     def test_the_rest_stays_unknown(self):
         for code, err in ((2, 'linkedin-inbox: linkedin answered in an unexpected shape: x'), (1, 'traceback (most recent call last):\nkeyerror: \'busy\''), (0, '')):
             self.assertIsNone(trouble.meaning(code, None, err), err)
-        self.assertEqual(trouble.name('invite', 1, None, "traceback (most recent call last):\nkeyerror: 'ada'"), 'read=invite exit=1 step=- class=keyerror')
+        self.assertEqual(trouble.failure('invite', 1, None, "traceback (most recent call last):\nkeyerror: 'ada'"), {'read': 'invite', 'exit': 1, 'class': 'keyerror'})
 
 
 class ReaderSays(unittest.TestCase):

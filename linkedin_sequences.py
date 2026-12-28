@@ -1192,7 +1192,7 @@ def _tomorrow(s, at):
 def _trouble(connect, s, read, got, at):
     """A run of the reader that didn't work, and nothing went out: the sequence tries again later or pauses
     (linkedin_trouble.met). got: (exit code, JSON, stderr)."""
-    why, failure = linkedin_trouble.meaning(*got) or 'failed', linkedin_trouble.name(read, *got)
+    why, failure = linkedin_trouble.meaning(*got) or 'failed', linkedin_trouble.failure(read, *got)
     with connect() as db:
         fresh = get(db, s['id'])
         if fresh is None or fresh['state'] != 'on':  # paused, stopped or deleted during the read
@@ -1203,7 +1203,7 @@ def _trouble(connect, s, read, got, at):
         else:
             keep_trouble(db, s['id'], trouble)
     if stops or why != 'busy' or trouble['since'] == at:
-        LOG.warning('linkedin sequence=%s %s means=%s try=%s%s', s['id'], failure, why, trouble.get('tries', 0), ' paused' if stops else '')
+        LOG.warning('linkedin sequence=%s %s means=%s try=%s%s', s['id'], linkedin_trouble.line(failure), why, trouble.get('tries', 0), ' paused' if stops else '')
     return {'pause': stops} if stops else {'wait': why}
 
 
@@ -1269,7 +1269,7 @@ def _go_on(connect, reader, s, at):
         code, out, err = _look(connect, reader, s, at)
         answered = not code and out is not None or 'no linkedin profile' in err or 'no recipient' in err  # about that person: LinkedIn itself works
         why = None if answered else linkedin_trouble.meaning(code, out, err) or 'failed'
-        LOG.info('linkedin sequence=%s looked %s', s['id'], 'ok' if answered else linkedin_trouble.name('look', code, out, err))
+        LOG.info('linkedin sequence=%s looked %s', s['id'], 'ok' if answered else linkedin_trouble.line(linkedin_trouble.failure('look', code, out, err)))
         if not answered:
             with connect() as db:
                 fresh = get(db, s['id'])
@@ -1433,9 +1433,9 @@ def invite(connect, reader, row, s, x, at, still=lambda: True):
             advance(db, s, fresh, x['key'], at, invited_at=at, invited_step=x['key'])
             why = linkedin_trouble.meaning(code, out, err) if sent == 'uncertain' else None
             if why in PAUSES:  # e.g. a security check came with it: nothing more goes out until the owner looks
-                known = linkedin_trouble.stopped(why, at, read='invite', failure=linkedin_trouble.name('invite', code, out, err))
+                known = linkedin_trouble.stopped(why, at, read='invite', failure=linkedin_trouble.failure('invite', code, out, err))
                 pause(db, s['id'], why, at, trouble=_paced(db, s, why, 'invite', known))
-                LOG.warning('linkedin sequence=%s %s means=%s paused', s['id'], known['failure'], why)
+                LOG.warning('linkedin sequence=%s %s means=%s paused', s['id'], linkedin_trouble.line(known['failure']), why)
             return {'invited': row['id'], 'outcome': sent}
         if sent == 'skipped':
             _end(db, row['id'], 'stopped', out.get('reason') or 'already-invited', at)
