@@ -154,6 +154,6 @@ let skillTyped;$('#skill-editor').oninput=()=>{skillTyped=1};
 $('#learn-skills').addEventListener('click',e=>{if(!e.target.closest('#skill-new,#skill-example,#skill-import-open,[data-skill-edit],[data-skill-share]'))return;
  if(skillTyped&&!$('#skill-editor').hidden&&!confirm(t('Close without saving your changes?')))e.stopImmediatePropagation();else skillTyped=0},true);
 // A goal's open form too, and an answer typed under its question (learning-goals.js)
-const learnHeld=()=>learnEdit!=null||!!$('#facts .fact-edit textarea')||!!$('#facts [data-goal-success] input')?.value;
+const learnHeld=()=>learnEdit!=null||!!$('#facts .fact-edit:not([data-fact-edit]) textarea')||!!$('#facts [data-goal-success] input')?.value;
 function learnDraw(){renderQuality();if(!learnHeld())setHTML($('#facts'),learnedList());setHTML($('#learn-changes'),learnChanges());renderShare();renderVotes();learnTabs()}
 if(drawnWhole)try{tabDraw('feedback','learn',learnDraw)}catch(e){errCaught(e);console.error(e)}
