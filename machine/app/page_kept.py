@@ -371,7 +371,7 @@ def meetings(app, db):
             rows.append([monday.isoformat(), str(len(these)), f'{sum(f["hours"] for f in these):g}'])
             monday -= dt.timedelta(days=7)
         hours = sum(f['hours'] for f in found)
-        return dict(columns=[t('Week of'), t('Times') if only.get('title') else t('Meetings'), t('Hours')], rows=rows, total=len(rows), timed=not dated(only),
+        return dict(columns=[t('Week of'), t('Times') if only.get('title') else t('Meetings'), t('Hours')], rows=rows, total=len(rows), empty=not found, timed=not dated(only),
                     note=t('{} times in these weeks, {} hours.', len(found), f'{hours:g}') if only.get('title') else t('{} meetings with others in these weeks, {} hours.', len(found), f'{hours:g}'))
     return dict(name=t('Your calendar'), tables={'meetings': dict(name=t('Meetings'), only=MEETING, read=ahead), 'weeks': dict(name=t('Meetings per week'), only=MEETING, read=weeks)})
 

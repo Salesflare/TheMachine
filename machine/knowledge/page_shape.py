@@ -551,6 +551,20 @@ def earlier(page):
     return page.get('asked') or ([[wants['say'], wants.get('what') or '']] if wants.get('say') else [])
 
 
+def nothing_left(page, data, before):
+    """What to tell the model of a new table whose `only` keeps nothing: most often a name written another way, or a word that means all of them."""
+    services = {t: s['tables'][t] for s in data['services'].values() for t in s['tables']}
+    for block in page['blocks']:
+        only, table = block.get('only'), services.get(block.get('table')) or {}
+        if block['key'] in before or not only or 'position' in only or not table.get('read'):  # positions are read from the titles after this
+            continue
+        got = table['read'](page['days'], block.get('by'), only)
+        if got.get('empty', not got['total']):
+            return (f'"only" {json.dumps(only, ensure_ascii=False)} keeps nothing of {block["table"]}. Names are matched by their words: put a comma between two of them, '
+                    'and leave "title" out when they mean all there are, like every meeting. If it is right as it is, give it again')
+    return ''
+
+
 def ask(model, page, request, data):
     """(ops, cannot) for the owner's sentence, ops that fit the page. One retry when the reply doesn't; then Refused."""
     before = [dict(said=said, you_asked=back) for said, back in earlier(page)]
@@ -573,6 +587,8 @@ def ask(model, page, request, data):
                 raise Refused('ask')
             if cannot and cannot.get('why') == 'unclear' and any(o.get('op') != 'rename' for o in ops):
                 cannot = None  # it is done: they can correct it
+            if not again and (off := nothing_left(after, data, {b['key'] for b in page['blocks']})):
+                raise ValueError(off)
             if not again and written(ops, data, request):
                 raise Refused('number')
             if any(len(o['with']) > COMPARED for o in ops if isinstance(o.get('with'), list)):

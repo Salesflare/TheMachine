@@ -72,6 +72,14 @@ class Kept(Boards):
         _, block = self.shown('own/people/count', 'organization', organization='oak, fern works')
         self.assertEqual({c['name']: c['n'] for c in block['counts']}, {'Oak': 3, 'Fern Works': 1})
 
+    def test_a_filter_that_keeps_nothing_goes_back_once(self):
+        for second, total in ((dict(organization='oak'), 3), (dict(organization='nobody'), 0)):  # another way to write it, or there is really none
+            replies = [dict(ops=[dict(op='add', type='table', table='own/people/list', only=only)]) for only in (dict(organization='oak fern'), second)]
+            self.app.routine_trigger_model = lambda prompt: self.asked.append(prompt) or json.dumps(replies.pop(0))
+            got = self.act('shape', id=self.act('new')['id'], say='people at oak')
+            self.assertEqual((got['page']['blocks'][0]['total'], replies), (total, []))
+            self.assertIn('keeps nothing', self.asked[-1])
+
     def test_a_part_says_that_it_is_a_part(self):
         _, block = self.shown('own/people/list', quiet=90)
         self.assertEqual([page_shape.said(r[0]) for r in block['rows']], ['Dario Lund', 'Elin Moss', 'Femi Reed'])  # as people say their names
