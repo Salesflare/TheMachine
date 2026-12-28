@@ -569,6 +569,7 @@ class Runner:
             self.engine_of(run).send({'type': 'stop', 'run': run.job})
         finally:
             run.let_go()
+            run.read, run.before, run.outputs = [], (), {}  # it stays in the app's list of runs; all it read needn't: megabytes
 
     def lines(self, run):
         """Its lines in order: what to keep is kept before a call that comes after it is done."""

@@ -671,6 +671,17 @@ class RunnerTest(Base):
             runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
             self.assertEqual(self.wait(runs)['status'], 'ok')
 
+    def test_a_run_that_is_over_keeps_nothing_it_read(self):
+        """The app keeps its runs until it stops: with all they read that was some megabytes for each."""
+        fake = FakeModel([calls('events')], [says('Done.')])
+        runs = runner.Runner(self.app(fake), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        run, until = runs.runs[self.job], time.monotonic() + 10
+        while run.read and time.monotonic() < until:  # the thread that follows it ends just after
+            time.sleep(0.01)
+        self.assertEqual((run.read, run.before, run.outputs), ([], (), {}))
+
     def test_what_stays_with_openclaw(self):
         fake = FakeModel()
         start = {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
