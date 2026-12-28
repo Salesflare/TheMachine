@@ -62,6 +62,41 @@ class Folded(test_own_loop.Base):
         self.assertEqual(self.second(12_000, full, [says('Notes.')])[0].folds, 1)
 
 
+class LargeStep(test_own_loop.Base):
+    """Answers of tools in one step that together are larger than what the model takes: the last step is never folded away, and the run ended there."""
+    FULL = (400, json.dumps({'error': {'code': 'context_length_exceeded', 'message': 'too long'}}))
+    LEFT_OUT = 'characters left out here'
+
+    def outputs(self, body):
+        return [i['output'] for i in body['input'] if i['type'] == 'function_call_output']
+
+    def test_a_step_larger_than_the_context_is_cut(self):
+        self.answers['events'] = {'text': 'x ' * 29_000}  # three of them are 58,000 by our estimate, of a window of 40,000
+        fake = test_own_loop.FakeModel([calls('events', n) for n in (1, 2, 3)], [says('Notes.')], [says('Saved.')])
+        result = self.go(fake)
+        self.assertEqual((result.status, result.folds), ('ok', 1))
+        outputs = self.outputs(fake.asked[-1])
+        self.assertEqual(len(outputs), 3)
+        self.assertLess(len(''.join(outputs)), 33_000)
+        self.assertTrue(all(self.LEFT_OUT in one for one in outputs))
+
+    def test_still_too_long_after_a_fold_is_cut_further(self):
+        """The model counts more than we do: other writing takes more tokens."""
+        self.answers['events'] = {'text': 'x ' * 25_000}
+        fake = test_own_loop.FakeModel([calls('events', 1)], self.FULL, [says('Notes.')], self.FULL, [says('Saved.')])
+        result = self.go(fake)
+        self.assertEqual((result.status, result.folds), ('ok', 1))
+        self.assertNotIn(self.LEFT_OUT, self.outputs(fake.asked[3])[0])
+        self.assertIn(self.LEFT_OUT, self.outputs(fake.asked[4])[0])
+        self.assertLess(len(self.outputs(fake.asked[4])[0]), 9_000)
+
+    def test_that_never_goes_on_for_ever(self):
+        self.answers['events'] = {'text': 'x ' * 25_000}
+        fake = test_own_loop.FakeModel([calls('events', 1)], self.FULL, [says('Notes.')], self.FULL, self.FULL)
+        result = self.go(fake)
+        self.assertEqual((result.status, result.error, len(fake.asked)), ('error', 'context_overflow', 5))
+
+
 class Room(unittest.TestCase):
     def test_what_a_model_takes_is_what_the_settings_say(self):
         def of(model='gpt-x', cap=None, **listed):

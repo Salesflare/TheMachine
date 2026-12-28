@@ -307,9 +307,10 @@ class LoopTest(Base):
         self.assertIn('Notes of steps 1 and 2', json.dumps(after[1]))
 
     def test_context_refusal_folds_once(self):
+        """Then what the fold left is cut (test_engine_fold.py), and after that it is over."""
         full = (400, '{"error":{"code":"context_length_exceeded"}}')
         self.assertEqual(self.go(FakeModel(full, [says('Notes.')], [says('Saved.')])).folds, 1)
-        self.assertEqual(self.go(FakeModel(full, [says('Notes.')], full), job='c' * 32).error, 'context_overflow')
+        self.assertEqual(self.go(FakeModel(full, [says('Notes.')], full, full), job='c' * 32).error, 'context_overflow')
 
     def test_tries_again_only_what_can_pass(self):
         fake = FakeModel(429, 503, [says('Done.')])
@@ -669,6 +670,42 @@ class RunnerTest(Base):
         runs = runner.Runner(self.app(fake), self.engine)
         self.assertEqual(self.wait(runs)['status'], 'ok')
         self.assertEqual(len(fake.asked), 1)  # it went on, and only then ended
+
+    def test_half_an_emoji_in_an_answer_does_not_silence_the_run(self):
+        """A page or a service that cuts a text in the middle of an emoji: no pipe and no database takes that half."""
+        self.answers['events'] = {'text': 'See you there \ud83d'}
+        fake = FakeModel([calls('events', 1, query='x\ud83d')], [says('Read it.')])
+        runs = runner.Runner(self.app(fake), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        self.assertIn('See you there \ufffd', json.dumps(fake.asked[1]['input'], ensure_ascii=False))
+
+    def test_a_start_the_database_refused_can_be_made_again(self):
+        """It read as running for good: known here, and followed by nobody."""
+        fake = FakeModel([says('Done.')])
+        runs, start = runner.Runner(self.app(fake), self.engine), {'action': 'start', 'job_id': self.job, 'message': 'Do it'}
+        with mock.patch.object(runs, 'ask', side_effect=sqlite3.OperationalError('database is locked')), self.assertRaises(sqlite3.OperationalError):
+            runs.handle(start)
+        self.assertEqual(runs.handle(start)['status'], 'admitted')
+        self.assertEqual((self.wait(runs)['status'], len(fake.asked)), ('ok', 1))
+
+    def test_a_count_the_database_refused_costs_no_run(self):
+        fake, busy = FakeModel([calls('events')], [says('Done.')]), sqlite3.OperationalError('database is locked')
+        runs = runner.Runner(self.app(fake), self.engine)
+        with mock.patch.object(runner.model_use, 'asked', side_effect=busy), mock.patch.object(runner.model_use, 'called', side_effect=busy):
+            runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+            self.assertEqual(self.wait(runs)['status'], 'ok')
+
+    def test_a_run_that_is_over_keeps_nothing_it_read(self):
+        """The app keeps its runs until it stops: with all they read that was some megabytes for each."""
+        fake = FakeModel([calls('events')], [says('Done.')])
+        runs = runner.Runner(self.app(fake), self.engine)
+        runs.handle({'action': 'start', 'job_id': self.job, 'message': 'Do it'})
+        self.assertEqual(self.wait(runs)['status'], 'ok')
+        run, until = runs.runs[self.job], time.monotonic() + 10
+        while run.read and time.monotonic() < until:  # the thread that follows it ends just after
+            time.sleep(0.01)
+        self.assertEqual((run.read, run.before, run.outputs), ([], (), {}))
 
     def test_what_stays_with_openclaw(self):
         fake = FakeModel()
