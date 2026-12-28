@@ -18,9 +18,9 @@ Il link consente solo la lettura, quindi non modifica mai una riunione. Il link 
 Proton Calendar non offre altri modi per consentire l’accesso alle app, quindi usa un link condiviso.
 
 1. Apri Proton Calendar sul web, all’indirizzo calendar.proton.me. Non puoi creare link condivisi nelle app per telefono.
-2. Vai su "Impostazioni", "Tutte le impostazioni", "Calendari" e scegli il calendario.
-3. In "Condividi con chiunque", premi "Crea link" e scegli "Vista completa". La vista limitata mostra solo quando sei occupato.
-4. Premi "Copia link".
+2. Vai su «Impostazioni», «Tutte le impostazioni», «Calendari» e scegli il calendario.
+3. In «Condividi con chiunque», premi «Crea link» e scegli «Vista completa». La vista limitata mostra solo quando sei occupato.
+4. Premi «Copia link».
 5. Nella dashboard, apri **Connessioni**, poi **Calendario**, scegli **Proton Calendar**, incolla il link e premi **Collega**.
 
 ## Collega un link di un altro calendario

@@ -13,7 +13,7 @@ Las puntuaciones que Trakkr registra para tus marcas en respuestas de IA como Ch
 
 Por cada día: tu puntuación de visibilidad (de 0 a 100; cuanto antes te mencionen las respuestas de IA, más alta será), tu presencia (cuántas respuestas te mencionan), tu posición media y tus menciones, y las puntuaciones de tus competidores. Cada día también se actualiza un resumen de 30 días con tu puntuación en cada modelo de IA y los sitios que más citan las respuestas de IA.
 
-Pregunta por estas cifras en el chat o búscalas en Buscar. Nunca generan tareas.
+Pregunta por estas cifras en el chat o encuéntralas en Buscar. Nunca generan tareas.
 
 ## Qué puede hacer
 
@@ -21,7 +21,7 @@ Nada en Trakkr. Solo lee y nunca cambia tus marcas, prompts ni ajustes.
 
 ## Qué necesita
 
-La autorización de tu cuenta de Trakkr, con cualquiera de sus planes de pago. Si no tienes el plan Scale, no necesitas una clave de API. Lee hasta cinco marcas activas que puedas ver allí.
+Tu autorización en Trakkr, con cualquiera de sus planes de pago. Si no tienes el plan Scale, no necesitas una clave de API. Lee hasta cinco marcas activas que puedas ver allí.
 
 Si tu plan no incluye competidores o sitios citados, aquí tampoco aparecerán. Con el plan Scale puedes usar una clave de API en su lugar.
 

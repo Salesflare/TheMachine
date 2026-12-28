@@ -1,7 +1,7 @@
 ---
 title: Google Search Console
 area: connections
-summary: Suivez les performances de vos sites dans Google Search avec Google Search Console. L’intégration est en lecture seule.
+summary: Suivez les performances de vos sites dans la recherche Google avec Google Search Console. L’intégration est en lecture seule.
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
@@ -13,7 +13,7 @@ Pour chaque site que vous suivez : les clics, les impressions, le taux de clics 
 
 Chaque nouvelle journée actualise aussi un aperçu des 28 derniers jours : une comparaison avec les 28 jours précédents, vos principales recherches et pages, ainsi que celles qui ont nettement gagné ou perdu des clics. Google exclut les recherches peu fréquentes, les résultats de recherche totalisent donc moins que le total des clics.
 
-Posez des questions sur ces chiffres dans le chat ou consultez-les dans Search. Ils ne créent jamais de tâches.
+Posez des questions sur ces chiffres dans le chat ou consultez-les dans la recherche. Ils ne créent jamais de tâches.
 
 ## Fonctionnalités
 

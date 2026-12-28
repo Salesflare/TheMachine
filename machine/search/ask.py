@@ -379,8 +379,11 @@ def sources(rows, body=lambda text: text, limit=SOURCES, mine=None, browsing=BRO
         else:
             who = _who(meta)
         text = (r.get('body') or '') if coding else ' '.join(str(body(r.get('body') or '')).split())
+        text = text[:BROWSING_CHARS if web else 3500 if coding else FIGURE_CHARS if figures else SOURCE_CHARS]
+        if r.get('kind') == 'calendar.event' and (no := claims.guests_of(meta, declined=True)):  # the stored text has everybody who was invited
+            text += '\nSaid no: ' + ', '.join('you' if a.get('self') else ' '.join(str(a.get('displayName') or a.get('email') or '').split()) for a in no[:13])
         out.append({'id': r['id'], 'kind': r.get('kind') or '', 'title': ' '.join(str(r.get('title') or '').split())[:160],
-                    'from': who, 'at': str(r.get('occurred_at') or '')[:32], 'text': text[:BROWSING_CHARS if web else 3500 if coding else FIGURE_CHARS if figures else SOURCE_CHARS]})
+                    'from': who, 'at': str(r.get('occurred_at') or '')[:32], 'text': text})
         if r.get('near'):
             out[-1]['near'] = True
         if web and r.get('times'):

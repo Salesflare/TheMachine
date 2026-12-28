@@ -25,7 +25,7 @@ Non può fare nulla in Stripe. Non emette mai rimborsi, non riprova i pagamenti 
 
 Accedi con Stripe, è il modo più semplice:
 
-1. Nella dashboard: **Connessioni**, **Clienti**, Stripe. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Stripe. Sul tuo computer, prima devi associarla al tuo account.
+1. Nella dashboard: **Connessioni**, **Clienti**, Stripe. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Stripe. Sul tuo computer, prima abbinala al tuo account.
 2. Premi **Accedi con Stripe**. Stripe ti chiede quale account usare e mostra cosa può leggere The Machine.
 3. Premi **Installa**. Tornerai alla pagina da cui sei partito e Stripe sarà collegato.
 
@@ -50,7 +50,7 @@ Hai condiviso una chiave incollata? I colleghi potrebbero averla ancora, quindi 
 
 Se un collega collega personalmente lo stesso account Stripe, i dati vengono letti una sola volta: la connessione condivisa resta inattiva.
 
-Non puoi condividere una connessione Stripe tramite un servizio la cui chiave permette di accedere anche ad altre app. Collega Stripe direttamente per il team.
+Non puoi condividere una connessione Stripe creata tramite un servizio la cui chiave permette di accedere anche ad altre app. Collega Stripe direttamente per il team.
 
 ## Rimuoverlo
 

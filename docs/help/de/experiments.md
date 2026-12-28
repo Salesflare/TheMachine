@@ -21,7 +21,7 @@ Etwa einmal pro Woche prüft The Machine deine Zahlen auf Themen, bei denen Konk
 Die Aufgabe zeigt den gesamten Test: was geändert würde, was The Machine herausgefunden hat und wie der Erfolg bewertet wird. Welche Themen eine Seite bekommen, wird ausgelost. Die anderen bleiben unverändert und dienen zum Vergleich.
 
 1. Öffne jede Seite, drücke **Kopieren** und füge sie auf deiner Website ein. Überschriften und fett formatierter Text werden übernommen.
-2. Drücke **Live**. Damit beginnt nur die Messung. The Machine veröffentlicht die Seiten nicht für dich.
+2. Drücke **Ist online**. Damit beginnt nur die Messung. The Machine veröffentlicht die Seiten nicht für dich.
 
 ## Wenn deine Website auf GitHub liegt
 
@@ -33,7 +33,7 @@ Unter **Code für** in der Aufgabe wird jede Zeile angezeigt. **Zusammenführen 
 
 Der Code wird auf die neueste Version deiner Website aufgesetzt. Wurde eine der gleichen Dateien seitdem geändert, umbenannt oder gelöscht, wird nichts zusammengeführt und ein neuer Vorschlag erstellt. Im seltenen Fall, dass das genau während des Zusammenführens passiert, informiert dich eine Aufgabe darüber und es wird nichts gemessen.
 
-Durch das Zusammenführen wird die Änderung auch veröffentlicht, wenn dein Repository das so handhabt. Die Messung beginnt, sobald GitHub meldet, dass deine Website aktualisiert wurde, oder wenn du **Live** drückst.
+Durch das Zusammenführen wird die Änderung auch veröffentlicht, wenn dein Repository das so handhabt. Die Messung beginnt, sobald GitHub meldet, dass deine Website aktualisiert wurde, oder wenn du **Ist online** drückst.
 
 ## Einen Test beiseitelegen
 

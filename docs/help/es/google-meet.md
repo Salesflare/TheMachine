@@ -13,7 +13,7 @@ Transcripciones y notas de Gemini de las reuniones de Google Meet que organizast
 
 Meet solo las crea si se activaron las transcripciones o las notas de Gemini durante la reunión.
 
-Cada una aparece en el evento correspondiente de tu calendario: las notas de Gemini, en Notes; la transcripción, en Transcript. Ambas llevan la etiqueta **De Google Meet**. Lo que hayas añadido tú se queda.
+Cada una aparece en el evento correspondiente de tu calendario: las notas de Gemini, en Notas; la transcripción, en Transcripción. Ambas llevan la etiqueta **De Google Meet**. Lo que hayas añadido tú se queda.
 
 ## Qué puede hacer
 
@@ -32,7 +32,7 @@ Nunca pide acceso a Drive. El acceso a Gmail y Calendar sigue igual.
 
 No hace falta tener Gmail conectado. Para conectarla:
 
-- Machine alojada: en el panel, abre **Conexiones**, **Reuniones**, elige **Google Meet** y pulsa **Sign in with Google**. Da el visto bueno anterior y volverás al panel.
+- Machine alojada: en el panel, abre **Conexiones**, **Reuniones**, elige **Google Meet** y pulsa **Iniciar sesión con Google**. Da el visto bueno anterior y volverás al panel.
 - En tu propio ordenador, vinculado a tu cuenta: sigue los mismos pasos. El inicio de sesión se abre en una pestaña nueva.
 
 Si no das el visto bueno a Meet, no se añade. No hay nada que copiar ni que renovar.

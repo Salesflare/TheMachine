@@ -13,7 +13,7 @@ Os resumos e as transcrições que o Fireflies fez das reuniões de que você pa
 
 Cada item é associado à reunião correspondente no seu Calendário: primeiro, à reunião indicada pelo Fireflies; se não houver, à reunião com o mesmo link do Zoom ou do Google Meet; caso contrário, à reunião no mesmo horário. A visão geral, os itens de ação e as palavras-chave do Fireflies aparecem em Notas, e a transcrição com os participantes aparece em Transcrição, com a indicação **Do Fireflies**. O que você adicionou por conta própria continua lá.
 
-Depois da reunião, The Machine lê esses dados para identificar o que foi prometido, decidido ou ainda está pendente, como “Vou enviar a apresentação”, e cria tarefas apenas para próximos passos claros. As pessoas da reunião são vinculadas ao seu [Graph](graph.md) pelo endereço de e-mail.
+Depois da reunião, a The Machine lê esses dados para identificar o que foi prometido, decidido ou ainda está pendente, como “Vou enviar a apresentação”, e cria tarefas apenas para próximos passos claros. As pessoas da reunião são vinculadas ao seu [Graph](graph.md) pelo endereço de e-mail.
 
 ## O que ela pode fazer
 

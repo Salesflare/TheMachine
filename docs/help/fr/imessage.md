@@ -19,11 +19,11 @@ Les photos, messages vocaux et fichiers sont indiqués par leur type (« A envoy
 
 ## Ce qu’elle peut envoyer
 
-Envoyez un texte dans une conversation existante, depuis Messages sur votre Mac. Chaque message attend votre approbation, avec le même délai d’annulation que pour vos autres chats. L’intégration ne démarre jamais de nouvelle conversation et ne peut pas envoyer de réactions Tapback.
+Elle peut envoyer un texte dans une conversation existante, depuis Messages sur votre Mac. Chaque message attend votre approbation, avec le même délai d’annulation que pour vos autres chats. L’intégration ne démarre jamais de nouvelle conversation et ne peut pas envoyer de réactions Tapback.
 
 La première fois, macOS vous demande si The Machine peut contrôler Messages. Sélectionnez **OK**.
 
-iMessage est classé dans Personnel jusqu’à ce que vous le changiez en Travail sur sa fiche. Un chat qui parle de travail reste classé dans Travail si votre Machine a déterminé qu’il s’agissait de travail.
+iMessage est classé Perso jusqu’à ce que vous le changiez en Travail sur sa carte. Un chat qui parle de travail est quand même classé dans Travail si votre Machine a déterminé qu’il s’agissait de travail.
 
 ## Connecter iMessage
 
@@ -49,11 +49,11 @@ macOS protège Messages avec l’accès complet au disque. Ouvrez Réglages Syst
 
 ## Remplace votre propre connecteur
 
-Si vous avez créé votre propre connecteur iMessage, celui-ci le remplace. Les données importées par votre connecteur restent en place et aucun doublon n’est créé : le nouvel outil commence par le message le plus récent.
+Si vous avez créé votre propre connecteur iMessage, celui-ci le remplace. Les données importées par votre connecteur restent en place et aucun doublon n’est créé : le nouveau connecteur commence par le message le plus récent.
 
 ## Votre Mac n’est pas connecté
 
-Lorsque votre Mac est en veille, éteint ou que l’app est fermée, la fiche affiche **Votre Mac n’est pas connecté**. Rien n’est perdu : dès que le Mac est de nouveau disponible, l’app lit les messages reçus entre-temps. Une réponse que vous approuvez pendant l’absence du Mac n’est pas envoyée. Renvoyez-la lorsque le Mac est de nouveau disponible.
+Lorsque votre Mac est en veille, éteint ou que l’app est fermée, la carte affiche **Votre Mac n’est pas connecté**. Rien n’est perdu : dès que le Mac est de nouveau disponible, l’app lit les messages reçus entre-temps. Une réponse que vous approuvez pendant l’absence du Mac n’est pas envoyée. Renvoyez-la lorsque le Mac est de nouveau disponible.
 
 ## Supprimer la connexion
 

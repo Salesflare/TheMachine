@@ -334,7 +334,8 @@ class MailApp:
             if not chosen:
                 raise OwnerError('No attachment with that id or name')
             if chosen['kind'] != 'file':
-                raise OwnerError('Only file attachments can be saved; ' + ('open this cloud link in the browser' if chosen['kind'] == 'link' else 'this is an attached email or event'))
+                raise OwnerError('Only file attachments can be saved; open this cloud link in the browser' if chosen['kind'] == 'link' else
+                                 'Only file attachments can be saved; this is an attached email or event')
             if chosen['size'] > next_actions.MAX_ATTACHMENT_BYTES:
                 raise OwnerError('That attachment is larger than 18 MB')
             return chosen, ms_graph.attachment(self.config, credential, account, message_id, chosen['id'])

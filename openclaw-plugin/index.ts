@@ -90,7 +90,7 @@ function cardButtons(item: any) {
   }
   // A merged fix stays reversible for a day. Same rule as controls() in assistant.py.
   if(['prepared','completed'].includes(item.status)&&taskActions(item).some((a:any)=>a.kind==='merge'&&Date.parse((a.state||item.action_status)?.undo_until||'')>Date.now()))
-    buttons.push(button(item.id,t('Undo merge'),'unmerge'));
+    buttons.push(button(item.id,t('Undo merge (a fix)'),'unmerge'));
   return packRows([...buttons,...choices.map(([text,choice])=>button(item.id,t(text),choice))]);
 }
 

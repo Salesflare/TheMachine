@@ -35,7 +35,7 @@ Un abonnement qui a pris fin ou pour lequel les paiements ont cessé disparaît 
 
 Sélectionnez ✕ sur une ligne, ou ouvrez-la et sélectionnez **Incorrect**. Dans les listes au-dessus de **Tous les achats**, l’élément est retiré uniquement de cette liste. Dans **Tous les achats**, c’est l’achat entier qui est retiré. Il ne réapparaît pas, même si de nouveaux e-mails arrivent. **Annuler** le restaure.
 
-**Pas sûr** indique ce que vous pouvez vérifier vous-même. Ouvrez la ligne :
+**Je ne sais pas** indique ce que vous pouvez vérifier vous-même. Ouvrez la ligne :
 
 - Aucun e-mail ne confirme la livraison : indiquez la date limite de retour.
 - Vous n’avez reçu qu’une facture, d’un expéditeur qui ne vous a jamais rien envoyé d’autre : appuyez sur **C’est à moi** ou sur **Incorrect**.

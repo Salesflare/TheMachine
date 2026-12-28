@@ -159,6 +159,11 @@ def _chosen(box, fleet):
         return None, ()
 
 
+def chosen(box, fleet):
+    """What the owner chose, as a digest (choices), or None when it can't tell: a long round looks at it on its way."""
+    return _chosen(box, fleet)[0]
+
+
 def publish(box, group, me, found, force):
     """graph_publish, the part of a round that reads every shared thread (most of its work): every PUBLISH_EVERY, as a
     new client thread waits out HOLD anyway. Every round still when it is forced (a member OK, Share now, an admin's

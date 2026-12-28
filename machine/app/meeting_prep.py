@@ -276,7 +276,9 @@ class MeetingPrepApp:
         from machine.help import chat as help_chat
         try:
             found = self.meeting_prep_brief(meeting)
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
+            if model_reply.tried(failure):  # it ran out of time: a few times a day at most, the other meetings first
+                model_reply.waiting(self, 'meeting-prep').missed([meeting['key']])
             LOG.info('meeting prep: no model now')
             return None  # not judged: the next pass asks again
         except openclaw_cli.SlotBusy:  # another `openclaw` command ran: no turn, a later pass asks again
@@ -355,7 +357,9 @@ class MeetingPrepApp:
         from machine.help import chat as help_chat
         try:
             found = self.meeting_prep_brief(meeting)
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
+            if model_reply.tried(failure):  # it ran out of time: a few times a day at most, the other meetings first
+                model_reply.waiting(self, 'meeting-prep').missed([meeting['key']])
             LOG.info('meeting prep: no model now')
             return None  # not stamped: a later pass asks again
         except openclaw_cli.SlotBusy:  # another `openclaw` command ran: no turn, a later pass asks again
@@ -386,7 +390,7 @@ class MeetingPrepApp:
         return sid
 
     def meeting_prep_follow(self, current=None):
-        """A briefing follows its meeting: a new time moves when it closes by itself; a canceled meeting's closes now."""
+        """A briefing follows its meeting: a new time moves when it closes by itself; a canceled or declined meeting's closes now."""
         current = current or dt.datetime.fromisoformat(now())
         try:
             with self.store.connect() as db:

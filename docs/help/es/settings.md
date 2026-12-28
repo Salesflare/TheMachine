@@ -11,21 +11,21 @@ Abre **Ajustes** con el engranaje de la parte superior. Estas son sus pestañas:
 
 - **Cuenta**: **Tus direcciones** (las que cuentan como tuyas) y **Cerrar sesión**, en la parte superior. Si usas una Machine alojada, también encontrarás tu plan, facturas, copias de seguridad, Fleet, amistades, inicio de sesión y datos, además de **Cancelar plan** y **Eliminar la cuenta** al final. Si usas una Machine en tu propio ordenador, vinculada a la Network, encontrarás tu Fleet, nombre de usuario, amistades e inicio de sesión, cada uno con un enlace a esa sección de tu cuenta (inicia sesión allí), y **Eliminar la cuenta** al final. Si aún no está vinculada: **Unirse a la Network**, en la parte superior. Consulta [Planes y facturación](plans-and-billing.md).
 - **General**: idioma y región, este dispositivo, entrada de voz, el navegador de tu Machine, tu Fleet, exportación e importación y la versión que usa. Si no aparece la pestaña Cuenta, **Unirse a la Network** está al final.
-- **Seguridad**: Estándar o Cuidadoso. Consulta [Niveles de seguridad](security-levels.md). También verás **Acceso de soporte** mientras esté activado: consulta [Contactar con soporte](get-support.md#support-access).
+- **Seguridad**: Estándar o Prudente. Consulta [Niveles de seguridad](security-levels.md). También verás **Acceso de soporte** mientras esté activado: consulta [Contactar con soporte](get-support.md#support-access).
 - **Actividad**: todo lo que The Machine ha hecho por ti, empezando por lo más reciente. Consulta [Actividad](activity.md).
 - **Notificaciones**: qué recibes y dónde, y tu horario laboral. Consulta [Notificaciones](notifications.md) y [Horario laboral](work-hours.md).
 - **Redacción**: firmas y tu forma de escribir. Consulta [Redacción](writing.md).
-- **Apps**: las apps de The Machine para tu móvil y ordenador, y después Claude, ChatGPT y otras IA que hayas conectado, y lo que puede hacer cada una. En un ordenador, muestra la app de escritorio para Windows, Mac y Linux, con **Descargar** para Windows y Linux y **Mac App Store** para Mac. También indica cuál es la de **Este equipo**. Consulta [La app móvil](mobile-app.md), [La app de escritorio](desktop-app.md) y [Conecta otras IA](ai-connections.md).
+- **Apps**: las apps de The Machine para tu móvil y ordenador, y después Claude, ChatGPT y otras IA que hayas conectado, y lo que puede hacer cada una. En un ordenador, muestra la app de escritorio para Windows, Mac y Linux, con **Descargar** para Windows y Linux y **Mac App Store** para Mac. También indica cuál es la de **Este ordenador**. Consulta [La app móvil](mobile-app.md), [La app de escritorio](desktop-app.md) y [Conecta otras IA](ai-connections.md).
 - **Modelo**: la IA que lee y redacta por ti, y sus límites. Consulta [Modelo](model.md). También encontrarás **Codex y Claude Code**: consulta [Pasa tareas a Claude Code o Codex](hand-to-agent.md). Y, más abajo, **Búsqueda por significado**.
 
 Las pestañas sin contenido no se muestran.
 
 ## General
 
-- **Idioma y región**: la **Región** determina cómo se muestran las fechas, horas y números (24 oct o 24 de oct.). **Formato de hora** permite elegir el formato de 12 horas (2:05 PM) o de 24 horas (14:05). Las tareas, Telegram, el resumen y los mensajes de Fleet siguen estos dos ajustes. En una Machine alojada, se usa la zona horaria que elegiste al registrarte.
-- **Idioma**: English, Nederlands, Français, Deutsch, Español, Italiano, Português (Brasil), 简体中文, 日本語, 한국어 o Русский. Se selecciona inicialmente el idioma de tu navegador. El panel, la Ayuda, las notificaciones, Telegram, el resumen semanal y las tareas que redacta tu Machine cambian al idioma que elijas. Los textos anteriores no cambian. Tus compañeros reciben las preguntas de Fleet y Family en su propio idioma, y los borradores para otras personas mantienen el idioma de la conversación.
+- **Idioma y región**: la **Región** determina cómo se muestran las fechas, horas y números (oct 24 o 24 oct). **Formato de hora** permite elegir el formato de 12 horas (2:05 PM) o de 24 horas (14:05). Las tareas, Telegram, el resumen y los mensajes del Fleet siguen estos dos ajustes. En una Machine alojada, se usa la zona horaria que elegiste al registrarte.
+- **Idioma**: English, Nederlands, Français, Deutsch, Español, Italiano, Português (Brasil), 简体中文, 日本語, 한국어 o Русский. Se selecciona inicialmente el idioma de tu navegador. El panel, la Ayuda, las notificaciones, Telegram, el resumen semanal y las tareas que redacta tu Machine cambian al idioma que elijas. Los textos anteriores no cambian. Tus compañeros reciben las preguntas del Fleet y de la familia en su propio idioma, y los borradores para otras personas mantienen el idioma de la conversación.
 - **Este dispositivo**: **Instalar app**, **Notificaciones** con **Enviar una prueba** y **Modo claro**, solo para este navegador o móvil. Consulta [Instala la app y activa las notificaciones](phone-app.md). En [Omarchy](omarchy.md), también aparece **Tema de Omarchy**. De mediados de diciembre a principios de enero, **Estilo festivo** desactiva la nieve y el gorro del robot.
-- **Entrada de voz**: cómo se convierten en texto tus palabras y qué voz se usa en Talk live. Consulta [Entrada de voz](voice-input.md) y [Hablar en directo](talk-live.md).
+- **Entrada de voz**: cómo se convierten en texto tus palabras y qué voz se usa en **Hablar en directo**. Consulta [Entrada de voz](voice-input.md) y [Hablar en directo](talk-live.md).
 - **Abrir el navegador de la Machine ↗**: el navegador que usa tu Machine para sitios como LinkedIn.
 - **Reglas de Fleet**: consulta [Reglas para compartir](sharing-rules.md).
 - **Exportar**:
@@ -71,6 +71,6 @@ Elige según quién responda hoy. Una bandeja del equipo, como support@, es del 
 
 Los dominios de tus propias direcciones cuentan como dominios de tu empresa. ¿También usas otro, como acme.co además de acme.com? Escríbelo en **Los dominios de tu empresa** y pulsa **Añadir**.
 
-A partir de entonces, las personas de esos dominios son compañeros, nunca clientes: sus conversaciones no aparecen en Graph del equipo y no se crea ninguna organización para ellas. **Quitar** elimina el dominio. No se pueden añadir dominios de correo gratuitos como gmail.com.
+A partir de entonces, las personas de esos dominios son compañeros, nunca clientes: sus conversaciones no aparecen en el Graph del equipo y no se crea ninguna organización para ellas. **Quitar** elimina el dominio. No se pueden añadir dominios de correo gratuitos como gmail.com.
 
-Un alias de Gmail tuyo también puede aparecer como **From** en un borrador si Gmail confirma que puedes enviar mensajes desde esa dirección. Consulta [Gmail](gmail.md#what-it-can-send).
+Un alias de Gmail tuyo también puede aparecer en el campo **De** de un borrador si Gmail confirma que puedes enviar mensajes desde esa dirección. Consulta [Gmail](gmail.md#what-it-can-send).

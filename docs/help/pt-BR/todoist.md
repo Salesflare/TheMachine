@@ -20,7 +20,7 @@ O título e o prazo continuam sendo seus. A The Machine preenche o restante, com
 
 Projetos compartilhados ficam de fora, assim como tarefas adicionadas por outra pessoa ou atribuídas a você.
 
-O Todoist reúne Trabalho e Pessoal, então cada tarefa vai para Trabalho ou Pessoal, dependendo do assunto, como acontece com uma tarefa que você adiciona. Uma tarefa que você coloca em **Trabalho - The Machine** ou **Pessoal - The Machine** vai para esse lado. Mova-a para o outro projeto e a tarefa correspondente também muda. O Todoist nunca é compartilhado com um Fleet de Trabalho.
+O Todoist reúne Trabalho e Pessoal, então cada tarefa vai para Trabalho ou Pessoal, dependendo do assunto, como acontece com uma tarefa que você adiciona. Uma tarefa que você coloca em **Work - The Machine** ou **Personal - The Machine** vai para esse lado. Mova-a para o outro projeto e a tarefa correspondente também muda. O Todoist nunca é compartilhado com um Fleet de Trabalho.
 
 ## Conclua de qualquer lado
 
@@ -32,19 +32,19 @@ O Todoist reúne Trabalho e Pessoal, então cada tarefa vai para Trabalho ou Pes
 
 ## Suas tarefas no Todoist
 
-Suas tarefas em aberto também aparecem no Todoist, inclusive as adiadas e as que estão aguardando, com o título e o prazo: as pessoais no projeto **Pessoal - The Machine** e as de trabalho em **Trabalho - The Machine**. Você pode renomear esses projetos. Uma tarefa cuja área ainda não está definida vai para Trabalho e muda de projeto quando a área é identificada.
+Suas tarefas em aberto também aparecem no Todoist, inclusive as adiadas e as que estão aguardando, com o título e o prazo: as pessoais no projeto **Personal - The Machine** e as de trabalho em **Work - The Machine**. Você pode renomear esses projetos. Uma tarefa cuja área ainda não está definida vai para Trabalho e muda de projeto quando a área é identificada.
 
-No plano gratuito do Todoist, quando não há espaço para outro projeto, as tarefas vão para a Caixa de entrada. Isso também acontece quando você compartilha o projeto. Cada tarefa tem um link **Abrir na The Machine** na descrição. Uma cópia criada sem esse link recebe o rótulo **Machine**.
+No plano gratuito do Todoist, quando não há espaço para outro projeto, as tarefas vão para a Caixa de entrada. Isso também acontece quando você compartilha o projeto. Cada tarefa tem um link **Abrir na The Machine** na descrição. Uma cópia criada sem esse link recebe a etiqueta **machine**.
 
 Quando você adia uma tarefa, a cópia continua aberta e passa para o dia em que ela volta. Quando ela está aguardando outras pessoas, a cópia passa para o dia em que é hora de acompanhar. O prazo original continua na The Machine e no campo de prazo do Todoist nos planos Pro e Business, a menos que você já tenha definido um prazo lá.
 
 Mova uma cópia para um dia posterior e a tarefa correspondente também muda, assim como as outras cópias. Uma data definida pela The Machine nunca conta como um novo adiamento.
 
-Em cada projeto, sua Machine adiciona três seções, na mesma ordem das tarefas na The Machine: **Precisa de você** no topo, depois **Aguardando** e, por fim, **Depois** (adiadas), cada uma com a data em que as tarefas voltam. Elas são criadas uma vez e nunca são excluídas, e suas próprias seções continuam como estão. Arraste uma cópia para outro lugar e ela fica lá até a tarefa correspondente mudar de seção.
+Em cada projeto, sua Machine adiciona três seções, na mesma ordem das tarefas na The Machine: **Needs you** (precisa de você) no topo, depois **Waiting** (aguardando) e, por fim, **Later** (adiadas), cada uma com a data em que as tarefas voltam. Elas são criadas uma vez e nunca são excluídas, e suas próprias seções continuam como estão. Arraste uma cópia para outro lugar e ela fica lá até a tarefa correspondente mudar de seção.
 
 Uma cópia retida para uma notificação agendada continua aberta e recebe essa data até a tarefa correspondente ser concluída ou a retenção terminar. Caso contrário, uma tarefa que parece concluída é marcada como concluída no Todoist e reaberta se voltar. Um novo título definido aqui também vai para a cópia, a menos que você tenha alterado o título no Todoist desde então. Nesse caso, vale o título do Todoist.
 
-As mensagens da tarefa continuam aqui. Um projeto chamado **The Machine**, criado antes, passa a se chamar **Trabalho - The Machine**, junto com as tarefas dele.
+As mensagens da tarefa continuam aqui. Um projeto chamado **The Machine**, criado antes, passa a se chamar **Work - The Machine**, junto com as tarefas dele.
 
 - Se você mover uma cópia para um dia posterior no Todoist, a tarefa correspondente é adiada até esse dia, e o prazo dela continua igual.
 - Se você marcar como Feito ou Não precisa aqui, a tarefa também é concluída no Todoist, inclusive se for uma das suas próprias tarefas. **Desfazer** reabre a tarefa lá. Nada é excluído no Todoist.

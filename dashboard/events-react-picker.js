@@ -1,6 +1,6 @@
 const RX_CHOICES=[['👍','Thumbs up'],['❤️','Heart'],['😂','Laugh'],['😮','Surprised'],['😢','Sad'],['🙏','Thanks'],
  ['🙌','Raised hands'],['🎉','Celebrate'],['🔥','Fire'],['😍','Love it'],['👏','Clap'],
- ['👎','Thumbs down'],['✅','Check mark'],['🤔','Thinking']];
+ ['👎','Thumbs down'],['✅','Check mark'],['🤔','Thinking (an emoji)']];
 const rxLocal=new Map(),rxBusy=new Set();
 function rxDetails(people,own,counts){
  const shown=[...people.filter(([,e])=>e),...own.map(e=>[t('You'),e])],n=new Map(counts.map(([e,c,m])=>[e,c-(m?1:0)]));

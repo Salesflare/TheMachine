@@ -11,7 +11,7 @@ import threading
 from machine.learning import bring_in
 from machine.help import chat as help_chat
 import model_service
-from machine import message_seal
+from machine import message_seal, model_reply
 from machine.people import notes_people
 from machine.config import WORKSPACE
 from machine.owner_error import OwnerError
@@ -74,6 +74,9 @@ class BringInApp:
             return {'error': type(error).__name__}
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again another day; nothing depends on it
             LOG.info('bring-in pass error=%s', type(error).__name__)
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                bring_in.put_off(db)
             return {'error': type(error).__name__}
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -85,7 +88,8 @@ class BringInApp:
         """Start the pass over facts kept from notes when one waits and the budget allows; it runs in its own thread.
         True when started. helpers: {'model'}, as for bring_in_step."""
         running = getattr(self, 'notes_people_thread', None)
-        if running and running.is_alive():
+        wait = model_reply.waiting(self, 'notes-people')
+        if running and running.is_alive() or wait.resting() or wait.spent('pass'):
             return False
         with self.store.connect() as db:
             if not notes_people.due(db):
@@ -117,6 +121,7 @@ class BringInApp:
                 db.execute('BEGIN IMMEDIATE')
                 found = notes_people.conclude(db, state, replies)
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later; nothing depends on it
+            model_reply.waiting(self, 'notes-people').failed(['pass'], error)
             LOG.info('notes people error=%s', type(error).__name__)
             return {'error': type(error).__name__}
         LOG.info('notes people status=%s asked=%s linked=%s reworded=%s birthdays=%s', found.get('error') or 'ok', state['asked'],

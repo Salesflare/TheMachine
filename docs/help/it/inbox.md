@@ -17,11 +17,11 @@ Ogni riga rimanda alla relativa attività in **Per te**, anche se la notifica è
 Le email di Salesflare sono elencate sotto il nome del cliente e l’oggetto viene mostrato come per Gmail. Nelle conversazioni interne compare il nome dell’altra persona. Se l’ultima email ha generato un’attività segnata come completata o non necessaria, la relativa riga rimanda comunque all’attività con la sua etichetta. Le altre fonti non mostrano le attività chiuse.
 
 - **Posta in arrivo** mostra tutte le conversazioni aperte, dalla più recente alla meno recente.
-- **Attività** mostra le conversazioni aperte con un’attività o una promessa che devi portare a termine.
+- **Da fare** mostra le conversazioni aperte con un’attività o una promessa che devi portare a termine.
 - **In attesa** mostra le conversazioni aperte in cui qualcuno deve ancora risponderti o fare il passo successivo.
 - **Posticipata**, **Fatto** e **Tutti** si trovano dietro il pulsante **⋯** alla fine della riga. Dopo averne selezionata una, il pulsante ne mostra il nome. Sugli schermi più stretti, anche **In attesa** può spostarsi lì. L’elenco **Posticipata** mostra sotto l’anteprima quando tornerà ogni conversazione, dalla più vicina alla più lontana.
 
-**Attività** e **In attesa** si basano su ciò che resta da fare, indipendentemente da chi ha scritto per ultimo. Il selettore del canale restringe qualsiasi vista. **Tutti** include le conversazioni aperte, posticipate e completate.
+**Da fare** e **In attesa** si basano su ciò che resta da fare, indipendentemente da chi ha scritto per ultimo. Il selettore del canale restringe qualsiasi vista. **Tutti** include le conversazioni aperte, posticipate e completate.
 
 Anche l’opzione **Lavoro** o **Personale** nella barra laterale restringe Posta in arrivo. Quando una delle due è attiva, sopra le conversazioni compare una riga, per esempio **Solo lavoro**. Tocca **Mostra tutto** per rivedere tutte le conversazioni.
 
@@ -39,11 +39,11 @@ La ricerca include le conversazioni aperte, posticipate e completate. I filtri p
 
 Sul telefono, scorri una riga verso destra per segnarla come completata oppure verso sinistra per posticiparla. Continua a scorrere finché l’icona non si ingrandisce, oppure scorri rapidamente, poi rilascia. Con uno scorrimento più breve, la riga torna al suo posto. Quando posticipi, si apre il selettore dell’orario; se lo chiudi senza scegliere, la riga torna al suo posto. Su una conversazione posticipata o completata, scorri verso sinistra per riaprirla.
 
-Sul computer, passa il puntatore su una riga o selezionala con il tasto Tab, poi scegli **Segna come completata** o **Posticipa**. In una conversazione aperta, entrambe le azioni sono nell’intestazione, accanto al menu **⋮** quando è visibile. Dopo una di queste azioni puoi selezionare **Annulla**, oppure **Riapri** su una conversazione completata.
+Sul computer, passa il puntatore su una riga o selezionala con il tasto Tab, poi scegli **Segna come fatto** o **Posticipa**. In una conversazione aperta, entrambe le azioni sono nell’intestazione, accanto al menu **⋮** quando è visibile. Dopo una di queste azioni puoi selezionare **Annulla**, oppure **Riapri** su una conversazione completata.
 
 Segnare una conversazione come completata o posticiparla fa lo stesso con le [attività](cards.md) aperte collegate. Quando completi l’ultima attività collegata, anche una conversazione email viene segnata come completata. Una chat, per esempio su WhatsApp, Signal, Telegram o Slack, resta in Posta in arrivo finché non segni come completata la chat stessa.
 
-Posticipare un’attività posticipa solo l’attività, ovunque tu lo faccia: Attività, Telegram, la tua app per le attività o una chat. La conversazione resta nella stessa posizione in base ai suoi messaggi, con una riga come «Attività posticipata fino a lun 09:00 · Invia le slide». Un’attività posticipata non viene conteggiata in **Attività** o **In attesa** finché non torna disponibile.
+Posticipare un’attività posticipa solo l’attività, ovunque tu lo faccia: Attività, Telegram, la tua app per le attività o una chat. La conversazione resta nella stessa posizione in base ai suoi messaggi, con una riga come «Attività posticipata fino a lun 09:00 · Invia le slide». Un’attività posticipata non viene conteggiata in **Da fare** o **In attesa** finché non torna disponibile.
 
 Quando termina il posticipo di una conversazione, questa torna vicino all’inizio di Posta in arrivo. La posizione dipende dall’ora in cui è tornata e quell’ora viene mostrata. Finché non la apri, risalta come nuova e mostra una riga con l’ora in cui l’hai posticipata, per esempio «Posticipata 3 giorni fa».
 
@@ -53,7 +53,7 @@ Quando apri una conversazione, tra i messaggi trovi le azioni che hai fatto e l�
 
 Un’attività completata resta tale, a meno che un nuovo messaggio non richieda di occupartene di nuovo.
 
-Se la connessione a Gmail ha già il permesso di spostare i messaggi, **Segna come completata** archivia la conversazione in Gmail e **Posticipa** la rimuove dalla posta in arrivo di Gmail finché non torna. Senza quel permesso, e per Outlook e gli altri account email, la modifica si applica solo in The Machine.
+Se la connessione a Gmail ha già il permesso di spostare i messaggi, **Segna come fatto** archivia la conversazione in Gmail e **Posticipa** la rimuove dalla posta in arrivo di Gmail finché non torna. Senza quel permesso, e per Outlook e gli altri account email, la modifica si applica solo in The Machine.
 
 ## Apri e rispondi
 
@@ -65,7 +65,7 @@ Gli allegati di un messaggio [LinkedIn](linkedin.md) compaiono sotto il testo. S
 
 Le bolle delle chat e le email lasciano uno spazio tra i paragrafi. Con un singolo a capo inizi una nuova riga senza aggiungere spazio. Le email salvate da tempo potrebbero impiegare un po’ a mostrare questa spaziatura: The Machine le aggiorna in background, a partire dalle email più recenti. Nelle email, seleziona i tre puntini sotto una risposta per leggere la cronologia citata quando è compressa.
 
-Per le email, scegli **Rispondi** o **Rispondi a tutti**. Nelle chat a cui puoi rispondere, scrivi nel campo in basso. Premendo **Invia**, la risposta viene inviata nella stessa conversazione, anche se hai scritto tu per ultimo. Nei messaggi diretti di Slack, la risposta viene inviata al messaggio stesso, non a una discussione. Se non è possibile rispondere, la conversazione ti spiega perché.
+Per le email, scegli **Rispondi** o **Rispondi a tutti**. Nelle chat a cui puoi rispondere, scrivi nel campo in basso. Premendo **Invia**, la risposta viene inviata nella stessa conversazione, anche se hai scritto tu per ultimo. Nei messaggi diretti di Slack, la risposta va nella conversazione stessa, non in un thread. Se non è possibile rispondere, la conversazione ti spiega perché.
 
 In una Fleet di lavoro, sopra il campo di testo può comparire un messaggio che indica che [un collega ha appena contattato](team-graph.md#before-you-write-to-someone) la persona a cui stai rispondendo.
 

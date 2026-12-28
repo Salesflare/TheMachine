@@ -64,7 +64,7 @@ class IntercomTransport:
         covers each file's name, type, size and checksum, and each stored file to its checksum."""
         import next_actions
         files = action.get('attachments') or []
-        draft = {k: v for k, v in action.items() if k not in ('revision', 'proof')}
+        draft = {k: v for k, v in action.items() if k not in ('revision', 'proof', 'not_taken_since')}  # what an earlier try added isn't the draft
         if files and hashlib.sha256(next_actions.canonical(draft).encode()).hexdigest()[:12] != action.get('revision'):
             raise OwnerError(self.CHANGED)
         found = []

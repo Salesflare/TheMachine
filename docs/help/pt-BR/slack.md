@@ -19,11 +19,11 @@ As pessoas aparecem pelo nome e os apps, pelo nome deles, nunca pelo ID do Slack
 
 ## O que ela pode enviar
 
-Na [Caixa de entrada](people.md#reply-from-the-timeline), abra um canal do Slack ou uma mensagem direta em grupo e escreva no campo na parte de baixo. Para responder a uma mensagem específica, passe o cursor sobre ela e escolha **Responder na conversa** ou toque na mensagem pelo celular. A mensagem respondida fica contornada. Uma resposta a uma mensagem que já está em uma thread continua nela. Selecione **×** para voltar ao canal.
+Na [Caixa de entrada](people.md#reply-from-the-timeline), abra um canal do Slack ou uma mensagem direta em grupo e escreva no campo na parte de baixo. Para responder a uma mensagem específica, passe o cursor sobre ela e escolha **Responder na thread** ou toque na mensagem pelo celular. A mensagem respondida fica contornada. Uma resposta a uma mensagem que já está em uma thread continua nela. Selecione **×** para voltar ao canal.
 
 Nada é enviado até você pressionar **Enviar**. Enter adiciona uma nova linha. Digitar `@name` não notifica ninguém. Digitar `@channel`, `@here` ou `@everyone` mostra um aviso antes do envio. Se a conexão não tiver permissão para publicar ou você não fizer mais parte da conversa, ela será somente para leitura.
 
-Uma tarefa ainda pode criar um rascunho de mensagem direta para uma pessoa. A resposta à mensagem do Slack que originou uma tarefa vai para a thread dessa mensagem. O rascunho mostra **Na thread** e aguarda sua aprovação.
+Uma tarefa ainda pode criar um rascunho de mensagem direta para uma pessoa. A resposta à mensagem do Slack que originou uma tarefa vai para a thread dessa mensagem. O rascunho mostra **Na conversa** e aguarda sua aprovação.
 
 As reações do Slack aparecem na mensagem. Com **Entrar com Slack**, você pode adicionar ou remover suas próprias reações pelo painel. Elas só são enviadas quando você as seleciona. Se você entrou antes de as reações serem adicionadas, o botão de reação não aparece. O cartão do Slack mostra **Conecte novamente para adicionar reações**. Reconecte quando quiser usar as reações. Não é possível enviar reações ao Slack conectado por uma chave de API da Maton.
 

@@ -55,7 +55,7 @@ Scrivi nel campo cosa vuoi cambiare, per esempio «ultimi 90 giorni», «metti l
 - **Periodo**: sceglilo sotto il nome della pagina. Un grafico può avere un periodo specifico, disponibile nel menu ⋯.
 - **Confronta**: aggiungi a un grafico fino a tre concorrenti. Tocca × per rimuoverne uno.
 - **⋯** su un blocco: trascinalo per spostarlo oppure toccalo per spostarlo, rinominarlo o rimuoverlo, oppure per mostrare un grafico come tabella.
-- **Parole che scrivi tu**: scrivi sotto l’ultimo blocco. Le righe che iniziano con un trattino diventano un elenco. **Aggiungi le attività aperte alle attività**, nel menu ⋯ dell’elenco, crea delle attività a partire dall’elenco.
+- **Parole che scrivi tu**: scrivi sotto l’ultimo blocco. Le righe che iniziano con un trattino diventano un elenco. **Aggiungi quelli aperti ad Attività**, nel menu ⋯ dell’elenco, crea delle attività a partire dall’elenco.
 - **Tabelle**: tocca una cella di una tabella creata dai tuoi messaggi per correggerla. La tua versione viene conservata.
 - **Ordine**: scrivi «ordina per data». Prima compaiono i più recenti, oppure quelli in arrivo se devono ancora accadere. Scrivi «prima i più vecchi» per invertire l’ordine.
 

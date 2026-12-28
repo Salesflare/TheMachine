@@ -17,7 +17,7 @@ translated: d98c31a0cac83a2a
 - macOS 14或更新版本的Mac：[Mac App Store](https://apps.apple.com/app/id6829875215)。macOS 13或不使用应用商店：[the-machine-desktop-mac.zip](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-mac.zip)
 - Linux，64位：[AppImage](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-x86_64.AppImage)、适用于Ubuntu和Debian的[.deb](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-amd64.deb)，或适用于Arch和Omarchy的[PKGBUILD](https://github.com/Salesflare/TheMachine/releases/latest/download/PKGBUILD)
 
-你的仪表板中也有这些下载链接。在电脑上，依次点击**设置**、**应用**，即可看到全部三个版本；当前电脑对应的版本会标记为**这台电脑**。Mac版本会打开Mac App Store。**充分利用The Machine**待办中有**下载桌面应用**，可下载适用于你电脑的版本，或打开下方的Linux安装步骤。登录你的Machine后，这项待办就会消失。手机上和桌面应用中都不会显示这些内容。
+你的仪表板中也有这些下载链接。在电脑上，依次点击**设置**、**应用**，即可看到全部三个版本；当前电脑对应的版本会标记为**这台电脑**。Mac版本会打开Mac App Store。**充分利用The Machine**待办中有**下载桌面端应用**，可下载适用于你电脑的版本，或打开下方的Linux安装步骤。登录你的Machine后，这项待办就会消失。手机上和桌面应用中都不会显示这些内容。
 
 ## Windows
 
@@ -55,7 +55,7 @@ Linux的AppImage和.deb旁边也有签名文件（文件名相同，后缀为`.s
 
 你的Machine页面可以通过专属链接将应用置于最前方，链接格式为`computer.themachine.desktop://open`。该链接只会打开应用，或在应用中打开某个待办。
 
-在Todoist、Microsoft To Do或Google Tasks中，如果待办上的**在The Machine中打开**或**聊天**链接是在浏览器中打开的，并且这台电脑上正在使用桌面应用，页面会询问**要在桌面应用中打开此待办吗？**点击**打开**即可在桌面应用中查看。浏览器页面仍可继续使用。
+在Todoist、Microsoft To Do或Google Tasks中，如果待办上的**在The Machine中打开**或**聊天**链接是在浏览器中打开的，并且这台电脑上正在使用桌面应用，页面会询问**要在桌面端应用中打开此待办吗？**点击**打开**即可在桌面应用中查看。浏览器页面仍可继续使用。
 
 TickTick副本正文中的**在The Machine中打开**链接也有相同效果。
 

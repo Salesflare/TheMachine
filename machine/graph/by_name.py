@@ -3,11 +3,12 @@
 A build joins two identities of one full name on one message, in one conversation or on two channels (machine/graph/join_keys.py).
 With the flag on, it first asks here:
 
-- Two people (NO): both addresses write in one conversation, and stand on one mail there. Somebody who copies their other address in,
+- Two people (NO): both addresses write in one conversation, and stand on one mail there, at one company or at two. Somebody who copies their other address in,
   or is written to at both, doesn't answer themself. Or a different birthday or LinkedIn profile on record, or, when the name is
   not a rare one here, a different country.
 - Can't tell (ASK, so it stays a question): a name that is common among the owner's own contacts and nothing else that agrees; or a
-  rare one, and another country.
+  rare one, and another country; or both write in one conversation, but one address is a private one, or both are the same before the @:
+  people go on from their other address, and a company gets another website.
 - Else they are one person: a rare name, or a common one and one thing more on both sides (_agree), like the company their LinkedIn
   headline names and the other writes from, or a phone number. A different employer or city alone says little: people change jobs, and
   companies are called otherwise than their website.
@@ -60,6 +61,11 @@ class ByName:
         self.common[full] = self.size(full)
         return self._told(full, one, other, met)
 
+    def joining(self, union, full, one, other, met=False):
+        """against, for everyone each of these is by now: two people never become one through a third address of either."""
+        sides = [union.members[union.find(i)] for i in (one, other)]
+        return self.against(full, *sides, met) if sides[0] is not sides[1] else None
+
     def keep(self, union, one, other, why):
         """These two are one person already by their name: they stay so, unless something says they are two."""
         full, (one_side, other_side) = self.keys.name_of(one, other), (union.members[union.find(i)] for i in (one, other))
@@ -80,12 +86,20 @@ class ByName:
             if differ(what):
                 return NO, what
         mails = lambda ids: [i for i in ids if i.startswith('email:')]
-        if any(self.read.talk_together(a, b) for a in mails(one) for b in mails(other)):
+        talks = [self._may_be_ones(a, b) for a in mails(one) for b in mails(other) if self.read.talk_together(a, b)]
+        if not all(talks):
             return NO, 'talk'
         common = self.size(full)
         if differ('country'):  # people move, and an address book is not kept up: not enough against a rare name
             return (NO if common else ASK), 'country'
+        if talks:
+            return ASK, 'talk'
         return (ASK, 'common') if common and not (met and self._apart_sites(one, other) or self._agree(here, there, one, other)) else (None, None)
+
+    def _may_be_ones(self, a, b):
+        """Whether these two addresses can well be one person's: a private one and one at work, or the same name at two websites."""
+        (name, site), (other, there) = (i[6:].rsplit('@', 1) for i in (a, b))
+        return (site in self.keys.freemail) != (there in self.keys.freemail) or name == other and site not in self.keys.freemail
 
     def _says(self, i):
         if i not in self.said:

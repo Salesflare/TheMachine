@@ -700,6 +700,16 @@ class HistoryNotes(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(history_notes.due(db, CONFIG['accounts'], CONFIG), ['work'])  # nothing was spent: tried again later
 
+    def test_a_first_turn_that_runs_out_of_time_is_a_try(self):
+        app = self.app()
+
+        def slow(prompt, thinking=None):
+            raise help_chat.too_long()
+        for _ in range(history_notes_app.TRIES):
+            app.history_notes_run(['work'], ask=slow)
+        with self.store.connect() as db:
+            self.assertEqual(history_notes.due(db, CONFIG['accounts'], CONFIG), [])
+
     def test_step_runs_once_in_the_background_after_the_first_look(self):
         app = object.__new__(a.App)
         app.store, app.config = self.store, CONFIG

@@ -314,11 +314,13 @@ prints what the pages would say (50 pairs, and the roles that name an organizati
 With `careful_names` on (off by default), a build looks at what speaks against it before one full name makes two addresses or chats one
 person (`machine/graph/by_name.py`): plain code, worked out again each build.
 
-- **Two people**: both addresses write in one conversation and stand on one mail there. Someone who copies their other address in, or is
-  written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
-  not a rare one among your contacts. They are not asked about either.
+- **Two people**: both addresses write in one conversation and stand on one mail there, at one company or at two. Someone who copies their
+  other address in, or is written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
+  not a rare one among your contacts. They are not asked about either. Nor does a third address, or a phone number both write under
+  their mail, make them one.
 - **Can't tell**, so they stay two: a name that is common among your own contacts, with nothing else that agrees; or a rare one in two
-  countries. How common a name is, is counted in your own contacts: how many share the first name and how many the last. No list of names is used.
+  countries. Also when both write in one conversation, but one of the two is a private address, or both are the same before the @: people go
+  on from their other address, and a company gets another website. How common a name is, is counted in your own contacts: how many share the first name and how many the last. No list of names is used.
 - **One person**: a rare name, as without the setting, or a common one and one thing more on both sides: the company their LinkedIn headline
   names and the other writes from, a phone number, LinkedIn profile or birthday (their email signature says some of these), or a small project.
   Another employer alone says little: people change jobs, and a company's website is often called otherwise than the company.
@@ -345,7 +347,9 @@ the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, 
   name or page. Ten questions at a time for people and ten for companies, only in the lists under People and Organizations. A
   question nobody answers in 30 days goes, and comes back only when there is another reason to think so.
 - **Undo** (Joined from, or Split off) keeps the two apart for good and puts everything back: messages, roles, relations, facts and projects,
-  also what came in after the merge. Each message says whose it was. What you wrote or picked yourself in between stays where you put it.
+  also what came in after the merge. Each message says whose it was. What you wrote or picked yourself in between stays where you put it,
+  and the numbers, addresses, notes and details you wrote on either page before the merge are theirs again (`machine/people/edits_apart.py`).
+  The same goes for a merge you made yourself, with this on or off.
 
 ### Who knows whom
 
@@ -1555,7 +1559,7 @@ organization (`machine/people/departures.py`).
 - **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
   reply says they are only away, and when the message is deleted. It never makes a to-do.
 - **Where it shows:** on their page under their name, on a draft to that address, in the send sheet, and in a reply to a message from before it ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
-  instead"). It never stops a send. A new email goes to another address of theirs once they wrote from it after the reply, and is never moved to the
+  instead"). It never stops a send. A new email goes to another address of theirs once they wrote from it after the reply, and the draft says that they left, but only when your mail service confirmed who sent the reply; it is never moved to the
   person named instead, as its text is for someone else. A thread keeps its address. Nothing shows for a mailbox at a mail provider.
 - **Not right** takes it away for that address, also when another reply says it.
 - **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.

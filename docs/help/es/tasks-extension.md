@@ -9,7 +9,7 @@ translated: 5675de61e08da0d6
 ---
 ## Qué hace
 
-En Todoist, Microsoft To Do y Google Tasks en la web, la extensión muestra el estado de tu Machine en la fila de la tarea, junto a la fecha y en los detalles de la tarea abierta:
+En Todoist, Microsoft To Do y Google Tasks en la web, la extensión muestra el estado de tu Machine en la fila de la tarea, junto a la fecha, y en los detalles de la tarea abierta:
 
 - Un estado como **Borrador listo**, **Necesita tu respuesta** o **Esperando a que respondan**. Selecciónalo para ver el borrador, el resultado o la pregunta sin salir de la lista.
 - **Entregar a The Machine** en una tarea tuya que todavía no sea una tarea pendiente. Tu Machine la incorpora como tarea pendiente y la prepara, igual que una tarea que vence.
@@ -18,7 +18,7 @@ Lee el borrador hasta el final, desplazándote si hace falta, para activar **Env
 
 Usa **Posponer** para elegir cuándo volverá a aparecer, o **No hace falta** para descartarla, con **Deshacer**. Pulsa Escape o haz clic fuera para cerrar la ventana emergente.
 
-Mientras está conectada, el estado sustituye la línea **Abrir en The Machine** de las notas de la tarea. Sin la extensión, el enlace sigue abriendo la tarea pendiente. Las copias antiguas se eliminan al sincronizarse. Tus propias notas se conservan.
+Mientras está conectada, el estado sustituye la línea **Abrir en The Machine** de las notas de la tarea. Sin la extensión, el enlace sigue abriendo la tarea pendiente. Las copias antiguas se limpian a medida que se sincronizan. Tus propias notas se conservan.
 
 Funciona con las aplicaciones de tareas que hayas conectado: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) o [Google Tasks](google-tasks.md). Las tareas que tu Machine todavía no haya incorporado no tendrán ningún botón. Vuelve a intentarlo unos minutos después de añadir una tarea.
 

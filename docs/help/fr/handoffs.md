@@ -9,8 +9,8 @@ translated: 4777207349051060
 ---
 ## Transférer une tâche
 
-1. Sur la tâche, ouvrez **…**, puis **Transférer…**, et choisissez **Un coéquipier**.
-2. Choisissez la personne, vérifiez les éléments inclus (× permet d’exclure une partie), puis ajoutez une note. Rien provenant d’un compte Personnel ou d’une autre entreprise n’est transmis.
+1. Sur la tâche, ouvrez **…**, puis **Transférer…**, et choisissez **Un collègue**.
+2. Choisissez la personne, vérifiez les éléments inclus (× permet d’exclure une partie), puis ajoutez une note. Rien provenant d’un compte Perso ou d’une autre entreprise n’est transmis.
 3. Envoyez la tâche. Sa Machine la lui présente comme une tâche.
 
 Sa Machine lui envoie une notification sur son téléphone ou dans Telegram. Si aucune de ces options n’est configurée, elle lui envoie un seul e-mail indiquant qui lui a transféré la tâche, son titre et un lien. Consultez [Notifications](notifications.md).
@@ -33,7 +33,7 @@ Si le transfert n’a pas été envoyé, la tâche et son chat l’indiquent ave
 
 Uniquement cette tâche : votre demande, votre note, son échéance et son contact, ainsi que des copies des messages transmis (trois au maximum, sans pièces jointes). Pas votre boîte mail ni vos autres tâches. La personne choisit **Accepter** ou **Refuser**.
 
-Une fois la tâche acceptée, elle lui appartient. La vôtre est terminée, ou reste en attente de son résultat si elle comporte une **Terminé quand**. Vous ne travaillez pas tous les deux sur la même tâche. Pour demander à quelqu’un d’y jeter un œil sans qu’elle cesse de vous appartenir, utilisez [Demander une relecture](ask-to-review.md).
+Une fois la tâche acceptée, elle lui appartient. La vôtre est terminée, ou reste en attente de son résultat si elle comporte un **Terminé quand**. Vous ne travaillez pas tous les deux sur la même tâche. Pour demander à quelqu’un d’y jeter un œil sans qu’elle cesse de vous appartenir, utilisez [Demander une relecture](ask-to-review.md).
 
 ## La transférer à quelqu’un d’autre
 
@@ -53,8 +53,8 @@ La personne peut préciser pourquoi : la tâche ne lui revient pas, elle est dé
 
 Choisissez **Par e-mail** : votre Machine prépare un e-mail à envoyer. Pendant que vous saisissez le nom, elle vous suggère d’abord les personnes de votre Fleet, puis celles de votre entreprise. Ajoutez une page de tâche pour permettre à la personne de répondre en un clic. Consultez [Pages de tâche](task-pages.md).
 
-Cette option est disponible uniquement pour les tâches Work. Cochez les éléments à inclure : quelques lignes sur la tâche, son brouillon, ses liens et ses fichiers. Les contenus Personnel et Vous seul ne sont pas inclus. **Préparer l’e-mail** ajoute le message à la tâche. Lisez-le, puis envoyez-le depuis votre propre boîte mail. Aucun suivi n’est effectué.
+Cette option est disponible uniquement pour les tâches Travail. Cochez les éléments à inclure : quelques lignes sur la tâche, son brouillon, ses liens et ses fichiers. Les contenus Perso et Vous seul ne sont pas inclus. **Préparer l’e-mail** ajoute le message à la tâche. Lisez-le, puis envoyez-le depuis votre propre boîte mail. Aucun suivi n’est effectué.
 
-Une tâche provenant d’Intercom ou de Slack n’a pas sa propre boîte mail. L’e-mail est donc envoyé depuis votre boîte mail Work.
+Une tâche provenant d’Intercom ou de Slack n’a pas sa propre boîte mail. L’e-mail est donc envoyé depuis votre boîte mail Travail.
 
 La tâche suit alors la promesse jusqu’à ce que la personne réponde qu’elle est terminée ou que vous la marquiez comme faite. L’e-mail se termine par « Reprenez cette tâche dans votre propre Machine ». Si la personne s’inscrit à partir de ce lien, elle peut rejoindre votre Fleet et la tâche est transférée à sa Machine. Désactivez cette ligne dans **Paramètres**, sous Fleet.

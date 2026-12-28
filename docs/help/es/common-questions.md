@@ -9,7 +9,7 @@ translated: e412bf254a5bd917
 ---
 ## Enviar un correo más tarde, a una hora concreta
 
-Pulsa **Enviar más tarde**, junto a **Enviar ahora**, y elige una hora. Se envía tal como lo aprobaste y, si te escriben antes, vuelve a esperar tu visto bueno. Consulta [Enviar más tarde](send-later.md). Los mensajes de LinkedIn y X no se pueden dejar para más tarde: **Posponer** la tarea y pulsa **Enviar ahora** cuando vuelva.
+Pulsa **Enviar más tarde**, junto a **Enviar ahora**, y elige una hora. Se envía tal como lo aprobaste y, si te escriben antes, vuelve a esperar tu visto bueno. Consulta [Enviar más tarde](send-later.md). Los mensajes de LinkedIn y X no se pueden dejar para más tarde: pulsa **Posponer** en la tarea y **Enviar ahora** cuando vuelva.
 
 ## Retirar un correo o mensaje enviado
 
@@ -35,7 +35,7 @@ Los correos seguirán llegando. Para dejar de recibirlos, cancela la suscripció
 
 ## Quién puede ver tus tareas
 
-Solo tú. Tu Machine es solo tuya y nuestro equipo de asistencia no puede abrir tus mensajes. Otra persona solo ve una tarea si la compartes con ella, por ejemplo, con **Pasar…**. Un Fleet de trabajo ve el trabajo de clientes que comparte tu [Graph del equipo](team-graph.md), nunca lo personal. Las [Reglas para compartir](sharing-rules.md) determinan qué puede responder tu Machine.
+Solo tú. Tu Machine es solo tuya y nuestras herramientas de soporte no pueden abrir tus mensajes. Otra persona solo ve una tarea si la compartes con ella, por ejemplo, con **Pasar…**. Un Fleet de trabajo ve el trabajo de clientes que comparte tu [Graph del equipo](team-graph.md), nunca lo personal. Las [Reglas para compartir](sharing-rules.md) determinan qué puede responder tu Machine.
 
 ## Compartir una tarea
 

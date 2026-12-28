@@ -583,7 +583,8 @@ def schema_and_writes(other_programs=False):
                     writes.setdefault(m.group(1) or m.group(2), {}).setdefault(name, line)
     for found in (creates, writes):  # tables of a database in memory: only those a page's queries read (page_query.VIEWS), only in that module
         for table in page_query.VIEWS:
-            found.get(table, {}).pop('machine/knowledge/page_query.py', None)
+            for path in ('machine/knowledge/page_query.py', 'machine/knowledge/page_views.py'):
+                found.get(table, {}).pop(path, None)
             if not found.get(table, True):
                 del found[table]
     if not other_programs:
@@ -851,6 +852,7 @@ class Architecture(unittest.TestCase):
         """schema_and_writes leaves out page_query.VIEWS, as they're gone with the page: that module opens no database on disk, and no stored table has such a name."""
         source = (ROOT / 'machine/knowledge/page_query.py').read_text()
         self.assertEqual(re.findall(r'sqlite3\.connect\(([^,)]*)', source), ["':memory:'"])
+        self.assertNotIn('connect(', (ROOT / 'machine/knowledge/page_views.py').read_text())
         creates, writes = schema_and_writes()
         self.assertEqual(sorted(set(page_query.VIEWS) & (set(creates) | set(writes))), [])
 

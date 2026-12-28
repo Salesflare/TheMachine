@@ -1,7 +1,7 @@
 ---
 title: Traguardi
 area: cards
-summary: Scopri quante attività hai completato oggi e questa settimana sopra **Attività**, ricevi una piccola sorpresa nei giorni più intensi e festeggia ogni traguardo, da condividere se vuoi.
+summary: Scopri quante attività hai completato oggi e questa settimana sopra Attività, ricevi una piccola sorpresa nei giorni più intensi e festeggia ogni traguardo, da condividere se vuoi.
 covers: milestones
 code: machine/store/done_milestones.py, machine/store/done_tally.py, dashboard/todos-milestone.js, dashboard/todos-tally.js, dashboard/todos-cheer.js
 order: 11

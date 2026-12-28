@@ -137,6 +137,18 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 
 | Key | Meaning |
 |---|---|
+| `Title` | What an event, an issue or a page is called (German "Titel", Dutch "Titel", Spanish "Título", Portuguese "Título"). Never a person's job: that is the key `Job title`. |
+| `Phone (a device)` | The owner's phone as the place a notification goes to, beside Desktop and Email. Never a phone number: that is the key `Phone`. |
+| `Store (a shop)` | The web shop a product is bought in, on a reorder. Never the verb. |
+| `Shop (a seller)` | Who sold a parcel, on a delivery in Admin. Never Shopify's app Shop. |
+| `In: {} (a conversation)` | The conversation or folder a document was found in. `In: {}` says who takes part in a Fleet. |
+| `Thinking` | The Machine is thinking right now, a status while it prepares. `Thinking (a level)` is the setting. |
+| `Thinking (an emoji)` | The name of the 🤔 emoji, read aloud by a screen reader. |
+| `Undo merge` | Takes apart two notes in Learning that were put together. |
+| `Undo merge (a fix)` | Takes a merged code change (a pull request) out again, the way Git says it. |
+| `Merged` | A code change (a pull request) was merged. For two to-dos put together the key is `Merged.`, with a full stop. |
+| `Resets at {}.` | When a usage limit starts again, with a clock time ("5:30 PM"). `Resets {}.` has a day, a date or a day and time, without a preposition of its own. |
+| `Using Included AI until your {} limit resets at {}.` | The second placeholder is a clock time. In the key without "at" it is a day or a date. |
 | `{} group` | The placeholder is always an app's name, like WhatsApp or Slack, never a number: a group in that app (German "WhatsApp-Gruppe", French "Groupe WhatsApp"). |
 | `{} channel` | The placeholder is always an app's name, like WhatsApp or Slack, never a number: a channel in that app (German "Slack-Kanal", French "Canal Slack"). |
 | `{} chat` | The placeholder is always an app's name, like WhatsApp or Slack, never a number: a chat in that app (German "WhatsApp-Chat", French "Discussion WhatsApp"). |

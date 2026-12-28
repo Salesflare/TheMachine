@@ -23,9 +23,9 @@ Em uma Machine hospedada:
 
 1. Abra sua página de configuração em app.themachine.computer/setup e acesse **Mais fontes**.
 2. Abra o Salesforce e pressione **Conectar ao Salesforce**.
-3. Entre no Salesforce e autorize The Machine, desenvolvida pela Salesflare.
+3. Entre no Salesforce e autorize a The Machine, desenvolvida pela Salesflare.
 
-Ou, no painel: **Conexões**, **Clientes**, selecione Salesforce e pressione **Entrar com o Salesforce**. No seu próprio computador, primeiro vincule o Salesforce à sua conta.
+Ou, no painel: **Conexões**, **Clientes**, selecione Salesforce e pressione **Entrar com o Salesforce**. No seu próprio computador, primeiro pareie sua Machine com sua conta.
 
 Seu usuário do Salesforce precisa ter acesso à API, incluído na maioria das edições.
 
@@ -52,4 +52,4 @@ Pressione **Desativar** para interromper. Uma conexão compartilhada pelo seu Fl
 
 ## Revogar o acesso no Salesforce
 
-No Salesforce, abra suas configurações pessoais e acesse Connected Apps OAuth Usage. Você também pode pedir ao administrador que revogue o acesso de The Machine. Depois disso, ela não poderá mais ler nem alterar nada.
+No Salesforce, abra suas configurações pessoais e acesse Connected Apps OAuth Usage. Você também pode pedir ao administrador que revogue o acesso da The Machine. Depois disso, ela não poderá mais ler nem alterar nada.

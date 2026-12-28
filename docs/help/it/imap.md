@@ -19,7 +19,7 @@ Conserva anche il testo dei file PDF, Word, Excel e PowerPoint allegati alle ema
 
 Invia email solo con la tua approvazione, tramite il server di posta del tuo provider (SMTP) e usando la stessa password. Ne salva una copia nella cartella Posta inviata. Le risposte restano nella stessa conversazione e la firma è quella nelle **Impostazioni**, oppure, se non c’è, quella che trovi alla fine delle email che hai inviato.
 
-Nelle email di Gmail può comparire una reazione emoji. IMAP non può inviare reazioni alle email.
+Una reazione emoji di Gmail può comparire sulla relativa email. IMAP non può inviare reazioni alle email.
 
 ## Collegalo
 
@@ -38,7 +38,7 @@ Molti provider richiedono una password per le app di posta, diversa dalla passwo
 
 Le impostazioni del server vengono compilate automaticamente per la maggior parte dei provider. Non trovi il tuo? Apri **Impostazioni del server** e inserisci i dati che il provider indica per le app di posta: i server IMAP e SMTP, le porte e il tipo di sicurezza (SSL/TLS o STARTTLS). The Machine si connette solo tramite TLS.
 
-Usi Gmail o la posta Microsoft, anche con il tuo dominio? Scegli **Gmail** o **Outlook**. Puoi accedere senza password. Anche i server che inserisci in Impostazioni del server appartengono a questi provider: Microsoft non accetta più password dalle app di posta.
+Usi Gmail o la posta Microsoft, anche con il tuo dominio? Scegli **Gmail** o **Outlook**. Puoi accedere senza password. Anche se inserisci i loro server in Impostazioni del server, arrivi a questo accesso: Microsoft non accetta più password dalle app di posta.
 
 Hai inserito un indirizzo Microsoft 365? Il modulo te lo segnala e al posto della password mostra **Accedi con Microsoft**. Si apre la schermata di accesso di Outlook. Se l’indirizzo non viene riconosciuto entro pochi secondi, il modulo della password resta disponibile.
 

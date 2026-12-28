@@ -133,7 +133,7 @@ async function puFindManual({id,r},n){const key=id+n,item=r.items[n],ask=wait=>p
   if(got.done){item.manual=got.manual;puLooks.delete(key);const can=puFiles[id+':manuals'];if(got.manual&&can)puFiles[id+':manuals']=can.filter(x=>x!==n)}else puLooks.set(key,got.missing||'late')}
  catch(e){puLooks.delete(key);puOops(e)}puDraw()}
 function puInside(r,kind){if(kind==='subs')return puInsideSubs(r);if(kind==='docs')return puInsideDocs(r);const facts=[],add=(...a)=>puFact(facts,...a),from=puBy,many=(r.items||[]).length>1,files=puFiles[r.id];
- if(r.supplier)add(t('Shop'),html`<bdi translate="no">${r.supplier}</bdi>`);
+ if(r.supplier)add(t('Shop (a seller)'),html`<bdi translate="no">${r.supplier}</bdi>`);
  if(many)add(t('Items (an order)'),r.items.map(i=>html`<span><bdi translate="no">${i.name}</bdi>${i.qty>1?' × '+i.qty:''}${i.price?html` <small>${puMoney(i.price,r.currency)}</small>`:''}</span>`));
  if(!r.loose)add(t('Bought'),puDay(r.bought_on),r.bought_by==='mail'?html` <small>${t('the day of the email')}</small>`:'');
  if(r.number)add(t('Order number'),html`<bdi translate="no">${r.number}</bdi>`);

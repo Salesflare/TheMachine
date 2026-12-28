@@ -122,9 +122,9 @@ def _state(db, row, full=False):
     return events, facts, promises, todos
 
 
-def due(db, current=None, limit=PER_PASS):
+def due(db, current=None, limit=PER_PASS, skip=lambda node: False):
     """The projects a pass describes now: [{'pid', 'node', 'basis', 'early'}], stage or outcome moves first. [] when the
-    day's DAY_CAP is used."""
+    day's DAY_CAP is used. skip: left out (their turns gave no answer)."""
     current = current or timeutil.clock()
     ensure(db)
     day = (current - dt.timedelta(days=1)).isoformat()
@@ -139,6 +139,8 @@ def due(db, current=None, limit=PER_PASS):
                       'ORDER BY coalesce(n.strength,0) DESC,p.id DESC LIMIT ?', (soon, CANDIDATES)).fetchall()
     early, picked = [], []
     for row in rows:
+        if skip('project:' + str(row['id'])):
+            continue
         events, facts, promises, todos = _state(db, row)
         if len(events) < MIN_SIGNALS and not facts and not todos:
             continue

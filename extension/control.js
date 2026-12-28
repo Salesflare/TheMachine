@@ -296,7 +296,8 @@
     const {ext} = env;
     let socket = null;
     let pinger = null;
-    let away = 0;  // no connecting before this (env.now ms)
+    let away = 0;  // no connecting before this (env.now ms), with the key the Machine said bye to: a new pairing goes at once
+    let awayFor = '';
     let using = false;
     let label = '';
     // tabId -> targetId, the tabs this opened and attached to: kept only while this worker runs (after Chrome stopped
@@ -750,7 +751,7 @@
       if (!url || !link.control || !ext.debugger) return close();
       label = String(link.label || '');
       pairing = {link, live};
-      if (socket || connecting || env.now() < away) return;
+      if (socket || connecting || env.now() < away && link.control === awayFor) return;
       const began = session;
       connecting = true;
       try {
@@ -805,7 +806,10 @@
         if (message.type === 'call') call(message);
         else if (message.type === 'prefer' && PREFER.includes(message.prefer)) setPrefer(message.prefer);
         else if (message.type === 'grant') setGrant(message.active === true);
-        else if (message.type === 'bye') away = env.now() + (AWAY_SECONDS[message.reason] || 60) * 1000;
+        else if (message.type === 'bye') {
+          away = env.now() + (AWAY_SECONDS[message.reason] || 60) * 1000;
+          awayFor = link.control;
+        }
       };
       ws.onclose = () => {
         if (socket !== ws) return;  // opened again at the next minute's alarm (background.js)

@@ -15,7 +15,7 @@ Accedi con ChatGPT e la tua Machine lo userà per leggere e redigere testi, con 
 
 Su una Machine ospitata, premi **Accedi con ChatGPT** nella pagina di configurazione.
 
-Se esci in un secondo momento, premi **Accedi di nuovo** in cima ad Attività o nel messaggio email o Telegram che ne parla. Si fa tutto in un’unica finestra: premi **Copia il codice e apri OpenAI**, incolla il codice e torna qui. La tua Machine farà una breve domanda a ChatGPT e ti dirà se funziona. Se il codice scade, premi **Richiedi un nuovo codice**. L’accesso precedente resta attivo finché non approvi quello nuovo.
+Se l’accesso termina in un secondo momento, premi **Accedi di nuovo** in cima ad Attività o nel messaggio email o Telegram che ne parla. Si fa tutto in un’unica finestra: premi **Copia il codice e apri OpenAI**, incolla il codice e torna qui. La tua Machine farà una breve domanda a ChatGPT e ti dirà se funziona. Se il codice scade, premi **Richiedi un nuovo codice**. L’accesso precedente resta attivo finché non approvi quello nuovo.
 
 Vedi una scheda in cima ad Attività che ti chiede di premere **Accedi con ChatGPT**? Questa modalità non richiede un codice. Nell’app di The Machine, autorizza l’accesso nella pagina di ChatGPT e torna qui. Nel browser, la pagina termina su un’altra pagina che non si apre: copia l’indirizzo, torna qui e premi **Incolla l’indirizzo**. Serve un piano a pagamento.
 
@@ -35,12 +35,12 @@ Sul tuo computer, premi **Continua con ChatGPT** in **Impostazioni**, **Modello*
 
 ## Piani aziendali
 
-Con ChatGPT Business, Enterprise o Edu, è l’area di lavoro a decidere se i membri possono accedere con un codice. Finché non lo consente, la pagina di OpenAI ti chiederà di contattare l’amministratore dell’area di lavoro e il codice nella pagina di configurazione scadrà.
+Con ChatGPT Business, Enterprise o Edu, è il workspace a decidere se i membri possono accedere con un codice. Finché non lo consente, la pagina di OpenAI ti chiederà di contattare l’amministratore del workspace e il codice nella pagina di configurazione scadrà.
 
-Il proprietario o l’amministratore dell’area di lavoro può attivare questa opzione in ChatGPT:
+Il proprietario o l’amministratore del workspace può attivare questa opzione in ChatGPT:
 
-1. Apri [Impostazioni dell’area di lavoro, Autorizzazioni e ruoli](https://chatgpt.com/admin/permissions).
-2. Cerca «Codex Locale» (in alcune aree di lavoro «Codex e Work Locale»).
+1. Apri [Impostazioni del workspace, Autorizzazioni e ruoli](https://chatgpt.com/admin/permissions).
+2. Cerca «Codex Local» (in alcuni workspace «Codex and Work Local»).
 3. Attiva «Consenti ai membri di usare Codex in locale» (o «Consenti ai membri di usare Codex e Work in locale») e «Abilita l’autenticazione con codice dispositivo per Codex CLI».
 
 Poi inserisci il codice oppure, se è scaduto, premi **Nuovo codice**. Non sei amministratore? Invia queste istruzioni a chi lo è. Nel frattempo, se la pagina di configurazione offre l’opzione, **Usa l’IA inclusa** per iniziare senza accedere.

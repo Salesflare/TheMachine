@@ -28,8 +28,13 @@ def _numbers(text):
     return out
 
 
+def guests_of(meta, declined=False):
+    """Who is invited to a meeting and didn't say no; declined: those who did. Never a room."""
+    return [a for a in meta.get('attendees') or () if isinstance(a, dict) and not a.get('resource') and (a.get('responseStatus') == 'declined') is declined]
+
+
 def source(row, line=''):
-    """What a message can hold an answer to: {'text', 'dates', 'guests'} (guests: who is invited, None when it is no meeting)."""
+    """What a message can hold an answer to: {'text', 'dates', 'guests'} (guests: who is invited and didn't say no, None when it is no meeting)."""
     meta = row['metadata'] if isinstance(row.get('metadata'), dict) else {}
     guests = [a for a in meta.get('attendees') or () if isinstance(a, dict)]
     who = [str(meta.get(k) or '') for k in ('sender_display', 'from', 'to', 'cc', 'sender_name', 'chat_name', 'channel_name', 'location')]
@@ -37,7 +42,7 @@ def source(row, line=''):
     times = [v.get('dateTime') or v.get('date') if isinstance(v, dict) else v for v in (meta.get('start'), meta.get('end'), meta.get('end_at'), row.get('occurred_at'))]
     return {'text': '\n'.join([line, str(row.get('title') or ''), str(row.get('body') or ''), *who, *(str(t or '')[:16] for t in times)]),
             'dates': {d for t in times if (d := _date(t))},
-            'guests': [str(a.get('displayName') or a.get('email') or '') for a in guests] if row.get('kind') == 'calendar.event' else None}
+            'guests': [str(a.get('displayName') or a.get('email') or '') for a in guests_of(meta)] if row.get('kind') == 'calendar.event' else None}
 
 
 def _date(value):

@@ -30,7 +30,7 @@ En **Ajustes**:
 
 - **Redacción**: tus firmas y las indicaciones sobre cómo escribes en cada canal. Cambia cualquier indicación con tus propias palabras. Consulta [Redacción](writing.md).
 - **Notificaciones**: qué te llega, dónde y durante qué **Horario laboral**. Consulta [Notificaciones](notifications.md) y [Horario laboral](work-hours.md).
-- **Seguridad**: Estándar o Cautelosa, para elegir cuánto se muestra en tu móvil y cuánto se comparte. Con ambas se conserva todo tu historial. Consulta [Niveles de seguridad](security-levels.md).
+- **Seguridad**: Estándar o Prudente, para elegir cuánto se muestra en tu móvil y cuánto se comparte. Con ambas se conserva todo tu historial. Consulta [Niveles de seguridad](security-levels.md).
 - **Idioma y región**: el idioma que usa contigo y cómo se muestran las fechas. Consulta [Ajustes](settings.md#general).
 
 Lo que ve tu equipo se explica en [Reglas para compartir](sharing-rules.md) y [Seguridad y privacidad](security-and-privacy.md).

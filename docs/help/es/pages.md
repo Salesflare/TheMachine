@@ -55,7 +55,7 @@ Escribe en el mismo campo qué quieres cambiar: «últimos 90 días», «pon la 
 - **Periodo**: elígelo debajo del nombre de la página. Un gráfico puede tener su propio periodo en el menú ⋯.
 - **Comparar**: añade hasta tres competidores a un gráfico. Pulsa × para quitar uno.
 - **⋯** en un bloque: arrástralo para moverlo o púlsalo para moverlo, cambiarle el nombre o quitarlo, o para mostrar un gráfico como tabla.
-- **Tus propias palabras**: escribe debajo del último bloque. Las líneas que empiezan con un guion se convierten en una lista. **Añadir las pendientes a Tareas** en el menú ⋯ de la lista las convierte en tareas.
+- **Tus propias palabras**: escribe debajo del último bloque. Las líneas que empiezan con un guion se convierten en una lista. **Añadir los pendientes a Tareas** en el menú ⋯ de la lista las convierte en tareas.
 - **Tablas**: pulsa una celda de una tabla creada a partir de tus mensajes para corregirla. Tu versión se mantendrá.
 - **Pedido**: di «ordenar por fecha». Primero aparecerán los elementos más recientes, o los más próximos si aún no ha llegado la fecha de todos. Di «primero los más antiguos» para invertir el orden.
 

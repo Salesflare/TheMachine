@@ -16,7 +16,7 @@ const laterCards=items=>html`${items.map((s,i)=>html`${i===0||backDay(s)!==backD
 function mergeOffer(s){const o=mergeOther(s);return o?html`<div class="merge-offer"><span>Looks like the same as “${o.title}”. Merge?</span><button type="button" class="ghost" data-merge="yes" data-card="${s.id}">Merge</button><button type="button" class="quiet" data-merge="no" data-card="${s.id}">Keep both</button></div>`:''}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-merge]');if(!b)return;e.preventDefault();b.disabled=true;const id=b.dataset.card,merge=b.dataset.merge==='yes';
  try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'card_merge',args:{suggestion_id:id,merge,decision_id:crypto.randomUUID()}})});
-  toast(merge?'Merged':'Kept both');if(merge&&chatId===id&&r?.merged)chatGo(r.id);await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
+  toast(merge?'Merged.':'Kept both');if(merge&&chatId===id&&r?.merged)chatGo(r.id);await refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 
 // Rename: the owner's title is kept over the generated one, on every surface. A field opens over the title in the
 // sidebar (the ⋯ on hover, a double click, a right click, a long press on a phone), the chat's header (a click, or

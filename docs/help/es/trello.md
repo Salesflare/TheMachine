@@ -17,7 +17,7 @@ Nada en Trello. Solo puede leer.
 
 ## Conectar Trello
 
-1. En el panel: **Conexiones**, **Proyectos y tareas**, Trello. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Trello. Si usas tu propio ordenador, primero vincula Trello a tu cuenta.
+1. En el panel: **Conexiones**, **Proyectos y tareas**, Trello. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Trello. Si usas tu propio ordenador, primero vincula tu Machine a tu cuenta.
 2. Pulsa **Iniciar sesión con Trello** y concede acceso de solo lectura. Trello muestra que Salesflare ha creado la app.
 3. Elige el tablero que quieres seguir y pulsa **Conectar**. Para añadir otro tablero, vuelve a añadir Trello.
 
