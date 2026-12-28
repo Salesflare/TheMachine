@@ -37,7 +37,15 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     private var session: ASWebAuthenticationSession?
     private var connecting: ASWebAuthenticationSession?  // a connection's sign-in (startConnection)
     private var loading: NSKeyValueObservation?
-    private var pendingPlace: String?  // a link's #card= or #chat= (openLink), for when the saved Machine's page is in
+    // A link's #card= or #chat= (openLink), or a tapped notification's of the app's own (tapped), for when the saved
+    // Machine's page is in. Static: a tap can start the app, before this plugin is there.
+    private static var pendingPlace: String?
+    private static weak var current: MachineShellPlugin?
+    // Whether the page in the WebView can take a share now: the signed-in dashboard, not a page that says the Machine is
+    // starting, nor a dashboard whose sign-in ran out (it reloads for a new one). The same probe as the Android app's.
+    static let takesShare = "typeof window.machineShare==='function'&&(typeof csrfLive==='undefined'||!!csrfLive)"
+    static let shareTries = 120  // half a second apart, while its page is in
+    private var handing = false
     private var mediaGate: MediaGate?
     private var filePreview: FilePreview?  // the open preview's data source (the controller holds it weakly)
     private var pageWatch: PageWatch?  // the WebView holds its navigation delegate weakly
@@ -58,6 +66,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
     private static var lastFresh = Date.distantPast
 
     override public func load() {
+        MachineShellPlugin.current = self
         MachineActions.shared.install()  // in front of Capacitor's notification delegate, which it set by now
         NotificationCenter.default.addObserver(self, selector: #selector(openURL(_:)), name: .capacitorOpenURL, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(openLink(_:)), name: .capacitorOpenUniversalLink, object: nil)
@@ -602,12 +611,29 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
                 self.bridge?.viewController?.present(SFSafariViewController(url: url), animated: true)
                 return
             }
-            guard !place.isEmpty, let saved = self.machine, let webView = self.bridge?.webView else { return }
-            if let now = webView.url, now.absoluteString.hasPrefix(saved), !now.path.hasPrefix("/_machine/") {
-                self.showPart(place)
-            } else {
-                self.pendingPlace = place  // onMachinePage, once the start page opened the Machine
-            }
+            guard !place.isEmpty, self.machine != nil else { return }
+            MachineShellPlugin.pendingPlace = place
+            self.showPending()
+        }
+    }
+
+    /// The pending place, on the saved Machine's page when it is in; else onMachinePage does it, once the start page
+    /// opened the Machine.
+    private func showPending() {
+        guard let place = MachineShellPlugin.pendingPlace, let saved = machine, let webView = bridge?.webView, !webView.isLoading,
+              let now = webView.url, now.absoluteString.hasPrefix(saved), !now.path.hasPrefix("/_machine/") else { return }
+        MachineShellPlugin.pendingPlace = nil
+        showPart(place)
+    }
+
+    /// A tap on a notification the app put there itself ("Preparing it", "Couldn't reach your Machine", MachineActions):
+    /// Capacitor passes only a push's tap on to the page (www/inject.js), so its to-do is opened here, the same way.
+    static func tapped(_ tag: String) {
+        guard MachineNotice.validTag(tag) else { return }
+        DispatchQueue.main.async {
+            let todo = tag.range(of: "^[a-f0-9]{16}$", options: .regularExpression) != nil
+            pendingPlace = todo ? "card=\(tag)&or=chat" : "chat=\(tag)"
+            current?.showPending()
         }
     }
 
@@ -617,7 +643,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         checkPage()
         MachineNotice.sweep()
         guard ShareBox.shared()?.isEmpty == false else { return }
-        if let url = bridge?.webView?.url, let saved = machine, url.absoluteString.hasPrefix(saved) { onMachinePage(url) }
+        if let url = bridge?.webView?.url, let saved = machine, url.absoluteString.hasPrefix(saved) { handShare(MachineShellPlugin.shareTries) }
     }
 
     // MARK: never a blank page
@@ -864,10 +890,7 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
             store.set(saved, forKey: "machine")
         }
         guard url.absoluteString.hasPrefix(saved), !url.path.hasPrefix("/_machine/") else { return }
-        if let place = pendingPlace {  // a link's to-do (openLink), now that its page is in
-            pendingPlace = nil
-            showPart(place)
-        }
+        showPending()  // a link's or a tapped notification's to-do, now that its page is in
         #if DEBUG
         let sandbox = true
         #else
@@ -880,12 +903,37 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         if let token = store.string(forKey: "pushToken") {
             payload["push"] = device.merging(["token": token]) { $1 }
         }
+        inject(payload)
+        handing = false  // a question to the page before this one may never be answered
+        handShare(MachineShellPlugin.shareTries)
+    }
+
+    private func inject(_ payload: [String: Any]) {
         guard let webView = bridge?.webView,
-              let source = Bundle.main.url(forResource: "public/inject", withExtension: "js").flatMap({ try? String(contentsOf: $0) })
-        else { return }
-        if let share = ShareBox.shared()?.next() { payload["share"] = share }  // kept on the phone until this page takes it
-        guard let json = try? JSONSerialization.data(withJSONObject: payload), let text = String(data: json, encoding: .utf8) else { return }
+              let source = Bundle.main.url(forResource: "public/inject", withExtension: "js").flatMap({ try? String(contentsOf: $0) }),
+              let json = try? JSONSerialization.data(withJSONObject: payload), let text = String(data: json, encoding: .utf8) else { return }
         webView.evaluateJavaScript("(\(source))(\(text)); undefined", completionHandler: nil)
+    }
+
+    /// What the Share extension left, to the dashboard once it can take it (takesShare). Until then it stays on the
+    /// phone: the Machine may be starting, or the owner still signing in, and the next page that loads asks again.
+    private func handShare(_ tries: Int) {
+        guard !handing, ShareBox.shared()?.isEmpty == false, let saved = machine, let webView = bridge?.webView, let url = webView.url,
+              url.absoluteString.hasPrefix(saved), !url.path.hasPrefix("/_machine/") else { return }
+        handing = true
+        webView.evaluateJavaScript(MachineShellPlugin.takesShare) { [weak self] takes, _ in
+            guard let self = self else { return }
+            self.handing = false
+            if takes as? Bool == true {
+                if let share = ShareBox.shared()?.next() { self.inject(["base": saved, "share": share]) }
+            } else if tries > 0 {
+                self.handing = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                    self?.handing = false
+                    self?.handShare(tries - 1)
+                }
+            }
+        }
     }
 }
 
