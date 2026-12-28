@@ -54,6 +54,8 @@ With a Wear OS watch paired to the same Android phone, install The Machine on th
 
 ### Or through the OpenClaw app
 
+This only works on a Machine that still uses OpenClaw. Everywhere else, use The Machine app.
+
 On a hosted Machine:
 
 1. Install OpenClaw from Google Play on your phone.

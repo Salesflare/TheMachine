@@ -1800,6 +1800,7 @@
  "Connect your mail to get your first to-dos.": "Connect your mail to get your first to-dos.",
  "Connect your own Intercom": "Connect your own Intercom",
  "Connect your own model": "Connect your own model",
+ "Connect your phone again, from The Machine app on it": "Connect your phone again, from The Machine app on it",
  "Connect {0}? {1} emails from {0} this month.": {
   "one": "Connect {0}? {1} email from {0} this month.",
   "other": "Connect {0}? {1} emails from {0} this month."
@@ -8571,6 +8572,7 @@
  "That connection is gone": "That connection is gone",
  "That connector cannot be checked here": "That connector cannot be checked here",
  "That could not be read from Drive, so it can’t be offered": "That could not be read from Drive, so it can’t be offered",
+ "That could not be saved. Try again.": "That could not be saved. Try again.",
  "That day isn’t in that month": "That day isn’t in that month",
  "That did not work. Try again.": "That did not work. Try again.",
  "That did nothing. Please use the dashboard.": "That did nothing. Please use the dashboard.",
