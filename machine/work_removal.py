@@ -53,6 +53,7 @@ from machine import grant_history
 from machine.learning import kept_lessons
 import portable
 from machine.sources import enrichment, gog_docs, reading as sources
+from machine.people import job_news
 from machine.todos import task_sync
 import timeutil
 from machine import stamps, table_names
@@ -432,6 +433,7 @@ def purge(config, account_ids, store=None, keep=(), fleets=None):
         experience.forget_messages(db, experience.messages(db, events))
         experience.forget_facts(db, facts)
         experience.clear_evidence(db)
+        job_news.forget(db, events)
         enrichment.read_in_gone(db, events, gone_accounts)  # before the sweep by column below: another source's detail counts again
         # replaced values that rested on a message that goes, as old or new, and the to-dos' that go
         change_log.forget(db, change_log.nodes('suggestions', cards), events)

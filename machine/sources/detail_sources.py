@@ -8,7 +8,7 @@ or list row) or the message (`event_id`). A source that says something else chan
 
 - `value`: sealed at rest (message_seal.DERIVED). A picture's is a fingerprint of the saved file.
 - `place`: the source's own label (PLACES: work, mobile) or where in the message it stood.
-- `how`: a field of the source, code that read a message (`reader`: that code's version), AI, or the owner.
+- `how`: a field of the source, one that says itself it is new (moved), code that read a message (`reader`: that code's version), AI, or the owner.
 - `rank`: as in person_facts: the owner 3, their own words 2, a record about them 1, a look-up 0.
 - `first_at`, `changed_at`, `seen_at`, `days`: first given, last changed at this source, last read, and on how many days.
   `changed_at` is empty where the source brought nothing new: another had that value already.

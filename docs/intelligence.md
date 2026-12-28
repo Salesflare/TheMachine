@@ -1392,6 +1392,10 @@ No model decides or explains any of it.
   LeadDelta copies LinkedIn and Google Calendar copies Google contacts, so each pair counts once.
 - **Birthdays** don't change, so the last change and what was heard later say nothing there.
 - **Several can be right:** phones, emails, addresses, websites and profile links all stay.
+- **Someone's new job** is told once (`machine/people/job_news.py`), whichever of LinkedIn's connections, its Catch Up page or
+  LeadDelta sees it first: the same person and company within 60 days is one move, and a later one fills in the title the
+  first didn't have. An item that says itself that they moved counts over what was known before, from the day it is dated,
+  never over something newer. Over 14 days old, it only fills in their details.
 - **Still equal:** the page shows both values with their sources and one press picks. The Birthdays routine names both dates
   on the first of the two and makes no greeting to-do.
 - **One person with several addresses** is judged over all of them, on their page and in the build. `person_facts` keeps each

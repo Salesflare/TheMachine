@@ -16,7 +16,7 @@ SHOWN_UNDECIDED = frozenset({'birthday', 'title', 'company', 'location'})
 # After "Not right" only something newer comes up: an older value was replaced elsewhere already, so it isn't today's
 FADES = frozenset({'title', 'company', 'location'})
 # Copies of one another agree by themselves: they count once
-FAMILY = {'leaddelta': 'linkedin', 'google_calendar': 'google'}
+FAMILY = {'leaddelta': 'linkedin', 'linkedin_catch_up': 'linkedin', 'linkedin_mail': 'linkedin', 'google_calendar': 'google'}
 LEGAL = frozenset('inc incorporated corp corporation co company ltd limited llc llp plc gmbh ag kg ug ohg mbh bv nv bvba vof cv sprl srl srls sa sas sasu sarl '
                   'spa snc sl slu lda ltda eireli ab as oy aps pty pte kk ооо зао оао ао ип'.split())
 LEGAL_ASIAN = re.compile('株式会社|有限会社|合同会社|股份有限公司|有限责任公司|有限公司|주식회사|유한회사')
@@ -34,7 +34,7 @@ def words(text):
     return re.findall(r'\w+', plain(text))
 
 
-def _company(value):
+def company_key(value):
     text = plain(value).strip()
     if re.fullmatch(r'[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}', text):
         text = text.split('.')[0]  # its site's name
@@ -59,7 +59,7 @@ def _key(field, value, code):
     if field == 'birthday':
         return value[-5:]
     if field == 'company':
-        return _company(value)
+        return company_key(value)
     if field in ('website', 'linkedin_url'):
         return _link(value)
     if field == 'email':
@@ -134,10 +134,11 @@ def groups(field, rows, code=None):
     return out
 
 
-def _day(row):
-    """The day its source changed it to this; '' where this is all the source ever said, or it only followed another's."""
+def changed_on(row):
+    """The day its source changed it to this; '' where this is all the source ever said, or it only followed another's. A
+    source can say itself that it is new (how: moved, machine/people/job_news.py)."""
     changed = str(row.get('changed_at') or '')[:10]
-    return changed if changed > str(row['first_at'])[:10] or changed and row['rank'] >= OWNER else ''
+    return changed if changed > str(row['first_at'])[:10] or changed and (row['rank'] >= OWNER or row.get('how') == 'moved') else ''
 
 
 def said_on(row):
@@ -194,10 +195,10 @@ def judge(field, rows, code=None, wrong=(), domains=()):
 
     narrow(lambda g: max((str(r['changed_at']) for r in g if r['how'] == 'picked' and r['rank'] == top), default=''), 'picked')
     if field != 'birthday' or top >= OWNER:  # a birthday doesn't change: a source that corrects it says no more than another
-        narrow(lambda g: max(_day(r) for r in g if r['rank'] == top), 'changed', 'history')
+        narrow(lambda g: max(changed_on(r) for r in g if r['rank'] == top), 'changed', 'history')
     if field == 'company':
-        labels = {_company(d) for d in domains}
-        narrow(lambda g: any(_company(r['value']).replace(' ', '') in labels for r in g), 'domain')
+        labels = {company_key(d) for d in domains}
+        narrow(lambda g: any(company_key(r['value']).replace(' ', '') in labels for r in g), 'domain')
     narrow(lambda g: len({FAMILY.get(r['source'], r['source']) for r in g}), 'sources')
     if field != 'birthday':
         narrow(_first, 'newest')
