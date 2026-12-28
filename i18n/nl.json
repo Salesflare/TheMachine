@@ -9979,6 +9979,10 @@
  "Use {} in the texts. Wait 0 sends right away.": "Gebruik {} in de teksten. Bij 0 wordt er meteen verstuurd.",
  "Used": "Gebruikt",
  "Used a team learning: {}": "Een inzicht van het team gebruikt: {}",
+ "Used by {} people on your team": {
+  "one": "Gebruikt door {} persoon in je team",
+  "other": "Gebruikt door {} mensen in je team"
+ },
  "Used the browser": "Gebruikte de browser",
  "Used the browser on {}": "Gebruikte de browser op {}",
  "Used up. New minutes on the 1st.": "Opgebruikt. Nieuwe minuten op de 1e.",
