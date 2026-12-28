@@ -66,7 +66,7 @@ Du wirst nicht gefragt, ob es um Arbeit oder Privates geht. Auf der Verbindungsk
 
 ## Stattdessen einen API-Token einfügen
 
-Wähle unter **Oder füge einen API-Token ein** die Option **Token holen**. Todoist öffnet **Einstellungen**, **Integrationen** und **Entwickler**. Kopiere deinen API-Token, füge ihn ein und wähle **Verbinden**. Auf deinem eigenen Computer fragt `assistant connect todoist` ebenfalls danach.
+Wähle unter **Oder füge ein API-Token ein** die Option **Token holen**. Todoist öffnet **Einstellungen**, **Integrationen** und **Entwickler**. Kopiere deinen API-Token, füge ihn ein und wähle **Verbinden**. Auf deinem eigenen Computer fragt `assistant connect todoist` ebenfalls danach.
 
 ## Verbindung entfernen
 

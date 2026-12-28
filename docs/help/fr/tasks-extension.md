@@ -11,7 +11,7 @@ translated: 5675de61e08da0d6
 
 Dans Todoist, Microsoft To Do et Google Tasks sur le Web, l’extension affiche le statut de votre Machine sur la ligne de la tâche, à côté de sa date, ainsi que dans les détails de la tâche ouverte :
 
-- Un statut comme **Brouillon prêt**, **Réponse attendue** ou **En attente de leur réponse**. Sélectionnez-le pour consulter le brouillon, le résultat ou la question sans quitter la liste.
+- Un statut comme **Brouillon prêt**, **Attend votre réponse** ou **En attente de leur réponse**. Sélectionnez-le pour consulter le brouillon, le résultat ou la question sans quitter la liste.
 - **Transmettre à The Machine** sur l’une de vos tâches personnelles qui n’est pas encore une tâche à faire. Votre Machine l’ajoute comme tâche et la prépare, comme une tâche avec une échéance.
 
 Lisez le brouillon jusqu’au bout, en faisant défiler la page si nécessaire, pour activer **Envoyer**. Sélectionnez **Faire** pour commencer le travail lorsque l’option est proposée. **Modifier** ouvre la tâche sur votre Machine, où vous pouvez répondre aux questions, modifier les brouillons et consulter les étapes qui nécessitent plus d’espace.

@@ -29,7 +29,7 @@ Si tienes GitHub conectado y usas Claude como IA en tu propio ordenador Linux, a
 
 Solo pueden cambiar archivos de páginas, como texto, estilos y plantillas, nunca paquetes, scripts ni ajustes. No se leen los archivos que contienen claves.
 
-**Código para** en la tarea muestra todas las líneas. **Integrar y empezar** crea una solicitud de cambios con ese código exacto y la integra cuando pasan las comprobaciones, según lo permita tu repositorio. Si hace falta una revisión, espera a que se complete. Si tu repositorio usa una cola de integración, tienes que integrar tú la solicitud de cambios. Si falla una comprobación, no se integra nada y una tarea explica el motivo.
+**Código para** en la tarea muestra todas las líneas. **Fusionar y empezar** crea una solicitud de cambios con ese código exacto y la integra cuando pasan las comprobaciones, según lo permita tu repositorio. Si hace falta una revisión, espera a que se complete. Si tu repositorio usa una cola de integración, tienes que integrar tú la solicitud de cambios. Si falla una comprobación, no se integra nada y una tarea explica el motivo.
 
 El código se aplica sobre la versión más reciente de tu sitio web. Si entretanto se modifica, se cambia de nombre o se elimina uno de los mismos archivos, no se integra nada y se prepara una nueva propuesta. En el caso poco frecuente de que eso ocurra justo en el momento de la integración, una tarea te lo indica y no se mide nada.
 

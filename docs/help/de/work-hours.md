@@ -11,7 +11,7 @@ Wähle aus, wann dich deine Machine erreichen darf. Unter **Einstellungen**, **B
 
 - **Arbeitstage**: Arbeitsaufgaben und zurückgestellte Arbeit warten bis zu einem Arbeitstag.
 - **Nachrichten ab** und **Bis**: Außerhalb dieser Zeiten erreicht dich nichts: keine Benachrichtigung, keine Telegram-Nachricht und keine E-Mail.
-- **Zurückgestelltes kommt um**: wann Zurückgestelltes nach einem Tag oder länger wiederkommt. Die morgendliche Zusammenfassung erscheint mindestens 5 Minuten später, damit es darin enthalten ist.
+- **Zurückgestelltes kommt zurück um**: wann Zurückgestelltes nach einem Tag oder länger wiederkommt. Die morgendliche Zusammenfassung erscheint mindestens 5 Minuten später, damit es darin enthalten ist.
 - **Morgendliche Zusammenfassung**: wann die morgendliche Zusammenfassung erscheint. Wenn du die Zeit für Zurückgestelltes nach hinten verschiebst, verschiebt sie sich ebenfalls.
 - **Abendliche Zusammenfassung**: wann die abendliche Zusammenfassung erscheint. Sie ist zunächst auf 15 Minuten vor **Bis** eingestellt und verschiebt sich mit dieser Einstellung, bis du selbst eine Uhrzeit auswählst.
 - **Zeitzone**: deine Zeitzone für alle oben genannten Einstellungen.

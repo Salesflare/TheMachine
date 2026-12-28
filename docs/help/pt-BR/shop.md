@@ -26,4 +26,4 @@ A Shop só vê os termos do produto. A Machine não inclui nomes, endereços, n�
 
 ## Entrar na Shop
 
-A busca funciona sem você entrar. Se **Entrar na loja** estiver disponível e conectada, a finalização da compra abre com sua sessão da Shop. Você escolhe o endereço de entrega e aprova qualquer pagamento com Shop Pay na finalização da compra.
+A busca funciona sem você entrar. Se **Entrar com o Shop** estiver disponível e conectada, a finalização da compra abre com sua sessão da Shop. Você escolhe o endereço de entrega e aprova qualquer pagamento com Shop Pay na finalização da compra.

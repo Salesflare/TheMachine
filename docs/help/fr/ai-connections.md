@@ -176,7 +176,7 @@ Dans les deux cas, c’est votre Machine qui décide. Seule une IA que vous avez
 
 Une connexion ne voit que son domaine. Travail comprend les tâches et les promesses de vos comptes professionnels, les personnes et les entreprises liées au travail, les projets et le brief d’équipe de votre Fleet Travail. Personnel comprend le reste. Le contenu des messages reste sur votre Machine, sauf si vous activez **Messages**. Sans cette option, une IA ne voit les sources d’une tâche que par leur expéditeur, leur objet et leur date.
 
-Une tâche dont le **Domaine** indique encore **Pas encore défini** n’est visible que par une connexion qui a accès aux deux domaines, jusqu’à ce qu’elle soit attribuée.
+Une tâche dont l’**Espace** indique encore **Pas encore défini** n’est visible que par une connexion qui a accès aux deux domaines, jusqu’à ce qu’elle soit attribuée.
 
 Les informations des collègues dans le Graph d’équipe ne sont jamais transmises à une IA externe.
 
@@ -230,7 +230,7 @@ Si une recherche attend des résultats par sens ou si l’IA a demandé plusieur
 
 Quand vous vous connectez à nouveau à la même IA, la nouvelle autorisation remplace l’ancienne. Si cette IA était déjà connectée ailleurs, elle le reste avec les nouveaux accès, sauf si l’ancienne connexion était désactivée, arrivée à expiration ou moins permissive. Dans ce cas, cette connexion prend fin. Une IA que vous utilisez reste connectée jusqu’à la date d’expiration. Si vous ne l’utilisez pas pendant 90 jours, vous devrez vous reconnecter.
 
-L’outil d’importation des chats de programmation du plugin Claude se connecte depuis sa propre page, où il vous demande seulement de choisir une durée. Il ne peut rien lire. Appuyez ensuite sur **Modifier** et activez **Importer des conversations de programmation** : vos chats Claude Code et Codex enregistrés sur cet ordinateur sont importés sous forme de notes visibles par vous seul. Ils vous aident à retrouver des informations, mais ne créent ni ne ferment jamais de tâche et ne sont pas considérés comme des promesses.
+L’outil d’importation des chats de programmation du plugin Claude se connecte depuis sa propre page, où il vous demande seulement de choisir une durée. Il ne peut rien lire. Appuyez ensuite sur **Modifier** et activez **Importer des chats de programmation** : vos chats Claude Code et Codex enregistrés sur cet ordinateur sont importés sous forme de notes visibles par vous seul. Ils vous aident à retrouver des informations, mais ne créent ni ne ferment jamais de tâche et ne sont pas considérés comme des promesses.
 
 Si les chats Claude Code ou Codex sont désactivés dans The Machine, ou si vous y avez effacé un chat, cet ordinateur ne les enverra pas.
 

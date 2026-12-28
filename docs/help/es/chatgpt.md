@@ -15,7 +15,7 @@ Inicia sesión con ChatGPT para que tu Machine lea y redacte con ChatGPT, usando
 
 En una Machine alojada, pulsa **Iniciar sesión con ChatGPT** en la página de configuración.
 
-¿Has cerrado sesión? Pulsa **Volver a iniciar sesión** en la parte superior de Tareas o en el correo o mensaje de Telegram correspondiente. Todo ocurre en una sola ventana: pulsa **Copiar el código y abrir OpenAI**, pega el código allí y vuelve. Tu Machine hará una pregunta breve a ChatGPT y te dirá si funciona. Si el código caduca, pulsa **Obtener un código nuevo**. La sesión anterior seguirá activa hasta que se apruebe la nueva.
+¿Has cerrado sesión? Pulsa **Volver a iniciar sesión** en la parte superior de Tareas o en el correo o mensaje de Telegram correspondiente. Todo ocurre en una sola ventana: pulsa **Copiar el código y abrir OpenAI**, pega el código allí y vuelve. Tu Machine hará una pregunta breve a ChatGPT y te dirá si funciona. Si el código caduca, pulsa **Pedir un código nuevo**. La sesión anterior seguirá activa hasta que se apruebe la nueva.
 
 ¿Una tarjeta en la parte superior de Tareas te pide que pulses **Iniciar sesión con ChatGPT**? Este método no usa códigos. En la app de The Machine, confirma en la página de ChatGPT y vuelve. En un navegador, esa página termina en otra que no se abre: copia su dirección, vuelve y pulsa **Pega la dirección**. Necesitas un plan de pago.
 

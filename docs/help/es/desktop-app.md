@@ -17,7 +17,7 @@ Cada enlace siempre tiene la versión más reciente:
 - Mac con macOS 14 o posterior: [Mac App Store](https://apps.apple.com/app/id6829875215). Para macOS 13, o si no tienes acceso a la tienda: [the-machine-desktop-mac.zip](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-mac.zip)
 - Linux, 64 bits: [AppImage](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-x86_64.AppImage), el archivo [.deb](https://github.com/Salesflare/TheMachine/releases/latest/download/the-machine-desktop-amd64.deb) para Ubuntu y Debian, o el [PKGBUILD](https://github.com/Salesflare/TheMachine/releases/latest/download/PKGBUILD) para Arch y Omarchy
 
-También puedes descargarlas desde tu panel. En un ordenador, **Ajustes**, **Apps** muestra las tres, y en el tuyo aparece **Este equipo**; la opción de Mac abre la Mac App Store. La tarea **Saca más partido a The Machine** incluye **Descarga la app de escritorio**, que descarga la versión para tu ordenador o abre los pasos para Linux que encontrarás más abajo. La tarea desaparece cuando la app inicia sesión en tu Machine. No aparece en un móvil ni dentro de la app de escritorio.
+También puedes descargarlas desde tu panel. En un ordenador, **Ajustes**, **Apps** muestra las tres, y en el tuyo aparece **Este ordenador**; la opción de Mac abre la Mac App Store. La tarea **Saca más partido a The Machine** incluye **Descarga la app de escritorio**, que descarga la versión para tu ordenador o abre los pasos para Linux que encontrarás más abajo. La tarea desaparece cuando la app inicia sesión en tu Machine. No aparece en un móvil ni dentro de la app de escritorio.
 
 ## Windows
 

@@ -36,7 +36,7 @@ También recuerda cómo se hace: los pasos que preparó y lo que corregiste, par
 
 ## Cambiar o detener la repetición
 
-En su chat también puedes indicarle una fecha final: «hasta el día 15». Toca la línea «Se repite» de la tarea para elegir otra frecuencia, **Saltar esta** (se cierra esta tarea y la siguiente aparece en su fecha) o **Dejar de repetir**. También puedes decir «deja de repetir» en su chat. Si detienes la repetición, la tarea abierta se mantiene; solo dejan de aparecer las siguientes.
+En su chat también puedes indicarle una fecha final: «hasta el día 15». Toca la línea «Se repite» de la tarea para elegir otra frecuencia, **Omitir esta** (se cierra esta tarea y la siguiente aparece en su fecha) o **Dejar de repetir**. También puedes decir «deja de repetir» en su chat. Si detienes la repetición, la tarea abierta se mantiene; solo dejan de aparecer las siguientes.
 
 ## Sugerencias
 

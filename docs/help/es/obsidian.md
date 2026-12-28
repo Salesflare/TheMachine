@@ -47,7 +47,7 @@ No se puede cambiar una nota de más de 40.000 caracteres de esta forma.
 
 ## Cómo conectarlo
 
-En **Conexiones**, selecciona **+ Añadir** y luego **Obsidian**. La página muestra todas las opciones: **Obsidian Sync**, la **Aplicación de escritorio** y, en una Machine que gestionas tú, **Una carpeta en este ordenador**. Cada bóveda tiene su propia conexión.
+En **Conexiones**, selecciona **+ Añadir** y luego **Obsidian**. La página muestra todas las opciones: **Obsidian Sync**, la **App de escritorio** y, en una Machine que gestionas tú, **Una carpeta en este ordenador**. Cada bóveda tiene su propia conexión.
 
 ### La aplicación de escritorio
 

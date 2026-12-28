@@ -39,7 +39,7 @@ Se uma fonte já estiver conectada, isso aparece na lista junto com a conta. Esc
 
 Preencha as informações necessárias, como uma chave ou um endereço, escolha **Trabalho** e a empresa correspondente ou **Pessoal** e toque em **Conectar**. Para sites como LinkedIn ou X, o login abre no navegador da sua Machine e o processo continua automaticamente depois que você entra. GitHub, WhatsApp e Codex mostram um código para inserir. Os chats do Telegram e do Signal mostram um código QR para escanear.
 
-Se o login do LinkedIn travar, escolha **Use o navegador da sua Machine** para continuar de onde parou.
+Se o login do LinkedIn travar, escolha **Usar o navegador da sua Machine** para continuar de onde parou.
 
 **Cancelar** interrompe a adição. Saiu antes de terminar? Abra **Conexões** novamente, em qualquer dispositivo, para retomar na mesma etapa. Depois de conectar, sua Machine começa a ler a fonte na hora e mostra o andamento da primeira sincronização.
 
@@ -73,7 +73,7 @@ Uma fonte pode trazer informações (que viram tarefas), executar ações para s
 - Google Calendar: **Ler eventos** e **Adicionar e alterar eventos com sua aprovação**.
 - Chats: **Enviar mensagens que você aprovar**. Intercom: **Enviar respostas que você aprovar**.
 - Docs e Notion: **Ler comentários e compartilhamentos** (Notion: **Ler páginas e comentários**) e **Abrir documentos e fazer edições com sua aprovação** (Notion: **Abrir páginas e fazer edições com sua aprovação**).
-- Linear: **Ler problemas** e **Adicionar e atualizar problemas com sua aprovação**.
+- Linear: **Ler issues** e **Adicionar e atualizar issues com sua aprovação**.
 - Todoist, TickTick, Microsoft To Do e Google Tasks: **Adicionar e concluir tarefas**.
 - Obsidian: **Editar notas com sua aprovação**.
 

@@ -26,4 +26,4 @@ Tienda solo ve las palabras relacionadas con el producto. The Machine omite nomb
 
 ## Inicia sesión en Tienda
 
-Puedes buscar sin iniciar sesión. Si **Inicia sesión en Tienda** está disponible y conectado, el proceso de compra se abre con tu sesión de Tienda. Tú eliges la dirección de entrega y das el visto bueno a cualquier pago con Shop Pay durante el proceso.
+Puedes buscar sin iniciar sesión. Si **Iniciar sesión con Shop** está disponible y conectado, el proceso de compra se abre con tu sesión de Tienda. Tú eliges la dirección de entrega y das el visto bueno a cualquier pago con Shop Pay durante el proceso.

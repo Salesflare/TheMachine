@@ -16,7 +16,7 @@ Tocca **Scegli** su un prodotto per aprire la pagina di pagamento. Controlla il 
 
 ## Acquista di nuovo
 
-Su un’attività di [Riordini](routines.md#templates), tocca **Completa l’acquisto in negozio**. La Machine cerca lo stesso prodotto e le stesse opzioni nello stesso negozio. Se il prezzo attuale è simile a quello che hai pagato l’ultima volta, apre la pagina di pagamento del negozio con la stessa quantità. Non serve accedere a Shop.
+Su un’attività di [Riordini](routines.md#templates), tocca **Paga sul sito**. La Machine cerca lo stesso prodotto e le stesse opzioni nello stesso negozio. Se il prezzo attuale è simile a quello che hai pagato l’ultima volta, apre la pagina di pagamento del negozio con la stessa quantità. Non serve accedere a Shop.
 
 Il negozio mostra il prezzo finale, la consegna e le opzioni di pagamento. Controlla i dettagli e paga lì. La Machine non invia il pagamento e non vede i dati della tua carta.
 

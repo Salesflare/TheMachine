@@ -25,7 +25,7 @@ Voor de meeste mislukte updates hoef je niets te doen: de volgende nacht wordt h
 
 Als The Machine een update uitvoert en een van zijn eigen fixes niet meer bij de nieuwe versie past, zet de update die fix opzij en gaat verder. Zo blijft je Machine nooit op een oude versie staan. De to-do **Doe een fix opnieuw die de update opzij zette** vermeldt om welke fix het gaat.
 
-Met **Opnieuw doen** maakt je Machine de fix opnieuw voor de nieuwe versie, zoals bij elke eigen fix: je ziet de wijziging en tikt op **Fix samenvoegen**. Zodra de fix is samengevoegd, wordt de oude versie verwijderd. Je kunt de to-do ook sluiten.
+Met **Opnieuw doen** maakt je Machine de fix opnieuw voor de nieuwe versie, zoals bij elke eigen fix: je ziet de wijziging en tikt op **Fix mergen**. Zodra de fix is samengevoegd, wordt de oude versie verwijderd. Je kunt de to-do ook sluiten.
 
 ## Je eigen bestanden die een update heeft bewaard
 

@@ -72,8 +72,8 @@ Una fonte può acquisire contenuti (che diventano attività), svolgere azioni pe
 - Email: **Leggere le email** e **Inviare email previa approvazione**.
 - Google Calendar: **Leggere gli eventi** e **Aggiungere e modificare eventi previa approvazione**.
 - Chat: **Inviare messaggi previa approvazione**. Intercom: **Inviare risposte previa approvazione**.
-- Documenti e Notion: **Leggere commenti e condivisioni** (Notion: **Leggi pagine e commenti**) e **Aprire documenti e apportare modifiche previa approvazione** (Notion: **Aprire pagine e apportare modifiche previa approvazione**).
-- Linear: **Leggere le segnalazioni** e **Aggiungere e aggiornare segnalazioni previa approvazione**.
+- Documenti e Notion: **Leggere commenti e condivisioni** (Notion: **Leggere pagine e commenti**) e **Aprire documenti e apportare modifiche previa approvazione** (Notion: **Aprire pagine e apportare modifiche previa approvazione**).
+- Linear: **Leggere i ticket** e **Aggiungere e aggiornare ticket previa approvazione**.
 - Todoist, TickTick, Microsoft To Do e Google Tasks: **Aggiungere e chiudere compiti**.
 - Obsidian: **Modificare note previa approvazione**.
 

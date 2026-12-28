@@ -17,11 +17,11 @@ Cada linha leva à tarefa correspondente em **Para você**, mesmo que a notifica
 Os e-mails do Salesflare aparecem com o nome do cliente, e o assunto é exibido como no Gmail. Uma conversa interna mostra o nome da outra pessoa. Se o e-mail mais recente gerou uma tarefa marcada como feita ou como não necessária, a linha ainda leva até ela com esse rótulo. Outras fontes não mostram tarefas encerradas.
 
 - **Caixa de entrada** mostra todas as conversas em aberto, começando pelas mais recentes.
-- **Tarefa** mostra conversas em aberto com uma tarefa ou promessa que você precisa cumprir.
+- **A fazer** mostra conversas em aberto com uma tarefa ou promessa que você precisa cumprir.
 - **Aguardando** mostra conversas em aberto em que alguém precisa responder ou dar o próximo passo.
 - **Adiada**, **Feito** e **Todos** ficam no botão **⋯** no fim da linha. Depois que você escolhe uma opção, o botão mostra o nome dela. Em telas estreitas, **Aguardando** também pode aparecer ali. A lista **Adiada** mostra, abaixo da prévia, quando cada conversa vai voltar, começando pela que volta primeiro.
 
-**Tarefa** e **Aguardando** se baseiam no que ainda falta, independentemente de quem escreveu por último. O seletor de canal filtra qualquer visualização. **Todos** inclui conversas em aberto, adiadas e concluídas.
+**A fazer** e **Aguardando** se baseiam no que ainda falta, independentemente de quem escreveu por último. O seletor de canal filtra qualquer visualização. **Todos** inclui conversas em aberto, adiadas e concluídas.
 
 A opção **Trabalho** ou **Pessoal** na barra lateral também filtra a Caixa de entrada. Quando uma delas está ativada, aparece uma linha acima das conversas, como **Só trabalho**. Toque em **Mostrar todas** para voltar a ver todas as conversas.
 
@@ -43,7 +43,7 @@ No computador, passe o cursor sobre uma linha ou selecione-a com o teclado e esc
 
 Marcar uma conversa como feita ou adiá-la também faz o mesmo com as [tarefas](cards.md) em aberto vinculadas a ela. Concluir a última tarefa vinculada também marca uma conversa de e-mail como feita. Um chat, como os do WhatsApp, Signal, Telegram ou Slack, continua na Caixa de entrada até você marcá-lo como feito.
 
-Adiar uma tarefa adia apenas a tarefa, não importa onde você faça isso: em Tarefas, no Telegram, no app de tarefas ou em um chat. A conversa continua no lugar determinado pelas mensagens, com uma linha como "Tarefa adiada até seg. às 09:00 · Enviar a apresentação". Uma tarefa adiada não conta para **Tarefa** nem para **Aguardando** até voltar.
+Adiar uma tarefa adia apenas a tarefa, não importa onde você faça isso: em Tarefas, no Telegram, no app de tarefas ou em um chat. A conversa continua no lugar determinado pelas mensagens, com uma linha como "Tarefa adiada até seg. às 09:00 · Enviar a apresentação". Uma tarefa adiada não conta para **A fazer** nem para **Aguardando** até voltar.
 
 Quando o adiamento de uma conversa termina, ela volta perto do topo da Caixa de entrada. A posição depende do horário em que voltou, que também é exibido. Até você abrir a conversa, ela aparece como nova, com uma linha informando quando você a adiou, como "Adiada há 3 dias".
 

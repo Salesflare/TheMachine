@@ -75,11 +75,11 @@ Une source peut recevoir des éléments, qui deviennent des tâches, effectuer d
 - Documents et Notion : **Lire les commentaires et les partages** (Notion : **Lire les pages et les commentaires**) et **Ouvrir des documents et apporter les modifications que vous approuvez** (Notion : **Ouvrir des pages et apporter les modifications que vous approuvez**).
 - Linear : **Lire les tickets** et **Ajouter et mettre à jour les tickets après votre approbation**.
 - Todoist, TickTick, Microsoft To Do et Google Tasks : **Ajouter et clôturer des tâches**.
-- Obsidian : **Modifier les notes après votre approbation**.
+- Obsidian : **Modifier les notes que vous approuvez**.
 
 Le premier interrupteur reste activé. Pour désactiver les deux autorisations, déconnectez la source. Les chats, les applications de tâches et Obsidian ne proposent que le deuxième interrupteur : les éléments qu’ils reçoivent sont toujours importés.
 
-Si le premier interrupteur est désactivé, la source n’est pas synchronisée. Si le deuxième est désactivé, votre Machine ne lit, ne rédige ni ne modifie rien avec cette source. Pour Obsidian, **Modifier les notes après votre approbation** est désactivé jusqu’à ce que vous l’activiez.
+Si le premier interrupteur est désactivé, la source n’est pas synchronisée. Si le deuxième est désactivé, votre Machine ne lit, ne rédige ni ne modifie rien avec cette source. Pour Obsidian, **Modifier les notes que vous approuvez** est désactivé jusqu’à ce que vous l’activiez.
 
 ## En supprimer une
 
@@ -101,7 +101,7 @@ Les **Connexions aux sites** répertorient chaque site une seule fois, avec ses 
 
 - **LastPass**, **Bitwarden** ou **Gestionnaire de mots de passe de Google** : la page d’exportation s’ouvre dans le navigateur de votre Machine, directement dans la boîte de dialogue, comme pour l’action Faire d’une tâche. Connectez-vous, et votre Machine poursuit jusqu’à l’exportation. Une ligne vous indique ce qu’il vous reste à faire, comme saisir votre mot de passe principal. LastPass vous envoie un lien par e-mail pour confirmer l’exportation : votre Machine lance l’opération une fois, puis ouvre le lien elle-même si l’e-mail arrive dans une boîte connectée dans les 10 minutes. Sinon, elle vous demande de confirmer et de relancer l’exportation. Sur téléphone, l’affichage zoome sur le champ de saisie. Si la page ne ressemble pas à ce qui était prévu, les étapes à suivre manuellement s’affichent à la place. Votre Machine récupère le fichier, le lit une fois, puis le supprime.
 - **1Password** : exportez un fichier CSV depuis l’application 1Password sur un ordinateur, puis sélectionnez ce fichier. Si `op` de 1Password est connecté à votre Machine, elle importe les données depuis là (c’est aussi le cas de `lpass` de LastPass).
-- **Depuis un fichier d’exportation** : un fichier CSV exporté depuis 1Password, LastPass, Bitwarden ou Chrome. Supprimez-le une fois l’importation terminée.
+- **Depuis un fichier d’export** : un fichier CSV exporté depuis 1Password, LastPass, Bitwarden ou Chrome. Supprimez-le une fois l’importation terminée.
 
 Cochez ensuite les identifiants à conserver. Votre Machine ne se connecte jamais à votre gestionnaire de mots de passe à votre place, ne saisit ni ne lit jamais son mot de passe principal et ne montre jamais la page à l’assistante : vous saisissez vous-même le mot de passe sur la page.
 

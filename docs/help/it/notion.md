@@ -26,7 +26,7 @@ Quando un’attività richiama qualcosa che potresti aver annotato, come una dec
 
 La prima sincronizzazione include gli ultimi 7 giorni. In seguito, le pagine più vecchie vengono aggiunte gradualmente come [cronologia](history.md), fino a circa un anno prima per impostazione predefinita, così la tua Machine può trovarle in base al significato. Non diventano mai attività. Le persone vengono associate al tuo [Graph](graph.md) tramite il loro indirizzo email. Se Notion non lo condivide, vengono associate solo se il loro nome completo corrisponde esattamente a quello di una sola persona nel tuo Graph.
 
-Per usare Notion solo per svolgere attività, disattiva **Leggi pagine e commenti** in **Dettagli**.
+Per usare Notion solo per svolgere attività, disattiva **Leggere pagine e commenti** in **Dettagli**.
 
 ## Cosa può fare
 

@@ -17,11 +17,11 @@ Ogni riga rimanda alla relativa attività in **Per te**, anche se la notifica è
 Le email di Salesflare sono elencate sotto il nome del cliente e l’oggetto viene mostrato come per Gmail. Nelle conversazioni interne compare il nome dell’altra persona. Se l’ultima email ha generato un’attività segnata come completata o non necessaria, la relativa riga rimanda comunque all’attività con la sua etichetta. Le altre fonti non mostrano le attività chiuse.
 
 - **Posta in arrivo** mostra tutte le conversazioni aperte, dalla più recente alla meno recente.
-- **Attività** mostra le conversazioni aperte con un’attività o una promessa che devi portare a termine.
+- **Da fare** mostra le conversazioni aperte con un’attività o una promessa che devi portare a termine.
 - **In attesa** mostra le conversazioni aperte in cui qualcuno deve ancora risponderti o fare il passo successivo.
 - **Posticipata**, **Fatto** e **Tutti** si trovano dietro il pulsante **⋯** alla fine della riga. Dopo averne selezionata una, il pulsante ne mostra il nome. Sugli schermi più stretti, anche **In attesa** può spostarsi lì. L’elenco **Posticipata** mostra sotto l’anteprima quando tornerà ogni conversazione, dalla più vicina alla più lontana.
 
-**Attività** e **In attesa** si basano su ciò che resta da fare, indipendentemente da chi ha scritto per ultimo. Il selettore del canale restringe qualsiasi vista. **Tutti** include le conversazioni aperte, posticipate e completate.
+**Da fare** e **In attesa** si basano su ciò che resta da fare, indipendentemente da chi ha scritto per ultimo. Il selettore del canale restringe qualsiasi vista. **Tutti** include le conversazioni aperte, posticipate e completate.
 
 Anche l’opzione **Lavoro** o **Personale** nella barra laterale restringe Posta in arrivo. Quando una delle due è attiva, sopra le conversazioni compare una riga, per esempio **Solo lavoro**. Tocca **Mostra tutto** per rivedere tutte le conversazioni.
 
@@ -43,7 +43,7 @@ Sul computer, passa il puntatore su una riga o selezionala con il tasto Tab, poi
 
 Segnare una conversazione come completata o posticiparla fa lo stesso con le [attività](cards.md) aperte collegate. Quando completi l’ultima attività collegata, anche una conversazione email viene segnata come completata. Una chat, per esempio su WhatsApp, Signal, Telegram o Slack, resta in Posta in arrivo finché non segni come completata la chat stessa.
 
-Posticipare un’attività posticipa solo l’attività, ovunque tu lo faccia: Attività, Telegram, la tua app per le attività o una chat. La conversazione resta nella stessa posizione in base ai suoi messaggi, con una riga come «Attività posticipata fino a lun 09:00 · Invia le slide». Un’attività posticipata non viene conteggiata in **Attività** o **In attesa** finché non torna disponibile.
+Posticipare un’attività posticipa solo l’attività, ovunque tu lo faccia: Attività, Telegram, la tua app per le attività o una chat. La conversazione resta nella stessa posizione in base ai suoi messaggi, con una riga come «Attività posticipata fino a lun 09:00 · Invia le slide». Un’attività posticipata non viene conteggiata in **Da fare** o **In attesa** finché non torna disponibile.
 
 Quando termina il posticipo di una conversazione, questa torna vicino all’inizio di Posta in arrivo. La posizione dipende dall’ora in cui è tornata e quell’ora viene mostrata. Finché non la apri, risalta come nuova e mostra una riga con l’ora in cui l’hai posticipata, per esempio «Posticipata 3 giorni fa».
 

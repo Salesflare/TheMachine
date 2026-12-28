@@ -80,7 +80,7 @@ En **Ajustes**, **General**, en **Entrada de voz**, elige una **Voz** y toca rep
 
 ## Un registro en el chat
 
-Todo lo que se dice aparece en el chat de la tarea, debajo de una línea **Habló en vivo**, para que puedas volver a leerlo más tarde.
+Todo lo que se dice aparece en el chat de la tarea, debajo de una línea **Conversación en directo**, para que puedas volver a leerlo más tarde.
 
 ## Qué necesitas
 

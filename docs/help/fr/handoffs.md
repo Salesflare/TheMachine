@@ -9,7 +9,7 @@ translated: 4777207349051060
 ---
 ## Transférer une tâche
 
-1. Sur la tâche, ouvrez **…**, puis **Transférer…**, et choisissez **Un coéquipier**.
+1. Sur la tâche, ouvrez **…**, puis **Transférer…**, et choisissez **Un collègue**.
 2. Choisissez la personne, vérifiez les éléments inclus (× permet d’exclure une partie), puis ajoutez une note. Rien provenant d’un compte Personnel ou d’une autre entreprise n’est transmis.
 3. Envoyez la tâche. Sa Machine la lui présente comme une tâche.
 

@@ -15,7 +15,7 @@ Abre **Ajustes** con el engranaje de la parte superior. Estas son sus pestañas:
 - **Actividad**: todo lo que The Machine ha hecho por ti, empezando por lo más reciente. Consulta [Actividad](activity.md).
 - **Notificaciones**: qué recibes y dónde, y tu horario laboral. Consulta [Notificaciones](notifications.md) y [Horario laboral](work-hours.md).
 - **Redacción**: firmas y tu forma de escribir. Consulta [Redacción](writing.md).
-- **Apps**: las apps de The Machine para tu móvil y ordenador, y después Claude, ChatGPT y otras IA que hayas conectado, y lo que puede hacer cada una. En un ordenador, muestra la app de escritorio para Windows, Mac y Linux, con **Descargar** para Windows y Linux y **Mac App Store** para Mac. También indica cuál es la de **Este equipo**. Consulta [La app móvil](mobile-app.md), [La app de escritorio](desktop-app.md) y [Conecta otras IA](ai-connections.md).
+- **Apps**: las apps de The Machine para tu móvil y ordenador, y después Claude, ChatGPT y otras IA que hayas conectado, y lo que puede hacer cada una. En un ordenador, muestra la app de escritorio para Windows, Mac y Linux, con **Descargar** para Windows y Linux y **Mac App Store** para Mac. También indica cuál es la de **Este ordenador**. Consulta [La app móvil](mobile-app.md), [La app de escritorio](desktop-app.md) y [Conecta otras IA](ai-connections.md).
 - **Modelo**: la IA que lee y redacta por ti, y sus límites. Consulta [Modelo](model.md). También encontrarás **Codex y Claude Code**: consulta [Pasa tareas a Claude Code o Codex](hand-to-agent.md). Y, más abajo, **Búsqueda por significado**.
 
 Las pestañas sin contenido no se muestran.

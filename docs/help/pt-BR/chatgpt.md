@@ -29,7 +29,7 @@ Na primeira vez:
 
 Ainda esperando depois de cerca de um minuto? Confira a opção de novo nas [configurações de segurança do ChatGPT](https://chatgpt.com/settings/security). Se o código expirar, clique em **Novo código**.
 
-Se a página mostrar **Use a IA incluída**, clique nessa opção para começar sem entrar em uma conta. A IA incluída funciona com o Microsoft Azure OpenAI. As solicitações também podem ser processadas fora da UE. O código continua disponível em **Conectar o ChatGPT também**: aprove o acesso para o ChatGPT assumir. Se o código expirar, a IA incluída continuará funcionando, e você poderá pedir um novo código.
+Se a página mostrar **Usar a IA incluída**, clique nessa opção para começar sem entrar em uma conta. A IA incluída funciona com o Microsoft Azure OpenAI. As solicitações também podem ser processadas fora da UE. O código continua disponível em **Conectar o ChatGPT também**: aprove o acesso para o ChatGPT assumir. Se o código expirar, a IA incluída continuará funcionando, e você poderá pedir um novo código.
 
 No seu próprio computador, clique em **Continuar com o ChatGPT** em **Configurações**, **Modelo**. Se sua Machine funcionar com o OpenClaw, execute `openclaw models auth login` em um terminal.
 
@@ -43,7 +43,7 @@ Um proprietário ou administrador do workspace pode ativar essa opção no ChatG
 2. Encontre “Codex Local” (em alguns workspaces, “Codex and Work Local”).
 3. Ative “Permitir que os membros usem o Codex localmente” (ou “Permitir que os membros usem o Codex e o Work localmente”) e “Ativar autenticação com código do dispositivo para a CLI do Codex”.
 
-Depois, digite o código ou clique em **Novo código** se ele tiver expirado. Não é administrador? Envie estas etapas para a pessoa responsável. Enquanto isso, **Use a IA incluída** permite começar sem entrar em uma conta, se essa opção aparecer na página de configuração.
+Depois, digite o código ou clique em **Novo código** se ele tiver expirado. Não é administrador? Envie estas etapas para a pessoa responsável. Enquanto isso, **Usar a IA incluída** permite começar sem entrar em uma conta, se essa opção aparecer na página de configuração.
 
 ## Limites de uso
 

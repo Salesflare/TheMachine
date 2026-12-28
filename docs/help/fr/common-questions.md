@@ -41,9 +41,9 @@ Vous seul·e. Votre Machine vous appartient et nos outils d’assistance ne peuv
 
 Partagez-la avec un collègue ou un coéquipier : dans la tâche, ouvrez **…**, puis **Transférer…**. Il faut un [Fleet](fleet.md), et une tâche professionnelle ne peut être envoyée qu’à votre Fleet Travail.
 
-- **Un coéquipier** : vous lui transmettez la tâche, qui lui appartient dès qu’il l’accepte. Il ne voit que cette tâche. Consultez [Transferts](handoffs.md).
+- **Un collègue** : vous lui transmettez la tâche, qui lui appartient dès qu’il l’accepte. Il ne voit que cette tâche. Consultez [Transferts](handoffs.md).
 - **Demander une relecture** : la personne consulte la tâche et modifie le brouillon, qui reste le vôtre. Les membres de votre Fleet Famille peuvent relire les tâches personnelles. Consultez [Demander une relecture](ask-to-review.md).
-- **Un coéquipier**, puis **Par e-mail** : pour une personne qui n’utilise pas The Machine. Vous pouvez lui donner accès à une page où répondre. Consultez [Pages de tâche](task-pages.md).
+- **Un collègue**, puis **Par e-mail** : pour une personne qui n’utilise pas The Machine. Vous pouvez lui donner accès à une page où répondre. Consultez [Pages de tâche](task-pages.md).
 
 Pour demander à votre Fleet Famille de faire quelque chose, utilisez son volet dans l’onglet **Fleet**.
 

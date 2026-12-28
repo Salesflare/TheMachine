@@ -27,7 +27,7 @@ A conexão é somente para leitura: ela nunca adiciona, move ou remove reuniões
 
 O servidor é detectado automaticamente no Fastmail, Yahoo, Zoho e em servidores que anunciam o próprio endereço. Se o seu não for encontrado, abra **Configurações do servidor** e informe o endereço CalDAV, como `nextcloud.example.com/remote.php/dav`. A opção **Só este calendário** lê apenas o calendário com o nome informado.
 
-Para calendários do Google ou da Microsoft, escolha **Google Calendar** ou **Outlook Calendar**.
+Para calendários do Google ou da Microsoft, escolha **Google Agenda** ou **Outlook Calendar**.
 
 ## Quando parar de funcionar
 

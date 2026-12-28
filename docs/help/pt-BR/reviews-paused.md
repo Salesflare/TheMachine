@@ -19,7 +19,7 @@ Se a primeira análise não encontrar nada para você, ela informa o que foi lid
 
 ## As verificações estão desativadas
 
-No topo da seção Tarefas, aparece "As verificações estão desativadas, então nenhuma tarefa nova vai aparecer por enquanto." Em uma Machine hospedada, toque em **Ligar as verificações**. No seu computador, execute `./install.sh --activate`.
+No topo da seção Tarefas, aparece "As verificações estão desativadas, então nenhuma tarefa nova vai aparecer por enquanto." Em uma Machine hospedada, toque em **Ativar as verificações**. No seu computador, execute `./install.sh --activate`.
 
 ## Limite do seu modelo
 

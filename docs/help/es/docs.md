@@ -129,7 +129,7 @@ En tu ordenador, tu Machine puede crear un documento de Google Docs en una cuent
 Si esa cuenta ya puede leer tu Drive, tu Machine también puede leer tus Google Docs:
 
 1. Abre **Conexiones** y luego **Documentos y archivos**.
-2. En Google Docs, pulsa **Lee mis Google Docs** en la cuenta que quieras.
+2. En Google Docs, pulsa **Leer mis Google Docs** en la cuenta que quieras.
 
 No hace falta volver a iniciar sesión y no se solicita ningún permiso nuevo a Google. Si no aparece el botón, esa cuenta no puede leer tu Drive.
 

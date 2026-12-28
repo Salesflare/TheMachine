@@ -47,7 +47,7 @@ Não é possível alterar notas com mais de 40.000 caracteres dessa forma.
 
 ## Conectar
 
-Em **Conexões**, selecione **+ Adicionar** e depois **Obsidian**. A página mostra todas as formas de conectar: **Obsidian Sync**, **Aplicativo para desktop** e, em uma Machine que você executa por conta própria, **Uma pasta neste computador**. Cada vault é uma conexão independente.
+Em **Conexões**, selecione **+ Adicionar** e depois **Obsidian**. A página mostra todas as formas de conectar: **Obsidian Sync**, **App para computador** e, em uma Machine que você executa por conta própria, **Uma pasta neste computador**. Cada vault é uma conexão independente.
 
 ### Aplicativo para desktop
 

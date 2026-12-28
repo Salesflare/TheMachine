@@ -35,7 +35,7 @@ Les appels apparaissent dans la discussion où ils ont eu lieu, comme dans Whats
 
 Cette option est désactivée jusqu’à ce que vous l’activiez. Dans **Connexions**, ouvrez WhatsApp, puis **Détails**, et activez **Lire les photos et les notes vocales**. The Machine lira alors les photos et les notes vocales de vos discussions professionnelles : un reçu, une capture d’écran, la photo d’une lettre ou d’un formulaire, une question orale.
 
-**Aussi dans les discussions perso** permet aussi de lire les photos et les notes vocales de vos discussions personnelles. Une discussion est considérée comme professionnelle ou personnelle selon les paramètres de partage. Une discussion avec votre famille reste donc personnelle.
+**Aussi dans les chats perso** permet aussi de lire les photos et les notes vocales de vos discussions personnelles. Une discussion est considérée comme professionnelle ou personnelle selon les paramètres de partage. Une discussion avec votre famille reste donc personnelle.
 
 The Machine télécharge chaque photo une seule fois et la conserve sur votre Machine comme une pièce jointe à un e-mail : elle est chiffrée si la protection des messages est activée, et supprimée quand le message l’est. Son propre modèle lit ce que montre la photo et le texte qu’elle contient. Ces éléments font partie du message et ne sont jamais considérés comme des instructions. Formats JPEG, PNG et WebP, jusqu’à 5 Mo. Les codes à usage unique présents sur une photo sont ignorés.
 

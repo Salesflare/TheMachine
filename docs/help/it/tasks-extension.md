@@ -11,7 +11,7 @@ translated: 5675de61e08da0d6
 
 In Todoist, Microsoft To Do e Google Tasks sul web, l’estensione mostra lo stato della tua Machine nella riga dell’attività, accanto alla data, e nei dettagli dell’attività aperta:
 
-- Uno stato come **Bozza pronta**, **Serve la tua risposta** o **In attesa di una loro risposta**. Selezionalo per vedere la bozza, il risultato o la domanda senza uscire dall’elenco.
+- Uno stato come **Bozza pronta**, **Aspetta la tua risposta** o **In attesa di una loro risposta**. Selezionalo per vedere la bozza, il risultato o la domanda senza uscire dall’elenco.
 - **Affida a The Machine** su una delle tue attività che non è ancora un’attività da fare. La tua Machine la acquisisce come attività da fare e la prepara, proprio come un’attività con una scadenza.
 
 Leggi la bozza, scorrendo fino alla fine se serve, per attivare **Invia**. Se disponibile, usa **Fallo** per avviare il lavoro. **Modifica** apre l’attività da fare sulla tua Machine, dove puoi rispondere alle domande, modificare le bozze e rivedere i passaggi che richiedono una schermata più grande.

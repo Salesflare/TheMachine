@@ -31,7 +31,7 @@ El número de **Conexiones** solo cuenta las fuentes que necesitan tu ayuda.
 - Microsoft aún está configurando el acceso: lo intenta de nuevo automáticamente.
 - «Vuelve a conectar Microsoft To Do» (u otra fuente): pulsa **Reconectar** e inicia sesión.
 - «rechazó una solicitud», «No se pudo leer» o «No se pudo establecer la conexión»: lo intenta de nuevo automáticamente. Si el aviso sigue apareciendo, envía un informe desde **Ayuda** > **Informar de un error**.
-- Slack o Zoom: pulsa **Reconectar**. Si la conexión es antigua, pulsa **Inicia sesión con Slack** o **Inicia sesión con Zoom** y usa la misma cuenta.
+- Slack o Zoom: pulsa **Reconectar**. Si la conexión es antigua, pulsa **Iniciar sesión con Slack** o **Iniciar sesión con Zoom** y usa la misma cuenta.
 - Android: abre la app de The Machine en el móvil y permite que acceda a las notificaciones. Si lo conectaste mediante la app de OpenClaw, hazlo allí.
 
 En tu propio ordenador, `assistant doctor` comprueba todas las fuentes e indica cómo solucionar cada problema.

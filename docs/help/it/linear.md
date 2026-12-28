@@ -18,7 +18,7 @@ La tua casella di posta di Linear e le segnalazioni assegnate a te. Include:
 
 Ogni elemento diventa un’attività solo quando richiede il tuo intervento, in base al suo contenuto. Le modifiche che fai tu non vengono importate. La prima sincronizzazione copre gli ultimi 7 giorni. Le persone vengono associate al tuo [Graph](graph.md) tramite l’indirizzo email che Linear mostra per loro.
 
-Per usare la connessione solo per eseguire azioni, disattiva **Leggere le segnalazioni** in **Dettagli**.
+Per usare la connessione solo per eseguire azioni, disattiva **Leggere i ticket** in **Dettagli**.
 
 ## Cosa può fare
 

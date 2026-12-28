@@ -14,7 +14,7 @@ translated: 5e07aafff603877a
 - **安全**：标准或谨慎模式。请参阅[安全级别](security-levels.md)。开启支持访问权限时，也会显示**支持访问权限**，请参阅[联系支持团队](get-support.md#support-access)。
 - **动态**：The Machine为你执行的所有操作，按时间从新到旧排列。请参阅[动态](activity.md)。
 - **通知**：你会在何处收到哪些通知，以及你的工作时间。请参阅[通知](notifications.md)和[工作时间](work-hours.md)。
-- **写作**：签名和写作方式。请参阅[写作](writing.md)。
+- **文风**：签名和写作方式。请参阅[写作](writing.md)。
 - **应用**：The Machine的手机和电脑应用，然后是你连接的Claude、ChatGPT和其他AI，以及它们各自可以执行的操作。在电脑上，这里会列出适用于Windows、Mac和Linux的桌面应用，Windows和Linux应用旁有**下载**，Mac应用旁有**Mac App Store**，并标明哪一个适用于**这台电脑**。请参阅[手机应用](mobile-app.md)、[桌面应用](desktop-app.md)和[连接其他AI](ai-connections.md)。
 - **模型**：为你阅读和撰写内容的AI，以及它的限制。请参阅[模型](model.md)。这里也有**Codex和Claude Code**，请参阅[转交给Claude Code或Codex](hand-to-agent.md)。下方还有**按含义搜索**。
 
@@ -60,7 +60,7 @@ translated: 5e07aafff603877a
 info@或Google群组等共享地址本身不会被视为你的地址。Machine不确定的地址会列在**可能是你的**下方。选择一项：
 
 - **只有我来回复**：此地址会被视为你的地址。发往此地址的邮件可能会变成你的待办。
-- **团队负责：其他人也会回复**：此地址不属于你。只发给此地址的邮件不会为你创建待办或草稿，但仍会补充到Graph中。
+- **团队的：其他人也会回复**：此地址不属于你。只发给此地址的邮件不会为你创建待办或草稿，但仍会补充到Graph中。
 - **不是我的**：此地址不会被视为你的地址。
 
 根据今天由谁回复来选择。support@这类团队收件箱属于团队。partnerships@这类只有你回复的地址则属于你。如果其他人也开始回复，请切换选项。

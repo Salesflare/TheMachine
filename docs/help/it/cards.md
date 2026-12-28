@@ -49,11 +49,11 @@ Un’attività ancora in attesa di qualcun altro, per esempio una revisione o un
 
 Un’attività in attesa di una data finisce in **Torna più tardi** e indica quando ricomparirà. Se la tua Machine ha promesso di fare una verifica, la farà a quel punto e ti mostrerà il risultato. Vedi [Posticipa](snooze.md).
 
-Lo stesso vale dopo che hai risposto con una domanda: l’attività ricompare la mattina prima della scadenza, alla scadenza se è più tardi nella giornata oppure la mattina successiva se la scadenza è passata. Indica chi sta ancora aspettando e mostra il pulsante **Scrivi una Sollecita**: una breve bozza da controllare e inviare. Il riepilogo precedente si trova in **Dettagli**.
+Lo stesso vale dopo che hai risposto con una domanda: l’attività ricompare la mattina prima della scadenza, alla scadenza se è più tardi nella giornata oppure la mattina successiva se la scadenza è passata. Indica chi sta ancora aspettando e mostra il pulsante **Scrivi un sollecito**: una breve bozza da controllare e inviare. Il riepilogo precedente si trova in **Dettagli**.
 
 Apri la conversazione dalla riga della fonte dell’attività per scrivere una Sollecita. Dopo l’invio, l’attività torna in **In attesa di altri** fino al controllo successivo. Se eri tu a dover rispondere, l’attività può passare a **Fatto** quando la risposta risolve la questione. Una risposta che si limita a promettere che il lavoro sarà fatto non la chiude.
 
-Se l’attività riguarda un risultato che deve fornire qualcun altro, per esempio un contratto firmato, in **Dettagli** trovi **Fatto quando**. Inviare la tua parte non chiude l’attività: resta in **In attesa di altri** finché un messaggio non conferma il risultato. A quel punto si chiude da sola e mostra il risultato e **Annulla**. Se non arriva nulla entro il momento in cui è ora di sollecitare, l’attività ricompare con **Scrivi una Sollecita**. Per cambiare cosa significa «fatto», scrivilo nella chat.
+Se l’attività riguarda un risultato che deve fornire qualcun altro, per esempio un contratto firmato, in **Dettagli** trovi **Fatto quando**. Inviare la tua parte non chiude l’attività: resta in **In attesa di altri** finché un messaggio non conferma il risultato. A quel punto si chiude da sola e mostra il risultato e **Annulla**. Se non arriva nulla entro il momento in cui è ora di sollecitare, l’attività ricompare con **Scrivi un sollecito**. Per cambiare cosa significa «fatto», scrivilo nella chat.
 
 Prima di chiuderla, la tua Machine confronta il risultato con quanto concordato nella conversazione, per esempio il prezzo, il testo o il link che hai inviato. La chiude solo se corrispondono e indica cosa ha controllato. Se qualcosa non corrisponde, hanno saltato la tua approvazione o la tua parte di uno scambio è ancora in sospeso, l’attività ricompare e spiega il motivo.
 
@@ -99,7 +99,7 @@ Un’attività che hai spostato o assegnato tu resta sempre nell’area che hai 
 
 Un’attività Personale di questo tipo continua a rispondere dall’indirizzo di lavoro da cui è arrivata l’email e non compare mai in un Fleet di lavoro né nel Graph del team.
 
-Se ci sono almeno due attività in attesa, **Scorri** nell’intestazione di Per te le mostra una alla volta, nell’ordine dell’elenco. Ogni bozza viene mostrata per intero, con **Invia** o **Fallo**, **Chiedi modifiche**, **Fatto**, **Posticipa**, **Non serve** e **Salta**. Sul telefono, Posticipa e Non serve si trovano in **⋯**.
+Se ci sono almeno due attività in attesa, **Esamina** nell’intestazione di Per te le mostra una alla volta, nell’ordine dell’elenco. Ogni bozza viene mostrata per intero, con **Invia** o **Fallo**, **Chiedi modifiche**, **Fatto**, **Posticipa**, **Non serve** e **Salta**. Sul telefono, Posticipa e Non serve si trovano in **⋯**.
 
 Fatto e Non serve chiudono l’attività e passano alla successiva, con Annulla. Sul computer, `O` avvia la procedura, Invio invia ciò che è sullo schermo, `C` chiede modifiche, `D` la segna come fatta, `S` la posticipa, `N` la segna come non necessaria, `→` la salta, `←` torna a un’attività saltata, `Z` annulla e Esc interrompe. Ogni pulsante mostra il relativo tasto. Il pulsante indica quanto ci vorrà al tuo ritmo, per esempio «2 min». Non viene inviato nulla finché non lo approvi.
 

@@ -36,7 +36,7 @@ Elle conserve aussi la façon de procéder : les étapes qu’elle a déterminé
 
 ## Modifier ou arrêter la répétition
 
-Dans le chat de la tâche, vous pouvez aussi indiquer une date de fin : « jusqu’au 15 ». Touchez la ligne « Répéter » de la tâche pour choisir une autre fréquence, **Passer celle-ci** (la tâche actuelle est fermée et la suivante apparaît à sa date) ou **Arrêter de répéter**. Vous pouvez aussi écrire « arrêter de répéter » dans son chat. L’arrêt conserve la tâche ouverte. Seules les suivantes n’apparaîtront plus.
+Dans le chat de la tâche, vous pouvez aussi indiquer une date de fin : « jusqu’au 15 ». Touchez la ligne « Se répète » de la tâche pour choisir une autre fréquence, **Passer celle-ci** (la tâche actuelle est fermée et la suivante apparaît à sa date) ou **Arrêter de répéter**. Vous pouvez aussi écrire « arrêter de répéter » dans son chat. L’arrêt conserve la tâche ouverte. Seules les suivantes n’apparaîtront plus.
 
 ## Suggestions
 

@@ -11,7 +11,7 @@ Open **Instellingen** met het tandwiel bovenaan. De tabbladen:
 
 - **Account**: bovenaan vind je **Je adressen** (de adressen die als jouw adressen gelden) en **Uitloggen**. Op een gehoste Machine vind je ook je abonnement, facturen, back-ups, Fleet, vrienden, login en gegevens, met helemaal onderaan **Abonnement opzeggen** en **Account verwijderen**. Op een Machine op je eigen computer die gekoppeld is aan het Network vind je je Fleet, gebruikersnaam, vrienden en login. Bij elk onderdeel staat een link die het betreffende deel van je account opent (log daar in). Onderaan staat **Account verwijderen**. Nog niet gekoppeld? Bovenaan staat **Word lid van het Network**. Zie [Abonnementen en facturatie](plans-and-billing.md).
 - **Algemeen**: taal en regio, dit apparaat, spraakinvoer, de browser van je Machine, je Fleet, exporteren en importeren, en de versie die erop draait. Zonder tabblad Account staat **Word lid van het Network** onderaan.
-- **Beveiliging**: Standaard of Voorzichtig. Zie [Veiligheidsniveaus](security-levels.md). Ook **Toegang voor support**, zolang die aanstaat: zie [Contact opnemen met support](get-support.md#support-access).
+- **Beveiliging**: Standaard of Voorzichtig. Zie [Veiligheidsniveaus](security-levels.md). Ook **Supporttoegang**, zolang die aanstaat: zie [Contact opnemen met support](get-support.md#support-access).
 - **Activiteit**: alles wat The Machine voor je heeft gedaan, met het nieuwste bovenaan. Zie [Activiteit](activity.md).
 - **Meldingen**: welke meldingen je waar ontvangt en wat je werkuren zijn. Zie [Meldingen](notifications.md) en [Werkuren](work-hours.md).
 - **Schrijven**: ondertekeningen en je schrijfstijl. Zie [Schrijven](writing.md).

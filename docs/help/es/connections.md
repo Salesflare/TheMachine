@@ -39,7 +39,7 @@ La lista indica si ya has conectado una fuente y muestra su cuenta. Selecciónal
 
 Introduce los datos que necesite, como una clave o una dirección, elige **Trabajo** con el nombre de la empresa o **Personal** (el correo y los calendarios solo te lo preguntan cuando la dirección no lo deja claro) y pulsa **Conectar**. Si es un sitio como LinkedIn o X, se abrirá el inicio de sesión en el navegador de tu Machine y el proceso continuará automáticamente cuando hayas iniciado sesión. GitHub, WhatsApp y Codex muestran un código que tienes que introducir. Para los chats de Telegram y Signal, aparece un código QR que tienes que escanear.
 
-Si se atasca el inicio de sesión de LinkedIn, elige **Usa el navegador de tu Machine** para continuar donde lo dejaste.
+Si se atasca el inicio de sesión de LinkedIn, elige **Usar el navegador de tu Machine** para continuar donde lo dejaste.
 
 **Cancelar** detiene el proceso. ¿Te fuiste antes de terminar? Abre **Conexiones** de nuevo desde cualquier dispositivo y continuarás en el mismo paso. Cuando se conecte, tu Machine empezará a leer la fuente de inmediato y te mostrará cómo va la primera sincronización.
 
@@ -99,7 +99,7 @@ Un sitio puede tener varias cuentas, como **Trabajo** y **Personal**. **Guardar 
 
 **Importar** añade inicios de sesión desde un gestor de contraseñas. Elige uno:
 
-- **LastPass**, **Bitwarden** o **Google Password Manager**: se abre su página de exportación en el navegador de tu Machine, dentro del cuadro de diálogo, como cuando haces una tarea con **Hazlo**. Inicia sesión ahí y tu Machine continuará hasta la exportación. Un mensaje te indicará qué tienes que hacer, como escribir tu contraseña maestra. LastPass envía por correo un enlace para confirmar la exportación: tu Machine inicia el proceso una vez, abre el enlace cuando llega a un buzón conectado dentro de los siguientes 10 minutos y, si no, te pide que confirmes y vuelvas a exportar. En el móvil, la vista se acerca a la zona donde tienes que escribir. Si la página no tiene el aspecto esperado, se mostrarán los pasos para terminar manualmente. Tu Machine recoge el archivo, lo lee una vez y lo elimina.
+- **LastPass**, **Bitwarden** o **Gestor de contraseñas de Google**: se abre su página de exportación en el navegador de tu Machine, dentro del cuadro de diálogo, como cuando haces una tarea con **Hazlo**. Inicia sesión ahí y tu Machine continuará hasta la exportación. Un mensaje te indicará qué tienes que hacer, como escribir tu contraseña maestra. LastPass envía por correo un enlace para confirmar la exportación: tu Machine inicia el proceso una vez, abre el enlace cuando llega a un buzón conectado dentro de los siguientes 10 minutos y, si no, te pide que confirmes y vuelvas a exportar. En el móvil, la vista se acerca a la zona donde tienes que escribir. Si la página no tiene el aspecto esperado, se mostrarán los pasos para terminar manualmente. Tu Machine recoge el archivo, lo lee una vez y lo elimina.
 - **1Password**: exporta un CSV desde la aplicación de 1Password en un ordenador y luego selecciona ese archivo. Si has iniciado sesión en `op` de 1Password desde tu Machine, lo leerá desde allí (también en `lpass` de LastPass).
 - **Desde un archivo exportado**: un CSV de 1Password, LastPass, Bitwarden o Chrome. Elimínalo cuando hayas terminado.
 

@@ -17,11 +17,11 @@ Chaque ligne mène à la tâche correspondante dans **Pour vous**, même si sa n
 Les e-mails de Salesflare apparaissent sous le nom du client, avec l’objet affiché comme dans Gmail. Une conversation interne affiche le nom de l’autre personne. Si le dernier e-mail a créé une tâche marquée comme faite ou pas nécessaire, la ligne y mène toujours et indique ce statut. Les autres sources n’affichent pas les tâches clôturées.
 
 - **Boîte de réception** affiche toutes les conversations en cours, de la plus récente à la plus ancienne.
-- **Tâche** affiche les conversations en cours avec une tâche ou une promesse que vous devez honorer.
+- **À faire** affiche les conversations en cours avec une tâche ou une promesse que vous devez honorer.
 - **En attente** affiche les conversations en cours où quelqu’un doit vous répondre ou faire la prochaine étape.
 - **Mise en attente**, **Fait** et **Tout** se trouvent derrière le bouton **⋯** à la fin de la ligne. Après avoir choisi une option, le bouton affiche son nom. Sur un écran étroit, **En attente** peut aussi se trouver dans ce menu. La liste **Mise en attente** indique sous chaque aperçu quand la conversation reviendra, de la plus proche à la plus éloignée.
 
-Les vues **Tâche** et **En attente** dépendent de ce qui reste à faire, quel que soit le dernier expéditeur. Le sélecteur de canal filtre toutes les vues. **Tout** inclut les conversations en cours, en attente et terminées.
+Les vues **À faire** et **En attente** dépendent de ce qui reste à faire, quel que soit le dernier expéditeur. Le sélecteur de canal filtre toutes les vues. **Tout** inclut les conversations en cours, en attente et terminées.
 
 Le choix **Travail** ou **Perso** dans la barre latérale filtre aussi la boîte de réception. Lorsqu’un filtre est actif, une ligne l’indique au-dessus des conversations, par exemple **Travail uniquement**. Touchez **Tout afficher** pour revoir toutes les conversations.
 
@@ -43,7 +43,7 @@ Sur un ordinateur, survolez une ligne ou placez le focus dessus, puis choisissez
 
 Marquer une conversation comme terminée ou la mettre en attente fait de même pour les [tâches](cards.md) en cours qui y sont associées. La dernière tâche associée terminée clôt également une conversation par e-mail. Un chat, comme WhatsApp, Signal, Telegram ou Slack, reste dans la boîte de réception jusqu’à ce que vous le marquiez lui-même comme terminé.
 
-Mettre une tâche en attente ne concerne que cette tâche, quel que soit l’endroit où vous le faites : Tâches, Telegram, votre application de gestion des tâches ou un chat. La conversation reste à sa place selon ses messages, avec une ligne telle que « Tâche en attente jusqu’à lun. 09:00 · Envoyer la présentation ». Une tâche en attente n’est pas comptabilisée dans **Tâche** ou **En attente** avant son retour.
+Mettre une tâche en attente ne concerne que cette tâche, quel que soit l’endroit où vous le faites : Tâches, Telegram, votre application de gestion des tâches ou un chat. La conversation reste à sa place selon ses messages, avec une ligne telle que « Tâche en attente jusqu’à lun. 09:00 · Envoyer la présentation ». Une tâche en attente n’est pas comptabilisée dans **À faire** ou **En attente** avant son retour.
 
 À la fin de la mise en attente d’une conversation, elle revient près du haut de la boîte de réception. Elle est placée selon l’heure de son retour, qui est affichée. Tant que vous ne l’avez pas ouverte, elle se distingue comme nouvelle et indique quand vous l’avez mise en attente, par exemple « En attente depuis 3 jours ».
 

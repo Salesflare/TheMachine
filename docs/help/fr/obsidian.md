@@ -1,7 +1,7 @@
 ---
 title: Obsidian
 area: connections
-summary: Vos notes Obsidian, via l’application de bureau, Obsidian Sync ou un dossier. Lorsque **Modifier les notes après votre approbation** est activé, l’application de bureau écrit les notes après votre accord.
+summary: Vos notes Obsidian, via l’application de bureau, Obsidian Sync ou un dossier. Lorsque **Modifier les notes que vous approuvez** est activé, l’application de bureau écrit les notes après votre accord.
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
@@ -34,14 +34,14 @@ Obsidian est classé Personnel jusqu’à ce que vous le passiez en Travail sur 
 
 ## Ce qu’elle peut faire
 
-Elle ne fait rien dans votre coffre tant que vous n’activez pas **Modifier les notes après votre approbation** dans **Détails** d’Obsidian, sous **Connexions**. Cette option est désactivée par défaut.
+Elle ne fait rien dans votre coffre tant que vous n’activez pas **Modifier les notes que vous approuvez** dans **Détails** d’Obsidian, sous **Connexions**. Cette option est désactivée par défaut.
 
 Une fois l’option activée, une tâche peut proposer une modification à l’une de vos notes, par exemple cocher une tâche, ou proposer une nouvelle note. Chaque proposition attend votre accord. Vous voyez la nouvelle note entière ou chaque ligne modifiée, avant et après.
 
 - Une nouvelle note est placée dans un dossier nommé **The Machine** dans votre coffre, sans jamais remplacer une note existante.
 - Une modification est appliquée uniquement si la note n’a pas changé depuis votre approbation. Si vous l’avez modifiée entre-temps, rien n’est écrit et la tâche vous l’indique.
 - L’outil qui lit votre coffre y écrit lors de sa prochaine vérification : l’application de bureau, ou votre Machine pour un dossier ou Obsidian Sync. Elle ne supprime jamais de note.
-- Avec Obsidian Sync, votre Machine envoie la modification à votre coffre. Cela fonctionne avec une synchronisation Obsidian Headless que vous avez configurée vous-même et que votre Machine a reprise, y compris si elle envoie aussi des fichiers (synchronisation bidirectionnelle). Une synchronisation configurée par votre Machine ne fait que télécharger : l’option **Modifier les notes après votre approbation** n’est donc pas disponible.
+- Avec Obsidian Sync, votre Machine envoie la modification à votre coffre. Cela fonctionne avec une synchronisation Obsidian Headless que vous avez configurée vous-même et que votre Machine a reprise, y compris si elle envoie aussi des fichiers (synchronisation bidirectionnelle). Une synchronisation configurée par votre Machine ne fait que télécharger : l’option **Modifier les notes que vous approuvez** n’est donc pas disponible.
 
 Une note de plus de 40 000 caractères ne peut pas être modifiée de cette façon.
 
@@ -73,7 +73,7 @@ Elle ne reprend jamais un dossier vide de notes, ni un dossier situé dans le do
 
 ### Un dossier sur cet ordinateur
 
-Sur une Machine que vous gérez vous-même, elle peut lire un dossier de coffre déjà présent sur son ordinateur, tenu à jour par Obsidian ou par votre propre synchronisation. Sélectionnez **Configurer** sous **Un dossier sur cet ordinateur** et indiquez son chemin. Elle lit le dossier à son emplacement actuel et ne le modifie que si **Modifier les notes après votre approbation** est activé.
+Sur une Machine que vous gérez vous-même, elle peut lire un dossier de coffre déjà présent sur son ordinateur, tenu à jour par Obsidian ou par votre propre synchronisation. Sélectionnez **Configurer** sous **Un dossier sur cet ordinateur** et indiquez son chemin. Elle lit le dossier à son emplacement actuel et ne le modifie que si **Modifier les notes que vous approuvez** est activé.
 
 Si Obsidian est installé sur cet ordinateur, utilisez cette méthode plutôt qu’Obsidian Sync. Obsidian déconseille d’utiliser deux synchronisations sur un même appareil.
 

@@ -34,7 +34,7 @@ En cada mensaje, cambio en un documento o calendario, paso en la web y arreglo f
 
 En los pasos en la web también aparece la ejecución de una tarea que hizo clic o escribió en una página, junto con qué la permitió. El trabajo que continúa después de posponerlo conserva la autorización que tenía antes.
 
-Las líneas más antiguas, de antes de que empezáramos a registrar esto, conservan el texto anterior, como **Tras tu OK**.
+Las líneas más antiguas, de antes de que empezáramos a registrar esto, conservan el texto anterior, como **Tras tu visto bueno**.
 
 ## Filtrar la lista
 

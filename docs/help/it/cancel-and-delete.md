@@ -10,7 +10,7 @@ translated: 2bdd6fe5b3e82eae
 ---
 ## Annullare
 
-1. In **Impostazioni** › **Account**, premi **Annulla il piano**, poi Annulla abbonamento.
+1. In **Impostazioni** › **Account**, premi **Disdici il piano**, poi Annulla abbonamento.
 2. Conferma. Il piano termina alla fine del mese già pagato. Se annulli durante i giorni di prova gratuiti, non paghi nulla.
 
 Hai cambiato idea? Puoi ripristinare il piano con **Mantieni il piano** in **Impostazioni** › **Account**. Nell’UE puoi anche recedere entro 14 giorni con Recedi dal contratto qui.
