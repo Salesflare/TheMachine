@@ -14,7 +14,7 @@ keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, ke
 - We don't read your email: messages are stored encrypted, and our support tools can't open them.
 - Nothing is sent without your OK: it reads and drafts; you decide what goes out. See [Do it](do-it.md).
 - Not used to train AI: we don't train AI models. Your provider works under your account and their terms. If you choose Included AI, it runs on Microsoft Azure OpenAI. Requests can also be processed outside the EU.
-- Learnings for the team, unless you turn them off: now and then a few general tips, nothing personal, checked before they go. See [Share learnings](share-learnings.md).
+- Learnings for the team, unless you turn them off: now and then a few general tips, with names, addresses, numbers and dates taken out first, as well as it can. See [Share learnings](share-learnings.md).
 - Error reports, unless you turn them off: when something breaks, the type of error and where in the code. Never your messages, names or addresses. See [Error reports](error-reports.md).
 - Usage counts on a hosted Machine: daily counts of what you did (like to-dos opened or emails sent), never their content, the hour you last used The Machine and last handled a to-do, how fast your dashboard opens (load times only, by phone or computer, app or browser), and how fast your Machine's own work goes (a few numbers a day: how often and how long, and only roughly whether it holds few or many messages). It also sends the names of settings that differ from the default, never what you typed or picked. For an on/off switch, the name shows which way it is. We keep only the latest list.
 - Take it with you, or delete it: export everything from **Settings** › **General**, or delete your Machine and its backups with one button. See [Cancel or delete](cancel-and-delete.md).
@@ -42,9 +42,9 @@ New recovery keys have 14 groups of four. Existing keys with nine groups still w
 
 A restore never brings back what you deleted or turned off after the backup. When it can't tell what changed after the backup, it stops, says why and changes nothing. If it fails or is stopped half way, it takes back all it put in place. After a crash or power cut, the restore says so: move the data folder aside, then restore again.
 
-To restore anyway, add `--restricted`. What it can still trust is applied, but some of what you deleted since may come back, so connected AIs are off, follow-ups and learnings wait for you, and a Fleet's **Always** asks you first (brief facts go to **Never**).
+To restore anyway, add `--restricted`. What it can still trust is applied, but some of what you deleted since may come back, so connected AIs are off, follow-ups wait for you, and a Fleet's **Always** asks you first (brief facts go to **Never**).
 
-What shares for you is off too: Team Graph sharing, the Network, Work in the second brain, what other Machines may ask, looking up work contacts and sharing what Help is asked. Nothing is deleted, and Do it stays as you set it. What it kept or turned off is listed under **Backup**, by name: **Keep** or **Put back** each one.
+What shares for you is off too: Team Graph sharing, the Network, Work in the second brain, what other Machines may ask, looking up work contacts and all that **Help improve The Machine** covers. Nothing is deleted, and Do it stays as you set it. What it kept or turned off is listed under **Backup**, by name: **Keep** or **Put back** each one.
 
 An export of **Everything** with a passphrase also works: keep it on another disk, and import it to restore. See [Getting started](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 
