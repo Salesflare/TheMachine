@@ -27,11 +27,11 @@ function gptEvent(v,e){const now=Date.now();
  if(e.type==='session.started'){clearTimeout(v.late);talkReady(v)}
  else if(e.type==='session.input_transcript.delta'){v.heardAt=now;gptWords(v,'user',e)}
  else if(e.type==='session.output_transcript.delta'){v.voiceAt=now;if(v.ending)v.byeHeard=true;gptWords(v,'assistant',e)}
- else if(e.type==='session.delegation.created'){v.work=now;if(v.asked&&v.askClock!=null&&!v.reading&&!v.judging)v.judging=gptJudge(v)}
+ else if(e.type==='session.delegation.created'){v.work=now;talkDoing(v,'look');if(v.asked&&v.askClock!=null&&!v.reading&&!v.judging)v.judging=gptJudge(v)}
  else if(e.type==='response.event'){const r=e.event||{};
   if(r.type==='response.created')v.called=false;
   else if(r.type==='response.output_item.done'&&r.item?.type==='function_call'){v.called=true;const i=r.item;i.spoke=v.spoke;v.running=(v.running||Promise.resolve()).then(async()=>{await gptSettle(v);return talkTool(v,i)})}
-  else if(/^response\.(completed|failed|incomplete)$/.test(r.type)&&!v.called){const judged=v.judging;v.work=0;v.judging=null;if(r.type==='response.failed')gptFailed(v,judged)}}
+  else if(/^response\.(completed|failed|incomplete)$/.test(r.type)&&!v.called){const judged=v.judging;v.work=0;talkDoing(v,'');v.judging=null;if(r.type==='response.failed')gptFailed(v,judged)}}
  else if(e.type==='session.closed'){v.cut||=e.reason==='content';if(v.ending)talkEnd();else gptClosed(v)}
  else if(e.type==='error'){v.cut||=e.error?.code==='content_filter';console.warn('Talk:',e.error?.code||e.error?.type||'error');if(v.state!=='live'||e.error?.code==='responses_validation_failed')gptBack(v)}
  gptState(v);talkDue(v,false)}
@@ -50,6 +50,7 @@ function gptWords(v,role,e){const text=String(e.delta||''),from=e.start_ms|0,to=
  if(role==='assistant'&&v.next&&/^\s*\p{Lu}/u.test(text)){const l=open[role];v.next=false;  // it goes on after a tool with a new sentence: the one before ends
   if(l){if(from-l.to>150&&/[\p{L}\p{N}]\s*$/u.test(l.text))l.text+='.'}else if(from-(v.turns?.assistant?.to||0)<GPT_TURN)v.stop=true}
  const l=open[role]||={text:'',began:from,from:role==='user'&&gptOver(v)?Math.min(from,(v.saidTo||from)-1):from,below};l.text+=text;l.to=Math.max(l.to||0,to);l.at=Date.now();
+ if(v.wear?.say){if(role==='assistant')talkDoing(v,'');if(role==='assistant'&&(l.hid||v.reading?.text))l.hid=true;else l.seen=(l.seen||'')+text}
  gptShow(v,role,l);
  if(role==='assistant'){v.saidTo=to;v.readOut+=text;if(text.trim()&&v.askClock!=null&&from>=v.askClock)v.askText+=to-from;return}
  // The watch plays on from what it has: it is told to stop there, as the Realtime voice's own event does
@@ -91,7 +92,7 @@ function gptShow(v,role,l,state){const text=gptSaid(role,l.text,state==='keep');
   const asked=role==='user'?0:Math.max(other?.from||0,v.open?.user?.began||0);  // the voice stopped, the owner spoke: what it says next is its answer, however fast
   l.turn=mine&&!l.below&&l.began-mine.to<GPT_TURN&&!(other&&other.to>mine.to&&l.began-other.to>700)&&!(asked>mine.from&&l.began>asked&&l.began-mine.to>500)?mine:turns[role]={role,text:'',from:l.began,to:0};l.before=l.turn.text;if(v.stop&&role==='assistant'){v.stop=false;if(l.turn===mine&&/[\p{L}\p{N}]$/u.test(l.before))l.before+='.'}
   if(l.turn!==mine&&v.main){let n=talkLog.length;while(n&&talkLog[n-1].from>l.began)n--;talkLog.splice(n,0,l.turn)}}
- l.turn.to=Math.max(l.turn.to,l.to);l.turn.text=state==='drop'?l.before:gptJoin(l.before,text);if(v.main){v.shown=(v.shown||0)+1;talkViewPaint()}}
+ l.turn.to=Math.max(l.turn.to,l.to);l.turn.text=state==='drop'?l.before:gptJoin(l.before,text);gptToWatch(v,role,l,state);if(v.main){v.shown=(v.shown||0)+1;talkViewPaint()}}
 // A line is whole: kept like the Realtime voice's (talkLine), with when it was said. A noise or another language isn't
 // kept, and nothing is changed on it (talkUnclear).
 function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role];const text=gptSaid(role,l.text,true);
@@ -99,6 +100,12 @@ function gptLine(v,role){const l=v.open?.[role];if(!l)return;delete v.open[role]
   v.odd=false;v.lastUser=text}
  // The question's mark can come after an early yes: without it, nothing was asked, and the owner's yes stayed unanswered
  gptShow(v,role,l,'keep');l.turn||=v.turns?.[role]||{from:l.from,text:''};talkLine(v,role,role==='assistant'&&/^\s*[?？]/.test(l.text)?('? '+text).trim():text,'at'+l.from,l,role==='user'&&talkMarked(l.text))}
+// The same turns on the watch, without a draft's words (gptWords leaves them out of seen)
+function gptToWatch(v,role,l,state){const turn=l.turn;if(!v.wear?.say||!turn)return;const w=turn.watch||={k:'t'+(v.keys=(v.keys||0)+1),lines:new Map()};
+ if(state==='drop')w.lines.delete(l);else if(l.seen)w.lines.set(l,gptSaid(role,l.seen,state==='keep'));
+ const text=[...w.lines.values()].reduce(gptJoin,'');if(text!==(w.text||'')){w.text=text;v.wear.say({k:w.k,mine:role==='user',text})}}
+// What is read out next, and its question, come below what was said before
+function gptRest(v){if(!v.wear)return;for(const l of [v.open?.assistant])if(l)l.seen='';if(v.turns?.assistant)v.turns.assistant.watch=null}
 function gptFlush(v){for(const role of Object.keys(v.open||{}).sort((a,b)=>v.open[a].from-v.open[b].from))gptLine(v,role)}
 // The owner answered an open question: the Machine judges it now (talkAnswer, its own record and rules), not a backend turn
 // later, and after a clear yes the voice says so at once. The backend's send_answer gets that same result.
@@ -122,9 +129,9 @@ function gptOut(v,i,output,quiet){let {readout,...rest}=output||{};
 // A draft and its question, one part after the other: the next goes once the last words of the one before are said. The
 // question is last; from then on (v.askClock) the owner's words can answer it. Talked over, or when the voice stops before
 // the end of a text (most letter pairs of its last words, as a transcript can spell a number its own way), nothing is asked.
-async function gptRead(v,parts){const mine=v.reading={},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0};let again=false;v.askClock=null;
+async function gptRead(v,parts){gptRest(v);const text=parts.length>1||!v.asked;if(text)v.wear?.say?.({did:v.does?'read_step':'read'});const mine=v.reading={text},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0};let again=false;v.askClock=null;
  for(const [n,content] of parts.entries()){
-  if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');ask()}  // the text before it has been heard
+  if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');gptRest(v);mine.text=!v.asked;ask()}  // the text before it has been heard
   const end=flat(content.match(/<say>(.*)<\/say>/s)?.[1]).slice(-14),at=Date.now();v.readOut='';gptSend(v,{type:'session.instructions.append',delegation_id:null,content},n===parts.length-1?'question':'text');
   while(on()){await new Promise(ok=>setTimeout(ok,60));const rest=Date.now()-(v.voiceAt||0),said=flat(v.readOut),tail=said.slice(-60);
    if(end&&said.endsWith(end)&&rest>150)break;

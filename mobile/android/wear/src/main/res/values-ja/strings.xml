@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">The Machine</string>
     <string name="talk_button">話す</string>
-    <string name="talk_live_subtitle">ライブ会話</string>
     <string name="talk_live_label">配信中</string>
     <string name="talk_connecting">接続中…</string>
     <string name="talk_mute">ミュート</string>
@@ -173,4 +172,28 @@
     <string name="talk_reconnecting">再接続中…</string>
     <string name="talk_open_elsewhere">Talk は別のデバイスで開いています。</string>
     <string name="talk_take_over">終了してここで開始</string>
+    <string name="todos_all">すべての ToDo · %1$d</string>
+    <string name="listen_since">%1$s からオン</string>
+    <string name="talk_type">入力</string>
+    <string name="talk_type_prompt">メッセージを入力</string>
+    <string name="talk_typed">入力した内容</string>
+    <string name="talk_say_aloud">送信するには「はい」と声に出してください。</string>
+    <string name="talk_not_passed_on">伝わりませんでした。もう一度お試しください。</string>
+    <string name="talk_on_phone">スマートフォンで続ける</string>
+    <string name="talk_on_phone_done">スマートフォンで開きました</string>
+    <string name="talk_step_look">調べています</string>
+    <string name="talk_step_calendar">カレンダーを確認中</string>
+    <string name="talk_step_messages">メッセージを検索中</string>
+    <string name="talk_step_todos">ToDo を確認中</string>
+    <string name="talk_step_ask">Machine に確認中</string>
+    <string name="talk_did_read">下書きを読み上げました</string>
+    <string name="talk_did_read_step">実行内容を読み上げました</string>
+    <string name="talk_did_draft">下書きが待っています</string>
+    <string name="talk_did_draft_to">%1$s への下書きが待っています</string>
+    <string name="talk_did_dismiss">不要にしました</string>
+    <string name="talk_did_snooze_until">%1$s までスヌーズ</string>
+    <string name="talk_did_rename">名前を変更しました</string>
+    <string name="talk_did_back">リストに戻しました</string>
+    <string name="talk_did_started">開始しました</string>
+    <string name="talk_did_added">追加: %1$s</string>
 </resources>

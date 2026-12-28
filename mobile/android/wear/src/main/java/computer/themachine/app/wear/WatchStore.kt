@@ -7,6 +7,7 @@ import java.time.Instant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -58,6 +59,22 @@ object WatchStore {
 
     private val _liveTalkState = MutableStateFlow<LiveTalkUiState>(LiveTalkUiState.Idle)
     val liveTalkState: StateFlow<LiveTalkUiState> = _liveTalkState.asStateFlow()
+
+    private val _talkWords = MutableStateFlow(TalkWords())
+    val talkWords: StateFlow<TalkWords> = _talkWords.asStateFlow()
+
+    /** The voice sounds on the watch now (WearTalkService's playback). */
+    private val _talking = MutableStateFlow(false)
+    val talking: StateFlow<Boolean> = _talking.asStateFlow()
+
+    /** What the owner typed didn't reach the voice: why, until the screen has shown it. */
+    private val _typedNote = MutableStateFlow<TypedNote?>(null)
+    val typedNote: StateFlow<TypedNote?> = _typedNote.asStateFlow()
+
+    enum class TypedNote { SAY_YES_ALOUD, NOT_PASSED_ON }
+
+    @Volatile
+    private var talkOpen = false
 
     private val _listenState = MutableStateFlow(ListenState.OFF)
     val listenState: StateFlow<ListenState> = _listenState.asStateFlow()
@@ -233,7 +250,31 @@ object WatchStore {
     }
 
     fun setLiveTalkState(state: LiveTalkUiState) {
+        if (state is LiveTalkUiState.Connecting && _liveTalkState.value !is LiveTalkUiState.Connecting) forgetTalk()
         _liveTalkState.value = state
+        if (!talkOpen && !LiveTalkLogic.isActive(state)) forgetTalk()
+    }
+
+    fun addTalkWords(lines: List<TalkLine>, doing: String) = _talkWords.update { it.with(lines, doing) }
+
+    fun setTalking(on: Boolean) {
+        _talking.value = on
+    }
+
+    fun setTypedNote(note: TypedNote?) {
+        _typedNote.value = note
+    }
+
+    /** Whether the Talk screen is open: once it is closed and no Talk goes on, its words are gone. */
+    fun setTalkOpen(open: Boolean) {
+        talkOpen = open
+        if (!open && !LiveTalkLogic.isActive(_liveTalkState.value)) forgetTalk()
+    }
+
+    private fun forgetTalk() {
+        _talkWords.value = TalkWords()
+        _talking.value = false
+        _typedNote.value = null
     }
 
     fun publishRecordingState() {

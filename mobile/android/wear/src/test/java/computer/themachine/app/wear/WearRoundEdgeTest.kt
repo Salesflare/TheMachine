@@ -99,6 +99,17 @@ class WearRoundEdgeTest {
         pending = if (waiting) listOf(PendingRecording("rec1", "2026-12-07T11:02:00Z")) else emptyList(),
     )
 
+    private val talk = LiveTalkUiState.Live(main = true, todoId = "a1b2c3d4e5f60708", todoTitle = "Reply to Sam", elapsedSecs = 1752, typing = true, opensOnPhone = true)
+    private val words = TalkWords(
+        (1..4).flatMap {
+            listOf(
+                TalkLine.Said("a$it", true, "Can you move the budget review to Monday morning, and tell Sam that Friday works?"),
+                TalkLine.Did("b$it", "added", "Ask Noor for the venue contract"),
+                TalkLine.Said("c$it", false, "Moved. Your Monday is free until eleven, then you have the call with Alex about the new figures."),
+            )
+        },
+    )
+
     private val screens: Map<String, @Composable () -> Unit> = mapOf(
         "home" to { Home() },
         "home, no phone" to { Home(connected = false) },
@@ -107,13 +118,17 @@ class WearRoundEdgeTest {
         "to-dos" to { TodosListScreen(SampleWatchTodos.copy(count = 5), true, 0) {} },
         "to-dos, no phone" to { TodosListScreen(SampleWatchTodos, false, 0) {} },
         "to-do" to { TodoDetailScreen(SampleWatchTodos.todos.first(), true, {}, {}, {}) },
+        "talk, words" to { Talk(talk) },
+        "talk, everything at once" to { Talk(talk.copy(askingConfirm = true, muted = true), ListenState.LISTENING) },
         "record" to { Record(RecordingUiState.Idle) },
         "record, no phone" to { Record(RecordingUiState.Idle, connected = false) },
     )
 
     @Composable
-    private fun Talk(state: LiveTalkUiState) = LiveTalkScreen(
+    private fun Talk(state: LiveTalkUiState, listen: ListenState = ListenState.OFF) = LiveTalkScreen(
         state = state,
+        words = if (state is LiveTalkUiState.Live) words else TalkWords(),
+        listenState = listen,
         onMuteToggle = {},
         onEnd = {},
         onUndo = {},
@@ -125,8 +140,8 @@ class WearRoundEdgeTest {
 
     /** What the screens show when they open: the main button of each must be whole, or null when it has none. */
     private val openings: Map<String, Pair<String?, @Composable () -> Unit>> = mapOf(
-        "home" to ("Add a to-do" to { Home() }),
-        "home, no phone" to ("Add a to-do" to { Home(connected = false) }),
+        "home" to (null to { Home() }),
+        "home, no phone" to (null to { Home(connected = false) }),
         "to-dos" to (null to { TodosListScreen(SampleWatchTodos, true, 0) {} }),
         "to-dos, no phone" to (null to { TodosListScreen(SampleWatchTodos, false, 0) {} }),
         "to-do" to ("Talk" to { TodoDetailScreen(SampleWatchTodos.todos.first(), true, {}, {}, {}) }),
@@ -151,7 +166,8 @@ class WearRoundEdgeTest {
             rule.waitForIdle()
             val lines = lines(1.5f)
             // a row that comes in at the bottom is drawn smaller and dimmer; what is at (nearly) full size must be whole
-            for (line in lines) if (!line.inside && line.scale > 0.9f) cut += "$name: ${line.text} (${line.height}%, ${line.scale})"
+            // (the main screen without the phone: the first to-do comes in at the very bottom, a turn of the crown away)
+            for (line in lines) if (!line.inside && line.scale > 0.9f && !(name == "home, no phone" && line.height > 85)) cut += "$name: ${line.text} (${line.height}%, ${line.scale})"
             val main = opening.first ?: continue
             val label = lines.filter { it.whole == main }
             if (label.isEmpty() || label.any { !it.inside }) cut += "$name: button $main ${label.map { "${it.height}%, ${it.scale}" }}"

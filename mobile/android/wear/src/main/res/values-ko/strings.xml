@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">The Machine</string>
     <string name="talk_button">말하기</string>
-    <string name="talk_live_subtitle">실시간 대화</string>
     <string name="talk_live_label">실시간</string>
     <string name="talk_connecting">연결 중…</string>
     <string name="talk_mute">음소거</string>
@@ -172,4 +171,28 @@
     <string name="talk_reconnecting">다시 연결 중…</string>
     <string name="talk_open_elsewhere">Talk가 다른 기기에서 열려 있어요.</string>
     <string name="talk_take_over">종료하고 여기서 시작</string>
+    <string name="todos_all">모든 할 일 · %1$d</string>
+    <string name="listen_since">%1$s부터 켜짐</string>
+    <string name="talk_type">입력</string>
+    <string name="talk_type_prompt">메시지 입력</string>
+    <string name="talk_typed">입력함</string>
+    <string name="talk_say_aloud">보내려면 소리 내어 네라고 말해 주세요.</string>
+    <string name="talk_not_passed_on">전달되지 않았어요. 다시 시도해 주세요.</string>
+    <string name="talk_on_phone">휴대폰에서 계속</string>
+    <string name="talk_on_phone_done">휴대폰에서 열었어요</string>
+    <string name="talk_step_look">찾아보는 중</string>
+    <string name="talk_step_calendar">캘린더 확인 중</string>
+    <string name="talk_step_messages">메시지에서 찾는 중</string>
+    <string name="talk_step_todos">할 일 확인 중</string>
+    <string name="talk_step_ask">Machine에 묻는 중</string>
+    <string name="talk_did_read">초안을 읽었어요</string>
+    <string name="talk_did_read_step">할 작업을 읽었어요</string>
+    <string name="talk_did_draft">초안이 기다리고 있어요</string>
+    <string name="talk_did_draft_to">%1$s에게 보낼 초안이 기다리고 있어요</string>
+    <string name="talk_did_dismiss">필요 없음으로 표시함</string>
+    <string name="talk_did_snooze_until">%1$s까지 미뤘어요</string>
+    <string name="talk_did_rename">이름을 바꿨어요</string>
+    <string name="talk_did_back">목록으로 돌아옴</string>
+    <string name="talk_did_started">시작했어요</string>
+    <string name="talk_did_added">추가됨: %1$s</string>
 </resources>
