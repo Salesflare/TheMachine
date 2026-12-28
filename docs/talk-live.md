@@ -273,7 +273,7 @@ in `wear-talk-audio.js` for the microphone). It follows how late the packets com
 grows in the pauses between words, and it comes down 5 ms a second. It begins where the last talk's ended.
 
 What a good minute looks like in that line, stretch by stretch. The names say the direction: `dn` is the voice on its way to
-the watch, `up` the microphone on its way to the voice.
+the watch, `up` the microphone on its way to the voice. `w_app` is the watch app's build.
 
 | Stretch | Good | Otherwise |
 |---|---|---|

@@ -148,8 +148,9 @@ class WearScreenshotTest {
                 onListenToggle = { toggled++ },
             )
         }
-        rule.onNodeWithText("Listening all day").assertIsDisplayed()
-        rule.onNodeWithText("Tap to pause").performClick()
+        val row = rule.onNodeWithText("Listening").assertIsDisplayed()
+        assertTrue(row.fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.OnClick].label == "Tap to pause") // said, not shown
+        row.performClick()
         assertTrue(toggled == 1)
         rule.onNode(hasScrollAction()).performScrollToNode(hasText("Stop listening"))
         rule.onNodeWithText("Stop listening").assertIsDisplayed()

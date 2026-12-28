@@ -206,4 +206,9 @@
     <string name="talk_did_back">Back on the list</string>
     <string name="talk_did_started">Started on it</string>
     <string name="talk_did_added">Added: %1$s</string>
+    <string name="listen_short">Listening</string>
+    <string name="listen_from">since %1$s</string>
+    <string name="listen_row_off_wrist">Off the wrist</string>
+    <string name="listen_row_bedtime">Bedtime</string>
+    <string name="listen_row_mic_off">mic off</string>
 </resources>

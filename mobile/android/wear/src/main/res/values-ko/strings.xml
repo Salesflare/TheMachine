@@ -195,4 +195,9 @@
     <string name="talk_did_back">목록으로 돌아옴</string>
     <string name="talk_did_started">시작했어요</string>
     <string name="talk_did_added">추가됨: %1$s</string>
+    <string name="listen_short">듣는 중</string>
+    <string name="listen_from">%1$s부터</string>
+    <string name="listen_row_off_wrist">손목에서 벗어남</string>
+    <string name="listen_row_bedtime">취침 시간</string>
+    <string name="listen_row_mic_off">마이크 꺼짐</string>
 </resources>
