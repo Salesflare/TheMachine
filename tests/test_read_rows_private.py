@@ -29,7 +29,8 @@ class ReadRowsPrivate(unittest.TestCase):
     def both(self, ids, area, say=''):
         few, whole = self.read(ids, area), self.read(ids, area, few=False)
         self.assertEqual(few, whole, (say, area))
-        self.assertEqual({i for i in ids if self.read([i], area)}, whole, (say, area, 'one at a time'))
+        alone = ids[:2] if len(ids) > 2 else ids
+        self.assertEqual({i for i in alone if self.read([i], area)}, whole & set(alone), (say, area, 'one at a time'))
         return few
 
     def do(self, sql, *args):

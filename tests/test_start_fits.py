@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 import subprocess
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -258,8 +259,19 @@ class Start(unittest.TestCase):
         start = start_message.StartMessage(3000)
         start.spans = {'related': 2.04, 'facts': 0.5, 'hint': 0.01}
         self.assertEqual(start.slowest(), 'related:2.0,facts:0.5')
+        start.uses = {'related': (0.62, 0.04, 0.3), 'facts': (0.02, 0.21, 0)}  # what its seconds went to: own processor time, a free processor, the app's others
+        self.assertEqual(start.slowest(), 'related:2.0/cpu:0.6/app:0.3,facts:0.5/core:0.2')
+        start.uses = {}
         start.spans.update(hint=0.07, area=0.08)  # each too little to name, together not
         self.assertEqual(start.slowest(), 'related:2.0,facts:0.5,others:0.1')
+        start, ends = start_message.StartMessage(3000), time.thread_time() + 0.25
+        while time.thread_time() < ends:
+            pass
+        start.mark('busy')
+        time.sleep(0.25)
+        start.mark('waits')
+        self.assertGreaterEqual(start.uses['busy'][0], 0.25)
+        self.assertLess(start.uses['waits'][0], 0.1)
 
     def test_why_a_call_was_unavailable_is_logged_once_as_a_code(self):
         status = {'action': 'status', 'kind': 'routine', 'job_id': 'e' * 32}
