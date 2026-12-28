@@ -151,8 +151,9 @@ class Source:
 
     def query(self, site, first, last, dimension, limit=ROWS):
         """[(day, search or page, clicks, impressions, position)] of settled days."""
-        ask = {'startDate': first, 'endDate': last, 'dimensions': [dimension], 'type': 'WEB', 'dataState': 'FINAL', 'rowLimit': limit}
-        rows = self.call('query', site, '--request', json.dumps(ask, separators=(',', ':'))).get('rows') or []
+        # as flags, not --request: with that gog sends the search type under two names, which Google refuses (400)
+        rows = self.call('query', site, '--from', first, '--to', last, '--dimensions', dimension, '--type', 'WEB', '--data-state', 'FINAL',
+                         '--max', str(limit)).get('rows') or []
         out = []
         for row in rows:
             try:

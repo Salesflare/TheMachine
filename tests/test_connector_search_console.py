@@ -87,7 +87,9 @@ elif args[0] == 'searchconsole':
     if args[1:3] == ['sites', 'list']:
         print(json.dumps({'sites': [{'siteUrl': s, 'permissionLevel': 'siteUnverifiedUser' if s in said.get('unverified', []) else 'siteOwner'} for s in said['sites']]}))
         sys.exit()
-    site, ask = args[2], json.loads(flag('--request'))
+    if '--request' in args:  # gog 0.43 sends --type (its own default too) as searchType next to whatever the request says
+        stop('Google API error (400 badRequest): type and searchType fields cannot be used together')
+    site, ask = args[2], {'startDate': flag('--from'), 'endDate': flag('--to'), 'dimensions': flag('--dimensions').split(',')}
     if site in said.get('refused', []):
         stop("googleapi: Error 403: User does not have sufficient permission for site '" + site + "'. See also: https://support.google.com/webmasters/answer/2451999.")
     if ask['dimensions'] == ['DATE']:
