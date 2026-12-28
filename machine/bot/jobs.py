@@ -120,12 +120,12 @@ def current(db, entry):
 
 
 def before(db, entry):
-    """What this person asked just before in this conversation, oldest first, with what they were answered: [(asked, answered)].
+    """What this person asked just before in this conversation, oldest first, with what they were answered: [(the message, answered)].
     An answer they wanted for themselves is not told again: ''."""
     rows = db.execute("SELECT body,said FROM bot_jobs WHERE fleet=? AND conversation=? AND verdict='question' AND id<>? ORDER BY rowid DESC LIMIT ?",
                       (entry['fleet'], entry['conversation'], entry['id'], BEFORE)).fetchall()
     found = [(json.loads(r['body']), r['said'] or '') for r in reversed(rows)]
-    return [(body['text'], '' if body.get('alone') and not entry['body'].get('alone') else said) for body, said in found]
+    return [(body, '' if body.get('alone') and not entry['body'].get('alone') else said) for body, said in found]
 
 
 def about(db, suggestion_id):

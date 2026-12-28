@@ -46,6 +46,8 @@ In that bot, write or say what you want to know: "What did I promise Sam?" It lo
 - If your Machine is restarting or Telegram is down, the answer comes once they are back.
 - To go on, just write. It remembers the last messages for a week. Send /new to start over.
 
+What you can ask, with examples: [Ask The Machine in Slack and Telegram](ask-in-chat.md).
+
 **Disconnect**, in the same place, goes back to the old bot and removes the token from your Machine.
 
 ## Remove it
