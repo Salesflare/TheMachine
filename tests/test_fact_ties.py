@@ -95,6 +95,17 @@ class FactTies(unittest.TestCase):
         with self.store.connect() as db:
             self.assertFalse(fact_ties.due(db))
 
+    def test_a_pass_that_breaks_after_its_turns_does_not_pay_for_them_every_ten_minutes(self):
+        self.fact('Calls with Ann work best before ten.')
+        asked = []
+        self.app.fact_ties_model = lambda prompt: asked.append(prompt) or '[]'
+        self.app.background_pause, self.app.background_spaced, self.app.background_started = lambda **_: None, lambda: True, lambda: None
+        with patch.object(fact_ties, 'conclude', side_effect=KeyError('x')):
+            for _ in range(5):
+                if self.app.fact_ties_step():
+                    self.app.fact_ties_thread.join()
+        self.assertEqual(len(asked), 1)
+
     def test_with_nothing_to_ask_no_model_turn_and_no_change(self):
         self.fact('Replies stay under five sentences.')
         self.assertEqual(self.app.fact_ties_run(lambda prompt: self.fail('no turn')), {'linked': 0})
