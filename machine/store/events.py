@@ -42,7 +42,7 @@ from machine.sources.gmail import machine_notice
 from machine.sources import phone_chats
 from machine.sources.phone_calls import KIND as CALL_KIND
 from machine.sources.slack import slack_named, slack_raw_title
-from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, sent_echo, thread_rows
+from machine.store import coverage_spans, event_versions, history as history_store, list_refs, mail_spacing, row_sides, said_days, sent_echo, thread_rows
 from machine import kinds as event_kinds, reactions
 from machine.runs import quotes_left
 from machine.text import encoded, in_order, same_text, storable
@@ -159,6 +159,18 @@ def conversation_ids(db, row, start, end, limit, side=None):
     at = (row['occurred_at'], row['occurred_at'], row['id']) if side else ()
     sql = _AROUND_SQL[plain, side, thread_rows.short(db, plain, str(meta[plain]))]
     return [r[0] for r in db.execute(sql, (row['account_id'], row['kind'], str(meta[plain]), start, end, *at, int(limit)))]
+
+
+ON_DAYS = ("SELECT id FROM events WHERE kind='calendar.event' AND deleted=0 AND +account_id IN (SELECT value FROM json_each(:accounts)) AND occurred_at>=:back AND occurred_at<:after "
+           "AND (occurred_at>=:since OR json_extract(metadata,'$.end_at') IS NULL OR CAST(json_extract(metadata,'$.end_at') AS TEXT)>:since) ORDER BY occurred_at,id LIMIT 200")
+
+
+def on_days(db, accounts, first, last):
+    """The ids of the calendar's events on these days (YYYY-MM-DD), soonest first, by the meetings' own index: also one that began up to
+    CALENDAR_RUNNING_DAYS before them and still runs, or doesn't say until when."""
+    back = (dt.date.fromisoformat(first) - dt.timedelta(days=CALENDAR_RUNNING_DAYS)).isoformat()
+    after = (dt.date.fromisoformat(last) + dt.timedelta(days=1)).isoformat()
+    return [r[0] for r in db.execute(ON_DAYS, {'accounts': json.dumps(list(accounts)), 'back': back, 'since': first, 'after': after})]
 
 
 WITHHELD = {'title': None, 'body': None, 'metadata': '{}'}
@@ -1048,6 +1060,7 @@ class EventsStore:
                     sealer = self.sealer if self.protected else None
                     passages.write(db, old['id'] if old else new_id, event['title'], passages.blocks_of(event['kind'], event['title'], event['body'], given),
                                    sealer, passages.ready(made, event, given, sealer))
+                said_days.write(db, old['id'] if old else new_id, event)
                 if not history and (not old or facts or claimed_job is not None):
                     from machine.store import inbox_state
                     inbox_state.ingest(self, db, event, old['id'] if old else new_id)

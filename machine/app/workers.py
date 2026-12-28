@@ -41,7 +41,7 @@ from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
 from machine.model_usage import node_bin
-from machine.store import event_counts, plain_keys, review_missed
+from machine.store import event_counts, plain_keys, review_missed, said_days
 from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
@@ -510,6 +510,11 @@ class WorkersApp:
                     passages.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('passages backfill error=%s', type(error).__name__)
+            try:  # the days older messages name, back from the newest, a few seconds each ten minutes (machine/store/said_days.py)
+                with cpu.step('said_days'):
+                    said_days.walk(self.store.connect)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('days in messages error=%s', type(error).__name__)
             try:  # the documents in messages, older ones back from the newest, a few seconds each ten minutes (machine/graph/doc_links.py)
                 with cpu.step('doc_links'):
                     from machine.graph import doc_links
