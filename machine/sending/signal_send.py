@@ -40,6 +40,16 @@ def check(value, config, signal_chats, reply_spots=None):
     return result
 
 
+def checked(transport, action, job, result):
+    """What the check of an interrupted or unclear send makes of its outbox row: sent, or, when a restart cut off the wait and
+    the mirror never started it, taken back as at the end of that wait."""
+    if result.get('message_id') or result or job.get('status') != 'sending':
+        return result if result.get('message_id') else {}
+    store, db = transport.open(action)
+    db.close()
+    return taken_back(transport, store, action, job, 'send')
+
+
 def taken_back(transport, store, action, job, op):
     """No answer from a Telegram or Signal mirror in time. A row it never started leaves the outbox, so it can't go later on its
     own, after the owner changed it or wrote it themselves: nothing went. One it did start stays, its outcome unknown ({})."""
@@ -118,4 +128,4 @@ class SignalTransport:
             result = self.outcome(action, job)
         except ValueError:
             return {}
-        return result if result.get('message_id') else {}
+        return checked(self, action, job, result)

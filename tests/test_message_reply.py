@@ -15,6 +15,7 @@ from unittest import mock
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 from machine.people import follow_ups
 from machine.graph import core as graph
@@ -23,7 +24,8 @@ from machine import mail_senders
 import machine.main as machine_main
 from machine.sources import ms_graph
 import next_actions
-from machine import own_addresses
+from machine import locale_prefs, own_addresses
+import timeutil
 from machine import reply_target
 from machine.app import message_reply
 from machine.kinds import KINDS, SENDS
@@ -776,6 +778,16 @@ class MessageReply(unittest.TestCase):
                 with self.store.connect() as db:
                     payload = db.execute('SELECT payload FROM action_jobs WHERE suggestion_id=?', (chat['suggestion_id'],)).fetchone()[0]
                 self.assertNotIn('quote', json.loads(payload))
+
+    def test_a_quotes_date_is_in_the_owners_language(self):
+        view = {'occurred_at': '2026-12-08T13:00:00+00:00', 'from': 'Sam Lee <sam@client.example>', 'title': 'Plan', 'to': 'Ann <ann@acme.example>', 'body': 'Hi.'}
+        self.addCleanup(locale_prefs.configure, {})
+        with mock.patch.object(timeutil, 'local_tz', return_value=ZoneInfo('Europe/Brussels')):
+            for config, date in (({}, 'Tue, Dec 8, 2026 at 14:00'), ({'language': 'nl', 'locale': 'nl-BE'}, 'di 8 dec 2026 om 14:00'),
+                                 ({'language': 'fr', 'locale': 'fr-FR'}, 'mar. 8 déc. 2026 à 14:00')):
+                locale_prefs.configure(config)
+                self.assertIn(date, message_reply.quoted(view, 'me@acme.example')['wrote'])
+                self.assertIn(date, message_reply.forwarded(view, 'me@acme.example')['forward'][1])
 
     def test_reply_all_and_the_recipients_the_window_shows_are_the_ones_it_sends_to(self):
         # Reply all, as a mail app's: everyone else it went to in Cc, never the owner; the window starts on it when the

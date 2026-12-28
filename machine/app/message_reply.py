@@ -45,6 +45,7 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
 from machine.sources.slack import slack_named
+from machine import locale_prefs
 from machine.store import inbox_threads, message_view, send_later, sent_echo
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
@@ -84,8 +85,7 @@ def quoted(view, own):
     when = (when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)).astimezone(timeutil.local_tz())
     who = ' '.join(str(view.get('from') or '').split())[:300]
     who = own if view.get('reply') == 'follow_up' or not who else who
-    stamp = f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"
-    return {'wrote': i18n.t('On {}, {} wrote:', stamp, who)[:400], 'text': said(view)[0]}
+    return {'wrote': i18n.t('On {}, {} wrote:', locale_prefs.at_text(when, year=True), who)[:400], 'text': said(view)[0]}
 
 
 def forwarded(view, own):
@@ -97,7 +97,7 @@ def forwarded(view, own):
     who = ' '.join(str(view.get('from') or '').split())[:300]
     who = own if view.get('reply') == 'follow_up' or who in ('', 'You') else who
     head = [i18n.t('From: {}', who),
-            i18n.t('Date: {}', f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"),
+            i18n.t('Date: {}', locale_prefs.at_text(when, year=True)),
             i18n.t('Subject: {}', ' '.join(str(view.get('title') or '').split())[:300]),
             i18n.t('To: {}', ' '.join(', '.join(mail_senders.recipients(view.get('to'))).split())[:300])]
     return {'wrote': '---------- ' + i18n.t('Forwarded message') + ' ---------', 'text': said(view)[0],

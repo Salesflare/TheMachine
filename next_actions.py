@@ -1939,7 +1939,7 @@ class TelegramTransport:
             result = self.outcome(action, job)
         except ValueError:
             return {}
-        return result if result.get('message_id') else {}
+        return signal_send.checked(self, action, job, result)
 
 
 # Fixes to The Machine itself. A Do it run never edits the running code: it clones it into its own
