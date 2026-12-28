@@ -91,6 +91,23 @@ class WhichCalendars(unittest.TestCase):
                         {**KID, 'writable': 'yes'}, PARTNER):
             self.assertFalse(cw.writable(account), account)
 
+    def test_its_card_offers_changes_only_on_a_sign_in_that_may_write(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = object.__new__(machine_main.App)
+            app.config, app.store = {'accounts': [dict(OWN)]}, machine_main.Store(Path(folder) / 'events.sqlite')
+            def card(answer, **fields):
+                app.config['accounts'][0].update(fields)
+                cw.GRANTS.clear();self.addCleanup(cw.GRANTS.clear)
+                cw.may_write(app.config, None, app.config['accounts'][0], lambda *x: {answer})  # the last check
+                return app.status_connectors()[0]
+            can = card('https://www.googleapis.com/auth/calendar')
+            self.assertEqual((can['ability_switches'], can['acts']), (['signals', 'actions'], 'calendar'))
+            self.assertEqual(can['ability_labels']['actions'], 'Add and change events you approve')
+            reads = card(cw.READ_SCOPE)
+            self.assertEqual((reads['abilities'], reads['ability_switches'], reads['ability_labels']), (['signals'], [], {'signals': 'Read events'}))
+            self.assertNotIn('acts', reads)
+            self.assertEqual(card(cw.READ_SCOPE, signals=False)['ability_switches'], ['signals'])  # it can be turned on again
+
     def test_offered_only_on_a_sign_in_that_may_write(self):
         cw.GRANTS.clear();self.addCleanup(cw.GRANTS.clear)
         asks, t = [], [0]
