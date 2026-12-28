@@ -656,6 +656,8 @@ class AppPush(unittest.TestCase):
 
     def test_a_fleet_update_has_its_line_under_a_title_that_says_what_it_is(self):
         # The phone showed "Your Fleet" with nothing under it (fleet_tell): its line was the title, its body never kept
+        day = patch.object(timeutil, 'PINNED', dt.datetime(2026, 11, 3, 12, 0, tzinfo=timeutil.local_tz()))
+        day.start(); self.addCleanup(day.stop)
         self.register(fetch=True)
         self.app.action('push_subscribe', SUB, owner_dashboard=True)
         web = patch_everywhere(machine_delivery_push, 'push_node', side_effect=lambda config, request: self.sender(request))
@@ -677,6 +679,19 @@ class AppPush(unittest.TestCase):
         notice = machine_delivery_push.app_notice(self.store, self.config, 'fleet-q_' + 'd' * 16)
         self.assertEqual((notice['title'], notice['body']), ('Fleet update', 'Tap to open.'))
         self.assertEqual(self.web[-1]['payload']['body'], 'Tap to open.')
+
+    def test_a_fleet_update_at_night_waits_for_the_morning(self):
+        self.register(fetch=True)
+        night, morning = (dt.datetime(2026, 11, 3, h, 0, tzinfo=timeutil.local_tz()) for h in (3, 9))
+        with patch.object(timeutil, 'PINNED', night):
+            self.app.fleet_tell('Pat declined your handoff.', 'q_' + 'e' * 16)
+            self.app.notify_step(push=self.sender, mail=lambda *x: True)
+        self.assertEqual(self.wakes(), [])
+        with patch.object(timeutil, 'PINNED', morning):
+            for _ in range(2):  # told once
+                self.app.notify_step(push=self.sender, mail=lambda *x: True)
+        self.assertEqual(len(self.wakes()), 1)
+        self.assertEqual(machine_delivery_push.app_notice(self.store, self.config, 'fleet-q_' + 'e' * 16)['body'], 'Pat declined your handoff.')
 
     def test_a_reminder_for_a_prepared_todo_says_it_is_ready_and_never_shows_a_title_alone(self):
         # "A to-do is waiting for you" with nothing under it: a reminder for a prepared to-do woke the phone without

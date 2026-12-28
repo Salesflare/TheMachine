@@ -592,7 +592,7 @@ class ReviewApp:
             with self.store.connect() as db:
                 if not db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone():
                     look = self.first_look(db, wait=False)
-                    self.store.note_first_look(db, None if (look or {}).get('why') == 'sources' else look)
+                    self.store.note_first_look(db, None if (look or {}).get('why') in ('sources', 'quiet') else look)
         if not enabled:
             # Reviews off: only a preview starts here: the owner's, or the first look The Machine starts by itself once a
             # model and a source are there. A review still open from when they were on is followed to its end: left alone,

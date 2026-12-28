@@ -186,6 +186,23 @@ class StillNeeded(unittest.TestCase):
         self.assertFalse(later['folded'])  # touched: back in its list, still asking
         self.assertEqual(later['since'], ago(-6.5))
 
+    def test_one_that_comes_back_from_a_snooze_waits_in_the_list_again(self):
+        """Snoozed for two weeks from under its question (or before it was ever asked), it comes back to be done: not
+        folded away the moment it is back, nor asked about at once."""
+        asked, never = self.card('Send the brochure', 8), self.card('Book the venue', 5)
+        self.assertEqual(self.step(), [asked])
+        for sid in (asked, never):
+            self.store.decide(sid, 'snooze', '', 's-' + sid, 'dashboard', snoozed_until='2026-11-20T08:00:00+00:00')
+        back = '2026-11-20T08:05:00+00:00'
+        with patch_everywhere(timeutil, 'now', return_value=back):
+            self.store.wake_snoozed()
+        self.assertEqual(self.step(back), [])
+        with self.store.connect() as db:
+            self.assertEqual({r[0] for r in db.execute('SELECT status FROM suggestions')}, {'pending'})
+            self.assertEqual(still_needed.folded(db, back, TZ), set())
+            later = (dt.datetime.fromisoformat(back) + dt.timedelta(days=8)).isoformat()
+            self.assertEqual(still_needed.folded(db, later, TZ), {asked})  # untouched for a week since: out of the way again
+
     def test_to_dos_with_their_own_way_out_are_not_asked(self):
         skipped = [self.card('Looks done', 10, handled_hint=json.dumps({'why': 'PR merged', 'at': ago(9)})),
                    self.card('Waiting on Sam', 10, 'prepared', outcome=json.dumps({'state': 'waiting'})),

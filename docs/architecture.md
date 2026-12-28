@@ -586,7 +586,8 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
 - channels: connected ones that can send, the last conversation's channel first, switching on request;
 - asking first, or a standing approval;
 - **Only on work days**: on for Work and off for Personal unless set. The work days come from the owner's
-  [work hours](usage.md#work-hours). On a day off nothing is drafted and nothing goes out by itself; what comes due
+  [work hours](usage.md#work-hours). January 1 is a day off, and so is a public holiday on a Google holidays calendar the
+  owner follows (`App.follow_up_holidays`, read twice a day). On a day off nothing is drafted and nothing goes out by itself; what comes due
   moves to the next work day, at the start of the owner's hours;
 - the move to the board's Stalled or declined row after the last one.
 

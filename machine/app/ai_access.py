@@ -1789,6 +1789,8 @@ class AiApp:
                 out.update(read=sum(ended['kinds'].values()), **{k: ended[k] for k in ('days', 'since', 'month') if k in ended})
         elif model == 'failed':
             phase = 'check_model'
+        elif look and look.get('why') == 'quiet':  # the mailbox was read, and the week had nothing
+            phase, out['read'], out['days'] = 'done', 0, look['days']
         else:
             phase = 'starting'
         if eta and phase in ('looking', 'starting', 'retrying'):
@@ -2467,7 +2469,8 @@ def started_text(phase, facts):
     elif facts.get('since') and facts.get('read'):
         text, nxt = first_look.read_since(facts), 'Tell the owner nothing needs them so far; new to-dos come as mail arrives.'
     else:
-        text = (f"Looked at {facts['read']} messages from the last {facts['days']} days: nothing needs you right now."
+        text = (f"Nothing came in over the last {facts['days']} days. The Machine checks new mail as it comes in." if facts.get('read') == 0 else
+                f"Looked at {facts['read']} messages from the last {facts['days']} days: nothing needs you right now."
                 if 'read' in facts else 'The Machine checks new mail as it comes in. Nothing needs you right now.')
         nxt = 'Tell the owner nothing needs them now; new to-dos come as mail arrives.'
     text += first_look.LOOKED_BACK if facts.get('month') else ''  # only once the first look is done

@@ -2,7 +2,7 @@
 // review is doing, from its own steps, and the next one. Polled every few seconds while one runs; a finished one moves to
 // the lists below.
 const REVIEW_ACTIVE=['starting','running','recovering'];
-const FIRST_LOOK_WAIT={model:'It starts once your main model can run: sign in for it or add a key.',model_check:'It starts once your AI answers a short test.',sources:'It starts once a source has brought in its first messages.',settling:'It starts in a few minutes, once the first import settles.',mail:'It starts when your mail is in.',retry:'The last try did not finish; it tries again shortly.',due:'Starting now.'};
+const FIRST_LOOK_WAIT={model:'It starts once your main model can run: sign in for it or add a key.',model_check:'It starts once your AI answers a short test.',sources:'It starts once a source has brought in its first messages.',settling:'It starts in a few minutes, once the first import settles.',mail:'It starts when your mail is in.',quiet:'New mail gets a look as it comes in.',retry:'The last try did not finish; it tries again shortly.',due:'Starting now.'};
 // A first look whose tries keep failing (first_look.failing / first_dig.failing: tries in a row that failed, from the
 // third on, as FIRST_LOOK_TRIES) says so in one line instead of "tries again shortly" or "Reading on"
 const FL_KEEPS_FAILING=3,flFailing=f=>(+f?.failing|0)>=FL_KEEPS_FAILING;
@@ -69,6 +69,8 @@ if(state.first_look_done&&!(run?.started_at>state.first_look_done.at)&&!firstLoo
 if(run){const total=run.planned||run.claimed_count||0;flMark();return{title:t('Taking a first look at your last {} days',firstLookDays(fl,run)),done:flRunDone(run,2),read:Math.min(total,flInt(run.done_count)),batch:flLeft(run),total}}
 const flPlan=f=>{const total=flTotal=Math.max(flTotal,flInt(f?.total??f?.waiting)),read=Math.min(total,flRead),done=Math.min(total,Math.max(flPeak,read));return{bar:true,done,read,total,on:false,unit:flUnit}};
 if(firstLookEnding(live))return{title:t('Taking a first look at your last {} days',firstLookDays(fl)),...flPlan(fl)};
+// the mailbox was read and the week had nothing: that, not a first look that "starts soon"
+if(fl?.state==='waiting'&&fl.why==='quiet')return{title:t('Nothing came in from the past week yet.'),wait:flWait(fl)};
 // not "All clear" before the first read ends; a usage limit says itself below, never "first to-dos in a few minutes"
 if(startsByItself()&&fl?.state!=='due'&&!(aiFailed(fl)&&fl.limit==='limit'))return setupStep()?{title:t('Your first to-dos show up here'),wait:false}:flBack()?{title:t('Taking a first look at your last {} days',firstLookDays(fl)),...flPlan(fl)}:{title:setupLine(),working:!!aiConnecting(),...flPlan(fl)};
 if((fl?.state==='waiting'&&(fl.why!=='model'||fl.starting))||fl?.state==='due'){const bar=!aiFailed(fl),w=flWait(fl),days=firstLookDays(fl);return{title:t('A first look at your last {} days starts soon',days),...(bar?flPlan(fl):{}),wait:bar?flWithEta(w):w,detail:fl.error}}return null}

@@ -130,6 +130,28 @@ def wait_for_result(db, row, who, stamp, decision_id=None, source='assistant'):
     return {'waiting_on': waiting_on, 'until': until}
 
 
+def result_given_back(db, suggestion_id, decision_id, stamp):
+    """A teammate who had taken a to-do on, and whose result it waited for (wait_for_result), gave it back: the owner's
+    own step again."""
+    db.execute('UPDATE suggestions SET outcome=NULL,owner_step=1,snoozed_until=NULL,resume_status=NULL WHERE id=?', (suggestion_id,))
+    todo_moves.transition(db, suggestion_id, todo_states.PENDING, 'handoff_back', at=stamp)
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+    decision_rows.write(db, decision_id, suggestion_id, 'update', '', 'fleet', stamp, who=decision_rows.AS_NAMED)
+    return {'status': todo_states.PENDING}
+
+
+def moment_moved(db, row, stamp):
+    """Whether the meeting a to-do is about now starts later than stamp (moved in the calendar): its new start is then the
+    moment the to-do closes by itself (Store.expire_passed)."""
+    from machine.sources.calendar import event_start
+    start = event_start(db.execute('SELECT e.kind,e.metadata FROM json_each(?) j JOIN events e ON e.id=j.value WHERE e.deleted=0 ORDER BY j.key',
+                                   (row['event_ids'],)).fetchall())
+    if not start or start <= stamp:
+        return False
+    db.execute('UPDATE suggestions SET expires_at=? WHERE id=?', (start, row['id']))
+    return True
+
+
 def chat_line(row):
     """The to-do's chat line when it started waiting for its result; '' when it is closed or waits for none. Where it
     waits on the result itself, that sentence stands over the message box too for as long as it does (chatStatus), so the

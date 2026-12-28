@@ -12,7 +12,7 @@ const RT_STATE={ready:'Ready',nothing:'Nothing new',failed:'Didn’t work',runni
 const rtTime=at=>localeTime(new Date('2000-01-01T'+at),DL,{hour:'numeric',minute:'2-digit'});
 const rtDay=v=>localeDate(v,DL,{weekday:'short',day:'numeric',month:'short'});
 function rtRhythm(r){const u=r.rule.unit,d=rpDate(r.anchor),wd=rpWeekday(d);if(u==='hour')return (r.rule.n||1)>1?t(['Every {} hour','Every {} hours'],r.rule.n):t('Every hour');if((r.rule.n||1)>1)return repeatText(r.rule,r.anchor);
- return u==='day'?t('Daily'):u==='weekday'?t('Weekdays'):u==='week'?t('Weekly on {}',wd):u==='year'?t('Yearly on {}',rpMonthDay(d)):r.rule.workday!=null?(REPEAT_WORKDAY_OPTION[r.rule.workday]?t(REPEAT_WORKDAY_OPTION[r.rule.workday]):t('Monthly on workday {}',r.rule.workday)):r.rule.nth!=null?rpNthLine('Monthly',r.rule.nth,d):t('Monthly on day {}',d.getDate())}
+ return u==='day'?t('Daily'):u==='weekday'?t('Weekdays'):u==='week'?t('Weekly on {}',wd):u==='year'?t('Yearly on {}',rpMonthDay(d)):r.rule.workday!=null?(REPEAT_WORKDAY_OPTION[r.rule.workday]?t(REPEAT_WORKDAY_OPTION[r.rule.workday]):t('Monthly on workday {}',r.rule.workday)):r.rule.nth!=null?rpNthLine('Monthly',r.rule.nth,d):t('Monthly on day {}',r.rule.day||d.getDate())}
 // an hourly one (Spam cleanup; Second-hand finds every 3 hours): no time of day or next date, only Every hour
 // one that runs when something happens (machine/routines/triggers.py): what happens and its condition, no rhythm or next date
 const rtNext=v=>rtDay(rpDate(v)).replace(/ /g,'\u00a0');  // a date stays on one line

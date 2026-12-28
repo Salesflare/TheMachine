@@ -1,6 +1,7 @@
 """Follow-ups in the service (machine/people/follow_ups.py has the follow-ups themselves): the step that finds the owner's threads
 waiting for an answer, bounces, the lines a to-do shows, a change from chat and the send. Moved out of assistant.App as
 is. A mixin of assistant.App (APP_MIXINS)."""
+import contextlib
 import datetime as dt
 import json
 import logging
@@ -28,7 +29,9 @@ import models
 import next_actions
 from machine import own_addresses
 from machine.skills import core as skills
-from machine.sources.reading import MICROSOFT_SERVICES, SourceError
+from machine.sending.calendar_writes import READ_SCOPE
+from machine.sources import other_calendars
+from machine.sources.reading import MICROSOFT_SERVICES, SourceError, gog_read
 from timeutil import WORK_HOURS, days_since, in_hours, local_tz, now
 from machine import todo_areas
 from machine import todo_states
@@ -57,7 +60,7 @@ class FollowUpsApp:
         try:
             follow_ups.ensure(db)
             found = follow_ups.views(db, now(), self.follow_up_sendable(), self.follow_up_mine(), self.follow_up_own(db),
-                                   self.follow_up_work())
+                                   self.follow_up_work(db))
         except sqlite3.Error:
             return {'boards': {}, 'projects': {}}
         return {'boards': {str(k): v for k, v in found['boards'].items()},
@@ -83,7 +86,7 @@ class FollowUpsApp:
             return None
         settings, source = follow_ups.effective(db, p)
         view = follow_ups.views(db, now(), self.follow_up_sendable(), self.follow_up_mine(), self.follow_up_own(db),
-                                   self.follow_up_work(), only=pid)['projects'].get(pid) or {}  # only this one: not every project's
+                                   self.follow_up_work(db), only=pid)['projects'].get(pid) or {}  # only this one: not every project's
         ends = [dict(r) for r in db.execute('SELECT n,moved,judged,at FROM follow_up_ends WHERE project_id=? ORDER BY at DESC LIMIT 4', (pid,))]
         return {'on': bool(settings and settings.get('on')), 'source': source, 'next_at': view.get('next_at'), 'state': view.get('state'),
                 'reason': view.get('reason'), 'n': view.get('n'), 'max': (settings or {}).get('max'), 'ends': ends,
@@ -93,11 +96,46 @@ class FollowUpsApp:
     def follow_up_sendable(self):
         return follow_ups.sendable(self.config.get('accounts') or [])
 
-    def follow_up_work(self):
+    def follow_up_work(self, db=None):
         """The owner's work week for Only on work days (follow_ups.work_week): the work days and start of their Work hours
-        in their time zone, and the side of each account (a project on no board is Personal by its accounts)."""
+        in their time zone, the public holidays they follow (follow_up_holidays), and the side of each account (a project on no
+        board is Personal by its accounts). db: the caller's own connection."""
+        with contextlib.nullcontext(db) if db is not None else self.store.connect() as reads:
+            off = follow_ups.days_off(reads)
         return follow_ups.work_week(WORK_HOURS.get('days'), WORK_HOURS.get('start'), local_tz(),
-                                    {a.get('id'): graph.account_side(a) for a in self.config.get('accounts', []) if a.get('id')})
+                                    {a.get('id'): graph.account_side(a) for a in self.config.get('accounts', []) if a.get('id')}, off)
+
+    def follow_up_holidays(self):
+        """Twice a day, while follow-ups are on: the public holidays ahead on the holidays calendars the owner follows in
+        Google Calendar (follow_ups.holidays_calendar), read with the scope the calendar already has. Dates only. A read that
+        fails keeps what was known and is tried again in an hour."""
+        if time.monotonic() < self.__dict__.get('_holidays_at', 0):
+            return
+        start = dt.datetime.fromisoformat(now())
+        window = {'timeMin': (start - dt.timedelta(days=1)).isoformat(), 'timeMax': (start + dt.timedelta(days=follow_ups.HOLIDAY_DAYS)).isoformat()}
+        days, seen, whole, unread = set(), set(), True, (SourceError, KeyError, ValueError, RuntimeError, OSError)
+        for account in self.config.get('accounts', []):
+            if (account.get('service') != 'calendar' or account.get('shared') or account.get('enabled') is False
+                    or account.get('calendar_id', 'primary') != 'primary' or account.get('transport') not in ('gog', 'broker')):
+                continue
+            try:
+                wanted = [f for c in other_calendars.listed(self.config, account, gog_read) if (f := follow_ups.holidays_calendar(c['id'])) and f[0] not in seen]
+            except unread as error:
+                whole, wanted = False, []
+                LOG.info('holidays calendars unread error=%s', type(error).__name__)
+            for calendar_id, official in wanted:
+                try:
+                    page = gog_read(self.config, account, 'calendar', 'v3', 'calendar.events.list',
+                                    {'calendarId': calendar_id, **window, 'singleEvents': True, 'maxResults': 250}, READ_SCOPE)
+                    days |= follow_ups.holidays_in(page.get('items'), official)
+                    seen.add(calendar_id)
+                except unread as error:
+                    whole = False
+                    LOG.info('holidays unread error=%s', type(error).__name__)
+        with self.store.connect() as db:
+            if days != follow_ups.days_off(db):
+                follow_ups.keep_days_off(db, days, whole)
+        self._holidays_at = time.monotonic() + (follow_ups.HOLIDAYS_EVERY if whole else follow_ups.HOLIDAYS_RETRY)
 
     def follow_up_own(self, db):
         """The owner's addresses and full name, to tell their quoted earlier emails from someone else's."""
@@ -117,7 +155,7 @@ class FollowUpsApp:
             follow_ups.ensure(db)
             wanted = []
             # In the order they're drafted (follow_up_step), so the first ones drafted are the ones read first
-            for item in sorted((x for x in follow_ups.plan(db, now(), sendable, mine, own, self.follow_up_work()) if x['state'] == 'due'),
+            for item in sorted((x for x in follow_ups.plan(db, now(), sendable, mine, own, self.follow_up_work(db)) if x['state'] == 'due'),
                                key=lambda x: (not x['late'], x['next_at'])):
                 msgs = follow_ups.messages(db, item['project']['id'], mine)
                 theirs = max((i for i, m in enumerate(msgs) if not m['mine']), default=-1)
@@ -372,6 +410,7 @@ class FollowUpsApp:
                 decision_id = 'ahead:' + sid + ':' + uuid.uuid4().hex[:8]
                 decision_rows.write(db, decision_id, sid, 'prepare_ahead', '', 'assistant', now(), who=decision_rows.BY_RULE)
                 self.store.queue_preparation(db, sid, decision_id)
+        self.follow_up_holidays()
         self.follow_up_send()
         if not (self.config.get('review_worker') or {}).get('enabled'):
             return {'drafted': 0}
