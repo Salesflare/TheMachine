@@ -95,8 +95,8 @@ class Birthdays(routine_templates.Template):
         return i18n.t('No birthday info yet. Connect your calendar, or add a Birthday field to people in the Graph.')
 
     def birthdays_outlook(self, day, tz, days=1):
-        """The titles on the owner's Outlook Birthdays calendars today (or in the days from it). An account that can't
-        be read is skipped."""
+        """The titles on the owner's Outlook Birthdays calendars today (or in the days from it). An all-day event touches the
+        day next to it in most time zones, so its own date counts. An account that can't be read is skipped."""
         start, end = birthdays.window(day, tz, days)
         titles = []
         for account in self.config.get('accounts', []):
@@ -109,8 +109,9 @@ class Birthdays(routine_templates.Template):
                         if birthdays.fold(calendar.get('name')) not in birthdays.CALENDAR_NAMES or not calendar.get('id'):
                             continue
                         page = ms_graph.call(self.config, credential, account, 'calendars.view',
-                                             {'id': calendar['id'], 'startDateTime': start, 'endDateTime': end, '$select': 'subject,isAllDay,isCancelled', '$top': 50})
-                        titles += [str(e.get('subject') or '') for e in page.get('value') or () if not e.get('isCancelled')]
+                                             {'id': calendar['id'], 'startDateTime': start, 'endDateTime': end, '$select': 'subject,isAllDay,isCancelled,start,originalStartTimeZone', '$top': 50})
+                        titles += [str(e.get('subject') or '') for e in page.get('value') or () if not e.get('isCancelled') and (
+                            days > 1 or not (e.get('isAllDay') and e.get('start')) or ms_graph.all_day_date(e['start'], e.get('originalStartTimeZone')) == day.isoformat())]
             except (ms_graph.GraphError, ValueError, RuntimeError, OSError) as error:
                 LOG.info('birthdays outlook unread error=%s', type(error).__name__)
         return titles
