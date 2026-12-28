@@ -102,6 +102,8 @@ session on time, whatever the page does; the sound still goes directly between t
 - When the control plane ends one that goes on (its minutes are used up, it reached its longest time, or Talk was switched off), the
   page asks why (`talk_end` with `closed`) and says it in one sentence (`ENDED`) instead of a lost connection. One that went on elsewhere says that too.
 - When the app restarted under a talk, it doesn't know it anymore: the page hears so (`talk_alive`, `gone`) and ends it.
+  The watch's Talk asks too, and the watch shows why. The app notes which hosted talk goes on and when it was last there (`gpt_live.Kept`), so after a
+  restart it ends that one at the control plane and only what was talked counts.
 - No minutes left, or too many at once: the page says why (`WHY`), when there are new ones, and that the microphone in a chat
   still works.
 - With 10 minutes of the month left a line says so once, during the talk or as it starts. **Settings**, **General**,
