@@ -5,6 +5,8 @@ sequences (linkedin_sequences.py) keep the outcome in each sequence's `trouble` 
 - busy: the browser was in use, starting again or gone for a moment. The next pass tries again; after BUSY_FOR it counts
   as failed, so a browser that stays away is heard of too.
 - failed: anything we don't know. Tried again after each of RETRY, then the next working day; failing then too, it pauses.
+  While it is about one person it isn't the sequence's: they wait PERSON_WAIT while others go first, and at PERSON_TRIES they
+  are set aside, if LinkedIn answers otherwise. Two people in a row failing is the sequence's.
 - signed-out, security-check, limit: only the owner or time ends them, so they pause at once.
 
 A paused one goes on by itself when LinkedIn works again (failed: looked at once a day; signed-out: once LinkedIn's sync
@@ -14,8 +16,9 @@ import datetime as dt
 import re
 
 PAUSES = ('signed-out', 'security-check', 'limit', 'failed')
-LIFTS = ('signed-out', 'limit', 'failed')  # the pauses that can end without the owner
+LIFTS = ('signed-out', 'limit', 'failed', 'off')  # the pauses that can end without the owner; off: Can do things is on again
 RETRY = (dt.timedelta(minutes=30), dt.timedelta(hours=2))  # then the next working day
+PERSON_TRIES, PERSON_WAIT = 2, dt.timedelta(minutes=30)
 BUSY_FOR = dt.timedelta(minutes=30)
 LOOK_EVERY = {'failed': dt.timedelta(days=1), 'signed-out': dt.timedelta(hours=2)}
 LIMIT_WAIT = dt.timedelta(days=7)  # LinkedIn doesn't say until when; its invite limits are weekly

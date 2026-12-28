@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS linkedin_sequences(id INTEGER PRIMARY KEY,name TEXT N
 CREATE TABLE IF NOT EXISTS linkedin_limits(account TEXT PRIMARY KEY,limits TEXT NOT NULL,updated_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS linkedin_welcome_people(id INTEGER PRIMARY KEY,sequence INTEGER NOT NULL DEFAULT 1,slug TEXT NOT NULL,name TEXT NOT NULL,
   first_name TEXT,company TEXT,source TEXT,step TEXT NOT NULL,invited_step TEXT,state TEXT NOT NULL,due_at TEXT NOT NULL,started_at TEXT NOT NULL,
-  invited_at TEXT,accepted_at TEXT,conversation TEXT,member TEXT,token TEXT,why TEXT,updated_at TEXT NOT NULL,personal_line TEXT,UNIQUE(sequence,slug));
+  invited_at TEXT,accepted_at TEXT,conversation TEXT,member TEXT,token TEXT,why TEXT,updated_at TEXT NOT NULL,personal_line TEXT,failures INTEGER,UNIQUE(sequence,slug));
 CREATE TABLE IF NOT EXISTS linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT NULL,step TEXT NOT NULL,at TEXT NOT NULL,
   outcome TEXT NOT NULL,why TEXT,text TEXT,revision INTEGER,send_id TEXT,kind TEXT)'''
 PEOPLE_COLUMNS = ('id,slug,name,first_name,source,step,state,due_at,started_at,invited_at,accepted_at,conversation,member,token,why,'
@@ -100,6 +100,7 @@ PEOPLE_COLUMNS = ('id,slug,name,first_name,source,step,state,due_at,started_at,i
 # Why a person stopped or the sequence paused, as the dashboard says it
 WHY = {'replied': 'They wrote back', 'name': 'The LinkedIn profile has another name', 'not-found': 'No LinkedIn profile at that link',
        'already-connected': 'Already connected', 'already-invited': 'Already invited', 'refused': 'LinkedIn refused it',
+       'unreachable': 'Couldn’t be reached, 2 tries', 'gone': 'Its LinkedIn account is no longer connected',
        'unclear': 'Unclear whether it went out', 'expired': 'Didn’t accept within 21 days', 'stopped': 'Sequence stopped',
        'signed-out': 'LinkedIn is signed out in your Machine’s browser', 'security-check': 'LinkedIn asked for a security check',
        'limit': 'LinkedIn’s invite limit was reached', 'failed': 'LinkedIn couldn’t be reached', 'changed': 'Texts or timing changed',
@@ -163,6 +164,8 @@ def ensure(db):
         db.execute("UPDATE linkedin_welcome_steps SET kind=CASE step WHEN 'invite' THEN 'invite' ELSE 'message' END WHERE step IN ('invite','dm1','dm2')")
     if 'personal_line' not in {r[1] for r in db.execute('PRAGMA table_info(linkedin_welcome_people)')}:
         db.execute('ALTER TABLE linkedin_welcome_people ADD COLUMN personal_line TEXT')
+    if 'failures' not in {r[1] for r in db.execute('PRAGMA table_info(linkedin_welcome_people)')}:  # unknown failures at their step (_on_person)
+        db.execute('ALTER TABLE linkedin_welcome_people ADD COLUMN failures INTEGER')
     if 'trouble' not in {r[1] for r in db.execute('PRAGMA table_info(linkedin_sequences)')}:
         db.execute('ALTER TABLE linkedin_sequences ADD COLUMN trouble TEXT')
     db.execute('CREATE INDEX IF NOT EXISTS linkedin_welcome_due ON linkedin_welcome_people(state,due_at)')
@@ -758,12 +761,12 @@ def _parse_csv(text, comma):
 
 def add(db, sid, name, slug, source, at=None, company=None, line=None):
     """A person into a sequence: 'added', 'no-line' (in the list but stopped: its texts need a personal line and none
-    was given), 'resumed' (stopped before because the profile had another name: they go on where they were, with the
-    name given now), or 'exists' (they are or were in it already, any other state: nothing changes, their line neither)."""
+    was given), 'resumed' (stopped before because the profile had another name, or couldn't be reached: they go on where
+    they were, with the name given now), or 'exists' (they are or were in it already, any other state: nothing changes, their line neither)."""
     at = at or now_iso()
     s = get(db, sid)
     old = db.execute('SELECT * FROM linkedin_welcome_people WHERE sequence=? AND slug=?', (sid, slug.casefold())).fetchone()
-    if old is not None and (old['state'] != 'stopped' or old['why'] != 'name' or s is None):
+    if old is not None and (old['state'] != 'stopped' or old['why'] not in ('name', 'unreachable') or s is None):
         return 'exists'
     line, steps = clean_line(line), s['steps'] if s else []
     name, company = ' '.join(str(name or '').split())[:200], ' '.join(str(company or '').split())[:200] or None
@@ -784,7 +787,7 @@ def add(db, sid, name, slug, source, at=None, company=None, line=None):
 
 
 def _again(db, s, row, name, company, line, at):
-    """Someone stopped because LinkedIn's name for them didn't match goes on at the step they were at, with the name
+    """Someone stopped because LinkedIn's name for them didn't match, or who couldn't be reached, goes on at the step they were at, with the name
     given now (checked again before anything goes). What went to them stays sent: their step never goes back, and that
     step's send id is the one it had, since nothing went out at it (the name is checked before each write)."""
     name, line, company = name or row['name'], line or row['personal_line'], company or row['company']
@@ -792,7 +795,7 @@ def _again(db, s, row, name, company, line, at):
     if line and line != row['personal_line']:
         _fit(rest, {'name': name, 'company': company}, line)
     first = row['first_name'] if folded(name) == folded(row['name']) else None  # a new name: its first name, or LinkedIn's
-    db.execute("UPDATE linkedin_welcome_people SET name=?,first_name=?,company=?,personal_line=?,state='waiting',why=NULL,"
+    db.execute("UPDATE linkedin_welcome_people SET name=?,first_name=?,company=?,personal_line=?,state='waiting',why=NULL,failures=0,"
                "due_at=MAX(due_at,?),updated_at=? WHERE id=?", (name, first, company, line, _utc(_at(at)), at, row['id']))
     _log(db, row['id'], 'again', 'waiting', at)
     if not line and uses_line(rest):
@@ -1094,7 +1097,7 @@ def step(connect, config, reader=None, current=None):
             li = account(config, s['account']) if s['account'] else None  # only the account approved: none, when it changed
             why = running(db, s, config) or (None if li else 'no-account')
             if not why and abilities.refuse(config, li['id']):
-                pause(db, s['id'], 'off', at)
+                pause(db, s['id'], 'off', at, trouble={'paused': at})
                 why = 'off'
             if not why and not in_window(hours_of(s), here):
                 why = 'hours'
@@ -1179,8 +1182,8 @@ def step(connect, config, reader=None, current=None):
                 and person['personal_line'] == row['personal_line']
     write = invite if x['type'] == 'invite' else message
     got = write(connect, readers[s['id']], row, s, x, at, still)
-    if not got.get('pause') and not got.get('wait'):
-        _worked(connect, s, x['type'])
+    if not got.get('pause') and not got.get('wait') and got.get('why') not in ('unclear', 'unreachable'):  # LinkedIn answered
+        _worked(connect, s, x['type'], row['id'])
     return {**did, **got}
 
 
@@ -1215,7 +1218,37 @@ def _paced(db, s, why, read, trouble):
     return {**trouble, 'pace': {kind: max(1, limits(db, s['account'])[kind] // 2)}}
 
 
-def _worked(connect, s, read):
+def _on_person(connect, reader, s, row, read, got, at):
+    """An unknown failure while reading or writing for one person, and nothing went out. The first puts them back, so
+    others go first; the next sets them aside when LinkedIn answers otherwise. Failing for two people in a row, or
+    while the sequence is in trouble already, is the sequence's own."""
+    with connect() as db:
+        fresh = get(db, s['id'])
+        if fresh is None or fresh['state'] != 'on':
+            return {'wait': 'changed'}
+        was, tries = fresh['trouble'] or {}, (row['failures'] or 0) + 1
+        theirs = not was.get('tries') and was.get('person') in (None, row['id'])
+        _move(db, row['id'], row['step'], _utc(_at(at) + linkedin_trouble.PERSON_WAIT), at, **({'failures': tries} if theirs else {}))
+        if theirs and tries < linkedin_trouble.PERSON_TRIES:
+            keep_trouble(db, s['id'], {'person': row['id'], 'at': at, 'read': read, 'failure': linkedin_trouble.failure(read, *got)})
+    if not theirs:
+        return _trouble(connect, s, read, got, at)
+    LOG.warning('linkedin sequence=%s person=%s %s try=%s', s['id'], row['id'], linkedin_trouble.line(linkedin_trouble.failure(read, *got)), tries)
+    if tries < linkedin_trouble.PERSON_TRIES:
+        return {'wait': 'failed'}
+    code, out, err = _newest(reader)
+    if code or out is None:  # LinkedIn doesn't answer for anyone: nobody is set aside
+        return _trouble(connect, s, 'connections', (code, out, err), at)
+    with connect() as db:
+        _end(db, row['id'], 'stopped', 'unreachable', at)
+        keep_trouble(db, s['id'], None)
+    return {'stopped': row['id'], 'why': 'unreachable'}
+
+
+def _worked(connect, s, read, person_id=None):
+    if person_id:
+        with connect() as db:
+            db.execute('UPDATE linkedin_welcome_people SET failures=0 WHERE id=? AND failures>0', (person_id,))
     if s['trouble']:
         with connect() as db:
             fresh = get(db, s['id'])
@@ -1232,6 +1265,8 @@ def _may_look(db, s, config, li, here, at):
     if not in_window(hours_of(s), here) or abilities.refuse(config, li['id']) or follow_ups.careful(db):
         return False
     known = s['trouble'] or {}
+    if s['why'] == 'off':  # Can do things is on again (above). One from before this was kept waits for the owner
+        return bool(known.get('paused'))
     since = known.get('paused') or db.execute('SELECT updated_at FROM linkedin_sequences WHERE id=?', (s['id'],)).fetchone()[0]
     if (known.get('look') or linkedin_trouble.stopped(s['why'], since)['look']) > at:
         return False
@@ -1247,7 +1282,7 @@ def _look(connect, reader, s, at):
     read = (s['trouble'] or {}).get('read')
     with connect() as db:
         row = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting' AND step!='accept' "
-                         f'ORDER BY {SEND_ORDER} LIMIT 1', (s['id'],)).fetchone()
+                         f'ORDER BY COALESCE(failures,0),{SEND_ORDER} LIMIT 1', (s['id'],)).fetchone()
     x = next((x for x in s['steps'] if row and x['key'] == row['step']), None)
     if x and read == 'sync':
         return reader('sync', '--since', str(int(_at(at).timestamp() * 1000)), '--state', '{}')
@@ -1255,6 +1290,11 @@ def _look(connect, reader, s, at):
         return reader('send', *_target(row), '--text', x['text'], '--json')
     if x and read in ('invite', 'send'):
         return reader('invite', '--profile', row['slug'], '--json')
+    return _newest(reader)
+
+
+def _newest(reader):
+    """A read that is about nobody we send to: the newest connection."""
     return reader('connections', '--start', '0', '--count', '1')
 
 
@@ -1265,7 +1305,7 @@ def _target(row):
 def _go_on(connect, reader, s, at):
     """A sequence that paused by itself goes on when what stopped it is over. LinkedIn's limit: its time is up, and the
     account's daily limit comes down first. Whether it runs again."""
-    if s['why'] != 'limit':
+    if s['why'] not in ('limit', 'off'):
         code, out, err = _look(connect, reader, s, at)
         answered = not code and out is not None or 'no linkedin profile' in err or 'no recipient' in err  # about that person: LinkedIn itself works
         why = None if answered else linkedin_trouble.meaning(code, out, err) or 'failed'
@@ -1330,17 +1370,18 @@ def _send_id(db, row):
     return f"welcome:{row['token'] or row['id']}:{row['step']}:{tries}"
 
 
-def _failed(connect, s, row, read, code, out, err, at):
+def _failed(connect, reader, s, row, read, code, out, err, at):
     """A write that didn't go through. Nothing was written when the reader stopped before its write (no answer) or
     LinkedIn refused it: a reason about the browser or LinkedIn holds the whole sequence (_trouble) and this person
-    waits; anything else about this person stops them. An unclear one stops them, never sent again."""
+    waits; an unknown one is theirs first (_on_person); anything else about this person stops them. An unclear one stops
+    them, never sent again."""
     sent, why = (out or {}).get('sent'), linkedin_trouble.meaning(code, out, err)
     if why and (sent is None or sent == 'failed' and why != 'busy'):
         return _trouble(connect, s, read, (code, out, err), at)
     reason = ('not-found' if 'no linkedin profile' in err or 'no recipient' in err else 'unclear' if 'already attempted' in err else None) \
         if sent is None else 'refused' if sent == 'failed' else 'unclear'
     if reason is None:
-        return _trouble(connect, s, read, (code, out, err), at)  # the reader failed for another reason
+        return _on_person(connect, reader, s, row, read, (code, out, err), at)
     with connect() as db:
         _end(db, row['id'], 'stopped', reason, at)
     return {'stopped': row['id'], 'why': reason}
@@ -1351,7 +1392,7 @@ def _profile(connect, reader, s, row, at):
     code, out, err = reader('invite', '--profile', row['slug'], '--json')
     preview = (out or {}).get('preview')
     if code or not preview:
-        return None, _failed(connect, s, row, 'invite', code, out, err, at)
+        return None, _failed(connect, reader, s, row, 'invite', code, out, err, at)
     with connect() as db:
         if row['name'] and not same_person(row['name'], preview.get('name')):
             _end(db, row['id'], 'stopped', 'name', at)
@@ -1440,7 +1481,7 @@ def invite(connect, reader, row, s, x, at, still=lambda: True):
         if sent == 'skipped':
             _end(db, row['id'], 'stopped', out.get('reason') or 'already-invited', at)
             return {'stopped': row['id'], 'why': out.get('reason')}
-    return _failed(connect, s, row, 'invite', code, out, err, at)
+    return _failed(connect, reader, s, row, 'invite', code, out, err, at)
 
 
 def theirs(p, m):
@@ -1479,7 +1520,7 @@ def message(connect, reader, row, s, x, at, still=lambda: True):
         code, out, err = reader('send', *target, '--text', x['text'], '--json')
         preview = (out or {}).get('preview')
         if code or not preview:
-            return _failed(connect, s, row, 'send', code, out, err, at)
+            return _failed(connect, reader, s, row, 'send', code, out, err, at)
         pinned = row['member'] or (preview.get('recipientUrn') if not row['invited_at'] else None)
         if not pinned or preview.get('recipientUrn') != pinned or row['name'] and not same_person(row['name'], preview.get('name')):
             with connect() as db:
@@ -1509,7 +1550,7 @@ def message(connect, reader, row, s, x, at, still=lambda: True):
         if sent == 'sent':
             advance(db, s, row, x['key'], at, conversation=out.get('conversationUrn') or row['conversation'])
             return {'sent': row['id'], 'step': row['step'], 'outcome': sent}
-    return _failed(connect, s, row, 'send', code, out, err, at)
+    return _failed(connect, reader, s, row, 'send', code, out, err, at)
 
 
 # ------------------------------------------------------------------ what the owner sees
@@ -1640,14 +1681,30 @@ def _scheduled(db, target, at, config):
     return times, next_id
 
 
+def gone(s, config):
+    """Whether the LinkedIn account it was approved on isn't connected any more: it sends nothing until it is approved again."""
+    return bool(config is not None and s['account'] and s['state'] != 'off' and not account(config, s['account']))
+
+
+def _shown(s, config):
+    """Its state as the dashboard shows it: one whose account is gone waits for the owner's approval."""
+    if not flag_on(s, config):
+        return {'state': 'off', 'why': _why(s['why']), 'approved': s['approved'] == s['revision']}
+    if gone(s, config):
+        return {'state': 'paused', 'why': _why('gone'), 'approved': False}
+    return {'state': s['state'], 'why': _why(s['why']), 'approved': s['approved'] == s['revision']}
+
+
 def counts(db, sid):
     got = dict(db.execute('SELECT state,COUNT(*) FROM linkedin_welcome_people WHERE sequence=? GROUP BY state', (sid,)).fetchall())
     return {'waiting': got.get('waiting', 0), 'done': got.get('done', 0), 'stopped': got.get('stopped', 0) + got.get('expired', 0)}
 
 
 def paused(db, account_id, config=None):
-    """How many of this account's sequences wait for the owner: paused with a reason, not by their own Pause."""
-    return sum(s['state'] == 'paused' and bool(s['why']) and s['account'] == account_id and flag_on(s, config) for s in sequences(db))
+    """How many sequences this account's card says wait for the owner: paused with a reason, not by their own Pause, and
+    those whose own account is gone."""
+    return sum(flag_on(s, config) and (gone(s, config) or s['state'] == 'paused' and bool(s['why']) and s['account'] == account_id)
+               for s in sequences(db))
 
 
 def _next_send(db, s, at=None):
@@ -1701,9 +1758,9 @@ def overview(db, connections=(), account_id=None, at=None, config=None):
     """The Sequences list: each with its counts and next send, the account-wide limits, and who may add people."""
     out = []
     for s in sequences(db):
-        enabled = flag_on(s, config)
-        out.append({'id': s['id'], 'name': s['name'], 'area': s['area'], 'state': s['state'] if enabled else 'off', 'why': _why(s['why']),
-                    'approved': s['approved'] == s['revision'], 'counts': counts(db, s['id']), 'next_at': _next_send(db, s, at) if enabled else None})
+        sends = flag_on(s, config) and not gone(s, config)
+        out.append({'id': s['id'], 'name': s['name'], 'area': s['area'], **_shown(s, config),
+                    'counts': counts(db, s['id']), 'next_at': _next_send(db, s, at) if sends else None})
     return {'sequences': out, 'limits': limits(db, account_id), 'limit_max': LIMIT_MAX,
             'connections': [{'id': c, 'name': n} for c, n in connections],
             'presets': [{'id': k, 'name': i18n.t(v)} for k, v in PRESETS.items()]}
@@ -1724,8 +1781,9 @@ def detail(db, sid, connections=(), at=None, config=None):
     s = get(db, sid)
     if not s:
         raise OwnerError('That sequence is gone.')
-    enabled = flag_on(s, config)
     times, next_id = _scheduled(db, s, at or now_iso(), config)
+    if gone(s, config):
+        times, next_id = {}, None
     plist, skips, steps = [], {}, s['steps']
     both = {k for x in joined(steps) if x.get('pair') for k in (x['key'], x['pair'])}  # one of the two always skips: no news
     no = lambda key: shown_at(steps, _index(s, key)) + 1 if _index(s, key) is not None else None  # noqa: E731
@@ -1744,8 +1802,8 @@ def detail(db, sid, connections=(), at=None, config=None):
     plist.sort(key=lambda p: (0, '') if p['needs_line'] or p['why'] and p['messages'] else
                (1, p['send_at']) if p['send_at'] else (2, ''))
     s.pop('trouble')
-    return {**s, 'steps': joined(steps), 'state': s['state'] if enabled else 'off', 'why': _why(s['why']),
-            'approved': s['approved'] == s['revision'], 'counts': counts(db, sid), 'next_at': min(times.values(), default=None),
+    return {**s, 'steps': joined(steps), **_shown(s, config),
+            'counts': counts(db, sid), 'next_at': min(times.values(), default=None),
             'people': plist, 'limits': limits(db, s['account']), 'allowed': allowed(s, limits(db, s['account'])),
             'work_hours': {k: timeutil.WORK_HOURS[k] for k in ('days', 'start', 'end')}, 'note_max': NOTE_MAX, 'line_max': LINE_MAX, 'vars': VARS,
             'connections': [{'id': c, 'name': n} for c, n in connections]}

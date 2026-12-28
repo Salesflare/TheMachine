@@ -84,7 +84,12 @@ It asks you once, with a to-do and a notification on a work day: which sequence,
 - LinkedIn's own limit was reached: it goes on by itself after a week. The account's daily limit is halved first. Raise it again under **Limits**.
 - LinkedIn asks for a security check: press **Open LinkedIn**, finish the check, then press **Resume**. It never goes on without you.
 
+- **Can do things** was turned off for LinkedIn: it goes on once that is on again.
+- Its LinkedIn account is no longer connected: connect LinkedIn, then approve the sequence again under **Edit**.
+
 A sequence you paused yourself stays paused until you resume it.
+
+If only one person's profile keeps failing, the sequence goes on without them. In **People** they show "Couldn't be reached, 2 tries". Add their link again to try once more.
 
 Press **New sequence** and start from one of three:
 

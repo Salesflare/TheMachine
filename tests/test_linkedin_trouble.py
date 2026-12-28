@@ -130,6 +130,86 @@ class Trouble(Rig):
             self.step(TUESDAY + dt.timedelta(minutes=minutes))
         self.assertEqual([c[c.index('--profile') + 1] for c in self.sends()[3:] if '--profile' in c], ['bo-example'])
 
+    # ---- one person who keeps failing
+
+    def failing_for(self, *slugs, but=()):
+        """A reader that fails on these people's profiles (and on the commands in `but`)."""
+        real = self.reader
+
+        def read(*args):
+            mine = args[0] in ('send', 'invite') and '--profile' in args and args[args.index('--profile') + 1] in slugs
+            return UNKNOWN if mine or args[0] in but else real(*args)
+        return read
+
+    def test_one_persons_profile_stops_nobody_else(self):
+        read = self.failing_for('ada-example')
+        self.step(TUESDAY, reader=read)
+        self.assertEqual(self.people(self.sid)['ada-example']['state'], 'waiting')
+        self.assertIn('sent', self.step(TUESDAY + HOUR / 30, reader=read))  # the next person goes right after
+        got = next(g for m in range(30, 120, 5) if (g := self.step(TUESDAY + dt.timedelta(minutes=m), reader=read)).get('stopped'))  # once the sends' own spacing allows
+        ada = self.people(self.sid)['ada-example']
+        self.assertEqual((got.get('why'), ada['state'], ada['why']), ('unreachable', 'stopped', 'Couldn’t be reached, 2 tries'))
+        self.assertEqual(self.state(), ('on', None))
+        with self.store.connect() as db:
+            self.assertIsNone(seq.get(db, self.sid)['trouble'])
+            self.assertEqual(seq.add(db, self.sid, 'Ada Example', 'ada-example', 'owner', (TUESDAY + HOUR).isoformat()), 'resumed')
+        self.assertIn('sent', self.step(TUESDAY + 2 * HOUR))  # added again, and LinkedIn shows them now
+
+    def test_nobody_is_set_aside_while_linkedin_answers_for_no_one(self):
+        with self.store.connect() as db:
+            seq.stop_person(db, self.sid, self.people(self.sid)['bo-example']['id'], TUESDAY.isoformat())
+        read = self.failing_for('ada-example', but=('connections',))
+        for minutes in (0, 31):
+            self.step(TUESDAY + dt.timedelta(minutes=minutes), reader=read)
+        self.assertEqual(self.people(self.sid)['ada-example']['state'], 'waiting')
+        with self.store.connect() as db:
+            self.assertEqual(seq.get(db, self.sid)['trouble']['tries'], 1)
+
+    def test_two_people_in_a_row_are_the_sequences_own_trouble(self):
+        read = self.failing_for('ada-example', 'bo-example')
+        for after in (0, 1 / 30, 0.6, 2.7, 23):
+            self.step(TUESDAY + after * HOUR, reader=read)
+        self.assertEqual(self.state(), ('paused', 'failed'))
+        self.assertEqual({p['state'] for p in self.people(self.sid).values()}, {'waiting'})
+
+    # ---- Can do things off and on, and an account that is gone
+
+    def test_it_goes_on_when_can_do_things_is_on_again(self):
+        off = {**CONFIG, 'accounts': [{**a, 'can_act': False} for a in CONFIG['accounts']]}
+        with patch.object(seq.abilities, 'refuse', return_value='off'):
+            self.assertEqual(self.step(TUESDAY, off), {'wait': 'off'})
+            self.assertEqual(self.state(), ('paused', 'off'))
+            self.step(TUESDAY + HOUR, off)
+            self.assertEqual(self.state(), ('paused', 'off'))
+        self.assertEqual(self.reader.calls, [])
+        self.assertEqual(self.step(TUESDAY + 2 * HOUR), {'resumed': self.sid})
+        self.assertIn('sent', self.step(TUESDAY + 2.1 * HOUR))
+
+    def test_one_paused_before_or_by_the_owner_stays_paused(self):
+        with self.store.connect() as db:
+            seq.pause(db, self.sid, 'off', TUESDAY.isoformat())  # from a version that didn't keep since when
+        self.step(TUESDAY + HOUR)
+        self.assertEqual(self.state(), ('paused', 'off'))
+        with self.store.connect() as db:
+            seq.resume(db, self.sid)
+            seq.pause(db, self.sid, None, by='owner')
+        with patch.object(seq.abilities, 'refuse', return_value='off'):
+            self.step(TUESDAY + 2 * HOUR)
+        self.step(TUESDAY + 3 * HOUR)
+        self.assertEqual(self.state(), ('paused', None))
+
+    def test_a_sequence_whose_account_is_gone_says_so(self):
+        other = {**CONFIG, 'accounts': [{**CONFIG['accounts'][0], 'id': 'li-new'}]}
+        with self.store.connect() as db:
+            [shown] = seq.overview(db, account_id='li-new', config=other)['sequences']
+            self.assertEqual((shown['state'], shown['why'], shown['approved'], shown['next_at']),
+                             ('paused', 'Its LinkedIn account is no longer connected', False, None))
+            self.assertEqual(seq.detail(db, self.sid, config=other)['why'], shown['why'])
+            self.assertEqual((seq.paused(db, 'li-new', other), seq.paused(db, 'li', CONFIG)), (1, 0))
+            seq.stop(db, self.sid)
+            self.assertEqual(seq.paused(db, 'li-new', other), 0)
+        self.assertEqual(self.step(TUESDAY, other), {'wait': 'off'})
+
     # ---- on again by itself
 
     def test_after_a_pause_it_looks_once_a_day_without_a_write(self):
