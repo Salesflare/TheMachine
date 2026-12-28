@@ -10,7 +10,7 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import feature_flags, kinds, locale_prefs
-from machine.admin import find, late, lines, page, papers, rows, shop, sieve
+from machine.admin import find, late, lines, page, papers, rows, shop, sieve, subs
 from machine.config import LOG
 from machine.learning import memory_use
 from machine.owner_error import OwnerError
@@ -124,6 +124,7 @@ class AdminApp:
             return
         papers.state(db, 'day', today)
         papers.new_day(db, today)
+        subs.seed(db)
         rows.passed(db, today)
 
     def admin_ask(self, text, usage=None, small=False):

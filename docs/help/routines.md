@@ -120,7 +120,7 @@ Friends nobody in your Graph has are counted, with a few names. **Add … as per
 
 **Undo** on the to-do takes exactly those people away again, also after **Import again**.
 
-**Subscriptions and trials** reads your receipts, invoices and renewal notices once a month and puts your subscriptions in one to-do: what each costs, when it charges next, and a flag when a trial ends or a price goes up. Only ones it is sure of are listed. When nothing is found, there is no to-do.
+**Subscriptions and trials** reads your receipts, invoices and renewal notices once a month and puts your subscriptions in one to-do: what each costs, when it charges next, and a flag when a trial ends or a price goes up. Only ones it is sure of are listed. When nothing is found, there is no to-do. With [Admin](admin.md) on, they are all in its list too.
 
 Pick **Keep** or **Cancel it** for each. A kept one isn’t asked about again unless its price changes. **Cancel it** gives their cancel page or a draft asking them to cancel, which goes only when you send it. Between runs it checks each day and makes a to-do when a trial or renewal charges within 7 days.
 

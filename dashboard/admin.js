@@ -14,7 +14,7 @@ const puMoney=(v,c)=>{if(!v)return '';if(/^[A-Z]{3}$/.test(c||''))try{return new
  const n=(+v).toLocaleString(DL,{minimumFractionDigits:2,maximumFractionDigits:2});return /^\p{L}/u.test(c||'')?n+' '+c:(c||'')+n};
 const puShort=(s,n=26)=>s.length>n?s.slice(0,n-1).trimEnd()+'…':s;
 // [before, the thing, after]: "Phone" and " and 1 more", so only the thing's own name is ever cut
-const puNamed=r=>{const i=r.items||[],name=i[0]?.name||(r.only_parcel||r.parcels&&!r.total?t('Parcel'):r.number?t('Order {}',r.number):t('Purchase')),[a,b='']=i.length>1?t('{0} and {1} more','\0',i.length-1).split('\0'):['',''];return [a,name,b]};
+const puNamed=r=>{const i=r.items||[],name=r.name||i[0]?.name||(r.only_parcel||r.parcels&&!r.total?t('Parcel'):r.number?t('Order {}',r.number):t('Purchase')),[a,b='']=i.length>1?t('{0} and {1} more','\0',i.length-1).split('\0'):['',''];return [a,name,b]};
 const puName=(r,most=999)=>{const[a,name,b]=puNamed(r);return a+puShort(name,most-a.length-b.length)+b};
 const puCarrier=i=>i.carrier||t('Parcel');
 const puMail=(event,text)=>html`<button type="button" class="pu-a" data-pu-mail="${event}">${text}</button>`;
@@ -30,7 +30,7 @@ function puFit(){const lines=[...puView.querySelectorAll('.pu-m')],set=(m,n)=>{c
 const puSure=html`<span class="pu-q">${t('Not sure')}</span>`;
 const puFrom=(k,what)=>k.how==='worked out'?k.return_days?t(k.from==='delivery'?['{} day from delivery','{} days from delivery']:['{} day from the order','{} days from the order'],k.return_days):
  k.warranty_months?k.warranty_months%12?t(k.from==='delivery'?['{} month from delivery','{} months from delivery']:['{} month from the order','{} months from the order'],k.warranty_months):t(k.from==='delivery'?['{} year from delivery','{} years from delivery']:['{} year from the order','{} years from the order'],k.warranty_months/12):'':'';
-const puRole=p=>({order:t('Order'),invoice:t('Invoice'),receipt:t('Receipt'),refund:t('Refund'),parcel:t('Parcel'),warranty:t('Warranty'),return:t('Return'),canceled:t('Canceled')}[p.role]||t('Email'));
+const puRole=p=>({order:t('Order'),invoice:t('Invoice'),receipt:t('Receipt'),refund:t('Refund'),parcel:t('Parcel'),warranty:t('Warranty'),return:t('Return'),canceled:t('Canceled'),contract:t('Contract')}[p.role]||t('Email'));
 
 // ---- the four kinds of line: [quiet line, value, small line under it, its color, links]
 const puComing=r=>(r.parcels||[]).filter(i=>i.state!=='delivered'&&i.state!=='returned');
@@ -49,13 +49,39 @@ function puKept(r){const inv=puInvoice(r),w=r.warranty;return [[r.supplier||'',p
  [w.event&&puMail(w.event,t('Warranty')),inv&&inv.event!==w.event&&puMail(inv.event,inv.role==='invoice'?t('Invoice'):t('Receipt'))].filter(Boolean)]}
 function puAll(r){const back=r.refunds?.at(-1);
  return [[r.supplier||t('Unknown shop'),puDay(r.bought_on),r.canceled?t('Canceled'):r.unconfirmed?t('Only an invoice, from a new sender'):back?t('{} refunded',puMoney(back.total,back.currency)):r.paid?t('Paid'):''],puMoney(r.total,r.currency)||(r.unconfirmed?puSure:''),r.total&&r.unconfirmed?puSure:'']}
-const PU={way:puWay,back:puBack,kept:puKept,all:puAll};
+// A subscription or contract (machine/admin/subs.py): what matters next, and what it costs per period on the right
+const puPer=(p,x)=>({week:t('{} a week',x),month:t('{} a month',x),quarter:t('{} every 3 months',x),halfyear:t('{} every 6 months',x),year:t('{} a year',x)}[p]||x);
+const puUtility=u=>({electricity:t('Electricity'),gas:t('Gas'),energy:t('Energy'),water:t('Water'),internet:t('Internet'),phone:t('Phone'),tv:t('TV'),heating:t('Heating'),waste:t('Waste')}[u]||'');
+const puUp=r=>{const c=r.change;if(!c)return '';const up=+c.price>+r.price,to=puMoney(c.price,c.currency);return c.from?t(up?'Goes up to {} on {}':'Goes down to {} on {}',to,puDay(c.from)):t(up?'Goes up to {}':'Goes down to {}',to)};
+function puSubs(r){const ahead=d=>d&&d>=puData.today,soon=d=>ahead(d)&&puDays(d)<8,price=puMoney(r.price,r.currency),next=r.next?.day,rose=r.before?.rose&&r.before.on&&puDays(r.before.on)>-45;
+ const what=r.choice==='cancel'&&!r.canceled?t('Canceling'):r.trial&&ahead(r.ends)?t('Trial ends {}',puDay(r.ends)):r.canceled?t('Ends {}',puDay(r.ends)):ahead(r.notice_by)&&puDays(r.notice_by)<61?t('Cancel by {}',puDay(r.notice_by)):ahead(next)?t('Next charge {}',puDay(next)):r.charges.length?t('Last paid {}',puDay(r.charges.at(-1).on)):ahead(r.ends)?t('Ends {}',puDay(r.ends)):'';
+ const urgent=!r.canceled&&r.choice!=='cancel'&&(r.trial&&soon(r.ends)||soon(r.notice_by));
+ return [[puUtility(r.utility),what,puUp(r)||(rose?t('Was {}',puMoney(r.before.price,r.currency)):'')],price,price&&r.period?puPer(r.period,'').trim():'',urgent||r.change||rose?'soon':'']}
+const PU={way:puWay,back:puBack,kept:puKept,subs:puSubs,all:puAll};
 
 function puRow(r,kind){const[meta,value,small,cls='',links=[]]=PU[kind](r),key=kind+':'+r.id,open=puOpen===key,name=puName(r),[a,thing,b]=puNamed(r);
  return html`<li data-pu="${key}"><div class="pu-line"><div><button type="button" class="pu-t" aria-expanded="${open}" translate="no">${a}<span>${thing}</span>${b}</button>${puMeta(meta)}${links.length?html`<span class="pu-links">${links}</span>`:''}</div>
  <div class="pu-r ${cls}">${value}${small?html`<small>${small}</small>`:''}</div><button type="button" class="pu-x" data-pu-off title="${t('Not right')}" aria-label="${t('Not right: {}',name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>${open?puInside(r,kind):''}</li>`}
 // The opened line: each thing known, with the message it is from
-function puInside(r,kind){const facts=[],add=(name,...value)=>facts.push(html`<dt>${name}</dt><dd>${value}</dd>`),from=event=>event?html` · ${puMail(event,t('Email'))}`:'',many=(r.items||[]).length>1,files=puFiles[r.id];
+const puFact=(facts,name,...value)=>facts.push(html`<dt>${name}</dt><dd>${value}</dd>`),puBy=event=>event?html` · ${puMail(event,t('Email'))}`:'';
+const puEmails=(r,files)=>r.papers.slice(-12).map(p=>html`<span>${puMail(p.event,puRole(p))} <small>${puDay(p.at)}</small>${(files?.[p.event]||[]).map(f=>html` · <a class="pu-a" href="api/attachment?id=&event=${p.event}&part=${encodeURIComponent(f.part)}" target="_blank" rel="noopener" translate="no">${puShort(f.name,34)}</a>`)}</span>`);
+const puWays=new Map();  // the way out Cancel gave, while the page is open
+function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=>x.how==='worked out'?html` <small>${t('worked out')}</small>`:'',way=puWays.get(r.id),n=Object.values(r.numbers||{});
+ if(r.supplier)add(t('Company'),html`<bdi translate="no">${r.supplier}</bdi>`);
+ if(r.price)add(t('Price'),r.period?puPer(r.period,puMoney(r.price,r.currency)):puMoney(r.price,r.currency),r.before?html` <small>${r.before.on?t('was {} until {}',puMoney(r.before.price,r.currency),puDay(r.before.on)):t('was {}',puMoney(r.before.price,r.currency))}</small>`:'');
+ if(r.change)add(t('New price'),puUp(r),puBy(r.change.event));
+ if(r.yearly&&(r.period!=='year'||r.yearly.how==='settlement'))add(t('A year'),puMoney(r.yearly.total,r.yearly.currency),r.yearly.how==='settlement'?html` <small>${t('last yearly bill')}</small>${puBy(r.yearly.event)}`:worked(r.yearly));
+ if(r.next?.day>=puData.today&&!r.canceled)add(t('Next charge'),puDay(r.next.day,true),worked(r.next));
+ if(r.ends)add(r.trial?t('Trial ends'):t('Contract ends'),puDay(r.ends,true));
+ if(r.notice_by)add(t('Cancel by'),puDay(r.notice_by,true));
+ if(n.length)add(t('Number'),html`<bdi translate="no">${n.join(' · ')}</bdi>`);
+ if(r.usage)add(t('Used'),(+r.usage.usage).toLocaleString(DL)+' '+(r.usage.unit||''),r.usage.usage_to?html` <small>${t('{} to {}',puDay(r.usage.usage_from||r.usage.usage_to),puDay(r.usage.usage_to))}</small>`:'');
+ if(r.charges.length>1)add(t('Payments'),r.charges.slice(-4).reverse().map(c=>html`<span>${puMail(c.event,puDay(c.on))} <small>${puMoney(c.total,c.currency)}</small></span>`));
+ add(t('Emails'),puEmails(r,puFiles[r.id]));
+ const pick=(to,label)=>html`<button type="button" class="${to?'ghost':'quiet'}" data-pu-choose="${to}">${label}</button>`;
+ return html`<div class="pu-in"><dl>${facts}</dl>${r.choice==='cancel'&&way?html`<div class="pu-ask">${way.to?html`<label>${t('A draft to {} asks them to cancel it. It goes only when you send it.',way.to)}</label><button type="button" class="primary" data-pu-write>${t('Review and send')}</button>`:''}${way.link?html`<a class="pu-a" href="${safeURL(way.link)}" target="_blank" rel="noreferrer">${t('Open their cancel page')} ↗</a>`:way.to?'':html`<label>${t('Cancel it in their app or on their site.')}</label>`}</div>`:''}
+ <div class="pu-ask">${r.kind!=='subscription'||r.canceled?'':r.choice?html`<span>${r.choice==='keep'?t('Kept'):t('Canceling')}</span>${pick('',t('Undo'))}${r.choice==='cancel'&&!way?pick('cancel',t('Show how to cancel')):''}`:html`${pick('keep',t('Keep'))}${pick('cancel',t('Cancel it'))}`}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div></div>`}
+function puInside(r,kind){if(kind==='subs')return puInsideSubs(r);const facts=[],add=(...a)=>puFact(facts,...a),from=puBy,many=(r.items||[]).length>1,files=puFiles[r.id];
  if(r.supplier)add(t('Shop'),html`<bdi translate="no">${r.supplier}</bdi>`);
  if(many)add(t('Items'),r.items.map(i=>html`<span><bdi translate="no">${i.name}</bdi>${i.qty>1?' × '+i.qty:''}${i.price?html` <small>${puMoney(i.price,r.currency)}</small>`:''}</span>`));
  add(t('Bought'),puDay(r.bought_on),r.bought_by==='mail'?html` <small>${t('the day of the email')}</small>`:'');
@@ -65,24 +91,24 @@ function puInside(r,kind){const facts=[],add=(name,...value)=>facts.push(html`<d
  for(const i of r.parcels||[])add(puCarrier(i),[i.number&&html`<bdi translate="no">${i.number}</bdi>`,i.state==='delivered'?t('Delivered {}',puDay(i.delivered_on||i.at)):i.state==='returned'?t('Sent back'):i.expected?t('Expected {}',puDay(i.expected,true)):'',i.says?html`“${i.says}”`:'',puTrack(i)].filter(Boolean).map((x,n)=>html`${n?' · ':''}${x}`),from(i.event));
  for(const[k,name]of[['return',t('Can go back')],['warranty',t('Warranty')]])if(r[k])add(name,r[k].day?t('until {}',puDay(r[k].day)):'',puFrom(r[k])?html`${r[k].day?' · ':''}${puFrom(r[k])}`:r[k].how==='owner'?html` <small>${t('corrected')}</small>`:'',from(r[k].event));
  const serial=(r.items||[]).filter(i=>i.serial);if(serial.length)add(t('Serial number'),serial.map(i=>html`<span><bdi translate="no">${i.serial}</bdi>${many?html` <small>${i.name}</small>`:''}</span>`));
- add(t('Emails'),r.papers.slice(-12).map(p=>html`<span>${puMail(p.event,puRole(p))} <small>${puDay(p.at)}</small>${(files?.[p.event]||[]).map(f=>html` · <a class="pu-a" href="api/attachment?id=&event=${p.event}&part=${encodeURIComponent(f.part)}" target="_blank" rel="noopener" translate="no">${puShort(f.name,34)}</a>`)}</span>`));
+ add(t('Emails'),puEmails(r,files));
  return html`<div class="pu-in"><dl>${facts}</dl>${r.return&&!r.return.day?html`<form class="pu-ask" data-pu-until="return_by"><label for="pu-until">${t('Last day it can go back')}</label><input type="date" id="pu-until" required min="${r.bought_on}"><button class="ghost">${t('Save')}</button></form>`:''}
  <div class="pu-ask">${r.unconfirmed?html`<button type="button" class="ghost" data-pu-mine>${t('This is mine')}</button>`:''}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div></div>`}
 
 const puMoreRow=(text,attr,arg)=>html`<li><button type="button" class="pu-more" ${attr==='section'?html`data-pu-section="${arg}"`:html`data-pu-next`}>${text}</button></li>`;
-const PU_FEW={way:5,back:3,kept:3},puWhole=new Set();
+const PU_FEW={way:5,back:3,kept:3,subs:5},puWhole=new Set();
 function puSection(kind,name){const s=puData[kind];if(!s.rows.length)return '';const few=puWhole.has(kind)?s.rows:s.rows.slice(0,PU_FEW[kind]);
- return html`<section><h3>${name} <span>${s.n}${s.more?'+':''}</span></h3><ul class="pu-list">${few.map(r=>puRow(r,kind))}${s.n>few.length?puMoreRow(t('Show all {}',s.more?'':s.n).trim(),'section',kind):''}</ul></section>`}
+ return html`<section><h3>${name} <span>${s.n}${s.more?'+':''}</span>${s.yearly?.length?html`<small>${t('About {} a year',andList(s.yearly.map(([c,v])=>puMoney(Math.round(v),c).replace(/[.,]00(?=\D*$)/,''))))}</small>`:''}</h3><ul class="pu-list">${few.map(r=>puRow(r,kind))}${s.n>few.length?puMoreRow(t('Show all {}',s.more?'':s.n).trim(),'section',kind):''}</ul></section>`}
 const puReading=()=>puData.reading?html`<div class="pu-box" role="status"><strong>${t('Reading your mail')}</strong><p>${puData.reading.to?t('Back to {} so far. The rest of the past year follows over the next weeks.',puDay(puData.reading.to)):t('The past year comes in over the next weeks.')}</p></div>`:'';
 function puLists(){const rows=(puFound||puData.all).rows;if(puFound&&!rows.length)return html`<div class="pu-box"><p>${t('Nothing found')}</p></div>`;
  if(puFound)return html`<ul class="pu-list">${rows.map(r=>puRow(r,'all'))}</ul>`;
  const months=[];for(const r of rows){const m=r.bought_on.slice(0,7);if(months.at(-1)?.[0]!==m)months.push([m,[]]);months.at(-1)[1].push(r)}
  return months.map(([m,list],i)=>html`<h4 class="pu-month">${localeDate(puDate(m+'-01'),DL,{month:'long',...(puThisYear(m)?{}:{year:'numeric'})})}</h4><ul class="pu-list">${list.map(r=>puRow(r,'all'))}${i===months.length-1&&puData.all.next?puMoreRow(t('Show more'),'next'):''}</ul>`)}
 // What is above the search is drawn apart from it, so typing in it goes on through a refresh
-function puDraw(){const d=puData,any=d.all.rows.length||d.way.rows.length||d.back.rows.length||d.kept.rows.length;
- if(!any){setHTML(puView,html`<div class="pu">${d.reading?puReading():html`<div class="pu-box pu-none"><img src="brand/wave.webp" alt=""><p><strong>${t('Nothing here yet')}</strong>${t('Orders, parcels, returns and warranties from your email show up here by themselves.')}</p></div>`}</div>`);return}
+function puDraw(){const d=puData,any=d.all.rows.length||d.way.rows.length||d.back.rows.length||d.kept.rows.length||d.subs.rows.length;
+ if(!any){setHTML(puView,html`<div class="pu">${d.reading?puReading():html`<div class="pu-box pu-none"><img src="brand/wave.webp" alt=""><p><strong>${t('Nothing here yet')}</strong>${t('Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves.')}</p></div>`}</div>`);return}
  if(!$('#pu-all'))setHTML(puView,html`<div class="pu"><div class="pu" id="pu-top"></div><section id="pu-all"><h3>${t('All purchases')} <span id="pu-n"></span></h3><input class="pu-find" id="pu-find" type="search" autocomplete="off" placeholder="${t('Search a thing, a shop or a number')}" aria-label="${t('Search purchases')}"><div id="pu-list" aria-live="polite"></div></section></div>`);
- const top=$('#pu-top');setHTML(top,html`${puReading()}${puSection('way',t('On its way'))}${puSection('back',t('Can go back'))}${puSection('kept',t('Under warranty'))}`);top.hidden=!top.childElementCount;puListDraw()}
+ const top=$('#pu-top');setHTML(top,html`${puReading()}${puSection('way',t('On its way'))}${puSection('back',t('Can go back'))}${puSection('kept',t('Under warranty'))}${puSection('subs',t('Subscriptions and contracts'))}`);top.hidden=!top.childElementCount;puListDraw()}
 addEventListener('resize',puFit);document.fonts?.addEventListener('loadingdone',puFit);
 function puListDraw(){$('#pu-n').textContent=puFound?puFound.rows.length+(puFound.more?'+':''):'';setHTML($('#pu-list'),html`${puLists()}`);puFit()}
 async function puLoad(){const ask=++puAsk;HELP_FOR.admin='admin';KB_LISTS.admin='#admin .pu-t';helpLink();if(!puData)lateShow(()=>{if(!puData&&ask===puAsk)setHTML(puView,html`<p class="pager-loading" role="status">${t('Loading…')}</p>`)});
@@ -97,9 +123,12 @@ async function puOff({kind,id,r}){const drop=s=>{const n=s.rows.length;s.rows=s.
  const said=puPost({op:'off',kind,id});said.catch(()=>{});toast(t('{} taken off',puName(r,40)));const u=make('button',{type:'button'},t('Undo'));
  u.onclick=async()=>{toastEl.classList.remove('show');try{const{undo}=await said;if(undo)await puPost({op:'undo',undo})}catch(e){puOops(e)}puLoad()};toastEl.append(' ',u);toastFor(15000);
  try{await said}catch(e){puOops(e);puLoad()}}
+// Keep or Cancel, one decision with the Subscriptions to-do. Cancel only shows the way out: nothing goes without the owner's Send
+async function puChoose({id,r},choice){try{const got=await puPost({op:'choose',id,choice});if(got.draft)puWays.set(id,got.draft);else puWays.delete(id);r.choice=choice||undefined;puDraw();if(choice==='keep')toast(t('Kept. It isn’t asked about again unless the price changes.'))}catch(e){puOops(e);puDraw()}}
+const puWrite=d=>lazyOpen('compose',()=>openCompose(d.to,d.subject,'mailto:'+d.to+'?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body),d.body));
 const puChange=(at,args)=>puPost({...args,id:at.id}).then(puLoad,puOops);
 puView.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;const d=b.dataset,at=puOf(b);
- if('puAgain' in d)return puLoad();if(d.puMail)return openEvent(+d.puMail,at?.r&&puName(at.r));if('puOff' in d)return puOff(at);if('puMine' in d)return puChange(at,{op:'mine'});
+ if('puAgain' in d)return puLoad();if(d.puMail)return openEvent(+d.puMail,at?.r&&puName(at.r));if('puOff' in d)return puOff(at);if('puMine' in d)return puChange(at,{op:'mine'});if('puChoose' in d){b.disabled=true;return puChoose(at,d.puChoose)}if('puWrite' in d)return puWrite(puWays.get(at.id));
  if(d.puSection){const kind=d.puSection;puWhole.add(kind);if(puData[kind].n>puData[kind].rows.length)try{puData[kind]=await puPost({op:'section',kind})}catch(x){puWhole.delete(kind);return puOops(x)}return puDraw()}
  if('puNext' in d){b.disabled=true;try{const got=await puPost({op:'list',after:puData.all.next});puData.all={rows:[...puData.all.rows,...got.rows],next:got.next};puListDraw()}catch(x){b.disabled=false;puOops(x)}return}
  if(b.classList.contains('pu-t')){puOpen=puOpen===at.key?'':at.key;puDraw();[...puView.querySelectorAll('[data-pu]')].find(x=>x.dataset.pu===at.key)?.querySelector('.pu-t').focus({preventScroll:true});

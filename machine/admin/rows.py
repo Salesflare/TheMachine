@@ -35,7 +35,7 @@ MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
 A_YEAR = {'week': 52, 'month': 12, 'quarter': 4, 'halfyear': 2, 'year': 1}
 GAPS = (('week', 6, 8), ('month', 26, 35), ('quarter', 85, 97), ('halfyear', 175, 190), ('year', 350, 380))  # days between payments
 FIELDS = ('supplier', 'total', 'currency', 'bought_on', 'side', 'items', 'return_by', 'warranty_until', 'serial', 'paid', 'plan', 'period', 'price',
-          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept')  # what the owner can set
+          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs')  # what the owner can set
 CORRECTIONS = ('set', 'apart', 'with', 'not')
 
 
@@ -515,13 +515,15 @@ def _put_right(rows, said):
                         row['items'][int(n)]['serial'] = flat(serial, 40)
             elif field == 'mine':  # an invoice from a new sender the owner says is theirs
                 row.pop('unconfirmed', None)
+            elif field == 'choice':  # Keep or Cancel (subs.py)
+                row['choice'] = value
             elif field.startswith('hide_'):  # taken off one section of the page (lines.py)
                 row['hide'] = sorted({*row.get('hide', ()), field[5:]})
             elif field == 'paid':
                 row['paid'] = {'on': flat(value, 10), 'how': 'owner'} if value else None
             else:
                 row[field] = value
-        if known := {f for f in c['said'] if f != 'mine' and not f.startswith('hide_')}:
+        if known := {f for f in c['said'] if f not in ('mine', 'choice') and not f.startswith('hide_')}:
             row['set'] = sorted({*row.get('set', ()), *known})
     return moved
 
