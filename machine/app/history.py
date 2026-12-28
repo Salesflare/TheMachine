@@ -24,14 +24,14 @@ import sqlite3
 import threading
 import time
 
-from machine import abilities
+from machine import abilities, feature_flags
 from machine.child_oom import lowest_priority
 from machine.search import attachment_passages
 from machine import peak_work
 from machine.meetings import bookings
-from machine.people import bounces
+from machine.people import bounces, linkedin_mail
 from machine.todos import check_now
-from machine.sources import doc_pages, gog_docs
+from machine.sources import detail_sources, doc_pages, gog_docs
 from machine.search import asked_vectors, embeddings, local
 from machine.graph import core as graph
 from machine.knowledge import trip_notes
@@ -439,7 +439,7 @@ class HistoryApp:
             if kept or done:
                 LOG.info('history account=%s kept=%d done=%s', account['id'], kept, done)
             return True
-        if (repair and self.history_part('mail_spacing', self.history_mail_spacing, None)) or self.history_part('set_aside', self.history_set_aside, stamp) or self.history_part('bookings', self.history_bookings, stamp) or (not turn and self.history_part('attachments', self.history_attachments)):
+        if (repair and self.history_part('mail_spacing', self.history_mail_spacing, None)) or self.history_part('set_aside', self.history_set_aside, stamp) or self.history_part('bookings', self.history_bookings, stamp) or self.history_part('linkedin_mail', self.history_linkedin_mail, stamp) or (not turn and self.history_part('attachments', self.history_attachments)):
             self.history_waits(None)
             return True
         return self.history_waits(reading or 'done')
@@ -715,6 +715,47 @@ class HistoryApp:
             if kept or walk['done']:
                 LOG.info('history bookings account=%s kept=%d done=%s', account['id'], kept, walk['done'])
             return True
+        return False
+
+    def history_linkedin_mail(self, stamp):
+        """LinkedIn's own mail read once more for what it says about people already known (machine/people/linkedin_mail.py):
+        one page a step, after a mailbox's history walk, then its new mail once a day. True when it did a step."""
+        if not all(feature_flags.on(self.config, f) for f in (linkedin_mail.FLAG, detail_sources.FLAG)):
+            return False
+        resting, depths = self.__dict__.get('collector_resting'), self.history_depths()
+        for account in self.history_accounts():
+            aid = account['id']
+            if kind(account, self.config) != 'mail' or account.get('service') == 'imap' or (resting is not None and aid not in resting):
+                continue
+            with self.store.connect() as db:
+                found = history.get(db, aid)
+                walk = found and found['done_at'] and linkedin_mail.due(db, aid, stamp, found['state'].get('target') or history.target(stamp, depths.get(aid) or 0))
+            if not walk:
+                continue
+
+            def held(refs, aid=aid):
+                with self.store.connect() as db:
+                    return {r[0]: (r[1], r[2]) for r in db.execute('SELECT source_id,id,occurred_at FROM events WHERE account_id=? AND deleted=0 '
+                                                                   'AND source_id IN (SELECT value FROM json_each(?))', (aid, json.dumps(refs)))}
+            wait, items = None, []
+            try:
+                items = linkedin_mail.page(self.config, account, *self.HISTORY_SOURCES['mail'], walk, held)
+            except SourceError as error:
+                LOG.info('history linkedin_mail account=%s waits error=%s', aid, error)
+                self.history_rest(error)
+                if error.status == 400:
+                    walk['token'] = None  # the page token ran out: this walk again from its top
+                wait = (dt.datetime.fromisoformat(stamp) + dt.timedelta(days=ERROR_WAIT_DAYS)).isoformat()
+            with self.account_fence(account) as live, self.store.connect() as db:
+                if not live:
+                    return True
+                db.execute('BEGIN IMMEDIATE')
+                have = held([ref for ref, _ in items]) if items else {}  # one deleted since it was read says nothing any more
+                changed = linkedin_mail.keep(db, aid, [(*have[ref], person) for ref, person in items if ref in have])
+                linkedin_mail.passed(db, aid, walk, stamp, wait)
+            if changed or not walk.get('token'):
+                LOG.info('history linkedin_mail account=%s changed=%d done=%s', aid, changed, not walk.get('token') and not wait)
+            return not wait
         return False
 
     def history_bookings_page(self, account, walk):

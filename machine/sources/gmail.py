@@ -21,7 +21,7 @@ from machine.sources import ms_graph
 from machine.sources.reading import MICROSOFT_SERVICES, SourceError, gog_read, transient
 import timeutil
 from timeutil import now
-from machine.sources import verified_sender
+from machine.sources import linkedin_notice, verified_sender
 
 
 
@@ -245,6 +245,9 @@ def message_event(account, raw, config=None, *, filtered_bounces=False):
     booked = bookings.read(bodies['text/html'])
     if booked:  # a booking's structured data (flights, hotels, trains, cars): the trip notes are built from it (machine/knowledge/trip_notes.py)
         metadata['bookings'] = booked
+    person = linkedin_notice.read(headers, bodies['text/html']) if metadata.get(verified_sender.KEY) else None
+    if person:  # who one of LinkedIn's own mails is about, sealed with the rest: kept only with the flag on (machine/people/linkedin_mail.py)
+        metadata[linkedin_notice.KEY] = person
     emoji = email_reaction(raw.get('payload'))
     if emoji:  # an emoji reaction: a badge on the mail it reacts to, never a mail of its own (machine/reactions.py)
         metadata[reactions.KEY] = reactions.mark(headers.get('in-reply-to'), emoji)

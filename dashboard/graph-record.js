@@ -54,7 +54,7 @@ const personJob=n=>{if(n.kind!=='person')return'';const p=n.profile||{},org=n.or
 // Two values nobody can choose between, each with its source: one press picks (detail_page.page)
 const EITHER={title:'Title',company:'Organization',location:'Place'};
 const eitherRows=n=>Object.entries(n.details?.either||{}).map(([field,two])=>html`<p class="person-either">${t(EITHER[field])}: ${two.map((x,i)=>html`${i?html` ${t('or')} `:''}<button type="button" class="link" data-pick="${field}" data-pick-node="${n.id}" data-pick-value="${x.value}" title="${t('Use this one')}">${x.value}</button> (${knownFrom(x.source)})`)}</p>`);
-const KNOWN_FROM={...SERVICE_NAMES,google:'Google contacts',google_calendar:'Google Calendar',outlook:'Outlook contacts',facebook:'Facebook',salesforce:'Salesforce',notes:'Your notes',owner:'Added by you',lookup:'Looked up',messages:'Your messages',address:'Their email address',unknown:'Source not kept'};
+const KNOWN_FROM={...SERVICE_NAMES,linkedin_mail:'LinkedIn',linkedin_catch_up:'LinkedIn',google:'Google contacts',google_calendar:'Google Calendar',outlook:'Outlook contacts',facebook:'Facebook',salesforce:'Salesforce',notes:'Your notes',owner:'Added by you',lookup:'Looked up',messages:'Your messages',address:'Their email address',unknown:'Source not kept'};
 const knownFrom=s=>KNOWN_FROM[s]?t(KNOWN_FROM[s]):cap(String(s||'').replace(/_/g,' '));
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-pick]');if(!b)return;b.disabled=true;const {pick,pickNode:node_id,pickValue:value}=b.dataset;
  try{if(pick==='birthday'){const m=/^(\d{4}|-)-(\d\d)-(\d\d)$/.exec(value);await graphPost('graph_birthday',{node_id,month:+m[2],day:+m[3],year:m[1]==='-'?'':m[1]})}

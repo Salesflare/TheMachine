@@ -100,7 +100,7 @@ class LeadDeltaTests(unittest.TestCase):
 
     def job_lines(self, node):
         with self.store.connect() as db:
-            return [(json.loads(r[0]) if r[0] else None, json.loads(r[1])) for r in
+            return [(json.loads(r[0]) if r[0] else None, {k: v for k, v in json.loads(r[1]).items() if k != 'routes'}) for r in
                     db.execute("SELECT old,new FROM record_changes WHERE field='job' AND node_id=? ORDER BY id", (node,))]
 
     # Read only: one endpoint, GET, the key in its header
