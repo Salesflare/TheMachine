@@ -28,10 +28,11 @@ from machine.app import status  # noqa: E402
 from machine.app.chatgpt_own import ChatGPTOwnApp  # noqa: E402
 from machine.app.own_ai import OwnAiApp  # noqa: E402
 from machine.credentials import vault  # noqa: E402
-from machine.engine import own_ai, route  # noqa: E402
+from machine.engine import own_ai, route, trial  # noqa: E402
 from machine.engine.tools import addresses, policy  # noqa: E402
 from machine.export import moving  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
+from machine.setup import support  # noqa: E402
 
 KEY = 'sk-ant-made-up-0123456789abcdef'
 
@@ -445,6 +446,46 @@ class Moving(Home):
         self.choose('anthropic', KEY)
         found = {name: kind for kind, _, name in moving.plan(self.path, self.home / 'none', self.home / 'none', home=self.home)}
         self.assertEqual({n: k for n, k in found.items() if '/ai/' in n}, {'secrets/data/ai/settings.json': 'secret', 'secrets/data/ai/anthropic.key': 'secret'})
+
+    def test_the_model_and_the_tool_servers_names_come_along_never_a_key(self):
+        self.choose('anthropic', KEY, 'claude-opus-5')
+        settings = self.data / 'ai/settings.json'
+        kept = json.loads(settings.read_text())
+        kept['mcp'] = {'servers': {'tracker': {'url': 'https://tools.example/mcp', 'headers': {'Authorization': 'Bearer hidden-token'}}, 'notes': {'command': 'notes'}}}
+        settings.write_text(json.dumps(kept))
+        self.assertEqual(moving.ai_there(self.config), ('anthropic/claude-opus-5', ['notes', 'tracker']))
+        line, = (x for x in moving.reconnect(self.config, False) if x.startswith('your model'))
+        self.assertEqual(line, 'your model (anthropic/claude-opus-5): sign in to ChatGPT or your Claude plan again, or paste your API key; then your tool servers: notes, tracker')
+        archive, manifest = moving.export(self.path, self.home / 'out', workspace=self.home / 'none', openclaw_home=self.home / 'none', home=self.home)
+        self.assertNotIn('hidden-token', json.dumps(manifest))
+        new = self.home / 'new/personal-assistant/config.json'
+        new.parent.mkdir(parents=True)
+        new.write_text(json.dumps({**own_place.config(self.home / 'new')}))
+        done = moving.import_(archive, new, manifest['code'], workspace=self.home / 'new/space', openclaw_home=self.home / 'new/none', home=self.home / 'new')
+        self.assertIn(line, done['reconnect'])
+        self.assertEqual(json.loads(new.read_text())['model_before'], 'anthropic/claude-opus-5')
+        settings.unlink()  # the new computer: nothing chosen, and signing in starts with the model from before
+        self.config['model_before'] = 'anthropic/claude-opus-5'
+        self.assertEqual(self.choose('anthropic', KEY), 'claude-opus-5')
+        self.choose('anthropic', KEY, 'claude-sonnet-5')
+        self.assertEqual(self.choose('anthropic', KEY), 'claude-sonnet-5')  # a later choice of the owner's own isn't undone
+        settings.unlink()
+        self.config['model_before'] = 'anthropic/gone'
+        self.assertEqual(self.choose('anthropic', KEY), 'claude-sonnet-5')
+
+    def test_support_access_shows_the_model_chosen_here_and_never_its_key(self):
+        self.choose('anthropic', KEY)
+        old = self.home / '.openclaw/openclaw.json'  # left behind by an OpenClaw that is gone
+        old.parent.mkdir()
+        old.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'anthropic/claude-old-1'}}}}))
+        with mock.patch.object(onboarding, 'openclaw_dir', return_value=old.parent), mock.patch.object(support, 'versions', return_value=''):
+            shown = json.dumps(support.snapshot(self.path)['openclaw'])
+        self.assertIn('claude-sonnet-5', shown)
+        self.assertNotIn('claude-old-1', shown)
+        self.assertNotIn(KEY, shown)
+
+    def test_no_reason_a_model_fails_its_trial_names_openclaw(self):
+        self.assertEqual([code for code, words in trial.WHY.items() if 'OpenClaw' in words], [])
 
     def test_whether_a_computer_has_openclaw_does_not_move_along(self):
         theirs, ours = {'openclaw_config': '/x/openclaw.json', 'timezone': 'UTC'}, dict(self.config)

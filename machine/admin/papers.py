@@ -309,12 +309,16 @@ def pending(db, stamp, of, limit=MAILS, taken=()):
     out, copies, seen, hour, held = [], [], set(), later(stamp, -FILE_WAIT), json.dumps(list(taken))
     for r in db.execute('SELECT id,account_id,title,body,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (held,)).fetchall():
         seen |= {(of.get(r['account_id'], r['account_id']), k) for k in _copy_keys(db, r, first_pass.meta(r))}
-    for r in db.execute('SELECT q.since,e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM admin_queue q CROSS JOIN events e ON e.id=q.event_id '
-                        'WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? AND q.event_id NOT IN (SELECT value FROM json_each(?)) ORDER BY q.sure DESC,q.occurred_at DESC LIMIT ?', (TRIES, held, limit * 5)).fetchall():
+    free = []
+    for r in db.execute('SELECT q.since,e.id,e.metadata FROM admin_queue q CROSS JOIN events e ON e.id=q.event_id '
+                        'WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? AND q.event_id NOT IN (SELECT value FROM json_each(?)) ORDER BY q.sure DESC,q.occurred_at DESC', (TRIES, held)):
+        if r['since'] <= hour or not file_waits(db, r['id'], first_pass.meta(r)):  # those that wait hold up none behind them, however many they are
+            free.append(r['id'])
+            if len(free) == limit * 5:
+                break
+    for r in db.execute('SELECT e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM json_each(?) f CROSS JOIN events e ON e.id=f.value ORDER BY f.key', (json.dumps(free),)).fetchall():
         meta = first_pass.meta(r)
         file = _files(db, r['id'])
-        if not file and attachment_passages.listed(meta) and r['since'] > hour:
-            continue
         area, keys = of.get(r['account_id'], r['account_id']), _copy_keys(db, r, meta)
         first = next((x['event_id'] for x in db.execute('SELECT DISTINCT p.event_id,p.account_id FROM admin_refs f JOIN admin_papers p ON p.id=f.paper_id WHERE f.ref_key IN (SELECT value FROM json_each(?)) '
                                                         'AND p.event_id<>? ORDER BY p.event_id', (json.dumps(keys), r['id'])) if of.get(x['account_id'], x['account_id']) == area), None)

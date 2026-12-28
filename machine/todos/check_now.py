@@ -28,7 +28,7 @@ from machine.services import MAIL, SERVICES, android_apps
 from machine.sources.android import android_app_shown, android_text_shown
 from machine.sources.gmail import machine_notice
 from machine.sources.slack import slack_named, slack_plain
-from machine.store import message_view, review_wait, review_whys
+from machine.store import look_back, message_view, review_wait, review_whys
 import timeutil
 from machine.sources import whatsapp_images
 from machine.sources import whatsapp_voice
@@ -96,10 +96,11 @@ def mail_check(db, current=None, own=()):
     current = current or timeutil.clock()
     since = (current - dt.timedelta(hours=MAIL_CHECK_HOURS)).isoformat()
     own = {str(a).lower() for a in own if a}
+    older = look_back.chosen(db) or ()  # read once more, never new
     for review in db.execute("SELECT started_at,finished_at,items,whys FROM analyses WHERE status='complete' AND finished_at>=? "
                              'ORDER BY finished_at DESC LIMIT 12', (since,)).fetchall():
         # new messages only: a later version of one already read (its labels or read state changed) is not new mail
-        batch = [i for i in json.loads(review['items'] or '[]') if isinstance(i, dict) and not i.get('excluded')]
+        batch = [i for i in json.loads(review['items'] or '[]') if isinstance(i, dict) and not i.get('excluded') and i.get('id') not in older]
         items = {i['id']: i for i in batch if i.get('version', 1) == 1}
         if not items:
             continue

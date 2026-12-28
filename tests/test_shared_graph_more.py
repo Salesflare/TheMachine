@@ -19,6 +19,7 @@ from test_shared_graph import BODY, DEAL, FLEET, HEALTH, PERSONAL, ago, fleet, g
 import machine.main as machine_main
 import machine.prompts.profile as machine_prompts_profile
 import timeutil
+from machine.fleet import team_connections
 from machine.web import graph_page, status_delta
 
 
@@ -1377,6 +1378,109 @@ class SharedGraphMore(base.SharedGraph):
             self.assertFalse([r for r in had(table) if r['tag'] in {thread['tag'], *files}], table)
         self.assertIn(BODY, self.received(self.adm))
         self.assertTrue(had('team_files', self.adm))
+
+    # -- which kinds of connection the team has (machine/fleet/team_connections.py)
+    def told_kinds(self, box):
+        """What this Machine's last /me said, as the cloud has it: None when it said nothing on it."""
+        box.directory(refresh=True)
+        said = [c[3] for c in self.net.calls if c[0] == box.member_id and c[2] == '/me']
+        return said[-1].get('work_connectors') if said else None
+
+    def test_the_kinds_of_work_connections_go_only_while_the_graph_is_shared_and_only_switched_on(self):
+        self.own.config['accounts'] += [{'id': 'chat', 'service': 'slack', 'boundary': 'work:Acme', 'workspace_id': 'T0SECRET'},
+                                        {'id': 'code', 'service': 'github', 'boundary': 'work:Acme'}, {'id': 'code2', 'service': 'github', 'boundary': 'work:Acme'},
+                                        {'id': 'mine', 'service': 'telegram', 'boundary': 'personal:Home'}, {'id': 'logs', 'service': 'gateway', 'boundary': 'owner:system'},
+                                        {'id': 'built', 'service': 'acme_payroll', 'boundary': 'work:Acme'}]
+        self.assertIsNone(self.told_kinds(self.own))  # off: nothing at all, as from a Machine from before
+        self.own.config[team_connections.SWITCH] = True
+        self.assertEqual(self.told_kinds(self.own), {FLEET: ['github', 'gmail', 'slack']})
+        self.assertNotIn('T0SECRET', json.dumps([c[3] for c in self.net.calls if c[2] == '/me']))
+        self.own.config['accounts'] = [a for a in self.own.config['accounts'] if a['id'] != 'chat']
+        next(a for a in self.own.config['accounts'] if a['id'] == 'code')['boundary'] = 'personal:Home'
+        next(a for a in self.own.config['accounts'] if a['id'] == 'code2')['boundary'] = 'personal:Home'
+        self.assertEqual(self.told_kinds(self.own), {FLEET: ['gmail']})  # disconnected, or moved to Personal
+        self.adm.graph_pause(FLEET, True)
+        self.rounds()
+        self.assertEqual(self.told_kinds(self.own), {})  # sharing is off: the cloud removes what it had
+        self.adm.graph_pause(FLEET, False)
+        self.rounds()
+        self.assertEqual(self.told_kinds(self.own), {FLEET: ['gmail']})
+        self.mem.config[team_connections.SWITCH] = True
+        self.assertEqual(self.told_kinds(self.mem), {FLEET: ['gmail']})
+        self.adm.graph_remove(FLEET, 'mem3')
+        self.rounds()
+        self.assertEqual(self.told_kinds(self.mem), {})  # taken out by an admin
+
+    def test_turned_off_again_the_kinds_are_taken_back_once(self):
+        self.own.config[team_connections.SWITCH] = True
+        self.assertTrue(self.told_kinds(self.own))
+        self.own.config[team_connections.SWITCH] = False
+        self.assertEqual(self.told_kinds(self.own), {})
+        self.assertIsNone(self.told_kinds(self.own))
+        said = len([c for c in self.net.calls if c[0] == 'own1' and c[2] == '/me'])
+        self.told_kinds(self.own)
+        self.assertEqual(len([c for c in self.net.calls if c[0] == 'own1' and c[2] == '/me']), said)  # and nothing after that
+
+    def test_the_teams_counts_show_only_switched_on_while_sharing_and_from_two(self):
+        given = self.net.directory
+
+        def counted(me):
+            found = given(me)
+            for group in found['fleets']:
+                group['team_connectors'] = {'slack': 4, 'github': 2, 'zoom': 1, 'notion': True}
+            return found
+        self.net.directory = counted
+        self.own.directory(refresh=True)
+        self.assertEqual(team_connections.used(self.own), {})
+        self.own.config[team_connections.SWITCH] = True
+        self.assertEqual(team_connections.used(self.own), {'slack': 4, 'github': 2})
+        self.adm.graph_pause(FLEET, True)
+        self.rounds()
+        self.assertEqual(team_connections.used(self.own), {})
+        self.assertEqual(team_connections.used(None), {})
+
+    def test_an_account_labeled_personal_shares_nothing_and_what_went_is_taken_back(self):
+        """scope: personal on a work boundary (kept for timing): Personal, so nothing of it is the team's, from then on too."""
+        self.olive_mail()
+        self.rounds()
+        lee = lambda: [r for r in self.team(self.adm) if r['member'] == 'own1' and 'Lee Park' in r['body']]
+        self.assertTrue(lee())
+        next(a for a in self.own.config['accounts'] if a['id'] == 'work')['scope'] = 'personal'
+        self.assertEqual([c['id'] for c in self.own.graph_connections(FLEET) if not c['personal']], [])
+        self.rounds()
+        self.assertEqual(lee(), [])
+        self.assertNotIn('Renewal quote', json.dumps([r['body'] for r in self.team(self.adm, 'team_mail')]))
+
+    def test_only_you_on_a_conversation_outlives_the_message_it_was_set_on(self):
+        """Deleted at its source, a message loses its words, never the owner's choice for the whole conversation; Team on any
+        message of it still ends that."""
+        self.olive_mail()
+        self.own.config['accounts'] += [{'id': 'sl', 'email': 'own1@acme.example', 'service': 'slack', 'boundary': 'work:Acme',
+                                         'team_id': 'T0ACME0001', 'user_id': 'U0OLIVE001'}]
+        dm = lambda n: self.slack(n, 'D0LEE00001', 'DM U0LEE00001', 'U0LEE00001', f'Lee: message {n}')
+        teams = lambda n: {'account_id': 'tm', 'source_id': f'teams:{n}', 'kind': 'teams.message', 'occurred_at': ago(0, n), 'deleted': False, 'title': 'Lee: hello',
+                           'body': 'hello', 'metadata': {'chat_id': '19:one', 'chat_kind': 'oneOnOne', 'message_id': str(n), 'from': 'Lee Park', 'to': ['lee@client.example']}}
+        for made, source, account in ((dm, 'D0LEE00001:{}.000100', 'sl'), (teams, 'teams:{}', 'tm')):
+            with self.subTest(account=account):
+                def hand(n):
+                    with self.own.store.connect() as db:
+                        r = db.execute('SELECT * FROM events WHERE source_id=?', (source.format(n),)).fetchone()
+                        meta = json.loads(r['metadata'])
+                        scope = sg.Scope(db, ['work', 'sl', 'tm'], {'acme.example'}, {'own1@acme.example'})
+                        return scope.hand(sg.thread_of(r['kind'], meta, r['id']), r['kind'], meta)
+                self.add(self.own, made(1))
+                with self.own.store.connect() as db:
+                    sg.set_hand(db, self.event_id(self.own, source.format(1)), 'private')
+                self.add(self.own, self.own.store.tombstone(account, source.format(1)))
+                with self.own.store.connect() as db:
+                    gone = db.execute('SELECT deleted,body FROM events WHERE source_id=?', (source.format(1),)).fetchone()
+                self.assertEqual(tuple(gone), (1, ''))
+                self.add(self.own, made(2))
+                self.assertEqual(hand(2), 'private')
+                with self.own.store.connect() as db:
+                    sg.set_hand(db, self.event_id(self.own, source.format(2)), 'team')
+                self.add(self.own, made(3))
+                self.assertIsNone(hand(3))
 
     def test_only_the_share_sheet_shares_a_board_by_name(self):
         board = self.deal_board()

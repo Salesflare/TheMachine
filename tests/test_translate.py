@@ -273,6 +273,7 @@ class Checks(unittest.TestCase):
         self.assertEqual(T.string_problems('due must be YYYY-MM-DD', 'dueはYYYY-MM-DD形式です', 'ja', words), [], 'next to CJK text')
         self.assertEqual(T.literals('A new board needs stages: 2 to 7 names'), [], "the owner's message, not a field")
         self.assertEqual(T.literals('it is a key'), [])
+        self.assertEqual(T.literals('line is required'), ['line'], 'no list of values')
         self.assertEqual(T.literals('Use salesforce_broker in config.json'), ['salesforce_broker'])
 
 
@@ -303,6 +304,7 @@ class Help(unittest.TestCase):
         # the link in a task app is English in every language: a page about it may say so
         with mock.patch.object(T, 'load', return_value={'Open in The Machine': 'In The Machine öffnen'}):
             self.assertEqual(T.app_labels('de', 'Each task in Todoist has **Open in The Machine**.'), {})
+            self.assertEqual(T.app_labels('nl', 'In Todoist your Machine adds three sections: **Needs you**, **Later**.', ({'Needs you': 'Wacht op jou', 'Later': 'Later'}, set())), {})
             self.assertEqual(T.app_labels('de', 'The card has **Open in The Machine**.'), {'Open in The Machine': 'In The Machine öffnen'})
 
     def test_a_missing_article_is_translated_with_the_english_front_matter_and_a_stamp(self):

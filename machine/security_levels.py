@@ -34,6 +34,7 @@ OWN = {
     'help_topics': ('on', 'off'),       # Share what Help is asked (help_topics.py)
     'meet_asks': ('freebusy', 'off'),   # What other Machines may ask mine: free/busy for scheduling (machine/fleet/meet.py)
 }
+TEAM = ('learnings', 'help_topics')  # goes to The Machine team: Careful turns it off, and no level ever turns it on (machine/learning/help_improve.py)
 FAMILY = {'availability': ('always', 'ask')}   # family.DEFAULT_RULES: free/busy times
 FRIENDS = {'meeting': ('ask', 'never')}        # Friends: meeting context
 ALL = '*'  # fleet.ALL: the rule for everyone in a group
@@ -158,11 +159,12 @@ def current(db):
     return out
 
 
-def values(level, keys):
+def values(level, now):
+    """What a level sets for each of these settings. Standard leaves what goes to the team as it is now."""
     i = LEVELS.index(level)
     table = {**{k: v[i] for k, v in OWN.items()}, **{'family_' + k: v[i] for k, v in FAMILY.items()},
              **{'friends_' + k: v[i] for k, v in FRIENDS.items()}}
-    return {k: table[k] for k in keys}
+    return {k: now[k] if level == 'standard' and k in TEAM else table[k] for k in now}
 
 
 def label(db):

@@ -16,6 +16,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -28,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.concurrent.futures.await
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.remote.interactions.RemoteActivityHelper
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import java.security.MessageDigest
 import kotlinx.coroutines.delay
@@ -45,7 +47,8 @@ import java.security.SecureRandom
  *   The activity is exported (launcher, assistant), so a launch only starts Talk at once when it is our own: the Talk
  *   tile (it carries this app's private launch key) or the system's long-press assistant. Any other app's launch opens
  *   the Talk screen, where the owner taps Talk.
- * - "For you" to-dos list and detail screen (Talk, Mark done, and Snooze; never a direct Send or Do it button).
+ * - "For you" to-dos list and a to-do's own pages (TodoPage.kt): its first button as on the phone, its text and chat, a
+ *   draft read to its end before Send, snooze times. Live through the phone (TodoLink); Mark done and Snooze also offline.
  * - Meeting notes recording (explicit consent line + explicit Start press -> MeetingRecorderService).
  */
 class MainActivity : ComponentActivity() {
@@ -55,6 +58,9 @@ class MainActivity : ComponentActivity() {
         data object Talk : Route()
         data object Todos : Route()
         data class TodoDetail(val id: String, val fromMain: Boolean = false) : Route()
+        data class TodoChat(val todo: TodoDetail, val fromTop: Boolean = false) : Route()
+        data class Draft(val todo: TodoDetail, val draft: TodoDraft, val back: Route = todo) : Route()
+        data class Snooze(val todo: TodoDetail) : Route()
         data object Record : Route()
     }
 
@@ -110,6 +116,57 @@ class MainActivity : ComponentActivity() {
     private val typeLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val said = VoiceAddInput.said(result.data)
         if (said.isNotEmpty()) WearTalkService.type(applicationContext, said)
+    }
+
+    /** What is being said into a to-do's chat; null when nobody listens. */
+    private val hearing = MutableStateFlow<Hearing?>(null)
+
+    /** Said into a to-do's chat: the words show as they come, and the end of speech sends them there. */
+    private val voiceChat by lazy {
+        VoiceAddSession(
+            context = applicationContext,
+            add = {
+                hearing.value = null
+                TodoLink.say(applicationContext, it)
+                true
+            },
+            setState = { hearing.value = (it as? AddUiState.Listening)?.let { l -> Hearing(l.partial, l.level) } },
+            fallback = {
+                hearing.value = null
+                typeInChat()
+            },
+        )
+    }
+
+    /** Wear's own text input for a to-do's chat: the keyboard, or its own microphone. */
+    private val chatLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val said = VoiceAddInput.said(result.data)
+        if (said.isNotEmpty()) TodoLink.say(applicationContext, said)
+    }
+
+    private fun sayInChat() {
+        if (hearing.value != null) return stopHearing()
+        if (!hasMicPermission() || !voiceChat.start()) typeInChat() // Wear's input has a microphone of its own
+    }
+
+    private fun typeInChat() {
+        stopHearing()
+        runCatching { chatLauncher.launch(VoiceAddInput.remoteInput(this, talk = true)) }
+    }
+
+    private fun stopHearing() {
+        voiceChat.cancel()
+        hearing.value = null
+    }
+
+    /** The to-do as the list has it; one that left the list while it is open (just sent, done elsewhere) stays to see. */
+    @Composable
+    private fun rememberOpenTodo(id: String, state: WatchTodosState): WatchTodo? {
+        val listed = state.todos.firstOrNull { it.id == id }
+        var last by remember(id) { mutableStateOf(listed) }
+        if (listed != null) last = listed
+        val open by TodoLink.open.collectAsState()
+        return listed ?: last?.takeIf { open.id == id && open.detail != null }
     }
 
     /** Listen all day waits for the microphone permission the owner is asked for. */
@@ -183,12 +240,20 @@ class MainActivity : ComponentActivity() {
                     if (route == Route.Add) leaveAdd()
                     route = when (route) {
                         is Route.TodoDetail -> from(route)
+                        is Route.TodoChat -> (route as Route.TodoChat).todo
+                        is Route.Draft -> (route as Route.Draft).back
+                        is Route.Snooze -> (route as Route.Snooze).todo
                         else -> Route.Home
                     }
                 }
 
                 // Its words are gone once Talk is closed
-                LaunchedEffect(route) { WatchStore.setTalkOpen(route == Route.Talk) }
+                LaunchedEffect(route) {
+                    WatchStore.setTalkOpen(route == Route.Talk)
+                    if (route !is Route.TodoChat) stopHearing()
+                    // So are a to-do's text, chat and drafts once its pages are
+                    if (route !is Route.TodoDetail && route !is Route.TodoChat && route !is Route.Draft && route !is Route.Snooze) TodoLink.close()
+                }
 
                 AppScaffold {
                     when (val r = route) {
@@ -297,14 +362,29 @@ class MainActivity : ComponentActivity() {
                         )
 
                         is Route.TodoDetail -> {
-                            val todo = todosState.todos.firstOrNull { it.id == r.id }
+                            val todo = rememberOpenTodo(r.id, todosState)
                             if (todo == null) {
                                 route = from(r)
                             } else {
-                                AskWhileWorking(todosState, phoneConnected)
+                                val open by TodoLink.open.collectAsState()
+                                FollowTodo(r.id, withChat = false)
+                                if (open.old) AskWhileWorking(todosState, phoneConnected)
+                                LaunchedEffect(open.gone) { if (open.gone) route = from(r) }
                                 TodoDetailScreen(
                                     todo = todo,
                                     phoneConnected = phoneConnected,
+                                    open = open.takeIf { it.id == r.id } ?: TodoOpen(r.id, old = true),
+                                    wordsVisible = rememberWordsVisible(),
+                                    actions = TodoActions(
+                                        onDo = { TodoLink.press(applicationContext, it) },
+                                        onDraft = { route = Route.Draft(r, it) },
+                                        onRead = { route = Route.TodoChat(r, fromTop = true) },
+                                        onChat = { route = Route.TodoChat(r) },
+                                        onSnoozeTimes = { route = Route.Snooze(r) },
+                                        onReject = { TodoLink.press(applicationContext, "reject") },
+                                        onOnPhone = { openOnPhone(r.id) },
+                                        onUndo = { TodoLink.undo(applicationContext) },
+                                    ),
                                     onTalkClick = { item ->
                                         startLiveTalk(main = false, todoId = item.id, todoTitle = item.title)
                                     },
@@ -317,6 +397,41 @@ class MainActivity : ComponentActivity() {
                                         route = from(r)
                                     },
                                 )
+                            }
+                        }
+
+                        is Route.TodoChat -> {
+                            val open by TodoLink.open.collectAsState()
+                            val heard by hearing.collectAsState()
+                            FollowTodo(r.todo.id, withChat = true)
+                            TodoChatScreen(
+                                title = open.detail?.title ?: todosState.todos.firstOrNull { it.id == r.todo.id }?.title.orEmpty(),
+                                open = open, hearing = heard, wordsVisible = rememberWordsVisible(), fromTop = r.fromTop,
+                                onVoice = { sayInChat() },
+                                onType = { typeInChat() },
+                                onDraft = { route = Route.Draft(r.todo, it, r) },
+                            )
+                        }
+
+                        is Route.Draft -> {
+                            val open by TodoLink.open.collectAsState()
+                            FollowTodo(r.todo.id, withChat = false)
+                            DraftScreen(
+                                draft = r.draft, open = open, wordsVisible = rememberWordsVisible(),
+                                onSeen = { TodoLink.seen(applicationContext, r.draft) },
+                                onSend = {
+                                    TodoLink.send(applicationContext, r.draft)
+                                    route = r.todo // where the send is followed, with its Undo
+                                },
+                                onOnPhone = { openOnPhone(r.todo.id) },
+                            )
+                        }
+
+                        is Route.Snooze -> {
+                            val open by TodoLink.open.collectAsState()
+                            SnoozeScreen(open.detail?.snooze.orEmpty()) { option ->
+                                TodoLink.press(applicationContext, "snooze", option)
+                                route = r.todo
                             }
                         }
 
@@ -539,6 +654,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         WatchStore.setTalkOpen(false)
+        stopHearing()
         if (voiceAdd.listening) leaveAdd() // the watch went dark or another app came up: stop listening
     }
 

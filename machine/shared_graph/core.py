@@ -448,14 +448,7 @@ def set_hand(db, event_id, choice):
         raise ValueError('Unknown message')
     metadata = json.loads(row['metadata'] or '{}')
     thread = thread_of(row['kind'], metadata, row['id'])
-    todo = [(thread, row['id'])]
-    if row['kind'] == 'slack.message' and metadata.get('conversation_type') == 'dm' and metadata.get('channel_id'):
-        # a direct message is one row in What's shared: the choice is for the whole conversation
-        todo = {}
-        for e in db.execute("SELECT id,kind,metadata FROM events WHERE +kind='slack.message' AND +account_id=(SELECT account_id FROM events WHERE id=?) "
-                            "AND json_extract(metadata,'$.channel_id')=? AND deleted=0", (row['id'], metadata['channel_id'])):
-            todo.setdefault(thread_of(e['kind'], json.loads(e['metadata'] or '{}'), e['id']), e['id'])
-        todo = sorted(todo.items())
+    todo = shared_graph_private.chosen_with(db, row, metadata, choice)
     if choice == 'team' and db.execute("SELECT 1 FROM share_threads WHERE thread IN (SELECT value FROM json_each(?)) AND verdict='personal'",
                                        (json.dumps([t for t, _ in todo]),)).fetchone():
         raise OwnerError('Personal threads are never shared')

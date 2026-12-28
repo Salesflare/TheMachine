@@ -1482,6 +1482,9 @@ class Talk:
                 found['seen'] = self.clock()
                 if sound:
                     found['sound'] = sound
+        if found and hasattr(found['held'], 'seen'):
+            found['held'].seen()   # gpt_live.Kept
+        with self.lock:
             return {'moved': not found and talk_id in self.moved, **({} if found or talk_id in self.moved else {'gone': True})}   # gone: the app restarted since
 
     def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, held=None, client=''):

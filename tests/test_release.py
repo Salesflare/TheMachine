@@ -378,6 +378,28 @@ class Releases(unittest.TestCase):
         self.assertEqual(run('git', 'rev-parse', 'HEAD', cwd=self.app), sha)
         self.assertFalse(lock.exists())
 
+    def test_a_power_cut_around_the_move_still_leaves_the_install_due(self):
+        state = lambda: json.loads((self.app / '.git' / release.STATE).read_text())
+        self.commit('two')
+        self.tag('release-20261021-1200')
+        self.installer('exit 0')
+        real = release.move_to
+        for cut in ('before', 'after'):
+            def move(sha, cut=cut):
+                if cut == 'after':
+                    real(sha)
+                raise KeyboardInterrupt
+            # a power cut writes nothing more, so neither does this one
+            with self.subTest(cut), mock.patch.object(release, 'busy', return_value=False), mock.patch.object(release, 'move_to', move):
+                noted = release.note_update
+                with mock.patch.object(release, 'note_update', lambda outcome, *a, **k: outcome != 'failed' and noted(outcome, *a, **k)), \
+                        self.assertRaises(KeyboardInterrupt):
+                    release.main(['update', '--install'])
+                self.assertEqual((state()['outcome'], state()['install_pending'], self.installs()), ('moving', True, []))
+        with mock.patch.object(release, 'busy', return_value=False):
+            release.main(['update', '--install'])
+        self.assertEqual((state()['outcome'], state()['install_pending'], self.installs()), ('current', False, ['']))
+
     def test_a_full_disk_changes_nothing(self):
         before = run('git', 'rev-parse', 'HEAD', cwd=self.app)
         sha = self.commit('two')

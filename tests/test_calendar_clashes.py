@@ -413,6 +413,37 @@ class Clashes(unittest.TestCase):
                 with self.store.connect() as db:
                     self.assertEqual(db.execute('SELECT feedback FROM decisions').fetchone()[0], 'They no longer overlap')
 
+    def test_a_clash_that_went_away_and_comes_back_comes_up_again(self):
+        gym, review = event('pcal', 'p1', 'Gym', '12:00', '13:00'), event('wcal', 'w1', 'Quarterly review', '12:30', '13:30', updated='2026-11-08T10:00:00Z')
+        for name, status in (('it closed by itself', None), ('they ticked it off', 'completed'), ('they dismissed it', 'rejected')):
+            with self.subTest(name):
+                self.setUp()
+                self.add(gym, review)
+                first = self.raise_now()
+                if status:
+                    with self.store.connect() as db:
+                        db.execute('UPDATE suggestions SET status=?', (status,))
+                self.add(event('pcal', 'p1', 'Gym', '18:00', '19:00'))
+                self.assertEqual(self.raise_now('2026-11-09T10:00:00+00:00'), [])
+                self.assertEqual(self.raise_now('2026-11-09T10:15:00+00:00'), [])
+                self.add(gym)
+                made = self.raise_now('2026-11-09T11:00:00+00:00')
+                self.assertEqual((len(made), made != first), (1, True))
+                self.assertEqual([c['title'] for c in self.cards() if c['id'] in made], ['Calendar clash: Quarterly review'])
+                self.assertEqual(self.clash(next(c for c in self.cards() if c['id'] in made)), ['Gym'])
+                self.assertEqual(self.raise_now('2026-11-09T12:00:00+00:00'), [])  # and that one once
+
+    def test_one_of_several_that_comes_back_joins_its_to_do_again(self):
+        dentist = event('pcal', 'p1', 'Dentist', '09:30', '10:00')
+        self.add(event('wcal', 'w1', 'Workshop', '09:00', '12:00'), dentist, event('pcal', 'p2', 'Plumber', '11:00', '11:30'))
+        self.raise_now()
+        self.add(event('pcal', 'p1', 'Dentist', '16:00', '16:30'))
+        self.raise_now('2026-11-09T10:00:00+00:00')
+        self.assertEqual(self.clash(self.open_cards()[0]), ['Plumber'])
+        self.add(dentist)
+        self.assertEqual(self.raise_now('2026-11-09T11:00:00+00:00'), [])
+        self.assertEqual([self.clash(c) for c in self.open_cards()], [['Dentist', 'Plumber']])
+
     def test_one_of_several_overlaps_solved_leaves_the_to_do_with_the_others(self):
         self.add(event('wcal', 'w1', 'Workshop', '09:00', '12:00'), event('pcal', 'p1', 'Dentist', '09:30', '10:00'), event('pcal', 'p2', 'Plumber', '11:00', '11:30'))
         self.raise_now()
@@ -422,6 +453,27 @@ class Clashes(unittest.TestCase):
         with self.store.connect() as db:
             calendar_clashes.annotate(db, view)
         self.assertEqual([(c['clash']['title'], c['clash'].get('more')) for c in view], [('Plumber', None)])
+
+    def test_the_to_do_says_when_the_overlap_begins_now(self):
+        workshop = event('wcal', 'w1', 'Workshop', '09:00', '12:00')
+        self.add(workshop, event('pcal', 'p1', 'Dentist', '09:30', '10:00'), event('pcal', 'p2', 'Plumber', '11:00', '11:30'))
+        self.raise_now()
+        said = lambda: (self.open_cards()[0]['body'], self.open_cards()[0]['expires_at'])
+        self.assertEqual(said(), ('Overlaps your personal calendar at 9:30 AM. Move it or decline?', '2026-11-10T09:00:00+00:00'))
+        self.add(event('pcal', 'p1', 'Dentist', '16:00', '16:30'))  # the first one is solved
+        self.raise_now('2026-11-09T10:00:00+00:00')
+        self.assertEqual(said()[0], 'Overlaps your personal calendar at 11:00 AM. Move it or decline?')
+        self.add(event('pcal', 'p3', 'Haircut', '10:15', '10:45', updated='2026-11-09T10:30:00Z'))  # an earlier one joins
+        self.raise_now('2026-11-09T11:00:00+00:00')
+        self.assertEqual(said()[0], 'Overlaps your personal calendar at 10:15 AM. Move it or decline?')
+        self.add(event('wcal', 'w1', 'Workshop', '10:30', '13:00'))  # its own event moves, and still overlaps both
+        self.raise_now('2026-11-09T12:00:00+00:00')
+        self.assertEqual(said(), ('Overlaps your personal calendar at 10:30 AM. Move it or decline?', '2026-11-10T10:30:00+00:00'))
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET body='Ask Sam for Friday'")
+        self.add(workshop)
+        self.raise_now('2026-11-09T13:00:00+00:00')
+        self.assertEqual(said(), ('Ask Sam for Friday', '2026-11-10T09:00:00+00:00'))
 
     def test_one_the_owner_acted_on_is_never_closed(self):
         self.add(self.outing(), self.office(), self.meeting('standup', '09:30', '09:45'))

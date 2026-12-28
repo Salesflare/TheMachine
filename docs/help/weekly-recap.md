@@ -29,7 +29,7 @@ If you stop checking a mail system's sender, its delivery reports stay out of yo
 
 ## When and where
 
-Once a week, on Friday after 16:00 in your time zone by default. It comes on [Telegram](telegram.md), or as a notification titled "Your week" from the [phone app](phone-app.md) and the dashboard app. If text in notifications is off, the notification only says that your week is there.
+Once a week, on Friday after 16:00 in your time zone by default, and not on the day you set up The Machine. It comes on [Telegram](telegram.md), or as a notification titled "Your week" from the [phone app](phone-app.md) and the dashboard app. If text in notifications is off, the notification only says that your week is there.
 
 Your Machine counts which kinds of lines you open, for four weeks, to put the useful ones first. The counts stay on your Machine and don't say which line it was.
 

@@ -91,7 +91,7 @@ with their original code or passphrase.
   One that was going out at that moment is uncertain and never resent. The Telegram and Signal chats' outboxes stop the same way.
 - Messages scheduled with Send later ask first, with the same line.
 - Local agent jobs that ran or waited end with their work kept in their folder.
-- Automated follow-ups are paused on every board that has them, until you resume them.
+- Automated follow-ups are paused on every board that has them, and LinkedIn sequences that ran, until you resume them.
 - Notifications for the old Machine are dropped; without keys, so are AI connector tokens and phone sign-ups.
 - `moved_in` records the export's moment. What a source brings in after the move that happened before it is history
   (`machine/store/history.py`), never a signal: no review, first look or to-do picks up an old message again.
@@ -99,7 +99,7 @@ with their original code or passphrase.
 ## Documented differences after a round trip
 
 `tests/test_export_roundtrip.py` exports a fully seeded install, imports it into a fresh one and compares every table
-and file. Apart from the hold above (`action_jobs`, `scheduled_sends`, `suggestions` of those, `deliveries`, `agent_jobs`, `activity_blocks`, `action_states` (each held send's new state is added), `follow_up_pauses`,
+and file. Apart from the hold above (`action_jobs`, `scheduled_sends`, `suggestions` of those, `deliveries`, `agent_jobs`, `activity_blocks`, `action_states` (each held send's new state is added), `follow_up_pauses`, `linkedin_sequences`,
 `notify_queue`, `ai_tokens`, `ai_codes`, `push_subscriptions`, `moved_in`, the Telegram `outbox`) they are the same.
 Also different by design: message text is opened in the export and sealed again with the new install's own key, and
 OpenClaw's sign-in tables keep the new install's own sign-ins, and `data_stamps` (change counters for answers kept

@@ -57,9 +57,7 @@
  ", invited": ", 초대됨",
  ", resets at {}": ", {}에 초기화돼요",
  ", resets {}": ", {}에 초기화돼요",
- ", unchanged": ", 변경 없음",
  ", with a file from": ", 파일 출처:",
- ", with warnings": ", 경고 있음",
  ". Do it right the first time: {}%": ". 처음부터 제대로 실행한 비율: {}%",
  "0px 0px 600px 0px": "0px 0px 600px 0px",
  "1 day": "1일",
@@ -313,7 +311,9 @@
  "About you and how you work.": "나와 일하는 방식에 대해",
  "About {}": "{} 정보",
  "About {} a year": "연간 약 {}",
- "About {} messages a week": "주당 약 {}개 메시지",
+ "About {} messages a week": {
+  "other": "주당 메시지 약 {}개"
+ },
  "Accept": "수락",
  "Accept all": "모두 수락",
  "Accept or decline it on The Machine": "The Machine에서 수락하거나 거절하세요",
@@ -417,6 +417,7 @@
  "Add at the end": "맨 끝에 추가",
  "Add birthday": "생일 추가",
  "Add both now": "지금 둘 다 추가",
+ "Add email": "이메일 추가",
  "Add field": "필드 추가",
  "Add files": "파일 추가",
  "Add in ChatGPT": "ChatGPT에 추가",
@@ -437,6 +438,7 @@
  "Add people": "사람 추가",
  "Add people from your AI": "AI에서 사람 추가",
  "Add person": "사람 추가",
+ "Add phone": "전화번호 추가",
  "Add private file": "비공개 파일 추가",
  "Add project": "프로젝트 추가",
  "Add routine": "루틴 추가",
@@ -506,6 +508,9 @@
  "Added to {} at {}.": "{1}에 {0}에 추가했어요.",
  "Added to {}, invited {}.": "{0}에 추가하고 {1}을(를) 초대했어요.",
  "Added to {}.": "{}에 추가했어요.",
+ "Added up from {} messages found. There may be more.": {
+  "other": "찾은 메시지 {}개를 합한 값이에요. 더 있을 수 있어요."
+ },
  "Added {}": "{} 추가됨",
  "Added {} emails that look like spam to the open to-do.": {
   "other": "스팸으로 보이는 이메일 {}개를 진행 중인 할 일에 추가했어요."
@@ -515,14 +520,18 @@
  },
  "Added {} of {}. The others were in it already.": "전체 {1}명 중 {0}명을 추가했어요. 나머지는 이미 시퀀스에 포함돼 있었어요.",
  "Added {} of {}. Without a personal line: {}.": "전체 {1}명 중 {0}명을 추가했어요. 개인화 문구가 없는 사람: {2}명.",
- "Added {} people.": "{}명을 추가했어요.",
+ "Added {} people.": {
+  "other": "{}명을 추가했어요."
+ },
  "Added {} personal contacts.": {
   "other": "개인 연락처 {}개를 추가했어요."
  },
  "Added {} profile pictures.": {
   "other": "프로필 사진 {}장을 추가했어요."
  },
- "Added {} projects.": "{}개 프로젝트를 추가했어요.",
+ "Added {} projects.": {
+  "other": "프로젝트 {}개를 추가했어요."
+ },
  "Added {} to {}": "{0}을(를) {1}에 추가했어요",
  "Added {}.": "{}을(를) 추가했어요.",
  "Added {}’s task to your to-dos.": "{}의 할 일을 내 할 일에 추가했어요.",
@@ -613,6 +622,7 @@
  "Already handled": "이미 처리됨",
  "Already in your Graph?": "이미 Graph에 있나요?",
  "Already in your skills": "이미 스킬 목록에 있어요.",
+ "Already in your skills, unchanged": "이미 내 스킬에 있어요, 변경 없음",
  "Already invited": "이미 초대됨",
  "Already replied {}": "{}에 이미 답장함",
  "Already sent. Nothing was sent twice.": "이미 보냈어요. 중복으로 보낸 항목은 없어요.",
@@ -620,6 +630,7 @@
  "Also change the routine": "루틴도 변경",
  "Also changes it under What I’ve learned": "‘배운 내용’에서도 변경해요",
  "Also changes to-dos, promises, routines and the Graph": "할 일, 약속, 루틴 및 Graph도 변경해요",
+ "Also covers learnings shared with your Work Fleet.": "업무 Fleet과 공유하는 배운 점에도 적용돼요.",
  "Also edited in another tab.": "다른 탭에서도 수정했어요.",
  "Also for work it does by itself": "스스로 처리하는 업무에도",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "스스로 처리하는 업무도 마찬가지예요. 준비하는 검토 자료, 브리프, 초안이 있어요. 이를 위한 메시지도 OpenAI로 전송돼요.",
@@ -727,7 +738,9 @@
  "Answered on X": "X에서 답변함",
  "Answered once": "한 번 답변함",
  "Answered questions on a to-do": "할 일에 관한 질문에 답했어요",
- "Answered the same request from {} {} times in a row": "{0}의 같은 요청에 연속으로 {1}번 답변했어요",
+ "Answered the same request from {} {} times in a row": {
+  "other": "{0}의 같은 요청에 연속으로 {1}번 답변했어요"
+ },
  "Answered without asking you.": "묻지 않고 답변했어요.",
  "Answered, and always from now on": "답변했어요. 이제부터는 항상 자동으로 답변해요",
  "Answered.": "답변했어요.",
@@ -779,6 +792,7 @@
  "Approved in Telegram": "Telegram에서 승인됨",
  "Approved in the to-do": "할 일에서 승인됨",
  "Approved it": "승인했어요",
+ "Approved on the watch": "워치에서 승인됨",
  "Approved send": "전송 승인됨",
  "Approved with Siri": "Siri로 승인됨",
  "Approved with the Android assistant": "Android 어시스턴트로 승인했어요",
@@ -809,7 +823,9 @@
  "Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.": "Siri에게 할 일을 추가하거나, 누군가와 진행 중인 일이 무엇인지 알려 주거나, 확인하면 초안을 보내 달라고 요청하세요.",
  "Ask Siri what’s on your list? It works with the app already.": "Siri에게 목록에 뭐가 있는지 물어볼까요? 앱과 이미 연동돼 있어요.",
  "Ask The Machine in Slack? {} Slack messages this week.": "Slack에서 The Machine을 사용해 볼까요? 이번 주에 Slack 메시지가 {}개 왔어요.",
- "Ask The Machine in Slack? {} emails from Slack this week.": "Slack에서 The Machine을 사용해 볼까요? 이번 주에 Slack에서 이메일 {}개가 왔어요.",
+ "Ask The Machine in Slack? {} emails from Slack this week.": {
+  "other": "Slack에서 The Machine을 사용해 볼까요? 이번 주에 Slack에서 이메일 {}개가 왔어요."
+ },
  "Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.": "연결된 AI에게 비공개 메모를 추가하거나, 할 일을 Codex 또는 Claude Code에 넘기거나, 실행 결과를 확인해 달라고 요청하세요.",
  "Ask a connected AI to list or use your active skills. Apps that support MCP prompts can also show them as slash commands.": "연결된 AI에 활성 스킬을 나열하거나 사용해 달라고 요청하세요. MCP 프롬프트를 지원하는 앱에서는 슬래시 명령어로도 표시할 수 있어요.",
  "Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.": "연결된 AI에게 스크린샷을 저장해 달라고 요청하거나, 할 일 채팅에서 비공개 파일 추가를 선택하세요. 발신 이메일에는 포함되지 않아요.",
@@ -903,7 +919,9 @@
  "Asked your Fleet. The answers show in the Fleet tab.": "Fleet에 물어봤어요. 답변은 Fleet 탭에 표시돼요.",
  "Asked your friends.": "친구들에게 물어봤어요.",
  "Asked {} on {}: {}": "{0}에게 {1}에 요청했어요: {2}",
- "Asked {} times in a row": "{}번 연속 요청했어요",
+ "Asked {} times in a row": {
+  "other": "{}번 연속 요청했어요"
+ },
  "Asked {} to pay for it. Waiting for its owner to confirm.": "{}에 결제를 요청했어요. 소유자의 확인을 기다리는 중이에요.",
  "Asked {} to review": "{}에게 검토를 요청했어요",
  "Asked {}: {}": "{0}에게 요청했어요: {1}",
@@ -923,6 +941,7 @@
  "Asks for a {} Machine, paid by the Fleet: {}.": "Fleet 비용으로 {0} Machine을 요청해요: {1}.",
  "Asks for choices": "선택지 요청",
  "Asks you first again.": "다시 먼저 확인을 요청해요.",
+ "Asks you first: {}.": "먼저 물어봐요: {}.",
  "Assign {0} to {1}": "{0} 이슈를 {1} 담당으로 지정",
  "Assigned to you": "내게 할당됨",
  "Assignee": "담당자",
@@ -1526,7 +1545,8 @@
  "ClawHub flagged this skill.": "ClawHub에서 이 스킬에 문제가 있다고 표시했어요.",
  "ClawHub release files are unavailable; try again in a minute": "ClawHub 릴리스 파일을 사용할 수 없어요. 잠시 후 다시 시도해 주세요",
  "ClawHub sent a SKILL.md that doesn't match its release; not shown": "ClawHub에서 보낸 SKILL.md가 릴리스와 일치하지 않아 표시되지 않아요",
- "ClawHub’s scan: {}{}.{}": "ClawHub 검사 결과: {0}{1}.{2}",
+ "ClawHub’s scan: {}, with warnings.": "ClawHub 검사 결과: {}, 경고 있음.",
+ "ClawHub’s scan: {}.": "ClawHub 검사 결과: {}.",
  "Clean slate. Time for a nap.": "할 일이 없어요. 낮잠 잘 시간이에요.",
  "Clear": "지우기",
  "Clear a conversation or pick when it should come back. Its linked to-dos update too.": "대화를 정리하거나 다시 표시할 시점을 선택해요. 연결된 할 일도 함께 업데이트돼요.",
@@ -1643,12 +1663,15 @@
  "Compared with competitors and with the topics that stay as they are: {}.": "경쟁사 및 변화가 없는 주제와 비교하면: {}.",
  "Compose email": "이메일 쓰기",
  "Computer": "컴퓨터",
- "Condensed {} on {}.": "{1}에 {0}을(를) 요약했어요.",
+ "Condensed {} notes on {}.": {
+  "other": "{1}에 메모 {0}개를 요약했어요."
+ },
  "Condition": "조건",
  "Configuration": "설정",
  "Confirm": "확인",
  "Confirm and start paying": "확인하고 결제 시작",
- "Confirm does only this last step with {}, checks that it went through and reports back.": "확인하면 {}을(를) 사용해 마지막 단계만 진행하고, 제대로 완료됐는지 확인한 뒤 결과를 알려줘요.",
+ "Confirm does only this last step with these files, checks that it went through and reports back.": "‘확인’을 누르면 이 파일들로 마지막 단계만 진행하고, 제대로 완료됐는지 확인한 뒤 결과를 알려 줘요.",
+ "Confirm does only this last step with this file, checks that it went through and reports back.": "‘확인’을 누르면 이 파일로 마지막 단계만 진행하고, 제대로 완료됐는지 확인한 뒤 결과를 알려 줘요.",
  "Confirm does only this last step, checks that it went through and reports back.": "확인하면 마지막 단계만 진행하고, 제대로 완료됐는지 확인한 뒤 결과를 알려줘요.",
  "Confirm it’s you to export.": "내보내려면 본인 확인을 해 주세요.",
  "Confirm not needed": "‘필요 없음’ 확정",
@@ -1656,6 +1679,10 @@
  "Confirm the email {} sent you.": "{}에서 보낸 이메일을 확인해 주세요.",
  "Confirm the warning and press Create as a plugin.": "경고를 확인한 다음 ‘플러그인으로 만들기’를 누르세요.",
  "Confirm this change?": "이 변경 사항을 확인할까요?",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches no file, submits it, checks that it went through and reports back.": "‘확인’을 누르면 이 텍스트를 그대로 페이지에 입력하고(이전 초안은 대체돼요), 파일 첨부 없이 제출한 다음, 제대로 완료됐는지 확인하고 결과를 알려 줘요.",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} files, submits it, checks that it went through and reports back.": {
+  "other": "‘확인’을 누르면 이 텍스트를 그대로 페이지에 입력하고(이전 초안은 대체돼요), 파일 {}개를 첨부해 제출한 다음, 제대로 완료됐는지 확인하고 결과를 알려 줘요."
+ },
  "Confirm types exactly this text on the page, attaches no file, submits it, checks that it went through and reports back.": "확인하면 페이지에 이 텍스트만 정확히 입력하고, 파일은 첨부하지 않은 채 제출한 다음, 제대로 제출됐는지 확인하고 결과를 알려줘요.",
  "Confirm types exactly this text on the page, attaches the files above, submits it, checks that it went through and reports back.": "확인하면 페이지에 이 텍스트만 정확히 입력하고, 위 파일을 첨부해 제출한 다음, 제대로 제출됐는지 확인하고 결과를 알려줘요.",
  "Confirm {} as an admin of {}?": "{0}을(를) {1}의 관리자로 확인할까요?",
@@ -1960,6 +1987,7 @@
  "Decline": "거절",
  "Decline it instead": "대신 거절",
  "Decline their Machine? Nothing is charged; they can ask again.": "상대의 Machine 요청을 거절할까요? 요금은 청구되지 않으며, 다시 요청할 수 있어요.",
+ "Decline? {} asks: {}": "거절할까요? {0}님의 질문: {1}",
  "Declined": "거절됨",
  "Declined automatically (your Never rule)": "자동으로 거절됨 (안 함 규칙)",
  "Declined to review": "검토를 거절함",
@@ -2154,7 +2182,9 @@
  "Download complete diff": "전체 diff 다운로드",
  "Download image": "이미지 다운로드",
  "Download the skill": "스킬 다운로드",
- "Downloaded {} {}.": "다운로드했어요: {0} {1}.",
+ "Downloaded {} rows.": {
+  "other": "{}개 행을 다운로드했어요."
+ },
  "Downloaded.": "다운로드했어요.",
  "Downloaded. Keep the passphrase: without it the file can’t be opened.": "다운로드했어요. 암호 문구를 보관하세요. 암호 문구가 없으면 파일을 열 수 없어요.",
  "Dozed off. Last look at {}.": "잠깐 졸았어요. 마지막 확인: {}.",
@@ -2366,12 +2396,16 @@
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "매주, 몇 달 전에 논의하거나 결정한 내용이 새 메일로 바뀐 경우에만 할 일을 만들어요.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "매주 최대 네 개의 업무 할 일. 서로 다른 스레드를 함께 봐야만 드러나는 내용이에요.",
  "Every weekday at 8": "매주 평일 8시",
- "Every {} days": "{}일마다",
+ "Every {} days": {
+  "other": "{}일마다"
+ },
  "Every {} hours": {
   "other": "{}시간마다"
  },
  "Every {} months": "매 {}개월마다",
- "Every {} weeks": "{}주마다",
+ "Every {} weeks": {
+  "other": "{}주마다"
+ },
  "Everyone invited gets an email for each event.": "초대된 사람은 일정마다 이메일을 받아요.",
  "Everyone it invites gets an invitation by email.": "추가되는 모든 사람은 이메일로 초대장을 받아요.",
  "Everyone it takes off gets a cancellation by email.": "제외되는 모든 사람은 이메일로 취소 알림을 받아요.",
@@ -2447,7 +2481,7 @@
  "Family Fleet": "가족 Fleet",
  "Family invites are no longer suggested.": "가족 초대가 더 이상 추천되지 않아요.",
  "Family invites are suggested.": "가족 초대가 추천돼요.",
- "Family plans": "가족 요금제",
+ "Family plans": "가족 약속",
  "Fast": "빠름",
  "Faster": "더 빠름",
  "Faster answers on GPT-6.2 Sol": "GPT-6.2 Sol에서 더 빠른 답변",
@@ -2682,7 +2716,8 @@
  "Forwarded message: {}": "전달된 메시지: {}",
  "Forwarded {} mails to {} in {} weeks": "메일 {0}개를 {1}에게 {2}주 동안 전달했어요",
  "Found": "찾음",
- "Found for {}": "{}에 대해 찾았어요",
+ "Found for it": "이 조직에 대해 찾은 이미지",
+ "Found for them": "이 사람에 대해 찾은 이미지",
  "Found in your Outlook sent mail": "Outlook 보낸 편지함에서 찾았어요",
  "Found in your mail. Whose is each one?": "메일에서 찾았어요. 각각 누구 것인가요?",
  "Found in your own messages.": "내 메시지에서 찾았어요.",
@@ -2694,14 +2729,21 @@
  "Found {} newsletters.": {
   "other": "뉴스레터 {}개를 찾았어요."
  },
+ "Found {} skills, but couldn’t pick the ones for your work this time.": {
+  "other": "스킬 {}개를 찾았지만, 이번에는 업무에 맞는 것을 고르지 못했어요."
+ },
+ "Found {} skills, none picked for your work.": {
+  "other": "스킬 {}개를 찾았고, 업무용으로 고른 것은 없어요."
+ },
+ "Found {} skills, {} picked for your work.": {
+  "other": "스킬 {0}개를 찾았고, 업무용으로 {1}개를 골랐어요."
+ },
  "Found {} subscriptions to look at.": {
   "other": "확인할 구독 {}개를 찾았어요."
  },
  "Found {} to-dos. Reading on.": {
   "other": "할 일 {}개를 찾았어요. 계속 읽을게요."
  },
- "Found {}, but couldn’t pick the ones for your work this time.": "{}개를 찾았지만, 이번에는 업무에 맞는 항목을 고르지 못했어요.",
- "Found {}, {} picked for your work.": "{0}개를 찾았고, 업무에 사용할 {1}개를 골랐어요.",
  "Founded": "설립",
  "Founded is a year, like 2014": "설립 연도는 2014년 같은 연도예요",
  "Founders and CEOs": "창업자 및 CEO",
@@ -2775,8 +2817,12 @@
  "From your to-do “{}”": "할 일 “{}”에서",
  "From your {}. Your messages say “{}”.": "내 {0}에서 가져왔어요. 메시지에는 “{1}”(이)라고 나와 있어요.",
  "From {}": "{}에서",
- "From {} messages, notes and meetings, {}.": "메시지 {0}개, 메모, 회의에서: {1}.",
- "From {} messages, {}.": "메시지 {0}개에서: {1}.",
+ "From {} messages, notes and meetings, {}.": {
+  "other": "메시지, 메모, 회의 {0}개에서: {1}."
+ },
+ "From {} messages, {}.": {
+  "other": "메시지 {0}개에서: {1}."
+ },
  "From {} of your notes": "내 메모 {}개에서",
  "From {}, version {}": "보낸 사람: {0}, 버전 {1}",
  "From {}, version {}. Read it before you install. It can’t change what your Machine may do.": "보낸 사람: {0}, 버전 {1}. 설치하기 전에 읽어 보세요. 내 Machine이 할 수 있는 일을 바꾸지는 못해요.",
@@ -2809,7 +2855,9 @@
  "Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to add a to-do or ask.": "Windows, Mac, Linux용 앱을 다운로드하세요. 대시보드를 별도 창에서 열고, 화면 구석의 작은 로봇에게 할 일을 추가하거나 질문할 수 있어요.",
  "Get the desktop app": "데스크톱 앱 다운로드",
  "Get the phone app": "휴대폰 앱 다운로드",
- "Get the phone app? {} chat messages came in this week.": "휴대폰 앱을 다운로드할까요? 이번 주에 채팅 메시지 {}개가 왔어요.",
+ "Get the phone app? {} chat messages came in this week.": {
+  "other": "휴대폰 앱을 다운로드할까요? 이번 주에 채팅 메시지 {}개가 왔어요."
+ },
  "Get your API key": "API 키 발급받기",
  "Get your address": "주소 받기",
  "Get your app ID": "앱 ID 확인하기",
@@ -3078,8 +3126,10 @@
  "Help can’t answer right now.": "도움말에서 지금은 답변할 수 없어요.",
  "Help can’t reach your model right now.": "도움말에서 지금은 모델에 연결할 수 없어요.",
  "Help for this page": "이 페이지 도움말",
+ "Help improve The Machine": "The Machine 개선 돕기",
  "Help needs a model. Set one up in Settings, Model.": "도움말을 이용하려면 모델이 필요해요. 설정의 모델에서 설정해 주세요.",
  "Help took too long to answer. Try again.": "도움말 답변이 너무 오래 걸려요. 다시 시도해 주세요.",
+ "Help topics": "도움말 주제",
  "Help topics go to the team, never your words.": "도움말 주제는 팀에 전달되지만, 입력한 내용은 전달되지 않아요.",
  "Help topics won’t go to the team.": "도움말 주제는 팀에 전달되지 않아요.",
  "Helps: {}": "도움이 되는 목표: {}",
@@ -3174,7 +3224,8 @@
  "I could not verify Outlook permissions. Nothing was sent.": "Outlook 권한을 확인하지 못했어요. 전송되지 않았어요.",
  "I couldn’t check that calendar. Nothing was changed.": "캘린더를 확인하지 못했어요. 변경된 내용은 없어요.",
  "I couldn’t check the LinkedIn recipient. Nothing was sent.": "LinkedIn 수신자를 확인하지 못했어요. 전송되지 않았어요.",
- "I couldn’t check the X {}. Nothing was sent.": "X {}을(를) 확인하지 못했어요. 전송되지 않았어요.",
+ "I couldn’t check the X conversation. Nothing was sent.": "X의 대화를 확인하지 못했어요. 아무것도 보내지 않았어요.",
+ "I couldn’t check the X post. Nothing was sent.": "X의 게시물을 확인하지 못했어요. 아무것도 보내지 않았어요.",
  "I couldn’t check which bot you have now. Try again in a minute.": "지금 사용 중인 봇을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
  "I couldn’t check your calendar. Nothing was changed.": "캘린더를 확인하지 못했어요. 변경된 내용은 없어요.",
  "I couldn’t confirm the message asking what to change. If it arrived, reply to it; otherwise use Ask for changes here.": "수정할 내용을 묻는 메시지를 확인하지 못했어요. 메시지를 받았다면 답장하고, 받지 못했다면 여기서 수정 요청을 이용하세요.",
@@ -3290,17 +3341,28 @@
  "Import skills": "스킬 가져오기",
  "Import undone.": "가져오기를 취소했어요.",
  "Import what another AI knows": "다른 AI가 알고 있는 내용 가져오기",
+ "Import {1} with {0} fixes": {
+  "other": "수정 {0}개를 적용해 {1} 가져오기"
+ },
  "Import {}": "{} 가져오기",
- "Import {} lines": "{}줄 가져오기",
+ "Import {} lines": {
+  "other": "{}줄 가져오기"
+ },
  "Important to-dos and ones that get worse with waiting now come right after what is due soon, and stay out of Older. Ones losing their point go last.": "중요한 할 일과 미룰수록 상황이 나빠지는 할 일은 이제 마감이 임박한 항목 바로 뒤에 표시되고, 오래된 항목에는 포함되지 않아요. 의미가 점점 없어지는 항목은 맨 마지막에 표시돼요.",
  "Imported": "가져옴",
  "Imported from Gmail": "Gmail에서 가져옴",
+ "Imported from elsewhere": "다른 곳에서 가져옴",
  "Imported from {}": "{}에서 가져옴",
  "Imported from {}, {}": "{0}에서 가져옴, {1}",
  "Imported into the Graph": "Graph에 가져왔어요",
  "Imported into the Graph: {}": "Graph에 가져왔어요: {}",
  "Imported lines are context, never permission. Edit one to make it your own.": "가져온 줄은 맥락일 뿐, 권한이 아니에요. 직접 수정해 내 것으로 만드세요.",
- "Imported {} lines. They’re in Learning.": "{}줄을 가져왔어요. 배운 점에 있어요.",
+ "Imported {} lines. They’re in Learning.": {
+  "other": "{}줄을 가져왔어요. ‘배운 점’에 있어요."
+ },
+ "Imported {} skills. Your Machine uses them from now on.": {
+  "other": "스킬 {}개를 가져왔어요. 이제부터 내 Machine이 사용해요."
+ },
  "Imported. Save to use it.": "가져왔어요. 사용하려면 저장하세요.",
  "Imported: {} new, {} updated{}.": "가져왔어요. 새 항목 {0}개, 업데이트된 항목 {1}개{2}.",
  "Importing your mail": "메일을 가져오는 중",
@@ -3326,7 +3388,7 @@
  "In Safari: Settings, Websites, Notifications.": "Safari에서 설정, 웹사이트, 알림 순으로 이동해요.",
  "In Safari’s menu bar: File, then Add to Dock.": "Safari 메뉴 막대에서 파일, Dock에 추가 순으로 선택하세요.",
  "In Signal on your phone: Settings, Linked devices, Link new device. Then scan this code:": "휴대폰의 Signal에서 설정, 연결된 기기, 새 기기 연결 순으로 선택해요. 그런 다음 이 코드를 스캔해요:",
- "In Talk, say \"all spam\" or \"keep the second one\". It reads your picks back and saves them after your yes.": "Talk에서 \"스팸 전부\" 또는 \"두 번째 항목은 유지\"라고 말해 보세요. 선택한 내용을 다시 읽어 주고, \"네\"라고 하면 저장해요.",
+ "In Talk, say \"all spam\" or \"keep the second one\". It reads your picks back and saves them after your yes.": "‘대화’에서 “스팸 전부” 또는 “두 번째 항목은 유지”라고 말해 보세요. 선택한 내용을 다시 읽어 주고, “네”라고 하면 저장해요.",
  "In Telegram on your phone: Settings, Devices, Link Desktop Device. Then scan this code:": "휴대폰의 Telegram에서 설정, 기기, 데스크톱 기기 연결 순으로 선택해요. 그런 다음 이 코드를 스캔해요:",
  "In Telegram, send /newbot to @BotFather and copy the token it gives you.": "Telegram에서 @BotFather에게 /newbot을 보내고, 받은 토큰을 복사하세요.",
  "In The Machine’s app you skip steps 2 and 3.": "The Machine 앱에서는 2단계와 3단계를 건너뛰어요.",
@@ -3374,6 +3436,7 @@
  "In your work accounts: {}": "업무 계정에서: {}",
  "In {}: mention it or write to it, and your own Machine answers.": "{}에서: 멘션하거나 메시지를 보내면 내 Machine이 답해요.",
  "In: {}": "참석: {}",
+ "In: {} (a conversation)": "위치: {}",
  "Inbox": "받은편지함",
  "Inbox actions are available only on the owner dashboard": "받은편지함 작업은 소유자 대시보드에서만 사용할 수 있어요",
  "Inbox zero. I peaked.": "받은편지함을 다 비웠어요. 오늘이 정점이었네요.",
@@ -3514,6 +3577,9 @@
  "It can’t see or change your data.": "데이터를 보거나 변경할 수 없어요.",
  "It changed since you read it; look again": "읽은 뒤 내용이 바뀌었어요. 다시 확인하세요",
  "It changed since you read it; read it again first": "읽은 뒤 내용이 바뀌었어요. 먼저 다시 읽어 보세요",
+ "It comes with {} script or code files ({}) your agent could run.": {
+  "other": "에이전트가 실행할 수 있는 스크립트나 코드 파일이 {0}개 들어 있어요({1})."
+ },
  "It could not be opened on this Machine. Pair it again, then sign in again.": "이 Machine에서 열 수 없어요. 다시 페어링한 다음 다시 로그인하세요.",
  "It couldn’t be turned on. Your Machine tries again by itself.": "켤 수 없었어요. Machine이 자동으로 다시 시도해요.",
  "It couldn’t start today.": "오늘 시작하지 못했어요.",
@@ -3555,6 +3621,9 @@
  "It may still be on its way.": "아직 전송 중일 수 있어요.",
  "It needs a message from them": "상대방이 보낸 메시지가 필요해요",
  "It needs a paid plan: Go, Plus, Pro or Business.": "Go, Plus, Pro 또는 Business 유료 요금제가 필요해요.",
+ "It needs its {} scripts ({}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them.": {
+  "other": "전용 스크립트 {0}개가 필요해요({1}). 가져오면 지침만 들어오고 그렇게 표시돼요. 설치하면 스크립트도 함께 들어와 에이전트가 실행할 수 있어요."
+ },
  "It no longer fit the newest version, so the update set it aside and moved on. Redo it on the new version, or close this.": "최신 버전과 더 이상 호환되지 않아 업데이트에서 제외하고 다음으로 넘어갔어요. 새 버전에서 다시 하거나 이 항목을 닫아 주세요.",
  "It only reads, never changes anything in Shortcut.": "읽기만 하며 Shortcut의 어떤 내용도 변경하지 않아요.",
  "It opens with the export code shown when it was made.": "만들 때 표시된 내보내기 코드를 사용해 열려요.",
@@ -3571,9 +3640,13 @@
  "It starts once your AI answers a short test.": "AI가 짧은 테스트에 응답하면 시작돼요.",
  "It starts once your main model can run: sign in for it or add a key.": "주 모델을 실행할 수 있게 되면 시작돼요. 로그인하거나 키를 추가해 주세요.",
  "It starts when your mail is in.": "메일을 모두 가져오면 시작돼요.",
- "It stopped and started again {} times within an hour, so something keeps making it fail.": "한 시간 안에 {}번 멈췄다가 다시 시작됐어요. 계속 실패하게 만드는 원인이 있어요.",
+ "It stopped and started again {} times within an hour, so something keeps making it fail.": {
+  "other": "한 시간 안에 {}번 멈췄다가 다시 시작됐어요. 계속 실패하게 만드는 원인이 있어요."
+ },
  "It stopped halfway.": "중간에 중지됐어요.",
- "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": "예기치 않게 {0}번 중지됐어요. 기간은 {1}부터 {2}까지 ({3})이고, 충돌 보고서가 남았어요.",
+ "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": {
+  "other": "예기치 않게 {0}번 중지됐어요. 기간은 {1}부터 {2}까지 ({3})이고, 충돌 보고서가 남았어요."
+ },
  "It syncs again within a minute after.": "그 후 1분 안에 다시 동기화돼요.",
  "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.": "그다음부터는 이전처럼 요금제를 사용해요. 자동으로 처리하는 리뷰, 브리프, 초안에도 적용돼요.",
  "It took too long.": "시간이 너무 오래 걸렸어요.",
@@ -3620,6 +3693,9 @@
  "Its subscription ended.": "구독이 끝났어요.",
  "Its to-do has it: reopen the to-do": "연결된 할 일에 이미 포함돼 있어요. 할 일을 다시 여세요",
  "Its to-do is closed already. Open the to-do to change that.": "이미 닫힌 할 일이에요. 바꾸려면 할 일을 열어 주세요.",
+ "Its {} scripts stay out; the instructions don’t need them.": {
+  "other": "스크립트 {}개는 제외돼요. 지침에는 필요하지 않아요."
+ },
  "It’ll be back here": "여기 다시 표시돼요.",
  "It’ll be back here on {} at {}.": "{0} {1}에 여기 다시 표시돼요.",
  "It’ll be back here then.": "그때 여기 다시 표시돼요.",
@@ -3716,7 +3792,9 @@
  "Keep this page open. This device couldn’t save your waiting changes.": "이 페이지를 열어 두세요. 이 기기에서 대기 중인 변경 사항을 저장하지 못했어요.",
  "Keep ticked": "선택 항목 유지",
  "Keep what the skill says now: the rewrite is less than half as long": "현재 스킬의 내용을 유지하세요. 다시 쓴 내용이 절반보다 짧아요",
- "Keep {} sign-ins": "로그인 정보 {}개 유지",
+ "Keep {} sign-ins": {
+  "other": "로그인 정보 {}개 유지"
+ },
  "Keep: {}": "유지: {}",
  "Keeps it as a general fact": "일반적인 사실로 유지해요",
  "Kept": "유지됨",
@@ -3737,7 +3815,9 @@
  "Kept up to date by The Machine": "The Machine이 최신 상태로 유지해요.",
  "Kept your no to a suggestion": "제안에 대한 거절을 반영했어요",
  "Kept {} private.": "{} 비공개로 유지했어요.",
- "Kept {} sign-ins.": "로그인 정보 {}개를 유지했어요.",
+ "Kept {} sign-ins.": {
+  "other": "로그인 정보 {}개를 유지했어요."
+ },
  "Kept, not added.": "보관했어요. 추가하지 않았어요.",
  "Kept, not sent.": "보내지 않고 보관했어요.",
  "Kept.": "유지했어요.",
@@ -3891,14 +3971,17 @@
  "Lighter reviews": "검토 부담 줄이기",
  "Like customer": "고객처럼",
  "Like founder, CEO": "창업자, CEO처럼",
+ "Like its board (chosen teammates)": "보드와 동일 (선택한 팀원)",
  "Like its board (off)": "보드 설정 따르기 (꺼짐)",
  "Like its board (on)": "보드 설정 따르기 (켜짐)",
+ "Like its board (only you)": "보드와 동일 (나만)",
+ "Like its board (team)": "보드와 동일 (팀)",
  "Like your company or your family": "회사나 가족 이름처럼",
  "Likely missed": "놓쳤을 가능성이 높음",
  "Limits": "한도",
  "Limits, budget or timing": "제한 사항, 예산 또는 일정",
  "Line": "줄",
- "Line {}{}{}{}": "{0}{1}{2}{3}번째 줄",
+ "Line {}": "{}번째 줄",
  "Linear": "Linear",
  "Linear API key": "Linear API 키",
  "Linear asks you to sign in again": "Linear에서 다시 로그인하라고 해요",
@@ -3996,8 +4079,12 @@
  "Lookalike address: this came from {}, not {}.": "비슷하게 보이는 주소예요. {1}에서 온 게 아니라 {0}에서 왔어요.",
  "Looked at your routines": "내 루틴 살펴보기",
  "Looked for related to-dos": "관련 할 일을 검색했어요",
- "Looked in {} messages, notes and meetings, {}.": "메시지 {0}개, 메모, 회의에서 살펴봤어요: {1}.",
- "Looked in {} messages, {}.": "메시지 {0}개에서 살펴봤어요: {1}.",
+ "Looked in {} messages, notes and meetings, {}.": {
+  "other": "메시지, 메모, 회의 {0}개에서 살펴봤어요: {1}."
+ },
+ "Looked in {} messages, {}.": {
+  "other": "메시지 {0}개에서 살펴봤어요: {1}."
+ },
  "Looked things up in The Machine": "The Machine에서 검색했어요",
  "Looked up": "조회함",
  "Looked up for: {}": "검색한 항목: {}",
@@ -4223,7 +4310,9 @@
  "Merged": "병합됨",
  "Merged 1 pair.": "1쌍을 병합했어요.",
  "Merged by itself and restarted. You can undo it for 24 hours; it undoes itself if the error comes back.": "자동으로 병합하고 재시작했어요. 24시간 동안 실행 취소할 수 있고, 오류가 다시 발생하면 자동으로 취소돼요.",
- "Merged from {} ·": "{}에서 병합됨 ·",
+ "Merged from {} notes": {
+  "other": "메모 {}개를 병합함"
+ },
  "Merged in {}": "{}에 병합됨",
  "Merged into the other to-do": "다른 할 일과 병합됨",
  "Merged {} pairs.": "{}쌍을 병합했어요.",
@@ -4289,8 +4378,12 @@
  "Missing a source? Ask for it.": "원하는 출처가 없나요? 요청해 보세요.",
  "Missing features": "기능 부족",
  "Missing file reference": "파일 참조가 누락됐어요",
- "Mixes {} separate contacts, {} never answered.": "서로 다른 연락처 {0}개가 섞여 있고, {1}개는 답변이 없어요.",
- "Mixes {} separate contacts.": "서로 다른 연락처 {}개가 섞여 있어요.",
+ "Mixes {} separate contacts, {} never answered.": {
+  "other": "서로 다른 연락처 {0}개가 섞여 있고, {1}개는 한 번도 답장이 없었어요."
+ },
+ "Mixes {} separate contacts.": {
+  "other": "서로 다른 연락처 {}개가 섞여 있어요."
+ },
  "Mmh… five more minutes.": "음… 5분만 더요.",
  "Mo": "월",
  "Mobile": "휴대폰",
@@ -4478,7 +4571,9 @@
  "Needs a paid plan.": "유료 요금제가 필요해요.",
  "Needs a personal line": "개인화 문구 필요",
  "Needs an answer": "답변이 필요해요",
- "Needs its {}": "전용 {}이(가) 필요해요",
+ "Needs its {} scripts": {
+  "other": "전용 스크립트 {}개 필요"
+ },
  "Needs me": "내 조치가 필요해요",
  "Needs setup": "설정이 필요해요",
  "Needs you": "확인 필요",
@@ -4846,6 +4941,7 @@
  "None in this period": "이 기간에는 없어요",
  "None of them are in your Graph yet, so there’s nothing to save.": "아직 Graph에 포함된 항목이 없어서 저장할 내용이 없어요.",
  "None of these are yours yet.": "아직 이 중에 내 것은 없어요.",
+ "None of this goes to the team anymore.": "이제 이 내용은 팀에 전달되지 않아요.",
  "None yet": "아직 없어요",
  "None yet. Checks add the ones that fit.": "아직 없어요. 확인하면 해당하는 항목이 추가돼요.",
  "Normal": "보통",
@@ -4951,6 +5047,7 @@
  "Not right: {}": "맞지 않음: {}",
  "Not sent": "전송 안 됨",
  "Not sent · Retry": "전송되지 않음 · 다시 시도",
+ "Not sent, as you chose: {}.": "선택한 대로 보내지 않아요: {}.",
  "Not sent. The email waits in a to-do.": "전송되지 않았어요. 이메일이 할 일에 남아 있어요.",
  "Not sent. The reply waits in a to-do.": "전송되지 않았어요. 답장은 할 일에 남아 있어요.",
  "Not sent: couldn’t check for a new message first.": "새 메시지를 먼저 확인하지 못해 보내지 않았어요.",
@@ -5058,7 +5155,9 @@
  "Nothing goes until an admin confirms your Machine.": "관리자가 Machine을 확인할 때까지 아무것도 전송되지 않아요.",
  "Nothing goes until then.": "그때까지 아무것도 전송되지 않아요.",
  "Nothing happens until you start it.": "시작하기 전에는 아무 일도 일어나지 않아요.",
- "Nothing has moved on {} for {} days.": "{0}에서 {1}일 동안 변동이 없어요.",
+ "Nothing has moved on {} for {} days.": {
+  "other": "{0}에서 {1}일 동안 변동이 없어요."
+ },
  "Nothing held back this week.": "이번 주에는 보류된 항목이 없어요.",
  "Nothing here": "항목 없음",
  "Nothing here matches {}.": "여기에는 {}에 해당하는 항목이 없어요.",
@@ -5223,7 +5322,7 @@
  "Obsidian Sync": "Obsidian Sync",
  "Obsidian Sync couldn’t be set to download only": "Obsidian Sync를 다운로드 전용으로 설정하지 못했어요",
  "Obsidian Sync couldn’t set up that vault here (its encryption password?)": "Obsidian Sync가 여기서 해당 볼트를 설정하지 못했어요 (암호화 비밀번호 문제일까요?)",
- "Obsidian Sync needs Node.js 22 or later on this computer": "이 컴퓨터에는 Node.js 22 이상이 필요해요",
+ "Obsidian Sync needs Node.js 22 or later on this computer": "Obsidian Sync를 사용하려면 이 컴퓨터에 Node.js 22 이상이 필요해요",
  "Obsidian connects from The Machine desktop app": "Obsidian은 The Machine 데스크톱 앱에서 연결해요",
  "Obsidian didn’t take that sign-in": "Obsidian에서 로그인을 받아들이지 않았어요",
  "Obsidian isn’t connected on this Machine": "이 Machine에는 Obsidian이 연결되어 있지 않아요",
@@ -5426,7 +5525,8 @@
  "Only devices in your tailnet reach it.": "테일넷에 연결된 기기에서만 접속할 수 있어요.",
  "Only email drafts, LinkedIn, Slack, X, WhatsApp and Telegram messages, Fleet handoffs, local preparation and original-page links are supported; no payments or arbitrary writes": "이메일 초안, LinkedIn, Slack, X, WhatsApp, Telegram 메시지, Fleet 인계, 로컬 준비, 원본 페이지 링크만 지원해요. 결제와 임의 쓰기는 지원하지 않아요.",
  "Only email, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom and doc reply drafts and final steps can be edited": "이메일, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom, 문서 답장 초안과 마지막 단계만 수정할 수 있어요.",
- "Only file attachments can be saved; {}": "파일 첨부만 저장할 수 있어요. {}",
+ "Only file attachments can be saved; open this cloud link in the browser": "첨부 파일만 저장할 수 있어요. 이 클라우드 링크는 브라우저에서 열어 주세요",
+ "Only file attachments can be saved; this is an attached email or event": "첨부 파일만 저장할 수 있어요. 이것은 첨부된 이메일 또는 일정이에요",
  "Only for this browser or phone.": "이 브라우저나 휴대폰에서만 가능해요.",
  "Only from the past year, and only where you were there too.": "지난 1년 동안의 기록만 표시하며, 함께 있었던 경우만 표시해요.",
  "Only from your own Machine so far.": "아직은 내 Machine에서만 가능해요.",
@@ -5439,6 +5539,7 @@
  "Only on work days": "근무일에만",
  "Only people from your work accounts": "업무 계정에 있는 사람만",
  "Only people you know outside work can be added": "직장 밖에서 아는 사람만 추가할 수 있어요",
+ "Only read here: its files stay as they are.": "여기서는 읽기만 해요. 파일은 그대로 유지돼요.",
  "Only seen in mail you sent": "보낸 메일에서만 확인할 수 있어요",
  "Only takes it off this page": "이 페이지에서만 삭제돼요",
  "Only the Find my skills turn reports skills": "‘내 스킬 찾기’ 대화에서만 스킬을 보고해요",
@@ -5824,6 +5925,7 @@
  "Overslept a little. Last look at {}.": "조금 늦잠 잤어요. 마지막 확인: {}.",
  "Owner": "소유자",
  "Owner of {}": "{}의 소유자",
+ "Owner set to you": "소유자를 나로 변경함",
  "Owner set to {}": "소유자: {}",
  "Owner:": "소유자:",
  "Owner: you or someone in your Work Fleet": "소유자: 나 또는 업무 Fleet 구성원",
@@ -5978,6 +6080,7 @@
  "Personal, sensitive and automated mail still never goes, and anyone can keep a thread private.": "개인 메일, 민감한 메일, 자동 발송 메일은 여전히 절대 공유되지 않으며, 누구나 메일 스레드를 비공개로 유지할 수 있어요.",
  "Phishing": "피싱",
  "Phone": "휴대폰",
+ "Phone (a device)": "휴대폰",
  "Phone and desktop, each their own": "휴대폰과 데스크톱은 각각 따로 설정해요",
  "Phone disconnected": "휴대폰 연결 끊김",
  "Phone notification. Full message to follow.": "휴대폰 알림. 전체 메시지는 곧 표시돼요.",
@@ -6249,7 +6352,7 @@
  "Provide the concrete Teams message, at most {} characters": "구체적인 Teams 메시지를 입력해 주세요. 최대 {}자까지 가능해요.",
  "Provide the concrete Telegram message, at most 4096 characters": "구체적인 Telegram 메시지를 입력해 주세요. 최대 4096자까지 가능해요.",
  "Provide the concrete WhatsApp message, at most 4000 characters": "구체적인 WhatsApp 메시지를 입력해 주세요. 최대 4000자까지 가능해요.",
- "Provide the concrete X {}, at most {} characters (links count 23)": "구체적인 X {0}을(를) 입력해 주세요. 최대 {1}자까지 가능해요(링크는 23자로 계산돼요).",
+ "Provide the concrete X text, at most {} characters (links count 23)": "X에 올릴 텍스트를 그대로 입력해 주세요. 최대 {}자예요(링크는 23자로 계산돼요)",
  "Provide the concrete demo email": "구체적인 데모 이메일을 입력해 주세요.",
  "Provide the concrete iMessage text, at most {} characters": "보낼 iMessage 내용을 직접 입력해요. 최대 {}자",
  "Provide the concrete next preparation, at most 2000 characters": "구체적인 다음 준비 작업을 입력해 주세요. 최대 2000자까지 가능해요.",
@@ -6698,7 +6801,9 @@
  "Replace": "바꾸기",
  "Replace with this export": "이 내보내기 파일로 바꾸기",
  "Replace yours": "내 것 바꾸기",
- "Replaced": "바꿨어요",
+ "Replaced {} skills. Your Machine uses them from now on.": {
+  "other": "스킬 {}개를 바꿨어요. 이제부터 내 Machine이 사용해요."
+ },
  "Replaced. Teammates get the new one.": "바꿨어요. 팀원에게 새 항목이 전달돼요.",
  "Replaces the saved {} sign-in": "저장된 {} 로그인 정보를 대체해요",
  "Replied once, not twice": "한 번만 답장했어요",
@@ -6755,6 +6860,7 @@
  "Required by {}": "필수로 지정한 곳: {}",
  "Required for everyone in the Fleet.": "Fleet의 모든 사용자에게 필요해요.",
  "Reset to suggested title": "추천 제목으로 재설정",
+ "Resets at {}.": "{}에 초기화돼요.",
  "Resets available: {}": "초기화 가능 횟수: {}",
  "Resets {}.": "{}에 초기화돼요.",
  "Restart sync": "동기화 다시 시작",
@@ -6956,10 +7062,12 @@
  "Saved in {}": "{}에 저장했어요",
  "Saved its work on this to-do": "이 할 일의 작업 내용을 저장했어요",
  "Saved sign-ins": "저장된 로그인",
- "Saved sign-ins are encrypted with the message key, which is not here {}": "저장된 로그인은 메시지 키로 암호화돼 있는데, 그 키가 여기에 없어요 ({})",
+ "Saved sign-ins are encrypted with the message key, which is not here any more": "저장된 로그인은 메시지 키로 암호화돼 있는데, 그 키가 더 이상 여기에 없어요",
+ "Saved sign-ins are encrypted with the message key, which is not here yet": "저장된 로그인은 메시지 키로 암호화돼 있는데, 그 키가 아직 여기에 없어요",
  "Saved sign-ins could not be read": "저장된 로그인을 읽을 수 없어요",
- "Saved sign-ins could not be {}": "저장된 로그인을 {}할 수 없어요",
- "Saved sign-ins wait for the message key {}; try again in a minute": "저장된 로그인은 메시지 키 {}을(를) 기다리고 있어요. 1분 후 다시 시도해 주세요",
+ "Saved sign-ins could not be saved": "저장된 로그인을 저장하지 못했어요",
+ "Saved sign-ins wait for the message key from your keyring; try again in a minute": "저장된 로그인은 키링의 메시지 키를 기다리고 있어요. 1분 후 다시 시도해 주세요",
+ "Saved sign-ins wait for the message key your hosting keeps; try again in a minute": "저장된 로그인은 호스팅에 보관된 메시지 키를 기다리고 있어요. 1분 후 다시 시도해 주세요",
  "Saved to Downloads": "다운로드에 저장했어요.",
  "Saved to How you write: {}": "쓰는 방식에 저장했어요: {}",
  "Saved to what I’ve learned": "‘배운 내용’에 저장했어요",
@@ -6969,7 +7077,7 @@
  "Saved {} birthdays.": {
   "other": "생일 {}개를 저장했어요."
  },
- "Saved {}.{}{}": "저장했어요: {0}.{1}{2}",
+ "Saved {}.": "저장했어요: {}.",
  "Saved, but not turned on: {}": "저장했지만 활성화되지 않았어요: {}",
  "Saved.": "저장했어요",
  "Saved. It goes out by itself at {}.": "저장했어요. {}에 자동으로 전송돼요",
@@ -6988,6 +7096,7 @@
  "Say how long it may take in seconds, like 60": "몇 초 정도 걸리는지 적어 주세요. 예: 60",
  "Say how you write there.": "거기서 어떤 식으로 글을 쓰는지 알려 주세요",
  "Say in the chat what to change.": "채팅에 변경할 내용을 말해 주세요.",
+ "Say it again, a bit shorter.": "조금 더 짧게 다시 말해 주세요.",
  "Say it on a detail of their page": "상대방 페이지의 정보에 대해 말해 주세요",
  "Say on or off": "켜짐 또는 꺼짐이라고 입력해 주세요",
  "Say pause or resume": "일시 중지 또는 다시 시작이라고 말해 보세요",
@@ -7187,7 +7296,9 @@
  "Sending your approved draft…": "승인된 초안을 보내고 있어요…",
  "Sending your email…": "이메일을 보내고 있어요…",
  "Sending your reply…": "답장을 보내는 중…",
- "Sending your {} approved drafts…": "승인된 초안 {}개를 보내고 있어요…",
+ "Sending your {} approved drafts…": {
+  "other": "승인된 초안 {}개를 보내고 있어요…"
+ },
  "Sending {} emails in {} s": "이메일 {0}개를 {1}초 후에 보내요",
  "Sending {} messages in {} s": "메시지 {0}개를 {1}초 후에 전송해요",
  "Sending {} of {}…": "{1}개 중 {0}개째 전송 중…",
@@ -7197,8 +7308,10 @@
  "Sending…": "전송 중…",
  "Sends at {}": "{}에 발송해요",
  "Sends email only after you press Send.": "보내기 버튼을 눌러야 이메일이 전송돼요.",
+ "Sends error reports": "오류 보고서를 보내요",
  "Sends fixes for review": "수정 사항을 검토용으로 보내요",
  "Sends follow-ups by itself": "후속 연락을 자동으로 보내요",
+ "Sends our team general tips, votes on tips, Help topics and error reports. Names, addresses, numbers and dates are taken out first, as well as it can. Never your messages, to-dos or drafts.": "저희 팀에 일반적인 팁, 팁에 대한 투표, 도움말 주제, 오류 보고서를 보내요. 이름, 주소, 숫자, 날짜는 보내기 전에 최대한 삭제해요. 메시지, 할 일, 초안은 절대 보내지 않아요.",
  "Sends spread evenly over these hours.": "이 시간대에 걸쳐 균등하게 발송해요.",
  "Sends when you’re back online": "다시 온라인 상태가 되면 보내요",
  "Sends {}": "{}에 보내요",
@@ -7326,6 +7439,7 @@
  "Share now": "지금 공유",
  "Share of voice": "언급 점유율",
  "Share once": "한 번 공유",
+ "Share once? {} asks: {}": "한 번만 공유할까요? {0}님의 질문: {1}",
  "Share the Graph in this Fleet": "이 Fleet에서 Graph 공유",
  "Share the Graph in {}?": "{}에서 Graph를 공유할까요?",
  "Share these?": "이 항목들을 공유할까요?",
@@ -7339,10 +7453,12 @@
  "Share with the team again": "팀과 다시 공유",
  "Share with…": "공유 대상…",
  "Share {}": "{} 공유",
+ "Share {} learnings with The Machine team?": {
+  "other": "배운 점 {}개를 The Machine 팀과 공유할까요?"
+ },
  "Share {} threads with…": {
   "other": "대화 {}개를 공유할 대상…"
  },
- "Share {} with The Machine team?": "{}을(를) The Machine 팀과 공유할까요?",
  "Share {} with {}'s Machine?": "{0}을(를) {1}의 Machine과 공유할까요?",
  "Share “{}”": "“{}” 공유",
  "Shared": "공유됨",
@@ -7403,14 +7519,16 @@
  "Sharing is off. Teammates' Machines delete what they got.": "공유가 꺼져 있어요. 팀원의 Machine에서 받은 항목을 삭제해요.",
  "Sharing is on for everyone.": "모든 사용자와 공유가 켜져 있어요.",
  "Sharing needs The Machine Network. Nothing was sent.": "공유하려면 The Machine Network가 필요해요. 아무것도 전송되지 않았어요.",
+ "Sharing starts once an admin OKs a teammate's Machine. Personal never.": "관리자가 팀원의 Machine을 승인하면 공유가 시작돼요. 개인은 절대 공유하지 않아요.",
+ "Sharing starts once you OK a teammate's Machine. Personal never.": "내가 팀원의 Machine을 승인하면 공유가 시작돼요. 개인은 절대 공유하지 않아요.",
  "Sharing starts once you are in a Work Fleet.": "업무 Fleet에 들어가면 공유가 시작돼요.",
  "Sharing starts once your Machine is confirmed in this Fleet.": "이 Fleet에서 Machine 확인이 완료되면 공유가 시작돼요.",
- "Sharing starts once {} a teammate's Machine. Personal never.": "팀원의 Machine을 {} 공유가 시작돼요. 개인은 절대 공유하지 않아요.",
  "Sharing with {}…": "{}와(과) 공유 중…",
  "Sharing…": "공유 중…",
  "Shh. I’m defragmenting.": "쉿. 조각 모음 중이에요.",
  "Shipped {}": "{} 발송됨",
  "Shop": "Shop",
+ "Shop (a seller)": "스토어",
  "Shop choices must come from this to-do’s own preparation": "Shop 제품은 이 할 일의 준비 과정에서 찾은 후보 중에서 골라야 해요",
  "Shop didn’t accept that sign-in": "Shop에서 로그인을 승인하지 않았어요",
  "Shop order": "Shop 주문",
@@ -7594,7 +7712,7 @@
  "Signed out here. ChatGPT didn’t confirm: disconnect The Machine in its settings too.": "여기서는 로그아웃했어요. ChatGPT에서 확인을 받지 못했어요. ChatGPT 설정에서도 The Machine 연결을 해제해 주세요.",
  "Signed out of": "로그아웃:",
  "Signed out of {} ({}).": "{0}에서 로그아웃했어요 ({1}).",
- "Signed out of {}. {}": "{0}에서 로그아웃했어요. {1}",
+ "Signed out of {}.": "{}에서 로그아웃했어요.",
  "Signed out. Sign in again to see your Machine.": "로그아웃했어요. 다시 로그인하면 내 Machine을 볼 수 있어요.",
  "Signed up through a to-do handed to them by email": "이메일로 전달받은 할 일을 통해 가입함",
  "Signing in…": "로그인 중…",
@@ -7790,7 +7908,7 @@
  "Standard: today’s defaults.": "표준: 현재 기본값이에요.",
  "Start": "시작",
  "Start (a button)": "시작",
- "Start Talk": "Talk 시작하기",
+ "Start Talk": "대화 시작하기",
  "Start a Fleet": "Fleet 시작",
  "Start a Fleet ↗": "Fleet 시작 ↗",
  "Start a board": "보드 만들기",
@@ -7839,6 +7957,7 @@
  "Stay in touch": "연락 유지",
  "Stay in touch with anyone": "누구와든 연락 유지",
  "Stays here": "계속 나에게만 보관돼요",
+ "Stays off, as you chose: {}.": "선택한 대로 꺼진 상태로 둬요: {}.",
  "Stays on {}": "{}에 계속 남아요",
  "Stays with you": "나에게 남아 있어요",
  "Stays with you until you choose.": "선택할 때까지 나에게 남아 있어요.",
@@ -7910,7 +8029,7 @@
  "Stopped. {} sent, 1 kept as a draft.": "중지했어요. {}개를 보냈고 1개는 초안으로 남겼어요.",
  "Stopped. {} sent, {} kept as drafts.": "중지했어요. {0}개를 보냈고 {1}개는 초안으로 남겼어요.",
  "Stops on {}": "{}에 종료",
- "Store": "스토어",
+ "Store (a shop)": "스토어",
  "Stories that change state, with their owners and deadlines.": "상태가 바뀌는 스토리와 담당자, 마감일.",
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "Stripe 계정 ID (acct_…)",
@@ -8045,7 +8164,7 @@
  "Talk live on your Wear OS watch": "Wear OS 워치에서 실시간으로 대화하기",
  "Talk monthly": "매달 대화해요",
  "Talk now and then": "가끔 대화해요",
- "Talk runs on GPT-Live, OpenAI’s live voice model. I listen while I speak, so cut in and I stop. Pause to think and I wait. It sounds far more natural.": "Talk는 OpenAI의 실시간 음성 모델인 GPT-Live로 작동해요. 말하는 동안에도 듣고 있어서, 말을 끊으면 바로 멈춰요. 생각할 때 잠시 멈추면 기다려요. 훨씬 자연스럽게 들려요.",
+ "Talk runs on GPT-Live, OpenAI’s live voice model. I listen while I speak, so cut in and I stop. Pause to think and I wait. It sounds far more natural.": "대화는 OpenAI의 실시간 음성 모델인 GPT-Live로 작동해요. 말하는 동안에도 듣고 있어서, 말을 끊으면 바로 멈춰요. 생각할 때 잠시 멈추면 기다려요. 훨씬 자연스럽게 들려요.",
  "Talk stopped because it reached its longest time. Start it again to go on.": "음성 대화가 최장 시간에 도달해 종료됐어요. 계속하려면 다시 시작해 보세요.",
  "Talk stopped while in the background.": "대화가 백그라운드에서 중단됐어요.",
  "Talk to me": "대화하기",
@@ -8164,12 +8283,13 @@
  "Th": "목",
  "Thanks": "감사",
  "Thanks. I’ll carry on.": "고마워요. 계속할게요.",
+ "Thanks. This helps us improve The Machine.": "고마워요. The Machine을 개선하는 데 도움이 돼요.",
  "Thanks. We’ll take another look.": "고마워요. 다시 살펴볼게요.",
  "That Docs account is no longer connected. Nothing was posted.": "해당 Docs 계정은 더 이상 연결되어 있지 않아요. 게시된 내용은 없어요.",
  "That Docs connection is no longer here": "해당 Docs 연결을 더 이상 찾을 수 없어요",
  "That Docs connection is no longer here. Nothing was changed.": "해당 Docs 연결을 더 이상 찾을 수 없어요. 변경된 내용은 없어요.",
  "That Google account is not signed in on this computer": "해당 Google 계정은 이 컴퓨터에 로그인되어 있지 않아요",
- "That Google connection is no longer here, or may not do things anymore. Nothing was changed.": "Google 연결이 더 이상 없거나 작업을 수행할 수 없어요. 아무것도 변경되지 않았어요.",
+ "That Google connection is gone or isn’t allowed to do things anymore. Nothing was changed.": "해당 Google 연결이 더 이상 없거나 작업을 수행할 권한이 없어요. 아무것도 변경되지 않았어요.",
  "That Intercom account is no longer connected. Nothing was sent.": "해당 Intercom 계정은 더 이상 연결되어 있지 않아요. 아무것도 전송되지 않았어요.",
  "That Intercom account is not connected here": "여기에는 해당 Intercom 계정이 연결되어 있지 않아요",
  "That Intercom conversation is assigned to {}, not the owner: theirs to answer, so no card for it": "해당 Intercom 대화는 소유자가 아닌 {}에게 배정되어 있어요. 답변은 해당 담당자가 해야 하므로 카드가 없어요",
@@ -8618,8 +8738,6 @@
  "The code refreshes by itself.": "코드가 자동으로 갱신돼요.",
  "The complete diff for this proposal is not available": "이 제안의 전체 변경 내용을 볼 수 없어요",
  "The contact is gone from Salesforce": "Salesforce에서 연락처가 사라졌어요",
- "The control plane does not take this yet. Try again later.": "제어 플레인에서 아직 지원하지 않아요. 나중에 다시 시도해 주세요.",
- "The control plane gave no start link. Try again.": "제어 플레인에서 시작 링크를 제공하지 않았어요. 다시 시도해 주세요.",
  "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "카운터와 마지막 확인이 이제 한 줄에 표시돼요. 추가 항목이 세 개를 넘으면 한 줄에 이름이 나열되고, 탭하면 열려요.",
  "The current key stops opening the backup. Backups from before today still need it.": "현재 키로는 백업을 더 이상 열 수 없어요. 오늘 이전 백업을 열 때는 이 키가 여전히 필요해요.",
  "The current key stops opening your backup.": "현재 키로는 내 백업을 더 이상 열 수 없어요.",
@@ -8813,7 +8931,9 @@
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "대상 데이터베이스가 아직 열려 있어요(SQLite WAL 파일이 있어요). 가져오기 전에 데이터베이스를 읽는 프로그램을 닫고 personal-assistant를 중지하세요. WAL 파일은 삭제하지 마세요.",
  "The task carries on by itself once you are in.": "로그인하면 작업이 자동으로 계속돼요.",
  "The team didn’t confirm it. Try again.": "팀에서 확인하지 않았어요. 다시 시도해 보세요.",
- "The team still has {} threads from before.": "팀에 이전 스레드 {}개가 아직 남아 있어요.",
+ "The team still has {} threads from before.": {
+  "other": "팀에 이전 스레드 {}개가 아직 남아 있어요."
+ },
  "The team's records show here then.": "그러면 팀 기록이 여기에 표시돼요.",
  "The team's records show in your Graph then.": "그러면 팀 기록이 Graph에 표시돼요.",
  "The team’s": "팀의",
@@ -8937,6 +9057,7 @@
  "Things I keep in mind about your work.": "업무에 관해 기억해 두는 내용이에요.",
  "Thinking": "사고",
  "Thinking (a level)": "사고",
+ "Thinking (an emoji)": "생각 중",
  "Third-party": "서드파티",
  "Third-party, from ClawHub: by @{}, version {}. Not written or checked by The Machine.": "서드파티, ClawHub 제공: 제작자 @{0}, 버전 {1}. The Machine이 작성하거나 검토하지 않았어요.",
  "Third-party, on ClawHub": "서드파티, ClawHub 제공",
@@ -9144,6 +9265,7 @@
  "This to-do already has {} private notes. Undo an earlier note to add another.": "이 할 일에는 이미 비공개 메모가 {}개 있어요. 메모를 더 추가하려면 이전 메모를 취소해요.",
  "This to-do can’t be reviewed": "이 할 일은 검토할 수 없어요",
  "This to-do changed since you asked. Ask for a review again.": "요청한 뒤 이 할 일이 변경됐어요. 다시 검토를 요청해 주세요.",
+ "This to-do changed. Look at it again.": "이 할 일이 바뀌었습니다. 다시 확인하세요.",
  "This to-do changed. Use its current buttons.": "이 할 일이 변경됐어요. 현재 표시된 버튼을 사용하세요.",
  "This to-do doesn’t repeat": "이 할 일은 반복되지 않아요",
  "This to-do has more than one draft. Pick one in The Machine.": "이 할 일에는 초안이 여러 개 있어요. The Machine에서 하나를 선택해 주세요.",
@@ -9358,6 +9480,7 @@
  "Tuesday": "화요일",
  "Tuesdays after {}": "{} 이후 매주 화요일",
  "Turn GBrain on first": "먼저 GBrain을 켜세요",
+ "Turn all on": "모두 켜기",
  "Turn back on": "다시 켜기",
  "Turn it off": "끄기",
  "Turn it on": "켜기",
@@ -9444,6 +9567,7 @@
  "Undo last change": "마지막 변경 실행 취소",
  "Undo last import": "마지막 가져오기 실행 취소",
  "Undo merge": "병합 실행 취소",
+ "Undo merge (a fix)": "병합 실행 취소",
  "Undo merge: {}": "병합 실행 취소: {}",
  "Undo must come from the owner’s controls": "실행 취소는 소유자 컨트롤에서 해야 해요.",
  "Undo the last import? What it added goes, and what it changed goes back.": "마지막 가져오기를 실행 취소할까요? 추가한 항목은 삭제되고, 변경한 항목은 이전 상태로 돌아가요.",
@@ -9680,8 +9804,12 @@
  "Use this picture": "이 사진 사용",
  "Use voice input for a minute first.": "먼저 1분 동안 음성 입력을 사용해 보세요.",
  "Use your ChatGPT plan": "ChatGPT 요금제 사용하기",
- "Use your Machine in {0}? {1} emails from {2} this month.": "{0}에서 내 Machine을 사용해 볼까요? 이번 달에 {2}에서 이메일 {1}개가 왔어요.",
- "Use your Machine in {0}? {1} visits to {0} this week.": "{0}에서 내 Machine을 사용해 볼까요? 이번 주에 {0} 방문이 {1}회 있었어요.",
+ "Use your Machine in {0}? {1} emails from {2} this month.": {
+  "other": "{0}에서 내 Machine을 사용해 볼까요? 이번 달에 {2}에서 이메일 {1}개가 왔어요."
+ },
+ "Use your Machine in {0}? {1} visits to {0} this week.": {
+  "other": "{0}에서 내 Machine을 사용해 볼까요? 이번 주에 {0} 방문이 {1}회 있었어요."
+ },
  "Use your Machine’s browser": "내 Machine의 브라우저 사용하기",
  "Use your own AI": "내 AI 사용하기",
  "Use your own app": "내 앱 사용",
@@ -9690,6 +9818,9 @@
  "Use {} in the texts. Wait 0 sends right away.": "텍스트에는 {}을(를) 사용하세요. 대기 시간이 0이면 바로 발송돼요.",
  "Used": "사용량",
  "Used a team learning: {}": "팀의 배운 점을 사용했어요: {}",
+ "Used by {} people on your team": {
+  "other": "팀에서 {}명이 사용 중"
+ },
  "Used the browser": "브라우저를 사용했어요",
  "Used the browser on {}": "{}에서 브라우저를 사용했어요",
  "Used up. New minutes on the 1st.": "모두 썼어요. 1일에 새로 생겨요.",
@@ -9702,6 +9833,7 @@
  "Uses your Claude plan": "내 Claude 요금제를 사용해요",
  "Uses your Mistral API key": "내 Mistral API 키를 사용해요",
  "Using ChatGPT plan": "ChatGPT 요금제 사용 중",
+ "Using Included AI until your {} limit resets at {}.": "내 {0} 한도가 {1}에 초기화될 때까지 기본 제공 AI를 사용 중이에요.",
  "Using Included AI until your {} limit resets {}.": "내 {0} 한도가 {1}에 초기화될 때까지 기본 제공 AI를 사용 중이에요.",
  "Using Included AI until your {} limit resets.": "내 {} 한도가 초기화될 때까지 기본 제공 AI를 사용 중이에요.",
  "Using direct checks while the notification bridge is unavailable.": "알림 브리지를 사용할 수 없어 직접 확인하고 있어요.",
@@ -10446,7 +10578,8 @@
  "Your WhatsApp chats, as a linked device.": "연결된 기기로 사용하는 WhatsApp 채팅",
  "Your WhatsApp chats, as a linked device. Replies only when you press Send on a to-do.": "연결된 기기로 사용하는 WhatsApp 채팅이에요. 할 일에서 보내기를 눌렀을 때만 답장해요.",
  "Your WhatsApp number": "WhatsApp 번호",
- "Your Work goes to the team once {} a teammate's Machine.": "팀원의 Machine을 {} 업무 내용이 팀에 전달돼요.",
+ "Your Work goes to the team once an admin OKs a teammate's Machine.": "관리자가 팀원의 Machine을 승인하면 업무 내용이 팀에 공유돼요.",
+ "Your Work goes to the team once you OK a teammate's Machine.": "내가 팀원의 Machine을 승인하면 업무 내용이 팀에 공유돼요.",
  "Your Work goes to the team within the hour. Keep anything private first.": "업무 내용은 1시간 이내에 팀에 전달돼요. 비공개로 둘 내용은 미리 제외해 주세요.",
  "Your Work goes to {} within the hour. Look it over and keep anything private first.": "업무 내용은 1시간 이내에 {}에 전달돼요. 확인한 다음 비공개로 둘 내용은 미리 제외해 주세요.",
  "Your Work is shared with the team.": "업무 내용이 팀과 공유돼요.",
@@ -10457,10 +10590,12 @@
  "Your Zoom sign-in address": "Zoom 로그인 주소",
  "Your account adds your email address and what it already knows of your server: its status, versions, memory and disk.": "계정에서 이메일 주소와 이미 알고 있는 서버 정보를 추가해요. 서버 상태, 버전, 메모리, 디스크 정보예요.",
  "Your account adds your email address, so we can answer.": "답변드릴 수 있도록 계정에서 이메일 주소를 추가해요.",
+ "Your account can’t do this yet. Try again later.": "내 계정에서는 아직 할 수 없어요. 나중에 다시 시도해 주세요.",
  "Your account can’t pair this way yet. Try again later.": "계정에서 아직 이 방법으로 페어링할 수 없어요. 나중에 다시 시도해 주세요.",
  "Your account didn’t answer. Try again in a minute.": "계정에서 응답이 없어요. 잠시 후 다시 시도해 주세요.",
  "Your account doesn’t know this connection yet. Try again in a few minutes.": "계정에서 이 연결을 아직 인식하지 못해요. 몇 분 후에 다시 시도해 보세요.",
  "Your account gave no pair page. Try again.": "계정에서 페어링 페이지를 제공하지 않았어요. 다시 시도해 주세요.",
+ "Your account gave no sign-in link. Try again.": "내 계정에서 로그인 링크를 받지 못했어요. 다시 시도해 주세요.",
  "Your account has no name yet. Pick one there.": "계정에 아직 이름이 없어요. 계정 페이지에서 이름을 정해 주세요.",
  "Your account page signs this one in": "계정 페이지에서 이 서비스에 로그인해요.",
  "Your account page signs this one in and out": "계정 페이지에서 이 서비스의 로그인과 로그아웃을 처리해요.",
@@ -10471,6 +10606,7 @@
  "Your answer": "답변",
  "Your answer (only this goes to them)": "답변 (이 내용만 상대에게 전달돼요)",
  "Your answer to The Machine": "The Machine에 보내는 답변",
+ "Your answer: {}?": "답변: {}?",
  "Your backup needs a look": "백업을 확인해야 해요",
  "Your backup: it takes over when Included AI is used up.": "예비 AI: 기본 제공 AI를 다 쓰면 이어서 사용돼요.",
  "Your board, shared with the team": "팀과 공유하는 보드",
@@ -10486,6 +10622,7 @@
  "Your calendar isn’t known for these days: {}": "이 날짜의 내 캘린더 정보가 없어요: {}",
  "Your calendar starts {}, a week before you joined.": "캘린더는 합류하기 일주일 전인 {}부터 시작해요.",
  "Your calendar starts {}.": "캘린더는 {}부터 시작해요.",
+ "Your call: {}?": "결정할 것: {}?",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Reads only.": "채팅과 회의 채팅이에요. 채널과 회의 메모를 보려면 관리자 승인이 필요해요. 읽기 전용이에요.",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.": "채팅과 회의 채팅이에요. 채널과 회의 메모를 사용하려면 관리자의 승인이 필요해요. 보내기를 눌러야만 답장해요.",
  "Your chats and meeting chats. Read-only.": "채팅과 회의 채팅이에요. 읽기 전용이에요.",
@@ -10524,6 +10661,7 @@
  "Your iMessage and SMS chats, from Messages on your Mac.": "Mac의 메시지 앱에서 가져오는 iMessage와 SMS 채팅",
  "Your inbox would be proud.": "받은편지함도 뿌듯해할 거예요.",
  "Your inbox, but with opinions.": "생각까지 더한 받은편지함.",
+ "Your input: {}?": "의견: {}?",
  "Your last message: {} days ago by {}; no reply since.": "마지막 메시지는 {0}일 전 {1}님이 보냈고, 그 뒤로 답장이 없어요.",
  "Your mail is in. Starting now": "메일이 도착했어요. 지금 시작해요",
  "Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.": "메일 서버에서 지금 {} 앞으로 오는 메일을 받을 수 없어요. 아무것도 전송되지 않았어요. 나중에 다시 보내기를 눌러 주세요.",
@@ -10618,7 +10756,9 @@
  "Your to-dos come here. You can also ask me anything here, or tell me what to do.": "할 일이 여기로 와요. 여기서 무엇이든 물어보거나 할 일을 시킬 수도 있어요.",
  "Your to-dos inside your task app": "할 일 앱에 있는 할 일",
  "Your to-dos on your phone and computer, with a ping when something needs you.": "휴대폰과 컴퓨터에서 할 일을 확인하고, 필요한 일이 생기면 알림을 받아요.",
- "Your to-dos on your phone? {} new ones this week.": "휴대폰에서 내 할 일을 확인해 볼까요? 이번 주에 새 할 일이 {}개 있어요.",
+ "Your to-dos on your phone? {} new ones this week.": {
+  "other": "휴대폰에서 내 할 일을 확인해 볼까요? 이번 주에 새 할 일이 {}개 있어요."
+ },
  "Your turn": "내 차례예요",
  "Your turn: sign in": "이제 로그인하세요",
  "Your update": "업데이트",
@@ -10641,7 +10781,6 @@
  "Your {} message": "{} 메시지",
  "Your {} sign-in didn’t finish.": "내 {} 로그인이 완료되지 않았어요.",
  "Your {} sign-in ended.": "내 {} 로그인이 만료됐어요.",
- "Your {}: {}?": "{0}: {1}?",
  "Your “I’ll reply tomorrow” has a reminder now.": "“내일 답장할게요”에 이제 리마인더가 설정됐어요.",
  "Yours": "내 것",
  "You’re not a member of this Slack conversation.": "이 Slack 대화의 멤버가 아니에요.",
@@ -10650,7 +10789,7 @@
  "You’re signed in to ChatGPT.": "ChatGPT에 로그인되어 있어요.",
  "You’re signed in to {} already.": "{}에 이미 로그인되어 있어요.",
  "You’re signed in to {}.": "{}에 로그인되어 있어요.",
- "You’re signed in, but The Machine may not use your plan yet.": "로그인되어 있지만 The Machine에서 아직 요금제를 사용하지 못할 수 있어요.",
+ "You’re signed in, but The Machine isn’t allowed to use your plan yet.": "로그인되어 있지만 The Machine에 아직 요금제를 사용할 권한이 없어요.",
  "You’re signed out of ChatGPT here. Sign in again.": "여기서는 ChatGPT에서 로그아웃된 상태예요. 다시 로그인해 주세요.",
  "You’re welcome.": "천만에요.",
  "Zoom": "Zoom",
@@ -10679,7 +10818,6 @@
  "a kept sign-in is for another account": "저장된 로그인 정보가 다른 계정용이에요",
  "a key or token: it comes along only when you include keys": "키 또는 토큰: 키를 포함할 때만 함께 전송돼요",
  "a learned update keeps most of the block": "학습된 업데이트가 블록의 대부분을 유지해요",
- "a learning": "배운 점",
  "a meeting": "회의",
  "a page": "페이지",
  "a teammate": "팀원",
@@ -10709,7 +10847,6 @@
  "alerts": "알림",
  "allow the integration to read user information with email addresses": "통합 기능이 이메일 주소를 포함한 사용자 정보를 읽도록 허용",
  "an admin": "관리자",
- "an admin OKs": "관리자가 승인하면",
  "an ask without its time": "시간이 없는 질문",
  "an older ask": "이전 질문",
  "an older file": "이전 파일",
@@ -10739,10 +10876,7 @@
  "at is at most {}: the slides number 1 to {} now": "at은 최대 {0}까지예요. 현재 슬라이드 번호는 1부터 {1}까지예요.",
  "at is the new slide's number, or left out for the end": "at은 새 슬라이드의 번호예요. 맨 끝에 추가하려면 생략해요.",
  "at {0}": "장소는 {0}",
- "at {}": "{}에서",
  "attach is a list of event ids": "attach는 이벤트 ID 목록이에요",
- "attaches no file": "파일을 첨부하지 않아요",
- "attaches {}": "{}을(를) 첨부해요",
  "attachments is a list of one to ten file paths": "attachments는 파일 경로 1~10개의 목록이에요",
  "auth list failed": "auth list에 실패했어요",
  "automatically": "자동으로",
@@ -10772,7 +10906,6 @@
  "check that the key can read your brand": "키에 내 브랜드를 읽을 권한이 있는지 확인하세요",
  "check that the plan includes API access": "요금제에 API 이용 권한이 포함되어 있는지 확인해 주세요",
  "check the plan or that the API is on for this account": "요금제를 확인하거나 이 계정에서 API가 활성화되어 있는지 확인하세요",
- "chosen teammates": "선택한 팀원",
  "closes {}": "{}에 마감",
  "commented": "댓글을 남겼어요",
  "connect Search Console again": "Search Console을 다시 연결하세요",
@@ -10836,6 +10969,7 @@
  "email waiting to go out": "이메일 전송 대기 중",
  "emailed {}": "{}에게 이메일을 보냈어요",
  "emails and meetings": "이메일 및 회의",
+ "error reports": "오류 보고서",
  "event is a message id": "event는 메시지 ID예요",
  "event is the id of a meeting on a calendar you can change (from events or the Calendar)": "event는 수정할 수 있는 캘린더에 있는 회의의 ID예요(ID는 events나 캘린더에서 확인할 수 있어요)",
  "events": "일정",
@@ -10862,6 +10996,9 @@
  "from the Fleet": "Fleet에서",
  "from {0} to {1}": "{0}부터 {1}까지",
  "from {}": "{}님이 보냄",
+ "from {} messages found, there may be more": {
+  "other": "찾은 메시지 {}개 기준, 더 있을 수 있어요"
+ },
  "git did not finish undoing it. Check The Machine’s code.": "git에서 실행 취소를 완료하지 못했어요. The Machine의 코드를 확인해 보세요.",
  "git is not available to check the fix": "수정 사항을 확인할 수 없어요. git을 사용할 수 없어요",
  "git {} failed": "git {} 실패",
@@ -10913,7 +11050,7 @@
  "last yearly bill": "지난 연간 청구액",
  "last {}": "마지막 확인 {}",
  "less than a day": "하루 미만",
- "line is required": "line은 required예요.",
+ "line is required": "line is required",
  "link is a whole https:// link": "link는 https://로 시작하는 전체 링크예요",
  "list is one of {}": "list는 {} 중 하나예요",
  "mail without a tag": "태그 없는 메일",
@@ -10999,7 +11136,6 @@
  "on the same project": "같은 프로젝트에서",
  "on {}": "{}에",
  "only records, threads and files are passed on": "기록, 스레드, 파일만 전달돼요",
- "only you": "나만",
  "only {}": "{}만",
  "op is comment, state, assign or create": "op는 comment, state, assign 또는 create예요",
  "op is create (a new doc), edit (a doc of this task) or done (a Notion task of this task)": "op는 create(새 문서 만들기), edit(이 작업의 문서 수정) 또는 done(이 작업의 Notion 할 일 완료 처리)예요.",
@@ -11188,20 +11324,17 @@
  "them": "상대방",
  "then connect again": "그런 다음 다시 연결하세요",
  "there is no signal-cli build for this computer": "이 컴퓨터용 signal-cli 빌드가 없어요",
- "these files": "이 파일들",
- "these {} projects with their full timelines": "전체 타임라인이 포함된 이 {}개 프로젝트",
  "they belong to the hosting and only work there": "호스팅에 속해 있고 호스팅에서만 작동해요",
  "they wrote this address in their chat": "상대방이 채팅에 이 주소를 썼어요",
  "this Fleet": "이 Fleet",
  "this Machine": "이 Machine",
- "this contact": "이 연락처",
  "this number is in their own email": "이 번호가 상대방 이메일에 있어요",
- "this project with its full timeline": "전체 타임라인이 포함된 이 프로젝트",
  "this site asks automated readers to stay away from that page": "이 사이트는 자동화된 프로그램이 해당 페이지에 접근하지 않도록 요청해요.",
  "this stage": "이 단계",
  "threads the team has": "팀의 대화 스레드",
  "through goes with a heading, normal text or list style only": "through는 제목, 일반 텍스트 또는 목록 스타일에만 사용할 수 있어요",
  "ticket {}": "티켓 {}",
+ "tips": "팁",
  "title is the card's new short title, under 90 characters, or left out to keep the current one": "title은 카드의 새 짧은 제목(90자 미만)이며, 생략하면 현재 제목을 유지해요",
  "to is the folder it goes to: its id, its link or its exact name, or root for My Drive": "to는 대상 폴더예요. 폴더의 ID, 링크, 정확한 이름 또는 내 드라이브의 root를 지정해요.",
  "to read": "읽을 것",
@@ -11242,6 +11375,7 @@
  "usually weekly": "보통 매주",
  "value is on or off": "value는 on 또는 off예요",
  "via {}": "{} 경유",
+ "votes": "투표",
  "waiting": "대기 중",
  "waiting for {}": "{} 대기 중",
  "waiting to start": "시작 대기 중",
@@ -11274,7 +11408,6 @@
  "you": "나",
  "you (after a word)": "나",
  "you ({})": "나 ({})",
- "you OK": "내가 승인하면",
  "you choose": "직접 선택",
  "you choose below": "아래에서 직접 선택",
  "you don’t know anyone there from your work email": "회사 이메일로는 그곳에 아는 사람이 없어요",
@@ -11286,6 +11419,7 @@
  "your friends": "친구",
  "your handoff: {}": "내 인계: {}",
  "your intro request ({})": "내 소개 요청 ({})",
+ "your model": "사용 중인 모델",
  "your team": "팀",
  "your teammate": "팀원",
  "yourself": "나 자신",
@@ -11394,7 +11528,9 @@
   "other": "보낼 변경 사항 {}개가 있어요."
  },
  "{} channel": "{} 채널",
- "{} characters left for the personal line": "개인화 문구에 {}자 남았어요",
+ "{} characters left for the personal line": {
+  "other": "개인화 문구에 {}자 남았어요"
+ },
  "{} chat": "{} 채팅",
  "{} checked": "{}개 확인됨",
  "{} client threads": {
@@ -11406,6 +11542,9 @@
  "{} commented": "{}님이 댓글을 남겼어요",
  "{} commented on “{}”": "{0}님이 “{1}”에 댓글을 남겼어요",
  "{} commented on “{}”: “{}”": "{0}님이 “{1}”에 댓글을 남겼어요: “{2}”",
+ "{} commits": {
+  "other": "커밋 {}개"
+ },
  "{} connected": "{}개 연결됨",
  "{} contacts not updated: Salesforce refused the change": {
   "other": "업데이트되지 않은 연락처 {}개: Salesforce에서 변경을 거부했어요"
@@ -11507,6 +11646,9 @@
  "{} fixes": {
   "other": "수정 사항 {}개"
  },
+ "{} fixes suggested": {
+  "other": "수정 제안 {}개"
+ },
  "{} follow-ups for {}": {
   "other": "{1} 관련 후속 연락 {0}건"
  },
@@ -11544,7 +11686,15 @@
  "{} from {} moved to {}.": "{0}: {1}에서 {2}(으)로 이동했어요.",
  "{} from {}: bought about every {} days, last on {} for {}.": "{0} · {1}에서 구매: 약 {2}일마다 구매하며, 마지막 구매일은 {3}이고 금액은 {4}예요.",
  "{} from {}: bought about every {} weeks, last on {} for {}.": "{0} · {1}에서 구매: 약 {2}주마다 구매하며, 마지막 구매일은 {3}이고 금액은 {4}예요.",
+ "{} get these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "other": "{0}에게 프로젝트 {1}개를 전체 타임라인과 함께 공유해요. 거래도 포함돼요. 개인적인 내용과 다른 회사의 내용은 절대 공유되지 않아요."
+ },
+ "{} get this thread, also if it is sensitive. Personal never goes.": "{}에게 이 스레드를 공유해요. 민감한 내용이어도 마찬가지예요. 개인적인 내용은 절대 공유되지 않아요.",
  "{} gets exactly this:": "{}에게 정확히 다음 내용이 전달돼요:",
+ "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "other": "{0}에게 프로젝트 {1}개를 전체 타임라인과 함께 공유해요. 거래도 포함돼요. 개인적인 내용과 다른 회사의 내용은 절대 공유되지 않아요."
+ },
+ "{} gets this thread, also if it is sensitive. Personal never goes.": "{}에게 이 스레드를 공유해요. 민감한 내용이어도 마찬가지예요. 개인적인 내용은 절대 공유되지 않아요.",
  "{} gets “no”.": "{}에게 ‘아니요’라고 전달돼요.",
  "{} gets, without asking you: {}.": "나에게 묻지 않고 {0}에게 전달하는 내용: {1}.",
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0}에는 “{1}”의 최신 수치만 있어 비교할 이전 기간이 없어요.",
@@ -11560,7 +11710,8 @@
  "{} handed you a to-do: {}": "{0}님이 할 일을 전달했어요: {1}",
  "{} handed you: {}": "{0}님이 전달했어요: {1}",
  "{} hands you something": "{}님이 무언가를 전달해요",
- "{} has a new Machine. It gets the team's Graph {}.": "{0}에 새 Machine이 생겼어요. 팀의 Graph {1}도 가져와요.",
+ "{} has a new Machine. It gets the team's Graph from {}.": "{0}님에게 새 Machine이 생겼어요. {1}부터 팀의 Graph를 받아요.",
+ "{} has a new Machine. It gets the team's Graph soon.": "{}님에게 새 Machine이 생겼어요. 곧 팀의 Graph를 받아요.",
  "{} has an update for “{}”": "{0}에 “{1}” 업데이트가 있어요",
  "{} has been quiet for {}": "{0}에서 {1} 동안 연락이 없어요",
  "{} has been waiting on your reply for over a week.": "{}이(가) 일주일 넘게 답변을 기다리고 있어요.",
@@ -11614,7 +11765,6 @@
  "{} is not connected. Open {} on it.": "{0}이(가) 연결되어 있지 않아요. 해당 기기에서 {1}을(를) 여세요.",
  "{} is not fully set up yet ({}).": "{0} 설정이 아직 끝나지 않았어요({1}).",
  "{} is not valid JSON: {}": "{0}은(는) 유효한 JSON이 아니에요: {1}",
- "{} is not {}": "{0}은(는) {1}이(가) 아니에요",
  "{} is now {} at {}, was at {}. LinkedIn says so.": "{0}: 이제 {2}에서 {1}로 일해요. 이전에는 {3}에서 일했어요. LinkedIn에서 확인했어요.",
  "{} is on Microsoft 365, so no password is needed.": "{}은(는) Microsoft 365 계정이라 비밀번호가 필요하지 않아요.",
  "{} is on it · {}": "{0}님이 처리하고 있어요 · {1}",
@@ -11674,7 +11824,9 @@
  "{} lines": {
   "other": "줄 {}개"
  },
- "{} looked like passwords or numbers": "{}개는 비밀번호나 숫자처럼 보였어요",
+ "{} looked like passwords or numbers": {
+  "other": "{}개는 비밀번호나 번호처럼 보였어요"
+ },
  "{} looks like personal mail. Change it to Personal?": "{}은(는) 개인 이메일 같아요. 개인으로 변경할까요?",
  "{} looks like work mail. Change it to Work?": "{}은(는) 업무 이메일 같아요. 업무로 변경할까요?",
  "{} mails moved to spam by hand this week.": {
@@ -11777,7 +11929,6 @@
  "{} more like this wait. Always shares them too.": {
   "other": "이런 항목이 {}개 더 기다리고 있어요. 항상 함께 공유해요."
  },
- "{} more like this {}. Always shares {} too.": "{1}와(과) 비슷한 항목이 {0}개 더 있어요. 항상 {2}도 함께 공유해요.",
  "{} more messages": {
   "other": "메시지 {}개 더 보기"
  },
@@ -11808,8 +11959,12 @@
  "{} need a look": {
   "other": "{}개 항목을 확인해야 해요"
  },
- "{} need you": "확인 필요 {}개",
- "{} need you to pick who gets them: send them on their own.": "받는 사람을 지정해야 하는 항목이 {}개 있어요. 각각 따로 보내야 해요.",
+ "{} need you": {
+  "other": "확인 필요 {}개"
+ },
+ "{} need you to pick who gets them: send them on their own.": {
+  "other": "받는 사람을 지정해야 하는 항목이 {}개 있어요. 각각 따로 보내야 해요."
+ },
  "{} needs a program that isn’t on this computer": "{}에 필요한 프로그램이 이 컴퓨터에 없어요",
  "{} needs its code updated. Ask The Machine in chat to fix it.": "{}의 코드를 업데이트해야 해요. 채팅에서 The Machine에게 고쳐 달라고 요청하세요.",
  "{} needs its own sign-in": "{}은(는) 별도 로그인이 필요해요",
@@ -11938,7 +12093,9 @@
  "{} picked a time on the booking link.": "{}님이 예약 링크에서 시간을 선택했어요.",
  "{} picked this time on your booking link.": "{}님이 예약 링크에서 이 시간을 선택했어요.",
  "{} plan": "{} 요금제",
- "{} points": "{}포인트",
+ "{} points": {
+  "other": "{}포인트"
+ },
  "{} possible doubles": {
   "other": "중복 후보 {}개"
  },
@@ -11979,6 +12136,9 @@
  "{} references": {
   "other": "{}개 참고 자료"
  },
+ "{} references included": {
+  "other": "참고 자료 {}개 포함"
+ },
  "{} refunded": "{} 환불 완료",
  "{} refused": {
   "other": "{}개 거부됨"
@@ -12010,7 +12170,9 @@
   "other": "재설정이 {}회 남았어요."
  },
  "{} result": "{} 결과",
- "{} routines": "{}개 루틴",
+ "{} routines": {
+  "other": "루틴 {}개"
+ },
  "{} rows": {
   "other": "{}개 행"
  },
@@ -12046,7 +12208,9 @@
  "{} shared this board with you": "{}님이 이 보드를 공유했어요",
  "{} shares a team Graph. Your Work contacts and client threads go to your teammates' Machines. Personal, sensitive and automated mail never does.": "{}에서 팀 Graph를 공유해요. 업무 연락처와 고객 대화는 팀원들의 Machine으로 전송돼요. 개인 메일, 민감한 메일, 자동 메일은 절대 전송되지 않아요.",
  "{} shows {}": "{0}에 {1} 표시",
- "{} sign-ins found in {}.": "{1}에서 로그인 정보 {0}개를 찾았어요.",
+ "{} sign-ins found in {}.": {
+  "other": "{1}에서 로그인 정보 {0}개를 찾았어요."
+ },
  "{} signal versions saved.{}": "신호 버전 {0}개를 저장했어요.{1}",
  "{} signals": {
   "other": "{}개 신호"
@@ -12096,7 +12260,8 @@
  "{} suggested {} changes": {
   "other": "{0}님이 변경 {1}개를 제안했어요"
  },
- "{} suggests you add {}": "{0}님이 {1} 추가를 제안해요",
+ "{} suggests you add them": "{}님이 이 사람을 추가하라고 제안해요",
+ "{} suggests you add this contact": "{}님이 이 연락처를 추가하라고 제안해요",
  "{} taken off": "{} 제외됨",
  "{} takes this on": "{}님이 맡아요",
  "{} tapped Book it. The invite goes out when you do too.": "{}님이 ‘예약하기’를 눌렀어요. 나도 누르면 초대장이 발송돼요.",
@@ -12144,7 +12309,9 @@
  "{} to-dos": {
   "other": "할 일 {}개"
  },
- "{} to-dos added": "{}개의 할 일이 추가됐어요",
+ "{} to-dos added": {
+  "other": "할 일 {}개를 추가했어요"
+ },
  "{} to-dos are being prepared.": {
   "other": "{}개의 할 일을 준비하고 있어요."
  },
@@ -12191,7 +12358,9 @@
  },
  "{} today": "오늘 {}개",
  "{} took this on": "{}님이 맡았어요",
- "{} tried to grant permissions": "{}개가 권한을 부여하려 했어요",
+ "{} tried to grant permissions": {
+  "other": "{}개가 권한을 부여하려 했어요"
+ },
  "{} trip": "{} 여행",
  "{} turned down a request": "{}에서 요청을 거절했어요",
  "{} unavailable": "{}개 사용 불가",
@@ -12228,7 +12397,9 @@
  "{} with no reply in 10+ days": "{} 10일 넘게 답변 없음",
  "{} with {}": "함께할 일: {0}, 함께할 사람: {1}",
  "{} with {} (a chat)": "{0} · {1}",
- "{} without a secure web address left out.": "보안 웹 주소가 없는 항목 {}개는 제외했어요.",
+ "{} without a secure web address left out.": {
+  "other": "보안 웹 주소가 없는 항목 {}개는 제외했어요."
+ },
  "{} without access": "액세스 권한 없음: {}개",
  "{} won’t get a ping about {}. Let them know.": "{0}에게 {1} 알림이 가지 않아요. 알려 주세요.",
  "{} won’t get a ping. Let them know.": "{}에게 알림이 가지 않아요. 알려 주세요.",
@@ -12242,15 +12413,13 @@
  "{} years from the order": {
   "other": "주문 후 {}년"
  },
- "{} you already told me": "이미 알려 주신 내용 {}개",
+ "{} you already told me": {
+  "other": "이미 알려 주신 내용 {}개"
+ },
  "{} {} meetings on your calendar": {
   "other": "캘린더에 {1} 회의가 {0}개 있어요"
  },
- "{} {} this thread, also if it is sensitive. Personal never goes.": "{0} {1} 이 스레드도 공유돼요. 민감한 내용도 포함돼요. 개인적인 내용은 절대 공유되지 않아요.",
- "{} {} {}, deals too. Personal and other companies never go.": "{0} {1} {2}도 공유돼요. 거래 내용도 포함돼요. 개인적인 내용과 다른 회사의 내용은 절대 공유되지 않아요.",
  "{} {}, tap to show or hide": "{0} {1}, 탭해서 표시하거나 숨기세요",
- "{} {}, without asking you: {}.": "{0} {1}, 묻지 않고 실행: {2}.",
- "{} {}. Your Machine uses {} from now on.": "{0} {1}. 이제부터 내 Machine은 {2}을(를) 사용해요.",
  "{} · {} ready · {} to decide": "{0} · 준비 완료 {1}개 · 결정 필요 {2}개",
  "{} · {} today": "{0} · 오늘 {1}개",
  "{} · {} waiting": "{0} · 대기 중 {1}개",
@@ -12275,7 +12444,6 @@
  "{}-hour limit": "{}시간 제한",
  "{}. Your part: {}": "{0}. 내가 할 일: {1}",
  "{}. {}": "{0}. {1}",
- "{}. {} Only read here: its files stay as they are.": "{0}. {1} 여기서는 읽기 전용이에요. 파일은 그대로 유지돼요.",
  "{}: Share my brief facts with the team": "{}: 내 핵심 정보를 팀과 공유하기",
  "{}: a bill every month": "{}: 매달 청구되는 요금",
  "{}: a bill every three months": "{}: 3개월마다 청구되는 요금",
@@ -12346,7 +12514,6 @@
  "· resets in {}": "· {} 후 초기화",
  "· second try": "· 두 번째 시도",
  "· their own contact": "· 본인 연락처",
- "· your model": "· 사용하는 모델",
  "· {} to review": "· {}개 검토 대기",
  "· {} waiting on a reply": "· {}개 답장 대기 중",
  "“Any news about the carpet?”": "“카펫에 관한 소식 있어요?”",

@@ -125,6 +125,17 @@ class GetStarted(Base):
         self.assertTrue(out['text'].startswith('First look done: read 40 messages from the last 7 days. 2 to-dos open.'), out['text'])
         self.assertEqual(out['next'], 'Call list_todos to show them.')
 
+    def test_a_mailbox_with_nothing_from_the_week_is_done_not_starting(self):
+        self.no_todos()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM events')
+            db.execute('DELETE FROM review_runs')
+        for account in self.app.config['accounts']:
+            self.store.commit_page(account['id'], {'mode': 'incremental'}, [])
+        out = self.started()
+        self.assertEqual((out['phase'], out['read']), ('done', 0))
+        self.assertTrue(out['text'].startswith('Nothing came in over the last 7 days.'), out['text'])
+
     def test_done_and_empty_says_what_it_looked_at(self):
         self.no_todos()
         self.signals(38)
@@ -141,6 +152,28 @@ class GetStarted(Base):
         _, tokens = self.signed_in(area='work')
         self.bearer = tokens['access_token']
         self.assertEqual(self.started()['todos'], 1)
+
+    def test_without_a_to_do_it_says_the_same_as_the_page_for_a_week(self):
+        self.no_todos()
+        self.signals(5)
+        first = self.look('running', 5)
+        self.finished()
+        old = (dt.datetime.fromisoformat(a.now()) - dt.timedelta(hours=30)).isoformat()
+        with self.db() as db:
+            db.execute('DELETE FROM deliveries')
+            db.execute('DELETE FROM suggestions')
+            db.execute("UPDATE milestones SET at=? WHERE name='first_dig_done'", (old,))
+            db.execute('UPDATE review_runs SET started_at=?,finished_at=?', (old, old))
+            db.execute('UPDATE analyses SET started_at=?,finished_at=?', (old, old))
+        self.signals(8)  # more since, read by a regular review (one changed since counts once)
+        with self.db() as db:
+            ids = [r[0] for r in db.execute('SELECT id FROM events WHERE analyzed_version<version')]
+            db.execute("INSERT INTO analyses(id,started_at,finished_at,items,status) VALUES('an-r2',?,?,?,'complete')", (a.now(), a.now(), json.dumps([{'id': i, 'version': 1} for i in ids])))
+            db.execute("INSERT INTO milestones(name,at,detail) VALUES('look_back',?,'{\"ids\":[]}')", (a.now(),))
+        out, read = self.started(), len({*first, *ids})
+        self.assertEqual((out['phase'], out['read']), ('done', read))
+        self.assertRegex(out['text'], rf'^Read {read} messages since \S+ \S+\. Nothing needs you so far\.')
+        self.assertIn('I also looked through the past month for open questions, bills and bookings.', out['text'])
 
     def test_a_failed_try_says_it_tries_again(self):
         self.no_todos()

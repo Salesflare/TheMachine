@@ -26,9 +26,9 @@ Si l’app n’arrive pas à joindre votre Machine, elle vous le signale et rée
 
 ## Les liens ouvrent l’app
 
-Sur une Machine hébergée, un lien vers votre tableau de bord s’ouvre dans l’app lorsque vous le consultez sur votre téléphone. C’est le cas, par exemple, de **Ouvrir dans The Machine** ou **Chat** sur une tâche dans Todoist, Microsoft To Do ou Google Tasks. Le lien ouvre la tâche ou son chat.
+Sur une Machine hébergée, un lien vers votre tableau de bord s’ouvre dans l’app lorsque vous le consultez sur votre téléphone. C’est le cas, par exemple, de **Open in The Machine** ou **Chat** sur une tâche dans Todoist, Microsoft To Do ou Google Tasks. Le lien ouvre la tâche ou son chat.
 
-Le lien **Ouvrir dans The Machine** dans le corps d’une copie de TickTick ouvre aussi la tâche dans l’app.
+Le lien **Open in The Machine** dans le corps d’une copie de TickTick ouvre aussi la tâche dans l’app.
 
 Les autres liens vers votre tableau de bord, les liens vers la Machine de quelqu’un d’autre et tout lien utilisé sans l’app s’ouvrent dans le navigateur comme avant. Les liens d’une Machine auto-hébergée continuent de s’ouvrir dans le navigateur : une app ne peut revendiquer que les adresses pour lesquelles elle a été conçue.
 

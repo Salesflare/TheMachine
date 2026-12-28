@@ -26,9 +26,9 @@ Als de app je Machine niet kan bereiken, laat hij dat weten en probeert hij het 
 
 ## Links openen de app
 
-Op een gehoste Machine opent een link naar je dashboard in de app als je die op je telefoon opent. Dat geldt bijvoorbeeld voor **Openen in The Machine** of **Chat** bij een taak in Todoist, Microsoft To Do of Google Tasks. De link opent die to-do of de bijbehorende chat.
+Op een gehoste Machine opent een link naar je dashboard in de app als je die op je telefoon opent. Dat geldt bijvoorbeeld voor **Open in The Machine** of **Chat** bij een taak in Todoist, Microsoft To Do of Google Tasks. De link opent die to-do of de bijbehorende chat.
 
-Ook de link **Openen in The Machine** in de tekst van een kopie uit TickTick opent die to-do in de app.
+Ook de link **Open in The Machine** in de tekst van een kopie uit TickTick opent die to-do in de app.
 
 Andere links naar je dashboard, links naar de Machine van iemand anders en links zonder de app openen zoals voorheen in de browser. Links naar een zelfgehoste Machine blijven in de browser openen: een app kan alleen adressen openen waarvoor hij is gemaakt.
 

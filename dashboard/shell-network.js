@@ -55,7 +55,7 @@ const pressFor=b=>{pressed=b;setTimeout(()=>{if(pressed===b)pressed=null})};
 // then: a read or a page part, whose answer may ask for the next thing right away
 function pressWait(p,then){const b=pressed;if(!b||b.ariaBusy!=null)return p;let on;
  const stop=lateShow(()=>{on=b.closest('details:not([open])')?.querySelector('summary')||b;on.ariaBusy='true'}),end=()=>{stop();if(on)on.ariaBusy=null;if(then&&!pressed)pressFor(b)};p.then(end,end);return p}
-const request=(path,options)=>pressWait(requestAgain(path,options),!options?.method||options.method==='GET');
+function request(path,options){return pressWait(requestAgain(path,options),!options?.method||options.method==='GET')}
 async function requestAgain(path,options){const end=Date.now()+RESTART_WAIT,reading=!options?.method||options.method==='GET';
  // Any answer (a decision that went through too) is the Machine reached: not offline any more, and the page catches up
  for(let waited=false;;){try{const d=await requestOnce(path,options);if(netDown){netSet(false);if(typeof refreshWhenReady==='function')refreshWhenReady()}return d}

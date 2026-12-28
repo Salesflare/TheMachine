@@ -262,7 +262,7 @@ class NotificationsApp:
             since -= dt.timedelta(days=1)
         utc = lambda t: t.astimezone(dt.timezone.utc).isoformat()
         with self.store.connect() as db:
-            meetings = recap_meetings(db, utc(start), utc(end), {})
+            meetings = recap_meetings(db, utc(start), utc(end), {}, config=self.config)
             meetings = [m for m in meetings if m['at'] >= utc(local)] or []
             open_states = todo_states.sql(todo_states.OPEN_NOT_SNOOZED)
             due = [dict(r) for r in db.execute(
@@ -411,9 +411,9 @@ class NotificationsApp:
         utc = lambda t: t.astimezone(dt.timezone.utc).isoformat()
         with self.store.connect() as db:
             done = done_today(db, utc(start), utc(current))
-            named = {(m['at'], m['title']) for m in recap_meetings(db, utc(start), utc(current), {})}
-            held = [{**m, 'named': (m['at'], m['title']) in named} for m in recap_meetings(db, utc(start), utc(current), {}, routine=True)]
-            ahead = recap_meetings(db, utc(following), utc(ahead_end), {})[:2]
+            named = {(m['at'], m['title']) for m in recap_meetings(db, utc(start), utc(current), {}, config=self.config)}
+            held = [{**m, 'named': (m['at'], m['title']) in named} for m in recap_meetings(db, utc(start), utc(current), {}, routine=True, config=self.config)]
+            ahead = recap_meetings(db, utc(following), utc(ahead_end), {}, config=self.config)[:2]
             due = [dict(r) for r in db.execute(
                 f"SELECT id,title,account_ids,area FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND due=? AND NOT " + NOT_FOR_OWNER_SQL + " "
                 "ORDER BY urgent DESC,created_at LIMIT 20", (following.date().isoformat(),))]
@@ -492,6 +492,9 @@ class NotificationsApp:
                 return None
             pushes, lines = notify.take_due(db, self.notify_open)
             handoffs = notify.take_handoffs(db)
+            news = notify.take_fleet(db)
+        for text, anchor in news:  # it came at night
+            self.fleet_tell(text, anchor)
         subscriptions, phones = push_reach(self.store, self.config) if pushes else ([], 0)
         went = []
         if pushes and not subscriptions and not phones and not desk.up():

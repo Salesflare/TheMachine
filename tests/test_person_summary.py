@@ -8,10 +8,13 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 import machine.main as machine_main
 import machine.sources.calendar as machine_sources_calendar
 import timeutil
 
+from machine.export import knowledge
 from machine.graph import core as graph
 from machine.help import chat as help_chat
 from machine.people import person_summary
@@ -237,6 +240,21 @@ class PersonSummary(unittest.TestCase):
             everything = graph.context_lines(db, [e[2]])
         self.assertIn('send the contract', everything)
         self.assertIn('bring the cake', everything)
+
+    def test_a_fact_holds_through_its_last_day_where_the_owner_is(self):
+        """At 8 PM in Los Angeles it is already the next day in UTC, the clock of a hosted Machine."""
+        self.addCleanup(timeutil.pin, None)
+        timeutil.pin('2026-10-05T03:00:00+00:00')
+        with patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('America/Los_Angeles')):
+            with self.store.connect() as db:
+                person = {'id': ANN, 'name': 'Ann Example', 'info': {'identifiers': [ANN]}}
+                shown = lambda: [f['id'] for f in person_summary.evidence(db, graph.Owner({'accounts': self.accounts}, db), person, graph.person_evidence)['facts']]
+                for last, there in (('2026-10-04', [f'F{self.fact}']), ('2026-10-03', [])):
+                    db.execute('UPDATE facts SET valid_until=? WHERE id=?', (last, self.fact))
+                    db.commit()
+                    self.assertEqual(shown(), there)
+                    ended = knowledge.StoreReader(self.store, {'accounts': self.accounts}).fact_history()
+                    self.assertEqual([f['id'] for f in ended], [] if there else [self.fact])
 
     def test_a_fact_goes_where_the_person_is_and_where_it_was_told_only_when_they_are_on_both_sides(self):
         """A fact about someone on one side goes to that side's to-dos, wherever it was told (what a family

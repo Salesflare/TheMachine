@@ -9,7 +9,7 @@ translated: 59997092f0868d94
 ---
 ## Je taken verplaatsen
 
-Koppel Microsoft To Do om de openstaande taken uit je eigen lijsten op te halen. Je hoeft ze niet eerst te exporteren. De titels en deadlines komen mee. Gedeelde lijsten worden niet meegenomen. Elke taak komt in Werk of Persoonlijk terecht, afhankelijk van waar die over gaat, net als een to-do die je toevoegt. Een taak die je in **Werk - The Machine** of **Persoonlijk - The Machine** zet, komt in die categorie. Onlangs afgeronde taken blijven bewaard als context en worden geen to-do's.
+Koppel Microsoft To Do om de openstaande taken uit je eigen lijsten op te halen. Je hoeft ze niet eerst te exporteren. De titels en deadlines komen mee. Gedeelde lijsten worden niet meegenomen. Elke taak komt in Werk of Persoonlijk terecht, afhankelijk van waar die over gaat, net als een to-do die je toevoegt. Een taak die je in **Work - The Machine** of **Personal - The Machine** zet, komt in die categorie. Onlangs afgeronde taken blijven bewaard als context en worden geen to-do's.
 
 Verplaats een taak tussen die twee lijsten en de bijbehorende to-do verhuist mee. Microsoft To Do wordt nooit gedeeld met een Werk-Fleet.
 
@@ -24,13 +24,13 @@ Grote lijsten kunnen in meerdere rondes worden opgehaald. In **Activiteit** zie 
 
 ## Je to-do's in Microsoft To Do
 
-Je open to-do's verschijnen ook in Microsoft To Do, inclusief gesnoozede to-do's en to-do's die in afwachting zijn, met hun deadline en een link naar de to-do. Je persoonlijke to-do's komen in een lijst met de naam **Persoonlijk - The Machine**, je werkto-do's in **Werk - The Machine**. Je kunt deze lijsten een andere naam geven. Een to-do waarvan nog niet duidelijk is of die bij werk of privé hoort, komt in Werk terecht en verhuist zodra dat wel duidelijk is.
+Je open to-do's verschijnen ook in Microsoft To Do, inclusief gesnoozede to-do's en to-do's die in afwachting zijn, met hun deadline en een link naar de to-do. Je persoonlijke to-do's komen in een lijst met de naam **Personal - The Machine**, je werkto-do's in **Work - The Machine**. Je kunt deze lijsten een andere naam geven. Een to-do waarvan nog niet duidelijk is of die bij werk of privé hoort, komt in Werk terecht en verhuist zodra dat wel duidelijk is.
 
-De berichten bij de to-do blijven hier staan. Een lijst die eerder **The Machine** heette, wordt **Werk - The Machine**, met alle taken erin.
+De berichten bij de to-do blijven hier staan. Een lijst die eerder **The Machine** heette, wordt **Work - The Machine**, met alle taken erin.
 
 Microsoft To Do kan de prioriteit van andere apps niet overnemen. Daarom worden kopieën die je aandacht nodig hebben als belangrijk gemarkeerd. To-do's die in afwachting zijn of gesnoozed zijn, worden dat niet. Sorteer een lijst op belangrijkheid om ze bovenaan te zien. Pas dit zelf aan en die instelling blijft staan totdat de to-do verhuist.
 
-Als je een to-do snoozet, blijft de kopie open en verhuist die naar de dag waarop de to-do terugkomt. Als de to-do op anderen wacht, krijgt de kopie de categorie **In afwachting** en verhuist die naar de datum waarop je weer moet navragen. De oorspronkelijke deadline blijft staan bij de to-do in The Machine. Je eigen notities blijven zoals je ze hebt geschreven.
+Als je een to-do snoozet, blijft de kopie open en verhuist die naar de dag waarop de to-do terugkomt. Als de to-do op anderen wacht, krijgt de kopie de categorie **Waiting** (in afwachting) en verhuist die naar de datum waarop je weer moet navragen. De oorspronkelijke deadline blijft staan bij de to-do in The Machine. Je eigen notities blijven zoals je ze hebt geschreven.
 
 Verplaats je een kopie zelf naar een latere dag, dan verhuist de to-do mee, samen met de andere kopieën. Een datum die The Machine instelt, telt nooit als een nieuwe snooze.
 
@@ -48,7 +48,7 @@ Wil je dit stoppen, schakel dan **Taken toevoegen en afronden** uit onder **Deta
 
 ## Koppelen
 
-Ga naar **Koppelingen**, druk op **+ Toevoegen** en kies Microsoft To Do. Kies daarna **Inloggen met Microsoft** en geef toegang. Je kunt een persoonlijk, werk- of schoolaccount gebruiken. Je hoeft niet te kiezen tussen Werk en Persoonlijk: op de kaart staat **Werk en privé**. Op een gehoste Machine vind je Microsoft To Do ook onder **Meer bronnen** op je installatiepagina. Als je The Machine zelf beheert, koppel die dan eerst aan je account.
+Ga naar **Koppelingen**, druk op **+ Toevoegen** en kies Microsoft To Do. Kies daarna **Inloggen met Microsoft** en geef toegang. Je kunt een persoonlijk, werk- of schoolaccount gebruiken. Je hoeft niet te kiezen tussen Werk en Privé: op de kaart staat **Werk en privé**. Op een gehoste Machine vind je Microsoft To Do ook onder **Meer bronnen** op je installatiepagina. Als je The Machine zelf beheert, koppel die dan eerst aan je account.
 
 ## Verwijderen
 

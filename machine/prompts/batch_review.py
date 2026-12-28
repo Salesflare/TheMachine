@@ -11,7 +11,7 @@ import json
 import i18n
 from machine import kinds
 from machine.prompts.profile import ROLE_QUOTE, SHARE_LINE, SHARE_VERDICTS
-from machine.prompts.review import (COLD_OFFER, FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, LATER_IN_CHAT, MEETING_WORD, ONLY_OWNER, PRIVATE_RULE,
+from machine.prompts.review import (COLD_OFFER, FACT_FROM_WORDS, FACT_KIND_HINT, FACT_QUOTE_HINT, FACTS_YOU, LATER_IN_CHAT, look_back_rule, MEETING_WORD, ONLY_OWNER, PRIVATE_RULE,
                                     OWED_NOW, OWNER_WROTE, PRIORITY_RULE, TOOL_WORK, TOOLS_DO, WHOSE_WORK)
 from machine.text import encoded
 
@@ -123,7 +123,7 @@ CLAIM_PARTS = ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_
 
 
 def batch_prompt(accounts, views, status, claim, preferences='', facts='', promises='', batch_facts='', sources='', notes='',
-                 handoffs='', teammates='', first_look=False, list_rule=True, owner='', handled_next=True, unread=(), made=None, plans=()):
+                 handoffs='', teammates='', first_look=False, list_rule=True, owner='', handled_next=True, unread=(), made=None, plans=(), look_back=()):
     """One call's prompt: the fixed rules, what changes slowly (the owner's USER.md, accounts, language, sources, facts,
     what the owner did with to-dos, open promises), what is the same for the whole claim (its rules, notes, handoffs,
     teammates, its context and status), then what is this call's own (the meeting notes rule, the to-dos
@@ -141,6 +141,7 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
                      'an order or payment, an invoice, their account): add it to read notifications.')
     # this call's own: after status, so a claim's calls with and without it share the prefix up to there
     meeting = any(v.get('kind') in MEETING_RECORDS or v.get('meeting') for v in views if isinstance(v, dict))
+    older = {v.get('id') for v in views if isinstance(v, dict)} & set(look_back)
     if notes:
         rules.append(NOTES_RULE + '\n' + notes + ('\n' + ALERT_NOTES if ', alert {' in notes else ''))
     if handoffs:
@@ -151,7 +152,7 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
         rules.append(teammates)
     context = {k: claim[k] for k in CLAIM_PARTS if claim.get(k)}
     batch = ('\n\n' + batch_facts if batch_facts else '') + ('\n\n' + '\n\n'.join(rules) if rules else '') + ('\n\nContext for this batch: ' + encoded(context) if context else '') \
-        + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + ('\n\n' + MEETING_RULE if meeting else '') \
+        + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + ('\n\n' + MEETING_RULE if meeting else '') + ('\n\n' + look_back_rule(older) if older else '') \
         + (f'\n\nApart from the messages, facts nobody read for this yet. Add "private": {{"<id>": true or false}} for each: {PRIVATE_RULE}: {encoded(list(unread))}' if unread else '') \
         + ('\n\n' + MADE_RULE + encoded([{'id': i, 'title': t} for i, t in made.items()]) if made else '') \
         + '\n\nThe batch (' + str(len(views)) + ' messages): ' + encoded(views)

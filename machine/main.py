@@ -452,6 +452,7 @@ class App(*APP_MIXINS):
                 if event_id not in ids:
                     db.execute('UPDATE suggestions SET event_ids=?,body=? WHERE id=?',
                                (json.dumps([*ids, *[c for c in copies if c not in ids], event_id]), ((row['body'] or '') + '\n\n' + body[:700])[:2400], into))
+                    self.store.wake_snoozed_todo(db, into, now(), incoming=True)  # the owner just took it on: not hidden until their old snooze ends
             return into
         # A review to-do has its own key: confirm_action refuses any send from it (machine/fleet/reviews.py)
         card = self.store.suggest(('fleet-review:' if kind == fleet_reviews.KIND else 'fleet:') + str(ask_id), title[:90], body[:700], [*copies, event_id, *[e for e in evidence if e != event_id]], when='now',

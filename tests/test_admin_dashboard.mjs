@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
-import {quiet,trackRequests} from './page-calls.mjs';
+import {quiet,settled,trackRequests} from './page-calls.mjs';
 import {base} from './head-states.mjs';
 import {NOW,empty,household,companies} from './admin-household.mjs';
 const {chromium}=await import('./browser.mjs');
@@ -114,8 +114,8 @@ try{
   await press(mine.getByText('Separate an email'));await press(mine.getByText('Separate',{exact:true}).first());assert.equal((await page.waitForFunction(()=>true),posts.filter(p=>p.op==='apart').length),1);await quiet(page);
   // a parcel no purchase is known of goes with one; one that arrived says so
   data=household();data.way.rows.unshift({id:'b:stray',bought_on:'2026-12-26',items:[],parcels:[{carrier:'DPD',number:'05225678901299',state:'shipped',at:'2026-12-27T08:00:00+00:00',event:4001,expected:'2026-12-29'}],papers:[{event:4001,role:'parcel',at:'2026-12-27'}],only_parcel:true,loose:true});data.way.n=5;await open();await tab('way');
-  const stray=page.locator('[data-pu="way:b:stray"]');await press(stray.locator('.pu-t'));assert.equal(await stray.getByText('Add warranty').count(),0);await press(stray.getByText('Put with a purchase'));await stray.locator('.pu-pick').first().waitFor();await toView(stray);await shot('put-with');
-  await press(stray.locator('.pu-pick').first());await page.locator('#toast',{hasText:'Put with the purchase'}).waitFor();assert.deepEqual(posts.find(p=>p.op==='join'),{op:'join',id:'b:stray',with:data.all.rows[0].id});
+  const stray=page.locator('[data-pu="way:b:stray"]');await press(stray.locator('.pu-t'));assert.equal(await stray.getByText('Add warranty').count(),0);await press(stray.getByText('Add to a purchase'));await stray.locator('.pu-pick').first().waitFor();await toView(stray);await shot('put-with');
+  await press(stray.locator('.pu-pick').first());await page.locator('#toast',{hasText:'Added to the purchase'}).waitFor();assert.deepEqual(posts.find(p=>p.op==='join'),{op:'join',id:'b:stray',with:data.all.rows[0].id});
   // one tap on the line says it came, gone at once, with Undo; and one press for all that should have come
   await tab('way');const came=line('way','Coffee grinder').getByRole('button',{name:'It arrived: Coffee grinder'});assert.ok(await came.isVisible());assert.ok(await came.evaluate(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y-6);return e===b}),'a finger’s size');
   await press(came);await page.locator('#toast',{hasText:'Coffee grinder arrived'}).waitFor();assert.deepEqual(posts.findLast(p=>p.op==='arrived').ids,[data.all.rows.find(r=>r.items[0].name==='Coffee grinder').id]);await press(page.locator('#toast button'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='undo').undo,7);
@@ -173,7 +173,9 @@ try{
   // what comes near: quiet lines over the to-dos, told once, that open their line here; no count
   near=[{id:data.docs.rows.find(r=>r.supplier==='Harbor Books').id,kind:'voucher',section:'docs',day:'2027-01-08',name:'Harbor Books',side:'personal'},{id:data.back.rows[0].id,kind:'return',section:'back',day:'2026-12-29',name:'A very long name of a thing bought in a shop far away that goes on',side:'personal'}];
   posts.length=0;await page.goto('about:blank');await page.goto(url);await page.locator('.trip-line').nth(1).waitFor();assert.match((await page.locator('.trip-line').first().innerText()).replace(/\s+/g,' '),/^Harbor Books Voucher, valid until /);
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.waitForTimeout(1700);assert.equal(posts.filter(p=>p.op==='shown').length,1);await shot('near');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await settled(()=>posts.filter(p=>p.op==='shown').length,1,'told once');
+  // drawn again, it sets no second one going
+  assert.equal(await page.evaluate(()=>{const real=setTimeout;let set=0;window.setTimeout=(f,ms,...a)=>{if(ms===1500)set++;return real(f,ms,...a)};try{nearLines();render()}finally{window.setTimeout=real}return set}),0);await shot('near');
   await press(page.locator('[data-near-x]').nth(1));await quiet(page);assert.equal(await page.locator('.trip-line').count(),1);assert.equal(posts.findLast(p=>p.op==='close').kind,'return');
   await press(page.locator('[data-near]').first());await line('docs','Harbor').locator('.pu-in').waitFor();near=[];
   // refused: it comes back, with the error

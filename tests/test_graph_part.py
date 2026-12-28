@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
 import graph_equality as g  # noqa: E402
 from machine.graph import core as graph, fill, follow, gather, held, lists, part, same_person  # noqa: E402
-from test_graph_lists import Base, NOW, Undone  # noqa: E402
+from test_graph_lists import Base, NOW  # noqa: E402
+from test_graph_lists_undone import Undone  # noqa: E402
 
 KEPT = ('graph_person', 'graph_find', 'graph_who_due', 'graph_about')
 

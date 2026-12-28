@@ -90,7 +90,7 @@ is compared: rows an earlier build left wrong are found too. If anything differs
 whose, the lists are made again from the start, and builds read the messages until then. A check that could not be done (a Do it
 or a review ran, no process free, or more than 500 MB was written beside it, which SQLite's log keeps until the snapshot closes) is tried after the next timed build; after a day without one the log says so once, with how
 many could not be. The daily speed numbers have the checks as `graph_check` (`machine/speed_days.py`).
-Where such a build could take more than an eighth of the memory, a minute a day goes to parts instead: the next messages
+Where such a build could take more than an eighth of the memory, at most a minute a day goes to parts instead: the next messages
 are put into the lists again and the next people added up again, and both must give what is there. That covers the lists,
 not the passes that read them (so not who is joined with whom), nor the totals of the owner's own addresses (`graph_own`).
 `compare` always compares everything, on any Machine, and changes nothing.

@@ -1,13 +1,13 @@
 ---
 title: Trakkr
 area: connections
-summary: Tägliche Scores dazu, wie KI-Antworten deine Marke erwähnen. Trakkr liest nur.
+summary: Tägliche Scores dazu, wie KI-Antworten deine Marke erwähnen, von Trakkr. Die Verbindung liest nur.
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove, API and MCP
 translated: d7453e9a607e5249
 ---
-## Was Trakkr liest
+## Was gelesen wird
 
 Die Scores, die Trakkr für deine Marken in KI-Antworten wie ChatGPT, Claude, Perplexity und Gemini erfasst: die letzten 30 Tage ab dem Zeitpunkt der Verbindung und danach jeden neuen Tag.
 
@@ -15,13 +15,13 @@ Für jeden Tag: deinen Sichtbarkeitswert (0 bis 100, je höher, desto früher er
 
 Frag im Chat nach diesen Zahlen oder finde sie unter „Suche“. Daraus entstehen keine Aufgaben.
 
-## Was Trakkr kann
+## Was die Verbindung kann
 
-Trakkr kann nichts tun. Es liest nur und ändert niemals deine Marken, Prompts oder Einstellungen.
+Nichts in Trakkr. Die Verbindung liest nur und ändert niemals deine Marken, Prompts oder Einstellungen.
 
-## Was Trakkr benötigt
+## Was du brauchst
 
-Deine Freigabe bei Trakkr gilt für alle kostenpflichtigen Tarife. Ohne den Scale-Tarif brauchst du keinen API-Schlüssel. Trakkr liest bis zu fünf aktive Marken, die du dort sehen kannst.
+Deine Freigabe bei Trakkr, in einem beliebigen kostenpflichtigen Tarif. Ohne den Scale-Tarif brauchst du keinen API-Schlüssel. Die Verbindung liest bis zu fünf aktive Marken, die du dort sehen kannst.
 
 Wenn dein Tarif Wettbewerber oder zitierte Websites nicht umfasst, werden sie auch hier nicht angezeigt. Beim Scale-Tarif kannst du **Stattdessen einen API-Schlüssel verwenden**.
 
@@ -33,7 +33,7 @@ Wenn dein Tarif Wettbewerber oder zitierte Websites nicht umfasst, werden sie au
 
 Um einen Schlüssel zu verwenden: Tippe auf **Stattdessen einen API-Schlüssel verwenden**. Erstelle einen in Trakkr unter **Exporte**, **API-Schlüssel**, füge ihn ein und tippe auf **Verbinden**.
 
-Trakkr liest sofort deine Marken und benennt die Verbindung nach ihnen. Wenn Trakkr die Anmeldung beendet oder den Schlüssel ablehnt, fordert dich Trakkr unter **Verbindungen** auf, die Verbindung erneut herzustellen. Ein weiterer Trakkr-Arbeitsbereich ist eine eigene Verbindung: Füge ihn mit **+ Hinzufügen** hinzu.
+Deine Marken werden sofort gelesen, und die Verbindung wird nach ihnen benannt. Wenn Trakkr die Anmeldung beendet oder den Schlüssel ablehnt, fordert dich Trakkr unter **Verbindungen** auf, die Verbindung erneut herzustellen. Ein weiterer Trakkr-Arbeitsbereich ist eine eigene Verbindung: Füge ihn mit **+ Hinzufügen** hinzu.
 
 Bereits mit einem Schlüssel verbunden? Melde dich auf dieselbe Weise an. Der Verlauf der Verbindung bleibt erhalten, und es wird nichts doppelt importiert.
 

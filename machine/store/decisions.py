@@ -14,7 +14,7 @@ from machine import abilities
 from machine.agents import jobs as agent_jobs
 from machine.todos import bug_gate
 from machine import chat_files
-from machine.sending import calendar_writes, doc_writes
+from machine.sending import calendar_writes, doc_writes, unclear_send
 from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine import grant_history
@@ -194,9 +194,9 @@ def own_title(db, suggestion_id, title):
 
 def send_retry_ok(job, kind):
     """An unconfirmed send the owner may retry: checked for SEND_RETRY_AFTER without a trace, and no receipt (an Intercom reply
-    there without its files arrived). A calendar change made again is the same event (calendar_writes.event_id)."""
+    there without its files arrived), or told it may be there. A calendar change made again is the same event (calendar_writes.event_id)."""
     return (job['status'] == 'uncertain' and kind in (*MESSAGE_KINDS, 'calendar') and not job['message_id']
-            and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
+            and (job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat() or unclear_send.asked(job)))
 
 
 def delivery_rows(db, drafts):
@@ -989,14 +989,15 @@ class DecisionsStore:
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
                 return {'skipped': True, 'reason': 'already_back'}
-            latest = db.execute('SELECT id,source,choice,created_at FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1',
-                                (suggestion_id,)).fetchone()
+            latest = db.execute('SELECT id,source,choice,created_at FROM decisions WHERE suggestion_id=? ORDER BY rowid DESC LIMIT 1', (suggestion_id,)).fetchone()
             card = db.execute('SELECT status FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
             if not latest or not card:
                 return {'skipped': True, 'reason': 'no_card'}
             own = handoff_latest(db, suggestion_id)  # waiting again after a check-in nudge went out: still this handoff's
             if card['status'] == 'snoozed' and own and own['source'] == 'fleet' and own['id'] == 'fleet-handoff-wait-' + request_id:
                 return self._decide(db, suggestion_id, 'accept', '', decision_id, 'fleet')
+            if card['status'] in todo_states.OPEN and own and own['source'] == 'fleet' and own['id'] == 'fleet-handoff-result-' + request_id:
+                return outcomes.result_given_back(db, suggestion_id, decision_id, now())
             try:
                 after = dt.datetime.fromisoformat(latest['created_at']) >= dt.datetime.fromisoformat(str(handed_at))
             except (TypeError, ValueError):
@@ -1235,7 +1236,7 @@ class DecisionsStore:
     def expire_passed(self, undo_hours=24):
         """To-dos whose whole point was a moment that has passed (a confirmation or reminder before a meeting: the review's
         expires_at) close by themselves: Done, "No longer needed", with Undo for a day. Not while a send of theirs is
-        under way or waits for its time. Returns the closed ids."""
+        under way or waits for its time, nor when its meeting moved to later (outcomes.moment_moved). Returns the closed ids."""
         stamp, closed = now(), []
         with self.connect() as db:
             due = ("expires_at IS NOT NULL AND expires_at<=? AND expired_at IS NULL "
@@ -1248,7 +1249,7 @@ class DecisionsStore:
                               (encoded(ids), stamp)).fetchall()
             for row in rows:
                 sid = row['id']
-                if send_later.approved(db, sid):
+                if send_later.approved(db, sid) or outcomes.moment_moved(db, row, stamp):
                     continue  # a send the owner approved, also for later, goes first
                 decision_id = 'expired:' + uuid.uuid4().hex
                 close_by_itself(db, row, decision_id, 'No longer needed: its moment passed.', 'expiry', stamp, undo_hours, lapsed=True)

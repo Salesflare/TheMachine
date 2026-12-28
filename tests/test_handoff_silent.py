@@ -146,6 +146,8 @@ class Silent(unittest.TestCase):
         ask = self.waiting()
         card = self.fleet.handoff_on_it(ask, self.sent_email())['card_id']
         self.store.decide(card, 'reject', 'Not relevant', 'd-dismiss', 'dashboard')
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET undo_until='2000-01-01T00:00:00+00:00' WHERE id=?", (card,))  # Undo is over
         self.fleet.requests_round()
         self.assertEqual(self.answered()['answer'], {'stage': 'declined'})
 

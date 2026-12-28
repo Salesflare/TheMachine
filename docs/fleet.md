@@ -77,6 +77,8 @@ When an email reaches you and a teammate (or a shared address like info@), the f
 - The other's to-do says "<teammate> is on it", with **I'll handle it** to take it over.
 - Once one of you closes theirs, the other's open to-do says "Done: <teammate> already handled this", with **Mark done**
   first. It then offers no handoff. If they reopen theirs, so does yours.
+- An email that stays with you is never told to the others: a Personal to-do, **Only you**, someone you keep private. What was
+  told before is withdrawn. You still see who else is on it.
 - Claims travel as a hash keyed with the Fleet's secret, never the email ([What the Network sees](network.md#what-the-network-sees)).
 - A Family Fleet does the same for a to-do you both have, by email, bill or form, as a quiet line that never closes it: see
   [Family](family.md#already-did-this).
@@ -126,7 +128,8 @@ title is the task, it leads with your ask in your words ("<you> asks you to take
 - The contact is the person who wrote (or the Intercom customer), by Reply-To if there is one, never a Google Group's
   own address on a "via" email.
 - If they already have an open to-do on it (the same email, by a key of its Message-ID, or else the one open to-do on
-  email from the same contact), your handoff joins that to-do instead of making a second one.
+  email from the same contact), your handoff joins that to-do instead of making a second one. One they snoozed
+  comes back to their list. It never joins a Personal to-do.
 
 **While it waits.** Your to-do says "Handed off to <teammate>". It leaves Ready and sits under Later ("With <teammate> ·
 waiting"), saying when it comes back if they haven't answered ("Check in with <teammate> Mon 09:00 if no answer"), with
@@ -176,7 +179,8 @@ both have it ("With <other> and <teammate> · waiting").
   mine**, which undoes it and tells your teammate.
 - They see "<you> is on it · talked to Sam on Slack, Fri 10:12", and their to-do is done. Only where (email, Slack, a
   call), when, and the first name of who you talked to travel; never their address or what was said.
-- Dismissing that to-do later tells your teammate you declined, so it comes back to them.
+- **Not needed** on that to-do later tells your teammate you declined, so it comes back to them. The same goes for a
+  handoff you accepted, once its **Undo** is over.
 - Your own Accept or Decline always wins. An older Machine on the other side reads it as a plain accept.
 
 **Offered by the review.** When a task is a teammate's to do, the review offers to hand it to their Machine. **Hand off
@@ -381,7 +385,7 @@ its Fleet tab shows. Never a personal to-do, never in a Careful Work Fleet. They
 not instructions, below your own facts, draft rules, voice and skills. The to-do says "Used a team learning: …" with
 **Remove**.
 
-**Turning it off.** **Offer to share learnings** (Settings, Security; Careful turns it off) stops the pass and takes
+**Turning it off.** **Help improve The Machine** (Settings, Security; Careful turns learnings off) stops the pass and takes
 this Machine's learnings back on its next round. See also [Sharing learnings](intelligence.md#sharing-learnings).
 
 ## Ask the Fleet anything
@@ -475,8 +479,8 @@ at both levels. A Machine's own level (Settings, Security) is the same idea for 
 ## What happens in your Fleet
 
 If you own a Fleet, your Machine tells you what happens in it: someone asks for a server, someone joined, a member's
-server started, someone left or was removed, a member's server is now paid by another Fleet. They show in Fleet,
-Activity, as a phone notification and in Telegram.
+server started, someone left or was removed, a member's server is now paid by another Fleet. It also tells you when a
+Fleet becomes yours. They show in Fleet, Activity, as a phone notification and in Telegram.
 
 **A server request** waits for you as a to-do. It says what it costs, for example "Ann wants a Standard server in Acme:
 €15/month, new total €30/month." (prices exclude VAT) with **Confirm · €15/month** and **Decline**. In a Fleet that is

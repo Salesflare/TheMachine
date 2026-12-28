@@ -441,21 +441,18 @@ def follow_up_route(db, suggestion_id):
             'in_reply_to': m['message-id'].strip(), 'subject': row['title'], 'source_id': row['source_id'], 'at': row['occurred_at']}
 
 
-IN_THREAD = ('thread_id', 'in_reply_to', 'reply_to_id', 'quote')  # what makes a draft no new email
-
-
 def steer(db, raw, options, *, route=None):
     """A draft's recipients before it is checked (next_actions.validate): a bounced To becomes the same person's working
     address when they have one; the thread's addresses to pick from list working ones first. Returns (raw, options)."""
     if not _table(db):
         return raw, options
     options = list(options or [])
-    bad, gone = flags(db, options), departures.left(db, options)
-    if bad or gone:
+    bad = flags(db, options)
+    if bad:
         swapped = []
         for o in options:
             swapped.append(working(db, o) or o if o in bad else o)
-        options = sorted(dict.fromkeys(swapped), key=lambda o: o in bad or o.lower() in gone)
+        options = sorted(dict.fromkeys(swapped), key=lambda o: o in bad)
 
     def one(action):
         if not isinstance(action, dict) or action.get('kind') != 'email':
@@ -478,14 +475,12 @@ def steer(db, raw, options, *, route=None):
             return action
         to = [str(a) for a in action['to']]
         bad_to = flags(db, to)
-        # An address they left (machine/people/departures.py): only a new email moves to their newer one, a thread stays as it is
-        newer = {} if any(action.get(k) for k in IN_THREAD) else departures.newer(db, to)
-        if not bad_to and not newer:
+        if not bad_to:  # an address they left (machine/people/departures.py) stays: the draft says it, and the owner picks
             return action
         taken = {a.lower() for a in to + list(action.get('cc') or []) + list(action.get('bcc') or []) if isinstance(a, str)}
         out = []
         for a in to:
-            alt = working(db, a) if a.lower() in bad_to else newer.get(a.lower())
+            alt = working(db, a) if a.lower() in bad_to else None
             if alt and alt not in taken:
                 out.append(alt)
                 taken.add(alt)
@@ -546,7 +541,7 @@ def moved(db, to):
 def mark_draft(db, action):
     """A draft as the send sheet shows it: 'bounced' {address: when} for its recipients that bounced, 'moved' {address:
     the bounced one} when it goes to someone's working address instead of one that bounced, 'left' {address: departures.left}
-    for those who left that organization, also for the address a new email went to instead (departures.moved)."""
+    for those who left that organization."""
     if not isinstance(action, dict) or action.get('kind') != 'email':
         return action
     everyone = list(action.get('to') or []) + list(action.get('to_options') or [])
@@ -557,8 +552,6 @@ def mark_draft(db, action):
     if instead:
         action = {**action, 'moved': instead}
     gone = departures.left(db, everyone)
-    if not any(action.get(k) for k in IN_THREAD):
-        gone = {**departures.moved(db, action.get('to') or []), **gone}
     if gone:
         action = {**action, 'left': gone}
     return action

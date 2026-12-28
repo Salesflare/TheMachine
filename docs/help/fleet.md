@@ -57,7 +57,7 @@ Your Machine writes down how your team works, from client threads the Team Graph
 
 Your Machine uses the learnings that fit when it prepares a Work to-do for this company. Your own facts, rules and skills come first, and personal to-dos never use them. A to-do that used one says so, like "Used a team learning: refunds go out from the support inbox." Tap **Remove** there to take it out for the whole Fleet.
 
-Anyone in the Fleet can **Remove** a learning: it's gone for everyone and isn't made again. To stop them, turn off **Offer to share learnings** in Settings, Security. Careful Work Fleets get none.
+Anyone in the Fleet can **Remove** a learning: it's gone for everyone and isn't made again. To stop them, turn off **Help improve The Machine** in Settings, Security. Careful Work Fleets get none.
 
 ## Team brief
 

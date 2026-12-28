@@ -73,7 +73,8 @@ class AheadHoldApp:
                 sid = card['id']
                 key = ahead_rank.decision(db, sid, card['event_ids'])
                 ids = json.loads(card['event_ids'])
-                if key and self.store.ahead_room(per_day, card['urgent'], card['due'], _db=db, event_ids=ids, why=why):
+                part = key and self.store.ahead_part(db, card['urgent'], card['due'], ids)
+                if key and self.store.ahead_room(per_day, _db=db, why=why, part=part):
                     break
             else:
                 return
@@ -82,7 +83,7 @@ class AheadHoldApp:
             if self.owner_preparation_waiting(db) or ahead_rank.busy(db, concurrent):
                 return
             if (ahead_rank.decision(db, sid, card['event_ids']) == key
-                    and self.store.ahead_room(per_day, card['urgent'], card['due'], _db=db, event_ids=ids, why=why)):
+                    and self.store.ahead_room(per_day, _db=db, why=why, part=part)):
                 self.store.start_ahead(db, sid, key, told=True)
                 LOG.info('draft ahead started why=%s', 'dashboard' if opened else 'ranked')
                 # Look again as soon as that draft is ready, with the latest order.

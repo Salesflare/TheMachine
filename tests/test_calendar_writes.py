@@ -20,7 +20,8 @@ import machine.sources.calendar as machine_sources_calendar
 import machine.sources.connectors as machine_sources_connectors
 import next_actions
 from machine.people import places
-from machine.sources import google_api
+from machine.sources import google_api, other_calendars
+from machine.sources.calendar import calendar_write_ids
 from machine.sources import reading as sources
 import timeutil
 import urllib
@@ -90,6 +91,23 @@ class WhichCalendars(unittest.TestCase):
         for account in ({**OWN, 'shared': {'fleet_name': 'Team'}}, {**OWN, 'service': 'outlook_calendar'}, {**OWN, 'transport': 'imap'},
                         {**KID, 'writable': 'yes'}, PARTNER):
             self.assertFalse(cw.writable(account), account)
+
+    def test_its_card_offers_changes_only_on_a_sign_in_that_may_write(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = object.__new__(machine_main.App)
+            app.config, app.store = {'accounts': [dict(OWN)]}, machine_main.Store(Path(folder) / 'events.sqlite')
+            def card(answer, **fields):
+                app.config['accounts'][0].update(fields)
+                cw.GRANTS.clear();self.addCleanup(cw.GRANTS.clear)
+                cw.may_write(app.config, None, app.config['accounts'][0], lambda *x: {answer})  # the last check
+                return app.status_connectors()[0]
+            can = card('https://www.googleapis.com/auth/calendar')
+            self.assertEqual((can['ability_switches'], can['acts']), (['signals', 'actions'], 'calendar'))
+            self.assertEqual(can['ability_labels']['actions'], 'Add and change events you approve')
+            reads = card(cw.READ_SCOPE)
+            self.assertEqual((reads['abilities'], reads['ability_switches'], reads['ability_labels']), (['signals'], [], {'signals': 'Read events'}))
+            self.assertNotIn('acts', reads)
+            self.assertEqual(card(cw.READ_SCOPE, signals=False)['ability_switches'], ['signals'])  # it can be turned on again
 
     def test_offered_only_on_a_sign_in_that_may_write(self):
         cw.GRANTS.clear();self.addCleanup(cw.GRANTS.clear)
@@ -221,6 +239,16 @@ class WhichCalendars(unittest.TestCase):
             cw.validate({**NEW, 'calendar': 'partner-cal'}, CONFIG)
         with self.assertRaisesRegex(ValueError, 'can’t be changed'):
             cw.validate({**NEW, 'calendar': 'nope'}, CONFIG)
+        # A run is told "id (name)" and may give the second: the same connected calendar, with nothing asked of Google
+        config = {'accounts': [{**OWN, 'email': 'robin@example.com'}, KID, PARTNER], 'gog': '/bin/false', 'credentials': {}}
+        read = lambda *a, **k: self.fail('Google was asked')
+        for words, there in (('Robin@example.com', 'cal'), ('kid.example@example.net', 'kid-cal'), ('Kid’s calendar', 'kid-cal')):
+            action = {**NEW, 'calendar': words}
+            self.assertEqual(cw.validate(action, config, other_calendars.for_writes(config, action, read=read))['account_id'], there)
+        with self.assertRaisesRegex(ValueError, 'marked writable'):  # still never one that may not be changed
+            cw.validate({**NEW, 'calendar': 'Partner’s calendar'}, config)
+        twice = {**config, 'accounts': [*config['accounts'], {**KID, 'id': 'kid-2'}]}
+        self.assertEqual(cw.by_name(twice, 'Kid’s calendar'), 'Kid’s calendar')  # two of that name: never a guess
 
 
 class Validate(unittest.TestCase):
@@ -262,6 +290,8 @@ class Validate(unittest.TestCase):
         self.assertEqual(set(cw.body(moved)), {'start', 'end'})
         self.assertIn('Was: Swimming, Wed, Oct 28, 2026, 10:00 to 11:00', cw.preview(moved))
         gone = cw.validate({'kind': 'calendar', 'op': 'delete', 'event': 7}, CONFIG, events)
+        self.assertEqual(cw.validate({'kind': 'calendar', 'op': 'delete', 'event': '7'}, CONFIG, events), gone)  # the number as text
+        self.assertEqual(calendar_write_ids({'kind': 'calendar', 'op': 'delete', 'event': '7'}), [7])
         self.assertEqual((gone['title'], cw.label(gone)), ('Swimming', 'Delete event'))
         with self.assertRaisesRegex(ValueError, 'only names the event'):
             cw.validate({'kind': 'calendar', 'op': 'delete', 'event': 7, 'title': 'x'}, CONFIG, events)

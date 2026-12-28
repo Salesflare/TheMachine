@@ -2,7 +2,8 @@
 rests on. Only from what the Machine already has: mail from the service (mail_senders.mails_from, as the setup hints count it),
 meetings on the calendar with its video link (video_links.VIDEO_LINKS), links to it in mail and chat, and a setup started on
 the dashboard that didn't finish. No signal, no suggestion: nothing is offered for its own sake, and never a source that
-is connected already. Counts only, read on this Machine; nothing leaves it."""
+is connected already. Counts only, read on this Machine; nothing leaves it. After those, what teammates use, as the cloud
+counts it (machine/fleet/team_connections.py, behind a switch)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -34,13 +35,14 @@ LINK_RE = {name: re.compile('|'.join(r'https?://(?:[a-z0-9-]+\.)*' + re.escape(h
 MESSAGE_KINDS = ('gmail.message', 'ms_graph.message', 'outlook.message', 'slack.message', 'teams.message')
 
 
-def suggestions(db, sources, unfinished=(), now=None, accounts=None, *, visible=None):
+def suggestions(db, sources, unfinished=(), now=None, accounts=None, *, visible=None, team=None):
     """[{name, why, count}] for the + Add tiles in `sources` (onboarding.catalog's, as the dashboard shows them) that
     aren't connected and have a signal: why is 'unfinished' (a setup of it on the dashboard failed: `unfinished` holds
     those tile names), 'meetings' (that many calendar meetings use its video link), 'mail' (that many mails from it in
     DAYS days) or 'links' (that many messages link to it). The strongest signal per tile; a setup that didn't finish
     first, then the most signals. At most SHOWN; [] when nothing has a signal. accounts: only what these account ids
-    brought in (a connected AI's area, machine/app/offers.py)."""
+    brought in (a connected AI's area, machine/app/offers.py). team: {service: how many teammates have it}, 'team', for
+    the places the Machine's own signals leave."""
     open_ = {s['name']: s for s in sources if isinstance(s, dict) and not s.get('connected')}
     if not open_:
         return []
@@ -88,4 +90,9 @@ def suggestions(db, sources, unfinished=(), now=None, accounts=None, *, visible=
     out = [{'name': name, 'why': 'unfinished', 'count': 0} for name in dict.fromkeys(unfinished) if name in open_]
     ranked = sorted(found.items(), key=lambda item: (-item[1][1], open_[item[0]].get('label') or item[0]))
     out += [{'name': name, 'why': why, 'count': count} for name, (why, count) in ranked if name not in {o['name'] for o in out}]
+    taken, seen = {o['name'] for o in out}, set()
+    for s in sorted((s for s in open_.values() if (team or {}).get(s.get('service'))), key=lambda s: (-team[s['service']], s.get('label') or s['name'])):
+        if s['name'] not in taken and s['service'] not in seen:  # a service with two tiles: one of them
+            seen.add(s['service'])
+            out.append({'name': s['name'], 'why': 'team', 'count': min(team[s['service']], COUNT_UP_TO)})
     return out[:SHOWN]

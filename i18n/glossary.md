@@ -339,6 +339,11 @@ row is a button, a page or a setting: a sentence that names it uses that label, 
 | dashboard | dashboard | tableau de bord | Dashboard | panel | dashboard (la) | painel | 控制面板 | ダッシュボード | 대시보드 | панель управления |
 | newsletter | nieuwsbrief | newsletter | Newsletter | newsletter | newsletter | newsletter | 新闻邮件 | ニュースレター | 뉴스레터 | рассылка |
 | spam | spam | spam | Spam | spam | spam | spam | 垃圾邮件 | 迷惑メール | 스팸 | спам |
+| Help improve The Machine (the switch in Settings, Security) | Help The Machine verbeteren | Aider à améliorer The Machine | The Machine verbessern helfen | Ayudar a mejorar The Machine | Aiuta a migliorare The Machine | Ajudar a melhorar a The Machine | 帮助改进The Machine | The Machineの改善に協力 | The Machine 개선 돕기 | Помогать улучшать The Machine |
+| Help topics (what questions to Help are about, counted for the team) | Help-onderwerpen | sujets de l’aide | Hilfe-Themen | temas de la ayuda | argomenti dell’aiuto | assuntos da ajuda | 帮助主题 | ヘルプのトピック | 도움말 주제 | темы вопросов в «Помощи» |
+| general tips (the learnings that go to The Machine team, on the switch) | algemene tips | conseils généraux | allgemeine Tipps | consejos generales | consigli generali | dicas gerais | 通用建议 | 一般的なヒント | 일반적인 팁 | общие советы |
+| votes on tips (one Machine rates a tip of another) | stemmen op tips | votes sur les conseils | Stimmen zu Tipps | votos sobre consejos | voti sui consigli | votos em dicas | 对建议的投票 | ヒントへの投票 | 팁에 대한 투표 | голоса за советы |
+| as well as it can (it tries, it can miss some: never a certainty) | zo goed mogelijk | aussi bien que possible | so gut wie möglich | lo mejor posible | per quanto possibile | da melhor forma possível | 尽可能 | できる限り | 최대한 | насколько это возможно |
 
 ## Open questions for the maintainer
 

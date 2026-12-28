@@ -200,4 +200,20 @@
     <string name="listen_row_off_wrist">未佩戴</string>
     <string name="listen_row_bedtime">就寝时间</string>
     <string name="listen_row_mic_off">麦克风已关闭</string>
+    <string name="todo_open_phone">在手机上打开</string>
+    <string name="todo_chat">聊天</string>
+    <string name="todo_read_all">阅读全文</string>
+    <string name="todo_voice">说点什么</string>
+    <string name="todo_voice_stop">停止</string>
+    <string name="todo_no_reach">无法连接你的 Machine。</string>
+    <string name="todo_old_machine">Machine 和手机应用更新后，这里就能执行和聊天。</string>
+    <string name="todo_more_phone">更早的消息在手机上。</string>
+    <string name="action_not_needed">不需要</string>
+    <string name="draft_send">发送</string>
+    <string name="draft_to">收件人</string>
+    <string name="draft_file">附件</string>
+    <string name="draft_too_long">太长，不适合在这里阅读。</string>
+    <string name="draft_changed">内容已更改，请重新阅读。</string>
+    <string name="draft_unsure">不确定是否已发出，请在手机上查看。</string>
+    <string name="todo_more">更多</string>
 </resources>

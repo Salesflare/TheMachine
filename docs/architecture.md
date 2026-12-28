@@ -299,10 +299,17 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   up to 20 signals already saved, without waiting for the rest of the import or for hosted reviews to turn on.
   The worker claims the run in SQLite before starting it; live sync keeps writing and history still waits.
   The dashboard keeps the first look visible when the live view sees the end before the full status has the summary.
+  A first look that read the week and found nothing is followed once by the look back (`machine/store/look_back.py`): at most
+  40 mails of the past 30 days, chosen without a model (unanswered questions from people, bills and bookings with a day
+  still ahead), become signals for the next review. It waits for the mailbox's history, at most a day. On the first day,
+  until the first to-do and for at most 12 reviews, new mail waits 3 and 15 minutes (`first_day_waits`).
 
   What a check tells back goes to the model in at most two short calls more, and so does an answer entry in the
   wrong shape. A to-do still refused after them leaves its messages deferred for a later review (a save that failed
-  is held back without a deferral, as for an agent turn), and the batch's other messages finish without it. A Work
+  is held back without a deferral, as for an agent turn), and the batch's other messages finish without it. A wrong
+  extra costs itself, never the to-do: a teammate address that isn't one is left out at once, a wrong deadline, time,
+  link to another to-do or promise, or a title or text that is too long is told back once and then left out or
+  shortened (`machine/store/review_saves.py`, `without`). A Work
   Fleet sharing verdict that can't be applied is left out (that thread stays Only you until a review judges it); it
   never fails the run.
 
@@ -582,7 +589,8 @@ project (scope `project`, which wins). Off by default. What the owner sets ([hel
 - channels: connected ones that can send, the last conversation's channel first, switching on request;
 - asking first, or a standing approval;
 - **Only on work days**: on for Work and off for Personal unless set. The work days come from the owner's
-  [work hours](usage.md#work-hours). On a day off nothing is drafted and nothing goes out by itself; what comes due
+  [work hours](usage.md#work-hours). January 1 is a day off, and so is a public holiday on a Google holidays calendar the
+  owner follows (`App.follow_up_holidays`, read twice a day). On a day off nothing is drafted and nothing goes out by itself; what comes due
   moves to the next work day, at the start of the owner's hours;
 - the move to the board's Stalled or declined row after the last one.
 

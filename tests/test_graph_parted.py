@@ -101,6 +101,18 @@ class Parted(unittest.TestCase):
         self.assertEqual(self.roles(), {TWO: 'lawyer'})
         self.assertEqual(self.later(), 0)
 
+    def test_what_a_contact_list_found_by_their_name_goes_and_the_rest_comes_back(self):
+        self.fused()
+        self.role('lawyer', 'two30')
+        with self.store.connect() as db:
+            db.executemany('INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,?,?,1,?,?)',
+                           [(ONE, 'title', 'Buyer', 'leaddelta', self.at(5)), (ONE, 'location', 'Ghent', 'google', self.at(5))])
+        self.later()
+        with self.store.connect() as db:
+            self.assertEqual({r[0] for r in db.execute('SELECT source FROM person_facts')}, {'google'})
+            self.assertEqual(db.execute('SELECT count(*) FROM graph_parted').fetchone()[0], 0)
+        self.assertEqual(self.roles(), {TWO: 'lawyer'})
+
     def test_what_no_message_tells_goes_from_both_or_to_the_only_one_there_was(self):
         for at, left in ((5, {}), (50, {ONE: 'buyer'})):  # both were there by then; or only the first
             with self.subTest(at):

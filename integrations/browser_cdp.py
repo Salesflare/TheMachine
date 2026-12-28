@@ -7,6 +7,20 @@ the one tab a reader opens, with the Python standard library only: open, evaluat
 import base64, json, os, socket, struct, time, urllib.parse, urllib.request
 
 
+def owner_tz():
+    """The owner's time zone (the app's config, else ASSISTANT_TIMEZONE) for the times a reader prints; None, the computer's own,
+    when neither says. A hosted computer runs on UTC, and an assistant that runs a reader reads these times as the owner's."""
+    import timeutil
+    path = os.environ.get('ASSISTANT_CONFIG') or os.path.expanduser('~/.local/share/personal-assistant/config.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            name = json.load(f).get('timezone')
+    except (OSError, ValueError, AttributeError):
+        name = None
+    name = name or os.environ.get('ASSISTANT_TIMEZONE')
+    return timeutil.zone(name) if name and timeutil.zone_name(name) else None
+
+
 class CdpError(Exception):
     pass
 

@@ -25,8 +25,8 @@ async function fleetCostsGo({facct:to,fleet}){const me=fcOpen={to,fleet};
  const titles={fleet_costs:t('What it costs'),fleet_start:t('Start a Fleet'),fleet_leave:t('Leave this Fleet')};
  fcShell(titles[to],html`<p class="muted">${t('Loading…')}</p>`);
  // closed meanwhile, or offline: never away from the page
- try{await fcLoad()}catch{if(fcOpen!==me)return;$('#fc-dialog').close();return navigator.onLine?fcHopNow(to,fleet):toast(t('Can’t reach your account right now.'),true)}if(fcOpen===me)fcDraw()}
-function fcDraw(){if(!fcOpen)return;const {to,fleet}=fcOpen,x=fcData.fleets.find(f=>f.id===fleet);
+ try{await fcLoad()}catch{const d=$('#fc-dialog');if(fcOpen!==me||!d.open)return;d.close();return navigator.onLine?fcHopNow(to,fleet):toast(t('Can’t reach your account right now.'),true)}if(fcOpen===me)fcDraw()}
+function fcDraw(){if(!fcOpen||!$('#fc-dialog').open)return;const {to,fleet}=fcOpen,x=fcData.fleets.find(f=>f.id===fleet);
  if(to==='fleet_start'?!fcData.start:!x){$('#fc-dialog').close();return fcHopNow(to,fleet)}
  if(to==='fleet_start')return fcShell(t('Start a Fleet'),fcStart(fcData.start));
  if(to==='fleet_leave')return fcShell(t('Leave {}?',x.name),fcLeave(x));

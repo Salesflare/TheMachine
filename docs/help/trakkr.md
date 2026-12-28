@@ -26,13 +26,13 @@ If your plan leaves out competitors or cited sites, those stay out here too. On 
 
 ## Connect it
 
-1. In the dashboard: **Connections**, **Analytics**, Trakkr. On your own computer, `assistant connect trakkr` works too.
+1. In the dashboard: **Connections**, **Analytics**, Trakkr. With an API key, `assistant connect trakkr` works too.
 2. Keep **Work** (or pick **Personal**) and press **Sign in with Trakkr**.
-3. Press **Open Trakkr** and allow access there. This goes on by itself. If your browser shows a page that doesn't open, copy its address and paste it here.
+3. Press **Open Trakkr** and allow access there. This goes on by itself.
 
 To use a key: press **Use an API key instead**. Create one in Trakkr under **Exports**, **API keys**, paste it and press **Connect**.
 
-It reads your brands right away and names the connection after them. If Trakkr ends the sign-in or refuses the key, Trakkr in **Connections** asks you to connect again. Another Trakkr workspace is a connection of its own: add it with **+ Add**.
+It reads your brands right away and names the connection after them. If Trakkr ends the sign-in or refuses the key, Trakkr in **Connections** asks you to connect again. Another Trakkr workspace is a connection of its own: pick Trakkr again under **Add another**.
 
 Already connected with a key? Sign in the same way. The connection keeps its history, and nothing comes in twice.
 

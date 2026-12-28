@@ -64,7 +64,7 @@ from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
 from machine import feature_flags, model_reply
-from machine.app import plan_look, plan_todos, review_loop
+from machine.app import plan_look, plan_todos, review_loop, review_status
 from machine.app.settled import without_settled
 from machine.faults import fault_frames
 from machine.store import review_saves
@@ -153,9 +153,10 @@ def batch_fits(parts, offered=(), owner=''):
 
 
 def part_sizes(views, status, claim, context):
-    """How many characters each part of a claim's prompt has, for the log: which one grew shows without reading any of it."""
+    """How many characters each part of a claim's prompt has, for the log: which one grew shows without reading any of it.
+    After them how many done to-dos its status dropped and open ones it shortened to fit, when it did."""
     sizes = {'instructions': len(instructions(context['handled_next'], context['plans'])), **{k: len(v) for k, v in context.items() if isinstance(v, str)},
-             'status': len(encoded(status)), **{k: len(encoded(claim[k])) for k in CLAIM_PARTS if claim.get(k)}, 'messages': len(encoded(views))}
+             'status': len(encoded(status)), **{k: len(encoded(claim[k])) for k in CLAIM_PARTS if claim.get(k)}, 'messages': len(encoded(views)), **review_status.left(status)}
     return ' '.join(f'{k}={n}' for k, n in sizes.items() if n)
 
 
@@ -221,6 +222,11 @@ def message_ids(item):
     if not isinstance(item, dict):
         return set()
     return set(ids_in(item.get('event_ids'))) | ({int(item['event_id'])} if str(item.get('event_id') or '').isdigit() else set())
+
+
+def unspoken(answer, batch):
+    """The messages of the batch the answer says nothing about."""
+    return batch - set().union(*(message_ids(item) for value in answer.values() if isinstance(value, list) for item in value))
 
 
 def explained(answer):
@@ -519,7 +525,7 @@ class BatchReviewApp:
         context = dict(handled_next=self.handled_next_on(), plans=self.__dict__.get('_batch_plans') or (), preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md(),
-                       unread=() if first_look or not views else self.batch_unread_facts())
+                       unread=() if first_look or not views else self.batch_unread_facts(), look_back=self.look_back_ids())
         room = message_room(accounts, status, claim, context)
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages
@@ -724,6 +730,8 @@ class BatchReviewApp:
                 with self.store.connect() as db:
                     failed = review_saves.failed_since(db, args['event_ids'], since)
                 refused.update(set(args['event_ids']) - failed)
+                if not batch & set(args['event_ids']):  # it names no message of this batch: it can be about any the answer is silent on
+                    refused.update(unspoken(answer, batch))
                 saved_ids.update(failed)  # settled: the store holds them back
             else:
                 saved_ids.update(args['event_ids'])

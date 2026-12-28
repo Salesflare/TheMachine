@@ -51,7 +51,7 @@ def show_person_edit(db, node_id, changed):
                     org_at=said['said_at'] if org else None)
     db.execute('UPDATE graph_nodes SET info=? WHERE id=?', (json.dumps(info), row['id']))
     if 'name' in changed:
-        named = db.execute('SELECT name FROM graph_names WHERE node_id=?', (row['id'],)).fetchone()
+        named = db.execute("SELECT name FROM graph_names WHERE node_id=? AND name!=''", (row['id'],)).fetchone()
         if named:  # an empty name gives back the one from their messages: the next build reads it
             db.execute('UPDATE graph_nodes SET name=? WHERE id=?', (named['name'][:200], row['id']))
 
@@ -88,7 +88,7 @@ def show_name(db, node_id):
     if node_id.startswith('project:'):
         named = db.execute('SELECT name FROM projects WHERE id=?', (node_id.split(':', 1)[1],)).fetchone()
     else:
-        named = db.execute('SELECT name FROM graph_names WHERE node_id=?', (node_id,)).fetchone()
+        named = db.execute("SELECT name FROM graph_names WHERE node_id=? AND name!=''", (node_id,)).fetchone()
     if named:
         db.execute('UPDATE graph_nodes SET name=? WHERE id=?', (named[0][:200], node_id))
 

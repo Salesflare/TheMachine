@@ -575,6 +575,20 @@ def finish(db, event_id):
     db.execute('DELETE FROM meeting_writes WHERE event_id=?', (int(event_id),))
 
 
+def missed(db, event_id, size, at, tries=1):
+    """Writing notes from this recording without a meeting (its transcript's event, `size` characters) failed. Kept over a
+    restart; a conversation that goes on since starts over."""
+    count = misses(db, event_id, size) + tries
+    db.execute("INSERT INTO meeting_writes(event_id,status,done,total,started_at,updated_at) VALUES(?,'left',?,?,?,?) ON CONFLICT(event_id) DO UPDATE SET "
+               "done=excluded.done,total=excluded.total,updated_at=excluded.updated_at", (int(event_id), count, size, at, at))
+
+
+def misses(db, event_id, size):
+    db.execute(TABLE)
+    row = db.execute("SELECT done FROM meeting_writes WHERE event_id=? AND status='left' AND total=?", (int(event_id), size)).fetchone()
+    return row['done'] if row else 0
+
+
 def next_job(db, now_s):
     """(event_id, seconds to wait) for the next job: one queued, else the waiting one due first; None when none is left."""
     db.execute(TABLE)

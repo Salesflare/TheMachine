@@ -21,7 +21,7 @@ const ask=()=>({id:'tl_1',created_at:'2026-10-23T09:00:00+00:00',error:null,item
 const VOTES=[{id:'c1',text:'Drafts for people who don’t know the context yet should introduce it first.',example:'',vote:'useful',reason:'Works for short chat replies too.',use_case:null},
  {id:'c2',text:'Snoozed newsletters should not come back as to-dos.',example:'',vote:'not_relevant',reason:'',use_case:null}];
 let view,posts;
-const reset=()=>{view={offer:true,vote:true,network:true,ask:ask(),last_shared:null};posts=[]};
+const reset=()=>{view={offer:true,vote:true,network:true,ask:ask(),last_shared:null,improve:{on:true,off:[],ask:[],more:false}};posts=[]};
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  const asset={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'}[url.pathname];
@@ -32,9 +32,8 @@ const server=createServer(async(req,res)=>{
  if(url.pathname==='/api/action'){let body='';for await(const c of req)body+=c;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
   if(action==='learnings_share'){view={...view,ask:null,last_shared:{at:'2026-10-23T10:00:00+00:00',count:args.items.length}};res.end(JSON.stringify({status:'sent',count:args.items.length,team_learnings:view}));return}
   if(action==='learnings_later'){view={...view,ask:null};res.end(JSON.stringify({status:'later',team_learnings:view}));return}
-  if(action==='learnings_never'){view={...view,ask:null,offer:false};res.end(JSON.stringify({offer:false,team_learnings:view}));return}
-  if(action==='set_learnings_offer'){view={...view,offer:args.on};res.end(JSON.stringify({team_learnings:view}));return}
-  if(action==='set_learnings_vote'){view={...view,vote_mode:args.mode,vote:args.mode!=='off',votes_waiting:args.mode==='ask'?VOTES:[]};res.end(JSON.stringify({team_learnings:view}));return}
+  if(action==='learnings_never'){view={...view,ask:null,offer:false,improve:{on:true,off:['learnings'],ask:[],more:true}};res.end(JSON.stringify({offer:false,team_learnings:view}));return}
+  if(action==='set_help_improve'){view={...view,offer:true,vote_mode:'ask',votes_waiting:VOTES,improve:{on:true,off:[],ask:['vote'],more:true}};res.end(JSON.stringify({team_learnings:view}));return}
   if(action==='learnings_votes_decide'){view={...view,votes_waiting:view.votes_waiting.filter(v=>!args.ids.includes(v.id))};res.end(JSON.stringify({team_learnings:view}));return}}
  res.statusCode=404;res.end('{}');
 });
@@ -94,23 +93,17 @@ try{
    await box.locator('[data-share="never"]').click();
    await page.locator('#toast',{hasText:'I won’t ask again. Turn it back on in Settings.'}).waitFor({state:'attached'});
    assert.deepEqual(posts.map(p=>p.action),['learnings_never']);
-   // Settings in the toast links to the switch: Security, scrolled to it and lit for a moment. It shows off;
-   // turning it back on asks again another week
+   // Settings in the toast links to the switch: Security, scrolled to it and lit for a moment. It says
+   // learnings aren't sent; Turn all on sends them again
    await page.locator('#toast a[data-settings-at="settings-share"]').click();
-   const sw=page.locator('#share-offer');await sw.waitFor();
-   await page.waitForFunction(()=>document.querySelector('#settings-tabs [aria-selected="true"]')?.dataset.settingsTab==='security'&&document.querySelector('#share-offer').closest('.flash'));
+   const sw=page.locator('#improve-switch');await sw.waitFor();
+   await page.waitForFunction(()=>document.querySelector('#settings-tabs [aria-selected="true"]')?.dataset.settingsTab==='security'&&document.querySelector('#improve-switch').closest('.flash'));
    // it scrolls there smoothly: the switch comes into view
-   await page.waitForFunction(()=>{const r=document.querySelector('#share-offer').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight},null,{timeout:10000});
-   assert.equal(await sw.getAttribute('aria-checked'),'false');
-   await sw.click();await page.locator('#share-offer[aria-checked="true"]').waitFor();
-   assert.deepEqual(posts.at(-1),{action:'set_learnings_offer',args:{on:true}});
-   // Voting on other Machines' tips: On (the default), Ask first or Off
-   const vote=page.locator('#share-vote');assert.equal(await vote.getAttribute('role'),'radiogroup');
-   assert.equal(await vote.locator('input:checked').inputValue(),'on');
-   assert.equal(await page.locator('#share-vote-note').isVisible(),false);
-   await vote.locator('label',{hasText:'Ask first'}).click();await page.locator('#share-vote-note',{hasText:'Each vote waits for you under Learning, Shared.'}).waitFor();
-   assert.deepEqual(posts.at(-1),{action:'set_learnings_vote',args:{mode:'ask'}});
-   await shot(page.locator('#settings-share'),`settings-${width}-${scheme}`);
+   await page.waitForFunction(()=>{const r=document.querySelector('#improve-switch').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight},null,{timeout:10000});
+   assert.equal(await page.locator('#improve-note').textContent(),'Not sent, as you chose: tips. Turn all on');
+   await page.locator('#improve-all').click();
+   await page.locator('#improve-note',{hasText:'Asks you first: votes.'}).waitFor();
+   assert.deepEqual(posts.at(-1),{action:'set_help_improve',args:{on:true,all:true}});
    // Learning, Shared: one quiet box for all the waiting votes, Review shows each as it would go; nothing goes without Send
    await navClick(page.locator('[data-tab="feedback"]').first());
    const votes=page.locator('#share-votes'),vcard=votes.locator('.share-ask');
@@ -130,12 +123,6 @@ try{
    await page.locator('#toast',{hasText:'Sending 1 vote.'}).waitFor({state:'attached'});
    assert.deepEqual(posts.at(-1),{action:'learnings_votes_decide',args:{ids:['c1'],send:true}});
    await vcard.waitFor({state:'detached'});
-   // Off from Settings
-   await navClick(page.locator('#open-settings'));await page.locator('#settings-tabs [data-settings-tab="security"]').click();
-   // the radio checks at once, its request reaches the server after: wait for that answer before reading what was posted
-   const offSaved=page.waitForResponse(r=>r.url().endsWith('/api/action')&&r.request().postDataJSON()?.action==='set_learnings_vote');
-   await vote.locator('label',{hasText:'Off'}).click();await page.locator('#share-vote input[value="off"]:checked').waitFor();await offSaved;
-   assert.deepEqual(posts.at(-1),{action:'set_learnings_vote',args:{mode:'off'}});
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal scroll at '+width);
   }else{
    await box.locator('.share-panel [data-share="later"]').click();

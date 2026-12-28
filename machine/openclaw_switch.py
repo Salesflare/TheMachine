@@ -453,7 +453,11 @@ def kept(path):
     was cut off is finished by the next one, and `back` starts the very unit `off` stopped, the way it started before."""
     try:
         found = json.loads(record(path).read_text(encoding='utf-8'))
-        return found if isinstance(found, dict) and found.get('unit') else {}
+        if not (isinstance(found, dict) and found.get('unit')):
+            return {}
+        if str(found['unit']).endswith('.service') if service.manager() == 'launchd' else str(found['unit']).startswith('ai.openclaw.'):
+            found['unit'] = openclaw_gateway.unit()  # it came along from Linux to a Mac, or back: the one here
+        return found
     except (OSError, ValueError):
         return {}
 

@@ -22,6 +22,7 @@ the quoted text is data. Everything stays in the Fleet it came from: answered th
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
 import logging
 import re
@@ -35,8 +36,9 @@ from machine.briefings import prep as meeting_prep
 import i18n
 from i18n import t
 import next_actions
-from machine import todo_states
+from machine import todo_areas, todo_states
 from machine.owner_error import OwnerError
+from machine.shared_graph import only_owner
 from machine.search import languages
 from machine.store import message_view
 import timeutil
@@ -51,6 +53,7 @@ CREATE TABLE IF NOT EXISTS fleet_splits(id TEXT PRIMARY KEY,fleet TEXT NOT NULL,
 CREATE INDEX IF NOT EXISTS fleet_splits_meeting ON fleet_splits(fleet,meeting);
 '''
 KINDS = ('intro', 'handoff')
+CLAIMS_READ = 300  # the owner's claims whose emails are read again each round (claims_back), newest first: as many as claims_round judges
 INTRO_ASK = '{}, a colleague of mine, would like to get in touch with you. Would you be open to an introduction? If so, I’ll put you two in touch by email.'
 INTRO_NO = 'No problem at all if not, just let me know.'
 RETIRED = ('followup',)  # sent or taken before: their rows still read (logs, a teammate's late answer), never a new one
@@ -101,6 +104,12 @@ def retire_splits(db):
     Network lets it lapse there too) and no to-do is made from it; the regular review already made the meeting's."""
     db.execute("UPDATE fleet_splits SET status='dismissed',updated_at=? WHERE direction='out' AND status='proposed'", (fleet.now(),))
     db.execute("UPDATE fleet_in SET status='expired' WHERE kind IN (%s) AND status='waiting'" % ','.join('?' * len(RETIRED)), RETIRED)
+
+
+def card_merged(db, card_id, into):
+    """A to-do joined another one: a teammate's handoff that made it follows it there. Nothing on a Machine without a Fleet."""
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fleet_requests'").fetchone():
+        db.execute('UPDATE fleet_requests SET card_id=? WHERE card_id=?', (into, card_id))
 
 
 def _day(value):
@@ -711,16 +720,39 @@ class Requests:
         return next((a for a in acts if a.get('kind') == 'handoff'), None) or \
             next((a for a in acts if a.get('delegate') and self.teammate(a)), None)
 
-    def claim_dropped(self, db, card_id):
-        db.execute('DELETE FROM fleet_claims WHERE suggestion_id=?', (card_id,))
+    def claim_over(self, db, claim, kept):
+        """Whether a claim of the owner's may no longer stand (claims_back), judged as claims_round makes one. What isn't here
+        to judge by (a disconnected account, an email that is gone) isn't known to be private: it ends by its own time.
+        kept: only_owner.check, or None to go by the to-do alone."""
+        accounts = self.config.get('accounts', [])
+        known = {a.get('id') for a in accounts}
+        if claim['area'] == todo_areas.PERSONAL or (known & set(json.loads(claim['account_ids'] or '[]'))
+                                                    and todo_areas.current(claim['account_ids'], accounts, claim['area']) == todo_areas.PERSONAL):
+            return True
+        fleet = self.ref(claim['fleet'] or 'work')
+        if not kept or fleet not in self.work_fleets():
+            return False
+        if only_owner.cards(db, [claim['suggestion_id']], kept):
+            return True
+        secret, allowed = self.fleets()[fleet]['secret'], set(self.fleet_accounts(fleet))
+        copies = []
+        for e in db.execute("SELECT account_id,metadata FROM events WHERE +kind='gmail.message' AND id IN (SELECT value FROM json_each(?))",
+                            (claim['event_ids'] or '[]',)):
+            message_id = str(json.loads(e['metadata'] or '{}').get('message-id') or '').strip().strip('<>').lower()
+            if e['account_id'] in known and message_id and hashlib.sha256((secret + '\n' + message_id).encode()).hexdigest() == claim['key']:
+                copies.append(e)
+        return bool(copies) and not any(e['account_id'] in allowed for e in copies)
 
     def claims_back(self):
-        """A to-do that became Personal since the owner took it on: its claim is withdrawn, so teammates no longer see the
-        owner on that email. Not while another to-do of theirs, still Work, is on the same one."""
+        """A claim that would no longer be made is withdrawn, so teammates no longer see the owner on that email: its to-do
+        became Personal, by itself or with its whole account, or the email stays with the owner since (Only you, someone
+        kept private). Not while another to-do of theirs that still may is on the same one."""
         with self.connect() as db:
-            rows = db.execute("SELECT c.suggestion_id,c.key,c.fleet,EXISTS(SELECT 1 FROM fleet_claims o JOIN suggestions w ON w.id=o.suggestion_id "
-                              "WHERE o.key=c.key AND o.mine=1 AND coalesce(w.area,'')<>'personal') other "
-                              "FROM fleet_claims c JOIN suggestions s ON s.id=c.suggestion_id WHERE c.mine=1 AND s.area='personal'").fetchall()
+            mine = db.execute('SELECT c.suggestion_id,c.key,c.fleet,s.area,s.account_ids,s.event_ids FROM fleet_claims c JOIN suggestions s ON s.id=c.suggestion_id '
+                              'WHERE c.mine=1 ORDER BY s.created_at DESC').fetchall()
+            kept = only_owner.check(db, own_life=True)
+            over = {r['suggestion_id']: self.claim_over(db, r, kept if n < CLAIMS_READ else None) for n, r in enumerate(mine)}
+        rows = [{**dict(r), 'other': any(o['key'] == r['key'] and not over[o['suggestion_id']] for o in mine)} for r in mine if over[r['suggestion_id']]]
         here = self.work_fleets() if rows else ()
         for row in rows:
             fleet = self.ref(row['fleet'] or 'work')
@@ -971,16 +1003,19 @@ class Requests:
     def same_card(self, fleet_ref, question):
         """An open card of the owner's on what a teammate hands them: the same email (by its Fleet key), else the one open
         card on email from the same contact, else of those the one that shares the most words with their title and summary
-        (at least three). Plain code, never a model: their text is data. None when nothing fits."""
+        (at least three). Never a Personal one. Plain code, never a model: their text is data. None when nothing fits."""
+        from machine.store.facts import suggestion_scope  # noqa: PLC0415 - the store reads the Fleet's tables
         keys, contact = set(question.get('messages') or []), question.get('contact')
         secret = (self.fleets().get(fleet_ref) or {}).get('secret')
         if not (keys and secret) and not contact:
             return None
         with self.connect() as db:
-            cards = db.execute(f"SELECT id,title,body,event_ids FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} "
+            cards = db.execute(f"SELECT id,title,body,event_ids,account_ids,area FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} "
                                'ORDER BY created_at DESC LIMIT 300').fetchall()
             near = []
             for card in cards:
+                if suggestion_scope(card['account_ids'], self.config.get('accounts') or [], card['area']) != 'work':
+                    continue
                 ids = json.loads(card['event_ids'] or '[]')
                 rows = db.execute("SELECT metadata FROM events WHERE kind='gmail.message' AND id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)).fetchall()
                 for r in rows:
@@ -1234,7 +1269,8 @@ class Requests:
     # -- keeping the asker up to date
     def requests_round(self):
         """Stages the owner reached on accepted requests, told to the teammate who asked: an intro email sent (or its
-        card dismissed), a handoff done. And handoffs declined lately whose card hasn't come back yet (handoff_back)."""
+        card dismissed), a handoff done, or marked Not needed after they took it on, so it goes back to the teammate. And
+        handoffs declined lately whose card hasn't come back yet (handoff_back)."""
         since = (timeutil.clock() - dt.timedelta(days=BACK_DAYS)).isoformat(timespec='seconds')
         with self.connect() as db:
             back = db.execute("SELECT o.* FROM fleet_out o JOIN suggestions s ON s.id=substr(o.context,9) WHERE o.kind='handoff' "
@@ -1245,12 +1281,14 @@ class Requests:
             if row['status'] != 'answered' or (json.loads(row['answer'] or 'null') or {}).get('stage') == 'declined':
                 self.handoff_back(row)
         with self.connect() as db:
-            rows = db.execute("SELECT r.*,s.status AS card_status,(SELECT COUNT(*) FROM action_jobs j WHERE j.suggestion_id=r.card_id AND j.status='sent') AS sent "
-                              "FROM fleet_requests r JOIN suggestions s ON s.id=r.card_id WHERE r.stage IN ('accepted','adjusted','on_it') AND r.kind IN ('intro','handoff','todo')").fetchall()
+            # given_back: their own Not needed, once Undo is over. Never a merge into another to-do of theirs.
+            rows = db.execute("SELECT r.*,s.status AS card_status,(s.status='rejected' AND (s.undo_until IS NULL OR s.undo_until<=?) AND "
+                              "(SELECT d.choice='reject' AND d.source!='fleet' FROM decisions d WHERE d.suggestion_id=s.id ORDER BY d.rowid DESC LIMIT 1)) AS given_back,(SELECT COUNT(*) FROM action_jobs j WHERE j.suggestion_id=r.card_id AND j.status='sent') AS sent "
+                              "FROM fleet_requests r JOIN suggestions s ON s.id=r.card_id WHERE r.stage IN ('accepted','adjusted','on_it') AND r.kind IN ('intro','handoff','todo')", (fleet.now(),)).fetchall()
         for row in rows:
             stage = ('sent' if row['sent'] else 'declined' if row['card_status'] == 'rejected' else None) if row['kind'] == 'intro' else \
                     ('done' if row['card_status'] == 'completed' else
-                     'declined' if row['card_status'] == 'rejected' and row['stage'] == 'on_it' else None)  # marked for them, then dismissed
+                     'declined' if row['given_back'] and (row['kind'] == 'handoff' or row['stage'] == 'on_it') else None)
             if not stage:
                 continue
             try:

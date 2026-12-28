@@ -17,6 +17,7 @@ from seams import patch_everywhere  # noqa: E402
 import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
+from machine.sources.calendar import expiry_moment
 from machine.store import action_outcomes
 import zoneinfo
 
@@ -162,13 +163,39 @@ class Store(unittest.TestCase):
             self.store.expire_passed()
         self.assertTrue(machine_cards.expired_text(self.card(sid)).endswith('at 13:30.'))
 
+    def test_a_meeting_moved_to_a_later_day_keeps_its_to_do_until_then(self):
+        sid = self.suggest(event_ids=[1, 2], expires_at='2026-10-28T13:30:00+01:00', expires_what='the meeting with Kevin')['id']
+        moved = {'start': {'dateTime': '2026-10-30T10:00:00+01:00'}, 'end': {'dateTime': '2026-10-30T11:00:00+01:00'},
+                 'timezone': 'Europe/Brussels', 'status': 'confirmed'}
+        event = {'account_id': 'c', 'source_id': 'ev1', 'kind': 'calendar.event', 'occurred_at': '2026-10-30T09:00:00+00:00',
+                 'title': 'Angular migration', 'body': 'Office', 'deleted': False, 'metadata': moved}
+        self.store.commit_page('c', {}, [event])
+        with at('2026-10-28T12:31:00+00:00'):
+            self.assertEqual(self.store.expire_passed(), [])
+        self.assertEqual((self.card(sid)['status'], self.card(sid)['expires_at']), ('pending', '2026-10-30T09:00:00+00:00'))
+        with at('2026-10-30T09:01:00+00:00'):
+            self.assertEqual(self.store.expire_passed(), [sid])
+        # Canceled instead: it still closes at the moment it had
+        other = self.suggest(dedupe_key='kevin-2', separate=True, event_ids=[2], expires_at='2026-10-30T10:00:00+01:00', expires_what='the meeting')['id']
+        self.store.commit_page('c', {}, [{**event, 'occurred_at': '2026-11-02T09:00:00+00:00', 'metadata': {**moved, 'status': 'cancelled', 'start': {'dateTime': '2026-11-02T10:00:00+01:00'}}}])
+        with at('2026-10-30T09:01:00+00:00'):
+            self.assertEqual(self.store.expire_passed(), [other])
+
     def test_a_moment_without_what_it_is_or_already_past_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'expires_what'):
             self.suggest(expires_at='2026-10-28T13:30:00+01:00')
         with self.assertRaisesRegex(ValueError, 'passed already'):
             self.suggest(expires_at='2026-10-27T13:30:00+01:00', expires_what='the meeting')
         with self.assertRaisesRegex(ValueError, 'ISO time'):
+            expiry_moment('Wednesday', 'the meeting')
+
+    def test_told_back_once_a_wrong_moment_costs_itself_never_the_to_do(self):
+        with self.assertRaisesRegex(ValueError, 'ISO time'):
             self.suggest(expires_at='Wednesday', expires_what='the meeting')
+        saved = self.suggest(expires_at='Wednesday', expires_what='the meeting')
+        self.assertIn('expires_at', saved['left_out'])
+        card = self.card(saved['id'])
+        self.assertEqual((card['status'], card['expires_at'], card['expires_what']), ('pending', None, None))
 
     def test_a_send_on_its_way_settles_before_the_moment_closes_it(self):
         sid = self.suggest(expires_at='2026-10-28T13:30:00+01:00', expires_what='the meeting')['id']

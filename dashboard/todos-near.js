@@ -8,7 +8,7 @@ const nearSays=x=>({return:t('Can be returned until {}',nearDay(x.day)),warranty
  inspection:t('Check again by {}',nearDay(x.day)),notice:t('Cancel by {}',nearDay(x.day))}[x.kind]);
 function nearLines(){const today=localDay(new Date()),all=state.near.filter(x=>x.day>=today&&(scopeFilter==='all'||(x.side!=='work')===(scopeFilter==='personal')));if(!all.length)return '';
  if(nearTold!==today&&!document.hidden){nearTold=today;setTimeout(()=>sharePost('admin_page',{op:'shown'}).catch(()=>{nearTold=''}),1500)}
- return html`<div class="trip-lines">${all.map(x=>html`<div class="trip-line">${raw(NEAR_ICON)}<a href="#admin" data-near="${x.id}" data-near-in="${x.section}"><b translate="no">${x.name}</b><span>${nearSays(x)}</span></a><button type="button" class="setup-x" data-near-x="${x.id}" data-near-kind="${x.kind}" aria-label="${t('Close')}" title="${t('Close')}">${raw(SETUP_X)}</button></div>`)}</div>`}
+ return html`<div class="trip-lines">${all.map(x=>lineOf(x,NEAR_ICON,'#admin',x.name,[nearSays(x)],html` data-near="${x.id}" data-near-in="${x.section}"`,html`data-near-x="${x.id}" data-near-kind="${x.kind}"`))}</div>`}
 document.addEventListener('click',async e=>{const a=e.target.closest('[data-near]');if(a){self.puWant={id:a.dataset.near,section:a.dataset.nearIn};return}
  const b=e.target.closest('[data-near-x]');if(!b)return;const had=state.near;state.near=had.filter(x=>x.id!==b.dataset.nearX);render();
  try{await sharePost('admin_page',{op:'close',id:b.dataset.nearX,kind:b.dataset.nearKind})}catch(err){errCaught(err);state.near=had;toast(err.message,true);render()}});

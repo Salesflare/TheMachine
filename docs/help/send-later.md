@@ -33,7 +33,7 @@ An automatic reply, like an out of office, doesn't stop it. Neither does a messa
 
 Right before it sends, your Machine reads the conversation again. If it can't, the to-do says "Couldn’t check for a new message yet." and it tries again for an hour. Then it asks you instead of sending.
 
-On WhatsApp it checks the messages your own linked WhatsApp has received so far.
+On WhatsApp it checks the messages your own linked WhatsApp has received so far. A mailbox with **Read mail** off isn't checked: what you schedule from it goes at its time.
 
 ## If The Machine is off
 

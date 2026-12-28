@@ -351,6 +351,15 @@ class Admin(unittest.TestCase):
         self.read(1)
         self.assertIn('Attached file:\nTotal due 41.00 EUR', self.asked[0])
 
+    def test_mails_that_wait_for_their_file_hold_nothing_up(self):
+        for n in range(40):  # newer than the others, and more than are taken in one go
+            self.mail(f'Invoice 70{n:02d}', f'See the file. Invoice 70{n:02d}', on='2026-06-10', attachments=[{'name': 'invoice.pdf', 'size': n + 9, 'mime': 'application/pdf'}])
+        for n in range(3):
+            self.mail(f'Order 60{n:02d}', f'Order 60{n:02d} total €2{n}.00', on='2026-06-01')
+        self.read(1)
+        self.assertEqual([f'Order 60{n:02d}' in ' '.join(self.asked) for n in range(3)], [True] * 3)
+        self.assertNotIn('Invoice 70', ' '.join(self.asked))
+
     # --- what belongs together ---------------------------------------------------------------------------------------
 
     def buy(self, number, total, on, role='order', words='', **more):

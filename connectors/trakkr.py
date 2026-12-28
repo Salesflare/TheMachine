@@ -73,6 +73,8 @@ SETUP = {
                'trakkr_network': ('Trakkr didn’t answer', 'try again in a minute'),
                'trakkr_signin_expired': ('Trakkr asks you to sign in again', 'connect again'),
                'trakkr_signin_failed': ('Trakkr didn’t sign this Machine in', 'try again, or use an API key instead'),
+               'trakkr_signin_no_return': ('Trakkr’s sign-in can’t come back to this address',
+                                           'open your dashboard on the computer your Machine runs on and connect there, or use an API key instead'),
                'trakkr_signin_not_saved': ('This Machine couldn’t save the sign-in', 'try again in a minute'),
                'trakkr_other_workspace': ('That’s another Trakkr workspace', 'add it as its own connection'),
                'trakkr_format_changed': ('Trakkr changed how it answers', 'try again after the next update of The Machine')},
@@ -296,9 +298,9 @@ def tidy(config):
 def _with_key(config, account, ui):
     """Whether a key is what the owner connects with. A form of a page that can't sign in elsewhere only takes a key."""
     typed, web = getattr(ui, 'secrets', None), getattr(ui, 'web', False)
-    if typed or not web and (typed is not None or not ui.interactive):
+    if typed or not web:  # Trakkr's page can't come back to a terminal
         return True
-    if web and ui.answers or _signed_in(config, account):
+    if ui.answers or _signed_in(config, account):
         return False
     return ui.choose('How do you want to connect Trakkr', [(False, 'Sign in with Trakkr'), (True, 'Use an API key instead')])
 
@@ -312,12 +314,12 @@ def sign_in(config, account, ui):
     if _with_key(config, account, ui):
         return False
     others = [a for a in config.get('accounts') or [] if a.get('service') == 'trakkr' and a.get('id') != account['id']]
-    kept, attempt = KEPT + secrets.token_hex(8), None
+    kept, attempt, home = KEPT + secrets.token_hex(8), None, getattr(ui, 'home', '')
 
     def start():
         nonlocal attempt
         if not attempt or attempt.done.is_set():
-            attempt = tool_sign_in.Attempt(config, kept, MCP, {'scope': SCOPE}, away=True, home=getattr(ui, 'home', ''), keep=CLIENT, hosts=HOSTS)
+            attempt = tool_sign_in.Attempt(config, kept, MCP, {'scope': SCOPE}, away=True, home=home, keep=CLIENT, hosts=HOSTS, heard=not home and getattr(ui, 'here', False))
         return attempt.url
 
     def finish(landed):
@@ -331,7 +333,7 @@ def sign_in(config, account, ui):
         google_step.sign_in(onboarding, ui, '', False, start, finish, APP)
     except tool_sign_in.Refused as refused:
         LOG.info('trakkr sign-in not started why=%s', refused)
-        raise onboarding.setup_problem('trakkr', 'trakkr_network' if str(refused) == 'unreachable' else 'trakkr_signin_failed', account) from None
+        raise onboarding.setup_problem('trakkr', {'unreachable': 'trakkr_network', 'no_return': 'trakkr_signin_no_return'}.get(str(refused), 'trakkr_signin_failed'), account) from None
     except (VaultError, OSError):
         raise onboarding.setup_problem('trakkr', 'trakkr_signin_not_saved', account) from None
     finally:

@@ -118,6 +118,24 @@ class MeetingPrep(unittest.TestCase):
         with self.store.connect() as db:
             return db.execute('SELECT id FROM events WHERE source_id=?', (source,)).fetchone()[0]
 
+    def test_a_calendar_that_is_not_read_any_more_gets_no_briefings_and_is_in_no_digest(self):
+        """Disconnected, or with Read events off: what stood on it may have moved since, so nothing is told of it."""
+        self.add(meeting('pilot', '10:00'))
+        self.mail('wmail', SAM, 'Can the pilot start in December?', 4)
+        without = [a for a in ACCOUNTS if a['id'] != 'wcal']
+        tuesday = dt.datetime.fromisoformat('2026-11-10T08:30:00+00:00')
+        ahead = lambda: [m['title'] for m in self.app.digest_parts(tuesday)['meetings']]
+        with patch.object(self.app, 'school_soon', lambda local: [], create=True), patch.object(self.app, 'owner_full_name', lambda: 'Robin', create=True):
+            self.assertEqual(ahead(), ['Pilot review with Globex'])
+            for accounts in (without, [*without, {**ACCOUNTS[0], 'signals': False}]):
+                self.app.config['accounts'] = accounts
+                self.assertEqual(ahead(), [])
+                self.assertIsNone(self.run_pass())
+            self.assertEqual(self.prompts, [])
+            self.app.config['accounts'] = ACCOUNTS  # connected again
+            self.assertEqual(ahead(), ['Pilot review with Globex'])
+            self.assertIsNotNone(self.run_pass())
+
     # Which meetings ---------------------------------------------------------------------------------------------
 
     def test_only_a_live_meeting_with_someone_from_outside_is_eligible(self):

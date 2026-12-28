@@ -24,11 +24,11 @@ const fleet={on:true,kinds:{relationships:'who knows someone',meeting:'meeting c
 const server=createServer(async(req,res)=>{res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(req.url==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],connectors:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],
-  security,lookups:{people_available:true,people:security.settings.people_lookup==='on'&&!security.floor,required_off:security.floor},team_learnings:{offer:security.settings.learnings==='on',network:true},fleet:{on:true,waiting:0}}));return}
+  security,lookups:{people_available:true,people:security.settings.people_lookup==='on'&&!security.floor,required_off:security.floor},team_learnings:{offer:security.settings.learnings==='on',network:true,improve:{on:true,off:[],ask:[],more:false}},fleet:{on:true,waiting:0}}));return}
  if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const call=JSON.parse(body);
   if(call.action==='security_level')Object.assign(security.settings,security[call.args.level]);
   if(call.action==='security_setting')security.settings[call.args.key]=call.args.value;
-  security.level=label();res.end(JSON.stringify({security,lookups:{people_available:true,people:false,required_off:true},team_learnings:{offer:security.settings.learnings==='on',network:true}}));return}
+  security.level=label();res.end(JSON.stringify({security,lookups:{people_available:true,people:false,required_off:true},team_learnings:{offer:security.settings.learnings==='on',network:true,improve:{on:true,off:[],ask:[],more:false}}}));return}
  if(req.url.startsWith('/api/fleet')){res.end(JSON.stringify(fleet));return}
  res.statusCode=404;res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -50,7 +50,7 @@ try{
   assert.match(await page.locator('#sec-fleets').innerText(),/Acme: Careful, set by its admin\./);
   // Lookups and learnings live here too; a Careful Fleet keeps lookups off.
   assert.equal(await page.locator('#lookup-people').isVisible(),true);assert.equal(await page.locator('#lookup-people').isDisabled(),true);
-  assert.equal(await page.locator('#share-offer').isVisible(),true);
+  assert.equal(await page.locator('#improve-switch').isVisible(),true);
   if(shots)await page.screenshot({path:`${shots}/security-standard-${width}.png`,fullPage:true});
   // One switch: Careful, after a confirm that says how many settings change.
   assert.deepEqual(await callAfter(page,'security_level',()=>page.locator('.sec-pick label:has([value="careful"])').click()),{action:'security_level',args:{level:'careful'}});

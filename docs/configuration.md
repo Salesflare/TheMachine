@@ -107,6 +107,7 @@
 | `poll_seconds` | `300` | Default source poll interval (per account `poll_seconds` overrides). Gmail reads every minute unless its account sets its own ([Gmail](sources.md#gmail)). Connectors built on a Machine wait at least a minute between ordinary reads ([Adding a source](adding-a-source.md)). |
 | `http_timeout` | `15` | Dashboard request timeout |
 | `slack_bot` | `false` | [The Machine's bot in Slack](slack-bot.md). Off while it is tried: the Machine fetches, works and answers nothing written to the bot. Only `true` turns it on |
+| `team_connection_suggestions` | `false` | While the Machine shares its Team Graph with a Work Fleet: tells the cloud which kinds of Work connection it has there (`slack`, `github`...), never an account, address or workspace, and shows how many teammates have a kind under **Suggested for you**, once at least 2 others do. Turned off again, the cloud's copy goes. Only `true` turns it on |
 | `slack_thread_retention_days` | `30` | How long known Slack threads are rechecked |
 | `slack_read_seconds` | `180` | At most one Slack history or thread read this often (never under 65 s); see below |
 | `slack_active_minutes` / `slack_recent_hours` / `slack_quiet_hours` | `60` / `6` / `24` | How long a Slack conversation rests after a read: someone wrote in it today / this week / longer ago |
@@ -134,6 +135,7 @@
 | `own_loop_terra` | `false` | With `own_loop` on and Included AI as the model: Do it and your messages on a to-do run on the model of the drafts made ahead (GPT-6.1 Terra) while our own engine takes the run, until 80% of Included AI's month is used; then on the main model (GPT-6 Luna) until the month resets. Runs that go to OpenClaw, one-turn changes and a model you picked for a chat stay as they were |
 | `own_loop_through_openclaw` | `false`; `true` with `own_loop_first` | With `own_loop` on and a ChatGPT sign-in kept by OpenClaw: our own engine does the run and OpenClaw only makes the model calls, on the sign-in it keeps and renews as before ([Through OpenClaw](models.md#through-openclaw)). `false`: such runs stay with OpenClaw |
 | `own_loop_kinds` | `["preparation"]`; all of them with `own_loop_first` | With `own_loop` on: the kinds of runs our own engine takes (`preparation`: Do it and its chat; `once`: one-shot calls; `review`: reviews with tools; `profile`: the profile, roles and what else is learned about the owner in the background; `skills`: Find my skills; `routine`: the owner's routines, with the browser only to look). One-shot calls can also be named by what they are for. `batch_review`, a review as one-shot calls, as most are, has to be: `["preparation", "once", "review", "batch_review", "profile", "routine"]` is everything. A name it doesn't know switches nothing on. Every other kind stays with OpenClaw ([models](models.md#what-each-kind-of-call-uses)) |
+| `model_before` | not set | The model a Machine used before it moved to this computer, written by the import. Once its owner signed in here, that AI starts with it (`machine/engine/own_ai.py`). |
 | `prompt_receipts` | `<data>/prompt-receipts` | Telegram Change-prompt receipts |
 | `attachment_dir`, `attachment_sources` | `<data>/attachments`; workspace `data/assistant-attachments`, `memory/assistant` | Where email attachments are stored, and the only folders they may come from |
 | `excluded_email_subjects` | calendar "Accepted:" replies | Regexes; matching mail stays out, with delivery failures still recorded |
@@ -470,8 +472,8 @@ deleted after the snapshot may be back, and the Machine starts restricted: conne
 wait for you instead of going out by themselves, and a Fleet's Always rules ask first. One that follows the Team Graph
 is held at Ask me first until you pick Always or Never (`security_levels.hold_for_restore`); brief facts, which have no
 Ask me first, go to Never. Shares to the Team Graph (per connection), Finds people on the Network, Can be found on the
-Network, Work in the second brain, What other Machines may ask, Looks up work contacts and Shares what Help is asked are
-off too. Nothing is deleted: a teammate's own rule stays as it was, and what Help would share waits. Do it, its tools,
+Network, Work in the second brain, What other Machines may ask, Looks up work contacts and all that Help improve The Machine
+covers are off too. Nothing is deleted: a teammate's own rule stays as it was, and what Help would share waits. Do it, its tools,
 coding agents and self-fixes keep what you set. Settings, General, Export, Backup lists each one by name with its value
 before, to keep as it is or put back to exactly that value.
 

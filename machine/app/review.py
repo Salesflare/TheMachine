@@ -30,6 +30,7 @@ from machine.app import claim_reply, start_message
 from machine.app.batch_review import AGENT_PARTS, batch_fits, batched_run
 from machine.app.first_look import (
     FIRST_DIG_HOURS,
+    first_day_waits,
     first_look_batch,
     FIRST_LOOK_NEXT_SIGNALS,
     look_reasons,
@@ -591,7 +592,7 @@ class ReviewApp:
             with self.store.connect() as db:
                 if not db.execute("SELECT 1 FROM review_runs WHERE status IN ('starting','running','recovering') LIMIT 1").fetchone():
                     look = self.first_look(db, wait=False)
-                    self.store.note_first_look(db, None if (look or {}).get('why') == 'sources' else look)
+                    self.store.note_first_look(db, None if (look or {}).get('why') in ('sources', 'quiet') else look)
         if not enabled:
             # Reviews off: only a preview starts here: the owner's, or the first look The Machine starts by itself once a
             # model and a source are there. A review still open from when they were on is followed to its end: left alone,
@@ -613,6 +614,8 @@ class ReviewApp:
                     return None
         runner = runner or self.preparation_gateway
         stamp = dt.datetime.fromisoformat(now())
+        if enabled:
+            self.look_back_step(stamp)
         with self.store.connect() as db:
             # What decides whether a run goes is read outside a write transaction, each read and note on its own: under the
             # write lock its reads held a press on a to-do past its busy timeout on a large, busy database. The lock is
@@ -628,6 +631,7 @@ class ReviewApp:
             elif not enabled:
                 return None
             else:
+                settings = first_day_waits(db, settings, stamp)
                 active = db.execute("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1").fetchone()
                 recovery = active and service_review_ended(db, active)
                 last = db.execute('SELECT status,finished_at,window_hours FROM review_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1').fetchone()
@@ -789,7 +793,7 @@ class ReviewApp:
                              [*account_services(self.config), *(a['service'] for a in coding_chats.accounts(self.config, self.store))]) + companies_prompt(self.config),
                          fitting=self.store.fit_text(run['run_id']), backfill='', boards='', first_look=self.store.first_look_run(run['run_id']),
                          batch_facts='\n\n'.join(filter(None, (memory.text('batch_facts'), memory.text('retained')))),  # both differ per batch
-                         orgs=self.store.org_check_text(run['run_id']))
+                         orgs=self.store.org_check_text(run['run_id']), look_back=self.look_back_ids())
             with self.store.connect() as db:
                 steps = project_next.claim(db, run['run_id'], now())
             parts['next_steps'] = encoded(steps) if steps else ''
@@ -1100,6 +1104,7 @@ class ReviewApp:
             return None
         waiting, sources = self.review_waiting(db)
         current = current or dt.datetime.fromisoformat(now())
+        settings = first_day_waits(db, settings, current)
         mail = self.mail_backfill(db)
         first = not db.execute("SELECT 1 FROM review_runs WHERE status='ok'").fetchone()
         hold = review_wait.hold(db, settings, review_max_wait(settings), sources, settings.get('min_signals', 40)) if waiting else None

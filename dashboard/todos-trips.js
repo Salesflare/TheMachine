@@ -20,7 +20,7 @@ function tripSays(x){const now=new Date(),today=localDay(now),next=new Date(now)
 // A day without school or an activity, from a school's or a club's mail (state.school, machine/app/school_days.py, config school_days): the same line,
 // always Personal; it opens that mail
 const SCHOOL_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 2.5 9.5 12 14l9.5-4.5zM6.5 11.6V16c0 1.3 2.4 2.6 5.5 2.6s5.5-1.3 5.5-2.6v-4.4M21.5 9.5V15"/></svg>';
-const lineOf=(x,icon,href,name,says,data='')=>html`<div class="trip-line">${raw(icon)}<a href="${href}"${data}><b translate="no">${name}</b><span>${says.map((s,i)=>html`${i?' · ':''}<span>${s}</span>`)}</span></a><button type="button" class="setup-x" data-trip-x="${x.id}" aria-label="${t('Close')}" title="${t('Close')}">${raw(SETUP_X)}</button></div>`;
+const lineOf=(x,icon,href,name,says,data='',close=html`data-trip-x="${x.id}"`)=>html`<div class="trip-line">${raw(icon)}<a href="${href}"${data}><b translate="no">${name}</b><span>${says.map((s,i)=>html`${i?' · ':''}<span>${s}</span>`)}</span></a><button type="button" class="setup-x" ${close} aria-label="${t('Close')}" title="${t('Close')}">${raw(SETUP_X)}</button></div>`;
 const tripLine=x=>lineOf(x,TRIP_ICON,'#graph/'+encodeURIComponent(x.id),/\btrip$/i.test(x.name)?x.name:t('{} trip',x.name),tripSays(x));
 const schoolLine=x=>lineOf(x,SCHOOL_ICON,'#',x.says,[x.when,x.who].filter(Boolean),html` data-school="${x.event_id}" data-title="${x.title}"`);
 function tripLines(){const today=localDay(new Date()),here=x=>scopeFilter==='all'||(x.area==='personal')===(scopeFilter==='personal'),

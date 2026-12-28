@@ -30,7 +30,7 @@
 .pu-ask{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 0}.pu-ask label{flex:1 0 100%;color:var(--c-text-2);font-size:var(--fs-sm)}.pu-ask input{width:auto;margin:0}.pu-ask button{margin:0}.pu-ask .quiet,.pu-ask .ghost{padding-inline:12px}.pu-ask>:is(.quiet,.ghost):first-child{margin-left:-12px}.pu-ask .primary+.pu-a{margin-left:12px}
 .pu-form{display:grid;gap:12px;max-width:380px;margin:14px 0 0}.pu-form label,.pu-near p{display:grid;gap:4px;margin:0;color:var(--c-text-2);font-size:var(--fs-sm)}.pu-form :is(input,select){width:100%;margin:0}.pu-form .pu-ask{margin:0}
 .pu-money{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px}.pu-box .pu-form{margin:0}
-.pu-same{margin:0 0 var(--sp-3);padding-top:12px;border-top:1px solid var(--line)}.pu-same p{margin:0 0 8px}.pu-same small{color:var(--muted)}
+.pu-same{margin:0 0 var(--sp-3);padding-top:12px;border-top:1px solid var(--border)}.pu-same p{margin:0 0 8px}.pu-same small{color:var(--muted)}
 .pu-bar{display:flex;gap:var(--sp-3);align-items:center}.pu-bar .pu-find{flex:1 1 auto;min-width:0}.pu-bar button{flex:none;margin:0}
 /* every tab readable at once: they wrap rather than scroll */
 .pu .sub-tabs{flex-wrap:wrap;gap:6px;margin:calc(-1*var(--tap)) 0;overflow:visible;-webkit-mask-image:none;mask-image:none}

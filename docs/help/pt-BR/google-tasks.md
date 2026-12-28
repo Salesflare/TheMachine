@@ -28,7 +28,7 @@ Suas tarefas em aberto também aparecem no Google Tasks, incluindo as adiadas e 
 
 As cópias seguem a mesma ordem das suas tarefas na The Machine: primeiro as que precisam de você, depois as que estão aguardando e, por fim, as adiadas, cada uma com a data em que volta. Se você arrastar uma cópia para outro lugar, ela fica lá até a ordem mudar na The Machine.
 
-Quando você adia uma tarefa, a cópia continua em aberto e vai para o dia em que ela volta. Quando ela está aguardando outras pessoas, a cópia vai para o dia de fazer follow-up. O prazo original continua na tarefa na The Machine. As notas de uma cópia têm uma linha **Abrir na The Machine**, junto com qualquer outra coisa que você tenha adicionado.
+Quando você adia uma tarefa, a cópia continua em aberto e vai para o dia em que ela volta. Quando ela está aguardando outras pessoas, a cópia vai para o dia de fazer follow-up. O prazo original continua na tarefa na The Machine. As notas de uma cópia têm uma linha **Open in The Machine**, junto com qualquer outra coisa que você tenha adicionado.
 
 O Google Tasks mantém apenas o dia. Se você mesmo mover uma cópia para outro dia, a tarefa correspondente e as outras cópias também serão movidas. Uma data definida pela The Machine nunca conta como um novo adiamento.
 

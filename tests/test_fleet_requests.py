@@ -446,13 +446,11 @@ class Requests(unittest.TestCase):
         self.assertIsNone(self.card_row(card)['handoff_to'])  # an update without it: none, never a stale one
         self.assertEqual(self.first_in_hand_off(card), 'pat1')
 
-    def test_a_handoff_to_that_is_no_teammate_with_a_machine_is_told_back_before_saving(self):
+    def test_a_handoff_to_that_is_no_teammate_with_a_machine_costs_the_hand_over_never_the_to_do(self):
         self.with_kim()
         for email in ('robin@client.example', TEAM):  # someone outside, a teammate without their own Machine
-            with self.subTest(email=email), self.assertRaisesRegex(ValueError, 'handoff_to is the email of a teammate'):
-                self.reviewed(key='k-' + email, handoff_to=email)
-        with self.store.connect() as db:
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM suggestions WHERE dedupe_key LIKE 'k-%@%'").fetchone()[0], 0)
+            with self.subTest(email=email):
+                self.assertIsNone(self.card_row(self.reviewed(key='k-' + email, handoff_to=email)['id'])['handoff_to'])
 
     def test_an_older_to_do_that_names_a_teammates_machine_starts_its_hand_off_with_them(self):
         self.with_kim()
@@ -1073,6 +1071,92 @@ class Requests(unittest.TestCase):
         self.relay.call = send
         self.fleet.hand_off(card, self.ref, 'kim1', 'Export leaks rows', self.HANDOFF_TEXT)
         self.assertEqual(self.card_row(card)['status'], 'instructions')
+
+    def test_a_handoff_that_joins_a_snoozed_to_do_brings_it_back(self):
+        mine = self.handed_card(key='k-own', title='Price the 40 seats for Sam', body='Sam asked what 40 seats cost.')
+        self.store.decide(mine, 'snooze', '', 'later', 'dashboard', snooze_option='1w')
+        question = {'title': 'Send Sam the pricing', 'summary': 'Sam wants pricing.', 'contact': 'sam@client.example'}
+        self.assertEqual(self.ask('handoff', question, 'q1'), 'waiting')
+        self.assertEqual(self.card_row(mine)['status'], 'snoozed')  # only asked so far
+        self.assertEqual(self.fleet.decide('q1', 'once')['card_id'], mine)
+        card = self.card_row(mine)
+        self.assertEqual((card['status'], card['snoozed_until']), ('pending', None))
+        self.assertIn('Pat handed this to you too', card['body'])
+
+    def test_not_needed_on_an_accepted_handoff_tells_the_teammate_once_undo_is_over(self):
+        self.ask('handoff', {'title': 'Send Sam the pricing', 'summary': 'Sam wants pricing.'}, 'q1')
+        card = self.fleet.decide('q1', 'once')['card_id']
+        self.store.decide(card, 'reject', '', 'not-needed', 'dashboard')
+        self.fleet.requests_round()
+        self.assertEqual(self.answered()['answer'], {'stage': 'accepted'})  # Undo still stands
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET undo_until='2000-01-01T00:00:00+00:00' WHERE id=?", (card,))
+        self.fleet.requests_round()
+        self.assertEqual(self.answered()['answer'], {'stage': 'declined'})
+        calls = len(self.relay.calls)
+        self.fleet.requests_round()
+        self.assertEqual(len(self.relay.calls), calls)  # told once
+
+    def test_a_handoff_merged_into_another_to_do_is_followed_there_and_not_given_back(self):
+        other = self.handed_card(key='k-other', title='Call Sam', body='About the pilot.')
+        self.ask('handoff', {'title': 'Send Lee the pricing', 'summary': 'Lee wants pricing.'}, 'q1')
+        card = self.fleet.decide('q1', 'once')['card_id']
+        with self.store.connect() as db:
+            db.execute('UPDATE suggestions SET merge_offer=? WHERE id=?', (json.dumps({'card_id': other}), card))
+        self.store.merge_answer(card, True, 'merge-1')
+        self.assertEqual(self.card_row(card)['status'], 'rejected')
+        self.fleet.requests_round()
+        self.assertEqual(self.answered()['answer'], {'stage': 'accepted'})
+        self.store.decide(other, 'complete', '', 'other-done', 'dashboard')
+        self.fleet.requests_round()
+        self.assertEqual(self.answered()['answer'], {'stage': 'done'})
+
+    def test_a_handoff_given_back_after_they_accepted_is_the_owners_again(self):
+        self.with_kim()
+        self.fleet.wait_card = lambda card_id, why, key, expected: self.store.wait_handoff(card_id, why, key, expected)
+        self.fleet.close_card = lambda card_id, why, key: self.store.decide_handoff(card_id, 'complete', why, key, key.removeprefix('fleet-handoff-'))
+        self.fleet.wake_card = lambda card_id, key, at: self.store.handoff_back(card_id, key, key.removeprefix('fleet-handoff-back-'), at)
+        self.fleet.wait_result = self.store.handoff_result_wait
+        for done_when, taken, back in (('', 'completed', 'prepared'), ('Kim shipped the fix', 'prepared', 'pending')):
+            with self.subTest(done_when=done_when):
+                card = self.ready_card([], 'back-' + taken)
+                with self.store.connect() as db:
+                    db.execute('UPDATE suggestions SET done_when=? WHERE id=?', (done_when or None, card))
+                self.fleet.hand_off(card, self.ref, 'kim1', 'Export leaks rows', self.HANDOFF_TEXT)
+                with self.store.connect() as db:
+                    ask_id = db.execute('SELECT id FROM fleet_out WHERE context=?', ('handoff:' + card,)).fetchone()[0]
+                self.fleet.take_answer({'id': ask_id, 'status': 'answered', 'answer': {'stage': 'accepted'}})
+                self.assertEqual(self.card_row(card)['status'], taken)
+                self.told.clear()
+                self.fleet.take_answer({'id': ask_id, 'status': 'answered', 'answer': {'stage': 'declined'}})
+                row = self.card_row(card)
+                self.assertEqual((row['status'], row['outcome']), (back, None))
+                self.assertEqual(self.told, ['Kim Doe declined your handoff: Export leaks rows.'])
+                with self.store.connect() as db:
+                    shown = [row]
+                    self.fleet.annotate(db, shown)
+                self.assertEqual((shown[0]['fleet_handoff']['stage'], shown[0]['fleet_handoff']['back']), ('declined', True))
+
+    def test_a_handoff_never_joins_a_personal_to_do(self):
+        question = {'title': 'Send Sam the pricing', 'summary': 'Sam wants pricing.', 'contact': 'sam@client.example'}
+        # the same person, writing to the owner's personal mailbox
+        self.store.commit_page('home', {}, [mail('home', 7, 'Sam Lee <sam@client.example>', 'owner@gmail.com', message_id='<dinner@client.example>')])
+        with self.store.connect() as db:
+            event = db.execute("SELECT id FROM events WHERE account_id='home' ORDER BY id DESC LIMIT 1").fetchone()[0]
+        home = self.store.suggest('k-home', 'Pick a restaurant with Sam', 'Sam asked where to eat.', [event])['id']
+        before = self.card_row(home)
+        self.ask('handoff', question, 'q1')
+        self.assertNotEqual(self.fleet.decide('q1', 'once')['card_id'], home)
+        self.assertEqual(self.card_row(home), before)
+        self.store.decide(home, 'complete', '', 'home-done', 'dashboard')
+        # and one on a work mailbox that is Personal by what it is about
+        pinned = self.handed_card(key='k-pinned', title='Tennis with Sam', body='Sam asked about Saturday.')
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (pinned,))
+        before = self.card_row(pinned)
+        self.ask('handoff', question, 'q2')
+        self.assertNotEqual(self.fleet.decide('q2', 'once')['card_id'], pinned)
+        self.assertEqual(self.card_row(pinned), before)
 
     def test_a_handoff_on_something_they_already_have_joins_that_card(self):
         mine = self.handed_card(key='k-own', title='Price the 40 seats for Sam', body='Sam asked what 40 seats cost.')

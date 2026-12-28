@@ -75,7 +75,7 @@ try{
   // A pick saved after another chat was opened stays with its own
   const moved=async route=>{if(!route.request().postData().includes('chat_model_set'))return route.fallback();await page.evaluate(()=>{self.wasIn=[chatId,chat];chatId='another';chat={...chat,model:{model:'its own'}}});await route.fallback()};
   await page.route('**/api/action',moved);assert.equal(await page.evaluate(async()=>{await cmSave('chat','think','medium');const m=chat.model.model;[chatId,chat]=self.wasIn;return m}),'its own');
-  await page.unroute('**/api/action',moved);posts.pop();
+  await page.unrouteAll({behavior:'wait'});posts.pop();
   // The model menu by pointer: a check on the chosen model; picking the mini keeps the nearest level it has
   await page.locator('#chat-model [data-cm-pick="model"]').click();m=await menu(page);
   assert.deepEqual(m.items.map(i=>[i.text,i.checked]),[['Example Sol','true'],['Example Mini','false']]);

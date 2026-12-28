@@ -83,7 +83,7 @@ def known_addresses(db, addresses):
                         break
             if not known:
                 continue
-            name = added or db.execute('SELECT name FROM graph_names WHERE node_id=?', (identifier,)).fetchone() or db.execute(
+            name = added or db.execute("SELECT name FROM graph_names WHERE node_id=? AND name!=''", (identifier,)).fetchone() or db.execute(
                 'SELECT n.name FROM graph_identifiers i JOIN graph_nodes n ON n.id=i.node_id WHERE i.identifier=? LIMIT 1', (identifier,)).fetchone()
         except sqlite3.OperationalError:  # a table this database doesn't have yet
             continue
@@ -122,6 +122,18 @@ class TalkApp(TalkSteps):
             self._talk = talk_live.Talk({**self.config, '_node': node_bin(self.config)}, could=could, keep=self.talk_known,
                                         sleep=self.stop.wait if getattr(self, 'stop', None) else time.sleep)
         return self._talk
+
+    @property
+    def talk_kept(self):
+        if getattr(self, '_talk_kept', None) is None:
+            self._talk_kept = gpt_live.Kept(self.config, self.store.connect)
+        return self._talk_kept
+
+    def talk_settle(self, waits=(0, 30, 120, 600)):
+        """At the start of a hosted app: a Talk it restarted under ends, and counts for as long as it was (gpt_live.Kept)."""
+        for wait in waits:
+            if wait and self.stop.wait(wait) or not gpt_live.hosted(self.config) or self.talk_kept.settle():
+                return
 
     def talk_known(self, ready):
         """Whether Talk can start, for after an app restart: it stays in the menu then while OpenClaw is asked again."""
@@ -302,7 +314,7 @@ class TalkApp(TalkSteps):
 
     def talk_held(self, session, limit, args):
         """The way this session goes: the control plane, which counts the month's minutes, or straight to the provider."""
-        return gpt_live.Cloud(self.config, session, limit, args.get('agreed') is True) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session)
+        return gpt_live.Cloud(self.config, session, limit, args.get('agreed') is True, self.talk_kept) if gpt_live.hosted(self.config) else gpt_live.Direct(self.config, session)
 
     def talk_start_live(self, sid, card, env, language, spoken, now, zone, replace, client, agreed=False, surface=''):
         """A conversation on GPT-Live (gpt_live.py): what the page needs of it. The voice's instructions and tools stay here,

@@ -337,6 +337,11 @@ def person_message(raw):
     return raw.get('messageType') == 'message' and sender(raw) is not None
 
 
+def to_read(raw):
+    """A person's message, or that one was deleted, with or without who wrote it."""
+    return person_message(raw) or raw.get('messageType') == 'message' and bool(raw.get('deletedDateTime')) and not raw.get('from')
+
+
 def chat_name(chat, members, me):
     topic = ' '.join(str(chat.get('topic') or '').split())
     if topic:
@@ -348,7 +353,8 @@ def chat_name(chat, members, me):
 def message_event(account, chat, raw, members, me):
     """One person's chat or channel message as a teams.message event. chat: {id, kind, name, url, join_url} where id
     is the conversation (a chat, or a channel thread: '<channel id>:<root message id>')."""
-    who = sender(raw)
+    gone = bool(raw.get('deletedDateTime'))  # deleted in Teams: its text goes here too (the sources guide, "Deleted at the source")
+    who = sender(raw) or (gone and ('', ''))  # Graph may no longer say who wrote it
     at = stamp(raw.get('createdDateTime'))
     if not who or not raw.get('id') or not at:
         raise ValueError('not a person message')
@@ -364,7 +370,6 @@ def message_event(account, chat, raw, members, me):
     if subject:
         body = subject + '\n' + body
         own = None if own is None else subject + '\n' + own
-    gone = bool(raw.get('deletedDateTime'))  # deleted in Teams: its text goes here too (the sources guide, "Deleted at the source")
     if gone:
         body = own = ''
     email = (members.get(uid) or ('', ''))[1] or str(((raw.get('from') or {}).get('user') or {}).get('userPrincipalName') or '').lower()
@@ -443,7 +448,7 @@ def read_chat(source, account, chat, since, state, before=None):
             if info['kind'] == 'meeting' and detail in MEETING_EVENTS and info['join_url']:
                 meetings.append({'chat': info['id'], 'url': info['join_url'], 'organizer': info['organizer'],
                                  'ended': (stamp(raw.get('createdDateTime')) or changed).isoformat()})
-            if not person_message(raw):
+            if not to_read(raw):
                 continue  # Teams' own notices, bots and apps
             event = skipped.take(message_event, account, info, raw, source.members.get(info['id']) or {}, source.whoami())
             if event is not skipped.SKIPPED:
@@ -521,7 +526,7 @@ def read_channel(source, account, team, channel, name, since, state, link=None):
             info = {'id': channel + ':' + str(root.get('id')), 'kind': 'channel', 'name': name, 'url': root.get('webUrl')}
             for raw in [root] + [r for r in root.get('replies') or [] if isinstance(r, dict)]:
                 changed = stamp(raw.get('lastModifiedDateTime')) or stamp(raw.get('createdDateTime'))
-                if not person_message(raw) or not changed or changed <= since:
+                if not to_read(raw) or not changed or changed <= since:
                     continue
                 event = skipped.take(message_event, account, info, raw, {}, me)
                 if event is not skipped.SKIPPED:

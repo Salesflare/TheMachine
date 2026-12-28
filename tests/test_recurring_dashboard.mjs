@@ -23,8 +23,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   if(b.action==='card_repeat'){const rule=b.args.repeat==='none'||/stop/i.test(b.args.words||'')?null:b.args.repeat||{unit:'month',n:1};
    res.end(JSON.stringify({id:b.args.suggestion_id,repeats:rule&&{rule,anchor:'2026-11-02',due:'2026-11-02',missed:0}}));return}
   if(b.action==='card_repeat_skip'){res.end(JSON.stringify({id:b.args.suggestion_id,next:'2026-12-07'}));return}
-  if(b.action==='repeat_read'&&/Friday/.test(b.args.text)){res.end(JSON.stringify({rule:/last/.test(b.args.text)?{unit:'month',n:1,nth:-1}:{unit:'week',n:1},anchor:/last/.test(b.args.text)?'2026-11-27':'2026-11-06',named:true}));return}
-  if(b.action==='repeat_read'){res.end(JSON.stringify(/odd/.test(b.args.text)?{rule:{unit:'week',n:'<img src=x onerror="window.__xss=1">'},anchor:'2026-11-02'}:/2 weeks/.test(b.args.text)?{rule:{unit:'week',n:2},anchor:'2026-11-02'}:{rule:null}));return}
+  if(b.action==='repeat_read'){res.end(JSON.stringify(/odd/.test(b.args.text)?{rule:{unit:'week',n:'<img src=x onerror="window.__xss=1">'},anchor:'2026-11-02'}:/2 weeks/.test(b.args.text)?{rule:{unit:'week',n:2},anchor:'2026-11-02',day:false}:/31st/.test(b.args.text)?{rule:{unit:'month',n:1,day:31},anchor:'2026-11-30',day:true}:/friday/.test(b.args.text)?{rule:{unit:'week',n:1},anchor:'2026-11-06',day:true}:{rule:null}));return}
   if(b.action==='recurring_offer'){offer=null;res.end(JSON.stringify({key:b.args.key,made:null}));return}
   if(b.action==='card_chat'){res.end(JSON.stringify({session:false,active:false,status:null,items:[],cursor:null}));return}
   if(b.action==='card_new'){res.end(JSON.stringify({id:'n1',repeats:b.args.repeat?{rule:b.args.repeat,anchor:'2026-11-02'}:undefined}));return}}
@@ -69,10 +68,17 @@ try{
   assert.equal(await page.evaluate(()=>window.__xss),undefined);
   await pbox.locator('.rp-custom input').fill('every 2 weeks');await pbox.getByText('Repeats every 2 weeks on Monday').waitFor();await pbox.locator('.rp-custom input').press('Enter');
   await pbox.waitFor({state:'detached'});assert.deepEqual(sent('card_repeat').at(-1).repeat,{unit:'week',n:2});
-  // A day named in the words goes along, so it repeats on that day and not on the to-do's own
-  await page.locator('#task-'+P1+' .chip.repeat').waitFor({state:'detached'});await page.locator('#task-'+P1+' .more-actions summary').click();await page.locator('#task-'+P1+' .more-menu [data-repeat]').click();
-  await pbox.waitFor();await pbox.getByText('Custom…').click();await pbox.locator('.rp-custom input').fill('every Friday');await pbox.getByText('Repeats weekly on Friday').waitFor();await pbox.locator('.rp-custom input').press('Enter');
-  await pbox.waitFor({state:'detached'});assert.equal(sent('card_repeat').at(-1).anchor,'2026-11-06');
+  assert.equal(sent('card_repeat').at(-1).anchor,undefined,'no day named: it keeps the to-do’s own');assert.equal(sent('repeat_read').at(-1).from,'2026-11-02');
+  // A day named in Custom… goes along
+  await page.locator('#task-'+P1+' .more-actions summary').click();await page.locator('#task-'+P1+' .more-menu [data-repeat]').click();
+  await pbox.getByText('Custom…').click();await pbox.locator('.rp-custom input').fill('every friday');
+  await pbox.getByText('Repeats weekly on Friday').waitFor();await pbox.locator('.rp-custom input').press('Enter');await pbox.waitFor({state:'detached'});
+  assert.equal(sent('card_repeat').at(-1).anchor,'2026-11-06');
+  // The 31st, first in a month without one: it says the 31st
+  await page.locator('#task-'+P1+' .more-actions summary').click();await page.locator('#task-'+P1+' .more-menu [data-repeat]').click();
+  await pbox.getByText('Custom…').click();await pbox.locator('.rp-custom input').fill('monthly on the 31st');
+  await pbox.getByText('Repeats monthly on day 31').waitFor();await pbox.locator('.rp-custom input').press('Enter');await pbox.waitFor({state:'detached'});
+  assert.deepEqual(sent('card_repeat').at(-1).repeat,{unit:'month',n:1,day:31});
   // Skip this one
   await page.locator('#task-'+R1+' .chip.repeat').click();await page.locator('#task-'+R1+' .repeat-picker [data-repeat-skip]').click();
   await page.locator('#task-'+R1+' .repeat-picker').waitFor({state:'detached'});
@@ -88,12 +94,12 @@ try{
   await page.locator('#nc-add').click();await page.locator('#new-card').waitFor({state:'hidden'});
   assert.deepEqual(sent('card_new').at(-1).repeat,{unit:'day',n:1});
   assert.equal(sent('card_new').filter(p=>p.text==='Back up the laptop').length,1);
-  // Custom… there with a day named: the to-do gets that day, and the last Friday stays the last one
-  await page.locator('body').click({position:{x:5,y:5}});await page.keyboard.press('n');await page.locator('#nc-text').fill('Send the numbers');await page.locator('#nc-chips [data-nc="repeat"]').click();
-  await page.locator('#nc-pick [data-rp="custom"]').click();await page.locator('#nc-pick .rp-custom input').fill('every last Friday');await page.locator('#nc-pick [data-rp-set]').waitFor();await page.locator('#nc-pick .rp-custom input').press('Enter');
-  assert.match(await page.locator('#nc-chips [data-nc="repeat"]').innerText(),/^Repeats monthly on the last Friday/);
-  await page.locator('#nc-add').click();await page.locator('#new-card').waitFor({state:'hidden'});
-  assert.deepEqual([sent('card_new').at(-1).due,sent('card_new').at(-1).repeat],['2026-11-27',{unit:'month',n:1,nth:-1}]);
+  // A day named in its Custom… is its first due date
+  await page.keyboard.press('n');await page.locator('#nc-text').waitFor();await page.locator('#nc-text').fill('Send the invoices');
+  await page.locator('#nc-chips [data-nc="repeat"]').click();await page.locator('#nc-pick').getByText('Custom…').click();
+  await page.locator('#nc-pick .rp-custom input').fill('every friday');await page.locator('#nc-pick [data-rp-set]').click();
+  assert.match(await page.locator('#nc-chips [data-nc="repeat"]').innerText(),/^Repeats weekly on Friday/);
+  await page.locator('#nc-add').click();await page.locator('#new-card').waitFor({state:'hidden'});assert.equal(sent('card_new').at(-1).due,'2026-11-06');
   // The chat of one that doesn't repeat: the words go to the chat, which decides whose work it is (machine/app/routine_chat.py)
   await page.locator('#task-'+P1+' .card-foot a.card-chat-link').click();const input=page.locator('#chat-input');await input.waitFor();
   const kept=sent('card_repeat').length;await input.fill('repeat this every week');

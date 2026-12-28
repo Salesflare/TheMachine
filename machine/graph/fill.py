@@ -333,13 +333,18 @@ def _checked(db, differs, day, **more):
 def check_part(db, config, now, day, seconds=CHECK_SECONDS):
     """For a Machine a whole build from the messages is too much for: some seconds of reading messages again and of adding
     people up again, each going on where the last day stopped. What the passes make of them (who is one person, the scores) is
-    not compared: only check and compare do that. What check gives; None when the lists are not up to date."""
+    not compared: only check and compare do that. It ends early once it has read everything there is. What check gives; None when
+    the lists are not up to date."""
     if not catch_up(on(db), config, now):
         return None
     end, at, differs = time.monotonic() + seconds, dict(lists.state(db).get('part') or {}), collections.Counter()
-    while time.monotonic() < end and not differs:
-        differs += _messages_again(db, config, now, at)
-        differs += _people_again(db, config, now, at)
+    start, ends, left = dict(at), collections.Counter(), {'message': _messages_again, 'person': _people_again}
+    while left and time.monotonic() < end and not differs:
+        for key, again in list(left.items()):
+            differs += again(db, config, now, at)
+            ends[key] += not at[key]  # at the end: on from the first
+            if ends[key] > 1 or ends[key] and at[key] >= start.get(key, 0):  # back where it began
+                del left[key]
         time.sleep(BREATH)
     _checked(db, differs, day, part=at)
     return dict(differs)

@@ -10,8 +10,8 @@ One that fails is kept as "other" when no help page matched, and dropped otherwi
 
 Once a day the finished days go to the control plane over the Network (POST /learnings {"action": "help_topics"}),
 only {topic, answered, n}, and are deleted here once it took them. The control plane keeps counts per day and topic,
-without the account (cloud/help_topics.py there), for /admin. On by default; Settings, The Machine team, Share what
-Help is asked turns it off, and turning it off deletes what waits here."""
+without the account (cloud/help_topics.py there), for /admin. On by default; Settings, The Machine team, Help
+improve The Machine turns it off, and turning it off deletes what waits here."""
 from __future__ import annotations
 
 import datetime as dt
@@ -35,7 +35,7 @@ def ensure(db):
 
 
 def on(db):
-    """Settings, Share what Help is asked: on unless the owner turned it off."""
+    """On unless the owner turned it off (Settings, Help improve The Machine)."""
     ensure(db)
     return team_learnings.pref(db, 'help_topics', 'on') != 'off'
 

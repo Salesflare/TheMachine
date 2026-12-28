@@ -2,7 +2,7 @@
 // review is doing, from its own steps, and the next one. Polled every few seconds while one runs; a finished one moves to
 // the lists below.
 const REVIEW_ACTIVE=['starting','running','recovering'];
-const FIRST_LOOK_WAIT={model:'It starts once your main model can run: sign in for it or add a key.',model_check:'It starts once your AI answers a short test.',sources:'It starts once a source has brought in its first messages.',settling:'It starts in a few minutes, once the first import settles.',mail:'It starts when your mail is in.',retry:'The last try did not finish; it tries again shortly.',due:'Starting now.'};
+const FIRST_LOOK_WAIT={model:'It starts once your main model can run: sign in for it or add a key.',model_check:'It starts once your AI answers a short test.',sources:'It starts once a source has brought in its first messages.',settling:'It starts in a few minutes, once the first import settles.',mail:'It starts when your mail is in.',quiet:'New mail gets a look as it comes in.',retry:'The last try did not finish; it tries again shortly.',due:'Starting now.'};
 // A first look whose tries keep failing (first_look.failing / first_dig.failing: tries in a row that failed, from the
 // third on, as FIRST_LOOK_TRIES) says so in one line instead of "tries again shortly" or "Reading on"
 const FL_KEEPS_FAILING=3,flFailing=f=>(+f?.failing|0)>=FL_KEEPS_FAILING;
@@ -69,6 +69,8 @@ if(state.first_look_done&&!(run?.started_at>state.first_look_done.at)&&!firstLoo
 if(run){const total=run.planned||run.claimed_count||0;flMark();return{title:t('Taking a first look at your last {} days',firstLookDays(fl,run)),done:flRunDone(run,2),read:Math.min(total,flInt(run.done_count)),batch:flLeft(run),total}}
 const flPlan=f=>{const total=flTotal=Math.max(flTotal,flInt(f?.total??f?.waiting)),read=Math.min(total,flRead),done=Math.min(total,Math.max(flPeak,read));return{bar:true,done,read,total,on:false,unit:flUnit}};
 if(firstLookEnding(live))return{title:t('Taking a first look at your last {} days',firstLookDays(fl)),...flPlan(fl)};
+// the mailbox was read and the week had nothing: that, not a first look that "starts soon"
+if(fl?.state==='waiting'&&fl.why==='quiet')return{title:t('Nothing came in from the past week yet.'),wait:flWait(fl)};
 // not "All clear" before the first read ends; a usage limit says itself below, never "first to-dos in a few minutes"
 if(startsByItself()&&fl?.state!=='due'&&!(aiFailed(fl)&&fl.limit==='limit'))return setupStep()?{title:t('Your first to-dos show up here'),wait:false}:flBack()?{title:t('Taking a first look at your last {} days',firstLookDays(fl)),...flPlan(fl)}:{title:setupLine(),working:!!aiConnecting(),...flPlan(fl)};
 if((fl?.state==='waiting'&&(fl.why!=='model'||fl.starting))||fl?.state==='due'){const bar=!aiFailed(fl),w=flWait(fl),days=firstLookDays(fl);return{title:t('A first look at your last {} days starts soon',days),...(bar?flPlan(fl):{}),wait:bar?flWithEta(w):w,detail:fl.error}}return null}
@@ -137,11 +139,13 @@ const learnedAny=()=>['profile','voices','facts','rules_waiting','facts_ended','
 // Goals (machine/routines/goals.py): null while off, so nothing at all; else learning-goals.js draws them, loaded the first time they show
 const goalsBox=()=>state.goals?lazyIn('goals')?goalsSection():(lazyRun('goals',()=>lazyRun('learning',()=>learnEdit==null&&setHTML($('#facts'),learnedList()))),''):'';
 const flLearned=()=>learnedAny()?html`<a class="link fl-learned" href="#learning=learned">${t('See what I’ve learned')}</a>`:'';
+// Since the week before the first look began, as it read that too: "December 18"
+const flSince=v=>localeDate(new Date(new Date(v)-7*864e5),DL,{month:'long',day:'numeric'}).replace(/ /g,'\u00a0');
 function firstLookEnd(){const d=state.first_look_done;if(!d||d.todos>1)return '';
  if(d.failed)return html`<div class="empty all-clear first-look-end"><img class="sticker" src="brand/sad.webp" alt=""><div><span class="fl-read">${t('The first look did not finish.')}</span></div>${state.reviews_on?checkButton():''}</div>`;
  const kinds=flList(d.kinds,FL_KINDS),read=flList(d.read,FL_READ);
- const line=!kinds?t('Nothing came in from the past week yet.'):read?t('Read {} from the past week: {}.',kinds,read):t('Read {} from the past week.',kinds);
- return html`<div class="empty all-clear first-look-end"><img class="sticker" src="brand/wave.webp" alt=""><div><span class="fl-read">${line}</span>${state.reviews_on?html`<small>${t('New mail gets a look as it comes in.')}</small>`:''}${flLearned()}</div><div class="fl-next">${flNext(d).map((x,i)=>x.service?html`<button type="button" class="${i?'quiet':''}" data-connect-open="${x.service}">${x.label}</button>`:html`<button type="button" class="${i?'quiet':''}" data-fl-next="${x.key}">${x.label}</button>`)}</div></div>`}
+ const line=!kinds?t('Nothing came in from the past week yet.'):d.since?t('Read {} since {}. Nothing needs you so far.',kinds,flSince(d.since)):read?t('Read {} from the past week: {}.',kinds,read):t('Read {} from the past week.',kinds);
+ return html`<div class="empty all-clear first-look-end"><img class="sticker" src="brand/wave.webp" alt=""><div><span class="fl-read">${line}</span>${d.month?html`<small>${t('I also looked through the past month for open questions, bills and bookings.')}</small>`:''}${state.reviews_on?html`<small>${t('New mail gets a look as it comes in.')}</small>`:''}${flLearned()}</div><div class="fl-next">${flNext(d).map((x,i)=>x.service?html`<button type="button" class="${i?'quiet':''}" data-connect-open="${x.service}">${x.label}</button>`:html`<button type="button" class="${i?'quiet':''}" data-fl-next="${x.key}">${x.label}</button>`)}</div></div>`}
 function firstLookNote(shown){const d=state.first_look_done;if(!d||!d.todos||d.acted||!shown||scopeFilter!=='all')return '';const kinds=flList(d.kinds,FL_KINDS);if(!kinds)return '';
  return html`<p class="first-look-note">${t(['Read {} from the past week and found {} to-do.','Read {} from the past week and found {} to-dos.'],kinds,d.todos)} ${flLearned()}</p>`}
 $('#suggestions').addEventListener('click',e=>{const b=e.target.closest('[data-fl-next]');if(!b)return;const k=b.dataset.flNext;

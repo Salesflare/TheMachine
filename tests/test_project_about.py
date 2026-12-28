@@ -7,7 +7,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 import machine.main as machine_main
+import timeutil
 
 from machine.graph import core as graph
 from machine.projects import about as project_about
@@ -187,6 +190,18 @@ class ProjectAbout(unittest.TestCase):
                        (at, json.dumps({'side': 'personal'})))
             db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,'email:kid@home.example','review',?)", (fact, at))
             self.assertIsNone(project_about.shared(db, row, went))
+
+    def test_a_fact_holds_through_its_last_day_where_the_owner_is(self):
+        """At 8 PM in Los Angeles it is already the next day in UTC, the clock of a hosted Machine."""
+        self.addCleanup(timeutil.pin, None)
+        timeutil.pin('2026-10-05T03:00:00+00:00')
+        with patch.object(timeutil, 'LOCAL_TZ', ZoneInfo('America/Los_Angeles')):
+            with self.store.connect() as db:
+                fact = db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at,kind) VALUES('The office is closed.','d1','s1',?,'fact')", (self.ago(1),)).lastrowid
+                db.execute("INSERT INTO fact_about(fact_id,node_id,by,created_at) VALUES(?,?,'review',?)", (fact, NODE, self.ago(1)))
+                for last, there in (('2026-10-04', [fact]), ('2026-10-03', [])):
+                    db.execute('UPDATE facts SET valid_until=? WHERE id=?', (last, fact))
+                    self.assertEqual([f['id'] for f in project_about._facts(db, NODE)], there)
 
     def test_a_failed_turn_saves_nothing_and_waits(self):
         self.answer = lambda prompt: 'not json'

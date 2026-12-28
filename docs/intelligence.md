@@ -1287,9 +1287,9 @@ older ones the Machine looks for new messages again. How fast it goes depends on
 - **An open page** that asks for the list by itself is nobody asking.
 - **In the log:** `search by meaning fill messages=… minutes=… rests=…`, once an hour: how many came in, and the seconds
   it rested for each reason.
-- **Measured** (December 2026, 6 cores of a shared x86 server, a llama-server of its own, made-up messages, a few minutes each):
-  about 6,600 messages an hour with nobody there, about 700 while someone clicked every few seconds. Real messages, and the
-  program that comes with `meaning_search` on a small Arm server, haven't been measured at this pace.
+- **Measured** (December 2026, a shared x86 server, a llama-server of its own, made-up messages, a few minutes each): on 6 cores
+  4,600 to 6,400 messages an hour with nobody there and about 950 while someone clicked every few seconds; on 2 cores 2,400 and
+  700. Real messages, and the program that comes with `meaning_search` on a small Arm server, haven't been measured at this pace.
 
 ### OpenClaw's memory search on the same server
 
@@ -1554,13 +1554,12 @@ organization (`machine/people/departures.py`).
 - **Whose:** the automatic replies of the last year from people in the Graph, told by their headers. Never a mailing, a shared inbox,
   a delivery report or your own.
 - **Reading it:** the background model reads each different reply once, in any language: left, away, or something else. A holiday, a leave, another role or a new
-  address is not leaving. "Left" counts only with the sentence that says so, which code finds back in the reply. Who to write to instead,
-  and a last day, count only where they stand in it.
+  address is not leaving. "Left" counts only with the sentence that says so, which code finds back in the reply, and when that sentence is
+  about the organization: "I no longer work on the Oak rollout" is not. Who to write to instead, and a last day, count only where they stand in it.
 - **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
   reply says they are only away, and when the message is deleted. It never makes a to-do.
 - **Where it shows:** on their page under their name, on a draft to that address, in the send sheet, and in a reply to a message from before it ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
-  instead"). It never stops a send. A new email goes to another address of theirs once they wrote from it after the reply, and the draft says that they left, but only when your mail service confirmed who sent the reply; it is never moved to the
-  person named instead, as its text is for someone else. A thread keeps its address. Nothing shows for a mailbox at a mail provider.
+  instead"). It never stops a send, and never changes who a draft goes to: you pick. Nothing shows for a mailbox at a mail provider.
 - **Not right** takes it away for that address, also when another reply says it.
 - **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.
 - **How many there are:** `assistant raw departure_counts`, numbers only, also before you turn it on.
@@ -2694,8 +2693,7 @@ line on the weekly recap's page: "3 learnings to share, if you like".
 - An offer left unanswered doesn't hold the next one back (`due`): the next run carries over what it still holds
   (`not_shared_yet`) and its batch replaces the waiting one (`finish`, the batches in `carried`).
 
-**Send automatically.** On by default: Settings, Security, **Send learnings automatically**, or **Send automatically
-from now on** in the offer. Every choice is stored (`team_learning_prefs` key `auto`), so an owner who turned it off, or
+**Send automatically.** On by default, or **Send automatically from now on** in the offer. Every choice is stored (`team_learning_prefs` key `auto`), so an owner who turned it off, or
 turned off the offer, Never ask or Careful, stays off; only a Machine that never chose gets the default (`auto_chosen`).
 
 - A batch made while it is on goes as it is, through the same `final_items` check and sealing (`auto_send`), never with
@@ -2729,8 +2727,16 @@ votes and pick), and the Machine counts it as removed, so it isn't made again.
 - On the control plane they land sealed in the team's Learnings inbox, where a person reads them, groups similar ones
   and decides. Nothing changes the product by itself.
 
-Turn it off in Settings, Security: **Offer to share learnings**. It needs the Network: a Machine without it is never
-asked. What the Network sees: [The Machine Network](network.md#what-the-network-sees).
+**One switch.** Settings, Security, **Help improve The Machine** (`machine/learning/help_improve.py`) covers five kinds: learnings, sending
+them without asking, votes, Help topics and error reports. Its line: "Sends our team general tips, votes on tips, Help topics and
+error reports. Names, addresses, numbers and dates are taken out first, as well as it can. Never your messages, to-dos or drafts."
+Each is still kept and checked where it was, and the switch
+only writes them. Off turns all five off, and marks which were off or on Ask me first before (`no_<kind>`). On again
+leaves the marked ones as they were; the line under the switch names them, and **Turn all on** there turns on all. No
+update, restore or level turns any of them on: Standard leaves them as they are, and Careful turns learnings and Help
+topics off.
+
+It needs the Network: a Machine without it is never asked. What the Network sees: [The Machine Network](network.md#what-the-network-sees).
 
 ### Voting
 
@@ -2754,8 +2760,8 @@ example and area only; never its log or who sent it).
 - The control plane counts the votes per account without keeping the account, and ranks the learnings for the team,
   who pick what goes into the shipped defaults (AGENTS.md, a prompt, the docs) as a change a person makes.
 
-Settings, Security, **Vote on learnings from other Machines**: **On** (the default, it votes by itself), **Ask first**
-or **Off** (`team_learnings.vote_mode`). Under Ask first, a judged vote waits in one box under Learning, Shared, never a
+Voting is on (the default, it votes by itself), on Ask first, or off (`team_learnings.vote_mode`). Settings has no
+separate choice for it anymore; one made before stays. Under Ask first, a judged vote waits in one box under Learning, Shared, never a
 to-do of its own and never a notification. The owner sends or skips it (`learnings_votes_decide`); one left 14 days goes
 unsent. Off skips everything waiting.
 
@@ -2765,7 +2771,7 @@ Help (`machine/help/chat.py`) ends each answer with a TOPIC: line, a few generic
 `help_topics.py` keeps it only when it passes `team_learnings.strip` with every name the Machine knows, the use-case
 check and uses only words from the public help pages; else it keeps "other" for an unanswered question, or nothing.
 Once a day the finished days go to the control plane as counts per topic, without the account. Settings, Security,
-**Share what Help is asked** turns it off and deletes what waits.
+**Help improve The Machine** turns it off and deletes what waits.
 
 ## Error reports
 
@@ -2788,7 +2794,7 @@ moves the code keeps the same signature). At most 300 kept, a batch of 50 every 
 Before a batch goes, every name the Machine knows is taken out once more, and each message must pass a strict shape
 check (`error_feed.allowed`) or it never goes.
 
-Settings, Security, **Send error reports** turns it off: nothing is recorded or sent, and what waited is deleted.
+Settings, Security, **Help improve The Machine** turns it off: nothing is recorded or sent, and what waited is deleted.
 
 **Pacing.** Under the same switch, `machine/upkeep/pacing.py` counts how often background work has to pace (`model_budget.pause`): per
 stretch, when it started, the window (`5h` or `week`), the threshold, how long it lasted and how many distinct jobs
@@ -2924,7 +2930,8 @@ front of you.
   (`draft_on_screen`: on a to-do, in its chat or on Talk's card; in a browser or inside the desktop or phone app, which
   of those it cannot say), Talk live read the whole draft out (`draft_read_aloud`), or Siri on the iPhone app showed
   and said the whole draft before the owner confirmed it (`draft_on_siri`), or The Machine in Slack posted the whole
-  draft as the to-do's result (`draft_on_slack`; a yes written there sends only that text). Gemini on the Android app is not one:
+  draft as the to-do's result (`draft_on_slack`; a yes written there sends only that text), or the watch showed it to
+  its last line (`draft_on_watch`, `machine/app/wear_todo.py`; its Send, and a yes in the chat there, send only that text). Gemini on the Android app is not one:
   the app hands the draft to a model, which proves no reader, so no showing is kept. Sending a to-do to a page or a
   phone proves nothing about a reader and is not recorded. Everything else is unknown, never "not shown": a to-do's
   title and text on any surface, a next action that is not a message with recipients, a notification or digest in

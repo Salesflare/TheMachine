@@ -86,9 +86,14 @@ try{
   assert.match(await page.locator('#nc-chips').textContent(),/Due Tue, Nov 3/);
   // The calendar icon opens quick picks like Snooze's, and Choose date
   await page.locator('[data-nc="due"]').click();await page.locator('#nc-cal').click();
-  assert.deepEqual(await page.locator('#nc-quick [data-nc-quick]').allInnerTexts(),['2 hours','Tomorrow · 9:00','3 days · 9:00','1 week · 9:00']);
+  assert.deepEqual(await page.locator('#nc-quick [data-nc-quick]').allInnerTexts(),['2 hours','Tomorrow · 09:00','3 days · 09:00','1 week · 09:00']);
   await shot(page,'due-quick');
   await page.locator('[data-nc-quick="tomorrow"]').click();assert.match(await page.locator('#nc-chips').textContent(),/Due \w{3}, \w{3} \d+ 09:00/);
+  // A person's own morning, in their own time format; Snooze's names before its times are in promise no time
+  await page.locator('[data-nc="due"]').click();
+  assert.match(await page.evaluate(()=>{const was=state.hours;state.hours={...was,morning:'08:30'};H12=true;ncPick('due');const said=$('#nc-quick').textContent;$('[data-nc-quick="tomorrow"]').click();const chip=$('#nc-chips').textContent;H12=false;state.hours=was;return said+'|'+chip}),
+   /2 hours\s*Tomorrow · 8:30\sAM\s*3 days · 8:30\sAM\s*1 week · 8:30\sAM.*\|.*8:30\sAM/s);
+  assert.doesNotMatch(await page.locator('.snooze-presets').textContent(),/\d:\d\d/);
   await page.locator('[data-nc="due"]').click();await page.locator('#nc-cal').click();assert.equal(await page.locator('#nc-pick input[type="date"]').count(),1,'a date picker');
   {const d=new Date(NOW+10*864e5),iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
    await page.locator('#nc-date').fill(iso);assert.match(await page.locator('#nc-chips').textContent(),new RegExp('Due \\w{3}, \\w{3} '+d.getDate()+'\\b'))}

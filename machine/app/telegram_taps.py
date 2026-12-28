@@ -17,7 +17,7 @@ from machine.dashboard_link import dashboard_link
 from machine.delivery import deliver, telegram_bot as bot, telegram_review
 from machine import openclaw_cli, openclaw_gateway, todo_states
 from machine.store import telegram_said
-from machine.voice import voice_notes
+from machine.voice import voice_input, voice_notes
 import next_actions
 
 WAIT = 50  # seconds Telegram holds a question for news
@@ -133,14 +133,17 @@ def hear(app, message, key):
 
 
 def spoken(app, message, sound, key):
-    """A voice message, written down as those from WhatsApp are (machine/voice/voice_notes.py), then as if typed. The sound is kept nowhere."""
+    """A voice message, written down as those from WhatsApp are (machine/voice/voice_notes.py), then as if typed. The sound is kept nowhere,
+    and with Voice input set to On this Machine it goes nowhere else."""
     text = ''
     with telegram_chat.typing(app):
         try:
             with tempfile.TemporaryDirectory(prefix='telegram-voice-') as folder:
                 file = Path(folder) / 'voice.ogg'
                 file.write_bytes(bot.fetched(app.config, sound['file_id']))
-                way = voice_notes.way(app.config, openclaw_cli.run, app.dictation)
+                with app.store.connect() as db:
+                    here = voice_input.prefs(db)['engine'] == 'local'
+                way = 'local' if here else voice_notes.way(app.config, openclaw_cli.run, app.dictation)
                 text = (voice_notes.included(app.config, file) if way == 'included' else voice_notes.here(app.config, app.dictation, file) if way == 'local'
                         else way and voice_notes.transcribe(app.config, file, openclaw_cli.run)) or ''
         except (OSError, ValueError, KeyError, bot.Refused, openclaw_cli.SlotBusy) as error:

@@ -82,7 +82,8 @@ CONFIG = {
     'docs_files_write_consent': ('connection', None), 'teams_consent': ('connection', None),
     'telegram_owner': ('connection', None), 'tailscale_owner': ('connection', None),
 }
-LEARNING_PREFS = {'auto': 'standing', 'auto_personal': 'standing', 'vote': 'sharing'}  # team_learning_prefs keys
+LEARNING_PREFS = {'auto': 'standing', 'auto_personal': 'standing', 'vote': 'sharing',  # team_learning_prefs keys
+                  **dict.fromkeys(('no_learnings', 'no_auto', 'no_vote', 'no_help', 'no_errors'), 'sharing')}  # machine/learning/help_improve.py
 NETWORK_SWITCHES = ('find', 'discoverable')  # discovery.SWITCHES, in fleet_meta's 'network'
 
 
@@ -169,10 +170,13 @@ def _read_security(db, config):
 
 
 def _read_learnings(db, config):
+    # Send error reports is kept with the reports themselves (machine/error_feed.py), whose other keys are no permission
+    errors = db.execute("SELECT value FROM error_feed_prefs WHERE key='on'").fetchone() if _has(db, 'error_feed_prefs') else None
+    out = [_item('sharing', 'machine', 'learnings', 'errors', errors[0])] if errors else []
     if not _has(db, 'team_learning_prefs'):
-        return None
-    return [_item(LEARNING_PREFS[r[0]], 'machine', 'learnings', r[0], r[1])
-            for r in db.execute('SELECT key,value FROM team_learning_prefs').fetchall() if r[0] in LEARNING_PREFS]
+        return out or None
+    return out + [_item(LEARNING_PREFS[r[0]], 'machine', 'learnings', r[0], r[1])
+                  for r in db.execute('SELECT key,value FROM team_learning_prefs').fetchall() if r[0] in LEARNING_PREFS]
 
 
 def _meta(db, key):

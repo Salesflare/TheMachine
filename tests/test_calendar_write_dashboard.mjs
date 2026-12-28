@@ -120,6 +120,12 @@ try{
   assert.ok(await page.locator('#cal-f-notes').isVisible());assert.equal(await page.locator('#cal-f-see-notes').isVisible(),false);
   await page.locator('#cal-f-notes').fill('Bring the spare key');
   await page.locator('#cal-f-title').fill('Pick-up from daycare');await page.locator('#cal-f-date').fill(day(3));
+  // A start moved past the end takes the end along, as long as the event was, also past midnight and back
+  {const at=async start=>{await page.locator('#cal-f-start').fill(start);return [await page.locator('#cal-f-end').inputValue(),await page.locator('#cal-f-until').inputValue()]};
+   await at('10:00');await page.locator('#cal-f-end').fill('12:30');
+   assert.deepEqual(await at('11:00'),['12:30',day(3)],'a start before the end leaves the end');await at('10:00');await page.locator('#cal-f-end').fill('12:30');
+   assert.deepEqual(await at('13:00'),['15:30',day(3)]);assert.deepEqual(await at('13:30'),['16:00',day(3)],'the minutes typed after the hour');
+   assert.deepEqual(await at('23:00'),['01:30',day(4)]);assert.deepEqual(await at('09:00'),['11:30',day(3)])}
   await page.locator('#cal-f-start').fill('16:00');await page.locator('#cal-f-end').fill('16:30');await page.locator('#cal-f-where').fill('Daycare');
   await fits(page);
   if(shots)await page.locator('#cal-dialog').screenshot({path:`${shots}/calwrite-new-${width}-${scheme}.png`});

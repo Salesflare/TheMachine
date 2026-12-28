@@ -70,9 +70,7 @@ from machine.fleet import log as fleet_log
 from machine.fleet import requests as fleet_requests
 from machine.fleet import reviews as fleet_reviews
 from machine.fleet import rounds as fleet_rounds
-from machine.fleet import family
-from machine.fleet import family_done
-from machine.fleet import family_questions
+from machine.fleet import family, family_done, family_questions, team_connections
 from machine.people import contact_share
 from machine.fleet import friends
 from machine.fleet import discovery
@@ -82,7 +80,7 @@ from machine.fleet import network
 from machine.fleet.network import Limited, NetworkNotPaired, NetworkUnavailable, Off
 from machine import security_levels
 from machine.fleet import shared_connectors
-from machine.shared_graph import core as shared_graph
+from machine.shared_graph import core as shared_graph, only_owner
 from machine.skills import core as skills
 from machine.fleet import trust as fleet_trust
 from machine.fleet import learnings as fleet_learnings
@@ -166,7 +164,7 @@ MEETING_DAYS, APPROVAL_DAYS = 7, 3
 # A waiting question tells the owner once: after it settled for NOTIFY_SETTLE seconds, so questions that
 # arrive together share one phone notification and one Telegram message, and never later than NOTIFY_MAX.
 NOTIFY_SETTLE, NOTIFY_MAX, NOTIFY_ROWS = 15, 60, 5
-NOTICE_KINDS = ('seat_request', 'joined', 'server_started', 'left', 'seat_confirmed', 'seat_declined', 'seat_moved')
+NOTICE_KINDS = ('seat_request', 'joined', 'server_started', 'left', 'seat_confirmed', 'seat_declined', 'seat_moved', 'owner')
 FLEET_ID = re.compile(r'fl_[0-9a-f]{16}')
 NOTICE_DAYS = 30
 DECIDED = {'once': 'Answered once', 'always': 'Answered, and always from now on', 'decline': 'Declined', 'never': 'Declined, and never from now on'}
@@ -689,12 +687,12 @@ Relay = NetworkClient  # its name before the rename, for code that still says Re
 
 def work_accounts(config):
     """The accounts whose people a Fleet may hear about: the work ones (boundary work:...). An install without
-    boundaries counts everything but personal ones."""
+    boundaries counts everything but personal ones. One the owner labeled Personal (scope) never is, whatever its boundary."""
     # Browser history (machine/sources/browser_history.py) never goes to a Fleet or the Shared Graph, Work or not; nor
     # does a task app (Work and personal alike, machine/todos/task_sync.py): its address and tasks can be personal, whatever its boundary
     accounts = [a for a in config.get('accounts', []) if a.get('service') != 'browser' and a.get('service') not in TASK_APPS]
-    work = [a['id'] for a in accounts if str(a.get('boundary') or '').startswith('work:')]
-    return work or [a['id'] for a in accounts if not str(a.get('boundary') or '').startswith('personal:')]
+    work = [a for a in accounts if str(a.get('boundary') or '').startswith('work:')] or [a for a in accounts if not str(a.get('boundary') or '').startswith('personal:')]
+    return [a['id'] for a in work if a.get('scope') != 'personal']
 
 
 def _ids(row):
@@ -1722,7 +1720,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             # remove_work: it removes a Work Fleet's company data when asked, after its owner leaves (removals_round)
             # app_address: its Tailscale address, for the phone app's sign-in (None deletes it on the Network)
             me = {'emails': account_emails(self.config), 'dashboard': dashboard_address(self.config), 'remove_work': True,
-                  'app_address': app_address(self.config, self.served(self.config) if self.served else None), **bot.capability(self.config, self.meta('me_sent'))}
+                  'app_address': app_address(self.config, self.served(self.config) if self.served else None), **bot.capability(self.config, self.meta('me_sent')),
+                  **team_connections.told(self)}
             if self.meta('me_sent') != me:
                 try:
                     self.relay.call('POST', '/me', me, timeout=30)
@@ -1985,8 +1984,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         return self.team_gate(db, fleet) or (lambda event: False)
 
     def team_sharing(self, fleet, db=None):
-        """Whether this Machine shares its Graph with a Work Fleet now (started, not paused by an admin). Read at most
-        every few seconds."""
+        """Whether this Machine shares its Graph with a Work Fleet now (started, not paused by an admin). Kept a few seconds."""
         ref = self.ref(fleet)
         stamp, kept = getattr(self, '_sharing', (0, {}))
         if time.monotonic() - stamp > 2:
@@ -2814,19 +2812,6 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         return {'hidden': key}
 
     # -- handling (claims)
-    def claim_key(self, db, card, secret, team):
-        ids = json.loads(card['event_ids'] or '[]')
-        if not ids:
-            return None
-        for event in db.execute("SELECT metadata FROM events WHERE +kind='gmail.message' AND deleted=0 AND id IN (SELECT value FROM json_each(?)) "
-                                'ORDER BY +occurred_at DESC', (json.dumps(ids),)):
-            m = json.loads(event['metadata'] or '{}')
-            message_id = str(m.get('message-id') or '').strip().strip('<>').lower()
-            people = {a for _, a in graph.addresses(m.get('to')) + graph.addresses(m.get('cc')) + graph.addresses(m.get('from'))}
-            if message_id and people & team:
-                return hashlib.sha256((secret + '\n' + message_id).encode()).hexdigest()
-        return None
-
     def claim_match(self, db, card, secret, members, fleet):
         """A card's email shared with teammates: its key, and who of them it is for (Always, Ask me first) within each
         one's scope, judged by the email's outside companies. None when it is for nobody, in another account or Personal."""
@@ -2851,6 +2836,9 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return (hashlib.sha256((secret + '\n' + message_id).encode()).hexdigest(),
                     [m['member_id'] for m, rule in fits if rule == 'always'], [label(m) for m, rule in fits if rule == 'ask'])
         return None
+
+    def claim_dropped(self, db, card_id):
+        db.execute('DELETE FROM fleet_claims WHERE suggestion_id=?', (card_id,))
 
     def claims_round(self):
         """Claim what the owner took on, and look up who holds the rest, for emails shared with teammates whose
@@ -2879,11 +2867,12 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                         keyed[card['id']] = (ref, found[0], card['status'], found[1], found[2])
                         break
             held = {r['suggestion_id']: dict(r) for r in db.execute('SELECT * FROM fleet_claims') if r['fleet'] is None or r['fleet'] in teams}
+            stays = only_owner.cards(db, keyed, only_owner.check(db, own_life=True))  # who is on these is looked up, never told (claims_back)
         keyed_always = {card_id: v[:3] for card_id, v in keyed.items() if v[3] or held.get(card_id, {}).get('mine')}
         for card_id, (ref, key, status, always, ask) in keyed.items():
             if always or not ask or held.get(card_id, {}).get('mine') or held.get(card_id, {}).get('holder_id'):
                 continue
-            if status in TAKEN and status != 'completed':
+            if status in TAKEN and status != 'completed' and card_id not in stays:
                 offers[card_id] = (ref, key, ask)
         with self.connect() as db:
             db.execute('DELETE FROM fleet_claims WHERE fleet NOT IN (SELECT value FROM json_each(?))', (json.dumps(list(teams)),))
@@ -2896,7 +2885,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         allowed_in = {ref: {m['member_id'] for m, rule, _ in members if rule == 'always'} for ref, members in teams.items()}
         for card_id, (ref, key, status) in keyed.items():
             mine = held.get(card_id, {}).get('mine')
-            if status in TAKEN and not mine and not held.get(card_id, {}).get('holder_id'):
+            if status in TAKEN and card_id not in stays and not mine and not held.get(card_id, {}).get('holder_id'):
                 self.store_claim(card_id, key, self.relay.call('POST', '/claim', {'fleet': ref, 'key': key}), ref)
             elif status == 'rejected' and mine:
                 self.relay.call('POST', '/claim', {'fleet': ref, 'key': key, 'release': True})
@@ -2937,9 +2926,10 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         """sha256(Fleet secret, state, Message-ID): a teammate with the same email can match it; nobody else learns anything."""
         return hashlib.sha256((secret + '\n' + state + '\n' + message_id).encode()).hexdigest()
 
-    def shared_messages(self, db, card, ref):
+    def shared_messages(self, db, card, ref, kept=None):
         """Message-IDs of a card's emails in this Fleet's accounts that went to the team: a teammate, or an address at the
-        team's own domain that isn't the owner's (info@, a group). Mail only the owner got and a Personal to-do's stay out."""
+        team's own domain that isn't the owner's (info@, a group). Mail only the owner got and a Personal to-do's stay out;
+        with kept (only_owner.check), to tell the team, also a to-do from what stays with the owner."""
         ids = json.loads(card['event_ids'] or '[]')
         accounts = self.fleet_accounts(ref)
         if not ids or not accounts or card['area'] == 'personal':
@@ -2954,7 +2944,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             people = {a for _, a in graph.addresses(meta.get('to')) + graph.addresses(meta.get('cc')) + graph.addresses(meta.get('from'))}
             if message_id and (people & team or any(a not in mine and a.rsplit('@', 1)[-1] in domains for a in people)):
                 found.append(message_id)
-        return list(dict.fromkeys(found))[:5]
+        return [] if kept and found and only_owner.cards(db, [card['id']], kept) else list(dict.fromkeys(found))[:5]
 
     def keep_done_elsewhere(self, card_id):
         """Still needed: the owner keeps the to-do; its "already did this" line goes and stays away for that member."""
@@ -2986,17 +2976,17 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                            f"({','.join('?' * len(OPEN_CARD))})", OPEN_CARD)  # sharing turned off: no line from before stays
                 if not db.execute('SELECT 1 FROM fleet_handled LIMIT 1').fetchone():
                     return
-            sources = lambda card, ref: family_done.sources(db, card) if ref in families else self.shared_messages(db, card, ref)
+            sources = lambda card, ref, kept=None: family_done.sources(db, card) if ref in families else self.shared_messages(db, card, ref, kept)
             since = (timeutil.clock() - dt.timedelta(days=HANDLED_DAYS)).isoformat()
             closed = db.execute(f"SELECT s.id,s.status,s.event_ids,s.title,s.body,s.next_action,s.area,s.bill FROM suggestions s WHERE s.status IN {todo_states.sql(todo_states.CLOSED)} AND "
                                 '(SELECT max(created_at) FROM decisions d WHERE d.suggestion_id=s.id)>=? ORDER BY s.created_at DESC LIMIT 300', (since,)).fetchall()
             out = {r['key']: dict(r) for r in db.execute('SELECT * FROM fleet_handled')}
-            announce, keep = [], set()
+            announce, keep, kept = [], set(), only_owner.check(db, own_life=True)
             for card in closed:
                 for ref in [r for r in rules if 'always' in rules[r].values()]:
                     states = (('done',) if card['status'] == 'completed' else ()) if ref in families else \
                         (('done', 'settled') if card['status'] == 'completed' else ('settled',))
-                    for message_id in sources(card, ref) if states else ():
+                    for message_id in sources(card, ref, kept) if states else ():
                         for state in states:
                             key = self.handled_key(fleets[ref]['secret'], state, message_id)
                             keep.add(key)

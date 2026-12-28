@@ -1861,10 +1861,7 @@ def with_bounces(db, result):
         return result
     for p in people:
         if said := {a: gone[a] for a in (address(e) for e in list(p.get('emails') or ()) + list(p.get('ids') or ())) if a in gone}:
-            p['left'] = list(said.values())
-            for k in ('emails', 'ids'):
-                if p.get(k):
-                    p[k] = sorted(p[k], key=lambda e: address(e) in said)
+            p['left'] = list(said.values())  # their addresses keep their order: who a draft goes to is the owner's choice
         mine = {a: found[a] for a in (address(e) for e in list(p.get('emails') or ()) + list(p.get('ids') or ())) if a in found}
         if not mine:
             continue
@@ -1889,7 +1886,7 @@ def with_fleet(db, result, marks):
     with_bounces(db, result)
     if not marks:
         return result
-    kept = {r[0] for r in db.execute('SELECT node_id FROM graph_names')}
+    kept = {r[0] for r in db.execute("SELECT node_id FROM graph_names WHERE name!=''")}
 
     def mark(item):
         found = marks.get(item.get('id'))
@@ -2366,10 +2363,11 @@ def rename(db, node_id, name, now):
         raise OwnerError('Rename a person, organization or project from graph results')
     if len(name) > 100:
         raise OwnerError('A name is up to 100 characters')
-    for i in [node_id] if name or node_id.startswith('org:') else person_summary.identifiers(db, node_id):  # given back: also a name from before a merge
-        change_log.replace(db, 'graph_names', (i,), name or None, now, 'owner')
-        db.execute('DELETE FROM graph_names WHERE node_id=?', (i,))
-    if name:
+    ids = [node_id] if name or node_id.startswith('org:') else person_summary.identifiers(db, node_id)
+    change_log.replace(db, 'graph_names', (node_id,), name or None, now, 'owner')
+    db.execute('DELETE FROM graph_names WHERE node_id=?', (node_id,))
+    # Given back: a name another of their addresses had from before a merge doesn't show either ('' is the last word), but is there again after an Undo
+    if name or db.execute("SELECT 1 FROM graph_names WHERE name!='' AND node_id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)).fetchone():
         db.execute('INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)', (node_id, name, now))
     return {'node_id': node_id, 'name': name or None}
 
@@ -4025,7 +4023,7 @@ def delete_person(db, node_id, config, now):
     if emails and _table(db, 'identity_names'):  # their other channels, known by their address
         ids = sorted(set(ids) | {r[0] for r in db.execute('SELECT identifier FROM identity_names WHERE lower(email) IN (SELECT value FROM json_each(?))', (json.dumps(emails),))})
     names = {' '.join(str(row['name']).split())}
-    names |= {r[0] for r in db.execute('SELECT name FROM graph_names WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
+    names |= {r[0] for r in db.execute("SELECT name FROM graph_names WHERE name!='' AND node_id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))}
     names |= {r[0] for r in db.execute('SELECT name FROM identity_names WHERE name IS NOT NULL AND identifier IN (SELECT value FROM json_each(?))', (json.dumps(ids),))}
     full = {n for n in names if n and plain_name(n)}
     needles = sorted(full | set(emails))

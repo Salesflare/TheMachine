@@ -84,8 +84,8 @@ PLACEHOLDERS = {'email': 'alex@example.com', 'connection_id': '00000000-0000-000
 # Per-account identity: never copied when a new account starts from one you already have.
 IDENTITY = {'id', 'email', 'signin', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
             'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'brand_ids', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
-            'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id',
-            'scope_check', 'workspace', 'member_name', 'member_id', 'member_email'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
+            'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id', 'signals', 'actions', 'writes_since',
+            'scope_check', 'workspace', 'member_name', 'member_id', 'member_email', 'ticktick_taken_over', 'intercom_oauth', 'reply_credential', 'reply_admin_id', 'reply_admin_name'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
 # The source is set up but can't serve right now (shared browser in use, rate limit): saved anyway, and the
 # collector's own retry reads it, instead of failing setup over a moment's contention.
 BUSY = ('x_browser_busy', 'linkedin_browser_busy', 'x_rate_limited', 'outlook:microsoft_signin_pending', 'microsoft_broker_busy', 'microsoft_signin_blocked')
@@ -195,7 +195,7 @@ class WebUI(choose_many.OnPage):
     explains = True  # how to get a key: said in these lines, unless the dashboard's form already says it (prefill)
     guess = False  # Work or Personal from the address it signs in as (prefill)
     team_domains = ()  # the domains of Work Fleet teammates' addresses: an address on one is Work (guess_boundary)
-    home, wait_signin = '', 0  # the dashboard's address a sign-in page can come back to (google_step.py); seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
+    home, here, wait_signin = '', False, 0  # the dashboard's address a sign-in page can come back to (google_step.py), or whether the browser is on this computer itself; seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
 
     def __init__(self, wait=900):
         self.lines, self.question, self.wait, self.cancelled = [], None, wait, False
