@@ -83,7 +83,7 @@ PLACEHOLDERS = {'email': 'alex@example.com', 'connection_id': '00000000-0000-000
                 'identity_sha256': ('sha256-of-your-linked-whatsapp-jid', 'sha256-of-your-telegram-user-id', 'sha256-of-your-linked-signal-number')}
 # Per-account identity: never copied when a new account starts from one you already have.
 IDENTITY = {'id', 'email', 'signin', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
-            'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
+            'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'brand_ids', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
             'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id',
             'scope_check', 'workspace', 'member_name', 'member_id', 'member_email'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
 # The source is set up but can't serve right now (shared browser in use, rate limit): saved anyway, and the
@@ -2172,11 +2172,9 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
         account = same[0] if same else None
     existing = account is not None
     web = getattr(ui, 'web', False)  # the dashboard's run already shows its name; account IDs are for the terminal
-    if not web:
-        ui.say(f'\n{label(service)}' + (f' ({account["id"]})' if existing else ': new account'))
+    if not web: ui.say(f'\n{label(service)}' + (f' ({account["id"]})' if existing else ': new account'))  # noqa: E701
     account = json.loads(json.dumps(account)) if existing else new_account(config, service, account_id, ui)
-    if not existing and not web:
-        ui.say(f'  saving it as {account["id"]}' + (f' ({scope_label(account["boundary"])})' if ':' in str(account.get('boundary') or '') else ''))
+    if not existing and not web: ui.say(f'  saving it as {account["id"]}' + (f' ({scope_label(account["boundary"])})' if ':' in str(account.get('boundary') or '') else ''))  # noqa: E701
     own = {field: os.environ[var] for field, var in (setup_of(service).get('browser_env') or {}).items() if os.environ.get(var)}
     if own and not any(account.get(field) for field in own):
         account.update(own)  # it reads in the browser it was signed in with, also once others are added
@@ -2191,6 +2189,7 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
     except SetupError:
         if before is not None and place.read_text() != before:
             write_private(place, before)
+        if setup_of(service).get('sign_in'): plugin(service).tidy(config)  # noqa: E701 - the refused sign-in goes
         raise
     account, existing = importlib.import_module('machine.fleet.same_account').signed_in(config, account, existing, account_id or service in STEPS, setup_of(service).get('browser'), write_private)
     if error and error.startswith(BUSY):
@@ -2204,6 +2203,7 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
             account['boundary_by'], account['scope_check'] = 'owner', True
     config['accounts'] = [account if a['id'] == account['id'] else a for a in config.get('accounts', [])] + ([] if existing else [account])
     save(config_path, config)
+    if setup_of(service).get('sign_in'): plugin(service).tidy(config)  # noqa: E701 - the one before goes, now that the new one is saved
     ui.say(f'  ✓ {label(service)} connected')
     if restart:
         restart_and_sync(config, [account['id']], ui, config_path=config_path)

@@ -18,7 +18,7 @@ from pathlib import Path
 from machine.sources import google_api
 
 WHO = ('team_id', 'user_id', 'workspace_id', 'workspace', 'admin_id', 'member_id', 'stripe_account', 'identity_sha256', 'login', 'node_id')
-FIELDS = ('id', 'service', 'email', 'signin', 'handle', 'owner_emails', 'calendar_id', *WHO, 'boundary', 'boundary_by')
+FIELDS = ('id', 'service', 'email', 'signin', 'handle', 'owner_emails', 'calendar_id', *WHO, 'brand_ids', 'boundary', 'boundary_by')
 NEW = 'new_id'  # on an account onboarding.new_account just made, until settle
 OWN = 'own_id'  # on a connected account: its id held no other account's messages when it was connected
 
@@ -31,6 +31,9 @@ def same(one, other):
     """Whether two connections are one account at the service: who it says it is there, else its address."""
     if (one.get('service') or 'gmail') != (other.get('service') or 'gmail') or _said(one, 'calendar_id') != _said(other, 'calendar_id'):
         return False
+    brands = [set(a.get('brand_ids') or ()) for a in (one, other)]
+    if all(brands):  # Trakkr says no more of itself than the brands it follows
+        return bool(brands[0] & brands[1])
     both = [f for f in WHO if _said(one, f) and _said(other, f)]
     if both:
         return all(_said(one, f) == _said(other, f) for f in both)
@@ -54,6 +57,13 @@ def asked(config, sql, *args):
             return db.execute(sql, args).fetchall()
     except sqlite3.Error:
         return None
+
+
+def brands(config, account):
+    """The brands a Trakkr connection is known to read (connectors/trakkr.py, by their keys): those it said when it was connected and those it
+    brought in. None when its messages can't be read now."""
+    rows = asked(config, "SELECT source_id FROM events WHERE account_id=? AND source_id>='trend:' AND source_id<'trend;'", account.get('id'))
+    return None if rows is None else {r[0].removeprefix('trend:') for r in rows} | set(account.get('brand_ids') or ())
 
 
 def _used(config, account_id):
