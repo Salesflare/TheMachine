@@ -291,11 +291,12 @@ class PromiseChecksApp:
             swap = background_model(self.config)
             return model_service.run(self.config, text, '/'.join(swap) if swap else None, timeout=self.OWED_CHECK_SECONDS,
                                      purpose='owed_check')
-        settled = 0
+        settled, wait = 0, model_reply.waiting(self, 'owed-check')
         for job in jobs:
             try:
                 state, owed = model_reply.ask(turn, owed_check_text(job), lambda reply, kind=job['kind']: parse_owed(reply, kind))
-            except help_chat.Unavailable:
+            except help_chat.Unavailable as failure:
+                wait.failed([job['job_id']], failure)
                 self._owed_retry = time.monotonic() + self.OWED_RETRY_SECONDS
                 LOG.info('owed check: no model now')
                 break
@@ -489,8 +490,11 @@ class PromiseChecksApp:
         newer date. Returns the newer ones' ids while that turn runs, so none becomes a second to-do meanwhile."""
         if time.monotonic() < getattr(self, '_promise_twin_retry', 0):
             return set()  # the last turn failed: the promises go on as they are, asked again later
+        wait = model_reply.waiting(self, 'promise-twins')
+        if wait.resting():
+            return set()
         with self.store.connect() as db:
-            pairs = self.store.promise_twins(db)
+            pairs = [p for p in self.store.promise_twins(db, limit=50) if not wait.spent(p[0]['id'])][:3]
         if not pairs:
             return set()
         if getattr(self, 'promise_twin_model', None):  # tests and the sandbox: the turn in line
@@ -545,12 +549,14 @@ class PromiseChecksApp:
             if not isinstance(parsed, list):
                 raise ValueError('no answer')
             same = {int(x['pair']) for x in parsed if isinstance(x, dict) and str(x.get('pair', '')).isdigit() and x.get('same') is True}
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
             LOG.info('promise twins: no model now')
+            model_reply.waiting(self, 'promise-twins').failed([newer['id'] for newer, _ in pairs], failure)
             self._promise_twin_retry = time.monotonic() + self.PROMISE_TWIN_RETRY
             return 0
         except (ValueError, TypeError, KeyError, sqlite3.Error, OSError) as failure:
             LOG.warning('promise twins error=%s', type(failure).__name__)
+            model_reply.waiting(self, 'promise-twins').failed([newer['id'] for newer, _ in pairs], failure)
             self._promise_twin_retry = time.monotonic() + self.PROMISE_TWIN_RETRY
             return 0
         merged = 0

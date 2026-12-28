@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import machine.main as machine_main
+from machine.app import routines as app_routines
 from machine.routines import triggers as tr
 from machine.routines import core as rt
 from machine.skills import core as skills
@@ -268,6 +269,38 @@ class Runs(unittest.TestCase):
         self.mail('A note', routine=rid)
         self.step()
         self.assertEqual(self.runs(rid), [])
+
+    def test_no_answer_waits_longer_each_time_and_uses_nothing_of_the_day(self):
+        rid, clock = self.add(), [10_000.0]
+        self.mail('Bug: export fails')
+        self.app.routine_trigger_model = lambda prompt: self.asked.append(prompt) or ''
+        with patch.object(app_routines.time, 'monotonic', lambda: clock[0]):
+            for _ in range(180):  # three hours, a look a minute
+                self.step()
+                clock[0] += 60
+            self.assertLess(len(self.asked), 10)
+            self.app.routine_trigger_model = self.model
+            clock[0] += 3600
+            self.step()
+        self.assertEqual(len(self.runs(rid)), 1)  # an outage loses no message
+        with self.store.connect() as db:
+            watch = json.loads(db.execute('SELECT watch FROM routines WHERE id=?', (rid,)).fetchone()[0])
+        self.assertEqual(watch['judged'], 1)
+
+    def test_messages_that_never_get_a_verdict_do_not_hold_back_the_next(self):
+        rid, clock = self.add(), [10_000.0]
+        self.mail('Odd one')
+        self.app.routine_trigger_model = lambda prompt: self.asked.append(prompt) or 'I cannot say.'
+        with patch.object(app_routines.time, 'monotonic', lambda: clock[0]):
+            for _ in range(app_routines.UNREAD_LOOKS):
+                self.step()
+                clock[0] += 3600
+            self.assertEqual(len(self.asked), app_routines.UNREAD_LOOKS)
+            self.app.routine_trigger_model = self.model
+            self.mail('Bug: export fails')
+            self.step()
+        self.assertNotIn('Odd one', self.asked[-1])
+        self.assertEqual(len(self.runs(rid)), 1)
 
     def test_its_runs_a_day_are_capped_and_the_card_says_so(self):
         rid = self.add()

@@ -5,6 +5,7 @@ import datetime as dt
 import threading
 import time
 
+from machine import model_reply
 from machine.meetings import bookings
 import portable
 from machine.knowledge import trip_notes
@@ -33,7 +34,7 @@ class TripsApp:
             return False
         today = dt.datetime.fromisoformat(now()).date().isoformat()
         with self.store.connect() as db:
-            if not trip_notes.waiting(db):
+            if not trip_notes.waiting(db) or model_reply.waiting(self, 'trip-extract').resting():
                 return False
             calls = trip_notes.calls_on(db, today)
         if calls >= EXTRACT_CALLS_DAY or self.background_pause(job='trip-extract'):
@@ -60,16 +61,19 @@ class TripsApp:
         Returns how many mails had bookings."""
         from machine.help import chat as help_chat
         with self.store.connect() as db:
-            mails = trip_notes.pending(db, EXTRACT_MAILS)
+            mails = trip_notes.pending(db, EXTRACT_MAILS, model_reply.waiting(self, 'trip-extract').spent)
         if not mails:
             return 0
         owner = self.config.get('owner_name') or portable.owner_name()  # whose bookings are theirs, not a colleague's
         text = bookings.extract_prompt([{**m, 'id': str(m['id'])} for m in mails], owner)
         try:
             found = bookings.parse(self.trip_extract_ask(text), [str(m['id']) for m in mails])
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
             LOG.info('trip extract: no model now')
-            return 0  # nothing counted: the next round asks again
+            if not model_reply.tried(failure):  # nothing counted: these are asked again later, others go first
+                model_reply.waiting(self, 'trip-extract').failed([m['id'] for m in mails], failure)
+                return 0
+            found = None
         except (OSError, ValueError, TypeError) as failure:
             LOG.warning('trip extract error=%s', type(failure).__name__)
             found = None

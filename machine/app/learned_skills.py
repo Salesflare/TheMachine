@@ -14,7 +14,7 @@ import model_service
 from machine.skills import learned as learned_skills
 from machine.runs import preparation_state
 from machine.skills import reads as skill_reads
-from machine import answer_size, cards
+from machine import answer_size, cards, model_reply
 from machine.app import words_rest
 from machine.app.prep_reads import ALREADY_READ
 from machine.store.review import REVIEW_PAGE_CHARS
@@ -121,10 +121,10 @@ class LearnedSkillsApp:
             else:
                 model = background_model(self.config)
                 reply = model_service.run(self.config, page, '/'.join(model) if model else None, timeout=learned_skills.TIMEOUT, purpose='learned_skills')
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as error:
             with self.store.connect() as db:
                 for d in drafts:
-                    learned_skills.back(db, d, spent=False)  # the turn never ran: no try spent
+                    learned_skills.back(db, d, spent=model_reply.tried(error))  # no model there: no try spent
             return {'error': 'unavailable'}
         except Exception as error:  # noqa: BLE001 - an unreadable turn is a try without an answer
             LOG.info('learned skills check error=%s', type(error).__name__)
