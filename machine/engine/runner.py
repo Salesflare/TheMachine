@@ -47,6 +47,7 @@ HANDED_ON = '{"error": "Not done: this to-do was handed over, so this run is ove
 HANDED = {'type': 'done', 'status': 'error', 'error': sessions.HANDED_OVER}  # its to-do goes on in OpenClaw
 CUT_OFF = {'type': 'done', 'status': 'lost', 'error': 'cut_off'}  # nobody can say what became of its last step (sessions.unsure)
 NOT_FINISHED = {'type': 'done', 'status': 'error', 'error': 'review_not_finished'}  # stopped without the save its kind must end with, however often it was told
+LOCKED = 300  # seconds a run waits for a database somebody else writes to, beside the 20 of each try (Store.BUSY_TIMEOUT)
 RECENT = dt.timedelta(minutes=30)  # a run cut off longer ago isn't taken up again: what it was looking at has changed
 
 
@@ -558,8 +559,10 @@ class Runner:
         """This run to its end, whatever breaks here: one nobody follows any more would read as running for good."""
         try:
             self.lines(run)
-        except Exception as error:  # noqa: BLE001 - a full disk, a locked database
+        except Exception as error:  # noqa: BLE001 - a full disk, a database locked for minutes
             LOG.error('engine run given up error=%s', type(error).__name__)
+            if run.over.is_set():
+                return  # how it ended is kept and told: it isn't lost
             run.stopped = True
             with contextlib.suppress(OSError, sqlite3.Error):  # what broke may be the disk
                 with self.app.store.connect() as db:
@@ -571,19 +574,38 @@ class Runner:
             run.let_go()
             run.read, run.before, run.outputs = [], (), {}  # it stays in the app's list of runs; all it read needn't: megabytes
 
+    def patient(self, run, write):
+        """What a run must keep, tried again while somebody else writes to the database: its work is worth the wait. `write` is one
+        transaction, so a try that failed left nothing."""
+        until, said = time.monotonic() + LOCKED, False
+        while True:
+            try:
+                return write()
+            except sqlite3.OperationalError as error:
+                if (getattr(error, 'sqlite_errorcode', None) or 0) & 255 not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED) or time.monotonic() > until:
+                    raise
+                if not said:
+                    LOG.warning('engine run waits for the database job=%s', run.job)
+                said = True
+                stop = getattr(self.app, 'stop', None)
+                if stop.wait(0.5) if stop is not None else time.sleep(0.5):
+                    raise
+
     def lines(self, run):
         """Its lines in order: what to keep is kept before a call that comes after it is done."""
         lookups = []
         while True:
             said = run.lines.get()
             if said['type'] == 'items':
-                run.kept.add([tools.kept(run, item) for item in said['items']])
+                items = [tools.kept(run, item) for item in said['items']]
+                self.patient(run, lambda items=items: run.kept.add(items))
                 for item in said['items']:
                     run.outputs.pop(item.get('call'), None)  # kept now
                 if run.told_now:
-                    self.read_now(run, said['items'])
+                    self.patient(run, lambda said=said: self.read_now(run, said['items']))
             elif said['type'] == 'fold':
-                run.kept.fold([tools.kept(run, item) for item in said['items']])
+                items = [tools.kept(run, item) for item in said['items']]
+                self.patient(run, lambda items=items: run.kept.fold(items))
                 if said.get('ms') is not None:  # not from an older engine
                     LOG.info('engine folded a session job=%s seconds=%.1f before=%s after=%s window=%s', run.job, said['ms'] / 1000, said['before'], said['after'], run.way.window)
             elif said['type'] == 'asked':
@@ -657,7 +679,7 @@ class Runner:
         self.save_held(run)
         if run.handed and not run.stopped and not commands.ended(run):
             said = CUT_OFF  # OpenClaw never starts beside a command of ours: the owner looks first
-        self.keep_end(run, said)
+        self.patient(run, lambda: self.keep_end(run, said))
         LOG.info('engine run ended kind=%s status=%s error=%s', run.kind.name, said['status'], said.get('error'))
         if run.kind.name in TOLD:
             LOG.info('engine run turns job=%s %s', run.job, run.turns.line())

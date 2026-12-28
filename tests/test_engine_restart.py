@@ -212,6 +212,58 @@ class Restart(test_own_loop.Base):
             self.assertEqual(self.wait(runs)['status'], 'lost')
         self.assertEqual(self.actions(), [])
 
+    def test_a_locked_database_is_waited_for(self):
+        """Held right before each thing a run must keep: its question to a tool, the tool's answer and how it ended."""
+        class Hasty(App):
+            def connect(self):
+                @contextlib.contextmanager
+                def opened():
+                    with contextlib.closing(sqlite3.connect(self.folder / 'x.sqlite', timeout=0.1)) as db, db:  # 20 seconds in the app
+                        yield db
+                return opened()
+
+        for held in ('add', 'end'):
+            with self.subTest(held=held):
+                self.model()
+                (self.folder / 'done').unlink(missing_ok=True)
+                job, runs, times = uuid.uuid4().hex, runner.Runner(Hasty(self.folder, slow=0), self.engine), []
+                add, keep_end = runtime_items.Record.add, runner.Runner.keep_end
+
+                def hold():
+                    """Somebody else writes for a second, from before this write on."""
+                    locked = threading.Event()
+
+                    def write():
+                        with contextlib.closing(sqlite3.connect(self.folder / 'x.sqlite', timeout=20, isolation_level=None)) as db:
+                            db.execute('BEGIN IMMEDIATE')
+                            locked.set()
+                            time.sleep(1)
+                            db.execute('ROLLBACK')
+                    times.append(threading.Thread(target=write))
+                    times[-1].start()
+                    self.assertTrue(locked.wait(20))
+
+                def adds(record, items):
+                    if held == 'add' and len(times) < 2 and items and items[0]['type'] != 'message' and items is not adds.items:
+                        adds.items = items
+                        hold()
+                    return add(record, items)
+                adds.items = None
+
+                def ends(self_, run, said):
+                    if held == 'end' and not times:
+                        hold()
+                    return keep_end(self_, run, said)
+                with mock.patch.object(runtime_items.Record, 'add', adds), mock.patch.object(runner.Runner, 'keep_end', ends):
+                    runs.handle({'action': 'start', 'job_id': job, 'message': 'Do it'})
+                    ended = self.wait(runs, job)
+                for thread in times:
+                    thread.join()
+                self.assertEqual(ended['status'], 'ok')
+                self.assertEqual((self.actions(), len(times)), (['events', 'prepare'], 2 if held == 'add' else 1))
+                with self.connect() as db:
+                    self.assertEqual(runtime_items.run(db, job)['status'], 'ok')
+
     def test_another_model_is_kept_when_the_engine_is_killed(self):
         """The first model refuses, the second answers: the run goes on with the second, for the owner who asked for it."""
         self.model()
