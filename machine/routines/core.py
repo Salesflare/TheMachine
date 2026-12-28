@@ -391,6 +391,12 @@ def end_passed(db, now_local, stamp):
     return len(rows)
 
 
+def ended_since(db, since, today):
+    """The names of routines that paused because their last day passed, since `since`: a line in the morning summary."""
+    return [r['name'] for r in db.execute("SELECT name FROM routines WHERE state='paused' AND until IS NOT NULL AND until<? AND updated_at>=? ORDER BY updated_at",
+                                          (today, since))]
+
+
 def newest_event(db):
     """The newest message's id: a trigger looks only at what comes in after it (0 with no messages yet)."""
     try:

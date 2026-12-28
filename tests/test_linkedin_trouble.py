@@ -481,6 +481,23 @@ class Safe(Setup):
             self.step(TUESDAY + days * DAY)
         self.assertEqual(self.state(), ('paused', None))
 
+    def test_it_says_when_it_goes_on_and_not_after_the_owners_pause(self):
+        def said(at):
+            with pinned(at.isoformat()), self.store.connect() as db:
+                return seq.detail(db, self.sid, (), at.isoformat(), CONFIG)['goes_on']
+        self.assertIsNone(said(TUESDAY))
+        for why, words in (('failed', 'It tries again .*'), ('limit', 'It goes on by itself .*'), ('signed-out', 'It goes on by itself once LinkedIn is signed in.'),
+                           ('off', 'It goes on by itself once Can do things is on.'), ('security-check', None)):
+            with self.store.connect() as db:
+                db.execute("UPDATE linkedin_sequences SET state='on' WHERE id=?", (self.sid,))
+                seq.pause(db, self.sid, why, TUESDAY.isoformat(), trouble=trouble.stopped(why, TUESDAY.isoformat()))
+            with self.subTest(why):
+                self.assertRegex(said(TUESDAY + HOUR), words) if words else self.assertIsNone(said(TUESDAY + HOUR))
+        with self.store.connect() as db:
+            seq.pause(db, self.sid, 'failed')
+            seq.pause(db, self.sid, None, by='owner')
+        self.assertIsNone(said(TUESDAY + HOUR))
+
     def test_the_owners_pause_while_it_looks_wins(self):
         self.fails()
         self.day_of_failures()

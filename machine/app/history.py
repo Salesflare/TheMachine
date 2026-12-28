@@ -156,6 +156,9 @@ def pace_after(pace, state, current, failed=None):
     state['next_at'] = (current + dt.timedelta(minutes=random.uniform(least, most))).isoformat()
     if failed and not str(failed).endswith('_browser_busy'):
         state['stopped_until'] = (current + dt.timedelta(days=PACED_STOP_DAYS)).isoformat()
+        state.setdefault('failed_since', current.isoformat())  # off for days: told (machine/app/silent_stops.py)
+    elif not failed:
+        state.pop('failed_since', None)
 
 
 def free_disk(database):
