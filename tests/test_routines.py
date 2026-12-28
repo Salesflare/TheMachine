@@ -341,6 +341,24 @@ class Runs(unittest.TestCase):
                 self.assertEqual((len(todos()), todos()[-1]['body']), (before + 1, 'Fourteen chairs is fine.'))
                 self.assertIsNone(self.runs()[-1]['draft'])
 
+    def test_a_first_draft_said_again_makes_no_todo_of_a_test_run_nor_once_it_is_withdrawn(self):
+        rid = self.make('every day at 9 draft a post about what shipped')
+        said = {'text': 'Would post on X: two things shipped.', 'draft': {'title': 'Post on X about the search', 'text': 'Two things shipped.'}}
+        for start, last in ((('routine_try', {'words': 'Draft a short post about what shipped'}), said), (('routine_run_now', {}), {'nothing': True, 'why': 'Nothing shipped'}),
+                            (('routine_run_now', {}), {'text': 'Nothing worth a post shipped.'})):
+            with self.subTest(start=start[0], last=list(last)), patch.object(machine_main.App, 'routine_draft_voice', side_effect=['Short and plain.', '']):
+                self.act(start[0], id=rid, **start[1]); self.app.routines_step()
+                run = SESSION + self.runs()[-1]['id']
+                self.assertFalse(self.app.action('routine_result', {'_routine_session': run, **said})['saved'])
+                self.assertTrue(self.app.action('routine_result', {'_routine_session': run, **last})['saved'])
+                self.answer['status'] = {'status': 'ok'}
+                self.app.routines_step()
+                self.app.routines_step()
+                del self.answer['status']
+                self.assertIsNone(self.runs()[-1]['draft'])
+                with self.store.connect() as db:
+                    self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 0)
+
     def test_the_clock_that_changes_neither_breaks_nor_doubles_it(self):
         """Every hour, on the night the clock goes back (the same hour comes twice) and the one it goes forward."""
         self.make('every hour check my deals')

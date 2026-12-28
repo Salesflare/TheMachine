@@ -538,8 +538,7 @@ class RoutinesApp:
                 if mine and args.get('name') and mine['trial'] is None:  # Try it never renames the routine it tries words for
                     routines.named(db, mine['id'], args.get('name'), stamp)
                 draft = draft if mine and mine['trial'] is None and not routines.is_test(mine) else None  # a test run only shows it
-                if draft:
-                    routines.keep_draft(db, m.group(1), args)
+                routines.keep_draft(db, m.group(1), args if draft else None)  # None: what it handed in before (voice) makes no to-do either
                 db.commit()
                 if checked:  # Check finishes it, in a thread of its own: the turn ends now either way
                     self.routine_spawn(self.routine_check, m.group(1))
