@@ -19,6 +19,7 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
+import timeutil  # noqa: E402 - the line above puts the app on the path
 # (the words now, the words before)
 SWAPS = {'calendar': (('a merge as kind:merge; an event on a calendar you can change as kind:calendar; anything else as {kind:finish,', 'a merge as kind:merge; anything else as {kind:finish,'),
                       ('for an invitation on another calendar its title', 'for a calendar invitation its title')),
@@ -53,7 +54,6 @@ def before(message, ahead):
 
 def run_case(ot, A, case, arm, base, key, model, effort, spend):
     import next_actions
-    import timeutil
     from machine.sending import calendar_writes
     from seams import patch_everywhere
     label = f"{arm}:{case['key']}"
@@ -61,11 +61,12 @@ def run_case(ot, A, case, arm, base, key, model, effort, spend):
             patch.object(next_actions, 'granted_scopes', lambda *a, **k: set(calendar_writes.WRITE_SCOPES)):
         app, sid = ot.seed(A, case, folder)
         next(a for a in app.config['accounts'] if a['service'] == 'calendar')['transport'] = 'gog'  # the owner's own, on a sign-in that may write
-        with app.store.connect() as db:  # as Google gives an event of the owner's own, which can then be changed
-            for row in db.execute("SELECT id,metadata FROM events WHERE kind='calendar.event'").fetchall():
-                meta = json.loads(row['metadata'])
-                meta.update({k: {'dateTime': meta[k], 'timeZone': 'Europe/Brussels'} for k in ('start', 'end')}, organizer={'email': ot.OWNER['email'], 'self': True})
-                db.execute('UPDATE events SET metadata=? WHERE id=?', (json.dumps(meta), row['id']))
+        with app.store.connect() as db:
+            held = [dict(r) for r in db.execute("SELECT account_id,source_id,kind,occurred_at,title,body,metadata FROM events WHERE kind='calendar.event'")]
+        for one in held:  # as Google gives an event of the owner's own, which can then be changed
+            meta = json.loads(one['metadata'])
+            meta.update({k: {'dateTime': meta[k], 'timeZone': 'Europe/Brussels'} for k in ('start', 'end')}, organizer={'email': ot.OWNER['email'], 'self': True}, attendees=meta.get('attendees', []))
+            app.store.commit_page('calendar', ot.CALENDAR, [{**one, 'metadata': meta, 'deleted': False}])
         app.config.update(one_turn_replies=False)
         app.routine_claim_model = lambda prompt: ot.rb.text_of(ot.rb.post(base, key, {'model': model, 'input': prompt, 'reasoning': {'effort': effort}, 'store': False}))
         if case['ahead']:

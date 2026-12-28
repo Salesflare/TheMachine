@@ -127,6 +127,11 @@ def checking():
     return bool(_CHECKING)
 
 
+def event_number(value):
+    """An event's id as a model gives it: 4, or "4" (Luna often writes it as text)."""
+    return int(value) if isinstance(value, str) and re.fullmatch(r'[0-9]{1,18}', value.strip()) else value
+
+
 def by_name(config, words):
     """The id of the connected calendar these words name: its id, or its address or exact name when that is one calendar only.
     A run is told both ("cal-1 (robin@…)") and a small model often gives the second. Anything else comes back as it was."""
@@ -273,7 +278,8 @@ def validate(value, config, events=None, invite=False):
         account = at(config, where) if where else account_for(config, value.get('calendar'))
         before = {}
     else:
-        event = events.get(('event', value['calendar'], str(value.get('event')))) if where else (events or {}).get(value.get('event')) if isinstance(value.get('event'), int) and not isinstance(value.get('event'), bool) else None
+        number = event_number(value.get('event'))
+        event = events.get(('event', value['calendar'], str(value.get('event')))) if where else (events or {}).get(number) if isinstance(number, int) and not isinstance(number, bool) else None
         if not event:
             raise ValueError('event is the id of a meeting on a calendar you can change (from events or the Calendar)')
         if not where and value.get('calendar') not in (None, event['account_id']):
@@ -290,7 +296,7 @@ def validate(value, config, events=None, invite=False):
             raise OwnerError('That event has guests. Change it in the calendar itself, so they hear about it.')
         before = {'title': event['title'], 'when': when(event['start'], event['end'], event['all_day']),
                   'start': str(event['start']), 'end': str(event['end']), 'all_day': bool(event['all_day']), **({'away': True} if event.get('away') else {})}
-        result.update(event_id=event['source_id'], event=value['event'], was=before, **({'seen': event['seen']} if where else {}))
+        result.update(event_id=event['source_id'], event=value['event'] if where else number, was=before, **({'seen': event['seen']} if where else {}))
     result.update(account_id=account['id'], calendar_name=name(account), **({'google_calendar': where['google_calendar'], 'google_account': account['email']} if where else {}))
     if guests or gone:
         if op == 'delete':

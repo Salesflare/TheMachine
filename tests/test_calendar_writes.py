@@ -21,6 +21,7 @@ import machine.sources.connectors as machine_sources_connectors
 import next_actions
 from machine.people import places
 from machine.sources import google_api, other_calendars
+from machine.sources.calendar import calendar_write_ids
 from machine.sources import reading as sources
 import timeutil
 import urllib
@@ -272,6 +273,8 @@ class Validate(unittest.TestCase):
         self.assertEqual(set(cw.body(moved)), {'start', 'end'})
         self.assertIn('Was: Swimming, Wed, Oct 28, 2026, 10:00 to 11:00', cw.preview(moved))
         gone = cw.validate({'kind': 'calendar', 'op': 'delete', 'event': 7}, CONFIG, events)
+        self.assertEqual(cw.validate({'kind': 'calendar', 'op': 'delete', 'event': '7'}, CONFIG, events), gone)  # the number as text
+        self.assertEqual(calendar_write_ids({'kind': 'calendar', 'op': 'delete', 'event': '7'}), [7])
         self.assertEqual((gone['title'], cw.label(gone)), ('Swimming', 'Delete event'))
         with self.assertRaisesRegex(ValueError, 'only names the event'):
             cw.validate({'kind': 'calendar', 'op': 'delete', 'event': 7, 'title': 'x'}, CONFIG, events)
