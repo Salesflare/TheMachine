@@ -559,6 +559,11 @@ def set_state(db, value):
     db.execute('INSERT OR REPLACE INTO graph_lists(id,state) VALUES(1,?)', (json.dumps(value, sort_keys=True),))
 
 
+def forget_state(db):
+    """As lists that were never filled, for who asks; their rows are still there."""
+    db.execute('DELETE FROM graph_lists')
+
+
 def empty(db):
     """Nothing of any message left: they are made again from the messages."""
     if graph._table(db, 'graph_lists'):  # the last one ensure makes
@@ -566,6 +571,32 @@ def empty(db):
                     'DELETE FROM graph_talks', 'DELETE FROM graph_flags', 'DELETE FROM graph_says', 'DELETE FROM graph_pairs', 'DELETE FROM graph_own',
                     'DELETE FROM graph_root', 'DELETE FROM graph_due', 'DELETE FROM graph_who', 'DELETE FROM graph_lists'):
             db.execute(sql)
+
+
+EMPTY_SOME = (  # the same, so many rows at a time
+    'DELETE FROM graph_message WHERE event_id IN (SELECT event_id FROM graph_message LIMIT ?)',
+    'DELETE FROM graph_on WHERE (n,at,event_id,seq) IN (SELECT n,at,event_id,seq FROM graph_on LIMIT ?)',
+    'DELETE FROM graph_days WHERE (n,day) IN (SELECT n,day FROM graph_days LIMIT ?)',
+    'DELETE FROM graph_names_on WHERE (n,name) IN (SELECT n,name FROM graph_names_on LIMIT ?)',
+    'DELETE FROM graph_accounts WHERE (n,account,crm) IN (SELECT n,account,crm FROM graph_accounts LIMIT ?)',
+    'DELETE FROM graph_talks WHERE (n,talk) IN (SELECT n,talk FROM graph_talks LIMIT ?)',
+    'DELETE FROM graph_flags WHERE n IN (SELECT n FROM graph_flags LIMIT ?)',
+    'DELETE FROM graph_says WHERE (event_id,seq) IN (SELECT event_id,seq FROM graph_says LIMIT ?)',
+    'DELETE FROM graph_pairs WHERE (a,b,day) IN (SELECT a,b,day FROM graph_pairs LIMIT ?)',
+    'DELETE FROM graph_own WHERE (what,address,name) IN (SELECT what,address,name FROM graph_own LIMIT ?)',
+    'DELETE FROM graph_root WHERE n IN (SELECT n FROM graph_root LIMIT ?)',
+    'DELETE FROM graph_due WHERE event_id IN (SELECT event_id FROM graph_due LIMIT ?)',
+    'DELETE FROM graph_who WHERE n IN (SELECT n FROM graph_who LIMIT ?)',
+)
+
+
+def empty_some(db, rows):
+    """So many rows out. True when none are left."""
+    for sql in EMPTY_SOME:
+        rows -= db.execute(sql, (rows,)).rowcount
+        if rows <= 0:
+            return False
+    return True
 
 
 def unrooted(db, nodes):
