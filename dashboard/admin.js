@@ -74,7 +74,7 @@ function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=
  if(r.next?.day>=puData.today&&!r.canceled)add(t('Next charge'),puDay(r.next.day,true),worked(r.next));
  if(r.ends)add(r.trial?t('Trial ends'):t('Contract ends'),puDay(r.ends,true));
  if(r.notice_by)add(t('Cancel by'),puDay(r.notice_by,true));
- if(n.length)add(t('Number'),html`<bdi translate="no">${n.join(' · ')}</bdi>`);
+ if(n.length)add(t('Number (a reference)'),html`<bdi translate="no">${n.join(' · ')}</bdi>`);
  if(r.usage)add(t('Used'),(+r.usage.usage).toLocaleString(DL)+' '+(r.usage.unit||''),r.usage.usage_to?html` <small>${t('{} to {}',puDay(r.usage.usage_from||r.usage.usage_to),puDay(r.usage.usage_to))}</small>`:'');
  if(r.charges.length>1)add(t('Payments'),r.charges.slice(-4).reverse().map(c=>html`<span>${puMail(c.event,puDay(c.on))} <small>${puMoney(c.total,c.currency)}</small></span>`));
  add(t('Emails'),puEmails(r,puFiles[r.id]));
