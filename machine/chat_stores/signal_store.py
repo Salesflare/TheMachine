@@ -282,6 +282,12 @@ def queue_send(db, seal, job, chat_id, text, quote=None, op='send', approval=Non
     db.commit()
 
 
+def take_back(db, job):
+    """Takes a send the mirror didn't start out of the outbox. False when it started, went or was refused."""
+    with db:
+        return bool(db.execute("DELETE FROM signal_outbox WHERE id=? AND status='queued'", (job,)).rowcount)
+
+
 def next_outbox(db):
     return db.execute("SELECT * FROM signal_outbox WHERE status='queued' ORDER BY created_at, rowid LIMIT 1").fetchone()
 

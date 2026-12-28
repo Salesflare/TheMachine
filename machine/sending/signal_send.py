@@ -40,11 +40,18 @@ def check(value, config, signal_chats, reply_spots=None):
     return result
 
 
+def taken_back(take_back, db, job, op):
+    """The outcome when the mirror never started this row and it left the outbox again: nothing went. None when it did start."""
+    with contextlib.closing(db):
+        if take_back(db, job['id']):
+            return {'not_sent': True} if op == 'send' else {'rejected': 'offline'}  # a reaction isn't tried again by itself
+
+
 class SignalTransport:
     """Sends one owner-approved Signal text into an existing chat. The app never holds the Signal keys: it puts the
     message in the mirror's outbox, keyed by the approved action job, and the mirror sends it and writes back what
     happened. A job is queued at most once, and a row the mirror started is never sent again."""
-    WAIT = 120  # seconds a send waits for the mirror; it keeps at least 20 seconds between two sends
+    WAIT, RETRY_WAIT = 120, 30  # seconds a send waits for the mirror, and when tried again; it keeps at least 20 seconds between two sends
 
     def __init__(self, config, sleep=time.sleep, clock=time.monotonic):
         self.config, self.sleep, self.clock = config, sleep, clock
@@ -87,7 +94,9 @@ class SignalTransport:
         with contextlib.closing(db):
             ss.queue_send(db, seal, job['id'], action['chat_id'], text, action.get('quote'), op=op, approval=job.get('approval_id'))
         with mirror_wait or contextlib.nullcontext():
-            return self.outcome(action, job, wait=self.WAIT)
+            result = self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT)
+        # The mirror is away: taken back, so it never goes later on its own, after the owner changed it or wrote it themselves
+        return result or taken_back(ss.take_back, self.open(action, readonly=False)[1], job, op) or {}
 
     def outcome(self, action, job, wait=0):
         ss, db = self.open(action)

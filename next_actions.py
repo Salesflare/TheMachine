@@ -1876,7 +1876,7 @@ class XTransport:
 
 class TelegramTransport:
     """Queues owner-approved sends for the mirror that holds the Telegram session. A started row is never resent."""
-    WAIT = 120  # seconds a send waits for the mirror; it keeps at least 20 seconds between two sends
+    WAIT, RETRY_WAIT = 120, 30  # seconds a send waits for the mirror, and when tried again; it keeps at least 20 seconds between two sends
     def __init__(self, config, sleep=time.sleep, clock=time.monotonic):
         self.config, self.sleep, self.clock = config, sleep, clock
 
@@ -1918,7 +1918,9 @@ class TelegramTransport:
         with contextlib.closing(db), db:
             ts.queue_send(db, seal, job['id'], action['chat_id'], text, op=op, approval=job.get('approval_id'))
         with mirror_wait or contextlib.nullcontext():
-            return self.outcome(action, job, wait=self.WAIT)
+            result = self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT)
+        # The mirror is away: taken back, so it never goes later on its own, after the owner changed it or wrote it themselves
+        return result or signal_send.taken_back(ts.take_back, self.open(action, readonly=False)[1], job, op) or {}
 
     def outcome(self, action, job, wait=0):
         ts, db = self.open(action)

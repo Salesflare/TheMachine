@@ -339,6 +339,12 @@ def queue_send(db, seal, job, chat_id, text, op='send', approval=None):
                (job, op, chat_id, seal.seal(text), approval or job, now()))
 
 
+def take_back(db, job):
+    """Takes a send the mirror didn't start out of the outbox. False when it started, went or was refused."""
+    with db:
+        return bool(db.execute("DELETE FROM outbox WHERE id=? AND status='queued'", (job,)).rowcount)
+
+
 def hold_outbox(db, reason, at):
     """After an import (machine/export/hold.py): what waited to go out stops with `reason`, never sent by itself."""
     return db.execute("UPDATE outbox SET status='held',error=?,done_at=? WHERE status='queued'", (reason, at)).rowcount
