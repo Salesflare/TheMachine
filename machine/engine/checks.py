@@ -13,6 +13,7 @@ import json
 import logging
 import re
 
+import timeutil
 from machine import locale_prefs
 from machine import kinds
 from machine.said_dates import DAYS, _D, clocks, dates
@@ -320,7 +321,7 @@ def before(run, name, arguments, now, theirs=lambda action: (), home=''):
             return None
         run.checked = True
         drafts_before, asked = earlier(run.before, run.told)
-        found = [] if stuck else [look(args, run.read, drafts_before, asked, now.astimezone(), last_drafts(run.before))]
+        found = [] if stuck else [look(args, run.read, drafts_before, asked, now.astimezone(timeutil.local_tz()), last_drafts(run.before))]
         try:
             found.append(other_language(args, theirs, home, asked))
         except Exception as error:  # noqa: BLE001 - what else was found still counts
