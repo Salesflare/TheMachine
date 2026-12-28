@@ -20,7 +20,7 @@ import re
 
 import timeutil
 from machine.turns import turn
-from machine import bounce_reports, feature_flags, forgotten_people, mail_senders, owner_identity
+from machine import bounce_reports, feature_flags, forgotten_people, mail_senders, owner_identity, stamps
 from machine.ai_text import untrusted
 from machine.graph import core as graph
 from machine.people import signature_shared
@@ -325,6 +325,23 @@ def newer(db, addresses):
         wrote = {a: at for a in others if a not in gone and (at := db.execute('SELECT max(at) FROM mail_met WHERE who=? AND sent=0', (a,)).fetchone()[0]) and at[:10] > found['said_on']}
         if wrote:
             out[address] = max(wrote, key=wrote.get)
+    return out
+
+
+PEOPLE = stamps.Kept(4, word='left')  # moved between connections, by the graph_nodes stamp
+
+
+def moved(db, to):
+    """{address: what `left` says of the one it stands in for}: a new email's To that is where `newer` sends what was for an address they
+    left, so the draft says so before it goes."""
+    from machine.people import bounces  # noqa: PLC0415 - it asks this module
+    to, out = {str(a).lower() for a in to if a}, {}
+    ids = tuple(sorted(r[0] for r in detail_sources.said_by(db, FIELD, SOURCE))) if to else ()
+    if ids:  # from the address they left to their other ones, as bounces.bounced_people: an address the owner added is no identifier to look up by
+        people = PEOPLE.get(ids, stamps.stamp(db, ('graph_nodes',)), lambda: [(i[6:], bounces.person_emails(db, i[6:])) for i in ids])
+        for was, emails in people:
+            if to & {*emails} - {was} and (now := newer(db, [was]).get(was)) in to:
+                out[now] = {**left(db, [was])[was], 'write_to_instead': []}  # the text is for them, and it goes to them
     return out
 
 

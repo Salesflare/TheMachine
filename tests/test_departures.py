@@ -195,7 +195,12 @@ class Said(unittest.TestCase):
         with self.store.connect() as db:
             while mail_met.step(db):
                 pass
-            self.assertEqual(bounces.steer(db, self.DRAFT, [])[0]['to'], [self.NEW])
+            went = bounces.steer(db, self.DRAFT, [])[0]
+            self.assertEqual(went['to'], [self.NEW])
+            said = bounces.mark_draft(db, went)['left']
+            self.assertEqual({a: (x['address'], x['organization'], x['write_to_instead']) for a, x in said.items()}, {self.NEW: ('kim@globex.example', 'Globex', [])},
+                             'the draft says why it goes to another address, so Go through never sends it in one press')
+            self.assertNotIn('left', bounces.mark_draft(db, {**went, 'thread_id': 'x'}), 'a thread there was never moved')
             for key in ('thread_id', 'in_reply_to'):
                 self.assertEqual(bounces.steer(db, {**self.DRAFT, key: 'x'}, [])[0]['to'], self.DRAFT['to'], 'a thread stays as it is')
 
