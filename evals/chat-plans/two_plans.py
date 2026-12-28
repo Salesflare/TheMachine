@@ -72,12 +72,13 @@ def end(case, answers):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('--set', required=True, choices=(*chats.SETS, 'two-plans'))
+    p.add_argument('--set', required=True, choices=(*chats.SETS, 'two-plans', 'two-plans-2'))
+    p.add_argument('--without-plan', action='store_true', help='only the chats of an older set in which nothing stands')
     for name in ('--spend', '--out'):
         p.add_argument(name, required=True)
     p.add_argument('--cap', type=float, required=True)
     a = p.parse_args()
-    cases = [shaped(c) for c in chats.cases_of(a.set)]
+    cases = [c for c in map(shaped, chats.cases_of(a.set)) if not (a.without_plan and c['stand'])]
     out = json.loads(Path(a.out).read_text()) if Path(a.out).exists() else {}
     spend = chats.Spend(a.spend, a.cap)
     jobs = [(c['id'], n, prompt) for c in cases for n, prompt in enumerate(prompts(c)) if f"{c['id']}/{n}" not in out]
@@ -102,7 +103,7 @@ def main():
                 total[k] += v
             if lost or stale or wrong:
                 print(c['id'], c['scene'], '| open:', now_open, '| stand:', [(p['days'], p['time']) for p in c['stand']], '| gone:', sorted(gone, key=str))
-            if a.set == 'two-plans':
+            if a.set.startswith('two-plans'):
                 print('  ', c['id'], [x[2] for x in now_open])
     print(a.set, len(cases), 'chats', total, 'spend', json.dumps(spend.kept))
 
