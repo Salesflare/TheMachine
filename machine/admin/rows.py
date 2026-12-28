@@ -29,6 +29,7 @@ SHIP_DAYS = 45       # a shipping notice without a number: this long after its o
 REFUND_DAYS = 180    # a refund without a number
 TOUCHED = 40         # suppliers and parcels worked out in one round
 CLOSE = 4000         # papers worked out together at most, the newest
+FINAL_DAYS = 45      # a contract's last bill comes this long after its end at most
 CHARGES = 160        # payments a contract's row keeps: three years of weekly ones
 PUBLISH = 200        # rows one write puts down
 MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
@@ -415,6 +416,10 @@ def _after(day, period):
     return _day(day) + dt.timedelta(days=7) if period == 'week' else months_on(_day(day), MONTHS[period])
 
 
+def _after_end(day, days):
+    return (_day(day) + dt.timedelta(days=days)).isoformat()
+
+
 def _yearly(papers, charges, period):
     """What a year costs: a yearly settlement when there is one, else what the last payment comes to over a year."""
     bill = next((p for p in reversed(papers) if p.get('settlement') and p.get('total') and p.get('usage_from') and p.get('usage_to')
@@ -449,6 +454,10 @@ def _contract(db, g, area, shops, clear, today):
     charges = [{k: v for k, v in c.items() if k not in ('role', 'site', 'number') and v} for c in charges]
     period, how = _period(papers, charges)
     until = _runs(papers, period, today)
+    if until['ends'] and charges and papers[-1]['role'] != 'canceled':  # paid for after that day: the trial became a plan, or the contract went on
+        tried = any(p.get('trial') and p.get('ends') == until['ends'] for p in papers)
+        if charges[-1]['on'] >= _after_end(until['ends'], 0 if tried else FINAL_DAYS):
+            until = {**until, 'ends': None, 'worked': [w for w in until['worked'] if w != 'ends']}
     stated = _last(papers, 'next')
     following = {'day': stated, 'how': 'stated'} if stated and stated >= today else None
     if not following and period and charges:

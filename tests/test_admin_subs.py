@@ -92,6 +92,25 @@ class Subs(unittest.TestCase):
         row, = self.subs()['rows']
         self.assertEqual(len(row['charges']), 2)
 
+    def test_a_trial_that_was_paid_for_is_a_plan(self):
+        self.mail('Proef', f'Nimbus Pro proef tot {on(-40)}', {'role': 'contract', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'trial': True, 'ends': on(-40)},
+                  sender='Nimbus <billing@nimbus.example>', on=on(-54))
+        self.paid(40, period='month'); self.paid(10, period='month')
+        self.read()
+        got = self.subs()
+        row, = got['rows']
+        self.assertEqual((row.get('trial'), row.get('ends'), got['yearly']), (None, None, [['EUR', '108.00']]))
+
+    def test_a_contract_that_goes_on_after_its_end_stays_on_the_list(self):
+        self.mail('Contract', f'Nimbus Pro contract tot {on(-100)}', {'role': 'contract', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'ends': on(-100)},
+                  sender='Nimbus <billing@nimbus.example>', on=on(-120))
+        self.paid(80, period='month')  # the last bill
+        self.read()
+        self.assertEqual(self.subs()['n'], 0)
+        self.paid(40, period='month'); self.paid(10, period='month')
+        self.read()
+        self.assertEqual([r['name'] for r in self.subs()['rows']], ['Nimbus Pro'])
+
     def test_what_the_routine_confirms_is_on_the_list_and_steps_aside_for_the_contract(self):
         self.receipts()
         self.add()
