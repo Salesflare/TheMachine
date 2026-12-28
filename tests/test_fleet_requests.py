@@ -103,6 +103,29 @@ class Requests(unittest.TestCase):
         self.fleet.requests_round()
         self.assertEqual(len(self.relay.calls), calls)
 
+    def test_an_intro_is_drafted_in_the_language_the_owner_writes_to_them_in(self):
+        said = {fleet_requests.INTRO_ASK: 'Een collega van mij, {}, komt graag met je in contact. Mag ik jullie voorstellen?', fleet_requests.INTRO_NO: 'Geen probleem als het niet past.',
+                'An introduction to {}?': 'Kennismaken met {}?', 'Hi {},': 'Hoi {},', 'Best,': 'Groeten,'}
+        with self.store.connect() as db:
+            for n, (labels, body) in enumerate(((['SENT'], 'Ik heb het voor je nagekeken en de cijfers zijn nog niet klaar, maar dat komt er wel aan.'),
+                                                (['INBOX'], 'Thank you, that is what we have been waiting for and it will help the team.'))):
+                event = db.execute("INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,content_hash,ingested_at) VALUES('work',?,'gmail.message',?,'x',?,?,'h',?)",
+                                   (f'intro{n}', NOW.isoformat(), body, json.dumps({'from': 'a', 'to': 'b', 'labels': labels}), NOW.isoformat())).lastrowid
+                db.execute("INSERT INTO graph_events(node_id,event_id,at,direct) VALUES('email:sam@client.example',?,?,1)", (event, NOW.isoformat()))
+        first = lambda ask, notes, known: self.intro_first(ask, notes, known)  # noqa: E731
+        self.assertEqual(first('q1', False, said), ('Kennismaken met Pat?', 'Hoi Sam,'))
+        self.assertEqual(first('q2', True, said), ('An introduction to Pat?', 'Hi Sam,'))  # their notes set one: English, as before
+        self.assertEqual(first('q3', None, said), ('An introduction to Pat?', 'Hi Sam,'))  # nobody could tell
+        self.assertEqual(first('q4', False, {'Hi {},': 'Hoi {},'}), ('An introduction to Pat?', 'Hi Sam,'))  # not translated whole yet: never half
+
+    def intro_first(self, ask, notes, known):
+        self.fleet.notes_set_language = lambda: notes
+        real = fleet_requests.i18n.catalog
+        with patch.object(fleet_requests.i18n, 'catalog', lambda lang: known if lang == 'nl' else real(lang)):
+            self.ask('intro', {'about': 'client.example'}, ask)
+            action = json.loads(self.card_row(self.fleet.decide(ask, 'once')['card_id'])['next_action'])
+        return action['subject'], action['body'].split('\n')[0]
+
     def test_an_intro_to_someone_without_a_name_greets_no_address(self):
         with self.store.connect() as db:
             db.execute("UPDATE graph_nodes SET name='sam@client.example' WHERE id='email:sam@client.example'")
