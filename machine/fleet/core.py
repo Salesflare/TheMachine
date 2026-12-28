@@ -1985,8 +1985,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         return self.team_gate(db, fleet) or (lambda event: False)
 
     def team_sharing(self, fleet, db=None):
-        """Whether this Machine shares its Graph with a Work Fleet now (started, not paused by an admin). Read at most
-        every few seconds."""
+        """Whether this Machine shares its Graph with a Work Fleet now (started, not paused by an admin). Kept a few seconds."""
         ref = self.ref(fleet)
         stamp, kept = getattr(self, '_sharing', (0, {}))
         if time.monotonic() - stamp > 2:
@@ -2851,6 +2850,9 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return (hashlib.sha256((secret + '\n' + message_id).encode()).hexdigest(),
                     [m['member_id'] for m, rule in fits if rule == 'always'], [label(m) for m, rule in fits if rule == 'ask'])
         return None
+
+    def claim_dropped(self, db, card_id):
+        db.execute('DELETE FROM fleet_claims WHERE suggestion_id=?', (card_id,))
 
     def claims_round(self):
         """Claim what the owner took on, and look up who holds the rest, for emails shared with teammates whose
