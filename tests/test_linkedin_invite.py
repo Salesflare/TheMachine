@@ -210,6 +210,19 @@ class Relationship(unittest.TestCase):
         self.assertEqual(got, {'Ada-Example': {'connected': True, 'connected_at': 1794400000000},
                                'grace-old': {'connected': True, 'connected_at': 1794300000000}, 'bob-example': {'connected': False}})
 
+    def test_more_connections_than_a_page_since_the_last_look(self):
+        """After a long pause: back to when they were last looked for, never further, and at most a few pages."""
+        page = lambda n: {'connections': [{'name': 'X', 'slug': f'x{n}-{i}', 'member': f'X{n}{i}', 'connected_at': 5000 - 1000 * n - i} for i in range(40)], 'more': True}  # noqa: E731
+        third = page(2)
+        third['connections'][3]['slug'] = 'ada-example'
+        for since, pages, found in ((1500, 3, True), (3970, 2, False), (None, 1, False)):
+            with patch.object(reader, 'run', side_effect=[page(0), page(1), third, page(3), page(4), page(5)]) as run:
+                self.assertEqual(reader.connected(['ada-example'], since)['ada-example']['connected'], found)
+            self.assertEqual([c.kwargs['start'] for c in run.call_args_list], [40 * n for n in range(pages)])
+        with patch.object(reader, 'run', side_effect=[{**page(0), 'connections': page(0)['connections']} for _ in range(9)]) as run:
+            reader.connected(['nobody'], 1)
+        self.assertEqual(run.call_count, reader.CONNECTED_PAGES)
+
     def verify(self, token):
         out = io.StringIO()
         with patch.object(reader, 'run', return_value=self.page) as run, redirect_stdout(out):

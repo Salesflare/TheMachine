@@ -69,6 +69,7 @@ PASS_SECONDS = 120
 SCAN_PAGES, SCAN_OVERLAP_MS = 6, 3600000  # reads for an answer before a message, and how far before the sync's last whole scan
 SEND_ORDER = 'due_at,id'
 CHECK_MINUTES = 30   # how often pending invites are checked for an accept
+EXPIRE_LOOKS = 3     # profiles looked at before they expire, per check
 NOTE_MAX = 200       # the reader's limit on an invite note
 TEXT_MAX = 2000
 VARS = ('first_name', 'name', 'company', 'personal_line')
@@ -1387,22 +1388,20 @@ def _go_on(connect, reader, s, at):
 
 
 def accepts(connect, reader, s, at):
-    """Pending invites, checked for an accept with one read of the newest connections; ones past EXPIRE_DAYS end."""
+    """Pending invites, checked for an accept with one read of the connections made since the last check (after a long
+    pause too). One past EXPIRE_DAYS ends only once LinkedIn, asked about them alone, still says they aren't connected."""
     with connect() as db:
         rows = db.execute("SELECT * FROM linkedin_welcome_people WHERE sequence=? AND state='waiting' AND step='accept' AND due_at<=?",
                           (s['id'], at)).fetchall()
-        old = {r['id'] for r in rows if _at(r['invited_at']) + dt.timedelta(days=EXPIRE_DAYS) <= _at(at)}
-        for person_id in old:
-            _end(db, person_id, 'expired', 'expired', at)
-    rows = [r for r in rows if r['id'] not in old]
     if not rows:
         return {}
-    code, out, err = reader('relationship', *[a for r in rows for a in ('--profile', r['slug'])])
+    last = min(_at(r['due_at']) for r in rows) - dt.timedelta(minutes=2 * CHECK_MINUTES)  # a check sets the next one CHECK_MINUTES on
+    code, out, err = reader('relationship', *[a for r in rows for a in ('--profile', r['slug'])], '--since', str(int(last.timestamp() * 1000)))
     if code or out is None:
         met = _trouble(connect, s, 'relationship', (code, out, err), at)
         return {} if met.get('wait') == 'busy' else met
     _worked(connect, s, 'relationship')
-    seen = 0
+    seen, late = 0, []
     first_invite = next((x['key'] for x in s['steps'] if x['type'] == 'invite'), None)
     with connect() as db:
         for r in rows:
@@ -1412,8 +1411,22 @@ def accepts(connect, reader, s, at):
                 _log(db, r['id'], 'accept', 'connected', at)
                 advance(db, s, r, r['invited_step'] or first_invite, at, accepted_at=when.isoformat())
                 seen += 1
-            else:
-                _move(db, r['id'], 'accept', _utc(_at(at) + dt.timedelta(minutes=CHECK_MINUTES)), at)
+                continue
+            if _at(r['invited_at']) + dt.timedelta(days=EXPIRE_DAYS) <= _at(at):
+                late.append(r)
+            _move(db, r['id'], 'accept', _utc(_at(at) + dt.timedelta(minutes=CHECK_MINUTES)), at)
+    for r in late[:EXPIRE_LOOKS]:  # the others with the next check
+        preview, met = _profile(connect, reader, s, r, at)
+        if met and (met.get('pause') or met.get('wait')):
+            return {} if met.get('wait') == 'busy' else met
+        with connect() as db:
+            if not met and preview.get('relationship') == 'connected':
+                _log(db, r['id'], 'accept', 'connected', at)
+                advance(db, s, db.execute('SELECT * FROM linkedin_welcome_people WHERE id=?', (r['id'],)).fetchone(),
+                        r['invited_step'] or first_invite, at, accepted_at=_at(at).isoformat())
+                seen += 1
+            elif not met:
+                _end(db, r['id'], 'expired', 'expired', at)
     return {'checked': len(rows), 'accepted': seen}
 
 

@@ -179,6 +179,29 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.assertIn('sent', self.step(TUESDAY + dt.timedelta(minutes=31)))
         self.assertEqual(self.people(sid)['ada-example']['state'], 'waiting')
 
+    def test_an_accept_during_a_long_pause_counts_and_nobody_expires_unlooked(self):
+        sid = self.make('connect', ['Hi', 'Hi {first_name}', 'Thanks {first_name}'], **{'ada-example': ('Ada Example', None), 'bob-example': ('Bob Example', None)})
+        for m in range(0, 80, 10):
+            self.step(TUESDAY + dt.timedelta(minutes=m))
+        self.assertEqual({p['step'] for p in self.people(sid).values()}, {'accept'})
+        with self.store.connect() as db:
+            seq.pause(db, sid, by='owner', at=(TUESDAY + dt.timedelta(hours=2)).isoformat())
+        later = TUESDAY + dt.timedelta(days=28)
+        self.step(later)
+        self.assertEqual({p['state'] for p in self.people(sid).values()}, {'waiting'})  # paused: nobody expires
+        with self.store.connect() as db:
+            seq.resume(db, sid, later.isoformat())
+        self.reader.profiles['ada-example']['relationship'] = 'connected'  # not among the newest connections any more
+        with patch.object(seq, '_profile', return_value=(None, {'wait': 'busy'})):
+            self.step(later)
+        self.assertEqual({p['state'] for p in self.people(sid).values()}, {'waiting'})  # not looked at: not expired
+        self.step(later + dt.timedelta(minutes=31))
+        people = self.people(sid)
+        self.assertEqual((people['ada-example']['state'], people['bob-example']['state']), ('done', 'expired'))
+        self.assertEqual([(c[0], c[2], c[4]) for c in self.sends()][2:], [('send', 'ada-example', 'Thanks Ada')])  # what follows her accept
+        asked = [c for c in self.reader.calls if c[0] == 'relationship']
+        self.assertLessEqual(int(asked[-2][asked[-2].index('--since') + 1]), int((TUESDAY + dt.timedelta(hours=1)).timestamp() * 1000))
+
     # ---- A: two messages to existing connections
 
     def test_a_two_messages_in_order(self):

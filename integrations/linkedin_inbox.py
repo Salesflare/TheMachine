@@ -1540,25 +1540,35 @@ def invite_locked(a):
         raise Fail('unclear whether the invite was sent; never retry it blindly (token ' + token + ')')
 
 
-def connected(slugs):
+CONNECTED_PAGES = 5  # of 40 connections, at most, for one look at who accepted
+
+
+def connected(slugs, since=None):
     """Which of these profiles are connected, from the newest page of My Network > Connections (the page `connections`
-    reads): one read for every pending invite at once. A slug or the member an invite recorded for it may match."""
+    reads): one read for every pending invite at once. A slug or the member an invite recorded for it may match.
+    since: when they were last looked for (ms); more pages while there are newer connections than that."""
     members = {}
     for e in send_entries()[0]:
         to = e.get('to') or {}
         if e.get('kind') == 'invite' and to.get('slug') and to.get('member'):
             members[to['slug'].lower()] = str(to['member']).replace('urn:li:fsd_profile:', '')
-    page = run('connections', start=0, count=40, decoration=CONNECTIONS_DECORATION)['connections']
-    out = {}
-    for slug in slugs:
-        hit = next((c for c in page if c.get('slug', '').lower() == slug.lower()
-                    or members.get(slug.lower()) and c.get('member') == members[slug.lower()]), None)
-        out[slug] = {'connected': True, 'connected_at': hit.get('connected_at')} if hit else {'connected': False}
+    out = {slug: {'connected': False} for slug in slugs}
+    for n in range(CONNECTED_PAGES):
+        got = run('connections', start=n * 40, count=40, decoration=CONNECTIONS_DECORATION)
+        page = got['connections']
+        for slug in slugs:
+            hit = next((c for c in page if c.get('slug', '').lower() == slug.lower()
+                        or members.get(slug.lower()) and c.get('member') == members[slug.lower()]), None)
+            if hit:
+                out[slug] = {'connected': True, 'connected_at': hit.get('connected_at')}
+        oldest = page[-1].get('connected_at') if page else None
+        if not since or not got.get('more') or not oldest or oldest < since or all(o['connected'] for o in out.values()):
+            break
     return out
 
 
 def cmd_relationship(a):
-    print(json.dumps(connected([s.strip() for s in a.profile]), ensure_ascii=False))
+    print(json.dumps(connected([s.strip() for s in a.profile], a.since), ensure_ascii=False))
 
 
 def cmd_verify_invite(a):
@@ -1664,8 +1674,9 @@ def main():
     p.add_argument('--yes', action='store_true', help='really send (only after explicit approval)')
     p.add_argument('--json', action='store_true')
     p.set_defaults(fn=cmd_invite)
-    p = sub.add_parser('relationship', help='JSON: which of these profiles are connected (newest connections page)')
+    p = sub.add_parser('relationship', help='JSON: which of these profiles are connected (newest connections)')
     p.add_argument('--profile', required=True, action='append', help='profile slug; repeat for several')
+    p.add_argument('--since', type=int, help='when they were last looked for (ms): connections back to then, not only the newest page')
     p.set_defaults(fn=cmd_relationship)
     p = sub.add_parser('verify-invite', help='JSON: did the invite with this token go out?')
     p.add_argument('--send-id', '--token', dest='token', required=True)
