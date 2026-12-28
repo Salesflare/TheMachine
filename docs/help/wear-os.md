@@ -66,15 +66,23 @@ If the link to your phone drops for a moment, the watch shows **Reconnecting…*
 
 Sending by voice uses your Machine's same rules: the whole draft is read aloud (recipients, Cc, Bcc, subject, files and text), only a clear yes sends, **Undo** counts down on the watch screen and by voice, and too-long drafts wait for your phone or computer screen.
 
-The watch does not show drafts or mark them as seen: when one is read out, it only says **Read you the draft**. You can read drafts yourself on your phone or computer.
+Talk does not show the draft itself: when one is read out, the watch only says **Read you the draft**. To read it, open the to-do on your watch, phone or computer.
 
 ## To-dos on your wrist
 
 Add the **To-dos** complication to your watch face to see how many to-dos wait in **For you**: the same number **For you** shows in the app. Tap it to open the watch app. The **To-dos** tile shows the top 3 titles, and **All to-dos** in the watch app lists all of **For you** in the app's order. Asks from your Fleet, and any to-dos past the first 100, stay on your phone; the list ends with how many.
 
-Tap any to-do to read its title, one-line summary and when it's due ("Due tomorrow", "Due Thu"), then tap **Talk**, **Mark done**, or **Snooze**. There is no direct Send button on the watch; sending happens only through Talk's readback and confirmation, or on your phone or computer.
+Tap a to-do to open it. Its first button is the one your phone shows, in the same words: **Do it**, **Write reply**, **Review and send** or **Answer**. **Talk** comes second. Below them are **Chat**, **Mark done**, **Snooze** with the usual times, **Not needed** and **Open on phone**.
 
-To save battery, the watch never polls on a timer. The phone pushes fresh to-dos when your Machine sends an update, after an action, and every 15 minutes while a watch is paired, even when the phone app is closed. Opening the watch app, the tile or the complication on to-dos older than that asks your phone for fresh ones.
+After **Do it**, the little Machine works on it and says which step he's on. When the draft is ready, press **Review and send** to read all of it: who it goes to, the subject, the text and the files. **Send** is at the end and works once you've scrolled through the whole draft. You then have 10 seconds to **Undo**.
+
+A draft that's too long for a watch, or a step that needs a choice or a form, opens on your phone.
+
+Tap **More** or **Chat** to read everything about the to-do: why it's there, the message it came from, what was done and what was said. Answer with the microphone or the keyboard in that same chat, and the reply comes back as text. The words are only shown while you wear and look at your watch, and are gone when you close the to-do.
+
+This needs your phone nearby. Without it you can still mark done and snooze: the watch passes that on later.
+
+To save battery, the watch only asks for news by itself while a to-do is open on its screen. The phone pushes fresh to-dos when your Machine sends an update, after an action, and every 15 minutes while a watch is paired, even when the phone app is closed. Opening the watch app, the tile or the complication on to-dos older than that asks your phone for fresh ones.
 
 ## The little Machine
 
