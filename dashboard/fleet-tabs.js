@@ -190,7 +190,7 @@ function fleetDraw(view){const f=fleetData;if(!f.on){view._fleetHTML=null;setHTM
   else h=html`${h}${fleetIntroOffers(f,work,inFleet)}`;
   h=html`${h}${fleetBriefAsks(f,work,inFleet)}`;
   panes.push({id:'fleet-'+work.id,label:work.name,html:html`${h}${html`</div>`}`,at:work.joined_at});
-  if((f.shared?.graph||[]).some(s=>s.fleet===work.id))panes.push({id:'shared-'+work.id,label:several?`What's shared · ${work.name}`:'What\'s shared',html:html`<div class="shared-view" data-shared-fleet="${work.id}"><p class="muted">Loading…</p></div>`,at:work.joined_at})}
+  if((f.shared?.graph||[]).some(s=>s.fleet===work.id))panes.push({id:'shared-'+work.id,label:several?`What’s shared · ${work.name}`:'What’s shared',html:html`<div class="shared-view" data-shared-fleet="${work.id}"><p class="muted">Loading…</p></div>`,at:work.joined_at})}
  if(family)panes.push({id:'family',label:family.name||'Family',html:html`${head(family,(family.people||[]).length)}${fleetAcct(family,'Start another Fleet')}${manageMore(family)}${familySection(f,family)}`,at:family.joined_at});
  // Every Fleet together, Work and Family, by when you joined or made it (the directory's order when it doesn't say); then Friends, Network, Sharing.
  const listed=p=>f.fleets.findIndex(x=>p.id.replace(/^shared-/,'fleet-')===(x.kind==='family'?'family':'fleet-'+x.id))+(/^shared-/.test(p.id)?.5:0);
