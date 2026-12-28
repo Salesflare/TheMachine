@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {settled} from './page-calls.mjs';
+import {quiet,settled} from './page-calls.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {chromium} from './browser.mjs';
@@ -141,8 +141,8 @@ try{for(const [width,height,scheme] of sizes){
 
   // A window that keeps to its end: a thread opened further up stays where it was pressed
   await close();await page.goto(at+'/');await page.goto(at+'/#conversations');await page.locator('#ib-list .ib-row',{hasText:'#stand-build'}).click();await win.locator('.reply-name').waitFor();
-  const floor=await stamp(info.ids.own),top=()=>group(floor).evaluate(e=>e.getBoundingClientRect().top);await open(floor).waitFor();await page.waitForTimeout(300);
-  const was=await top();await press(open(floor));await group(floor).locator('.convo-say').nth(1).waitFor();await page.waitForTimeout(300);
+  const floor=await stamp(info.ids.own),top=()=>group(floor).evaluate(e=>e.getBoundingClientRect().top);await open(floor).waitFor();await quiet(page);
+  const was=await top();await press(open(floor));await group(floor).locator('.convo-say').nth(1).waitFor();await quiet(page);
   assert.ok(Math.abs(await top()-was)<=2,`the thread moved from ${was} to ${await top()}`);
 
   // An old thread answered again: its Inbox row says so, and opens on the thread
