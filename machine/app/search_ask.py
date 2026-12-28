@@ -182,6 +182,7 @@ class Until(threading.Event):
 
 class SearchAskApp:
     ACTIONS = {'search_ask': 'search_ask_action', 'search_ask_examples': 'search_ask_examples_action'}
+    ask_blocks = ask_memory.BLOCKS  # what is read beside the messages; a connected AI's question has its own (machine/app/ask_seen.py)
 
     def search_ask_action(self, name, args, owner_dashboard):
         if not owner_dashboard:
@@ -522,6 +523,14 @@ class SearchAskApp:
                 found.append((r, theirs, ids))
         return found[:PEOPLE * 4]
 
+    def search_ask_named(self, db, question, accounts):
+        """The organizations and projects the question names (ask_memory.named)."""
+        return ask_memory.named(db, question, accounts)
+
+    def search_ask_org(self, db, row):
+        """The organization a person is at, or None."""
+        return graph.resolve(db, json.loads(row['info'] or '{}').get('org') or '')
+
     def search_ask_person_ids(self, db, node, days, accounts, limit=PERSON_ROWS):
         """Event ids of their messages (the Graph has them directly on it, or they wrote it in a group; not a guess), newest first, in the days."""
         return [i for i, _, _ in ask_people.ids(db, node, days, accounts, limit)]
@@ -688,7 +697,7 @@ class SearchAskApp:
         scope['name'] = row['name'] or graph.handle_shown(row['id'])
         scope['node'] = row['id']
         with self.store.connect() as db:
-            org = graph.resolve(db, json.loads(row['info'] or '{}').get('org') or '')
+            org = self.search_ask_org(db, row)
             # not both: someone's own domain counts as an organization too ("your brother at Smit")
             scope['is'] = self.search_ask_role(db, row) or (f"their contact at {org['name']}" if org and org['name'] else '')
         # Another with the name counts when they have messages in those days too, or are about as close to the owner
@@ -1315,7 +1324,7 @@ class SearchAskApp:
         subject's words (all of them when nothing names who it is about), within the days asked about. '' when there is
         nothing to look for."""
         with self.store.connect() as db:
-            named = [r['name'] for r in ask_memory.named(db, question, self.search_ask_accounts(area))]
+            named = [r['name'] for r in self.search_ask_named(db, question, self.search_ask_accounts(area))]
         anchors, taken, each = [], set(), (scope or {}).get('each') or []  # several with one label: any of them
         for a in [(plan.get('person') if not plan.get('relation') else '') or ('' if (scope or {}).get('each') else (scope or {}).get('name')) or '', *named]:
             if a.strip() and not (name_words(a) and name_words(a) <= taken):  # "Bluth" once "Bluth Company" is in

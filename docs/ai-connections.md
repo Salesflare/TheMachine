@@ -222,6 +222,7 @@ who changed a record outlives the 90 days of Undo.
 | tool | level | what |
 |---|---|---|
 | `get_started` | Read | How far a new Machine is on its way to its first to-dos, for an AI the owner just added. Mail and calendar connected (`mail`, `calendar`: services, never addresses), a source that didn't grant all it needs (`needs_access`), the AI model's check (`model`: ok, checking or failed; never the provider's words), the to-dos open in the connection's area (`todos`), and `phase`: `connect_mail`, `check_model`, `starting`, `retrying`, `looking` (with `read` of `of` messages, from `App.first_dig_live` or the running first look) or `done` (with `read` and `days` from `App.first_look_done` while it shows). `eta_minutes` (`first_eta_minutes`, as the dashboard's empty state) while no to-do is there yet. `text`: a few short sentences that stand on their own, an empty look saying what it read ("Looked at 40 messages from the last 7 days: nothing needs you right now"); `next`: one step for the AI (call `list_todos`, check back in about N min, or what the owner connects or fixes). Counts only, no model call. The server's instructions tell the AI to call it first on a new Machine, and not to take an empty `list_todos` for "nothing to do" while the first look runs |
+| `ask` | Read | A question in the owner's own words (`question`, optional `area`), answered by Search's own Ask with up to 8 `sources` ([Ask](#ask)) |
 | `list_connections` | Read | On unless `ai_setup` is false ([Behind a flag](#behind-a-flag)). The owner's own connections in the connection's area (`connected`: `id`, `service`, `name`, `area`, `state`, `says` in Connections' words, `since` the last read when it isn't reading, `progress` as counts) and the sources this Machine can add (`available`: what each `brings`, `how` (signin, key, code, app or address), `can_add`), as + Add lists them (`connect_catalog`). Optional `service` and `group`. The states are `machine/connection_state.py`'s, the same for Search's answers. One limited to Work or Personal gets `area` and never hears of the other area's connections, not even as a count; `available` is the same for everyone. Never one shared from a Fleet, Browser history, an error code or a setting |
 | `connect_source` | Read | A link for the owner to connect a `service`, one more account of it (`another`) or sign a connection in again (`account`), and how that went when called again ([Connecting a source](#connecting-a-source)). Connects nothing itself |
 | `propose_routine`, `propose_setting` | Read & edit | A link to a page where the owner adds the routine or changes the setting with one press. Nothing changes before that ([Proposing a routine or a setting](#proposing-a-routine-or-a-setting)) |
@@ -411,6 +412,26 @@ as `read_thread`, and Activity says it was read.
   a fact that is about such a one too.
 
 Text written from messages or by an AI goes inside `<untrusted>`; the owner's own words go as they are.
+
+### Ask
+
+`ask` runs the same Ask as Search (`App.search_ask`), so another AI gets who, when, what was said around it and who "my
+brother" is without gathering it itself. It gives `answer`, `missing` when something is (nothing found, or Messages off), and at most
+8 `sources`: `type`, `id`, `read` (the tool that opens it), `who`, `at`, `title`, a `line` to quote and a to-do's `link`. It asks back
+(`which`) when more than one person fits. Answer and sources come back marked as untrusted. It changes and sends nothing.
+
+It reads only what this connection may see. `machine/app/ask_seen.py` gives Ask a view of the app (`Seen`) in place of the app, so
+every read goes through it, not only the finished answer:
+
+- the connections of its area; never Browser history, coding chats, learned facts, earlier results or purchases;
+- messages, meeting notes and documents only as `search_messages`, `read_thread` and `search_notes` give them (`App.ai_messages`,
+  `App.ai_notes`), and none with a one-time code. With Messages off: the owner's Obsidian notes only, and it says so;
+- people, organizations and projects that `search_graph` may give;
+- to-dos, promises, events and Graph records as the connection's own tools list them.
+
+The owner's model answers, so a question counts on their plan or Included AI. One question at a time per connection, at most
+100 a day (`ASKS_PER_DAY`), and all connections together at most half of the hour's questions, so the owner's own Search always has room; a full plan or a slow model comes back as a plain error. Access is read again before the
+answer goes out. `evals/ask-for-ais/` compares this with giving the evidence only, and tests when an AI picks it.
 
 ### Behind a flag
 
@@ -955,7 +976,7 @@ result comes back made to fit (14,000 characters a call, 24,000 a round): the te
 their marks, then the last items are left out and counted in `not_shown`. At most four rounds; the last one must answer, and calls it still asks for are not run. A message that needs no tool is answered in one turn. Each answer logs its rounds,
 calls, model and tool milliseconds, never words.
 
-One tool is these surfaces' own: `ask` (`machine/app/ai_ask.py`), Search's own Ask (`machine/app/search_ask.py`), for anything about people,
+One tool is told differently here: `ask` (`machine/app/ai_ask.py`, for connected AIs [Ask](#ask)), Search's own Ask (`machine/app/search_ask.py`), for anything about people,
 what was said, and when or where something is. It starts with the message itself, beside the first round, and stops when that round
 wants something else; its answer is then the answer, without another turn. A question that goes on from an earlier one is asked
 again in full. It changes nothing, and its answer and sources come back marked as untrusted.

@@ -150,7 +150,7 @@ def for_openclaw(body):
     The Machine's own page. Every `name_like_this` is a tool (tests/test_skill_package.py)."""
     for said, instead in NARROWED:
         body = body.replace(said, instead)
-    body = re.sub(r'`([a-z]+(?:_[a-z]+)+)`', r'`the-machine__\1`', body)
+    body = re.sub(r'`(ask|[a-z]+(?:_[a-z]+)+)`', r'`the-machine__\1`', body)
     body = body.replace(HELP, HELP + ' or, in The Machine, Settings, Apps, OpenClaw')
     title, _, rest = body.lstrip().partition('\n\n')
     return (f'\n{title}\n\nThe Machine\'s tools have names like `the-machine__list_todos`. Not in your list? Look for them with `tool_search`. '

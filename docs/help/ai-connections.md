@@ -179,6 +179,12 @@ A to-do whose **Area** still says **Not sure yet** is only there for a connectio
 
 Teammates' Team Graph records never go to an outside AI.
 
+## Ask a question
+
+Ask your AI anything open, like "when does my brother land?" or "what did we agree with Marta?". It can pass your question to The Machine, which looks through your messages, people, promises, to-dos and calendar together and answers with its sources.
+
+It uses only what that connection may see. With **Messages** off, the answer comes from your to-dos, promises, calendar, people and Obsidian notes, and it says so. The answer is written by the model you picked in The Machine, so it counts on your plan or Included AI, up to 100 questions a day per connection and 20 an hour for all of them together.
+
 ## Messages
 
 **Messages** lets an AI search and read your email, Slack, WhatsApp and other chats, your meeting notes, and the docs your Machine keeps (Google Docs, Sheets and Slides, Word files, PDFs, Notion pages).
