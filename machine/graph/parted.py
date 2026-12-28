@@ -15,7 +15,7 @@ import time
 import timeutil
 from machine import change_log
 from machine.graph import by_name, core as graph, doubles, lists
-from machine.people import person_summary
+from machine.people import fact_links, person_summary
 from machine.sources import enrichment
 from machine.store import facts
 
@@ -70,7 +70,7 @@ def step(connect, now):
                 if found := graph.resolve(db, r['identifier']):
                     sides[found['id']].add(r['identifier'])
             if len(sides) > 1:
-                done += _do(db, plan(db, was, sides, any(r['why'] == 'name' for r in rows), min(r['at'] for r in rows)), now)
+                done += _do(db, plan(db, was, sides, any(r['why'] == 'name' for r in rows), min(r['at'] for r in rows)), now, _private(db, sides))
                 person_summary.forget(db, sorted({was, *sides, *(r['identifier'] for r in rows)}))  # written about both: again for each
             db.execute('DELETE FROM graph_parted WHERE was=?', (was,))
     return done
@@ -118,10 +118,15 @@ def plan(db, was, sides, by_name, at):
     return out
 
 
-def _do(db, moves, now):
+def _private(db, sides):
+    """Whether one of them is personal: what may be about them stays out of Work."""
+    return any(who['side'] == 'personal' for who in fact_links.records(db, sides).values())
+
+
+def _do(db, moves, now, private):
     for table, r, goes in moves:
         if table == 'fact_about':
-            facts.move_link(db, r['fact_id'], r['node_id'], goes)
+            facts.move_link(db, r['fact_id'], r['node_id'], goes, private)
         elif table == 'person_facts':
             enrichment.drop_facts(db, [r['identifier']], r['field'], r['source'])
         elif table == 'graph_relations':

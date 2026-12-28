@@ -352,8 +352,9 @@ def _rows(db, sql, args=()):
 # about a person, a work contact too: a learning is never about someone, and it may be about their private life. A note
 # from the owner's older email in their Personal area (machine/learning/history_notes.py) stays theirs too.
 _TAUGHT = "AND coalesce(source,'') NOT LIKE 'ai:%' AND NOT (coalesce(source,'') LIKE 'history:%' AND coalesce(side,'')='personal') "
-_ABOUT_NO_PERSON = ("AND id NOT IN (SELECT a.fact_id FROM fact_about a JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL "
-                    "AND n.kind='person')")
+# By what isn't an organization or a project: someone merged since is under an id the Graph has no person for.
+_ABOUT_NO_PERSON = ("AND id NOT IN (SELECT fact_id FROM fact_about WHERE removed_at IS NULL "
+                    "AND node_id NOT LIKE 'org:%' AND node_id NOT LIKE 'project:%')")
 _FACT_FORMS = {(source, about): (_TAUGHT if source else '') + (_ABOUT_NO_PERSON if about else '') for source in (True, False) for about in (True, False)}
 # A note that gave a private fact (remember_fact private): the note itself is in the evidence, so the batch is Personal
 _PRIVATE_NOTE = ("SELECT 1 FROM facts f JOIN decisions d ON d.id=f.decision_id WHERE f.side='personal' AND d.source IN ('telegram','dashboard') "
