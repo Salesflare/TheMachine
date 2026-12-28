@@ -173,6 +173,7 @@ def operations(app, ask, at):
     owner = lambda name, **args: (lambda: app.action(name, args, True))
     agent = lambda name, **args: (lambda: app.action(name, args, False))
     allof = ['all']
+    app.search_ask_spoken(None)  # else the first one reads it in a thread of its own, counted or not as it happens (search_ask_examples_action)
     acts = {
         'search examples': owner('search_ask_examples'),
         'message filter, chats': owner('filter_messages', account_ids=allof, kinds=['whatsapp.message', 'slack.message']),
