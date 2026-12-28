@@ -13,7 +13,7 @@ I dati che Rankshift monitora sul tuo brand nelle risposte dell’IA, per esempi
 
 Per ogni giorno: la tua visibilità (in quante risposte dell’IA compare il tuo brand), la tua quota di voce, quante volte è stato citato il tuo sito, la visibilità per modello di IA e i concorrenti che Rankshift monitora insieme a te. Ogni giorno si aggiorna anche una panoramica degli ultimi 30 giorni con i siti più citati nelle risposte dell’IA.
 
-Fai domande su questi dati in chat oppure cercali in Search. Non generano mai attività.
+Fai domande su questi dati in chat oppure cercali nella ricerca. Non generano mai attività.
 
 ## Cosa può fare
 

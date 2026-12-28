@@ -1,7 +1,7 @@
 ---
 title: Intercom
 area: connections
-summary: Conversaciones con clientes en tu espacio de trabajo de Intercom. Solo responde cuando se lo indicas, como tú.
+summary: Conversaciones con clientes en tu espacio de trabajo de Intercom. Solo responde cuando envías la respuesta, en tu nombre.
 covers: connector:intercom
 code: connectors/intercom.py, machine/sending/intercom_send.py, onboarding.py
 site: Sign in with Intercom, More sources, Remove
@@ -15,7 +15,7 @@ La bandeja de entrada y el visor de mensajes mantienen el espacio entre párrafo
 
 ## Qué puede hacer
 
-Si conectas tu propio **Inicio de sesión con Intercom**, puede responder en una conversación como tú, pero solo después de que pulses **Enviar** en ese texto concreto. Nunca asigna, cierra ni etiqueta conversaciones, ni escribe notas. Si compartes tu propio Intercom con tu Fleet, se conservan tus respuestas. Si te comparten un Intercom a través de tu Fleet, solo puede leer.
+Con tu propio **Iniciar sesión con Intercom**, puede responder en una conversación en tu nombre, pero solo después de que pulses **Enviar** en ese texto concreto. Nunca asigna, cierra ni etiqueta conversaciones, ni escribe notas. Si compartes tu propio Intercom con tu Fleet, puedes seguir respondiendo. Si te comparten un Intercom a través de tu Fleet, solo puede leer.
 
 Los archivos adjuntos al borrador se envían con la respuesta en la misma conversación: hasta 10 archivos y 18 MB en total. Ábrelos desde la tarea antes de enviar. Si Intercom rechaza un archivo, la tarea te lo indica y no se envía nada.
 
@@ -25,7 +25,7 @@ Esta conexión no admite reacciones a mensajes.
 
 Una tarea de Intercom muestra el nombre del cliente. **Leer mensaje** abre la conversación, y desde el menú **⋮** puedes elegir **Abrir en Intercom**. Cada mensaje aparece bajo el nombre de quien lo escribió: el cliente por un lado y tu equipo y su bot por otro, también si la conversación la inició un compañero o una campaña. La respuesta se envía en esa conversación, junto con sus archivos, salvo que pidas claramente usar otro canal.
 
-Las conversaciones de una bandeja de entrada compartida de soporte se quedan con el equipo, salvo que te las asignen, te las pidan o un compañero te las pase. Cuando un compañero se hace cargo de una conversación en Intercom, su tarea se cierra automáticamente y puedes usar **Deshacer**. Si te han compartido un Intercom, tus conversaciones son las asignadas al compañero con el que escribes.
+Las conversaciones de una bandeja de entrada compartida de soporte se quedan con el equipo, salvo que te las asignen, pregunten por ti o un compañero te las pase. Cuando un compañero se hace cargo de una conversación en Intercom, su tarea se cierra automáticamente y puedes usar **Deshacer**. Si te han compartido un Intercom, tus conversaciones son las asignadas al compañero en cuyo nombre escribes.
 
 Una tarea de Intercom también se cierra automáticamente si alguien del equipo cierra la conversación en Intercom o responde y el cliente no ha vuelto a escribir, siempre que la tarea solo pidiera responder. Esto también cuenta si respondiste justo antes de que llegara la tarea, antes de que The Machine leyera tu respuesta. Una nota, posponer la conversación o la respuesta de un bot nunca cuentan.
 
@@ -35,8 +35,8 @@ Si tienes tu propio Intercom y también te han compartido uno para el mismo espa
 
 ## Conectarlo
 
-1. En el panel: **Conexiones**, **Clientes**, Intercom. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Intercom. Si usas tu propio ordenador, vincúlala primero a tu cuenta.
-2. Pulsa **Inicia sesión con Intercom**.
+1. En el panel: **Conexiones**, **Clientes**, Intercom. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Intercom. Si usas tu propio ordenador, vincula primero tu Machine a tu cuenta.
+2. Pulsa **Iniciar sesión con Intercom**.
 3. Autoriza The Machine (de Salesflare) en Intercom. Volverás al punto de partida.
 
 Si inicias sesión en otro espacio de trabajo, se añadirá una segunda cuenta de Intercom.
@@ -49,13 +49,13 @@ Intercom siempre se considera de trabajo, para la empresa cuyo nombre aparece en
 
 ## Compartir con tu Fleet de trabajo
 
-En **Fleet**, abre tu Fleet de trabajo, ve a **Conexiones compartidas** y elige **Compartir Intercom**. Comprueba los nombres y las direcciones de correo para elegir quién tendrá acceso. Pulsa **Inicia sesión para compartir**, inicia sesión en el mismo espacio de trabajo y autoriza **The Machine (solo lectura)**. Cada compañero iniciará sesión por separado y solo podrá leer. Tu propia conexión seguirá pudiendo responder. Si aún no está disponible el inicio de sesión de solo lectura, tendrás que esperar para compartirla.
+En **Fleet**, abre tu Fleet de trabajo, ve a **Conexiones compartidas** y elige **Compartir Intercom**. Comprueba los nombres y las direcciones de correo para elegir quién tendrá acceso. Pulsa **Inicia sesión para compartir**, inicia sesión en el mismo espacio de trabajo y autoriza **The Machine (Read Only)**. Cada compañero iniciará sesión por separado y solo podrá leer. Tu propia conexión seguirá pudiendo responder. Si aún no está disponible el inicio de sesión de solo lectura, tendrás que esperar para compartirla.
 
 ¿Ya compartes tu propia cuenta? En **Conexiones**, abre Intercom y elige **Cambiar a solo lectura**. Tus compañeros podrán seguir leyendo mientras inicias sesión. Sus Machines reemplazarán la copia antigua la próxima vez que se sincronicen. Para revocar cualquier copia antigua fuera de The Machine, desinstala **The Machine** en Intercom y vuelve a conectar tu cuenta para recuperar la opción de responder.
 
-Cuando alguien se vaya o dejes de compartir, su Machine eliminará la copia compartida. Para revocar un inicio de sesión de solo lectura en Intercom, ve a **Ajustes**, **Apps**, **Aplicaciones instaladas** y desinstala **The Machine (solo lectura)**. Podrás seguir respondiendo desde tu propia cuenta. Si aún la compartes, inicia sesión de nuevo para que tus compañeros puedan seguir leyendo.
+Cuando alguien se vaya o dejes de compartir, su Machine eliminará la copia compartida. Para revocar un inicio de sesión de solo lectura en Intercom, ve a **Ajustes**, **Apps**, **Aplicaciones instaladas** y desinstala **The Machine (Read Only)**. Podrás seguir respondiendo desde tu propia cuenta. Si aún la compartes, inicia sesión de nuevo para que tus compañeros puedan seguir leyendo.
 
-Si compartiste un token pegándolo en la CLI, cuando alguien se vaya, sustitúyelo por un token de una aplicación específica de solo lectura. Revoca el token antiguo en Intercom.
+Si compartiste un token que pegaste en la CLI, cuando alguien se vaya, sustitúyelo por un token de una aplicación específica de solo lectura. Revoca el token antiguo en Intercom.
 
 ## Quitarla
 

@@ -15,7 +15,7 @@ Algunos sitios, como LinkedIn, X y los que usan una comprobación de Cloudflare,
 1. En la página de configuración, debajo del navegador de tu Machine, elige **Tailscale** y pulsa **Iniciar sesión en Tailscale**. Inicia sesión o crea una cuenta gratuita.
 2. Instala Tailscale en un ordenador de casa que esté siempre encendido e inicia sesión con la misma cuenta. No uses un móvil, porque entra en reposo.
 3. Configura ese ordenador como nodo de salida. La página de configuración muestra el menú correspondiente a su sistema. En Linux, ejecuta `sudo tailscale set --advertise-exit-node`.
-4. Pulsa **Abrir en Tailscale** y autoriza el acceso: Ajustes de Machine, Editar ajustes de rutas, Usar como nodo de salida, Guardar. En el mismo menú, selecciona Desactivar la caducidad de la clave.
+4. Pulsa **Abrir en Tailscale** y autoriza el acceso: Machine settings, Edit route settings, Use as exit node, Save. En el mismo menú, selecciona Disable key expiry.
 
 La página de configuración marca cada paso automáticamente. Si tienes un solo nodo de salida, el navegador empezará a usarlo enseguida. Si tienes varios, elige uno y pulsa **Usar este nodo de salida**.
 

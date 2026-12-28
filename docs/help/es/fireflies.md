@@ -11,7 +11,7 @@ translated: 61f94ffe984c5aa2
 
 Los resúmenes y las transcripciones de las reuniones de Fireflies en las que participaste: los últimos 7 días al conectarlo y, después, las nuevas reuniones que vaya grabando. Las reuniones que Fireflies todavía esté resumiendo se añaden cuando termina.
 
-Cada una se añade a su reunión en tu Calendario: a la que Fireflies le asigna el nombre, o, si no, a la que tiene el mismo enlace de Zoom o Google Meet, o a la que coincide en hora. El resumen, las tareas pendientes y las palabras clave de Fireflies aparecen en Notas, y la transcripción con sus participantes, en Transcripción. Se marcan como **De Fireflies**. Lo que hayas añadido tú se conserva.
+Cada una se añade a su reunión en tu Calendario: a la que indica Fireflies o, si no, a la que tiene el mismo enlace de Zoom o Google Meet, o a la que coincide en hora. El resumen, las tareas pendientes y las palabras clave de Fireflies aparecen en Notas, y la transcripción con sus participantes, en Transcripción. Se marcan como **De Fireflies**. Lo que hayas añadido tú se conserva.
 
 Después de la reunión, The Machine los lee para detectar lo que se prometió, decidió o sigue pendiente, como «Te enviaré la presentación», y crea tareas solo cuando los próximos pasos están claros. Los participantes de la reunión se vinculan a tu [Graph](graph.md) mediante su correo.
 

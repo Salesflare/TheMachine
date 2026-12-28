@@ -827,7 +827,7 @@ class TalkApp(TalkSteps):
             return {'meetings': [{'id': 'event:%d' % m['id'], 'title': clamp(m['title'], 160), 'when': 'all day' if m['all_day'] else self.talk_when(m['start']),
                                   **({'until': self.talk_when(m['end'])[-5:]} if not m['all_day'] else {}),
                                   **({'where': clamp(m['location'], 100)} if m['location'] else {}), 'with': m['people'][:6]} for m in rows[:25]],
-                    'from': day.isoformat(), 'days': days, 'count': len(rows)}
+                    'from': day.isoformat(), 'days': days, 'count': len(rows), **self.calendar_past_end(day, days)}
         if name == 'search':
             words, kind = ' '.join(str(args.get('words') or '').split())[:200], str(args.get('kind') or 'anything')
             person = ' '.join(str(args.get('person') or '').split())[:200]

@@ -57,7 +57,7 @@ Sua Machine pode criar um documento ou alterar um documento relacionado a uma ta
 - Ela cria um documento na hora quando a tarefa ou uma habilidade pede. O documento é privado e fica no seu próprio OneDrive ou Google Drive. A tarefa mostra **Abrir o documento**. O compartilhamento do documento ou o envio do link aguardam sua aprovação.
 - Uma alteração em um documento existente é apenas preparada. Pressione **Revisar alterações** para ver cada parágrafo antes e depois e, em seguida, **Salvar**. Uma alteração que você pede no chat da tarefa é feita na hora.
 - Ela só escreve no documento como você o viu. Se alguém tiver feito alterações nesse meio-tempo, nada será escrito e a tarefa avisará. Peça um novo rascunho.
-- No Talk, ela lê toda a alteração em voz alta e espera uma confirmação clara.
+- Em Falar, ela lê toda a alteração em voz alta e espera uma confirmação clara.
 - Se a Microsoft ou o Google não permitir criar um documento, a tarefa informa o motivo e mostra **Revisar e criar** para tentar de novo.
 
 Ela pode substituir e adicionar texto, parágrafos e títulos. No Google Docs, também pode aplicar formatação: negrito, itálico, sublinhado, links, títulos, listas com marcadores e numeradas, quebra de página e espaço após os parágrafos. Um novo Google Doc recebe esse espaço automaticamente. **Revisar alterações** mostra cada alteração.
@@ -95,7 +95,7 @@ Depois, sua Machine:
 - Prepara alterações nesse documento. Cada uma aguarda sua aprovação, como explicado acima.
 - Cria novos documentos privados no seu Google Drive.
 
-Se houver mais de uma conexão do Google Docs na área de uma tarefa, ela lê e altera o arquivo por meio de uma conexão que consiga abri-lo e talvez alterá-lo.
+Se houver mais de uma conexão do Google Docs na área de uma tarefa, ela lê e altera o arquivo por meio de uma conexão que consiga abri-lo e tenha permissão para alterá-lo.
 
 Ela guarda o texto dos documentos que você escolheu e dos que criou, como explicado acima. Não pesquisa o restante do seu Drive. Só vê comentários, compartilhamentos e sugestões nos documentos que criou. Para acessar mais, seria necessário ter acesso a todo o seu Drive, o que ela não pede.
 
@@ -129,7 +129,7 @@ No seu próprio computador, sua Machine pode criar um Google Doc em uma conta do
 Se esse login já puder ler seu Drive, sua Machine também poderá ler seus Google Docs:
 
 1. Abra **Conexões**, depois **Documentos e arquivos**.
-2. Em Google Docs, pressione **Leia meus Google Docs** na conta desejada.
+2. Em Google Docs, pressione **Ler meus Google Docs** na conta desejada.
 
 Não é preciso fazer outro login, e o Google não recebe uma nova solicitação de acesso. Se o botão não aparecer, esse login não pode ler seu Drive.
 
@@ -161,7 +161,7 @@ Documentos guardados pela sua Machine, como seus arquivos do Word, os Google Doc
 - Aparecem na página da pessoa que é dona do documento ou fez a última edição e na página da organização dela.
 - Aparecem na página de quem é o assunto do documento: o título ou os nomes das pastas mencionam a pessoa, ou o texto volta a falar dela. Só o primeiro nome não basta. Se duas pessoas tiverem o mesmo nome e o documento não deixar claro de quem se trata, ele não aparece em nenhuma das páginas.
 - Aparecem na página de um projeto quando as mensagens dele incluem um link para o Google Doc ou quando o documento tem o nome do projeto ou fala sobre ele.
-- Também podem aparecer na página de um projeto sem mencioná-lo, quando isso estiver ativado na sua Machine: um documento relacionado às mensagens do projeto e que menciona alguém da equipe, ou que esteja associado a um documento que já aparece lá, como outro arquivo na mesma pasta. Ela informa por que o documento aparece, e **Tirar** remove o documento de vez. Isso não encontra tudo: muitos documentos continuam de fora, principalmente os que não mencionam ninguém do projeto.
+- Também podem aparecer na página de um projeto sem mencioná-lo, quando isso estiver ativado na sua Machine: um documento relacionado às mensagens do projeto e que menciona alguém que participa dele, ou que esteja associado a um documento que já aparece lá, como outro arquivo na mesma pasta. Ela informa por que o documento aparece, e **Tirar** remove o documento de vez. Isso não encontra tudo: muitos documentos continuam de fora, principalmente os que não mencionam ninguém do projeto.
 
 Isso não usa IA nem tem custo adicional. Depois de uma atualização, suas mensagens e notas antigas são lidas aos poucos, então uma página pode levar algumas horas para ficar completa.
 

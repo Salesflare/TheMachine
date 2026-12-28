@@ -32,7 +32,7 @@ Los seguimientos nunca te avisan, ni por notificación push ni por correo: sus b
 
 Si una tarea ya está esperando a que respondan en esa conversación, en **Esperando a otros**, el seguimiento se añade a esa tarea: vuelve cuando le toque, como si fuera la hora de insistir, con **Escribe un recordatorio breve**, en vez de crear una segunda tarea.
 
-Justo antes de enviar un seguimiento, se vuelve a comprobar el hilo. Si alguien ha escrito desde que se preparó el borrador, no se envía: «No se ha enviado: hay un mensaje nuevo en el hilo». La tarea muestra ese mensaje, quién lo escribió y cuándo, junto con **Leerla** y **Rehacer para este mensaje**. Esta última opción prepara un borrador nuevo que tiene en cuenta el mensaje.
+Justo antes de enviar un seguimiento, se vuelve a comprobar el hilo. Si alguien ha escrito desde que se preparó el borrador, no se envía: «No enviado: hay un mensaje nuevo en el hilo». La tarea muestra ese mensaje, quién lo escribió y cuándo, junto con **Leerla** y **Rehacer para este mensaje**. Esta última opción prepara un borrador nuevo que tiene en cuenta el mensaje.
 
 ## Revisarlos
 
@@ -42,7 +42,7 @@ Los seguimientos de un tablero se agrupan en una sola tarea, nunca en una tarea 
 
 Mientras se envía un seguimiento, el botón muestra «Enviando…». Si cierras la revisión, el envío no se detiene: seguirás viendo «1 seguimiento en camino» o el motivo por el que no se envió.
 
-Cada seguimiento incluye su borrador. Si no se puede redactar, se indica qué hace falta primero («Sin borrador. Hace falta saber a quién va dirigido») y no queda marcado. **Escríbelo** pide que se prepare el borrador igualmente. Si hay más de un destinatario posible, aparece «Destinatario: elige al enviar» y **Enviar** te pide que elijas uno.
+Cada seguimiento incluye su borrador. Si no se puede redactar, se indica qué hace falta primero («No hay borrador. Primero necesitas: a quién va dirigido») y no queda marcado. **Escríbelo** pide que se prepare el borrador igualmente. Si hay más de un destinatario posible, aparece «Quién lo recibe: selecciónalo al pulsar Enviar» y **Enviar** te pide que elijas uno.
 
 **Omitir** desmarca el borrador y lo lleva al final de la lista, con la indicación «Omitido» y la opción **Deshacer**. Se omite definitivamente al cerrar la revisión. Puedes recuperarlo con **Recuperar** en los seguimientos del proyecto o en su tarea de **Hecho**, siempre que no haya llegado un seguimiento más reciente. El seguimiento de un solo proyecto es una tarea normal.
 
@@ -52,7 +52,7 @@ Si se envían varios seguidos, también al usar Enviar sin preguntar, cada buzó
 
 ## Correos enviados antes de que tu Machine los leyera
 
-También cuentan los correos que enviaste desde otra aplicación antes de que tu Machine leyera ese buzón. Lee la conversación (o, si no puede, los correos anteriores citados en tu último mensaje). Así, tres correos sin respuesta cuentan como tres, y «Sin respuesta desde» se calcula desde el primero. Si ya se alcanzó el máximo, no prepara otro seguimiento.
+También cuentan los correos que enviaste desde otra app antes de que tu Machine leyera ese buzón. Lee la conversación (o, si no puede, los correos anteriores citados en tu último mensaje). Así, tres correos sin respuesta cuentan como tres, y «Sin respuesta desde» se calcula desde el primero. Si ya se alcanzó el máximo, no prepara otro seguimiento.
 
 ## Cuándo se detienen
 
@@ -64,14 +64,14 @@ Un seguimiento también se cierra cuando alguien vuelve a escribir en esa misma 
 
 Después del último seguimiento sin respuesta, el proyecto muestra «Sin respuesta tras 3 seguimientos» y pasa a Estancado o rechazado si esa opción está activada. Si se detienen antes de enviar ninguno, muestra «Seguimientos detenidos» y el proyecto permanece en su etapa.
 
-Si el correo rebota y la persona tiene otra dirección, el seguimiento se envía allí («Ha rebotado, ahora se enviará a <address>»). Si el correo de un borrador rebota antes de enviarse, se detiene: «No se ha enviado: <address> ha rebotado». Pasa a la otra dirección de esa persona y espera a que lo envíes.
+Si el correo rebota y la persona tiene otra dirección, el seguimiento se envía allí («Rebotó, ahora a <address>»). Si el correo de un borrador rebota antes de enviarse, se detiene: «No se ha enviado: <address> ha rebotado». Pasa a la otra dirección de esa persona y espera a que lo envíes.
 
 Un reenvío también puede indicar qué dirección usar. Si, desde el mismo buzón, enviaste el mismo asunto y el mismo texto a una sola dirección distinta durante los últimos siete días, y ambos correos forman parte del seguimiento, se usa el hilo del reenvío. Si un seguimiento estaba esperando a que eligieras una dirección, el borrador se prepara de nuevo cuando la dirección ya está clara.
 
-Si no hay otra dirección, los seguimientos pasan a LinkedIn o WhatsApp cuando se permite y tienes una conversación allí. De lo contrario, se detienen con el mensaje «El correo ha rebotado». Si el proyecto es importante, recibirás una tarea para buscar otra dirección.
+Si no hay otra dirección, los seguimientos pasan a LinkedIn o WhatsApp cuando se permite y tienes una conversación allí. De lo contrario, se detienen con el mensaje «El correo rebotó». Si el proyecto es importante, recibirás una tarea para buscar otra dirección.
 
 ## Dónde verlo
 
 En la cabecera del tablero aparece «Seguimientos activados, siguiente: jue». En cada proyecto del tablero se muestra el próximo seguimiento o si ya está listo. En la página del proyecto aparece una lista de los seguimientos enviados, incluidos los que se enviaron automáticamente.
 
-Los seguimientos esperan si tu Machine está ocupada o cerca del límite de uso, y se ponen al día más tarde. Con Included AI, comparten el cupo mensual para borradores con las tareas preparadas con antelación, así que nunca lo agotan. En un tablero compartido, solo la Machine de quien es dueño del proyecto hace seguimientos.
+Los seguimientos esperan si tu Machine está ocupada o cerca del límite de uso, y se ponen al día más tarde. Con la IA incluida, comparten el cupo mensual para borradores con las tareas preparadas con antelación, así que nunca lo agotan. En un tablero compartido, solo la Machine de quien es dueño del proyecto hace seguimientos.

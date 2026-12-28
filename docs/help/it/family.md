@@ -45,7 +45,7 @@ Quando un’attività riguarda programmi di famiglia con qualcuno che non fa anc
 - **Invita** apre il modulo d’invito con il suo indirizzo già inserito e mostra l’email che riceverebbe. Non viene inviato nulla senza il tuo consenso.
 - **Non ora** nasconde il suggerimento per 90 giorni.
 - Solo per persone che fanno parte della famiglia, secondo il tuo Graph o quanto hai scritto tu. Mai per contatti di lavoro, persone già nella tua Fleet di famiglia o con un invito in sospeso. Al massimo una volta per persona.
-- Puoi disattivare l’opzione in Impostazioni, Generali, nella sezione Fleet: **Suggerisci di invitare la famiglia**.
+- Puoi disattivare l’opzione in Impostazioni, Generale, nella sezione Fleet: **Suggerisci di invitare la famiglia**.
 
 ## Già fatto
 

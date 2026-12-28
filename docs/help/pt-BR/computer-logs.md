@@ -1,7 +1,7 @@
 ---
 title: Problemas no seu computador
 area: troubleshooting
-summary: Sua Machine lê os próprios registros do computador e avisa sobre problemas reais, explicando a causa e como resolver. Uma solução só é executada quando você toca em Fazer.
+summary: Sua Machine lê os registros do próprio computador e avisa sobre problemas reais, explicando a causa e como resolver. Uma solução só é executada quando você toca em Fazer.
 covers: computer-logs
 code: machine/system_logs.py, machine/sources/gateway.py, onboarding.py
 keywords: logs, journal, journalctl, crash, coredump, systemd, Hyprland, Omarchy, bar
@@ -16,11 +16,11 @@ Ela lê qual serviço parou, como ele foi encerrado e qual programa travou. Nunc
 
 ## O que conta como problema
 
-Um serviço que fica reiniciando, que falhou várias vezes em um dia ou continua parado, que ficou sem memória, e um programa que travou. No Omarchy, também uma falha do Hyprland ou da barra, além de erros nas Configurações do Hyprland.
+Um serviço que fica reiniciando, que falhou várias vezes em um dia ou continua parado, que ficou sem memória, e um programa que travou. No Omarchy, também uma falha do Hyprland ou da barra, além de erros nas configurações do Hyprland.
 
 Um único reinício ou uma única falha é normal e não gera aviso. O mesmo vale para um serviço que falhou algumas vezes ou ficou sem memória, mas depois voltou a funcionar normalmente, como um serviço que parou quando a rede caiu e voltou quando ela se restabeleceu, e para um serviço que falhou sem que nada tente iniciá-lo: um serviço que não está habilitado e que nenhum outro serviço ou temporizador inicia.
 
-Uma tarefa iniciada apenas por um temporizador não é considerada parada enquanto aguarda a próxima execução agendada. Uma tarefa aparece se ela falhar duas vezes seguidas ou três vezes em um dia. Uma execução bem-sucedida depois disso encerra a tarefa, mesmo que ela fique inativa entre as execuções.
+Um trabalho iniciado apenas por um temporizador não é considerado parado enquanto aguarda a próxima execução agendada. Uma tarefa aparece se ele falhar duas vezes seguidas ou três vezes em um dia. Uma execução bem-sucedida depois disso encerra a tarefa, mesmo que o trabalho fique inativo entre as execuções.
 
 Navegadores controlados por testes e agentes (headless, Playwright, Puppeteer, CI) não geram avisos. O mesmo vale para um programa que para enquanto o serviço está sendo encerrado ou reiniciado. Execuções de desenvolvimento também não geram avisos: o que um agente de programação executa, testes e programas iniciados em uma pasta temporária ou de cache. Se um programa travar repetidamente, uma única tarefa informa quantas vezes isso aconteceu e quando.
 

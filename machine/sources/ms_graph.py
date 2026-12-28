@@ -1117,7 +1117,7 @@ RESPONSES = {'accepted': 'accepted', 'tentativelyAccepted': 'tentative', 'declin
              'notResponded': 'needsAction', 'organizer': 'accepted'}
 
 
-def _all_day_date(value, zone=None):
+def all_day_date(value, zone=None):
     """An all-day event's date. Outlook keeps it at midnight on that day, but with Prefer outlook.timezone="UTC" it may
     give that midnight in UTC: 2026-12-04T23:00 for Dec 5 in Brussels, 05:00 the same day in New York. So: midnight is
     the date itself; otherwise the time is moved back into the event's own zone (zone, an IANA name) when known, and
@@ -1142,7 +1142,7 @@ def _all_day_date(value, zone=None):
 def _when(value, all_day, zone=None):
     value = value or {}
     if all_day:
-        return {'date': _all_day_date(value, zone)}
+        return {'date': all_day_date(value, zone)}
     return {'dateTime': _stamp(value.get('dateTime'), value.get('timeZone')).isoformat()}
 
 
@@ -1192,7 +1192,7 @@ def calendar_item(raw, owner, own=True):
     if raw.get('seriesMasterId'):
         item['recurringEventId'] = raw['seriesMasterId']
         if raw.get('originalStart'):
-            item['originalStartTime'] = {'date': _all_day_date({'dateTime': raw['originalStart']}, zones[0])} if all_day else {'dateTime': _stamp(raw['originalStart'], (raw.get('originalStartTimeZone') or 'UTC')).isoformat()}
+            item['originalStartTime'] = {'date': all_day_date({'dateTime': raw['originalStart']}, zones[0])} if all_day else {'dateTime': _stamp(raw['originalStart'], (raw.get('originalStartTimeZone') or 'UTC')).isoformat()}
     if raw.get('showAs') == 'free':
         item['transparency'] = 'transparent'
     item['busy'] = raw.get('showAs') in ('busy', 'oof')  # an all-day event that takes the day: not tentative or workingElsewhere

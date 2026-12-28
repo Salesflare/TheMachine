@@ -1,7 +1,7 @@
 ---
 title: Amigos y la Network
 area: fleet
-summary: Añade amigos por nombre de usuario, encuentra a gente que conoces y que tiene una Machine, y empareja una Machine en tu propio ordenador.
+summary: Añade amigos por nombre de usuario, encuentra a gente que conoces y que tiene una Machine, y vincula una Machine en tu propio ordenador.
 covers: friends
 code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
@@ -10,7 +10,7 @@ translated: 7b8657bd370c869a
 ---
 ## Amigos
 
-Añade a alguien con su nombre de usuario exacto, en la pestaña **Fleet**, en Amigos. Tus amigos pueden preguntar quién conoce a alguien, obtener contexto para reuniones y presentaciones personales, y ver cuándo estás ocupado (solo las horas, nunca los detalles). Los días que el calendario no permite determinar se muestran como desconocidos, nunca como libres. Puedes eliminar o bloquear a un amigo cuando quieras.
+Añade a alguien con su nombre de usuario exacto, en la pestaña **Fleet**, en Amigos. Tus amigos pueden preguntar quién conoce a alguien, obtener contexto para reuniones y presentaciones cercanas, y ver cuándo estás ocupado (solo las horas, nunca los detalles). Los días que el calendario no permite determinar se muestran como desconocidos, nunca como libres. Puedes eliminar o bloquear a un amigo cuando quieras.
 
 ## Encuentra a gente que conoces
 
@@ -19,7 +19,7 @@ En **Fleet**, dentro de **Network**:
 - «Comprobar cuáles de mis contactos tienen una Machine» sugiere a gente que conoces.
 - «Permitir que me encuentren quienes tienen mi correo» permite que te encuentren.
 
-Ambas opciones están activadas de forma predeterminada y desactivadas en el nivel de seguridad Cauteloso. Puedes desactivar cualquiera cuando quieras; se mantiene tu elección. Pueden encontrarte por el correo con el que inicias sesión (siempre activado) y por las direcciones que has conectado. Cada una tiene su propio interruptor en **Localizable por**, excepto las direcciones compartidas, como info@, que permanecen desactivadas hasta que las actives.
+Ambas opciones están activadas de forma predeterminada y desactivadas en el nivel de seguridad Prudente. Puedes desactivar cualquiera cuando quieras; se mantiene tu elección. Pueden encontrarte por el correo con el que inicias sesión (siempre activado) y por las direcciones que has conectado. Cada una tiene su propio interruptor en **Localizable por**, excepto las direcciones compartidas, como info@, que permanecen desactivadas hasta que las actives.
 
 Cuando activas esta opción, la gente que conoces aparece enseguida como una tarea, y también lo hace más adelante cuando se une. Cada persona incluye las opciones **Amigo** y **Familia** (**Conectar** para un compañero de trabajo), **Ahora no** y **No sugerir nunca** en el menú ⋯. Cuando ya sois amigos, deja de aparecer como sugerencia. **Salir de la Network** te elimina de ella.
 
@@ -45,11 +45,11 @@ El enlace solo muestra horarios libres según las mismas reglas, y ningún otro 
 
 Para unirte a la Network desde una Machine que ejecutas tú:
 
-1. En el panel de control de tu Machine, abre **Ajustes** y pulsa **Unirse a la Network**.
+1. En el panel de tu Machine, abre **Ajustes** y pulsa **Unirse a la Network**.
 2. En la página que se abre, inicia sesión (o crea una cuenta) y confirma. Tu Machine lo detecta automáticamente, sin necesidad de reiniciarla.
 
-Si la Network deja de reconocer una Machine que ya habías emparejado, abre **Fleet** y pulsa **Emparejar de nuevo**. Inicia sesión y confirma en la página que se abre.
+Si la Network deja de reconocer una Machine que ya habías vinculado, abre **Fleet** y pulsa **Emparejar de nuevo**. Inicia sesión y confirma en la página que se abre.
 
-También puedes hacerlo con código: pulsa **Pair a self-hosted Machine** en la página de tu cuenta en app.themachine.computer y ejecuta `assistant fleet-pair` con el código en tu ordenador. Después, reinicia. El código solo se puede usar una vez y dura 15 minutos.
+También puedes hacerlo con código: pulsa **Vincular una Machine autoalojada** en la página de tu cuenta en app.themachine.computer y ejecuta `assistant fleet-pair` con el código en tu ordenador. Después, reinicia. El código solo se puede usar una vez y dura 15 minutos.
 
 Puedes tener hasta 5 Machines por cuenta. Puedes desconectar cada una desde esa página.

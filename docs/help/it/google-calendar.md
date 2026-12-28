@@ -1,7 +1,7 @@
 ---
 title: Google Calendar
 area: connections
-summary: Le tue riunioni, per prepararti e fare seguito. Non cambia nulla finché non tocchi.
+summary: Le tue riunioni, per prepararti e fare i follow-up. Non cambia nulla finché non tocchi.
 covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
@@ -30,7 +30,7 @@ Chiedilo in un’attività, per esempio: «mettilo giovedì alle 3 e invita Sam�
 - Gli invitati possono essere persone menzionate nei messaggi dell’attività o persone di cui indichi il nome o l’indirizzo. Se una persona ha due indirizzi o due persone hanno lo stesso nome, ti chiede quale scegliere.
 - Più eventi, fino a 12, vengono raccolti in un unico elenco con un solo pulsante, per esempio **Aggiungi 9 eventi e invita 2**. L’elenco mostra tutte le date. Se non è possibile aggiungere un evento, la relativa riga spiega il motivo e il pulsante ti permette di riprovare solo con quello.
 - Se l’evento è già nel tuo calendario con alcuni degli invitati, ti propone di aggiungere gli altri, così nessuno riceve due inviti.
-- In [Talk](talk-live.md), la domanda indica gli invitati e tu rispondi di sì. Se gli invitati sono più di cinque, resta in attesa sullo schermo.
+- In [Parla](talk-live.md), la domanda indica gli invitati e tu rispondi di sì. Se gli invitati sono più di cinque, resta in attesa sullo schermo.
 - Funziona sul tuo calendario se l’accesso può apportare modifiche. Su un calendario condiviso con te, propone l’evento senza invitati e te lo segnala. Non puoi modificare i calendari Outlook da The Machine.
 
 ## Collegarlo

@@ -9,15 +9,15 @@ translated: f6e47ccdc4d87e82
 ---
 ## Leur état
 
-L’onglet **Connexions** classe vos sources par type. Les **Connexions aux sites** et les **Vérifications** apparaissent sous un séparateur. Sur téléphone, touchez un type pour l’ouvrir, puis **Connexions** pour revenir en arrière. Le type qui contient une source nécessitant votre attention s’ouvre en premier. Chaque source apparaît sur une ligne avec son état (Connectée, En attente de la première synchronisation, Reconnexion automatique ou Votre aide est requise) et les derniers éléments reçus. Touchez la ligne pour ouvrir sa fiche et consulter les **Détails**.
+L’onglet **Connexions** classe vos sources par type. Les **Connexions aux sites** et les **Vérifications** apparaissent sous un séparateur. Sur téléphone, touchez un type pour l’ouvrir, puis **Connexions** pour revenir en arrière. Le type qui contient une source nécessitant votre attention s’ouvre en premier. Chaque source apparaît sur une ligne avec son état (Connectée, En attente de la première synchro, Reconnexion automatique ou Attend votre aide) et les derniers éléments reçus. Touchez la ligne pour ouvrir sa carte et consulter les **Détails**.
 
 Un échec de synchronisation rattrapé lors d’une synchronisation ultérieure apparaît en gris. Seul le dernier échec, s’il n’a pas encore été rattrapé, apparaît comme un problème, avec la date de la prochaine tentative.
 
-Quand une source vous demande de vous reconnecter, votre Machine vous en informe une fois, pendant vos heures de travail : « Gmail (sam@acme.com) vous demande de vous reconnecter. Aucun nouvel e-mail n’a été reçu depuis le mar. 22 déc. à 14:10. » Ouvrez la source pour accéder à **Reconnecter**. Si elle est toujours en attente après 3 jours, vous recevez un rappel. Gmail et Google Agenda partagent les mêmes identifiants, ils font donc l’objet d’un seul message.
+Quand une source vous demande de vous reconnecter, votre Machine vous en informe une fois, pendant vos heures de travail : « Gmail (sam@acme.com) vous demande de vous reconnecter. Aucun nouvel e-mail n’a été reçu depuis le mar. 22 déc. à 14:10. » Ouvrez ce message pour arriver sur **Reconnecter**. Si la source est toujours en attente après 3 jours, vous recevez un rappel. Gmail et Google Agenda partagent la même connexion, ils font donc l’objet d’un seul message.
 
 Les problèmes que vous ne pouvez pas résoudre, comme une panne de service ou une limite atteinte, font l’objet de nouvelles tentatives automatiques. Après un jour, un message apparaît dans **Vous attend**. Une source qui n’a rien reçu depuis 60 jours, ou que vous avez mise en pause, apparaît uniquement ici.
 
-Un connecteur créé par votre Machine attend au moins une minute entre deux lectures habituelles. Il peut lire plus rapidement lorsqu’il a davantage de données à récupérer, puis reprend son rythme habituel si plusieurs lectures n’apportent rien de nouveau. Si son code cesse de fonctionner, par exemple après une mise à jour, seul ce connecteur s’arrête. Sa fiche indique **Son code doit être mis à jour**. Demandez à The Machine de le corriger dans le chat, et la lecture reprendra automatiquement.
+Un connecteur créé par votre Machine attend au moins une minute entre deux lectures habituelles. Il peut lire plus rapidement lorsqu’il a davantage de données à récupérer, puis reprend son rythme habituel si plusieurs lectures n’apportent rien de nouveau. Si son code cesse de fonctionner, par exemple après une mise à jour, seul ce connecteur s’arrête. Sa carte indique **Son code doit être mis à jour**. Demandez à The Machine de le corriger dans le chat, et la lecture reprendra automatiquement.
 
 Les compteurs indiquent tout ce que la source a reçu, y compris son [historique](history.md), ce qu’elle a reçu au cours des dernières 24 heures et ce qui n’a pas encore été vérifié. Pour un agenda, ils comptent les événements.
 
@@ -29,7 +29,7 @@ Chaque source indique aussi en une ligne ce qu’elle reçoit et, si elle peut a
 
 Ouvrez un type (**E-mail**, **Agenda**, **Chat**, **Réunions**, **Documents et fichiers**, **Clients**, **Projets et tâches**, **Code**, **Statistiques**, **Autres**), puis choisissez une source sous **En ajouter un autre**, ou sous la liste si aucune source n’est encore connectée. Les options génériques se trouvent à la fin : **Autre e-mail** sous E-mail, **Lien d’agenda (ICS)** et **Autre agenda** sous Agenda. Exchange Server permet de lire les réunions, il se trouve donc sous Agenda.
 
-Chaque type propose uniquement les sources qui lui correspondent. Sur une Machine hébergée, **E-mail** propose aussi **Connecter Google**, **Connecter Microsoft** et **Connecter un autre e-mail**. Chaque type se termine par **Une source manque ? Demandez-la.** Tant que le formulaire d’une source est ouvert, seul le formulaire et **Retour** s’affichent.
+Chaque type propose uniquement les sources qui lui correspondent. Sur une Machine hébergée, **E-mail** propose aussi **Connecter Google**, **Connecter Microsoft** et **Connecter un autre e-mail**. Chaque type se termine par **Une source vous manque ? Demandez-la.** Tant que le formulaire d’une source est ouvert, seuls le formulaire et **Retour** s’affichent.
 
 **Suggéré pour vous** apparaît en haut de **Connexions** quand votre Machine détecte une raison d’ajouter une source. La raison est indiquée sur une ligne : des e-mails de Stripe, des réunions Zoom dans votre agenda, des messages contenant des liens vers Google Docs ou une configuration inachevée. La source reste aussi dans son propre groupe, où elle porte la mention **Suggérée**. Ces éléments sont comptabilisés sur votre Machine. Rien n’en sort. Une source déjà connectée n’est jamais suggérée.
 
@@ -49,7 +49,7 @@ Appuyez sur son bouton de connexion, par exemple **Se connecter avec Google**. L
 
 Si la connexion ne précise pas à qui appartient le compte, comme pour WhatsApp ou GitHub, choisissez **Travail**, avec le nom de votre entreprise, ou **Perso**. WhatsApp sélectionne **Perso** par défaut. Si la connexion n’aboutit pas, **Réessayer** conserve votre choix et vous reconnecte au même compte.
 
-Après la connexion, ce formulaire indique le résultat. Le code GitHub, WhatsApp, Codex, les chats Telegram et votre téléphone Android s’affichent également ici.
+Après la connexion, ce formulaire indique le résultat. Les codes de GitHub, de WhatsApp, de Codex, des chats Telegram et de votre téléphone Android s’affichent également ici.
 
 Si LinkedIn ou X attend toujours que vous vous connectiez, l’autre connexion continue d’afficher son propre code ou résultat. Appuyez sur **Retour** dans ce formulaire pour reprendre la connexion en attente. Si vous essayez d’ajouter une autre source qui effectue aussi sa configuration sur votre Machine, elle vous demande de terminer ou d’arrêter la configuration en attente.
 
@@ -75,11 +75,11 @@ Une source peut recevoir des éléments, qui deviennent des tâches, effectuer d
 - Documents et Notion : **Lire les commentaires et les partages** (Notion : **Lire les pages et les commentaires**) et **Ouvrir des documents et apporter les modifications que vous approuvez** (Notion : **Ouvrir des pages et apporter les modifications que vous approuvez**).
 - Linear : **Lire les tickets** et **Ajouter et mettre à jour les tickets après votre approbation**.
 - Todoist, TickTick, Microsoft To Do et Google Tasks : **Ajouter et clôturer des tâches**.
-- Obsidian : **Modifier les notes après votre approbation**.
+- Obsidian : **Modifier les notes que vous approuvez**.
 
-Le premier interrupteur reste activé. Pour désactiver les deux autorisations, déconnectez la source. Les chats, les applications de tâches et Obsidian ne proposent que le deuxième interrupteur : les éléments qu’ils reçoivent sont toujours importés.
+L’un des deux reste toujours activé. Pour arrêter les deux, déconnectez la source. Les chats, les applications de tâches et Obsidian ne proposent que le deuxième interrupteur : les éléments qu’ils reçoivent sont toujours importés.
 
-Si le premier interrupteur est désactivé, la source n’est pas synchronisée. Si le deuxième est désactivé, votre Machine ne lit, ne rédige ni ne modifie rien avec cette source. Pour Obsidian, **Modifier les notes après votre approbation** est désactivé jusqu’à ce que vous l’activiez.
+Si le premier interrupteur est désactivé, la source n’est pas synchronisée. Si le deuxième est désactivé, votre Machine ne lit, ne rédige ni ne modifie rien avec cette source. Pour Obsidian, **Modifier les notes que vous approuvez** est désactivé jusqu’à ce que vous l’activiez.
 
 ## En supprimer une
 
@@ -93,7 +93,7 @@ Sur une Machine hébergée, la déconnexion de Google Meet, Google Tasks, Slack,
 
 Pour des sites comme LinkedIn ou X, cochez **Enregistrer pour la prochaine fois** lors de votre connexion. La liste des **Connexions aux sites** les répertorie. Si un site déconnecte votre Machine, une seule pression suffit pour vous reconnecter. Les mots de passe restent chiffrés sur votre Machine. **Oublier** supprime un identifiant.
 
-Un site peut avoir plusieurs comptes, par exemple **Travail** et **Perso**. **Enregistrer sous** propose d’abord la catégorie propre à la tâche, et **Autre nom…** vous permet d’en choisir une. Une tâche utilise les identifiants correspondant à sa catégorie. Si le choix n’est pas évident, une boîte de dialogue vous demande une fois lequel utiliser et le mémorise pour cette tâche.
+Un site peut avoir plusieurs comptes, par exemple **Travail** et **Perso**. **Enregistrer sous** propose d’abord la catégorie propre à la tâche, et **Autre nom…** vous permet de donner un nom de votre choix. Une tâche utilise les identifiants correspondant à sa catégorie. Si le choix n’est pas évident, une boîte de dialogue vous demande une fois lequel utiliser et le mémorise pour cette tâche.
 
 Les **Connexions aux sites** répertorient chaque site une seule fois, avec ses comptes en dessous : le nom d’utilisateur et un menu indiquant sa catégorie. Vous pouvez la modifier à tout moment. Pour les identifiants enregistrés avant la création des comptes, **Travail ou perso ?** s’affiche jusqu’à ce que vous fassiez un choix. Une tâche qui utilisait ces identifiants fait un nouveau choix si vous modifiez sa catégorie.
 
@@ -101,7 +101,7 @@ Les **Connexions aux sites** répertorient chaque site une seule fois, avec ses 
 
 - **LastPass**, **Bitwarden** ou **Gestionnaire de mots de passe de Google** : la page d’exportation s’ouvre dans le navigateur de votre Machine, directement dans la boîte de dialogue, comme pour l’action Faire d’une tâche. Connectez-vous, et votre Machine poursuit jusqu’à l’exportation. Une ligne vous indique ce qu’il vous reste à faire, comme saisir votre mot de passe principal. LastPass vous envoie un lien par e-mail pour confirmer l’exportation : votre Machine lance l’opération une fois, puis ouvre le lien elle-même si l’e-mail arrive dans une boîte connectée dans les 10 minutes. Sinon, elle vous demande de confirmer et de relancer l’exportation. Sur téléphone, l’affichage zoome sur le champ de saisie. Si la page ne ressemble pas à ce qui était prévu, les étapes à suivre manuellement s’affichent à la place. Votre Machine récupère le fichier, le lit une fois, puis le supprime.
 - **1Password** : exportez un fichier CSV depuis l’application 1Password sur un ordinateur, puis sélectionnez ce fichier. Si `op` de 1Password est connecté à votre Machine, elle importe les données depuis là (c’est aussi le cas de `lpass` de LastPass).
-- **Depuis un fichier d’exportation** : un fichier CSV exporté depuis 1Password, LastPass, Bitwarden ou Chrome. Supprimez-le une fois l’importation terminée.
+- **Depuis un fichier d’export** : un fichier CSV exporté depuis 1Password, LastPass, Bitwarden ou Chrome. Supprimez-le une fois l’importation terminée.
 
 Cochez ensuite les identifiants à conserver. Votre Machine ne se connecte jamais à votre gestionnaire de mots de passe à votre place, ne saisit ni ne lit jamais son mot de passe principal et ne montre jamais la page à l’assistante : vous saisissez vous-même le mot de passe sur la page.
 

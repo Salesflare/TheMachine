@@ -17,14 +17,14 @@ Ouvrez **Paramètres**, puis **Activité**. Chaque ligne correspond à une actio
 - un lien vers la tâche correspondante, le cas échéant
 - pour une IA que vous avez connectée, comme ChatGPT ou Claude : son nom suivi de **(IA connectée)**, pour la distinguer de The Machine
 
-La liste comprend les messages et les réponses, les modifications de documents et d’agenda, les actions sur le Web, les correctifs qu’elle a fusionnés, les agents de programmation, les questions et réponses de Fleet, les apprentissages envoyés à l’équipe The Machine, les compétences, les imports dans Graph, les informations que vous avez demandé à votre chat d’oublier (avec **Annuler**), les connexions ajoutées ou supprimées, ainsi que chaque consultation par notre équipe dans [Accès à l’assistance](get-support.md#support-access), y compris celles qui ont été refusées.
+La liste comprend les messages et les réponses, les modifications de documents et d’agenda, les actions sur le Web, les correctifs qu’elle a fusionnés, les agents de programmation, les questions et réponses de Fleet, les apprentissages envoyés à l’équipe The Machine, les compétences, les imports dans le Graph, les informations que vous avez demandé à votre chat d’oublier (avec **Annuler**), les connexions ajoutées ou supprimées, ainsi que chaque consultation par notre équipe dans [Accès du support](get-support.md#support-access), y compris celles qui ont été refusées.
 
 ## Ce qui l’a autorisée
 
 Pour chaque message, modification de document ou d’agenda, action sur le Web et correctif fusionné, la liste indique ce qui l’a autorisé au moment où cela s’est passé :
 
 - **Approuvé dans la tâche** ou **Approuvé dans Telegram** : vous avez appuyé sur **Envoyer**, **Confirmer** ou **Fusionner**
-- **Approuvé à la voix** : vous avez répondu oui dans Talk
+- **Approuvé à la voix** : vous avez répondu oui dans Parler
 - Pour une [IA connectée](ai-connections.md#send-when-i-say-so), Activité indique l’IA qui a demandé l’envoi et cite les mots qu’elle a signalés. Vous pouvez annuler l’envoi ici tant qu’il n’a pas commencé. Les mots signalés ne figurent pas dans l’exportation des connaissances.
 - **Approuvé avec Siri** : vous avez confirmé la demande de Siri dans l’app iPhone
 - **« Faire » touché** : vous avez appuyé sur **Faire** dans la tâche

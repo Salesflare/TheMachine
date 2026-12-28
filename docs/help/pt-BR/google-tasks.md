@@ -9,7 +9,7 @@ translated: 67d671646ed82eba
 ---
 ## Mova suas tarefas
 
-Conecte o Google Tasks para trazer as tarefas em aberto das suas listas. Os títulos e as datas de vencimento também vêm junto. Cada tarefa vai para Trabalho ou Pessoal, de acordo com o assunto, como uma tarefa que você adiciona. Uma tarefa que você colocar em **Trabalho - The Machine** ou **Pessoal - The Machine** vai para essa área, e o cartão dela mostra **Trabalho e pessoal**. Tarefas concluídas recentemente são mantidas como contexto e não viram tarefas.
+Conecte o Google Tasks para trazer as tarefas em aberto das suas listas. Os títulos e as datas de vencimento também vêm junto. Cada tarefa vai para Trabalho ou Pessoal, de acordo com o assunto, como uma tarefa que você adiciona. Uma tarefa que você colocar em **Work - The Machine** ou **Personal - The Machine** vai para essa área, e o cartão dela mostra **Trabalho e pessoal**. Tarefas concluídas recentemente são mantidas como contexto e não viram tarefas.
 
 Mova uma tarefa entre essas duas listas e a tarefa correspondente também será movida. O Google Tasks nunca é compartilhado com um Fleet de Trabalho.
 
@@ -24,7 +24,7 @@ Listas grandes podem levar algumas rodadas para serem importadas. **Atividade** 
 
 ## Suas tarefas no Google Tasks
 
-Suas tarefas em aberto também aparecem no Google Tasks, incluindo as adiadas e as que estão aguardando, com a data de vencimento e um link para a tarefa correspondente nas notas: as pessoais em uma lista chamada **Pessoal - The Machine**, e as de trabalho em **Trabalho - The Machine**. Você pode renomear essas listas. Uma tarefa cuja área ainda não está definida vai para Trabalho e é movida quando a área é identificada.
+Suas tarefas em aberto também aparecem no Google Tasks, incluindo as adiadas e as que estão aguardando, com a data de vencimento e um link para a tarefa correspondente nas notas: as pessoais em uma lista chamada **Personal - The Machine**, e as de trabalho em **Work - The Machine**. Você pode renomear essas listas. Uma tarefa cuja área ainda não está definida vai para Trabalho e é movida quando a área é identificada.
 
 As cópias seguem a mesma ordem das suas tarefas na The Machine: primeiro as que precisam de você, depois as que estão aguardando e, por fim, as adiadas, cada uma com a data em que volta. Se você arrastar uma cópia para outro lugar, ela fica lá até a ordem mudar na The Machine.
 
@@ -46,8 +46,8 @@ Para impedir isso, desative **Adicionar e concluir tarefas** em **Detalhes**. Su
 
 ## Conecte o Google Tasks
 
-Em **Conexões**, toque em **+ Adicionar**, escolha Google Tasks, toque em **Fazer login com o Google** e permita o acesso às suas tarefas. O Google pede essa permissão por conta própria, somente quando você adiciona o Google Tasks. No seu primeiro login do Google, essa permissão nunca é incluída. Se você não permitir, nada mais muda: o Gmail e o Calendar continuam conectados como antes. Se você mesmo executa a The Machine, primeiro vincule sua conta.
+Em **Conexões**, toque em **+ Adicionar**, escolha Google Tasks, toque em **Entrar com o Google** e permita o acesso às suas tarefas. O Google pede essa permissão separadamente, somente quando você adiciona o Google Tasks. No seu primeiro login do Google, essa permissão nunca é incluída. Se você não permitir, nada mais muda: o Gmail e o Google Agenda continuam conectados como antes. Se você mesmo executa a The Machine, primeiro pareie-a com sua conta.
 
 ## Remova o Google Tasks
 
-Em **Conexões**, abra o Google Tasks, toque em **Detalhes** e em **Desconectar**. Isso remove apenas o acesso às suas tarefas. O Gmail e o Calendar continuam conectados. As tarefas que já foram importadas continuam aqui, e suas listas do Google Tasks permanecem como estão.
+Em **Conexões**, abra o Google Tasks, toque em **Detalhes** e em **Desconectar**. Isso remove apenas o acesso às suas tarefas. O Gmail e o Google Agenda continuam conectados. As tarefas que já foram importadas continuam aqui, e suas listas do Google Tasks permanecem como estão.

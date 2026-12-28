@@ -18,12 +18,13 @@ import time
 
 import timeutil
 from i18n import t
-from machine import folding, kinds, names, todo_states
+from machine import folding, kinds, mail_senders, names, todo_states
 from machine.knowledge import page_kept
 from machine.graph import core as graph
 from machine.graph import describe, positions, tally
 from machine.knowledge import living_pages, page_figures, page_fill, page_work
 from machine.knowledge import page_shape as shape
+from machine.knowledge.page_views import INSERTS, VIEWS
 from machine.people import crm_fields, person_birthday
 from machine.phone_numbers import calling_code
 from machine.routines import core as routines
@@ -46,100 +47,6 @@ AROUND = 400                        # days of the calendar, back and ahead
 ANSWERS = 6                         # large values in one block
 TURNS, SHOWN = 12, 200               # answers of the model for one page; rows of a table on it
 
-VIEWS = {
-    'now': '''CREATE TABLE now( -- one row
- today TEXT, weekday TEXT, time TEXT, week TEXT, -- week: the Monday of this week
- month TEXT, year TEXT, -- '2026-12', '2026'
- month_start TEXT, year_start TEXT -- '2026-12-01', '2026-01-01': for date(), like date(month_start,'-1 month')
-)''',
-    'period': '''CREATE TABLE period( -- spans of time by name, both days in it: day BETWEEN first AND last. The page says the days by itself
- name TEXT, first TEXT, last TEXT) -- this week, last week, next week, this weekend, this month, last month, next month, last 7 days, next 7 days, last 30 days, next 30 days, this quarter, last quarter, this year, last year; this spring, this summer, this autumn, this winter (the one that is on or was last), next spring and so on''',
-    'person': '''CREATE TABLE person( -- everyone they are in touch with
- name TEXT, headline TEXT, -- headline: their own line on LinkedIn, or their title
- position TEXT, position_group TEXT, -- position_group: founder (CEOs and managing directors are in it too: for founders only, also has(headline,'founder,oprichter,gründer,fondat,fundador'); show the position next to each name), sales, marketing, technology, product, design, operations, finance, people (HR, recruiting), consulting, support, legal, health, education, media, other; none: a slogan, no job. Read by meaning, so right in every language
- organization TEXT, organization_src TEXT, -- where they work. organization_src is in organization.src when it is known by their mail address; NULL when only their own headline names it
- city TEXT, country TEXT, industry TEXT, -- of their organization; NULL: not known
- tags TEXT, -- 'Investor, Reseller'; use has(tags,'investor')
- birthday TEXT, next_birthday TEXT, birth_year INTEGER, -- '12-16', '2026-12-16'; NULL: not known
- last_contact TEXT, -- day of the last message or meeting with this person, in any app
- email TEXT, phone TEXT, known_by TEXT, -- known_by: their mail address or number, or the app
- namesakes INTEGER, -- how many others have exactly the same name: nobody knows whether they are one person
- side TEXT, src TEXT)''',
-    'person_app': '''CREATE TABLE person_app( -- per person and app: how often and when they last wrote or were written to there
- person TEXT, person_src TEXT, app TEXT, messages INTEGER, last_day TEXT, side TEXT, src TEXT)''',
-    'organization': '''CREATE TABLE organization( -- everyone with a mail address of their own domain. A company named only in somebody's headline is not here
- name TEXT, known INTEGER, -- known: 1 when it was looked up, tagged or is on a card: “my companies” are known=1. 0 says nothing about who they are: a small customer who writes, a shop, an airline. Nothing marks who is a customer
- industry TEXT, city TEXT, country TEXT, people INTEGER, -- people: how many they know there
- tags TEXT, last_contact TEXT, -- last_contact: with anybody there, so not that of one person
- side TEXT, src TEXT)''',
-    'board': '''CREATE TABLE board( -- the stages of each board, in order
- board TEXT, about TEXT, no INTEGER, stage TEXT, ended TEXT, -- ended: 'won' or 'lost' for a stage in which it is over, NULL for one in which it still goes on
- side TEXT, src TEXT)''',
-    'project': '''CREATE TABLE project( -- the cards on the boards: deals, jobs
- name TEXT, board TEXT, stage TEXT, stage_no INTEGER, open INTEGER, ended TEXT, -- open: 1 while it goes on, 0 when it is closed or in a stage that means it is over; ended: 'won' (or done), 'lost', NULL while it goes on or when nobody said how
- since TEXT, days_there INTEGER, -- since: the day it came in this stage
- added TEXT, closed TEXT, value REAL, -- value: in the owner's own currency, {value:money}
- organization TEXT, next_step TEXT, side TEXT, src TEXT)''',
-    'project_move': '''CREATE TABLE project_move( -- every time a card came in a stage; from_stage NULL: new on the board
- project TEXT, project_src TEXT, board TEXT, from_stage TEXT, to_stage TEXT, day TEXT, days_before INTEGER, -- days_before: days it was in from_stage
- side TEXT, src TEXT)''',
-    'todo': '''CREATE TABLE todo( -- their to-dos
- title TEXT, state TEXT, -- open, later, done, not needed
- made TEXT, finished TEXT, due TEXT, days_late INTEGER, -- days_late: how many days an open one is past its due day, NULL when it isn't
- side TEXT, src TEXT)''',
-    'promise': '''CREATE TABLE promise( -- what was promised
- by_owner INTEGER, -- 1: the owner promised it to who; 0: who promised it to the owner
- who TEXT, what TEXT, due TEXT, state TEXT, -- open, kept, or over
- made TEXT, days_late INTEGER, -- as in todo
- side TEXT, src TEXT)''',
-    'calendar': '''CREATE TABLE calendar( -- everything in their calendar, 400 days back and ahead: what was planned, not that it was done. A meeting has alone=0; alone=1 is what they do by themselves
- title TEXT, day TEXT, weekday TEXT, week TEXT, start TEXT, end TEXT, -- week: its Monday; start '10:00', '' for a whole day
- hours REAL, alone INTEGER, people INTEGER, others TEXT, -- others: one of their names and how many more; everyone, a row each, is in calendar_person
- past INTEGER, side TEXT, src TEXT)''',
-    'calendar_person': '''CREATE TABLE calendar_person( -- who else is in it, a row each
- calendar_src TEXT, title TEXT, day TEXT, start TEXT, person TEXT, person_src TEXT, side TEXT, src TEXT)''',
-    'document': '''CREATE TABLE document( -- shared with them
- title TEXT, shared_by TEXT, day TEXT, side TEXT, src TEXT)''',
-    'goal': '''CREATE TABLE goal(text TEXT, state TEXT, since TEXT, reached TEXT, side TEXT, src TEXT)''',
-    'routine': '''CREATE TABLE routine( -- what The Machine does by itself for them, again and again. last_run NULL: no run is known
- name TEXT, state TEXT, last_run TEXT, next_run TEXT, side TEXT, src TEXT)''',
-    'metric': '''CREATE TABLE metric( -- numbers a connected service measures, per day
- service TEXT, name TEXT, brand TEXT, own INTEGER, ai_model TEXT, day TEXT, value REAL, unit TEXT, -- own: 1 for their own brand; ai_model NULL: all together
- measured INTEGER, -- 0: the service only repeats the last measured day: never the latest number, never drawn
- side TEXT, src TEXT)''',
-    'message': '''CREATE TABLE message( -- only the messages your find calls brought; a row once
- id INTEGER, day TEXT, time TEXT, app TEXT, mine INTEGER, -- mine: 1 when the owner wrote it
- person TEXT, person_src TEXT, chat TEXT, subject TEXT, text TEXT, -- person: who wrote it, or who the owner wrote to
- answered INTEGER, -- 1: the owner wrote back after it
- organization TEXT, -- where that person works, when it is known: a customer is called by this
- side TEXT, src TEXT)''',
-    'found': '''CREATE TABLE found(search TEXT, message INTEGER, place INTEGER) -- which find ('s1') brought which message.id''',
-    'note': '''CREATE TABLE note( -- what you wrote down from messages (write_down)
- list TEXT, what TEXT, who TEXT, code TEXT, amount REAL, currency TEXT, per TEXT, -- per: once, month, year, night
- day TEXT, time TEXT, until_day TEXT, until_time TEXT, said TEXT, message INTEGER, -- message: message.id
- side TEXT, src TEXT)''',
-}
-INSERTS = {
-    'now': 'INSERT INTO now VALUES(?,?,?,?,?,?,?,?)',
-    'period': 'INSERT INTO period VALUES(?,?,?)',
-    'person': 'INSERT INTO person VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-    'person_app': 'INSERT INTO person_app VALUES(?,?,?,?,?,?,?)',
-    'organization': 'INSERT INTO organization VALUES(?,?,?,?,?,?,?,?,?,?)',
-    'board': 'INSERT INTO board VALUES(?,?,?,?,?,?,?)',
-    'project': 'INSERT INTO project VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-    'project_move': 'INSERT INTO project_move VALUES(?,?,?,?,?,?,?,?,?)',
-    'todo': 'INSERT INTO todo VALUES(?,?,?,?,?,?,?,?)',
-    'promise': 'INSERT INTO promise VALUES(?,?,?,?,?,?,?,?,?)',
-    'calendar': 'INSERT INTO calendar VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
-    'calendar_person': 'INSERT INTO calendar_person VALUES(?,?,?,?,?,?,?,?)',
-    'document': 'INSERT INTO document VALUES(?,?,?,?,?)',
-    'goal': 'INSERT INTO goal VALUES(?,?,?,?,?,?)',
-    'routine': 'INSERT INTO routine VALUES(?,?,?,?,?,?)',
-    'metric': 'INSERT INTO metric VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-    'message': 'INSERT INTO message VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-    'found': 'INSERT INTO found VALUES(?,?,?)',
-    'note': 'INSERT INTO note VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-}
 NO_SIDE = ('now', 'period', 'found')
 LOADED_WITH = {'calendar_person': 'calendar', 'project_move': 'project', 'board': 'project'}  # one reader fills both
 FUNCTIONS = frozenset('has count sum total avg min max group_concat string_agg abs round coalesce ifnull nullif iif length lower upper trim ltrim rtrim substr substring replace instr like glob '
@@ -711,7 +618,7 @@ class Desk:
         meta, mine = r['metadata'] or {}, own_message(r, self.app.store.owner_user_ids)
         node = db.execute("SELECT n.id,n.name,(SELECT o.name FROM graph_nodes o WHERE o.kind='org' AND o.id=json_extract(n.info,'$.org')) org FROM graph_events g JOIN graph_nodes n ON n.id=g.node_id WHERE g.event_id=? AND n.kind='person' AND g.direct=1 LIMIT 2", (r['id'],)).fetchall()
         group = str(meta.get('chat_name') or meta.get('chat') or '') if meta.get('chat_kind') not in (None, 'dm') or meta.get('group') else ''
-        to = str(meta.get('to') if isinstance(meta.get('to'), str) else ', '.join(map(str, meta.get('to') or ())) or meta.get('chat_name') or '')
+        to = ', '.join(mail_senders.recipients(meta.get('to'))) or str(meta.get('chat_name') or '')
         who = to if mine else living_pages.sender(r)
         who = tally.clean_name(node[0]['name']) if len(node) == 1 and not group else tally.clean_name(re.sub(r'\s{0,9}<[^>]{0,300}>', '', who).strip(' "') or who)
         at = page_work.local(r)
@@ -747,7 +654,9 @@ class Desk:
             text = lambda k, most=200: none(' '.join(str(row.get(k) if row.get(k) is not None else '').split())[:most])  # noqa: E731
             out.append((name, text('what'), text('who'), text('code'), row.get('amount'), (text('currency') or '').upper() or None, text('per'), text('day'), text('time'), text('until_day'), text('until_time'), text('said'), source['id'], source.get('side'), f'event:{source["id"]}'))
         for r in out:  # written again: the later one counts
-            self.db.execute('DELETE FROM note WHERE list=? AND message=? AND what IS ? AND who IS ?', (name, r[12], r[1], r[2]))
+            for row, *same in self.db.execute('SELECT rowid,message,what,who FROM note WHERE list=?', (name,)).fetchall():
+                if same == [r[12], r[1], r[2]]:
+                    self.db.execute('DELETE FROM note WHERE rowid=?', (row,))
         self.put('note', out)
         have = self.db.execute('SELECT count(*) FROM note WHERE list=?', (name,)).fetchone()[0]
         near = self.like(list(dict.fromkeys(r[12] for r in out))) if out and not self.sifts else []  # a list read whole needs no second look
@@ -939,16 +848,55 @@ PARTS = {'week': re.compile(r'\d{4}-\d\d-\d\d'), 'month': re.compile(r'\d{4}-\d\
 
 
 def day_of(desk, words):
-    """The day that an expression in a query stands for, or None when it takes it from the row."""
-    if words[:1] == "'":
-        return words[1:11]
+    """The day that an expression in a query stands for, or None when it takes it from the row. A SELECT in it is run as it is, under the limits of every query;
+    date() and strftime() are done here step by step, with their parts as values."""
     try:
-        rows = desk.query('SELECT ' + re.sub(r'(?i)^(?:now|n)\.(\w+)$', r'(SELECT \1 FROM now)', words), 'a_day')['rows']  # the model's words too: under the same limits
-        return str(rows[0][0])[:10] if rows and rows[0][0] else None
-    except Off:
+        value = worth(desk, words)
+    except (Off, sqlite3.Error):
         return None
-    finally:
-        desk.results.pop('a_day', None)
+    return str(value)[:10] if value else None
+
+
+def worth(desk, words):
+    """The value of a text, a column of now, a SELECT in brackets, or date() and strftime() of these. Off for anything else."""
+    words = words.strip()
+    if CLOCKS.search(words):  # the page's day is in now
+        raise Off('no day')
+    if re.fullmatch(r"'[^']*'", words):
+        return words[1:-1]
+    if m := re.fullmatch(r'(?i)(?:now|n)\.(\w+)', words):
+        desk.fill('now')
+        cursor = desk.db.execute('SELECT * FROM now')
+        return dict(zip([c[0] for c in cursor.description], cursor.fetchone())).get(m[1].casefold())
+    if words[:1] == '(' and words[-1:] == ')' and re.match(r'(?i)\(\s*select\b', words):
+        try:
+            rows = desk.query(words[1:-1], 'a_day')['rows']
+        finally:
+            desk.results.pop('a_day', None)
+        return rows[0][0] if rows else None
+    call, _, inside = words.partition('(')
+    if call.strip().casefold() not in ('date', 'strftime') or inside[-1:] != ')':
+        raise Off('no day')
+    given = [worth(desk, x) for x in arguments(inside[:-1])]
+    if len(given) < (2 if call.strip().casefold() == 'strftime' else 1):
+        raise Off('no day')
+    shape_of, day, *turns = given if call.strip().casefold() == 'strftime' else (None, *given)
+    for turn in turns:  # '+1 month', 'start of month': one after the other, as SQLite does
+        day = desk.db.execute('SELECT date(?,?)', (day, turn)).fetchone()[0]
+    return desk.db.execute('SELECT strftime(?,?)', (shape_of or '%Y-%m-%d', day)).fetchone()[0]
+
+
+def arguments(text):
+    """The parts of a call, split at the commas that are in no brackets and no quotes."""
+    out, deep, quoted = [''], 0, False
+    for c in text:
+        quoted ^= c == "'"
+        deep += 0 if quoted else (c == '(') - (c == ')')
+        if c == ',' and not deep and not quoted:
+            out.append('')
+        else:
+            out[-1] += c
+    return out
 
 
 def cut(desk, name):
@@ -1047,13 +995,7 @@ def spans(desk, name):
 def since(desk, name):
     """The first day a result asks for, in words of its query, or None."""
     sql, days = CASES.sub(' ', desk.results[name]['sql']), [a for a, _ in spans(desk, name)]
-    for m in LOWER.finditer(sql):
-        try:
-            rows = desk.query('SELECT ' + re.sub(r'(?i)^(?:now|n)\.(\w+)$', r'(SELECT \1 FROM now)', m[1]), 'day_it_begins')['rows']  # the model's words too: under the same limits
-            days += [str(rows[0][0])[:10]] if rows and rows[0][0] else []
-        except Off:
-            pass
-        desk.results.pop('day_it_begins', None)
+    days += [day for day in (day_of(desk, m[1]) for m in LOWER.finditer(sql)) if day]
     days += [x[1:-1] + '-01' for x in re.findall(r"'\d{4}-\d\d'", sql)] + re.findall(r"'(\d{4}-\d\d-\d\d)'", sql) + [y + '-01-01' for y in re.findall(r"'(\d{4})(?:-?%)?'", sql)]
     return min(days) if days else None
 
@@ -1082,13 +1024,15 @@ def doubles(desk, block):
         return None
     desk.fill('person')
     cells = ['\n'.join(r) for r in block['rows']] + [block['title'], *(f'{a["name"]} {a["value"]}' for a in block['answers'])]
-    names_twice = [r[0] for r in desk.db.execute('SELECT DISTINCT name FROM person WHERE namesakes>0')]
-    half = [n for n in names_twice if 0 < sum(n in c for c in cells) < desk.db.execute('SELECT count(*) FROM person WHERE name=?', (n,)).fetchone()[0]]
+    twice = collections.defaultdict(list)
+    for name, who, last in desk.db.execute('SELECT name,known_by,last_contact FROM person WHERE namesakes>0 ORDER BY last_contact DESC'):
+        twice[name].append((who, last))
+    half = [n for n in sorted(twice) if 0 < sum(n in c for c in cells) < len(twice[n])]
     if not half:
         return None
     if len(half) > 2:
         return t('{} of these names appear twice; they may be the same person', len(half))
-    return '; '.join(t('{} appears more than once', n) + ': ' + ', '.join(f'{who or "?"} ({last or t("not known")})' for who, last in desk.db.execute('SELECT known_by,last_contact FROM person WHERE name=? ORDER BY last_contact DESC LIMIT 4', (n,))) for n in half)
+    return '; '.join(t('{} appears more than once', n) + ': ' + ', '.join(f'{who or "?"} ({last or t("not known")})' for who, last in twice[n][:4]) for n in half)
 
 
 def named_in(text):
@@ -1384,8 +1328,8 @@ def review(desk, page):
     there = lambda i: any(m[5] and m[5] in x and (m[1] in x or m[8] and m[8] in x) for m in (desk.db.execute('SELECT * FROM message WHERE id=?', (i,)).fetchone(),) for x in seen)  # noqa: E731
     own = lambda r: own_message(r, desk.app.store.owner_user_ids)  # noqa: E731
     rest = [f'{r["id"]} | {living_pages.sender(r)[:50]} | {r["title"][:60]} | {" ".join(r["body"].split())[:110]}' for i, r in desk.messages.items() if i not in noted and not own(r) and not there(i)][:70] if noted or seen else []
-    columns = ('list', 'message', 'what', 'who', 'code', 'amount', 'currency', 'per', 'day', 'time', 'until_day', 'until_time', 'said')
-    written = [dict(zip(columns, r)) for r in desk.db.execute(f'SELECT {",".join(columns)} FROM note LIMIT 80')]
+    noted_down = desk.db.execute('SELECT list,message,what,who,code,amount,currency,per,day,time,until_day,until_time,said FROM note LIMIT 80')
+    written = [dict(zip([c[0] for c in noted_down.description], r)) for r in noted_down]
     return '\n\n'.join([LOOKED, 'VIEWS\n' + '\n'.join(VIEWS.values()), desk.context, 'REQUEST ' + json.dumps(desk.request, ensure_ascii=False), 'QUERIES\n' + '\n'.join([*queries, *others, *finds]), *(['WRITTEN DOWN (each value was found in its message by code)\n' + '\n'.join(f'{r["list"]}: ' + ', '.join(f'{k} {r[k]}' for k in r if k != 'list' and r[k] is not None) for r in written), 'MESSAGES FOUND AND NOT ON THE PAGE (data)\n' + '\n'.join(rest)] if noted or seen else []), 'COLUMNS\n' + '\n'.join(heads), 'PAGE\n' + text_of(page)])
 
 
@@ -1422,9 +1366,9 @@ def nearby(desk, page):
     words = lambda text: {folding.fold(w) for w in PLAIN.findall(str(text or ''))}  # noqa: E731
     on = text_of(page)
     about, out = words(desk.request) | words(on), []
-    for n, ask in enumerate(BESIDE):
-        rows = desk.query(ask, f'near{n}')['rows']
-        desk.results.pop(f'near{n}', None)
+    for ask in BESIDE:
+        rows = desk.query(ask, 'near')['rows']
+        desk.results.pop('near', None)
         common = collections.Counter(w for _, said, _ in rows for w in words(said))
         for kind, said, line in rows:
             hit = {w for w in words(said) & about if common[w] <= max(3, len(rows) // 4)}

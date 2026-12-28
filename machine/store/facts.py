@@ -22,7 +22,7 @@ from machine.store.voices import EVENT_CHANNELS, card_channels, voice_channel
 from machine.learning import memory_use
 from machine.runs import run_record
 from machine.runs import run_stamp
-from timeutil import now
+from timeutil import local_day_text, now
 from machine import todo_areas
 from machine.owner_error import OwnerError
 
@@ -239,20 +239,21 @@ def fact_until(value):
         day = dt.date.fromisoformat(str(value).strip()[:10])
     except ValueError:
         raise ValueError('until is the day it stops holding, as YYYY-MM-DD') from None
-    if day.isoformat() < now()[:10]:
+    if day.isoformat() < local_day_text(now()):
         raise ValueError('until is today or later: a fact that already ended is not worth keeping')
     return day.isoformat()
 
 
 def fact_expired(fact, today=None):
-    return bool(fact.get('valid_until')) and fact['valid_until'] < (today or now()[:10])
+    """Past its end day, in the owner's own days: west of UTC the UTC day ends in their afternoon."""
+    return bool(fact.get('valid_until')) and fact['valid_until'] < (today or local_day_text(now()))
 
 
 def fact_weight(fact, at=None):
     """How much a fact still counts, 0-1: nothing past its end day, else exp(-age / its sort's half-life), age from when
     it was last said (GBrain's effectiveConfidence, with every fact starting at 1)."""
     at = at or now()
-    if fact_expired(fact, at[:10]):
+    if fact_expired(fact, local_day_text(at)):
         return 0.0
     since = fact.get('confirmed_at') or fact.get('created_at') or at
     lower = learning_loop.OUTDATED_WEIGHT if fact_outdated(fact) else 1.0
@@ -1357,7 +1358,7 @@ class FactsStore:
                                                 'FROM facts WHERE removed_at IS NULL ORDER BY created_at')]
             told = {r[0] for r in db.execute('SELECT fact_id FROM fact_about WHERE part=? AND removed_at IS NULL', (accounts.PART,))}
             elses = {} if full else fact_pairs.pairs(db)
-        today = now()[:10]
+        today = local_day_text(now())
         rows = [f for f in rows if not fact_expired(f, today)]
         if full:
             return rows
@@ -1632,7 +1633,7 @@ class FactsStore:
     def retire_expired(self):
         """Facts past their end day leave what is learned, each as 'expired:<id>' so the owner can bring one back.
         Nothing leaves for not being used."""
-        today = now()[:10]
+        today = local_day_text(now())
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             rows = db.execute('SELECT id,text FROM facts WHERE removed_at IS NULL AND valid_until IS NOT NULL AND valid_until<?', (today,)).fetchall()

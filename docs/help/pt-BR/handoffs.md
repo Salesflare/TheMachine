@@ -25,7 +25,7 @@ A tarefa só volta para o topo quando há algo para decidir: Pat respondeu, recu
 
 Quando voltar para fazer follow-up, a tarefa mostra "Ainda com Pat". **Fazer follow-up agora** prepara um lembrete curto para Pat no canal em que você pediu (Slack, WhatsApp, Telegram ou e-mail), na tarefa. Nada é enviado até você escolher **Enviar**. Depois, a tarefa fica aguardando Pat novamente. Se nenhum dos serviços conectados puder enviar uma mensagem para Pat, o chat abre e informa isso. **Retomar** e **Passar para outra pessoa** ficam em **…**, depois em **Passar…**.
 
-O chat da tarefa mostra quando ela foi enviada ("Passada para a Machine da Pat · 14:02") e o que voltou: aceita, recusada (com a nota da pessoa) ou concluída. Se ainda não houver resposta, aparecem as opções **Marcar como feito**, **Adiar** e **Não precisa**. Para lembrar a pessoa ou retomar a tarefa, diga isso no chat.
+O chat da tarefa mostra quando ela foi enviada ("Passada para a Machine da Pat · 14:02") e o que voltou: aceita, recusada (com a nota da pessoa) ou concluída. Se ainda não houver resposta, aparecem as opções **Marcar como feita**, **Adiar** e **Não precisa**. Para lembrar a pessoa ou retomar a tarefa, diga isso no chat.
 
 Se o repasse não for enviado, a tarefa e o chat informam isso, com a opção **Tentar de novo**.
 
@@ -47,7 +47,7 @@ A opção **Retomar de** Pat fica ativada por padrão. Desative-a para deixar a 
 
 ## Quando a pessoa recusa
 
-Ela pode explicar o motivo: a tarefa não é dela, já foi concluída ou não tem tempo nesta semana. Depois, escolha **Eu faço**, **Adiar** ou **Marcar como feito**, ou selecione **Passar para outra pessoa** em **…**. O mesmo vale se a pessoa não responder a tempo. **Eu faço** transforma a tarefa em uma tarefa sua novamente, em Para você.
+Ela pode explicar o motivo: a tarefa não é dela, já foi concluída ou não tem tempo nesta semana. Depois, escolha **Eu faço**, **Adiar** ou **Marcar como feita**, ou selecione **Passar para outra pessoa** em **…**. O mesmo vale se a pessoa não responder a tempo. **Eu faço** transforma a tarefa em uma tarefa sua novamente, em Para você.
 
 ## Alguém fora da Network
 

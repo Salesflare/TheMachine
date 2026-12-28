@@ -94,7 +94,7 @@ Did the watch run out of battery, restart or update in the middle? The notes com
 
 Audio streams to your phone in 30-second clips, your Machine transcribes it the way [voice input](voice-input.md) does, matches it to the calendar meeting it overlaps, and writes meeting notes and follow-up to-dos. When several overlap, a meeting with other people goes before one you have alone, and one with a Zoom, Meet or Teams link before one without. Without one clear meeting, the notes are saved as your own.
 
-When the notes are ready, your phone and watch say **Notes ready**, and a to-do **Notes from your 14:02 recording** (or **Notes from** the meeting's name) has their whole summary, and **Read notes** opens them. A next step nobody else took on is yours.
+When the notes are ready, your phone and watch say **Notes ready**, and a to-do **Notes from your 14:02 recording** (or **Notes from** the meeting's name) has their whole summary, and **Read notes** opens them. A next step nobody else took on is yours. When your AI's usage limit is reached, the notes come once it is over, within 3 days.
 
 Audio is deleted from both the watch and the phone as soon as your Machine confirms it received each clip. Nothing goes to third parties outside your Machine's own configured AI provider.
 

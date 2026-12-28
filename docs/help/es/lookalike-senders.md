@@ -12,7 +12,7 @@ translated: ba66ff211a6befc6
 
 Algunas estafas llegan desde una dirección que se parece a otra que conoces: `examp1e.com` en vez de `example.com`, `example-billing.com`, con una letra cambiada o con dos letras intercambiadas. The Machine compara el dominio de cada remitente con los de las personas y organizaciones con las que ya tratas.
 
-De dos direcciones parecidas, la que tú ya has usado para escribir, con la que te has reunido o que has configurado es la auténtica, aunque la otra haya escrito primero. Si ninguna destaca de ese modo, la más reciente se considera la que imita a la otra.
+De dos direcciones parecidas, aquella a la que ya has escrito, con la que te has reunido o que has configurado tú es la auténtica, aunque la otra haya escrito primero. Si ninguna destaca de ese modo, la más reciente se considera la que imita a la otra.
 
 El mismo nombre con otra terminación, como `example.nl` junto a `example.com`, corresponde a la misma organización, no a un remitente que imita a otro. El correo gratuito, como gmail.com, no se tiene en cuenta.
 
@@ -23,7 +23,7 @@ La tarea sobre un mensaje de este tipo lo indica claramente, por ejemplo: «Este
 ## Lo que The Machine no hará
 
 - Nunca asigna un rol en tu Graph a un remitente que imita a otro ni convierte su dominio en la organización de un proyecto.
-- Nunca los combina con la persona a la que imitan, ni siquiera si escriben en la misma conversación con el mismo nombre, y nunca los sugiere en **¿Misma persona?**.
+- Nunca los fusiona con la persona a la que imitan, ni siquiera si escriben en la misma conversación con el mismo nombre, y nunca los sugiere en **¿Misma persona?**.
 - Las respuestas que prepara se envían a la dirección registrada, no a la que imita a otra.
 
-Tu decisión siempre prevalece: puedes asignarles un rol, combinarlos o escribir a cualquier dirección.
+Tu decisión siempre prevalece: puedes asignarles un rol, fusionarlos o escribir a cualquier dirección.

@@ -20,7 +20,7 @@ Un service qui redémarre sans cesse, qui a échoué plusieurs fois dans la jour
 
 Un seul redémarrage ou un seul échec est normal et ne déclenche aucune alerte. Il en va de même pour un service qui a échoué quelques fois ou manqué de mémoire, mais qui fonctionne de nouveau correctement, comme un service qui s’est arrêté avec votre réseau puis a redémarré. Un service qui a échoué ne déclenche pas non plus d’alerte si rien ne demande son démarrage : s’il n’est pas activé et qu’aucun autre service ni minuteur ne le démarre.
 
-Une tâche lancée uniquement par un minuteur n’est pas considérée comme arrêtée pendant qu’elle attend sa prochaine exécution programmée. Une tâche apparaît si elle échoue deux fois de suite ou trois fois dans la journée. Une exécution réussie par la suite clôt cette tâche, même si la tâche est inactive entre deux exécutions.
+Un travail lancé uniquement par un minuteur n’est pas considérée comme arrêtée pendant qu’elle attend sa prochaine exécution programmée. Une tâche apparaît si elle échoue deux fois de suite ou trois fois dans la journée. Une exécution réussie par la suite clôt cette tâche, même si la tâche est inactive entre deux exécutions.
 
 Les navigateurs pilotés par des tests et des agents (headless, Playwright, Puppeteer, CI) ne déclenchent aucune alerte. C’est aussi le cas d’un programme qui s’arrête pendant l’arrêt ou le redémarrage de son service. Les exécutions de développement ne déclenchent pas non plus d’alerte : ce qu’exécute un agent de programmation, les tests et les programmes lancés depuis un dossier temporaire ou de cache. Un programme qui plante à répétition génère une seule tâche, qui indique à quelle fréquence et quand cela s’est produit.
 
@@ -34,7 +34,7 @@ Lorsqu’une solution sans risque est disponible, la tâche propose **Faire**. S
 
 Indiquez pourquoi avec **Pas nécessaire** et cette préférence s’appliquera au prochain problème : « ne pas créer de tâche quand je ne peux rien y faire » permet d’ignorer ce type de problème, pour ce service ou pour tous, selon le sens de vos mots. Un problème qui persiste sera quand même signalé, sauf si vous indiquez que vous ne voulez pas non plus recevoir cette alerte. **Apprentissage** indique ce qui a été retenu. Si vous l’oubliez à cet endroit, ces tâches réapparaîtront.
 
-Un même problème génère au maximum une tâche toutes les deux semaines, et jamais tant que sa tâche est encore ouverte. Vous recevrez au maximum deux nouvelles tâches par jour. Une tâche signalant qu’un service est arrêté est clôturée lors de la prochaine vérification de l’état de Machine, dès que le service redémarre ou est effacé.
+Un même problème génère au maximum une tâche toutes les deux semaines, et jamais tant que sa tâche est encore ouverte. Vous recevrez au maximum deux nouvelles tâches par jour. Une tâche signalant qu’un service est arrêté est clôturée lors de la prochaine vérification de l’état de votre Machine, dès que le service redémarre ou que l’erreur est effacée.
 
 Pour un service toujours en cours d’exécution, une tâche concernant des échecs, des redémarrages ou des problèmes de mémoire passés est clôturée lorsque le service a fonctionné correctement pendant au moins 30 minutes. Une tâche concernant des échecs passés reste ouverte tant que son chat est utilisé.
 

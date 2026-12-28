@@ -1,7 +1,7 @@
 ---
 title: Salesflare CRM
 area: connections
-summary: Cuentas, contactos y acuerdos para saber quién importa. Lee los datos con tu clave de API.
+summary: Cuentas, contactos y oportunidades para saber quién importa. Lee los datos con tu clave de API.
 covers: connector:salesflare
 code: assistant.py, onboarding.py
 site: More sources, Connect, Remove
@@ -9,7 +9,7 @@ translated: 364dc0cd354a00f2
 ---
 ## Qué lee
 
-Tus cuentas, contactos y acuerdos de Salesflare, y el feed de cada cuenta: correos de compañeros en los que no estabas incluido y reuniones con notas.
+Tus cuentas, contactos y oportunidades de Salesflare, y el feed de cada cuenta: correos de compañeros en los que no estabas incluido y reuniones con notas.
 
 En la [Bandeja de entrada](inbox.md), las conversaciones de correo de Salesflare aparecen con el nombre del cliente y muestran el asunto, igual que en Gmail. Abre una conversación para leer lo que se envió. Si el último correo dio lugar a una tarea marcada como hecha o como No hace falta, la fila conserva el enlace. Las tareas que se cierran con el estado **Parece hecha** no aparecen en la fila de la Bandeja de entrada.
 

@@ -13,7 +13,7 @@ Toque em **Enviar mais tarde**, ao lado de **Enviar agora**, e escolha um horár
 
 ## Desfazer o envio de um e-mail ou mensagem
 
-Não dá para fazer isso depois que a mensagem é enviada. Nada é enviado sem a sua aprovação, então leia antes em **Revisar e enviar**. Ainda dá para interromper algumas coisas: toque em **Cancelar** em uma mensagem que [será enviada mais tarde](send-later.md); em [Conversa ao vivo](talk-live.md), **Desfazer** aparece por alguns segundos depois que você aprova; e **Parar o envio** interrompe o restante de uma sequência de [follow-ups](follow-ups.md).
+Não dá para fazer isso depois que a mensagem é enviada. Nada é enviado sem a sua aprovação, então leia antes em **Revisar e enviar**. Ainda dá para interromper algumas coisas: toque em **Cancelar** em uma mensagem que [será enviada mais tarde](send-later.md); em [Falar ao vivo](talk-live.md), **Desfazer** aparece por alguns segundos depois que você aprova; e **Parar o envio** interrompe o restante de uma sequência de [follow-ups](follow-ups.md).
 
 ## Onde encontrar um rascunho
 
@@ -39,7 +39,7 @@ Só você. Sua Machine é só sua, e as ferramentas de suporte não conseguem ab
 
 ## Compartilhar uma tarefa
 
-Compartilhe a tarefa com um colega ou colega de equipe: abra **…** na tarefa e toque em **Passar…**. É necessário ter um [Fleet](fleet.md), e uma tarefa de trabalho só pode ser enviada para o seu Fleet de Trabalho.
+Compartilhe a tarefa com um colega: abra **…** na tarefa e toque em **Passar…**. É necessário ter um [Fleet](fleet.md), e uma tarefa de trabalho só pode ser enviada para o seu Fleet de Trabalho.
 
 - **Um colega**: você passa a tarefa para essa pessoa, que fica responsável por ela depois de aceitar. Ela só tem acesso a essa tarefa. Veja [Repasses](handoffs.md).
 - **Pedir revisão**: a pessoa analisa a tarefa e edita o rascunho, que continua sendo seu. Alguém da família pode revisar tarefas pessoais. Veja [Pedir revisão](ask-to-review.md).
@@ -49,11 +49,11 @@ Para pedir que alguém da família faça algo, use o painel do Fleet da Família
 
 ## Encaminhar um e-mail para ela
 
-Não existe um endereço para encaminhar e-mails, e você não precisa de um: ela lê as caixas de entrada que você conectar. Para algo que esteja em outro lugar, toque em Nova tarefa e anexe a mensagem ou um arquivo, ou compartilhe com a The Machine pelo celular. Veja [App para celular](mobile-app.md#share-to-the-machine).
+Não existe um endereço para encaminhar e-mails, e você não precisa de um: ela lê as caixas de entrada que você conectar. Para algo que esteja em outro lugar, toque em **Nova tarefa** e anexe a mensagem ou um arquivo, ou compartilhe com a The Machine pelo celular. Veja [App para celular](mobile-app.md#share-to-the-machine).
 
 ## Ausência e respostas automáticas
 
-Não dá para fazer isso: The Machine não configura respostas automáticas. Configure essa opção no próprio Gmail ou Outlook. The Machine continua preparando rascunhos enquanto você está fora, e eles ficam aguardando você.
+Não dá para fazer isso: The Machine não configura respostas automáticas. Configure essa opção no próprio Gmail ou Outlook. A The Machine continua preparando rascunhos enquanto você está fora, e eles ficam aguardando você.
 
 ## Reservar, pedir ou pagar algo
 
@@ -65,4 +65,4 @@ Não dá para fazer isso: The Machine não participa de chamadas. Ela ajuda voc�
 
 ## Imprimir
 
-The Machine não tem botão de impressão. Use a função de impressão do navegador para imprimir a página que está vendo.
+A The Machine não tem botão de impressão. Use a função de impressão do navegador para imprimir a página que está vendo.

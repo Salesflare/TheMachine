@@ -21,7 +21,7 @@ La richiesta compare come una tua attività: «Revisione: rispondi a Sam sui pre
 
 La tua Machine può aiutarti nella chat dell’attività, ma un’attività di revisione non invia mai nulla. La tua revisione torna a chi ha creato l’attività, che decide cosa inviare.
 
-## Le modifiche tornano a chi ha creato l’attività
+## Le modifiche tornano da te
 
 L’attività mostra cos’è successo: «Pat ha approvato», «Pat ha commentato» o «Pat ha suggerito 3 modifiche», insieme al suo commento. Scegli **Vedi le modifiche** per vedere ogni modifica evidenziata nel testo, con l’indicazione di chi l’ha fatta e quando.
 

@@ -79,12 +79,14 @@ class SummariesApp:
                 for p in people:  # one the turn wrote nothing for waits for newer evidence too
                     if person_summary.save(db, p['id'], found.get(p['id'], []), p['evidence_at'], sides, cleared=p['id'] in found, run=run) != 'nothing':
                         written += 1
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
+            model_reply.waiting(self, 'person-summary').failed([p['id'] for p in people], failure)
             status, error = 'failed', 'model'
         except model_reply.Unreadable:
             model_reply.waiting(self, 'person-summary').missed([p['id'] for p in people])
             status, error = 'failed', 'unreadable'
         except (sqlite3.Error, ValueError, KeyError, TypeError, OSError) as failure:
+            model_reply.waiting(self, 'person-summary').failed([p['id'] for p in people], failure)
             status, error = 'failed', type(failure).__name__
         with self.store.connect() as db:
             person_summary.finish_run(db, run_id, status, error, written)
@@ -139,7 +141,7 @@ class SummariesApp:
         if not self.background_spaced() or self.background_pause(job='project-about'):
             return None
         with self.store.connect() as db:
-            items = project_about.due(db)
+            items = project_about.due(db, skip=model_reply.waiting(self, 'project-about').spent)
         if not items:
             self._about_next = time.monotonic() + self.ABOUT_IDLE_SECONDS
             return None
@@ -173,10 +175,12 @@ class SummariesApp:
                 db.execute('BEGIN IMMEDIATE')
                 for item in items:
                     written += project_about.save(db, item, found.get(item['node'])) == 'written'
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
+            model_reply.waiting(self, 'project-about').failed([item['node'] for item in items], failure)
             LOG.warning('project descriptions not written error=model')
             return 0
         except (sqlite3.Error, ValueError, KeyError, TypeError, OSError) as failure:
+            model_reply.waiting(self, 'project-about').failed([item['node'] for item in items], failure)
             LOG.warning('project descriptions not written error=%s', type(failure).__name__)
             return 0
         LOG.info('project descriptions projects=%s written=%s', len(items), written)

@@ -111,6 +111,20 @@ class SilentStops(unittest.TestCase):
         self.checkpoint('li', error='linkedin_signed_out')
         self.assertEqual(self.step(TUESDAY + 3 * DAY), {})
 
+    def test_a_read_that_fails_in_between_makes_no_second_first_message(self):
+        self.fails(TUESDAY)
+        self.message('mac', TUESDAY - HOUR)
+        away = {'reconciliation_error': 'imessage_offline', 'mac_silent_since': (TUESDAY - DAY).isoformat()}
+        self.checkpoint('mac', away)
+        self.assertEqual(len(self.step(TUESDAY + 2 * DAY + HOUR)), 2)
+        for account, state in (('li', None), ('mac', away)):
+            self.checkpoint(account, state, error='timeout')
+        self.assertEqual(self.step(TUESDAY + 2 * DAY + 2 * HOUR), {})
+        self.wake.assert_not_called()  # its notification stays: it isn't solved
+        for account, state in (('li', None), ('mac', away)):
+            self.checkpoint(account, state)
+        self.assertEqual(self.step(TUESDAY + 2 * DAY + 3 * HOUR), {})
+
     def test_never_at_night_or_on_a_day_off(self):
         self.fails(TUESDAY)
         self.assertEqual(self.step(TUESDAY + 2 * DAY + 14 * HOUR), {})  # midnight

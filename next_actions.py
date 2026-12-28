@@ -1727,7 +1727,7 @@ class LinkedInTransport:
 
     def send(self, action, job):
         try:
-            result = self.run(action, ['send', *self.target(action), '--text', action['body'], '--send-id', 'assistant-' + job['id'], '--yes', '--json'])
+            result = self.run(action, ['send', *self.target(action), '--text', action['body'], '--send-id', 'assistant-' + job['id'], '--yes', '--json', *reader_browser.again(action, self.cli(action) == str(LINKEDIN_INBOX))])
         except LinkedInBusy:
             return {'not_sent': True}
         try:
@@ -1748,7 +1748,7 @@ class LinkedInTransport:
         """The bundled reader can check and write an exact thread without opening a preview tab."""
         try:
             result = self.run(action, ['reply', '--conversation', action['conversation_id'], '--send-id', 'assistant-' + job['id'],
-                                       '--yes'], timeout=55, input=action['body'])
+                                       '--yes', *reader_browser.again(action, self.cli(action) == str(LINKEDIN_INBOX))], timeout=55, input=action['body'])
             out = json.loads(result.stdout or '{}')
         except (ValueError, OSError, subprocess.SubprocessError):
             return {}  # the process may have lost the response to its one write
@@ -1847,7 +1847,7 @@ class XTransport:
     def send(self, action, job, immediate=False):
         try:
             result = self.run(action, [*self.args(action), '--send-id', 'assistant-' + job['id'], '--yes', '--json',
-                                       *(['--immediate'] if immediate else [])])
+                                       *(['--immediate'] if immediate else []), *reader_browser.again(action, self.cli(action) == str(X_INBOX))])
         except XBusy:
             return {'not_sent': True}
         try:
@@ -1876,7 +1876,7 @@ class XTransport:
 
 class TelegramTransport:
     """Queues owner-approved sends for the mirror that holds the Telegram session. A started row is never resent."""
-    WAIT = 120  # seconds a send waits for the mirror; it keeps at least 20 seconds between two sends
+    WAIT, RETRY_WAIT = 120, 30  # seconds a send waits for the mirror, and when tried again; it keeps at least 20 seconds between two sends
     def __init__(self, config, sleep=time.sleep, clock=time.monotonic):
         self.config, self.sleep, self.clock = config, sleep, clock
 
@@ -1916,9 +1916,9 @@ class TelegramTransport:
         if seal is None:
             return {'rejected': 'no_key'}
         with contextlib.closing(db), db:
-            ts.queue_send(db, seal, job['id'], action['chat_id'], text, op=op, approval=job.get('approval_id'))
+            ts.queue_send(db, seal, job['id'], action['chat_id'], text, op=op, approval=job.get('approval_id'), again=bool(action.get('again')))
         with mirror_wait or contextlib.nullcontext():
-            return self.outcome(action, job, wait=self.WAIT)
+            return self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT) or signal_send.taken_back(self, ts, action, job, op)
 
     def outcome(self, action, job, wait=0):
         ts, db = self.open(action)

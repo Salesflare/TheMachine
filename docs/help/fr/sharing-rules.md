@@ -19,13 +19,13 @@ Décidez ce que votre Machine communique à votre Fleet. Dans l’onglet **Fleet
 
 Elle ne partage jamais un e-mail entier ni le sujet de vos réunions. Dans votre Fleet Famille, les **Questions** (par exemple « Des nouvelles du tapis ? ») sont réglées sur Me demander d’abord ou Jamais, avec **Toujours** pour une personne à la fois : consultez [Famille](family.md#always-for-one-person). **Différent pour quelqu’un ? Ajoutez une exception** permet de définir une règle pour une personne.
 
-Les règles ne peuvent être modifiées que depuis le tableau de bord, jamais depuis un message. Après une restauration que vous choisissez d’utiliser sans journal fiable pour la Machine, une règle reste sur **Me demander d’abord** jusqu’à ce que vous la **Garder** ou la **Remettre** dans **Sauvegarde**, y compris dans une Fleet Travail.
+Les règles ne peuvent être modifiées que depuis le tableau de bord, jamais depuis un message. Après une restauration que vous avez choisi d’exécuter sans journal auquel la Machine peut se fier, une règle reste sur **Me demander d’abord** jusqu’à ce que vous choisissiez **Garder** ou **Remettre** dans **Sauvegarde**, y compris dans une Fleet Travail.
 
 ## Dans une Fleet Travail
 
-Dans une Fleet Travail standard, les règles concernant les personnes qui se connaissent, le contexte des réunions et la personne qui gère les e-mails partagés proposent uniquement **Toujours** et **Jamais**. **Toujours** signifie que la réponse utilise uniquement les informations que le [Graph d’équipe](team-graph.md) partage déjà avec votre équipe, et ne nomme que les personnes qu’il partage. Une règle enregistrée sur **Me demander d’abord** fonctionne comme **Toujours**.
+Dans une Fleet Travail standard, les règles sur qui connaît une personne, le contexte des réunions et qui gère les e-mails partagés proposent uniquement **Toujours** et **Jamais**. **Toujours** signifie que la réponse utilise uniquement les informations que le [Graph de l’équipe](team-graph.md) partage déjà avec votre équipe, et ne nomme que les personnes qu’il partage. Une règle enregistrée sur **Me demander d’abord** fonctionne comme **Toujours**.
 
-Tant que le Graph d’équipe ne partage pas d’informations, les règles concernant les personnes qui se connaissent et le contexte des réunions restent aussi sur **Me demander d’abord**. C’est également le cas dans une Fleet prudente. Consultez [Fleets](fleet.md#answered-by-itself-in-a-work-fleet).
+Tant que le Graph de l’équipe ne partage pas d’informations, les règles sur qui connaît une personne et le contexte des réunions restent aussi sur **Me demander d’abord**. C’est également le cas dans une Fleet prudente. Consultez [Fleets](fleet.md#answered-by-itself-in-a-work-fleet).
 
 ## La première fois qu’une personne pose une question
 

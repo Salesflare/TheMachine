@@ -17,7 +17,7 @@ Sur ordinateur, vous pouvez utiliser le clavier dans le menu : `↑` et `↓` pe
 
 Le message qui suit indique jusqu’à quand la tâche est en attente, par exemple « En attente jusqu’à demain 08:00 ». Vous l’avez mise en attente par erreur ? **Annuler** dans le message la fait réapparaître immédiatement.
 
-Les tâches mises en attente pour un jour ou plus réapparaissent à l’heure définie pour « Les tâches en attente réapparaissent à ». Les tâches professionnelles, elles, reviennent un jour ouvré, indiqué dans le menu. Si vous le dites à voix haute à Talk, Siri, à l’assistant Android ou à une application d’IA, « demain » signifie le lendemain, même si c’est le week-end. Définissez ces deux options dans [Heures de travail](work-hours.md).
+Les tâches mises en attente pour un jour ou plus réapparaissent à l’heure définie pour « Les tâches en attente réapparaissent à ». Les tâches professionnelles, elles, reviennent un jour ouvré, indiqué dans le menu. Si vous le dites à voix haute dans Parler, à Siri, à l’assistant Android ou à une application d’IA, « demain » signifie le lendemain, même si c’est le week-end. Définissez ces deux options dans [Heures de travail](work-hours.md).
 
 Vous pouvez aussi le demander dans **Demander des modifications**, par exemple : « rappelle-moi cette tâche mardi prochain ». Une tâche qui doit attendre une date apparaît également dans **Revient plus tard**, avec son heure de retour.
 

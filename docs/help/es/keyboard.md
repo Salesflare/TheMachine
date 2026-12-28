@@ -49,7 +49,7 @@ Debajo de la respuesta aparecerá cada elemento utilizado, con el nombre de lo q
 
 Pregunta cómo era algo, como «¿Cuánto pagamos a Initech en junio?» o «antes de la renovación», y también leerá lo que aprendió aunque ya no sea cierto, con la fecha en que lo aprendió y la fecha en que cambió. ¿Cambió varias veces? Primero aparecerán las versiones que conocía en ese periodo. Esas son las fechas en que la Machine se dio cuenta, no necesariamente las fechas en que algo empezó o dejó de ser cierto. Lo que hayas eliminado no volverá a aparecer.
 
-Mientras lee lo que ya hay, también busca una vez en tus propios buzones del área que estés viendo, incluso en los correos antiguos. No lo hace para responder sobre cómo funciona la aplicación, sobre un recuento ni sobre tus tareas pendientes o tu calendario. Si lo que ya hay responde a todo, no espera a que termine esa búsqueda ni guarda nada de ella.
+Mientras lee lo que ya hay, también busca una vez en tus propios buzones del área que estés viendo, incluso en los correos antiguos. No lo hace para responder sobre cómo funciona la app, sobre un recuento ni sobre tus tareas pendientes o tu calendario. Si lo que ya hay responde a todo, no espera a que termine esa búsqueda ni guarda nada de ella.
 
 Si lo que ya hay responde solo a una parte, primero aparecerá esa parte. Si los buzones aportan algo más, la respuesta se actualizará. Si no encuentra nada, aparecerá **Buscando en tus bandejas de correo…** y luego responderá con lo que encuentre y un enlace a cada mensaje. Solo busca en Gmail y Outlook, nunca en un Fleet. Los correos antiguos que encuentre sirven de contexto, pero nunca crean una tarea ni una promesa. Te dirá si no ha podido buscar en un buzón.
 
@@ -64,7 +64,7 @@ Si no puede responder, te dirá por qué: el modelo está tardando en responder 
 Pulsa `?` para abrir **Atajos de teclado**, la lista completa para tu ordenador.
 
 - Ir a una página: `G` y luego `T` para Tareas, `C` para Calendario, `R` para Rutinas, `P` para Personas, `O` para Organizaciones, `J` para Proyectos, `F` para Fleet, `L` para Aprendizaje, `N` para Conexiones y `,` para Ajustes. `G` y luego `E` abre los resultados de búsqueda de mensajes.
-- `N` añade una tarea nueva. `O` inicia [Revisar](cards.md). `T` inicia Talk o lo termina si está en curso. `J` y `K` (o `↓` y `↑`) te permiten recorrer una lista. Pulsa Enter para abrir un elemento.
+- `N` añade una tarea nueva. `O` inicia [Repasar](cards.md). `T` inicia Hablar o lo termina si está en curso. `J` y `K` (o `↓` y `↑`) te permiten recorrer una lista. Pulsa Enter para abrir un elemento.
 - En una tarea: `E` le cambia el nombre, `S` la pospone, `D` la marca como hecha y `R` abre su chat para escribir.
 - En el Calendario: `T` va al día de hoy; `J` y `K` (o `→` y `←`) van a la semana o al mes siguiente o anterior. `A`, `W` y `M` cambian a las vistas Agenda, Semana y Mes.
 - En un ordenador, `⌘B` en un Mac o `Ctrl B` en Windows y Linux contrae la barra lateral para mostrar solo los iconos y vuelve a desplegarla.
@@ -81,4 +81,4 @@ Las teclas no funcionan mientras escribes en un campo.
 
 ## No se envía nada al pulsar una tecla
 
-Ninguna tecla ni opción de la paleta envía, aprueba ni publica nada. Opciones como «Revisar el correo» solo abren el borrador para que puedas leerlo, cambiarlo y enviarlo con su propio botón. Las excepciones muestran primero el borrador completo: en [Revisar](cards.md), Enter lo envía; en el cuadro de envío, Ctrl+Enter (⌘Enter en un Mac) pulsa **Enviar ahora**, también mientras escribes el mensaje.
+Ninguna tecla ni opción de la paleta envía, aprueba ni publica nada. Opciones como «Revisar el correo» solo abren el borrador para que puedas leerlo, cambiarlo y enviarlo con su propio botón. Las excepciones muestran primero el borrador completo: en [Repasar](cards.md), Enter lo envía; en el cuadro de envío, Ctrl+Enter (⌘Enter en un Mac) pulsa **Enviar ahora**, también mientras escribes el mensaje.

@@ -18,7 +18,7 @@ Leia o rascunho, rolando até o fim se necessário, para habilitar **Enviar**. U
 
 Use **Adiar** para escolher quando a tarefa voltará, ou **Não precisa** para descartá-la. Se precisar, use **Desfazer**. Pressione Escape ou clique fora para fechar a janela pop-up.
 
-Enquanto a extensão estiver conectada, o status substitui a linha **Abrir na The Machine** nas anotações da tarefa. Sem a extensão, o link ainda abre a tarefa. Cópias antigas são removidas durante a sincronização. Suas anotações continuam intactas.
+Enquanto a extensão estiver conectada, o status substitui a linha **Open in The Machine** nas anotações da tarefa. Sem a extensão, o link ainda abre a tarefa. As cópias antigas são limpas conforme sincronizam. Suas anotações continuam intactas.
 
 A extensão funciona com os apps de tarefas que você conectou: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) ou [Google Tasks](google-tasks.md). Uma tarefa que sua Machine ainda não importou não terá botão. Tente novamente alguns minutos depois de adicioná-la.
 
@@ -30,12 +30,12 @@ A extensão envia apenas os IDs das tarefas para sua Machine. Ela identifica o l
 
 ## Conectar
 
-1. Adicione [The Machine: Tasks](https://chromewebstore.google.com/detail/the-machine-tasks/bkkdjfaiooboplbdmcnkagpccpgflljd) pela Chrome Web Store. Também é possível instalá-la por lá no Edge, Brave e Arc. A página de Configurações da extensão será aberta.
+1. Adicione [The Machine: Tasks](https://chromewebstore.google.com/detail/the-machine-tasks/bkkdjfaiooboplbdmcnkagpccpgflljd) pela Chrome Web Store. Também é possível instalá-la por lá no Edge, Brave e Arc. A página de configurações da extensão será aberta.
 2. Faça login na sua Machine no mesmo navegador.
 3. Digite o endereço da sua Machine e pressione **Conectar**.
 
 Uma Machine no seu próprio computador precisa de um endereço `https`. A extensão pede acesso a esse endereço quando você se conecta.
 
-Para parar, pressione **Desconectar** na página de Configurações da extensão ou remova a extensão.
+Para parar, pressione **Desconectar** na página de configurações da extensão ou remova a extensão.
 
 Instalou manualmente a extensão de um arquivo zip antes de ela estar na loja? Remova essa cópia e instale a versão da loja. Só a versão da loja recebe atualizações automáticas.

@@ -15,7 +15,7 @@ Sul telefono, tocca l’icona di ricerca nella barra superiore.
 
 ## Fai una domanda
 
-Digita una domanda, per esempio «cosa ha detto Kim sul progetto pilota?», e sopra i risultati vedrai una breve risposta basata sulle tue email e sui tuoi messaggi, con un link a ogni messaggio usato. La risposta è nella lingua in cui fai la domanda e si basa solo sull’area che stai visualizzando (Tutto, Lavoro o Personale). Un nome o poche parole chiave avviano solo una ricerca: i primi tre risultati elencano solo i messaggi che contengono la maggior parte delle parole digitate, o parole dal significato simile.
+Digita una domanda, per esempio «cosa ha detto Kim sul progetto pilota?», e sopra i risultati vedrai una breve risposta basata sulle tue email e sui tuoi messaggi, con un link a ogni messaggio usato. La risposta è nella lingua in cui fai la domanda e si basa solo sull’area che stai visualizzando (Tutto, Lavoro o Personale). Un nome o poche parole chiave avviano solo una ricerca: con tre parole al massimo, l’elenco mostra solo i messaggi che contengono la maggior parte di quelle parole, o parole dal significato simile.
 
 Quando scrivi una domanda, il primo risultato è **Chiedi:** seguito dalla domanda. Premi Invio o toccalo per ottenere subito una risposta, con gli altri risultati sotto.
 
@@ -51,9 +51,9 @@ Chiedi com’era una situazione in passato, per esempio «quanto abbiamo pagato 
 
 Mentre legge i contenuti già disponibili, la Machine cerca una sola volta anche nelle tue caselle email dell’area che stai visualizzando, comprese le email meno recenti. Non cerca informazioni sul funzionamento dell’app, conteggi, attività aperte o calendari. Se i contenuti disponibili bastano per rispondere, non aspetta i risultati delle caselle email e non ne salva nulla.
 
-Se i contenuti disponibili rispondono solo a una parte della domanda, quella parte compare per prima e viene sostituita da una risposta più completa se le caselle email aggiungono informazioni. Se non ci sono contenuti disponibili, compare **Sto cercando nelle tue caselle di posta…** e poi viene data una risposta basata sui risultati, con un link a ciascuno. Sono supportate solo Gmail e Outlook, non le Fleet. Le email meno recenti vengono usate come contesto, mai per creare nuove attività o promesse. Se non è stato possibile cercare in una casella email, te lo verrà detto.
+Se i contenuti disponibili rispondono solo a una parte della domanda, quella parte compare per prima e viene sostituita da una risposta più completa se le caselle email aggiungono informazioni. Se non ci sono contenuti disponibili, compare **Sto cercando nelle tue caselle di posta…** e poi viene data una risposta basata sui risultati, con un link a ciascuno. Sono supportate solo Gmail e Outlook, mai le caselle di una Fleet. Le email meno recenti vengono usate come contesto, mai per creare nuove attività o promesse. Se non è stato possibile cercare in una casella email, te lo verrà detto.
 
-Se più persone hanno lo stesso nome, ti verrà detto a chi si riferisce la risposta. Se un’altra persona con quel nome ha scritto negli ultimi 3 ore, verranno mostrati i messaggi di entrambe.
+Se più persone hanno lo stesso nome, ti verrà detto a chi si riferisce la risposta. Se un’altra persona con quel nome ha scritto nelle ultime 3 ore, verranno mostrati i messaggi di entrambe.
 
 Gli altri messaggi compaiono in Messaggi solo se riguardano la tua domanda, se li ha inviati la persona di cui hai chiesto oppure se sono del periodo o della casella email che hai indicato. **Vedi tutti i risultati** mostra gli altri. Se una ricerca vuota suggerisce una domanda, è perché ci sono messaggi a cui è possibile rispondere. La risposta non invia nulla e non aggiunge attività. Per usarla serve un modello (Impostazioni, Modello).
 
@@ -64,7 +64,7 @@ Se non arriva una risposta, ti verrà spiegato il motivo: il modello è lento a 
 Premi `?` per aprire **Scorciatoie da tastiera**, l’elenco completo per il tuo computer.
 
 - Vai a una pagina: `G`, poi `T` per Attività, `C` per Calendario, `R` per Routine, `P` per Persone, `O` per Organizzazioni, `J` per Progetti, `F` per Fleet, `L` per Apprendimento, `N` per Connessioni e `,` per Impostazioni. `G` e poi `E` aprono i risultati della ricerca nei messaggi.
-- `N` aggiunge una nuova attività. `O` avvia [Esamina](cards.md). `T` avvia Talk o lo termina se è già in corso. `J` e `K` (oppure `↓` e `↑`) permettono di spostarsi in un elenco. Premi Invio per aprire un elemento.
+- `N` aggiunge una nuova attività. `O` avvia [Esamina](cards.md). `T` avvia Parla o la chiude se è già in corso. `J` e `K` (oppure `↓` e `↑`) permettono di spostarsi in un elenco. Premi Invio per aprire un elemento.
 - Su un’attività: `E` la rinomina, `S` la posticipa, `D` la segna come fatta e `R` apre la chat.
 - Nel Calendario: `T` va a oggi, `J` e `K` (oppure `→` e `←`) passano alla settimana o al mese successivi o precedenti. `A`, `W` e `M` passano rispettivamente alle viste Agenda, Settimana e Mese.
 - Su computer, `⌘B` su Mac o `Ctrl B` su Windows e Linux riduce la barra laterale alle sole icone e la ripristina.

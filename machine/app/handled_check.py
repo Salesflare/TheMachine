@@ -750,7 +750,8 @@ class HandledCheckApp:
             left_out.discard(pages[0][0]['id'])
         try:
             answers = self.handled_answers(pages)
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
+            model_reply.waiting(self, 'handled-check').failed([card['id'] for card, _ in pages], failure)
             LOG.info('handled check: no model now')
             return 0
         except model_reply.Unreadable:
@@ -758,6 +759,7 @@ class HandledCheckApp:
             LOG.warning('handled check reply unreadable')
             return 0
         except (ValueError, TypeError, KeyError, sqlite3.Error, OSError) as failure:
+            model_reply.waiting(self, 'handled-check').failed([card['id'] for card, _ in pages], failure)
             LOG.warning('handled check error=%s', type(failure).__name__)
             return 0
         closed = 0

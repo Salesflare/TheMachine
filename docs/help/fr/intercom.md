@@ -15,7 +15,7 @@ La boîte de réception et le lecteur de messages conservent un espace entre les
 
 ## Ce qu’elle peut faire
 
-Avec votre propre connexion **Se connecter avec Intercom**, elle peut répondre à une conversation en votre nom, uniquement après que vous avez appuyé sur **Envoyer** pour ce texte précis. Elle n’attribue jamais de conversation, ne la ferme pas, ne lui ajoute pas d’étiquette et ne rédige pas de notes. Si vous partagez votre propre Intercom avec votre Fleet, vos réponses sont conservées. Un Intercom partagé avec vous par l’intermédiaire de votre Fleet ne permet que la lecture.
+Si vous avez utilisé vous-même **Se connecter avec Intercom**, elle peut répondre à une conversation en votre nom, uniquement après que vous avez appuyé sur **Envoyer** pour ce texte précis. Elle n’attribue jamais de conversation, ne la ferme pas, ne lui ajoute pas d’étiquette et ne rédige pas de notes. Si vous partagez votre propre Intercom avec votre Fleet, vous pouvez toujours répondre. Un Intercom partagé avec vous par l’intermédiaire de votre Fleet ne permet que la lecture.
 
 Les fichiers joints au brouillon accompagnent la réponse dans la même conversation : jusqu’à 10 fichiers, pour un total de 18 Mo. Ouvrez-les depuis la tâche avant l’envoi. Si Intercom refuse un fichier, la tâche vous l’indique et rien n’est envoyé.
 
@@ -29,7 +29,7 @@ Une conversation dans une boîte de réception partagée avec l’équipe reste 
 
 Une tâche Intercom se ferme aussi automatiquement quand un membre de l’équipe ferme la conversation dans Intercom, ou y répond sans que le client ait écrit depuis, si la tâche demandait uniquement une réponse. C’est aussi le cas si vous avez répondu juste avant la création de la tâche, avant que The Machine ne lise votre réponse. Une note, une mise en attente ou une réponse du bot ne compte jamais.
 
-Si votre Machine ne peut pas répondre dans Intercom (connexion partagée avec vous en lecture seule, réponses désactivées ou connexion absente), le brouillon est envoyé par e-mail à la place. La tâche vous en indique la raison et vous demande **Envoyer plutôt par e-mail ?** Pour répondre dans Intercom, appuyez sur **Connecter votre propre Intercom** dans la tâche et connectez-vous. La tâche est alors créée à nouveau comme réponse dans Intercom. Rien n’est envoyé avant que vous le validiez.
+Si votre Machine ne peut pas répondre dans Intercom (connexion partagée avec vous en lecture seule, réponses désactivées ou connexion absente), le brouillon est envoyé par e-mail à la place. La tâche vous en indique la raison et vous demande **Envoyer plutôt par e-mail ?** Pour répondre dans Intercom, appuyez sur **Connecter votre propre Intercom** dans la tâche et connectez-vous. La tâche est alors réécrite comme réponse dans Intercom. Rien n’est envoyé avant que vous le validiez.
 
 Votre propre Intercom et un Intercom partagé avec vous pour le même espace de travail ne lisent pas tous les deux les conversations : la connexion partagée est mise en attente et ses conversations sont transférées vers la vôtre, une seule fois chacune.
 
@@ -41,7 +41,7 @@ Votre propre Intercom et un Intercom partagé avec vous pour le même espace de 
 
 En vous connectant à un autre espace de travail, vous ajoutez un deuxième compte Intercom.
 
-Vous vous êtes connecté avant décembre 2026 ? Intercom ne permet peut-être pas encore à The Machine de lire les contacts. Une conversation lancée par votre équipe affiche alors « Expéditeur inconnu ». Dans ce cas, une tâche vous demande de **Reconnecter** une fois. Ensuite, le nom du client s’affiche aussi pour les conversations déjà importées, quelques-unes à la fois.
+Vous vous êtes connecté avant décembre 2026 ? Intercom ne permet peut-être pas encore à The Machine de lire les contacts. Une conversation lancée par votre équipe affiche alors « Expéditeur inconnu ». Dans ce cas, une tâche vous demande d’appuyer une fois sur **Reconnecter**. Ensuite, le nom du client s’affiche aussi pour les conversations déjà importées, quelques-unes à la fois.
 
 Le problème persiste après la reconnexion ? Vous ne pouvez alors pas autoriser d’applications dans cet espace de travail. Demandez à un administrateur Intercom autorisé à installer des applications de se connecter à votre place.
 
