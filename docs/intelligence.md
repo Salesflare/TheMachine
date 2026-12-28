@@ -718,6 +718,16 @@ threads even after the ordinary repeat window. Off by default: config `what_chan
 200 older emails (`machine/routines/offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
 before makes no to-do. A to-do's why starts with what changed against what, naming the older message's month and
 channel ("Acme now says ...; their March email said ...", "your March WhatsApp message"; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
+
+**Someone's new job** is judged in the same pass (`what_changed.moves`), with no routine, flag or question of its own
+in a week without one. What counts: a move to another company in the past 14 days that LinkedIn's Catch up told
+(`job_news`, route `catch_up`; never only an edited headline or an imported list), of someone who wrote with the owner
+one to one on that side in the two years before, isn't in touch since and isn't named in a to-do of those days (so the
+congratulation and this never both come). Up to four of their own latest messages, each with the next two within 14
+days, stand next to the move; at most eight pairs a side go to the two judges (`MOVE_RULE`), each person by
+themselves: together, drafts came out in another person's language. It becomes a to-do only
+when both give the top score and quote both sides, with a message ready in that person's language: at most one a week,
+within the week's cap. Its evidence is their message. Eval: `evals/job-moves`.
 Learning keeps lasting decisions with the owner's stated reasons, alternatives and assumptions as editable
 facts in the existing notes pass. No new memory store or connector quota.
 
