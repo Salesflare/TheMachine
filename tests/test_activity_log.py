@@ -58,6 +58,13 @@ class Activity(unittest.TestCase):
         for line in items:
             self.assertFalse(line['what'].startswith('You'))
 
+    def test_what_the_security_level_changed_here_asked_nobody(self):
+        with self.store.connect() as db:
+            fleet.ensure(db)
+            db.execute("INSERT INTO fleet_log(at,direction,fleet,member_id,name,kind,what,outcome) VALUES('2026-10-30T12:00:00+00:00','out','fl',NULL,'Network','discover','Now checking your contacts privately','default')")
+        (line,) = self.page(kind='fleet')['items']
+        self.assertEqual((line['what'], line['status'], line.get('detail')), ('Now checking your contacts privately', 'Done', None))
+
     def test_a_change_in_drive_says_what_it_was(self):
         move = {'kind': 'drive', 'op': 'move', 'account_id': 'work', 'account': 'owner@example.com', 'file_name': 'invoice.pdf', 'from_name': 'My Drive', 'to': 'Taxes'}
         self.job(1, move, 'sent', '2026-10-30T09:00:00+00:00')
