@@ -1,0 +1,8 @@
+/* The row's button ends where the other rows' arrows do */
+.disconnected-list button.ghost{margin-inline-end:-14px}
+/*@lazy*/
+/* Disconnect's question and Delete data (connections-data.js) */
+#cd-dialog{width:min(460px,calc(100vw - 32px))}#cd-dialog .snooze-heading{margin:0 0 12px}
+#cd-body p{margin:0 0 12px}#cd-body ul{margin:0 0 12px;padding-inline-start:20px}#cd-body li{margin:0 0 4px}
+#cd-dialog .actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px 16px;margin-top:20px}#cd-dialog .actions button{min-height:36px}#cd-dialog button.link{margin:0;padding:0 2px;border:0;background:none;box-shadow:none;color:var(--text);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}#cd-dialog button.link:hover{text-decoration-color:currentColor}#cd-ok:disabled{opacity:.5}
+/*@eager*/

@@ -1,0 +1,439 @@
+"""Delete data for one connection (machine/connection_data.py): what goes, what stays, a stop at any step, a restore, and the
+owner's press. A temporary store with made-up data, no model call, nothing sent."""
+import json
+import shutil
+import tempfile
+import threading
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import onboarding
+import timeutil
+from machine import actions, connection_data, grant_history, names
+from machine.app.connection_data import LOOK, ConnectionDataApp
+from machine.backup import core as nightly_backup
+from machine.fleet import left_accounts
+import machine.main as machine_main
+from machine.owner_error import OwnerError
+from machine.store import connections_left
+
+NOW = '2026-12-20T10:00:00+00:00'
+OLD = {'id': 'old-mail', 'service': 'gmail', 'email': 'sam@old.example', 'boundary': 'work:Old', 'transport': 'gog'}
+HOME = {'id': 'home-mail', 'service': 'gmail', 'email': 'sam@home.example', 'boundary': 'personal:me', 'transport': 'gog'}
+
+
+def mail(account, n, text='', kind='gmail.message'):
+    return {'account_id': account, 'source_id': f'{account}-{n}', 'kind': kind, 'occurred_at': NOW, 'title': f'Title {n} {text}',
+            'body': f'word{account.replace("-", "")}{n} {text}', 'metadata': {'thread_id': f'thread-{account}-{n}'}, 'deleted': False}
+
+
+class Data(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.dir = Path(temp.name)
+        self.path = self.dir / 'config.json'
+        self.path.write_text(json.dumps({'database': str(self.dir / 'events.sqlite'), 'accounts': [OLD, HOME], 'credentials': {}}))
+        self.config = json.loads(self.path.read_text())
+        self.store = machine_main.Store(self.dir / 'events.sqlite')
+        self.store.commit_page('old-mail', {'cursor': 'o'}, [mail('old-mail', n) for n in range(1, 8)])
+        self.store.commit_page('home-mail', {'cursor': 'h'}, [mail('home-mail', n) for n in range(1, 4)])
+        self.store.commit_page('old-mail', {'cursor': 'o'}, [mail('old-mail', 'typed', kind='owner.card')], record_sync=False)
+        with self.store.connect() as db:
+            self.ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            for card, events, accounts in (('gone', ['old-mail-1', 'old-mail-2'], ['old-mail']), ('mixed', ['old-mail-3', 'home-mail-1'], ['old-mail', 'home-mail']),
+                                           ('typed', ['old-mail-typed'], ['old-mail']), ('typed-and-mail', ['old-mail-typed', 'old-mail-4'], ['old-mail']),
+                                           ('home', ['home-mail-2'], ['home-mail'])):
+                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES(?,?,?,?,?,?,'pending',?)",
+                           (card, card, card, card, json.dumps([self.ids[e] for e in events]), json.dumps(accounts), NOW))
+                db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,'approve','','dashboard',?)", ('d-' + card, card, NOW))
+                db.execute("INSERT INTO facts(text,decision_id,suggestion_id,created_at) VALUES(?,?,?,?)", (f'learned on {card}', 'd-' + card, card, NOW))
+            db.execute("INSERT INTO analyses(id,status,started_at,items) VALUES('r1','complete',?,?)",
+                       (NOW, json.dumps([{'id': self.ids['old-mail-1']}, {'id': self.ids['home-mail-1']}])))
+
+    def rows(self, sql, *args):
+        with self.store.connect() as db:
+            return [tuple(r) for r in db.execute(sql, args)]
+
+    def disconnect(self):
+        onboarding.disconnect(self.path, 'old-mail')
+        self.config = json.loads(self.path.read_text())
+
+    def ask(self):
+        with self.store.connect() as db:
+            account = next(a for a in connections_left.left(db, self.config) if a['id'] == 'old-mail')
+        return connection_data.ask(self.path, self.config, [account], connections_left.card(account))
+
+    def run_it(self, stop=None):
+        return connection_data.run(self.store, self.path, self.config, connections_left.items(self.config)[0], stop)
+
+    def assertGone(self):
+        self.assertEqual(sorted(r[0] for r in self.rows('SELECT source_id FROM events')), ['home-mail-1', 'home-mail-2', 'home-mail-3', 'old-mail-typed'])
+        self.assertEqual({r[0]: (json.loads(r[1]), json.loads(r[2])) for r in self.rows('SELECT id,event_ids,account_ids FROM suggestions')},
+                         {'mixed': ([self.ids['home-mail-1']], ['home-mail']), 'home': ([self.ids['home-mail-2']], ['home-mail']),
+                          'typed': ([self.ids['old-mail-typed']], ['old-mail']), 'typed-and-mail': ([self.ids['old-mail-typed']], ['old-mail'])})
+        self.assertEqual(sorted(r[0] for r in self.rows('SELECT text FROM facts')), ['learned on ' + c for c in ('home', 'mixed', 'typed', 'typed-and-mail')])
+        self.assertEqual(sorted(r[0] for r in self.rows('SELECT id FROM decisions')), ['d-home', 'd-mixed', 'd-typed', 'd-typed-and-mail'])
+        self.assertEqual(self.rows("SELECT account_id FROM checkpoints WHERE account_id='old-mail'"), [])
+        self.assertEqual(self.rows("SELECT rowid FROM event_search WHERE event_search MATCH 'wordoldmail3'"), [])
+        self.assertEqual(json.loads(self.rows('SELECT items FROM analyses')[0][0]),
+                         [{'id': self.ids['old-mail-1'], 'excluded': 'disconnected'}, {'id': self.ids['home-mail-1']}])
+
+
+class WhatGoes(Data):
+    def test_the_question_says_what_goes_and_what_stays(self):
+        with self.store.connect() as db:
+            self.assertEqual(connection_data.counts(db, ['old-mail']), {'messages': 7, 'todos': 1, 'kept': 2, 'learned': 1})
+            self.assertEqual(connection_data.counts(db, ['nobody']), {'messages': 0, 'todos': 0, 'kept': 0, 'learned': 0})
+
+    def test_what_rests_only_on_it_goes_and_the_rest_stays_without_it(self):
+        self.disconnect()
+        self.ask()
+        self.assertEqual(self.run_it(), {'messages': 7, 'todos': 1})
+        self.assertGone()
+        self.assertEqual(connections_left.items(self.config), [])
+        self.assertNotIn('left_accounts', json.loads(self.path.read_text()))
+        with self.store.connect() as db:
+            self.assertEqual(connections_left.left(db, self.config), [])
+
+    def test_the_safety_copy_has_all_of_it_and_the_connection(self):
+        self.disconnect()
+        item = self.ask()
+        self.run_it()
+        copy = self.dir / 'work-removal-backups' / item['copy']
+        self.assertEqual({p.name for p in copy.iterdir()} >= {'config.json', 'events.sqlite'}, True)
+        self.assertEqual({p.stat().st_mode & 0o77 for p in copy.iterdir()}, {0})
+        with machine_main.Store(copy / 'events.sqlite').connect() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM events WHERE account_id='old-mail'").fetchone()[0], 8)
+
+    def test_what_a_work_fleet_was_allowed_stays(self):
+        self.disconnect()
+        with self.store.connect() as db:
+            grant_history.ensure(db)
+            columns = {r[1]: r for r in db.execute('PRAGMA table_info(grant_history)')}
+            row = {'at': NOW, 'target_kind': 'fleet', 'target_id': 'fl_' + 'a' * 16, 'setting': 'scope:mail'}
+            for name, info in columns.items():
+                if name not in row and info[3] and info[4] is None and not info[5]:
+                    row[name] = 'x'
+            db.execute(f"INSERT INTO grant_history({','.join(row)}) VALUES({','.join('?' * len(row))})", list(row.values()))
+        self.ask()
+        self.run_it()
+        self.assertEqual(self.rows("SELECT target_id FROM grant_history WHERE target_kind='fleet'"), [('fl_' + 'a' * 16,)])
+
+
+class Halfway(Data):
+    def test_a_stop_at_any_step_leaves_whole_records_and_the_next_start_goes_on(self):
+        class Stop:
+            def __init__(self, after):
+                self.after = after
+
+            def wait(self, seconds):
+                self.after -= 1
+                return self.after < 0
+        with mock.patch.object(connection_data, 'FIRST', 2), mock.patch.object(connection_data, 'MOST', 2):
+            for after in (0, 1, 2, 4, 6, 8, 99):
+                with self.subTest(after=after):
+                    self.doCleanups()
+                    self.setUp()
+                    self.disconnect()
+                    self.ask()
+                    try:
+                        self.run_it(Stop(after))
+                        stopped = False
+                    except connection_data.Stopped:
+                        stopped = True
+                        left = {r[0] for r in self.rows('SELECT id FROM events')}
+                        for card, events in self.rows('SELECT id,event_ids FROM suggestions'):
+                            self.assertLessEqual(set(json.loads(events)), left, card)  # never a to-do that points at a message that went
+                        for table in ('decisions', 'facts'):
+                            self.assertEqual(self.rows(f'SELECT id FROM {table} WHERE suggestion_id NOT IN (SELECT id FROM suggestions)'), [])
+                        self.assertEqual([i['state'] for i in connections_left.items(self.config)], ['deleting'])
+                        copy = connections_left.items(self.config)[0]['copy']
+                        self.config = json.loads(self.path.read_text())  # as the next start reads it
+                        self.run_it()
+                        with machine_main.Store(self.dir / 'work-removal-backups' / copy / 'events.sqlite').connect() as db:
+                            self.assertEqual(db.execute('SELECT count(*) FROM events').fetchone()[0], 11)  # the copy is the one from before
+                    self.assertGone()
+            self.assertFalse(stopped)  # the last of them ran to its end
+
+    def test_a_note_goes_only_while_none_of_its_accounts_is_connected(self):
+        """The running service may still read it (it takes a restart), however long that is; connected again, all stays."""
+        with self.assertRaises(StopIteration):
+            self.ask()  # still connected: nothing to ask for
+        self.assertIsNone(connection_data.ask(self.path, self.config, [OLD], {}))
+        self.assertEqual(connections_left.items(self.config), [])
+        running = json.loads(json.dumps(self.config))
+        self.disconnect()
+        item = self.ask()
+        saved = json.loads(self.path.read_text())
+        self.assertEqual([connection_data.ready(c, saved, item) for c in (running, self.config)], ['wait', 'go'])
+        self.assertEqual([connection_data.ready(c, running, item) for c in (running, self.config)], ['over', 'over'])
+
+    def test_the_same_account_connected_meanwhile_gets_another_id_and_keeps_what_it_reads(self):
+        self.disconnect()
+        self.ask()
+        real = connection_data.delete
+
+        def delete(*args, **more):
+            config = onboarding.load(self.path)
+            again = {**OLD, 'new_id': True}
+            config['accounts'].append(again)
+            left_accounts.settle(config, again)
+            onboarding.save(self.path, config)
+            self.again = again['id']
+            self.store.commit_page(self.again, {'cursor': 'n'}, [mail(self.again, 1)])
+            return real(*args, **more)
+        with mock.patch.object(connection_data, 'delete', delete):
+            self.run_it()
+        self.assertNotEqual(self.again, 'old-mail')
+        self.assertEqual(self.rows('SELECT count(*) FROM events WHERE account_id=?', self.again), [(1,)])
+        self.assertIn(self.again, [a['id'] for a in json.loads(self.path.read_text())['accounts']])
+
+
+class Restored(Data):
+    def journal(self):
+        with self.store.connect() as db:
+            return nightly_backup.journal(db, timeutil.clock(), self.config)
+
+    def test_a_restore_of_a_snapshot_from_before_takes_it_out_again(self):
+        """Also with the same account connected again since: what it read after that stays."""
+        nightly_backup.folder(self.dir / 'events.sqlite').mkdir(parents=True)
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        self.config['accounts'].append(OLD)  # connected again
+        with mock.patch.object(nightly_backup, '_journal_key', lambda *a: b'k' * 32):
+            found = json.loads(json.dumps(self.journal()))
+            self.assertEqual(len(found['lists']['gone']), 1)
+            self.assertNotIn('old-mail', json.dumps(found))
+            lists, key = nightly_backup._lists(found, self.config)
+            self.doCleanups()
+            self.setUp()  # the snapshot from before
+            with self.store.connect() as db:
+                db.execute("UPDATE events SET ingested_at='2026-12-01T00:00:00+00:00'")
+            self.store.commit_page('old-mail', {'cursor': 'n'}, [mail('old-mail', 9)])
+            at = [[g[0], '2026-12-02T00:00:00+00:00'] for g in lists['gone']]
+            self.assertEqual(nightly_backup._data_gone(self.store, self.config, {**lists, 'gone': at}, key), 1)
+        self.assertEqual(sorted(r[0] for r in self.rows("SELECT source_id FROM events WHERE account_id='old-mail'")), ['old-mail-9', 'old-mail-typed'])
+
+
+class Chats(Data):
+    def store_of(self, name, *files):
+        folder = self.dir / name
+        folder.mkdir()
+        for file in files:
+            (folder / file).write_text('x')
+        return str(folder)
+
+    def forget(self, account):
+        return connection_data.forget_chats(self.config, [account])
+
+    def test_only_its_own_store_goes(self):
+        one, two = self.store_of('wacli', 'wacli.db'), self.store_of('wacli-2', 'wacli.db')
+        shutil.copytree(one, one + '.before-1.2')
+        with mock.patch('machine.setup.whatsapp_setup.store_units', return_value=[]):
+            self.assertEqual(self.forget({'id': 'wa', 'service': 'whatsapp', 'store': one}), 1)
+            self.assertEqual(sorted(p.name for p in self.dir.glob('wacli*')), ['wacli-2'])
+            self.config['accounts'].append({'id': 'wa2', 'service': 'whatsapp', 'store': two})
+            self.assertEqual(self.forget({'id': 'wa', 'service': 'whatsapp', 'store': two}), 0)  # another connection reads it
+        self.assertTrue(Path(two).is_dir())
+
+    def test_a_folder_that_is_no_chat_store_or_one_the_owner_syncs_themselves_stays(self):
+        other, own = self.store_of('documents', 'letter.txt'), self.store_of('mine', 'wacli.db')
+        self.assertEqual(self.forget({'id': 'wa', 'service': 'whatsapp', 'store': other}), 0)
+        with mock.patch('machine.setup.whatsapp_setup.store_units', return_value=['my-own-mirror.service']):
+            self.assertEqual(self.forget({'id': 'wa', 'service': 'whatsapp', 'store': own}), 0)
+        self.assertTrue(Path(other).is_dir() and Path(own).is_dir())
+
+    def test_a_disconnect_notes_where_its_store_is(self):
+        config = {'accounts': [{'id': 'wa', 'service': 'whatsapp', 'store': '/x/wacli', 'credential': 'secret'}]}
+        after = {'accounts': []}
+        left_accounts.saving(json.dumps(config), after, 'owner')
+        note = after['left_accounts']['wa']
+        self.assertEqual((note['store'], 'credential' in note, bool(note['at'])), ('/x/wacli', False, True))
+
+
+class Press(Data):
+    def setUp(self):
+        super().setUp()
+        self.pages = []
+        self.app = types.SimpleNamespace(config=self.config, config_path=self.path, store=self.store, stop=threading.Event(), graph_later=lambda: None,
+                                         connect_action=self.connect_action)
+        for name in ('connection_data_action', 'connection_data_accounts', 'connection_data_start', 'connection_data_worker'):
+            setattr(self.app, name, types.MethodType(getattr(ConnectionDataApp, name), self.app))
+        self.addCleanup(self.app.stop.set)
+
+    def connect_action(self, name, args, account_page=False):
+        self.assertEqual((name, args), ('connect_remove', {'account': 'old-mail'}))
+        self.assertEqual(connections_left.items(self.config), [])  # nothing is noted before it is done
+        self.pages.append(account_page)
+        self.disconnect()
+        self.app.config = self.config
+        return {'removed': 'old-mail', 'live': True, 'restarting': False}
+
+    def press(self, name='connection_delete_data', **args):
+        return self.app.connection_data_action(name, {'account': 'old-mail', **args}, owner_dashboard=True)
+
+    def test_only_the_owner_from_the_dashboard(self):
+        for name in ConnectionDataApp.ACTIONS:
+            with self.assertRaises(OwnerError):
+                self.app.connection_data_action(name, {'account': 'old-mail'})
+            self.assertIn(name, actions.OWNER_ACTIONS)
+            self.assertIn(name, actions.DASHBOARD_ACTIONS)
+
+    def test_disconnect_and_delete(self):
+        self.assertEqual(self.press('connection_data')['messages'], 7)
+        self.assertEqual(self.press(), {'removed': 'old-mail', 'live': True, 'restarting': False, 'state': 'deleting'})
+        self.app.connection_data_thread.join(30)
+        self.assertGone()
+        with self.assertRaises(OwnerError):
+            self.press()
+
+    def test_a_disconnect_that_fails_deletes_nothing(self):
+        self.app.connect_action = mock.Mock(side_effect=OwnerError('A source is being set up; finish or stop that first'))
+        with self.assertRaises(OwnerError):
+            self.press()
+        self.assertEqual(connections_left.items(self.config), [])
+        self.assertEqual(self.rows("SELECT count(*) FROM events WHERE account_id='old-mail'"), [(8,)])
+
+    def work(self):
+        """The worker's one look, as at a service's start."""
+        self.app.config = self.config = json.loads(self.path.read_text())
+        self.app.stop = types.SimpleNamespace(set=lambda: None, wait=lambda seconds: seconds >= LOOK)  # until its next look
+        self.app.connection_data_lock = threading.Lock()
+        self.app.connection_data_worker()
+
+    def assertStays(self):
+        """Nothing is noted, a worker's look takes nothing, and neither does a plain disconnect after it."""
+        self.assertEqual(connections_left.items(self.config), [])
+        self.work()
+        if any(a['id'] == 'old-mail' for a in self.config['accounts']):
+            self.disconnect()
+            self.work()
+        self.assertEqual(self.rows("SELECT count(*) FROM events WHERE account_id='old-mail'"), [(8,)])
+        self.assertEqual(self.rows('SELECT count(*) FROM suggestions'), [(5,)])
+
+    def test_the_account_page_says_no_and_a_plain_disconnect_later_keeps_everything(self):
+        """The page asks it first and never comes here; the same for a page closed before the answer, or a restart then."""
+        self.press('connection_data')
+        self.assertStays()
+
+    def test_the_account_page_said_yes_and_the_page_was_closed(self):
+        self.disconnect()  # the control plane's own removal, which looks the same as Remove on the setup page
+        self.assertStays()
+        with self.store.connect() as db:
+            self.assertEqual([r.get('account') for r in connections_left.rows(db, self.config, [])], ['old-mail'])  # Delete data is there
+
+    def test_the_account_page_said_yes_and_this_press_disconnects_it_here(self):
+        self.assertEqual(self.press(hosted=True)['state'], 'deleting')
+        self.assertEqual(self.pages, [True])
+        self.app.connection_data_thread.join(30)
+        self.assertGone()
+
+    def test_the_control_planes_own_removal_came_first(self):
+        self.disconnect()
+        self.app.config = self.config
+        self.press(hosted=True)
+        self.assertEqual(self.pages, [])
+        self.app.connection_data_thread.join(30)
+        self.assertGone()
+
+    def test_a_service_stopped_between_the_disconnect_and_the_note_keeps_everything(self):
+        with mock.patch.object(connection_data, 'ask', side_effect=KeyboardInterrupt), self.assertRaises(KeyboardInterrupt):
+            self.press()
+        self.assertStays()
+
+    def test_connected_again_before_the_note_keeps_everything(self):
+        real = self.app.connect_action
+
+        def again(*args, **more):
+            out = real(*args, **more)
+            self.path.write_text(json.dumps({**json.loads(self.path.read_text()), 'accounts': [OLD, HOME]}))
+            return out
+        self.app.connect_action = again
+        with self.assertRaises(OwnerError):
+            self.press()
+        self.assertStays()
+
+    def test_connected_again_while_it_waits_for_a_restart(self):
+        """Under another id: only what the press was about goes. Under the same one, by hand: it all stays, now and after
+        the next plain disconnect."""
+        self.app.connection_data_start = lambda: None
+        self.press()
+        saved = json.loads(self.path.read_text())
+        new = {**OLD, 'new_id': True}
+        saved['accounts'].append(new)
+        left_accounts.settle(saved, new)
+        self.assertNotEqual(new['id'], 'old-mail')
+        self.assertEqual([i['state'] for i in connections_left.items(self.config)], ['waiting'])
+        saved['accounts'][-1] = OLD
+        self.path.write_text(json.dumps(saved))
+        self.work()
+        self.assertStays()
+
+    def test_a_restart_carries_the_press_out(self):
+        self.app.connection_data_start = lambda: None
+        self.press()
+        self.work()
+        self.assertGone()
+
+    def test_another_connection_with_the_same_address_keeps_its_own(self):
+        """And disconnecting that one plainly takes nothing either."""
+        twin = {**OLD, 'id': 'old-calendar', 'service': 'calendar'}
+        self.config['accounts'].append(twin)
+        self.path.write_text(json.dumps(self.config))
+        self.store.commit_page('old-calendar', {'cursor': 'c'}, [mail('old-calendar', 1, kind='calendar.event')])
+        self.press()
+        self.app.connection_data_thread.join(30)
+        onboarding.disconnect(self.path, 'old-calendar')
+        self.work()
+        self.assertEqual(self.rows("SELECT account_id,count(*) FROM events GROUP BY 1 ORDER BY 1"), [('home-mail', 3), ('old-calendar', 1), ('old-mail', 1)])
+
+    def test_a_sign_in_that_ended_by_itself_takes_nothing(self):
+        """Its grant is gone, the connection stays: no note, and Disconnect after it is the plain one."""
+        with self.store.connect() as db:
+            db.execute("UPDATE checkpoints SET error='google_signin_expired' WHERE account_id='old-mail'")
+        self.assertStays()
+
+    def test_the_real_disconnect_takes_one_of_the_account_page_only_for_this_press(self):
+        """connect_remove refuses a sign-in the account page holds, whatever a request says; only this press passes."""
+        app = machine_main.App.__new__(machine_main.App)
+        app.config, app.config_path, app.store = {**self.config, 'manage_url': 'https://account.example/setup'}, self.path, self.store
+        with mock.patch('machine.app.connect.reconnect_help', side_effect=lambda a, manage: {'account_page': manage} if manage else {}), \
+                mock.patch.object(app, 'retire_accounts', return_value=True), mock.patch.object(app, 'forget_device_grant'):
+            with self.assertRaisesRegex(OwnerError, 'account page'):
+                app.connect_action('connect_remove', {'account': 'old-mail', 'hosted': True, 'account_page': True})
+            self.assertEqual(app.connect_action('connect_remove', {'account': 'old-mail'}, account_page=True)['removed'], 'old-mail')
+
+    def test_no_room_for_the_copy_changes_nothing(self):
+        """Not even the disconnect."""
+        with mock.patch.object(shutil, 'disk_usage', return_value=types.SimpleNamespace(free=1000)), self.assertRaises(OwnerError):
+            self.press()
+        self.assertIn('old-mail', [a['id'] for a in json.loads(self.path.read_text())['accounts']])
+        self.assertStays()
+
+    def test_one_shared_with_a_team_is_not_taken(self):
+        for said in ({'shared_by': 'Kim'}, {'shared_with': 'Acme'}):
+            with mock.patch('machine.app.connection_data.reconnect_help', return_value=said), self.assertRaises(OwnerError):
+                self.press()
+
+    def test_its_row_says_what_can_go_and_that_it_is_going(self):
+        self.disconnect()
+        receipts = [{'provider': 'google', 'email': 'sam@old.example', 'at': NOW, 'state': 'removed'},
+                    {'provider': 'microsoft', 'email': 'sam@other.example', 'at': '2026-12-19T10:00:00+00:00', 'state': 'pending'}]
+        with self.store.connect() as db:
+            rows = connections_left.rows(db, self.config, receipts)
+        self.assertEqual([(r['card_title'], r.get('account'), r['state']) for r in rows],
+                         [('sam@old.example', 'old-mail', 'removed'), ('sam@other.example', None, 'pending')])  # one row, not two
+        item = self.ask()
+        connection_data.change(self.config, item['id'], state='deleting', done=3, total=8)
+        with self.store.connect() as db:
+            rows = connections_left.rows(db, self.config, [])
+        self.assertEqual([(r['card_title'], r.get('account'), r['state'], r['done'], r['total']) for r in rows], [('sam@old.example', None, 'deleting', 3, 8)])
+        self.assertEqual(names.disconnected_rows([]), [])
+
+
+if __name__ == '__main__':
+    unittest.main()

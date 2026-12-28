@@ -345,6 +345,18 @@ def note_left(database, fleets):
     _write_private(folder(database) / STATE_NAME, json.dumps(state, indent=1) + '\n')
 
 
+def note_data_gone(database, accounts, at):
+    """Connections whose data the owner deleted (machine/connection_data.py), kept as note_left does: a restore of a snapshot from before
+    takes out what came in until then, also when the same account was connected again since. Only with backups on."""
+    database = Path(database).expanduser()
+    if not accounts or not folder(database).is_dir():
+        return
+    state = load_state(database)
+    gone = [g for g in state.get('data_gone') or [] if g[0] not in accounts]
+    state['data_gone'] = [*([a, at] for a in accounts), *gone][:LEFT_KEEP]
+    _write_private(folder(database) / STATE_NAME, json.dumps(state, indent=1) + '\n')
+
+
 def _fleet_ids(db):
     try:
         found = json.loads((db.execute("SELECT value FROM fleet_meta WHERE key='directory'").fetchone() or ['{}'])[0] or '{}')
@@ -364,7 +376,7 @@ def journal(db, now, config=None):
     - with `config`, under `lists`, keyed with _journal_key (not in the journal): the connections there are and those
       whose messages are kept, as hashes of their ids (a connection a snapshot has and the journal doesn't went after
       the snapshot: a Work Fleet removal takes its grant history with it, so the permissions can't say so); the Work
-      Fleets left (note_left), as hashes; the exclusion rules, sealed, so a restore adds back the ones it lacks.
+      Fleets left (note_left), as hashes; the connections whose data was deleted, as hashes with when (note_data_gone); the exclusion rules, sealed, so a restore adds back the ones it lacks.
     The caller's transaction: the key is made here when there is none yet. Its size follows what was deleted."""
     from machine import forgotten_people  # noqa: PLC0415
     salt = forgotten_people.salt(db, create=True) if _has(db, 'forgotten_salt') else None
@@ -387,11 +399,13 @@ def journal(db, now, config=None):
         # rejoined: a leave takes every grant history row about its Fleet (grant_history.forget_work), so a row about
         # it now was recorded since, from a directory that lists it again
         joined = {g.get('target_id') for g in out['grants'] if g.get('target_kind') == 'fleet'}
-        left = [f for f in load_state(config['database']).get('left_fleets') or [] if f not in joined]
+        noted = load_state(config['database'])
+        left = [f for f in noted.get('left_fleets') or [] if f not in joined]
         out['lists'] = {'check': _fp(key, 'check', ''),
                         'accounts': sorted({_fp(key, 'account', str(a['id'])) for a in accounts}),
                         'kept': sorted({_fp(key, 'account', r[0]) for r in db.execute('SELECT DISTINCT account_id FROM events')}),
                         'left': sorted({_fp(key, 'fleet', f) for f in left}),
+                        'gone': sorted([_fp(key, 'account', a), at] for a, at in noted.get('data_gone') or []),
                         'exclusions': base64.b64encode(message_seal.Sealer(key).seal(plain)).decode(),
                         'exclusions_mac': _fp(key, 'exclusions', plain)}  # what journal_digest compares (the seal differs each time)
     return out
@@ -715,6 +729,20 @@ def _departed(store, config_path, config, lists, key):
     return len(removed)
 
 
+def _data_gone(store, config, lists, key):
+    """What a connection brought in until its data was deleted goes again (machine/connection_data.py). Returns how many connections."""
+    gone = {g[0]: g[1] for g in (lists or {}).get('gone') or [] if isinstance(g, list) and len(g) == 2 and all(isinstance(v, str) for v in g)}
+    if not gone:
+        return 0
+    from machine import connection_data  # noqa: PLC0415
+    with store.connect() as db:
+        stored = [r[0] for r in db.execute('SELECT DISTINCT account_id FROM events')] if _has(db, 'events') else []
+    found = [(a, gone[_fp(key, 'account', a)]) for a in stored if _fp(key, 'account', a) in gone]
+    for account, at in found:
+        connection_data.delete(store, config, [account], before=at)
+    return len(found)
+
+
 def _exclusions(config, lists, key):
     """Exclusion rules the journal's Machine had and the snapshot lacks are added back. One the snapshot has and the
     journal doesn't stays: a restore never lets more in. Returns how many rules were added."""
@@ -805,6 +833,7 @@ def apply_journal(store, config_path, found, workspace=None, message_key=None):
     if found.get('lists') and not lists:
         done['not_applied'].append('connections')  # made with another key: what went after the snapshot can't be told
     done['connections'] = _departed(store, config_path, config, lists, key)
+    done['data_gone'] = _data_gone(store, config, lists, key)
     done['exclusions'] = _exclusions(config, lists, key)
     fleet_grants = []
     with store.connect() as db:

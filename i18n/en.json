@@ -248,6 +248,7 @@
  "A rule in Salesforce refused it": "A rule in Salesforce refused it",
  "A rule is about an address or a domain": "A rule is about an address or a domain",
  "A rule is {}": "A rule is {}",
+ "A safety copy stays on your Machine for 7 days, then goes too.": "A safety copy stays on your Machine for 7 days, then goes too.",
  "A second approach when it helps": "A second approach when it helps",
  "A sender you picked Not spam for isn’t asked about again. One you picked Spam for comes back with Spam already picked, so one tap confirms it.": "A sender you picked Not spam for isn’t asked about again. One you picked Spam for comes back with Spam already picked, so one tap confirms it.",
  "A sequence has 1 to 10 steps.": "A sequence has 1 to 10 steps.",
@@ -1996,6 +1997,7 @@
  "Couldn’t verify this is the same TickTick account": "Couldn’t verify this is the same TickTick account",
  "Couldn’t write the notes.": "Couldn’t write the notes.",
  "Couldn’t write the notes. Try again.": "Couldn’t write the notes. Try again.",
+ "Counting…": "Counting…",
  "Country": "Country",
  "Country is a two-letter shipping country code": "Country is a two-letter shipping country code",
  "Country not known": "Country not known",
@@ -2082,6 +2084,8 @@
  "Delete account": "Delete account",
  "Delete all browser history shared with this Machine? Chrome keeps its own.": "Delete all browser history shared with this Machine? Chrome keeps its own.",
  "Delete board": "Delete board",
+ "Delete data": "Delete data",
+ "Delete data?": "Delete data?",
  "Delete event": "Delete event",
  "Delete from": "Delete from",
  "Delete from {}": "Delete from {}",
@@ -2122,6 +2126,9 @@
  "Deleted. Won’t be added again.": "Deleted. Won’t be added again.",
  "Deletes it everywhere": "Deletes it everywhere",
  "Delete…": "Delete…",
+ "Deleting its data": "Deleting its data",
+ "Deleting its data. This can take a while.": "Deleting its data. This can take a while.",
+ "Deleting its data: {}%": "Deleting its data: {}%",
  "Delivered": "Delivered",
  "Delivered {}": "Delivered {}",
  "Delivery": "Delivery",
@@ -2158,11 +2165,15 @@
  "Discard draft": "Discard draft",
  "Discarded.": "Discarded.",
  "Disconnect": "Disconnect",
+ "Disconnect and delete": "Disconnect and delete",
+ "Disconnect and delete its data": "Disconnect and delete its data",
  "Disconnect the bot you have first.": "Disconnect the bot you have first.",
  "Disconnect this bot? To-dos then come from the bot you had before.": "Disconnect this bot? To-dos then come from the bot you had before.",
+ "Disconnect {}?": "Disconnect {}?",
  "Disconnect {}? It stops syncing, its Google Docs too. What it already brought in stays.": "Disconnect {}? It stops syncing, its Google Docs too. What it already brought in stays.",
  "Disconnect {}? It stops syncing. What it already brought in stays.": "Disconnect {}? It stops syncing. What it already brought in stays.",
  "Disconnect ↗": "Disconnect ↗",
+ "Disconnected": "Disconnected",
  "Disconnected lately": "Disconnected lately",
  "Disconnected.": "Disconnected.",
  "Disconnected. Restart the service to stop syncing it.": "Disconnected. Restart the service to stop syncing it.",
@@ -3426,6 +3437,7 @@
  "IMAP security": "IMAP security",
  "IMAP server": "IMAP server",
  "If LastPass emails you, confirm there and export again.": "If LastPass emails you, confirm there and export again.",
+ "If WhatsApp still lists your Machine, remove it under Linked devices on your phone.": "If WhatsApp still lists your Machine, remove it under Linked devices on your phone.",
  "If connected": "If connected",
  "If it keeps crashing after an update, report it to its makers.": "If it keeps crashing after an update, report it to its makers.",
  "If no answer": "If no answer",
@@ -3735,6 +3747,7 @@
  "It has no search page. Stop it and add the template again.": "It has no search page. Stop it and add the template again.",
  "It is a promise. Track it again": "It is a promise. Track it again",
  "It is called “{}” already.": "It is called “{}” already.",
+ "It is connected again. Disconnect it first.": "It is connected again. Disconnect it first.",
  "It is for your trip: {}.": "It is for your trip: {}.",
  "It is in that area already": "It is in that area already",
  "It is in the calendar already": "It is in the calendar already",
@@ -3784,6 +3797,8 @@
   "one": "It stopped unexpectedly {0} time between {1} and {2} ({3}) and left crash reports.",
   "other": "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports."
  },
+ "It stops syncing, its Google Docs too. What it already brought in stays.": "It stops syncing, its Google Docs too. What it already brought in stays.",
+ "It stops syncing. What it already brought in stays.": "It stops syncing. What it already brought in stays.",
  "It syncs again within a minute after.": "It syncs again within a minute after.",
  "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.": "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.",
  "It took too long.": "It took too long.",
@@ -5321,6 +5336,7 @@
  "Nothing came back from ChatGPT. Try again.": "Nothing came back from ChatGPT. Try again.",
  "Nothing came back. Try again.": "Nothing came back. Try again.",
  "Nothing came in from the past week yet.": "Nothing came in from the past week yet.",
+ "Nothing changes in the account itself.": "Nothing changes in the account itself.",
  "Nothing changes until you confirm.": "Nothing changes until you confirm.",
  "Nothing clear enough to connect": "Nothing clear enough to connect",
  "Nothing cleared.": "Nothing cleared.",
@@ -5397,6 +5413,7 @@
  "Nothing new since {}.": "Nothing new since {}.",
  "Nothing new to add.": "Nothing new to add.",
  "Nothing new to import.": "Nothing new to import.",
+ "Nothing of that connection is left here": "Nothing of that connection is left here",
  "Nothing of your own is connected yet. Included AI keeps working until you connect one.": "Nothing of your own is connected yet. Included AI keeps working until you connect one.",
  "Nothing open with {}.": "Nothing open with {}.",
  "Nothing planned": "Nothing planned",
@@ -5452,6 +5469,7 @@
  "Nothing yet. What The Machine does for you shows here.": "Nothing yet. What The Machine does for you shows here.",
  "Nothing yet. When a note on a to-do holds beyond it, I keep it here.": "Nothing yet. When a note on a to-do holds beyond it, I keep it here.",
  "Nothing yet. Your Machine looks once a day.": "Nothing yet. Your Machine looks once a day.",
+ "Nothing {} brought in is left here, only its settings.": "Nothing {} brought in is left here, only its settings.",
  "Notification access is off on this phone": "Notification access is off on this phone",
  "Notification access is off on {}. Turn it on in The Machine app.": "Notification access is off on {}. Turn it on in The Machine app.",
  "Notification bridge unavailable": "Notification bridge unavailable",
@@ -5806,6 +5824,7 @@
  "Only the owner connects iMessage, from The Machine desktop app on their Mac": "Only the owner connects iMessage, from The Machine desktop app on their Mac",
  "Only the owner copies an account number, on the dashboard": "Only the owner copies an account number, on the dashboard",
  "Only the owner decides this, on the dashboard": "Only the owner decides this, on the dashboard",
+ "Only the owner deletes data, from the dashboard": "Only the owner deletes data, from the dashboard",
  "Only the owner deletes someone permanently, on their page in the dashboard": "Only the owner deletes someone permanently, on their page in the dashboard",
  "Only the owner does this, on the dashboard": "Only the owner does this, on the dashboard",
  "Only the owner edits a person's details, on the dashboard": "Only the owner edits a person's details, on the dashboard",
@@ -9300,6 +9319,7 @@
  "There is no folder “{}” in Drive that this sign-in can open. Give its id or link.": "There is no folder “{}” in Drive that this sign-in can open. Give its id or link.",
  "There is no invite to send here.": "There is no invite to send here.",
  "There is no merged fix to undo here (Undo lasts 24 hours).": "There is no merged fix to undo here (Undo lasts 24 hours).",
+ "There is no room for the safety copy. Free up some space first.": "There is no room for the safety copy. Free up some space first.",
  "There is no safe fix to run for this here. To see why, ask in this to-do’s chat.": "There is no safe fix to run for this here. To see why, ask in this to-do’s chat.",
  "There is no slide {}: these slides number 1 to {}": "There is no slide {}: these slides number 1 to {}",
  "There is no such calendar that isn’t connected here. Look calendars lists them; a connected one is in look days, without id.": "There is no such calendar that isn’t connected here. Look calendars lists them; a connected one is in look days, without id.",
@@ -10346,6 +10366,7 @@
  "What other Machines may ask": "What other Machines may ask",
  "What other Machines may ask mine": "What other Machines may ask mine",
  "What others promised you": "What others promised you",
+ "What search and people’s pages know only from it": "What search and people’s pages know only from it",
  "What should I change?": "What should I change?",
  "What should I do with it?": "What should I do with it?",
  "What should change?": "What should change?",
@@ -10386,6 +10407,7 @@
  "What your Machine reads to answer and to work goes to OpenAI.": "What your Machine reads to answer and to work goes to OpenAI.",
  "What your email files say": "What your email files say",
  "What you’re working toward. It helps me see what matters most.": "What you’re working toward. It helps me see what matters most.",
+ "What {} brought in goes from your Machine:": "What {} brought in goes from your Machine:",
  "What {} costs": "What {} costs",
  "WhatsApp": "WhatsApp",
  "WhatsApp button labels must say Send, such as Send reply": "WhatsApp button labels must say Send, such as Send reply",
@@ -12807,6 +12829,7 @@
   "other": "{} team briefs"
  },
  "{} their time": "{} their time",
+ "{} thing learned from those": "{} thing learned from those",
  "{} things for the team": {
   "one": "{} thing for the team",
   "other": "{} things for the team"
@@ -12815,6 +12838,7 @@
   "one": "{} thing for the team: {}",
   "other": "{} things for the team: {}"
  },
+ "{} things learned from those": "{} things learned from those",
  "{} things wait for you": {
   "one": "{} thing waits for you",
   "other": "{} things wait for you"
@@ -12855,6 +12879,8 @@
  "{} to decide": "{} to decide",
  "{} to {}": "{} to {}",
  "{} to {} (a message)": "{} to {}",
+ "{} to-do also rests on something else. It stays, without what came from here.": "{} to-do also rests on something else. It stays, without what came from here.",
+ "{} to-do made only from it, with its drafts and files": "{} to-do made only from it, with its drafts and files",
  "{} to-dos": {
   "one": "{} to-do",
   "other": "{} to-dos"
@@ -12863,6 +12889,7 @@
   "one": "{} to-do added",
   "other": "{} to-dos added"
  },
+ "{} to-dos also rest on something else. They stay, without what came from here.": "{} to-dos also rest on something else. They stay, without what came from here.",
  "{} to-dos are being prepared.": {
   "one": "{} to-do is being prepared.",
   "other": "{} to-dos are being prepared."
@@ -12893,6 +12920,7 @@
   "one": "{} to-do held until {}",
   "other": "{} to-dos held until {}"
  },
+ "{} to-dos made only from it, with their drafts and files": "{} to-dos made only from it, with their drafts and files",
  "{} to-dos ready for your OK.": {
   "one": "{} to-do ready for your OK.",
   "other": "{} to-dos ready for your OK."

@@ -228,7 +228,11 @@ def _tied(db, event_ids):
                                     'AND row_id IN (SELECT value FROM json_each(?))', (part,)):
             runs |= {run} if run else set()
             cards |= {card} if card else set()
-    if _has(db, 'suggestions'):
+    from machine.store import list_refs  # noqa: PLC0415 - it reaches this module
+    held = list_refs.keys(db, 'suggestions', 'event_ids', [*sorted(event_ids), *map(str, sorted(event_ids))])
+    if held is not None:
+        cards |= held
+    elif _has(db, 'suggestions'):
         cards |= {r[0] for r in db.execute('SELECT DISTINCT s.id FROM suggestions s, json_each(s.event_ids) e WHERE json_valid(s.event_ids) '
                                            'AND e.value IN (SELECT value FROM json_each(?))', (json.dumps([*sorted(event_ids), *map(str, sorted(event_ids))]),))}
     return jobs(db, cards) | runs

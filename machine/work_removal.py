@@ -65,6 +65,7 @@ LAYER = 4  # a company's work data leaves this Machine: its accounts, their sign
 
 LOG = logging.getLogger('personal-assistant')
 BACKUP_DAYS = 7
+BACKUPS = 'work-removal-backups'
 PENDING = 'work-removal-pending.json'
 OWN_ADDRESS = {*ADDRESS_SCOPE, 'docs', 'google_meet'}  # their address is the account; elsewhere (Slack, a CRM) it is only who signs in
 FLEET_ID = re.compile(r'fl_[0-9a-f]{16}')  # fleet.FLEET_ID, a Work Fleet's
@@ -246,7 +247,7 @@ def prune(config, days=BACKUP_DAYS):
         if path.is_file():
             with contextlib.closing(sqlite3.connect(path, timeout=60)) as db:
                 kept_lessons.expire(db)
-    root = _data_dir(config) / 'work-removal-backups'
+    root = _data_dir(config) / BACKUPS
     if not root.is_dir():
         return 0
     gone = 0
@@ -259,13 +260,25 @@ def prune(config, days=BACKUP_DAYS):
 
 def backup(config_path, config):
     """A private copy of config.json and the database (with its sealing key), before anything changes."""
+    folder = backup_folder(config)
+    shutil.copy2(config_path, folder / 'config.json')
+    backup_database(config, folder)
+    return folder
+
+
+def backup_folder(config):
+    """A private folder for a safety copy (prune)."""
     stamp = timeutil.clock().strftime('%Y%m%dT%H%M%SZ')
-    root = _data_dir(config) / 'work-removal-backups'
+    root = _data_dir(config) / BACKUPS
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(root, 0o700)
     folder = root / stamp
     folder.mkdir(mode=0o700, exist_ok=True)
-    shutil.copy2(config_path, folder / 'config.json')
+    return folder
+
+
+def backup_database(config, folder):
+    """The database and its sealing key into that folder. One that was cut off is made again."""
     db_path = Path(config['database']).expanduser()
     if db_path.is_file():
         with contextlib.closing(sqlite3.connect(db_path, timeout=60)) as source, \
@@ -277,7 +290,6 @@ def backup(config_path, config):
             shutil.copy2(key, folder / Path(key).name)
     for item in folder.iterdir():
         os.chmod(item, 0o600)
-    return folder
 
 
 def _store(config):
@@ -293,13 +305,24 @@ def _ids(value):
     return found if isinstance(found, list) else []
 
 
+def tables_of(db):
+    """{table: its columns}, without the search index's own."""
+    return {r[0]: {c[0] for c in db.execute('SELECT name FROM pragma_table_info(?)', (r[0],))}
+            for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
+                                "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
+
+
+def drop_cards(db, cards):
+    """These to-dos and the decisions on them, last: what hangs on them went before."""
+    _chunks(db, 'DELETE FROM decisions WHERE suggestion_id IN ({})', cards)
+    _chunks(db, 'DELETE FROM suggestions WHERE id IN ({})', cards)
+
+
 def _leaving(db, account_ids):
     """What these accounts brought in, read only: (tables with their columns, event ids, the to-dos made only from
     them, the decisions on those)."""
     gone_accounts = set(account_ids)
-    tables = {r[0]: {c[0] for c in db.execute('SELECT name FROM pragma_table_info(?)', (r[0],))}
-              for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%' "
-                                  "AND name NOT LIKE 'event_search%' AND name NOT LIKE 'sqlite_%'")}
+    tables = tables_of(db)
     events = {r[0] for r in db.execute('SELECT id FROM events WHERE account_id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(gone_accounts)),))}
     # A task app's task (machine/todos/task_sync.py) is evidence of the to-do it was imported as, never a source of its own: the to-do's
     # text is filed under the mailbox it was placed on (its owner.card event), so it goes with that mailbox's work data

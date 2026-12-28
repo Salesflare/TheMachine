@@ -84,9 +84,15 @@ With the first switch off, it doesn't sync. With the second off, your Machine ne
 
 Open the source, **Details**, then **Disconnect**. It stops reading. What it already brought in stays.
 
-On a hosted Machine, that takes a minute or two for Google Meet, Google Tasks, Slack, Zoom, Stripe and Salesforce. A Google or Microsoft account, which several connections can share, shows **Disconnect ↗** there, which opens your setup page. Google Docs, Microsoft OneDrive, Teams and To Do show **Remove ↗**, which opens their own row there.
+To have that go too, choose **Disconnect and delete its data**, or **Delete data** later under **Disconnected lately**. It first says how many messages and to-dos go. A to-do that also rests on another connection stays, without what came from this one, and so do to-dos you wrote yourself.
 
-**Disconnected lately** lists the Google, Microsoft, Zoom, Slack, Stripe and Salesforce accounts you removed in the last 30 days, and when. Until the service confirms, it says Pending and keeps trying. A Google account shows once, also when Google Meet or Docs had a sign-in of its own. Each shows under its own kind: a Google or Microsoft account under **Email**, Slack under **Chat**.
+Nothing changes in the account itself, or in what you shared with a Work Fleet. A safety copy stays on your Machine for 7 days, then it goes too. With a lot of messages it can take an hour: your Machine keeps working, and carries on after a restart.
+
+On a hosted Machine, disconnecting takes a minute or two for Google Meet, Google Tasks, Slack, Zoom, Stripe and Salesforce. A Google or Microsoft account, which several connections can share, shows **Disconnect ↗** there, which opens your setup page. Google Docs, Microsoft OneDrive, Teams and To Do show **Remove ↗**, which opens their own row there.
+
+**Disconnected lately** lists the connections whose data is still here, and the Google, Microsoft, Zoom, Slack, Stripe and Salesforce accounts you removed in the last 30 days.
+
+Until the service confirms, it says Pending and keeps trying. A Google account shows once, also when Google Meet or Docs had a sign-in of its own. Each shows under its own kind: a Google or Microsoft account under **Email**, Slack under **Chat**.
 
 ## Saved sign-ins
 

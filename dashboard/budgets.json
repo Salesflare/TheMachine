@@ -24,6 +24,7 @@
     "compact": 2800,
     "compose": 9800,
     "calsteps": 2400,
+    "conndata": 2100,
     "connections": 33700,
     "connlink": 1300,
     "asklink": 2000,

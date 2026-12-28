@@ -164,6 +164,7 @@ DELETION_PATHS = {
              ('message', 'todo', 'decision', 'job', 'account', 'fleet')),
     'source': ('Deleted or revoked at the source', 'machine/store/events.py commit_page (the tombstone)', ('message',)),
     'connection': ('Disconnect: it stops reading, what it brought in stays', 'onboarding.disconnect', ('store',)),
+    'data': ('Delete data for one connection', 'machine/connection_data.py run', ('message', 'todo', 'decision', 'job', 'account', 'store')),
     'account': ('Account deletion: the server and its disk go whole, and the keys of its backups', 'the control plane', tuple(DELETION_KINDS)),
 }
 LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''

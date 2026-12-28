@@ -52,7 +52,8 @@ def _read(text):
     what = json.loads(text)
     one = {'names': set(what['names']), 'since': experience._when(what['since']) if what['since'] else None,
            'prints': {tuple(p) for p in what['prints']}}
-    return {i: one for i in what['ids']}, set(what['tied'])
+    rest = {**one, 'names': set(), 'prints': set()}  # the note's words are its messages' together: said once, a large note is matched in seconds
+    return {i: rest if n else one for n, i in enumerate(what['ids'])}, set(what['tied'])
 
 
 def settle(store, note, found=None, tied=None):
