@@ -54,7 +54,7 @@ async function connectOpen(name){if(!lazyIn('connections'))try{await lazyPart('c
 // Signing in to an AI (shell-ai-signin.js): its link, or the sheet that was open when the phone put this page away
 let aiBack=1;
 function openConnectLink(){if(/^#signin-ai/.test(location.hash)||aiBack&&localStorage['ai-sheet'])lazyRun('aisheet',()=>aiSheetLink());aiBack=0;if(/^#connect=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>openConnectLinkNow()));
- else if(/^#signed-in=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>openSignedInLink()));
+ else if(/^#(signed-in|reconnect)=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>openSignedInLink()));
  else if(/^#ask=/.test(location.hash))lazyRun('connections',()=>lazyRun('connlink',()=>lazyRun('asklink',()=>openAskLinkNow())))}
 // Reconnect buttons elsewhere (cards, Needs you) work before the views are in: the click waits for them, then goes on.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-reconnect],[data-hosted-reconnect],[data-ai-sheet]'),p=b?.dataset.aiSheet;if(!b||!p&&lazyIn('connections'))return;

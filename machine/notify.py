@@ -334,6 +334,14 @@ def hold(db, channel, kind, title, due, ref=None, payload=None, show=True, clock
                (channel, kind, ref, title[:200], json.dumps(payload) if payload is not None else None, 1 if show else 0, clock(), due, uuid.uuid4().hex))
 
 
+def push_forget(db, tag):
+    """A push that still waits (a dashboard in use) for something that solved itself: it never goes."""
+    ensure(db)
+    for row in db.execute("SELECT id,payload FROM notify_queue WHERE channel='push'").fetchall():
+        if json.loads(row['payload'] or '{}').get('tag') == tag:
+            db.execute('DELETE FROM notify_queue WHERE id=?', (row['id'],))
+
+
 def reached(db, tag, how):
     """A notification with this tag (a to-do's id, 'fleet-<question>') was shown to the owner: how is 'phone' (the phone
     app, or a phone's browser), 'telegram' or 'computer'. Its waiting email line goes, also one held for an earlier state

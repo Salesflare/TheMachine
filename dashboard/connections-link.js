@@ -2,10 +2,16 @@
 // openConnectLink (connections-shared.js) opens once 'connections' is in; not in it, as it is at its budget.
 // Back from the provider (cloud: open_dashboard to=connect): that sign-in's form, following how it goes
 // c_: the command its callback queued; f_: why the provider's answer was refused, which the account keeps for this form
-function openSignedInLink(){const m=/^#signed-in=([a-z_]{1,32})(\/again)?$/.exec(location.hash);if(!m)return;
+function openSignedInLink(){const m=/^#signed-in=([a-z_]{1,32})(\/again)?$/.exec(location.hash);if(!m)return openReconnectLink();
  history.replaceState(null,'',location.pathname+location.search);showTab('health');connectionsSettle();
  const s=SIGNIN_COPY[m[1]];if(s&&!ON_DASHBOARD.includes(m[1]))
   toast(t(m[2]?'Reconnected to {}.':'Connected to {}.',s.title||s.label))}
+// A notice about a source that stopped (machine/app/source_stopped.py): its Reconnect, the one its Needs you line has. That
+// one opens the form for the right account; without one (its organization blocks it), its card. Works again: Connections.
+function openReconnectLink(){const m=/^#reconnect=([a-f0-9]{12})$/.exec(location.hash);if(!m||shownCached)return;
+ history.replaceState(null,'',location.pathname+location.search);showTab('health');
+ const all=(state.connectors||[]).filter(c=>c.stop_ref===m[1]),li=[...document.querySelectorAll('#needs-you li')].find(x=>all.some(c=>c.id===x.dataset.needs)),b=li?.querySelector('button');
+ if(b)b.click();else if(all[0])cardShow(all[0].id,true);else toast(t('Solved: it reads again.'))}
 // Without one to follow: that source's form or first step, by its sign-in or its name in + Add, on any Machine. Nothing
 // starts until its button, and an unknown name does nothing.
 async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([cf]_[0-9a-f]{16}|stopped))?$/.exec(location.hash);if(!m)return;

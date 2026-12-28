@@ -219,6 +219,15 @@ def note_ai_signin_reminder(db, name, **found):
         db.execute("UPDATE milestones SET detail=json_set(detail,'$.'||?,?) WHERE name=?", (key, value, name))
 
 
+def note_source_stop(db, name, at, detail):
+    """A source that stopped until the owner signs in again, and when they were told (machine/app/source_stopped.py): times only."""
+    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps(detail, sort_keys=True)))
+
+
+def forget_source_stop(db, name):
+    db.execute('DELETE FROM milestones WHERE name=?', (name,))
+
+
 def first_magic_done(db):
     """The first look has done its job, so the rest of onboarding (profile, voices, roles, organizations, drafts
     beyond the first) may start: the first card was shown, or a review finished a while ago (one that found no card,
