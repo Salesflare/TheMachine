@@ -233,7 +233,7 @@ Une tâche « En attente de » contient un lien vers votre dernier message à la
 Si vous fermez la fenêtre avant de créer la tâche, le texte et vos choix seront là la prochaine fois. Les fichiers, eux, ne seront pas conservés. **Supprimer** dans le message permet de l’effacer.
 
 - **Échéance** : saisissez un jour ou une heure, par exemple « demain », « ven. prochain », « 3 nov. », « 14 h » ou « dans 2 heures ». Vous pouvez aussi écrire dans votre langue. L’icône de calendrier propose des choix rapides et **Choisir une date**.
-- **Répéter** : la tâche revient à intervalles réguliers. Voir [Tâches récurrentes](recurring.md).
+- **Se répète** : la tâche revient à intervalles réguliers. Voir [Tâches récurrentes](recurring.md).
 - **Personne** : associez les personnes ou entreprises concernées, jusqu’à 5.
 - Icône de message : joignez le message concerné, qu’il s’agisse d’un e-mail, de Slack, Teams, WhatsApp, Telegram ou de tout autre message accessible à The Machine. Recherchez par texte ou par expéditeur. Chaque résultat indique sa source, son auteur et sa date.
 - **Fichiers** : touchez le trombone, collez une capture d’écran ou déposez des fichiers dans le formulaire. Sur un téléphone, touchez l’appareil photo à côté pour prendre une photo. Vous pouvez ajouter jusqu’à 5 fichiers, comme dans le chat (voir [Ajouter des fichiers](card-chat.md#add-files)). Touchez × pour retirer un fichier.

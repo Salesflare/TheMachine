@@ -10,13 +10,13 @@ translated: a6797f44ab5747cc
 ---
 ## Créer une tâche
 
-Dans **Nouvelle tâche**, choisissez **Répéter** et une fréquence : **Quotidienne**, **En semaine**, chaque semaine, chaque mois à une date ou un jour de la semaine, comme le premier lundi, ou chaque année. **Personnalisé…** vous permet de décrire la fréquence avec vos propres mots, dans votre langue, par exemple toutes les 2 semaines ou chaque dernier vendredi.
+Dans **Nouvelle tâche**, choisissez **Se répète** et une fréquence : **Quotidienne**, **En semaine**, chaque semaine, chaque mois à une date ou un jour de la semaine, comme le premier lundi, ou chaque année. **Personnalisé…** vous permet de décrire la fréquence avec vos propres mots, dans votre langue, par exemple toutes les 2 semaines ou chaque dernier vendredi.
 
 Vous pouvez aussi simplement écrire « traiter la paie le premier lundi du mois » dans Nouvelle tâche ou dans Talk pour créer une tâche récurrente.
 
 Les jours ouvrés sont aussi pris en compte : « envoyer les factures le deuxième jour ouvré du mois » ou « clôturer les comptes le dernier jour ouvré du mois ». Un jour ouvré va du lundi au vendredi, hors jours fériés de votre pays.
 
-Si la formulation n’est pas claire, comme « chaque 2e jour ouvrable » (le 2 du mois ou un jour sur deux ?), la tâche conserve tous vos mots et ne se répète pas. Choisissez **Répéter** pour la configurer.
+Si la formulation n’est pas claire, comme « chaque 2e jour ouvrable » (le 2 du mois ou un jour sur deux ?), la tâche conserve tous vos mots et ne se répète pas. Choisissez **Se répète** pour la configurer.
 
 Pour une tâche existante, choisissez **Répéter…** dans **…**, ou écrivez « je dois faire ça chaque semaine » dans son chat. Si c’est The Machine qui effectue le travail à chaque fois, la demande crée plutôt une [routine](routines.md).
 

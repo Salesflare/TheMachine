@@ -20,7 +20,7 @@ Apri **Aiuto**, poi **Segnala un bug**. Anche un messaggio di errore include il 
 3. Se puoi, lascia attiva l’opzione **Includi un report per il supporto**. Il report include versioni, controlli ed errori recenti, ma non messaggi, chiavi o indirizzi. Inoltre, permette al nostro team di leggere i log e le impostazioni della tua Machine per 24 ore. Scopri di più in [Accesso al supporto](get-support.md#support-access). Se deselezioni l’opzione, ci arriveranno solo il testo che hai scritto e lo screenshot.
 4. Tocca **Invia**. Il modulo si chiude subito e il report per il supporto viene inviato automaticamente.
 
-Poi ce ne occupiamo noi. Una Machine self-hosted può inviare un report quando è collegata al Network. Altrimenti, il modulo te lo segnala e **Scrivi un'email** apre un messaggio per contattarci con il testo che hai scritto.
+Poi ce ne occupiamo noi. Una Machine self-hosted può inviare un report quando è collegata al Network. Altrimenti, il modulo te lo segnala e **Scrivi un’email** apre un messaggio per contattarci con il testo che hai scritto.
 
 Puoi anche dire alla tua Machine in chat che c’è un problema. Aprirà **Segnala un bug** per te, con le tue parole e un breve riepilogo già inseriti. Non viene inviato nulla finché non tocchi **Invia**.
 
