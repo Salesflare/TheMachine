@@ -198,4 +198,6 @@ no open parcel marked as arrived, none gone from sight.
   the code as it is now meets the bar only on sets it was changed for.
 - The first set's three: a delivery without a number was given to a parcel sent days later; one mail that names two parcels was read as one; a span of days
   was not read as a day. The reader's question changed for the last two; the sets above it stayed at 40/40 and 71/71 papers.
+- The changed question has a price in `cases-came.json`, read again with it: still 12/12 came and 10/10 open, but 3 of the 6 that never are a parcel now
+  stand under On its way (the meal, a service visit, groceries for the next day), where it was 1. Not fixed.
 - The four open ones under Probably arrived in the second set can't be told from their mails, says the one who wrote them.
