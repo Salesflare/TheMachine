@@ -197,6 +197,35 @@ print(json.dumps({**out, "lead": week["lead"], "needs": len(week["needs"]), "nex
                                'plans': ['Add to your calendar: Dinner with Elise'], 'needs': 3, 'next': 3})
 
 
+class RoutinesTest(unittest.TestCase):
+    def test_weekly_routines_ran_on_their_day_whatever_day_it_is_loaded(self):
+        code = ('''import sys, json, datetime as dt; sys.path.insert(0, "sandbox"); import load
+from machine.routines import core
+import assistant
+out = []
+for day in range(7):
+    base = dt.datetime(2026, 12, 28, 10, 0, tzinfo=dt.timezone.utc) + dt.timedelta(days=day)
+    store = assistant.Store(sys.argv[1] + f"/{day}.sqlite")
+    load.load_routines(store, base)
+    with store.connect() as db:
+        for r in core.view(db):
+            days = [x["period"] for x in r["runs"] if x["period"][:2] == "20"]
+            out.append([day, r["name"], r["rule"], days, core.old_job_due(db, core.get(db, r["id"]), base)])
+print(json.dumps(out))''')
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run([sys.executable, '-c', code, folder], cwd=ROOT, capture_output=True, text=True, timeout=120, env={**os.environ, 'HOME': folder})
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        rows = json.loads(done.stdout)
+        ran = [(day, name, [dt.date.fromisoformat(d) for d in days]) for day, name, _, days, _ in rows if days]
+        for name, n in (('Weekly Intercom', 3), ('Open deals', 2)):
+            mine = [days for _, who, days in ran if who == name]
+            self.assertEqual([len(days) for days in mine], [n] * 7)
+            self.assertEqual({d.weekday() for days in mine for d in days}, {0}, name)
+            self.assertEqual({(a - b).days for days in mine for a, b in zip(days, days[1:])}, {7}, name)
+        self.assertLess(max(d.weekday() for _, who, days in ran for d in days if who.startswith('List the emails')), 5)
+        self.assertEqual({row[4] for row in rows if row[1] == 'Weekly Intercom'}, {True})  # Turn off the old job? still shows
+
+
 class MeetingsTest(unittest.TestCase):
     def test_a_family_request_is_about_a_day_still_to_come(self):
         import run  # sandbox/run.py

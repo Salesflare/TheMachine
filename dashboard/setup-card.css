@@ -11,9 +11,9 @@
 .setup-head{display:flex;align-items:center;gap:10px;min-height:32px}
 .setup-head strong{flex:1;min-width:0;color:var(--text);font-size:var(--fs-md);font-weight:var(--fw-strong)}
 .setup-count{flex:none;color:var(--muted);font-size:var(--head-meta);font-variant-numeric:tabular-nums}
-.setup-card .setup-x{display:grid;place-items:center;flex:none;width:28px;height:28px;min-height:0;margin:0 -10px 0 -2px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--faint);cursor:pointer;position:relative}
-.setup-card .setup-x::after{content:'';position:absolute;inset:-6px}
-.setup-card .setup-x:hover{background:var(--c-hover);color:var(--text)}
+:is(.setup-card,.trip-line) .setup-x{display:grid;place-items:center;flex:none;width:28px;height:28px;min-height:0;margin:0 -10px 0 -2px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--faint);cursor:pointer;position:relative}
+:is(.setup-card,.trip-line) .setup-x::after{content:'';position:absolute;inset:-6px}
+:is(.setup-card,.trip-line) .setup-x:hover{background:var(--c-hover);color:var(--text)}
 .setup-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 /* The card's own × (its head's, the first step's) on a phone: its press area stays inside the card, 44px */
 @media(max-width:560px){.setup-card .setup-x.setup-main::after{inset:-8px -6px -8px -10px}}
@@ -32,6 +32,8 @@
 /* After the first day: the whole to-do is one quiet line above Ready ("2 steps left · Continue"), which opens the card */
 .setup-card.quiet{margin:0 0 var(--sp-3);padding:0;border:0;background:none;box-shadow:none}
 .setup-card.quiet .setup-row{margin:0 17px 0 0;padding-inline:0}
+/* its icon in the head's glyph size, so its words start on the head's text column, as the trip line's under it */
+.setup-card.quiet .setup-row .setup-ic{width:var(--head-glyph);height:var(--head-glyph);margin-right:calc(var(--head-text) - var(--head-glyph) - 10px)}
 .setup-card .setup-line{display:inline-flex;align-items:center;gap:8px;min-height:32px;margin:0 -6px;padding:0 6px;border:0;border-radius:8px;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--head-meta);cursor:pointer}
 .setup-card .setup-line:hover{background:var(--c-hover);color:var(--text)}
 .setup-line .setup-ic{width:var(--head-glyph);height:var(--head-glyph);margin-right:calc(var(--head-text) - var(--head-glyph) - 8px)}
