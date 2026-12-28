@@ -79,9 +79,11 @@ class RoundTrip(unittest.TestCase):
         env.pop('CLAUDE_CONFIG_DIR', None)
         env.pop('CODEX_HOME', None)
         env.pop('OPENCLAW_WORKSPACE', None)
-        subprocess.run([sys.executable, str(ROOT / 'sandbox/load.py'), '--dir', str(cls.data), '--state', 'all',
+        loaded = subprocess.run([sys.executable, str(ROOT / 'sandbox/load.py'), '--dir', str(cls.data), '--state', 'all',
                         '--workspace', str(cls.old_home / '.openclaw/workspace')],
-                       check=True, env=env, cwd=str(ROOT), capture_output=True, timeout=900)
+                       env=env, cwd=str(ROOT), capture_output=True, text=True, timeout=900)
+        if loaded.returncode:
+            raise RuntimeError(loaded.stderr[-3000:])
         cls.config = cls.data / 'config.json'
         cls.seed_extra()
         cls.before = {name: tables_of(path) for name, path in inventory.databases(cls.config)}
