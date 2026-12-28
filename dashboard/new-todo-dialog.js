@@ -153,9 +153,10 @@ function ncAddFiles(list){const problems=[],draft=nc.draft;$('#nc-error').textCo
 const ncRepeatBase=()=>ncISO(nc.due||new Date());
 const ncRepeatChip=()=>nc.repeat?html`<button type="button" class="set" data-nc="repeat">${repeatText(nc.repeat,ncRepeatBase())}<span class="x" data-nc-drop="repeat:0" aria-label="${t('Doesn’t repeat')}">×</span></button>`:html`<button type="button" data-nc="repeat" aria-expanded="${nc.pick==='repeat'}">${t('Repeats')}</button>`;
 function ncRepeatPick(box){setHTML(box,rpListHTML(ncRepeatBase(),nc.repeat));
- const set=rule=>{nc.repeat=rule;ncPick(null);$('#nc-text').focus()};
+ const set=(rule,day)=>{if(day&&repeatText(rule,day)!==repeatText(rule,ncRepeatBase()))nc.due=new Date(day+'T00:00');nc.repeat=rule;ncPick(null);$('#nc-text').focus()};
  box.querySelector('[data-rp]')?.focus();
- box.querySelector('.rp-list').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(b.dataset.rp==='custom'){repeatCustom(box,rule=>set(rule));return}set(repeatOptions(ncRepeatBase())[+b.dataset.rp][0])});
+ box.querySelector('.rp-list').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(b.dataset.rp==='custom'){repeatCustom(box,set,ncRepeatBase());return}set(repeatOptions(ncRepeatBase())[+b.dataset.rp][0])});
  box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ncPick(null);$('#nc-text').focus()}})}
 // A due date moved after "Monthly on the first Monday": the same kind of day from the new date
-function ncRepeatFollow(){if(nc.repeat?.nth!=null&&nc.due)nc.repeat={...nc.repeat,nth:rpNth(nc.due)}}
+// (the last one stays the last one, also in a month where it is the fourth)
+function ncRepeatFollow(){const n=nc.repeat?.nth,d=nc.due;if(n!=null&&d&&!(n<0&&d.getDate()+7>new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))nc.repeat={...nc.repeat,nth:rpNth(d)}}

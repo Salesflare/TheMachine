@@ -190,6 +190,10 @@ try{
  assert.equal(await add.getAttribute('placeholder'),'What you know about Ann');
  await add.press('Escape');await add.waitFor({state:'detached'});
  await page.locator('[data-known-add]').click();await add.waitFor();
+ // Edit on a fact while Add is open and empty: that form opens instead
+ await page.locator('.graph-known li').first().locator('summary').click();await page.locator('.graph-known li [data-known-edit]').first().click();
+ await page.locator('.graph-known .known-form textarea').waitFor({timeout:5000});await page.locator('.graph-known .known-form textarea').press('Escape');
+ await page.locator('[data-known-add]').click();await add.waitFor();
  await add.fill('Ann runs the school board.');await page.locator('.graph-known-head+.known-form .primary').click();
  await page.locator('.graph-known li',{hasText:'school board'}).waitFor();
  assert.deepEqual(calls.at(-1),{action:'graph_fact_add',args:{node_id:'wa:3247000001',text:'Ann runs the school board.'}});

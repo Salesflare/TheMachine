@@ -107,6 +107,12 @@ try{
   await page.locator('#chat-tray [data-att-remove]').nth(3).click();
   assert.equal(await page.locator('#chat-tray .chat-att').count(),3);
   await recorded('chat_file_remove');
+  // Another to-do's chat has none of them; back in this one they still wait, ready to send
+  await page.evaluate(()=>chatGo('c2c2c2c2c2c2c2c2'));await page.locator('h2.chat-title',{hasText:'Renew the passport'}).waitFor();
+  assert.equal(await page.locator('#chat-tray .chat-att').count(),0);
+  await page.evaluate(id=>chatGo(id),ID);await page.locator('h2.chat-title',{hasText:'Reply to the venue'}).waitFor();
+  assert.equal(await page.locator('#chat-tray .chat-att').count(),3,'files on an unsent message stay with their to-do');
+  assert.ok(await page.locator('[data-chat-send]').isEnabled());
   // Send: the files go with the message and show in the thread with it
   await page.locator('#chat-input').fill('Use the date on this photo');
   await page.locator('[data-chat-send]').click();

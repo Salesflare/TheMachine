@@ -35,11 +35,12 @@ const repeatChip=s=>{const r=s.repeats;if(!r||closed(s))return '';const text=(du
  return html`<button type="button" class="chip scope repeat${r.missed?html` missed`:''}" data-repeat="${s.id}" title="${t('Change how it repeats')}">${raw(REPEAT_ICON)}<span>${text}</span></button>`};
 async function repeatPost(action,args){return sharePost(action,args)}
 // Custom…: a rhythm in words ("every 2 weeks", "every last Friday"), read by the Machine; Enter or the line sets it
-function repeatCustom(box,set){const wrap=box.querySelector('.rp-custom'),input=wrap.querySelector('input'),read=wrap.querySelector('.nc-read');let timer,got=null;
+// The day the words name ("every Friday") goes along; without one, it counts from the to-do's own date (base)
+function repeatCustom(box,set,base){const wrap=box.querySelector('.rp-custom'),input=wrap.querySelector('input'),read=wrap.querySelector('.nc-read');let timer,got=null;
  wrap.hidden=false;input.focus();
  const look=async()=>{const q=input.value.trim();got=null;if(q.length<3){read.textContent='';return}
   try{const r=await repeatPost('repeat_read',{text:q});if(input.value.trim()!==q)return;
-   if(r.rule){got=r;const b=document.createElement('button'),k=document.createElement('small');b.type='button';b.className='link';b.dataset.rpSet='';b.textContent=repeatText(r.rule,r.anchor);k.textContent=t('Enter sets it');read.replaceChildren(b,' ',k)}
+   if(r.rule){got={rule:r.rule,anchor:r.named?r.anchor:''};const b=document.createElement('button'),k=document.createElement('small');b.type='button';b.className='link';b.dataset.rpSet='';b.textContent=repeatText(r.rule,got.anchor||base);k.textContent=t('Enter sets it');read.replaceChildren(b,' ',k)}
    else read.textContent=t('I can’t read that yet. Try every 2 weeks or every last Friday.')}catch(e){errCaught(e)}};
  input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(look,250)});
  input.addEventListener('keydown',async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();clearTimeout(timer);if(!got)await look();if(got)set(got.rule,got.anchor)});
