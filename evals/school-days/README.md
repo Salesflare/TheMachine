@@ -53,3 +53,30 @@ The bar, set before: 95% right of what is shown, 80% found, no day from the look
 - What a day needs was said or left out as expected on 68 of 84. Most of the others are "pick up earlier" for an early closing, which the to-do for a work day covers.
 - Close to the bar on few days: 95.5% could as well be 90% on other mails. Not measured: real mail, mail from people that isn't a forward or a school's, and what the
   family lines of a real Graph do to it.
+
+## A day keeps its own reason and hours (2026-12-28)
+
+The four wrong days above were all a closing next to other days off. One rule took the place of "closed days in a row are one entry": each day keeps its own
+reason and hours, and days are one entry only when the mail gives them as one period or for one reason. `neighbors` is 20 new cases of just this (joining is
+right in 7), by the same second writer, frozen before the run. Every mail read, the first pass left out:
+
+| Terra, low effort | Right, of those shown | Found |
+|---|---|---|
+| `neighbors`, new | 42 of 43 (97.7%) | 42 of 43 |
+| `school-c` days, seen before | 88 of 89 (98.9%) | 88 of 89 |
+| `school-b`, written for the old rule | 69 of 73 (94.5%) | 69 of 71 |
+
+- `school-b`'s four are two periods it wants as one entry, a public holiday and the bridge day after it. Two entries are what the new rule asks: the days themselves are right.
+- `neighbors`: the one wrong is a closing until the Monday it reopens, ended on the Sunday instead of the Friday.
+- The three lookalikes the first pass names were not read again with this rule: the budget was used up.
+
+## How many mails from people beside a batch (2026-12-28)
+
+| In the first pass's call (7 calls) | 3 or 4 | 20 (98 ordinary ones among them, `ordinary`) |
+|---|---|---|
+| Set aside otherwise than without them (the same prompt twice: 9) | 8 | **22** |
+| Set aside in all (without: 41 and 44) | 43 | **59** |
+| Bookings named, of 75 | 74 | 72 |
+| School's mails named, of 95 | 91 | 86 |
+
+So the app adds 4 (`school_days.RIDERS`). At 20, 12 of the 15 mails in which a person tells of a school day were named, and none of the 98 ordinary ones.

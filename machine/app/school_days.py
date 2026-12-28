@@ -39,7 +39,7 @@ MAILS_DAY = 5
 READ_SECONDS, TODO_SECONDS = 600, 900
 TURN_SECONDS = 180
 TEXT_MAX = 8000  # of one mail
-RIDERS = 20  # mails from people asked about in one first pass
+RIDERS = 4  # mails from people asked about in one first pass, as measured: with 20 the sorting got worse (evals/school-days)
 RIDER_DAYS = 3
 WORK_ENDS = '18:00'  # the work hours setting often runs into the evening: a closing after this is no clash
 TODO_DAYS = 14  # a to-do comes this long before the day, or before the last day to do what it needs
@@ -64,7 +64,8 @@ def reader(app):
 
 
 def riders(app, own=()):
-    """Mail from people not asked about yet, newest first, to be named along with the next first pass: the owner's own mailboxes only."""
+    """Mail from people not asked about yet, to be named along with the next first pass: a personal mailbox's first, then the newest. The
+    owner's own mailboxes only."""
     shared = {a['id'] for a in app.config.get('accounts', []) if a.get('shared')}
     since = (clock() - dt.timedelta(days=RIDER_DAYS)).astimezone(dt.timezone.utc).isoformat()
     with app.store.connect() as db:
@@ -72,7 +73,8 @@ def riders(app, own=()):
                                       "WHERE f.at>=? AND f.verdict='review' AND f.by='rules' AND e.kind='gmail.message' AND e.deleted=0 AND e.history=0 "
                                       'AND NOT EXISTS (SELECT 1 FROM school_mail m WHERE m.event_id=e.id) ORDER BY f.at DESC,e.id DESC LIMIT 200', (since,))
                 if r['account_id'] not in shared and not own_message(r, app.store.owner_user_ids, own)]
-    return [dict(r) for r in rows[:RIDERS]]
+    work = {a['id'] for a in app.config.get('accounts', []) if graph.account_side(a) == 'work'}
+    return [dict(r) for r in sorted(rows, key=lambda r: r['account_id'] in work)[:RIDERS]]
 
 
 def named(app, rows, along, ids):

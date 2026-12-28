@@ -85,6 +85,13 @@ class SchoolDays(unittest.TestCase):
         self.assertEqual([m['id'] for m in self.app.school_waiting()], [school])
         self.assertEqual(app_days.riders(self.app, ['sam@rivers.example']), [])  # asked about once
 
+    def test_four_mails_from_people_a_call_a_personal_mailbox_first(self):
+        ids = [self.mail(f'Hi {n}', 'See you.', 'Kim <kim@mail.example>', account='home' if n < 2 else 'work') for n in range(6)]
+        with self.store.connect() as db:
+            first_pass.ensure(db)
+            first_pass.record(db, [(i, 1) for i in ids], 'review', 'rules', timeutil.now())
+        self.assertEqual([r['id'] for r in app_days.riders(self.app)], [ids[1], ids[0], ids[5], ids[4]])
+
     def test_off_nothing_is_asked_kept_or_shown(self):
         self.read(self.mail('No school', 'No school on January 15.'), CLOSED)
         self.app.config['school_days'] = False

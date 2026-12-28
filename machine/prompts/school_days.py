@@ -14,9 +14,9 @@ Rules:
 - Leave out another school's days, offers to buy or sign up for (a holiday camp, a course, an open day), deadlines, things to pay or hand in on their own, opening hours, days still to be decided, last year's days, and what was already past when the mail was sent.
 - When a day moved, give only the new one. Leave out what was called off. The same day in several mails is one entry, from the newest mail.
 - Count "tomorrow" and "next Friday" from the day that mail was sent; in a forwarded mail, from the day the mail inside was sent. A date without a year is the next one after it.
-- end is the last day it covers. For a closing "until" the day school starts again, that is the day before.
+- end is the last day the mail names for it, never the weekend after it. For a closing "until" the day school starts again, that is the day before.
 - Something that comes back every week, like swimming lessons: only its first day still ahead.
-- Closed days in a row are one entry, from the first to the last. An early closing only when the mail gives its time.
+- A day keeps its own reason and hours. Closed days are one entry only when the mail itself gives them as one period or for one reason; otherwise each is its own, also side by side: an early closing before a holiday, a training day after it. A public holiday only when the mail says there is no school or care for it. An early closing only when the mail gives its time.
 - time is when it starts, when they must be there if the mail gives that instead, or when the school closes that day; null when the mail gives none.
 - who: the class, group or child it is for, as the mail names it, or the child's name when what is known above says it is theirs; null when it is for everyone. Never guess a child.
 - needs: what the owner must do for that day, one short sentence each in {language} that starts with a verb (pick them up earlier, bring, sign, pay, sign up), with by: the last day for it, or null. Only what the mail asks. Usually [].
