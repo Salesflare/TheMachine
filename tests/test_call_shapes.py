@@ -15,6 +15,7 @@ import test_doc_writes
 from machine.runs import preparation_state
 from machine import kinds
 from machine.app import graph_actions, preparation
+from machine.sources import connectors
 
 ROOT = Path(__file__).parent.parent
 SOURCES = ('PREPARATION.md', 'machine/app/preparation.py', 'machine/sources/connectors.py', 'machine/new_post.py', 'machine/sending/github_route.py',
@@ -206,6 +207,16 @@ class CallShapes(unittest.TestCase):
     def test_the_rules_say_when_a_run_without_a_result_goes_on(self):
         said = re.search(r'continues once by itself after (\d+) minutes? \((\d+) minutes', (ROOT / 'AGENTS.md').read_text())
         self.assertEqual(tuple(int(x) * 60 for x in said.groups()), preparation_state.AUTO_RETRY_BACKOFF)
+
+    def test_a_note_in_obsidian_can_be_edited_where_the_job_says_so(self):
+        # The source's note said The Machine never writes to the vault, beside a job that offers an edit of the same note
+        place = {'notes': {'provider': 'obsidian', 'boundary': 'personal', 'email': '', 'name': 'Notes'}}
+        with mock.patch.object(connectors.DOC_PLACES, 'get', lambda key, make: place):
+            job = connectors.doc_write_prompt({'accounts': [{'id': 'notes', 'service': 'obsidian'}]})
+        self.assertIn('Obsidian: a note of this task', job)
+        note = (ROOT / 'source-notes/obsidian.md').read_text()
+        self.assertNotRegex(note, 'never writes|never offer to edit')
+        self.assertIn('`doc_write`', note)
 
 
 if __name__ == '__main__':
