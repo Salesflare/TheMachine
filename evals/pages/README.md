@@ -218,3 +218,17 @@ New in that code: a week or month that is counted only in part says from or unti
 - Speed: Sol writes some 40 tokens a second and a page takes 1,500 to 4,000 of them. The aim, a whole page within 30 s for 9 of 10 and a first part within 5 s, is out of reach this way: 4 of 20, and 2 of 20.
 
 What held in all rounds: the counting, adding up and periods by the database, the values by reference, the safety of the queries. What never got to 85% on unseen requests: which rows belong on the page, what a message means for whom, and what is said to be missing.
+
+## The comparison with today's Pages (rules written before the set was opened)
+
+`requests-blind-7.json`: 60 requests nobody who worked on this has read, over a world of their own (`world-7/world.py`). Both sides make each page once, two at a time.
+
+- New: `machine/knowledge/page_query.py` as in 44f881512, GPT-6.2 Sol at medium, without the second look (`run_queries.py --unjudged`).
+- Today's: the app at bbbb8bea5 with its own engine and search by meaning, as it runs on a ChatGPT plan with GPT-6.2 Sol: GPT-6 Luna shapes and fills a page, the main model reads for the blocks that
+  still wait (`today.py`).
+- The judge (`judge_mixed.py`) gets all pages in one shuffled heap and isn't told that there are sides. Three votes a page, the majority counts, for a wrong number too. Harmless wording is no fault, also not
+  for the check in code of column heads; something asked for that is left out without a word is. Every page the votes disagree on, and every failure, is read by hand; both counts are given.
+- A page is made again only when the way to the model was down. Any other failure is a bad page.
+- On, for the owner only, with at least 12 more good pages than today's, no more wrong numbers, a median of at most 15 s to the first part and at most 75 s to done. No change to the code after opening.
+
+On the 20 known requests of `requests-dev-8.json` with these rules: today's 5 good, the new way 18 (its pages of before; the first judge, one vote and stricter on wording, gave the same pages 17, then 13).

@@ -134,6 +134,7 @@ def main():
     p.add_argument('--effort', default='low')
     p.add_argument('--say', action='store_true')
     p.add_argument('--twice', action='store_true', help='with the second look (look_again)')
+    p.add_argument('--unjudged', action='store_true', help='pages only: judge_mixed.py judges them')
     p.add_argument('--by-rule', action='store_true', help='judge “not found” by BY_RULE')
     args = p.parse_args()
     out = Path(args.out).resolve()
@@ -171,7 +172,8 @@ def main():
             got['seen'] = seen
             page = shown(page)
             got.update(seconds=round(time.monotonic() - start, 1), made=made, page=page, text=run.words(page, None, case['lang']), shape=run.shape(page), **used)
-            got['judged'] = run.judge(given, case, truth, got['text'])
+            got['first'] = seen[0][0] if seen else got['seconds']
+            got['judged'] = dict(why='not judged here') if args.unjudged else run.judge(given, case, truth, got['text'])
         except Exception as error:  # noqa: BLE001 - a page that fails isn't good
             if isinstance(error, AssertionError):
                 raise
