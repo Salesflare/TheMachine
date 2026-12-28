@@ -1,64 +1,74 @@
 ---
 title: Pagina’s
 area: graph
-summary: Privépagina’s die je zelf vormgeeft, met je borden, to-do’s en agenda, cijfers van je gekoppelde services, tabellen uit je berichten en je eigen tekst.
+summary: Privépagina’s die je zelf vormgeeft, met mensen die je kent, je borden en to-do’s, cijfers uit gekoppelde services, tabellen uit je berichten en je eigen tekst.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: c1d0540d73075552
+translated: 96831a6622b42ea3
 ---
-**Pagina’s** is een experiment. Als je dit inschakelt voor je Machine, verschijnt het in de zijbalk. Pagina’s zijn privé.
+**Pagina’s** is een experiment. Als je dit voor je Machine inschakelt, zie je het in de zijbalk. Pagina’s zijn privé.
 
 ## Een pagina maken
 
-Kies **Nieuwe pagina**. Beschrijf in het veld onderaan wat de pagina moet laten zien, in welke taal je maar wilt. Bijvoorbeeld: "onze zichtbaarheid in AI vergeleken met twee concurrenten" of "een tabel met offertes voor de tuin". Je kunt ook meteen beginnen met schrijven. Je kunt in de chat van een to-do ook om een pagina vragen.
+Kies **Nieuwe pagina**. Typ in het veld onderaan wat de pagina moet laten zien, in welke taal dan ook. Bijvoorbeeld: ‘onze zichtbaarheid in AI vergeleken met twee concurrenten’ of ‘een tabel met de offertes voor de tuin’. Of begin gewoon met schrijven. Je kunt ook in de chat van een to-do om een pagina vragen.
 
-Je Machine maakt op basis daarvan de best mogelijke pagina. Daarna kun je die aanpassen. "Onze twee grootste concurrenten" wordt opgezocht in de cijfers. Als je Machine iets terugvraagt, antwoord je in hetzelfde veld.
+Je Machine maakt daar de best mogelijke pagina van. Daarna kun je die aanpassen. ‘Onze twee grootste concurrenten’ wordt opgezocht in de cijfers. Als je Machine een vraag terugstelt, beantwoord die dan in hetzelfde veld.
 
-Een pagina kijkt eerst naar wat je Machine zelf bijhoudt: je borden, projecten, mensen, to-do’s, doelen, routines en agenda. Zeg bijvoorbeeld "wie doorloopt de testerpipeline" en de pagina vindt het juiste bord, ook als de naam anders is geformuleerd. De pagina laat vervolgens zien:
+Een pagina kijkt eerst naar wat je Machine zelf bijhoudt: je borden, projecten, mensen, organisaties, verjaardagen, beloftes, gedeelde documenten, to-do’s, doelen, routines en agenda. Alleen wat je Machine zelf niet bijhoudt, wordt opgezocht in je berichten.
 
-- hoeveel projecten er in elke fase zitten en hoelang ze daar gemiddeld al zijn
-- wie naar een andere fase is gegaan, van welke fase naar welke en wanneer
-- wie in de hele periode niet verder is gekomen
-- wie de laatste fase heeft bereikt en hoeveel dagen dat heeft geduurd
+Vraag naar mensen of organisaties en je Machine telt iedereen die je kent of maakt er een lijst van: ‘mijn LinkedIn-contacten op functie’, ‘bedrijven per sector’ of ‘met wie heb ik al drie maanden niet gesproken’. Je Machine kan zoeken op functie, organisatie, land, sector, tag, app, laatste contact of het jaar waarin je verbinding maakte.
 
-Heb je meerdere borden, kies dan een ander bord naast de periode. De hele pagina gaat dan over dat bord. Een naam die de pagina zelf heeft gekozen, verandert mee. Een naam die je zelf hebt gegeven, blijft hetzelfde. Als je op de naam van een project klikt, wordt het project geopend.
+Tik op een getal om te zien wie erbij hoort. Mensen over wie je Machine niets weet, worden ook meegeteld, zodat de totalen kloppen. Een lijst toont de eerste 30 en vermeldt hoeveel resultaten er zijn, met **Alles tonen**.
 
-Wat de pagina al weet, verschijnt meteen. Het opzoeken in je berichten, notities en meetings duurt langer, soms een paar minuten. De pagina en de onderdelen krijgen meteen een naam. Elk onderdeel wordt ingevuld zodra het klaar is. Boven het veld zie je waar de pagina mee bezig is, met **Stoppen**.
+Zeg bijvoorbeeld ‘wie stroomt er door de testpipeline’ en je Machine zoekt het bijbehorende bord, ook als de naam ervan iets anders zegt. De pagina toont dan:
 
-Je kunt de pagina verlaten, de app sluiten of ondertussen verder aanpassen. Typ iets anders in het veld en de pagina neemt dat mee. In de lijst staat **Wordt gemaakt** bij de pagina. Je krijgt een melding wanneer die klaar is, als je de pagina niet bekijkt. Er wordt steeds één pagina tegelijk gemaakt.
+- hoeveel projecten er in elke fase zitten en hoe lang ze daar gemiddeld al zijn
+- wie er is verplaatst, van welke fase naar welke en wanneer
+- wie de hele periode niet is verplaatst
+- wie de laatste fase heeft bereikt en hoeveel dagen dat duurde
 
-Als iets niet te vinden is, vertelt de pagina wat er ontbreekt. Als er mogelijk meer resultaten zijn dan de pagina heeft gevonden, meldt die dat ook. Onder elke tabel staat hoeveel berichten ervoor zijn gelezen en uit welke periode. Stopt de pagina terwijl er nog onderdelen moeten worden ingevuld, dan blijven de gevonden resultaten staan. Met **Doorgaan** gaat de pagina verder met de rest. Als je de limiet van je AI-abonnement bereikt, wacht de pagina en gaat die daarna vanzelf verder. Aanpassingen waarvoor niets hoeft te worden opgezocht, blijven gewoon mogelijk.
+Heb je meer borden, kies dan een ander bord naast de periode. De hele pagina gaat dan over dat bord. Een naam die de pagina zelf heeft gekozen, verandert mee. Een naam die je zelf hebt gegeven, blijft staan. Tik op de naam van een project om het te openen.
 
-Met het veld pas je alleen de pagina aan. Voor advies of een taak, zoals "mail dit elke maandag", biedt de pagina **Openen in chat**. Daarmee maak je een nieuwe to-do met je zin alvast ingevuld. Die wordt pas uitgevoerd als je de to-do toevoegt.
+Wat je Machine al weet, staat meteen op de pagina. Opzoeken in je berichten, notities en meetings duurt langer, soms een paar minuten. De pagina toont meteen de naam en de onderdelen. Elk onderdeel wordt ingevuld zodra het klaar is. Boven het veld zie je waar je Machine mee bezig is, met **Stoppen**.
+
+Je kunt de pagina verlaten, de app sluiten of ondertussen verder werken. Typ iets anders in het veld en je Machine neemt dat mee. In de lijst staat **Wordt gemaakt** bij de pagina. Je krijgt een melding zodra die klaar is, als je de pagina op dat moment niet bekijkt. Er wordt één pagina tegelijk gemaakt.
+
+Voordat een pagina meldt dat iets niet te vinden is, controleert je Machine nogmaals wat hij zelf bijhoudt. Als er mogelijk meer is dan hij heeft gevonden, vermeldt de pagina dat.
+
+Onder elke tabel staat hoeveel berichten je Machine ervoor heeft gelezen en over welke periode. Als het maken stopt terwijl er nog onderdelen moeten worden ingevuld, blijven de gevonden gegevens staan. Kies **Doorgaan** om de rest te laten maken. Als je de limiet van je AI-abonnement bereikt, wacht de pagina en gaat hij daarna vanzelf verder. Wijzigingen waarvoor niets hoeft te worden opgezocht, werken wel.
+
+Met het veld verander je alleen de pagina. Vraag je om advies of om iets te doen, zoals ‘mail dit elke maandag’, dan biedt je Machine **Openen in chat** aan. Daarmee maak je een nieuwe to-do waarin je zin al is ingevuld. Die wordt pas ergens voor gebruikt als je hem toevoegt.
 
 ## De pagina aanpassen
 
-Beschrijf in hetzelfde veld wat je wilt aanpassen: "afgelopen 90 dagen", "zet de tabel bovenaan" of "verwijder de bronnen". Je kunt de pagina ook zelf aanpassen:
+Typ in hetzelfde veld wat je wilt veranderen: ‘laatste 90 dagen’, ‘zet de tabel bovenaan’ of ‘verwijder de bronnen’. Je kunt de pagina ook handmatig aanpassen:
 
-- **Periode**: kies een periode onder de naam van de pagina. Een grafiek kan een eigen periode hebben in het menu ⋯.
+- **Periode**: kies een periode onder de paginanaam. Een grafiek kan een eigen periode hebben. Kies die via het menu ⋯.
 - **Vergelijken**: voeg maximaal drie concurrenten toe aan een grafiek. Tik op × om er een te verwijderen.
-- **⋯** op een blok: sleep het blok om het te verplaatsen of tik erop om het te verplaatsen, een andere naam te geven of te verwijderen. Je kunt een grafiek ook als tabel weergeven.
-- **Je eigen tekst**: typ onder het laatste blok. Regels die met een streepje beginnen, worden een lijst. Met **Voeg openstaande items toe aan To-do's** in het menu ⋯ van de lijst maak je er to-do’s van.
-- **Tabellen**: tik op een cel in een tabel die uit je berichten is gemaakt om de inhoud aan te passen. Jouw versie blijft staan.
-- **Volgorde**: zeg bijvoorbeeld "sorteer op datum". De nieuwste staan dan bovenaan, of de eerstvolgende als alles nog moet gebeuren. Zeg "oudste eerst" om de volgorde om te draaien.
+- **⋯** op een blok: sleep het blok om het te verplaatsen, of tik erop om het te verplaatsen, een andere naam te geven of te verwijderen. Je kunt een grafiek ook als tabel weergeven.
+- **Eigen tekst**: typ onder het laatste blok. Regels die met een streepje beginnen, worden een lijst. Met **Voeg openstaande items toe aan To-do's** in het menu ⋯ van de lijst maak je er to-do’s van.
+- **Tabellen**: tik op een cel in een tabel die is gemaakt op basis van je berichten om die aan te passen. Jouw versie blijft staan.
+- **Bestelling**: zeg ‘sorteren op datum’. De nieuwste staan bovenaan, of de eerstvolgende als alles nog moet gebeuren. Zeg ‘oudste eerst’ om de volgorde om te draaien.
 
-**Merken in AI-antwoorden** en **Per AI-model** tonen het gemiddelde van de gekozen periode en of dat hoger of lager is dan in de periode daarvoor. Als er te weinig dagen zijn voor een eerlijke vergelijking, staat dat in de cel. Een service die per AI-model alleen het nieuwste cijfer geeft, toont alleen dat cijfer.
+**Merken in AI-antwoorden** en **Per AI-model** tonen het gemiddelde over de gekozen periode en of dat hoger of lager is dan in de periode ervoor. Als er te weinig dagen zijn voor een eerlijke vergelijking, staat dat in de cel. Een service die alleen het nieuwste cijfer per AI-model geeft, toont alleen dat cijfer.
 
-Als er niets verandert, legt het veld uit waarom: de pagina laat dit al zien, een pagina kan dit niet (en wat wel kan), of er is niets gevonden over wat je vroeg.
+Als er niets verandert, vertelt het veld waarom: de pagina toont het al, een pagina kan dat niet (en wat wel kan), of er is niets over gevonden.
 
-Elke aanpassing heeft **Ongedaan maken**. Als je zin op dat moment niet te begrijpen is, verandert er niets en blijft de tekst in het veld staan, zodat je het opnieuw kunt proberen.
+Elke wijziging heeft **Ongedaan maken**. Als je zin op dat moment niet kan worden gelezen, verandert er niets en blijft de zin in het veld staan. Je kunt het dan opnieuw proberen.
 
-## Waar de informatie vandaan komt
+## Waar de gegevens vandaan komen
 
-Wat je Machine zelf bijhoudt, wordt elke keer dat je de pagina opent opnieuw berekend op basis van je eigen gegevens, zonder AI. Verplaatsingen op een bord zijn bekend vanaf de eerste die is opgeslagen. Onder de naam van de pagina staat vanaf wanneer. Is een periode verder terug in de tijd, dan is er niets om mee te vergelijken. De pagina toont daarom alleen wat er is opgeslagen.
+Wat je Machine zelf bijhoudt, wordt elke keer dat je de pagina opent op basis van je eigen gegevens geteld, zonder AI. Alleen functietitels worden één keer met AI gesorteerd, zonder namen. Zo worden ‘Founder’ en ‘Oprichter’ als hetzelfde werk gezien.
 
-Cijfers komen van de services die je hebt gekoppeld, zoals Rankshift, Trakkr, Stripe of Salesforce. Ze worden elke keer dat je de pagina opent opnieuw opgehaald. Tabellen worden gemaakt op basis van je berichten, notities en meetings, die op woorden en betekenis worden doorzocht.
+Verplaatsingen op een bord zijn bekend vanaf de eerste die is bijgehouden. De regel onder de paginanaam geeft aan vanaf wanneer. Een periode die verder teruggaat, kan nergens mee worden vergeleken. Daarom toont de pagina alleen wat er is bijgehouden.
 
-Elke rij komt uit berichten die je Machine opnieuw kan vinden. Cijfers die niet in die berichten staan, worden weggelaten. Als je een pagina opent, wordt een tabel die ouder is dan een dag opnieuw ingelezen als de berichten zijn veranderd. Een pagina maken leest alleen gegevens: er wordt nooit iets verstuurd, aangepast of anders geopend.
+Cijfers komen uit de services die je hebt gekoppeld, zoals Rankshift, Trakkr, Stripe of Salesforce. Ze worden elke keer dat je de pagina opent opgehaald. Als een service sindsdien alleen de laatste cijfers heeft herhaald, stopt een grafiek op de laatste dag waarop het cijfer verschilde. De pagina vermeldt dat ook. Tabellen worden gemaakt op basis van je berichten, notities en meetings, door te zoeken op woorden en betekenis.
 
-Tik op de regel onder de naam van de pagina om de bronnen te bekijken en te zien hoe actueel ze zijn. Je browsergeschiedenis wordt nooit gebruikt.
+Elke rij is gebaseerd op berichten die je Machine opnieuw kan vinden. Een getal dat niet in die berichten staat, wordt weggelaten. Als je een pagina opent, wordt een tabel van meer dan een dag oud opnieuw ingelezen als de berichten zijn veranderd. Een pagina maken betekent alleen gegevens lezen. Je Machine verstuurt niets, verandert niets en opent verder niets.
 
-Terwijl een doel [experimenten](experiments.md) uitvoert, kan een pagina ook de vragen tonen die je service voor AI-zichtbaarheid stelt. De vragen waarin je het minst wordt genoemd, staan bovenaan.
+Tik op de regel onder de paginanaam om de bronnen en de actualiteit ervan te bekijken. Je browsergeschiedenis wordt nooit gebruikt.
 
-Als een pagina een service nodig heeft die je nog niet hebt gekoppeld, staat erbij welke service dat is. Koppel die daar. Zodra de eerste gegevens zijn opgehaald, wordt de pagina vanzelf ingevuld.
+Terwijl een doel [experimenten](experiments.md) doorloopt, kan een pagina ook de vragen tonen die je service voor zichtbaarheid in AI stelt. De vragen waarin je het minst wordt genoemd, staan bovenaan.
+
+Als een pagina een service nodig heeft die je nog niet hebt gekoppeld, staat erbij welke dat is. Koppel de service daar. De pagina wordt vanzelf ingevuld zodra de eerste keer uitlezen klaar is.

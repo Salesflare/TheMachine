@@ -1,57 +1,59 @@
 ---
 title: Telegram
 area: connections
-summary: Receba suas tarefas no Telegram com os mesmos botões do painel e faça perguntas à sua assistente por lá, usando seu próprio bot. Opcional.
+summary: Receba suas tarefas no Telegram, com os mesmos botões do painel, e pergunte qualquer coisa à The Machine por lá, usando seu próprio bot. Opcional.
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: d51225b1e54e4973
+translated: 332d423d11382689
 ---
 ## O que faz
 
-Receba suas tarefas no Telegram, por meio de um bot próprio, durante seu [horário de trabalho](work-hours.md). Cada tarefa vem com os botões do painel: **Fazer**, **Adiar**, **Pedir mudanças**, **Marcar como feita**, **Não precisa** e **Enviar**, para uma mensagem pronta. Para que a The Machine leia suas conversas no Telegram, consulte [Conversas do Telegram](telegram-chats.md).
+Receba suas tarefas no Telegram, pelo seu próprio bot, durante seu [horário de trabalho](work-hours.md). Cada tarefa vem com os botões do painel: **Fazer**, **Adiar**, **Pedir mudanças**, **Marcar como feito**, **Não precisa** e **Enviar** para uma mensagem pronta. Para que a The Machine leia seus chats do Telegram, consulte [Conversas do Telegram](telegram-chats.md).
 
 É opcional: o app para celular envia as mesmas tarefas como notificações.
 
 ## O que pode enviar
 
-Apenas mensagens enviadas a você pelo seu próprio bot. Uma mensagem para outra pessoa ainda precisa da sua aprovação na tarefa.
+Somente mensagens para você, pelo seu próprio bot. Uma mensagem para outra pessoa ainda precisa da sua aprovação na tarefa.
 
 ## Conectar
 
-Numa Machine hospedada:
+Em uma Machine hospedada:
 
 1. No Telegram, envie uma mensagem para @BotFather e mande /newbot. Copie o token que ele enviar.
-2. Na página de configuração, em **Adicionar mais quando quiser**, abra Telegram, cole o token e toque em **Adicionar meu bot**.
+2. Na página de configuração, em **Adicione mais quando quiser**, abra Telegram, cole o token e toque em **Adicionar meu bot**.
 
 Adicione quando quiser.
 
-No seu próprio computador, o instalador pede o token. Outra opção é executar `assistant telegram on` com seu ID de usuário do Telegram.
+No seu próprio computador, o instalador pede o token. Você também pode executar `assistant telegram on` com seu ID de usuário do Telegram.
 
-## Tenha um bot só para suas tarefas
+## Dê às suas tarefas um bot próprio
 
-Depois que o Telegram estiver conectado, sua Machine pode ter um bot só para ela. Assim, os botões sempre funcionam e você também pode responder a **Pedir mudanças** com uma mensagem de voz.
+Depois que o Telegram estiver conectado, a The Machine pode ter um bot que só ela usa. Assim, os botões sempre funcionam, e você também pode responder a **Pedir mudanças** com uma mensagem de voz.
 
 1. No Telegram, envie uma mensagem para @BotFather e mande /newbot. Copie o token que ele enviar.
-2. Em Configurações, toque em **Notificações**. Ao lado de Telegram, toque em **Configurar**, cole o token e toque em **Conectar**.
-3. Toque em **Abrir Telegram** e depois em Start no novo bot. Só você pode fazer isso: o bot não responde a mais ninguém.
+2. Em Configurações, abra **Notificações**. Ao lado de Telegram, toque em **Configurar**, cole o token e toque em **Conectar**.
+3. Toque em **Abrir Telegram** e depois em **Iniciar** no novo bot. Só você pode fazer isso: o bot não responde a mais ninguém.
 
-A partir daí, as novas tarefas, os lembretes e as perguntas chegam por lá. As mensagens mais recentes no bot antigo passam a ter um link para o painel no lugar dos botões. Você não precisa mudar mais nada no @BotFather.
+A partir daí, novas tarefas, lembretes e perguntas chegam por lá. As mensagens mais recentes no bot antigo ganham um link para o painel no lugar dos botões. Você não precisa alterar mais nada no @BotFather.
 
 ## Pergunte qualquer coisa
 
-Nesse bot, escreva ou diga o que quer saber: "O que prometi ao Sam?" A The Machine busca informações nas suas mensagens, reuniões, contatos e tarefas.
+Nesse bot, escreva ou diga o que quer saber: "O que prometi para Sam?". Ele procura nas suas mensagens, reuniões, contatos e tarefas.
 
-- O trabalho vira uma tarefa e começa na hora: "Escreva para Sam que sexta-feira está bom." O resultado chega pelo Telegram. Nada é enviado sem sua aprovação.
-- Fotos e arquivos: envie um com sua pergunta ou encaminhe uma mensagem e diga o que fazer com ela.
+- O que você pedir vira uma tarefa e começa a ser feito na hora: "Escreva para Sam que sexta-feira está ótimo." O resultado chega pelo Telegram. Nada é enviado sem sua aprovação.
+- Fotos e arquivos: envie um junto com sua pergunta ou encaminhe uma mensagem e diga o que fazer com ela.
 - Se sua Machine estiver reiniciando ou o Telegram estiver fora do ar, a resposta chega quando os dois voltarem.
-- Para continuar, é só escrever. A The Machine guarda as mensagens recentes por uma semana. Envie /new para começar de novo.
+- Para continuar, é só escrever. O bot lembra das últimas mensagens por uma semana. Envie /new para começar de novo.
 
-**Desconectar**, no mesmo lugar, volta para o bot antigo e remove o token da sua Machine.
+Veja o que você pode perguntar, com exemplos: [Pergunte à The Machine no Slack e no Telegram](ask-in-chat.md).
+
+**Desconectar**, no mesmo lugar, volta ao bot antigo e remove o token da sua Machine.
 
 ## Remover
 
-- Numa Machine hospedada: toque em **Desconectar Telegram** na página de configuração. O bot e o token são removidos da sua Machine.
+- Em uma Machine hospedada: toque em **Desconectar Telegram** na página de configuração. Seu bot e o token dele serão removidos da sua Machine.
 - No seu próprio computador: `assistant telegram off`. Adicione `--remove-bot` para também esquecer o bot.
 
 ## Excluir o bot no Telegram
