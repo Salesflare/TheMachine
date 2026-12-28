@@ -55,10 +55,11 @@ class RelativeDayWords(unittest.TestCase):
 
     def test_a_date_as_a_computer_writes_it_is_written_out(self):
         for text, want in (('The trial ends 2027-02-01.', 'The trial ends Mon, Feb 1, 2027.'),
-                           ('From 2026-11-02 to 2026-11-06', 'From Mon, Nov 2 to Fri, Nov 6')):
+                           ('From 2026-11-02 to 2026-11-06', 'From Mon, Nov 2 to Fri, Nov 6'),
+                           ('At 2026-11-02T10:00', 'At Mon, Nov 2, 10:00 AM')):
             self.assertEqual(locale_prefs.undated(text, WED), (want, []))
         for text in ('See report-2026-11-02', 'notes/2026-11-02.md', '2026-11-02.pdf', 'https://example.com/2026-11-02', '[log](https://example.com/?d=2026-11-02)',
-                     'Project `2026-11-02`', 'They wrote "by 2026-11-02"', 'Order 2026-11-02-88', 'At 2026-11-02T10:00', 'Number 2026-13-45'):
+                     'Project `2026-11-02`', 'They wrote "by 2026-11-02"', 'Order 2026-11-02-88', 'Number 2026-13-45'):
             with self.subTest(text=text):
                 self.assertEqual(locale_prefs.undated(text, WED), (text, []))
 
