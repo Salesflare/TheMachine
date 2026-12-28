@@ -147,6 +147,7 @@ from machine.app.meet import MeetApp
 from machine.app.mail_cleanup import CleanupTemplate
 from machine.app.reading_digest import DigestTemplate
 from machine.app.subscriptions import SubscriptionsTemplate
+from machine.app.utilities import UtilitiesTemplate
 from machine.app.stay_in_touch import StayInTouch
 from machine.app.secondhand import SecondhandTemplate
 from machine.app.reorder import ReorderTemplate
@@ -248,7 +249,7 @@ class BirthdaysTemplate(BirthdaysFacebook, Birthdays):
 
 # Routine templates: each one's code is a routine_templates.Template, not an App mixin. The routines worker, the
 # service's start and App.action load them from this list (App.template)
-ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate, ConnectDots, DiscoverTemplate)
+ROUTINE_TEMPLATES = (CleanupTemplate, DigestTemplate, BirthdaysTemplate, SubscriptionsTemplate, StayInTouch, SecondhandTemplate, ReorderTemplate, ConnectDots, DiscoverTemplate, UtilitiesTemplate)
 
 
 def heal_timezone(config, config_path=None):
