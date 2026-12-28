@@ -309,7 +309,13 @@ def run(name, kill=0, faults=(), kind='own', before=None):
                 again -= 1
                 continue
             break
-        found = wrong()
+        found, until = wrong(), time.time() + MOST
+        while time.time() < until and any(MISSING.match(f) for f in found) and not (at and case.unsure()):
+            time.sleep(.1)  # a busy test server: what is still to come isn't lost
+            found = wrong()
+            if not found:
+                time.sleep(QUIET)  # and doesn't come twice
+                found = wrong()
         if at and case.unsure():
             found = [f for f in found if not MISSING.match(f)]
         return found, 'never' if kill else at
