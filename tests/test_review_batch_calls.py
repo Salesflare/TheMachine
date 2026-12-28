@@ -607,10 +607,11 @@ class BatchedReview(unittest.TestCase):
     def test_the_prompt_says_where_what_stays_the_same_ends(self):
         parts = dict(preferences='- Dismissed a newsletter', facts='- Short replies', promises='- Send the deck', sources='\n\nReading mail.')
         one = prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message'}], {'open': 1}, {}, batch_facts='Facts for one', notes='A note', **parts)
-        two = prompts.batch_prompt(['work'], [{'id': 2, 'kind': 'slack.message'}], {'open': 2}, {'team': ['Kim']}, first_look=True, **parts)
+        now = {**parts, 'preferences': '- Dismissed two newsletters', 'promises': ''}  # both change with nearly every to-do made or closed
+        two = prompts.batch_prompt(['work'], [{'id': 2, 'kind': 'slack.message'}], {'open': 2}, {'team': ['Kim']}, first_look=True, **now)
         self.assertEqual(one[:one.fixed], two[:two.fixed])
-        self.assertTrue(one[:one.fixed].endswith('- Send the deck'))
-        self.assertTrue(one[one.fixed:].startswith('\n\nFacts for one'))
+        self.assertTrue(one[:one.fixed].endswith('- Short replies'))
+        self.assertTrue(one[one.fixed:].startswith('\n\nWhat the owner did'))
         self.assertEqual((one + prompts.follow_up(['x'])).fixed, one.fixed)
 
     def test_a_claims_calls_share_the_prefix_through_status_with_the_same_parts(self):
