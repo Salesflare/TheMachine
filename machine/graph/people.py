@@ -36,7 +36,8 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
     today = fade_day(current, tz)
     nodes, links, members = [], [], collections.defaultdict(list)
     inboxes = collections.defaultdict(list)  # domain -> [(node, strength)] of its shared inboxes: they count for the organization
-    named = {r['node_id']: r['name'] for r in db.execute('SELECT node_id,name FROM graph_names')}
+    named = {r['node_id']: r['name'] for r in db.execute('SELECT node_id,name FROM graph_names ORDER BY created_at DESC,node_id')}
+    newest = {node: n for n, node in enumerate(named)}
     ids = None if part is None else json.dumps(sorted(part.fresh))
 
     def rows(everyone, some):  # part: of its people only
@@ -86,7 +87,7 @@ def person_nodes(db, owner, names, strength, union, keys, x_names, roles, last_d
         name = shown_name(counts) if counts and not all(keys.several(i) for i in group) else shown_id(node, x_names)  # a list goes by its address
         if plain_name(name) in owner.names or (name == shown_id(node, x_names) and node.partition(':')[2] not in name and not any(i in named for i in group)):
             continue  # the owner on another channel (a note-to-self chat, an old address); or no name at all yet: a channel's ("LinkedIn") is never theirs
-        name = next((named[i] for i in group if i in named), name)  # the owner's own name for them wins
+        name = next((named[i] for i in sorted((i for i in group if i in named), key=newest.get)), name)  # the owner's own name for them wins, the last they gave
         name = (derived := node.startswith('email:') and name == node[6:] and not keys.several(node) and address_name(node[6:], firsts)) or name  # no name given: ayla@ is "Ayla"
         talk = sorted(roles[node]['owner'] | roles[node]['them'] | roles[node]['met'])
         gaps = [(b - a).days for a, b in zip(talk, talk[1:])][-8:]

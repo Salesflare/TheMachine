@@ -345,7 +345,9 @@ the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, 
   name or page. Ten questions at a time for people and ten for companies, only in the lists under People and Organizations. A
   question nobody answers in 30 days goes, and comes back only when there is another reason to think so.
 - **Undo** (Joined from, or Split off) keeps the two apart for good and puts everything back: messages, roles, relations, facts and projects,
-  also what came in after the merge. Each message says whose it was. What you wrote or picked yourself in between stays where you put it.
+  also what came in after the merge. Each message says whose it was. What you wrote or picked yourself in between stays where you put it,
+  and the numbers, addresses, notes and details you wrote on either page before the merge are theirs again (`machine/people/edits_apart.py`).
+  The same goes for a merge you made yourself, with this on or off.
 
 ### Who knows whom
 

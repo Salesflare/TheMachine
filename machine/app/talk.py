@@ -920,7 +920,7 @@ class TalkApp(TalkSteps):
             return {'found': [], 'searched': 'earlier conversations and notes for "%s"' % words, 'note': talk_live.NOTHING_NOTE}
         mark = lambda r: ai_access.untrusted(clamp(' '.join(r['text'].split()), 600), 'conversation' if r['source'] == 'sessions' else 'notes')
         kept = [{'from': 'what The Machine learned', 'when': self.talk_when(f.get('confirmed_at') or f['created_at']),
-                 'text': ai_access.untrusted(clamp(f['text'], 300), 'notes')} for f in learned]
+                 'text': ai_access.untrusted(clamp(f['text'], 300) + (f" (about {f['who']})" if f.get('who') else ''), 'notes')} for f in learned]
         return {'found': kept + [{'from': r['from'], **({'when': self.talk_when(r['at'])} if r['at'] else {}), 'text': mark(r)} for r in found],
                 'note': talk_live.RECALL_NOTE}
 
