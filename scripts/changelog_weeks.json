@@ -1,7 +1,8 @@
 {
  "2026-12-21": {
-  "stamp": "a7816aee5a669184354fa859abd0736fc630e43c13e2a63d7f8316366e58c9bf",
+  "stamp": "69882cb8a68f81dcb92b47a31efad9fafe7e299ae4647e102fb55edd7ccb7e1a",
   "days": [
+   "2026-12-27",
    "2026-12-26",
    "2026-12-25",
    "2026-12-24",
@@ -10,7 +11,7 @@
    "2026-12-21"
   ],
   "unreleased": [],
-  "summary": "Ask me to repeat it turns chat requests into routines. Replies show what they answer puts quoted messages above chat replies.",
+  "summary": "Ask me to repeat it lets you turn a request in any chat into a routine. Work chats under Work sorts Inbox conversations by what they’re about.",
   "highlights": [
    {
     "title": "Ask me to repeat it",
@@ -22,10 +23,11 @@
     "help": "routines"
    },
    {
-    "title": "Replies show what they answer",
-    "text": "A chat reply that quotes a message now shows it on top, as in WhatsApp.",
+    "title": "Work chats under Work",
+    "text": "The Inbox now sorts each conversation by what it’s about, so a work chat on WhatsApp shows under Work.",
     "refs": [
-     "o3434"
+     "o3422",
+     "o3415"
     ],
     "app": "conversations",
     "help": "inbox"
@@ -51,19 +53,19 @@
    }
   ],
   "pointers": {
-   "56": {
+   "77": {
     "app": "routines",
     "help": "routines"
    },
-   "107": {
+   "130": {
     "app": "conversations",
     "help": "inbox"
    },
-   "38": {
+   "59": {
     "app": "graph",
     "help": "graph"
    },
-   "61": {
+   "82": {
     "app": "todos",
     "help": "do-it"
    }

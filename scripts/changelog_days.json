@@ -1,4 +1,141 @@
 {
+ "2026-12-27": {
+  "added": [
+   {
+    "text": "Talk can approve a step by voice",
+    "refs": [
+     "o3942"
+    ]
+   },
+   {
+    "text": "Self-hosted users can invite guests to calendar events from a to-do",
+    "refs": [
+     "o3942"
+    ]
+   },
+   {
+    "text": "Documents can find their project by meaning (off by default)",
+    "refs": [
+     "o3942"
+    ]
+   },
+   {
+    "text": "ChatGPT and Claude chat history can be saved (off by default, per-site switch)",
+    "refs": [
+     "o3942"
+    ]
+   },
+   {
+    "text": "Google Docs can be read through Connections with an existing Google sign-in",
+    "refs": [
+     "o3935"
+    ]
+   },
+   {
+    "text": "Ask can find messages by speaker, time, and nearby chat context (off by default)",
+    "refs": [
+     "o3939"
+    ]
+   }
+  ],
+  "improved": [
+   {
+    "text": "Ask gives shorter plans and never leaves an answer blank",
+    "refs": [
+     "o3946"
+    ]
+   },
+   {
+    "text": "Ask answers questions about a person faster",
+    "refs": [
+     "o3945"
+    ]
+   },
+   {
+    "text": "Shared documents appear before personal notes in meaning-based results",
+    "refs": [
+     "o3945"
+    ]
+   },
+   {
+    "text": "Search shows word matches right away and handles full questions faster",
+    "refs": [
+     "o3944"
+    ]
+   },
+   {
+    "text": "Browser history searches rank results from the pages you visited",
+    "refs": [
+     "o3944"
+    ]
+   },
+   {
+    "text": "Signing in to an AI service happens inside the app",
+    "refs": [
+     "o3935"
+    ]
+   },
+   {
+    "text": "Talk understands “tomorrow” as the next day and accepts approval only for the question asked",
+    "refs": [
+     "o3935"
+    ]
+   },
+   {
+    "text": "Coding chats are read in full, even when they’re long",
+    "refs": [
+     "o3935"
+    ]
+   },
+   {
+    "text": "Unnamed chats show who’s in them, and WhatsApp polls show what was voted for",
+    "refs": [
+     "o3935"
+    ]
+   },
+   {
+    "text": "WhatsApp HD photos and videos appear at full quality, with replies and captions in place",
+    "refs": [
+     "o3933"
+    ]
+   },
+   {
+    "text": "Splitting or rejoining a project shows the change right away",
+    "refs": [
+     "o3933"
+    ]
+   },
+   {
+    "text": "To-do chats open faster and still work when OpenClaw is off",
+    "refs": [
+     "o3933"
+    ]
+   }
+  ],
+  "fixed": [
+   {
+    "text": "Calls no longer appear twice after reinstalling the phone app",
+    "refs": [
+     "o3935"
+    ]
+   },
+   {
+    "text": "Ask holds back bank account numbers from messages that say they changed",
+    "refs": [
+     "o3939"
+    ]
+   },
+   {
+    "text": "Approved final steps are no longer repeated after an interrupted run",
+    "refs": [
+     "o3939"
+    ]
+   }
+  ],
+  "cloud": true,
+  "last": "39d23eb28f5788cfa25b2404ac6ffad1bc499edf",
+  "release": "release-20261227-2039"
+ },
  "2026-12-26": {
   "added": [
    {
