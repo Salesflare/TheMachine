@@ -3,159 +3,170 @@ title: Calendario
 area: calendar
 summary: La settimana che ti aspetta, tutta in un posto: riunioni, attività in scadenza, attività posticipate e promesse.
 covers: tab:calendar
-code: dashboard.html, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py
+code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py
 order: 1
-translated: 18e2b2c51bcdccd9
+translated: 7f64182a89928d0b
 ---
 ## Cosa mostra
 
 I tuoi giorni da oggi in poi, con:
 
 - le riunioni dei calendari che hai collegato,
-- le attività in scadenza quel giorno e quelle posticipate nel giorno in cui ricompaiono,
-- i promemoria sul lavoro che hai passato ad altri,
+- le attività in scadenza quel giorno e quelle posticipate nel giorno in cui tornano,
+- i promemoria sulle attività che hai passato ad altre persone,
 - le promesse con una data,
 - [viaggi ed eventi](calendar.md#trips-and-events) dalle email di prenotazioni e biglietti.
 
-Una riunione presente in due calendari viene mostrata una sola volta. Un calendario condiviso con te mostra gli eventi di chi lo ha condiviso in modo attenuato, con il suo nome. Questi eventi non generano mai un’attività. Gli eventi di un’intera giornata e quelli di più giorni sono mostrati come eventi di un’intera giornata, per ogni giorno che coprono. In Agenda, un viaggio è in cima a ciascuno dei suoi giorni; in Settimana e Mese, è una fascia che li attraversa, come «Viaggio a Lisbona».
+Una riunione presente in due calendari compare una sola volta. Un calendario condiviso con te mostra gli eventi dell’altra persona in tono attenuato, con il suo nome, e non crea mai un’attività. Gli eventi che durano tutto il giorno o più giorni sono mostrati come eventi giornalieri in ciascun giorno interessato. In Agenda, un viaggio compare per primo in ciascuno dei suoi giorni; in Settimana e Mese, è una fascia che copre tutti i giorni, per esempio «Viaggio a Lisbona».
 
-Un programma concordato insieme è una sola promessa, contrassegnata da «Con» e dal nome dell’altra persona. Una promessa su una riunione di quel giorno con la stessa persona compare nella riga della riunione.
+Un programma concordato insieme è un’unica promessa, contrassegnata con «Con» e il nome dell’altra persona. Una promessa relativa a una riunione di quel giorno con la stessa persona compare sulla riga della riunione.
 
-**In ritardo** viene mostrato per primo. Una riunione con un’attività aperta mostra il suo stato: **Preparazione pronta**, **In preparazione** mentre The Machine ci lavora, oppure **Attività**. Un’attività che sembra completata, perché hai già risposto o perché durante l’esecuzione è risultata completata, non viene mostrata come **Scadenza**.
+**In ritardo** compare per primo. Una riunione con un’attività ancora aperta mostra il relativo stato: **Preparazione pronta**, **In preparazione** mentre The Machine ci lavora, oppure **Attività**. Un’attività che risulta completata, perché hai già risposto o perché l’esecuzione l’ha trovata completata, non viene mostrata come **Scadenza**.
 
 ## Agenda, settimana o mese
 
-- **Agenda** mostra un elenco di ogni giorno. Scorri verso il basso per vedere i giorni successivi, oppure verso l’alto o tocca **Mostra giorni precedenti** per vedere quelli precedenti. Torna indietro fino a una settimana prima di quando hai collegato il calendario e mostra in cima una riga con il primo giorno incluso. Una volta caricata la [cronologia](history.md), torna indietro di circa un anno.
-- **Settimana** mostra una griglia dal lunedì alla domenica. Sul telefono mostra tre giorni.
-- **Mese** mostra tutto il mese. Su un computer mostra fino a tre elementi al giorno; sul telefono mostra dei puntini. Tocca un giorno per vedere il relativo elenco.
+- **Agenda** mostra ogni giorno. Scorri verso il basso per vedere i giorni successivi, oppure verso l’alto (o tocca **Mostra giorni precedenti**) per vedere quelli precedenti. Risale a una settimana prima di quando hai collegato il calendario e una riga in cima indica da quale giorno. Quando è disponibile la [cronologia](history.md), risale a circa un anno prima.
+- **Settimana** mostra una griglia, da lunedì a domenica. Sul telefono mostra tre giorni.
+- **Mese** mostra l’intero mese. Sul computer mostra fino a tre voci al giorno; sul telefono mostra dei puntini, e toccandone uno viene mostrato l’elenco di quel giorno.
 
-**Oggi**, ‹ e › in alto ti permettono di spostarti tra le settimane o i mesi. La visualizzazione scelta viene ricordata su quel dispositivo.
+**Oggi**, ‹ e › in alto ti permettono di spostarti tra le settimane o i mesi. La vista scelta viene memorizzata su quel dispositivo.
 
-Nella griglia settimanale, gli eventi che si svolgono alla stessa ora sono affiancati e restano leggibili. Gli altri sono indicati con **+N**. Toccalo per aprire quel giorno nell’agenda.
+Nella griglia settimanale, gli eventi che si svolgono alla stessa ora sono affiancati, ma restano leggibili. Gli altri sono indicati con **+N**; selezionalo per aprire quel giorno in Agenda.
 
-## Aprire un elemento
+## Aprire una voce
 
-Fai clic su una riga per aprire la chat dell’attività, la promessa, il viaggio o l’evento oppure la riunione. Se non puoi modificare una riunione da qui, per esempio perché appartiene a un’altra persona o ha invitati, ne vedi i dettagli: quando si svolge, dove e chi partecipa. Le persone che Graph conosce e le organizzazioni e i progetti associati alla riunione sono link alle relative pagine. Se nell’invito non è indicato un nome, viene mostrato quello che Graph ha per la persona, oppure il suo indirizzo.
+Seleziona una riga per aprire la chat dell’attività, la promessa, il viaggio o l’evento oppure la riunione. Per una riunione che non puoi modificare qui, per esempio perché appartiene a un’altra persona o ha invitati, vengono mostrati i dettagli: quando, dove e chi. Le persone che The Machine conosce e le organizzazioni e i progetti associati alla riunione sono link alle rispettive pagine. Se l’invito non indica il nome di una persona, viene mostrato il nome che The Machine conosce, se disponibile; altrimenti, il suo indirizzo.
 
-Per una riunione con un’attività, la riga apre la riunione; tocca l’etichetta (**Attività**, **Preparazione pronta**) per aprire l’attività. Sul telefono, apri la riunione e tocca l’attività sotto **Attività**.
+Se una riunione ha un’attività, la riga apre la riunione e la relativa etichetta (**Attività**, **Preparazione pronta**) apre l’attività. Sul telefono, apri la riunione e tocca l’attività sotto **Attività**.
 
-**Apri in Google Calendar** (o **Apri in Outlook**) nel menu **⋮** in alto a destra apre la riunione nell’app corrispondente. Aprirla non comporta alcuna modifica.
+Nel menu **⋮** in alto a destra, **Apri in Google Calendar** (o **Apri in Outlook**) apre la riunione nel relativo servizio. Non viene apportata alcuna modifica.
 
-La sala riunioni prenotata per una riunione compare sotto il luogo, mai come persona o in Graph.
+Una sala riunioni prenotata per una riunione viene mostrata sotto il luogo, mai come persona o in The Machine.
 
-Il link della riunione mostra il servizio corrispondente, per esempio Zoom, Google Meet o Teams, oppure **Videochiamata**. Apri la riunione per partecipare.
+Il link a una riunione viene mostrato con il nome del servizio, come Zoom, Google Meet o Teams, oppure come **Videochiamata**. Apri la riunione per partecipare.
 
-I file allegati a un invito di Google Calendar compaiono sotto **File**. Ognuno è un link alla posizione in cui si trova. La tua Machine conserva solo il titolo e il link, mai il file.
+I file allegati a un invito di Google Calendar sono mostrati sotto **File**. Ognuno è un link alla propria posizione. La tua Machine conserva solo il titolo e il link, mai il file.
 
 ## Viaggi ed eventi
 
-Quando nella tua posta arriva una prenotazione di un volo, un hotel, una casa vacanze, un treno, un autobus, un traghetto, un’auto a noleggio, un taxi o un parcheggio in aeroporto, la tua Machine la aggiunge a un viaggio. Le prenotazioni dello stesso itinerario vengono riunite in un unico viaggio, indipendentemente dalla casella di posta: il treno per l’aeroporto, i voli, l’auto, il soggiorno e il viaggio di ritorno. Le prenotazioni vengono raggruppate se i loro giorni si sovrappongono o se una comincia quando l’altra finisce.
+Quando nella tua posta arriva una prenotazione di un volo, un hotel, una casa vacanze, un treno, un autobus, un traghetto, un’auto a noleggio, un taxi o un parcheggio in aeroporto, la tua Machine la aggiunge a un viaggio. Le prenotazioni dello stesso itinerario, da una qualsiasi delle tue caselle email, vengono raccolte in un unico viaggio: il treno per l’aeroporto, i voli, l’auto, il soggiorno e il viaggio di ritorno. Le prenotazioni vengono unite quando i giorni si sovrappongono o quando una termina dove inizia l’altra.
 
-Il viaggio appare come un’unica fascia che attraversa i suoi giorni. Aprilo per vedere le prenotazioni in ordine cronologico, con orari, indirizzo, codice di prenotazione e posto.
+Il viaggio viene mostrato come una fascia che copre tutti i suoi giorni. Aprilo per vedere le prenotazioni in ordine cronologico, con orari, indirizzo, codice di prenotazione e posto.
 
-I biglietti per un concerto, una partita, un festival o una conferenza creano un evento, uno per ciascun evento, con il luogo, il codice di prenotazione, il posto e il numero di biglietti. Un secondo ordine per lo stesso evento viene aggiunto allo stesso evento. Un evento prenotato tramite la casella di lavoro è di lavoro; altrimenti è personale. I biglietti per qualcosa che si svolge durante un viaggio vengono aggiunti al viaggio.
+I biglietti per un concerto, una partita, un festival o una conferenza creano un evento, uno per ciascun evento, con il luogo, il codice di prenotazione, il posto e il numero di biglietti. Un secondo ordine per lo stesso evento viene aggiunto allo stesso evento. Un biglietto prenotato dalla casella di lavoro viene indicato come Lavoro, altrimenti come Personale. I biglietti per qualcosa che si svolge durante un viaggio vengono aggiunti al viaggio.
 
-Per un viaggio futuro, la tua Machine indica cosa manca, per esempio **Nessun alloggio prenotato per 2 notti** oppure nessuna prenotazione per andare dall’aeroporto all’hotel. Queste righe sono attenuate e contrassegnate con **Nessuna prenotazione**. Se un viaggio non prevede alcun pernottamento, non viene mostrato nulla sulle notti.
+Per un viaggio ancora da fare, la tua Machine indica cosa manca, per esempio **Nessun alloggio prenotato per 2 notti**, oppure che non hai prenotato nulla dall’aeroporto all’hotel. Queste righe sono in tono attenuato e contrassegnate con **Nessuna prenotazione**. Se non hai prenotato alcun soggiorno, nella pagina del viaggio compare solo **Nessun alloggio trovato nelle tue email**, perché potresti alloggiare da amici.
 
 - Ogni riga indica da chi proviene la prenotazione, per esempio **Da Example Tickets**, e apre l’email corrispondente.
 - Se dall’email è stata creata un’attività, per esempio per pagare i biglietti, **Apri l’attività** la mostra.
-- Se una prenotazione cambia, la relativa riga viene aggiornata. Se viene annullata, la riga scompare. Quando tutte le prenotazioni sono annullate, scompare anche il viaggio o l’evento.
-- Una prenotazione per un’altra persona, per esempio il volo di un collega che ti è stato inoltrato, non compare nei tuoi viaggi.
+- Le prenotazioni modificate aggiornano la relativa riga; quelle annullate vengono rimosse. Quando tutte le prenotazioni sono annullate, viene rimosso anche il viaggio o l’evento.
+- Un rimborso in ritardo ha una propria attività. Se indica il codice di prenotazione di qualcosa che fa parte del viaggio, **Apri l’attività** compare su quella riga.
+- Le prenotazioni fatte per qualcun altro, come il volo di una collega inoltrato a te, non compaiono nei tuoi viaggi.
 
-La maggior parte delle email di conferma contiene i dettagli in un formato che la tua Machine legge senza IA. Per le email che non lo consentono, come quelle inoltrate o provenienti da un piccolo sito di prenotazioni, il tuo [modello](model.md) le legge in background, poche alla volta, e aspetta quando sei vicino al limite di utilizzo. Una volta caricata la [cronologia](history.md), in background vengono lette anche le email di prenotazione dell’anno conservato dalla tua Machine.
+### Il prossimo viaggio sopra le attività
 
-## Note e trascrizione della riunione
+Da una settimana prima del viaggio fino alla sua fine, sopra le tue attività compare una riga con le date e poi il volo, il treno, l’autobus o il traghetto di domani o di oggi, con orario e posto. Se un’email modifica un orario, per due giorni la riga mostra sia il nuovo orario sia quello precedente.
 
-I dettagli di una riunione hanno due parti. **Note** è il riepilogo, con decisioni e attività da svolgere. **Trascrizione** riporta parola per parola ciò che è stato detto. All’inizio è chiusa e ne viene mostrata la durata; tocca **Mostra** per aprirla.
+Se hai prenotato un soggiorno solo per alcune notti, la riga compare con due settimane di anticipo e indica quante notti sono senza alloggio, per esempio **1 notte senza alloggio**. Anche la fascia nel Calendario mostra quel numero.
 
-Se non si caricano, la riunione riprova automaticamente per circa mezzo minuto. Poi tocca **Riprova**.
+Tocca la riga per aprire il viaggio. **×** la nasconde per quel viaggio su tutti i tuoi dispositivi. Non è un’attività e non invia notifiche. Su una Machine che gestisci autonomamente, `trip_line` in `config.json` la attiva.
 
-Note e trascrizione hanno ciascuna le proprie opzioni **Aggiungi note** o **Aggiungi trascrizione**, **Carica file** per un file Markdown o di testo, **Modifica** e **Rimuovi** (tocca due volte). I contenuti aggiunti a una restano lì. In una riunione che puoi modificare, tocca **Note** sotto il modulo per aprirle.
+### Come vengono lette le prenotazioni
 
-Se hai collegato [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md), [Granola](granola.md), [Fireflies](fireflies.md) o [Notion](notion.md), le note del servizio compaiono in Note e la trascrizione in Trascrizione, contrassegnate con **Da Zoom**, **Da Google Meet**, **Da Teams**, **Da Granola**, **Da Fireflies** o **Da Notion**. Non sostituiscono mai ciò che hai aggiunto tu: se sono presenti entrambe, vengono mostrate entrambe.
+La maggior parte delle conferme include i dettagli in un formato che la tua Machine legge senza IA. Per quelle che non lo fanno, come le email inoltrate o quelle di un piccolo sito di prenotazioni, il tuo [modello](model.md) legge l’email in background, poche alla volta, e si ferma quando sei vicino al limite di utilizzo. Quando la cronologia è disponibile, le email di prenotazione dell’anno di [cronologia](history.md) conservato dalla tua Machine vengono lette in background.
 
-Le note possono anche arrivare nell’evento della riunione sul calendario, essere aggiunte dopo l’inizio della riunione oppure arrivare via email da Zoom o Gemini. Al termine della riunione, The Machine crea attività dalle note solo per i passi successivi chiari. Se le stesse note arrivano in due modi diversi, viene creata una sola attività, con la riunione come fonte: «Fonte: note di» seguito dalla riunione.
+## Note e trascrizione delle riunioni
 
-Anche le promesse fatte per te durante una riunione contano, comprese quelle nelle note che ti inoltra un collega. Due situazioni vengono prima verificate: quando qualcuno con cui non hai mai avuto a che fare dice che hai accettato del lavoro gratuito, un prezzo più basso o un pagamento, e quando ti viene chiesto di inviare qualcosa a un indirizzo che non hai mai usato.
+I dettagli di una riunione hanno due parti. **Note** è il riepilogo, con decisioni e azioni da svolgere. **Trascrizione** riporta parola per parola ciò che è stato detto. All’inizio è ripiegata e ne viene mostrata la durata; **Mostra** la apre.
 
-Quando arrivano note o una trascrizione di una riunione, The Machine scrive automaticamente le sue note, contrassegnate con **The Machine, con contesto**. Compaiono accanto alle tue e a quelle dell’app, senza sostituirle.
+Se non si caricano, il sistema riprova automaticamente per circa mezzo minuto. Poi tocca **Riprova**.
 
-Le note includono un breve riepilogo, le decisioni e le attività da svolgere con i nomi di chi se ne occupa, nella lingua della riunione, oltre a una o due sezioni adatte al tipo di riunione, per esempio le obiezioni emerse durante una chiamata di vendita. Per indicare correttamente nomi e ruoli, legge la trascrizione o, se non è disponibile, le note dell’app, chi è stato invitato secondo Graph, le riunioni precedenti con quelle persone e le promesse ancora aperte.
+Ognuna ha le proprie opzioni **Aggiungi note** o **Aggiungi trascrizione**, **Carica file** per un file Markdown o di testo, **Modifica** e **Rimuovi** (tocca due volte). Il contenuto aggiunto a una non compare nell’altra. Per una riunione che puoi modificare, **Note** sotto il modulo le apre.
 
-I nomi che la trascrizione ha riportato in modo errato vengono corretti in base a Graph. Se non ne è sicura, lo dice: «Dentrion (probabilmente Deltrian)». Ai partecipanti senza nome viene assegnato un nome solo quando la loro identità è chiara. Il lavoro o l’organizzazione di una persona, se menzionati durante la riunione, compaiono sotto **Persone** e vengono aggiunti a Graph.
+Se hai collegato [Zoom](zoom.md), [Google Meet](google-meet.md), [Teams](teams.md), [Granola](granola.md), [Fireflies](fireflies.md) o [Notion](notion.md), le note del servizio compaiono in Note e la trascrizione in Trascrizione, con l’etichetta **Da Zoom**, **Da Google Meet**, **Da Teams**, **Da Granola**, **Da Fireflies** o **Da Notion**. Non sostituiscono mai ciò che hai aggiunto: se sono presenti entrambi, vengono mostrati entrambi.
 
-**Verificato rispetto alla presentazione** elenca i numeri, i nomi o i fatti menzionati nella riunione che non corrispondono a un file condiviso. Vengono controllati i file inviati via email agli invitati in prossimità della riunione e i tuoi documenti pertinenti, da [Docs](docs.md), [Notion](notion.md) o [Obsidian](obsidian.md). Sono indicati i file controllati.
+Le note possono anche essere aggiunte all’evento di calendario della riunione dopo il suo inizio, oppure arrivare via email da Zoom o Gemini. Quando la riunione termina, The Machine crea attività da quelle note solo per i passaggi successivi espliciti. Le stesse note ricevute in due modi creano una sola attività, che indica la riunione come fonte: «Fonte: note di» seguito dalla riunione.
 
-La verifica viene eseguita una volta per riunione, con il tuo modello in background meno costoso e rispettando i limiti di utilizzo. Durante la scrittura, nella riunione compare **Sto scrivendo le note…**. Se non è riuscita, è disponibile **Riprova**.
+Anche le promesse fatte a tuo nome durante una riunione vengono considerate, comprese quelle contenute nelle note inoltrate da una persona del tuo team. Ci sono due casi da verificare prima: qualcuno con cui non hai mai avuto a che fare dice che hai accettato un lavoro non retribuito, un prezzo più basso o un pagamento; oppure ti viene chiesto di inviare qualcosa a un indirizzo che non hai mai usato.
 
-Puoi anche chiedere a The Machine di aggiungerle. Per esempio, chiedi in un’attività: «aggiungi questa trascrizione alla riunione del consiglio di oggi». Una trascrizione viene aggiunta in Trascrizione e un riepilogo in Note. Nel Calendario, una riunione con questi contenuti mostra **Note** o **Trascrizione**.
+Quando arrivano le note o la trascrizione di una riunione, The Machine scrive automaticamente le proprie note, contrassegnate con **The Machine, con contesto**. Compaiono accanto alle tue e a quelle dell’app, senza sostituirle.
 
-The Machine legge entrambi per individuare le attività da svolgere dopo la riunione. Sono di lavoro o personali come la riunione e vengono condivise con il team solo se lo è anche la riunione.
+Includono un breve riepilogo, le decisioni e le azioni da svolgere con i relativi responsabili, nella lingua della riunione, più una o due sezioni specifiche per quel tipo di riunione, come le obiezioni in una chiamata commerciale. Per identificare correttamente nomi e ruoli, legge la trascrizione (oppure le note dell’app), gli invitati che conosce da The Machine, le riunioni precedenti con loro e le promesse ancora aperte.
 
-Puoi aprire una riunione con questi dettagli ovunque la trovi: nella cronologia, nei risultati di una ricerca nei messaggi o come fonte di un’attività. **Invito originale** nel menu **⋮** in alto a destra mostra l’invito così com’è arrivato. Sul telefono si apre in una schermata a sé: tocca **Indietro** in alto a sinistra o usa il tasto Indietro del telefono per tornare alla schermata precedente.
+I nomi trascritti in modo errato vengono corretti usando quelli che The Machine conosce. Se non è sicura, lo dice: «Dentrion (probabilmente Deltrian)». Assegna un nome alle persone non identificate solo quando è chiaro chi siano. Il ruolo o l’organizzazione di qualcuno menzionati durante la riunione vengono mostrati sotto **Persone** e appresi da The Machine.
+
+**Verificato rispetto alla presentazione** elenca numeri, nomi o fatti detti durante la riunione che non corrispondono a quanto riportato in un file condiviso. Controlla i file inviati via email agli invitati in prossimità della riunione e i tuoi documenti pertinenti disponibili in [Docs](docs.md), [Notion](notion.md) o [Obsidian](obsidian.md). Indica i file controllati.
+
+L’operazione viene eseguita una volta per riunione, con il tuo modello in background più economico e nel rispetto dei limiti di utilizzo. Mentre scrive, la riunione mostra **Sto scrivendo le note…**. Se non ci è riuscita, compare **Riprova**.
+
+Puoi chiedere anche alla tua Machine di aggiungerle. Chiedilo in un’attività, per esempio: «aggiungi questa trascrizione alla riunione del consiglio di oggi». Una trascrizione viene aggiunta in Trascrizione, un riepilogo in Note. Nel Calendario, una riunione con queste informazioni mostra **Note** o **Trascrizione**.
+
+The Machine legge entrambe per individuare le attività da svolgere dopo la riunione. Sono di Lavoro o Personali, come la riunione, e vengono condivise con il tuo team solo se anche la riunione è condivisa.
+
+Puoi aprire i dettagli di una riunione ovunque la trovi: su una sequenza temporale, nei risultati di una ricerca nei messaggi o come fonte di un’attività. **Invito originale** nel menu **⋮** in alto a destra mostra l’invito così come è arrivato. Sul telefono si apre in una schermata a parte: **Indietro** in alto a sinistra, o il tasto Indietro del telefono, ti riporta a dove ti trovavi.
 
 ## Aggiungere o modificare un evento
 
-Da qui puoi modificare il tuo calendario Google. Outlook e gli altri calendari sono di sola lettura. **Nuovo evento** ne aggiunge uno (sul telefono si trova sotto **+** nella barra in alto): scegli il calendario, un titolo e l’orario. Fai clic su un evento senza invitati in quel calendario per modificarlo o **Elimina** per cancellarlo (tocca due volte).
+Puoi modificare qui il tuo calendario Google. Outlook e gli altri calendari mostrano solo gli eventi. **Nuovo evento** ne aggiunge uno (sul telefono si trova sotto **+** nella barra in alto): scegli il calendario, un titolo e l’orario. Seleziona un evento senza invitati in quel calendario per modificarlo o **Elimina** (tocca due volte).
 
-Mentre scrivi, **Dove** suggerisce dei luoghi: prima quelli che hai già usato e le tue organizzazioni, poi gli indirizzi di [OpenStreetMap](https://www.openstreetmap.org), una mappa gratuita. Per cercarli vengono inviate solo le parole che scrivi. Scegli uno dei suggerimenti oppure lascia il testo che hai inserito.
+**Dove** suggerisce luoghi mentre scrivi: prima quelli che hai già usato e le tue organizzazioni, poi gli indirizzi di [OpenStreetMap](https://www.openstreetmap.org), un servizio di mappe gratuito. Per cercarli vengono inviate solo le parole che scrivi. Seleziona un suggerimento oppure mantieni il testo che hai inserito.
 
-Con una Machine ospitata autonomamente puoi anche scegliere il tuo servizio Photon per cercare indirizzi oppure disattivarlo: `place_search` in `config.json`.
+Con una Machine autogestita puoi anche scegliere il tuo servizio Photon per cercare indirizzi oppure disattivarlo: `place_search` in `config.json`.
 
-**Invita** aggiunge persone da Graph o qualsiasi indirizzo email. L’opzione è disponibile solo nel tuo calendario. Gli invitati sono elencati sopra il pulsante, che indica quanti sono: **Aggiungi e invita 2**. Google invia gli inviti quando tocchi il pulsante, non prima. Se non ci sono invitati, nessuno viene invitato o riceve aggiornamenti.
+**Invita** aggiunge persone da The Machine o qualsiasi indirizzo email. Questa opzione è disponibile solo nel tuo calendario. Le persone invitate sono elencate sopra il pulsante, che indica anche quante sono: **Aggiungi e invita 2**. Google invia gli inviti quando tocchi il pulsante, non prima. Se non ci sono invitati, nessuno riceve un invito o un aggiornamento.
 
-Un’attività può anche proporre una modifica, per esempio aggiungere un ritiro. Vengono mostrate esattamente le modifiche e vengono applicate solo se tocchi **Aggiungi**, **Salva** o **Elimina**. Nel tuo calendario Google puoi anche [invitare persone](google-calendar.md#invite-people-from-a-to-do) da un’attività.
+Un’attività può anche proporre una modifica, per esempio l’aggiunta di un ritiro. Mostra esattamente cosa cambierà e la modifica viene applicata solo se selezioni **Aggiungi**, **Salva** o **Elimina**. Nel tuo calendario Google puoi anche [invitare persone](google-calendar.md#invite-people-from-a-to-do) da un’attività.
 
-Non hai ancora riunioni? Se non hai collegato un calendario, **Collega il tuo calendario** apre Connessioni: collega [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) o [un altro calendario](other-calendars.md).
+Non hai ancora riunioni? Se non hai collegato un calendario, **Collega il tuo calendario** apre Connessioni, dove puoi collegare [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) o [un altro calendario](other-calendars.md).
 
 ## Conflitti con l’altro calendario
 
-Quando una riunione di lavoro si sovrappone a qualcosa nel tuo calendario personale, o viceversa, The Machine crea un’attività sulla più recente delle due. Può preparare una breve nota per spostarla oppure proporti di rifiutarla. Non viene inviato nulla finché non approvi.
+Quando una riunione di lavoro si sovrappone a qualcosa nel tuo calendario personale, o viceversa, The Machine crea un’attività relativa all’evento più recente. Può preparare un breve messaggio per spostarlo oppure proporti di rifiutare l’invito. Non viene inviato nulla finché non lo approvi.
 
-Se un evento si sovrappone a più altri eventi, viene creata un’unica attività su quell’evento. Se si presenta una nuova sovrapposizione mentre l’attività è aperta, viene aggiunta. Una volta completata o scartata, solo una riunione creata o modificata in seguito la fa ricomparire.
+Un evento che si sovrappone a più eventi crea una sola attività relativa a quell’evento. Se ne sovrappone uno nuovo mentre l’attività è aperta, viene aggiunto alla stessa. Una volta completata o scartata, l’attività ricompare solo se una riunione viene creata o modificata in seguito.
 
-Gli eventi di un’intera giornata, quelli indicati come libero e quelli provvisori non vengono conteggiati. Ogni conflitto viene segnalato una sola volta. Anche il luogo di lavoro, il tempo dedicato alla concentrazione e l’assenza dall’ufficio impostati in Google non vengono conteggiati. Lo stesso vale per un blocco creato da te che comprende altre riunioni, come una giornata in ufficio: solo le riunioni al suo interno possono creare conflitti. Un blocco senza altri partecipanti né riunioni, come un volo, crea comunque un conflitto con un evento a cui partecipano altre persone.
+Gli eventi che durano tutto il giorno, quelli con stato libero e quelli provvisori non vengono considerati; ogni conflitto viene segnalato una sola volta. Non vengono considerate nemmeno la posizione di lavoro, il tempo di concentrazione e l’assenza dall’ufficio impostati in Google. Neanche un blocco creato da te che contiene altre riunioni, come una giornata in ufficio, viene considerato: possono entrare in conflitto solo le riunioni al suo interno. Un blocco senza altre persone e senza riunioni, come un volo, può comunque entrare in conflitto con un evento che include altre persone.
 
-Un’attività di lavoro indica solo che c’è un conflitto, così il tuo team non vede mai l’evento personale. Solo tu puoi vedere con cosa entra in conflitto: i primi due eventi e il numero di quelli successivi. Un’attività su cui non hai fatto nulla si chiude automaticamente se il conflitto riguarda un’altra attività o se non c’era un conflitto.
+Un’attività di Lavoro segnala solo che c’è un conflitto, così il tuo team non vede mai l’evento personale. Solo tu puoi vedere con cosa entra in conflitto: i primi due eventi e il numero di quelli successivi. Un’attività su cui non hai fatto nulla si chiude automaticamente se il conflitto è con un’altra attività o se in realtà non c’era.
 
 ## Preparati per le riunioni
 
-Prima di una riunione con persone esterne alla tua azienda, The Machine crea un’attività: **Preparati per** la riunione. È un breve briefing:
+Prima di una riunione con persone esterne alla tua azienda, The Machine crea un’attività: **Preparati per** la riunione. È un breve riepilogo:
 
-- **Chi:** chi sono, in base a Graph, con informazioni sul loro percorso se disponibili.
-- **Organizzazione:** cosa fa la loro azienda, per chi e a quale prezzo, se è rilevante per la riunione.
-- **Finora:** cosa avete discusso, chiesto e offerto, e a che punto siete. Dopo la riunione, questi messaggi diventano fonti dell’attività.
-- **Concordato in precedenza:**, **Modificato da allora:** e **Ancora aperto:** i risultati delle riunioni precedenti con le stesse persone, con la riunione o il messaggio di provenienza indicato per ogni riga.
-- **Promesse aperte:** ciò che tu o loro dovete ancora fare, in base alle promesse sulla tua Machine.
-- **Domande aperte:** ciò che è ancora senza risposta.
-- **Decidere o portare:** cosa definire o portare con te e a cosa probabilmente daranno importanza.
+- **Chi:** chi sono, secondo The Machine, con informazioni sul loro percorso se disponibili.
+- **Organizzazione:** di cosa si occupa la loro azienda, per chi e a quale prezzo, se è rilevante per la riunione.
+- **Finora:** cosa avete discusso, chiesto e offerto, e a che punto siete. Dopo la riunione, questi messaggi diventano le fonti dell’attività.
+- **Concordato in precedenza:**, **Modificato da allora:** e **Ancora aperto:** cosa è emerso nelle riunioni precedenti con le stesse persone, con ogni riga collegata alla riunione o al messaggio da cui proviene.
+- **Promesse aperte:** ciò che tu o loro dovete ancora fare, secondo le promesse sulla tua Machine.
+- **Questioni aperte:** ciò che è ancora senza risposta.
+- **Da decidere o portare:** cosa definire o portare con te e cosa probabilmente interesserà loro.
 
-Se in seguito arrivano nuovi messaggi sulla riunione, il loro contenuto viene aggiunto in cima sotto **Modificato da allora:** e il resto del briefing rimane invariato.
+Quando arrivano altri messaggi sulla riunione, le novità vengono aggiunte in cima sotto **Modificato da allora:**; il resto del riepilogo rimane invariato.
 
-Il briefing arriva la mattina di un giorno lavorativo: il giorno stesso se la riunione si svolge nel pomeriggio, altrimenti il giorno lavorativo precedente. Serve solo per essere letto: tocca **Fatto** quando l’hai letto. Se contiene una promessa o una domanda che richiede un’azione, viene creata un’attività separata.
+L’attività arriva la mattina di un giorno lavorativo: il giorno stesso se la riunione è nel pomeriggio, altrimenti il giorno lavorativo precedente. È da leggere: seleziona **Fatto** quando l’hai letta. Se nel riepilogo c’è una promessa o una questione da gestire, ha una propria attività.
 
-Fai una domanda sulla riunione nella relativa chat o aggiungi ciò che sai. The Machine risponde o integra la tua nota nel briefing, per esempio in **Decidere o portare**, e impara da quanto aggiungi. Dal briefing non viene inviato nulla.
+Fai domande sulla riunione nella sua chat o aggiungi ciò che sai: The Machine risponde oppure integra la tua nota nel riepilogo, per esempio in **Da decidere o portare**, e ne tiene conto. Dal riepilogo non viene inviato nulla.
 
-Le riunioni precedenti vengono considerate quando hanno partecipato le stesse persone esterne, indipendentemente dal nome della riunione o dall’indirizzo usato. Vengono lette le note disponibili sulla tua Machine: le tue, quelle dell’app per riunioni o quelle inviate via email. Se non ce ne sono, vengono consultate la trascrizione o le note nell’evento del calendario. Le note più recenti hanno più peso e un punto risolto in seguito non viene mostrato come ancora aperto.
+Le riunioni precedenti vengono considerate se una persona esterna è presente in entrambe, a prescindere dal titolo della riunione o dall’indirizzo usato. The Machine legge le note che la tua Machine ha a disposizione: le tue, quelle dell’app per riunioni o quelle ricevute via email; se non ci sono, usa la trascrizione o le note nell’evento di calendario. Le note più recenti hanno più peso e un punto risolto in seguito non viene mostrato come aperto.
 
-Vengono considerate anche le note e i messaggi della [Storico](history.md), così il briefing può includere riunioni precedenti al tuo inizio.
+Vengono considerate anche note e messaggi della [Storico](history.md), così il riepilogo include le riunioni precedenti al tuo inizio.
 
-Un briefing di lavoro non legge note personali né contenuti dalla Machine di altre persone. Potresti leggerlo su uno schermo condiviso, quindi non include neanche le email della casella di lavoro che hanno generato solo attività personali, per esempio una domanda sulle foto di una festa. Il testo resta sulla tua Machine: un passaggio non lo include e non può essere inviato per una revisione. Se non ci sono note, queste righe non compaiono.
+Un riepilogo di lavoro non legge note personali né informazioni dalla Machine di un’altra persona. Potresti leggerlo su uno schermo condiviso, quindi esclude anche le email nella casella di lavoro che hanno generato solo attività Personali, per esempio una domanda sulle foto di una festa. Il testo resta a tua disposizione: non viene incluso in un passaggio e non può essere inviato per una revisione. Se non ci sono note, quelle sezioni non vengono mostrate.
 
-Il briefing usa le informazioni già presenti sulla tua Machine. Per una prima riunione con qualcuno che lavora in un’azienda, consulta anche la pagina iniziale del sito web dell’azienda.
+Usa le informazioni già presenti sulla tua Machine. Per una prima riunione con una persona di un’azienda, legge anche la pagina iniziale del sito dell’azienda.
 
-Inoltre, fa una breve ricerca sul web sul nome della persona e sull’azienda. Usa il tuo accesso a ChatGPT o Claude e consuma una piccola parte del relativo piano. Se hai configurato un provider di ricerca in OpenClaw, usa quello. Se non hai un provider e usi una chiave API di OpenAI o un altro modello, non viene effettuata alcuna ricerca. Per disattivare solo la ricerca tramite accesso, imposta `meeting_prep_signin_search` su `false` in `config.json`.
+Fa anche una breve ricerca sul web per il nome della persona e dell’azienda. Usa il tuo account ChatGPT o Claude, consumando una piccola parte del relativo piano. Se hai configurato un provider di ricerca in OpenClaw, usa quello. Se usi una chiave API OpenAI o un altro modello senza aver configurato un provider, non viene effettuata alcuna ricerca. Per disattivare solo la ricerca con l’account, imposta `meeting_prep_signin_search` su `false` in `config.json`.
 
-La ricerca usa solo il nome pubblico della persona, il nome dell’azienda e il relativo sito web, mai i tuoi messaggi. I risultati includono un link e vengono riutilizzati per 30 giorni. Con ChatGPT, il modello indica il link, ma nessuno ne verifica il contenuto: aprilo prima di basarti sulle informazioni che contiene. Nella chat dell’attività compare **Ha cercato sul web**.
+Alla ricerca vengono inviati solo il nome pubblico della persona, il nome dell’azienda e il sito web, mai i tuoi messaggi. I risultati includono un link e vengono riutilizzati per 30 giorni. Con ChatGPT, il modello indica il link ma non ne verifica il contenuto: aprilo prima di fidarti di ciò che dice. Nella chat dell’attività compare **Ha cercato sul web**.
 
-Così una prima riunione a cui hai accettato di partecipare può avere un briefing prima ancora che tu abbia scambiato una parola con la persona: cosa fa la sua azienda, cosa significa per te e, se disponibile, chi è. Se è indicato solo il nome, le informazioni trovate vengono conservate solo se la ricerca fa riferimento a un’unica persona. Se **Cerca i contatti di lavoro** è disattivato in Impostazioni, Sicurezza, non viene cercato né consultato nulla.
+Così, una prima riunione a cui hai accettato di partecipare può avere un riepilogo prima ancora che vi siate scambiati una parola: cosa fa l’azienda, cosa significa per te e, se disponibile, chi è la persona. Se hai solo un nome, vengono conservate le informazioni trovate dalla ricerca solo se indicano una sola persona. Se **Cerca i contatti di lavoro** è disattivato in Impostazioni, Sicurezza, non vengono cercate informazioni né effettuate ricerche.
 
-Una riunione ricorrente genera un briefing solo se, dall’ultima riunione, c’è stata una novità: un messaggio, delle note o una promessa. Il briefing indica cosa c’è di nuovo, non ripete quello precedente. Arriva dopo la riunione precedente, al massimo per due riunioni ricorrenti al giorno.
+Una riunione ricorrente genera un riepilogo solo se ci sono novità dall’ultima volta: un messaggio, delle note o una promessa. Indica cosa c’è di nuovo, non quanto riportato nell’ultimo riepilogo. Viene creato dopo la riunione precedente, al massimo per due riunioni ricorrenti al giorno.
 
-Una riunione con solo il tuo team ha un briefing solo se le note precedenti della stessa serie, o dello stesso titolo con una persona in comune, contengono un punto che ti riguarda: un’attività ancora da fare, una domanda per te, una decisione ancora da prendere o una promessa che hai fatto. Le attività che spettano solo ai colleghi non generano un briefing. Non vengono cercate informazioni sui colleghi e il briefing arriva la mattina della riunione, se possibile.
+Una riunione con solo persone del tuo team ha un riepilogo solo se le note precedenti della stessa serie (o con lo stesso titolo e una persona in comune) contengono un punto che ti riguarda: un tuo passaggio ancora da completare, una domanda per te, una decisione ancora da prendere o una promessa che hai fatto. I passaggi che spettano solo ai colleghi non generano un riepilogo. Non vengono cercate informazioni sui colleghi e, quando possibile, il riepilogo arriva la mattina stessa della riunione.
 
-Se non c’è nulla di utile da dire, non viene creata un’attività. Le riunioni personali e quelle rifiutate non ne generano. Se una riunione viene spostata, mantiene la stessa attività, aggiornata al nuovo orario. Un’attività scartata non ricompare e quella di una riunione annullata si chiude automaticamente.
+Se non c’è nulla di utile da segnalare, non viene creata un’attività. Le riunioni personali e quelle rifiutate non ne generano. Se una riunione viene spostata, mantiene la stessa attività al nuovo orario. Un’attività scartata non ricompare e quella di una riunione annullata si chiude automaticamente.
 
-Se un aggiornamento modifica i contenuti di un briefing, quelli delle riunioni future vengono riscritti una sola volta con le nuove informazioni. Titolo, fonti e posizione nell’elenco restano invariati. Il briefing che hai modificato, posticipato o chiuso non cambia, e neanche quello di una riunione che inizia nei prossimi minuti.
+Se un aggiornamento modifica il contenuto di un riepilogo, i riepiloghi aperti delle riunioni future vengono riscritti una volta nella nuova versione. Mantengono titolo, fonti e posizione nell’elenco. Quelli che hai modificato, posticipato o chiuso restano invariati, così come quelli delle riunioni che iniziano tra pochi minuti.
 
-I dettagli della riunione mostrano la relativa attività sotto **Attività**, raggiungibile con un tocco dalla chat.
+I dettagli della riunione mostrano la relativa attività sotto **Attività**; puoi aprirla con un tocco dalla chat della riunione.
