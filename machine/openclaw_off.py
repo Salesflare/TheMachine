@@ -79,8 +79,8 @@ def offers(config, service):
 
 
 def note(config, text):
-    """What a source says in a terminal before it asks anything. The browser it signs in with is ours where OpenClaw never was."""
-    return 'Sign in from your dashboard: Connections, + Add.' if never(config) and 'OpenClaw' in text else text
+    """What a source says in a terminal before it asks anything. The browser it signs in with is ours without OpenClaw."""
+    return 'Sign in from your dashboard: Connections, + Add.' if on(config) and 'OpenClaw' in text else text
 
 
 def doctor(config, command):

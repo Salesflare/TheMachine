@@ -428,10 +428,12 @@ class Words(Home):
     def test_what_a_terminal_says(self):
         for service in ('linkedin', 'x', 'android'):
             note = str((onboarding.setup_of(service) or {}).get('note') or '')
-            self.assertNotIn('OpenClaw', openclaw_off.note(self.config, note))
-        with self.assertRaises(onboarding.SetupError) as said:
-            onboarding.step_android(self.config, {}, None)
-        self.assertNotIn('OpenClaw', str(said.exception) + str(vars(said.exception)))
+            for off in ('never', True, 'lean', 'unused'):  # a command of OpenClaw's, or a phone at its Gateway, does nothing there either
+                self.assertNotIn('OpenClaw', openclaw_off.note({**self.config, 'openclaw_off': off}, note))
+        for off in ('never', True, 'lean', 'unused'):
+            with self.assertRaises(onboarding.SetupError) as said:
+                onboarding.step_android({**self.config, 'openclaw_off': off}, {}, None)
+            self.assertNotIn('OpenClaw', str(said.exception) + str(vars(said.exception)))
         self.assertEqual(openclaw_off.doctor(self.config, False), ('✗', 'no AI chosen yet', 'assistant ai'))
         self.choose('anthropic', KEY)
         self.assertEqual(openclaw_off.doctor(self.config, False), ('✓', 'AI: anthropic/claude-sonnet-5'))
