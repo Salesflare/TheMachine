@@ -224,6 +224,11 @@ def message_ids(item):
     return set(ids_in(item.get('event_ids'))) | ({int(item['event_id'])} if str(item.get('event_id') or '').isdigit() else set())
 
 
+def unspoken(answer, batch):
+    """The messages of the batch the answer says nothing about."""
+    return batch - set().union(*(message_ids(item) for value in answer.values() if isinstance(value, list) for item in value))
+
+
 def explained(answer):
     """The message ids the answer gives a no_todo with a why for (as Answers.add keeps them)."""
     return {int(e['event_id']) for e in entries(answer, 'no_todo') if str(e.get('event_id') or '').isdigit() and str(e.get('why') or '').strip()}
@@ -725,6 +730,8 @@ class BatchReviewApp:
                 with self.store.connect() as db:
                     failed = review_saves.failed_since(db, args['event_ids'], since)
                 refused.update(set(args['event_ids']) - failed)
+                if not batch & set(args['event_ids']):  # it names no message of this batch: it can be about any the answer is silent on
+                    refused.update(unspoken(answer, batch))
                 saved_ids.update(failed)  # settled: the store holds them back
             else:
                 saved_ids.update(args['event_ids'])

@@ -302,7 +302,10 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
 
   What a check tells back goes to the model in at most two short calls more, and so does an answer entry in the
   wrong shape. A to-do still refused after them leaves its messages deferred for a later review (a save that failed
-  is held back without a deferral, as for an agent turn), and the batch's other messages finish without it. A Work
+  is held back without a deferral, as for an agent turn), and the batch's other messages finish without it. A wrong
+  extra costs itself, never the to-do: a teammate address that isn't one is left out at once, a wrong deadline, time,
+  link to another to-do or promise, or a title or text that is too long is told back once and then left out or
+  shortened (`machine/store/review_saves.py`, `without`). A Work
   Fleet sharing verdict that can't be applied is left out (that thread stays Only you until a review judges it); it
   never fails the run.
 

@@ -30,8 +30,16 @@ GATEWAY_GUIDANCE = (
 # How suggest says that messages about someone else were put on a to-do (machine/app/review_saves.py, own_todo).
 OTHERS_GUIDANCE = 'Not saved: these messages are about someone else'
 
+# How Store.suggest says a title or body is too long.
+TOO_LONG = 'Keep it simple: title under'
+
 # Every answer of suggest that is a step of the review, never a failed save.
 STEPS = (GUIDANCE, AUTOMATED_GUIDANCE, GATEWAY_GUIDANCE, OTHERS_GUIDANCE)
+
+# What a to-do can do without: a refusal of one of these starts with its name (due must be, card_id must be). A wrong one costs
+# itself, never the to-do: told back once to be put right, then left out. One about the hand-over is left out at once.
+EXTRAS = ('handoff_to', 'due', 'when', 'waiting_on', 'awaiting_event_id', 'card_id', 'based_on', 'done_check', 'done_when', 'expires_at', 'expires_what')
+TITLE, BODY = 90, 700  # as Store.suggest takes them
 
 
 def ensure(db):
@@ -80,6 +88,26 @@ def ready(db, args):
     if isinstance(args.get('dedupe_key'), str) and args['dedupe_key'].strip():
         return args
     return {**args, 'dedupe_key': derived_key(db, ids, args['title'])}
+
+
+def shorter(text, most):
+    return text if len(text) <= most else (text[:most].rpartition(' ')[0] or text[:most]).rstrip(' ,;:-')
+
+
+def without(db, args, error):
+    """(the suggest args without what this refusal is about, its name), or None when it goes back to the review: the first time,
+    or a refusal that is about the to-do itself (someone else's to answer, the same matter as another)."""
+    name = str(error).split(' ', 1)[0]
+    if name not in EXTRAS and not str(error).startswith(TOO_LONG):
+        return None
+    if name != 'handoff_to':
+        ensure(db)
+        if not db.execute('SELECT 1 FROM review_save_failures WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(args['event_ids']),)).fetchone():
+            return None
+    if name in EXTRAS:
+        return ({k: v for k, v in args.items() if k != name}, name) if name in args else None
+    short = {**args, 'title': shorter(args['title'], TITLE), 'body': shorter(args['body'], BODY)}
+    return (short, 'length') if short != args else None
 
 
 def failed_since(db, event_ids, since):

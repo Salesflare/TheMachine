@@ -40,8 +40,19 @@ class ReviewSavesApp:
             args = review_saves.ready(db, args)
             if private_evidence(db, args['event_ids']):
                 raise ValueError('Private coding sessions are only for recall, owner promises and corroborating finished work')
+        left_out = []
         try:
-            saved = self.action('suggest_save', args, owner_dashboard)
+            while True:
+                try:
+                    saved = self.action('suggest_save', args, owner_dashboard)
+                    break
+                except ValueError as error:
+                    with self.store.connect() as db:
+                        less = review_saves.without(db, args, error)
+                    if not less:
+                        raise
+                    args = less[0]
+                    left_out.append(less[1])
         except ValueError as error:
             self.not_made(args, error)
             if not str(error).startswith(review_saves.STEPS):  # "read what came after first" and the like are steps, not failures
@@ -54,6 +65,10 @@ class ReviewSavesApp:
                              'stay unreviewed, so a later review tries them again.') from error
         with self.store.connect() as db:
             review_saves.saved(db, args['event_ids'])
+        if left_out:
+            LOG.info('suggest saved without=%s', ','.join(left_out))
+            if isinstance(saved, dict):
+                saved['left_out'] = f"Saved without {', '.join(left_out)}, which was not right."
         return saved
 
     def own_todo(self, args):
@@ -105,7 +120,8 @@ class ReviewSavesApp:
 
     def handoff_target(self, email, personal):
         """The review's handoff_to (a teammate's email from its Teammates list) as the Fleet member it is: {'fleet',
-        'member_id'}, or None when there is none. One that isn't such a teammate is told back before anything is saved."""
+        'member_id'}, or None when there is none. One that isn't such a teammate is refused, and the to-do goes
+        without it (review_saves.without)."""
         email = str(email or '').strip().lower()
         if not email:
             return None
