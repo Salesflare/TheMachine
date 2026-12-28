@@ -2852,9 +2852,6 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                     [m['member_id'] for m, rule in fits if rule == 'always'], [label(m) for m, rule in fits if rule == 'ask'])
         return None
 
-    def claim_dropped(self, db, card_id):
-        db.execute('DELETE FROM fleet_claims WHERE suggestion_id=?', (card_id,))
-
     def claims_round(self):
         """Claim what the owner took on, and look up who holds the rest, for emails shared with teammates whose
         handling rule is Always (within its scope). With Ask me first nothing goes out: the card offers to tell them."""

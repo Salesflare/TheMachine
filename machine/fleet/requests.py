@@ -687,6 +687,9 @@ class Requests:
         return next((a for a in acts if a.get('kind') == 'handoff'), None) or \
             next((a for a in acts if a.get('delegate') and self.teammate(a)), None)
 
+    def claim_dropped(self, db, card_id):
+        db.execute('DELETE FROM fleet_claims WHERE suggestion_id=?', (card_id,))
+
     def claims_back(self):
         """A to-do that became Personal since the owner took it on: its claim is withdrawn, so teammates no longer see the
         owner on that email. Not while another to-do of theirs, still Work, is on the same one."""
