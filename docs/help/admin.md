@@ -33,7 +33,7 @@ At first your Machine reads the past year a little at a time, the last two month
 
 Your Machine marks a parcel as arrived when the shop or the parcel company says so, or when you start to send it back. Many never say it, so press the check on the line: **It arrived**. It counts from the day it was expected, and a return or warranty term that starts at the delivery starts then. **Mark all arrived** does it for everything that should be here by now.
 
-A week after its day, when no one wrote about trouble, a parcel probably arrived: it leaves **On its way** by itself and stays under **All**. A new email about it brings it back. A parcel that was damaged or lost stays until the shop solves it, for four months at most.
+A week after its day, when no one wrote about trouble, a parcel moves to **Probably arrived**, lower on the same tab, for a month. Press the check if it did, or **Still on its way** if it didn't: then it goes back up for another month. A new email about it brings it back too. A parcel that was damaged or lost stays until the shop solves it, for four months at most.
 
 ## What you add yourself
 

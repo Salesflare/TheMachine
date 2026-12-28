@@ -34,7 +34,7 @@ def _day(value):
 def _view(row_id, row):
     """What the page shows of a row: what its messages say, and which message says it."""
     keep = ('supplier', 'number', 'bought_on', 'bought_by', 'items', 'parcels', 'total', 'currency', 'paid', 'refunds', 'canceled', 'return', 'warranty',
-            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set', 'files', 'serial', 'senders', 'numbers')
+            'side', 'side_by', 'papers', 'unconfirmed', 'only_parcel', 'set', 'files', 'serial', 'senders', 'numbers', 'waiting')
     return {'id': row_id, **{k: row[k] for k in keep if row.get(k)}, **({'loose': True} if own.loose(row) else {})}
 
 
@@ -48,7 +48,8 @@ def _read(db, ids):
 
 def section(db, kind, today, limit=SECTION):
     """{rows, n}: the lines of one section, the one that ends first on top; parcels in the order they need the owner."""
-    ids = [r[0] for r in db.execute('SELECT row_id FROM admin_lines WHERE section=? AND until>=? ORDER BY until LIMIT ?', (kind, today, SECTION + 1))]
+    ids = [r[0] for r in db.execute('SELECT row_id FROM admin_lines WHERE section=? AND until>=? AND until<? ORDER BY until LIMIT ?',
+                                   (kind, today, lines.on(today, lines.MAYBE_DAYS) if kind == 'maybe' else '9999', SECTION + 1))]  # probably arrived: only once it left On its way
     found = _read(db, ids if kind == 'way' else ids[:limit])
     if kind == 'way':
         found = sorted(found, key=_urgent)[:limit]
@@ -275,6 +276,8 @@ def act(app, args, stamp):
         return change(app, row_id, lambda db: rows.correct(db, row_id, 'with', {'event': b if db.execute('SELECT 1 FROM admin_uses WHERE event_id=? AND row_id=?', (a, row_id)).fetchone() else a}, stamp), stamp)
     if op == 'arrived':
         return arrived(app, [str(i)[:80] for i in args.get('ids') or [row_id]][:SECTION], stamp, today)
+    if op == 'waiting':
+        return change(app, row_id, {'waiting': today}, stamp)
     if op == 'unfile':
         return change(app, row_id, lambda db: own.unfile(db, row_id, str(args.get('file')), stamp), stamp)
     if op == 'mine':

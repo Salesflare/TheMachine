@@ -302,6 +302,26 @@ class Arrived(unittest.TestCase):
         self.ask('undo', undo=got['undo'])
         self.assertIn('LS-10001', self.way())
 
+    def test_one_that_probably_arrived_is_shown_and_goes_back_with_one_tap(self):
+        today = dt.date.fromisoformat(self.ask()['today'])
+        self.ship('LS-10009', (today - dt.timedelta(days=12)).isoformat())
+        self.step()
+        with self.store.connect() as db:  # the email that says it was sent is from before that day
+            for r in db.execute('SELECT id,said FROM admin_buys').fetchall():
+                row = json.loads(r['said'])
+                row['parcels'][0]['at'] = row['papers'][0]['at'] = (today - dt.timedelta(days=15)).isoformat()
+                db.execute('DELETE FROM admin_lines WHERE row_id=?', (r['id'],))
+                lines.write(db, r['id'], row)
+        page = self.ask()
+        self.assertEqual((page['way']['n'], page['maybe']['n']), (0, 1))
+        got = self.ask('waiting', id=page['maybe']['rows'][0]['id'])
+        page = self.ask()
+        self.assertEqual((page['way']['n'], page['maybe']['n'], page['way']['rows'][0]['waiting']), (1, 0, today.isoformat()))
+        self.assertTrue(got['undo'])
+        self.ask('arrived', id=page['way']['rows'][0]['id'])
+        page = self.ask()
+        self.assertEqual((page['way']['n'], page['maybe']['n']), (0, 0))
+
     def test_one_still_to_come_that_is_there_already_came_today(self):
         today = self.ask()['today']
         self.ship('LS-10002', (dt.date.fromisoformat(today) + dt.timedelta(days=4)).isoformat())
@@ -334,9 +354,16 @@ class Arrived(unittest.TestCase):
 class ProbablyArrived(unittest.TestCase):
     """The last day a parcel is shown as on its way (lines.of)."""
 
-    def way(self, bought='2026-12-01', at='2026-12-03', **parcel):
-        row = {'bought_on': bought, 'papers': [{'at': at}], 'parcels': [{**({'at': at} if parcel.get('state') else {}), **parcel}]}
-        return dict(lines.of(row)).get('way')
+    def lines(self, bought='2026-12-01', at='2026-12-03', more=None, **parcel):
+        return dict(lines.of({'bought_on': bought, 'papers': [{'at': at}], 'parcels': [{**({'at': at} if parcel.get('state') else {}), **parcel}], **(more or {})}))
+
+    def way(self, **given):
+        return self.lines(**given).get('way')
+
+    def test_then_it_stands_under_probably_arrived_for_a_month(self):
+        self.assertEqual(self.lines(state='shipped', expected='2026-12-08'), {'way': '2026-12-15', 'maybe': '2027-01-14'})
+        self.assertEqual(self.lines(state='shipped', expected='2026-12-08', more={'waiting': '2026-12-17'}), {'way': '2027-01-16', 'maybe': '2027-02-15'})
+        self.assertEqual(self.lines(state='shipped', expected='2026-12-08', more={'hide': ['maybe']}), {})
 
     def test_a_week_after_its_day_it_probably_came(self):
         self.assertEqual(self.way(state='shipped', expected='2026-12-08'), '2026-12-15')
@@ -345,6 +372,8 @@ class ProbablyArrived(unittest.TestCase):
 
     def test_what_comes_the_same_day_is_done_that_day(self):
         self.assertEqual(self.way(expected='2026-12-01'), '2026-12-01')
+        self.assertNotIn('maybe', self.lines(expected='2026-12-01'))
+        self.assertEqual(self.way(expected='2026-12-02'), '2026-12-09', 'promised for the next day: it can slip like any other')
 
     def test_trouble_a_delay_and_no_day_keep_it_longer(self):
         self.assertEqual(self.way(state='problem', expected='2026-12-08'), '2027-04-02')
