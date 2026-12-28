@@ -198,6 +198,14 @@ print(json.dumps({**out, "lead": week["lead"], "needs": len(week["needs"]), "nex
 
 
 class RoutinesTest(unittest.TestCase):
+    def test_its_week_is_there_also_when_its_store_was_made_before_its_now(self):
+        code = ('import sys, datetime as dt; sys.path.insert(0, "sandbox"); import load, sqlite3; from pathlib import Path; folder = Path(sys.argv[1]); '
+                'config, _ = load.load(folder / "data", {"all"}, base=dt.datetime.now(dt.timezone.utc).replace(microsecond=0) + dt.timedelta(minutes=5), workspace=folder / "workspace"); '
+                'print(sqlite3.connect(config["database"]).execute("SELECT count(*) FROM recaps").fetchone()[0])')
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run([sys.executable, '-c', code, folder], cwd=ROOT, capture_output=True, text=True, timeout=300, env={**os.environ, 'HOME': folder})
+        self.assertEqual((done.returncode, done.stdout.split()[-1:]), (0, ['1']), done.stderr[-2000:])
+
     def test_weekly_routines_ran_on_their_day_whatever_day_it_is_loaded(self):
         code = ('''import sys, json, datetime as dt; sys.path.insert(0, "sandbox"); import load
 from machine.routines import core

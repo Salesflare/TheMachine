@@ -255,10 +255,15 @@ def load_recap(store, config, base):
     done, since = recap_week.done_today, (base - dt.timedelta(days=7)).isoformat()
     # the fixture closes to-dos this week only: a usual week is a little calmer than this one
     recap_week.done_today = lambda db, start, end: done(db, start, end) if start >= since else done(db, since, base.isoformat())[::5] * 4
+    with store.connect() as db:  # no recap comes on the day of setup, and this Machine is in use for months
+        began = db.execute("SELECT at FROM milestones WHERE name='tracking_since'").fetchone()[0]
+        db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", ((base - dt.timedelta(days=90)).isoformat(),))
     try:
         made = app.recap_step(sender=lambda message, buttons: {'messageId': 'web-sandbox'}, current=base, mail=lambda *_: False)
     finally:
         recap_week.done_today = done
+        with store.connect() as db:
+            db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", (began,))
     if made != 'sent':
         raise SystemExit('sandbox: no weekly recap was made')
 
