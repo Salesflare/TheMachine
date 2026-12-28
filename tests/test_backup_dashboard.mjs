@@ -64,6 +64,9 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   const open=async m=>{mode=m;hosted=m.startsWith('hosted');await page.goto('about:blank');await page.goto(base+'/#settings/general');await page.locator(`#export-list ${row} small`).filter({hasNotText:'Checking'}).waitFor();
    await page.locator('#settings-export').scrollIntoViewIfNeeded()};
+  // Its state can't be read (the connection broke): asked again after a moment, not over and over at once
+  if(tag==='1440-light'){let asked=0;await page.route('**/api/action',route=>{if(route.request().postDataJSON().action!=='backup_status')return route.fallback();asked++;return route.abort()});
+   await page.goto(base+'/#settings/general');await page.locator(row).waitFor();await page.waitForTimeout(1500);assert.equal(asked,1,'asks once, then waits');await page.unroute('**/api/action')}
   // Off, without restic: no Set up, it says what is missing
   await open('norestic');
   assert.equal(await page.locator('#export-list [data-export-option]').first().getAttribute('data-export-option'),'backup');
