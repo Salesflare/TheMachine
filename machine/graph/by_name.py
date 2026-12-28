@@ -64,7 +64,10 @@ class ByName:
     def keep(self, union, one, other, why):
         """These two are one person already by their name: they stay so, unless something says they are two."""
         full, (one_side, other_side) = self.keys.name_of(one, other), (union.members[union.find(i)] for i in (one, other))
-        if one_side is not other_side and self._told(full, one_side, other_side) != NO and union.join(one, other, why):
+        if why == 'spelling':
+            if one_side is not other_side and self.sign(one_side, other_side) != NO:
+                union.join(one, other, why)
+        elif one_side is not other_side and self._told(full, one_side, other_side) != NO and union.join(one, other, why):
             self.common[full] = self.size(full)
 
     def _told(self, full, one, other, met=False):
@@ -77,14 +80,17 @@ class ByName:
 
     def sign(self, one, other, only=True):
         """The same for two whose names are only alike (machine/graph/spellings.py): NO, ASK, or None when one thing more agrees. only:
-        nobody else has either's name; else a company or a mail in common may be the other's, and only what is one person's own counts."""
+        nobody else has either's name; else, and when the name is common here, a company or a mail in common may be the other's, and only
+        what is one person's own counts."""
+        names = {full for i in (*one, *other) for full in self.keys.carried.get(i) or ()}
+        self.common.update({full: self.size(full) for full in names})
         here, there = self._sides(one, other)
         if why := self._two(here, there, one, other):
             return self._noted(one, other, NO, why)
         if self._differ(here, there, 'country'):
             return ASK
         sites = [set().union(*(s['site'] for s in side)) for side in (here, there)]
-        if not only or sites[0] & sites[1]:  # each has an address at that company: two colleagues, unless what is one person's own says otherwise
+        if not only or any(self.common[full] for full in names) or sites[0] & sites[1]:  # each has an address at that company: two colleagues, unless what is one person's own says otherwise
             return None if self._own(here, there) else ASK
         agrees = self._agree(here, there, one, other, whole=True) or self._apart_sites(one, other) and self.keys.on_one_message(one, other)
         return None if agrees else ASK

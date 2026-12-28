@@ -74,12 +74,13 @@ def join(db, union, known, best, keys_, held):
             continue
         for one, other in itertools.product(of[a], of[b]):
             x, y = sorted((union.find(one), union.find(other)))
+            if one != other:  # also when an earlier build made them one, so that it says the same
+                held.spelled |= {one, other}
             if x != y:
                 near[x].add(y)
                 near[y].add(x)
                 word[x, y] = FULL if _full(plain, a, b) else SAME if a == b else word.get((x, y), ASKED)
     ids = lambda root: union.members[root]
-    held.spelled = {i for root in near for i in ids(root)}
     for x, y in sorted({tuple(sorted((x, y))) for x, others in near.items() for y in others}):
         if not union.kept_apart(x, y) and not held.sign(ids(x), ids(y), only=len(near[x]) == len(near[y]) == 1):
             agree.add((x, y))
