@@ -12,7 +12,7 @@ function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v
 vvVars();
 // To-dos, early (statusFirst).
 var statusEarly=fetch('api/status',{redirect:'manual',headers:{'X-Status-Kept':'1'}}).catch(()=>null);
-// Older browsers (test_dashboard_compat.py).
+// For older browsers (test_dashboard_compat.py).
 (()=>{const def=(o,k,f)=>{if(o&&!(k in o))Object.defineProperty(o,k,{value:f,writable:true,configurable:true})};
 const at=function(i){i=Math.trunc(i)||0;if(i<0)i+=this.length;return i<0||i>=this.length?undefined:this[i]};
 for(const c of [Array,String,Object.getPrototypeOf(Int8Array)])def(c.prototype,'at',at);
