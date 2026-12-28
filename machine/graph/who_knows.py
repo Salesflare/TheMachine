@@ -281,8 +281,8 @@ def first_through(db, who, node, mine, info, chats=None):
 def _invitation(db, event, own):
     """Whether this mail is an invitation to a meeting: a calendar's file or sender, or the title of a meeting they are on."""
     row = db.execute('SELECT title,metadata FROM events WHERE id=?', (event,)).fetchone()
-    m = json.loads(row['metadata'] or '{}')
-    if any(str(a).lower().endswith('.ics') for a in m.get('attachments') or ()) or 'calendar-notification@google.com' in str(m.get('sender') or ''):
+    stored = json.loads(row['metadata'] or '{}')  # the message itself: a build's own reading (reading.MAIL) keeps neither field
+    if any(str(a).lower().endswith('.ics') for a in stored.get('attachments') or ()) or 'calendar-notification@google.com' in str(stored.get('sender') or ''):
         return True
     title = ' '.join(str(row['title'] or '').split()).casefold()
     return any(' '.join(str(r['title'] or '').split()).casefold() == title for r in db.execute(

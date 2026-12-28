@@ -50,7 +50,6 @@ KNOWN = {
     'page: invitees',
     'page: message view, chat',
     'page: message view, mail',
-    'page: message view, slack',
     'page: messages, common word',
     'page: organizations list',
     'page: people list',
