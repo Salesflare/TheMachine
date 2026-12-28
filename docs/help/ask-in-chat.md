@@ -40,5 +40,5 @@ To take the bot out of a Slack workspace, the owner or an admin of the Fleet rem
 ## Good to know
 
 - An answer that takes long says that it's still looking. If your Machine restarts, the answer comes afterwards.
-- In Slack it can't read files yet. It offers a to-do for it, with a link to your message when your own Slack is connected.
+- Add a picture, PDF, Office or text file to your message and it reads that too. In Slack this works only if your workspace lets the bot read files. If not, it offers a to-do with a link to your message when your own Slack is connected.
 - A long result shows its first part, with a link to the to-do for the rest.
