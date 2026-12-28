@@ -70,7 +70,7 @@ function pass(req, res, body) {
       if (at < 0) throw new Error('no place in the page for the voice');
       text = text.slice(0, at) + `<script>${VOICE}</script>` + text.slice(at);
     } else {
-      try { const o = JSON.parse(text); if (o && o.suggestions) { o.talk_ready = true; o.notify = {...o.notify, app_push_ready: true}; } text = JSON.stringify(o); } catch { /* as it came */ }
+      try { const o = JSON.parse(text); if (o && o.suggestions) { o.talk_ready = true; if (o.notify) o.notify.app_push_ready = true; } text = JSON.stringify(o); } catch { /* as it came */ }
     }
     delete out['content-length']; delete out['transfer-encoding']; delete out.etag;
     res.writeHead(200, out); res.end(text);

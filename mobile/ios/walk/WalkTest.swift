@@ -51,8 +51,8 @@ final class WalkTest: XCTestCase {
     }
 
     private func named(_ name: String, in root: XCUIElement? = nil) -> XCUIElement {
-        (root ?? app).descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND (elementType == %d OR elementType == %d)", name,
-            XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.link.rawValue)).firstMatch
+        (root ?? app).descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN %@", name,
+            [XCUIElement.ElementType.button, .link, .switch].map { $0.rawValue } as NSArray) /* Talk is a switch to iOS */).firstMatch
     }
 
     func testWalk() {
