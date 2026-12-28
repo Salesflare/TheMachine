@@ -32,6 +32,7 @@ from machine.engine import own_ai, route, trial  # noqa: E402
 from machine.engine.tools import addresses, policy  # noqa: E402
 from machine.export import moving  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
+from machine.setup import support  # noqa: E402
 
 KEY = 'sk-ant-made-up-0123456789abcdef'
 
@@ -471,6 +472,17 @@ class Moving(Home):
         settings.unlink()
         self.config['model_before'] = 'anthropic/gone'
         self.assertEqual(self.choose('anthropic', KEY), 'claude-sonnet-5')
+
+    def test_support_access_shows_the_model_chosen_here_and_never_its_key(self):
+        self.choose('anthropic', KEY)
+        old = self.home / '.openclaw/openclaw.json'  # left behind by an OpenClaw that is gone
+        old.parent.mkdir()
+        old.write_text(json.dumps({'agents': {'defaults': {'model': {'primary': 'anthropic/claude-old-1'}}}}))
+        with mock.patch.object(onboarding, 'openclaw_dir', return_value=old.parent), mock.patch.object(support, 'versions', return_value=''):
+            shown = json.dumps(support.snapshot(self.path)['openclaw'])
+        self.assertIn('claude-sonnet-5', shown)
+        self.assertNotIn('claude-old-1', shown)
+        self.assertNotIn(KEY, shown)
 
     def test_no_reason_a_model_fails_its_trial_names_openclaw(self):
         self.assertEqual([code for code, words in trial.WHY.items() if 'OpenClaw' in words], [])
