@@ -17,6 +17,7 @@ from machine import openclaw_cli
 import machine.app.sync as machine_app_sync
 import machine.main as machine_main
 import next_actions as n
+from machine.sending import unclear_send
 from machine.sources import reading as sources
 import test_ux as ux
 sys.path.insert(0, str(Path(__file__).parent.parent / 'integrations'))
@@ -339,6 +340,59 @@ class XSend(unittest.TestCase):
             db.execute('UPDATE action_jobs SET retry_at=NULL')
         self.app().action_step(self.transport(reconcile=lambda *_: {'message_id': 'x:1979000000000000005'}))
         self.assertEqual(self.job()['status'], 'sent')
+
+    def unclear(self):
+        self.ready()
+        self.confirm()
+        self.app().action_step(self.transport(send=lambda *_: {}))
+        self.assertEqual(self.job()['status'], 'uncertain')
+        self.waited()
+
+    def waited(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2000-01-01T00:00:00+00:00',retry_at='2999-01-01T00:00:00+00:00'")
+
+    def test_send_again_first_looks_for_the_earlier_try(self):
+        self.unclear()
+        self.confirm('again')
+        self.app().action_step(self.transport(reconcile=lambda *_: {'message_id': 'x:1979000000000000005'}, send=lambda *_: self.fail('sent twice')))
+        self.assertEqual((self.job()['status'], self.job()['message_id']), ('uncertain', 'x:1979000000000000005'))
+        self.confirm('third')  # it is there: no way to send it again
+        self.app().action_step(self.transport(reconcile=lambda *_: {'message_id': 'x:1979000000000000005'}, send=lambda *_: self.fail('sent twice')))
+        self.assertEqual(self.job()['status'], 'sent')
+
+    def test_send_again_says_once_that_it_may_be_there_and_then_goes(self):
+        def lost(*_):
+            raise ValueError('signed out')
+        for i, look in enumerate((lambda *_: {}, lost)):  # not seen, and not readable: neither says it never went
+            with self.subTest(i=i):
+                if i:
+                    self.doCleanups()
+                    self.setUp()
+                self.unclear()
+                self.confirm('again')
+                self.app().action_step(self.transport(reconcile=look, send=lambda *_: self.fail('sent without asking')))
+                state = self.row()['action_status']
+                self.assertEqual((state['status'], state.get('retry_ok'), state['error']), ('uncertain', True, unclear_send.MAYBE))
+                self.confirm('again')  # the same tap once more is not an answer
+                self.assertEqual(self.job()['status'], 'uncertain')
+                self.confirm('sure')
+                calls = []
+                self.app().action_step(self.transport(reconcile=look, send=lambda action, job: calls.append(action['body']) or {}))
+                self.assertEqual((len(calls), self.job()['status']), (1, 'uncertain'))
+                self.assertNotIn('retry_ok', self.row()['action_status'])  # this try is unclear itself: checked first, then asked anew
+                self.waited()
+                self.confirm('anew')
+                self.app().action_step(self.transport(reconcile=look, send=lambda *_: self.fail('sent without asking')))
+                self.assertEqual(self.row()['action_status']['error'], unclear_send.MAYBE)
+
+    def test_send_again_waits_for_a_busy_browser(self):
+        def busy(*_):
+            raise n.LinkedInBusy()
+        self.unclear()
+        self.confirm('again')
+        self.assertEqual(self.app().action_step(self.transport(reconcile=busy, send=lambda *_: self.fail('sent unlooked'))), 'waiting')
+        self.assertEqual(self.job()['status'], 'queued')
 
     def test_signed_out_blocks_cleanly(self):
         self.ready()

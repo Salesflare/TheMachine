@@ -18,7 +18,7 @@ from machine.meetings import calendar_clashes
 from machine.busy_threads import part
 from machine import chat_files
 from machine.todos import clear_pace
-from machine.sending import doc_writes
+from machine.sending import doc_writes, unclear_send
 from machine.people import fact_links
 from machine.people import follow_ups
 from machine.people import linkedin_catch_up
@@ -833,7 +833,7 @@ class ViewsStore(ConversationStore):
                                    **({'held_by':held} if r['status']=='blocked' and (r['error']==follow_ups.HELD or send_later.is_replied_line(r['error'])) and (held:=follow_ups.held_message(db,r['id'])) else {}),
                                    **({'url':link} if r['status']=='sent' and (link:=doc_writes.link_of(r['message_id'],*map(json.loads(r['payload'] or '{}').get,('provider','file_kind')))) else {}),  # a doc made, or a Sheet or Slides file edited: its link
                                    # Checked long enough without a trace: the owner may try again, and the card says so.
-                                   **({'error':'I found no sign of that change in the calendar. Try again.' if json.loads(r['payload']).get('kind')=='calendar' else
+                                   **({'error':'I found no sign of that change in the calendar. Try again.' if json.loads(r['payload']).get('kind')=='calendar' else unclear_send.MAYBE if unclear_send.asked(r) else
                                        'Last attempt unconfirmed: I found no sign of it going out. Check the conversation; if it isn’t there, try again.'}
                                       if state.get('retry_ok') else {}),
                                    # A merged fix can be undone for a day.

@@ -40,6 +40,7 @@ from machine.runs import preparation_state
 from machine.sending import imessage_send
 from machine.sending import intercom_send
 from machine.sending import signal_send
+from machine.sending import unclear_send
 from machine.sources.reading import credential, gog_read, mailbox_name
 from timeutil import now
 from machine import action_basis, services, todo_states
@@ -334,6 +335,7 @@ class ActionRunsApp:
         approved = action_basis.ai_send(job['source'], job['approval_id'])
         pin = None
         try:
+            unclear_send.look(transport, action, job, next_actions.LinkedInBusy)
             if approved:
                 mail = transport.pick(action) if isinstance(transport, next_actions.ActionTransport) else transport
                 mail.preflight(action, strict_signature=True)
@@ -351,6 +353,14 @@ class ActionRunsApp:
             with self.store.connect() as db:
                 db.execute("UPDATE action_jobs SET status='uncertain',error=?,message_id=?,retry_at=NULL,updated_at=? WHERE id=? AND approval_id=? AND status='queued'",(str(there),there.found,now(),job['id'],job['approval_id']))
                 db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
+            return 'uncertain'
+        except unclear_send.MayBeThere:  # nothing goes yet: the to-do says it may be there, and the checks go on meanwhile
+            with self.store.connect() as db:
+                stamp=now()
+                if db.execute("UPDATE action_jobs SET status='uncertain',error=?,payload=?,retry_at=?,updated_at=? WHERE id=? AND approval_id=? AND status='queued'",
+                              (unclear_send.MAYBE,encoded({**action,'asked_again':True}),(dt.datetime.fromisoformat(stamp)+dt.timedelta(minutes=5)).isoformat(),stamp,job['id'],job['approval_id'])).rowcount:
+                    send_later.failed(db,job['id'],stamp)
+                    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
             return 'uncertain'
         except Exception as error:
             timing['preflight_ms'] = elapsed_ms(preflight)

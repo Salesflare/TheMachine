@@ -14,7 +14,7 @@ from machine import abilities
 from machine.agents import jobs as agent_jobs
 from machine.todos import bug_gate
 from machine import chat_files
-from machine.sending import calendar_writes, doc_writes
+from machine.sending import calendar_writes, doc_writes, unclear_send
 from machine.fleet import core as fleet
 from machine.people import follow_ups
 from machine import grant_history
@@ -194,9 +194,9 @@ def own_title(db, suggestion_id, title):
 
 def send_retry_ok(job, kind):
     """An unconfirmed send the owner may retry: checked for SEND_RETRY_AFTER without a trace, and no receipt (an Intercom reply
-    there without its files arrived). A calendar change made again is the same event (calendar_writes.event_id)."""
+    there without its files arrived), or told it may be there. A calendar change made again is the same event (calendar_writes.event_id)."""
     return (job['status'] == 'uncertain' and kind in (*MESSAGE_KINDS, 'calendar') and not job['message_id']
-            and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
+            and (job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat() or unclear_send.asked(job)))
 
 
 def delivery_rows(db, drafts):

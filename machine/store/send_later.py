@@ -24,6 +24,7 @@ import sqlite3
 import uuid
 
 from machine.runs import activity_log
+from machine.sending import unclear_send
 from machine.people import follow_ups
 from machine import grant_history
 from machine.graph import core as graph
@@ -113,7 +114,7 @@ def tried_before(action, earlier, unclear):
     if action['kind'] == 'intercom':  # when the earlier attempt went: the send looks for it first (IntercomTransport.preflight)
         return {**action, 'proof': earlier['proof']} if earlier.get('proof') else action
     # LinkedIn, X, Telegram and Signal refuse an unclear send they know by its id: not this one, the owner sends it again
-    return {**action, 'again': True} if unclear or earlier.get('again') else action
+    return unclear_send.sent_again(action, earlier, unclear)
 
 
 def of_job(db, job_id):
