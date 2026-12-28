@@ -6,44 +6,45 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 1f6790b2877df070
+translated: 74b3287cf49fcc96
 ---
-## O que ela lê
+## O que ele lê
 
-Seus eventos dos últimos 7 dias e dos próximos 30 dias, incluindo eventos recorrentes. Eles aparecem na guia [Calendário](calendar.md) e ajudam nas tarefas sobre reuniões. Arquivos anexados a um convite são mantidos apenas como título e link.
+Seus eventos dos últimos 7 dias até os próximos 30 dias, incluindo as ocorrências de eventos recorrentes. Eles aparecem na aba [Calendário](calendar.md) e ajudam com tarefas relacionadas a reuniões. Arquivos anexados a um convite são mantidos apenas com o título e o link.
 
-## O que ela pode fazer
+## O que ele pode fazer
 
-Nada por conta própria. Ela nunca responde a um convite e só convida pessoas depois que você aprova cada uma pelo nome e endereço.
+Nada por conta própria. Ele nunca responde a um convite e só convida pessoas depois que você aprova cada uma pelo nome e endereço.
 
-Se o login tiver permissão para alterar agendas, você pode adicionar, alterar ou excluir um evento sem convidados, na sua agenda ou em uma agenda compartilhada que você possa editar. Cada alteração depende do seu toque: na seção [Calendário](calendar.md) ou em uma tarefa que ofereça essa opção. Um login feito por **Conectar Google** só permite leitura.
+Se o acesso permitir alterações nos calendários, você pode adicionar, alterar ou excluir um evento sem convidados no seu calendário ou em um calendário compartilhado que tenha permissão para editar. Você confirma cada alteração tocando, na [Calendário](calendar.md) ou em uma tarefa que ofereça essa opção. Um acesso feito por **Conectar Google** só permite leitura.
 
-No seu próprio computador, uma tarefa também pode sugerir uma alteração em outra agenda dessa conta do Google, que não esteja em **Conexões**. Ela informa o nome da agenda e da conta, e nada muda até você tocar. Quando você pede a alteração, sua Machine também pode fazer isso diretamente.
+No seu computador, uma tarefa também pode oferecer uma alteração em outro calendário da sua conta do Google, que não esteja em **Conexões**. Ela informa o nome do calendário e da conta e nada muda até você tocar. Quando você pede a alteração diretamente, sua Machine também pode fazer isso na hora.
 
-Na sua própria agenda, você também pode convidar pessoas pelo formulário de [Calendário](calendar.md). O botão informa quantas pessoas receberão o convite, e o Google envia os convites quando você toca nele.
+No seu calendário, você também pode convidar pessoas pelo formulário da [Calendário](calendar.md). O botão informa quantas pessoas serão convidadas, e o Google envia os convites quando você toca nele.
 
 ### Convidar pessoas por uma tarefa
 
-Peça isso em uma tarefa, por exemplo: "coloque isso na quinta-feira às 3 e convide Sam". A tarefa mostra cada convidado com nome e endereço, e o botão informa quantos serão convidados: **Adicionar e convidar 2**. O Google envia o convite por e-mail depois que você aprova, nunca antes. Se os convidados, o horário ou o título do evento tiverem mudado, nada será enviado: a tarefa avisa, e você precisa pedir novamente.
+Peça isso em uma tarefa, por exemplo: "coloque isso na quinta-feira às 3 e convide Sam". A tarefa mostra cada convidado com nome e endereço, e o botão informa quantos serão convidados: **Adicionar e convidar 2**. O Google envia os convites por e-mail depois que você aprova, nunca antes. Se os convidados, o horário ou o título do evento tiverem mudado, nada será enviado. A tarefa avisa você, e será preciso pedir novamente.
 
-- Ela também pode adicionar convidados a um evento que você organiza ou removê-los. Se um evento já tiver convidados, nenhuma outra alteração será feita por uma tarefa.
-- Os convidados são pessoas das mensagens da tarefa ou alguém cujo nome ou endereço você informar. Se alguém tiver dois endereços ou duas pessoas tiverem o mesmo nome, ela pergunta qual você quer.
-- Se o evento já estiver na sua agenda com alguns desses convidados, ela oferece a opção de adicionar os demais, para que ninguém receba o convite duas vezes.
-- Em [Conversa](talk-live.md), a pergunta informa quem são os convidados, e você responde sim. Mais de cinco convidados ficam aguardando na tela.
-- Isso funciona na sua própria agenda, quando o login tem permissão para alterá-la. Em uma agenda compartilhada com você, ela oferece o evento sem convidados e avisa. Não é possível alterar agendas do Outlook pela The Machine.
+- Ela também pode adicionar convidados a um evento que você organiza ou removê-los. Se um evento já tiver convidados, uma tarefa não fará mais nenhuma alteração nele.
+- Os convidados podem ser pessoas das mensagens da tarefa ou alguém cujo nome ou endereço você informar. Se alguém tiver dois endereços ou duas pessoas tiverem o mesmo nome, ela perguntará qual você quer.
+- Vários eventos de uma vez, até 12, aparecem em uma única lista com um botão, por exemplo, **Adicionar 9 eventos e convidar 2**. A lista informa a data de cada evento. Se não for possível fazer algo, a linha correspondente explica o motivo, e o botão oferece tentar novamente só para esse evento.
+- Se o evento já estiver no seu calendário com alguns desses convidados, ela oferece adicionar os demais para que ninguém receba o convite duas vezes.
+- Em [Conversa](talk-live.md), a pergunta informa os convidados, e você responde sim. Se houver mais de cinco convidados, eles ficam aguardando na tela.
+- Isso funciona no seu calendário, se o acesso permitir alterações. Em um calendário compartilhado com você, ela oferece o evento sem convidados e avisa você. Não é possível alterar calendários do Outlook pela The Machine.
 
 ## Conectar
 
-Em uma Machine hospedada, a conexão é feita junto com o Gmail: na página de configuração, em **E-mail e Calendário**, toque em **Conectar Google**.
+Em uma Machine hospedada, a conexão é feita junto com o Gmail. Na página de configuração, em **E-mail e calendário**, toque em **Conectar Google**.
 
-No seu próprio computador, depois que ela estiver [vinculada à sua conta](friends.md#a-machine-on-your-own-computer), abra **Conexões**, depois **Calendário**, escolha Google Agenda e toque em **Fazer login com o Google**. A conexão é feita junto com o Gmail.
+No seu computador, depois que ela estiver [pareada com sua conta](friends.md#a-machine-on-your-own-computer), abra **Conexões**, depois **Agenda**, escolha Google Agenda e toque em **Fazer login com o Google**. A conexão é feita junto com o Gmail.
 
-Com seu próprio app: execute `assistant connect calendar` ou abra **Usar seu próprio app**. Ela pergunta qual agenda deve ler.
+Com seu próprio app: execute `assistant connect calendar` ou abra **Usar seu próprio app**. O app perguntará qual calendário deve ler.
 
 ## Remover
 
-- Em uma Machine hospedada: toque em **Desconectar** ao lado do endereço na página de configuração. Isso remove o Gmail e o Calendário desse endereço.
-- No seu próprio computador: abra **Conexões**, escolha a agenda, toque em **Detalhes** e depois em **Desconectar**.
+- Em uma Machine hospedada: toque em **Desconectar** ao lado do endereço na página de configuração. Isso remove o Gmail e a Agenda desse endereço.
+- No seu computador: abra **Conexões**, escolha o calendário, toque em **Detalhes** e depois em **Desconectar**.
 
 ## Desinstalar no Google
 
