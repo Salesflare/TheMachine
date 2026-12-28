@@ -146,7 +146,7 @@ class FirstPass(unittest.TestCase):
         self.assertEqual(waiting(False), [])
         self.assertEqual(waiting(True), ['m2'])  # a mail, not the phone's notification nor an id from elsewhere
         self.assertEqual(['"booked"' in p for p in prompts], [False, True])
-        self.assertEqual(first_pass.booked('no answer', [1]), [])
+        self.assertEqual(first_pass.named('no answer', 'booked', [1]), [])
 
     def test_a_changed_signal_is_sorted_again(self):
         self.model({'m1': 'newsletter'})

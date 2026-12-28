@@ -1,8 +1,8 @@
 # School closures and activities from mail
 
 Can a model that reads one mail from a school, nursery or club say which days belong in the parent's own calendar: the days
-without school, and what their child takes part in? And only those: not another class's trip, a deadline or a day that moved. A test
-only (`run.py`); nothing in the app reads these mails this way.
+without school, and what their child takes part in? And only those: not another class's trip, a deadline or a day that moved. `run.py` was the first
+test, one mail at a time; `flow.py` measures what the app does (flag `school_days`, below).
 
 ## The sets
 
@@ -32,3 +32,24 @@ The improvement: only the first day of a weekly series, closed days in a row as 
 
 Terra meets the bar and Luna doesn't (it left out a whole Korean newsletter). Not measured: real mail, how often the right child and class are known, and the
 step before it, that a school's mail is picked out for this reading at all. Both sets have one writer and the same list of kinds of mail.
+
+## The way the app does it (2026-12-28)
+
+`flow.py` runs the app's own two prompts and its plain code: the first pass names the mails, one call reads the named ones, and repeats, changes and
+call-offs are settled over 1 to 3 mails. `school-c` is new, by a second writer who saw no prompt, code or earlier set: 66 cases (95 mails, 13 cases with a
+mail the other parent sent on) and 100 lookalikes (holiday offers, other schools, last year's dates, general newsletters). Frozen before the first run.
+The bar, set before: 95% right of what is shown, 80% found, no day from the lookalikes.
+
+| First run, no wording changed after it | Bar | Terra, low effort |
+|---|---|---|
+| Right, of those shown | 95% | **84 of 88 (95.5%)** |
+| Found | 80% | **84 of 89 (94.4%)** |
+| Days shown from 100 lookalikes | 0 | **0** |
+
+- The first pass (Luna) named 91 of the 95 mails and 3 lookalikes, and no case was lost there. Beside it, it named 74 of 75 bookings and no other mail, and set
+  aside 8 other mails than without naming; the same prompt run twice differed by 9. No booking and no school mail with a day was set aside.
+- Four wrong, all closings next to other days off: a holiday and the training day after it as one, an early closing joined to the holiday after it, one end two days late, a public holiday included.
+- By language 6 to 9 days each, so one mistake is over 10 points: Japanese 75%, French 88% and English 89% right, the others 100%.
+- What a day needs was said or left out as expected on 68 of 84. Most of the others are "pick up earlier" for an early closing, which the to-do for a work day covers.
+- Close to the bar on few days: 95.5% could as well be 90% on other mails. Not measured: real mail, mail from people that isn't a forward or a school's, and what the
+  family lines of a real Graph do to it.

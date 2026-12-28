@@ -1,7 +1,7 @@
 # Booking mail in Russian, Japanese, Korean and Chinese
 
 Which mails does a trip's reading get? Plain code picks them by word lists (`bookings.looks_booked`); with `trip_line` on, the small
-model of the first pass, which reads every automated mail anyway, names them too (`first_pass.BOOKED_KEY`).
+model of the first pass, which reads every automated mail anyway, names them too (`first_pass.KEYS['booked']`).
 
 The set: 100 made-up mails, 20 each in Russian, Japanese, Korean, Simplified and Traditional Chinese, 15 of them a booking and 5
 close to one, by a writer who had seen neither the lists nor the prompt. Frozen before any model run. The first pass gets them in its own batches of 40, mixed

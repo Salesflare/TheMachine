@@ -7,15 +7,18 @@ const {chromium}=await import('./browser.mjs');
 
 // A trip ahead over the to-dos (dashboard/todos-trips.js, state.trips from trip_notes.ahead): what the line says day by day,
 // that it opens the trip, that × takes it away on the Machine and brings it back when that fails, and that three trips and
-// a very long name stay in bounds. SHOTS=<dir> writes screenshots at 390 and 1440, light and dark. Made-up trips only.
+// a very long name stay in bounds. And a day without school (state.school, machine/app/school_days.py): its line beside the trips', which opens its mail.
+// SHOTS=<dir> writes screenshots at 390 and 1440, light and dark. Made-up trips only.
 const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=process.env.SHOTS,LANGS=(process.env.LANGS||'en').split(',');
 const ASSET={'/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'};
-let trips=TRIPS,fails=false,language='en';const posts=[],errors=[];
+const SCHOOL=[{id:'school:5-0:2026-10-30',area:'personal',event_id:5,title:'No school on Friday',says:'School closed',when:'Fri, Oct 30',who:null,start:'2026-10-30',end:'2026-10-30'},
+ {id:'school:6-0:2026-11-03',area:'personal',event_id:6,title:'Farm trip',says:'Trip to Willow Farm',when:'Tue, Nov 3 08:45',who:'class 3B',start:'2026-11-03',end:'2026-11-03'}];
+let school=[],trips=TRIPS,fails=false,language='en';const posts=[],errors=[];
 const status=()=>({...base(),trips,locale:{locale:language,language,language_set:true,clock:'24',hour12:false,date_locale:language==='en'?'en-US':language,languages:{},saveable:true}});
 const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fixture.invalid').pathname,send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
  if(path==='/')return send('text/html',dashboard);
  if(req.method==='POST'){let s='';for await(const c of req)s+=c;const p=JSON.parse(s||'{}');if(p.action!=='trip_line_hide')return send('application/json','{}');posts.push(p);
-  if(fails){res.statusCode=400;return send('application/json','{"error":"Not now"}')}trips=trips.filter(x=>x.id!==p.args.id);return send('application/json',JSON.stringify({trips}))}
+  if(fails){res.statusCode=400;return send('application/json','{"error":"Not now"}')}trips=trips.filter(x=>x.id!==p.args.id);return send('application/json',JSON.stringify({trips,school}))}
  if(path==='/api/status')return send('application/json',JSON.stringify(status()));
  if(ASSET[path])return send('font/woff2',await readFile(new URL(ASSET[path],ROOT)));
  const lang=path.match(/^\/i18n\/([\w-]+)\.json$/)?.[1];if(lang)return send('application/json',await readFile(new URL(`i18n/${lang}.json`,ROOT)));
@@ -64,6 +67,14 @@ try{
   await page.waitForFunction(()=>state.trips.length===2);assert.deepEqual(posts.at(-1).args,{id:'note:7'});
   // the line opens the trip
   await show([T]);assert.equal(await page.locator('.trip-line a').getAttribute('href'),'#graph/note%3A7');
+  // days without school: always Personal, the soonest first beside a trip, one press opens the mail, × closes it on the Machine
+  const both=async(t,s)=>{await page.evaluate(([t,s])=>{state.trips=t;state.school=s;render()},[t,s]);return says(page)};
+  await page.clock.setFixedTime(NOW);assert.deepEqual(await both([],SCHOOL),['School closed Fri, Oct 30','Trip to Willow Farm Tue, Nov 3 08:45 · class 3B']);assert.ok(await fits(),`${width}: school days in bounds`);await shot('school');
+  await page.evaluate(()=>scopeSet('work'));assert.equal(await page.locator('.trip-line').count(),0);await page.evaluate(()=>scopeSet('all'));
+  await page.evaluate(()=>{tripAll=false});assert.equal((await both(TRIPS.slice(0,1),SCHOOL)).length,1);assert.equal(await page.locator('[data-trip-more]').innerText(),'2 more coming up');await shot('school-folded');
+  await page.evaluate(()=>{self.opened=null;msgOpen=x=>{self.opened=x}});await both([],SCHOOL);await page.locator('[data-school]').first().click();
+  assert.deepEqual(await page.evaluate(()=>self.opened),{id:5,kind:'gmail.message',title:'No school on Friday'});
+  school=SCHOOL.slice(1);trips=[];await page.locator('[data-trip-x]').first().click();await page.waitForFunction(()=>state.school.length===1);assert.deepEqual(posts.at(-1).args,{id:SCHOOL[0].id});school=[];
   await context.close()}
  assert.deepEqual(errors,[]);console.log('ok: a trip ahead over the to-dos')
 }finally{await browser.close();server.close()}

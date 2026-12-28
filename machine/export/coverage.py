@@ -113,7 +113,7 @@ LEFT_OUT = {
         'ref_board_backfill_ask_events', 'ref_graph_unnamed_events'},
     'permanent ids for people and organizations (entity_ids, off by default): kept by the full export, read by nothing yet': {
         'entities', 'entity_identifiers', 'entity_assertions', 'entity_returns'},
-    'Notes in the Graph: kept by the full export, not in the knowledge export yet': {'note_pages', 'note_page_lines', 'note_page_links', 'trip_bookings', 'trip_state', 'trip_pending', 'section_topics', 'section_state', 'topic_routes', 'topic_state', 'topic_aliases', 'note_writeups', 'folder_overviews',
+    'Notes in the Graph: kept by the full export, not in the knowledge export yet': {'note_pages', 'note_page_lines', 'note_page_links', 'trip_bookings', 'trip_state', 'trip_pending', 'school_mail', 'section_topics', 'section_state', 'topic_routes', 'topic_state', 'topic_aliases', 'note_writeups', 'folder_overviews',
                                                                                      'memory_seed_pages', 'memory_seed_state'},
     'what the owner bought and pays for (machine/admin): kept by the full export, not in the knowledge export yet': {
         'admin_queue', 'admin_state', 'admin_papers', 'admin_refs', 'admin_buys', 'admin_contracts', 'admin_uses', 'admin_said', 'admin_lines'},

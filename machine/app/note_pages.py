@@ -168,10 +168,12 @@ class NotesApp:
     def trip_line_hide_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
             raise OwnerError('Only the owner hides a trip’s line, on the dashboard')
-        node = note_pages.node_id(note_pages.parse_id((args or {}).get('id')))
+        node = str((args or {}).get('id'))
+        if not any(node == d['id'] for d in self.school_line_view()):  # a school day's line, closed alike (machine/app/school_days.py)
+            node = note_pages.node_id(note_pages.parse_id(node))
         with self.store.connect() as db:
             trip_line.hide(db, node)
-        return {'trips': self.trip_line_view()}
+        return {'trips': self.trip_line_view(), 'school': self.school_line_view()}
 
     def note_page(self, node):
         """A trip's or an event's page, opened from its band in Calendar: each line with the message it came from (what

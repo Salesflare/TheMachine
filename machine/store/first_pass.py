@@ -52,12 +52,17 @@ List only the signals to set aside; leave out every other one. An empty list is 
 
 Signals:
 '''
-# With trip_line on, the same answer also names the booking mail (booked), in any language: trip_notes.queue has the model read those
-BOOKED_KEY = ('List only the signals to set aside; leave out every other one. An empty list is a fine answer.',
-              'List only the signals to set aside; leave out every other one. An empty list is a fine answer.\n\n'
-              'Separately, and without any bearing on what you set aside, add "booked": [<ids>]: the emails that confirm, change, remind of or cancel a booking '
+# What the same answer may name besides, in any language, each behind its flag: booking mail (trip_line: trip_notes.named has the model read
+# those) and mail from a school or a club (school_days: machine/app/school_days.py). Measured word for word: evals/booking-mail, evals/school-days
+LAST = 'List only the signals to set aside; leave out every other one. An empty list is a fine answer.'
+KEYS = {
+    'booked': 'Separately, and without any bearing on what you set aside, add "booked": [<ids>]: the emails that confirm, change, remind of or cancel a booking '
               'or ticket the owner has, for a flight, train, bus, boat, stay, rental car, transfer, parking, tour or event. '
-              'Not an offer, a shop order, a restaurant, a review request or an account\'s points.')
+              'Not an offer, a shop order, a restaurant, a review request or an account\'s points.',
+    'school': 'Separately, and without any bearing on what you set aside, add "school": [<ids>]: the emails to a parent from the school, daycare, club or camp of their child, '
+              'also when the other parent sent it on, that say anything about a day still to come: no school, closing early, a trip, a performance, a match, an evening for parents, '
+              'or such a day moved or called off. Not an offer of a camp or a course.'}
+RIDERS = '\nOnly to name in "school", never to set aside:\n'  # mail from people, in the same call
 
 
 def ensure(db):
@@ -161,13 +166,13 @@ def line(row):
             + (f"further on in it: {quoted(more)}\n" if more else ''))
 
 
-def prompt(rows, own=(), bookings=False):
-    """The call's prompt; own: the owner's addresses, so mail about their own company or product is known as such. bookings: it
-    names the booking mail too (booked)."""
-    ask = PROMPT.replace(*BOOKED_KEY) if bookings else PROMPT
+def prompt(rows, own=(), keys=(), riders=()):
+    """The call's prompt; own: the owner's addresses, so mail about their own company or product is known as such. keys: what it names too
+    (KEYS, read back by named). riders: signals it only names, never sorts."""
     owner = sorted({str(a).lower() for a in own if '@' in str(a)})[:OWN_ADDRESSES]
+    ask = PROMPT.replace(LAST, '\n\n'.join([LAST, *(KEYS[k] for k in keys)]))
     return ask.replace('Signals:\n', ("The owner's own addresses: " + ', '.join(owner) + '\n\n' if owner else '') + 'Signals:\n') \
-        + '\n'.join(line(r) for r in rows)
+        + '\n'.join(line(r) for r in rows) + (RIDERS + '\n'.join(line(r) for r in riders) if riders else '')
 
 
 def aside(reply, ids):
@@ -190,10 +195,10 @@ def aside(reply, ids):
     return out
 
 
-def booked(reply, ids):
-    """The ids of this batch the reply names as booking mail."""
+def named(reply, key, ids):
+    """The ids of this batch the reply names under one of KEYS."""
     try:
-        found = model_reply.read(reply).get('booked')
+        found = model_reply.read(reply).get(key)
     except model_reply.Unreadable:
         return []
     said = {str(i).strip() for i in found} if isinstance(found, list) else set()

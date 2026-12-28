@@ -74,7 +74,7 @@ from machine.knowledge import note_pages
 from machine.search import passages
 from machine.search import attachment_passages
 from machine.admin import papers as admin_papers
-from machine.knowledge import trip_notes
+from machine.knowledge import school_days, trip_notes
 from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
 from machine.sources import detail_sources
@@ -807,6 +807,7 @@ class StoreCore:
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
             admin_papers.ensure(db)  # what the owner bought and pays for (machine/admin/papers.py): new tables, empty while `admin` is off
+            school_days.ensure(db)  # days from mail of a school, daycare, club or camp (machine/knowledge/school_days.py): a new table only
             trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only
             meeting_prep.ensure(db)  # which meetings have a briefing (machine/briefings/prep.py), which the to-dos' views read: an empty table
             # The question(s) a note of the owner's answered (Store._decide): its own line in the chat, the run's question

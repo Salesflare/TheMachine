@@ -1,5 +1,5 @@
 """School closures and activities in the mail of a parent: does a model give the right days, and only those that concern their own child?
-A test only: nothing in the app reads these mails this way. The frozen mails are made up; the bar is in README.md.
+The first test, one mail at a time (flow.py: the way the app does it). The frozen mails are made up; the bar is in README.md.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/school-days/run.py --set school-a --model gpt-6.1-terra --cap 0.4 --spend <file> --out <file>
 

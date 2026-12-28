@@ -1,4 +1,4 @@
-"""Does the first pass name the booking mail, and does it still sort the same (machine/store/first_pass.py BOOKED_KEY)? See README.md.
+"""Does the first pass name the booking mail, and does it still sort the same (machine/store/first_pass.py KEYS)? See README.md.
 
     OPENAI_BASE_URL=... OPENAI_API_KEY=... python3 evals/booking-mail/run.py --model gpt-6-luna --cap 0.1 --spend <file> --out <file>
 
@@ -47,7 +47,7 @@ def main():
 
     def ask(job):
         arm, at = job
-        return f'{arm} {at}', spend.call(first_pass.prompt(rows[at:at + first_pass.BATCH], ('sam@rivers.example',), ARMS[arm]), a.model, arm)
+        return f'{arm} {at}', spend.call(first_pass.prompt(rows[at:at + first_pass.BATCH], ('sam@rivers.example',), ['booked'] if ARMS[arm] else ()), a.model, arm)
     with ThreadPoolExecutor(3) as pool:
         for key, text in pool.map(ask, [(arm, at) for arm in ARMS for at in range(0, len(rows), first_pass.BATCH) if f'{arm} {at}' not in kept]):
             kept[key] = text
@@ -62,7 +62,7 @@ def main():
                 print('no answer:', arm, at)
             aside[arm] |= set(found or ())
             if ARMS[arm]:
-                named |= set(first_pass.booked(kept[f'{arm} {at}'], ids))
+                named |= set(first_pass.named(kept[f'{arm} {at}'], 'booked', ids))
     print('set aside', {k: len(v) for k, v in aside.items()}, ' differ: without/again', len(aside['without'] ^ aside['again']),
           ' without/with', len(aside['without'] ^ aside['with']), ' again/with', len(aside['again'] ^ aside['with']))
     words = {i for i, c in by_id.items() if bookings.looks_booked(c['subject'], c['from'], c['body'])}

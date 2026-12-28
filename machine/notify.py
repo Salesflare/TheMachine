@@ -789,7 +789,7 @@ def headline(name, ready=0, replies=0, due=0, piled=0, minutes=0, first_at='', n
 
 
 def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso: iso[11:16], waiting=None, total=None,
-            top=None, ready=(), promised=(), per=None, name='', replies=(), asking=(), own=(), spam=0):
+            top=None, ready=(), promised=(), per=None, name='', replies=(), asking=(), own=(), spam=0, school=()):
     """The morning summary from its parts, short and scannable: meetings [{at, title}], due and overnight [{id?, title}].
     Returns None when there is nothing to say, else {push: {title, body, url, tag}, text, subject}.
 
@@ -817,6 +817,7 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
     isn't one of the waiting ones: listed and counted add up to total (tests/test_digest_completeness.py). total: how many to-dos wait
     (waiting_count); left out, the ones given here. waiting is kept for callers that pass it and not used.
     spam: how many mails Spam cleanup moved by itself since the last one: a line of its own at the end, never a summary for that alone.
+    school: lines of days without school and activities today or tomorrow (App.school_soon), beside the meetings; no summary for those alone.
     Without show_text (Careful, or notify_text off) only counts and the meeting time: no titles anywhere. The push's
     body never names a meeting or a person's words beyond the to-do titles the lock screen already allows."""
     seen = set()
@@ -925,6 +926,8 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
         lines += [tail, '']
     if opening and not about_meeting:  # a headline about the first meeting already says it
         lines += [opening, '']
+    if show_text and school:
+        lines += [' · '.join(clip(d['title'], 90) for d in school[:3]), '']
     if spam:
         lines += [t('Moved {} spam emails.', spam), '']
     # No Work and Personal recap below it: what got done is the evening digest's, and what is still open is the list
@@ -964,7 +967,7 @@ def spoken_title(text):
 
 
 def spoken(meetings, due, overnight, top, ready=(), promised=(), total=None, name='', show_text=True,
-           clock=lambda iso: iso[11:16], mark=lambda kind, item, text: text):
+           clock=lambda iso: iso[11:16], mark=lambda kind, item, text: text, school=()):
     """The morning digest's parts (App.digest_parts) as a few short plain sentences to read aloud: no links, ids or
     markup. In compose's order of what matters: the day's meetings still to come, what is ready for the owner's OK,
     their own promises due today, what else is due, what came in since yesterday, then how many more wait. Each part
@@ -990,6 +993,8 @@ def spoken(meetings, due, overnight, top, ready=(), promised=(), total=None, nam
                        for m in meetings[:SPOKEN_LISTED])
         else:
             out.append(t('{} meetings today, the first at {}.', len(meetings), clock(meetings[0]['at'])))
+    if show_text:
+        out.extend(mark('school', d, spoken_title(d['title'])) + '.' for d in school[:SPOKEN_LISTED])
     ready = once(list(ready))
     promised = once([p for p in promised if not (p.get('covers') and p['covers'] in seen)])
     seen.update(p['covers'] for p in promised if p.get('covers'))

@@ -13,6 +13,7 @@ from machine.help import chat as help_chat
 import model_service
 from machine.config import LOG
 from machine import feature_flags
+from machine.app import school_days
 from machine.knowledge import trip_notes
 from machine.store import first_pass
 from models import small_model
@@ -54,8 +55,9 @@ class FirstPassApp:
         """One small model call over rows, and its sort kept (Store.first_pass_keep)."""
         try:
             ask = self.__dict__.get('first_pass_model')  # tests: (prompt) -> reply
-            bookings = feature_flags.on(self.config, 'trip_line')
-            text = first_pass.prompt(rows, own, bookings)
+            bookings, school = feature_flags.on(self.config, 'trip_line'), school_days.on(self.config)
+            along = school_days.riders(self, own) if school else []
+            text = first_pass.prompt(rows, own, [k for k, on in (('booked', bookings), ('school', school)) if on], along)
             reply = ask(text) if ask else model_service.run(self.config, text, model[0], model[1], timeout=TIMEOUT,
                                                             purpose='first_pass')
             found = first_pass.aside(reply, [r['id'] for r in rows])
@@ -63,7 +65,10 @@ class FirstPassApp:
                 raise ValueError('no_result')
             kept = self.store.first_pass_keep(rows, found, model[0])
             LOG.info('first pass sorted=%s aside=%s', len(rows), kept)
-            if bookings and (named := first_pass.booked(reply, [r['id'] for r in rows])):
+            if school:
+                said = first_pass.named(reply, 'school', [r['id'] for r in rows + along])
+                LOG.info('first pass school along=%s named=%s', len(along), school_days.named(self, rows, along, said))
+            if bookings and (named := first_pass.named(reply, 'booked', [r['id'] for r in rows])):
                 with self.store.connect() as db:
                     db.execute('BEGIN IMMEDIATE')
                     LOG.info('first pass bookings named=%s new=%s', len(named), trip_notes.named(db, named))

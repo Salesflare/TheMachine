@@ -215,7 +215,7 @@ class NotificationsApp:
         when = lambda iso: locale_prefs.clock_text(dt.datetime.fromisoformat(iso).astimezone(local_tz()))
         digest = notify.compose(meetings, due, overnight, root, parts['show'], when, total=parts['total'], top=top, ready=ready, promised=promised,
                                 per=parts['per'], name=parts['name'], replies=[r['id'] for r in ready if reply_waits(r)], asking=parts['asking'],
-                                own=[r['id'] for r in top if r.get('origin') == 'owner'], spam=self.spam_moved_lately(current))  # "Added by you": always named
+                                own=[r['id'] for r in top if r.get('origin') == 'owner'], spam=self.spam_moved_lately(current), school=parts['school'])  # "Added by you": always named
         if digest:  # the to-dos it speaks of, listed or counted: their held email lines go with it (digest_step)
             digest['covers'] = sorted({r['id'] for r in due + overnight + top if r.get('id')} |
                                       {p['covers'] for p in promised if p.get('covers')})
@@ -238,8 +238,8 @@ class NotificationsApp:
         """What the morning digest is made of as of `current`, for the digest (digest) and the spoken brief a connected AI
         reads (machine.app.ai_access, get_spoken_brief): the day's meetings still to come, what is due, what came in overnight, the
         waiting to-dos in the dashboard's order (top), the ready ones, the owner's promises due today, and how many wait.
-        Each meeting has its account and each to-do its account_ids and area. keep(kind, row) -> bool narrows them to one
-        area ('meeting', 'todo' or 'promise' rows; None: all), before the promises are matched to their to-dos; total
+        school: the days without school and activities today and tomorrow. Each meeting has its account and each to-do its account_ids and area. keep(kind, row) -> bool narrows them to one
+        area ('meeting', 'todo', 'promise' or 'school' rows; None: all), before the promises are matched to their to-dos; total
         then counts only what is kept."""
         current = current or dt.datetime.fromisoformat(now())
         local = current.astimezone(local_tz())
@@ -280,15 +280,16 @@ class NotificationsApp:
             total = waiting_count(db)
             per = clear_pace.seconds(db, current)  # the owner's pace: "12 more can wait, about 5 min to clear."
             show = security_levels.notify_text(db, False)
-        promises = self.store.promises()
+        promises, school = self.store.promises(), self.school_soon(local)
         if keep:  # one area: what waits there (the badge's count is every area's)
             meetings = [m for m in meetings if keep('meeting', m)]
             due, overnight, top, ready = ([r for r in rows if keep('todo', r)] for rows in (due, overnight, top, ready))
             promises = [p for p in promises if keep('promise', p)]
+            school = [d for d in school if keep('school', d)]
             total = len(top)
         promised = notify.promised_today(promises, top, local.date().isoformat(), lambda p: promise_text(p)[0])
         return {'meetings': meetings, 'due': due, 'overnight': overnight, 'top': top, 'ready': ready, 'promised': promised,
-                'asking': asking, 'total': total, 'per': per, 'show': show, 'name': notify.first_name(self.owner_full_name())}
+                'school': school, 'asking': asking, 'total': total, 'per': per, 'show': show, 'name': notify.first_name(self.owner_full_name())}
 
     def area_digests(self, current=None):
         """Each area's digest as of `current` (notify.area_digest): {'work': text, 'personal': text}, '' for an area with
