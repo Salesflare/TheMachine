@@ -25,7 +25,7 @@ import i18n
 import models
 from machine.app.graph_actions import account_services
 from machine.app.obsidian import PREP_NOTES_CHARS
-from machine.app.prep_reads import browsing_block, inline_block, newest, own_held, review_brief, thread_chars
+from machine.app.prep_reads import browsing_block, inline_block, newest, own_held, review_brief, start_outdated, thread_chars
 from machine.app.recall import recall
 from machine.app import booking_link, days_ahead, prep_context, reply_place, start_lookups, start_message, start_status
 from machine.app.prep_starts import PrepStartsApp, owner_limit
@@ -878,6 +878,14 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         kept=None
         if action=='start':
             if getattr(self,'status_helper',False):run_status.warm(self.config)  # what sends it gets ready meanwhile
+            if start_outdated(self,job):  # a message in it changed since: put together again, under a new id (same_start)
+                with self.store.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    if db.execute("SELECT 1 FROM preparations WHERE job_id=? AND status='starting'",(job['job_id'],)).fetchone():
+                        preparation_state.start_settled(db,job['job_id'])
+                        preparation_state.start_over(db,job['job_id'],now())
+                LOG.info('preparation starts over job=%s why=message_changed',job['job_id'])
+                return
             with self.store.connect() as db:kept=preparation_state.kept_start(db,request)
         if kept and not start_message.too_long(kept['message'],self.start_limit(kept)):request=kept
         elif action=='start':
