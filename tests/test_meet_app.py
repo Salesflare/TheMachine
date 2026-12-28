@@ -2,13 +2,17 @@
 to-do's own evidence, the other side's to-do, Book it as the owner's own calendar write with the invite, and the
 owner's taps and setting from the dashboard only. Synthetic data only: a stand-in Fleet, no Network, no calendar
 write reaches Google."""
+import datetime as dt
 import json
 from pathlib import Path
 import tempfile
 import threading
 import unittest
 
+from machine.app import meet as meet_app
 from machine.fleet import meet
+from machine.sending import calendar_writes
+from seams import patch_everywhere
 import test_preparation as p
 import machine.main as machine_main
 
@@ -30,6 +34,9 @@ class StandInFleet:
         self.started.append((card_id, email, name, kw))
         self.done.set()
 
+    def _meet_tz(self):
+        return dt.timezone.utc
+
     def meet_decide(self, card_id, choice):
         self.decided.append((card_id, choice))
         return {'state': 'proposed'}
@@ -48,7 +55,9 @@ class MeetApp(unittest.TestCase):
         self.store = machine_main.Store(Path(self.temp.name) / 'events.sqlite')
         self.app = object.__new__(machine_main.App);self.app.store, self.app.config = self.store, CONFIG
         self.app.fleet = StandInFleet()
-        self.writes = []
+        self.writes, self.able = [], ['cal']
+        writable = patch_everywhere(meet_app, 'writable_calendars', lambda config, **kw: calendar_writes.calendars(config, lambda a: a['id'] in self.able))
+        writable.start();self.addCleanup(writable.stop)
         self.app.calendar_write = lambda args: self.writes.append(args) or {'status': 'done'}
         with self.store.connect() as db:
             db.execute('INSERT INTO events(account_id,source_id,kind,occurred_at,title,body,metadata,deleted,content_hash,version,analyzed_version,ingested_at) '
@@ -110,8 +119,73 @@ class MeetApp(unittest.TestCase):
         self.assertEqual(first['title'], 'Meeting with Alex')
         self.assertEqual(first['notes'], 'Video: Zoom')
         self.app.config = {'accounts': [MAIL]}
-        self.assertEqual(self.app.meet_book(session)['status'], 'failed')
+        self.assertEqual(self.app.meet_book(session)['status'], 'refused')
         self.assertEqual(len(self.writes), 2)
+
+    def test_a_sign_in_that_only_reads_asks_no_machine(self):
+        self.able = []
+        self.begin({'with': 'alex@example.org', 'name': 'Alex'})
+        self.assertIs(self.app.fleet.started[0][3]['book'], False)
+
+    SESSION = {'id': 's1', 'name': 'Alex Example', 'email': 'alex@example.org', 'video': None,
+               'slot': json.dumps(['2026-11-03T13:00Z', '2026-11-03T13:30Z'])}
+
+    def test_a_refused_write_is_told_from_one_worth_another_tap(self):
+        def read_only(args):
+            raise calendar_writes.ReadOnly('This Google sign-in can only read calendars.')
+        self.app.calendar_write = read_only
+        self.assertEqual(self.app.meet_book(self.SESSION)['status'], 'refused')
+        for answer, said in (({'status': 'failed', 'code': 403}, 'refused'), ({'status': 'failed', 'code': 503}, 'failed'),
+                             ({'status': 'uncertain', 'code': None}, 'uncertain'), ({'status': 'done', 'code': None}, 'done')):
+            self.app.calendar_write = lambda args: answer
+            self.assertEqual(self.app.meet_book(self.SESSION)['status'], said)
+
+    def test_another_tap_never_books_on_another_calendar(self):
+        second = {**OWN, 'id': 'cal2', 'email': 'other@example.com'}
+        self.app.config = {**CONFIG, 'accounts': [MAIL, OWN, second]}
+        self.able = ['cal2']
+        self.app.meet_book(self.SESSION)
+        self.assertEqual(self.writes[0]['calendar'], 'cal2')  # the one that may be changed
+        with self.store.connect() as db:  # it went out, or that isn't known: the same calendar, whatever a check says now
+            db.execute("INSERT INTO calendar_writes(id,account_id,op,payload,status,created_at,updated_at) VALUES(?,'cal2','create','x','uncertain','t','t')",
+                       (self.writes[0]['request_id'],))
+        self.able = ['cal']
+        self.app.meet_book(self.SESSION)
+        self.assertEqual(self.writes[1]['calendar'], 'cal2')
+
+    def draft_of(self, card):
+        with self.store.connect() as db:
+            row = db.execute('SELECT status,next_action FROM suggestions WHERE id=?', (card,)).fetchone()
+        return row['status'], json.loads(row['next_action'])
+
+    def test_a_refused_booking_becomes_an_email_draft_with_the_time(self):
+        card = self.app.meet_card({**self.SESSION, 'title': 'Meet Alex Example'})
+        self.assertTrue(self.app.meet_email(card, self.SESSION))
+        status, draft = self.draft_of(card)
+        self.assertEqual((status, draft['kind'], draft['to'], draft['account_id']), ('prepared', 'email', ['alex@example.org'], 'mail'))
+        self.assertRegex(draft['body'].replace('\xa0', ' '), r'^Hi Alex,\n\nLet’s meet on .*3.*\(UTC\), for 30 minutes\.')
+        self.assertEqual(self.writes, [])
+
+    def test_the_to_dos_own_draft_to_them_names_the_agreed_time_and_keeps_its_thread(self):
+        card = self.store.suggest('m1', 'Reply to Alex', 'Alex asked to meet.', [self.event], when='now')['id']
+        draft = {'kind': 'email', 'account_id': 'mail', 'to': ['Alex Example <alex@example.org>'], 'subject': 'Re: Next week',
+                 'body': 'Hi Alex,\n\nDoes Monday or Friday work?', 'revision': 1}
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='prepared',next_action=? WHERE id=?", (json.dumps(draft), card))
+        self.assertTrue(self.app.meet_email(card, self.SESSION))
+        _, now = self.draft_of(card)
+        self.assertEqual((now['subject'], now['to']), (draft['subject'], draft['to']))
+        self.assertIn('Let’s meet on', now['body'])
+        self.assertNotIn('Monday', now['body'])
+
+    def test_a_to_do_that_cannot_take_a_draft_gets_one_beside_it_once(self):
+        card = self.app.meet_card({**self.SESSION, 'title': 'Meet Alex Example'})
+        self.store.decide(card, 'complete', 'x', 'done-1', 'assistant')
+        self.assertTrue(self.app.meet_email(card, self.SESSION))
+        self.assertTrue(self.app.meet_email(card, self.SESSION))
+        with self.store.connect() as db:
+            made = db.execute("SELECT count(*) FROM suggestions WHERE status='prepared'").fetchone()[0]
+        self.assertEqual(made, 1)
 
     def test_taps_are_the_owners_own_from_the_dashboard(self):
         with self.assertRaisesRegex(ValueError, 'your own taps'):
