@@ -11936,6 +11936,7 @@
   "other": "{} gesprekken"
  },
  "{} could not be decided.": "{} kon niet beslist worden.",
+ "{} counted as one person, going by the name": "{} wordt als één persoon geteld, onder de naam",
  "{} crashed": "{} is gecrasht",
  "{} crashed {} times in a day": "{0} crashte {1} keer op een dag",
  "{} days": {
@@ -12382,6 +12383,7 @@
   "one": "Nog {} voor vandaag.",
   "other": "Nog {} voor vandaag."
  },
+ "{} more in your calendar these days, not shown here: {}": "{0} meer in je agenda op deze dagen, hier niet weergegeven: {1}",
  "{} more like this wait. Always shares them too.": {
   "one": "Er wacht nog {} zoals deze. Altijd deelt die ook.",
   "other": "Er wachten nog {} zoals deze. Altijd deelt die ook."
@@ -12501,6 +12503,7 @@
   "other": "{} van hen hebben nog geen foto: Opslaan voegt hun Facebook-foto’s toe."
  },
  "{} of these names appear twice; they may be the same person": "{} van deze namen komen dubbel voor; het kan om dezelfde persoon gaan",
+ "{} of these names were counted as one person each, going by the name": "Van deze namen worden er {} elk als één persoon geteld",
  "{} of your questions already wait for {}.": "{0} van je vragen wachten al op {1}.",
  "{} of {}": "{0} van {1}",
  "{} of {} calendars": "{0} van {1} agenda's",

@@ -11936,6 +11936,7 @@
   "other": "{} conversaciones"
  },
  "{} could not be decided.": "No se pudo decidir {}.",
+ "{} counted as one person, going by the name": "{} se ha contado como una sola persona, con el nombre",
  "{} crashed": "{} se cerró de golpe",
  "{} crashed {} times in a day": "{0} se cerró de golpe {1} veces en un día",
  "{} days": {
@@ -12382,6 +12383,7 @@
   "one": "{} más para hoy.",
   "other": "{} más para hoy."
  },
+ "{} more in your calendar these days, not shown here: {}": "Hay {0} más en tu calendario para estos días que no se muestran aquí: {1}",
  "{} more like this wait. Always shares them too.": {
   "one": "{} más como esta espera. Siempre la comparte también.",
   "other": "{} más como esta esperan. Siempre las comparte también."
@@ -12501,6 +12503,7 @@
   "other": "{} de ellos aún no tienen foto: Guardar añade sus fotos de Facebook."
  },
  "{} of these names appear twice; they may be the same person": "Hay {} de estos nombres que aparecen dos veces; podrían ser la misma persona",
+ "{} of these names were counted as one person each, going by the name": "De estos nombres, {} se han contado como una sola persona cada uno, con el nombre",
  "{} of your questions already wait for {}.": "Ya hay {0} de tus preguntas esperando a {1}.",
  "{} of {}": "{0} de {1}",
  "{} of {} calendars": "{0} de {1} calendarios",
