@@ -104,3 +104,25 @@ Not passed, so no blind set was run. What went wrong:
 - 638, both runs, and 615 once: “not found” named things nobody asked for. 639 once: it named a second person of that name.
 - 644, both runs: didn't say that the birthdays of six others aren't known. The six it had are right.
 - 614, both runs: didn't say what earlier talks were about, and the judge calls the mails it shows made up; they are in the made-up world.
+
+### After the one improvement round (code of d9eb1570d)
+
+Changed: companies they deal with are marked (`organization.known`), a value next to a person is that person's own, the check at the end gets each column's words next to its query, and "not found" has only what was asked for, plus one line for what may miss.
+These 20 were known by then, and the changes were made after reading their failures, so this is less than a blind score.
+
+| | needed | got |
+|---|---|---|
+| good in both runs | 16 | 15 (15 and 18) |
+| wrong numbers | none | 1 page of 40 marked by the judge (630, once) |
+| median time | under 25 s | 21 s (slowest 58 s; 14 of 40 over 25 s) |
+| cost of a page | under $0.10 | $0.033 on average, $0.083 at most |
+
+Not passed, so no blind set was written or run. 641, 649, 639 and 644 were good both times. Still wrong:
+- 614, both runs: says that earlier talks aren't known, not that the agenda and the details of the proposal aren't.
+- 630, both runs: says that nobody knows whether the runs were done, not that progress can't be judged. The number marked wrong is "5 coming runs": the calendar has 5, but it ends on 26 December and the page doesn't say so.
+- 615 once: said that not every quote tells whether appliances are included. The judge wanted that left out here; in 602 it wants it.
+- 625 once: the line "for some contacts the country of the firm isn't known" was marked wrong; in the other run a line that says the same was good.
+- 638 once: gave only the goal, not the one studio that was won. A real miss.
+
+After these runs two guards were added to `page_query.py` (nothing can be written while a query runs; a query begins with SELECT or WITH). They were checked with `sql.py`, not with the model.
+What keeps SQL written by the model safe: `docs/development.md`, "SQL written by the model".

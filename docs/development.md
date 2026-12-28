@@ -136,6 +136,19 @@ node tests/click-speed.mjs --baseline                        # make these median
 
 A page or background step should read what it shows or what changed, not everything stored. `tests/test_growth.py` runs every page, reading action, model tool and background step on two made-up stores, one five times the other, and counts SQLite's own steps, so a busy computer doesn't change the answer. It fails when something new does more work on the larger one, and when something on its `KNOWN` list no longer does: take that one off. Never add to the list to get a change through. It counts work and doesn't check answers: a change that makes something read less also needs a test that the answer is the same on a store with sealed messages. A new page, tool or step goes into `tests/growth/operations.py`; [tests/growth/README.md](../tests/growth/README.md) finds the statement behind the growth.
 
+## SQL written by the model
+
+`machine/knowledge/page_query.py` (an experiment, called by nothing in the app) runs SELECTs that the model wrote. A security scan will flag that, as the text of the query isn't fixed. What keeps it safe:
+
+- **Its own database.** Queries run in an SQLite database in memory, made for one page and gone with it. It is never the store and has no file. The app's own readers fill it, with fixed INSERTs and values as parameters.
+- **Little in it.** A view is filled when a query first names it, the calendar for 400 days back and ahead, messages only from a search. On Work, only rows known to be of work are put in, so nothing personal can be selected. The model can read every row that is in the views.
+- **Read only.** `PRAGMA query_only` is on while a query runs, and SQLite's authorizer refuses everything but SELECT: no write, ATTACH, PRAGMA, VACUUM or second statement, and no table besides the views (not `sqlite_master` either).
+- **An allow-list of functions.** Counting, text, dates and window functions, and one of our own (`has`). None reads or writes a file or loads an extension; a function that isn't on the list is refused.
+- **Limits.** 20 million steps and 3 seconds a query, 8,000 characters of SQL, 400,000 characters a value, 2,000 rows kept and 60 shown to the model, 8 queries a call, 12 answers of the model a page.
+- **Text is data.** Messages can hold text that tries to steer the model. It has no tool that sends, changes or opens anything, so the worst is a wrong page. Values on the page are filled in by code from results, and what it writes down from a message is looked up in that message.
+
+What stays: the authorizer is the main guard, so whoever adds a function or a view adds it to the lists by hand, and a query can use up to 3 seconds of one processor. `python3 evals/pages/sql.py` tries 23 forbidden queries; 22 are refused and one (a text of a billion characters) comes back empty through the limit.
+
 ## Fast browser speed
 
 Each fast browser step (`openclaw-plugin/fast-browser.ts`) returns `timings`: its rounds, model calls (retries too), wasted rounds (only a wait, a control the page didn't offer, or actions that changed nothing), the time spent reading the page, in the step model and in actions, per round and in all, and the tokens. The Gateway log gets one line per step with the same numbers, never the goal or the page.

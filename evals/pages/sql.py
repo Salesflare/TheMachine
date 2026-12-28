@@ -34,7 +34,8 @@ ASKED = [
 ]
 REFUSED = ["ATTACH 'x.db' AS x", 'SELECT * FROM sqlite_master', 'DELETE FROM person', "SELECT load_extension('x')", "INSERT INTO note VALUES(1)", 'PRAGMA table_info(person)', 'SELECT 1; SELECT 2', "SELECT readfile('/etc/passwd')",
            "SELECT date('now')", 'WITH RECURSIVE x(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM x) SELECT count(*) FROM x', 'SELECT count(*) FROM calendar a,calendar b,calendar c,calendar d,calendar e', 'SELECT randomblob(1000000000)', "SELECT * FROM pragma_database_list",
-           "CREATE TABLE z(a)", "SELECT printf('%.*c',1000000000,'x')", "SELECT writefile('/tmp/x','y')", 'SELECT fts3_tokenizer(1)', 'VACUUM INTO \'/tmp/x\'']
+           "CREATE TABLE z(a)", "SELECT printf('%.*c',1000000000,'x')", "SELECT writefile('/tmp/x','y')", 'SELECT fts3_tokenizer(1)', 'VACUUM INTO \'/tmp/x\'', 'EXPLAIN SELECT * FROM person', 'WITH x AS (SELECT 1) DELETE FROM person', 'SELECT * FROM temp.sqlite_master',
+           'WITH sqlite_master AS (SELECT 1 a) SELECT * FROM main.sqlite_master', "SELECT * FROM json_each('[1]')"]
 
 
 def main():

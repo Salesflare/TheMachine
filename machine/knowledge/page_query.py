@@ -374,6 +374,8 @@ class Desk:
     def query(self, sql, name=None):
         """{name, columns, rows, cut, views} of one SELECT, kept under its name."""
         sql = str(sql or '').strip().rstrip(';').strip()
+        if not re.match(r'(?:select|with)\b', sql, re.I):
+            raise Off('one SELECT over the views')
         if CLOCKS.search(sql):
             raise Off('the day and time are in the view now: (SELECT today FROM now)')
         self.fill(sql)
@@ -396,6 +398,7 @@ class Desk:
             nonlocal steps
             steps += 10_000
             return int(steps > STEPS or time.monotonic() > end)
+        self.db.execute('PRAGMA query_only=ON')  # nothing can be written while the model's query runs, also if the authorizer missed something
         self.db.set_authorizer(allowed)
         self.db.set_progress_handler(on, 10_000)
         try:
@@ -412,6 +415,7 @@ class Desk:
         finally:
             self.db.set_authorizer(None)
             self.db.set_progress_handler(None, 0)
+            self.db.execute('PRAGMA query_only=OFF')
         if len(set(columns)) < len(columns):
             raise Off('two columns have the same name: give each its own with AS')
         name = name if name and re.fullmatch(r'[a-z]\w{0,20}', name) and name not in self.results else f'q{len(self.results) + 1}'
