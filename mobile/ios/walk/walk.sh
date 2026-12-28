@@ -41,9 +41,6 @@ echo "::endgroup::"
 status=0
 xcodebuild -project "$here/Walk.xcodeproj" -scheme Walk -sdk iphonesimulator -destination "id=$device" \
   -derivedDataPath "$work/walk" -resultBundlePath "$work/walk.xcresult" test > "$out/test.log" 2>&1 || status=$?
-# What iOS itself says about the way back to the phone's own address
-xcrun simctl spawn "$device" log show --last 12m --style compact \
-  --predicate 'eventMessage CONTAINS "43217" OR (process == "App" AND eventMessage CONTAINS[c] "error") OR eventMessage CONTAINS[c] "https-first" OR eventMessage CONTAINS[c] "HTTPSUpgrade"' 2>/dev/null | tail -n 4000 > "$out/ios.log" || true
 grep -E '^WALK (tapped|saw|missing|token|the |no |notif|the ext)|error:|Test Case|Executed' "$out/test.log" | head -n 60 || true
 cat "$out/front.log"
 exit $status

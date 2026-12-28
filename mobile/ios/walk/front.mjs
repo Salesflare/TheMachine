@@ -21,7 +21,7 @@ const OPENAI = 'auth.openai.com', STATE = 'walk-state-0123456789-0123456789-0123
 const TOKEN = 'walk-handoff-token-0123456789', COOKIE = '__Host-walk=signed-in';
 const log = [], note = (what, more = {}) => { log.push({at: new Date().toISOString(), what, ...more}); console.log(what, JSON.stringify(more)); };
 mkdirSync(WALK_OUT, {recursive: true});
-let challenge = null, next = '';
+let challenge = null, next = '', redirected = 0;
 
 // The voice: connected at once, "Live", a sentence each way, and it notes how it was closed
 const VOICE = `(()=>{
@@ -92,7 +92,7 @@ const secure = createSecure({cert: readFileSync(WALK_CERT), key: readFileSync(WA
   }
   if (host === OPENAI) {
     if (url.pathname === '/done') {  // the real one redirects too
-      note('chatgpt done'); res.writeHead(302, {Location: `http://127.0.0.1:${PORT}/auth/callback?code=walk&state=${STATE}`}).end(); return;
+      note('chatgpt done'); redirected = Date.now(); res.writeHead(302, {Location: `http://127.0.0.1:${PORT}/auth/callback?code=walk&state=${STATE}`}).end(); return;
     }
     note('chatgpt page', {}); res.writeHead(200, {'Content-Type': 'text/html'});
     res.end(`<!doctype html><meta name="viewport" content="width=device-width"><title>Sign in</title><body style="font:20px sans-serif;padding:3em 1em;text-align:center"><p>A made-up ChatGPT</p><p><a href="/done" role="button" style="display:block;padding:1em;background:#222;color:#fff">Continue as Robin</a></p>`);
@@ -108,7 +108,7 @@ const secure = createSecure({cert: readFileSync(WALK_CERT), key: readFileSync(WA
   }
   if (!(req.headers.cookie || '').includes(COOKIE)) { note('no sign-in', {path: url.pathname}); json(res, {error: 'Sign in'}, 401); return; }
   const body = await read(req);
-  if (url.pathname === '/walk/note') { try { const {what, ...more} = JSON.parse(body); note(String(what), more); } catch { /* not ours */ } json(res, {}); return; }
+  if (url.pathname === '/walk/note') { try { const {what, ...more} = JSON.parse(body); if (what === 'sign-in answer') more.ms = Date.now() - redirected; note(String(what), more); } catch { /* not ours */ } json(res, {}); return; }
   if (url.pathname === '/walk/next') { json(res, {go: next}); next = ''; return; }
   if (url.pathname === '/api/notice') note('notice asked', {tag: url.searchParams.get('tag'), app: !/Mozilla/.test(req.headers['user-agent'] || '')});
   if (url.pathname === '/api/action') {

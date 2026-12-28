@@ -20,6 +20,8 @@ final class WalkTest: XCTestCase {
 
     private func log() -> [[String: Any]] { (try? JSONSerialization.jsonObject(with: ask("/log")) as? [[String: Any]]) ?? [] }
 
+    private func count(_ what: String) -> Int { log().filter { $0["what"] as? String == what }.count }
+
     /// The front's line for something the app did, waited for.
     @discardableResult
     private func said(_ what: String, _ wait: TimeInterval = 20, where ok: ([String: Any]) -> Bool = { _ in true }) -> [String: Any]? {
@@ -91,19 +93,30 @@ final class WalkTest: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         shot("06-chat-sent")
 
-        // ChatGPT's sign-in: the sheet, and its answer back to the dashboard through this phone's own 127.0.0.1
-        ask("/chatgpt")
-        tap(phone.buttons["Continue"], "iOS: sign in with openai.com")
-        see(named("Continue as Robin"), "ChatGPT's page", 40)
-        shot("07-chatgpt")
-        tap(named("Continue as Robin"), "ChatGPT's button")
-        let tapped = Date()
-        for n in 1...3 where said("sign-in answer", 4) == nil { shot("07-waiting-\(n)") }
-        let answer = said("sign-in answer", 60)?["detail"] as? String ?? ""
-        let took = Date().timeIntervalSince(tapped)
-        print("WALK the answer took \(Int(took)) s")
-        XCTAssertTrue(answer.hasPrefix("code=walk&state="), "the answer reached the dashboard")
-        Thread.sleep(forTimeInterval: 2)
+        // ChatGPT's sign-in, five times: the sheet, and its answer back to the dashboard through this phone's own
+        // 127.0.0.1. Timed by the front from the page's redirect on; a tap the simulator lost is given again, and said
+        for n in 1...5 {
+            ask("/chatgpt")
+            tap(phone.buttons["Continue"], "iOS: sign in with openai.com")
+            see(named("Continue as Robin"), "ChatGPT's page", 40)
+            if n == 1 { shot("07-chatgpt") }
+            var taps = 0
+            while count("chatgpt done") < n, taps < 4 {
+                Thread.sleep(forTimeInterval: 1)
+                tap(named("Continue as Robin"), "ChatGPT's button")
+                taps += 1
+                let until = Date().addingTimeInterval(8)
+                while count("chatgpt done") < n, Date() < until { Thread.sleep(forTimeInterval: 0.5) }
+            }
+            let until = Date().addingTimeInterval(60)
+            while count("sign-in answer") < n, Date() < until { Thread.sleep(forTimeInterval: 0.5) }
+            let took = log().last(where: { $0["what"] as? String == "sign-in answer" })?["ms"] as? Int ?? -1
+            print("WALK the answer \(n) took \(took) ms after the redirect, \(taps) taps")
+            if count("sign-in answer") < n { shot("07-no-answer") }
+            XCTAssertEqual(count("sign-in answer"), n, "the answer reached the dashboard")
+            XCTAssertLessThan(took, 5000, "at once")
+            Thread.sleep(forTimeInterval: 2)
+        }
         shot("07-back")
 
         // Talk: started from the menu, live, and ended
@@ -142,6 +155,5 @@ final class WalkTest: XCTestCase {
         Thread.sleep(forTimeInterval: 5)
         shot("12-opened")
         XCTAssertTrue(app.textViews["Message"].firstMatch.exists || todos.exists)
-        XCTAssertLessThan(took, 10, "the sign-in's answer comes at once")
     }
 }
