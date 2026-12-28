@@ -309,6 +309,27 @@ incremental lists (`machine/graph/lists.py`), so a new message counts at once an
 A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
 prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
 
+### One name, two people
+
+With `careful_names` on (off by default), a build looks at what speaks against it before one full name makes two addresses or chats one
+person (`machine/graph/by_name.py`): plain code, worked out again each build.
+
+- **Two people**: both addresses write in one conversation and stand on one mail there. Someone who copies their other address in, or is
+  written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
+  not a rare one among your contacts. They are not asked about either.
+- **Can't tell**, so they stay two and may come up under Same person?: a name that is common among your own contacts, or one that isn't rare there with
+  another employer or city on each side. How common a name is, is counted in your own contacts: how many share the first name and how many
+  the last. No list of names is used.
+- **Else one person**, as without the setting. Another employer alone doesn't outweigh a rare name: people change jobs, and a company's
+  website is often called otherwise than the company.
+
+Who is one person already stays so, unless something says they are two. Then each gets their own back (`machine/graph/parted.py`):
+messages and projects by who is on them; a role, where they work, a relation or a fact by the message it came from. What came from no message
+goes to the only one there was at the time, and leaves both pages when both were there (the old value is kept). What you wrote or
+merged yourself stays.
+
+`assistant careful-names` counts, before you turn it on, how many people would come apart and why. It prints numbers only and changes nothing.
+
 ### The same one twice
 
 With `people_doubles` on (off by default), the Machine merges the same person or company by itself when it is certain, and asks about

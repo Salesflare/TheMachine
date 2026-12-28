@@ -8,12 +8,17 @@ import json
 from machine.people import leaddelta as leaddelta_people
 from machine.people import lookalike
 from machine.graph.core import Union, linkedin_key, most_seen, person_name, plain_name, signature_pairs
-from machine.graph import chat_proof
+from machine.graph import by_name, chat_proof
 
 
-def join_identities(db, read, gone, names, keys, senders, booking_links=(), known=None, part=None):
+def domain(identifier):
+    return identifier.rsplit('@', 1)[-1] if identifier.startswith('email:') else identifier
+
+
+def join_identities(db, read, gone, names, keys, senders, booking_links=(), known=None, part=None, careful=False):
     """read: what the messages say (chat_proof.Read); senders and read.mails: core.signature_pairs. known: the
-    identifiers on any message, all of read's by default. part: only these people (machine/graph/part.py)."""
+    identifiers on any message, all of read's by default. part: only these people (machine/graph/part.py). careful: what speaks
+    against one person is looked at first (machine/graph/by_name.py)."""
     mine = lambda identifier: part is None or identifier in part.fresh
     merges = db.execute("SELECT a,b,same,source FROM graph_merges WHERE a NOT LIKE 'project:%' ORDER BY created_at,a,b").fetchall()
     # Not the same, and an undone merge; and never an address with one at a domain imitating it, by any join but the
@@ -47,8 +52,10 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
         return next(iter(most_seen(names[identifier])), None)
     # Strong evidence, never a name alone: the same full name on two identities in one message (someone writing from
     # work with their own address in CC) or one conversation (never through a shared address: machine/graph/join_keys.py), ...
+    held = keys.careful = (keys.careful or by_name.ByName(db, read, keys)) if careful else None
     for one, other, where in keys.together():
-        union.join(one, other, where)
+        if held is None or not held.against(keys.name_of(one, other), {one}, {other}):
+            union.join(one, other, where)
     keys.named_on = None  # together() is its only reader: the name groups go before the passes after this one, and a later read fails
     # ... the same LinkedIn profile, found for both by a lookup, and their WhatsApp number in mail they wrote themselves.
     by_profile = collections.defaultdict(set)
@@ -64,7 +71,8 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     for url, group in sorted(by_profile.items()):
         group = sorted(group, key=lambda i: (not i.startswith('email:'), i))
         for other in group[1:]:
-            union.join(group[0], other, 'profile')
+            if held is None or domain(group[0]) != domain(other):  # it was looked up by name and company: two of one name there get one profile
+                union.join(group[0], other, 'profile')
     for address, number in signature_pairs(db, senders, read.mails, best, known):
         union.join(address, number, 'signature')
     # ... and the addresses of a LeadDelta connection on the one person its matcher put it on (machine/people/leaddelta.py: never
@@ -76,14 +84,20 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
         ids = [i for i in ids if not gone(i) and not keys.shared(i) and i[6:] not in keys.owner.emails
                and (i not in known or best(i) is None or plain_name(best(i)) == full)]
         for other in ids if node in known and full else ():
-            union.join(node, other, 'leaddelta')
+            if held is None or not held.against(full, {node}, {other}):
+                union.join(node, other, 'leaddelta')
     # The same full name on different channels is one person, unless two people carry it on one channel, someone said
     # they differ, or it is a work contact and a personal chat with nothing but the name in common: then it is a question.
-    keys.join_names(db, union, known, best)
+    # Who was one already stays so, unless something says they are two; a new one also needs that nothing leaves it open.
+    keys.join_names(db, union, known, best, held)
+    for one, other, why in by_name.before(db, part and part.fresh) if held else ():
+        if one in known and other in known:
+            held.keep(union, one, other, why)
     # An address their own chat shows is theirs: they wrote it there, or booked with it from the link the owner sent there.
     sure, asked = chat_proof.find(db, read, union, keys, best, booking_links, part)
     for chat, address, why in sure:
         union.join(address, chat, why)
+    union.apart |= held.two.keys() if held else set()
     joined = collections.defaultdict(list)
     for a, b, why in union.edges:
         joined[union.find(a)].append((a, b, why))

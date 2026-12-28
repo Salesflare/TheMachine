@@ -19,7 +19,7 @@ from machine.people import crm
 from machine.people import crm_fields
 from machine.people import crm_fixes
 from machine.people import crm_import
-from machine.graph import doc_links, doc_meaning, doubles
+from machine.graph import doc_links, doc_meaning, doubles, parted
 from machine.search import attachment_passages, embeddings, languages, word_ranking
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
@@ -1222,6 +1222,7 @@ class GraphActionsApp:
                 if why == 'timed' and not summary.get('skipped') and (mark := self.__dict__.get('graph_mark')):
                     self.graph_check(mark[3])
                 published, seen, wait, owed, failed = time.monotonic(), self.graph_freshness(), GRAPH_EVERY_SECONDS, False, 0
+                parted.step(self.store.connect, now()) and self.graph_dirty.set()  # who came apart has their own again (careful_names)
                 if not summary.get('skipped') and doubles.step(self.store.connect, self.config, now()):
                     self.graph_dirty.set()  # some are one now: built again with that
                 if not self.graph_dirty.is_set():
