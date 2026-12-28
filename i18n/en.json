@@ -12216,6 +12216,10 @@
   "other": "{} mails moved to spam by hand this week."
  },
  "{} mails you often. Connected, I read it directly.": "{} mails you often. Connected, I read it directly.",
+ "{} marked as arrived": {
+  "one": "{} marked as arrived",
+  "other": "{} marked as arrived"
+ },
  "{} marked {} done.": "{} marked {} done.",
  "{} matches": {
   "one": "{} match",
@@ -12883,13 +12887,19 @@
  "{} trip": "{} trip",
  "{} turned down a request": "{} turned down a request",
  "{} unavailable": "{} unavailable",
- "{} unclear": "{} unclear",
+ "{} unclear": {
+  "one": "{} unclear",
+  "other": "{} unclear"
+ },
  "{} unsent emails": {
   "one": "{} unsent email",
   "other": "{} unsent emails"
  },
  "{} usage limit reached.": "{} usage limit reached.",
- "{} vary": "{} vary",
+ "{} vary": {
+  "one": "{} varies",
+  "other": "{} vary"
+ },
  "{} votes wait for you": {
   "one": "{} vote waits for you",
   "other": "{} votes wait for you"
