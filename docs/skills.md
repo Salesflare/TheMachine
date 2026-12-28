@@ -251,6 +251,9 @@ These skills are only read here, never edited. **Read** shows their `SKILL.md`. 
 `skills.entries.<name>.enabled`; the Gateway doesn't need a restart. Your agent already sees every skill that is ready,
 in preparations too.
 
+With OpenClaw off, the list stays as last read and **Read** opens the file itself. Turning one on or off,
+installing with scripts and "There's a skill for this" are OpenClaw's, so they aren't offered then.
+
 ## From ClawHub
 
 **Search ClawHub** uses `openclaw skills search`. Results are third-party: written by other people, not checked by The
