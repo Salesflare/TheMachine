@@ -3,7 +3,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -362,6 +362,12 @@ class PageMakingTests(unittest.TestCase):
         self.call(1, 'query', QUERY)
         self.assertTrue(self.call(2, 'hand_in', dict(PAGE, blocks=[*PAGE['blocks'], dict(PAGE['blocks'][0], title='Later')]))['over'])
         self.assertEqual([b.get('text') or b['title'] for b in self.act('read', id=node)['page']['blocks']], ['On top.', 'To do', 'Later', 'Below.'])
+
+    def test_next_spring_is_the_first_one_to_come(self):
+        for day, this, coming in (('2026-12-28', '2027-03-20', '2027-03-20'), ('2026-12-01', '2026-03-20', '2027-03-20'), ('2026-04-02', '2026-03-20', '2027-03-20')):
+            with self.subTest(day), mock.patch.object(page_query, 'today', return_value=date.fromisoformat(day)):
+                spans = {name: first for name, first, _ in page_query.period_rows(None, None)['period']}
+                self.assertEqual((spans['this spring'], spans['next spring']), (this, coming))
 
     def test_only_selects_over_the_views(self):
         desk = page_query.Desk(self.app, 'x')

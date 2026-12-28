@@ -234,7 +234,7 @@ def period_rows(desk, db):
         span = first, begins_on[n + 1][1] - days(days=1)
         if first <= day <= span[1] + days(days=180) or first > day and not any(x[0] == f'this {name}' for x in out):  # the one that is on or was last; over for half a year: the one to come
             out = [x for x in out if x[0] != f'this {name}'] + [(f'this {name}', *span)]
-        elif first > day and not any(x[0] == f'next {name}' for x in out):
+        if first > day and not any(x[0] == f'next {name}' for x in out):  # in December next spring is the one that comes, also when it is this spring too
             out.append((f'next {name}', *span))
     return {'period': [(name, a.isoformat(), b.isoformat()) for name, a, b in out]}
 
