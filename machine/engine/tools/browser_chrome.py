@@ -29,6 +29,8 @@ STILL = 0.15      # nothing changed for this long: at rest
 LASTS = 8         # a request still open this long, from before the run's last step, is one the page keeps open for news
 QUICK = 2.5       # one that answers within this is a plain question, so its address is always waited for
 RESTLESS = 0.6    # at least this long on a page with a part that never rests (browser_page.js): what the step did there can't be told from the rest
+SIGN = 1.5        # what a press does shows within this, or it did nothing: a panel, a result
+LISTS = 0.7       # and what typing does: a list of suggestions
 FRAMES = 8        # iframes read in one page
 TALL = 6000  # pixels of a long page in one picture
 LET_GO = {'mousePressed': 'mouseReleased', 'keyDown': 'keyUp', 'rawKeyDown': 'keyUp'}
@@ -70,6 +72,7 @@ class Tab:
         self.worlds, self.children, self.dialog, self.downloads = {}, {}, None, []
         self.since = time.time()  # when the run's last step on it began
         self.told_of = None  # what the run was told of a download that ended since its last step
+        self.sign = None  # (loads, changes, how long) from before the run's last step, until the page shows what it did (Chrome.mark)
         self.resting, self.stood = set(), 0  # what the page still waited for when that step began, and which page (loads) it was
         self.older = set()  # what it had asked for and not got when it was last at rest
         self.since_asked = {}  # {request: (when, its address)} of `asked`
@@ -472,13 +475,25 @@ class Chrome:
                 continue
         return [text for at, line in enumerate(lines) for text in (line, *insides.get(at, ()))]
 
+    def mark(self, tab, ref=None, within=SIGN):
+        """Right before the last step of a call: settle then also waits for the first sign of what that step did (`within` at most), and for
+        what the page puts up meanwhile without a word: a gray block, a spinner, the pressed button switched off, a part it emptied (`within`
+        at most)."""
+        try:
+            frame, session = tab.refs.get(ref, (tab.main, tab.session))
+            inside = frame != tab.main  # then the page around it shows nothing
+            changes = self.run(tab, tab.main, tab.session, '(id) => machine.mark(id)', None if inside else ref, timeout=3)
+            tab.sign = None if inside else (tab.loads, changes, within)
+        except Trouble:
+            tab.sign = None
+
     def settle(self, tab, before=None, least=0.08, all_in=False):
         """Waits until the page is at rest: loaded, what it asked for is in, nothing changed for a moment, and no 'Loading…'.
         before: tab.loads from before a navigation that surely comes. all_in: also wait for what was still coming when it was last
         read; after a step only for what that step asked for, as a page can keep one open for news. A part of the page that changed all
         the time already (a carousel, a counter) isn't waited for, nor a request that lasts (kept_open). tab.unrested says why it was
         read before it was at rest: moving, loading, asked or busy."""
-        tab.unrested = ''
+        tab.unrested, sign, tab.sign = '', tab.sign, None
         self.kept_open(tab)
         started, older = time.monotonic(), set() if all_in or before is not None else set(tab.older)
         while before is not None and tab.loads == before and time.monotonic() - started < LOAD:
@@ -499,6 +514,9 @@ class Chrome:
             if state['restless']:
                 least = max(least, RESTLESS)
             if state['ready'] != 'loading' and state['still'] >= STILL * 1000 and waited > least and (not tab.asked - older or waited > SETTLE) and (state['ready'] == 'complete' or waited > SETTLE):
+                if sign and waited < sign[2] and ((tab.loads, state['changes']) == sign[:2] or state['emptied']) and not tab.dialog and not tab.downloads or sign and state['working'] and waited < SETTLE:
+                    self.pause(0.05)
+                    continue
                 if not state['busy'] or waited > SETTLE:
                     if waited > SETTLE:
                         tab.unrested = 'loading' if state['ready'] != 'complete' else 'asked' if tab.asked - older else 'busy' if state['busy'] else ''
