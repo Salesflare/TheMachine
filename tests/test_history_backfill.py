@@ -674,8 +674,8 @@ class OnboardingFirst(Base):
             self.assertEqual([r['title'] for r in embeddings.pending(db, settings, 10, history=True)], ['Old 6', 'Old 5'])
         self.app.stop = threading.Event()
         newest_first = embeddings.pending_ids(self.store.connect, settings, 10, history=True)
-        with mock.patch.object(embeddings, 'embed_pending', return_value=2) as embedded:
-            self.assertGreater(self.app.history_embed_step(settings), app_history.embed_pace.GAP_SECONDS - 5)  # the pause of a busy computer: it can't be told yet
+        with mock.patch.object(embeddings, 'embed_pending', return_value=2) as embedded, mock.patch.object(app_history.embed_pace, 'used', return_value=None):
+            self.assertGreater(self.app.history_embed_step(settings), app_history.embed_pace.GAP_SECONDS - 5)  # the pause of a busy computer, as it can't be told here
         self.assertEqual(embedded.call_args.kwargs, {'history': True, 'ids': newest_first})
         self.app.embed_pace, self.app.embed_ahead = app_history.embed_pace.Pace(), []
         with mock.patch.object(embeddings, 'embed_pending', side_effect=embeddings.EmbeddingError('http_429')):
