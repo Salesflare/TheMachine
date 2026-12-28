@@ -73,8 +73,10 @@ def _keys(db, held):
 
 def single(held):
     """Without the routine's rows that a contract is about too."""
-    known = set().union(*(r['keys'] for r in held if r['id'][:2] != 'r:'))
-    return [r for r in held if r['id'][:2] != 'r:' or not r['keys'] & known]
+    known = set().union(*(r['keys'] for r in held if r['id'][:2] != 'r:' and not r['row'].get('added')))
+    theirs = set().union(*(r['keys'] for r in held if r['id'][:2] == 'r:'))
+    # one known by its terms alone (second.py) steps aside for the routine's, which has the price
+    return [r for r in held if not r['keys'] & (known if r['id'][:2] == 'r:' else theirs if r['row'].get('added') else set())]
 
 
 def _held(db):

@@ -35,7 +35,7 @@ MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
 A_YEAR = {'week': 52, 'month': 12, 'quarter': 4, 'halfyear': 2, 'year': 1}
 GAPS = (('week', 6, 8), ('month', 26, 35), ('quarter', 85, 97), ('halfyear', 175, 190), ('year', 350, 380))  # days between payments
 FIELDS = ('supplier', 'total', 'currency', 'bought_on', 'side', 'items', 'return_by', 'warranty_until', 'serial', 'paid', 'plan', 'period', 'price',
-          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'hide_docs', 'manual', 'arrived', 'files', 'unfile')  # what the owner can set
+          'next', 'ends', 'notice_by', 'address', 'meter', 'usage', 'choice', 'note', 'mine', 'hide_way', 'hide_back', 'hide_kept', 'hide_subs', 'hide_docs', 'manual', 'arrived', 'files', 'unfile', 'name')  # what the owner can set
 CORRECTIONS = ('set', 'apart', 'with', 'not')
 
 
@@ -198,7 +198,7 @@ def _fits(g, h):
 def _group_contracts(papers, apart, along):
     out = []
     order = sorted((_Group(p) for p in papers if p['event'] not in apart),
-                   key=lambda g: (not (g.numbers['contract'] or g.numbers['customer']), not g.plan, g.day))
+                   key=lambda g: (g.papers[0].get('by') == 'second', not (g.numbers['contract'] or g.numbers['customer']), not g.plan, g.day))
     for g in order:
         fit = [h for h in out if _fits(g, h)]
         numbered = [h for h in fit if g.numbers['contract'] & h.numbers['contract'] or g.numbers['customer'] & h.numbers['customer']]
@@ -396,7 +396,9 @@ def _yearly(papers, charges, period):
 
 
 def _contract(db, g, area, shops, today):
-    papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
+    # what the second look found (second.py) only adds: what another message says stays first, whatever its day
+    papers = sorted(g.papers, key=lambda p: (p.get('by') != 'second', p['at'], p['id']))
+    by_day = sorted(papers, key=lambda p: (p['at'], p['id']))
     proves = _proof(papers, shops)
     kind = 'utility' if any(p['about'] == 'utility' for p in papers) else 'subscription'
     charges = {}
@@ -425,7 +427,7 @@ def _contract(db, g, area, shops, today):
            **until, 'trial': bool(ending.get('trial')) and until['ends'] == ending['ends'], 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
            'address': _last(papers, 'address'), 'meter': _last(papers, 'meter'), 'power': _last(papers, 'power'),
            'usage': measured and {k: measured[k] for k in ('usage', 'unit', 'usage_from', 'usage_to') if measured.get(k)},
-           'yearly': _yearly(papers, charges, period), **_side(papers, area), 'papers': _evidence(papers[-60:])}
+           'yearly': _yearly(papers, charges, period), **_side(papers, area), 'papers': _evidence(by_day[-60:]), 'added': papers[-1].get('by') == 'second'}
     change = next((p for p in reversed(papers) if p.get('new_price')), None)
     if change and (not change.get('new_from') or change['new_from'] >= today):
         row['change'] = {'price': change['new_price'], 'currency': change['currency'], 'from': change.get('new_from'), 'event': change['event']}
@@ -587,6 +589,14 @@ def _put_right(rows, said):
                 row['files'] = [*row.get('files', ()), *value]
             elif field == 'unfile':
                 row['files'] = [f for f in row.get('files', ()) if f['id'] != value]
+            elif field == 'name':
+                row['items'] = [{**(row.get('items') or [{}])[0], 'name': value}, *row.get('items', ())[1:]]
+            elif field == 'ends' and at['kind'] != 'purchase':
+                row.update(ends=value, worked=[x for x in row.get('worked', ()) if x != 'ends'])
+            elif field == 'price':
+                row['price'] = value
+                if (row.get('yearly') or {}).get('how') == 'worked out' and row.get('period'):
+                    row['yearly'] = {'total': format(Decimal(value) * A_YEAR[row['period']], 'f'), 'currency': c['said'].get('currency') or row['currency'], 'how': 'worked out'}
             elif field == 'choice':  # Keep or Cancel (subs.py)
                 row['choice'] = value
             elif field.startswith('hide_'):  # taken off one section of the page (lines.py)

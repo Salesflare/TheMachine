@@ -297,10 +297,16 @@ def pending(db, stamp, of, limit=MAILS, taken=()):
             continue
         seen |= {(area, k) for k in keys}
         if len(out) < limit:
-            name, address = mail_cleanup.sender(meta)
-            out.append({'id': r['id'], 'account': r['account_id'], 'kind': r['kind'], 'at': r['occurred_at'], 'title': flat(r['title'], 300), 'name': name, 'copies': keys,
-                        'sender': f'{name} <{address}>' if address else name, 'site': _site(address), 'body': str(r['body'] or ''), 'file': file})
+            out.append(mail(db, r, meta, file, keys))
     return out, copies
+
+
+def mail(db, r, meta=None, file=None, keys=None):
+    """A message as prompt() and parse() take it."""
+    meta = first_pass.meta(r) if meta is None else meta
+    name, address = mail_cleanup.sender(meta)
+    return {'id': r['id'], 'account': r['account_id'], 'kind': r['kind'], 'at': r['occurred_at'], 'title': flat(r['title'], 300), 'name': name, 'copies': _copy_keys(db, r, meta) if keys is None else keys,
+            'sender': f'{name} <{address}>' if address else name, 'site': _site(address), 'body': str(r['body'] or ''), 'file': _files(db, r['id']) if file is None else file}
 
 
 # ------------------------------------------------------------------------------------------------- what it says
@@ -332,8 +338,8 @@ For each message list its papers, mostly one, at most {PAPERS}; an empty list fo
 
 A paper has these fields. Copy names and numbers exactly as the message writes them, never translate or guess, and leave a field out when the message doesn't say it.
 - role: order (an order confirmed), invoice (asks for or lists an amount, no word that it was paid), receipt (says the money was paid or charged), refund, parcel (a shipment or delivery), warranty, contract (terms or start of a subscription or utility), notice (a renewal, a price change, a trial or contract that ends, a meter reading, an advance changed), return (how to send it back), canceled.
-- about: purchase (bought once), subscription (software, media, membership, insurance: paid again and again), utility (energy, water, internet, phone), document (something of the owner's that counts until a day).
-- document, only when about is document: voucher (a gift card, store credit or prepaid visits worth money, given back or paid for; never a discount, a percentage off or a code from an ad), inspection (a car, boiler or installation was checked, and has to be again), certificate (the owner's own certificate, permit or license). Its role is notice, contract its number, plan what it is called or for, total what a voucher is worth, ends the last day it counts or the next check is due.
+- about: purchase (bought once), subscription (software, media, membership, insurance: paid again and again), utility (energy, water, internet, phone), voucher (a gift card, store credit or prepaid visits worth money, given back or paid for; never a discount, a percentage off or a code from an ad), inspection (a car, boiler or installation of the owner was checked, and has to be again), certificate (the owner's own certificate, permit or license).
+- For a voucher, inspection or certificate: role notice, contract is its number, plan what it is called or for, total what a voucher is worth, ends the last day it counts or the next check is due.
 - supplier: the shop or company it was bought from, not the payment service, marketplace carrier or parcel company. carrier: the parcel company.
 - order, invoice, customer, contract: those numbers. plan: the name of the subscription or tariff.
 - date: the day of the order, invoice or payment. total and currency: the whole amount with tax, digits with a point ("1234.50") and the three-letter code when the message has it, else the sign as written ("$", "kr"): never leave an amount out because the currency is unclear. seller_at: the shop's own address or VAT number as written, never the buyer's or the delivery address. For a refund: what comes back. For a yearly or final bill: what that whole time cost, not what is left to pay after the advances.
@@ -386,7 +392,8 @@ def _apart(value):
 
 def checked(x, m, said, owner=''):
     """One paper with only what holds up, or None when too little does."""
-    role, about = _code(x.get('role'), ROLES), _code(x.get('about'), ABOUT) or 'purchase'
+    kind = _code(x.get('about'), DOCUMENTS) or x.get('about') == 'document' and _code(x.get('document'), DOCUMENTS)
+    role, about = _code(x.get('role'), ROLES), 'document' if kind else _code(x.get('about'), ABOUT[:-1]) or 'purchase'
     if not role:
         return None
     sent = dt.date.fromisoformat(m['at'][:10])
@@ -398,7 +405,7 @@ def checked(x, m, said, owner=''):
         p[field] = said.reference(x.get(field))
     p['plan'], p['billed'] = said.name(x.get('plan'), 80), said.name(x.get('billed'), 80)
     p['company'] = bool(p['billed'] and x.get('company') is True)
-    p['date'] = said.day(x.get('date'), sent, after=3)
+    p['date'] = said.day(x.get('date'), sent, before=m.get('back', 400), after=3)
     total, code = _apart(x.get('total'))
     currency = said.currency(x.get('currency') or code or _apart(x.get('new_price'))[1], x.get('seller_at'), (owner, x.get('billed')))
     refs = [*(p[k] for k in ('order', 'invoice', 'customer', 'contract')), *(i.get('number') for i in x.get('parcels') or () if isinstance(i, dict))]
@@ -414,9 +421,7 @@ def checked(x, m, said, owner=''):
     p.update(_until(x, 'return', said, sent, 400, 'return_days', 400))
     p.update(_until(x, 'warranty', said, sent, 366 * 40, 'warranty_months', 480))
     if about == 'document':
-        if x.get('document') not in DOCUMENTS:
-            return None
-        p.update(document=x['document'], ends=said.day(x.get('ends'), sent, before=31, after=366 * 40))
+        p.update(document=kind, ends=said.day(x.get('ends'), sent, before=31, after=366 * 40))
     elif about != 'purchase':
         p.update(_contract(x, said, sent, currency, refs))
     p = {k: v for k, v in p.items() if v not in (None, '', [], False)}
@@ -573,11 +578,11 @@ def reword(db, sealer):
     db.execute("DELETE FROM admin_state WHERE name>='again:' AND name<'again;' OR name>='from:' AND name<'from;'")
     db.execute('UPDATE admin_queue SET sender=NULL,line=NULL')  # hashed again by sieve.unnamed
     for (paper,) in db.execute('SELECT id FROM admin_papers').fetchall():
-        r = db.execute('SELECT p.said,e.kind,e.title,e.body,e.occurred_at,e.metadata FROM admin_papers p JOIN events e ON e.id=p.event_id WHERE p.id=?', (paper,)).fetchone()
-        if not r:
+        r = db.execute('SELECT p.event_id,p.said,e.kind,e.title,e.body,e.occurred_at,e.metadata FROM admin_papers p LEFT JOIN events e ON e.id=p.event_id WHERE p.id=?', (paper,)).fetchone()
+        if r['kind'] is None and r['event_id'] > 0:
             continue
-        p = json.loads(r['said'])
-        refs = _refs(db, {'site': p.get('site', ''), 'kind': r['kind'], 'copies': _copy_keys(db, r, first_pass.meta(r), sealer=sealer)}, p, sealer=sealer)
+        p = json.loads(r['said'])  # one added by hand rests on no message (by_hand.py)
+        refs = _refs(db, {'site': p.get('site', ''), 'kind': r['kind'] or '', 'copies': _copy_keys(db, r, first_pass.meta(r), sealer=sealer) if r['kind'] else []}, p, sealer=sealer)
         db.executemany('INSERT OR IGNORE INTO admin_refs(ref_key,paper_id) VALUES(?,?)', [(ref, paper) for ref in sorted(refs)])
         db.executemany("INSERT OR IGNORE INTO admin_state(name,value) VALUES('again:'||?,'')", [(ref,) for ref in sorted(refs) if ref[:2] in ('s:', 't:')])
     changed(db)

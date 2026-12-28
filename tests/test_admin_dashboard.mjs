@@ -13,11 +13,11 @@ const {chromium}=await import('./browser.mjs');
 // screenshots. Made-up purchases only (admin-household.mjs).
 const ROOT=new URL('..',import.meta.url),dashboard=await dashboardPage(),SHOTS=process.env.SHOTS;
 const ASSET={'/brand/serif.woff2':['font/woff2','brand/fonts/source-serif-4-latin.woff2'],'/brand/sans.woff2':['font/woff2','brand/fonts/inter-latin.woff2'],'/brand/wave.webp':['image/webp','brand/wave.webp'],'/brand/avatar.png':['image/png','brand/app-icon-192.png']};
-let on=true,data=household(),fails=false;const posts=[],uploads=[],errors=[];
-const status=()=>({...base(),admin_page:on||undefined,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
+let on=true,data=household(),fails=false,near=[];const posts=[],uploads=[],errors=[];
+const status=()=>({...base(),admin_page:on||undefined,near,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
 const answer=a=>{if(a.op==='page')return data;if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf',part:'2'}]},manuals:data.kept.rows.find(r=>r.id===a.id)?.items[0].name.includes('Voltaro P9')?[0]:[]};
  if(a.op==='search')return {rows:a.text==='phone'?data.kept.rows.filter(r=>r.items[0].name.startsWith('Phone')):[],more:false};
- if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='manual')return a.wait?{done:true,manual:{url:'https://support.voltaro.example/p9.pdf',title:'Voltaro P9 user manual'}}:{looking:true};if(['off','arrived','join','apart','details','unfile'].includes(a.op))return {undo:7};if(a.op==='near')return {rows:data.all.rows.slice(0,3)};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
+ if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='manual')return a.wait?{done:true,manual:{url:'https://support.voltaro.example/p9.pdf',title:'Voltaro P9 user manual'}}:{looking:true};if(['off','arrived','join','apart','details','unfile','correct','new'].includes(a.op))return {undo:7};if(a.op==='receipt')return a.wait?{form:{name:'Tent Fjell 2',supplier:'Kampeerhuis',total:'249.00',currency:'EUR',date:'2024-05-04',more:0}}:{looking:true};if(a.op==='shown'||a.op==='close')return {near:[]};if(a.op==='near')return {rows:data.all.rows.slice(0,3)};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
 const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fixture.invalid').pathname,send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
  if(path==='/')return send('text/html',dashboard);
  if(req.method==='POST'){let s='';for await(const c of req)s+=c;const p=JSON.parse(s||'{}');if(p.action==='chat_upload'){uploads.push([req.headers['x-upload'],p.args]);return send('application/json','{"id":"cf_0123456789abcdef0123"}')}if(p.action!=='admin_page')return send('application/json','{}');posts.push(p.args);
@@ -41,7 +41,7 @@ try{
   assert.equal(await page.locator('#tab-admin').getAttribute('hidden'),'');assert.equal(posts.length,0);assert.ok(await page.locator('#admin').isHidden());
   on=true;data=household();await open();
   assert.equal(await page.locator('#page-head .page-title').innerText(),'Admin');assert.equal(await page.title(),'The Machine · Admin');assert.equal(await page.locator('#tab-admin .nl').textContent(),'Admin');
-  assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 4','Can be returned 3','Under warranty 5','Subscriptions and contracts 6 About €1,403 and $144 a year','Vouchers, inspections and certificates 3','All purchases']);
+  assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 4','Can be returned 3','Under warranty 5','Subscriptions and contracts 6 About €1,403 and $144 a year','Vouchers, inspections and certificates 3','All purchases Add a purchase']);
   // each line says one thing, one value
   const says=async(kind,name)=>(await line(kind,name).first().innerText()).replace(/·/g,'').replace(/\s+/g,' ').trim();
   assert.equal(await says('way','Floor lamp'),'Floor lamp Nordlys Home At Corner Kiosk, code 4821 Pick up by Sat, Jan 2');
@@ -123,6 +123,21 @@ try{
   assert.equal(await says('docs','Boiler'),'Boiler inspection Inspection Morel Heating Check again by Jan 18');assert.equal(await says('docs','Harbor'),'Harbor Books Voucher Valid until Jun 20 €50.00');
   await press(line('docs','Harbor').locator('.pu-t'));const gift=(await line('docs','Harbor').locator('.pu-in').innerText()).replace(/\s+/g,' ');for(const part of['Worth €50.00','HB-4471','Valid until','I used it','Not right'])assert.ok(gift.includes(part),part+' in '+gift);
   await toView(line('docs','Harbor'));await shot('voucher');await press(line('docs','Harbor').getByText('I used it'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='off').kind,'docs');assert.equal(await line('docs','Harbor').count(),0);await open();
+  // a fact put right, on a purchase and on a contract; the amount as this person writes it
+  await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').getByText('Correct',{exact:true}));const fix=page.locator('[data-pu-fix]');await toView(fix);assert.equal(await fix.locator('[name=name]').inputValue(),'Wool coat');await shot('correct');
+  await fix.locator('[name=total]').fill('90.00');await fix.locator('[name=side]').selectOption('work');await press(fix.locator('.primary'));await quiet(page);const fixed=posts.findLast(p=>p.op==='correct');assert.deepEqual([fixed.name,fixed.total,fixed.side],['Wool coat','90.00','work']);
+  await press(line('subs','Streamly').locator('.pu-t'));await press(line('subs','Streamly').getByText('Correct',{exact:true}));assert.equal(await fix.locator('[name=name]').count(),0);assert.equal(await fix.locator('[name=plan]').count(),1);await press(fix.getByText('Cancel',{exact:true}));await press(line('subs','Streamly').locator('.pu-t'));
+  // a purchase no email tells of: the receipt fills in what is empty, what was typed stays
+  await toView(page.locator('[data-pu-add]').first());await press(page.locator('[data-pu-add]').first());const add=page.locator('[data-pu-new]');await add.locator('[name=name]').fill('Tent');
+  await add.locator('[name=receipt]').setInputFiles({name:'receipt.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});await page.getByText('Check what it says, then save.').waitFor();
+  assert.deepEqual(await add.locator('input:not([type=file])').evaluateAll(l=>l.map(x=>x.value)),['Tent','Kampeerhuis','249.00','EUR','2024-05-04']);await toView(add);await shot('add');
+  await press(add.locator('.primary'));await quiet(page);const made=posts.findLast(p=>p.op==='new');assert.deepEqual([made.name,made.day,made.file],['Tent','2024-05-04','cf_0123456789abcdef0123']);assert.equal(await add.count(),0);await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.startsWith('Added'));
+  // what comes near: quiet lines over the to-dos, told once, that open their line here; no count
+  near=[{id:data.docs.rows.find(r=>r.supplier==='Harbor Books').id,kind:'voucher',section:'docs',day:'2027-01-08',name:'Harbor Books',side:'personal'},{id:data.back.rows[0].id,kind:'return',section:'back',day:'2026-12-29',name:'A very long name of a thing bought in a shop far away that goes on',side:'personal'}];
+  posts.length=0;await page.goto('about:blank');await page.goto(url);await page.locator('.trip-line').nth(1).waitFor();assert.match((await page.locator('.trip-line').first().innerText()).replace(/\s+/g,' '),/^Harbor Books Voucher, valid until /);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.waitForTimeout(1700);assert.equal(posts.filter(p=>p.op==='shown').length,1);await shot('near');
+  await press(page.locator('[data-near-x]').nth(1));await quiet(page);assert.equal(await page.locator('.trip-line').count(),1);assert.equal(posts.findLast(p=>p.op==='close').kind,'return');
+  await press(page.locator('[data-near]').first());await line('docs','Harbor').locator('.pu-in').waitFor();near=[];
   // refused: it comes back, with the error
   fails=true;await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
   // what isn't sure is settled in the opened line

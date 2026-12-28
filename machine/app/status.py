@@ -834,6 +834,10 @@ class StatusApp:
             result['living_pages'] = True
         if self.admin_on():
             result['admin_page'] = True
+            try:  # what comes near among what they bought, one quiet line each (machine/admin/near.py)
+                result['near'] = self.admin_near(now())
+            except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
+                LOG.warning('near error=%s', type(error).__name__)
         if feature_flags.on(self.config, 'robot_at_work'):
             result['robot_at_work'] = True
         owner = self.owner_full_name()

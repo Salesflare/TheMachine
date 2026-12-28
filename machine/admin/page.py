@@ -6,8 +6,8 @@ section only ('hide_way', 'hide_back', 'hide_kept'), or the whole purchase ('not
 import datetime as dt
 import json
 
-from machine import owner_name
-from machine.admin import documents, find, lines, manuals, own, papers, rows, sieve, subs
+from machine import chat_files, owner_name
+from machine.admin import by_hand, documents, find, lines, manuals, near, own, papers, rows, sieve, subs
 from machine.routines import subscriptions
 from machine.admin.checks import plain
 from machine.graph import core as graph
@@ -148,6 +148,35 @@ def change(app, row_id, said, stamp, kind='set'):
     return {'undo': kept} if kept else {}
 
 
+def new(app, args, stamp):
+    """A purchase the owner adds by hand (by_hand.py), with the file of its receipt. {'undo'}: takes it out again."""
+    accounts = app.config.get('accounts') or []
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        refs, event = by_hand.add(db, args, app.admin_receipt_read(args.get('draft')), accounts, stamp)
+    again(app, refs, stamp[:10])
+    with app.store.connect() as db:
+        held = db.execute('SELECT row_id FROM admin_uses WHERE event_id=?', (event,)).fetchone()
+    if held and args.get('file'):
+        change(app, held[0], lambda db: rows.correct(db, held[0], 'set', {'files': chat_files.keep(db, args.get('draft'), [str(args['file'])], own.FILES)}, stamp), stamp)
+    return {'undo': f'own:{-event}', 'id': held and held[0]}
+
+
+def take_out(app, event, stamp):
+    """Undo of one just added."""
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        refs = [r[0] for r in db.execute("SELECT r.ref_key FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id WHERE p.event_id=? AND r.ref_key GLOB '[st]:*'", (event,))]
+        for ref in refs:
+            papers.state(db, 'again:' + ref, '1')
+        db.execute('DELETE FROM admin_papers WHERE event_id=?', (event,))
+        db.execute('DELETE FROM admin_uses WHERE event_id=?', (event,))
+        db.execute('DELETE FROM admin_said WHERE event_id=?', (event,))
+        papers.changed(db)
+    again(app, refs, stamp[:10])
+    return bool(refs)
+
+
 def choose(app, row_id, choice, stamp):
     """Keep or Cancel, or none to take it back. Cancel only hands over the way out (subscriptions.draft): nothing is sent."""
     with app.store.connect() as db:
@@ -195,6 +224,17 @@ def act(app, args, stamp):
             db.execute('BEGIN IMMEDIATE')
             said = own.details(db, row_id, args, stamp[:10])
         return change(app, row_id, said, stamp) if said else {}
+    if op in ('shown', 'close'):
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            near.seen(db, stamp[:10]) if op == 'shown' else near.hide(db, args.get('kind'), row_id)
+        return {'near': app.admin_near(stamp)}
+    if op == 'receipt':
+        return app.admin_receipt(args.get('draft'), args.get('file'), stamp, bool(args.get('wait')))
+    if op == 'new':
+        return new(app, args, stamp)
+    if op == 'correct':
+        return change(app, row_id, lambda db: by_hand.corrected(db, row_id, args, stamp), stamp)
     if op == 'near':
         with app.store.connect() as db:
             return {'rows': own.near(db, row_id, papers.areas(app.config.get('accounts') or []))}
@@ -210,6 +250,8 @@ def act(app, args, stamp):
         return change(app, row_id, {'mine': True}, stamp)
     if op == 'until' and args.get('field') in (RETURN, WARRANTY):
         return change(app, row_id, {args['field']: _day(args.get('day'))}, stamp)
+    if op == 'undo' and str(args.get('undo')).startswith('own:'):
+        return {'done': take_out(app, -int(args['undo'][4:]), stamp)}
     if op == 'undo' and isinstance(args.get('undo'), int):
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')

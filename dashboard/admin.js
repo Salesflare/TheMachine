@@ -17,7 +17,7 @@ const puShort=(s,n=26)=>s.length>n?s.slice(0,n-1).trimEnd()+'…':s;
 const puNamed=r=>{const i=r.items||[],name=r.name||i[0]?.name||(r.only_parcel||r.parcels&&!r.total?t('Parcel'):r.number?t('Order {}',r.number):t('Purchase')),[a,b='']=i.length>1?t('{0} and {1} more','\0',i.length-1).split('\0'):['',''];return [a,name,b]};
 const puName=(r,most=999)=>{const[a,name,b]=puNamed(r);return a+puShort(name,most-a.length-b.length)+b};
 const puCarrier=i=>i.carrier||t('Parcel');
-const puMail=(event,text)=>html`<button type="button" class="pu-a" data-pu-mail="${event}">${text}</button>`;
+const puMail=(event,text)=>event<0?html`<span>${t('Added by hand')}</span>`:html`<button type="button" class="pu-a" data-pu-mail="${event}">${text}</button>`;
 const puTrack=i=>/^https:\/\//.test(i.link||'')?html`<a class="pu-a" href="${i.link}" target="_blank" rel="noopener noreferrer">${t('Track at {}',i.carrier)}</a>`:'';
 // Parts of the quiet line, the shop first. A short part never breaks, and the dot stays with the part after it
 const puMeta=([shop,...list])=>html`<span class="pu-m"><span class="pu-s" data-full="${shop}">${shop}</span>${list.filter(Boolean).map((x,i)=>{const cut=typeof x==='string'&&x.length>25?x.indexOf(' '):-1;return html` <span>${i||shop?raw('<i>·&nbsp;</i>'):''}${cut<0?x:x.slice(0,cut)}</span>${cut<0?'':x.slice(cut)}`})}</span>`;
@@ -46,9 +46,9 @@ function puWay(r){const i=puComing(r).sort((a,b)=>puUrgent(a)<puUrgent(b)?-1:1)[
 function puBack(r){const k=r.return,left=k.day&&puDays(k.day);
  if(!k.day)return [[r.supplier||'',puMoney(r.total,r.currency),t('No email says it arrived')],puSure];
  return [[r.supplier||'',puMoney(r.total,r.currency),puFrom(k)],t('until {}',puDay(k.day,true)),left?t(['{} day left','{} days left'],left):t('Last day'),left<4?'soon':'']}
-const puInvoice=r=>r.papers.find(p=>p.role==='invoice')||r.papers.find(p=>p.role==='receipt');
+const puInvoice=r=>r.papers.find(p=>p.event>0&&p.role==='invoice')||r.papers.find(p=>p.event>0&&p.role==='receipt');
 function puKept(r){const inv=puInvoice(r),w=r.warranty;return [[r.supplier||'',puMoney(r.total,r.currency)],t('until {}',localeDate(puDate(w.day),DL,{month:'short',year:'numeric'}).replace(/ /g,'\u00a0')),'',puDays(w.day)<31?'soon':'',
- [w.event?puMail(w.event,t('Warranty')):r.files&&html`<a class="pu-a" href="api/chat-file?id=${r.files[0].id}" target="_blank" rel="noopener">${t('Warranty')}</a>`,inv&&inv.event!==w.event&&puMail(inv.event,inv.role==='invoice'?t('Invoice'):t('Receipt'))].filter(Boolean)]}
+ [w.event>0?puMail(w.event,t('Warranty')):r.files&&html`<a class="pu-a" href="api/chat-file?id=${r.files[0].id}" target="_blank" rel="noopener">${t('Warranty')}</a>`,inv&&inv.event!==w.event&&puMail(inv.event,inv.role==='invoice'?t('Invoice'):t('Receipt'))].filter(Boolean)]}
 function puAll(r){const back=r.refunds?.at(-1);
  return [[r.supplier||t('Unknown shop'),puDay(r.bought_on),r.canceled?t('Canceled'):r.unconfirmed?t('Only an invoice, from a new sender'):back?t('{} refunded',puMoney(back.total,back.currency)):r.paid?t('Paid'):''],puMoney(r.total,r.currency)||(r.unconfirmed?puSure:''),r.total&&r.unconfirmed?puSure:'']}
 // A subscription or contract (machine/admin/subs.py): what matters next, and what it costs per period on the right
@@ -69,7 +69,7 @@ function puRow(r,kind){const[meta,value,small,cls='',links=[]]=PU[kind](r),key=k
  return html`<li data-pu="${key}"><div class="pu-line"><div><button type="button" class="pu-t" aria-expanded="${open}" aria-label="${name}" translate="no">${a}<span data-full="${thing}">${thing}</span>${b}</button>${puMeta(meta)}${links.length?html`<span class="pu-links">${links}</span>`:''}</div>
  <div class="pu-r ${cls}">${value}${small?html`<small>${small}</small>`:''}</div><button type="button" class="pu-x" data-pu-off title="${t('Not right')}" aria-label="${t('Not right: {}',name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>${open?puInside(r,kind):''}</li>`}
 // The opened line: each thing known, with the message it is from
-const puFact=(facts,name,...value)=>facts.push(html`<dt>${name}</dt><dd>${value}</dd>`),puBy=event=>event?html` · ${puMail(event,t('Email'))}`:'';
+const puFact=(facts,name,...value)=>facts.push(html`<dt>${name}</dt><dd>${value}</dd>`),puBy=event=>event>0?html` · ${puMail(event,t('Email'))}`:'';
 const puEmails=(r,files,apart)=>r.papers.slice(-12).map(p=>html`<span>${puMail(p.event,puRole(p))} <small>${puDay(p.at)}</small>${apart?html` · <button type="button" class="pu-a" data-pu-apart="${p.event}">${t('Separate')}</button>`:''}${(files?.[p.event]||[]).map(f=>html` · <a class="pu-a" href="api/attachment?id=&event=${p.event}&part=${encodeURIComponent(f.part)}" target="_blank" rel="noopener" translate="no">${puShort(f.name,34)}</a>`)}</span>`);
 const puWays=new Map();  // the way out Cancel gave, while the page is open
 function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=>x.how==='worked out'?html` <small>${t('worked out')}</small>`:'',way=puWays.get(r.id),n=Object.values(r.numbers||{});
@@ -88,7 +88,7 @@ function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=
  const paid=new Set(r.charges.length>1?r.charges.slice(-4).map(c=>c.event):[]),files=puFiles[r.id],mails=r.papers.filter(p=>!paid.has(p.event)||files?.[p.event]?.length);if(mails.length)add(t('Emails'),puEmails({papers:mails},files).reverse());
  const pick=(to,label)=>html`<button type="button" class="${to?'ghost':'quiet'}" data-pu-choose="${to}">${label}</button>`;
  return html`<div class="pu-in"><dl>${facts}</dl>${r.choice==='cancel'&&way?html`<div class="pu-ask">${way.to?html`<label>${t('A draft to {} asks them to cancel it. It goes only when you send it.',way.to)}</label><button type="button" class="primary" data-pu-write>${t('Review and send')}</button>`:''}${way.link?html`<a class="pu-a" href="${safeURL(way.link)}" target="_blank" rel="noreferrer">${t('Open their cancel page')} ↗</a>`:way.to?'':html`<label>${t('Cancel it in their app or on their site.')}</label>`}</div>`:''}
- <div class="pu-ask">${r.kind!=='subscription'||r.canceled?'':r.choice?html`<span>${r.choice==='keep'?t('Kept'):t('Canceling')}</span>${pick('',t('Undo'))}${r.choice==='cancel'&&!way?pick('cancel',t('Show how to cancel')):''}`:html`${pick('keep',t('Keep'))}${pick('cancel',t('Cancel it'))}`}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div></div>`}
+ <div class="pu-ask">${r.kind!=='subscription'||r.canceled?'':r.choice?html`<span>${r.choice==='keep'?t('Kept'):t('Canceling')}</span>${pick('',t('Undo'))}${r.choice==='cancel'&&!way?pick('cancel',t('Show how to cancel')):''}`:html`${pick('keep',t('Keep'))}${pick('cancel',t('Cancel it'))}`}${r.id.startsWith('r:')?'':puButton('fix',t('Correct'))}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div>${puFix(r,'subs')}</div>`}
 function puInsideDocs(r){const facts=[],add=(...a)=>puFact(facts,...a);
  add(puKind(r),html`<bdi translate="no">${r.name}</bdi>`);
  if(r.supplier&&r.supplier!==r.name)add(t('Company'),html`<bdi translate="no">${r.supplier}</bdi>`);
@@ -96,7 +96,7 @@ function puInsideDocs(r){const facts=[],add=(...a)=>puFact(facts,...a);
  if(r.number)add(t('Number (a reference)'),html`<bdi translate="no">${r.number}</bdi>`);
  if(r.ends)add(r.document==='inspection'?t('Next check'):t('Valid until'),puDay(r.ends,true));
  add(t('Emails'),puEmails(r,puFiles[r.id]));
- return html`<div class="pu-in"><dl>${facts}</dl><div class="pu-ask">${r.document==='voucher'?html`<button type="button" class="ghost" data-pu-off>${t('I used it')}</button>`:''}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div></div>`}
+ return html`<div class="pu-in"><dl>${facts}</dl><div class="pu-ask">${r.document==='voucher'?html`<button type="button" class="ghost" data-pu-off>${t('I used it')}</button>`:''}${puButton('fix',t('Correct'))}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div>${puFix(r,'docs')}</div>`}
 // What the owner adds or settles themselves (machine/admin/own.py): all of it optional, one form at a time
 let puForm='';const puNear={};
 const puButton=(d,label,cls='quiet')=>html`<button type="button" class="${cls}" data-pu-do="${d}">${label}</button>`;
@@ -107,7 +107,33 @@ function puOwn(r){const form=puForm.startsWith(r.id+' ')?puForm.slice(r.id.lengt
   <label>${t('Warranty or receipt, a PDF or photo')}<input type="file" name="file" accept="application/pdf,image/*"></label>
   <div class="pu-ask"><button class="primary">${t('Save')}</button>${puButton('',t('Cancel'))}</div></form>`;
  if(form==='near'){const list=puNear[r.id];return html`<div class="pu-near" role="group" aria-label="${t('Which purchase is it from?')}"><p>${!list?t('Loading…'):list.length?t('Which purchase is it from?'):t('No purchase from around that time')}</p>${(list||[]).map(x=>html`<button type="button" class="pu-pick" data-pu-join="${x.id}"><span translate="no">${puName(x,60)}</span><small>${[x.supplier,puDay(x.bought_on),puMoney(x.total,x.currency)].filter(Boolean).join(' · ')}</small></button>`)}<div class="pu-ask">${puButton('',t('Cancel'))}</div></div>`}
- return html`<div class="pu-ask">${r.unconfirmed?html`<button type="button" class="ghost" data-pu-mine>${t('This is mine')}</button>`:''}${puComing(r).length?puButton('arrived',t('It arrived'),'ghost'):''}${r.loose?puButton('near',t('Put with a purchase'),'ghost'):puButton('add',t('Add warranty or serial number'))}${apart?puButton(form==='apart'?'':'apart',form==='apart'?t('Done'):t('Separate an email')):''}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div>`}
+ return html`<div class="pu-ask">${r.unconfirmed?html`<button type="button" class="ghost" data-pu-mine>${t('This is mine')}</button>`:''}${puComing(r).length?puButton('arrived',t('It arrived'),'ghost'):''}${r.loose?puButton('near',t('Put with a purchase'),'ghost'):puButton('add',t('Add warranty or serial number'))}${apart?puButton(form==='apart'?'':'apart',form==='apart'?t('Done'):t('Separate an email')):''}${puButton('fix',t('Correct'))}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div>`}
+// A fact put right, for any kind of line, and the same form for a purchase no email tells of (machine/admin/by_hand.py)
+const puLastMoney=()=>puData.all.rows.find(r=>/^[A-Z]{3}$/.test(r.currency||''))?.currency||'EUR';
+const puIn=(name,label,value='',more='')=>html`<label>${label}<input name="${name}" value="${value||''}" maxlength="${name==='name'?160:80}" autocomplete="off" ${raw(more)}></label>`;
+function puFacts({name,supplier,plan,total,price,currency,side,day},{kind,label,what='name'}){return html`${what&&puIn(what,what==='plan'?t('Plan or name'):t('What it is'),what==='plan'?plan:name)}${puIn('supplier',kind==='all'?t('Shop'):t('Company'),supplier)}
+  <div class="pu-money">${puIn('total',t('Amount'),(total||price||'').replace('.',(1.1).toLocaleString(DL)[1]),'inputmode="decimal"')}${puIn('currency',t('Currency'),currency||puLastMoney(),'maxlength="3"')}</div>
+  <label>${label}<input type="date" name="day" value="${day||''}"></label>
+  <label>${t('Belongs to')}<select name="side"><option value="personal">${t('Personal')}</option>${side==='work'?html`<option value="work" selected>${t('Work')}</option>`:html`<option value="work">${t('Work')}</option>`}</select></label>`}
+function puFix(r,kind){if(puForm!==r.id+' fix')return '';const buy=!['subs','docs'].includes(kind);
+ return html`<form class="pu-form" data-pu-fix>${puFacts({...r,name:r.items?.[0]?.name,day:buy?r.bought_on:r.ends},{kind:buy?'all':kind,what:buy?(r.items||[]).length<2&&'name':'plan',label:buy?t('Bought'):kind==='subs'?t('Contract ends'):r.document==='inspection'?t('Next check'):t('Valid until')})}
+  <div class="pu-ask"><button class="primary">${t('Save')}</button>${puButton('',t('Cancel'))}</div></form>`}
+let puNew=null;  // the open Add a purchase: {draft, file, says, form}
+const puRandom=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function puUpload(f){const draft=puRandom(),up=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Upload':'chat-file'},body:JSON.stringify({action:'chat_upload',args:{draft,name:f.name,data:(await chatDataUrl(f)).split(',')[1]}})});return {draft,file:up.id}}
+const puAdd=()=>!puNew?'':html`<div class="pu-box"><form class="pu-form" data-pu-new><label>${t('Receipt, a PDF or photo')}<input type="file" name="receipt" accept="application/pdf,image/*"></label>${puNew.says?html`<p role="status">${puNew.says}</p>`:''}
+  ${puFacts({day:puData.today,...puNew.form},{kind:'all',label:t('Bought')})}<div class="pu-ask"><button class="primary">${t('Save')}</button><button type="button" class="quiet" data-pu-add>${t('Cancel')}</button></div></form></div>`;
+const puKeepForm=()=>{const f=puView.querySelector('[data-pu-new]');if(f&&puNew){const v=Object.fromEntries(new FormData(f));puNew.form={...puNew.form,name:v.name,supplier:v.supplier,total:v.total,currency:v.currency,day:v.day,side:v.side}}};
+// The receipt fills the form in; what was typed already stays
+async function puReceipt(f){const mine=puNew;puKeepForm();mine.says=t('Reading…');puDraw();
+ try{Object.assign(mine,await puUpload(f));const ask=wait=>puPost({op:'receipt',draft:mine.draft,file:mine.file,...(wait?{wait}:{})});let got=await ask();
+  for(let i=0;got.looking&&i<80&&puNew===mine;i++){await new Promise(done=>setTimeout(done,2000));got=await ask(true)}
+  if(puNew!==mine)return;puKeepForm();const {date,more,...read}=got.form||{},held=mine.form||{};
+  if(got.form){mine.form={...read,...Object.fromEntries(Object.entries(held).filter(([k,v])=>v&&!(k==='currency'&&read.total&&!held.total)&&!(k==='day'&&date&&v===puData.today))),...(date&&(!held.day||held.day===puData.today)?{day:date}:{})};mine.says=t('Check what it says, then save.')}
+  else mine.says=got.missing==='today'?t('Enough read for today. Fill it in yourself; the file stays with it.'):t('Couldn’t read it. Fill it in yourself; the file stays with it.')}
+ catch(e){mine.says='';puOops(e)}if(puNew===mine)puDraw()}
+async function puSave(form,at){const b=form.querySelector('.primary'),v=Object.fromEntries(new FormData(form)),{receipt,...said}=v;b.disabled=true;
+ try{const got=await puPost(at?{op:'correct',id:at.id,...said}:{op:'new',...said,...(puNew.file?{draft:puNew.draft,file:puNew.file}:{})});puForm='';puNew=null;await puLoad(true);got.undo?puUndo(at?t('Saved'):t('Added'),got):puDraw()}catch(e){b.disabled=false;puOops(e)}}
 const puUndo=(said,got)=>{toast(said);if(!got?.undo)return;const u=make('button',{type:'button'},t('Undo'));u.onclick=()=>{toastEl.classList.remove('show');puPost({op:'undo',undo:got.undo}).then(()=>puLoad(true),puOops)};toastEl.append(' ',u);toastFor(15000)};
 async function puDo({id,r},what){if(what==='arrived')try{const got=await puPost({op:'arrived',id});await puLoad(true);return puUndo(t('{} arrived',puName(r,40)),got)}catch(e){return puOops(e)}
  puForm=what?id+' '+what:'';puDraw();if(what==='near'&&!puNear[id])try{puNear[id]=(await puPost({op:'near',id})).rows;puDraw()}catch(e){puForm='';puDraw();puOops(e)}
@@ -115,8 +141,7 @@ async function puDo({id,r},what){if(what==='arrived')try{const got=await puPost(
 async function puJoin({id,r},into){try{const got=await puPost({op:'join',id,with:into});puForm=puOpen='';await puLoad(true);puUndo(t('Put with the purchase'),got)}catch(e){puOops(e)}}
 async function puApart({id},event){try{const got=await puPost({op:'apart',id,event});puForm='';await puLoad(true);puUndo(t('It stands on its own now'),got)}catch(e){puOops(e)}}
 async function puDetails(form,{id}){const b=form.querySelector('.primary'),v=n=>form.elements[n]?.value||'',f=form.elements.file.files[0],args={op:'details',id,warranty:v('warranty'),serial:v('serial').trim(),n:+v('n')||0};b.disabled=true;
- try{if(f){const draft=[...crypto.getRandomValues(new Uint8Array(8))].map(x=>x.toString(16).padStart(2,'0')).join('');
-   const up=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Upload':'chat-file'},body:JSON.stringify({action:'chat_upload',args:{draft,name:f.name,data:(await chatDataUrl(f)).split(',')[1]}})});Object.assign(args,{draft,file:up.id})}
+ try{if(f)Object.assign(args,await puUpload(f));
   const got=await puPost(args);puForm='';await puLoad(true);got.undo?puUndo(t('Saved'),got):puDraw()}catch(e){b.disabled=false;puOops(e)}}
 // The manual, on the maker's own site: looked up only when asked (machine/admin/manuals.py), then kept
 const puLooks=new Map();
@@ -146,7 +171,7 @@ function puInside(r,kind){if(kind==='subs')return puInsideSubs(r);if(kind==='doc
  if(r.files?.length)add(t('Files'),r.files.map(f=>html`<span><a class="pu-a" href="api/chat-file?id=${f.id}" target="_blank" rel="noopener" translate="no">${puShort(f.name,34)}</a> · <button type="button" class="pu-a" data-pu-unfile="${f.id}">${t('Remove')}</button></span>`));
  add(t('Emails'),puEmails(r,files,puForm===r.id+' apart'));
  return html`<div class="pu-in"><dl>${facts}</dl>${r.return&&!r.return.day?html`<form class="pu-ask" data-pu-until="return_by"><label for="pu-until">${t('Last day to return it')}</label><input type="date" id="pu-until" required min="${r.bought_on}"><button class="ghost">${t('Save')}</button></form>`:''}
- ${puOwn(r)}</div>`}
+ ${puForm===r.id+' fix'?puFix(r,'all'):puOwn(r)}</div>`}
 
 const puMoreRow=(text,attr,arg)=>html`<li><button type="button" class="pu-more" ${attr==='section'?html`data-pu-section="${arg}"`:html`data-pu-next`}>${text}</button></li>`;
 const PU_FEW={way:5,back:3,kept:3,subs:5,docs:3},puWhole=new Set();
@@ -156,17 +181,17 @@ function puSection(kind,name){const s=puData[kind];if(!s.rows.length)return '';c
 function puRest({by,waits}){if(waits)return t('It goes on when your AI plan has room again.');const at=new Date(by||NaN),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),n=Math.round((day(at)-day(new Date()))/864e5);
  return at-Date.now()<36e5?t('The rest of the past year follows within the hour.'):n<1?t('The rest of the past year follows today.'):n===1?t('The rest of the past year follows tomorrow.'):n<15?t(['The rest of the past year follows in about {} day.','The rest of the past year follows in about {} days.'],n):t('The rest of the past year follows over the next weeks.')}
 // While it reads, what it found shows up by itself; not under someone who fills something in. Lists opened further stay open
-setInterval(()=>{if(puData?.reading&&!document.hidden&&!$('#admin').hidden&&!puForm&&!document.activeElement?.closest('.pu-in :is(input,select)'))puLoad(true)},15e3);
+setInterval(()=>{if(puData?.reading&&!document.hidden&&!$('#admin').hidden&&!puForm&&!puNew&&!document.activeElement?.closest('.pu-in :is(input,select)'))puLoad(true)},15e3);
 const puReading=()=>puData.reading?html`<div class="pu-box" role="status"><strong>${t('Reading your mail')}</strong><p>${puData.reading.to?t('Back to {} so far.',puDay(puData.reading.to))+' ':''}${puRest(puData.reading)}</p></div>`:'';
 function puLists(){const rows=(puFound||puData.all).rows;if(puFound&&!rows.length)return html`<div class="pu-box"><p>${t('Nothing found')}</p></div>`;
  if(puFound)return html`<ul class="pu-list">${rows.map(r=>puRow(r,'all'))}</ul>`;
  const months=[];for(const r of rows){const m=r.bought_on.slice(0,7);if(months.at(-1)?.[0]!==m)months.push([m,[]]);months.at(-1)[1].push(r)}
  return months.map(([m,list],i)=>html`<h4 class="pu-month">${localeDate(puDate(m+'-01'),DL,{month:'long',...(puThisYear(m)?{}:{year:'numeric'})})}</h4><ul class="pu-list">${list.map(r=>puRow(r,'all'))}${i===months.length-1&&puData.all.next?puMoreRow(t('Show more'),'next'):''}</ul>`)}
 // What is above the search is drawn apart from it, so typing in it goes on through a refresh
-function puDraw(){const d=puData,any=d.all.rows.length||d.way.rows.length||d.back.rows.length||d.kept.rows.length||d.subs.rows.length||d.docs.rows.length;
- if(!any){setHTML(puView,html`<div class="pu">${d.reading?puReading():html`<div class="pu-box pu-none"><img src="brand/wave.webp" alt=""><p><strong>${t('Nothing here yet')}</strong>${t('Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves.')}</p></div>`}</div>`);return}
- if(!$('#pu-all'))setHTML(puView,html`<div class="pu"><div class="pu" id="pu-top"></div><section id="pu-all"><h3>${t('All purchases')} <span id="pu-n"></span></h3><input class="pu-find" id="pu-find" type="search" autocomplete="off" placeholder="${t('Search a thing, a shop or a number')}" aria-label="${t('Search purchases')}"><div id="pu-list" aria-live="polite"></div></section></div>`);
- const top=$('#pu-top');setHTML(top,html`${puReading()}${puSection('way',t('On its way'))}${puSection('back',t('Can be returned'))}${puSection('kept',t('Under warranty'))}${puSection('subs',t('Subscriptions and contracts'))}${puSection('docs',t('Vouchers, inspections and certificates'))}`);top.hidden=!top.childElementCount;puListDraw()}
+function puDraw(){const d=puData,any=puNew||d.all.rows.length||d.way.rows.length||d.back.rows.length||d.kept.rows.length||d.subs.rows.length||d.docs.rows.length;
+ if(!any){setHTML(puView,html`<div class="pu">${d.reading?puReading():html`<div class="pu-box pu-none"><img src="brand/wave.webp" alt=""><p><strong>${t('Nothing here yet')}</strong>${t('Orders, parcels, returns, warranties and subscriptions from your email show up here by themselves.')}</p></div>`}<p><button type="button" class="pu-a" data-pu-add>${t('Add a purchase')}</button></p></div>`);return}
+ if(!$('#pu-all'))setHTML(puView,html`<div class="pu"><div class="pu" id="pu-top"></div><section id="pu-all"><h3>${t('All purchases')} <span id="pu-n"></span><button type="button" class="quiet" data-pu-add>${t('Add a purchase')}</button></h3><div id="pu-new"></div><input class="pu-find" id="pu-find" type="search" autocomplete="off" placeholder="${t('Search a thing, a shop or a number')}" aria-label="${t('Search purchases')}"><div id="pu-list" aria-live="polite"></div></section></div>`);
+ const top=$('#pu-top');setHTML(top,html`${puReading()}${puSection('way',t('On its way'))}${puSection('back',t('Can be returned'))}${puSection('kept',t('Under warranty'))}${puSection('subs',t('Subscriptions and contracts'))}${puSection('docs',t('Vouchers, inspections and certificates'))}`);top.hidden=!top.childElementCount;setHTML($('#pu-new'),html`${puAdd()}`);puListDraw()}
 addEventListener('resize',puFit);document.fonts?.addEventListener('loadingdone',puFit);
 function puListDraw(){$('#pu-n').textContent=puFound?puFound.rows.length+(puFound.more?'+':''):'';setHTML($('#pu-list'),html`${puLists()}`);puFit()}
 // A refresh keeps what "Show all" and "Show more" brought: the new rows go on top of the purchases already there
@@ -174,7 +199,7 @@ async function puKeepOpen(got){const old=puData.all.rows,last=got.all.rows.at(-1
  if(last&&got.all.next&&old.length&&at(old.at(-1))<at(last))got.all={rows:[...got.all.rows,...old.filter(r=>!fresh.has(r.id)&&at(r)<at(last))],next:puData.all.next};
  for(const kind of puWhole)if(got[kind].n>got[kind].rows.length)got[kind]=await puPost({op:'section',kind})}
 async function puLoad(quiet){const ask=++puAsk;HELP_FOR.admin='admin';KB_LISTS.admin='#admin .pu-t';helpLink();const early=puData?()=>{}:lateShow(()=>{if(!puData&&ask===puAsk)setHTML(puView,html`<p class="pager-loading" role="status">${t('Loading…')}</p>`)});
- try{const got=await puPost({op:'page'});early();if(quiet===true&&puData)await puKeepOpen(got);if(ask!==puAsk)return;puData=got;if(quiet!==true)puWhole.clear();if(puFound)puFind();puDraw()}
+ try{const got=await puPost({op:'page'});early();if(quiet===true&&puData)await puKeepOpen(got);if(ask!==puAsk)return;puData=got;if(quiet!==true)puWhole.clear();if(self.puWant){const{id,section}=self.puWant;self.puWant=null;puOpen=section+':'+id;puWhole.add(section)}if(puFound)puFind();puDraw();if(puOpen&&quiet!==true)[...puView.querySelectorAll('[data-pu]')].find(x=>x.dataset.pu===puOpen)?.scrollIntoView({block:'center'})}
  catch(e){early();if(ask!==puAsk)return;if(puData)return quiet===true?errCaught(e):puOops(e);errCaught(e);setHTML(puView,html`<div class="pu-box" role="alert"><p>${e.message}</p><p><button type="button" class="pu-a" data-pu-again>${t('Try again')}</button></p></div>`)}}
 async function puFind(){const text=$('#pu-find').value.trim(),ask=++puFindAsk;if(!text){puFound=null;return puListDraw()}
  try{const got=await puPost({op:'search',text});if(ask===puFindAsk){puFound=got;puListDraw()}}catch(e){if(ask===puFindAsk)puOops(e)}}
@@ -189,11 +214,12 @@ async function puOff({kind,id,r}){const drop=s=>{const n=s.rows.length;s.rows=s.
 async function puChoose({id,r},choice){try{const got=await puPost({op:'choose',id,choice});if(got.draft)puWays.set(id,got.draft);else puWays.delete(id);r.choice=choice||undefined;puDraw();if(choice==='keep')toast(t('Kept. It isn’t asked about again unless the price changes.'))}catch(e){puOops(e);puDraw()}}
 const puWrite=d=>lazyOpen('compose',()=>openCompose(d.to,d.subject,'mailto:'+d.to+'?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body),d.body));
 const puChange=(at,args)=>puPost({...args,id:at.id}).then(puLoad,puOops);
-puView.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('form')&&!('puDo' in b.dataset))return;const d=b.dataset,at=puOf(b);
- if('puAgain' in d)return puLoad();if(d.puMail)return openEvent(+d.puMail,at?.r&&puName(at.r));if('puOff' in d)return puOff(at);if('puManual' in d)return puFindManual(at,+d.puManual);if('puDo' in d)return puDo(at,d.puDo);if(d.puJoin)return puJoin(at,d.puJoin);if(d.puApart)return puApart(at,+d.puApart);if(d.puUnfile)return puPost({op:'unfile',id:at.id,file:d.puUnfile}).then(async got=>{await puLoad(true);puUndo(t('Removed'),got)},puOops);if('puMine' in d)return puChange(at,{op:'mine'});if('puChoose' in d){b.disabled=true;return puChoose(at,d.puChoose)}if('puWrite' in d)return puWrite(puWays.get(at.id));
+puView.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('form')&&!('puDo' in b.dataset||'puAdd' in b.dataset))return;const d=b.dataset,at=puOf(b);
+ if('puAgain' in d)return puLoad();if('puAdd' in d){puNew=puNew?null:{};puDraw();puView.querySelector('[data-pu-new] input[name=name]')?.focus({preventScroll:true});return}if(d.puMail)return openEvent(+d.puMail,at?.r&&puName(at.r));if('puOff' in d)return puOff(at);if('puManual' in d)return puFindManual(at,+d.puManual);if('puDo' in d)return puDo(at,d.puDo);if(d.puJoin)return puJoin(at,d.puJoin);if(d.puApart)return puApart(at,+d.puApart);if(d.puUnfile)return puPost({op:'unfile',id:at.id,file:d.puUnfile}).then(async got=>{await puLoad(true);puUndo(t('Removed'),got)},puOops);if('puMine' in d)return puChange(at,{op:'mine'});if('puChoose' in d){b.disabled=true;return puChoose(at,d.puChoose)}if('puWrite' in d)return puWrite(puWays.get(at.id));
  if(d.puSection){const kind=d.puSection;puWhole.add(kind);if(puData[kind].n>puData[kind].rows.length)try{puData[kind]=await puPost({op:'section',kind})}catch(x){puWhole.delete(kind);return puOops(x)}return puDraw()}
  if('puNext' in d){b.disabled=true;try{const got=await puPost({op:'list',after:puData.all.next});puData.all={rows:[...puData.all.rows,...got.rows],next:got.next};puListDraw()}catch(x){b.disabled=false;puOops(x)}return}
  if(b.classList.contains('pu-t')){puOpen=puOpen===at.key?'':at.key;puForm='';puDraw();[...puView.querySelectorAll('[data-pu]')].find(x=>x.dataset.pu===at.key)?.querySelector('.pu-t').focus({preventScroll:true});
   if(puOpen&&!puFiles[at.id])try{const got=await puPost({op:'files',id:at.id});puFiles[at.id]=got.files;puFiles[at.id+':manuals']=got.manuals||[];if(puOpen===at.key&&(Object.keys(got.files).length||got.manuals?.length))puDraw()}catch(x){errCaught(x)}}});
-puView.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if('puDetails' in f.dataset)return puDetails(f,puOf(f));puChange(puOf(f),{op:'until',field:f.dataset.puUntil,day:f.querySelector('input').value})});
+puView.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if('puDetails' in f.dataset)return puDetails(f,puOf(f));if('puFix' in f.dataset)return puSave(f,puOf(f));if('puNew' in f.dataset)return puSave(f);puChange(puOf(f),{op:'until',field:f.dataset.puUntil,day:f.querySelector('input').value})});
+puView.addEventListener('change',e=>{if(e.target.name==='receipt'&&e.target.files[0])puReceipt(e.target.files[0])});
 puView.addEventListener('input',e=>{if(e.target.id!=='pu-find')return;clearTimeout(puFindTimer);puFindTimer=setTimeout(puFind,200)});

@@ -3,7 +3,7 @@ title: Admin
 area: graph
 summary: What you ordered, what can still be returned, what is under warranty, your subscriptions and contracts and every purchase, from your email.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
 ---
 **Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
@@ -21,9 +21,13 @@ Your Machine finds the orders, invoices, receipts, parcels and warranties in you
 
 Press a line to see what is known about it and which email says it. Its files open from there too.
 
+When an update teaches it something new, like vouchers and inspections, it looks once more at the mail it already read, for that only, while you aren't using it.
+
 At first your Machine reads the past year a little at a time, the last two months first. On your own ChatGPT plan that takes a day or two, on Included AI a few weeks. The page says how far it came and when the rest is there.
 
 ## What you add yourself
+
+**Add a purchase**, next to **All purchases**, is for what no email tells: a shop on the corner, a paper receipt. Type it, or pick a photo or PDF of the receipt: your Machine reads it and fills in the form. Check it, then save. The receipt stays with the purchase.
 
 Open something you bought to add what no email says:
 
@@ -48,7 +52,13 @@ Open a subscription and press **Keep** or **Cancel it**. It is one decision with
 
 One that ended, or that stopped charging, leaves the list by itself.
 
+## What comes near
+
+Above your to-dos, one quiet line says what ends soon: the last day to return something (three days before), a voucher or a last day to cancel (two weeks), an inspection (a month). The end of a warranty shows only while a to-do about that thing is open. There are two lines a day at most, each one once. They are no to-dos and never send a notification. Press one to open it here, or ✕ to close it.
+
 ## When something isn't right
+
+When a name, amount, day or Work or Personal is wrong, open the line and press **Correct**. What you fill in stays, also when more email comes in.
 
 Press ✕ on a line, or open the line and press **Not right**. In the lists above **All purchases** that takes it off that list only. Under **All purchases** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
 
