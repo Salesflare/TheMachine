@@ -26,7 +26,7 @@ iMessage is Personal until you switch it to Work on its card. A chat about work 
 
 ## Connect it
 
-In **Connections**, select **+ Add**, then **iMessage (Mac)**.
+In **Connections**, open **Chat**, then select **iMessage (Mac)**.
 
 ### The desktop app
 
@@ -40,7 +40,7 @@ The app reads new messages every 30 seconds while your Mac is on. The desktop ap
 
 ### A Machine on this Mac
 
-When your Machine itself runs on your Mac, **+ Add** shows **This Mac**. Give the program your Machine runs as Full Disk Access, then select **Set up**. Or run `assistant connect imessage` in a terminal.
+When your Machine itself runs on your Mac, **iMessage (Mac)** there shows **This Mac**. Give the program your Machine runs as Full Disk Access, then select **Set up**. Or run `assistant connect imessage` in a terminal.
 
 ## Full Disk Access
 
