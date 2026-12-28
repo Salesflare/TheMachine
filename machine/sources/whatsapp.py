@@ -458,6 +458,11 @@ def call_events(account, rows, stamp):
     return out
 
 
+# wacli keeps whole seconds and leaves out both ends of a stretch: the next one starts a second early, or a message right
+# where they meet is in neither
+ONE_SECOND = dt.timedelta(seconds=1)
+
+
 def page_rows(page):
     """The rows of one `wacli messages list` answer. A window with no messages comes back as "messages": null (wacli's
     empty list), so that is an empty page; a page without the key or with anything else is whatsapp_invalid_page."""
@@ -529,7 +534,7 @@ def sync_whatsapp(store, config, account, source=None):
         if end - start <= dt.timedelta(hours=1):
             raise SourceError('whatsapp_window_limit')
         middle = start + (end - start) / 2
-        return read_window(start, middle) + read_window(middle, end)
+        return read_window(start, middle) + read_window(middle - ONE_SECOND, end)
     rows = read_window(start, stamp)
     # A row this importer can't take (a WhatsApp Channel post from an ...@newsletter chat, a status update, an imported
     # row, an odd timestamp) is skipped and counted by reason, never failing the whole account (machine/sources/rows.py).
