@@ -214,9 +214,8 @@ def _fold(db, nodes, links, folded):
         mine['domains'] = list(dict.fromkeys(domains))
         theirs = {k: v for k, v in (info.get('profile') or {}).items() if k not in ('website', 'name')}
         mine['profile'] = {**theirs, **(mine.get('profile') or {})} or None
-        for key in ('role', 'role_by'):
-            if not mine.get('role') and info.get('role'):
-                mine[key] = info.get(key)
+        if info.get('role') and mine.get('role_by') != 'owner' and (info.get('role_by') == 'owner' or not mine.get('role')):
+            mine.update(role=info['role'], role_by=info.get('role_by'))  # the owner's own word over a review's, on whichever it was
         mine['paying'] = bool(mine.get('paying') or info.get('paying'))
         mine['manual'] = bool(mine.get('manual') or info.get('manual'))
         mine['aliases'] = sorted({*(mine.get('aliases') or ()), alias})

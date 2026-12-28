@@ -124,6 +124,21 @@ class AfterAMerge(unittest.TestCase):
         self.build()
         self.assertEqual(self.row(left)['name'], 'Ann Lee')
 
+    def test_what_the_owner_called_a_company_wins_over_a_reviews_word_once_they_are_one(self):
+        self.companies()
+        alias, target = 'org:glx.example', 'org:globex.example'
+        with self.store.connect() as db:
+            graph.set_role(db, target, 'supplier', 'review', timeutil.stamp())
+            graph.set_role(db, alias, 'customer', 'owner', timeutil.stamp())
+            crm.merge_orgs(db, alias, target)
+        self.build()
+        role = lambda: [json.loads(self.row(target)['info']).get(k) for k in ('role', 'role_by')]  # noqa: E731
+        self.assertEqual(role(), ['customer', 'owner'])
+        with self.store.connect() as db:  # taken off on the one that is left: it doesn't come back from the other
+            graph.set_role(db, target, '', 'owner', timeutil.stamp())
+        self.build()
+        self.assertIsNone(role()[0])
+
     def row(self, node):
         with self.store.connect() as db:
             return db.execute('SELECT * FROM graph_nodes WHERE id=?', (node,)).fetchone()
