@@ -35,7 +35,7 @@ from machine.briefings import prep as meeting_prep
 import i18n
 from i18n import t
 import next_actions
-from machine import todo_states
+from machine import todo_areas, todo_states
 from machine.owner_error import OwnerError
 from machine.search import languages
 from machine.store import message_view
@@ -718,12 +718,18 @@ class Requests:
             next((a for a in acts if a.get('delegate') and self.teammate(a)), None)
 
     def claims_back(self):
-        """A to-do that became Personal since the owner took it on: its claim is withdrawn, so teammates no longer see the
-        owner on that email. Not while another to-do of theirs, still Work, is on the same one."""
+        """A to-do that became Personal since the owner took it on, by itself or with its whole account (its connection moved
+        from Work to Personal): its claim is withdrawn, so teammates no longer see the owner on that email. Not while
+        another to-do of theirs, still Work, is on the same one."""
+        accounts = self.config.get('accounts', [])
+        known = {a.get('id') for a in accounts}
         with self.connect() as db:
-            rows = db.execute("SELECT c.suggestion_id,c.key,c.fleet,EXISTS(SELECT 1 FROM fleet_claims o JOIN suggestions w ON w.id=o.suggestion_id "
-                              "WHERE o.key=c.key AND o.mine=1 AND coalesce(w.area,'')<>'personal') other "
-                              "FROM fleet_claims c JOIN suggestions s ON s.id=c.suggestion_id WHERE c.mine=1 AND s.area='personal'").fetchall()
+            mine = db.execute('SELECT c.suggestion_id,c.key,c.fleet,s.area,s.account_ids FROM fleet_claims c JOIN suggestions s ON s.id=c.suggestion_id '
+                              'WHERE c.mine=1').fetchall()
+        # one whose account is gone from here isn't known to be Personal: its claim ends by its own time, as before
+        now = {r['suggestion_id']: todo_areas.current(r['account_ids'], accounts, r['area']) == todo_areas.PERSONAL
+               and (r['area'] == todo_areas.PERSONAL or bool(known & set(json.loads(r['account_ids'] or '[]')))) for r in mine}
+        rows = [{**dict(r), 'other': any(o['key'] == r['key'] and not now[o['suggestion_id']] for o in mine)} for r in mine if now[r['suggestion_id']]]
         here = self.work_fleets() if rows else ()
         for row in rows:
             fleet = self.ref(row['fleet'] or 'work')
