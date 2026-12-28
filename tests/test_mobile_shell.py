@@ -158,6 +158,24 @@ class MobileShellTest(unittest.TestCase):
         self.assertIn('pendingPlace = todo ? "card=\\(tag)&or=chat" : "chat=\\(tag)"', swift)  # as www/inject.js tapped
         self.assertIn('private static var pendingPlace', swift)  # the tap can start the app
 
+    def test_a_sign_in_says_which_machine_the_app_was_on(self):
+        """The browser signed in to another account took the app to that account's Machine without a word. With the
+        address the app was on, the account's page says which account it is first (cloud docs/mobile-app.md)."""
+        java = (MOBILE / 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java').read_text()
+        start = java[java.index('private void startSignIn('):java.index('private static String b64(')]
+        self.assertIn('if (hostedHost(was)) open.appendQueryParameter("was", was);', start)
+        swift = (MOBILE / 'ios/App/App/MachineShellPlugin.swift').read_text()
+        start = swift[swift.index('private func startSignIn('):swift.index('let session = ASWebAuthenticationSession(')]
+        self.assertIn('MachineShellPlugin.hostedHost(was)', start)
+        self.assertIn('URLQueryItem(name: "was", value: was)', start)
+
+    def test_android_every_notification_of_its_own_has_its_own_number(self):
+        """The sign-in's and the recording's had one: signing in during a recording replaced its Pause and Stop."""
+        numbers = [n for f in (MOBILE / 'android/app/src/main/java').rglob('*.kt')
+                   for n in re.findall(r'NOTIFICATION_ID = (\d+)', f.read_text())]
+        self.assertGreater(len(numbers), 3)
+        self.assertEqual(len(numbers), len(set(numbers)))
+
     def test_a_sign_out_forgets_that_the_phone_registered_for_notifications(self):
         """The app registers its push token again after a week, or when its note of the last time is gone. The account
         drops the registration at a sign-out, so with the note kept, a phone signed in again got nothing for days."""

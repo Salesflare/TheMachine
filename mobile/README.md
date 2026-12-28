@@ -78,7 +78,7 @@ Native code is kept small and stable on purpose: new features belong in the dash
 
 | Owner | How |
 |---|---|
-| Hosted Machine | Sign in with the account (Google, Microsoft or passkey at themachine.computer). The account knows the Machine. |
+| Hosted Machine | Sign in with the account (Google, Microsoft or passkey at themachine.computer). The account knows the Machine. The app says which hosted Machine it was on (`was`), so in a browser signed in to another account the account asks first instead of the app going along silently. |
 | Self-hosted, on The Machine Network | The same sign-in: the Machine reports its Tailscale dashboard address to its owner's account only, and it is removed when they leave the Network. |
 | Self-hosted, no account | "Self-hosted?" on the start page: scan the code in the dashboard's Settings, Apps, under "Not on the Network?", or type its address: the `.ts.net` one, or the dashboard's own https domain (https on 443 or 8443, the default port; no other port; never an IP address; under themachine.computer only a name one label deep, like `my.themachine.computer`, and not one the cloud serves itself (`www`, `app`, `mcp`, `api`, `network`, `network2`, `relay`, `mail`): deeper names, like `<name>.mcp.themachine.computer`, end TLS on another tenant's Machine, so an address saved there before no longer opens, and on iOS the notification extension, Siri and the notification buttons, which share the same check, send it no request and none of the kept sign-in). Before it is saved the app asks it for its manifest, so a typo or another site gets "That's not a Machine". Tailscale has to be on the phone when the address is on the tailnet. |
 

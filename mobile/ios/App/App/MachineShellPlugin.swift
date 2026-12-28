@@ -460,6 +460,10 @@ public class MachineShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticatio
         let challenge = MachineShellPlugin.b64(Data(SHA256.hash(data: Data(verifier.utf8))))
         var start = URLComponents(string: "https://\(MachineShellPlugin.hosted)/open")!
         start.queryItems = [URLQueryItem(name: "to", value: "app"), URLQueryItem(name: "c", value: challenge)]
+        // Safari may be signed in to another account: then the account says which one first, and never goes along silently
+        if let was = machine.flatMap({ URL(string: $0)?.host }), MachineShellPlugin.hostedHost(was) {
+            start.queryItems?.append(URLQueryItem(name: "was", value: was))
+        }
         let session = ASWebAuthenticationSession(url: start.url!, callbackURLScheme: MachineShellPlugin.scheme) { [weak self] url, _ in
             DispatchQueue.main.async {
                 self?.session = nil

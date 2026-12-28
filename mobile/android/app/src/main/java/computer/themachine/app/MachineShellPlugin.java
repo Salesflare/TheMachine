@@ -1242,8 +1242,12 @@ public class MachineShellPlugin extends Plugin {
         }
         prefs().edit().putString("verifier", verifier).putLong("verifierAt", System.currentTimeMillis()).apply();
         PhoneUpload.signingIn(getContext()); // nothing asked or sent until the dashboard loads with the new sign-in
-        Uri start = Uri.parse("https://" + HOSTED + "/open").buildUpon().appendQueryParameter("to", "app")
-            .appendQueryParameter("c", challenge).build();
+        Uri.Builder open = Uri.parse("https://" + HOSTED + "/open").buildUpon().appendQueryParameter("to", "app")
+            .appendQueryParameter("c", challenge);
+        // the browser may be signed in to another account: then the account says which one first, and never goes along silently
+        String saved = machine(), was = saved == null ? null : Uri.parse(saved).getHost();
+        if (hostedHost(was)) open.appendQueryParameter("was", was);
+        Uri start = open.build();
         try {
             new CustomTabsIntent.Builder().setShowTitle(true).build().launchUrl(getActivity(), start);
         } catch (Exception e) {
