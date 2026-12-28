@@ -69,7 +69,7 @@ def _log_too_long(db):
 
 def _would_write(db, compared):
     """{table: ({keys that go}, {key: row that comes or changes})}."""
-    out = {table: (set(gone), {row[:publish.TABLES.get(table, (1,))[0]]: row for row in (*there, *new)}) for table, (gone, there, new) in compared.items()}
+    out = {table: (set(gone), {row[:publish.TABLES.get(table, (1,))[0]]: row for row in (*there, *new)}) for table, (gone, there, new, *_) in compared.items()}
     for table, gone, new in (('graph_events', 'SELECT node_id,event_id FROM temp.gone_graph_events', 'SELECT * FROM temp.new_graph_events'),
                              ('graph_history_events', 'SELECT node_id,event_id FROM temp.gone_history_events', 'SELECT * FROM temp.new_history_events')):
         out[table] = {tuple(r) for r in db.execute(gone)}, {tuple(r)[:2]: tuple(r) for r in db.execute(new)}

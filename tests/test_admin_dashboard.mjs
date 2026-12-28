@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {mkdir,readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {quiet,trackRequests} from './page-calls.mjs';
 import {base} from './head-states.mjs';
 import {NOW,empty,household} from './admin-household.mjs';
 const {chromium}=await import('./browser.mjs');
@@ -30,11 +31,11 @@ try{
  for(const width of[390,1440])for(const colorScheme of['light','dark']){
   const phone=width<500,context=await browser.newContext({viewport:{width,height:phone?844:900},hasTouch:phone,isMobile:phone,timezoneId:'UTC',locale:'en-US',colorScheme,reducedMotion:'reduce',deviceScaleFactor:SHOTS?2:1}),page=await context.newPage();
   await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());page.on('pageerror',e=>errors.push(e.message));await page.clock.setFixedTime(NOW);
-  const shot=async(name,full)=>{if(!SHOTS)return;await mkdir(SHOTS,{recursive:true});if(full)await page.setViewportSize({width,height:await page.evaluate(()=>Math.max(innerHeight,document.documentElement.scrollHeight))});await page.waitForTimeout(150);
+  const shot=async(name,full)=>{if(!SHOTS)return;await mkdir(SHOTS,{recursive:true});if(full)await page.setViewportSize({width,height:await page.evaluate(()=>Math.max(innerHeight,document.documentElement.scrollHeight))});await quiet(page);
    await page.screenshot({path:`${SHOTS}/${name}-${width}-${colorScheme}.png`});if(full)await page.setViewportSize({width,height:phone?844:900})};
   const press=l=>phone?l.tap():l.click(),line=(kind,name)=>page.locator(`[data-pu^="${kind}:"]`,{hasText:name}),open=async()=>{await page.goto('about:blank');await page.goto(url+'#admin');await page.locator('.pu').first().waitFor()};
   // without the flag: no tab, and nothing asked, by its link either
-  on=false;posts.length=0;await page.goto(url+'#admin');await page.locator('nav [data-tab="routines"]').waitFor({state:'attached'});await page.waitForTimeout(200);
+  on=false;posts.length=0;await page.goto(url+'#admin');await page.locator('nav [data-tab="routines"]').waitFor({state:'attached'});await quiet(page);
   assert.equal(await page.locator('#tab-admin').getAttribute('hidden'),'');assert.equal(posts.length,0);assert.ok(await page.locator('#admin').isHidden());
   on=true;data=household();await open();
   assert.equal(await page.locator('#page-head .page-title').innerText(),'Admin');assert.equal(await page.title(),'The Machine · Admin');assert.equal(await page.locator('#tab-admin .nl').textContent(),'Admin');
@@ -78,11 +79,11 @@ try{
   await press(line('all','Wool coat').locator('.pu-t'));await press(line('all','Wool coat').locator('.pu-in [data-pu-off]'));assert.equal(await page.locator('[data-pu]',{hasText:'Wool coat'}).count(),0);assert.equal(posts.filter(p=>p.op==='off').at(-1).kind,'all');
   await press(page.locator('#toast button'));await line('all','Wool coat').waitFor();
   // refused: it comes back, with the error
-  fails=true;await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await page.waitForTimeout(100);fails=false;await open();
+  fails=true;await press(line('back','Desk chair').locator('.pu-t'));await press(line('back','Desk chair').locator('.pu-in [data-pu-off]'));await quiet(page);fails=false;await open();
   // what isn't sure is settled in the opened line
   await press(line('back','Bluetooth').locator('.pu-t'));await line('back','Bluetooth').locator('input[type=date]').fill('2027-01-05');await line('back','Bluetooth').scrollIntoViewIfNeeded();await shot('not-sure');await press(line('back','Bluetooth').getByText('Save'));
-  await page.waitForFunction(()=>!0);await page.waitForTimeout(100);assert.equal(posts.find(p=>p.op==='until').day,'2027-01-05');
-  await press(line('all','Garden').locator('.pu-t'));await press(line('all','Garden').getByText('This is mine'));await page.waitForTimeout(100);assert.ok(posts.some(p=>p.op==='mine'));
+  await page.waitForFunction(()=>!0);await quiet(page);assert.equal(posts.find(p=>p.op==='until').day,'2027-01-05');
+  await press(line('all','Garden').locator('.pu-t'));await press(line('all','Garden').getByText('This is mine'));await quiet(page);assert.ok(posts.some(p=>p.op==='mine'));
   // the rest of a section, the next purchases, a search that goes on typing through a redraw
   await open();await press(page.getByText('Show all 5'));assert.equal(await page.locator('[data-pu^="kept:"]').count(),5);await press(page.locator('[data-pu-next]'));await page.getByText('May 2025').waitFor();
   await page.locator('#pu-find').fill('phone');await page.waitForFunction(()=>document.querySelector('#pu-n').textContent==='1');assert.ok(await page.locator('#pu-find').evaluate(e=>e===document.activeElement));await page.locator('#pu-all').scrollIntoViewIfNeeded();await shot('search');
@@ -92,7 +93,7 @@ try{
   data=empty({});await open();assert.match(await page.locator('.pu').innerText(),/^Reading your mail/);
   data={...household(),reading:{to:'2026-12-09'}};data.kept=empty().kept;await open();assert.match(await page.locator('#pu-top').innerText(),/Back to Dec\s9 so far/);await shot('reading',true);
   // the menu, with the second icon the owner may pick, next to its neighbors
-  if(SHOTS){data=household();await open();if(phone)await page.locator('#menu-button, [aria-label="Menu"]').first().tap().catch(()=>{});await page.waitForTimeout(400);const nav=page.locator('nav[aria-label="Sections"]');
+  if(SHOTS){data=household();await open();if(phone)await page.locator('#menu-button, [aria-label="Menu"]').first().tap().catch(()=>{});await quiet(page);const nav=page.locator('nav[aria-label="Sections"]');
    for(const icon of['drawer','receipt']){if(icon==='receipt')await page.evaluate(()=>{document.querySelector('#tab-admin svg').innerHTML='<path d="M6 3.5v17l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5v-17z"/><path d="M9.5 8.5h5M9.5 12.5h5"/>'});
     if(await nav.isVisible())await nav.screenshot({path:`${SHOTS}/menu-${icon}-${width}-${colorScheme}.png`})}}
   await context.close();

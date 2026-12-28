@@ -591,9 +591,9 @@ class Fingerprints(unittest.TestCase):
         with self.store.connect() as db:
             after = list(db.iterdump())
         # Only the bookkeeping of the event's own delete (change stamps, the search index, the Graph's publish fence:
-        # a counter, stamps.removed) is new
+        # a counter, stamps.removed; Admin's: that something changed) is new
         new = {line.split('"')[1] for line in set(after) - before}
-        self.assertLessEqual(new, {'data_stamps', 'sqlite_sequence', 'event_search_data', 'event_search_idx', 'graph_edits'})
+        self.assertLessEqual(new, {'data_stamps', 'sqlite_sequence', 'event_search_data', 'event_search_idx', 'graph_edits', 'admin_state'})
         self.assertFalse([line for line in after if any(h in line for h in hashes)])
 
 

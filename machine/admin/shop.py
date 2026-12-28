@@ -21,7 +21,7 @@ KIND = papers.SHOP_KIND
 STATES = {'carrier_picked_up': 'shipped', 'shipped': 'shipped', 'in_transit': 'shipped', 'out_for_delivery': 'out', 'ready_for_pickup': 'pickup',
           'delayed': 'delayed', 'attempted_delivery': 'problem', 'failed_attempt': 'problem', 'undeliverable': 'problem',
           'delivered': 'delivered', 'returned_to_sender': 'returned'}
-NUMBER = re.compile(r'(?=(?:[^\d]*\d){4})[A-Za-z0-9][A-Za-z0-9 -]{5,38}[A-Za-z0-9]')
+NUMBER = re.compile(r'(?=(?:[^\d]{0,39}\d){4})[A-Za-z0-9][A-Za-z0-9 -]{5,38}[A-Za-z0-9]')
 PARCEL_DAYS, ORDER_DAYS = 60, 21  # how long a parcel, and an order without one yet, counts as on its way
 
 
