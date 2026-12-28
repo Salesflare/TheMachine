@@ -12,6 +12,7 @@ from machine.sending import doc_writes
 from machine.sending import linear_writes
 import next_actions as n
 import test_doc_writes
+from machine import kinds
 from machine.app import preparation
 
 ROOT = Path(__file__).parent.parent
@@ -188,6 +189,14 @@ class CallShapes(unittest.TestCase):
         job = {'job_id': 'j' * 32, 'suggestion_id': 's1'}
         for said in (preparation.chat_prompt(job), preparation.preparation_prompt(job)):
             self.assertIn('do_now:true beside next_actions', said)
+
+    def test_a_message_prepared_ahead_is_a_draft_on_every_app_a_draft_can_go_out_on(self):
+        # It named four of them, and said anything else is a step in the browser: also a WhatsApp or Intercom reply
+        said = preparation.preparation_prompt({'job_id': 'j' * 32, 'suggestion_id': 's1', 'ahead': True})
+        drafts = said.split('End with that last step as a next action: ')[1].split(' as a ready draft')[0]
+        for kind in kinds.TO_PERSON:
+            self.assertIn(kinds.SENDS[kind]['name'], drafts)
+        self.assertNotIn('support inbox', said)
 
 
 if __name__ == '__main__':
