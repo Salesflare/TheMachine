@@ -79,7 +79,8 @@ starts. Checking does the same on a Machine with room for one heavy thing at a t
 
 **When the lists are not used:** until they are filled, when the last try holds the write lock throughout, and when what
 they were made with changed: the owner's addresses, accounts or time zone, warm-up or room rules, someone deleted for good,
-another message key, or a newer version of the reader. Then everything is read again, in the same small pieces. A build
+another message key, or a newer version of the reader (`lists.VERSION`: raised with every change to what is read of a message, the name it gives
+somebody included; a test holds the two together). Then everything is read again, in the same small pieces. A build
 that fails with the lists (a full disk, a fault in their reader) is rolled back, logged and made once more from the messages.
 
 **The check.** Once a day, right after a timed build, the Graph is made twice from one read snapshot, from the messages and

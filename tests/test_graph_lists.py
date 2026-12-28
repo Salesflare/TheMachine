@@ -2,6 +2,7 @@
 reading every message, after every kind of change; filled a little at a time; and nothing of whom the owner deleted stays."""
 import ast
 import contextlib
+import hashlib
 import itertools
 import json
 import random
@@ -706,6 +707,48 @@ class Switch(Base):
             with mock.patch.object(graph_actions.openclaw_cli, 'memory_bytes', return_value=memory), mock.patch.object(apart, '_child', return_value={}) as child:
                 GraphActionsApp.graph_check(self.app, NOW)
             self.assertEqual(child.call_args.args[1]['how'], how)
+
+
+READ = {2: '568f96cde49167d0'}  # lists.VERSION: what these messages are read as
+
+
+class Reading(Base):
+    """A new way to read a message reaches what was read before it only by lists.VERSION."""
+
+    def unnamed(self):
+        """Two people whose chats carry no name, only what the source calls them."""
+        chats = [('32471000001@s.whatsapp.net', 'WhatsApp chat'), ('32471000002@s.whatsapp.net', '+32 471 00 00 02')]
+        g.put(self.store, {}, [self.rows.said('whatsapp.message', g.NOW - g.dt.timedelta(days=d), 'phone', chat_id=chat, chat_name=name, from_me=bool(d % 2))
+                               for chat, name in chats for d in (1, 2, 3)])
+
+    def test_another_reading_makes_the_lists_again(self):
+        self.unnamed()
+        read = graph.their_name  # until version 2 what the source called a chat was a name
+        before = lambda m, mine: m.get('chat_name') if str(m.get('chat_name')).startswith(('WhatsApp chat', '+')) else read(m, mine)
+        with mock.patch.object(graph, 'their_name', before), mock.patch.object(lists, 'VERSION', lists.VERSION - 1):
+            self.fill()
+        with mock.patch.object(lists, 'VERSION', lists.VERSION - 1), self.store.connect() as db:  # nobody raised it: the lists keep the old names
+            db.commit()
+            db.isolation_level = None
+            self.assertEqual(held.both(db, g.CONFIG, NOW), {'graph_nodes': 2})
+        self.assertFalse(g.build(self.store)['from_lists'])
+        self.fill()
+        want = self.from_messages()
+        self.assertTrue(g.build(self.store)['from_lists'])
+        self.assertSame(want)
+
+    def test_what_is_read_of_a_message_changes_only_with_the_version(self):
+        self.unnamed()
+        self.fill()
+        with self.store.connect() as db:
+            who = lists.Who(db)
+            text = {n: who.sealer.open(t) if who.sealer else t for n, t in db.execute('SELECT n,who FROM graph_who WHERE who IS NOT NULL')}
+            read = [[*r[:2], text[r[2]], *r[3:6], text.get(r[6])] for r in db.execute('SELECT event_id,seq,n,units,role||\'/\'||why,bits,name FROM graph_on ORDER BY 1,2')]
+            read += [[*r[:3], text[r[3]], text[r[4]]] for r in db.execute('SELECT event_id,seq,what,key,value FROM graph_says ORDER BY 1,2')]
+            read += [list(r) for r in db.execute('SELECT event_id,at,day,pair_day,bits,account,exact,copy IS NULL,chat IS NULL FROM graph_message ORDER BY 1')]
+        self.assertEqual(READ, {lists.VERSION: hashlib.sha256(json.dumps(read).encode()).hexdigest()[:16]},
+                         'what the Graph reads of a message changed: raise lists.VERSION (machine/graph/lists.py) so every Machine reads its messages again, '
+                         'and put the new version and digest in READ. When only the made-up messages here changed, only the digest')
 
 
 class Written(unittest.TestCase):
