@@ -235,8 +235,12 @@ class EvidenceMoments(unittest.TestCase):
             calls.append(text)
             raise OSError('down')
         app.handled_check_model = fails
-        for _ in range(3):
-            app.handled_step()
+        app.handled_step()
+        app.handled_step()
+        self.assertEqual(len(calls), 1, 'after a failure it rests')
+        with mock.patch.object(model_reply, 'REST_SECONDS', 0):
+            for _ in range(2):
+                app.handled_step()
         self.assertEqual([(first in c, second in c) for c in calls[2:]], [(True, True)])
         self.assertEqual(handled_check.CHECKS_PER_TURN, 6)
 
