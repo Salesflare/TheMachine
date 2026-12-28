@@ -1428,7 +1428,7 @@ class FollowUps(unittest.TestCase):
             self.assertEqual({db.execute('SELECT status FROM suggestions WHERE id=?', (s,)).fetchone()[0] for s in sids[2:]}, {'prepared'})
         self.assertEqual(self.action_status(sids[2])['status'], 'cancelled')
         self.assertIsNone(self.action_status(sids[2])['error'])
-        self.assertEqual(self.send(sids[2], 'again')['status'], 'cancelled')  # the same job, queued again on the new tap
+        self.assertEqual(self.send(sids[2], 'again')['status'], 'queued')  # the same job, queued again on the new tap
         self.assertEqual(self.job_states()[sids[2]], 'queued')
         with self.assertRaisesRegex(ValueError, 'Nothing left'):
             app.action('follow_up_stop', {'batch': 'nope'}, owner_dashboard=True)
@@ -1812,7 +1812,7 @@ class FollowUps(unittest.TestCase):
         self.assertEqual({c['project_id']: c['state'] for c in self.cards()}[self.acme], 'open')  # still ready
         self.assertIsNone(self.outbox(transport)('2026-10-19T09:00:03+00:00'))  # nothing goes by itself
         self.mailbox.fail = False
-        self.assertEqual(self.send(acme, 'again')['status'], 'blocked')  # the owner's new Send queues it again...
+        self.assertEqual(self.send(acme, 'again')['status'], 'queued')  # the owner's new Send queues it again...
         self.assertEqual(self.outbox(transport)('2026-10-19T09:01:00+00:00'), 'sent')  # ...checked again, and it goes
         self.assertEqual([sid for sid, _ in transport.sent], [acme])
         self.assertEqual(self.hold_of(acme)['why'], None)
