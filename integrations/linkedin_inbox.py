@@ -428,9 +428,10 @@ async () => {
       target = {conversationUrn: P.conversation, name: [...new Set(people.filter(Boolean))].join(', ') || 'this conversation'};
     } else if (P.profile) {
       const j = await get('/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=' + enc(P.profile));
-      const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase());
+      const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '')
+        && (String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase() || x.entityUrn === 'urn:li:fsd_profile:' + P.profile));  // or their id
       if (!p) return {error: 'no-match'};
-      target = {recipientUrn: p.entityUrn, name: [txt(p.firstName), txt(p.lastName)].filter(Boolean).join(' '),
+      target = {slug: p.publicIdentifier, recipientUrn: p.entityUrn, name: [txt(p.firstName), txt(p.lastName)].filter(Boolean).join(' '),
                 headline: txt(p.headline) || null};
     } else {
       const byUrn = {};
@@ -538,7 +539,8 @@ async () => {
     const me = await get('/voyager/api/me');
     if (!String(me.data && me.data['*miniProfile'] || '').startsWith('urn:li:fs_miniProfile:')) return {error: 'signed-out'};
     const j = await get('/voyager/api/identity/dash/profiles?q=memberIdentity&memberIdentity=' + enc(P.profile));
-    const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '') && String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase());
+    const p = (j.included || []).find(x => /fsd_profile:/.test(x.entityUrn || '')
+        && (String(x.publicIdentifier || '').toLowerCase() === P.profile.toLowerCase() || x.entityUrn === 'urn:li:fsd_profile:' + P.profile));  // or their id
     if (!p) return {error: 'no-match'};
     // The profile doesn't say whether they are connected or a request is waiting: their relationship does. In this form of
     // the answer a connection or an invitation is a reference ('*connection'). An answer that says neither is no "not connected".
@@ -1557,7 +1559,7 @@ def connected(slugs, since=None):
         got = run('connections', start=n * 40, count=40, decoration=CONNECTIONS_DECORATION)
         page = got['connections']
         for slug in slugs:
-            hit = next((c for c in page if c.get('slug', '').lower() == slug.lower()
+            hit = next((c for c in page if c.get('slug', '').lower() == slug.lower() or c.get('member') == slug
                         or members.get(slug.lower()) and c.get('member') == members[slug.lower()]), None)
             if hit:
                 out[slug] = {'connected': True, 'connected_at': hit.get('connected_at')}

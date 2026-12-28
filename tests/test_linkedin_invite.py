@@ -88,6 +88,10 @@ class InviteScript(unittest.TestCase):
         for union, expected in ((CONNECTED, 'connected'), (INVITED, 'invited'), (NEITHER, None)):
             self.assertEqual(self.run_js(False, union=union)[0]['preview']['relationship'], expected)
 
+    def test_a_link_with_linkedins_own_id_is_that_member(self):
+        self.assertEqual(self.run_js(False, profile_slug='ADA')[0]['preview']['slug'], 'ada-example')
+        self.assertEqual(self.run_js(False, profile_slug='ada')[0], {'error': 'no-match'})  # its capitals count
+
     def test_an_answer_that_does_not_say_is_no_not_connected(self):
         # taken as "not connected", the message after an accept was left out and the person ended as done
         for union, error in ((None, 'query-failed'), ({}, 'odd-answer'), ({'other': {}}, 'odd-answer')):
@@ -285,6 +289,10 @@ class MessageScript(unittest.TestCase):
 
     def test_a_profile_link_is_the_same_in_capitals_as_for_an_invite(self):
         self.assertEqual(self.run_js(profile='Ada-Example', post={'value': {'entityUrn': 'urn:li:msg_message:(urn:li:fsd_profile:ME,1)'}})['sent'], 'sent')
+
+    def test_a_link_with_linkedins_own_id_finds_that_member(self):
+        self.assertEqual(self.run_js(profile='ADA', post={'value': {'entityUrn': 'urn:li:msg_message:(urn:li:fsd_profile:ME,1)'}})['sent'], 'sent')
+        self.assertEqual(self.run_js(profile='ADB'), {'error': 'no-match'})
 
     def test_a_check_before_the_write_is_named(self):
         self.assertEqual(self.run_js(read='checkpoint')['error'], 'security-check')

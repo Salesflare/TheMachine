@@ -102,7 +102,7 @@ PEOPLE_COLUMNS = ('id,slug,name,first_name,source,step,state,due_at,started_at,i
                   'updated_at')
 # Why a person stopped or the sequence paused, as the dashboard says it
 WHY = {'replied': 'They wrote back', 'name': 'The LinkedIn profile has another name', 'not-found': 'No LinkedIn profile at that link',
-       'already-connected': 'Already connected', 'already-invited': 'Already invited', 'refused': 'LinkedIn refused it',
+       'double': 'In this sequence already, with another link', 'already-connected': 'Already connected', 'already-invited': 'Already invited', 'refused': 'LinkedIn refused it',
        'unreachable': 'Couldn’t be reached, 2 tries', 'gone': 'Its LinkedIn account is no longer connected',
        'unclear': 'Unclear whether it went out', 'expired': 'Didn’t accept within 21 days', 'stopped': 'Sequence stopped',
        'signed-out': 'LinkedIn is signed out in your Machine’s browser', 'security-check': 'LinkedIn asked for a security check',
@@ -731,11 +731,21 @@ def _gate(s, kind, first, now, limits_for_account, sends, starts):
 
 # ------------------------------------------------------------------ people
 
+# A profile link can hold LinkedIn's own id for them instead of their name in links; its capitals count
+MEMBER_ID = re.compile(r'ACoAA[\w-]{20,60}')
+
+
+def slug_key(slug):
+    """The slug as it is kept: in lower case, but LinkedIn's own id as it is."""
+    return slug if MEMBER_ID.fullmatch(slug) else slug.casefold()
+
+
 def slug_of(url):
     """The profile slug in a LinkedIn profile link (linkedin.com/in/<slug>), or None."""
     import urllib.parse
     key = graph.linkedin_key(url)
-    return urllib.parse.unquote(key) if key and 2 <= len(key) <= 100 else None
+    own = MEMBER_ID.search(str(url)) if key and key.startswith('acoaa') else None
+    return own[0] if own and own[0].casefold() == key else urllib.parse.unquote(key) if key and 2 <= len(key) <= 100 else None
 
 
 def parse_people(text):
@@ -794,7 +804,7 @@ def add(db, sid, name, slug, source, at=None, company=None, line=None):
     they were, with the name given now), or 'exists' (they are or were in it already, any other state: nothing changes, their line neither)."""
     at = at or now_iso()
     s = get(db, sid)
-    old = db.execute('SELECT * FROM linkedin_welcome_people WHERE sequence=? AND slug=?', (sid, slug.casefold())).fetchone()
+    old = db.execute('SELECT * FROM linkedin_welcome_people WHERE sequence=? AND slug=?', (sid, slug_key(slug))).fetchone()
     if old is not None and (old['state'] != 'stopped' or old['why'] not in ('name', 'unreachable') or s is None):
         return 'exists'
     line, steps = clean_line(line), s['steps'] if s else []
@@ -807,7 +817,7 @@ def add(db, sid, name, slug, source, at=None, company=None, line=None):
     due = _utc(_at(at) + dt.timedelta(minutes=first['after'] * UNITS[first['unit']])) if first else at
     # token: the root of their send ids, random, so a later person never gets the send id of one deleted before
     db.execute("INSERT INTO linkedin_welcome_people(sequence,slug,name,company,source,token,step,state,due_at,started_at,updated_at,personal_line) "
-               "VALUES(?,?,?,?,?,?,?,'waiting',?,?,?,?)", (sid, slug.casefold(), name, company, source, secrets.token_hex(8),
+               "VALUES(?,?,?,?,?,?,?,'waiting',?,?,?,?)", (sid, slug_key(slug), name, company, source, secrets.token_hex(8),
                                                            first['key'] if first else 'done', due if first else at, at, at, line))
     if line or not uses_line(steps):
         return 'added'
@@ -1494,6 +1504,20 @@ def _stops(db, s, read, code, out, err, at):
     return why
 
 
+def _double(db, row, member):
+    """Whether this LinkedIn member is in the sequence already, through another link: nothing goes to them twice."""
+    return bool(member and db.execute("SELECT 1 FROM linkedin_welcome_people p WHERE p.sequence=? AND p.member=? AND p.id!=? AND (p.state!='stopped' OR EXISTS "
+                                      '(SELECT 1 FROM linkedin_welcome_steps s WHERE s.person_id=p.id AND s.kind IS NOT NULL)) LIMIT 1',
+                                      (row['sequence'], member, row['id'])).fetchone())
+
+
+def _named(db, row, slug):
+    """Someone added by LinkedIn's own id is kept by their name in links from the first look on, as everyone is (Delete
+    permanently finds them by it); by the id while somebody in the sequence has that name."""
+    if slug and MEMBER_ID.fullmatch(row['slug']):
+        db.execute('UPDATE OR IGNORE linkedin_welcome_people SET slug=? WHERE id=?', (slug_key(slug), row['id']))
+
+
 def _profile(connect, reader, s, row, at):
     """The profile as LinkedIn shows it (the invite preview, no write): (preview, None) or (None, what happened)."""
     code, out, err = reader('invite', '--profile', row['slug'], '--json')
@@ -1504,9 +1528,13 @@ def _profile(connect, reader, s, row, at):
         if row['name'] and not same_person(row['name'], preview.get('name')):
             _end(db, row['id'], 'stopped', 'name', at)
             return None, {'stopped': row['id'], 'why': 'name'}
+        if _double(db, row, preview.get('member')):
+            _end(db, row['id'], 'stopped', 'double', at)
+            return None, {'stopped': row['id'], 'why': 'double'}
         first = first_name(row['first_name'] or row['name'], preview.get('first') or str(preview.get('name') or '').split(' ')[0])
         db.execute('UPDATE linkedin_welcome_people SET first_name=?,name=?,member=? WHERE id=?',
                    (first, preview.get('name') or row['name'], preview.get('member'), row['id']))
+        _named(db, row, preview.get('slug'))
     return preview, None
 
 
@@ -1657,12 +1685,18 @@ def message(connect, reader, row, s, x, at, still=lambda: True):
             with connect() as db:
                 _end(db, row['id'], 'stopped', 'name', at)
             return {'stopped': row['id'], 'why': 'name'}
-        if not row['first_name'] or not row['name']:
-            shown = str(preview.get('name') or '')
-            person.update(name=row['name'] or shown, first_name=row['first_name'] or first_name(row['name'], shown.split(' ')[0]))
-            with connect() as db:
+        shown = str(preview.get('name') or '')
+        person.update(name=row['name'] or shown, first_name=row['first_name'] or first_name(row['name'], shown.split(' ')[0]))
+        with connect() as db:
+            double = _double(db, row, pinned)
+            if double:
+                _end(db, row['id'], 'stopped', 'double', at)
+            else:
                 db.execute('UPDATE linkedin_welcome_people SET name=?,first_name=?,member=? WHERE id=?',
                            (person['name'], person['first_name'], pinned, row['id']))
+                _named(db, row, preview.get('slug'))
+        if double:
+            return {'stopped': row['id'], 'why': 'double'}
     text = _text(connect, row, x, person, at)
     if text is None:
         return {'stopped': row['id'], 'why': 'missing'}

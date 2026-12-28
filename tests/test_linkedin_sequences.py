@@ -210,6 +210,23 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
             seq.delete(db, sid)
             self.assertEqual(seq.activity_lines(db, 5)[0]['by'], 'A deleted LinkedIn sequence, approved once')
 
+    def test_a_link_with_linkedins_own_id_works_and_never_doubles_someone(self):
+        own = 'ACoAABcDeFgHiJkLmNoPqRsTuVwXyZ012345678'
+        self.assertEqual(seq.slug_of(f'https://www.linkedin.com/in/{own}?mini=1'), own)
+        self.assertEqual(seq.slug_of('https://www.linkedin.com/in/Ada-Example/'), 'ada-example')
+        sid = self.make('existing', ['Hi {first_name}'], **{own: ('Ada Example', 'connected')})
+        self.assertIn('sent', self.step(TUESDAY))
+        self.assertEqual(self.sends()[0][2], own)
+        self.reader.profiles['ada-example'] = person('ada-example', 'Ada Example', 'connected')
+        with self.store.connect() as db:
+            self.assertEqual(seq.add(db, sid, 'Ada Example', 'ada-example', 'owner', TUESDAY.isoformat()), 'added')
+        self.assertEqual(self.step(TUESDAY + dt.timedelta(hours=1))['why'], 'double')
+        self.assertEqual(len(self.sends()), 1)
+        other = self.make('connect', ['Hi', 'Hi {first_name}', 'Thanks'], **{own: ('Ada Example', None)})
+        self.reader.profiles[own]['slug'] = 'Ada-Example'
+        self.step(TUESDAY + dt.timedelta(hours=2))
+        self.assertEqual(list(self.people(other)), ['ada-example'])  # by their name in links from the first look on
+
     # ---- A: two messages to existing connections
 
     def test_a_two_messages_in_order(self):
