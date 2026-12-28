@@ -92,6 +92,18 @@ class SchoolDays(unittest.TestCase):
             first_pass.record(db, [(i, 1) for i in ids], 'review', 'rules', timeutil.now())
         self.assertEqual([r['id'] for r in app_days.riders(self.app)], [ids[1], ids[0], ids[5], ids[4]])
 
+    def test_mail_from_the_owners_own_life_goes_first(self):
+        partner = self.mail('Fwd: farm trip', 'See below.', 'Kim <Kim@mail.example>', account='work', at=NOW - dt.timedelta(days=1))
+        others = [self.mail(f'Hi {n}', 'See you.', f'Pat <pat{n}@corp.example>') for n in range(5)]
+        with self.store.connect() as db:
+            first_pass.ensure(db)
+            first_pass.record(db, [(i, 1) for i in (partner, *others)], 'review', 'rules', timeutil.now())
+            self.assertNotIn(partner, [r['id'] for r in app_days.riders(self.app)])
+            for node, role, why in (('email:kim@mail.example', 'wife', 'relation'), ('email:pat0@corp.example', 'customer', None)):
+                db.execute("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,'person','X',1,1,?)", (node, json.dumps({'side': 'personal' if why else 'work', 'side_why': why, 'role': role, 'identifiers': [node]})))
+            db.commit()
+        self.assertEqual([r['id'] for r in app_days.riders(self.app)], [partner, *others[:1:-1]])
+
     def test_off_nothing_is_asked_kept_or_shown(self):
         self.read(self.mail('No school', 'No school on January 15.'), CLOSED)
         self.app.config['school_days'] = False

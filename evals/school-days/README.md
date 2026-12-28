@@ -68,7 +68,7 @@ right in 7), by the same second writer, frozen before the run. Every mail read, 
 
 - `school-b`'s four are two periods it wants as one entry, a public holiday and the bridge day after it. Two entries are what the new rule asks: the days themselves are right.
 - `neighbors`: the one wrong is a closing until the Monday it reopens, ended on the Sunday instead of the Friday.
-- The three lookalikes the first pass names were not read again with this rule: the budget was used up.
+- The three lookalikes the first pass names, read again with this rule: 0 days.
 
 ## How many mails from people beside a batch (2026-12-28)
 
@@ -80,3 +80,16 @@ right in 7), by the same second writer, frozen before the run. Every mail read, 
 | School's mails named, of 95 | 91 | 86 |
 
 So the app adds 4 (`school_days.RIDERS`). At 20, 12 of the 15 mails in which a person tells of a school day were named, and none of the 98 ordinary ones.
+
+At 4, does a partner's forward miss its turn? Counted without a model, on a made-up mailbox run through the app's own code: 300 mails a day, 60 from
+people, one of those a forward, 10 days. Asked about within three days or never:
+
+| First-pass calls a day | Forwards never asked about, newest first | The owner's own people first |
+|---|---|---|
+| 138, 71 or 23 | 0 of 10 | 0 of 10 |
+| 14 | 2 of 10 | 0 of 10 |
+| 9 | 5 of 10 | 0 of 10 |
+| 7 | 7 of 10 | 0 of 10 |
+
+So mail from someone in the owner's own life by the Graph goes first (`school_days.own_people`), then a personal mailbox, then the newest. A partner the
+Graph doesn't know as such waits in line like anyone.
