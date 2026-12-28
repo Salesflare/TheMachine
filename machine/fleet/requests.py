@@ -928,16 +928,19 @@ class Requests:
     def same_card(self, fleet_ref, question):
         """An open card of the owner's on what a teammate hands them: the same email (by its Fleet key), else the one open
         card on email from the same contact, else of those the one that shares the most words with their title and summary
-        (at least three). Plain code, never a model: their text is data. None when nothing fits."""
+        (at least three). Never a Personal one. Plain code, never a model: their text is data. None when nothing fits."""
+        from machine.store.facts import suggestion_scope  # noqa: PLC0415 - the store reads the Fleet's tables
         keys, contact = set(question.get('messages') or []), question.get('contact')
         secret = (self.fleets().get(fleet_ref) or {}).get('secret')
         if not (keys and secret) and not contact:
             return None
         with self.connect() as db:
-            cards = db.execute(f"SELECT id,title,body,event_ids FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} "
+            cards = db.execute(f"SELECT id,title,body,event_ids,account_ids,area FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN)} "
                                'ORDER BY created_at DESC LIMIT 300').fetchall()
             near = []
             for card in cards:
+                if suggestion_scope(card['account_ids'], self.config.get('accounts') or [], card['area']) != 'work':
+                    continue
                 ids = json.loads(card['event_ids'] or '[]')
                 rows = db.execute("SELECT metadata FROM events WHERE kind='gmail.message' AND id IN (SELECT value FROM json_each(?))", (json.dumps(ids),)).fetchall()
                 for r in rows:

@@ -1047,6 +1047,27 @@ class Requests(unittest.TestCase):
         self.assertEqual((card['status'], card['snoozed_until']), ('pending', None))
         self.assertIn('Pat handed this to you too', card['body'])
 
+    def test_a_handoff_never_joins_a_personal_to_do(self):
+        question = {'title': 'Send Sam the pricing', 'summary': 'Sam wants pricing.', 'contact': 'sam@client.example'}
+        # the same person, writing to the owner's personal mailbox
+        self.store.commit_page('home', {}, [mail('home', 7, 'Sam Lee <sam@client.example>', 'owner@gmail.com', message_id='<dinner@client.example>')])
+        with self.store.connect() as db:
+            event = db.execute("SELECT id FROM events WHERE account_id='home' ORDER BY id DESC LIMIT 1").fetchone()[0]
+        home = self.store.suggest('k-home', 'Pick a restaurant with Sam', 'Sam asked where to eat.', [event])['id']
+        before = self.card_row(home)
+        self.ask('handoff', question, 'q1')
+        self.assertNotEqual(self.fleet.decide('q1', 'once')['card_id'], home)
+        self.assertEqual(self.card_row(home), before)
+        self.store.decide(home, 'complete', '', 'home-done', 'dashboard')
+        # and one on a work mailbox that is Personal by what it is about
+        pinned = self.handed_card(key='k-pinned', title='Tennis with Sam', body='Sam asked about Saturday.')
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (pinned,))
+        before = self.card_row(pinned)
+        self.ask('handoff', question, 'q2')
+        self.assertNotEqual(self.fleet.decide('q2', 'once')['card_id'], pinned)
+        self.assertEqual(self.card_row(pinned), before)
+
     def test_a_handoff_on_something_they_already_have_joins_that_card(self):
         mine = self.handed_card(key='k-own', title='Price the 40 seats for Sam', body='Sam asked what 40 seats cost.')
         with self.store.connect() as db:
