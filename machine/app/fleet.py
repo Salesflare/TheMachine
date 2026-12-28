@@ -915,6 +915,17 @@ class FleetApp:
             LOG.info('learnings sent automatically count=%s', result.get('count'))
         return result
 
+    def learnings_take_back(self):
+        """What went to The Machine team from a note found too private since is withdrawn (team_learnings.take_back)."""
+        try:
+            gone = team_learnings.take_back(self.store.connect, self.config, self.fleet.relay.call)
+        except Exception as error:  # noqa: BLE001 - the next step tries again
+            LOG.warning('learnings take back error=%s', type(error).__name__)
+            return None
+        if gone:
+            LOG.info('learnings taken back count=%s', gone)
+        return gone
+
     def learnings_withdraw(self, args):
         if not getattr(self, 'fleet', None):
             raise OwnerError('Withdrawing needs The Machine Network.')

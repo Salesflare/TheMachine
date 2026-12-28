@@ -465,8 +465,10 @@ def _ids(value):
 
 def _forgotten(into, gone):
     """Whether a fact merged into another ('fact:<id>', maybe again and again) ends in one the owner forgot: removed with
-    no merged_into. gone: {id: merged_into} of every removed fact."""
+    no merged_into, or in one set aside as too private (machine/learning/private_out.py). gone: {id: merged_into} of every removed fact."""
     for _ in range(50):
+        if str(into or '').startswith('private:'):
+            return True
         if not str(into or '').startswith('fact:') or not into[5:].isdigit():
             return False
         target = int(into[5:])

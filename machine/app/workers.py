@@ -942,6 +942,7 @@ class WorkersApp:
         self.chatgpt_own_step()  # The Machine's own ChatGPT sign-in: renewed when unused for a week, and tried (machine/app/chatgpt_own.py)
         self.update_watch_step()  # once an hour: a nightly update that failed or a Machine behind (machine/update_watch.py)
         if self.fleet:
+            self.learnings_take_back()  # sent, and made from a note found too private since
             self.learnings_auto_send()  # Send learnings automatically: a batch that couldn't get through yet
             self.help_topics_send()  # what Help was asked, as topics (help_topics.py)
             self.error_reports_step()

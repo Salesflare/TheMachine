@@ -649,14 +649,16 @@ class HistoryNotes(unittest.TestCase):
         app = self.app()
         app.chat_models = lambda read=True, owner=False: [{'ref': 'included/gpt-6-luna', 'levels': ['off', 'ultra']}]
         reply = self.model([{'kind': 'preference', 'text': 'You send contracts as PDF only.', 'quote': 'I only send contracts as PDF'}])
-        sent = []
+        sent, works = [], []
 
-        def run(config, prompt, model=None, thinking=None, timeout=None, purpose=None):
+        def run(config, prompt, model=None, thinking=None, timeout=None, purpose=None, work=None):
             sent.append((model, thinking))
+            works.append(work)
             return reply(prompt)
         with patch.object(history_notes_app.model_service, 'run', run):
             found = app.history_notes_run(['work'], {'model': lambda config: ('included', 'gpt-6-luna')})
         self.assertEqual(sent, [('included/gpt-6-luna', None), ('included/gpt-6-luna', 'off'), ('included/gpt-6-luna', 'off')])
+        self.assertEqual(works, ['learning', 'learning_check', 'learning'])  # what Included AI hears each turn is for
         self.assertEqual(len(found['items']), 1)
         # on the main model (no background model): its own levels, never a chat default's; unknown ones: no level
         app.chat_models = lambda read=True, owner=False: [{'ref': 'included/gpt-6-luna', 'levels': ['off']},

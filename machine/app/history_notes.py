@@ -65,8 +65,9 @@ class HistoryNotesApp:
             def given(prompt, thinking=None):  # thinking: the Gateway's level, Claude Code's effort on a Claude sign-in
                 # the nearest level the model has, none while its levels are unknown: the Gateway refuses any other
                 # (Included AI's models take only off), and without one the model's own default goes, as for extract turns
+                work = 'learning_check' if thinking == history_notes.CHECK_THINKING else 'learning'  # Included AI's own count goes by it
                 thinking = chat_model.nearest(thinking, levels) if thinking else None
-                return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT, purpose='history_notes')
+                return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT, purpose='history_notes', work=work)
         answered = []
 
         def ask(prompt, thinking=None):

@@ -2196,7 +2196,10 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   that is kept, with only those words as its quote (`evals/learning-own`).
 - Notes from before that rule are read once (`machine/learning/private_out.py`): what is private is set aside
   (`merged_into` `private:<id>`), so no prompt, page, search, connected AI or team gets it. One line under Learning, Changes says how
-  many, with Undo; the log has only counts. A note you kept or edited isn't read.
+  many, with Undo; the log has only counts. A note you kept or edited isn't read. A Machine with five such notes or more waits for its
+  own moment in the first day after the update (`private_out.moment`), and none looks between 00:30 and 03:30 UTC.
+- What went to The Machine team from such a note is withdrawn (`team_learnings.take_back`): its whole batch, as nothing says which
+  learning came from which note. Undo brings back your own note only, and that note never feeds a learning for the team again.
 - One small turn (`CHECK`, at `CHECK_THINKING`) reads the pass's new notes against their messages: who does what for whom ("Ann shops, and you
   cook"), and whether a note gives away something private. It reads "OWNER" for "you", who is someone else in the message. What it
   calls wrong is dropped (`not_what_was_said`). It writes both down before it judges, as Included AI runs Luna without thinking.
