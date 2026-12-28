@@ -117,9 +117,11 @@ class Page(unittest.TestCase):
         self.order(return_days=30, return_from='order')
         self.way(expected='2026-06-25')
         self.read()
-        self.at('2026-07-10')
+        self.at('2026-07-02')
         self.assertEqual((self.ask()['way']['n'], self.ask()['back']['n']), (1, 1))
-        self.at('2026-07-12')  # a day past the return; a month since anyone wrote about the parcel
+        self.at('2026-07-03')  # more than a week past its day
+        self.assertEqual((self.ask()['way']['n'], self.ask()['back']['n']), (0, 1))
+        self.at('2026-07-12')  # a day past the return
         self.assertEqual((self.ask()['way']['n'], self.ask()['back']['n']), (0, 0))
 
     def test_a_deleted_mail_takes_its_lines_along(self):
@@ -168,7 +170,7 @@ class Page(unittest.TestCase):
         self.read()
         with self.store.connect() as db:
             db.execute('DELETE FROM admin_lines')
-            papers.state(db, 'lines', '')
+            papers.state(db, lines.FILLED, '')
             self.assertFalse(lines.fill(db))
             self.assertEqual([tuple(r) for r in db.execute('SELECT section,until FROM admin_lines')], [('back', '2026-07-10')])
             db.execute('DELETE FROM admin_lines')
@@ -240,7 +242,7 @@ class Page(unittest.TestCase):
                        'warranty': {'day': (day + dt.timedelta(days=n + 1)).isoformat(), 'how': 'stated', 'event': n + 1}, 'side': 'personal', 'side_by': 'mailbox',
                        'papers': [{'event': n + 1, 'role': 'order', 'at': on}]}
                 rows._write(db, {'id': f'b:{n}', 'kind': 'purchase', 'row': row, 'text': json.dumps(row), 'events': {n + 1}})
-            papers.state(db, 'lines', 'done')
+            papers.state(db, lines.FILLED, 'done')
         for op, args in (('page', {}), ('search', {'text': 'thing 49'}), ('list', {'after': ['2025-01-01', 'x']}), ('section', {'kind': 'kept'})):
             took = []
             for _ in range(5):

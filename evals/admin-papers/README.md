@@ -162,3 +162,18 @@ two like orders stay two. The bar: 95% of the orders on one row, no row that mix
 - The two missed in the last set are faults of the set: the model that worded it named another thing in the marketplace's "delivered" notice than in the order (paint, then a hat). Staying apart is right there; the set is frozen, so the score stays as it is.
 - Known weak spot, from the third set: a marketplace's "delivered" notice with neither a number nor the thing's name, when more than one order fits. It stays a row of its own, and the page asks "Same order?".
 - The questions cost 5,800 to 20,800 tokens for a set. When the model isn't sure, the owner is asked: 1, 0, 11 and 6 pairs.
+
+## Did it arrive? (2026-12-28)
+
+`cases-came.json`: 28 orders in 12 languages, read on 2026-06-20. 12 came, 6 of them with no message that says so; 10 are really open (a delay, a
+pickup point, damage, two parcels of one company of which one came); 6 never are a parcel. `came.py` scores it. The bar: nothing that is open
+may leave On its way. Written by the one who wrote the code and knew its rules, so it shows that they do what they are for, not how often real
+mail is like this. Frozen before the first run, read once by Luna (15,013 tokens in, 9,519 out), nothing in `machine/` changed after.
+
+| code | came, and gone from On its way | open, and still there | never a parcel, and not there |
+|---|---|---|---|
+| before (`9bde917b`) | 4/12 | 10/10 | 4/6 |
+| after | 12/12 | 10/10 | 5/6 |
+
+The one left is a meal that comes that evening: it is there until the day is over. That a parcel probably came a week after its day (`ARRIVED_DAYS`)
+is a choice, not a measurement: one that is later than a week without a word from anyone leaves the list too early.

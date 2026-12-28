@@ -126,7 +126,7 @@ class Same(unittest.TestCase):
     def test_payment_and_parcel_go_with_the_order(self):
         self.order(SELLER, 'DVD-9')
         self.mail('Betaling', 'Je hebt € 31,90 betaald aan Van Dam Retail BV', {'role': 'receipt', 'supplier': 'Van Dam Retail BV', 'total': '31.90', 'currency': 'EUR'}, sender='PayPal <service@paypal.com>', on='2026-06-03')
-        self.mail('Je pakket', 'Een pakket van Van Dam: 3SKHNO123456789', {'role': 'parcel', 'parcels': [{'number': '3SKHNO123456789', 'state': 'out'}]}, sender='PostNL <noreply@postnl.nl>', on='2026-06-05')
+        self.mail('Je pakket', 'Een pakket van Van Dam: 3SKHNO123456789', {'role': 'parcel', 'parcels': [{'number': '3SKHNO123456789', 'state': 'out'}]}, sender='PostNL <noreply@postnl.nl>', on='2026-06-14')
         self.read()
         (row,) = self.rows()
         self.assertEqual((len(row['papers']), row['supplier'], row['parcels'][0]['state'], bool(row['paid'])), (3, 'Van Dam', 'out', True))
