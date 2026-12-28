@@ -52,8 +52,11 @@ class AdminApp:
         if looks.get(key) == 'looking':
             return {'looking': True}
         if key in looks:
-            said = looks.pop(key)
-            return {'missing': said} if said else {'done': True, 'manual': item.get('manual')}
+            if said := looks.pop(key):
+                return {'missing': said}
+            with self.store.connect() as db:  # again: it may have been kept just after the look above
+                item = manuals.item_of(db, row_id, n) or item
+            return {'done': True, 'manual': item.get('manual')}
         if wait or not manuals.asks(item, stamp):
             return {'done': True, 'manual': item.get('manual')}
         if self.template('discover').discover_missing():  # no web search on this Machine, or Look up work contacts is off
