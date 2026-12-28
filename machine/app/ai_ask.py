@@ -9,10 +9,10 @@ READ = {'message': 'read_thread', 'meeting': 'read_thread', 'document': 'get_not
 NOTE = "Answered by The Machine from the owner's own messages and records. Open a source with its `read` tool and id for the rest."
 
 
-def answer(app, question, *, refers='', over=lambda: None):
+def answer(app, question, *, refers='', over=lambda: None, before=None):
     """{'answer', 'sources'}, with 'missing' when nothing here answers it, or {'error': why}. {'which': True} with it: it asks
-    back which person is meant."""
-    found = app.search_ask(question, None, refers=refers, over=over)
+    back which person is meant. before: what was asked and answered just before, oldest first."""
+    found = app.search_ask(question, None, before=before, refers=refers, over=over)
     if found.get('none') or not found.get('answer'):
         return {'error': found.get('message') or ('That is no question to look up' if found.get('none') else 'It couldn’t be looked up just now')}
     rests = [{'type': 'message', 'id': s['id'], 'who': s['from'], 'at': s['at'], 'title': s['title']} for s in found.get('sources') or ()]

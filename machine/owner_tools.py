@@ -10,8 +10,8 @@ marks on other people's words for the model; the words shown to the owner come w
 ask() is the tool loop on the owner's lighter model, over plain one-shot turns (model_service has no tool calling): each
 round the model replies with one JSON object, tool calls (several run at once) or its answer, and the next round gets
 the results, each made to fit (fit). At most ROUNDS rounds; the last one must answer. Anything about people, messages and what was
-said goes to Search's own Ask (the tool ASK, machine/app/ai_ask.py), whose answer is the answer. It starts with the message
-(Ahead), beside the first turn, so that such a question waits for no turn twice. A surface may add keys the
+said goes to Search's own Ask (the tool ASK, machine/app/ai_ask.py), whose answer is the answer. It starts with the message and what
+was asked and answered before it (Ahead), beside the first turn, so that such a question waits for no turn twice. A surface may add keys the
 first reply also says (the bot: what the message is, and whether it is private), so a message that needs no tool costs
 one turn."""
 
@@ -94,19 +94,23 @@ class NotWanted(Exception):
 
 class Ahead:
     """Ask on the message itself, started before the first turn says whether it is wanted. Not wanted: it stops at its next step."""
-    def __init__(self, app, text, refers):
-        self.text, self.used, self.stop, self.done = text, False, threading.Event(), concurrent.futures.Future()
+    def __init__(self, app, text, refers, before=()):
+        self.text, self.before, self.used, self.stop, self.done = text, [ai_access.unmarked(b) for b in before], False, threading.Event(), concurrent.futures.Future()
         threading.Thread(target=self.run, args=(app, refers), daemon=True, name='owner-ask').start()
 
     def run(self, app, refers):
         try:
-            self.done.set_result(app.ask_tool(self.text, refers=refers, over=self.over))
+            self.done.set_result(app.ask_tool(self.text, refers=refers, over=self.over, before=self.before))
         except BaseException as error:  # noqa: BLE001 - told where the answer is awaited
             self.done.set_exception(error)
 
     def over(self):
         if self.stop.is_set():
             raise NotWanted
+
+
+def answered(found):
+    return bool(found.get('sources') or found.get('which'))
 
 
 def call(app, surface, name, args, names, refers='', ahead=None):
@@ -119,7 +123,10 @@ def call(app, surface, name, args, names, refers='', ahead=None):
         if ready:
             ahead.used = True  # asked once more, it looks anew
         try:
-            return ahead.done.result() if ready else app.ask_tool(question, refers=refers) if question else {'error': 'question is missing'}
+            found = ahead.done.result() if ready else None
+            if found and (not ahead.before or answered(found)):
+                return found
+            return app.ask_tool(question, refers=refers) if question else {'error': 'question is missing'}  # what goes on from before, as the turn completed it
         except Exception as error:  # noqa: BLE001 - the other tools may still answer
             LOG.warning('owner ask failed error=%s', type(error).__name__)
             return {'error': 'This tool failed just now'}
@@ -252,8 +259,8 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), first=None,
     is (first's keys: work for a to-do, a "this" to read first), or {'message': why there is none, 'error': True}.
     hand: Do it on a to-do comes back as {'work_on': its id}, for a surface that starts it itself and tells what comes of it.
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
-    started, model_ms, tool_ms, calls_made, rounds = time.monotonic(), 0, 0, 0, []
-    ahead = Ahead(app, text, refers) if not before and not given else None  # it goes on from nothing: Ask can read it as it is
+    started, model_ms, tool_ms, called, rounds = time.monotonic(), 0, 0, [], []
+    ahead = Ahead(app, text, refers, before) if not given else None  # what they sent along is not for Ask
     tools = listed(app.config)
     names = {t['name'] for t in tools}
     said, outcome = None, 'error'
@@ -291,8 +298,8 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), first=None,
             with concurrent.futures.ThreadPoolExecutor(len(wanted)) as pool:
                 got = list(pool.map(lambda c: call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead), wanted))
             tool_ms += int((time.monotonic() - at) * 1000)
-            calls_made += len(wanted)
-            if [c.get('tool') for c in wanted] == [ASK['name']] and (got[0].get('sources') or got[0].get('which')):  # answered: nothing to add to it
+            called += [c.get('tool') for c in wanted if c.get('tool') in names]
+            if [c.get('tool') for c in wanted] == [ASK['name']] and answered(got[0]):  # answered: nothing to add to it
                 outcome = 'asked'
                 return {**{k: v for k, v in (said or {}).items() if k not in ('answer', 'calls')}, 'answer': clean(got[0]['answer'])}
             room = ROUND_CHARS // len(wanted)
@@ -303,8 +310,8 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), first=None,
     finally:
         if ahead:
             ahead.stop.set()
-        LOG.info('owner ask surface=%s outcome=%s rounds=%d calls=%d model_ms=%d tool_ms=%d total_ms=%d', surface, outcome,
-                 len(rounds) + (outcome in ('answer', 'first', 'asked', 'work')), calls_made, model_ms, tool_ms, int((time.monotonic() - started) * 1000))
+        LOG.info('owner ask surface=%s outcome=%s rounds=%d calls=%d tools=%s model_ms=%d tool_ms=%d total_ms=%d', surface, outcome,
+                 len(rounds) + (outcome in ('answer', 'first', 'asked', 'work')), len(called), ','.join(called) or '-', model_ms, tool_ms, int((time.monotonic() - started) * 1000))
 
 
 def clean(answer):

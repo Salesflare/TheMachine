@@ -974,12 +974,12 @@ A question is a loop on the owner's lighter model over plain one-shot turns (`mo
 round the model replies with one JSON object, up to four tool calls, which run at the same time, or its answer. Each
 result comes back made to fit (14,000 characters a call, 24,000 a round): the texts in its lists are shortened first, inside
 their marks, then the last items are left out and counted in `not_shown`. At most four rounds; the last one must answer, and calls it still asks for are not run. A message that needs no tool is answered in one turn. Each answer logs its rounds,
-calls, model and tool milliseconds, never words.
+calls, the tools' names, model and tool milliseconds, never words.
 
 One tool is told differently here: `ask` (`machine/app/ai_ask.py`, for connected AIs [Ask](#ask)), Search's own Ask (`machine/app/search_ask.py`), for anything about people,
 what was said, and when or where something is. It starts with the message itself, beside the first round, and stops when that round
-wants something else; its answer is then the answer, without another turn. A question that goes on from an earlier one is asked
-again in full. It changes nothing, and its answer and sources come back marked as untrusted.
+wants something else; its answer is then the answer, without another turn. A question that goes on from an earlier one starts the same way, with what was
+asked and answered before it; when that finds nothing, it is asked again as the round completed it. It changes nothing, and its answer and sources come back marked as untrusted.
 
 The open to-dos come in short (title, due, one line, link), so 25 fit whole, in the groups the app shows: `for_you` is the number
 the owner sees under For you there, with the Fleet's asks named apart, and what waits on others and what is older beside it.

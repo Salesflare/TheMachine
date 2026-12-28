@@ -74,7 +74,7 @@ class OwnerAsk(unittest.TestCase):
 
     def test_ask_starts_beside_the_first_turn_and_stops_when_it_is_not_wanted(self):
         self.first = '{"answer": "Hello!"}'
-        with mock.patch.object(self.app, 'ask_tool', side_effect=lambda q, refers='', over=None: self.wait(over)) as asked:
+        with mock.patch.object(self.app, 'ask_tool', side_effect=lambda q, over=None, **_more: self.wait(over)) as asked:
             self.stopped = threading.Event()
             self.assertEqual(self.ask('slack', 'hello there')['answer'], 'Hello!')
             self.assertTrue(self.stopped.wait(5))
@@ -90,9 +90,18 @@ class OwnerAsk(unittest.TestCase):
 
     def test_what_goes_on_from_before_is_asked_in_full_and_not_twice(self):
         self.first = '{"calls": [{"tool": "ask", "args": {"question": "When does my brother take the train?"}}]}'
-        with mock.patch.object(self.app, 'ask_tool', return_value={'answer': 'Thursday.', 'sources': [{'type': 'message', 'id': '1'}]}) as asked:
-            self.assertEqual(self.ask('slack', 'and when?', before=['Where is my brother? (you answered: Lisbon)'])['answer'], 'Thursday.')
-        self.assertEqual([c.args[0] for c in asked.call_args_list], ['When does my brother take the train?'])
+        before = ['Where is my brother? (you answered: ' + ai_access.untrusted('Lisbon', 'slack') + ')']
+        good = {'answer': 'Thursday.', 'sources': [{'type': 'message', 'id': '1'}]}
+        for found, asks in (([good], ['and when?']), ([{'answer': 'Nothing.', 'missing': 'Nothing here answers it', 'sources': []}, good], ['and when?', 'When does my brother take the train?'])):
+            with mock.patch.object(self.app, 'ask_tool', side_effect=found) as asked:
+                self.assertEqual(self.ask('slack', 'and when?', before=before)['answer'], 'Thursday.')
+            self.assertEqual([c.args[0] for c in asked.call_args_list], asks)
+            self.assertEqual(asked.call_args_list[0].kwargs['before'], ['Where is my brother? (you answered: Lisbon)'])  # beside the first turn, with what it goes on from
+
+    def test_ask_reads_what_was_asked_and_answered_before(self):
+        self.ask('slack', 'and what did he say last?', before=['Where is my brother? (you answered: Lisbon)'])
+        for kind in ('plan', 'answer'):
+            self.assertIn('Where is my brother? (you answered: Lisbon)', next(t for k, t in self.turns if k == kind))
 
     def test_nothing_found_goes_back_to_the_loop_and_a_failure_is_no_dead_end(self):
         for found in ({'answer': 'Nothing.', 'missing': 'Nothing here answers it', 'sources': []}, RuntimeError('made up')):
