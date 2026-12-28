@@ -70,7 +70,7 @@ try{
   await pbox.locator('.rp-custom input').fill('every 2 weeks');await pbox.getByText('Repeats every 2 weeks on Monday').waitFor();await pbox.locator('.rp-custom input').press('Enter');
   await pbox.waitFor({state:'detached'});assert.deepEqual(sent('card_repeat').at(-1).repeat,{unit:'week',n:2});
   // A day named in the words goes along, so it repeats on that day and not on the to-do's own
-  await page.locator('#task-'+P1+' .chip.repeat,#task-'+P1+' .more-actions summary').first().click();if(!await pbox.isVisible())await page.locator('#task-'+P1+' .more-menu [data-repeat]').click();
+  await page.locator('#task-'+P1+' .chip.repeat').waitFor({state:'detached'});await page.locator('#task-'+P1+' .more-actions summary').click();await page.locator('#task-'+P1+' .more-menu [data-repeat]').click();
   await pbox.waitFor();await pbox.getByText('Custom…').click();await pbox.locator('.rp-custom input').fill('every Friday');await pbox.getByText('Repeats weekly on Friday').waitFor();await pbox.locator('.rp-custom input').press('Enter');
   await pbox.waitFor({state:'detached'});assert.equal(sent('card_repeat').at(-1).anchor,'2026-11-06');
   // Skip this one
