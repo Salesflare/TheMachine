@@ -23,7 +23,7 @@ from machine.graph import core as graph
 from machine.config import LOG
 from machine.sources import browser_history, chat_names, doc_shared, whatsapp_hd
 from machine import quotes, table_names, telegram_cache, write_turns
-from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
+from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, chat_lines, own_bot_chat, settle_left
 from machine.sources.calendar import (
     all_day_span,
     calendar_edit_times,
@@ -692,7 +692,11 @@ class EventsStore:
                     package = event['metadata']['package_name']
                     event['title'] = (android_text_shown(raw.get('text'), package) or android_app_shown(package))[:1000]
                     # the app's account line after the text, as the OpenClaw path adds subText (android.py android_event)
-                    event['body'] = '\n'.join(x for x in (raw.get('text', ''), raw.get('sub_text', '')) if x)[:40000]
+                    text = raw.get('text', '')
+                    if raw.get('category') == 'msg':
+                        line = event['metadata'].get('account_line')
+                        text = chat_lines(event['body'].removesuffix('\n' + line) if line else event['body'], text)
+                    event['body'] = '\n'.join(x for x in (text, raw.get('sub_text', '')) if x)[:40000]
                     # the account line on its own too (sealed with the rest of metadata): what the overlap rule matches
                     if raw.get('sub_text'):
                         event['metadata']['account_line'] = raw['sub_text']
