@@ -94,6 +94,8 @@ ENTRIES = [
     {'id': 'source-stopped', 'date': '2026-12-28', 'weight': 2, 'service': 'messages', 'title': 'A source that stops tells you',
      'text': 'When Gmail or another source needs you to sign in again, you get one message that says since when nothing new came in. It opens the right Reconnect.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},
+    {'id': 'slack-threads', 'date': '2026-12-28', 'weight': 2, 'service': 'slack', 'title': 'Slack threads look like threads',
+     'text': 'Replies stand under the message they answer, and the box shows where you write. Delete a recent message in Slack and it goes here too.', 'art': 'chats'},
     {'id': 'school-days', 'date': '2026-12-28', 'weight': 2, 'flag': 'school_days', 'service': 'messages', 'title': 'School closed? You’ll know in time',
      'text': 'When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.', 'art': 'meeting'},
     {'id': 'trip-line', 'date': '2026-12-28', 'weight': 2, 'flag': 'trip_line', 'service': 'messages', 'title': 'Your next trip, above your to-dos',
