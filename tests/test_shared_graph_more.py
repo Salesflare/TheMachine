@@ -351,8 +351,8 @@ class SharedGraphMore(base.SharedGraph):
         self.olive_mail()
         self.rounds()
         self.assertIn(BODY, self.received(self.mem))
-        spent = [[int(time.time() // 60), sg.PER_HOUR]]
-        self.own.set_meta('graph_puts', spent)  # new shares spent this hour's budget
+        went = [h for h in self.mail_puts(self.own) if self.net.blobs[h['id']]['ct']]
+        self.own.set_meta('graph_puts', [[int(time.time() // 60), sg.PER_HOUR]])  # new shares spent this hour's budget
         self.assertEqual(self.own._budget(), 0)
         self.assertEqual(self.own._budget(gone=True), sg.GONE_HOUR)
         with self.own.store.connect() as db:
@@ -365,14 +365,52 @@ class SharedGraphMore(base.SharedGraph):
         gone = [h for h in self.mail_puts(self.own) if not self.net.blobs[h['id']]['ct']]
         self.assertEqual(len(gone), 1)
         self.assertEqual(self.own._budget(gone=True), sg.GONE_HOUR - 1)  # counted on its own
-        self.assertEqual(self.own.meta('graph_puts'), spent)
+        self.assertEqual(self.own._budget(), 0)
+        self.assertLessEqual({h['id'] for h in self.mail_puts(self.own)} - {h['id'] for h in gone}, {h['id'] for h in went})  # no new share went
         for box in (self.adm, self.mem):
             box.graph_round(force=True)
         self.assertNotIn(BODY, self.received(self.mem))
-        self.assertLess(sg.PER_HOUR, 1200)  # under the Network's own limits (the cloud's fleet_graph.py)
+        self.assertLess(sg.PER_HOUR + sg.RECORDS_HOUR, 1200)  # under the Network's own limits (the cloud's fleet_graph.py)
         self.assertLess(sg.GONE_HOUR, 1200)
-        self.assertLess(sg.PER_DAY, 20000)
+        self.assertLess(sg.PER_DAY + sg.RECORDS_DAY, 20000)
         self.assertLess(sg.GONE_DAY, 20000)
+
+    def test_keep_private_on_a_person_never_waits_for_a_first_history_to_finish(self):
+        """A first history fills every hour's budget with threads: the person's record still leaves the team at the next contact."""
+        self.olive_mail()
+        self.rounds()
+        self.assertIn('Lee Park', json.dumps(self.team(self.mem)))
+        self.own.set_meta('graph_puts', [[int(time.time() // 60), sg.PER_HOUR]])
+        with self.own.store.connect() as db:
+            sg.keep_private(db, 'email:lee@client.example')
+        self.tick()
+        self.assertNotIn('Lee Park', json.dumps(self.team(self.mem)))
+        self.assertNotIn(BODY, self.received(self.mem))
+
+    def test_keep_private_pressed_while_a_first_history_goes_ends_that_round(self):
+        """One round of a first history sends up to an hour's budget of threads. What the owner keeps private meanwhile isn't
+        sent any more, and what went comes back in the next round."""
+        self.client_threads(self.own, 6, 10)
+        every, put, pressed = sg.CHOICES_EVERY, self.own._put, []
+        sg.CHOICES_EVERY = 0; self.addCleanup(setattr, sg, 'CHOICES_EVERY', every)
+
+        def going(group, me, kind, body, *args, **kwargs):
+            out = put(group, me, kind, body, *args, **kwargs)
+            if kind == 'mail' and body is not None and not pressed:
+                pressed.append(kwargs.get('tag'))
+                with self.own.store.connect() as db:
+                    sg.keep_private(db, 'email:lee@client.example')
+            return out
+        with patch.object(self.own, '_put', side_effect=going):
+            self.own.graph_round(force=True)
+        self.assertTrue(pressed)
+        self.assertEqual(len(self.mail_puts(self.own)), 1)  # the one that was on its way
+        self.mem.graph_round(force=True)
+        self.assertIn('Order number', self.received(self.mem))
+        self.tick()  # the next round of the clock, nothing forced
+        self.assertEqual({h['tag'] for h in self.mail_puts(self.own)}, set(pressed))
+        self.assertNotIn('Order number', self.received(self.mem))
+        self.assertNotIn('Lee Park', json.dumps(self.team(self.mem)))
 
     def test_put_counts_from_before_still_count(self):
         stamp = time.time()

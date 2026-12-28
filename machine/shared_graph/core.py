@@ -93,6 +93,10 @@ PER_HOUR, PER_DAY = 1000, 18000  # blobs this Machine puts, under the Network's 
 # Taking a thread or file back (an empty blob): its own count, so it never waits behind new shares (the Network counts
 # them on their own too, at 1200 and 20000)
 GONE_HOUR, GONE_DAY = 1000, 18000
+# The records' own room on top of PER_HOUR and PER_DAY (still under the Network's), so someone kept private leaves the
+# team's records within minutes, also while a first history fills every hour with threads
+RECORDS_HOUR, RECORDS_DAY = 100, 1000
+CHOICES_EVERY = 15          # seconds: while threads go, look this often whether the owner chose something since
 MAX_FILE = 2560 * 1024     # bytes of one attachment that goes with a shared thread; bigger ones say "too large to share"
 MAX_MESSAGES = 30           # per thread
 MAX_BODY = 20000            # characters of one message
@@ -1550,12 +1554,13 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         puts[int(time.time() // 60)] += 1
         self.set_meta('graph_gone_puts' if gone else 'graph_puts', sorted([m, n] for m, n in puts.items()))
 
-    def _budget(self, gone=False):
+    def _budget(self, gone=False, records=False):
         """How many more blobs may go now: PER_HOUR and PER_DAY over this Machine's own puts. A long history goes over a
-        day or two. gone: what's left for taking things back (GONE_HOUR and GONE_DAY), counted on its own."""
+        day or two. gone: what's left for taking things back (GONE_HOUR and GONE_DAY), counted on its own. records: for
+        a snapshot or delta, which may use RECORDS_HOUR and RECORDS_DAY more."""
         hour = (time.time() - 3600) // 60
         puts = self._puts(gone)
-        per_hour, per_day = (GONE_HOUR, GONE_DAY) if gone else (PER_HOUR, PER_DAY)
+        per_hour, per_day = (GONE_HOUR, GONE_DAY) if gone else (PER_HOUR + RECORDS_HOUR, PER_DAY + RECORDS_DAY) if records else (PER_HOUR, PER_DAY)
         return max(0, min(per_hour - sum(n for m, n in puts.items() if m > hour), per_day - sum(puts.values())))
 
     # -- every round
@@ -2217,6 +2222,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         if not to or not self._started(fleet):
             return  # nobody to share with yet, or the owner's first look-over (the hour after they were told)
         secret = self.graph_secret()
+        chose, looked = incremental.chosen(self, fleet), time.monotonic()
         with self.connect() as db:
             ensure(db)
             scope_args = (self.graph_accounts(fleet), self.internal(fleet), self.my_emails(), self._personal_people(db),
@@ -2276,7 +2282,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         except Exception as error:  # noqa: BLE001 - the Network's own limit, or away: the rest next round
             complete = False
             LOG.info('shared graph take-backs paused fleet=%s error=%s', fleet, type(error).__name__)
-        if self._budget() <= 0:
+        if self._budget(records=True) <= 0:
             return
         hashes = {rid: hashlib.sha256(canon(r)).hexdigest() for rid, r in records.items()}
         cut = incremental.removed_at_source(self, state, before, hashes, chains, kept)  # a source deletion: a snapshot ends the old chain
@@ -2333,6 +2339,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             for tag in sorted(bodies, key=lambda t: bodies[t]['at'], reverse=True):  # the newest first
                 if before.get(('thread', tag)) == thread_hashes[tag] or behind.waits(tag, thread_hashes[tag]):
                     continue
+                if time.monotonic() - looked >= CHOICES_EVERY:
+                    looked = time.monotonic()
+                    if chose and incremental.chosen(self, fleet) != chose:
+                        budget = 0  # the next round reads the new choice first: what is kept private goes back before older threads go on
                 if budget <= 0:
                     complete = False
                     break
