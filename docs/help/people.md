@@ -24,7 +24,7 @@ It starts with their photo, name, title, organization and place, and one line on
 - **Network** (under **With you**): if no Machine is found, **Invite to The Machine** lets you draft an invite. On a phone, the invite button is below the status.
 - **Documents**: the files and links you sent each other, and docs and notes that are theirs or about them, newest first. See [Docs](docs.md#on-people-and-projects).
 - **Also on**: the other places you talk with them. **Slack** opens them in Slack, or your newest Slack thread with them.
-- **People** and **Projects** they're part of, **Open between you** (promises both ways, with **Mark done** and **Drop**), and their **Timeline**.
+- **People** and **Projects** they're part of, **Open between you** (promises both ways, with **Mark done** and **Not happening**, and open to-dos with or about them; one you snoozed says when it's back), and their **Timeline**.
 
 Someone's addresses and chats are joined by themselves when it's clear they're one person, like a work email with their own address in CC. Or when someone you chat with books a call from the link you sent them there, and their company or surname matches.
 
@@ -226,6 +226,10 @@ Facts about them live on their page, under **Known about**; Learning keeps the g
 - **Edit** changes it right there.
 - **Not about** them makes it a general fact again, under **Learning**, **Facts**.
 - **Remove** deletes it everywhere.
+
+Health and food come first. How to write to them has its own small group, **When you write to** them. When two facts can't both be true, the second one stands under the first: press **Keep the first**, **Use this one** or **Both are right**. What you correct stays corrected. Under a fact is where it came from: press **From your notes** to change it.
+
+A bank account number is under **Contact**, as **Bank**: only its last digits show, and **Copy** gives you the whole number. A wrong one goes with **⋯**, **Remove**.
 
 ## Recent changes
 

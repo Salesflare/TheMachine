@@ -699,7 +699,7 @@ def apply(db, run_id, voice_check, link=None):
                 scope, side, node = placed
                 if db.execute('SELECT 1 FROM facts WHERE removed_at IS NULL AND kind=? AND lower(text)=lower(?)', (kind, text)).fetchone():
                     continue
-                if turned_down(db, kind, text):  # the owner took it out: never learned again
+                if turned_down(db, kind, text) or facts.stands(db, text):  # the owner took it out: never learned again
                     continue
                 old = db.execute('SELECT id,text FROM facts WHERE id=? AND kind=? AND removed_at IS NULL', (change.get('replaces'), kind)).fetchone() \
                     if change.get('replaces') else None

@@ -1,0 +1,58 @@
+[
+  {"who": "Maureen Ashdown", "of": "family", "language": "English", "facts": [
+    ["Maureen gave up alcohol two years ago and is happier with a ginger beer.", "care"],
+    ["She was a ferry purser for thirty years and still gets free crossings to Arran.", "about"],
+    ["Ring her landline after six; she never sees texts.", "write"],
+    ["Her knitting group meets at the library on Thursday mornings.", "about"],
+    ["Your aunt no longer drinks, not even a glass of wine at Christmas.", "care"]
+  ], "same": [[1, 5]], "differ": []},
+  {"who": "Zbigniew Karpiel", "of": "family", "language": "Polish", "facts": [
+    ["Po operacji biodra wujek Zbigniew chodzi o kulach, mniej więcej do końca stycznia.", "care"],
+    ["Mieszka sam w Rzeszowie, na czwartym piętrze bez windy.", "about"],
+    ["Imieniny ma 17 marca i zależy mu na nich bardziej niż na urodzinach.", "about"],
+    ["Numer konta: PL27 1140 2004 0000 3302 7718 4459.", "account"],
+    ["Sprzedał mieszkanie i przeprowadził się na stałe do córki do Tarnowa.", "about"]
+  ], "same": [], "differ": [[2, 5]]},
+  {"who": "Solène Barbarin", "of": "friend", "language": "French", "facts": [
+    ["Solène ne mange plus de viande depuis sa visite d'un élevage, mais elle prend volontiers du poisson.", "care"],
+    ["Elle t'a envoyé le code du portail pour le déménagement de samedi dernier.", "off"],
+    ["Elle garde le chien de sa sœur jusqu'au 10 janvier et n'est donc pas libre le soir.", "about"],
+    ["Demande-lui toujours avant d'amener quelqu'un d'autre : elle déteste les surprises.", "write"],
+    ["Elle joue de l'alto dans un orchestre amateur à Villeurbanne.", "about"]
+  ], "same": [], "differ": []},
+  {"who": "Rodrigo Valdecasas", "of": "friend", "language": "Spanish", "facts": [
+    ["Trabaja de noche como enfermero en un hospital de Zaragoza.", "about"],
+    ["Rodrigo es celíaco; hasta la salsa de soja normal le sienta mal.", "care"],
+    ["En Bizum aparece como «RODRIGO V. M.».", "off"],
+    ["Su IBAN es ES61 2100 0418 4502 0077 1936.", "account"],
+    ["Ha dejado la enfermería y ahora da clases en un instituto de Huesca, siempre por la mañana.", "about"]
+  ], "same": [], "differ": [[1, 5]]},
+  {"who": "Annegret Vossbeck", "of": "colleague", "language": "German", "facts": [
+    ["Im Team duzen, vor Kunden aber immer mit »Frau Vossbeck« ansprechen.", "write"],
+    ["Mit Annegret sind für Wochenenddienste 68 Euro pro Stunde vereinbart.", "about"],
+    ["Bei flackerndem Neonlicht bekommt sie schnell Migräne.", "care"],
+    ["Teams zeigte sie am Dienstagnachmittag als »Abwesend« an.", "off"],
+    ["Arbeitet sie samstags oder sonntags, gilt für sie ein Stundensatz von 68 Euro.", "about"]
+  ], "same": [[2, 5]], "differ": []},
+  {"who": "Wietske Hoogland", "of": "colleague", "language": "Dutch", "facts": [
+    ["Ze heeft gisteren de sleutel van de vergaderzaal teruggebracht naar de receptie.", "off"],
+    ["Stuur haar liever één lijstje dan vijf losse berichtjes.", "write"],
+    ["Wietske is allergisch voor noten; ook sporen in een koekje zijn een probleem.", "care"],
+    ["Ze spreekt vloeiend Fries en doet dat graag met klanten uit Sneek.", "about"],
+    ["Ze begon op 3 juni 2019 bij het bedrijf en trakteert elk jaar op die dag.", "about"]
+  ], "same": [], "differ": []},
+  {"who": "Ottavio Brancaleoni", "of": "customer", "language": "Italian", "facts": [
+    ["Ottavio ha il 12% di sconto su tutti gli ordini sopra i 3.000 euro.", "about"],
+    ["Dopo pranzo niente caffè: altrimenti la notte non chiude occhio.", "care"],
+    ["La fattura 2026/318 a suo nome risulta «inviata» nel gestionale.", "off"],
+    ["Nelle offerte per lui metti prima il prezzo totale e solo dopo i dettagli.", "write"],
+    ["Paga a 60 giorni fine mese, come concordato a settembre.", "about"]
+  ], "same": [], "differ": []},
+  {"who": "Leonor Quintanilha", "of": "customer", "language": "Portuguese", "facts": [
+    ["A Leonor gere três padarias em Braga, que herdou do avô.", "about"],
+    ["O cartão dela guardado no portal de pagamentos termina em 4082.", "off"],
+    ["Anda na fisioterapia por causa do ombro direito e não pode carregar pesos.", "care"],
+    ["Nos emails, começa sempre por «Cara Dra. Leonor» e nunca a trates por tu.", "write"],
+    ["Tem o preço de 45 € por mês garantido até ao fim de 2027.", "about"]
+  ], "same": [], "differ": []}
+]

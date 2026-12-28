@@ -60,7 +60,7 @@ from machine.people import lookalike
 from machine import mail_senders, table_names, write_turns
 from machine.routines import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
-from machine.people import person_summary
+from machine.people import accounts, fact_pairs, person_summary
 from machine import services as service_registry, stamps, todo_states
 from machine.search import embeddings
 from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
@@ -1425,7 +1425,7 @@ def latest_events(db, node_id, kind, limit):
     return [(i, i not in sure) for i in found]
 
 
-def detail(db, node_id, events=12):
+def detail(db, node_id, events=12, named=None):
     row = resolve(db, node_id)
     if not row:
         return None
@@ -1436,7 +1436,9 @@ def detail(db, node_id, events=12):
     rows = latest_events(db, node_id, row['kind'], events)
     view['event_ids'] = [r[0] for r in rows]
     view['probable_ids'] = [r[0] for r in rows if r[1]]
-    view['open'] = open_between(db, node_id, known=KNOWN_ON_PAGE)
+    from machine.graph import open_items  # it imports this module
+    view['open'] = open_items.on_page(db, node_id, row['kind'], open_between(db, node_id, open_items.LOOKED, known=KNOWN_ON_PAGE), named)
+    view['accounts'] = view['open'].pop('accounts', [])
     said = db.execute('SELECT quote,event_id,created_at FROM person_roles WHERE identifier=?', (view.get('role_id') or node_id,)).fetchone()
     if said and view.get('role'):
         view.update(role_quote=said['quote'], role_event_id=said['event_id'], role_set_at=said['created_at'][:10])
@@ -1944,14 +1946,25 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
                 f"SELECT id,title,status,due FROM suggestions WHERE status IN ({marks}) AND id IS NOT ? AND id IN ({','.join('?' * len(mine)) or 'NULL'}) "
                 "ORDER BY coalesce(due,created_at)", (*OPEN_CARD, skip_card, *mine)) if r['id'] not in have][:max(0, limit - len(out['cards']))]
         them = json.dumps(list(ids))
+        elses = fact_pairs.pairs(db)  # what another fact on the page contradicts, until the owner settles it
         out['known'] = [{'id': r['id'], 'text': r['text'], **({'part': r['part']} if r['part'] else {}), **({'fact_kind': r['fact_kind']} if r['fact_kind'] else {}),
-                         **({'valid_until': r['valid_until']} if r['valid_until'] else {}), **{k: r[k] for k in ('source', 'quote') if r[k]}}
+                         **({'valid_until': r['valid_until']} if r['valid_until'] else {}), **{k: r[k] for k in ('source', 'quote') if r[k]}, **fact_pairs.said_in(r)}
                         for r in db.execute(
-            f"SELECT f.id,f.text,f.fact_kind,f.valid_until,coalesce((SELECT max(a.part) FROM fact_about a WHERE a.fact_id=f.id AND a.node_id IN (SELECT value FROM json_each(?))),CASE WHEN f.scope LIKE 'with:%' THEN 'rule' END) AS part,{','.join(('f.' if n in have else 'NULL ') + n for have in [{c[1] for c in db.execute('PRAGMA table_info(facts)')}] for n in ('source', 'quote'))} FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' "
+            f"SELECT f.id,f.text,f.fact_kind,f.valid_until,(SELECT max(a.part) FROM fact_about a WHERE a.fact_id=f.id AND a.node_id IN (SELECT value FROM json_each(?))) AS part,{','.join(('f.' if n in have else 'NULL ') + n for have in [{c[1] for c in db.execute('PRAGMA table_info(facts)')}] for n in ('source', 'quote', 'decision_id'))} FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' "
             "AND (f.valid_until IS NULL OR f.valid_until>=?) "
-            "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND coalesce(a.part,'')<>'once' AND a.node_id IN (SELECT value FROM json_each(?))) "
+            "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND coalesce(a.part,'') NOT IN ('once','off') AND a.node_id IN (SELECT value FROM json_each(?))) "
             "AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
             "ORDER BY f.created_at DESC LIMIT ?", (them, timeutil.clock().date().isoformat(), them, them, known or limit))]
+        said = {f['id']: f for f in out['known']}
+        out['known'] = [f for f in out['known'] if elses.get(f['id']) not in said]
+        for other, shown in elses.items():
+            if known and other in said and shown in said:
+                said[shown]['differs'] = {'id': other, 'text': accounts.masked(said[other]['text'])}
+        if known:
+            fact_pairs.all_sources(db, out['known'])
+        out['known'], numbers = accounts.of_facts(out['known'], not row or row['kind'] in ('person', 'org'))
+        if known:
+            out['accounts'] = numbers
     except sqlite3.OperationalError:
         pass  # a bare graph without the assistant's tables
     return {k: v if k == 'known' else v[:limit] for k, v in out.items() if v}  # known stops at its own count

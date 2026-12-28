@@ -48,6 +48,7 @@ import sqlite3
 
 from machine import change_log
 from machine import locale_prefs
+from machine.people import accounts
 from machine.store import graph_promises, row_sides
 from machine.store.graph_history import live
 from machine.runs import run_stamp
@@ -275,7 +276,7 @@ def evidence(db, owner, person, signals):
         has_end = any(c[1] == 'valid_until' for c in db.execute('PRAGMA table_info(facts)'))
         current_only = "AND (f.valid_until IS NULL OR f.valid_until >= date('now'))" if has_end else ''
         has_source = any(c[1] == 'source' for c in db.execute('PRAGMA table_info(facts)'))
-        facts = [{'id': f"F{r['id']}", 'text': r['text'], **({'saved_by': ai_name(r['source'])} if ai_name(r['source']) else {})} for r in db.execute(
+        facts = [{'id': f"F{r['id']}", 'text': accounts.masked(r['text']), **({'saved_by': ai_name(r['source'])} if ai_name(r['source']) else {})} for r in db.execute(
             f"SELECT f.id,f.text,{'f.source' if has_source else 'NULL source'} FROM facts f WHERE f.removed_at IS NULL AND f.kind='fact' {current_only} "
             f"AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
             f"AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN (SELECT value FROM json_each(?))) "

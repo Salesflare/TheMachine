@@ -218,7 +218,7 @@ class StoreReader:
     def facts(self):
         """What is learned now (Store.facts: current, not past their end day), without those condensed into another,
         each with who it is about, the to-do note it came from, and its decision_id (who wrote it)."""
-        facts = self.store.facts()
+        facts = self.store.facts(full=True)
         with self.store.connect() as db:
             merged = {r[0] for r in db.execute('SELECT id FROM facts WHERE merged_into IS NOT NULL')}
             written = dict(db.execute('SELECT id,decision_id FROM facts WHERE removed_at IS NULL').fetchall())
