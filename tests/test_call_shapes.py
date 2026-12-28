@@ -218,6 +218,14 @@ class CallShapes(unittest.TestCase):
         self.assertNotRegex(note, 'never writes|never offer to edit')
         self.assertIn('`doc_write`', note)
 
+    def test_the_rules_agree_on_when_a_new_doc_is_made(self):
+        place = {'work-docs': {'provider': 'google', 'boundary': 'work:Example', 'email': 'robin@example.com', 'name': 'Docs'}}
+        with mock.patch.object(connectors.DOC_PLACES, 'get', lambda key, make: place):
+            job = connectors.doc_write_prompt({'accounts': [{'id': 'work-docs', 'service': 'docs'}]})
+        for said in (job, (ROOT / 'source-notes/docs.md').read_text()):
+            self.assertRegex(said, r'A new doc is made[^.]* as soon as you save the result')
+            self.assertRegex(said, r"[Aa]n edit [^.]*waits for the owner's OK")
+
 
 if __name__ == '__main__':
     unittest.main()
