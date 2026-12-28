@@ -363,6 +363,8 @@ LINKEDIN_WELCOME_ACTIONS = {
     'linkedin_welcome_view',
 }
 OWNER_ACTIONS |= LINKEDIN_WELCOME_ACTIONS
+# LinkedIn's Catch up, turned back on after LinkedIn refused it (machine/app/linkedin_catch_up.py)
+OWNER_ACTIONS |= {'linkedin_catch_up_on'}
 # LinkedIn sequences (machine/app/linkedin_sequences.py): the list, each one's steps, limits and people, Approve and
 # turn on, Pause, Resume, Stop and Delete, and the account-wide limits. Standing approvals: the owner's own, too.
 LINKEDIN_SEQUENCE_ACTIONS = {
@@ -629,6 +631,7 @@ DASHBOARD_ACTIONS = frozenset({
     *GBRAIN_ACTIONS,
     *GRAPH_SHARE_ACTIONS,
     *LEARNING_ACTIONS,
+    'linkedin_catch_up_on',
     *LINKEDIN_SEQUENCE_ACTIONS,
     *LINKEDIN_WELCOME_ACTIONS,
     *MEET_ACTIONS,

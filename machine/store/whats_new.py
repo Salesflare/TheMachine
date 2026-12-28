@@ -42,6 +42,8 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'linkedin-catch-up', 'date': '2026-12-28', 'weight': 2, 'flag': 'linkedin_catch_up', 'service': 'linkedin', 'title': 'When someone you know changes jobs',
+     'text': 'LinkedIn says when people change jobs or have a birthday. For someone you’re really in touch with, you get a to-do with a short draft.', 'art': 'profile'},
     {'id': 'known-about-tidy', 'date': '2026-12-28', 'weight': 1, 'flag': 'people_facts_sorted', 'title': 'What I know about someone, tidier',
      'text': 'On someone’s page, allergies and diets now come first and doubles are gone. If two facts can’t both be true, one press says which is right.', 'art': 'profile'},
     {'id': 'ask-from-connected-ai', 'date': '2026-12-28', 'weight': 2, 'title': 'Ask me from Claude or ChatGPT',

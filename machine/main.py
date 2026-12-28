@@ -61,6 +61,7 @@ from machine.app.history import HistoryApp
 from machine.app.inbox import InboxApp
 from machine.app.message_reply import MessageReplyApp
 from machine.app.knowledge_export import KnowledgeExportApp
+from machine.app.linkedin_catch_up import CatchUpApp
 from machine.app.linkedin_sequences import LinkedInSequencesApp
 from machine.app.linkedin_welcome import LinkedInWelcomeApp
 from machine.app.teammate_line import TeammateLineApp
@@ -230,7 +231,7 @@ APP_MIXINS += (ExperimentsApp,)
 APP_MIXINS += (MessageReadsApp,)
 APP_MIXINS += (TaskSyncApp,)
 APP_MIXINS += (WearApp,)
-APP_MIXINS += (LinkedInWelcomeApp,)
+APP_MIXINS += (LinkedInWelcomeApp, CatchUpApp)
 APP_MIXINS += (TeammateLineApp,)
 APP_MIXINS += (LinkedInSequencesApp,)
 APP_MIXINS += (BotApp,)

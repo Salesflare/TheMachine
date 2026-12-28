@@ -135,15 +135,17 @@ def moved(db, node_id, new, at, route, account=None, old=None, now=None):
     at = _when(at)
     now = _when(now or crm.now_iso())
     new = {p: enrichment.clean_fact(p, new.get(p)) for p in PARTS if enrichment.clean_fact(p, new.get(p) or '')}
+    was = None
     if old is None:
         facts = enrichment.best_facts(list(enrichment.people_facts(db, PARTS, group).values()))
         read = {r[0] for r in db.execute('SELECT field FROM person_facts WHERE event_id IS NOT NULL AND identifier IN (SELECT value FROM json_each(?))', (json.dumps(group),))}
         old = {p: facts[p][0] for p in PARTS if facts.get(p) and p not in read}  # one read in a message would outlive it here
+        was = None if new else old.get('company')  # for whoever learns later where they went (recent)
         if not new or all(p in old and same_part(p, old[p], new[p]) for p in new) or any(outdated(db, group, p, new.get(p) or '', at) for p in PARTS):
             old = {}  # their page says it already, or was changed since: what came before isn't known
     if source:
         keep(db, node_id, new, at, source, account, moved=True)
-    mark = {'route': route, 'at': at.isoformat(), **new}
+    mark = {'route': route, 'at': at.isoformat(), **({'was': was} if was else {}), **new}
     lines = _lines(db, group)
     line = next((x for n, x in enumerate(lines) if _same(x, new, route, at, n == 0)), None)
     if line:
@@ -160,3 +162,19 @@ def told(db, node_id):
     row, group = _group(db, node_id)
     line = next(iter(_lines(db, group)), None) if row else None
     return line and {**{p: line['said'].get(p) for p in (*PARTS, 'via')}, 'at': line['at'].isoformat(), 'routes': _routes(line)}
+
+
+def recent(db, since):
+    """The moves that were so since then (an ISO time), of people still in the Graph: [{'node_id', 'old', 'new', 'at', 'routes': the
+    names of what saw it}]. old: also the company their page had when a route only knew that they moved."""
+    out = []
+    if not _kept(db):
+        return out
+    for r in db.execute("SELECT node_id,old,new,at FROM record_changes WHERE field='job' AND at>=? ORDER BY at,id", (_when(since).astimezone(dt.timezone.utc).isoformat(),)).fetchall():
+        row = graph.resolve(db, r['node_id'])
+        if row and row['kind'] == 'person':
+            new, old = (json.loads(r[k] or 'null') or {} for k in ('new', 'old'))
+            routes = _routes({'at': _when(r['at']), 'said': new})
+            was = next((x['was'] for x in routes if x.get('was')), None)
+            out.append({'node_id': row['id'], 'old': old or ({'company': was} if was else {}), 'new': new, 'at': r['at'], 'routes': {x.get('route') for x in routes}})
+    return out

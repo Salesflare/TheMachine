@@ -13,7 +13,7 @@ give that account "browser_profile": "<OpenClaw profile>" (and "browser_cdp": "<
 read directly); without them the reader uses LINKEDIN_INBOX_BROWSER_PROFILE / _CDP, else "openclaw".
 
 Also, very slowly, the Connections list: titles and companies onto the Graph's people (machine/people/linkedin_connections.py;
-"connections": false turns it off).
+"connections": false turns it off), and once a day its Catch Up page (flag linkedin_catch_up; machine/people/linkedin_catch_up.py).
 
 LinkedIn has no API for this, so reads stay rare and in waking hours. Optional: "active_hours":
 [7, 22] (local time, the default) and config "linkedin_inbox" for the path to the reader. Replies
@@ -64,7 +64,7 @@ class Source:
 
     def run(self, command, timeout=480):
         SourceError = self.helpers.SourceError
-        if command[:1] not in (['sync'], ['verify'], ['history'], ['connections']):
+        if command[:1] not in (['sync'], ['verify'], ['history'], ['connections'], ['catch-up']):
             raise SourceError('unsupported_linkedin_method')
         try:
             with reader_browser.env(self.config, self.account, 'LINKEDIN_INBOX', browser_env(self.account)) as env:
@@ -117,6 +117,14 @@ class Source:
         [{'name', 'headline', 'slug', 'member', 'connected_at'}], 'more'}."""
         data = self.run(['connections', '--start', str(int(start)), '--count', str(int(count))], timeout=180)
         if not isinstance(data.get('connections'), list) or type(data.get('more')) is not bool:
+            raise self.helpers.SourceError('linkedin_invalid_page')
+        return data
+
+    def catch_up(self, kind):
+        """One page of My Network, Catch up (machine/people/linkedin_catch_up.py paces these): {'items': [{'name', 'slug', 'member', and
+        for a birthday today or yesterday 'days_ago'}], 'shape' and 'badge': numbers for the log}, or {'odd': why} when it isn't the page we know."""
+        data = self.run(['catch-up', '--kind', kind], timeout=180)
+        if not data.get('odd') and not isinstance(data.get('items'), list):
             raise self.helpers.SourceError('linkedin_invalid_page')
         return data
 

@@ -15,6 +15,7 @@ cookie is gone (it ends with the browser, the sign-in doesn't) does that tab ope
   linkedin-inbox sync --since MS                    (JSON for the personal assistant)
   linkedin-inbox history --since MS --until MS      (JSON: one small page of older messages, for history)
   linkedin-inbox connections [--start N]             (JSON: one page of connections, for the Graph)
+  linkedin-inbox catch-up --kind job|birthday        (JSON: who is on that page of My Network, Catch up)
   linkedin-inbox verify --send-id ID                 (JSON: did that send land?)
   linkedin-inbox invite --profile SLUG [--note TEXT] [--send-id ID] [--yes] [--json]
   linkedin-inbox relationship --profile SLUG [--profile SLUG ...]  (JSON: connected yet?)
@@ -61,6 +62,8 @@ DEFAULT_IDS = {
 IDS_FILE = Path.home() / '.config/linkedin-inbox/query-ids.json'
 # What My Network > Connections asks for (`connections`); a newer one LinkedIn rolls out answers 400 and stops the day.
 CONNECTIONS_DECORATION = 'com.linkedin.voyager.dash.deco.web.mynetwork.ConnectionListWithProfile-16'
+# My Network > Catch up: one page a kind, so the address says what an item is. The work anniversaries' page is never asked for.
+CATCH_UP = {'job': '/mynetwork/catch-up/job_changes/', 'birthday': '/mynetwork/catch-up/birthday/'}
 SENDS_LOG = Path.home() / '.local/share/linkedin-inbox/sends.jsonl'
 # Categories outside INBOX that `sync` also checks for recent activity (one page each per scan): an archived
 # conversation stays ARCHIVE without INBOX, and a message request may not be in INBOX either.
@@ -310,6 +313,64 @@ async () => {
       .sort((a, b) => (a.at || 0) - (b.at || 0));
     return {conversation: pick, messages: msgs};
   } catch (e) { return {error: e.code || 'failed', status: e.status || null, detail: String(e).slice(0, 200)}; }
+}
+"""
+
+CATCH_UP_JS = r"""
+async () => {
+  const P = __PARAMS__;
+  if (location.host !== 'www.linkedin.com' || document.readyState === 'loading') return {error: 'not-ready'};
+  if (!/JSESSIONID=/.test(document.cookie)) return {error: 'signed-out', csrf: false};
+  // The page as text, never opened in a tab: its scripts don't run, so nothing is reported seen and nothing is clicked.
+  let r;
+  try { r = await fetch(P.path, {credentials: 'include', signal: AbortSignal.timeout(20000)}); }
+  catch (e) { return {error: 'failed', detail: String(e).slice(0, 200)}; }
+  const at = new URL(r.url || P.path, location.origin).pathname;
+  if (r.status === 401 || /^\/(?:login|uas|authwall|signup)(?:\/|$)/.test(at)) return {error: 'signed-out'};
+  if (/^\/(?:checkpoint|challenge)(?:\/|$)/.test(at)) return {error: 'security-check'};
+  if (r.status === 404 || r.status === 410) return {odd: 'gone'};
+  if (!r.ok) return {error: 'query-failed', status: r.status};
+  if (at.replace(/\/+$/, '') !== P.path.replace(/\/+$/, '')) return {odd: 'other-page'};  // another list may hold work anniversaries
+  if (!/html/.test(r.headers.get('content-type') || '')) return {odd: 'no-page'};
+  const body = await r.text(), doc = new DOMParser().parseFromString(body, 'text/html'), main = doc.querySelector('main');
+  if (!main) return {odd: 'no-main'};
+  const flat = s => String(s || '').replace(/\s+/g, ' ').replace(/’/g, '\'').trim(), slugOf = a => ((a.getAttribute('href') || '').match(/\/in\/([^/?#]+)/) || [])[1] || '';
+  const links = [...main.querySelectorAll('a[href*="/in/"]')], cards = new Map();
+  for (const a of links) { const card = a.closest('[role="listitem"], li'); if (card && !cards.has(card)) cards.set(card, a); }
+  if (links.length && !cards.size) return {odd: 'no-list'};
+  // "Today" and "yesterday" as the browser itself writes them in the page's language: no list of words of ours
+  const lang = doc.documentElement.lang || navigator.language || 'en', words = {};
+  try { const say = new Intl.RelativeTimeFormat(lang, {numeric: 'auto'}); for (const n of [0, -1]) words[n] = flat(say.format(n, 'day')).toLocaleLowerCase(lang); } catch (e) {}
+  const says = (text, n) => { const w = words[n]; if (!w) return false;
+    return (/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(w) ? text.includes(w) : new RegExp('(?:^|[^\\p{L}])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:[^\\p{L}]|$)', 'u').test(text)); };
+  const items = [], shape = {cards: cards.size, strong: 0, member: 0, compose: 0, today: 0, yesterday: 0, heading_day: 0, texts: 0};
+  let odd = 0;
+  for (const [card, a] of cards) {
+    const slugs = new Set([...card.querySelectorAll('a[href*="/in/"]')].map(slugOf));
+    if (slugs.size !== 1) { odd++; continue; }  // two people on one card: whose news it is isn't said
+    let slug = [...slugs][0];
+    try { slug = decodeURIComponent(slug); } catch (e) {}
+    const strong = card.querySelector('strong'), plain = n => String(n || '').replace(/\s+/g, ' ').trim();
+    const name = plain(strong && strong.textContent) || plain(a.getAttribute('aria-label') || a.textContent);
+    const member = (card.outerHTML.match(/ACoAA[\w-]{20,60}/) || [])[0] || '';
+    const mine = [...card.querySelectorAll('p, span, strong')].filter(n => !n.children.length).map(n => flat(n.textContent)).filter(Boolean);
+    const text = flat(name ? card.textContent.replaceAll(name, ' ') : card.textContent).toLocaleLowerCase(lang);  // someone's name is never a day
+    let day = says(text, 0) ? 0 : says(text, -1) ? -1 : null;
+    if (day === null) {  // or the list is under a heading that says it
+      let list = card.closest('[role="list"], ul'), before = null;
+      for (let n = list; n && n !== main && !before; n = n.parentElement) before = n.previousElementSibling;
+      const head = before && !before.querySelector('a[href*="/in/"]') && flat(before.textContent).toLocaleLowerCase(lang);
+      if (head && head.length < 80) { day = says(head, 0) ? 0 : says(head, -1) ? -1 : null; if (day !== null) shape.heading_day++; }
+    }
+    shape.strong += !!strong; shape.member += !!member; shape.compose += !!card.querySelector('a[href*="/messaging/compose"]');
+    shape.today += day === 0; shape.yesterday += day === -1; shape.texts += mine.length;
+    items.push({name: name.slice(0, 200), slug: slug.slice(0, 200), member, ...(P.kind === 'birthday' && day !== null ? {days_ago: day ? 1 : 0} : {})});
+  }
+  if (cards.size && !items.length) return {odd: 'two-on-a-card'};
+  // LinkedIn's own red numbers, by its codes: whether reading takes any away (only numbers go in the log)
+  const badge = {}, plain = body.replace(/\\+"/g, '"');
+  for (const m of plain.matchAll(/BADGE_(MY_NETWORK|NURTURE|GROW)\b[^]{0,400}?"(?:count|badgeCount|intValue|value)":\s*"?(\d{1,4})\b/g)) badge[m[1].toLowerCase()] = Math.max(badge[m[1].toLowerCase()] || 0, +m[2]);
+  return {items, shape: {...shape, skipped: odd}, badge};
 }
 """
 
@@ -908,8 +969,10 @@ def load_ids():
 
 def run(mode, which='', since=0, text='', **extra):
     params = {'mode': mode, 'which': which, 'since': since, 'text': text, 'ids': load_ids(), **extra}
-    js = JS.replace('__PARAMS__', json.dumps(params))
-    res = with_tab(NEUTRAL_URL, lambda label: evaluate_when_ready(label, js))
+    return checked(with_tab(NEUTRAL_URL, lambda label: evaluate_when_ready(label, JS.replace('__PARAMS__', json.dumps(params)))), which)
+
+
+def checked(res, which=''):
     err = res.get('error')
     if err == 'signed-out':
         raise Fail('LinkedIn is signed out in the OpenClaw browser; sign in there once and retry')
@@ -1344,6 +1407,11 @@ def cmd_connections(a):
     print(json.dumps(res, ensure_ascii=False))
 
 
+def cmd_catch_up(a):
+    js = CATCH_UP_JS.replace('__PARAMS__', json.dumps({'kind': a.kind, 'path': CATCH_UP[a.kind]}))
+    print(json.dumps(checked(with_tab(NEUTRAL_URL, lambda label: evaluate_when_ready(label, js))), ensure_ascii=False))
+
+
 def cmd_verify(a):
     # Was an earlier send (by token) delivered? The send log first, then the conversation itself.
     entries, damaged=send_entries()
@@ -1542,6 +1610,9 @@ def main():
     p.add_argument('--start', type=int, default=0)
     p.add_argument('--count', type=int, default=40)
     p.set_defaults(fn=cmd_connections)
+    p = sub.add_parser('catch-up', help='JSON: who changed jobs or has a birthday, on My Network > Catch up')
+    p.add_argument('--kind', choices=sorted(CATCH_UP), required=True)
+    p.set_defaults(fn=cmd_catch_up)
     p = sub.add_parser('verify', help='JSON: did the send with this token land?')
     p.add_argument('--send-id', '--token', dest='token', required=True)
     p.set_defaults(fn=cmd_verify)
