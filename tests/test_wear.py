@@ -674,6 +674,47 @@ class WearBackendTest(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT body FROM events WHERE source_id='wear:sess_cutoff01:notes'").fetchone()['body'], NOTES)
 
+    def test_notes_a_usage_limit_or_a_failed_turn_cut_off_are_written_later(self):
+        def off(config, prompt):
+            raise OSError
+        paused = {'on': True}
+        self.app.background_pause = lambda **k: {'until': time.time() + 60} if paused['on'] else None
+        self.app.notes_model = off
+        self.act('wear_meeting_finish', {'session_id': 'sess_limit001', 'started_at': '2026-12-07T13:05:00+00:00', 'ended_at': '2026-12-07T13:20:00+00:00',
+                                         'segments': [{'seq': 0, 'text': 'Hallway talk.', 'seconds': 30.0}]})
+        self.app._wear_notes_thread.join(10)
+        self.app.meeting_notes_step(every=0)         # the limit still holds
+        self.assertEqual(self.app._wear_tries(), {})
+        paused['on'], runs = False, []
+        self.app.notes_model = lambda config, prompt: (runs.append(prompt), NOTES)[1]
+        for _ in range(2):                           # written once
+            self.app.meeting_notes_step(every=0)
+            self.app._wear_notes_thread.join(10)
+        self.assertEqual(len(runs), 1)
+        self.assertIn('Hallway talk.', runs[0])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute("SELECT body FROM events WHERE source_id='wear:sess_limit001:notes'").fetchone()['body'], NOTES)
+            self.assertEqual([r['title'] for r in db.execute('SELECT title FROM suggestions')], ['Notes from your 13:05 recording'])
+
+    def test_a_recording_with_nothing_to_note_or_that_keeps_failing_is_left_alone(self):
+        for session, reply in (('sess_nothing1', ''), ('sess_failing1', OSError())):
+            with self.subTest(session):
+                runs = []
+
+                def model(config, prompt):
+                    runs.append(prompt)
+                    if reply:
+                        raise reply
+                    return reply
+                self.app.notes_model = model
+                self.act('wear_meeting_finish', {'session_id': session, 'started_at': '2026-12-07T13:05:00+00:00', 'ended_at': '2026-12-07T13:20:00+00:00',
+                                                 'segments': [{'seq': 0, 'text': 'Hm.', 'seconds': 3.0}]})
+                for _ in range(5):
+                    self.app._wear_notes_thread.join(10)
+                    self.app.meeting_notes_step(every=0)
+                self.app._wear_notes_thread.join(10)
+                self.assertEqual(len(runs), 1 if reply == '' else wear.NOTES_TRIES)
+
     def test_notes_from_anywhere_else_keep_unassigned(self):
         from machine.briefings import writer as meeting_writer
         plain = meeting_writer.notes_prompt({'title': 'Sync', 'start': '2026-12-07', 'attendees': []}, 30, 'text', 'en')
