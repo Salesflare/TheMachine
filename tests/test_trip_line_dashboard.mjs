@@ -32,7 +32,7 @@ try{
   const shot=async name=>{if(!SHOTS)return;await mkdir(SHOTS,{recursive:true});await page.screenshot({path:`${SHOTS}/${name}-${width}-${colorScheme}-${language}.png`})};
   await page.goto(url);await page.locator('.trip-line').first().waitFor();
   const show=async(list,at=NOW)=>{await page.clock.setFixedTime(at);await page.evaluate(l=>{state.trips=l;render()},list);return says(page)};
-  const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.trip-line')].every(l=>{const x=l.querySelector('.fixed-close').getBoundingClientRect(),a=l.querySelector('a').getBoundingClientRect();return x.right<=innerWidth&&a.right<=x.left+7}));
+  const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.trip-line')].every(l=>{const x=l.querySelector('.setup-x').getBoundingClientRect(),a=l.querySelector('a').getBoundingClientRect();return x.right<=innerWidth&&a.right<=x.left+7}));
   if(language!=='en'){await page.locator('[data-trip-more]').click();assert.ok(await fits(),`${width} ${language}: in bounds`);await shot('three');await context.close();continue}
   // three: the next one, the others behind one press
   assert.equal((await says(page)).length,1);assert.equal(await page.locator('[data-trip-more]').innerText(),'2 more trips');await shot('folded');
@@ -40,6 +40,14 @@ try{
   assert.deepEqual(await says(page),['Lisbon trip Tomorrow 07:10 · Flight to Lisbon · Seat 12A · 1 night without a stay',
    TRIPS[1].name+' trip Mon, Nov 2 to Sun, Nov 8 · Train to Holyhead: Mon, Nov 2 10:40, was 09:15','Porto trip Tue, Nov 10 to Thu, Nov 12 · 2 nights without a stay']);
   assert.ok(await fits(),`${width}: three trips stay in bounds`);await shot('three');
+  // under the setup to-do's one row: words and × start and end where that row's do, and each × is level with its line's name
+  await page.waitForFunction(()=>{devicePush.checked=true;state.setup_card={closed:false,dismissed:[],phones:0,whatsapp:true,calendar:true,mail_accounts:1,more:true,memory:true,since:new Date(Date.now()-5*864e5).toISOString(),
+    nudge:{id:'nudge-account',title:'Add your other address too?',button:'Add',href:'#connections=add',icon:'account',replaces:'account',nudge:true}};setupRender();return !!document.querySelector('#setup-card.quiet .setup-row')},null,{polling:200});
+  const lined=await page.evaluate(()=>{const mid=e=>{const r=e.getBoundingClientRect();return [(r.left+r.right)/2,(r.top+r.bottom)/2]},words=e=>{const r=document.createRange();r.selectNodeContents(e);return r.getClientRects()[0].left};
+   const row=document.querySelector('#setup-card.quiet .setup-row'),out=[...document.querySelectorAll('.trip-line')].map(l=>{const x=mid(l.querySelector('.setup-x svg')),b=l.querySelector('b').getBoundingClientRect();
+    return {x:x[0]-mid(row.querySelector('.setup-x svg'))[0],level:x[1]-(b.top+b.bottom)/2,words:words(l.querySelector('b'))-words(row.querySelector('.setup-label'))}});return out});
+  assert.equal(lined.length,3);for(const l of lined)for(const [k,v] of Object.entries(l))assert.ok(Math.abs(v)<=1,`${width}: ${k} is ${v} px off the row above`);await shot('under-setup');
+  await page.evaluate(()=>{state.setup_card=null;setupRender()});
   // it counts nowhere
   const count=await page.locator('#badge-inbox').textContent();await show([]);assert.equal(await page.locator('#badge-inbox').textContent(),count);assert.equal(await page.locator('.trip-lines').count(),0);
   // its words follow the days

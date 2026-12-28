@@ -590,31 +590,34 @@ def load_routines(store, base):
     now = base.replace(tzinfo=None)
     today = now.date()
     monday = today - dt.timedelta(days=today.weekday())
+    ran = today.weekday() or 7  # days since a weekly routine last ran: every one here runs on Mondays
+    weekdays = [d for d in range(1, 8) if (today - dt.timedelta(days=d)).weekday() < 5]
     with store.connect() as db:
         deals = routines.create(db, 'Sum up my open deals: what moved last week, what went quiet and what needs me',
-                                {'unit': 'week', 'n': 1}, monday, '09:00', now, stamp(20 * 24 * 60, base))
+                                {'unit': 'week', 'n': 1}, monday, '09:00', now, stamp(20 * 24 * 60, base), name='Open deals')
         replies = routines.create(db, 'List the emails I still owe a reply, oldest first', {'unit': 'weekday', 'n': 1}, today, '08:00',
                                   now, stamp(10 * 24 * 60, base))
-        runs = [(deals, 14, 'ready', '**Fernwave** moved to proposal; the pilot starts in two weeks.\n**Halyard** went quiet after the '
+        runs = [(deals, ran + 7, 'ready', '**Fernwave** moved to proposal; the pilot starts in two weeks.\n**Halyard** went quiet after the '
                  'sync delay: no reply in 9 days.\nNeeds you: **Gullwing Clinics** asks for the onboarding plan by Friday.', None),
-                (deals, 7, 'ready', '**Fernwave** asked for references.\nNothing new on **Halyard**.', None),
-                (replies, 1, 'nothing', None, 'No new emails waiting for a reply since yesterday'),
-                (replies, 2, 'failed', None, 'usage_limited')]
+                (deals, ran, 'ready', '**Fernwave** asked for references.\nNothing new on **Halyard**.', None),
+                (replies, weekdays[0], 'nothing', None, 'No new emails waiting for a reply since yesterday'),
+                (replies, weekdays[1], 'failed', None, 'usage_limited')]
         for routine_id, days, state, result, why in runs:
             run_id = routines.begin(db, routine_id, (today - dt.timedelta(days=days)).isoformat(), stamp(days * 24 * 60, base))
             routines.finish(db, run_id, state, stamp(days * 24 * 60 - 3, base), result=result,
                             why=why if state == 'nothing' else None, error=why if state == 'failed' else None)
         for job_id, name, words, rule, anchor, at, state, result in sandbox_jobs(monday, today):
-            rid = routines.create(db, words, rule, anchor, at, now, stamp(12 * 24 * 60, base), name=name, origin='openclaw:' + job_id,
+            sorted_ago = (22 if state == 'on' else 11) * 24 * 60
+            rid = routines.create(db, words, rule, anchor, at, now, stamp(sorted_ago + 24 * 60, base), name=name, origin='openclaw:' + job_id,
                                   state='sorting')
-            run_id = routines.begin(db, rid, 'sort:' + stamp(11 * 24 * 60, base), stamp(11 * 24 * 60, base))
-            routines.sorted_as(db, run_id, 'routine', stamp(11 * 24 * 60 - 5, base), name=name, instructions=words, text=result)
-            if state == 'on':  # added 10 days ago; three good runs since
-                routines.accept(db, rid, now, stamp(10 * 24 * 60, base))
-                for days in (9, 5, 2):
+            run_id = routines.begin(db, rid, 'sort:' + stamp(sorted_ago, base), stamp(sorted_ago, base))
+            routines.sorted_as(db, run_id, 'routine', stamp(sorted_ago - 5, base), name=name, instructions=words, text=result)
+            if state == 'on':  # added three weeks ago; its three Mondays since went well
+                routines.accept(db, rid, now, stamp(sorted_ago - 10, base))
+                for days in (ran + 14, ran + 7, ran):
                     run_id = routines.begin(db, rid, (today - dt.timedelta(days=days)).isoformat(), stamp(days * 24 * 60, base))
-                    routines.finish(db, run_id, 'ready' if days == 2 else 'nothing', stamp(days * 24 * 60 - 3, base),
-                                    result=result if days == 2 else None, why=None if days == 2 else 'Nothing new this week')
+                    routines.finish(db, run_id, 'ready' if days == ran else 'nothing', stamp(days * 24 * 60 - 3, base),
+                                    result=result if days == ran else None, why=None if days == ran else 'Nothing new this week')
         # one from what the owner does by hand (machine/routines/patterns.py): school and club mails forwarded to Robin one by one
         friday = today + dt.timedelta(days=(4 - today.weekday()) % 7)
         why = {'kind': 'forward', 'n': 6, 'weeks': 3, 'to': 'Robin'}

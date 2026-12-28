@@ -576,7 +576,7 @@
    "kind": "gmail.message",
    "minutes_ago": 9000,
    "title": "Webinar together?",
-   "body": "Hi Alex,\n\nWould you be up for a joint webinar in November? Our audience asks about follow-up habits a lot.\n\nYara",
+   "body": "Hi Alex,\n\nWould you be up for a joint webinar next month? Our audience asks about follow-up habits a lot.\n\nYara",
    "metadata": {
     "from": "Yara Oakhurst <yara@saltmarshmedia.example>",
     "to": "alex@lumenlabs.example",
@@ -681,7 +681,7 @@
    "kind": "gmail.message",
    "minutes_ago": 7860,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of November?\n\nMara",
+   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nMara",
    "metadata": {
     "from": "Mara Thistlewood <mara@kestrelenergy.example>",
     "to": "alex@lumenlabs.example",
@@ -808,7 +808,7 @@
    "kind": "gmail.message",
    "minutes_ago": 6469,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of November?\n\nThibault",
+   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nThibault",
    "metadata": {
     "from": "Thibault Calder <thibault@meridianrobotics.example>",
     "to": "alex@lumenlabs.example",
@@ -967,7 +967,7 @@
    "kind": "gmail.message",
    "minutes_ago": 5983,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 40 new account managers. Could we book an onboarding session for them in the first week of November?\n\nKofi",
+   "body": "Hi Alex,\n\nWe hired 40 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nKofi",
    "metadata": {
     "from": "Kofi Larkspur <kofi@ironbarkoutdoor.example>",
     "to": "alex@lumenlabs.example",
@@ -1042,7 +1042,7 @@
    "kind": "gmail.message",
    "minutes_ago": 5806,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of November?\n\nNoor",
+   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nNoor",
    "metadata": {
     "from": "Noor Dunmore <noor@brightpathlogistics.example>",
     "to": "alex@lumenlabs.example",
@@ -1168,7 +1168,7 @@
    "kind": "gmail.message",
    "minutes_ago": 5282,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of November?\n\nTeodor",
+   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nTeodor",
    "metadata": {
     "from": "Teodor Greystone <teodor@glasswingapps.example>",
     "to": "alex@lumenlabs.example",
@@ -1507,7 +1507,7 @@
    "kind": "gmail.message",
    "minutes_ago": 4230,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of November?\n\nTeodor",
+   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nTeodor",
    "metadata": {
     "from": "Teodor Dunleavy <teodor@northwindanalytics.example>",
     "to": "alex@lumenlabs.example",
@@ -1594,7 +1594,7 @@
    "kind": "salesflare.email",
    "minutes_ago": 4146,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 25 new account managers. Could we book an onboarding session for them in the first week of November?\n\nLiesel",
+   "body": "Hi Alex,\n\nWe hired 25 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nLiesel",
    "metadata": {
     "from": "Liesel Merrow <liesel@fernhillschools.example>",
     "to": "alex@lumenlabs.example",
@@ -2731,7 +2731,7 @@
    "kind": "gmail.message",
    "minutes_ago": 2570,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of November?\n\nOskar",
+   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nOskar",
    "metadata": {
     "from": "Oskar Westerby <oskar@ironbarkoutdoor.example>",
     "to": "alex@lumenlabs.example",
@@ -3414,7 +3414,7 @@
    "kind": "gmail.message",
    "minutes_ago": 1867,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of November?\n\nTeodor",
+   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nTeodor",
    "metadata": {
     "from": "Teodor Larkspur <teodor@ironbarkoutdoor.example>",
     "to": "alex@lumenlabs.example",
@@ -4440,7 +4440,7 @@
    "kind": "gmail.message",
    "minutes_ago": 1011,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 25 new account managers. Could we book an onboarding session for them in the first week of November?\n\nOskar",
+   "body": "Hi Alex,\n\nWe hired 25 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nOskar",
    "metadata": {
     "from": "Oskar Westerby <oskar@ironbarkoutdoor.example>",
     "to": "alex@lumenlabs.example",
@@ -4747,7 +4747,7 @@
    "kind": "gmail.message",
    "minutes_ago": 848,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of November?\n\nMara",
+   "body": "Hi Alex,\n\nWe hired 8 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nMara",
    "metadata": {
     "from": "Mara Thistlewood <mara@kestrelenergy.example>",
     "to": "alex@lumenlabs.example",
@@ -5418,7 +5418,7 @@
    "kind": "gmail.message",
    "minutes_ago": 485,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of November?\n\nLiesel",
+   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nLiesel",
    "metadata": {
     "from": "Liesel Stanhope <liesel@northwindanalytics.example>",
     "to": "alex@lumenlabs.example",
@@ -5537,7 +5537,7 @@
    "kind": "salesflare.email",
    "minutes_ago": 437,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 12 new account managers. Could we book an onboarding session for them in the first week of November?\n\nBram",
+   "body": "Hi Alex,\n\nWe hired 12 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nBram",
    "metadata": {
     "from": "Bram Marlowe <bram@harborlinehealth.example>",
     "to": "alex@lumenlabs.example",
@@ -5593,7 +5593,7 @@
    "kind": "gmail.message",
    "minutes_ago": 399,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 25 new account managers. Could we book an onboarding session for them in the first week of November?\n\nLiesel",
+   "body": "Hi Alex,\n\nWe hired 25 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nLiesel",
    "metadata": {
     "from": "Liesel Merrow <liesel@fernhillschools.example>",
     "to": "alex@lumenlabs.example",
@@ -5650,7 +5650,7 @@
    "kind": "gmail.message",
    "minutes_ago": 355,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of November?\n\nZuzana",
+   "body": "Hi Alex,\n\nWe hired 120 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nZuzana",
    "metadata": {
     "from": "Zuzana Ingleby <zuzana@orchardstreetbakery.example>",
     "to": "alex@lumenlabs.example",
@@ -5682,7 +5682,7 @@
    "kind": "gmail.message",
    "minutes_ago": 351,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 40 new account managers. Could we book an onboarding session for them in the first week of November?\n\nLiesel",
+   "body": "Hi Alex,\n\nWe hired 40 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nLiesel",
    "metadata": {
     "from": "Liesel Penrose <liesel@saltmarshmedia.example>",
     "to": "alex@lumenlabs.example",
@@ -6293,7 +6293,7 @@
    "kind": "gmail.message",
    "minutes_ago": 45,
    "title": "Onboarding for new hires",
-   "body": "Hi Alex,\n\nWe hired 25 new account managers. Could we book an onboarding session for them in the first week of November?\n\nMara",
+   "body": "Hi Alex,\n\nWe hired 25 new account managers. Could we book an onboarding session for them in the first week of next month?\n\nMara",
    "metadata": {
     "from": "Mara Marlowe <mara@fernhillschools.example>",
     "to": "alex@lumenlabs.example",
@@ -8129,7 +8129,7 @@
     "label": "Send to Yara",
     "to_name": "Yara Oakhurst",
     "in_reply_to": "<t-quiet.1@lumenlabs.example>",
-    "body": "Hi Yara,\n\nChecking in on the webinar proposal. Does the 19th still work for you? If November is too tight, December is fine too.\n\nAlex",
+    "body": "Hi Yara,\n\nChecking in on the webinar proposal. Does the 19th still work for you? If that is too tight, the month after is fine too.\n\nAlex",
     "revision": "rev0011"
    }
   },
