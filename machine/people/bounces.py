@@ -366,9 +366,9 @@ def person_emails(db, address):
 
 
 def working(db, address):
-    """Another address of the same person that hasn't bounced, or None."""
+    """Another address of the same person that hasn't bounced, nor is of an organization they left, or None."""
     others = [a for a in person_emails(db, address) if a != str(address).lower()]
-    bad = flags(db, others)
+    bad = {*flags(db, others), *departures.left(db, others)}
     return next((a for a in others if a not in bad), None)
 
 
