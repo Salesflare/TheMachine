@@ -63,9 +63,12 @@ class Pages(unittest.TestCase):
     def tearDown(self):
         self.ended = self.controlled = False
         self.b.over()
-        for target, url in browser_start.browser_cdp.pages(self.place.base):
-            if self.origin in url:
+        ours = lambda: [target for target, url in browser_start.browser_cdp.pages(self.place.base) if self.origin in url]
+        until = time.monotonic() + 20
+        while (left := ours()) and time.monotonic() < until:  # until they are gone: the next test counts what is open
+            for target in left:
                 browser_start.browser_cdp.close_tab(self.place.base, target)
+            time.sleep(0.05)
 
     def do(self, action, **args):
         self.said = self.b.call({'action': action, **args})
@@ -1202,8 +1205,8 @@ class Pages(unittest.TestCase):
         self.site.asked.clear()
         browser_start.browser_cdp._call(self.place.base, target, 'Page.navigate', {'url': self.origin + '/next'}, 5)
         until = time.monotonic() + 20
-        while not any('/next' in a for a in self.site.asked) and time.monotonic() < until:
-            time.sleep(0.05)
+        while (target, self.origin + '/next') not in browser_start.browser_cdp.pages(self.place.base) and time.monotonic() < until:
+            time.sleep(0.05)  # there, not only asked for: a tab on its way has no address, and tearDown would not know it as ours
         self.assertTrue(any('/next' in a for a in self.site.asked))
 
     def test_a_forbidden_address_never_hears_of_it(self):
