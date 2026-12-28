@@ -574,6 +574,52 @@ class OpenClawSkills(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "doesn't match"):
             self.keeper.hub_get('@kim/meeting-prep')
 
+    def test_without_openclaw_clawhub_is_searched_directly_and_only_the_instructions_come_in(self):
+        from unittest.mock import patch
+        md = HUB_MD + b'\nRun scripts/setup.sh first. The questions are in references/questions.md.'
+        extra, honest = b'# Questions\nWhat did they ask last time?', self.oc.fetch
+        self.oc.md, listed, row = md, extra, {'slug': 'meeting-prep', 'displayName': 'Meeting Prep', 'summary': 'Prepares briefings', 'downloads': 1200,
+                                              'install': {'kind': 'clawhub', 'reference': 'kim/meeting-prep'}, 'native': {'skill': {'isSuspicious': False}}}
+
+        def fetch(url):
+            if '/api/v1/search?' in url:
+                return json.dumps({'results': [row, {**row, 'install': {'kind': 'github', 'reference': 'x/y'}}]}).encode()
+            if 'questions.md' in url:
+                return extra
+            out = honest(url)
+            if '/versions/' in url:
+                out = json.loads(out)
+                out['version']['files'].append({'path': 'references/questions.md', 'size': len(listed), 'sha256': skills.hashlib.sha256(listed).hexdigest()})
+                return json.dumps(out).encode()
+            return out
+        self.keeper.catalog.fetch = fetch
+        with patch.object(skills.openclaw_cli, 'closed', True):
+            self.assertEqual([(r['ref'], r['installed']) for r in self.keeper.hub_search('meeting prep')['results']], [('@kim/meeting-prep', False)])
+            shown = self.keeper.hub_get('@kim/meeting-prep')
+            self.assertTrue(shown['only_text'])
+            with self.assertRaisesRegex(ValueError, 'changed since you read it'):
+                self.keeper.hub_install('@kim/meeting-prep', '1.2.0', 'f' * 64)
+            real, extra = extra, b'Something else'
+            with self.assertRaisesRegex(ValueError, "doesn't match"):
+                self.keeper.hub_install('@kim/meeting-prep', '1.2.0', shown['sha'])
+            extra = real
+            with patch.object(self.keeper.catalog, 'as_read', return_value={**shown, 'flagged': True}), self.assertRaisesRegex(ValueError, 'flagged'):
+                self.keeper.hub_install('@kim/meeting-prep', '1.2.0', shown['sha'])
+            self.assertNotIn('Meeting Prep', [s['name'] for s in self.keeper.view()['skills']])
+            self.keeper.hub_install('@kim/meeting-prep', '1.2.0', shown['sha'])
+            mine = next(s for s in self.keeper.view()['skills'] if s['name'] == 'Meeting Prep')
+            self.assertEqual((mine['status'], mine['imported']['from']), ('on', 'clawhub'))
+            written = next(self.workspace.rglob('meeting-prep/SKILL.md'))
+            self.assertIn('What did they ask last time?', written.read_text())
+            self.assertIn('scripts that were not brought in', written.read_text())
+            self.assertNotIn('brew', written.read_text())
+            self.assertEqual([p.name for p in written.parent.iterdir()], ['SKILL.md'])
+            self.assertTrue(self.keeper.hub_search('meeting prep')['results'][0]['installed'])
+            with self.assertRaisesRegex(ValueError, 'Already in your skills'):
+                self.keeper.hub_install('@kim/meeting-prep', '1.2.0', shown['sha'])
+            self.assertEqual(self.keeper.hint_prompt(clawhub=True), '')
+        self.assertEqual(self.oc.calls, [])  # nothing of OpenClaw's was started
+
     def test_clawhub_does_not_hide_failed_file_manifest_as_an_empty_skill(self):
         honest = self.oc.fetch
         def missing(url):

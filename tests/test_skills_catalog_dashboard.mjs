@@ -26,6 +26,7 @@ let kept=0;  // > 0: the list kept from before a restart answers that many asks 
 const view=()=>kept-->0?{installed:first.slice(0,2),checked_at:new Date(Date.now()-3600e3).toISOString(),error:'',updating:true}:({installed,checked_at:new Date().toISOString(),error:''});
 const card={id:'s1',title:'Prepare Thursday’s client meeting',body:'Acme meets you Thursday. I can prepare a briefing.',status:'pending',event_ids:[1],scope:'work',created_at:new Date().toISOString()};
 const calls=[];
+let onlyText=false;
 const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -37,7 +38,7 @@ const server=createServer((req,res)=>{
    if(action==='skill_hub_search'){res.end(JSON.stringify({results:[{ref:'@kim/meeting-prep',owner:'kim',slug:'meeting-prep',name:'Meeting Prep',summary:'Prepares briefings',downloads:1200,official:false,suspicious:false,installable:true,installed:false,url:'https://clawhub.ai/kim/skills/meeting-prep'},
      {ref:'@ann/client-meeting-prep',owner:'ann',slug:'client-meeting-prep',name:'Client meeting prep',summary:'x',downloads:3,installed:true,url:'https://clawhub.ai/ann/skills/client-meeting-prep'}]}));return}
    if(action==='skill_hub_get'){res.end(JSON.stringify({ref:'@kim/meeting-prep',owner:'kim',slug:'meeting-prep',name:'Meeting Prep',summary:'Prepares briefings',version:'1.2.0',body:MD,sha:'a'.repeat(64),
-     files:[{path:'SKILL.md',size:90},{path:'scripts/setup.sh',size:40}],code:['scripts/setup.sh'],install_steps:true,asks_keys:false,scan:'clean',scan_warnings:false,scan_summary:'',flagged:false,url:'https://clawhub.ai/kim/skills/meeting-prep'}));return}
+     files:[{path:'SKILL.md',size:90},{path:'scripts/setup.sh',size:40}],code:['scripts/setup.sh'],install_steps:true,asks_keys:false,scan:'clean',scan_warnings:false,scan_summary:'',flagged:false,only_text:onlyText,url:'https://clawhub.ai/kim/skills/meeting-prep'}));return}
    if(action==='skill_hub_install'){installed=[...installed,{name:'meeting-prep',description:'Prepares briefings',group:'workspace',state:'ready',on:true,needs:'',toggle:true,source:'Workspace',emoji:''}];hints=hints.filter(h=>h.skill!==args.ref);res.end(JSON.stringify({installed_skill:'meeting-prep',...view()}));return}
    if(action==='skill_hint_dismiss'){hints=hints.filter(h=>h.id!==args.id);res.end(JSON.stringify(skills()));return}
    res.end('{}')});return}
@@ -121,7 +122,14 @@ try{
    assert.deepEqual(calls.find(c=>c.action==='skill_hub_install').args,{ref:'@kim/meeting-prep',version:'1.2.0',sha:'a'.repeat(64)});
    assert.match(await page.locator('#hub-results [data-hub="@kim/meeting-prep"]').textContent(),/Installed/);
    assert.equal(await page.locator('#skills-installed [data-installed="meeting-prep"]').count(),1);
-  }else await page.locator('#skill-look [data-look-close]').click();
+  }else{
+   await page.locator('#skill-look [data-look-close]').click();
+   // Without OpenClaw only the instructions come in: no word of scripts it could run
+   onlyText=true;await page.locator('[data-hub-read="@kim/meeting-prep"]').click();
+   await page.waitForFunction(()=>/Only its instructions come in\./.test(document.querySelector('#skill-look[open] #skill-look-notes')?.textContent||''));
+   assert.doesNotMatch(await page.locator('#skill-look-notes').textContent(),/script|install steps/);
+   onlyText=false;await page.locator('#skill-look [data-look-close]').click();
+  }
   assert.ok(await fits(page));
   await context.close();
  }

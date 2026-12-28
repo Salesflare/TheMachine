@@ -598,7 +598,11 @@ class Skills:
     def hub_search(self, query):
         if not self.catalog:
             raise OwnerError('Skills aren\'t available on this Machine')
-        return {'results': self.catalog.search(query)}
+        found = self.catalog.search(query)
+        if openclaw_cli.closed:  # what came from there is the owner's own here, not in OpenClaw's list
+            keys = self.importer.taken()[0]
+            found = [{**r, 'installed': HUB_KEY + r['ref'] in keys} for r in found]
+        return {'results': found}
 
     def hub_get(self, ref):
         if not self.catalog:
@@ -608,10 +612,26 @@ class Skills:
     def hub_install(self, ref, version, sha):
         if not self.catalog:
             raise OwnerError('Skills aren\'t available on this Machine')
-        shown = self.catalog.install(str(ref), str(version), str(sha))
+        if openclaw_cli.closed:
+            shown = self._hub_take(self.catalog.as_read(str(ref), str(version), str(sha)))
+        else:
+            shown = self.catalog.install(str(ref), str(version), str(sha))
         self.hints.close(shown['ref'])
         LOG.info('skills installed from clawhub ref=%s version=%s', shown['ref'], shown['version'])
         return {'installed_skill': shown['slug'], **({'differs': True} if shown.get('differs') else {}), **self.installed()}
+
+    def _hub_take(self, shown):
+        """Without OpenClaw: the release the owner read comes in as an import does, only its instructions, as their own skill."""
+        if shown['flagged']:  # as OpenClaw's own install refuses it
+            raise OwnerError('ClawHub flagged this skill, so it can\'t be installed')
+        item, problem = self.importer.item(HUB_KEY + shown['ref'], 'clawhub', self.catalog.texts(shown), source=f"{shown['ref']} {shown['version']}",
+                                           url=shown['url'], folder=shown['name'])
+        if not item:
+            raise OwnerError(problem)
+        done = self.importer.run(self.importer.keep([item], []), [item['public']['key']])[0]
+        if done['status'] != 'imported':
+            raise OwnerError(done['reason'])
+        return shown
 
     # -- importing from Claude and ChatGPT (Importer)
     def import_find(self, token=None, sites=None):
@@ -676,7 +696,7 @@ class Skills:
     def hint_prompt(self, clawhub=False):
         """For the agent's review (installed skills only) and preparation turns (also ClawHub, which it can search):
         how to point the owner to a skill that would help, while there is room this week. '' when there isn't."""
-        if not self.catalog or not self.hints.room():
+        if not self.catalog or openclaw_cli.closed or not self.hints.room():  # both ways to look are OpenClaw's
             return ''
         listed = self.hints.candidates(self.mine())
         if not listed and not clawhub:
@@ -1058,6 +1078,8 @@ class Skills:
 CATALOG_SECONDS, SEARCH_SECONDS = 1800, 600
 CATALOG_MOST = 24 * 3600  # and asked again after this, whatever we could not see change
 HINTS_PER_WEEK = 3
+HUB_TEXTS = 10  # files beside SKILL.md read from one ClawHub release
+HUB_KEY = 'clawhub:'  # and its ref: the key of a skill that came in from ClawHub without OpenClaw
 REF = re.compile(r'@([A-Za-z0-9][A-Za-z0-9_.-]{0,63})/([a-z0-9][a-z0-9-]{0,79})')
 VERSION = re.compile(r'[0-9A-Za-z][0-9A-Za-z.+-]{0,39}')
 KEY = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]{0,79}')
@@ -1405,7 +1427,7 @@ class Catalog:
         cached = self.searches.get(query.lower())
         if cached and self.clock() - cached[0] < SEARCH_SECONDS:
             return cached[1]
-        data = self._json(['skills', 'search', *query.split()[:8], '--limit', '12'], timeout=60)
+        data = self._public_search(query) if openclaw_cli.closed else self._json(['skills', 'search', *query.split()[:8], '--limit', '12'], timeout=60)
         have = {r.get('name') for r in self.installed()}
         out = []
         for r in (data.get('results') if isinstance(data, dict) else None) or []:
@@ -1423,6 +1445,16 @@ class Catalog:
         self.searches = {k: v for k, v in self.searches.items() if self.clock() - v[0] < SEARCH_SECONDS}
         self.searches[query.lower()] = (self.clock(), out)
         return out
+
+    def _public_search(self, query):
+        """ClawHub's own public search, as `openclaw skills search` gives it: only what ClawHub hosts itself has a ref."""
+        try:
+            found = json.loads(self._get('/api/v1/search', q=query, limit=12))
+        except ValueError as error:
+            raise error if isinstance(error, OwnerError) else OwnerError('ClawHub did not answer; try again in a minute') from None
+        rows = found.get('results') if isinstance(found, dict) else None
+        return {'results': [{**r, 'installRef': '@' + str(r['install'].get('reference') or '')} for r in rows or []
+                            if isinstance(r, dict) and isinstance(r.get('install'), dict) and r['install'].get('kind') == 'clawhub']}
 
     def _fetch(self, url):
         request = urllib.request.Request(url, headers={'User-Agent': 'the-machine', 'Accept': 'application/json, text/plain'})
@@ -1467,7 +1499,7 @@ class Catalog:
             raise OwnerError('ClawHub sent a SKILL.md that doesn\'t match its release; not shown')
         text = raw.decode('utf-8', errors='replace')
         moderation = detail.get('moderation')
-        files = [{'path': one_line(f.get('path'), 200), 'size': int(f.get('size') or 0)} for f in release.get('files') or [] if isinstance(f, dict)][:200]
+        files = [{'path': one_line(f.get('path'), 200), 'size': int(f.get('size') or 0), 'sha256': str(f.get('sha256') or '')} for f in release.get('files') or [] if isinstance(f, dict)][:200]
         code = [f['path'] for f in files if not f['path'].lower().endswith(TEXT_FILES) or f['path'].split('/')[0] in ('scripts', 'bin')]
         top = FRONTMATTER.match(text)
         head = top.group(1) if top else ''
@@ -1482,13 +1514,32 @@ class Catalog:
                 'scan_summary': one_line(llm.get('summary'), 400),
                 'flagged': isinstance(moderation, dict) and (moderation.get('isSuspicious') is True or moderation.get('isMalwareBlocked') is True
                                                               or moderation.get('verdict') not in (None, 'clean')),
+                'only_text': openclaw_cli.closed,  # installing brings in its instructions alone (Skills._hub_take)
                 'url': f'{self.registry}/{owner}/skills/{slug}'}
 
-    def install(self, ref, version, sha):
-        """OpenClaw's own install of exactly the release the owner read. Never forced, never past a policy warning."""
+    def texts(self, shown):
+        """A release as Importer reads a skill: SKILL.md, its license and the .md files it points to, each as the release lists
+        it; of every other file only that it is there."""
+        files = {f['path']: f['sha256'] for f in shown['files'] if f['path'].lower() != 'skill.md'}
+        wanted = [f for f in shown['files'] if f['path'] in files and f['size'] <= FILE_BYTES and (
+            '/' not in f['path'] and f['path'].upper().startswith(LICENCE_FILES) or f['path'].lower().endswith('.md') and mentioned(f['path'], shown['body']))]
+        for f in wanted[:HUB_TEXTS]:
+            raw = self._get(f"/api/v1/skills/{shown['slug']}/file", path=f['path'], version=shown['version'], ownerHandle=shown['owner'])
+            if f['sha256'] and hashlib.sha256(raw).hexdigest() != f['sha256']:
+                raise OwnerError('ClawHub sent a file that doesn\'t match its release; nothing was installed')
+            files[f['path']] = raw
+        return {'SKILL.md': shown['body'].encode(), **files}
+
+    def as_read(self, ref, version, sha):
+        """The release, when it is still exactly the one the owner read."""
         shown = self.hub(ref)
         if shown['version'] != version or shown['sha'] != sha:
             raise OwnerError('It changed since you read it; read it again first')
+        return shown
+
+    def install(self, ref, version, sha):
+        """OpenClaw's own install of exactly the release the owner read. Never forced, never past a policy warning."""
+        shown = self.as_read(ref, version, sha)
         if shown['slug'] in {r.get('name') for r in self.installed()}:
             raise OwnerError('A skill with that name is already here')
         done = self._cli(['skills', 'install', shown['ref'], '--version', version], timeout=240)
