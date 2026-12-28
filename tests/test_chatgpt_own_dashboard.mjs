@@ -77,7 +77,7 @@ try{
   assert.deepEqual(await page.evaluate(()=>went),[small?'computer.themachine.app://connected?h=connect%3Dchatgpt':'computer.themachine.desktop://open?connect=chatgpt']);
   assert.equal(await sheet.locator('strong').count(),0);own={...OUT,start:true};await page.evaluate(()=>refresh().then(()=>asDraw()));await sheet.locator('strong').first().waitFor();  // a first one says what it means, before the press
   own={...IN,welcome:false,start:true,taking:true};await sheet.getByText('Trying it with a short question.').waitFor({timeout:15000});assert.equal(await press('Done').count(),0);  // signed in, not in use yet
-  own={...own,taking:false,not_taken:'ChatGPT didn’t answer.'};await sheet.getByRole('alert').getByText('ChatGPT didn’t answer.').waitFor({timeout:15000});await shot('hand-not-taken');
+  own={...own,taking:false,not_taken:'ChatGPT didn’t answer.'};await sheet.getByRole('alert').getByText('ChatGPT didn’t answer.').waitFor({timeout:15000});await shot('hand-not-taken');assert.equal(await press('Use another AI').count(),1);
   await press('Try again').click();await sheet.getByText('Trying it with a short question.').waitFor();assert.deepEqual(posts,[{do:'use'}]);
   own={...IN,welcome:false};await sheet.getByText('You’re signed in to ChatGPT.').waitFor({timeout:15000});await press('Done').click();  // done in the app: this page follows
   own={...OUT};await page.evaluate(()=>refresh());await page.evaluate(()=>{location.hash='#connect=chatgpt'});await press('Paste an address instead').click();
