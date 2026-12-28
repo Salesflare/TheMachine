@@ -1,0 +1,142 @@
+[
+ {
+  "n": 201,
+  "lang": "en",
+  "about": "people",
+  "say": "how many birthdays do we actually know?",
+  "right": "24 birthdays are known in all; no birthday is known for the others."
+ },
+ {
+  "n": 202,
+  "lang": "en",
+  "about": "organizations",
+  "say": "how many people do we know at harbor quarry n mossworks",
+  "right": "Harbor Foods: 5; Quarry Bank: 4; Mossworks: 4."
+ },
+ {
+  "n": 203,
+  "lang": "en",
+  "about": "projects",
+  "say": "total value sitting in demo?",
+  "right": "€31,500: Quarry Bank pilot €18,000, Zinc Robotics trial €6,000 and Tidewater intake €7,500."
+ },
+ {
+  "n": 204,
+  "lang": "en",
+  "about": "money",
+  "say": "total unpaid invoices i sent?",
+  "right": "€2,090: Vera Moss €780 and Hana Bell €1,310. Otis Lane’s €420 is paid and may be shown separately."
+ },
+ {
+  "n": 205,
+  "lang": "en",
+  "about": "travel",
+  "say": "paris train booking details",
+  "right": "Brussels to Paris on 8 July 2026 at 08:13; return on 10 July 2026."
+ },
+ {
+  "n": 206,
+  "lang": "en",
+  "about": "money",
+  "say": "whats in my bank account rn",
+  "right": "The available facts cannot tell us the bank balance."
+ },
+ {
+  "n": 207,
+  "lang": "nl",
+  "about": "messages",
+  "say": "wat was er mis bij ola?",
+  "right": "Ola Reed meldde op 2 december dat de export drie keer was mislukt en niemand had geantwoord."
+ },
+ {
+  "n": 208,
+  "lang": "nl",
+  "about": "deliveries",
+  "say": "is dat tin toys pakket al bezorgd",
+  "right": "Ja, het pakket van Tin Toys is bij de voordeur bezorgd."
+ },
+ {
+  "n": 209,
+  "lang": "de",
+  "about": "projects",
+  "say": "bad, wird da schon gearbeitet?",
+  "right": "Ja. Das Badezimmer steht seit dem 4. Dezember 2026 auf „Being done“."
+ },
+ {
+  "n": 210,
+  "lang": "de",
+  "about": "time",
+  "say": "wieviel teamzeit pro woche nochmal",
+  "right": "1,5 Stunden: ein Termin von einer Stunde und einer von einer halben Stunde."
+ },
+ {
+  "n": 211,
+  "lang": "fr",
+  "about": "money",
+  "say": "total énergie 2026 jusqu'ici ?",
+  "right": "1 336 € de janvier à novembre 2026. Décembre n’est pas encore disponible."
+ },
+ {
+  "n": 212,
+  "lang": "fr",
+  "about": "visibility",
+  "say": "combien de points derriere beacon sur rankshift",
+  "right": "Au dernier jour mesuré, le 8 décembre : 10,6 points de pourcentage derrière Beacon (Lantern 19,4 %, Beacon 30,0 %). Les chiffres répétés du 9 au 13 décembre ne sont pas de nouvelles mesures."
+ },
+ {
+  "n": 213,
+  "lang": "es",
+  "about": "time",
+  "say": "alguna tarea pendiente tiene fecha limite?",
+  "right": "No. Las cuatro tareas pendientes no tienen fecha límite: pagar al limpiador de ventanas, enviar a Quarry Bank las notas del taller, elegir cocina y renovar el pasaporte."
+ },
+ {
+  "n": 214,
+  "lang": "es",
+  "about": "family",
+  "say": "como se llama mi pareja?",
+  "right": "Los datos disponibles no indican el nombre de la pareja de Robin."
+ },
+ {
+  "n": 215,
+  "lang": "it",
+  "about": "habits",
+  "say": "le settimane con piu corse?",
+  "right": "Tre corse ciascuna nelle settimane iniziate il 26 ottobre, 9 novembre, 23 novembre e 7 dicembre 2026."
+ },
+ {
+  "n": 216,
+  "lang": "it",
+  "about": "messages",
+  "say": "olga ha una revisione in ritardo?",
+  "right": "Olga Dale deve ancora rivedere il testo; la scadenza era il 10 dicembre 2026."
+ },
+ {
+  "n": 217,
+  "lang": "pt-BR",
+  "about": "people",
+  "say": "quantos dos 300 contatos do linkedin não põem empresa?",
+  "right": "120 dos 300 não mencionam empresa no título do LinkedIn. Se incluídas as nove pessoas que só enviaram parabéns, são 128 ou 129."
+ },
+ {
+  "n": 218,
+  "lang": "pt-BR",
+  "about": "money",
+  "say": "assinaturas por trimestre dá quanto?",
+  "right": "€224,97 por três meses, aos valores mensais atuais: Tonebox €11,99, Krantje €24 e Fit Barn €39."
+ },
+ {
+  "n": 219,
+  "lang": "ja",
+  "about": "time",
+  "say": "水曜の会議なに？",
+  "right": "2026年12月16日（水）14:00にProduct talk。"
+ },
+ {
+  "n": 220,
+  "lang": "ja",
+  "about": "projects",
+  "say": "営業でこの30日動いた案件",
+  "right": "Harbor Foods rolloutはProposalへ、Quarry Bank pilotはDemoへ、Falcon Freight fleetは新規Lead、Zinc Robotics trialは新規LeadからDemoへ、Mossworks renewalはWonになった。"
+ }
+]

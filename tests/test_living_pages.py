@@ -37,12 +37,16 @@ class Living(unittest.TestCase):
         app.routine_spawn = lambda target, key: target(key)
         app.routine_trigger_model = self.answer
         self.replies, self.asked, self.found = [], [], dict(QUOTES)
+        self.looked, self.kept = [], dict(none=True)
 
     def mail(self, i, title='Quote from Oak', body='Our price is $3,200', kind='gmail.message', account='work', thread=None):
         self.app.store.commit_page(account, {}, [dict(account_id=account, source_id=f'{kind}{i}', kind=kind, deleted=False, reviewed=True,
             occurred_at=self.clock.at.isoformat(), title=title, body=body, metadata={'thread_id': str(thread or i)})])
 
     def answer(self, prompt):
+        if prompt.startswith(page_shape.KEPT[:60]):  # before a page says that nothing was found
+            self.looked.append(prompt)
+            return json.dumps(self.kept)
         self.asked.append(prompt)
         if prompt.startswith(living_pages.FOUND):
             return json.dumps(self.found)
@@ -290,6 +294,11 @@ class Living(unittest.TestCase):
             occurred_at=(start + dt.timedelta(hours=6 * i + 1)).isoformat(), metadata={'attendees': [{'email': 'me@example.com', 'self': True}, {'displayName': f'Guest {i}', 'email': 'g@example.com'}]}) for i in range(30)])
         messages, _ = living_pages.evidence(self.app, dict(find='my meetings next week', terms=[], **{'from': ['calendar']}))
         self.assertEqual({m['title']: m['sender'] for m in messages}, {f'Call {i}': f'Guest {i}' for i in range(30)})
+
+    def test_a_question_the_page_answers_gets_no_line_that_it_can_not(self):
+        for what, request, left in (('how often I go running', 'how often do I go running', None), ('email it every Monday', 'my garden quotes and email it every Monday', 'chat')):
+            got = self.say(self.new(), request, dict(ops=[dict(op='add', type='text', text='Mine')], cannot=dict(why='chat', what=what)))
+            self.assertEqual((len(got['done']), (got['cannot'] or {}).get('why')), (1, left))
 
     def test_a_brand_they_did_not_name_is_never_said_to_be_missing(self):
         got = self.say(self.new(), 'my words', dict(ops=[dict(op='add', type='text', text='Mine')], cannot=dict(why='brand', what='The request is not followed.')))

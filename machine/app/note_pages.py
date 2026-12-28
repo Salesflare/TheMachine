@@ -12,6 +12,7 @@ from email.utils import parseaddr
 from time import monotonic
 
 from i18n import t
+from machine.app import page_kept
 from machine.app import page_own
 from machine.app import passkey_notice
 from machine.experiments import questions
@@ -57,6 +58,11 @@ class NotesApp:
 
     def page_own(self, db, wanted=None):
         return page_own.connected(self, db, wanted)
+
+    def page_titles(self, blocks, ask):
+        """The job titles not read before, when one of these blocks counts or picks people by position (machine/graph/positions.py)."""
+        if any(page_kept.by_position(b) for b in blocks):
+            page_kept.read_titles(self, ask)
 
     def page_boards(self, db):
         return page_own.board_names(db)

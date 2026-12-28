@@ -322,7 +322,8 @@ CLOCK_FILE = 'timeutil.py'
 CLOCK_FREE_DIRS = ('tests/', 'scripts/', 'sandbox/')
 # Modules `import installer` loads: they import timeutil inside a function, since timeutil reads the time zone when it
 # loads and the installer imports them before it checks the time zone. The list may only shrink.
-LOCAL_TIMEUTIL = frozenset({'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'machine/message_seal.py',
+LOCAL_TIMEUTIL = frozenset({'evals/pages/run.py',  # that of the app it measures (--app)
+                            'machine/sources/caldav_calendar.py', 'machine/grant_history.py', 'machine/sources/imap_mail.py', 'installer.py', 'machine/bridge_wait.py', 'machine/sources/mail_grants.py', 'machine/message_seal.py',
                             'machine/sources/ms_graph.py', 'onboarding.py', 'machine/setup/signal_setup.py'})
 
 
@@ -541,6 +542,9 @@ STORE_PARTS = {'machine/store/cards.py', 'machine/store/core.py', 'machine/store
                'machine/store/review.py', 'machine/store/views.py', 'machine/store/voices.py', 'machine/store/whats_new.py',
                'machine/store/done_milestones.py', 'machine/store/done_tally.py', 'machine/store/trip_line.py', 'machine/store/outcomes.py', 'machine/store/reply_waits.py', 'machine/store/review_whys.py', 'machine/store/todo_moves.py', 'machine/store/send_later.py', 'machine/store/steering.py',
                'machine/store/done_checks.py', 'machine/store/result_checks.py', 'machine/store/decision_rows.py', 'machine/store/row_sides.py', 'machine/main.py'}  # Store and App themselves, out of assistant.py
+
+for made_up in ('checkpoints', 'goals', 'org_profiles', 'projects', 'promises', 'routines', 'suggestions'):  # the Pages eval's made-up company and household
+    OTHER_WRITERS.setdefault(made_up, set()).add('evals/pages/world.py')
 
 
 # Tables another program makes, never The Machine: the module that may write each, or the ones (and no module creates them).

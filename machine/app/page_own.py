@@ -1,5 +1,5 @@
 """What The Machine keeps itself, for a page (machine/knowledge/living_pages.py): the owner's boards with who moves through their stages, their
-projects, people, to-dos, goals, routines and calendar. The first place a page looks: plain code reads it from the database each time the
+projects, to-dos, goals and routines, with page_kept's people, organizations, birthdays, promises, meetings and documents. The first place a page looks: plain code reads it from the database each time the
 page is shown, so it is live and costs no model.
 
 Each source has the shape of a service in page_figures.connected (living_pages.sources adds them). Its numbers are counts over the page's days (`count`), next to as many
@@ -12,10 +12,8 @@ import json
 import timeutil
 from i18n import t
 from machine import todo_states
-from machine.app import days_ahead
+from machine.app import page_kept
 from machine.graph import core as graph
-from machine.knowledge import page_shape
-from machine.meetings import calendar_busy
 from machine.routines import core as routines
 from machine.routines import goals
 from machine.store import done_tally
@@ -33,10 +31,12 @@ def connected(app, db, wanted=None):
         sid = f'{BOARD}/{row["id"]}'
         if wanted is None or sid in wanted:
             out[sid] = dict(board(db, row), quiet=len(out) >= MOST)
-    for sid, make in {f'{OWN}/projects': projects, f'{OWN}/people': people, f'{OWN}/todos': todos, f'{OWN}/goals': goal_list, f'{OWN}/routines': routine_list, f'{OWN}/calendar': calendar}.items():
+    for sid, make in {f'{OWN}/projects': projects, f'{OWN}/todos': todos, f'{OWN}/goals': goal_list, f'{OWN}/routines': routine_list}.items():
         found = make(app, db, sid + '/') if wanted is None or sid in wanted else None
         if found:
             out[sid] = dict(found, id=sid, service=OWN, state='ok', updated=None, since=None, first=None, last=None)
+    for sid, found in page_kept.connected(app, db, wanted).items():
+        out[sid] = dict(found, id=sid, service=OWN, state='ok', updated=None, since=None, first=None, last=None)
     return out
 
 
@@ -110,8 +110,7 @@ def board(db, row):
     node = lambda p: link(f'project:{p["id"]}', p['name'])  # noqa: E731
 
     def stages(days):
-        return [[name, str(sum(p['stage'] == name for p in here)), average([p['days'] for p in here if p['stage'] == name]),
-                 str(len({s['id'] for s in steps if s['to'] == name and within(s['day'], days)}))] for name in names if name != graph.STALLED or was_stalled]
+        return [[name, str(sum(p['stage'] == name for p in here)), average([p['days'] for p in here if p['stage'] == name])] for name in names if name != graph.STALLED or was_stalled]
 
     metrics = {
         'now': tile(t('On the board now'), standing(len(here))),
@@ -121,9 +120,11 @@ def board(db, row):
         'still': tile(t('Didn’t move'), lambda days: (len(still(days)), None)),
     }
     tables = {
-        'stages': dict(name=t('Projects per stage'), columns=[t('Stage'), t('Projects now'), t('Days there, average'), t('Came in')], rows=stages, top=12),
-        'moves': dict(name=t('Who moved'), columns=[t('Project'), t('From'), t('To'), t('When')],
-                      rows=lambda days: [[node(s), s['was'] or t('New'), s['to'], s['day']] for s in reversed(steps) if within(s['day'], days)]),
+        'stages': dict(name=t('Projects per stage'), columns=[t('Stage'), t('Projects now'), t('Days there, average')], rows=stages, top=12, fixed=True),
+        'each': dict(name=t('Where each project is'), columns=[t('Project'), t('Stage'), t('Since')], fixed=True,
+                     rows=lambda days: [[node(p), p['stage'], day_of(p['at']) if p['at'] else ''] for p in sorted(here, key=lambda p: (names.index(p['stage']), -p['days']))]),
+        'moves': dict(name=t('Who moved'), columns=[t('Project'), t('Move'), t('When')],
+                      rows=lambda days: [[node(s), f'{s["was"] or t("New")} → {s["to"]}', s['day']] for s in reversed(steps) if within(s['day'], days)]),
         'still': dict(name=t('Who didn’t move'), columns=[t('Project'), t('Stage'), t('Days there')], rows=lambda days: [[node(p), p['stage'], str(p['days'])] for p in still(days)]),
         'reached': dict(name=t('Who reached {}', last), columns=[t('Project'), t('When'), t('Days it took')],
                         rows=lambda days: [[node(s), s['day'], str((dt.date.fromisoformat(s['day']) - dt.date.fromisoformat(came[s['id']])).days) if came.get(s['id'], s['day']) != s['day'] else '']
@@ -132,6 +133,8 @@ def board(db, row):
     if any(p['value'] is not None for p in here):  # drawn by the board's own Pipeline box, which does the sums
         tables['value'] = dict(name=t('Pipeline value'), columns=[], rows=lambda days: [], fixed=True, pipeline=dict(
             stages=listed + ([dict(name=graph.STALLED, side=True)] if row['side'] else []), projects=[{k: p[k] for k in ('value', 'outcome', 'stage', 'close_date', 'at')} for p in here]))
+        tables['worth'] = dict(name=t('What each project is worth'), columns=[t('Project'), t('Stage'), t('Value')], fixed=True,
+                               rows=lambda days: [[node(p), p['stage'], '' if p['value'] is None else dict(money=p['value'])] for p in sorted(here, key=lambda p: -(p['value'] or 0))])
     return dict(id=f'{BOARD}/{row["id"]}', service=BOARD, name=row['name'], own='', state='ok', updated=None, since=None, first=known, last=None,
                 about=' · '.join(filter(None, [row['about'], ' > '.join(main)]))[:300],
                 metrics={prefix + k: m for k, m in metrics.items()}, tables={prefix + k: v for k, v in tables.items()})
@@ -156,30 +159,24 @@ def projects(app, db, prefix):
     if not db.execute('SELECT 1 FROM projects WHERE closed_at IS NULL AND merged_into IS NULL LIMIT 1').fetchone():
         return None
 
+    def still(db, days):
+        now, ends, out = timeutil.now(), {}, []
+        for b in db.execute('SELECT id,stages FROM boards'):
+            main = [s['name'] for s in json.loads(b['stages']) if not s.get('side')]
+            ends[b['id']] = main[-1:]
+        for r in db.execute('SELECT id,name,stage,board_id,stage_at,created_at FROM projects WHERE closed_at IS NULL AND merged_into IS NULL AND board_id IS NOT NULL ORDER BY coalesce(stage_at,created_at)'):
+            there = timeutil.days_since(r['stage_at'] or r['created_at'], now)
+            if there >= days and r['stage'] not in (*ends.get(r['board_id'], ()), graph.STALLED):
+                out.append([link(f'project:{r["id"]}', r['name']), r['stage'], str(there)])
+        return out
+
     def rows(db, days):
-        return [[link(f'project:{r["id"]}', r['name']), r['board'] or '', r['stage'] if r['board'] else '', day_of(r['last_at']) if r['last_at'] else ''] for r in db.execute(
+        return [[link(f'project:{r["id"]}', r['name']), f'{r["board"]}: {r["stage"]}' if r['board'] else '', day_of(r['last_at']) if r['last_at'] else ''] for r in db.execute(
             'SELECT p.id,p.name,b.name board,p.stage,(SELECT max(e.occurred_at) FROM event_projects x JOIN events e ON e.id=x.event_id WHERE x.project_id=p.id AND e.deleted=0 AND e.occurred_at<=?) last_at '
             'FROM projects p LEFT JOIN boards b ON b.id=p.board_id WHERE p.closed_at IS NULL AND p.merged_into IS NULL ORDER BY last_at DESC', (timeutil.now(),))]
     return dict(name=t('Projects'), own='', metrics={}, tables={prefix + 'open': dict(
-        name=t('Open projects'), columns=[t('Project'), t('Board'), t('Stage'), t('Last message')], rows=later(app, rows), fixed=True)})
-
-
-def people(app, db, prefix):
-    if not db.execute("SELECT 1 FROM graph_nodes WHERE kind='person' LIMIT 1").fetchone():
-        return None
-    most = page_shape.ROWS
-
-    def persons(db, days):
-        return [[link(r['id'], r['name']), r['org'] or '', area(r['side']), day_of(r['last_at']) if r['last_at'] else ''] for r in db.execute(
-            "SELECT n.id,n.name,n.last_at,json_extract(n.info,'$.side') side,o.name org FROM graph_nodes n LEFT JOIN graph_nodes o ON o.id=json_extract(n.info,'$.org') "
-            "WHERE n.kind='person' ORDER BY n.strength DESC LIMIT ?", (most,))]
-
-    def organizations(db, days):
-        return [[link(r['id'], r['name']), day_of(r['last_at']) if r['last_at'] else ''] for r in db.execute(
-            "SELECT id,name,last_at FROM graph_nodes WHERE kind='org' ORDER BY strength DESC LIMIT ?", (most,))]
-    return dict(name=t('People'), own='', metrics={}, tables={
-        prefix + 'closest': dict(name=t('People you’re most in touch with'), columns=[t('Person'), t('Organization'), t('Area'), t('Last contact')], rows=later(app, persons), fixed=True),
-        prefix + 'organizations': dict(name=t('Organizations you’re most in touch with'), columns=[t('Organization'), t('Last contact')], rows=later(app, organizations), fixed=True)})
+        name=t('Open projects'), columns=[t('Project'), t('Stage'), t('Last message')], rows=later(app, rows), fixed=True),
+        prefix + 'still': dict(name=t('Projects that didn’t move, on all boards'), columns=[t('Project'), t('Stage'), t('Days there')], rows=later(app, still))})
 
 
 def area(side):
@@ -228,17 +225,3 @@ def routine_list(app, db, prefix):
     rows = [[r['name'], day_of(at) if (at := routines.last_run(db, r['id'])) else '', t('Paused') if r['state'] == 'paused' else day_of(r['next_due']) if r['next_due'] else ''] for r in found]
     return rows and dict(name=t('Routines'), own='', metrics={}, tables={prefix + 'all': dict(
         name=t('Routines'), columns=[t('Routine'), t('Last run'), t('Next run')], rows=lambda days: rows, fixed=True)})
-
-
-def calendar(app, db, prefix):
-    if not calendar_busy.calendars(app.config):
-        return None
-
-    def rows(db, days):
-        tz = timeutil.local_tz()
-        start = dt.datetime.combine(today() - dt.timedelta(days=days + 6), dt.time(), tz)
-        spans = {(a, b) for a, b, *_ in days_ahead.taken(db, app.config, start, timeutil.clock()) if b - a < dt.timedelta(days=1)}  # one in two calendars is one
-        at = lambda moment: moment.astimezone(tz).date().isoformat()  # noqa: E731
-        return weekly(days, [(at(a), 1) for a, _ in spans], [(at(a), (b - a).total_seconds() / 3600) for a, b in spans])
-    return dict(name=t('Your calendar'), own='', metrics={}, tables={prefix + 'weeks': dict(
-        name=t('Your calendar per week'), columns=[t('Week of'), t('Meetings and blocks'), t('Hours')], rows=later(app, rows))})
