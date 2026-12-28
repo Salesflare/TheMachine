@@ -232,3 +232,23 @@ What held in all rounds: the counting, adding up and periods by the database, th
 - On, for the owner only, with at least 12 more good pages than today's, no more wrong numbers, a median of at most 15 s to the first part and at most 75 s to done. No change to the code after opening.
 
 On the 20 known requests of `requests-dev-8.json` with these rules: today's 5 good, the new way 18 (its pages of before; the first judge, one vote and stricter on wording, gave the same pages 17, then 13).
+
+### The result (each side once, code frozen at 1cf0f4ce7, 120 pages judged in one heap)
+
+| | New way | Today's | Needed |
+|---|---|---|---|
+| Good, by the judge (majority of three) | 45 of 60 (75%) | 17 of 60 (28%) | 12 more than today's |
+| Good, read by hand | 52 (87%) | 20 (33%) | |
+| Wrong numbers, by the judge / by hand | 2 / 0 | 3 / 2 | no more than today's |
+| Something asked for left out, or something untrue said about what is there, by the judge | 13 | 42 | |
+| Median to the first part | 8.8 s | 9.2 s | 15 s |
+| Median to done (one in ten takes longer than) | 46 s (90 s) | 9 s (17 s) | 75 s |
+
+By hand: every page that failed or split the votes on both sides, and 16 of the new way's 41 unanimous good ones, picked at random: none of those was wrong. Today's good ones and the other 25 were not read.
+
+- Still bad in the new way: an applicant who wrote on LinkedIn is missing (1005), the price of a stove without its fitting (1007), one of four requests on LinkedIn (1021), a language said not to be confirmed
+  that a message has (1023), that an invoice is still open (1031), the totals asked for per stage (1035), a signed renewal not named next to the goal (1052), the times routines run (1053).
+- Marked bad and good by hand: names in one cell where there are none (1010, 1042: the check in code), groups that do add up to all 318 people (1028), founders without managing directors, which the
+  answer allows (1029), a promise about a charging rack that is one (1049), a last measurement that is the last one (1057), the day a quote was sent (1058). On the other side 1014, 1027 and 1028.
+- Both wrong numbers of the new way are such readings (1028, 1057). Today's: meetings this week 0 hours for 6 (1045), climbed 15 times for 10 (1046).
+- Seven pages took over 90 s. Five of those had nothing handed in by then (1010, 1042, 1050, 1058, 1060), so a limit of 90 s would give them today's page: by hand 48 good then, by the judge 44.
