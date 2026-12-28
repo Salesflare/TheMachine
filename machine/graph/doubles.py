@@ -27,23 +27,28 @@ FLAG = 'people_doubles'
 ASKED_MOST = 10  # questions at a time, people and companies each
 ASKED_DAYS = 30  # one nobody answers goes, until there is new evidence
 SAME_PROFILE = 'the same LinkedIn profile'  # same_person.likely_same
-PROFILE, ADDRESS, PAGE, PEOPLE = 'same_profile', 'same_address', 'same_page', 'same_people'
+ADDRESS, PAGE, PEOPLE = 'same_address', 'same_page', 'same_people'
 WHY = {PAGE: 'the same name and LinkedIn page', PEOPLE: 'the same name, and people with an address at both'}
 COLUMNS = {'person_roles': ('identifier', 'role', 'source', 'created_at', 'event_id', 'quote', 'hints', 'checked_at', 'run_id', 'run_attempt', 'account_id'),
            'person_orgs': ('identifier', 'org', 'org_id', 'source', 'via', 'event_id', 'quote', 'said_at', 'created_at', 'run_id', 'run_attempt', 'account_id')}
-# not a change: _people_apart keeps the old value first
+# not a change: move_row keeps the old value first
 DROP = {'person_roles': 'DELETE FROM person_roles WHERE identifier=?', 'person_orgs': 'DELETE FROM person_orgs WHERE identifier=?'}
-# not a change: _people_apart keeps the old value first
+# not a change: move_row keeps the old value first
 PUT = {'person_roles': 'INSERT OR REPLACE INTO person_roles(identifier,role,source,created_at,event_id,quote,hints,checked_at,run_id,run_attempt,account_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
        'person_orgs': 'INSERT OR REPLACE INTO person_orgs(identifier,org,org_id,source,via,event_id,quote,said_at,created_at,run_id,run_attempt,account_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)'}
 RELATIONS = 'SELECT * FROM graph_relations WHERE a IN (SELECT value FROM json_each(?1)) OR b IN (SELECT value FROM json_each(?1)) ORDER BY created_at,a,b'
-# not a change: _relations_apart keeps the old value first
+# not a change: move_relation keeps the old value first
 RELATION = 'INSERT OR REPLACE INTO graph_relations(a,b,relation,source,event_id,created_at,run_id,run_attempt,account_id) VALUES(?,?,?,?,?,?,?,?,?)'
 ROWS = {'person_roles': 'SELECT * FROM person_roles WHERE identifier=?', 'person_orgs': 'SELECT * FROM person_orgs WHERE identifier=?'}
 
 
 def on(config):
     return feature_flags.on(config, FLAG)
+
+
+def ready(db):
+    """Whether the lists say who is on each message."""
+    return bool(graph._table(db, 'graph_lists') and lists.state(db) and not db.execute('SELECT 1 FROM graph_left LIMIT 1').fetchone())
 
 
 def pair(a, b):
@@ -53,9 +58,8 @@ def pair(a, b):
 # What is certain
 
 def certain_people(db):
-    """[(a, b, which)] among the pairs the last build found alike, and the people of companies with several websites."""
-    out = [(r['a'], r['b'], PROFILE) for r in db.execute("SELECT a,b,why FROM graph_same ORDER BY a,b")
-           if (said := r['why'].split(', '))[0] == 'Same name' and SAME_PROFILE in said]
+    """[(a, b, which)] among the people of companies with several websites. One name and one LinkedIn profile is the build's own
+    to join (join_keys.Keys.proofs), where neither has it for their name alone; else it is asked."""
     several = sorted(set(crm.aliases(db).values()))
     alike = {}
     for r in db.execute("SELECT l.b AS org,n.id,n.name,n.info FROM graph_links l CROSS JOIN graph_nodes n ON n.id=l.a WHERE l.kind='member' AND n.kind='person' "
@@ -65,7 +69,7 @@ def certain_people(db):
             for i in info.get('identifiers') or [r['id']]:
                 if i.startswith('email:') and '@' in i:
                     alike.setdefault((r['org'], full, i[6:].split('@')[0]), {})[r['id']] = i
-    return out + [(*pair(*nodes), ADDRESS) for nodes in alike.values() if len(nodes) == 2]
+    return [(*pair(*nodes), ADDRESS) for nodes in alike.values() if len(nodes) == 2]
 
 
 def certain_companies(db):
@@ -287,6 +291,32 @@ def _whose(db, event_ids, belongs):
     return found.pop() if len(found) == 1 else None
 
 
+def move_row(db, table, row, goes, now, before=None):
+    """A role, or where someone works, that was kept on one and is about another of them (goes; None: nobody can tell). before: what
+    it replaced on the first. The owner's own word on the other stays."""
+    change_log.replace(db, table, (row['identifier'],), None, now, 'owner', 'undo')
+    db.execute(DROP[table], (row['identifier'],))
+    theirs = goes and db.execute(ROWS[table], (goes,)).fetchone()
+    if goes and not (theirs and theirs['source'] == 'owner'):
+        change_log.replace(db, table, (goes,), row['role' if table == 'person_roles' else 'org'], now, 'owner', 'undo')
+        db.execute(PUT[table], [{**row, 'identifier': goes}.get(c) for c in COLUMNS[table]])
+    if before:
+        db.execute(PUT[table], [before.get(c) for c in COLUMNS[table]])
+    return 1
+
+
+def move_relation(db, row, mine, goes, now, had=None):
+    """The same for a relation. had: {(a, b): the relations there were}."""
+    change_log.replace(db, 'graph_relations', (row['a'], row['b']), None, now, 'owner', 'undo')
+    db.execute('DELETE FROM graph_relations WHERE a=? AND b=?', (row['a'], row['b']))
+    had, new = had or {}, goes and {**row, 'a': goes if row['a'] == mine else row['a'], 'b': goes if row['b'] == mine else row['b']}
+    if new and ((new['a'], new['b']) in had or db.execute("SELECT 1 FROM graph_relations WHERE a=? AND b=? AND source='owner'", (new['a'], new['b'])).fetchone()):
+        new = None
+    for r in filter(None, (had.get((row['a'], row['b'])) or had.get((row['b'], row['a'])), new)):
+        db.execute(RELATION, [r.get(c) for c in ('a', 'b', 'relation', 'source', 'event_id', 'created_at', 'run_id', 'run_attempt', 'account_id')])
+    return 1
+
+
 def _people_apart(db, undo, since, now):
     sides, moved = undo['sides'], 0
     side_of = {i: side for side, ids in sides.items() for i in ids}
@@ -297,17 +327,9 @@ def _people_apart(db, undo, since, now):
             goes = _whose(db, [r['event_id']] if r.get('event_id') else [], side_of.get)
             if not goes or goes == side_of[r['identifier']]:
                 continue
-            before = next((k for k in undo['rows'].get(table, ()) if k['identifier'] == r['identifier']), None)
-            theirs = next((k for i in sides[goes] for k in db.execute(ROWS[table], (i,)) if k['source'] == 'owner'), None)
-            change_log.replace(db, table, (r['identifier'],), None, now, 'owner', 'undo')
-            db.execute(DROP[table], (r['identifier'],))
-            if not theirs:
-                change_log.replace(db, table, (goes,), r['role' if table == 'person_roles' else 'org'], now, 'owner', 'undo')
-            for row in filter(None, (before, None if theirs else {**r, 'identifier': goes})):
-                db.execute(PUT[table], [row.get(c) for c in COLUMNS[table]])
-            moved += 1
+            moved += move_row(db, table, r, goes, now, next((k for k in undo['rows'].get(table, ()) if k['identifier'] == r['identifier']), None))
     moved += _relations_apart(db, undo, side_of, since, now)
-    for fact_id, node, events in facts.linked_since(db, list(side_of), since):
+    for fact_id, node, events, _ in facts.linked_since(db, list(side_of), since):
         goes = _whose(db, events, side_of.get)
         if goes and goes != side_of[node]:
             facts.move_link(db, fact_id, node, goes)
@@ -324,12 +346,7 @@ def _relations_apart(db, undo, side_of, since, now):
         goes = _whose(db, [r['event_id']] if r['event_id'] else [], side_of.get)
         if not goes or goes == side_of[mine]:
             continue
-        change_log.replace(db, 'graph_relations', (r['a'], r['b']), None, now, 'owner', 'undo')
-        db.execute('DELETE FROM graph_relations WHERE a=? AND b=?', (r['a'], r['b']))
-        new = {**r, 'a': goes if r['a'] == mine else r['a'], 'b': goes if r['b'] == mine else r['b']}
-        for row in filter(None, (had.get((r['a'], r['b'])) or had.get((r['b'], r['a'])), None if (new['a'], new['b']) in had else new)):
-            db.execute(RELATION, [row.get(c) for c in ('a', 'b', 'relation', 'source', 'event_id', 'created_at', 'run_id', 'run_attempt', 'account_id')])
-        moved += 1
+        moved += move_relation(db, r, mine, goes, now, had)
     return moved
 
 
@@ -339,7 +356,7 @@ def _companies_apart(db, undo, since):
     moved = crm.projects_since(db, target, since)
     domains = {org[4:]: org for org in (target, alias) if not org.startswith('org:named:')}
     side = lambda i: domains.get(i.rsplit('@', 1)[1]) if i.startswith('email:') and '@' in i else None
-    for fact_id, node, events in facts.linked_since(db, [target], since):
+    for fact_id, node, events, _ in facts.linked_since(db, [target], since):
         if _whose(db, events, side) == alias:
             facts.move_link(db, fact_id, node, alias)
             moved += 1

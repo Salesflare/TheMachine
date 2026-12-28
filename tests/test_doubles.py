@@ -44,6 +44,13 @@ class Doubles(unittest.TestCase):
             self.build()
         return done
 
+    def merge(self):
+        """The two made one, as `step` does."""
+        with self.store.connect() as db:
+            done = doubles.merge_people(db, 'email:' + HOME, 'email:' + WORK, doubles.ADDRESS, timeutil.stamp())
+        self.build()
+        return done
+
     def two(self, name='Ann Lee', other='Ann Lee'):
         """The same person twice, at home and at work, each with messages both ways."""
         for n in (40, 30, 20):
@@ -66,15 +73,14 @@ class Doubles(unittest.TestCase):
         with self.store.connect() as db:
             return next(r['id'] for r in db.execute('SELECT id,metadata FROM events ORDER BY id') if json.loads(r['metadata']).get('thread_id') == thread)
 
-    def test_the_same_name_and_linkedin_profile_is_merged_with_its_reason(self):
+    def test_the_same_name_and_linkedin_profile_is_one_by_the_build_itself(self):
         self.two()
         self.linked(HOME, WORK)
         self.build()
-        self.assertEqual(self.step(), 1)
+        self.assertEqual(self.step(), 0)
         self.assertEqual(len([i for i in self.ids() if 'ann' in i]), 1)
         joined = self.app.graph_read({'node_id': 'email:' + HOME, 'lines': False})['joined']
-        self.assertEqual([j['why'] for j in joined], ['same name and LinkedIn profile'])
-        self.assertEqual(self.step(), 0)
+        self.assertEqual([j['why'] for j in joined], ['the same LinkedIn profile'])
 
     def test_a_name_and_a_phone_number_are_never_enough(self):
         self.two()
@@ -116,7 +122,6 @@ class Doubles(unittest.TestCase):
             """The same life, with and without the merge in the middle."""
             self.fresh()
             self.two()
-            self.linked(HOME, WORK)
             self.build()
             stamp = timeutil.stamp()
             with self.store.connect() as db:
@@ -127,7 +132,7 @@ class Doubles(unittest.TestCase):
             self.build()
             timeutil.pin(test_people_around.NOW + dt.timedelta(days=1))
             if merged:
-                self.assertEqual(self.step(), 1)
+                self.assertEqual(self.merge(), 1)
             for thread, address, days in (('new h', HOME, 0.5), ('new w', WORK, 0.4)):
                 self.mail(days, 'Ann Lee', address, thread)
                 self.mail(days - 0.1, 'Ann Lee', address, thread, sent=True)
@@ -165,14 +170,13 @@ class Doubles(unittest.TestCase):
 
     def test_what_a_message_of_the_other_side_replaced_comes_back(self):
         self.two()
-        self.linked(HOME, WORK)
         self.build()
         home, work = 'email:' + HOME, 'email:' + WORK
         with self.store.connect() as db:
             graph.set_role(db, home, 'neighbor', 'review', timeutil.stamp())
         self.build()
         timeutil.pin(test_people_around.NOW + dt.timedelta(days=1))
-        self.step()
+        self.merge()
         self.mail(0.5, 'Ann Lee', WORK, 'new w', body='I run purchasing here')
         self.build()
         with self.store.connect() as db:
@@ -250,9 +254,8 @@ class Doubles(unittest.TestCase):
             self.build()
             self.assertEqual(graph_equality.differences(have, graph_equality.outputs(self.store)), [])
         self.two()
-        self.linked(HOME, WORK)
         self.build()
-        self.assertEqual(self.step(), 1)
+        self.assertEqual(self.merge(), 1)
         scratch()
         self.mail(0.2, 'Ann Lee', WORK, 'newer')
         self.build()
@@ -263,12 +266,11 @@ class Doubles(unittest.TestCase):
 
     def test_nothing_of_someone_deleted_for_good_stays_in_an_undo(self):
         self.two()
-        self.linked(HOME, WORK)
         self.build()
         with self.store.connect() as db:
             graph.relate(db, 'email:' + HOME, 'email:' + BO, 'old friend of', 'review', timeutil.stamp())
         self.build()
-        self.assertEqual(self.step(), 1)
+        self.assertEqual(self.merge(), 1)
 
         def undo():
             with self.store.connect() as db:

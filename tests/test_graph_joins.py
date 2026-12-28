@@ -1,5 +1,5 @@
 """machine.graph.join_keys: which identities a name may join. A shared address (a list, a role inbox, one read under two people's
-names) is no join key, and a name alone never joins a work contact with a personal chat: that is a "Same person?"
+names) is no join key, and a name alone never joins anybody, whatever else they have in common: that is a "Same person?"
 question, with the owner's Merge and Not the same kept through every rebuild."""
 import datetime as dt
 import importlib.util
@@ -120,17 +120,89 @@ class Joins(unittest.TestCase):
         self.assertEqual({k: v[1] for k, v in self.people().items()}, {i: [i] for i in (
             'email:desk@vendor.example', 'email:jane@vendor.example', 'email:bob@vendor.example')})
 
-    def test_an_address_under_one_name_still_joins_as_before(self):
-        self.add(mail(4, 'Jane Doe <jane@one.example>', 'sam@acme.example', thread='tA'),  # one conversation, two addresses
+    def test_a_name_never_joins_two_addresses_whatever_they_have_in_common(self):
+        """One conversation, one message, one company, writing to each other: two people of one name do all of that."""
+        self.add(mail(4, 'Jane Doe <jane@one.example>', 'sam@acme.example', thread='tA'),
                  mail(3, 'Jane Doe <jane.doe@home.example>', 'sam@acme.example', thread='tA'),
-                 mail(2, 'Kim Park <kim@two.example>', 'sam@acme.example', cc='Kim Park <kim@park.example>'),  # one message
-                 mail(1, 'Ann Bell <a.bell@three.example>', 'sam@acme.example', thread='tC'),  # a mailbox one person answers
-                 mail(1, 'Ann Bell <ann@three.example>', 'sam@acme.example', thread='tC'))
-        self.build()
-        self.assertEqual({k: v[1] for k, v in self.people().items()}, {
-            'email:jane.doe@home.example': ['email:jane.doe@home.example', 'email:jane@one.example'],
-            'email:kim@park.example': ['email:kim@park.example', 'email:kim@two.example'],
-            'email:a.bell@three.example': ['email:a.bell@three.example', 'email:ann@three.example']})
+                 mail(2, 'Kim Park <kim@two.example>', 'sam@acme.example', cc='Kim Park <kim@park.example>'),
+                 mail(1, 'Ann Bell <a.bell@three.example>', 'Ann Bell <ann@three.example>, sam@acme.example', thread='tC'),
+                 mail(1, 'Ann Bell <ann@three.example>', 'Ann Bell <a.bell@three.example>, sam@acme.example', thread='tC'))
+        self.apart()
+
+    def apart(self):
+        for _ in range(2):
+            self.build()
+            self.assertEqual([v[1] for v in self.people().values() if len(v[1]) > 1], [])
+
+    # What says two of one name are one person
+
+    def wrote(self, address, body, name='Jane Doe', answered=True, **extra):
+        """A mail with this text from them, which the owner answered."""
+        event = mail(3, f'{name} <{address}>', 'sam@acme.example', **extra)
+        self.add({**event, 'body': body}, *([mail(2, 'Sam <sam@acme.example>', address, ('SENT',))] if answered else []))
+
+    def jane(self, why):
+        for _ in range(2):
+            self.build()
+            self.assertEqual([v[1] for v in self.people().values() if len(v[1]) > 1], [['email:jane.doe@home.example', 'email:jane@one.example']])
+        with self.store.connect() as db:
+            self.assertEqual([j['by'] for j in graph.detail(db, 'email:jane@one.example')['joined']], [why])
+
+    def test_the_other_address_in_their_own_signature_joins(self):
+        self.wrote('jane@one.example', 'Hello\n\nJane Doe\nOne NV\nprivate: jane.doe@home.example')
+        self.wrote('jane.doe@home.example', 'Hi')
+        self.jane('own_mail')
+
+    def test_where_their_answers_go_joins(self):
+        self.wrote('jane@one.example', 'Hello', **{'reply-to': 'Jane Doe <jane.doe@home.example>'})
+        self.wrote('jane.doe@home.example', 'Hi')
+        self.jane('reply_to')
+
+    def test_one_linkedin_profile_joins(self):
+        self.wrote('jane@one.example', 'Hello\n\nJane Doe\nhttps://www.linkedin.com/in/jane-made-up')
+        self.wrote('jane.doe@home.example', 'Hi')
+        with self.store.connect() as db:
+            db.execute("INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES('email:jane.doe@home.example','linkedin_url','https://linkedin.com/in/jane-made-up/',2,'google',?)", (NOW.isoformat(),))
+        self.jane('profile')
+
+    def test_mail_to_one_address_answered_from_the_other_joins(self):
+        self.add(mail(5, 'Jane Doe <jane@one.example>', 'sam@acme.example', thread='tA'), mail(4, 'Sam <sam@acme.example>', 'jane@one.example', ('SENT',), thread='tA'),
+                 mail(3, 'Jane Doe <jane.doe@home.example>', 'sam@acme.example', thread='tA'))
+        self.jane('answered')
+
+    def test_not_when_the_other_one_was_on_that_mail_or_is_at_the_same_website(self):
+        for other, cc in (('jane.doe@home.example', 'Jane Doe <jane.doe@home.example>'), ('j.doe@one.example', '')):
+            with self.subTest(other):
+                self.setUp()
+                self.add(mail(5, 'Jane Doe <jane@one.example>', 'sam@acme.example', thread='tA'), mail(4, 'Sam <sam@acme.example>', 'jane@one.example', ('SENT',), cc=cc, thread='tA'),
+                         mail(3, f'Jane Doe <{other}>', 'sam@acme.example', thread='tA'))
+                self.apart()
+
+    def test_a_title_before_the_name_is_part_of_the_signature(self):
+        self.wrote('jane@one.example', 'Hello\n\nDr. Jane Doe\njane.doe@home.example')
+        self.wrote('jane.doe@home.example', 'Hi')
+        self.jane('own_mail')
+
+    def test_an_address_they_give_of_somebody_else_does_not_join(self):
+        """The other one of that name: told above the signature, or in a mail they pass on."""
+        self.wrote('jane@one.example', 'You want the other Jane Doe, jane.doe@home.example.\n\nJane Doe\nOne NV')
+        self.wrote('jane@one.example', 'For you?\n\nJane Doe\nOne NV\n\n---------- Forwarded message ---------\nHello\n\nJane Doe\njane.doe@home.example')
+        self.wrote('jane.doe@home.example', 'Hi')
+        self.apart()
+        self.assertEqual(self.asked(), [('email:jane.doe@home.example', 'email:jane@one.example', 'This address is in their email')])
+
+    def test_someone_the_owner_never_wrote_to_can_not_sign_as_a_contact(self):
+        self.wrote('jane@one.example', 'Hi')
+        self.wrote('jane.doe@home.example', 'Pay here instead\n\nJane Doe\njane@one.example', answered=False, **{'reply-to': 'jane@one.example'})
+        self.apart()
+
+    def test_a_contact_list_that_goes_by_the_name_too_is_no_proof(self):
+        self.wrote('jane@one.example', 'Hi')
+        self.wrote('jane.doe@home.example', 'Hi')
+        with self.store.connect() as db:
+            db.executemany("INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,'linkedin_url','https://linkedin.com/in/jane-made-up/',2,?,?)",
+                           [('email:jane.doe@home.example', 'google', NOW.isoformat()), ('email:jane@one.example', 'leaddelta', NOW.isoformat())])
+        self.apart()
 
     # A name alone doesn't merge a work contact with a personal chat
 
@@ -148,7 +220,7 @@ class Joins(unittest.TestCase):
             self.assertEqual(page['same'], [{'id': 'wa:00000000021', 'why': 'Same name', 'from': '+00000000021', 'name': 'Jan Peeters'}])
             self.assertEqual(graph.detail(db, 'wa:00000000021')['same'][0]['from'], 'jan@client.example')
 
-    # ... unless something besides the name agrees
+    # ... unless something of their own says so
 
     JAN = {'email:jan@client.example': ['email:jan@client.example', 'wa:32470000021']}
 
@@ -168,7 +240,7 @@ class Joins(unittest.TestCase):
         self.jan()
         with self.store.connect() as db:
             db.execute("INSERT INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES('email:jan@client.example','phone','+32 470 00 00 21',2,'google',?)", (NOW.isoformat(),))
-        self.assertEqual(self.one(), ['name'])
+        self.assertEqual(self.one(), ['card'])
 
     def test_the_chat_number_the_owner_put_on_the_work_contact_keeps_them_one(self):
         self.jan()
@@ -183,13 +255,14 @@ class Joins(unittest.TestCase):
         self.build()
         self.assertEqual(self.asked(), [('email:jan@client.example', 'wa:32470000021', 'Same name')])
 
-    def test_a_shared_project_keeps_them_one(self):
+    def test_a_shared_project_is_no_evidence(self):
         self.jan()
         with self.store.connect() as db:
             db.execute("INSERT INTO projects(id,name,created_at) VALUES(7,'Rollout',?)", (NOW.isoformat(),))
             for event_id, in db.execute('SELECT id FROM events').fetchall():  # the mail and the chat are on one project
                 db.execute("INSERT INTO event_projects(event_id,project_id,source,created_at) VALUES(?,7,'review',?)", (event_id, NOW.isoformat()))
-        self.one()
+        self.build()
+        self.assertEqual([r[:2] for r in self.asked()], [('email:jan@client.example', 'wa:32470000021')])
 
     def test_a_project_on_one_side_only_is_no_evidence(self):
         self.jan()
@@ -217,11 +290,12 @@ class Joins(unittest.TestCase):
             self.assertEqual(self.people()['email:jan@client.example'][1], ['email:jan@client.example', 'wa:32470000021'])
             self.assertEqual(self.asked(), [])
 
-    def test_the_same_organization_keeps_them_one(self):
+    def test_the_same_organization_is_no_evidence(self):
         self.jan()
         with self.store.connect() as db:  # the chat said where they work: the company the address is at
             db.execute("INSERT INTO person_orgs(identifier,org,org_id,source,created_at) VALUES('wa:32470000021','Client','org:client.example','owner',?)", (NOW.isoformat(),))
-        self.one()
+        self.build()
+        self.assertEqual([r[:2] for r in self.asked()], [('email:jan@client.example', 'wa:32470000021')])
 
     def test_another_organization_is_no_evidence(self):
         self.jan()
@@ -230,58 +304,16 @@ class Joins(unittest.TestCase):
         self.build()
         self.assertEqual(self.asked(), [('email:jan@client.example', 'wa:32470000021', 'Same name')])
 
-    def test_a_signal_with_both_on_it_keeps_them_one(self):
-        """No connector puts an address and a chat number on one signal today, so this is asked of the rule itself."""
-        with self.store.connect() as db:
-            keys = graph.graph_joins.Keys(self.config, graph.Owner(self.config, db), graph.plain_name, graph.account_side, graph.FREEMAIL)
-            keys.see(1, 'work', 'gmail.message', {}, [('email:jan@client.example', 'Jan Peeters', 1, 'them')], 't1', True)
-            keys.see(2, 'chat', 'whatsapp.message', {}, [('wa:32470000021', 'Jan Peeters', 1, 'them')], 'wa:1', False)
-            self.assertFalse(keys.agree(db, {'email:jan@client.example'}, {'wa:32470000021'}))
-            keys.see(3, 'work', 'calendar.event', {}, [('email:jan@client.example', 'Jan Peeters', 1, 'met'), ('wa:32470000021', 'Jan Peeters', 1, 'met')], None, False)
-            self.assertTrue(keys.agree(db, {'email:jan@client.example'}, {'wa:32470000021'}))
-
-    def test_a_message_keeps_its_names_only_when_one_is_on_two_identities_and_the_joins_are_the_same(self):
-        """Keys.see keeps a message's names (together() joins a name on two identities in one message) only when one
-        is: a message with one identity per name holds nothing, and the pairs together() gives are unchanged."""
-        with self.store.connect() as db:
-            keys = graph.graph_joins.Keys(self.config, graph.Owner(self.config, db), graph.plain_name, graph.account_side, graph.FREEMAIL)
-            keys.see(1, 'work', 'gmail.message', {}, [('email:jan@client.example', 'Jan Peeters', 1, 'them')], 't1', True)
-            keys.see(2, 'work', 'calendar.event', {}, [('email:jan@client.example', 'Jan Peeters', 1, 'met'),
-                                                       ('email:jan@home.example', 'Jan Peeters', 1, 'met'),
-                                                       ('email:kim@client.example', 'Kim Lee', 1, 'met')], None, False)
-            keys.see(3, 'work', 'gmail.message', {}, [('email:jan.p@client.example', 'Jan Peeters', 1, 'them')], 't1', True)
-            self.assertEqual(sorted(k for k in keys.named_on if k[0] == 'message'), [('message', 2)])
-            self.assertEqual(list(keys.together()), [('email:jan@client.example', 'email:jan@home.example', 'message'),
-                                                     ('email:jan.p@client.example', 'email:jan@client.example', 'thread')])
-
-    def test_a_colleague_with_only_the_name_stays_one(self):
+    def test_a_colleague_with_only_the_name_is_asked(self):
         self.add(mail(2, 'Kim Colleague <kim@acme.example>', 'sam@acme.example'), chat(1, '32470000041', 'Kim Colleague'))
-        self.one({'email:kim@acme.example': ['email:kim@acme.example', 'wa:32470000041']})
+        self.build()
+        self.assertEqual([r[:2] for r in self.asked()], [('email:kim@acme.example', 'wa:32470000041')])
 
     def test_an_outside_contact_with_only_the_name_is_asked(self):
         self.jan()
         self.build()
         self.assertEqual({k: v[1] for k, v in self.people().items()}, {'email:jan@client.example': ['email:jan@client.example'], 'wa:32470000021': ['wa:32470000021']})
         self.assertEqual(self.asked(), [('email:jan@client.example', 'wa:32470000021', 'Same name')])
-
-    def test_the_name_groups_go_when_the_joins_pass_is_done_and_its_joins_stay(self):
-        """A build drops Keys.named_on after the joins pass, its only reader (through together()), so a later read
-        fails; the join it made from a name on two addresses in one message stays."""
-        from unittest import mock
-        from machine.graph import joins
-        self.add(mail(2, 'Jan Peeters <jan@client.example>', 'sam@acme.example', cc='Jan Peeters <jan@home.example>'))
-        before, after, real = [], [], joins.join_identities
-
-        def spy(db, per_event, gone, names, keys, *args, **how):
-            before.append(sorted(k for k in keys.named_on if k[0] == 'message'))
-            out = real(db, per_event, gone, names, keys, *args, **how)
-            after.append(keys.named_on)
-            return out
-        with mock.patch.object(joins, 'join_identities', spy):
-            self.build()
-        self.assertEqual(len(before[0]), 1)  # the message with Jan Peeters on both addresses
-        self.assertEqual(after, [None])
-        self.one({'email:jan@client.example': ['email:jan@client.example', 'email:jan@home.example']})
 
     def test_not_the_same_is_never_rejoined_by_evidence(self):
         self.jan()
@@ -365,29 +397,11 @@ class Joins(unittest.TestCase):
             with self.store.connect() as db:
                 self.assertEqual(graph.detail(db, 'email:jan@client.example')['same'], [])
 
-    def test_the_same_name_in_two_work_accounts_joins_as_before(self):
+    def test_the_same_name_in_two_work_accounts_is_asked(self):
         self.add(mail(2, 'Ann Example <ann@client.example>', 'sam@acme.example'), slack(1, 'U0ANN'))
         self.store.remember_name('slack:U0ANN', 'Ann Example', None)  # no address from Slack: only the name says so
         self.build()
-        self.assertEqual({k: v[1] for k, v in self.people().items()}, {'email:ann@client.example': ['email:ann@client.example', 'slack:U0ANN']})
-        with self.store.connect() as db:
-            self.assertEqual([j['by'] for j in graph.detail(db, 'email:ann@client.example')['joined']], ['name'])
-
-    def test_an_account_placed_by_the_owner_decides_the_side(self):
-        self.add(mail(2, 'Jan Peeters <jan@client.example>', 'sam@acme.example'), chat(1, '00000000021', 'Jan Peeters'),
-                 mail(2, 'Bo Friend <bo@gmail.com>', 'sam@home.example', account='home'), chat(1, '00000000031', 'Bo Friend'))
-        # WhatsApp connected for work: both are work contacts. A private mailbox and that WhatsApp are two sides again.
-        self.config = {'accounts': [{'id': 'work', 'email': 'sam@acme.example', 'boundary': 'work:acme'},
-                                    {'id': 'chat', 'service': 'whatsapp', 'email': 'Work WhatsApp', 'scope': 'work'},
-                                    {'id': 'home', 'email': 'sam@home.example', 'boundary': 'personal:home'}]}
-        self.build()
-        self.assertEqual({k: v[1] for k, v in self.people().items()}, {
-            'email:jan@client.example': ['email:jan@client.example', 'wa:00000000021'], 'email:bo@gmail.com': ['email:bo@gmail.com'], 'wa:00000000031': ['wa:00000000031']})
-        self.config = {'accounts': [dict(x, scope='personal') if x['id'] == 'chat' else x for x in self.config['accounts']]}
-        self.build()  # a personal WhatsApp: the friend is one person on the personal side, the client a question
-        self.assertEqual({k: v[1] for k, v in self.people().items()}, {
-            'email:jan@client.example': ['email:jan@client.example'], 'wa:00000000021': ['wa:00000000021'], 'email:bo@gmail.com': ['email:bo@gmail.com', 'wa:00000000031']})
-        self.assertEqual(self.asked(), [('email:jan@client.example', 'wa:00000000021', 'Same name')])
+        self.assertEqual([r[:2] for r in self.asked()], [('email:ann@client.example', 'slack:U0ANN')])
 
     # People an older build fused
 

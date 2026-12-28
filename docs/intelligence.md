@@ -111,28 +111,27 @@ Gmail lists as verified send-as for that mailbox and doesn't send through anothe
 - **Slack users** are looked up once a month (`users.info`, a few per Slack page); their email joins them to their mail.
 - **Names are only names.** What people or their tools add is dropped: "Kim Lee (Initech)", "Ann Bell | Acme", "Sam at
   Globex", "via LinkedIn", emoji, a degree. "Doe, Jane" becomes Jane Doe.
-- **One name, one person.** The same full name on two different channels is one person, unless two people on one
-  channel carry it, or it is all a work contact and a personal chat have in common (Same person?, below). The agent's
-  `graph` `merge` or `different` (two person ids) overrides either way.
+- **One name can be two people.** The same full name never makes two identities one person by itself (Same person?, below).
+  The agent's `graph` `merge` or `different` (two person ids) overrides either way.
 
 ### Same person?
 
 Identities join by themselves only on strong evidence:
 
-- the same full name on two of them in one message or conversation (someone writing from work with their own address
-  in CC);
-- the same LinkedIn profile found for both by a lookup;
-- their WhatsApp number in mail they wrote themselves (not in quoted mail) with a matching name;
+- the same LinkedIn profile: found for both by a lookup, or, with the same full name, on their contact card, in the CRM or in the
+  signature of their own mail. A lookup goes by a name and a company, so for two addresses at one company it proves nothing;
+- the same full name, and their own mail has the other address under their name in its signature, sends answers there (Reply-To), or was answered
+  from it in a conversation where only the first one was written to (not for two addresses at one website);
+- their WhatsApp number in mail they wrote themselves (not in quoted mail) with a matching name, or, with the same full name, the
+  chat's own number on their contact card, in the CRM or where the owner put it;
 - their Slack profile's address;
-- an address their LeadDelta contact lists, once that contact matched them (by an address, or a name only one person
-  and one contact carry) and while LeadDelta still lists it, unless the address is a shared inbox's, the owner's own,
+- an address their LeadDelta contact lists, once that contact matched them (by an address of theirs, not by their name alone) and while LeadDelta still lists it, unless the address is a shared inbox's, the owner's own,
   listed by another contact or already someone else's;
-- the same full name with one person carrying it per channel (a chat only the phone's notifications show, like Messenger, is
-  known by the full name on it, each app a channel: `machine/sources/phone_chats.py`). Two people the Graph knows by that name: it links to neither. As
-  with WhatsApp names, two people with one full name on two channels can be taken for one, and someone deleted can come back
-  under another name;
 - an address their one-to-one chat (LinkedIn, WhatsApp, Telegram, Signal, X) shows is theirs, with the same first name
   (`machine/graph/chat_proof.py`, below).
+
+What a mail says about its writer counts once the owner wrote to that address: anybody can sign as somebody else. Only what stands
+from their own name down is their signature (`join_keys.signature`): above it people give somebody else's address.
 
 What a chat shows is worked out each build by plain code: no link is opened, no model is asked and nothing is stored.
 
@@ -162,16 +161,12 @@ automated sender, a mailing list (the address its List-Id names), or an address 
 (a group's "Ann via Founders", a mailbox two colleagues answer). The people who wrote through it stay themselves, and
 the address goes by its address.
 
-A name alone never joins two identities on one channel, and never a work contact (work mail, Slack, the CRM) with a
-personal chat (WhatsApp, Telegram, a personal account): the side is the account's Work or Personal, and for an account
-never placed a company address, Slack and the CRM are work, WhatsApp and Telegram personal. They are one person when
-something besides the name agrees: the work contact is a colleague (an address at the owner's own domain, or the
-owner's company as their stated organization), the chat's number is known for the work contact (a connector's profile,
-the owner's own edit), both are on one small project (the same project weight as "Same person?" below: a catch-all
-project across many companies agrees with nothing), both are at one organization, or one signal has both. Otherwise
-the pair is asked as "Same person?"; the owner's own Merge keeps them one whatever the project.
+The same full name never joins two identities (`Keys.proofs`), whatever else they have in common: a company, a project, a message, a
+meeting, a conversation. Two people of one name are at one company, copied on one mail and passing each other's mail on all the
+time. Without something of their own that says they are one, the pair is at most asked. An address they give in a mail ("for this,
+write to …") is such a question too: people give a namesake's address the same way.
 
-Weaker evidence is only a question: the same full name on a work contact and a personal chat, the same full name that two
+Weaker evidence is only a question: the same full name on two channels, the same full name that two
 people on one channel carry (when they write from a domain in common, or one of them has no address), or a similar name ("Ann" and "Ann Lee", a nameless jane.doe@ and Jane Doe) with something
 shared besides (the same company domain, people seen with both, a small project, the same role). A project counts for
 less the more people it has and is divided by the organizations (company domains) on it: one with up to 8 people at one
@@ -201,9 +196,12 @@ A name is what anyone can type, so it never pairs two addresses across domains b
   number or channel), and People lists them under **Same person?** with **Merge** and **Not the same**. Not the same
   is remembered (`graph_merges` `same=0`).
 - Each build works the joins out again from the signals, after the owner's and the agent's own merges, which always
-  stand. So someone an older version made of several people comes apart at the next build, with nothing deleted: a
-  note, role or project stays with the identity the person was named for, Keep private goes with every part, and one
-  **Merge** brings a pair back together.
+  stand. So someone an older version made of several people comes apart at the next build, and one **Merge** brings a pair
+  back together. Their messages, meetings and projects follow by themselves. A role, where they work, a relation or a fact goes to
+  the one whose message it came from (`machine/graph/parted.py`). One without such a message, or from one with both of them, goes to the
+  only one there was at the time; else nobody can tell, and it leaves their pages until a message says it again. What the owner
+  wrote or picked stays where they put it, and Keep private goes with every part. `python3 -m machine.graph.parted` says beforehand
+  how many people would come apart and what would move: counts only, and it writes nothing.
 - An answered pair shows its answer instead of the buttons for a moment, then fades and leaves the list (the list's
   heading too when nothing is left); leaving People and opening the list again take answered pairs away at once. A
   redraw from before the Machine stored the answer, or a late list that still has the pair, never brings it back. A pair that merges already made one (A and B, then B and C: A and C)
@@ -314,8 +312,8 @@ prints what the pages would say (50 pairs, and the roles that name an organizati
 With `people_doubles` on (off by default), the Machine merges the same person or company by itself when it is certain, and asks about
 the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, on the pairs that build found alike.
 
-- **People, certain**: the same full name and the same LinkedIn profile, or the same full name and the same address before the @ at two
-  websites of one company. Never on a phone number: a father and a son can share both that and their name.
+- **People, certain**: the same full name and the same address before the @ at two websites of one company. The same name and
+  LinkedIn profile is one person in every Graph build already (Same person?, above). Never on a phone number: a father and a son can share both that and their name.
 - **Companies, certain**: the same name, and the same LinkedIn page or two people who each have an address at both. The same name at
   another ending (acme.com and acme.io) is only a question. A holding and its subsidiary, or a franchise, stay apart.
 - **Asked once**: only when something says more than a name: one LinkedIn profile with two surnames, or their own chat; for companies the same

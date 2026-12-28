@@ -26,12 +26,12 @@ import json
 import operator
 import re
 
-from machine.graph.core import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time
+from machine.graph.core import DOMAIN_PREFIXES, DOMAIN_SUFFIXES, folded_words, name_match, name_words, parse_time, thread_key
 from machine.mail_senders import address_name, addresses, bulk, owner_sent
 from machine.sources.whatsapp_images import MARK
 from machine.sources import enrichment
 
-ASKS = {'written': 'This address is in your chat', 'meeting': 'A meeting made from their chat'}  # why a question is asked
+ASKS = {'written': 'This address is in your chat', 'meeting': 'A meeting made from their chat', 'mail': 'This address is in their email'}  # why a question is asked
 SPACES = ('li', 'wa', 'tg', 'sig', 'x')
 SURE = dt.timedelta(days=7)   # from the owner's link to the meeting, when something besides the first name agrees
 ASK = dt.timedelta(hours=72)  # ... when nothing does, and from a message both ways when there was no link
@@ -51,7 +51,7 @@ class Read:
     """What this module asks of the messages a build read (per_event). machine/graph/gather.py answers the same from the lists."""
 
     def __init__(self, per_event, senders):
-        self.per_event, self.senders, self.booked = per_event, senders, {}
+        self.per_event, self.senders, self.booked, self._by_talk = per_event, senders, {}, None
         self.known = {i for *_, found in per_event.values() for i, *_ in found}
 
     def mails(self, identifier, limit):
@@ -85,6 +85,27 @@ class Read:
 
     def met_before(self, identifier, before):
         return any(at < before and any(i == identifier and role == 'met' for i, _, _, role in found) for _, at, _, _, found in self.per_event.values())
+
+    def mailed_in(self, identifier):
+        """The conversations they wrote mail in."""
+        return {key for key, sender, _ in self._mails() if sender == identifier}
+
+    def mails_of(self, key):
+        """[(who wrote it, who is on it)] of a mail conversation, oldest first."""
+        return [(sender, there) for k, sender, there in self._mails() if k == key]
+
+    def _mails(self):
+        if self._by_talk is None:
+            self._by_talk = []
+            for _, (kind, _, account, m, found) in sorted(self.per_event.items(), key=lambda r: (r[1][1], r[0])):
+                key, exact = thread_key(kind, m) if kind == 'gmail.message' else (None, False)
+                if exact and found:
+                    self._by_talk.append(((account, key), found[0][0] if found[0][3] in ('them', 'seen') else None, {i for i, *_ in found}))
+        return self._by_talk
+
+    def answered(self, identifier):
+        """Whether the owner ever wrote to them."""
+        return any(i == identifier and role == 'owner' for *_, found in self.per_event.values() for i, _, _, role in found)
 
     def between(self, start, end):
         """Everyone in contact with the owner from start to end."""

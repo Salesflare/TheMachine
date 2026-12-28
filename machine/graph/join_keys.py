@@ -10,13 +10,13 @@ A name joins two identities only when each of them is one person's own:
 - An address and one at a domain that imitates it (machine/people/lookalike.py) are never one person by any join but the owner's own
   merge: not by a name in one message or thread, the same name on another channel, a profile, a review's merge, nor
   through a third identity joined to both (graph.Union's refuse, lookalike.apart_people).
-- A name alone never joins a work contact with a personal chat. An identity's side is the side of the accounts it was
-  seen in (graph.account_side); for an account that was never placed, a company address, Slack and the CRM are work,
-  WhatsApp and Telegram personal, and anything else says nothing. When a name is on a work identity and on a personal
-  one, they are one person as before when something else agrees (Keys.agree): the work side is a colleague (an
-  address at the owner's own domain), the chat's number is known for the work side (a connector's profile, the
-  owner's own edit), both are on one small project (same_person.project_weight), both are at one organization, or one signal has both. When the name is
-  all there is, each side joins within itself only, and the pair is left for "Same person?" (machine/graph/same_person.py likely_same) to ask.
+- A name alone never joins anybody, nor a name with a company, a project, a message, a meeting or a conversation in common: two
+  people of one name are at one company, copied on one mail and in one chat all the time. Two identities with one full name are one
+  person only when something of their own says so (Keys.proofs): the same LinkedIn profile, the other address, number or profile in
+  the signature under their own mail, the other address as where their answers go (Reply-To), an answer from the other address to
+  mail only the first one got, or a contact card, CRM or Slack
+  profile that has the chat's own number for them. What a mail says counts once the owner wrote to that address: anybody can
+  sign as somebody else. Anything less is left for "Same person?" (machine/graph/same_person.py).
 
 Nothing is stored: it is worked out again each build, from the signals. The owner's and the agent's own merges
 (graph_merges) are joined before any of this and are never undone by it. So a person an older build made of several
@@ -30,16 +30,21 @@ import contextlib
 import json
 import re
 
-from machine import forgotten_people, own_addresses
+from machine import forgotten_people, mail_senders, own_addresses
 from machine.mail_senders import bulk
 from machine.work_or_personal import own_life
 
 PERSONAL_SPACES = frozenset({'wa', 'tg', 'app'})
 WORK_SPACES = frozenset({'slack'})
 CRM_KINDS = ('salesflare.', 'salesforce.')
+ADDRESS = re.compile(r'(?:(?<![\w.+-])[\w.+-]+|[\w.+-]{1,64})@[\w-]+(?:\.[\w-]+)+')  # as chat_proof.ADDRESS
+PROFILE = re.compile(r'linkedin\.com/in/[^\s<>"]+', re.I)
+BY_NAME = ('leaddelta', 'linkedin')  # sources that put a contact on someone by name too: no proof of who that is
+NOTHING = {'addresses': frozenset(), 'numbers': frozenset(), 'profiles': frozenset(), 'answers': frozenset(), 'given': frozenset()}
+SIGNED_MAILS = 12      # recent mails read per address
+SIGNATURE_LINES = 12   # of a signature
 LIST_ID = re.compile(r'<([^<>\s]+)>\s*$')
 email_first = lambda identifier: (not identifier.startswith('email:'), identifier.startswith('app:'), identifier)
-channel = lambda identifier: identifier.rsplit(':', 1)[0] if identifier.startswith('app:') else identifier.split(':', 1)[0]  # app:messenger and app:instagram are two
 
 
 def list_address(m):
@@ -54,35 +59,22 @@ class Keys:
     def __init__(self, config, owner, plain_name, account_side, freemail):
         self.owner, self.plain_name, self.freemail = owner, plain_name, freemail
         self.side_of_account = {a.get('id'): account_side(a) for a in config.get('accounts', []) if isinstance(a, dict) and a.get('id')}
-        self.named_on = collections.defaultdict(lambda: collections.defaultdict(set))  # (message or conversation) -> full name -> identifiers
         self.carried = collections.defaultdict(set)  # identifier -> the full names it was seen under
         self.seen_in = collections.defaultdict(set)  # identifier -> the sides of the accounts it was seen in
         self.lists = set()
         self.signals = collections.defaultdict(set)  # identifier -> the signals it is on
-        self.threads = collections.defaultdict(set)  # identifier -> its conversations; conversation -> its signals
-        self._shared, self._known, self._labels = {}, None, None
-        self.unsure = set()  # full names on a work contact and a personal chat, where what they have in common decided
+        self._shared = {}
 
     def see(self, event_id, account_id, kind, m, found, key, exact):
         """One signal's identities (graph.touches) and its conversation (graph.thread_key)."""
         listed = list_address(m)
         side = 'work' if kind.startswith(CRM_KINDS) else self.side_of_account.get(account_id)
-        here = collections.defaultdict(set)  # full name -> this message's identifiers under it
         for identifier, name, _, _ in found:
             self.signals[identifier].add(event_id)
-            if key:
-                self.threads[identifier].add((account_id, key))
-                self.threads[(account_id, key)].add(event_id)
             self.seen(identifier, side)
             if listed and identifier.startswith('email:') and identifier[6:].replace('@', '.') == listed:
                 self.lists.add(identifier)
-            full = self.carries(identifier, name)
-            if full:
-                here[full].add(identifier)
-                if key and exact:
-                    self.named_on[('thread', account_id, key)][full].add(identifier)
-        if any(len(group) > 1 for group in here.values()):  # together() joins only a name on two of them: most messages keep nothing
-            self.named_on[('message', event_id)] = here
+            self.carries(identifier, name)
 
     def carries(self, identifier, name):
         """An identifier seen under a name: the full name it is, when it is one and not the owner's."""
@@ -97,24 +89,8 @@ class Keys:
         if side:
             self.seen_in[identifier].add(side)
 
-    def on_one_message(self, work, chat):
-        """Whether any of these identities is on a message with any of those."""
-        return bool(set().union(*(self.signals[i] for i in work)) & set().union(*(self.signals[i] for i in chat)))
-
-    def on_projects(self, side, known):
-        """The projects their own messages are on, one a conversation of theirs is on, or the owner put them on."""
-        events = set().union(*(self.signals[i] for i in side), *(self.threads[t] for i in side for t in self.threads[i]))
-        return set().union(*(known['events'].get(e, ()) for e in events), *(known['projects'].get(i, ()) for i in side))
-
-    def on_messages(self, events):
-        """(identifier, message) for everyone on these messages."""
-        for identifier, found in self.signals.items():
-            for event_id in found & events.keys():
-                yield identifier, event_id
-
     def joined(self, ids):
         """The joins are made: what only they read goes, and a later read fails. ids: the signals stay, for the permanent ids."""
-        self.threads = self._known = self._labels = None
         if not ids:
             self.signals = None
 
@@ -133,18 +109,6 @@ class Keys:
             self._shared[identifier] = bool(address and (own_addresses.role_like(address) or bulk(address))) or identifier in self.lists or self.people(identifier) >= 2
         return self._shared[identifier]
 
-    def together(self):
-        """(a, b, 'message' or 'thread'): the same full name on two identities in one message, then in one conversation.
-        Each pair once, in the order of their addresses."""
-        pairs = set()
-        for where, by_full in self.named_on.items():
-            for group in by_full.values():
-                group = sorted((i for i in group if not self.shared(i)), key=email_first)
-                for other in group[1:]:  # a lookalike domain with the real one is refused by the join itself (lookalike.apart_people)
-                    pairs.add((where[0] != 'message', email_first(group[0]), email_first(other)))
-        for thread, (*_, one), (*_, other) in sorted(pairs):
-            yield one, other, 'thread' if thread else 'message'
-
     def side(self, members):
         """'work' or 'personal' when everything known of these identifiers points one way, else None."""
         sides = set()
@@ -155,109 +119,146 @@ class Keys:
                 {'work'} if space in WORK_SPACES or space == 'email' and value.rsplit('@', 1)[-1] not in self.freemail else set())
         return sides.pop() if len(sides) == 1 else None
 
+    given = frozenset()  # pairs of one name, one of whom gave the other address in a mail: asked, when nothing says more
     only = None  # the identifiers a build of only some people asks about (machine/graph/part.py)
 
-    def known(self, db):
-        """What the Machine knows besides names, read once: {'phones' | 'orgs' | 'projects': identifier -> set}, and
-        'events': signal -> its projects."""
-        if self._known is None:
-            from machine.sources import enrichment
-            from machine.graph.core import folded_words
-            self.fold = folded_words
-            out = self._known = {**{k: collections.defaultdict(set) for k in ('phones', 'orgs')}, **self.labels(db)}
-            digits = lambda value: re.sub(r'\D', '', str(value or ''))[-9:]
-            some = None if self.only is None else (json.dumps(sorted(self.only)),)
-
-            def rows(everyone, these):
-                return db.execute(everyone) if some is None else db.execute(these, some)
-            for identifier, facts in enrichment.people_facts(db, fields={'phone'}, ids=self.only).items():  # a connector's profile (Slack, the CRM)
-                out['phones'][identifier].add(digits(facts['phone'][0]))
-            for r in rows("SELECT identifier,json_extract(profile,'$.phone') FROM person_profiles WHERE status='found' AND profile IS NOT NULL",
-                          "SELECT identifier,json_extract(profile,'$.phone') FROM person_profiles WHERE status='found' AND profile IS NOT NULL AND identifier IN (SELECT value FROM json_each(?))"):
-                out['phones'][r[0]].add(digits(r[1]))
-            for r in rows('SELECT identifier,fields FROM person_edits', 'SELECT identifier,fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))'):  # the owner's own edit
-                with contextlib.suppress(ValueError, AttributeError, TypeError):
-                    edits = json.loads(r[1])
-                    out['phones'][r[0]] |= {digits(v) for v in (edits.get('phones') or {}).get('added') or ()}
-                    out['phones'][r[0]] -= {digits(v) for v in (edits.get('not_right') or {}).get('phone') or ()}
-            for r in rows('SELECT identifier,org,org_id FROM person_orgs', 'SELECT identifier,org,org_id FROM person_orgs WHERE identifier IN (SELECT value FROM json_each(?))'):  # where they said they work
-                out['orgs'][r[0]] |= {folded_words(r[1])} - {''} | ({r[2][4:]} if str(r[2] or '').startswith('org:') else set())
-        return self._known
-
-    def labels(self, db):
-        """known's 'projects' and 'events', and 'weights': project_weights."""
-        if self._labels is None:
-            out = self._labels = {k: collections.defaultdict(set) for k in ('projects', 'events')}
-            for r in db.execute('SELECT event_id,project_id FROM event_projects'):
-                out['events'][r[0]].add(r[1])
-            for r in db.execute('SELECT project_id,node_id FROM project_people'):  # put on a project by the owner
-                out['projects'][r[1]].add(r[0])
-            out['weights'] = self.project_weights(out)
-        return self._labels
-
-    def project_weights(self, known):
-        """How much being on each project together says (same_person.project_weight): its identities, from its signals
-        and the owner's own picks, and the company domains among them."""
-        from machine.graph.same_person import project_weight
-        members = collections.defaultdict(set)
-        for identifier, event_id in self.on_messages(known['events']):
-            for pid in known['events'][event_id]:
-                members[pid].add(identifier)
-        for identifier, pids in known['projects'].items():
-            for pid in pids:
-                members[pid].add(identifier)
-        domain = lambda i: i.rsplit('@', 1)[-1] if i.startswith('email:') and '@' in i else None
-        return {pid: project_weight(len(ids), len({domain(i) for i in ids} - {None} - self.freemail - self.owner.domains))
-                for pid, ids in members.items()}
-
-    def agree(self, db, work, chat):
-        """Whether something besides the name says these work identities and these personal ones are one person."""
-        known = self.known(db)
-        address = lambda i: i[6:] if i.startswith('email:') else ''
-        own = {self.fold(d.split('.')[0]) for d in self.owner.domains}
-        if any(address(i).rsplit('@', 1)[-1] in self.owner.domains or known['orgs'].get(i, set()) & own for i in work):
-            return True  # a colleague: the owner knows who that is
-        if self.on_one_message(work, chat):
-            return True
-        numbers = {i[3:][-9:] for i in chat if i.startswith('wa:') and i[3:].isdigit() and len(i) > 10}  # the chat's own number
-        if numbers & set().union(*(known['phones'].get(i, ()) for i in work)):
-            return True
-
-        def orgs(side):
-            domains = {address(i).rsplit('@', 1)[-1] for i in side if address(i)} - self.freemail
-            return domains | {self.fold(d.split('.')[0]) for d in domains} | set().union(*(known['orgs'].get(i, ()) for i in side))
-        from machine.graph.same_person import PROJECT_EVIDENCE  # a catch-all project agrees with nothing
-        small = any(known['weights'].get(pid, 1.0) >= PROJECT_EVIDENCE for pid in self.on_projects(work, known) & self.on_projects(chat, known))
-        return bool(small or orgs(work) & orgs(chat))
-
-    def join_names(self, db, union, known, best):
-        """The same full name on different channels is one person, unless two people carry it on one channel (two
-        addresses or two chats not shown to be one), someone said they differ, or it is all a work contact and a
-        personal chat have in common (agree): then it is only a question. best: identifier -> the name it mostly goes by."""
+    def namesakes(self, known, best):
+        """{full name: its identities}, of the names two or more go by or carry; never one through a shared address."""
         by_name = collections.defaultdict(set)
         for identifier in known:
-            full = self.plain_name(best(identifier))
-            if full and full not in self.owner.names and not self.shared(identifier):  # the owner writes from other channels too
-                by_name[full].add(identifier)
-        for full, group in sorted(by_name.items()):
-            spaces = collections.defaultdict(set)
-            for i in group:
-                spaces[channel(i)].add(union.find(i))
-            if len(spaces) < 2 or any(len(roots) > 1 for roots in spaces.values()):
-                continue
+            for full in {*self.carried.get(identifier, ()), self.plain_name(best(identifier))}:
+                if full and full not in self.owner.names and not self.shared(identifier):
+                    by_name[full].add(identifier)
+        return {full: ids for full, ids in by_name.items() if len(ids) > 1}
+
+    @staticmethod
+    def said_of(db, ids):
+        """({identity: LinkedIn profiles}, {identity: numbers}) that a contact card, the CRM or a signature has for these."""
+        from machine.graph.core import linkedin_key
+        from machine.sources import enrichment
+        profiles, phones = collections.defaultdict(set), collections.defaultdict(set)
+        for identifier, facts in enrichment.people_facts(db, fields={'phone', 'linkedin_url'}, ids=ids).items() if ids else ():
+            for field, out, key in (('phone', phones, digits), ('linkedin_url', profiles, linkedin_key)):
+                if field in facts and (identifier.startswith('li:') or facts[field][2] not in BY_NAME) and (value := key(facts[field][0])):
+                    out[identifier].add(value)
+        return profiles, phones
+
+    def proofs(self, db, read, known, best):
+        """[(a, b, why)]: two identities of one full name that something of their own says are one person. read: chat_proof.Read,
+        or the lists (machine/graph/gather.py)."""
+        groups = self.namesakes(known, best)
+        ids = set().union(*groups.values()) if groups else set()
+        looked_up, (profiles, phones) = lookups(db, ids), self.said_of(db, ids)
+        self._edits(db, ids, phones)
+        said = self._signatures(db, read, {i: full for full, group in groups.items() for i in group if i.startswith('email:')})
+        # Anybody can sign as somebody else: only the word of an address the owner wrote to counts
+        said = {i: s if any(s.values()) and read.answered(i) else NOTHING for i, s in said.items()}
+        said = collections.defaultdict(lambda: NOTHING, said)
+        out, self.given = [], set()
+        for _, group in sorted(groups.items()):
             group = sorted(group, key=email_first)
-            sides = {i: self.side(union.members[union.find(i)]) for i in group}
-            ids = lambda side: set().union(*(union.members[union.find(i)] for i in group if sides[i] == side))
-            both = {'work', 'personal'} <= set(sides.values())
-            if both:
-                self.unsure.add(full)
-                both = not self.agree(db, ids('work'), ids('personal'))
-            for other in group[1:]:
-                if other.startswith('app:') and len({union.find(i) for i in group if not i.startswith('app:')}) > 1:
-                    break  # the Graph knows two people by that name: which one the chat is with, only the owner can say
-                first = next((i for i in group if sides[i] and sides[i] == sides[other]), None) if both else group[0]
-                if first and first != other:
-                    union.join(first, other, 'name')
+            chats = {i[3:][-9:]: i for i in group if i.startswith('wa:') and i[3:].isdigit() and len(i) > 10}  # the chat's own number
+            at = collections.defaultdict(list)
+            for i in group:
+                for url in profiles[i] | said[i]['profiles'] | {looked_up.get(i)} - {None}:
+                    at[url].append(i)
+                for address in said[i]['addresses']:
+                    if address in group and address != i:
+                        out.append((address, i, 'own_mail'))
+                self.given |= {tuple(sorted((address, i))) for address in said[i]['given'] if address in group and address != i}
+                for address in said[i]['answers']:
+                    if address in group and address != i:
+                        out.append((address, i, 'reply_to'))
+            out += [(*pair, 'answered') for pair in self._went_on(read, [i for i in group if i in read.senders and i.startswith('email:')])]
+            for url, theirs in sorted(at.items()):
+                for other in theirs[1:]:
+                    # a lookup goes by a name and a company too: at one company it can find one of them for both
+                    if not all(url not in profiles[i] | said[i]['profiles'] for i in (theirs[0], other)) or domain(theirs[0]) != domain(other):
+                        out.append((theirs[0], other, 'profile'))
+            for number, chat in sorted(chats.items()):
+                has = [i for i in group if i != chat and number in phones[i] | said[i]['numbers']]
+                for i in has:
+                    out.append((i, chat, 'signature' if number in said[i]['numbers'] else 'card'))
+        return out
+
+    @staticmethod
+    def _went_on(read, group):
+        """[(a, b)], addresses of one name: b answered mail that only a got, so whoever has a has b. Not at one website: there a
+        father, a son or a namesake takes over a colleague's mail."""
+        talks = {i: read.mailed_in(i) for i in group}
+        for n, one in enumerate(group):
+            for other in (o for o in group[n + 1:] if domain(o) != domain(one)):
+                for talk in sorted(talks[one] & talks[other]):
+                    on, wrote = set(), []
+                    for sender, there in read.mails_of(talk):
+                        if sender in (one, other):
+                            if wrote and sender not in wrote and sender not in on and read.answered(wrote[0]):
+                                yield wrote[0], sender
+                            wrote.append(sender)
+                        on |= there
+
+    def _edits(self, db, ids, phones):
+        """The numbers the owner put on someone, or said are not theirs."""
+        for r in db.execute('SELECT identifier,fields FROM person_edits WHERE identifier IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)):
+            with contextlib.suppress(ValueError, AttributeError, TypeError):
+                edits = json.loads(r[1])
+                phones[r[0]] |= {digits(v) for v in (edits.get('phones') or {}).get('added') or ()}
+                phones[r[0]] -= {digits(v) for v in (edits.get('not_right') or {}).get('phone') or ()}
+
+    def _signatures(self, db, read, wanted):
+        """{address: what the latest mails it wrote say under their own name: 'addresses', 'numbers', 'profiles'; and 'answers', where
+        their answers go, and 'given', every address in what they wrote}, for {address: the full name}."""
+        from machine.graph.core import PHONE, linkedin_key, own_text
+        out = collections.defaultdict(lambda: {k: set() for k in ('addresses', 'numbers', 'profiles', 'answers', 'given')})
+        mails = {i: read.mails(i, SIGNED_MAILS) for i in sorted(wanted) if i in read.senders}
+        ids, found = sorted({e for events in mails.values() for e in events}), {}
+        for start in range(0, len(ids), 500):
+            found.update({r[0]: (r[1], r[2]) for r in db.execute('SELECT id,body,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))',
+                                                                 (json.dumps(ids[start:start + 500]),))})
+        for identifier, events in mails.items():
+            mine = out[identifier]
+            for body, metadata in (found[e] for e in events if e in found):
+                own = own_text(body)
+                text = signature(own, wanted[identifier])
+                mine['given'] |= written(own)
+                mine['addresses'] |= written(text)
+                mine['numbers'] |= {digits(p) for p in PHONE.findall(text)} - {''}
+                mine['profiles'] |= {key for u in PROFILE.findall(text) if (key := linkedin_key(u))}
+                with contextlib.suppress(ValueError, AttributeError, TypeError):
+                    mine['answers'] |= {'email:' + a.lower() for name, a in mail_senders.addresses(json.loads(metadata).get('reply-to')) if a}
+        return out
+
+
+def lookups(db, ids):
+    """{identity: the LinkedIn profile a lookup found for it}."""
+    from machine.graph.core import linkedin_key
+    return {i: key for i, url in db.execute("SELECT identifier,json_extract(profile,'$.linkedin_url') FROM person_profiles WHERE status='found' AND profile IS NOT NULL "
+                                            'AND identifier IN (SELECT value FROM json_each(?))', (json.dumps(sorted(ids)),)) if (key := linkedin_key(url))}
+
+
+def written(text):
+    """The addresses in a text."""
+    return {'email:' + a.lower().strip('.-') for a in ADDRESS.findall(text)} if '@' in text else set()
+
+
+def digits(value):
+    """A number as two records compare it, '' for one too short to be a phone's."""
+    found = re.sub(r'\D', '', str(value or ''))
+    return found[-9:] if len(found) >= 9 else ''
+
+
+def domain(identifier):
+    return identifier.rsplit('@', 1)[-1] if identifier.startswith('email:') else identifier
+
+
+def signature(text, full):
+    """What stands under a mail's own name: from the last line that begins with it (or with a title: "Dr. Ann Lee"), else ''. Only there an address or a number is
+    surely the writer's: above it people give somebody else's ("you want the other Ann Lee, ann.lee@...")."""
+    from machine.graph.core import folded_words
+    lines = [re.sub(r'^(?:\w{1,6}\.\s{1,3}){1,3}', '', line.strip()) for line in text.splitlines() if line.strip()]
+    name = folded_words(full)
+    at = next((n for n in range(len(lines) - 1, -1, -1) if folded_words(lines[n][:120]).startswith(name)), None)
+    return '' if at is None or not name else '\n'.join(lines[at:at + SIGNATURE_LINES])
 
 
 def _private_rows(db):

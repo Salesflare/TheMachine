@@ -89,7 +89,7 @@ class Few(Part):
             self.assertLessEqual(self.build()['again'], 20)
         self.assertEqual(tries.call_count, 1)
 
-    def test_a_small_project_brings_those_it_may_make_one_person(self):
+    def test_a_small_project_makes_no_two_of_one_name_one_person(self):
         when, count = self.rows.when(1, 5), "SELECT count(*) FROM graph_nodes WHERE name='Quilla Vexmore'"
         g.put(self.store, {}, [self.rows.mail(when, 'Quilla Vexmore <quilla@vex.example>', g.OWNER, thread='vex'), self.rows.mail(when, 'Bo Ames <bo@vex.example>', g.OWNER, thread='vex'),
                                self.rows.said('whatsapp.message', when, 'phone', chat_id='32470009911@s.whatsapp.net', chat_name='Quilla Vexmore', from_me=False)])
@@ -101,7 +101,7 @@ class Few(Part):
             self.write("INSERT INTO event_projects(event_id,project_id,source,created_at) SELECT event_id,(SELECT max(id) FROM projects),'review',? FROM graph_events WHERE node_id=?", NOW, whose)
             self.assertLessEqual(self.again(), 20)
         with self.store.connect() as db:
-            self.assertEqual(db.execute(count).fetchone()[0], 1)
+            self.assertEqual(db.execute(count).fetchone()[0], 2)
 
     def test_an_address_written_in_a_chat_brings_the_chats_it_fits(self):
         when = self.rows.when(1, 5)
@@ -612,7 +612,7 @@ class Followed(Part):
         self.write("INSERT INTO manual_nodes(identifier,kind,name,created_at) VALUES('email:quilla@never.example','person','Quilla Vexmore',?)", NOW)
         self.assertIsNotNone(self.again())
         with self.store.connect() as db:
-            self.assertEqual(tuple(db.execute(count).fetchone()), (1, 1))
+            self.assertEqual(tuple(db.execute(count).fetchone()), (1, 0))  # that name alone doesn't make the chat theirs
 
     def test_someone_who_is_nowhere_yet_is_said_to_work_at_a_company_with_others(self):
         when = self.rows.when(1, 5)

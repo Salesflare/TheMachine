@@ -300,7 +300,7 @@ class Merged(Base):
         self.one_name()
         self.fill()
         for how in ('compare', 'full'):
-            with self.subTest(how=how), mock.patch.object(gather.Keys, 'on_projects', lambda *_: {1}):
+            with self.subTest(how=how), mock.patch.object(gather.Keys, 'proofs', lambda *_: [('email:nora.field@fieldwork.example', 'wa:32499000111', 'card')]):
                 self.fill()
                 self.assertGreater(self.whole(how).get('graph_nodes', 0), 0)
 

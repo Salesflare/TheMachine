@@ -81,7 +81,7 @@ _BY_PART = {
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
     'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_doubles graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
-        graph_org_asks graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
+        graph_org_asks graph_parted graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
         hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups signature_reads owner_numbers person_edits person_facts detail_sources person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
@@ -275,6 +275,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     graph_identifiers person:identifier person:node_id
     graph_links person:a person:b
     graph_doubles person:a person:b
+    graph_parted person:identifier person:was
     graph_merges person:a person:b
     graph_names person:node_id
     graph_nodes person:id

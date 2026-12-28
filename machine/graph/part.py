@@ -30,7 +30,7 @@ from machine.people import lookalike
 from machine.people.crm import aliases
 from machine.store import entities
 
-VERSION = 1       # another content of the rows: everyone is made again
+VERSION = 2       # another content of the rows: everyone is made again
 SHARE = 10        # one in so many people at most, or everyone is made again
 FEW = 50          # ... but so many always may
 WIDER = 6         # tries before everyone is made again
@@ -297,7 +297,7 @@ class Part:
         self._links()
         g.met_before_this, g.met_already = self.met_before, self.met_already
         self.firsts, self.chat_firsts = Firsts(self.stored, 'G', self), Firsts(self.stored, 'F', self)
-        todo = {str(i) for i in wider} | self._turn() | self._projects_moved()
+        todo = {str(i) for i in wider} | self._turn()
         limit = max(FEW, self.db.execute("SELECT count(*) FROM graph_nodes WHERE kind='person'").fetchone()[0] // SHARE)
         while todo:  # past the limit before whom they can touch is looked up: when something changed of everyone, that takes longest
             todo = self.reach(self.take(todo, limit)) - self.fresh
@@ -350,17 +350,12 @@ class Part:
                 ids |= {i for i in row['ids'] if group(i) == mark} if 'ids' in row else {self.who.text(n)}
         return ids, threads
 
-    def _projects_moved(self):
-        """A name on a work and a personal contact: whether they are one goes by the small projects both are on too
-        (join_keys.Keys.agree). Those who are on others now."""
-        return {i for row in self.stored.read(self.stored.find('A', '')).values() if self.g.keys.small_of(row['ids']) != row['small'] for i in row['ids']}
-
     def _links(self):
         """What ties two identifiers whatever they are called: a merge, the directory, a relation, a question their chat raised."""
         self.tied = collections.defaultdict(set)
         for sql in ("SELECT a,b FROM graph_merges WHERE a NOT LIKE 'project:%' AND same=1", 'SELECT a,b FROM graph_relations',
                     "SELECT identifier,'email:'||lower(email) FROM identity_names WHERE email IS NOT NULL AND email!=''",
-                    "SELECT a,b FROM graph_same WHERE why IN ('This address is in your chat','A meeting made from their chat')"):  # chat_proof.ASKS
+                    "SELECT a,b FROM graph_same WHERE why IN ('This address is in your chat','A meeting made from their chat','This address is in their email')"):  # chat_proof.ASKS
             for a, b in self.db.execute(sql):
                 self.tied[a].add(b)
                 self.tied[b].add(a)
@@ -763,7 +758,7 @@ def describe(g, union, nodes_of, made, live, last_day, history_events, strength,
     for domain, people in inboxes.items():
         org_of.update({p[0]: ['box', 'org:' + domain, None] for p in people})
     met = g.met({i for ids in nodes_of.values() for i in ids if i.startswith('email:')})
-    several, unsure = g.names_of(set().union(*nodes_of.values()) if nodes_of else ()), g.keys.unsure
+    several = g.names_of(set().union(*nodes_of.values()) if nodes_of else ())
     for node, ids in nodes_of.items():
         n, a = by_id.get(node), alike.get(node)
         info = json.loads(n[9]) if n and isinstance(n[9], str) else n[9] if n else {}
@@ -802,9 +797,6 @@ def describe(g, union, nodes_of, made, live, last_day, history_events, strength,
                 marks.add('S:' + graph.folded_words(org_of[node][2]))
         if row['work']['on'] or row['work']['sides'] or row['work']['decided']:
             marks.add('T:')
-        if unsure & {x for names in row['full'].values() for x in names}:
-            marks.add('A:')
-            row['small'] = g.keys.small_of(ids)
         out[node] = (row, marks)
     for domain in members:
         name, label = graph.folded_words(org_name(domain)), graph.folded_words(domain.split('.')[0])

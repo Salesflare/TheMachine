@@ -145,7 +145,7 @@ LEFT_OUT = {
         'doc_mentions', 'doc_mention_mark', 'time_drain_times', 'time_drain_mark', 'doc_about', 'doc_about_state', 'doc_about_names', 'doc_meaning', 'doc_meaning_state', 'doc_meaning_projects', 'doc_off', 'edits_offered', 'email_bounce_backfill', 'email_bounce_cc', 'email_bounce_cc_scan', 'email_bounce_events', 'email_bounce_scan', 'email_bounces', 'error_feed', 'fact_search', 'fact_vectors', 'forgotten_vectors', 'fault_versions',
         'faults', 'feedback_prompts', 'first_look_ahead', 'ahead_holds', 'gateway_starts', 'follow_up_advice', 'follow_up_basis', 'follow_up_cards', 'follow_up_changes',
         'follow_up_ends', 'follow_up_holds', 'follow_up_pace', 'follow_up_pauses', 'follow_up_sends', 'follow_up_threads',
-        'forgotten_people', 'forgotten_salt', 'graph_edits', 'graph_history', 'graph_history_events', 'graph_imports', 'graph_probable', 'graph_offers', 'graph_org_asks', 'graph_role_asks',
+        'forgotten_people', 'forgotten_salt', 'graph_edits', 'graph_history', 'graph_history_events', 'graph_imports', 'graph_parted', 'graph_probable', 'graph_offers', 'graph_org_asks', 'graph_role_asks',
         'graph_state', 'graph_unnamed', 'handoff_mails', 'help_topics', 'history_backfill', 'read_gaps', 'learned_drafts', 'learned_fixes', 'learning_changes', 'learning_signals',
         'learning_state', 'learning_claims', 'learning_change_signals', 'learning_outdated', 'fact_overturns', 'meet_links', 'meet_log', 'meet_pins', 'meet_seen', 'meet_sessions', 'meeting_moves', 'meeting_preps', 'meeting_prep_web', 'meeting_writes', 'memory_use', 'run_turns', 'run_imports',
         'merge_effects', 'milestones', 'missed_audit_calibration', 'missed_audit_items', 'missed_audits', 'moved_in', 'note_kinds', 'notify_app_lines',

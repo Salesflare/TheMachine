@@ -75,9 +75,12 @@ class Base(unittest.TestCase):
             return [tuple(r) for r in db.execute(f'SELECT * FROM {table} ORDER BY 1')]
 
     def ann_on_two_channels(self):
-        """One person by the same full name on mail and on Slack: joined by the name rule."""
+        """One person on mail and on Slack, by the same full name and LinkedIn profile."""
         self.add(tg.mail(2, 'Ann Example <ann@client.com>', 'sam@acme.com'), slack(1, 'U0ANN'))
         self.store.remember_name(ANN_SLACK, 'Ann Example', None)
+        with self.store.connect() as db:
+            db.executemany("INSERT OR REPLACE INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,'linkedin_url','https://linkedin.com/in/ann-made-up',2,'google',?)",
+                           [(i, NOW.isoformat()) for i in (ANN, ANN_SLACK)])
 
 
 class FlagOff(Base):
@@ -123,7 +126,7 @@ class Stable(Base):
         self.assertEqual(self.entity('org:globex.com'), ids['org:globex.com'])
         with self.store.connect() as db:
             self.assertEqual(dict(db.execute('SELECT identifier,basis FROM entity_identifiers').fetchall()),
-                             {ANN: 'seen', ANN_SLACK: 'name', 'email:bo@globex.com': 'seen', 'org:client.com': 'seen', 'org:globex.com': 'seen'})
+                             {ANN: 'seen', ANN_SLACK: 'profile', 'email:bo@globex.com': 'seen', 'org:client.com': 'seen', 'org:globex.com': 'seen'})
             self.assertEqual(dict(db.execute('SELECT id,kind FROM entities').fetchall())[ids['org:globex.com']], 'org')
             self.assertEqual(db.execute('SELECT count(*) FROM entity_identifiers WHERE event_id IS NULL').fetchone()[0], 0)
         for day in (1, 2):
@@ -163,12 +166,12 @@ class Stable(Base):
 
 
 class JoinsChange(Base):
-    def without_the_name_rule(self):
-        return mock.patch.object(graph_joins.Keys, 'join_names', lambda *args, **kwargs: None)
+    def without_the_rule(self):
+        return mock.patch.object(graph_joins.Keys, 'proofs', lambda *args, **kwargs: [])
 
     def test_a_new_join_rule_is_one_logged_assertion_and_nothing_is_repointed_in_place(self):
         self.ann_on_two_channels()
-        with self.without_the_name_rule():
+        with self.without_the_rule():
             self.build()
         two = self.open_rows()
         self.assertNotEqual(two[ANN], two[ANN_SLACK])
@@ -176,22 +179,22 @@ class JoinsChange(Base):
         one = self.open_rows()
         self.assertEqual(one[ANN], two[ANN])  # the older entity stays
         self.assertEqual(one[ANN_SLACK], two[ANN])
-        self.assertEqual(self.assertions(), [('join', two[ANN], two[ANN_SLACK], 'name', 'machine')])
+        self.assertEqual(self.assertions(), [('join', two[ANN], two[ANN_SLACK], 'profile', 'machine')])
         with self.store.connect() as db:
             history = [tuple(r) for r in db.execute('SELECT entity_id,valid_from,valid_to,basis,assertion_id FROM entity_identifiers WHERE identifier=? ORDER BY id', (ANN_SLACK,))]
             self.assertEqual(db.execute('SELECT count(*) FROM entities').fetchone()[0], 3)  # the one that went is still there, with its history
         later = (NOW + dt.timedelta(hours=1)).isoformat()
-        self.assertEqual(history, [(two[ANN_SLACK], NOW.isoformat(), later, 'seen', None), (two[ANN], later, None, 'name', 1)])
+        self.assertEqual(history, [(two[ANN_SLACK], NOW.isoformat(), later, 'seen', None), (two[ANN], later, None, 'profile', 1)])
         self.build(NOW + dt.timedelta(hours=2))
         self.assertEqual(len(self.assertions()), 1)
 
     def test_a_dropped_join_rule_is_one_split_and_coming_back_gives_the_old_id(self):
         self.ann_on_two_channels()
-        with self.without_the_name_rule():
+        with self.without_the_rule():
             self.build()
         two = self.open_rows()
         self.build(NOW + dt.timedelta(hours=1))
-        with self.without_the_name_rule():
+        with self.without_the_rule():
             self.build(NOW + dt.timedelta(hours=2))
             self.assertEqual(self.open_rows(), two)  # each has the id it had before the join
             self.assertEqual(self.assertions()[1:], [('split', two[ANN], two[ANN_SLACK], 'no_join', 'machine')])
@@ -270,7 +273,7 @@ class Deleting(Base):
     def test_delete_permanently_takes_the_entity_its_history_and_its_assertions_and_they_never_come_back(self):
         self.ann_on_two_channels()
         self.add(tg.mail(3, 'Bo Baker <bo@globex.com>', 'sam@acme.com'))
-        with mock.patch.object(graph_joins.Keys, 'join_names', lambda *args, **kwargs: None):
+        with mock.patch.object(graph_joins.Keys, 'proofs', lambda *args, **kwargs: []):
             self.build()
         was = self.open_rows()
         self.build(NOW + dt.timedelta(hours=1))  # joined: a closed row, an open one and an assertion about them
@@ -396,7 +399,7 @@ class NamesCarryIds(Base):
             event = db.execute("SELECT id FROM events WHERE kind='slack.message'").fetchone()[0]
             db.execute("INSERT INTO promises(direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) VALUES('theirs','Ann Example','call back',?,?,'slack','open',?,?)",
                        (NOW.isoformat(), event, NOW.isoformat(), NOW.isoformat()))
-        with mock.patch.object(graph_joins.Keys, 'join_names', lambda *args, **kwargs: None):
+        with mock.patch.object(graph_joins.Keys, 'proofs', lambda *args, **kwargs: []):
             self.build()  # two people for now: the promise is the Slack one's
         was = self.open_rows()
         self.assertEqual(self.carried()['promises'], {'Ann Example': was[ANN_SLACK]})

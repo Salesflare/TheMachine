@@ -234,7 +234,6 @@ class HistoryGraph(unittest.TestCase):
 
             def person_nodes(*args, **kwargs):
                 self.assertIsNone(held['signals']())
-                self.assertIsNone(held['keys'].threads)
                 self.assertEqual(held['keys'].signals is None, not ids)
                 seen.append('people')
                 return real_people(*args, **kwargs)

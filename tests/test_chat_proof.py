@@ -224,7 +224,10 @@ class ChatProof(unittest.TestCase):
         self.assertIsNone(self.outcome(booked(25.8, 'info@lumio.example'), address='email:info@lumio.example'))
 
     def test_someone_known_at_another_company_is_only_asked_about(self):
-        self.outcome(mail(200, 'Robin Vale <robin.vale@first.example>', 'sam@acme.example'), *CHAT, LINK, booked(25.8, 'robin@lumio.example'))
+        self.add(mail(200, 'Robin Vale <robin.vale@first.example>', 'sam@acme.example'), said(200, 'Hi'))
+        with self.store.connect() as db:
+            graph.merge(db, ROBIN, 'email:robin.vale@first.example', True, NOW.isoformat(), 'owner')
+        self.outcome(*CHAT, LINK, booked(25.8, 'robin@lumio.example'))
         self.assertFalse(self.together())
         self.assertIn((MAIL, 'email:robin.vale@first.example') if MAIL < 'email:robin.vale@first.example' else ('email:robin.vale@first.example', MAIL), self.asked())
 
@@ -261,7 +264,9 @@ class ChatProof(unittest.TestCase):
     def test_a_stranger_writing_a_known_contacts_address_is_only_asked_about(self):
         for chat, message in (('wa:00000000031', wrote(27, 'New number! I am at robin@lumio.example, from Lumio')),
                               (ROBIN, said(27, 'It is me, robin@lumio.example', headline='Founder at Lumio'))):
-            self.assertEqual(self.outcome(*self.known(), message, chat=chat), 'asked', chat)
+            with self.subTest(chat):
+                self.setUp()
+                self.assertEqual(self.outcome(*self.known(), message, chat=chat), 'asked')
 
     def test_nor_by_booking_with_it_whatever_they_say_and_whoever_the_tool_says_accepted(self):
         self.assertEqual(self.outcome(*self.known(), said(28, 'I run Lumio', headline='Founder at Lumio'), LINK, booked(25.8, 'robin@lumio.example')), 'asked')

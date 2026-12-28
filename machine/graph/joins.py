@@ -9,6 +9,7 @@ from machine.people import leaddelta as leaddelta_people
 from machine.people import lookalike
 from machine.graph.core import Union, linkedin_key, most_seen, person_name, plain_name, signature_pairs
 from machine.graph import chat_proof
+from machine.graph.join_keys import domain
 
 
 def join_identities(db, read, gone, names, keys, senders, booking_links=(), known=None, part=None):
@@ -25,7 +26,7 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
         union.find(identifier)
     for r in merges:
         if r['same'] and not gone(r['a']) and not gone(r['b']):
-            union.join(r['a'], r['b'], r['source'] if r['source'] in ('owner', 'same_profile', 'same_address') else 'agent')
+            union.join(r['a'], r['b'], r['source'] if r['source'] in ('owner', 'same_address') else 'agent')
     for r in db.execute('SELECT identifier,name,email FROM identity_names ORDER BY identifier') if part is None else part.directory():
         if gone(r['identifier']) or (r['email'] and gone('email:' + r['email'].lower())):
             continue
@@ -45,11 +46,9 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
 
     def best(identifier):
         return next(iter(most_seen(names[identifier])), None)
-    # Strong evidence, never a name alone: the same full name on two identities in one message (someone writing from
-    # work with their own address in CC) or one conversation (never through a shared address: machine/graph/join_keys.py), ...
-    for one, other, where in keys.together():
-        union.join(one, other, where)
-    keys.named_on = None  # together() is its only reader: the name groups go before the passes after this one, and a later read fails
+    # Never a name alone, nor with a company or a message in common: something of their own (machine/graph/join_keys.py Keys.proofs), ...
+    for one, other, why in keys.proofs(db, read, known, best):
+        union.join(one, other, why)
     # ... the same LinkedIn profile, found for both by a lookup, and their WhatsApp number in mail they wrote themselves.
     by_profile = collections.defaultdict(set)
     for r in () if part is not None else db.execute("SELECT identifier,profile FROM person_profiles WHERE status='found' AND profile IS NOT NULL"):
@@ -64,7 +63,8 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     for url, group in sorted(by_profile.items()):
         group = sorted(group, key=lambda i: (not i.startswith('email:'), i))
         for other in group[1:]:
-            union.join(group[0], other, 'profile')
+            if domain(group[0]) != domain(other):  # a lookup goes by a name and a company too: at one company it can find one for both
+                union.join(group[0], other, 'profile')
     for address, number in signature_pairs(db, senders, read.mails, best, known):
         union.join(address, number, 'signature')
     # ... and the addresses of a LeadDelta connection on the one person its matcher put it on (machine/people/leaddelta.py: never
@@ -77,13 +77,13 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
                and (i not in known or best(i) is None or plain_name(best(i)) == full)]
         for other in ids if node in known and full else ():
             union.join(node, other, 'leaddelta')
-    # The same full name on different channels is one person, unless two people carry it on one channel, someone said
-    # they differ, or it is a work contact and a personal chat with nothing but the name in common: then it is a question.
-    keys.join_names(db, union, known, best)
     # An address their own chat shows is theirs: they wrote it there, or booked with it from the link the owner sent there.
     sure, asked = chat_proof.find(db, read, union, keys, best, booking_links, part)
     for chat, address, why in sure:
         union.join(address, chat, why)
+    for one, other in sorted(keys.given):
+        if union.find(one) != union.find(other):
+            asked.setdefault((one, other), chat_proof.ASKS['mail'])
     joined = collections.defaultdict(list)
     for a, b, why in union.edges:
         joined[union.find(a)].append((a, b, why))

@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS slack_members(user_id TEXT PRIMARY KEY,outside INTEGE
 CREATE TABLE IF NOT EXISTS graph_merges(a TEXT NOT NULL,b TEXT NOT NULL,same INTEGER NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS graph_same(a TEXT NOT NULL,b TEXT NOT NULL,why TEXT NOT NULL,score REAL NOT NULL,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS graph_doubles(a TEXT NOT NULL,b TEXT NOT NULL,why TEXT NOT NULL,asked_at TEXT,merged_at TEXT,undo TEXT,PRIMARY KEY(a,b));
+CREATE TABLE IF NOT EXISTS graph_parted(identifier TEXT PRIMARY KEY,was TEXT NOT NULL,why TEXT NOT NULL,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_nodes(id TEXT PRIMARY KEY,kind TEXT NOT NULL,name TEXT NOT NULL,strength REAL NOT NULL,
   last_at TEXT,signals INTEGER NOT NULL,gap_days REAL,quiet INTEGER NOT NULL DEFAULT 0,trend REAL,info TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_links(a TEXT NOT NULL,b TEXT NOT NULL,kind TEXT NOT NULL,strength REAL NOT NULL,last_at TEXT,PRIMARY KEY(a,b));
@@ -577,10 +578,10 @@ def auto_side(address, threads, projects, accounts):
 
 # Same person? Why two identities were joined (strong evidence), as the person page says it.
 JOINED_WHY = {'owner': 'merged by you', 'agent': 'merged by a review', 'directory': 'their Slack profile has this address',
-              'message': 'same name, both on one message', 'thread': 'same name, both in one conversation',
-              'profile': 'the same LinkedIn profile', 'signature': 'this number is in their own email', 'name': 'same full name on two channels',
+              'profile': 'the same LinkedIn profile', 'signature': 'this number is in their own email',
               'written': 'they wrote this address in their chat', 'booking': 'booked from the link in their chat', 'leaddelta': 'their LeadDelta contact lists this address',
-              'same_profile': 'same name and LinkedIn profile', 'same_address': 'same name and address at two websites of one company'}
+              'own_mail': 'this address is in their own email', 'reply_to': 'their answers go to this address', 'card': 'this number is on their contact', 'answered': 'this address answered mail to the other one',
+              'same_address': 'same name and address at two websites of one company'}
 PHONE = re.compile(r'(?<![\w+])(?:\+|00)?\d[\d ()./-]{7,18}\d(?![\w])')
 QUOTED = re.compile(r'^(?:>|On .{4,200} wrote:\s*$|-{2,} ?(?:Original|Forwarded) |From: |Van: |Le .{4,200} a écrit|Am .{4,200} schrieb)', re.M)
 SIGNATURE_MAILS = 12     # recent mails read per address for a phone number in its own text
@@ -830,6 +831,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     from machine.graph.people import person_nodes
     from machine.graph.organizations import place_in_organizations
     from machine.graph.same_person import find_same_people
+    from machine.graph import parted
     from machine.graph.org_nodes import org_and_project_nodes
     from machine.graph.relations import relation_links
     from machine.graph.rows import event_and_unnamed_rows
@@ -943,6 +945,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         if side_rows is not None:
             db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
             db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
+        parted.note(db, union, now)  # whom this build tells apart
         private = graph_joins.private_parts(db, union, kept), graph_joins.private_otherwise(db)  # Keep private follows a person this build tells apart
         graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
         graph_history.publish(db, history_rows, holds)
@@ -979,7 +982,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         lap('kept')
     return {'mark': mark,'people': db.execute("SELECT count(*) FROM graph_nodes WHERE kind='person'").fetchone()[0] if part else sum(1 for n in nodes if n[1] == 'person'), 'projects': sum(1 for n in nodes if n[1] == 'project'),
             'links': db.execute('SELECT count(*) FROM graph_links').fetchone()[0] if part else len(links), 'signals': read, 'history': gathered.past if gathered else len(past), 'probable': len(probable), 'unnamed': len(unnamed_rows), 'same': db.execute('SELECT count(*) FROM graph_same').fetchone()[0] if part else len(same_rows),
-            'joined': sum(1 for _, _, why in union.edges if why in ('message', 'thread', 'profile', 'signature', 'name', 'written', 'booking', 'leaddelta')), 'took_ms': took,
+            'joined': sum(1 for _, _, why in union.edges if why in ('profile', 'signature', 'written', 'booking', 'leaddelta', 'own_mail', 'reply_to', 'card', 'answered')), 'took_ms': took,
             'passes_ms': lap.ms, 'from_lists': bool(gathered), 'again': len(part.people_now) if part else None, **({'entities': stable} if stable else {})}
 
 
@@ -3991,7 +3994,7 @@ FORGET_MESSAGE = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for tabl
 FORGET_PAIRS = tuple(f'DELETE FROM {table} WHERE a IN (SELECT value FROM json_each(?1)) OR b IN (SELECT value FROM json_each(?1))'
                      for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations', 'graph_doubles'))  # all in SCHEMA
 FORGET_IDENTIFIER = tuple((table, f'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))') for table in (
-    'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
+    'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'graph_parted', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
     'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts', 'detail_sources',
     'role_corrections'))
 FORGET_FACT = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for table, column in (

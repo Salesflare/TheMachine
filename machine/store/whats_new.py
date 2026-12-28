@@ -42,6 +42,8 @@ from timeutil import local_day, local_tz, now
 
 MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT))  # 'messages'
 ENTRIES = [
+    {'id': 'same-name-two-people', 'date': '2026-12-28', 'weight': 1, 'title': 'Same name, two people',
+     'text': 'Two contacts with the same name now stay separate until something shows they’re one person. If two of yours are the same, press Merge on their page.', 'art': 'profile'},
     {'id': 'linkedin-sequence-stops', 'date': '2026-12-28', 'weight': 1, 'flag': 'linkedin_sequences', 'service': 'linkedin', 'title': 'When a LinkedIn sequence stops',
      'text': 'A sequence that can’t reach LinkedIn tries again by itself. If it has to pause, you get a to-do that says why, with the button that fixes it.', 'art': 'liseq'},
     {'id': 'linkedin-catch-up', 'date': '2026-12-28', 'weight': 2, 'flag': 'linkedin_catch_up', 'service': 'linkedin', 'title': 'When someone you know changes jobs',

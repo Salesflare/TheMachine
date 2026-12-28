@@ -180,11 +180,11 @@ def match(connect, now):
 
 def join_groups(db):
     """[(name, node, [email identifiers])] for a Graph build to join (machine/graph/joins.py): only connections LeadDelta
-    still lists that match() put on one person (node) who has an address that isn't a shared inbox's, with their
+    still lists that match() put on one person (node), by an address of theirs and not by their name alone, who has an address that isn't a shared inbox's, with their
     personal addresses (personal) that no other person in the Graph has (graph_identifiers). [] before the first read."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='leaddelta_people'").fetchone():
         return []
-    rows = db.execute(f'SELECT account_id,id,name,node,emails FROM leaddelta_people WHERE {LIVE} ORDER BY account_id,id').fetchall()
+    rows = db.execute(f"SELECT account_id,id,name,node,emails FROM leaddelta_people WHERE {LIVE} AND coalesce(matched_by,'')<>'name' ORDER BY account_id,id").fetchall()
     if not any(r['node'] for r in rows):
         return []
     own, out = personal(rows), []
