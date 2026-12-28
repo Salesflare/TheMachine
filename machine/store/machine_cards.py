@@ -28,7 +28,20 @@ BRIDGE_KIND, BRIDGE_SOURCE = 'machine.parked_fix', 'bridge-wait:'
 UPDATE_KIND, UPDATE_SOURCE = 'machine.parked_fix', 'update:'
 # The built-in backup made nothing for days (machine/backup_watch.py): the same kind of note, one per stretch
 BACKUP_KIND, BACKUP_SOURCE = 'machine.parked_fix', 'backup:'
+# LinkedIn sequences that stopped by themselves (machine/app/sequence_stops.py): one per reason and account
+SEQUENCE_KIND = 'machine.sequence_stop'
 RECONNECT_SOURCES = {'microsoft': 'outlook'}  # a sign-in's source under + Add, which a self-hosted Machine's Reconnect redoes
+
+
+def sequence_cards(db):
+    """The open to-dos about LinkedIn sequences that stopped: [{id, title, body, status, renamed, why, account}]."""
+    out = []
+    for r in db.execute("SELECT s.id,s.title,s.body,s.status,s.title_source,e.metadata,e.account_id FROM suggestions s JOIN events e "
+                        "ON e.id=json_extract(s.event_ids,'$[0]') "
+                        f"WHERE s.origin='machine' AND e.kind=? AND s.status IN {todo_states.sql(todo_states.OPEN)}", (SEQUENCE_KIND,)).fetchall():
+        out.append({'id': r['id'], 'title': r['title'], 'body': r['body'], 'status': r['status'], 'renamed': r['title_source'] == 'user',
+                    'why': json.loads(r['metadata'] or '{}').get('why'), 'account': r['account_id']})
+    return out
 
 
 def reconnect_source(account, ask):
@@ -333,6 +346,7 @@ class MachineCardsStore:
             for card in cards:
                 if card['id'] in logs:
                     card['machine_log'] = True
+        stops = {c['id']: {'sequences': c['why'], 'account': c['account']} for c in sequence_cards(db)} if ids else {}
         for card in cards:
             if card.get('origin') == 'machine' and card.get('status') in todo_states.WAITING_ON_OWNER:
                 finding = self.machine_fix_finding(db, card['id'])
@@ -346,6 +360,9 @@ class MachineCardsStore:
                 card['parked_redo'] = 'redo' if card['status'] == 'pending' or json.loads(card.get('outcome') or '{}').get('state') == 'answered' else True
             # a sign-in from before a newer feature, still open: Reconnect leads (reconnect_asks.py), Not needed closes it for good
             if card.get('origin') == 'machine' and card.get('status') in todo_states.NOT_STARTED:
+                if card['id'] in stops:  # its button: Resume, or LinkedIn's sign-in first (todos-cards.js)
+                    card['reconnect'] = stops[card['id']]
+                    continue
                 lead = reconnect_lead(db, card['id'])
                 if lead:
                     # personal: an Outlook.com account, which has no admin: its sign-in step shows no admin's approval link

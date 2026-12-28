@@ -27,6 +27,7 @@ from machine.model_usage import telegram_on
 from machine.security_levels import notify_text
 from machine.services import SERVICES
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
+from machine.store import machine_cards
 from machine.store.first_look import forget_source_stop, note_source_stop
 import timeutil
 from timeutil import in_hours, local_tz, quiet_hours
@@ -93,14 +94,14 @@ def standing(store, config):
     return stops, trouble
 
 
-def kept(db):
+def kept(db, start=NAME):
     """{ref: what was noted of its stop}."""
     out = {}
-    for name, detail in db.execute('SELECT name,detail FROM milestones WHERE name>=? AND name<?', (NAME, NAME[:-1] + ';')):
+    for name, detail in db.execute('SELECT name,detail FROM milestones WHERE name>=? AND name<?', (start, start[:-1] + ';')):
         try:
-            out[name[len(NAME):]] = dict(json.loads(detail))
+            out[name[len(start):]] = dict(json.loads(detail))
         except (TypeError, ValueError):
-            out[name[len(NAME):]] = {}
+            out[name[len(start):]] = {}
     return out
 
 
@@ -139,22 +140,28 @@ def words(found, config, still=False, named=True):
     return say(full), say(label), body
 
 
-def links(config, key):
+def links(config, key, link=LINK):
     """(for an email or Telegram, for a push): Connections at that Reconnect. A hosted Machine's emails go through the
     account's /open, which asks to sign in first (ai_signin.signin_url); a push opens the dashboard it came from."""
-    here, manage = dashboard_link(config, LINK + key), str(config.get('manage_url') or '')
-    there = manage.rsplit('/setup', 1)[0] + '/open' + LINK + key if manage.startswith('https://') else here
+    here, manage = dashboard_link(config, link + key), str(config.get('manage_url') or '')
+    there = manage.rsplit('/setup', 1)[0] + '/open' + link + key if manage.startswith('https://') else here
     return there, here or there
 
 
 def tell(app, key, found, note, still, push, telegram, mail):
-    """Says one stop on the owner's channels. Returns those it went to; `note` gets the Telegram message, to end it."""
-    config = app.config
+    """Says one stop on the owner's channels (say)."""
+    return say(app, 'source-' + key, words(found, app.config, still), words(found, app.config, still, False), links(app.config, key),
+               note, still, push, telegram, mail)
+
+
+def say(app, tag, full, plain, to, note, still, push, telegram, mail):
+    """One notice about something that stopped, by the owner's channels for Results and questions. full and plain: (title,
+    short title, text), plain without a name for an owner who keeps text out of notifications. Returns the channels it went
+    to; `note` gets the Telegram message, to end it."""
+    config, went = app.config, []
     with app.store.connect() as db:
-        named = notify_text(db, True)
-    title, short, body = words(found, config, still, named)
-    url, push_to = links(config, key)
-    went, tag = [], 'source-' + key
+        title, short, body = full if notify_text(db, True) else plain
+    url, push_to = to
     subscriptions, phones = push_reach(app.store, config)
     if subscriptions or phones:
         line = title if len(title) <= notify.APP_LINE else short
@@ -163,7 +170,7 @@ def tell(app, key, found, note, still, push, telegram, mail):
             went.append('push')
     if telegram_on(config) and app.notify_on('result', 'telegram'):
         try:
-            sent = telegram(config, {'text': f'{title}. {body}', 'buttons': [[{'text': i18n.t('Open'), 'url': url}]] if url else []})
+            sent = telegram(config, {'text': f'{title}. {body}'.strip(), 'buttons': [[{'text': i18n.t('Open'), 'url': url}]] if url else []})
             message = str((sent or {}).get('messageId') or '')
             note['telegram'] = message if message.isdigit() else ''
             went.append('telegram')
@@ -174,11 +181,16 @@ def tell(app, key, found, note, still, push, telegram, mail):
         from machine.app import ai_signin
         text = '\n\n'.join(filter(None, (title, body, url and i18n.t('Open The Machine: {}', url),
                                         (off := ai_signin.off_url(config)) and f"[{i18n.t('Turn these emails off in Settings, Notifications')}]({off})")))
-        delivery = hashlib.sha256(f"source-stopped\n{key}\n{note['at']}\n{still}".encode()).hexdigest()[:32]
+        delivery = hashlib.sha256(f"source-stopped\n{tag.removeprefix('source-')}\n{note['at']}\n{still}".encode()).hexdigest()[:32]
         if (mail or notify.mail)(*target, title, text, delivery=delivery):
             went.append('email')
     LOG.info('source stopped told reminder=%d channels=%s', still, ','.join(went) or '-')
     return went
+
+
+def at_night(local):
+    start, end = quiet_hours()
+    return start <= local.hour < end if start <= end else local.hour >= start or local.hour < end
 
 
 def over(app, key, note, telegram):
@@ -208,8 +220,9 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
     if not stops and not noted:
         return {}
     local, went = at.astimezone(local_tz()), {}
-    start, end = quiet_hours()
-    night = start <= local.hour < end if start <= end else local.hour >= start or local.hour < end
+    night = at_night(local)
+    with app.store.connect() as db:  # LinkedIn's sign-in, asked for by a to-do about its sequences (sequence_stops.py)
+        asked = {c['account'] for c in machine_cards.sequence_cards(db) if c['why'] in ('signed-out', 'security-check')} if stops else set()
     for key, note in noted.items():
         if key in trouble:
             continue
@@ -229,7 +242,7 @@ def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
         if not first or back and (at - back >= SAME_STOP or not told):  # a new stop: its hour starts now
             note, first, told = {'at': at.isoformat()}, at, None
         still = bool(told) and not note.get('reminded') and at - told >= REMIND_AFTER
-        due = (still or not told and at - first >= WAIT) and in_hours(local) and not night
+        due = (still or not told and at - first >= WAIT) and in_hours(local) and not night and not any(a['id'] in asked for _, a, _ in found)
         if due:
             note['reminded' if still else 'told'] = at.isoformat()
         if note != noted.get(key):
