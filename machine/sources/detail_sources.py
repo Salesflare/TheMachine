@@ -8,7 +8,7 @@ or list row) or the message (`event_id`). A source that says something else chan
 
 - `value`: sealed at rest (message_seal.DERIVED). A picture's is a fingerprint of the saved file.
 - `place`: the source's own label (PLACES: work, mobile) or where in the message it stood.
-- `how`: a field of the source, code that read a message (`reader`: that code's version), AI, or the owner.
+- `how`: a field of the source, one that says itself it is new (moved), code that read a message (`reader`: that code's version), AI, or the owner.
 - `rank`: as in person_facts: the owner 3, their own words 2, a record about them 1, a look-up 0.
 - `first_at`, `changed_at`, `seen_at`, `days`: first given, last changed at this source, last read, and on how many days.
   `changed_at` is empty where the source brought nothing new: another had that value already.
@@ -187,6 +187,13 @@ def offered(db, identifier, field, values, rank, source, now, account=None, ref=
         db.executemany('DELETE FROM detail_sources WHERE id=?', [(r['id'],) for r in mine])
         other = True
     return other
+
+
+def moved(db, identifier, field, source, at, account=None):
+    """The item this source's value was just read in (offered) says itself that it is new: it changed that day."""
+    # not a change: the value stays, only when and how it came
+    db.execute("UPDATE detail_sources SET how='moved',changed_at=? WHERE identifier=? AND field=? AND source=? AND account_id IS ?",
+               (at, identifier, field, source, account))
 
 
 def gone(db, identifiers, field, source, now, keep=None):

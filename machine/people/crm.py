@@ -91,23 +91,9 @@ def change(db, node_id, field, old, new, now):
     db.execute('INSERT INTO record_changes(node_id,field,old,new,at) VALUES(?,?,?,?,?)', (node_id, field, old, new, now))
 
 
-def job_change(db, node_id, old, new, via, now):
-    """A line on a person's page that their title or company moved on (old and new: {'title', 'company'}, the ones
-    known), seen on `via` (LinkedIn, LeadDelta). Never twice for one move: when their latest job line already says this
-    title and company, another source saw it first and nothing is added. True when the line was added."""
-    ensure(db)
-    row = graph.resolve(db, node_id)
-    group = group_of(row) if row else [node_id]
-    last = db.execute("SELECT new FROM record_changes WHERE field='job' AND node_id IN (SELECT value FROM json_each(?)) ORDER BY at DESC,id DESC LIMIT 1",
-                      (json.dumps(group),)).fetchone()
-    try:
-        said = json.loads(last[0]) if last and last[0] else {}
-    except ValueError:
-        said = {}
-    if isinstance(said, dict) and all(graph.folded_words(said.get(k) or '') == graph.folded_words(new.get(k) or '') for k in ('title', 'company')):
-        return False
-    change(db, node_id, 'job', json.dumps(old) if old else None, json.dumps({**new, 'via': via}), now)
-    return True
+def rewrite(db, line, new):
+    """A line's new text (JSON): a job move another source also saw (job_news.py)."""
+    db.execute('UPDATE record_changes SET new=? WHERE id=?', (new, line))
 
 
 def changes(db, row, limit=CHANGES):
@@ -124,6 +110,8 @@ def changes(db, row, limit=CHANGES):
                 item[key] = json.loads(r[key]) if r[key] else None
             except ValueError:
                 item[key] = r[key]
+        if r['field'] == 'job' and isinstance(item['new'], dict):
+            item['new'].pop('routes', None)  # which source said it (job_news.py)
         out.append(item)
     return out
 
