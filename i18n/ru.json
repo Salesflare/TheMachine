@@ -1018,7 +1018,6 @@
  "Back on {}": "Вернётся {}",
  "Back online. Your waiting changes are saved.": "Снова в сети. Отложенные изменения сохранены.",
  "Back to Only you. Taken back from their Machines.": "Снова доступно только вам. Отозвано у их Machine.",
- "Back to channel": "Назад в канал",
  "Back to review.": "Снова на проверке.",
  "Back to sleep now.": "Пора снова спать.",
  "Back to the list": "Назад к списку",
@@ -12527,6 +12526,12 @@
   "other": "{} связанного сообщения"
  },
  "{} replied, so I closed this.": "{} ответил(а), поэтому я это закрыла.",
+ "{} replies in thread": {
+  "few": "{} ответа в ветке",
+  "many": "{} ответов в ветке",
+  "one": "{} ответ в ветке",
+  "other": "{} ответа в ветке"
+ },
  "{} replies out in {}": {
   "few": "{0} ответа будут отправлены через {1}",
   "many": "{0} ответов будет отправлено через {1}",

@@ -986,7 +986,6 @@
  "Back on {}": "Terug op {}",
  "Back online. Your waiting changes are saved.": "Weer online. Je wachtende wijzigingen zijn opgeslagen.",
  "Back to Only you. Taken back from their Machines.": "Terug naar Alleen jij. Teruggehaald van hun Machines.",
- "Back to channel": "Terug naar kanaal",
  "Back to review.": "Terug om na te kijken.",
  "Back to sleep now.": "Nu weer slapen.",
  "Back to the list": "Terug naar de lijst",
@@ -12045,6 +12044,10 @@
   "other": "{} verwante berichten"
  },
  "{} replied, so I closed this.": "{} heeft geantwoord, dus ik heb dit gesloten.",
+ "{} replies in thread": {
+  "one": "{} antwoord in thread",
+  "other": "{} antwoorden in thread"
+ },
  "{} replies out in {}": {
   "one": "{0} antwoord verstuurd in {1}",
   "other": "{0} antwoorden verstuurd in {1}"

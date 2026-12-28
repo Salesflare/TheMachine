@@ -108,10 +108,10 @@ try{
   const lists=await box.locator('.convo-say').allInnerTexts();
   assert.equal(lists.length,4);assert.match(lists[0],/^Four questions about the digest/);assert.match(lists[2],/^(1\. )?yes, in notifications/);  // a numbered list may draw its numbers itself
   assert.match(await box.locator('.convo-main').innerText(),/release blocker/);assert.doesNotMatch(await box.innerText(),/lunch at noon/);
-  // In thread starts the thread after the channel's messages; the to-do's own bubble lines up with the other incoming ones
-  assert.deepEqual(await box.evaluate(n=>[...n.querySelectorAll('.convo-thread,.convo-say')].map(e=>e.matches('.convo-thread')?'thread':'say')),['say','say','thread','say','say']);
+  // the reply hangs under the message it answers, indented along its line
+  assert.deepEqual(await box.evaluate(n=>[...n.querySelectorAll('.convo-thread,.convo-say')].map(e=>e.matches('.convo-thread')?'thread':'say')),['say','say','say','thread','say']);
   const lefts=await box.locator('.convo-turn:not(.me) .convo-say').evaluateAll(l=>l.map(e=>Math.round(e.getBoundingClientRect().left)));
-  assert.equal(new Set(lefts).size,1,`incoming bubbles start at ${lefts}`);
+  assert.deepEqual([new Set(lefts).size,lefts.at(-1)-lefts[0]],[2,29],`incoming bubbles start at ${lefts}`);
   // each sender's initials sit in a circle, and the app's mark shows next to the conversation and on Open in Slack
   assert.equal(await box.locator('.convo-av').first().getAttribute('data-i'),'RC');
   assert.equal(await box.locator('.convo-av').first().evaluate(e=>getComputedStyle(e).borderRadius),'50%');

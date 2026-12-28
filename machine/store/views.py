@@ -270,6 +270,9 @@ def chat_view(kind, m, body, occurred_at):
         name = str(m.get('channel_name') or '')
         dm = m.get('conversation_type') == 'dm' or name.startswith('DM ')
         out.update(chat=name[3:].strip() if dm and name.startswith('DM ') else ('#' + name if name else ''), dm=dm)
+        ts, thread = str(m.get('message_ts') or ''), str(m.get('thread_ts') or '')
+        # its own stamp, and a thread reply's first message by its stamp: replies show under it (chatThreadHTML)
+        out.update({'slack_ts': ts} if ts else {}, **({'slack_thread': thread} if thread and thread != ts else {}))
     elif kind in ('intercom.conversation', 'fleet.intercom'):
         out['chat'] = message_view.intercom_customer(m) or m.get('from_name') or m.get('from') or ''
         turns = message_view.intercom_turns(m, body, occurred_at)
