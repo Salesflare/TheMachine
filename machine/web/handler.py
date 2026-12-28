@@ -32,7 +32,7 @@ from machine.graph import boards as graph_boards
 import i18n
 from machine import locale_prefs
 from machine.setup import login_import
-from machine import busy_threads, feature_flags, own_addresses, speed_days
+from machine import busy_threads, feature_flags, own_addresses, request_waits, speed_days
 from machine.runs import run_stamp
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS, UPLOAD_ACTIONS
 from machine.browser import browser_link, PANE_QUERY
@@ -116,7 +116,8 @@ PAGE_CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 's
 # What the dashboard says when an action fails on something other than a ValueError (which says what to do itself)
 # What an open page posts by itself: no decision of the owner's, so the next status needn't wait for a build begun after it
 # (StatusApp.status_written). Its error and speed reports aren't in the status at all (views.STATUS_QUIET).
-PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed', 'talk_alive')
+# Notifications are registered again each time a page opens (push_subscribe marks the status itself when one is new).
+PAGES_OWN = ('notify_active', 'todo_ready', 'draft_on_open', 'draft_touched', 'client_error', 'load_speed', 'talk_alive', 'push_subscribe', 'push_desk')
 # What only looks something up, with the answer on the page itself: the to-do list is no other after it than before
 LOOKS_UP = ('ai_connections', 'browser_logins', 'bug_offer_open', 'bug_preview', 'bug_queued', 'chat_file_remove', 'chat_upload', 'compose_from',
             'fleet_contact_options', 'fleet_contact_preview', 'gbrain_status', 'graph_import_ai_status', 'help_article', 'help_ask',
@@ -272,6 +273,7 @@ def make_handler(app):
             _REQUEST_TIMING.value = {'db_wait': 0.0, 'db_held': 0.0, 'db_connections': 0, 'cpu': time.thread_time(),
                                      'app_cpu': time.process_time(), 'core_wait': core_wait(), 'disk': busy_threads.disk_read()}
             busy_threads.look()
+            request_waits.begin()
             ok = super().parse_request()
             if ok:
                 # A ts.net alias's page names dashboard_alias_path as its base, which a proxy mounted there takes off; one
@@ -302,6 +304,7 @@ def make_handler(app):
             app_cpu: what the whole service used meanwhile, so the rest beside a high one is waiting for Python's one lock.
             read: from the disk, for this request. busy and the waits after it: machine/busy_threads.py."""
             timing, _REQUEST_TIMING.value = getattr(_REQUEST_TIMING, 'value', None), None
+            stood = request_waits.end()
             close_kept(timing)  # the connections it kept between its store.connect calls
             if self.started is None or timing is None:
                 return
@@ -321,7 +324,7 @@ def make_handler(app):
             phases += sizes(timing)
             read = busy_threads.disk_read()
             phases += f' read={(read - timing["disk"]) / 1e6:.0f}MB' if read is not None and timing.get('disk') is not None else ''
-            phases += busy_threads.line(self.started)
+            phases += busy_threads.line(self.started) + stood
             LOG.warning('slow request method=%s path=%s action=%s total=%.1fs cpu=%.1fs app_cpu=%.1fs core_wait=%.1fs db_wait=%.1fs db_held=%.1fs%s db_connections=%d',
                         self.command, path, self.action_name or '-', total, time.thread_time() - timing['cpu'],
                         time.process_time() - timing['app_cpu'], core_wait() - timing['core_wait'], timing['db_wait'], timing['db_held'],
@@ -1636,7 +1639,7 @@ def make_handler(app):
                 marks_status = dashboard and request['action'] not in PAGES_OWN + LOOKS_UP
                 about = ('' if request['action'] in TODOS_ONLY else request['args'].get('suggestion_id') or None) if marks_status else None
                 if marks_status:  # the status asked after the owner's action shows it (status_written), as it starts and ends
-                    app.status_written(about)
+                    app.status_written(about, request['action'])
                 try:
                     # an agent's call: the run it works for, as the plugin named it (machine/runs/run_stamp.py), out of its arguments
                     with decision_rows.tapped(request.get('args') if dashboard else None, self.headers.get('User-Agent')), \
@@ -1648,7 +1651,7 @@ def make_handler(app):
                         result = result if dashboard else answer_size.checked(request['action'], app.store.slack_named_out(result))
                 finally:
                     if marks_status:
-                        app.status_written(about)
+                        app.status_written(about, request['action'])
                 self.output(200, result)
             except (ValueError, KeyError, TypeError, sqlite3.OperationalError, sqlite3.IntegrityError) as error:
                 if not isinstance(error, ValueError):

@@ -12,7 +12,7 @@ import signal
 import threading
 from unittest.mock import patch
 
-from machine import timing as request_timing
+from machine import request_waits, timing as request_timing
 from machine.config import LOG
 import machine.main as machine_main
 import machine.web.loopback as machine_web_loopback
@@ -65,7 +65,7 @@ def serve(test, a=None, patches=()):
         # a request's writes on the side (a visit counted, a first view marked) go to the store in this test's folder
         # on one thread the whole process shares: those made, not that thread ended
         test.assertTrue(request_timing.aside_settled(), 'writes on the side still waiting after the test')
-        for other in set(threading.enumerate()) - before - {request_timing._ASIDE_THREAD}:
+        for other in set(threading.enumerate()) - before - {request_timing._ASIDE_THREAD, *request_waits._thread}:  # the process's own two
             other.join(10)
             test.assertFalse(other.is_alive(), f'{other.name} still running after the test')
         test.assertEqual(servers[0].socket.fileno(), -1, 'serve() did not close its server')

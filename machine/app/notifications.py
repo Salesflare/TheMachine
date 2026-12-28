@@ -158,9 +158,13 @@ class NotificationsApp:
             keys = args.get('keys') or {}
             if not all(re.fullmatch(r'[A-Za-z0-9_-]{16,200}=*', str(keys.get(k) or '')) for k in ('p256dh', 'auth')):
                 raise ValueError('Invalid push subscription')
-            db.execute('''INSERT INTO push_subscriptions(endpoint,p256dh,auth,created_at,computer) VALUES(?,?,?,?,?)
-                    ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,computer=excluded.computer''',
-                       (endpoint, keys['p256dh'].rstrip('='), keys['auth'].rstrip('='), now(), args.get('computer') if args.get('computer') in desk.COMPUTERS else None))
+            row = (keys['p256dh'].rstrip('='), keys['auth'].rstrip('='), args.get('computer') if args.get('computer') in desk.COMPUTERS else None)
+            had = db.execute('SELECT p256dh,auth,computer FROM push_subscriptions WHERE endpoint=?', (endpoint,)).fetchone()
+            if had and tuple(had) == row:  # a page that opens says it again each time: nothing new, and no page waits for a new list
+                return {'subscribed': True}
+            db.execute('''INSERT INTO push_subscriptions(endpoint,p256dh,auth,computer,created_at) VALUES(?,?,?,?,?)
+                    ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,computer=excluded.computer''', (endpoint, *row, now()))
+        self.status_written(None, name)
         return {'subscribed': True}
 
     def push_desk_action(self, name, args, owner_dashboard=False):

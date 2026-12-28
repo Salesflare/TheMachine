@@ -196,6 +196,12 @@ class Desk(unittest.TestCase):
         self.app.notify_step(push=self.sender)
         self.assertEqual((self.to(), self.sent[-1]['payload']['tag']), ([HERE], CARD['id']))
 
+    def test_notifications_off_and_on_again_the_same_day_leave_no_browser_without(self):
+        for endpoint in (HERE, '', HERE, HERE):
+            self.link(ONE, endpoint)
+        with self.store.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT desk,endpoint FROM notify_desks')], [(ONE, HERE)])
+
     def test_only_the_dashboard_links_and_the_links_stay_few(self):
         with self.assertRaises(ValueError):
             self.app.action('push_desk', {'desk': ONE, 'endpoint': HERE})

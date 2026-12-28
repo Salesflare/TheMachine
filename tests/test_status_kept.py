@@ -565,7 +565,9 @@ class StatusKept(unittest.TestCase):
         self.grown_old()
         self.assertEqual(self.app.status_waits(25, False), 'poll_old')
         self.app.status_written()
-        self.assertEqual(self.app.status_waits(25, False), 'poll_action')
+        self.assertEqual(self.app.status_waits(25, False), 'poll_action:other')
+        self.app.status_written(None, 'set_voice')
+        self.assertEqual(self.app.status_waits(25, False), 'poll_action:set_voice')
 
     def test_an_old_list_is_not_shown_after_a_setting_or_another_config(self):
         self.status(); old = self.grown_old()
@@ -610,7 +612,7 @@ class OwnerActionMarks(unittest.TestCase):
         self.app.config = {'accounts': [], 'tailscale_owner': 'owner@example.com', 'dashboard_host': 'machine.example:8443',
                            'port': 0, 'http_timeout': 1, 'digest_at': '08:30'}
         self.marks, self.about = [], []
-        marking = patch.object(a.App, 'status_written', lambda app, about=None: self.about.append(about) or self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
+        marking = patch.object(a.App, 'status_written', lambda app, about=None, action='': self.about.append(about) or self.marks.append(time.monotonic())); marking.start(); self.addCleanup(marking.stop)
         self.port = served.serve(self, a)
 
     def post(self, headers, action='whats_new_seen', args=None):
@@ -620,6 +622,31 @@ class OwnerActionMarks(unittest.TestCase):
         conn.request('POST', '/api/action', json.dumps({'action': action, 'args': args or {}}), {'Content-Type': 'application/json', **headers})
         response = conn.getresponse(); response.read(); conn.close()
         return response.status
+
+    def test_a_page_that_opens_registers_for_notifications_again_and_nobody_waits_for_a_new_list(self):
+        """Each page load with notifications on made every open page wait for a whole new to-do list, most of all right
+        after a restart, when they all open again."""
+        from machine.web.serving import dashboard_csrf
+        headers = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com',
+                   'Origin': 'https://machine.example:8443', 'X-CSRF-Token': dashboard_csrf('test-token', 'owner@example.com')}
+        here = {'endpoint': 'https://push.example/one', 'keys': {'p256dh': 'k' * 20, 'auth': 'a' * 20}}
+
+        def written():
+            with self.app.store.connect() as db:
+                return db.execute('SELECT total(n) FROM data_stamps').fetchone()[0]
+        with self.app.store.connect() as db:
+            from machine import stamps
+            stamps.watch(db, ['push_subscriptions'])
+        self.assertEqual(self.post(headers, 'push_subscribe', here), 200)
+        self.assertEqual(len(self.marks), 1, 'a new one shows at once')
+        self.assertEqual(self.post(headers, 'push_desk', {'desk': 'd' * 32, 'endpoint': here['endpoint']}), 200)
+        before = written()
+        for _ in range(3):
+            self.assertEqual(self.post(headers, 'push_subscribe', here), 200)
+            self.assertEqual(self.post(headers, 'push_desk', {'desk': 'd' * 32, 'endpoint': here['endpoint']}), 200)
+        self.assertEqual((len(self.marks), written()), (1, before))
+        self.post(headers, 'push_subscribe', {**here, 'keys': {**here['keys'], 'auth': 'b' * 20}})
+        self.assertEqual(len(self.marks), 2, 'other keys are a change')
 
     def test_a_dashboard_action_marks_and_an_agent_s_does_not(self):
         from machine.web.serving import dashboard_csrf

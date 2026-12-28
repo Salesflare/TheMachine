@@ -414,7 +414,7 @@ class StatusApp:
     def status_waits(self, done, early):
         """Why this ask waits for a whole build, for the slow-request line (timing.view_is): a fixed word, nothing of the owner's."""
         last = (self.__dict__.get('_status_kept') or {}).get('each', {}).get(done)
-        why = ('none' if not last else 'action' if last['checked'] <= self.__dict__.get('_status_whole', float('-inf')) else
+        why = ('none' if not last else 'action:' + self.__dict__.get('_status_whole_by', 'other') if last['checked'] <= self.__dict__.get('_status_whole', float('-inf')) else
                'config' if last['mark'][0][2] != self.status_config() else 'old')
         return ('first_' if early else 'poll_') + why
 
@@ -520,11 +520,12 @@ class StatusApp:
             stamps.watch(db, [t for t in status_tables(db) if stamps.IDENTIFIER.fullmatch(t)])
             stamps.watch_activity_opened(db)  # STATUS_NARROW's part: activity_seen's opens of a to-do
 
-    def status_written(self, card=None):
+    def status_written(self, card=None, action='other'):
         """The owner's dashboard or app posted an action (api/action, called as it starts and as it ends): a status asked
         after it waits for a build begun after it (status_kept), so what they just did shows. card: the to-do it was
         about, which a poll can have made again by itself (status_after_press); '' for an action that shows in the to-dos
-        only and names none (handler TODOS_ONLY): the ones it decided on or added are found by themselves."""
+        only and names none (handler TODOS_ONLY): the ones it decided on or added are found by themselves. action: its
+        name, for the slow-request line of an ask that waits for it (status_waits)."""
         at = time.monotonic()
         if card == '':
             pass
@@ -535,7 +536,7 @@ class StatusApp:
             for old in [c for c, was in list(cards.items()) if was < min(made, default=at - STATUS_RECENT)]:  # no kept list is that old
                 cards.pop(old, None)
         else:
-            self.__dict__['_status_whole'] = at
+            self.__dict__['_status_whole'], self.__dict__['_status_whole_by'] = at, action
         self.__dict__['_status_written'] = at
 
     def status_kept(self, done, side=False):

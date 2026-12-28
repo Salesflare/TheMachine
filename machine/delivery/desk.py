@@ -116,6 +116,12 @@ def link(db, desk, endpoint, at):
     """A page the robot opened says which push subscription its browser has ('' for none)."""
     if not ID.fullmatch(str(desk or '')):
         raise ValueError('Invalid push subscription')
+    try:  # each opening says it again: known today already, nothing is written, so it waits for no other write
+        if db.execute('SELECT 1 FROM notify_desks WHERE desk=? AND endpoint=? AND substr(at,1,10)=substr(?,1,10) '
+                      "AND (endpoint='' OR NOT EXISTS(SELECT 1 FROM notify_desks WHERE desk=? AND endpoint=''))", (desk, endpoint, at, desk)).fetchone():
+            return
+    except sqlite3.OperationalError:  # the first one
+        pass
     db.execute(SCHEMA)
     if endpoint:  # it has one now: no longer a browser without
         db.execute("DELETE FROM notify_desks WHERE desk=? AND endpoint=''", (desk,))
