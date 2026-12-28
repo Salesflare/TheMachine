@@ -28,7 +28,7 @@ try{for(const [width,height,scheme] of sizes){
   const place=async(inThread,who)=>{assert.equal(await line.isVisible(),inThread);assert.equal(await text.getAttribute('placeholder'),inThread?label('Reply in thread'):label('Message {}',who));
    if(inThread)assert.equal(await line.locator('span').innerText(),label('Replying in thread to {}',who))};
   const back=who=>win.getByRole('button',{name:label('Back to {}',who),exact:true}).click();
-  const answer=async id=>{const b=win.locator(`.sl-reply[data-sl-thread="${id}"]`),say=b.locator('..');if(phone){await say.tap();await win.getByRole('menuitem',{name:label('Reply in thread')}).tap()}else{await say.hover();await b.click()}};
+  const answer=async id=>{await quiet(page);const b=win.locator(`.sl-reply[data-sl-thread="${id}"]`),say=b.locator('..');if(phone){await say.tap();await win.getByRole('menuitem',{name:label('Reply in thread')}).tap()}else{await say.hover();await b.click()}};
   // the bubble with these words, once it is in view (the thread is drawn again as a send goes on)
   const shown=async words=>(await page.waitForFunction(words=>{const l=[...document.querySelectorAll('#send-ctx .convo-say')].filter(e=>e.innerText.startsWith(words)),r=l[0]?.getBoundingClientRect(),c=document.querySelector('#send-ctx').getBoundingClientRect();
    return l.length===1&&r.top>=c.top-1&&r.bottom<=c.bottom+1&&{hangs:!!l[0].closest('.convo-thread')}},words,{timeout:5000,polling:100}).catch(()=>{throw Error(words+' is in view, once')})).jsonValue();
