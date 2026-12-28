@@ -181,6 +181,59 @@ class Doubles(unittest.TestCase):
             graph.merge(db, home, work, False, timeutil.stamp(), 'owner')
             self.assertEqual({r['identifier']: r['role'] for r in db.execute('SELECT * FROM person_roles')}, {home: 'neighbor', work: 'purchaser'})
 
+    def merged_and_undone(self, lists_ready=True):
+        """{fact: whose it is after an Undo}: learned from a message of the one, of the other, and with both of them."""
+        self.fresh()
+        self.two()
+        self.linked(HOME, WORK)
+        self.build()
+        timeutil.pin(test_people_around.NOW + dt.timedelta(days=1))
+        self.step()
+        self.mail(0.5, 'Ann Lee', HOME, 'new h')
+        self.mail(0.45, 'Ann Lee', WORK, 'new w')
+        self.mail(0.4, 'Ann Lee', HOME, 'both')
+        self.events[-1]['metadata']['cc'] = f'Ann Lee <{WORK}>'
+        self.build()
+        with self.store.connect() as db:
+            node = graph.resolve(db, 'email:' + WORK)['id']
+            made = [facts.history_fact(db, text, False, False, self.event(thread), '2026-12-20', 'x', 'work', node)
+                    for text, thread in (('Has a new dog', 'new h'), ('Moves the warehouse', 'new w'), ('Is getting a divorce', 'both'))]
+            if not lists_ready:
+                for thread in ('new h', 'new w', 'both'):
+                    db.execute('DELETE FROM graph_on WHERE event_id=?', (self.event(thread),))
+                    db.execute('INSERT INTO graph_left(first,last) VALUES(?1,?1)', (self.event(thread),))
+            graph.merge(db, 'email:' + HOME, 'email:' + WORK, False, timeutil.stamp(), 'owner')
+            out = {r[0]: r[1] for r in db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL')}
+        timeutil.pin(test_people_around.NOW)
+        return [out[f] for f in made]
+
+    def test_an_undo_leaves_no_fact_on_the_wrong_one(self):
+        self.assertEqual(self.merged_and_undone(), ['email:' + HOME, 'email:' + WORK, facts.NOBODY])
+        self.assertEqual(self.merged_and_undone(lists_ready=False), ['email:' + HOME, 'email:' + WORK, facts.NOBODY], 'while the lists are being filled the message itself says it')
+
+    def test_the_name_somebody_had_before_a_merge_is_there_again_after_an_undo(self):
+        self.two(other='Annie L.')
+        self.build()
+        home, work = 'email:' + HOME, 'email:' + WORK
+        name = lambda i: next(iter(db.execute('SELECT name FROM graph_nodes WHERE id=?', (graph.resolve(db, i)['id'],)).fetchone()))
+        with self.store.connect() as db:
+            for i, given in ((home, 'Ann at home'), (work, 'Ann at work')):
+                graph.rename(db, i, given, timeutil.stamp())
+            graph.merge(db, home, work, True, timeutil.stamp(), 'owner')
+        self.build()
+        with self.store.connect() as db:
+            node = graph.resolve(db, home)['id']
+            graph.rename(db, node, '', timeutil.stamp())
+        self.build()
+        with self.store.connect() as db:
+            self.assertIn(name(node), ('Ann Lee', 'Annie L.'), 'the name from their messages')
+            graph.merge(db, home, work, False, timeutil.stamp(), 'owner')
+        self.build()
+        with self.store.connect() as db:
+            other = work if node == home else home
+            self.assertEqual(name(other), 'Ann at work' if other == work else 'Ann at home')
+            self.assertIn(name(node), ('Ann Lee', 'Annie L.'))
+
     def test_a_question_is_asked_for_thirty_days_and_ten_at_a_time(self):
         for n in range(14):
             for address in (f'pat{n}.made@one{n}.example', f'p.made{n}@one{n}.example'):

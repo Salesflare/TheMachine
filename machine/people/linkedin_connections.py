@@ -29,7 +29,7 @@ import json
 import random
 import re
 
-from machine import abilities
+from machine import abilities, stamps
 from machine.people import crm, job_news, linkedin_check
 from machine.sources import enrichment
 from machine.graph import core as graph
@@ -184,6 +184,9 @@ def after(state, current, failed=None, own=True):
 
 # ------------------------------------------------------------------ matching
 
+READ = ('graph_shared', 'person_facts')  # what index reads, by the counters that move with it (machine/stamps.py)
+
+
 def index(db):
     """The Graph's people, to match connections against: {'links': {key: node ids}, 'names': {full name: [node ids]},
     'nodes': {node id: identifiers}, 'companies': {node id: companies}, 'linked': node ids with a profile link}."""
@@ -301,8 +304,17 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
         return {'error': 'linkedin_odd_page'}
     changed = noted = matched = 0
     with connect() as db:
-        found = index(db)  # everyone in the Graph, a second on a large one: read before the write lock
-        db.execute('BEGIN IMMEDIATE')
+        for last in (False, False, True):  # everyone in the Graph, a second on a large one: read before the write lock, and again when it changed meanwhile
+            if last:
+                db.execute('BEGIN IMMEDIATE')
+            at = stamps.counts(db, READ)
+            found = index(db)
+            if last:
+                break
+            db.execute('BEGIN IMMEDIATE')
+            if at and stamps.counts(db, READ) == at:
+                break
+            db.execute('ROLLBACK')  # who is who may be another now: two people told apart, or made one
         names = [graph.plain_name(raw.get('name')) for raw in rows]
         for raw, full in zip(rows, names):
             node = match(found, raw, names.count(full))

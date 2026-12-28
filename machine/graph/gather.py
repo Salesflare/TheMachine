@@ -429,10 +429,10 @@ class Gathered:
                                (self.number(identifier), lists.micros(before))).fetchone() is not None
 
     def talk_together(self, one, other):
-        """chat_proof.Read.talk_together."""
+        """chat_proof.Read.talk_together: the first on a mail (COUNTS, FIRST and MAIL) that isn't the owner's wrote it, also on imported mail (SENDER is on live mail only)."""
         a, b = self.number(one), self.number(other)
-        return self.plain('SELECT 1 FROM (SELECT DISTINCT m.account,m.talk FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id WHERE o.n=? AND o.bits&2048 AND m.exact '
-                          'INTERSECT SELECT m.account,m.talk FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id WHERE o.n=? AND o.bits&2048 AND m.exact) t '
+        return self.plain('SELECT 1 FROM (SELECT DISTINCT m.account,m.talk FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id WHERE o.n=? AND o.bits&131077=131077 AND o.role IN (1,3) AND m.exact '
+                          'INTERSECT SELECT m.account,m.talk FROM graph_on o JOIN graph_message m ON m.event_id=o.event_id WHERE o.n=? AND o.bits&131077=131077 AND o.role IN (1,3) AND m.exact) t '
                           'CROSS JOIN graph_message m ON m.talk=t.talk AND m.account IS t.account CROSS JOIN graph_on x ON x.event_id=m.event_id AND x.n=? AND x.bits&1 '
                           'CROSS JOIN graph_on y ON y.event_id=m.event_id AND y.n=? AND y.bits&1 LIMIT 1', (a, b, a, b)).fetchone() is not None
 

@@ -83,7 +83,7 @@ def known_addresses(db, addresses):
                         break
             if not known:
                 continue
-            name = added or db.execute('SELECT name FROM graph_names WHERE node_id=?', (identifier,)).fetchone() or db.execute(
+            name = added or db.execute("SELECT name FROM graph_names WHERE node_id=? AND name!=''", (identifier,)).fetchone() or db.execute(
                 'SELECT n.name FROM graph_identifiers i JOIN graph_nodes n ON n.id=i.node_id WHERE i.identifier=? LIMIT 1', (identifier,)).fetchone()
         except sqlite3.OperationalError:  # a table this database doesn't have yet
             continue

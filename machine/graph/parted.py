@@ -21,13 +21,14 @@ from machine.store import facts
 
 JOINED = ('SELECT i.identifier,i.node_id FROM (SELECT node_id FROM graph_identifiers GROUP BY node_id HAVING count(*)>1) m '
           'CROSS JOIN graph_identifiers i ON i.node_id=m.node_id')
+THEIRS = ('SELECT identifier,node_id FROM graph_identifiers WHERE node_id IN (SELECT i.node_id FROM json_each(?) j CROSS JOIN graph_identifiers i ON i.identifier=j.value)')
 THERE = 'SELECT 1 FROM graph_on WHERE n IN (SELECT value FROM json_each(?)) AND bits&1 AND at<=? LIMIT 1'
 
 
-def _groups(db):
-    """{person: their identities} of everyone with two or more, as the Graph has them."""
+def _groups(db, only=None):
+    """{person: their identities} of everyone with two or more, as the Graph has them. only: who has one of these identities."""
     out = collections.defaultdict(set)
-    for identifier, node in db.execute(JOINED):
+    for identifier, node in db.execute(JOINED) if only is None else db.execute(THEIRS, (json.dumps(sorted(only)),)):
         out[node].add(identifier)
     return out
 
@@ -45,9 +46,15 @@ def apart(groups, union):
     return out
 
 
-def note(db, union, now):
-    """In a build's publish, before the new rows: whose identities it tells apart."""
-    for node, sides in apart(_groups(db), union).items():
+def coming(db, union, part=None):
+    """Whom a build tells apart, from the snapshot it is made of: everyone's identities are too many to read under the write lock.
+    part: a build of only some people (machine/graph/part.py)."""
+    return apart(_groups(db, part and part.fresh), union)
+
+
+def note(db, found, now):
+    """In a build's publish, before the new rows: whose identities it tells apart (found: coming)."""
+    for node, sides in found.items():
         ids = sorted(i for s in sides.values() for i in s)
         told = db.execute('SELECT 1 FROM graph_merges WHERE same=0 AND a IN (SELECT value FROM json_each(?1)) AND b IN (SELECT value FROM json_each(?1)) LIMIT 1',
                           (json.dumps(ids),)).fetchone()
@@ -79,8 +86,8 @@ def step(connect, now):
 class _Whose:
     """Whose a kept thing is, of the sides one person came apart into."""
 
-    def __init__(self, db, was, sides, by_name):
-        self.db, self.was, self.sides, self.by_name, self.who = db, was, sides, by_name, lists.Who(db)
+    def __init__(self, db, was, sides, named):
+        self.db, self.was, self.sides, self.named, self.who = db, was, sides, named, lists.Who(db)
         self.of = {i: side for side, ids in sides.items() for i in ids}
         self.numbers = {side: json.dumps([n for i in sorted(ids) if (n := self.who.number(i, make=False)) is not None]) for side, ids in sides.items()}
 
@@ -88,17 +95,17 @@ class _Whose:
         """The side it goes to, None: nobody can tell. One kept under another of their identities was said of that one."""
         if found := doubles._whose(self.db, [e for e in events if e], self.of.get):
             return found
-        if not self.by_name or identifier != self.was:
+        if not self.named or identifier != self.was:
             return self.of[identifier]
         until = lists.micros(graph.parse_time(at))
         there = [side for side, numbers in self.numbers.items() if self.db.execute(THERE, (numbers, until)).fetchone()]
         return there[0] if len(there) == 1 else None
 
 
-def plan(db, was, sides, by_name, at):
+def plan(db, was, sides, named, at):
     """[(table, row, side or None)] of what was kept under one of these and isn't about them: goes to side, or to nobody.
-    at: when they came apart; what was kept since is right."""
-    whose, out = _Whose(db, was, sides, by_name), []
+    named: a name had made them one. at: when they came apart; what was kept since is right."""
+    whose, out = _Whose(db, was, sides, named), []
     for table, sql in doubles.ROWS.items():
         for i in sorted(whose.of):
             for r in map(dict, db.execute(sql, (i,)).fetchall()):
@@ -111,7 +118,7 @@ def plan(db, was, sides, by_name, at):
     for fact_id, node, events, tied in facts.linked_since(db, sorted(whose.of), '0001-01-01'):
         if tied <= at and (goes := whose(node, events, tied)) != whose.of[node]:
             out.append(('fact_about', {'fact_id': fact_id, 'node_id': node}, goes))
-    if by_name:  # a contact list that finds people by their name too: it does so again, now there are more of that name
+    if named:  # a contact list that finds people by their name too: it does so again, now there are more of that name
         for i, found in enrichment.people_facts(db, ids=sorted(whose.of)).items():
             if not i.startswith('li:'):
                 out += [('person_facts', {'identifier': i, 'field': field, 'source': fact[2]}, None) for field, fact in sorted(found.items()) if fact[2] in by_name.BY_NAME]

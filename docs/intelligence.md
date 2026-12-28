@@ -327,7 +327,7 @@ person (`machine/graph/by_name.py`): plain code, worked out again each build.
 
 You are asked about a name alone (Same person?, on People) only when one of the two is on an open to-do, and at most ten times in 30 days, your answers included.
 
-Who is one person already stays so, unless something says they are two. Then each gets their own back (`machine/graph/parted.py`):
+Who is one person already stays so, unless something says they are two, or the only mail that showed it was deleted. Then each gets their own back (`machine/graph/parted.py`):
 messages and projects by who is on them; a role, where they work, a relation or a fact by the message it came from. What came from no message
 goes to the only one there was at the time, and leaves both pages when both were there (the old value is kept). What you wrote or
 merged yourself stays.
@@ -1554,13 +1554,12 @@ organization (`machine/people/departures.py`).
 - **Whose:** the automatic replies of the last year from people in the Graph, told by their headers. Never a mailing, a shared inbox,
   a delivery report or your own.
 - **Reading it:** the background model reads each different reply once, in any language: left, away, or something else. A holiday, a leave, another role or a new
-  address is not leaving. "Left" counts only with the sentence that says so, which code finds back in the reply. Who to write to instead,
-  and a last day, count only where they stand in it.
+  address is not leaving. "Left" counts only with the sentence that says so, which code finds back in the reply, and when that sentence is
+  about the organization: "I no longer work on the Oak rollout" is not. Who to write to instead, and a last day, count only where they stand in it.
 - **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
   reply says they are only away, and when the message is deleted. It never makes a to-do.
 - **Where it shows:** on their page under their name, on a draft to that address, in the send sheet, and in a reply to a message from before it ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
-  instead"). It never stops a send. A new email goes to another address of theirs once they wrote from it after the reply, and the draft says that they left, but only when your mail service confirmed who sent the reply; it is never moved to the
-  person named instead, as its text is for someone else. A thread keeps its address. Nothing shows for a mailbox at a mail provider.
+  instead"). It never stops a send, and never changes who a draft goes to: you pick. Nothing shows for a mailbox at a mail provider.
 - **Not right** takes it away for that address, also when another reply says it.
 - **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.
 - **How many there are:** `assistant raw departure_counts`, numbers only, also before you turn it on.

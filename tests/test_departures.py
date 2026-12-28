@@ -17,7 +17,7 @@ from machine.store import mail_met
 ON = {'departures': True, 'detail_sources': True}
 KIM = 'email:kim@globex.example'
 GONE = 'I no longer work at Globex. Please write to Lee Bos, lee@globex.example.'
-LEFT = {'says': 'left', 'quote': 'I no longer work at Globex.', 'last_day': '', 'instead': [{'name': 'Lee Bos', 'email': 'lee@globex.example'}]}
+LEFT = {'says': 'left', 'quote': 'I no longer work at Globex.', 'leaves': 'organization', 'last_day': '', 'instead': [{'name': 'Lee Bos', 'email': 'lee@globex.example'}]}
 AWAY = {'says': 'away', 'quote': '', 'last_day': '', 'instead': []}
 
 
@@ -73,6 +73,10 @@ class Departures(unittest.TestCase):
         self.assertEqual(judged(), ('left', None, [{'name': 'Lee Bos', 'email': 'lee@globex.example'}]))
         self.assertEqual(judged(quote='She resigned.')[0], 'other')
         self.assertEqual(judged(quote='')[0], 'other')
+        self.assertEqual([judged(leaves=x)[0] for x in ('part', 'unclear', '')], ['other'] * 3)
+        oak = 'I no longer work on the Oak rollout. For anything else I am still at Globex.'
+        said = {**LEFT, 'quote': 'I no longer work on the Oak rollout.', 'leaves': 'part', 'instead': []}
+        self.assertEqual(departures.judged(said, '', oak, 'kim@globex.example', '2026-06-01T09:00:00+00:00')[0], 'other', 'a project is no organization')
         self.assertEqual(judged(last_day='2026-05-29')[1], '2026-05-29')
         self.assertEqual([judged(last_day=x)[1] for x in ('2062-05-29', 'May', None)], [None] * 3)
         self.assertEqual(judged(instead=[{'name': 'Ann Roe', 'email': 'ann@globex.example'}, {'name': 'Kim', 'email': 'kim@globex.example'}, 'Lee', {'name': 'Lee Bos'}])[2], [{'name': 'Lee Bos'}])
@@ -207,46 +211,25 @@ class Said(unittest.TestCase):
         with self.store.connect() as db:
             self.assertEqual(bounces.mark_draft(db, self.DRAFT)['left']['kim@globex.example']['write_to_instead'][0]['name'], 'Lee Bos')
             self.assertEqual(bounces.steer(db, self.DRAFT, [])[0], self.DRAFT, 'the text is for Kim: never sent to Lee by itself')
-            self.assertEqual(bounces.steer(db, None, ['kim@globex.example', self.LEE])[1], [self.LEE, 'kim@globex.example'])
+            self.assertEqual(bounces.steer(db, None, ['kim@globex.example', self.LEE])[1], ['kim@globex.example', self.LEE])
             self.assertNotIn('left', bounces.mark_draft(db, {**self.DRAFT, 'to': [self.LEE]}))
 
-    def wrote_since(self, **reply):
-        """They left, and wrote from another address of theirs after it."""
-        self.gone(**reply)
-        with self.store.connect() as db:
-            graph.person_edit(db, KIM, {'emails': ['kim@globex.example', self.NEW]}, tg.NOW.isoformat())
-        self.add(tg.mail(1, f'Kim Peeters <{self.NEW}>', 'sam@acme.com'))
-        self.build()
-        with self.store.connect() as db:
-            while mail_met.step(db):
-                pass
-
-    def test_a_reply_whose_sender_nobody_checked_moves_no_email(self):
-        self.wrote_since()
-        with self.store.connect() as db:
-            self.assertEqual(bounces.steer(db, self.DRAFT, [])[0], self.DRAFT)
-            self.assertIn('kim@globex.example', bounces.mark_draft(db, self.DRAFT)['left'], 'the draft still says it')
-
-    def test_a_new_email_goes_to_the_address_they_write_from_now(self):
+    def test_nothing_changes_who_a_draft_goes_to(self):
+        """Not even to the address they write from since, with a reply their mail service checked."""
         self.gone(verified_sender=True)
         with self.store.connect() as db:
             graph.person_edit(db, KIM, {'emails': ['kim@globex.example', self.NEW]}, tg.NOW.isoformat())
-        self.build()
-        with self.store.connect() as db:
-            self.assertEqual(departures.newer(db, ['kim@globex.example']), {}, 'an address they never wrote from says nothing')
         self.add(tg.mail(1, f'Kim Peeters <{self.NEW}>', 'sam@acme.com'))
         self.build()
         with self.store.connect() as db:
             while mail_met.step(db):
                 pass
-            went = bounces.steer(db, self.DRAFT, [])[0]
-            self.assertEqual(went['to'], [self.NEW])
-            said = bounces.mark_draft(db, went)['left']
-            self.assertEqual({a: (x['address'], x['organization'], x['write_to_instead']) for a, x in said.items()}, {self.NEW: ('kim@globex.example', 'Globex', [])},
-                             'the draft says why it goes to another address, so Go through never sends it in one press')
-            self.assertNotIn('left', bounces.mark_draft(db, {**went, 'thread_id': 'x'}), 'a thread there was never moved')
-            for key in ('thread_id', 'in_reply_to'):
-                self.assertEqual(bounces.steer(db, {**self.DRAFT, key: 'x'}, [])[0]['to'], self.DRAFT['to'], 'a thread stays as it is')
+            for draft in (self.DRAFT, {**self.DRAFT, 'thread_id': 'x'}):
+                self.assertEqual(bounces.steer(db, draft, [])[0], draft)
+            self.assertIn('kim@globex.example', bounces.mark_draft(db, self.DRAFT)['left'], 'the draft says it')
+            self.assertNotIn('left', bounces.mark_draft(db, {**self.DRAFT, 'to': [self.NEW]}))
+            seen = graph.with_bounces(db, {'id': KIM, 'kind': 'person', 'emails': ['kim@globex.example', self.NEW]})
+            self.assertEqual((seen['emails'], len(seen['left'])), (['kim@globex.example', self.NEW], 1))
 
     def test_a_bounce_never_sends_to_an_address_they_left(self):
         self.gone()

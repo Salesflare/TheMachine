@@ -19,6 +19,7 @@ import json
 import timeutil
 from machine import change_log, feature_flags, todo_states
 from machine.graph import by_name, chat_proof, core as graph, lists
+from machine.graph.join_keys import PERSONAL_SPACES
 from machine.owner_error import OwnerError
 from machine.people import crm, edits_apart, person_summary
 from machine.store import facts
@@ -335,12 +336,17 @@ def _sides(db, a, b):
 
 def _whose(db, event_ids, belongs):
     """The one side these messages are of, by who is on them; None when both are, or nobody is."""
-    if not event_ids or not graph._table(db, 'graph_on'):
+    if not event_ids:
         return None
-    who, found = lists.Who(db), set()
-    for r in db.execute('SELECT DISTINCT n FROM graph_on WHERE event_id IN (SELECT value FROM json_each(?)) AND bits&1', (json.dumps(sorted(event_ids)),)):
-        if side := belongs(who.text(r[0]) or ''):
-            found.add(side)
+    who, found, left = lists.Who(db), set(), set(event_ids)
+    if ready(db):
+        for r in db.execute('SELECT DISTINCT event_id,n FROM graph_on WHERE event_id IN (SELECT value FROM json_each(?)) AND bits&1', (json.dumps(sorted(event_ids)),)):
+            left.discard(r[0])
+            found.add(belongs(who.text(r[1]) or ''))
+    owner = left and graph.Owner({}, db)
+    for r in db.execute('SELECT kind,metadata FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?))', (json.dumps(sorted(left)),)) if left else ():
+        found |= {belongs(i) for i, *_ in graph.touches(r[0], json.loads(r[1] or '{}'), owner, set())}  # the lists don't have it (yet): the message itself
+    found.discard(None)
     return found.pop() if len(found) == 1 else None
 
 
@@ -373,6 +379,9 @@ def move_relation(db, row, mine, goes, now, had=None):
 def _people_apart(db, undo, since, now):
     sides, moved = undo['sides'], 0
     side_of = {i: side for side, ids in sides.items() for i in ids}
+    here = next((r for r in (graph.resolve(db, i) for i in sides) if r), {'id': None, 'info': None})  # the record they were
+    private = json.loads(here['info'] or '{}').get('side') != 'work' or any(
+        i.partition(':')[0] in PERSONAL_SPACES or i.rsplit('@', 1)[-1] in graph.FREEMAIL for i in side_of)
     for table in ROWS:
         for r in [dict(r) for i in side_of for r in db.execute(ROWS[table], (i,))]:
             if r['created_at'] < since or r['source'] == 'owner':
@@ -384,8 +393,10 @@ def _people_apart(db, undo, since, now):
     moved += _relations_apart(db, undo, side_of, since, now)
     for fact_id, node, events, _ in facts.linked_since(db, list(side_of), since):
         goes = _whose(db, events, side_of.get)
-        if goes and goes != side_of[node]:
-            facts.move_link(db, fact_id, node, goes)
+        if not goes and node != here['id']:
+            continue  # said of that one of their addresses
+        if goes != side_of[node]:  # goes None: nobody can tell, so it is on neither page until a message says it again
+            facts.move_link(db, fact_id, node, goes, private)
             moved += 1
     return moved
 
