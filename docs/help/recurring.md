@@ -13,6 +13,8 @@ In **New to-do**, pick **Repeats** and a rhythm: **Daily**, **Weekdays**, weekly
 
 Or just say it: "every first Monday of the month do payroll" in New to-do or in Talk makes a to-do that repeats.
 
+"Every month on the 31st" stays on the 31st. A month without one uses its last day.
+
 Workdays count too: "send invoices every second workday of the month" or "close the books on the last workday of the month". A workday is Monday to Friday, without your country's public holidays.
 
 When the words aren't clear, like "every 2nd business day" (the 2nd of the month, or every other day?), the to-do keeps all your words and doesn't repeat. Pick **Repeats** to set it.

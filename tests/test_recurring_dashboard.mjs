@@ -23,7 +23,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   if(b.action==='card_repeat'){const rule=b.args.repeat==='none'||/stop/i.test(b.args.words||'')?null:b.args.repeat||{unit:'month',n:1};
    res.end(JSON.stringify({id:b.args.suggestion_id,repeats:rule&&{rule,anchor:'2026-11-02',due:'2026-11-02',missed:0}}));return}
   if(b.action==='card_repeat_skip'){res.end(JSON.stringify({id:b.args.suggestion_id,next:'2026-12-07'}));return}
-  if(b.action==='repeat_read'){res.end(JSON.stringify(/odd/.test(b.args.text)?{rule:{unit:'week',n:'<img src=x onerror="window.__xss=1">'},anchor:'2026-11-02'}:/2 weeks/.test(b.args.text)?{rule:{unit:'week',n:2},anchor:'2026-11-02',day:false}:/friday/.test(b.args.text)?{rule:{unit:'week',n:1},anchor:'2026-11-06',day:true}:{rule:null}));return}
+  if(b.action==='repeat_read'){res.end(JSON.stringify(/odd/.test(b.args.text)?{rule:{unit:'week',n:'<img src=x onerror="window.__xss=1">'},anchor:'2026-11-02'}:/2 weeks/.test(b.args.text)?{rule:{unit:'week',n:2},anchor:'2026-11-02',day:false}:/31st/.test(b.args.text)?{rule:{unit:'month',n:1,day:31},anchor:'2026-11-30',day:true}:/friday/.test(b.args.text)?{rule:{unit:'week',n:1},anchor:'2026-11-06',day:true}:{rule:null}));return}
   if(b.action==='recurring_offer'){offer=null;res.end(JSON.stringify({key:b.args.key,made:null}));return}
   if(b.action==='card_chat'){res.end(JSON.stringify({session:false,active:false,status:null,items:[],cursor:null}));return}
   if(b.action==='card_new'){res.end(JSON.stringify({id:'n1',repeats:b.args.repeat?{rule:b.args.repeat,anchor:'2026-11-02'}:undefined}));return}}
@@ -74,6 +74,11 @@ try{
   await pbox.getByText('Custom…').click();await pbox.locator('.rp-custom input').fill('every friday');
   await pbox.getByText('Repeats weekly on Friday').waitFor();await pbox.locator('.rp-custom input').press('Enter');await pbox.waitFor({state:'detached'});
   assert.equal(sent('card_repeat').at(-1).anchor,'2026-11-06');
+  // The 31st, first in a month without one: it says the 31st
+  await page.locator('#task-'+P1+' .more-actions summary').click();await page.locator('#task-'+P1+' .more-menu [data-repeat]').click();
+  await pbox.getByText('Custom…').click();await pbox.locator('.rp-custom input').fill('every month on the 31st');
+  await pbox.getByText('Repeats monthly on day 31').waitFor();await pbox.locator('.rp-custom input').press('Enter');await pbox.waitFor({state:'detached'});
+  assert.deepEqual(sent('card_repeat').at(-1).repeat,{unit:'month',n:1,day:31});
   // Skip this one
   await page.locator('#task-'+R1+' .chip.repeat').click();await page.locator('#task-'+R1+' .repeat-picker [data-repeat-skip]').click();
   await page.locator('#task-'+R1+' .repeat-picker').waitFor({state:'detached'});

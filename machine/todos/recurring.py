@@ -69,7 +69,7 @@ def ensure(db):
 # --- rules and dates -------------------------------------------------------------------------------------------------
 
 def clean_rule(rule):
-    """A rule from the dashboard or a parse, checked: {'unit', 'n'[, 'nth']}. ValueError when it isn't one."""
+    """A rule from the dashboard or a parse, checked: {'unit', 'n'[, 'nth' or 'day']}. ValueError when it isn't one."""
     if isinstance(rule, str):
         rule = PRESETS.get(rule) or (json.loads(rule) if rule.startswith('{') else None)
     if not isinstance(rule, dict) or rule.get('unit') not in UNITS:
@@ -90,7 +90,17 @@ def clean_rule(rule):
         if rule['nth'] not in (1, 2, 3, 4, -1):
             raise OwnerError('Pick the first to fourth, or the last, weekday of the month')
         out['nth'] = rule['nth']
+    elif rule['unit'] == 'month' and rule.get('day') is not None:
+        if rule['day'] not in (29, 30, 31):
+            raise OwnerError('Pick the 29th, 30th or 31st')
+        out['day'] = rule['day']  # said in a month without it: its anchor is that month's last day (on_day)
     return out
+
+
+def on_day(rule, anchor, monthday):
+    """The monthly rule with the day of the month that was said, when its first date falls short of it ("the 31st", first
+    on April 30): later months keep to the 31st, or their last day."""
+    return {**rule, 'day': monthday} if monthday and monthday > anchor.day else rule
 
 
 def by_day(rule):
@@ -138,7 +148,7 @@ def occurrence(rule, anchor, k):
         return nth_workday(first.year, first.month, rule['workday'], rule.get('region'))
     if rule.get('nth') is not None:
         return _nth_weekday(first.year, first.month, anchor.weekday(), rule['nth'])
-    return _add_months(anchor, k * n, anchor.day)
+    return _add_months(anchor, k * n, rule.get('day') or anchor.day)
 
 
 def next_after(rule, anchor, after):
@@ -215,7 +225,7 @@ def describe(rule, anchor):
         return f'{every} on the {"last" if nth == -1 else ordinal(nth)} workday'
     if rule.get('nth') is not None:
         return f'{every} on the {ORDINALS[rule["nth"]]} {WEEKDAYS[anchor.weekday()]}'
-    return f'{every} on day {anchor.day}'
+    return f'{every} on day {rule.get("day") or anchor.day}'
 
 
 # --- plain words ------------------------------------------------------------------------------------------------------
@@ -376,6 +386,7 @@ def parse(text, today, region=None):
         rule['region'] = region
     rule = clean_rule(rule)
     anchor = anchor_for(rule, today, **hints)
+    rule = on_day(rule, anchor, hints.get('monthday'))
     rest = (s[:start] + ' ' + s[end:])
     rest = re.sub(r'\s+([,.;:!?])', r'\1', ' '.join(rest.split())).strip(' ,;:-')
     rest = re.sub(r'^(?:and|to|please|remind me to)\s+|^[にはで、，]+', '', rest, flags=re.I)

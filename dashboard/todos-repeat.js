@@ -21,12 +21,12 @@ function repeatText(rule,anchor){if(!rule)return '';const d=rpDate(anchor),n=rul
  if(rule.unit==='year')return t('Repeats yearly on {}',rpMonthDay(d));
  if(n>1)return t('Repeats every {} months',n);
  if(rule.workday!=null)return REPEAT_WORKDAY[rule.workday]?t(REPEAT_WORKDAY[rule.workday]):t('Repeats on workday {} of the month',rule.workday);
- return rule.nth!=null?rpNthLine('Repeats monthly',rule.nth,d):t('Repeats monthly on day {}',d.getDate())}
+ return rule.nth!=null?rpNthLine('Repeats monthly',rule.nth,d):t('Repeats monthly on day {}',rule.day||d.getDate())}
 // The choices, from the date the to-do is for (its due date, else today): the weekday, day and date come from it
 function repeatOptions(base){const d=rpDate(base),wd=rpWeekday(d),nth=rpNth(d);
  return [[{unit:'day',n:1},t('Daily')],[{unit:'weekday',n:1},t('Weekdays')],[{unit:'week',n:1},t('Weekly on {}',wd)],
   [{unit:'month',n:1},t('Monthly on day {}',d.getDate())],[{unit:'month',n:1,nth},rpNthLine('Monthly',nth,d)],[{unit:'year',n:1},t('Yearly on {}',rpMonthDay(d))]]}
-const rpSame=(a,b)=>!!a&&!!b&&a.unit===b.unit&&(a.n||1)===(b.n||1)&&(a.nth??null)===(b.nth??null)&&(a.workday??null)===(b.workday??null);
+const rpSame=(a,b)=>!!a&&!!b&&a.unit===b.unit&&(a.n||1)===(b.n||1)&&(a.nth??null)===(b.nth??null)&&(a.workday??null)===(b.workday??null)&&(a.day??null)===(b.day??null);
 // The rhythm alone ("Weekly"), for the to-do's line when its due chip already says the day
 function repeatShort({unit:u,n=1}){return u==='weekday'?t('Weekdays'):n>1&&u!=='year'?t(u==='day'?'Every {} days':u==='week'?'Every {} weeks':'Every {} months',n):t(u==='day'?'Daily':u==='week'?'Weekly':u==='year'?'Yearly':'Monthly')}
 // The to-do's one line: a quiet chip that opens Repeat. Beside a due chip only the rhythm ("Due Monday · ↻ Weekly"); the

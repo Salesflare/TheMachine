@@ -260,6 +260,25 @@ class Series(unittest.TestCase):
         self.assertEqual(repeats(later['id']), ('2027-01-01', '2027-01-08'))
         self.assertFalse(self.act('repeat_read', text='every 2 weeks')['day'])
 
+    def test_the_31st_said_in_a_shorter_month_stays_the_31st(self):
+        """Today is Monday November 2: November has no 31st, so its last day, and then the 31st again."""
+        rule, anchor = r.parse('every month on the 31st', Today.day)[:2]
+        self.assertEqual((rule, anchor.isoformat()), ({'unit': 'month', 'n': 1, 'day': 31}, '2026-11-30'))
+        dates = [r.occurrence(rule, anchor, k).isoformat() for k in range(5)]
+        self.assertEqual(dates, ['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31'])
+        self.assertEqual(r.clean_rule(rule), rule)
+        self.assertIn('day 31', r.describe(rule, anchor))
+        self.assertEqual(r.parse('every month on the 15th', Today.day)[0], {'unit': 'month', 'n': 1})
+        for day in (0, 28, 32, '31', True):
+            with self.assertRaises(ValueError):
+                r.clean_rule({'unit': 'month', 'n': 1, 'day': day})
+        made = self.act('card_new', text='Close the month', due='2026-11-02', repeat=False)
+        self.act('card_repeat', suggestion_id=made['id'], words='repeat this every month on the 31st')
+        with self.store.connect() as db:
+            view = {'id': made['id']}
+            r.annotate(db, [view], Today.day)
+        self.assertEqual((view['repeats']['rule'].get('day'), view['repeats']['anchor'], view['repeats']['next']), (31, '2026-11-30', '2026-12-31'))
+
     def test_only_the_owner_sets_repeats(self):
         made = self.act('card_new', text='Water the plants')
         for name in ('card_repeat', 'card_repeat_skip', 'recurring_offer'):
