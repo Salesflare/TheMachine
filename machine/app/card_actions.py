@@ -624,6 +624,7 @@ class CardActionsApp:
             saved['skill_hint'] = self.skills.hint(args['suggestion_id'], args['skill_hint'])  # "There's a skill for this", if it clearly helps
         if isinstance(saved, dict) and not saved.get('replayed'):
             saved.update(what_applied(saved, args))
+            self.roles_with_save(args)
         return saved
 
     def draft_checked(self, row, args, *, use_reply_spots=True):
