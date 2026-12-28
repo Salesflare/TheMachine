@@ -25,7 +25,7 @@ from collections import Counter
 from pathlib import Path
 
 import timeutil
-from machine import feature_flags
+from machine import feature_flags, openclaw_off
 from machine.kinds import SEND
 
 LAYER = 2
@@ -119,9 +119,10 @@ KINDS = {'preparation': 'to-dos', 'review': 'new messages', 'profile': 'learning
 CODE = re.compile('[a-z_]{1,40}')
 
 
-def by_kind(db, now, since):
+def by_kind(db, now, since, alone=False):
     """{kind: {'done', 'failed', 'openclaw', 'median_s', 'why'}} of the runs that ended since then. openclaw: done there, also those
-    ours gave away. why: our failures' codes, the most common first."""
+    ours gave away. why: our failures' codes, the most common first. alone: OpenClaw was never
+    here, so a run without a row of our engine's is one that never got to it."""
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if not {'runs', 'runtime_runs'} <= tables:
         return {}
@@ -133,7 +134,7 @@ def by_kind(db, now, since):
         if kind not in KINDS or not a or not b or status == 'aborted' or error == 'handed_over':  # that one ran on as another run, OpenClaw's
             continue
         entry = found.setdefault(kind, {'done': 0, 'failed': 0, 'openclaw': 0})
-        if not ours:
+        if not ours and not alone:
             entry['openclaw'] += 1
         elif status == 'ok':
             entry['done'] += 1
@@ -176,7 +177,7 @@ def doctor(config, now=None):
         with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True, timeout=5)) as db:
             for words, days in (('last day', 1), ('last 7 days', 7)):
                 since = now - dt.timedelta(days=days)
-                runs, short = by_kind(db, now, since), short_calls(db, since.astimezone(dt.timezone.utc))
+                runs, short = by_kind(db, now, since, openclaw_off.never(config)), short_calls(db, since.astimezone(dt.timezone.utc))
                 parts = [said(name, runs[kind]) for kind, name in KINDS.items() if kind in runs] + ([said('short questions', short)] if short else [])
                 failed, done = (sum(e[k] for e in (*runs.values(), *([short] if short else ()))) for k in ('failed', 'done'))
                 yield ('!' if failed > 2 and failed * 4 > done else '✓', f"The Machine's own engine, {words}: {'; '.join(parts) or 'no work'}",

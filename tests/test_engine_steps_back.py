@@ -84,7 +84,7 @@ class Rows(unittest.TestCase):
 
     def test_only_where_our_engine_is_the_default(self):
         self.ran(('error', 'refused'), ('error', 'refused'))
-        for more in ({'own_loop': True}, {'own_loop': False}, {'manage_url': 'https://x.example/m'}, {feature_flags.FIRST: False}):
+        for more in ({'own_loop': True}, {'own_loop': False}, {'manage_url': 'https://x.example/m'}, *([] if feature_flags.EVERYONE else [{feature_flags.FIRST: False}])):
             self.assertIsNone(steps_back.until(self.db, {**self.config, **more}, 'review', NOW), more)
         self.assertEqual(steps_back.shown(self.db, self.config, NOW), ['review'])
         self.ran(('error', 'refused'), ('error', 'refused'), kind='page')  # OpenClaw has no such work
