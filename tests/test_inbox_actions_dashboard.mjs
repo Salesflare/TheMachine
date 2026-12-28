@@ -40,7 +40,7 @@ const server=createServer(async(req,res)=>{const url=new URL(req.url,'http://fix
   if(action==='message_reply'&&args.event===2)return json({kind:'email',from:'owner@example.com',to:`${rows[1].who} <plan@studio.example>`,subject:rows[1].what});
   if(action!=='inbox_change')return json({});
   posted.push([args.choice,args.event]);assert.ok(req.headers['x-csrf-token']!==undefined);
-  const row=rows.find(r=>r.id===args.event);
+  const row=rows.find(r=>r.id===(args.event===93?3:args.event));
   if(args.choice==='times')return json({choices:[['2h',english('2 hours')],['tomorrow',english('Tomorrow')]],until:row.snoozed_until});
   if(args.choice==='undo'){Object.assign(row,prior);return json({status:'open'})}
   if(args.choice==='reopen'){row.conversation_state='open';return json({status:'open'})}
@@ -242,11 +242,13 @@ if(preview){
   await email.waitFor({state:'hidden'});await item(2).waitFor({state:'detached'});
   await done.waitFor();await shot('open-email-mark-done-toast');
   await item(3).locator('.ib-row').click();
-  // the row leaves before the server has the request: wait for its answer
-  const third=page.waitForResponse(r=>r.url().includes('/api/action')&&JSON.parse(r.request().postData()||'{}').args?.event===3);
+  // someone wrote while the read-only window was open: Done is about what it shows by now
+  await page.locator('#email-dialog[open] .snooze-heading [data-ib-act=done]').waitFor();
+  await page.evaluate(()=>around.set('event=3',{before:[],...around.get('event=3'),after:[{event_id:93}]}));
+  const third=page.waitForResponse(r=>r.url().includes('/api/action')&&JSON.parse(r.request().postData()||'{}').args?.event===93);
   await page.locator('#email-dialog[open] .snooze-heading').getByRole('button',{name:english('Mark done'),exact:true}).click();
   await item(3).waitFor({state:'detached'});await third;
-  assert.deepEqual(posted,[...mobile?[['times',1]]:[],['times',1],['snooze',1],['undo',1],['done',1],['done',2],['done',3]]);
+  assert.deepEqual(posted,[...mobile?[['times',1]]:[],['times',1],['snooze',1],['undo',1],['done',1],['done',2],['done',93]]);
   assert.deepEqual(errors,[]);
   await context.close();
  }
