@@ -1347,13 +1347,19 @@ class FactsStore:
     def facts(self, full=False, paying=False):
         """What is learned now: past their end day they are left out (the condense pass retires them). For a prompt, so
         an account number is masked (machine/people/accounts.py) and a fact one of the owner's contradicts is left out
-        (machine/people/fact_pairs.py); full: neither. paying: the to-do is a bill to pay, so it gets the number whole."""
+        (machine/people/fact_pairs.py), and each says who it is about when its own words don't (who: "Allergic to nuts",
+        told on a page, else read as anybody's); full: none of these. paying: the to-do is a bill to pay, so it gets the number whole."""
         with self.connect() as db:
             rows = [dict(r) for r in db.execute('SELECT id,text,decision_id,suggestion_id,created_at,kind,fact_kind,valid_until,confirmed_at,source,side,not_private,kept_at,scope,'
                                                 + LAST_USE + ' last_use,(SELECT max(o.at) FROM learning_outdated o WHERE o.fact_id=facts.id AND o.undone_at IS NULL) outdated_at '
                                                 'FROM facts WHERE removed_at IS NULL ORDER BY created_at')]
             told = {r[0] for r in db.execute('SELECT fact_id FROM fact_about WHERE part=? AND removed_at IS NULL', (accounts.PART,))}
             elses = {} if full else fact_pairs.pairs(db)
+            if not full:
+                with_about(db, rows)
+                who = fact_links.records(db, {n for f in rows for n in f['about']})
+                for f in rows:
+                    f['who'] = fact_links.unnamed(f['text'], f.pop('about'), who)
         today = now()[:10]
         rows = [f for f in rows if not fact_expired(f, today)]
         if full:
