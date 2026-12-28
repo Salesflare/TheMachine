@@ -422,6 +422,17 @@ class Admin(unittest.TestCase):
         self.assertTrue(row['unconfirmed'])
         self.assertNotIn('paid', row)
 
+    def test_an_invoice_from_a_supplier_that_wrote_before_is_no_new_sender(self):
+        def invoice(n, on):
+            self.mail(f'Invoice {n}', f'Invoice {n} €950.00', {'role': 'invoice', 'supplier': 'Ledger Office', 'invoice': n, 'total': '950.00', 'currency': 'EUR'}, sender='Ledger Office <x@ledger.example>', on=on)
+        invoice('9009', '2026-04-03')
+        invoice('9010', '2026-04-08')  # as close as a reminder
+        self.read()
+        self.assertEqual([r.get('unconfirmed') for r in self.buys()], [True, True])
+        invoice('9041', '2026-05-03')
+        self.read()
+        self.assertEqual([r.get('unconfirmed') for r in self.buys()], [None, None, None])
+
     def test_a_parcel_over_several_messages_and_languages(self):
         number = 'JJD000390007812345678'
         steps = (('2026-06-10', 'Ihr Paket {} ist unterwegs', 'shipped', {'expected': '2026-06-12'}), ('2026-06-11', 'Votre colis {} est retardé, prévu le 15', 'delayed', {'expected': '2026-06-15'}),

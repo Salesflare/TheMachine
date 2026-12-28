@@ -355,7 +355,25 @@ def _refunds(papers):
     return out
 
 
-def _buy(db, g, area, shops, clear):
+def _wrote(papers):
+    """{a sender's own site: [(message, kind of paper, day)]}."""
+    out = {}
+    for p in papers:
+        if p.get('site') and p['site'] not in admin_papers.SHARED_SITES:
+            out.setdefault(p['site'], []).append((p['event'], p['role'], _day(p['at'])))
+    return out
+
+
+def _new_sender(g, wrote):
+    """An invoice alone, from someone who never sent another paper: it may not be the owner's, or not even real. A second one within
+    SAME_DAYS says nothing: it may be its reminder."""
+    if g.roles != {'invoice'}:
+        return False
+    mine = {p['event'] for p in g.papers}
+    return not any(event not in mine and (role != 'invoice' or abs((day - g.day).days) > SAME_DAYS) for site in {p.get('site') for p in g.papers} for event, role, day in wrote.get(site, ()))
+
+
+def _buy(db, g, area, shops, clear, wrote):
     papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
     number = _first(papers, 'order') or _first(papers, 'invoice')
     main = next((p for role in ('order', 'invoice', 'receipt') for p in papers if p['role'] == role and p.get('total')), None)
@@ -372,8 +390,7 @@ def _buy(db, g, area, shops, clear):
            'refunds': _refunds(papers),
            'canceled': any(p['role'] == 'canceled' for p in papers), 'return': _until(papers, 'return', 'return_days', bought, delivered),
            'warranty': _until(papers, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
-           # an invoice alone, from someone who never sent another paper: it may not be the owner's, or not even real
-           'unconfirmed': g.roles == {'invoice'}, 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
+           'unconfirmed': _new_sender(g, wrote), 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
     if row['currency'] in SHARED and (code := _which(row['currency'], g, clear)):
         row['refunds'] = [{**x, 'currency': code} if x['currency'] == row['currency'] else x for x in row['refunds']]
         row.update(currency=code, currency_by='shop')
@@ -658,9 +675,9 @@ def _worked_out(db, refs, areas, today):
     for p in every:
         parts.setdefault(areas.get(p['account'], p['account']), []).append(p)
     for area, papers in sorted(parts.items()):  # Personal and a company's, or two companies', never meet
-        shops, clear = _shops(papers), _clear(papers)
+        shops, clear, wrote = _shops(papers), _clear(papers), _wrote(papers)
         for g in _group_buys([p for p in papers if p['about'] == 'purchase'], apart, along):
-            row_id, row = _buy(db, g, area, shops, clear)
+            row_id, row = _buy(db, g, area, shops, clear, wrote)
             rows.append({'id': row_id, 'kind': 'purchase', 'row': row, 'events': {p['event'] for p in g.papers}})
         for g in _group_documents([p for p in papers if p['about'] == 'document'], apart, along):
             row_id, row = _document(db, g, area)
