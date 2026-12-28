@@ -177,7 +177,7 @@ What every pull request needs:
   no two tell the same thing. A What's new entry can be used as it is written.
 - Added, Improved and Fixed show the most useful lines first. Fixes nobody noticed go last; none are left out.
 - To write a week yourself, put it in `scripts/changelog_weeks.json` with `"by": "hand"`: the daily run leaves it alone. A highlight
-  can then have a picture: `image`, a `.webp` name in the site's `static/changelog`, and `alt`. Made-up data only.
+  can then have a picture: `image`, a `.webp` name, and `alt`, what it shows. The file is `static/changelog-<name>` in the site's repository. Made-up data only.
 - `python3 scripts/changelog.py update --dry-run` prints the pending weekly requests without calling services.
   `python3 scripts/changelog.py render --check` checks the generated feed and Markdown against the caches.
 

@@ -541,7 +541,7 @@ def week_request(week, allowed, refs=None, previous=None):
 
 
 FEW = {'own-computer', 'team', 'some'}  # whose news never comes first; some: with one device, store or other app
-PICTURE = re.compile(r'[a-z0-9-]+\.webp')  # a file in the site's static/changelog
+PICTURE = re.compile(r'[a-z0-9-]+\.webp')  # the site's static/changelog-<name>
 MOST = 6  # highlights in a week
 
 
