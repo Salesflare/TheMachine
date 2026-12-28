@@ -442,13 +442,13 @@ def hand_in(app, args):
     if not parts:
         wrong.append('parts: name each thing REQUEST wants to know, with what of it is missing or ""')
     for part in parts[:8]:
-        if x := shape.line(part.get('missing'), 160, need=False):
+        if x := shape.line(part.get('missing'), 240, need=False):
             if page_work.figures_of(x) <= page_work.figures_of(shown) | {float(page_kept.today().year), float(page_kept.today().year + 1)}:
                 lines.append(x)
             else:
                 wrong.append(f'missing {x[:60]!r}: only what is missing, without numbers that are not on the page')
                 lines.append(shape.line(part.get('asked'), 160, need=False) or request[:160])
-    lines += blanks(made)
+    lines += [x for x, who in blanks(made) if not any(all(describe.said(y, w) for w in who) for y in lines)]  # not what the model said already
     if beside := not_shown(read, made):
         wrong.append(f'the calendar has more then, alone or with others, that is not on the page: {beside}')
     more = '' if read.refused else left(app, read, made, request)
@@ -486,7 +486,7 @@ def blanks(made):
         for i, column in enumerate(b['columns'] if b.get('handed') else ()):
             empty = [r[0] for r, asked in zip(b['rows'], b['blank']) if i and i in asked]
             if empty:
-                out.append(column if len(empty) == len(b['rows']) > 1 else f'{column}: {", ".join(empty[:6])}' + (f' +{len(empty) - 6}' if len(empty) > 6 else ''))
+                out.append((column if len(empty) == len(b['rows']) > 1 else f'{column}: {", ".join(empty[:6])}' + (f' +{len(empty) - 6}' if len(empty) > 6 else ''), empty))
         b.pop('blank', None)
     return out
 

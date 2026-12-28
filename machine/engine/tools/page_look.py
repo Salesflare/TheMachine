@@ -31,7 +31,7 @@ TOOLS = [
          'columns': {'type': 'array', 'items': {'type': 'string'}, 'description': '2 or 3 short plain names'},
          'rows': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['cells', 'from'], 'properties': {'cells': {'type': 'array', 'items': {'type': 'string'}}, 'from': REFS}}}}}},
          'parts': {'type': 'array', 'description': 'each thing REQUEST wants to know, for each thing it is about', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['asked', 'missing'], 'properties': {
-             'asked': {'type': 'string', 'description': 'in a few words'}, 'missing': {'type': 'string', 'description': 'what of it nothing says, and of which ones; "" when all of it is on the page'}}}}}}}]
+             'asked': {'type': 'string', 'description': 'in a few words'}, 'missing': {'type': 'string', 'description': 'what of it nothing says, and of which ones, as a few words: "arrival time of both flights". Only what is missing and matters for what they ask, each thing once; no sentence, nothing about what you searched or that something is empty. Most often ""'}}}}}}}]
 
 
 def has(name):
