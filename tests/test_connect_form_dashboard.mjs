@@ -33,7 +33,7 @@ const server=createServer(async(req,res)=>{
    {name:'github',service:'github',label:'GitHub',what:'Your repositories.',connected:0,broker:false,form:{ask:[],secret:null,scope:true,company:'Acme'}},
    {name:'gmail',service:'gmail',label:'Gmail',what:'Your email.',connected:0,broker:false,form:{ask:[],secret:null,scope:true,auto:true,company:''}},
    {name:'outlook',service:'outlook',label:'Outlook',what:'Your email.',connected:0,broker:false,form:{ask:[],secret:null,scope:true,auto:true,company:''}},
-   {name:'whatsapp',service:'whatsapp',label:'WhatsApp',what:'Your chats.',connected:0,broker:false,form:{ask:[['phone','Your WhatsApp phone number, with its country code (+32 470 12 34 56)']],secret:null,scope:true,personal:true}}]}));return}
+   {name:'whatsapp',service:'whatsapp',label:'WhatsApp',what:'Your chats.',connected:0,broker:false,form:{ask:[['phone','Your WhatsApp phone number, with its country code (+32 470 12 34 56)']],secret:null,scope:true,personal:true,team:true,company:'Acme'}}]}));return}
   if(action==='connect_start'){run=RUNS[args.name];res.end(JSON.stringify(run));return}
   if(action==='connect_poll'){if(run.session==='s5')run={...run,state:'done',account:'work-gmail',restarting:true,guessed:'personal:me'};res.end(JSON.stringify(run));return}
   if(action==='connect_answer'){run={session:'s6',state:'done',label:'Outlook',lines:[],account:'work-outlook',restarting:true,guessed:null};res.end(JSON.stringify(run));return}
@@ -111,6 +111,10 @@ try{
   await open(page,'whatsapp');
   assert.equal(await pane.locator('input[name="scope"][value="personal"]').isChecked(),true);
   await shot(page,`form-whatsapp-${tag}`);
+  await pane.locator('input[name="scope"][value="work"]').check();
+  assert.match(await pane.locator('.connect-company').innerText(),/In a Work Fleet, your team sees the client work you share\./);
+  await shot(page,`form-whatsapp-work-${tag}`);
+  await pane.locator('input[name="scope"][value="personal"]').check();
   await pane.locator('input[data-key="phone"]').fill('+32 470 00 00 00');
   await pane.getByRole('button',{name:'Connect'}).click();
   await pane.locator('.connect-code').waitFor();

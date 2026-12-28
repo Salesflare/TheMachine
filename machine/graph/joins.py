@@ -25,7 +25,7 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
         union.find(identifier)
     for r in merges:
         if r['same'] and not gone(r['a']) and not gone(r['b']):
-            union.join(r['a'], r['b'], 'owner' if r['source'] == 'owner' else 'agent')
+            union.join(r['a'], r['b'], r['source'] if r['source'] in ('owner', 'same_profile', 'same_address') else 'agent')
     for r in db.execute('SELECT identifier,name,email FROM identity_names ORDER BY identifier') if part is None else part.directory():
         if gone(r['identifier']) or (r['email'] and gone('email:' + r['email'].lower())):
             continue

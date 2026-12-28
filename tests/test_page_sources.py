@@ -10,6 +10,7 @@ from machine.knowledge import living_pages
 import machine.main as main
 from machine.knowledge import note_pages
 from machine.knowledge import page_figures
+from machine.knowledge import page_fill
 from machine.knowledge import page_shape
 import timeutil
 from connectors import rankshift, search_console, trakkr
@@ -48,6 +49,8 @@ class Numbers(unittest.TestCase):
         return fake
 
     def answer(self, prompt):
+        if prompt.startswith(page_fill.WORDS[:60]):  # asked on the side, at the same time
+            return '{}'
         self.asked.append(prompt)
         return json.dumps(self.reply)
 
@@ -117,7 +120,7 @@ class Numbers(unittest.TestCase):
                 ('add Zebra to the chart', dict(ops=[dict(op='set', key='b2', **{'with': ['Rival One', 'Zebra']})]), dict(why='unsaid'))]:
             with self.subTest(request=request):
                 replies = reply if isinstance(reply, list) else [reply]
-                self.app.routine_trigger_model = lambda prompt, left=iter(replies): json.dumps(next(left))
+                self.app.routine_trigger_model = lambda prompt, left=iter(replies): '{}' if prompt.startswith(page_fill.WORDS[:60]) else json.dumps(next(left))
                 got = self.act('shape', id=node, say=request)
                 self.assertEqual((got['done'], got['cannot']), ([], said))
 

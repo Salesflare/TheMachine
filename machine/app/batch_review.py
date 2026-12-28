@@ -64,11 +64,11 @@ from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
 from machine import feature_flags, model_reply
-from machine.app import plan_todos, review_loop
+from machine.app import plan_look, plan_todos, review_loop
 from machine.app.settled import without_settled
 from machine.faults import fault_frames
 from machine.store import review_saves
-from machine.prompts.batch_review import MEETING_RULE, batch_prompt, follow_up, instructions
+from machine.prompts.batch_review import CLAIM_PARTS, MEETING_RULE, batch_prompt, follow_up, instructions
 from machine.store.facts import read_private
 from machine.store.review import REVIEW_SESSION_PREFIX, NotFinished
 from machine.text import encoded, no_you
@@ -150,6 +150,13 @@ def batch_fits(parts, offered=(), owner=''):
         return False
     fixed = batch_prompt(['work'], [], {}, {}, owner=owner, **{k: parts.get(k) or '' for k in SLOW_PARTS})
     return len(fixed) + MIN_ROOM <= PROMPT_CHARS
+
+
+def part_sizes(views, status, claim, context):
+    """How many characters each part of a claim's prompt has, for the log: which one grew shows without reading any of it."""
+    sizes = {'instructions': len(instructions(context['handled_next'], context['plans'])), **{k: len(v) for k, v in context.items() if isinstance(v, str)},
+             'status': len(encoded(status)), **{k: len(encoded(claim[k])) for k in CLAIM_PARTS if claim.get(k)}, 'messages': len(encoded(views))}
+    return ' '.join(f'{k}={n}' for k, n in sizes.items() if n)
 
 
 def message_room(accounts, status, claim, context):
@@ -516,6 +523,7 @@ class BatchReviewApp:
         room = message_room(accounts, status, claim, context)
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages
+        LOG.info('batch review parts signals=%s chars %s', len(views), part_sizes(views, status, claim, context))
         return dict(host=host, accounts=accounts, claim=claim, views=views, unread=unread, status=status, context=context, room=room,
                     never=never, long=long)
 
@@ -769,14 +777,15 @@ class BatchReviewApp:
                                'quote': str(entry.get('quote') or ''), '_review_session': session}, f"role for {entry.get('who') or entry['event_id']}")
         if self.__dict__.get('_batch_plans') and (plans := shaped(answer, 'plans')[0]):
             try:  # beside the review, never a reason to fail it or to hold a message back
-                plan_todos.keep(self, plans, batch)
+                (plan_look.later if self._batch_plans == chat_plans.LOOSE else plan_todos.keep)(self, plans, batch)
             except (ValueError, TypeError, KeyError, sqlite3.Error) as error:
                 LOG.warning('chat plans error=%s', type(error).__name__)
         return told, sorted(set(newer) - batch), refused - saved_ids, saved_ids
 
     def batch_plans(self, model=None):
-        """The field and rule for what the owner agreed to do on a day, behind the flag chat_plans, on a model that passed (plan_todos.on)."""
-        return (chat_plans.FIELD, chat_plans.RULE) if plan_todos.on(self, model) else ()
+        """The field and rule for what the owner agreed to do on a day, behind the flag chat_plans, on a model that passed (plan_todos.on);
+        on Included AI only the chats that may hold one (plan_look.py)."""
+        return (chat_plans.FIELD, chat_plans.RULE) if plan_todos.on(self, model) else chat_plans.LOOSE if plan_look.on(self, model) else ()
 
     def handled_next_on(self):
         """Whether a handled entry says who is next (flag review_handled_next, on unless config says false)."""

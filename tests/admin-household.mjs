@@ -16,7 +16,15 @@ const shoes=buy('Running shoes','Stridewell','2026-12-23','94.95',{number:'SW-20
   papers:[{event:2000,role:'order',at:'2026-06-03'},{event:2001,role:'invoice',at:'2026-06-04',number:'2026-88'}],parcels:[{carrier:'UPS',number:'1Z999AA10123456784',state:'delivered',at:'2026-06-09T10:00:00+00:00',delivered_on:'2026-06-09',event:2002}]}),
  kept=(name,shop,day,total)=>buy(name,shop,'2026-0'+(3+n%5)+'-12',total,{warranty:until(day)}),
  keeps=[kept('Cordless drill','Tern Tools','2027-10-12','134.50'),phone,kept('Kettle','Kettle & Kin','2028-07-01','49.00'),kept('Vacuum cleaner','Brightwash','2028-09-01','229.00'),kept('Washing machine','Brightwash','2031-03-01','619.00')];
-export const household=()=>structuredClone({today:TODAY,reading:null,way:{rows:[lamp,shoes,shelf,grinder],n:4,more:false},back:{rows:[coat,chair,speaker],n:3,more:false},kept:{rows:keeps,n:5,more:false},
+const sub=(name,price,next,more={})=>{const id='c:'+(++n),event=n*10;return {id,kind:'subscription',name,supplier:name.split(' ')[0],price,currency:'EUR',period:'month',next:{day:next,how:'worked out'},side:'personal',side_by:'mailbox',yearly:{total:String(price*12),currency:'EUR',how:'worked out',event},
+  charges:['2026-10-05','2026-11-05','2026-12-05'].map((on,i)=>({on,total:price,currency:'EUR',event:event+i,paid:true})),papers:[{event,role:'receipt',at:'2026-12-05'}],...more}};
+const trial=sub('Canvasly Pro','15.00','2027-01-02',{trial:true,ends:'2027-01-02',charges:[],yearly:undefined,papers:[{event:3001,role:'notice',at:'2026-12-20'}]}),
+ film=sub('Streamly Standard','9.99','2027-01-05',{change:{price:'12.99',currency:'EUR',from:'2027-02-01',event:3002}}),
+ power=sub('Wattly Comfort Vast','95.00','2027-01-04',{kind:'utility',utility:'electricity',ends:'2027-02-28',notice_by:'2027-01-31',numbers:{customer:'771200'},usage:{usage:'3480',unit:'kWh',usage_from:'2025-11-01',usage_to:'2026-10-31'},yearly:{total:'1184.20',currency:'EUR',how:'settlement',event:3003}}),
+ news=sub('Morning Paper Digital','29.00','2027-01-19',{canceled:true,ends:'2027-01-19'}),
+ notes=sub('Notely Team with shared folders and history','12.00','2027-01-15',{currency:'USD',yearly:{total:'144.00',currency:'USD',how:'worked out'},before:{price:'10.00',on:'2026-12-05',rose:true}}),
+ cloud=sub('Cloudvault Family','99.00','2027-09-12',{period:'year',yearly:{total:'99.00',currency:'EUR',how:'worked out'}});
+export const household=()=>structuredClone({today:TODAY,reading:null,way:{rows:[lamp,shoes,shelf,grinder],n:4,more:false},back:{rows:[coat,chair,speaker],n:3,more:false},kept:{rows:keeps,n:5,more:false},subs:{rows:[trial,power,film,notes,news,cloud],n:6,more:false,yearly:[['EUR','1403.08'],['USD','144.00']]},
  all:{rows:[grinder,shoes,buy('Notebooks and pens','Pine & Paper','2026-12-21','24.00',{currency:'$'}),buy('Garden service','Greenway Works','2026-12-18','310.00',{unconfirmed:true,paid:undefined,papers:[{event:1900,role:'invoice',at:'2026-12-18'}]}),shelf,coat,
   buy('Rain boots','Bramble Kids','2026-11-24','32.00',{refunds:[{total:'12.50',currency:'EUR',on:'2026-11-29',event:1950}]}),buy('Winter tires','Tern Tools','2026-11-02','412.00',{canceled:true})],next:['2026-11-02','b:1']}});
-export const empty=reading=>({today:TODAY,reading,way:{rows:[],n:0},back:{rows:[],n:0},kept:{rows:[],n:0},all:{rows:[],next:null}});
+export const empty=reading=>({today:TODAY,reading,way:{rows:[],n:0},back:{rows:[],n:0},kept:{rows:[],n:0},subs:{rows:[],n:0,yearly:[]},all:{rows:[],next:null}});

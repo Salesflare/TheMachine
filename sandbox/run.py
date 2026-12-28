@@ -355,18 +355,24 @@ def fake_summary(config, prompt):
     from the fixture. No model runs. Its lines pass the check (person_summary.check_prompt) as written."""
     if '\nLines:\n' in prompt:
         return json.dumps({'lines': [{'id': x['id'], 'ok': True} for x in json.loads(prompt.split('\nLines:\n', 1)[1])]})
+    import re
     people = json.loads(prompt.split('\nPeople:\n', 1)[1])
-    names = {c['domain']: c['name'] for c in json.loads((HERE / 'fixture.json').read_text())['companies']}
+    fixture = json.loads((HERE / 'fixture.json').read_text())
+    names = {c['domain']: c['name'] for c in fixture['companies']}
+    persons = {x['name'] for x in fixture['people']} | {p.get('name') for p in people}  # a chat's title is a name, not what it was about
     out = []
     for p in people:
         signals, promises, facts = p.get('signals') or [], p.get('open_promises') or [], p.get('facts') or []
         org = names.get(p['node_id'].rpartition('@')[2]) or p.get('organization')
-        title = lambda m: (m.get('title') or 'a message').strip().rstrip('.')[:100]
+        title = lambda m: re.sub(r'^(Re: )+', '', (m.get('title') or 'a message').strip()).rstrip('.')[:100]
+        stop = lambda text: text if text[-1] in '?!' else text + '.'
         lines = []
+        signals = [s for s in signals if title(s) not in persons]
         if signals:
-            first, latest = signals[-1], signals[0]
-            lines.append({'kind': 'who', 'text': f"You first worked together on {title(first)}.", 'sources': [first['id']] + [f['id'] for f in facts[:1]]})
-            lines.append({'kind': 'now', 'text': f"Latest with {org}: {title(latest)}." if org else f"Latest: {title(latest)}.", 'sources': [latest['id']]})
+            first, latest = signals[0], signals[-1]  # as graph.person_evidence gives them: the oldest first
+            lines.append({'kind': 'who', 'text': stop(f"You first worked together on {title(first)}"), 'sources': [first['id']] + [f['id'] for f in facts[:1]]})
+            if title(latest) != title(first):
+                lines.append({'kind': 'now', 'text': stop(f"Latest with {org}: {title(latest)}" if org else f"Latest: {title(latest)}"), 'sources': [latest['id']]})
         for promise in promises[:2]:
             who = 'You promised' if promise['who_promised'] == 'the owner' else 'They promised'
             lines.append({'kind': 'open', 'text': f"{who}: {promise['what'][:140]}", 'sources': [promise['id']]})
@@ -451,12 +457,22 @@ def proxy(public_port, app_port, config):
     return server
 
 
+def coming(question, today=None):
+    """A request with its fixture's date (due, start) on the next such weekday, so none asks about a day long gone."""
+    today, out = today or dt.date.today(), dict(question)
+    for key in ('due', 'start'):
+        if out.get(key):
+            day = dt.date.fromisoformat(out[key][:10])
+            out[key] = (today + dt.timedelta(days=(day - today).days % 7 or 7)).isoformat() + out[key][10:]
+    return out
+
+
 def seed_network(app, net, fixture):
     """What the Network had waiting: teammates' questions and requests, a seat request, and an answered question of the owner's."""
     groups_ids = {'work': fixture['network']['work']['id'], 'family': fixture['network']['family']['id']}
     names = {m['member_id']: m['name'] for g in ('work', 'family') for m in fixture['network'][g]['team']}
     asks = [{'id': a['id'], 'kind': a['kind'], 'fleet_id': groups_ids[a['fleet']], 'from': a['from'], 'name': names.get(a['from'], ''),
-             'question': a['question']} for a in fixture['network']['asks'] if a['fleet'] in ('work', 'family') and
+             'question': coming(a['question'])} for a in fixture['network']['asks'] if a['fleet'] in ('work', 'family') and
             {'work': 'work', 'family': 'family'}[a['fleet']] in net.groups]
     notices = [n for n in net.notices.values() if n['fleet'] in net.groups]
     net.queue(asks, notices)

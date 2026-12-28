@@ -181,8 +181,8 @@ class TeamLearnings(unittest.TestCase):
         self.assertIn('KeyError', third['log'])
         self.assertIn('machine/graph/core.py:120', third['log'])
         self.assertEqual(self.network.sent, [])  # asked, never sent by itself
-        self.assertIn('**For The Machine team**', a.weekly_recap_message(self.store, {'accounts': []})['text'])
-        self.assertIn('/#learning=shared)', a.weekly_recap_message(self.store, {'accounts': [], 'dashboard_host': 'm.example.test'})['text'])  # opens Learning, Shared
+        rows = a.weekly_recap_message(self.store, {'accounts': []})['view']['rows']
+        self.assertEqual([(r['title'], r['items'][0]['to']) for r in rows][-1:], [('For The Machine team', 'learning=shared')])  # opens Learning, Shared
 
         # An edit that puts a name back in is refused, so what goes is always what the owner saw
         with self.assertRaisesRegex(ValueError, 'take out a name first'):

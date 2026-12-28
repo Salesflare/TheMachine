@@ -33,6 +33,7 @@ import hashlib
 import io
 import json
 import logging
+import re
 import subprocess
 import sys
 import time
@@ -196,6 +197,28 @@ def _shared_strings(raw):
     return out
 
 
+def _date_styles(raw):
+    """The cell styles (their numbers, as a cell names them) that show a number as a date."""
+    custom, styles, inside = {}, [], [False]
+
+    def start(tag, a):
+        if tag == 'numFmt':
+            custom[a.get('numFmtId')] = re.sub(r'"[^"]{0,99}"|\[[^\]]{0,99}\]|\\.', '', a.get('formatCode') or '')
+        elif tag == 'cellXfs':
+            inside[0] = True
+        elif tag == 'xf' and inside[0]:
+            styles.append(a.get('numFmtId') or '0')
+    if raw is not None:
+        _stream(raw, start=start, end=lambda tag: tag == 'cellXfs' and inside.__setitem__(0, False))
+    return {str(n) for n, f in enumerate(styles) if f in ('14', '15', '16', '17', '22') or re.search('[dy]', custom.get(f, ''), re.I)}
+
+
+def _moment(since, days):
+    """A workbook's day number as 2027-01-17, with its time when it has one."""
+    at = dt.datetime.combine(since, dt.time()) + dt.timedelta(minutes=round(days * 1440))
+    return at.strftime('%Y-%m-%d %H:%M' if at.hour or at.minute else '%Y-%m-%d')
+
+
 def sheet_blocks(data):
     """A workbook's rows as blocks (a row each, its range and its sheet's first row as context), sheet by sheet:
     up to SHEETS sheets, SHEET_ROWS rows each, FILE_CHARS in all. Values as stored (a formula's last result)."""
@@ -207,6 +230,7 @@ def sheet_blocks(data):
         _stream(raw, start=lambda tag, a: tag == 'sheet' and sheets.append((a.get('name') or f'Sheet{len(sheets) + 1}', a.get('r:id'))))
         targets = _targets(package, 'xl/_rels/workbook.xml.rels')
         shared = _shared_strings(_part(package, 'xl/sharedStrings.xml'))
+        dates, since = _date_styles(_part(package, 'xl/styles.xml')), dt.date(1904, 1, 1) if b'date1904="1"' in (_part(package, 'xl/workbook.xml') or b'') else dt.date(1899, 12, 30)
         out, used = [], 0
         for name, rid in sheets[:SHEETS]:
             raw = _part(package, targets.get(rid, ''))
@@ -218,7 +242,7 @@ def sheet_blocks(data):
                 if tag == 'row':
                     state.update(row=int(a.get('r') or (state['row'] or 0) + 1), cells={}, size=0)
                 elif tag == 'c':
-                    state.update(col=_col(a.get('r')) or len(state['cells']) + 1, type=a.get('t') or '', text=[])
+                    state.update(col=_col(a.get('r')) or len(state['cells']) + 1, type=a.get('t') or '', date=a.get('s') in dates, text=[])
                 elif tag in ('v', 't'):
                     state['in'] = True
 
@@ -241,6 +265,8 @@ def sheet_blocks(data):
                         value = shared[int(value)] if int(value) < len(shared) else ''
                     elif state['type'] == 'b':
                         value = 'TRUE' if value == '1' else 'FALSE' if value == '0' else value
+                    elif state.get('date') and state['type'] in ('', 'n') and re.fullmatch(r'\d{1,6}(\.\d+)?', value) and float(value) >= 1:
+                        value = _moment(since, float(value))
                     if value:
                         state['cells'][state['col']] = ' '.join(value.split())[:FILE_CHARS]
                 elif tag == 'row':
@@ -335,13 +361,13 @@ def read_blocks(kind, data):
         return []  # a damaged or odd file: nothing kept, the email is still known
 
 
-def _apart(kind, data):
+def _apart(kind, data, most=None):
     """An Office file's blocks, read in a process of its own (as file_text.apart reads a PDF): one made to keep the
     reader busy or fill memory ends there, under APART_SECONDS and APART_MEMORY, and gives []."""
     try:
         here = str(Path(__file__).resolve().parents[2])  # this app's own folder: -I leaves it off the path
         code = f'import sys; sys.path.insert(0, {here!r}); from machine.search import attachment_passages; attachment_passages.apart_main()'
-        done = subprocess.run([sys.executable, '-I', '-c', code, kind], input=data, capture_output=True, timeout=APART_SECONDS)
+        done = subprocess.run([sys.executable, '-I', '-c', code, kind, *([str(most)] if most else [])], input=data, capture_output=True, timeout=APART_SECONDS)
     except (subprocess.TimeoutExpired, OSError):
         return []
     if done.returncode != 0:
@@ -353,13 +379,14 @@ def _apart(kind, data):
     return [b for b in found if isinstance(b, dict)] if isinstance(found, list) else []
 
 
-def file_blocks(name, data):
+def file_blocks(name, data, most=None):
     """The blocks of one file (passages.split's shape), each marked with its file name; [] for one that can't be read.
+    most: characters read of an Office file, instead of the FILE_CHARS kept of an email's.
     A PDF through file_text's own capped process, an Office file through this module's (_apart)."""
     kind = type_of(name)
     if not kind or not data or len(data) > MAX_FILE:
         return []
-    found = read_blocks(kind, data) if kind == 'pdf' else _apart(kind, data)
+    found = read_blocks(kind, data) if kind == 'pdf' else _apart(kind, data, most)
     return [{**b, 'file': name} for b in found]
 
 
@@ -680,5 +707,8 @@ def apart_main():
         resource.setrlimit(resource.RLIMIT_CPU, (APART_SECONDS, APART_SECONDS))
     except (ImportError, OSError, ValueError):  # Windows has none of this: the time limit alone
         pass
+    global FILE_CHARS, SHARED_CHARS, SHEET_ROWS
     kind = sys.argv[1] if len(sys.argv) > 1 else ''
+    if len(sys.argv) > 2:
+        FILE_CHARS, SHARED_CHARS, SHEET_ROWS = int(sys.argv[2]), max(SHARED_CHARS, int(sys.argv[2])), SHEET_ROWS * 10
     sys.stdout.write(json.dumps(read_blocks(kind, sys.stdin.buffer.read()) if kind in READERS and kind != 'pdf' else []))

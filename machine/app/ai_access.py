@@ -23,6 +23,7 @@ import urllib.parse
 import uuid
 
 from machine import ai_access
+from machine.app import ask_seen
 from machine.ai import apps as ai_apps
 from machine import ai_events
 from machine.ai import experience as ai_experience
@@ -642,7 +643,7 @@ class AiApp:
         rule = name == 'save_learning' and args.get('kind') == 'rule' and not connection.get('owner_ok')
         if name in ai_access.WRITES and (connection.get('messages') or rule):
             return self.ai_wait(connection, name, args)
-        extra = {'answer_todo_question': ai_todo_work.answer, 'add_todo_context': ai_todo_work.add_context, 'handoff_todo': ai_todo_work.handoff,
+        extra = {'ask': ask_seen.tool, 'answer_todo_question': ai_todo_work.answer, 'add_todo_context': ai_todo_work.add_context, 'handoff_todo': ai_todo_work.handoff,
                  'upload_coding_chat': coding_upload}.get(name)
         return extra(self, connection, args) if extra else getattr(self, 'ai_tool_' + name)(connection, args)
 

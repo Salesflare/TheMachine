@@ -144,7 +144,9 @@ OWNER_ACTIONS = {
     'promise_reopen',
     'promise_todo',
     'recap_decide',
+    'recap_page',
     'recap_set',
+    'recap_tap',
     'request_feedback',
     'review_now',
     'revise_draft',
@@ -361,6 +363,8 @@ LINKEDIN_WELCOME_ACTIONS = {
     'linkedin_welcome_view',
 }
 OWNER_ACTIONS |= LINKEDIN_WELCOME_ACTIONS
+# LinkedIn's Catch up, turned back on after LinkedIn refused it (machine/app/linkedin_catch_up.py)
+OWNER_ACTIONS |= {'linkedin_catch_up_on'}
 # LinkedIn sequences (machine/app/linkedin_sequences.py): the list, each one's steps, limits and people, Approve and
 # turn on, Pause, Resume, Stop and Delete, and the account-wide limits. Standing approvals: the owner's own, too.
 LINKEDIN_SEQUENCE_ACTIONS = {
@@ -372,6 +376,7 @@ LINKEDIN_SEQUENCE_ACTIONS = {
     'linkedin_sequence_person',
     'linkedin_sequence_save',
     'linkedin_sequence_state',
+    'linkedin_sequences_resume',
     'linkedin_sequences_view',
 }
 OWNER_ACTIONS |= LINKEDIN_SEQUENCE_ACTIONS
@@ -736,6 +741,7 @@ DASHBOARD_ACTIONS = frozenset({
     'kept_lessons_decide',
     'knowledge_export',
     'learning_undo',
+    'linkedin_catch_up_on',
     'living_page',
     'load_speed',
     'meeting_notes',
@@ -772,7 +778,9 @@ DASHBOARD_ACTIONS = frozenset({
     'push_test',
     'push_unsubscribe',
     'recap_decide',
+    'recap_page',
     'recap_set',
+    'recap_tap',
     'review_now',
     'revise_draft',
     'security_level',

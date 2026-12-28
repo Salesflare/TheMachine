@@ -200,7 +200,9 @@ def _folder(drive, asked, known=False):
         if id and not there:
             return None
         if len(there) != 1:
-            raise OwnerError(f'There {"is no folder" if not there else "is more than one folder"} “{name}” in Drive that this sign-in can open. Give its id or link.')
+            if not there:
+                raise OwnerError(f'There is no folder “{name}” in Drive that this sign-in can open. Give its id or link.')
+            raise OwnerError(f'There is more than one folder “{name}” in Drive that this sign-in can open. Give its id or link.')
         about = drive.item(there[0]['id'])
     if not about:
         if id == ROOT:  # drive.file doesn't see My Drive itself, and still adds to it

@@ -23,6 +23,7 @@ from machine.sending import calendar_writes
 from machine import chat_files
 from machine.sources import chat_groups
 from machine.people import crm
+from machine.search import embed_pace
 from machine.search import embeddings, word_ranking
 from machine.sources import enrichment
 from machine.fleet import core as fleet
@@ -300,6 +301,7 @@ def make_handler(app):
             if self.started is None or timing is None:
                 return
             total = time.monotonic() - self.started - timing.get('waited', 0)  # a wait on purpose is not slowness
+            embed_pace.answered(urllib.parse.urlsplit(getattr(self, 'path', '') or '').path, total)
             if total < SLOW_REQUEST_SECONDS:
                 if line := slow_page(timing, total):
                     LOG.info(line)
@@ -728,13 +730,14 @@ def make_handler(app):
 
         def get_tool_sign_in(self, path):
             # a tool's own page sent the owner's browser back (machine/app/tool_sign_ins.py): on to the list, which says how it went, and the
-            # one-time code leaves the address
+            # one-time code leaves the address. One for a setup under + Add goes back there: it is still going on
+            adding = app.connect_came_back(path.query)
             try:
-                app.tool_sign_in_answer(path.query)
+                adding or app.tool_sign_in_answer(path.query)
             except OwnerError:
                 LOG.info('tool sign-in came back late')
             self.send_response(303)
-            self.send_header('Location', './#connections=signins')
+            self.send_header('Location', './#connections=add' if adding else './#connections=signins')
             self.send_header('Cache-Control', 'no-store')
             self.send_header('Referrer-Policy', 'no-referrer')
             self.send_header('Content-Length', '0')
@@ -750,14 +753,21 @@ def make_handler(app):
 
         def get_api_events(self, path):
             args = urllib.parse.parse_qs(path.query)
-            with searches.turn(args.get('turn', [''])[0], 'words' if args.get('words') == ['1'] else '') as go:
-                try:
-                    if not go:
-                        raise word_ranking.TypedOver
-                    with word_ranking.stopping(searches.over(args.get('turn', [''])[0])):
-                        self.events_found(args)
-                except word_ranking.TypedOver:  # never started, or stopped: nobody reads the answer
-                    self.output(200, [])
+            try:
+                with searches.only(args.get('turn', [''])[0], 'words' if args.get('words') == ['1'] else ''):
+                    self.events_found(args)
+            except word_ranking.TypedOver:  # never started, or stopped: nobody reads the answer
+                self.output(200, [])
+
+        def typed(self, args, kind, find):
+            # A search as you type: the page's newest only. One typed over is an error, so no page keeps it as "nothing found".
+            try:
+                with searches.only(args.get('turn', ''), kind):
+                    found = find()
+            except word_ranking.TypedOver:
+                self.output(409, {'error': 'Typed over'})
+            else:
+                self.output(200, found) if found is not None else self.output(404, {'error': 'Not found'})
 
         def events_found(self, args):
             try:
@@ -787,8 +797,7 @@ def make_handler(app):
             # the Inbox: every conversation and what came of it, a page at a time (machine/app/inbox.py); the owner's only
             args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query, keep_blank_values=True).items()}
             try:
-                found = app.inbox_page(args)
-                self.output(200, found) if found is not None else self.output(404, {'error': 'Not found'})
+                self.typed(args, 'inbox', lambda: app.inbox_page(args))
             except (ValueError, sqlite3.OperationalError):
                 self.output(400, {'error': 'Not an inbox page'})
 
@@ -907,7 +916,7 @@ def make_handler(app):
             args = {k: v[0] for k, v in urllib.parse.parse_qs(path.query).items()}
             try:
                 if path.path == '/api/cards/done':
-                    self.output(200, app.store.done_page(args.get('cursor') or 0, args.get('limit') or 30, args.get('q', ''), args.get('scope', ''), args.get('id', '')))
+                    self.typed(args, 'done', lambda: app.store.done_page(args.get('cursor') or 0, args.get('limit') or 30, args.get('q', ''), args.get('scope', ''), args.get('id', '')))
                 elif args.get('ids') == '1':  # the ids its filters keep, for the Projects board
                     self.output(200, app.graph_list_ids(args.get('list', ''), {k: args[k] for k in crm.FILTERS if k in args}))
                 else:
@@ -956,8 +965,8 @@ def make_handler(app):
                     with app.store.connect() as db:
                         self.output(200, {'projects': graph.project_choices(db)})
                 elif query.strip():
-                    asked = urllib.parse.parse_qs(path.query)
-                    self.output(200, app.graph_find(query, asked.get('cursor', ['0'])[0] or 0, kind=asked.get('kind', [''])[0]))
+                    asked = {k: v[0] for k, v in params.items()}
+                    self.typed(asked, 'graph', lambda: app.graph_find(query, asked.get('cursor') or 0, kind=asked.get('kind', '')))
                 elif node.startswith('note:'):  # a trip's or an event's page, from its band in Calendar (machine/app/note_pages.py)
                     self.output(200, app.note_page(node))
                 elif node and app.about_you_node(node):  # the owner's own record, also by one of their addresses

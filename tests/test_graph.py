@@ -519,7 +519,6 @@ class Graph(unittest.TestCase):
         self.assertFalse(rae['quiet'])
         with self.store.connect() as db:
             self.assertEqual([p['id'] for p in graph.overview(db)['quiet']], ['wa:00000000001'])
-        self.assertIn('• Gone quiet: Wes Weekly (usually every 7 days)', machine_app_recap.recap_graph_lines(self.store))
 
     def test_preparation_context_and_agent_lookup(self):
         self.add(mail(3, 'Ann Example <ann@client.com>', 'sam@acme.com', thread='deal'), mail(2, 'Sam <sam@acme.com>', 'Ann Example <ann@client.com>, Bob <bob@client.com>', ('SENT',), thread='deal'))

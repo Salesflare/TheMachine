@@ -382,6 +382,25 @@ def link_fact(db, fact_id, node_ids, by):
 HISTORY_SOURCE = 'history:email'  # a note from the owner's own email (machine/learning/history_notes.py); 'history:<service>' from a chat
 
 
+def linked_since(db, nodes, since):
+    """[(fact, node, the messages it came from)] of what was learned about these since then, never what the owner tied by hand."""
+    out = []
+    for r in db.execute("SELECT a.fact_id,a.node_id,f.decision_id,s.event_ids FROM fact_about a CROSS JOIN facts f ON f.id=a.fact_id LEFT JOIN suggestions s ON s.id=f.suggestion_id "
+                        "WHERE a.node_id IN (SELECT value FROM json_each(?)) AND a.removed_at IS NULL AND a.by<>'owner' AND datetime(a.created_at)>=datetime(?)",
+                        (json.dumps(list(nodes)), since)):
+        told = str(r['decision_id'] or '').split(':')
+        events = [int(told[2])] if told[0] == 'history' and len(told) == 3 and told[2].isdigit() else json.loads(r['event_ids'] or '[]')
+        out.append((r['fact_id'], r['node_id'], [e for e in events if isinstance(e, int)]))
+    return out
+
+
+def move_link(db, fact_id, node, to):
+    """A fact learned while two people were taken for one is about the other of them (machine/graph/doubles.py)."""
+    db.execute('INSERT OR IGNORE INTO fact_about(fact_id,node_id,by,created_at,removed_at,part) SELECT fact_id,?,by,created_at,removed_at,part FROM fact_about '
+               'WHERE fact_id=? AND node_id=?', (to, fact_id, node))
+    db.execute('DELETE FROM fact_about WHERE fact_id=? AND node_id=?', (fact_id, node))
+
+
 def history_fact(db, text, rule, preference, event_id, day, quote, side, node=None, source=HISTORY_SOURCE):
     """One note from the owner's own messages (machine/learning/history_notes.py; source 'history:<channel>': email, slack, whatsapp...): a
     fact (preference: one of how they like things done) or a rule, in their words (quote: the stretch of that message it says), from that message (decision_id

@@ -10,6 +10,8 @@ site: Show the QR code, Get a code, On your phone? Link with a code instead, Rem
 
 Your WhatsApp chats, as a linked device of your phone's WhatsApp, like WhatsApp on a computer. When you connect it, WhatsApp also sends your older chats, often years of them. Your Machine keeps all of it, and only messages from the last 7 days turn into to-dos. A new message reaches your Machine within about 15 seconds.
 
+It starts as **Personal**. Pick **Work**, with your company, for a phone you use for work. See [Work or personal](connections.md#work-or-personal).
+
 A photo, voice message or file without a caption shows as what it is, like "Photo", with its icon. WhatsApp's own notices, such as the encryption notice or someone joining a group, have no text and are left out.
 
 A photo or video sent in HD is one message, like in WhatsApp, and a photo shows in its sharp version. An older HD photo can still show twice. Once both have been on screen, they become one the next time you open the chat.

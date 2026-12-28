@@ -17,7 +17,7 @@ import timeutil
 from machine import actions, main
 from machine.engine import kinds
 from machine.engine.tools import policy
-from machine.knowledge import living_pages, page_shape, page_work
+from machine.knowledge import living_pages, page_fill, page_shape, page_work
 from machine.store import steering
 from test_own_loop import FakeModel, calls, says
 
@@ -280,6 +280,8 @@ class Work(test_own_loop.Base):
         found, seen, node = dict(columns=['Firm', 'Price'], rows=[['Oak', '$3,200']], sources=[1]), [], self.act('new')['id']
 
         def model(prompt):
+            if prompt.startswith((page_fill.WORDS[:60], page_fill.FILL[:60])):
+                return '{}'
             if 'ASKED ' not in prompt:
                 return json.dumps(more if seen else ASK)
             seen.append(1)

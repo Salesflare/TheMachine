@@ -3,10 +3,14 @@ or a model. The batched review gives the entries (machine/meetings/chat_plans.py
 (plan_days.py). Flag chat_plans, and only while reviews run on a model that met the bar of evals/chat-plans (PASSED).
 
 Nothing is written by itself: the step is an ordinary calendar change (machine/sending/calendar_writes.py), the owner's own press.
+The to-do says the day in words beside the message it came from, so a wrong one is easy to see. On Included AI two models find the
+plans together (plan_look.py); where a chat's words can mean two days, its to-do asks which one, and the answer writes the step (picked).
+
 Once: the to-do's key names the chat, the day and the time, and a to-do is never made twice for a key, whatever became of the first; the
 same moment agreed in another chat is the same plan. None when a calendar already has it. An open one the owner did nothing on closes by
 itself when the plan is called off or moved, or a calendar has it (step), and any once its moment passed (expires_at).
-No table: the key says it all."""
+No table: the key has the day offered, and the step pressed or the event it made the day kept (days), so how often a day is wrong
+can be read off any Machine: plan_step logs the counts once a day, never a text."""
 import datetime as dt
 import hashlib
 import json
@@ -25,6 +29,7 @@ from machine.sources.calendar import calendar_edit_times
 from machine.sources.connectors import writable_calendars
 from machine.store.conversation import CONTEXT_KEYS, conversation_ids
 from machine.store.review import own_message
+from machine.talk_question import long_day_text
 from timeutil import local_tz, now
 
 KEY = 'chat-plan:'
@@ -34,6 +39,8 @@ BACK, SPAN = 30, dt.timedelta(days=7)  # what is read of a chat before the messa
 LONG = dt.timedelta(hours=1)  # nobody says when it ends
 NEAR = dt.timedelta(hours=1)  # an event this close that shares a word is the plan
 CHECK_SECONDS = 900
+QUOTE_MAX = 160
+RAW_NAME = re.compile(r'[^\W\d_]{0,80}[\d+@][\w@.+:-]{0,200}|[A-Z0-9]{8,200}')  # an address, a number or an app's own id, never a person's name
 
 
 def passed(model):
@@ -113,6 +120,60 @@ def in_calendar(db, config, plan, names, tz):
     return False
 
 
+def moment_now(current=None):
+    """(the owner's zone, the moment now in it)."""
+    tz = local_tz()
+    return tz, (current or dt.datetime.fromisoformat(now())).astimezone(tz)
+
+
+def own_chat(app, db, event_id, batch):
+    """The message of its batch an entry names, in a chat of the owner's own; else None."""
+    row = db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id=? AND deleted=0', (int(event_id),)).fetchone() \
+        if str(event_id).isdigit() and int(event_id) in batch else None
+    shared = {a['id'] for a in app.config.get('accounts', []) if a.get('shared')}
+    return row if row and row['kind'] in CHATS and row['account_id'] not in shared and _meta(row).get(CONTEXT_KEYS[row['kind']]) else None
+
+
+def with_whom(row, messages, does=None):
+    """What a plan is called: what they do, in the chat's own words, with the other person, or in a group by its name."""
+    others = {m['name'] for m in messages if not m['owner'] and m['name'] and not RAW_NAME.fullmatch(m['name'])}
+    name = (next(iter(others)) if len(others) == 1 else str(_meta(row).get('chat_name') or ''))[:60]
+    name = '' if RAW_NAME.fullmatch(name) else name
+    does = does and does[0].upper() + does[1:]
+    if does:
+        return i18n.t('{} with {}', does, name) if name and name.casefold() not in does.casefold() else does
+    return i18n.t('Plan with {}', name) if name else i18n.t('Plan from a chat')
+
+
+def said_in(plan, messages):
+    """The message to show beside the day: of those the model quoted, else of the chat's, the newest that names that day, else one that
+    says a time; else what was said just before the owner's last word."""
+    if plan.get('said_id'):
+        return next(m for m in messages if m['id'] == plan['said_id'])
+    quoted = plan['asked_id'] != plan['event_id'] and [m for m in messages if m['id'] in (plan['event_id'], plan['asked_id'])]
+    on = dt.date.fromisoformat(plan['day'])
+    said = [(plan_days.names(m['text'], m['at'].date(), on), n) for n, m in enumerate(quoted or messages)]
+    if max(said)[0]:
+        return (quoted or messages)[max(said)[1]]
+    if quoted:
+        return quoted[0]
+    last = max(n for n, m in enumerate(messages) if m['owner'])
+    return next((m for m in reversed(messages[:last]) if not m['owner']), messages[last])
+
+
+def told(plan, messages):
+    """What was said, the sentence that names the day: short enough to stand beside that day without Show more, on a phone too. Who said
+    it is in the to-do's source line."""
+    m, on = said_in(plan, messages), dt.date.fromisoformat(plan['day'])
+    parts = [' '.join(x.split()) for x in plan_days.SENTENCES.split(m['text']) if x.strip()] or [m['text']]
+    words = max(parts, key=lambda x: (plan_days.names(x, m['at'].date(), on), any(c.isdigit() for c in x)))
+    return '“' + (words if len(words) <= QUOTE_MAX else words[:QUOTE_MAX].rsplit(' ', 1)[0] + '…') + '”'
+
+
+def dated(day, words):
+    return f'**{long_day_text(day)}:** {words}'
+
+
 def step_of(app, plan, account_id, tz):
     """The calendar change, on a calendar of the chat's own side when there is one; None without a calendar that can be changed."""
     sides = {a['id']: graph.account_side(a) for a in app.config.get('accounts', [])}
@@ -130,53 +191,95 @@ def step_of(app, plan, account_id, tz):
 
 
 def gone(app, found, why):
-    reason = {'off': i18n.t('The plan was called off'), 'moved': i18n.t('The plan moved')}.get(why) or i18n.t('It is in the calendar already')
+    reason = {'off': i18n.t('The plan was called off'), 'moved': i18n.t('The plan moved'), 'changed': i18n.t('The plan changed in the chat')}.get(why) or i18n.t('It is in the calendar already')
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         for suggestion_id in found:
             app.store.clash_gone(db, suggestion_id, why, kind='plan', reason=reason)
 
 
-def offer(app, plan, row, messages, tz):
-    """The plan's to-do, or None: offered before, in a calendar already, or no calendar to add it to."""
+def offer(app, plan, row, messages, tz, beside=False):
+    """The plan's to-do, or None: offered before, in a calendar already, or no calendar to add it to. beside: that day has a plan without
+    a time too, which is another one."""
     chat_id = chat_key(row)
+    plan = {**plan, 'what': plan['what'] or with_whom(row, messages, plan.get('does'))}
+    days = plan.get('either') or [plan['day']]
     with app.store.connect() as db:
-        that_day = [k for k in kept(db) if k[2] == plan['day']]
-        if in_calendar(db, app.config, plan, [m['name'] for m in messages], tz):
+        that_day = [k for k in kept(db) if k[2] in days]
+        if any(in_calendar(db, app.config, {**plan, 'day': day}, [m['name'] for m in messages], tz) for day in days):
             return None
     if any(clock == plan['time'] or c == chat_id and not plan['time'] for _, c, _, clock, _ in that_day):
         return None
-    vague = [sid for sid, c, _, clock, status in that_day if c == chat_id and not clock]
+    vague = [] if beside else [sid for sid, c, _, clock, status in that_day if c == chat_id and not clock]
     if any(k[0] in vague and k[4] not in todo_states.OPEN_NOT_SNOOZED for k in that_day):
         return None  # the owner had their say on that plan before its time was known
     action = step_of(app, plan, row['account_id'], tz)
     if not action:
         return None
-    start = f"{plan['day']}T{plan['time']}" if plan['time'] else plan['day']
-    body = i18n.t('Agreed in a chat. No end was said, so it takes an hour.') if plan['time'] else i18n.t('Agreed in a chat. No time was said, so it is for the whole day.')
-    saved = app.store.suggest(key(chat_id, plan), i18n.t('Add to your calendar: {}', plan['what'])[:90], body, [plan['event_id'], *([plan['asked_id']] if plan['asked_id'] != plan['event_id'] else [])],
+    start = f"{days[-1]}T{plan['time']}" if plan['time'] else days[-1]
+    words = told(plan, messages)
+    evidence = list(dict.fromkeys([plan['event_id'], said_in(plan, messages)['id'] if plan['asked_id'] == plan['event_id'] else plan['asked_id']]))
+    saved = app.store.suggest(key(chat_id, plan), chat_plans.short(i18n.t('Add to your calendar: {}', plan['what'])), words if len(days) > 1 else dated(dt.date.fromisoformat(plan['day']), words), evidence,
                               work=graph.account_side(next((a for a in app.config.get('accounts', []) if a['id'] == row['account_id']), {})) == 'work',
                               quiet=True, expires_at=start, expires_what=plan['what'][:80])
     if saved.get('duplicate'):
         return None
-    app.store.code_draft(saved['id'], action)
+    if len(days) > 1:
+        which = i18n.t('Which day did you agree on?')
+        app.store.code_ask(saved['id'], which, [{'question': which, 'options': [long_day_text(dt.date.fromisoformat(day)) for day in days]}])
+    else:
+        app.store.code_draft(saved['id'], action)
     if vague:
         gone(app, vague, 'moved')
     return saved['id']
 
 
+def picked(app, suggestion_id, answer):
+    """The owner's answer to which of the two days it is, as its step: no run and no model. None for any other answer or to-do, which a
+    run takes as ever. Answered twice is answered once."""
+    with app.store.connect() as db:
+        row = db.execute("SELECT s.id,s.title,s.body,s.status,s.event_ids,p.questions FROM suggestions s JOIN preparations p ON p.suggestion_id=s.id "
+                         "WHERE s.id=? AND s.dedupe_key LIKE 'chat-plan:%' AND p.decision_id LIKE 'code-ask:%'", (str(suggestion_id),)).fetchone()
+        found = next((k for k in kept(db) if row and k[0] == row['id']), None)
+        source = row and db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id=?', (json.loads(row['event_ids'])[0],)).fetchone()
+        head = i18n.t('Add to your calendar: {}', '')
+        what = source and (row['title'].removeprefix(head) if row['title'].startswith(head) else with_whom(source, chat(db, source, app.store.owner_user_ids, local_tz())))
+    question = next(iter(json.loads(row['questions'] or '[]')), None) if row else None
+    choice = ' '.join(str(answer or '').split()).removeprefix(question['question']).strip() if question else ''
+    if not question or choice not in question['options'] or not source:
+        return None
+    if row['status'] != todo_states.PENDING:
+        return {'id': row['id'], 'status': row['status'], 'duplicate': True}
+    offered = dt.date.fromisoformat(found[2])  # the model's day, which is one of the two
+    day = next(d for d in (offered + dt.timedelta(days=n) for n in (-1, 0, 1)) if long_day_text(d) == choice)
+    action = step_of(app, {'day': day.isoformat(), 'time': found[3], 'what': what, 'where': None}, source['account_id'], local_tz())
+    if not action:
+        return None
+    return app.store.code_draft(row['id'], action, dated(day, row['body']))
+
+
+def days(db):
+    """[{offered, time, kept, kept_time, status}] of every plan: the day it was offered for and the day it has now, on the event it made
+    or, before that is read back, in the step that was pressed. kept: None when it was not added. No text of any chat."""
+    out = []
+    for sid, _, day, clock, status in kept(db):
+        job = db.execute("SELECT payload,message_id FROM action_jobs WHERE suggestion_id=? AND status='sent' ORDER BY updated_at DESC LIMIT 1", (sid,)).fetchone()
+        start = json.loads(job['payload']).get('start') if job else None
+        event = job and db.execute("SELECT metadata FROM events WHERE kind='calendar.event' AND source_id=? AND deleted=0", (str(job['message_id']).partition(':')[2],)).fetchone()
+        start = event and calendar_edit_times(_meta(event))[0] or start
+        at = calendar_busy.moment(start) if start and 'T' in str(start) else None
+        out.append({'offered': day, 'time': clock, 'kept': at.astimezone(local_tz()).date().isoformat() if at else start,
+                    'kept_time': at.astimezone(local_tz()).strftime('%H:%M') if at else None, 'status': status})
+    return out
+
+
 def keep(app, entries, batch, current=None):
     """The `plans` of a review's answer: the ids of the to-dos made. Only for messages of its batch, in a chat of the owner's own."""
-    tz, counts, made = local_tz(), {}, []
-    current = (current or dt.datetime.fromisoformat(now())).astimezone(tz)
-    shared = {a['id'] for a in app.config.get('accounts', []) if a.get('shared')}
+    (tz, current), counts, made = moment_now(current), {}, []
     chats = {}
     with app.store.connect() as db:
         for entry in entries:
-            event_id = entry.get('event_id')
-            row = db.execute('SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE id=? AND deleted=0', (int(event_id),)).fetchone() \
-                if str(event_id).isdigit() and int(event_id) in batch else None
-            if not row or row['kind'] not in CHATS or row['account_id'] in shared or not _meta(row).get(CONTEXT_KEYS[row['kind']]):
+            if not (row := own_chat(app, db, entry.get('event_id'), batch)):
                 counts['message'] = counts.get('message', 0) + 1
                 continue
             found = chats.setdefault(chat_key(row), {'row': row, 'plans': []})
@@ -223,6 +326,7 @@ class PlanTodosApp:
         self.plans_swept = time.monotonic()
         tz, has = local_tz(), []
         with self.store.connect() as db:
+            self.plan_days_told(db)
             for sid, _, day, clock, status in kept(db):
                 if status not in todo_states.OPEN_NOT_SNOOZED:
                     continue
@@ -234,3 +338,15 @@ class PlanTodosApp:
                     has.append(sid)
         if has:
             gone(self, has, 'calendar')
+
+    def plan_days_told(self, db):
+        """Once a day, how the days offered turned out, as counts: the real error rate, read from the log."""
+        today = now()[:10]
+        if self.__dict__.get('plan_days_on') == today:
+            return
+        self.plan_days_on = today
+        found = days(db)
+        if found:
+            added = [d for d in found if d['kept']]
+            LOG.info('chat plans offered=%d added=%d other_day=%d other_time=%d not_needed=%d', len(found), len(added), sum(d['kept'] != d['offered'] for d in added),
+                     sum(d['kept'] == d['offered'] and d['time'] != d['kept_time'] for d in added), sum(d['status'] == 'rejected' for d in found))

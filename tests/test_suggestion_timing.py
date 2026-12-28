@@ -108,7 +108,7 @@ class RecapAndPreferences(unittest.TestCase):
         text=self.store.preference_summary()
         self.assertIn('Dismissed:',text);self.assertIn('Prepare a retention brief (owner wrote: "not useful for me")',text)
 
-    def test_recap_shows_drafts_since_the_writing_rules_last_changed(self):
+    def test_drafts_are_counted_since_the_writing_rules_last_changed(self):
         t=lambda hours:(dt.datetime.fromisoformat(a.now())-dt.timedelta(hours=hours)).isoformat()
         job="INSERT INTO action_jobs(id,suggestion_id,revision,payload,status,created_at,updated_at,approval_id,source,rfc_message_id) VALUES(?,?,?,'{}','sent',?,?,'x','dashboard','')"
         early=self.store.suggest('e','Answer Ann','Body.',[2])['id']
@@ -117,12 +117,9 @@ class RecapAndPreferences(unittest.TestCase):
             db.execute("UPDATE decisions SET created_at=? WHERE suggestion_id=?",(t(4),early))
             db.execute(job,('j4',early,'r4',t(3),t(3)))
             db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'file','PREPARATION.md edited','abc')",(t(2),))
-        self.assertIn('• Adjusted: 1 edit to the drafting guide. No drafts sent since then yet.',a.weekly_recap(self.store,{},None))
         later=self.store.suggest('l','Answer Bo','Body.',[3])['id']
         with self.store.connect() as db: db.execute(job,('j5',later,'r5',t(1),t(1)))
         b=self.store.behaviour(7);self.assertEqual((b['since_rules']['as_written'],b['since_rules']['edited']),(1,0))
-        recap=a.weekly_recap(self.store,{},None)
-        self.assertIn('• Adjusted: 1 edit to the drafting guide. Since then, 1 of 1 drafts went out as written (0 of 1 before).\n',recap)
         with self.store.connect() as db: db.execute("DELETE FROM action_jobs WHERE id='j4'")  # every send after the change: nothing to compare
         self.assertIsNone(self.store.behaviour(7)['since_rules'])
 
@@ -150,15 +147,12 @@ class RecapAndPreferences(unittest.TestCase):
         edits=self.store.draft_edits_text()
         self.assertIn('Your draft: Dear Sir',edits);self.assertIn('The owner changed it to: Hi Tom, here it is.',edits)
         self.assertIn('The owner changed it to: Hi Tom',a.preparation_prompt({'job_id':'j'*16,'suggestion_id':self.sid},'',None,edits))
-        recap=a.weekly_recap(self.store,{},None)
-        self.assertIn('• Drafts: 0 of 1 went out as written.',recap)
-        self.assertIn('\n\n**Snoozed more than once**\nReview the Q4 budget, 2 times',recap)  # a choice of its own, no number
+        self.assertIn('Review the Q4 budget, snoozed 2 times',[i['line'] for i in a.weekly_recap_message(self.store,{},None)['items']])
 
     def test_recap_content(self):
-        text=a.weekly_recap(self.store,{},None)
-        self.assertTrue(text.startswith('**Your week with The Machine** · '));self.assertIn('0% of to-dos worth it (0 of 1).',text)
-        self.assertIn('\n_Behind the scenes: ',text);self.assertNotIn('$',text)  # no cost: the recap may go to anyone
-        self.assertIn('**Busy without results**\n#leads (work): 24 this week, no to-dos',text)
+        recap=a.weekly_recap_message(self.store,{},None)
+        self.assertNotIn('$',recap['text'])  # no cost: the recap may go to anyone
+        self.assertEqual([i['line'] for i in recap['items']],['#leads (work): 24 messages, no to-dos'])
 
     def test_recap_goes_out_once_on_friday_afternoon(self):
         sent=[]
@@ -168,13 +162,13 @@ class RecapAndPreferences(unittest.TestCase):
         self.assertIsNone(self.app.recap_step(sender,at(2026,10,16,15,0).astimezone(dt.timezone.utc)))
         self.assertEqual(self.app.recap_step(sender,friday),'sent')
         self.assertIsNone(self.app.recap_step(sender,friday+dt.timedelta(hours=1)))
-        self.assertEqual(sum(m.startswith('**Your week with The Machine**') for m in sent),1)
+        self.assertEqual(len(sent),1)
 
     def test_unknown_outcome_is_not_resent(self):
         def sender(m,b):raise ValueError('unclear')
         friday=at(2026,10,16,16,5).astimezone(dt.timezone.utc)
         self.assertEqual(self.app.recap_step(sender,friday),'uncertain')
         self.assertIsNone(self.app.recap_step(lambda m,b:{'messageId':'8'},friday+dt.timedelta(minutes=5)))
-        with self.app.store.connect() as db:self.assertEqual(db.execute('SELECT count(*) FROM recap_items').fetchone()[0],0)  # its choices didn't go out either
+        with self.app.store.connect() as db:self.assertEqual(db.execute('SELECT count(*) FROM recap_items').fetchone()[0],1)  # its choices are on the page either way
 
 if __name__=='__main__':unittest.main()

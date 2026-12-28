@@ -138,6 +138,8 @@ def only(rows, wanted, today, kinds=None):
                 ok = any(inside(row, key, v, today, kinds) for v in value)
             elif key == 'title':
                 ok = describe.said(row['line'], value)
+            elif key == 'organization' and value == '*' and 'company' in row:
+                ok = bool(row['company'])
             elif key in ('organization', 'industry'):
                 has = describe.folded(row.get('company', row['name']) if key == 'organization' else row['industry'])
                 ok = describe.folded(value) in has or describe.said(has, value)  # or one of more

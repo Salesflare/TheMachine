@@ -11,7 +11,7 @@ Escreva como se estivesse falando com uma assistente que conhece suas mensagens,
 
 - "O que está na minha lista?" informa quantas tarefas estão em **Para você** e mostra as cinco mais importantes.
 - "O que minha irmã me pediu da última vez?" ou "Quem é Kim?" recebe uma resposta com base nas suas próprias mensagens.
-- "Crie uma tarefa com isso", "adie até sexta-feira" ou "marque a segunda como **Feito**" são ações realizadas na hora.
+- "Crie uma tarefa com isso", "adie até sexta-feira" ou "marque a segunda como feita" são ações realizadas na hora.
 - "Escreva para Sam que sexta-feira está ótimo" vira uma tarefa, e a The Machine começa a trabalhar nela. O rascunho aparece no chat.
 
 Ela se lembra das últimas mensagens, então você pode simplesmente continuar: "e quando é isso?"
@@ -38,7 +38,7 @@ No Slack, pressione **Parar** abaixo de **Pode deixar**, ou abra a tarefa no app
 
 Para remover o bot de um espaço de trabalho do Slack, o proprietário ou um admin do Fleet deve removê-lo nas Configurações do Fleet, na página da sua conta. No Telegram, consulte [Remover o bot](telegram.md#remove-it).
 
-## O que é bom saber
+## Bom saber
 
 - Se uma resposta demorar, a The Machine avisa que ainda está procurando. Se sua Machine reiniciar, a resposta chega depois.
 - No Slack, ela ainda não consegue ler arquivos. Se sua conta do Slack estiver conectada, ela oferece criar uma tarefa com um link para sua mensagem.

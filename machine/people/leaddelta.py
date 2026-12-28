@@ -12,7 +12,7 @@ person:
 - Else by name, only when exactly one person in the Graph and exactly one connection have that full name.
 What matches is kept as facts on that person (enrichment.offer_facts, source leaddelta, rank RECORD: a record about
 them, so what they say on their own profiles wins): title, company, location and phone. A new title or company is
-the same line on their page as a LinkedIn job change (crm.job_change), never twice for one move.
+the same line on their page as a LinkedIn job change (job_news.moved), never twice for one move.
 
 Each Graph build joins the addresses of a connection match() accepted to its person (join_groups,
 machine/graph/joins.py), so a later email from one of them is that person from the first message on; a connection it
@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 import re
 
-from machine.people import crm
+from machine.people import crm, job_news
 from machine.sources import enrichment
 from machine.graph import core as graph
 from machine import mail_senders
@@ -173,7 +173,7 @@ def match(connect, now):
                     changed += enrichment.offer_facts(db, [([node], offer, enrichment.RECORD, r['id'])], SOURCE, now, account=r['account_id'])
                     if r['moved_from']:
                         new = {k: r[k] for k in ('title', 'company') if r[k]}
-                        noted += bool(new) and crm.job_change(db, node, json.loads(r['moved_from']), new, 'LeadDelta', now)
+                        noted += bool(new) and job_news.moved(db, node, new, now, 'leaddelta', r['account_id'], old=json.loads(r['moved_from']), now=now) in ('new', 'older')
                 db.execute('UPDATE leaddelta_people SET node=?,matched_by=?,moved_from=NULL WHERE account_id=? AND id=?', (node, how, r['account_id'], r['id']))
     return {'matched': matched, 'changed': changed, 'noted': noted}
 

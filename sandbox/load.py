@@ -11,7 +11,9 @@ States (combine with commas, e.g. fleet,friends):
     friends      busy, with two friends, a request in and one out
     family       busy, in a Family Fleet
     expired      busy, with the work Google sign-in expired (Gmail and Calendar)
-    all          busy + fleet + friends + family
+    all          busy + fleet + friends + family, and the features behind a flag that are on for everyone
+    trip_line, chat_plans, spam_auto, detail_sources, admin
+                 busy, with that feature behind its flag turned on (sandbox/ahead.py)
 
 A demo Machine (the app directories' review account) is a real, freshly installed Machine with the busy day loaded
 into its own database, run on it as its owner with the installed app on the path:
@@ -43,11 +45,12 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 if str(HERE) not in sys.path:
     sys.path.append(str(HERE))
+import ahead  # noqa: E402
 import guard  # noqa: E402
 
 DEMO_MEETING_DAYS = 365
 
-STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'experiments', 'pages', 'all')
+STATES = ('fresh', 'reviews-off', 'busy', 'fleet', 'friends', 'family', 'expired', 'notes', 'goals', 'experiments', 'pages', *ahead.FLAGS, 'all')
 HOST = 'machine.sandbox.example'  # the dashboard's host name; run.py's proxy sends it
 EXPIRED = 'google_signin_expired_run_gog_auth_add'
 
@@ -58,7 +61,7 @@ def parse_states(text):
     if unknown:
         raise SystemExit(f"unknown state {', '.join(sorted(unknown))}; choose from {', '.join(STATES)}")
     if 'all' in states:
-        states |= {'busy', 'fleet', 'friends', 'family'}
+        states |= {'busy', 'fleet', 'friends', 'family'} | ahead.on_for_everyone()
     return states
 
 
@@ -235,7 +238,29 @@ def load(directory, states, port=8870, network_port=8871, fixture_path=HERE / 'f
             load_experiments(store, config, base)
         if 'pages' in states:  # never part of `all` either: behind its flag
             load_pages(store, config, base)
+        if not fresh:
+            if ahead.load(store, config, base, states):
+                with store.connect() as db:
+                    graph.build(db, config, base.isoformat())  # with the messages and details they added
+            load_recap(store, config, base)
     return config, config_path
+
+
+def load_recap(store, config, base):
+    """Your week (#recap): the weekly recap over the seven days until now, kept as the Friday step does (machine/app/recap.py)."""
+    from machine.app import recap, recap_week
+    from timeutil import local_tz
+    here = {**config, 'weekly_recap': {'enabled': True, 'weekday': base.astimezone(local_tz()).isoweekday(), 'at': '00:00'}}
+    app = type('SandboxApp', (recap.RecapApp,), {'store': store, 'config': here})()
+    done, since = recap_week.done_today, (base - dt.timedelta(days=7)).isoformat()
+    # the fixture closes to-dos this week only: a usual week is a little calmer than this one
+    recap_week.done_today = lambda db, start, end: done(db, start, end) if start >= since else done(db, since, base.isoformat())[::5] * 4
+    try:
+        made = app.recap_step(sender=lambda message, buttons: {'messageId': 'web-sandbox'}, current=base, mail=lambda *_: False)
+    finally:
+        recap_week.done_today = done
+    if made != 'sent':
+        raise SystemExit('sandbox: no weekly recap was made')
 
 
 def load_pages(store, config, base):
@@ -565,31 +590,34 @@ def load_routines(store, base):
     now = base.replace(tzinfo=None)
     today = now.date()
     monday = today - dt.timedelta(days=today.weekday())
+    ran = today.weekday() or 7  # days since a weekly routine last ran: every one here runs on Mondays
+    weekdays = [d for d in range(1, 8) if (today - dt.timedelta(days=d)).weekday() < 5]
     with store.connect() as db:
         deals = routines.create(db, 'Sum up my open deals: what moved last week, what went quiet and what needs me',
-                                {'unit': 'week', 'n': 1}, monday, '09:00', now, stamp(20 * 24 * 60, base))
+                                {'unit': 'week', 'n': 1}, monday, '09:00', now, stamp(20 * 24 * 60, base), name='Open deals')
         replies = routines.create(db, 'List the emails I still owe a reply, oldest first', {'unit': 'weekday', 'n': 1}, today, '08:00',
                                   now, stamp(10 * 24 * 60, base))
-        runs = [(deals, 14, 'ready', '**Fernwave** moved to proposal; the pilot starts in two weeks.\n**Halyard** went quiet after the '
+        runs = [(deals, ran + 7, 'ready', '**Fernwave** moved to proposal; the pilot starts in two weeks.\n**Halyard** went quiet after the '
                  'sync delay: no reply in 9 days.\nNeeds you: **Gullwing Clinics** asks for the onboarding plan by Friday.', None),
-                (deals, 7, 'ready', '**Fernwave** asked for references.\nNothing new on **Halyard**.', None),
-                (replies, 1, 'nothing', None, 'No new emails waiting for a reply since yesterday'),
-                (replies, 2, 'failed', None, 'usage_limited')]
+                (deals, ran, 'ready', '**Fernwave** asked for references.\nNothing new on **Halyard**.', None),
+                (replies, weekdays[0], 'nothing', None, 'No new emails waiting for a reply since yesterday'),
+                (replies, weekdays[1], 'failed', None, 'usage_limited')]
         for routine_id, days, state, result, why in runs:
             run_id = routines.begin(db, routine_id, (today - dt.timedelta(days=days)).isoformat(), stamp(days * 24 * 60, base))
             routines.finish(db, run_id, state, stamp(days * 24 * 60 - 3, base), result=result,
                             why=why if state == 'nothing' else None, error=why if state == 'failed' else None)
         for job_id, name, words, rule, anchor, at, state, result in sandbox_jobs(monday, today):
-            rid = routines.create(db, words, rule, anchor, at, now, stamp(12 * 24 * 60, base), name=name, origin='openclaw:' + job_id,
+            sorted_ago = (22 if state == 'on' else 11) * 24 * 60
+            rid = routines.create(db, words, rule, anchor, at, now, stamp(sorted_ago + 24 * 60, base), name=name, origin='openclaw:' + job_id,
                                   state='sorting')
-            run_id = routines.begin(db, rid, 'sort:' + stamp(11 * 24 * 60, base), stamp(11 * 24 * 60, base))
-            routines.sorted_as(db, run_id, 'routine', stamp(11 * 24 * 60 - 5, base), name=name, instructions=words, text=result)
-            if state == 'on':  # added 10 days ago; three good runs since
-                routines.accept(db, rid, now, stamp(10 * 24 * 60, base))
-                for days in (9, 5, 2):
+            run_id = routines.begin(db, rid, 'sort:' + stamp(sorted_ago, base), stamp(sorted_ago, base))
+            routines.sorted_as(db, run_id, 'routine', stamp(sorted_ago - 5, base), name=name, instructions=words, text=result)
+            if state == 'on':  # added three weeks ago; its three Mondays since went well
+                routines.accept(db, rid, now, stamp(sorted_ago - 10, base))
+                for days in (ran + 14, ran + 7, ran):
                     run_id = routines.begin(db, rid, (today - dt.timedelta(days=days)).isoformat(), stamp(days * 24 * 60, base))
-                    routines.finish(db, run_id, 'ready' if days == 2 else 'nothing', stamp(days * 24 * 60 - 3, base),
-                                    result=result if days == 2 else None, why=None if days == 2 else 'Nothing new this week')
+                    routines.finish(db, run_id, 'ready' if days == ran else 'nothing', stamp(days * 24 * 60 - 3, base),
+                                    result=result if days == ran else None, why=None if days == ran else 'Nothing new this week')
         # one from what the owner does by hand (machine/routines/patterns.py): school and club mails forwarded to Robin one by one
         friday = today + dt.timedelta(days=(4 - today.weekday()) % 7)
         why = {'kind': 'forward', 'n': 6, 'weeks': 3, 'to': 'Robin'}
@@ -681,6 +709,7 @@ def load_trips(db, base):
     from machine.knowledge import note_pages
     when, day = stamp(2 * 24 * 60, base), lambda days: (base + dt.timedelta(days=days)).date().isoformat()
     work = 'work:Lumen Labs'
+    out = max((5 - base.weekday()) % 7 + 1, 4)  # it leaves within a week, after the Saturday Alex goes climbing: the line above the to-dos has it
     # A trip from booking mail (machine/knowledge/trip_notes.py): the flights', the hotel's, the train's and the taxi's confirmations, with
     # the structured data the mail source reads or the model reads (machine/meetings/bookings.py), and a show's tickets during it, made
     # into one trip under Trips as the Machine's ten-minute step does; nothing is booked from the airport to the hotel
@@ -688,19 +717,19 @@ def load_trips(db, base):
     air = lambda number, dep, arr, at, until: {'type': 'flight', 'code': 'K7PQ2M', 'status': 'confirmed', 'start': at, 'end': until,
                                                 'from': dep, 'to': arr, 'number': 'LX ' + number, 'by': 'Skylink Air'}
     mails = [('trip:flights', 'Your flights to Lisbon', 'booking@skylink-air.example', 'Skylink Air', 2 * 24 * 60,
-              [{**air('2084', 'Brussels', 'Lisbon', day(18) + 'T07:10', day(18) + 'T08:55'), 'seat': '14A'},
-               air('2087', 'Lisbon', 'Brussels', day(21) + 'T18:45', day(21) + 'T22:20')]),
+              [{**air('2084', 'Brussels', 'Lisbon', day(out) + 'T07:10', day(out) + 'T08:55'), 'seat': '14A'},
+               air('2087', 'Lisbon', 'Brussels', day(out + 3) + 'T18:45', day(out + 3) + 'T22:20')]),
              ('trip:hotel', 'Booking confirmed: Hotel Alfama Garden', 'stay@alfama-garden.example', 'Hotel Alfama Garden', 30 * 60,
-              [{'type': 'hotel', 'code': 'AG-55190', 'status': 'confirmed', 'start': day(18) + 'T15:00', 'end': day(21) + 'T11:00',
+              [{'type': 'hotel', 'code': 'AG-55190', 'status': 'confirmed', 'start': day(out) + 'T15:00', 'end': day(out + 3) + 'T11:00',
                 'name': 'Hotel Alfama Garden', 'where': 'Lisbon', 'address': 'Rua de São Miguel 12, Lisbon', 'guests': '1'}]),
              ('trip:train', 'Your e-ticket: Antwerp to Brussels Airport', 'tickets@rail.example', 'Example Rail', 26 * 60,
-              [{'type': 'train', 'code': 'RX-30418', 'status': 'confirmed', 'start': day(18) + 'T05:12', 'end': day(18) + 'T05:49',
+              [{'type': 'train', 'code': 'RX-30418', 'status': 'confirmed', 'start': day(out) + 'T05:12', 'end': day(out) + 'T05:49',
                 'from': 'Antwerp', 'to': 'Brussels Airport', 'number': 'IC 3510', 'seat': '42', 'read': 'text'}]),
              ('trip:taxi', 'Ride booked: hotel to Lisbon airport', 'rides@cabs.example', 'Example Cabs', 20 * 60,
-              [{'type': 'taxi', 'code': 'LT-7731', 'status': 'confirmed', 'start': day(21) + 'T16:30', 'from': 'Hotel Alfama Garden',
+              [{'type': 'taxi', 'code': 'LT-7731', 'status': 'confirmed', 'start': day(out + 3) + 'T16:30', 'from': 'Hotel Alfama Garden',
                 'to': 'Lisbon Airport', 'read': 'text'}]),
              ('trip:show', 'Your tickets: Fado night at Casa Azul', 'tickets@fado.example', 'Casa Azul', 18 * 60,
-              [{'type': 'event', 'code': 'FD-118', 'status': 'confirmed', 'start': day(19) + 'T21:00', 'name': 'Fado night',
+              [{'type': 'event', 'code': 'FD-118', 'status': 'confirmed', 'start': day(out + 1) + 'T21:00', 'name': 'Fado night',
                 'where': 'Casa Azul, Lisbon', 'guests': '2', 'read': 'text'}])]
     insert_events(db, [{'key': key, 'account_id': 'work-gmail', 'kind': 'gmail.message', 'minutes_ago': minutes, 'title': subject,
                         'body': f'Thank you for booking with {name}. Your booking code and details are below.',

@@ -349,7 +349,7 @@ def takes(config, model=None, thinking=None):
 
 
 # What a one-shot is for on Included AI's count, by its `purpose` (openclaw-plugin/purpose.ts has the words); any other that names itself: other
-WORK = {'batch_review': 'review', 'first_pass': 'review', 'settled': 'review', 'draft_check': 'do_it', 'one_turn_change': 'change', 'routine_trigger': 'routine'}
+WORK = {'batch_review': 'review', 'first_pass': 'review', 'settled': 'review', 'same_ask': 'review', 'plan_look': 'review', 'draft_check': 'do_it', 'one_turn_change': 'change', 'routine_trigger': 'routine'}
 
 
 failed_at = 0.0  # when a turn last ended without an answer (monotonic): the app then asks whether Included AI's month is used up

@@ -30,9 +30,10 @@ import random
 import re
 
 from machine import abilities
-from machine.people import crm
+from machine.people import crm, job_news, linkedin_check
 from machine.sources import enrichment
 from machine.graph import core as graph
+from machine.people.job_news import folded, same_company
 from machine.store import history
 from timeutil import local_tz, now as now_iso
 
@@ -178,15 +179,6 @@ def after(state, current, failed=None):
 
 # ------------------------------------------------------------------ matching
 
-def folded(text):
-    return graph.folded_words(text)
-
-
-def same_company(a, b):
-    a, b = folded(a), folded(b)
-    return bool(a and b) and (a == b or f' {a} ' in f' {b} ' or f' {b} ' in f' {a} ')
-
-
 def index(db):
     """The Graph's people, to match connections against: {'links': {key: node ids}, 'names': {full name: [node ids]},
     'nodes': {node id: identifiers}, 'companies': {node id: companies}, 'linked': node ids with a profile link}."""
@@ -247,8 +239,8 @@ def apply(db, found, node, raw, title, company, current, account=None):
         new = {'title': title, 'company': company}
         old = {'title': mine.get('title'), 'company': mine.get('company')}
         moved = bool(title and folded(old['title']) != folded(title) or company and folded(old['company']) != folded(company))
-        if moved:  # the same line LeadDelta's connections write (crm.job_change), never twice for one move
-            noted = int(crm.job_change(db, node, {k: v for k, v in old.items() if v}, {k: v for k, v in new.items() if v}, 'LinkedIn', current))
+        if moved:  # one line for one move, whoever saw it first
+            noted = int(job_news.moved(db, node, new, current, 'connections', account, old={k: v for k, v in old.items() if v}, now=current) in ('new', 'older'))
     offer = {'name': raw.get('name') or '', 'headline': raw.get('headline') or '', 'title': title or '', 'company': company or '',
              'linkedin_url': profile_url(raw) or '', 'linkedin_since': since(raw)}  # None: keeps the one it had
     return enrichment.offer_facts(db, [([node], offer, enrichment.STATED)], 'linkedin', current, account=account), noted
@@ -291,6 +283,8 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
         after(state, current, failed=error.category)
         with connect() as db:
             put_state(db, account['id'], state)
+            if error.category == linkedin_check.ERROR:  # sequences and Catch Up wait too
+                linkedin_check.met(db, account['id'], stamp, 'connections')
         return {'error': error.category}
     if not connected():
         return {'wait': 'disconnected'}  # Disconnect while it read: nothing kept, the next connection starts its own pass
@@ -320,6 +314,7 @@ def step(connect, config, account, read=None, current=None, connected=lambda: Tr
             state['done_at'] = stamp
         after(state, current)
         put_state(db, account['id'], state)
+        linkedin_check.works(db, account['id'], 'connections')
     return {'seen': len(rows), 'matched': matched, 'changed': changed, 'noted': noted, 'done': done}
 
 

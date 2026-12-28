@@ -94,11 +94,13 @@ def window(day, tz, days=1):
 
 # --- the people who count ----------------------------------------------------------------------------------------------
 
-def close_people(db):
+def close_people(db, ids=None):
     """{node id: row} of the people the owner is close to: they wrote to them, and they are a regular contact or closer,
-    or family or a friend."""
+    or family or a friend. ids: only among these."""
     out = {}
-    for row in db.execute("SELECT id,name,strength,info FROM graph_nodes WHERE kind='person' AND strength>=?", (OWN_LIFE_CLOSE,)):
+    rows = db.execute("SELECT id,name,strength,info FROM graph_nodes WHERE kind='person' AND strength>=?", (OWN_LIFE_CLOSE,)) if ids is None else db.execute(
+        "SELECT id,name,strength,info FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?)) AND kind='person' AND strength>=?", (json.dumps(list(ids)), OWN_LIFE_CLOSE))
+    for row in rows:
         info = json.loads(row['info'] or '{}')
         if not info.get('wrote') or info.get('seen_only'):
             continue

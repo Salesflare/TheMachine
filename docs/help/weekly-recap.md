@@ -1,26 +1,37 @@
 ---
 title: Weekly recap
 area: weekly
-summary: Once a week, how your Machine did: to-dos, promises, people and projects, and what it noticed. On by default.
+summary: Once a week, how your week went, what needs you and what is next, in one short message. On by default.
 covers: weekly-recap
-code: assistant.py, machine/app/recap_settings.py, config.example.json
+code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
 ---
 ## What's in it
 
-- Needs you: late promises made to you, and your own promises that are late or due in the next two weeks. With Goals on, also one very important goal with no to-dos in 3 weeks, at most every two weeks and the same goal at most every six.
-- Next week: your meetings (with a link when the prep is ready), to-dos that are due and promises others made for then.
-- What changed: how many to-dos were worth it, compared with the week before, how often **Do it** was right the first time, what it adjusted in how you write and in its filters, and how many drafts went out as written.
+One short message, to read in 20 seconds:
+
+- One line on how the week went: how many to-dos were done, or that it was quiet, busy or your first week. After a week away it says how many to-dos can wait and how many can't. When a source stopped, it says since when nothing new came in.
+- **Needs you**: at most three things. First a source to sign in to again, then what you promised and what is due, then what others owe you and what is ready for your OK. With Goals on, sometimes one very important goal that got no to-dos in 3 weeks.
+- **Next week**: at most three, with what has a to-do or a date first, then your meetings with other people.
+
+A quiet week is two lines.
+
+## The whole week
+
+Tap **See the whole week**, or the notification, to open Your week in the dashboard. Besides what the message says, it shows:
+
+- What else needs you, and what else is on next week.
+- Projects that got busier, and new people you know by name.
+- **Still useful?**: a busy source that led to no to-dos (**Stop checking** or **Keep checking**), and a to-do you snoozed more than once (**Not needed**, **Do it** or **Keep**). Nothing changes until you choose, and **Undo** starts checking a source again.
 - For The Machine team: learnings to share, if any wait for you. See [Share learnings with the team](share-learnings.md).
-- People and projects: projects heating up or cooling down, who is new and who has gone quiet.
-- Behind the scenes: how many signals it checked this week, and how many still wait.
-- On [Telegram](telegram.md), choices follow, each in its own message: a busy source without results (**Stop checking** or **Keep checking**) and a to-do snoozed more than once (**Not needed**, **Do it** or **Keep**). Nothing changes until you tap.
 
 If you stop checking a mail system's sender, its delivery reports stay out of your Inbox and to-dos. Your Machine still notices [bounced addresses](people.md#bounced), so follow-ups can use an address that works.
 
 ## When and where
 
-Once a week, on Friday after 16:00 in your time zone by default. It comes on [Telegram](telegram.md), or as a notification titled "Your week" from the [phone app](phone-app.md) and the dashboard app.
+Once a week, on Friday after 16:00 in your time zone by default. It comes on [Telegram](telegram.md), or as a notification titled "Your week" from the [phone app](phone-app.md) and the dashboard app. If text in notifications is off, the notification only says that your week is there.
+
+Your Machine counts which kinds of lines you open, for four weeks, to put the useful ones first. The counts stay on your Machine and don't say which line it was.
 
 ## Turn it off
 

@@ -1,5 +1,5 @@
-"""The weekly recap is something to act on: what needs the owner first, the week ahead, what changed, then one-tap
-choices that change only the owner's own filters and cards. No live calls: Telegram and pushes are stubbed."""
+"""The weekly recap's delivery and choices: one message a week, its choices on the dashboard's page, and the messages of
+recaps sent before keep their buttons. What it says is test_recap_week.py. No live calls: Telegram and pushes are stubbed."""
 import io
 import json
 import re
@@ -58,6 +58,8 @@ class WeeklyRecap(unittest.TestCase):
         self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': ago(30), 'title': 'Contract',
                                              'body': 'I will send it.', 'metadata': {'from': 'sam@client.example'}, 'deleted': False}])
         with self.store.connect() as db:
+            notify.ensure(db)  # they looked in yesterday, and there were to-dos before this week
+            db.execute("INSERT INTO notify_prefs(key,value) VALUES('_visit_last',?)", (str(dt.datetime.fromisoformat(ago(24)).timestamp()),))
             self.mail_event = db.execute("SELECT id FROM events WHERE source_id='m1'").fetchone()[0]
 
     def promise(self, direction, who, what, due=None, made=ago(30), check_at=None, card=None, status='open'):
@@ -78,13 +80,27 @@ class WeeklyRecap(unittest.TestCase):
         return sid
 
     def send(self):
-        """The recap (message 555), then each choice as its own message (556, 557, ...), as sent to Telegram."""
+        """The recap as sent to Telegram: one message (555)."""
         sent = []
         with patch_everywhere(machine_delivery_telegram, 'telegram_request', side_effect=lambda config, args: sent.append(args) or {'messageId': str(555 + len(sent) - 1)}):
             self.assertEqual(self.app.recap_step(current=dt.datetime.fromisoformat(FRIDAY)), 'sent')
-        self.assertTrue(sent[0]['message'].startswith('**Your week with The Machine**'))
-        self.assertEqual([m['action'] for m in sent], ['send'] * len(sent))
+        self.assertEqual([m['action'] for m in sent], ['send'])
         return sent
+
+    def send_before(self):
+        """A recap as sent before the page: each choice was its own message (556, 557, ...) with its own buttons."""
+        self.send()
+        with self.store.connect() as db:
+            db.execute('UPDATE recaps SET page=NULL')
+            db.execute('UPDATE recap_items SET message_id=CAST(555+n AS TEXT)')
+
+    def decide(self, item, choice, decision='dashboard:1'):
+        with patch_everywhere(machine_delivery_telegram, 'telegram_request', side_effect=AssertionError('the message stays as it went')), \
+                patch.object(threading, 'Thread', side_effect=lambda target, args, daemon: type('T', (), {'start': lambda s: target(*args)})()):
+            return self.app.action('recap_decide', {'id': item, 'choice': choice, 'decision_id': decision}, owner_dashboard=True)
+
+    def page(self):
+        return self.app.action('recap_page', {}, owner_dashboard=True)
 
     @staticmethod
     def labels(message):
@@ -99,40 +115,6 @@ class WeeklyRecap(unittest.TestCase):
     def items(self):
         with self.store.connect() as db:
             return [dict(r) for r in db.execute('SELECT * FROM recap_items ORDER BY n')]
-
-    def test_the_mail_system_filter_explains_that_bounces_still_count(self):
-        self.store.commit_page('work', {}, [
-            {'account_id': 'work', 'source_id': f'dsn{i}', 'kind': 'gmail.message', 'occurred_at': ago(1),
-             'title': 'Delivery report', 'body': 'Delivery status.', 'metadata': {'from': 'postmaster@example.com'},
-             'deleted': False} for i in range(20)])
-        mail_choice = next(m for m in self.send() if 'postmaster@example.com' in m['message'])
-        self.assertIn('Delivery failures are still noticed.', mail_choice['message'])
-        self.assertEqual(self.labels(mail_choice), [['Stop checking', 'Keep checking']])
-
-    def test_what_needs_the_owner_comes_first_with_names_dates_and_promise_links(self):
-        card = self.store.suggest('late', 'Chase Sam for the contract', 'Body.', [self.mail_event])['id']
-        self.promise('theirs', 'Sam Lee', 'send the signed contract', due='2026-10-20', card=card, status='carded')
-        self.promise('theirs', 'Kim', 'review the deck', made=ago(24 * 9), check_at=ago(24))  # undated, past its check: late too
-        self.promise('mine', 'Alex', 'send the Q3 deck', due='2026-10-26')
-        self.promise('theirs', 'Bo', 'call back', due='2026-10-27')  # not late: in the week ahead instead
-        self.promise('theirs', 'Alex', 'send the Q3 deck', due='2026-10-26')  # the same plan from both sides shows once, as the owner's
-        self.promise('theirs', 'Dee', 'sign the form', due='2026-10-23')  # due today: still on time, in neither
-        self.promise('theirs', 'Eli', 'pay the invoice', due='2026-10-31')  # Saturday after next: past the week ahead
-        text = machine_app_recap.weekly_recap(self.store, self.config, dt.datetime.fromisoformat(FRIDAY))
-        lines = text.split('\n')
-        self.assertEqual(lines[0], '**Your week with The Machine** · Oct 16–23')
-        self.assertEqual(lines[2], '**Needs you**')
-        with self.store.connect() as db:  # a promise links to its own page, never to its card (the page links the card)
-            page = {(r[0], r[1]): f'https://m.example/assistant/#promise/{r[2]}' for r in db.execute('SELECT who,direction,id FROM promises')}
-        self.assertEqual(lines[3], f"• Waiting on Sam Lee: [send the signed contract]({page['Sam Lee', 'theirs']}), due Tue, Oct 20")
-        self.assertNotIn('=' + card, text)
-        self.assertEqual(lines[4], f"• Waiting on Kim: [review the deck]({page['Kim', 'theirs']}), since Wed, Oct 14")
-        self.assertEqual(lines[5], f"• Promised Alex: [send the Q3 deck]({page['Alex', 'mine']}), due Mon, Oct 26")
-        self.assertIn(f"**Next week**\n• Tue, Oct 27: Bo said they'd [call back]({page['Bo', 'theirs']})", text)
-        self.assertNotIn('Dee', text)
-        self.assertNotIn('Eli', text)
-        self.assertEqual(text.count('send the Q3 deck'), 1)
-        self.assertFalse([l for l in lines if l.lstrip('•0123456789. ').startswith('You ')])  # event lines never open with "You"
 
     def test_week_ahead_has_meetings_with_people_and_their_prep(self):
         def meeting(source_id, title, at, **meta):
@@ -155,9 +137,9 @@ class WeeklyRecap(unittest.TestCase):
             board = db.execute("SELECT id FROM events WHERE source_id='b'").fetchone()[0]
         prep = self.store.suggest('prep', 'Prep notes for the board', 'Body.', [board])['id']
         text = machine_app_recap.weekly_recap(self.store, self.config, dt.datetime.fromisoformat(FRIDAY))
-        self.assertIn(f'**Next week**\n• Wed, Oct 28 09:00 Board meeting, 1 person · [to-do](https://m.example/assistant/#card={prep})', text)
+        self.assertIn(f'**Next week**\n• Wed 09:00: [Board meeting](https://m.example/assistant/#recap:meeting:card={prep})', text)
         self.assertEqual(text.count('Team offsite'), 1)
-        self.assertIn('• Fri, Oct 30 17:00 Parents evening, 2 people', text)  # the partner and the school, not the owner
+        self.assertIn('• Fri 17:00: [Parents evening](https://m.example/assistant/#recap:meeting:calendar)', text)
         for routine in ('Weekly one-on-one', 'Declined lunch', 'Next month', 'Dentist with Robin'):
             self.assertNotIn(routine, text)
 
@@ -168,24 +150,8 @@ class WeeklyRecap(unittest.TestCase):
                 db.execute("INSERT INTO graph_nodes(id,kind,name,strength,last_at,signals,gap_days,quiet,trend,info) VALUES(?,'person',?,1,?,2,NULL,0,0,?)",
                            (node, name, ago(2), json.dumps({'org': org})))
             db.execute("INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,10,1)", (FRIDAY,))
-        text = machine_app_recap.weekly_recap(self.store, self.config, dt.datetime.fromisoformat(FRIDAY))
-        line = next(l for l in text.split('\n') if l.startswith('• New people'))
-        self.assertEqual(line, '• New people: Lena Zwick, Zeb, and 1 more known only by address')  # no address, no company desk as a person
-
-    def test_worth_it_and_what_changed_in_plain_lines(self):
-        for i, (choice, then) in enumerate((('accept', None), ('accept', 'other'), ('reject', None))):
-            sid = self.store.suggest(f'q{i}', f'Card {i}', 'Body.', [self.mail_event])['id']
-            self.store.decide(sid, choice, '', f'q{i}a', 'telegram')
-            if then:
-                self.store.decide(sid, then, 'Shorter please', f'q{i}b', 'telegram')
-        with self.store.connect() as db:
-            db.execute("INSERT INTO rule_changes(at,kind,text) VALUES(?,'draft_rule','Draft rule: keep it short')", (ago(3),))
-        text = machine_app_recap.weekly_recap(self.store, self.config, dt.datetime.fromisoformat(FRIDAY) + dt.timedelta(minutes=1))
-        self.assertIn('**What changed**\n• 67% of to-dos worth it (2 of 3). Do it: 2 still open.\n• Adjusted: 1 writing rule.\n', text)
-        self.assertNotIn('got it right the first time', text)
-        recap = machine_app_recap.weekly_recap_message(self.store, self.config, dt.datetime.fromisoformat(FRIDAY) + dt.timedelta(minutes=1))['text']
-        self.assertEqual(recap.split('\n')[-1], '_Behind the scenes: 0 signals checked this week, 61 still waiting._')  # one short line, at the end
-        self.assertEqual(text.count('Behind the scenes'), 1)
+        rows = machine_app_recap.weekly_recap_message(self.store, self.config, dt.datetime.fromisoformat(FRIDAY))['view']['rows']
+        self.assertEqual([(r['title'], [i['text'] for i in r['items']]) for r in rows], [('New people', ['Lena Zwick', 'Zeb'])])  # no address, no company desk
 
     def test_no_brief_ever_shows_a_cost(self):
         # The recap may go to anyone with a Machine: what it reviewed, never an API price estimate, on Telegram or the push.
@@ -195,44 +161,6 @@ class WeeklyRecap(unittest.TestCase):
         sent = self.send()
         self.assertFalse([m for m in sent if '$' in m['message'] or 'price' in m['message']])
 
-    def test_filter_and_keep_are_one_tap_and_only_change_the_owners_filters(self):
-        self.edits = []
-        recap, choice = self.send()
-        self.assertTrue(recap['message'].endswith('\n\n_Choices follow below. Nothing changes until you tap._'))
-        self.assertEqual(self.labels(recap), [])  # the recap itself has no buttons
-        self.assertNotIn('School parents', recap['message'])
-        # The choice is its own message: what it is about, and buttons that say what they do, without a number.
-        self.assertEqual(choice['message'], '**Busy without results**\nSchool parents (Phone WhatsApp): 30 this week, no to-dos')
-        self.assertNotIn('Ann', choice['message'])  # a person's own chat is never offered as noise
-        rows = choice['presentation']['blocks']
-        item = self.items()[0]
-        self.assertEqual(item['message_id'], '556')
-        self.assertEqual(self.labels(choice), [['Stop checking', 'Keep checking']])
-        self.assertEqual(rows[0]['buttons'][0]['action'], {'type': 'callback', 'value': f"assistant:recap:{item['id']}:filter"})
-        self.assertLessEqual(len(('tgcb1:xxxxx:' + rows[0]['buttons'][0]['action']['value']).encode()), 64)  # Telegram's callback limit
-        with self.assertRaisesRegex(ValueError, 'not the recap'):
-            self.tap(item['id'], 'filter', message_id='555')  # the recap itself, not the choice's own message
-        self.assertEqual(json.loads(self.path.read_text())['accounts'][0].get('exclude'), None)  # refused: nothing changed
-
-        self.assertEqual(self.tap(item['id'], 'filter')['status'], 'filtered')
-        self.assertEqual(json.loads(self.path.read_text())['accounts'][0]['exclude'], [{'chats': ['123@g.us']}])
-        self.assertEqual(self.store.exclusions['wa'], [{'chats': ['123@g.us']}])  # new messages from it are skipped from now on
-        edit = self.edits.pop()
-        self.assertEqual((edit['action'], edit['messageId']), ('edit', '556'))  # the choice's own message shows it; nothing new is sent
-        self.assertEqual(edit['message'], '**Busy without results**\nSchool parents (Phone WhatsApp): 30 this week, no to-dos · **No longer checked**')
-        self.assertEqual(self.labels(edit), [['Undo']])
-        self.assertEqual(self.tap(item['id'], 'keep', decision='telegram:2').get('reason'), 'Already done: no longer checked.')
-        self.assertEqual(self.tap(item['id'], 'filter', decision='telegram:1').get('duplicate'), True)  # a replayed tap
-
-        self.assertEqual(self.tap(item['id'], 'undo', decision='telegram:3')['status'], 'open')
-        self.assertEqual(json.loads(self.path.read_text())['accounts'][0]['exclude'], [])
-        self.assertEqual(self.tap(item['id'], 'keep', decision='telegram:4')['status'], 'kept')
-        with self.store.connect() as db:
-            self.assertEqual([r[0] for r in db.execute("SELECT text FROM rule_changes WHERE kind='filter' ORDER BY id")],
-                             ['Filter: School parents (Phone WhatsApp)', 'Removed filter: School parents (Phone WhatsApp)'])
-            db.execute('DELETE FROM recaps')
-        self.assertNotIn('School parents', machine_app_recap.weekly_recap(self.store, self.config, dt.datetime.fromisoformat(FRIDAY)))  # kept: not asked again
-
     def test_group_chats_of_friends_and_family_are_never_offered_as_noise(self):
         def chat(chat_id, name, n, senders, mine=0):
             return [{'account_id': 'wa', 'source_id': f'{chat_id}-{i}', 'kind': 'whatsapp.message', 'occurred_at': ago(5), 'title': 'x', 'body': 'y',
@@ -241,18 +169,17 @@ class WeeklyRecap(unittest.TestCase):
         self.store.commit_page('wa', {}, chat('9@g.us', 'Weekend crew', 40, 12, mine=3)  # the owner writes in it: their own chat
                                + chat('8@g.us', 'Cousins', 40, 5)  # a handful of people: a circle, even when the owner only reads
                                + chat('7@g.us', 'Street announcements', 25, 20))  # many people, the owner never writes: a feed
-        text = machine_app_recap.weekly_recap(self.store, self.config, dt.datetime.fromisoformat(FRIDAY))
-        busy = [m.split('\n')[1] for m in text.split('\n\n') if m.startswith('**Busy without results**')]
-        self.assertEqual(busy, ['School parents (Phone WhatsApp): 30 this week, no to-dos', 'Street announcements (Phone WhatsApp): 25 this week, no to-dos'])
+        items = machine_app_recap.weekly_recap_message(self.store, self.config, dt.datetime.fromisoformat(FRIDAY))['items']
+        self.assertEqual([i['line'] for i in items], ['School parents (Phone WhatsApp): 30 messages, no to-dos', 'Street announcements (Phone WhatsApp): 25 messages, no to-dos'])
 
     def test_cards_snoozed_again_and_again_drop_do_it_now_or_keep(self):
         self.edits = []
         drop, now, keep = (self.snoozed_card(t, n) for t, n in (('Share the tow-bar cost', 4), ('Pay the painter', 3), ('Book the dentist', 2)))
-        sent = self.send()
-        self.assertEqual(sent[2]['message'], f'**Snoozed more than once**\n[Share the tow-bar cost](https://m.example/assistant/#card={drop}), 4 times')
+        with self.store.connect() as db:  # no busy source in the way: three choices at most
+            db.execute("DELETE FROM events WHERE account_id='wa'")
+        self.send_before()
         items = {i['ref']: i for i in self.items() if i['kind'] == 'snoozed'}
-        self.assertEqual(self.labels(sent[2]), [['Not needed', 'Do it', 'Keep']])
-        self.assertEqual([items[x]['message_id'] for x in (drop, now, keep)], ['557', '558', '559'])
+        self.assertEqual([items[x]['message_id'] for x in (drop, now, keep)], ['556', '557', '558'])
         with self.store.connect() as db:
             status = lambda sid: db.execute('SELECT status FROM suggestions WHERE id=?', (sid,)).fetchone()[0]
             self.assertEqual([status(x) for x in (drop, now, keep)], ['snoozed'] * 3)  # nothing changed by sending it
@@ -264,16 +191,16 @@ class WeeklyRecap(unittest.TestCase):
             self.assertEqual([status(x) for x in (drop, now, keep)], ['rejected', 'accepted', 'snoozed'])
             self.assertEqual(db.execute('SELECT count(*) FROM action_jobs').fetchone()[0], 0)  # Do it prepares; nothing is sent
         self.assertEqual([(e['messageId'], e['message'].split(' · ')[-1], self.labels(e)) for e in self.edits],
-                         [('557', '**Not needed**', []), ('558', '**Started**', []), ('559', '**Kept**', [])])  # each edit on its own message
+                         [('556', '**Not needed**', []), ('557', '**Started**', []), ('558', '**Kept**', [])])  # each edit on its own message
         with self.assertRaisesRegex(ValueError, 'not the recap'):
-            self.tap(items[now]['id'], 'keep', message_id='557', decision='telegram:5')  # another choice's message
+            self.tap(items[now]['id'], 'keep', message_id='556', decision='telegram:5')  # another choice's message
         with self.store.connect() as db:
             db.execute('DELETE FROM recaps')
-        self.assertNotIn('Book the dentist', machine_app_recap.weekly_recap(self.store, self.config, dt.datetime.fromisoformat(FRIDAY)))  # kept until snoozed again
+        self.assertEqual(machine_app_recap.weekly_recap_message(self.store, self.config, dt.datetime.fromisoformat(FRIDAY))['items'], [])  # kept until snoozed again
 
     def test_taps_come_only_from_telegram_on_that_message(self):
         self.edits = []
-        self.send()
+        self.send_before()
         item = self.items()[0]
         with self.assertRaisesRegex(ValueError, 'come from the recap message'):
             self.app.action('recap_decide', {'id': item['id'], 'choice': 'filter', 'source': 'assistant'})
@@ -282,7 +209,7 @@ class WeeklyRecap(unittest.TestCase):
         self.assertIn('recap_decide', machine_actions.OWNER_ACTIONS)  # the plugin's owner key, never the API token alone
 
     def test_without_telegram_the_push_leads_with_what_needs_the_owner(self):
-        self.promise('mine', 'Alex', 'send the Q3 deck', due='2026-10-26')
+        self.promise('mine', 'Alex', 'send the Q3 deck', due='2026-10-20')
         self.app.config['telegram_owner'] = ''
         pushed = []
         with self.store.connect() as db:
@@ -290,9 +217,62 @@ class WeeklyRecap(unittest.TestCase):
         with patch_everywhere(machine_delivery_push, 'push_node', side_effect=lambda config, request: pushed.append(request) or {'results': []}), \
                 patch_everywhere(machine_delivery_telegram, 'telegram_request', side_effect=AssertionError('no Telegram')):
             self.assertEqual(self.app.recap_step(current=dt.datetime.fromisoformat(FRIDAY)), 'sent')
-        self.assertTrue(pushed[0]['payload']['body'].startswith('Needs you • Promised Alex: send the Q3 deck, due Mon, Oct 26'), pushed[0]['payload']['body'])
-        self.assertEqual(self.items(), [])  # no buttons to tap without Telegram
-        self.assertNotIn('Choices follow', pushed[0]['payload']['body'])
+        self.assertEqual(pushed[0]['payload']['body'], 'No to-dos done this week.\n• Promised Alex: send the Q3 deck, promised for Tue, Oct 20')
+        self.assertEqual(pushed[0]['payload']['url'], 'https://m.example/assistant/#recap')
+        self.assertEqual([c['title'] for c in self.page()['choices']], ['School parents'])  # its choices are on the page, without Telegram too
+
+    def test_careful_keeps_the_week_out_of_the_push(self):
+        self.promise('mine', 'Alex', 'send the Q3 deck', due='2026-10-20')
+        self.app.config['telegram_owner'], pushed = '', []
+        with self.store.connect() as db:
+            security_levels.set_pref(db, 'notify_text', 'off')
+            db.execute("INSERT INTO push_subscriptions(endpoint,p256dh,auth,created_at) VALUES('https://push.example/1','k','a',?)", (FRIDAY,))
+        with patch_everywhere(machine_delivery_push, 'push_node', side_effect=lambda config, request: pushed.append(request) or {'results': []}):
+            self.assertEqual(self.app.recap_step(current=dt.datetime.fromisoformat(FRIDAY)), 'sent')
+        self.assertEqual((pushed[0]['payload']['title'], pushed[0]['payload']['body']), ('Your week', 'Tap to open.'))
+
+    def test_the_page_has_the_week_and_its_choices_and_the_message_none(self):
+        card = self.snoozed_card('Order new business cards', 3)
+        [message] = self.send()
+        self.assertEqual(self.labels(message), [])
+        for text in ('School parents', 'business cards'):
+            self.assertNotIn(text, message['message'])
+        page = self.page()
+        self.assertEqual((page['week'], page['lead'], page['span']), ('2026-W43', 'Your first week: I found 1 to-do for you.', 'Oct 16–23'))
+        self.assertEqual([(c['kind'], c['title'], c['said'], c['status'], c.get('card')) for c in page['choices']],
+                         [('noise', 'School parents', '30 messages, no to-dos', 'open', None), ('snoozed', 'Order new business cards', 'snoozed 3 times', 'open', card)])
+        noise, snoozed = (c['id'] for c in page['choices'])
+        self.assertEqual(self.decide(noise, 'filter')['status'], 'filtered')
+        self.assertEqual(json.loads(self.path.read_text())['accounts'][0]['exclude'], [{'chats': ['123@g.us']}])
+        self.assertEqual(self.store.exclusions['wa'], [{'chats': ['123@g.us']}])  # new messages from it are skipped from now on
+        self.assertEqual(self.decide(noise, 'keep', 'dashboard:2').get('reason'), 'Already done: no longer checked.')
+        self.assertTrue(self.decide(noise, 'filter')['duplicate'])  # a replayed press
+        self.assertEqual(self.decide(noise, 'undo', 'dashboard:3')['status'], 'open')
+        self.assertEqual(json.loads(self.path.read_text())['accounts'][0]['exclude'], [])
+        self.assertEqual(self.decide(noise, 'keep', 'dashboard:4')['status'], 'kept')
+        self.assertEqual(self.decide(snoozed, 'drop', 'dashboard:5')['status'], 'dropped')
+        self.assertEqual([c['status'] for c in self.page()['choices']], ['kept', 'dropped'])
+        with self.store.connect() as db:
+            self.assertEqual([r[0] for r in db.execute("SELECT text FROM rule_changes WHERE kind='filter' ORDER BY id")],
+                             ['Filter: School parents (Phone WhatsApp)', 'Removed filter: School parents (Phone WhatsApp)'])
+            db.execute('DELETE FROM recaps')
+        self.assertEqual(machine_app_recap.weekly_recap_message(self.store, self.config, dt.datetime.fromisoformat(FRIDAY))['items'], [])  # kept: not asked again
+        self.assertEqual(self.page(), {})
+
+    def test_only_the_dashboard_reads_the_page_and_counts_taps(self):
+        for action, args in (('recap_page', {}), ('recap_tap', {'kind': 'late'})):
+            self.assertIn(action, machine_actions.OWNER_ACTIONS)
+            self.assertIn(action, machine_actions.DASHBOARD_ACTIONS)
+            with self.assertRaisesRegex(ValueError, 'read in the dashboard'):
+                self.app.action(action, args)
+
+    def test_a_mail_systems_sender_says_that_bounces_still_count(self):
+        self.store.commit_page('work', {}, [
+            {'account_id': 'work', 'source_id': f'dsn{i}', 'kind': 'gmail.message', 'occurred_at': ago(1), 'title': 'Delivery report', 'body': 'Delivery status.',
+             'metadata': {'from': 'postmaster@example.com'}, 'deleted': False} for i in range(20)])
+        self.send()
+        self.assertEqual({c['title']: c['note'] for c in self.page()['choices']},
+                         {'School parents': '', 'postmaster@example.com': 'Delivery failures are still noticed.'})
 
     def test_it_comes_by_default_and_not_once_the_owner_turned_it_off(self):
         # Every install wrote enabled: false before (config.example.json): no choice, so it comes, and the recaps table fills
@@ -332,13 +312,17 @@ class WeeklyRecap(unittest.TestCase):
 
     def test_it_comes_by_email_too_when_the_owners_email_notifications_are_on(self):
         [(subject, text, delivery)] = self.mailed()
-        self.assertEqual((subject, delivery), ('Your week with The Machine', machine_app_recap.recap_delivery('2026-W43')))
-        self.assertNotIn(subject, text)  # the headline
-        self.assertIn('Needs you\n• Promised Alex: [send the Q3 deck](https://m.example/assistant/#promise/', text)
-        self.assertTrue(text.endswith('\n\nOpen The Machine: https://m.example/assistant/'), text)  # its button
-        self.assertNotIn('Behind the scenes', text)  # Telegram's and the push's only: nothing to act on
+        self.assertEqual((subject, delivery), ('A quiet week, and nothing is due or late.', machine_app_recap.recap_delivery('2026-W43')))
+        self.assertTrue(text.startswith(subject + '\n\nNext week: [Promised Alex: send the Q3 deck](https://m.example/assistant/#recap:promised:promise/'), text)
+        self.assertTrue(text.endswith('\n\nSee the whole week: https://m.example/assistant/#recap'), text)  # its button
         self.assertNotIn('**', text)
-        self.assertNotIn('Choices follow', text)
+
+    def test_no_email_for_a_week_with_nothing_to_tell(self):
+        self.app.config['recap_email'] = True
+        self.app.notify_mail_target = lambda: ('https://cloud.example/api', 'token')
+        view = machine_app_recap.weekly_recap_message(self.store, self.config, dt.datetime.fromisoformat(FRIDAY))['view']
+        self.assertTrue(view['empty'])
+        self.assertFalse(self.app.recap_mail(view, '2026-W43', mail=lambda *args, **kw: self.fail('only a button')))
 
     def test_no_email_when_email_is_off_or_careful(self):
         self.assertEqual(self.mailed({('digest', 'email'): False}), [])
@@ -356,20 +340,6 @@ class WeeklyRecap(unittest.TestCase):
         self.assertEqual(len(mails), 1)
         self.assertIsNone(self.app.recap_step(current=dt.datetime.fromisoformat(FRIDAY), mail=lambda *args, **kw: self.fail('once a week')))
 
-    def test_mail_text_keeps_what_the_owner_wrote(self):
-        from machine.app.recap import recap_mail_text
-        self.assertEqual(recap_mail_text('**Needs you**\n• ' + machine_app_recap.recap_escape('snake_case *x* [y]') + ': [open](https://m.example/#chat=1)\n_Behind the scenes._'),
-                         'Needs you\n• snake_case *x* [y]: [open](https://m.example/#chat=1)')
-        self.assertEqual(recap_mail_text('• [' + machine_app_recap.recap_escape('Fix [urgent] a_b') + '](https://m.example/#card=1)', 'https://m.example/'),
-                         '• [Fix (urgent) a_b](https://m.example/#card=1)\n\nOpen The Machine: https://m.example/')
-
-    def test_a_long_recap_loses_its_last_lines_and_keeps_the_button(self):
-        text = '**Needs you**\n' + '\n'.join(f'• [{"x" * 60}](https://m.example/#card={i:016x})' for i in range(60)) + '\n\n**What changed**\n• One\n\n_Behind the scenes: 5._'
-        mail = machine_app_recap.recap_mail_text(text, 'https://m.example/')
-        self.assertLessEqual(len(mail), notify.MAIL_TEXT)
-        self.assertTrue(mail.endswith(')\n\nOpen The Machine: https://m.example/'), mail[-200:])
-        self.assertNotIn('What changed', mail)
-
     def test_the_mailer_takes_its_id_and_one_week_has_one(self):
         week = machine_app_recap.recap_delivery('2026-W43')
         self.assertTrue(re.fullmatch(r'[0-9a-f]{32}', week))  # the control plane's own check (its notify_mail.send)
@@ -383,7 +353,7 @@ class WeeklyRecap(unittest.TestCase):
             db.execute('DELETE FROM recaps')
         del self.app.config['recap_email']
         self.app.notify_mail_target = lambda: self.fail('off by default')
-        self.assertFalse(self.app.recap_mail('**Your week**', '2026-W43', mail=lambda *args, **kw: self.fail('off by default')))
+        self.assertFalse(self.app.recap_mail({'empty': False, 'lead': 'x'}, '2026-W43', mail=lambda *args, **kw: self.fail('off by default')))
 
     def test_one_email_a_week_also_when_the_mailer_refused_the_first_try(self):
         self.promise('mine', 'Alex', 'send the Q3 deck', due='2026-10-26')
@@ -395,33 +365,16 @@ class WeeklyRecap(unittest.TestCase):
             self.assertEqual([step(), step(), step()], ['not_sent', 'sent', None])
         self.assertEqual(ids, [machine_app_recap.recap_delivery('2026-W43')] * 2)
 
-    def test_no_email_for_a_week_with_nothing_to_tell(self):
-        self.app.config['recap_email'] = True
-        self.app.notify_mail_target = lambda: ('https://cloud.example/api', 'token')
-        self.assertFalse(self.app.recap_mail('**Your week with The Machine** · Oct 16–23\n\n_Behind the scenes: 5 signals checked this week._', '2026-W43',
-                                             mail=lambda *args, **kw: self.fail('only a date and a button')))
-
     def test_a_refused_email_says_why_in_the_log(self):
         self.app.config['recap_email'] = True
         self.app.notify_mail_target = lambda: ('https://cloud.example/api', 'token')
         refused = urllib.error.HTTPError('https://cloud.example/api/notify-mail', 400, 'Bad Request', {}, io.BytesIO(b'{"error":"delivery is not valid"}'))
         with patch.object(notify.urllib.request, 'urlopen', side_effect=refused) as opened, self.assertLogs('personal-assistant', 'WARNING') as log:
             post = lambda *args, **kw: notify.mail(*args, **kw, opener=opened)
-            self.assertFalse(self.app.recap_mail('**Needs you**\n• One', '2026-W43', mail=post))
+            view = {'empty': False, 'quiet': True, 'lead': 'One', 'needs': [], 'next': []}
+            self.assertFalse(self.app.recap_mail(view, '2026-W43', mail=post))
         self.assertIn('notify mail status=400 reason=delivery_is_not_valid', '\n'.join(log.output))
         self.assertIn('recap email not sent week=2026-W43', '\n'.join(log.output))
-
-    def test_a_choice_that_did_not_go_out_is_forgotten(self):
-        self.snoozed_card('Pay the painter', 3)
-        sent = []
-        def deliver(config, args):
-            sent.append(args)
-            if len(sent) == 2:
-                raise machine_delivery_telegram.DeliveryNotSent('delivery_not_admitted')
-            return {'messageId': str(554 + len(sent))}
-        with patch_everywhere(machine_delivery_telegram, 'telegram_request', side_effect=deliver):
-            self.assertEqual(self.app.recap_step(current=dt.datetime.fromisoformat(FRIDAY)), 'sent')
-        self.assertEqual([(i['kind'], i['message_id']) for i in self.items()], [('snoozed', '557')])  # the busy source comes up next week
 
     def test_a_recap_sent_before_keeps_its_numbered_buttons(self):
         # Sent by an older version: the choices are lines in the recap, their buttons under it. A tap still works there.
@@ -441,7 +394,7 @@ class WeeklyRecap(unittest.TestCase):
         with patch.object(goals, 'neglected', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
             sent = self.send()
         self.assertNotIn('on your goal:', sent[0]['message'])
-        self.assertEqual(self.items()[0]['message_id'], '556')
+        self.assertEqual(self.page()['choices'][0]['title'], 'School parents')
         self.assertIn('goals recap read error=OperationalError', log.output[0])
 
     def test_a_failed_goal_nudge_write_leaves_the_recap_sent(self):
@@ -449,24 +402,10 @@ class WeeklyRecap(unittest.TestCase):
                 patch.object(goals, 'nudged', side_effect=sqlite3.OperationalError), self.assertLogs('personal-assistant', 'WARNING') as log:
             sent = self.send()
         self.assertIn('Run a marathon', sent[0]['message'])
-        self.assertEqual(self.items()[0]['message_id'], '556')
+        self.assertEqual(self.page()['choices'][0]['title'], 'School parents')
         self.assertIn('goals recap write error=OperationalError', log.output[0])
         with self.store.connect() as db:
             self.assertEqual(tuple(db.execute('SELECT status,message_id FROM recaps').fetchone()), ('sent', '555'))
-
-    def test_layout_dump(self):
-        """The brief as Telegram gets it, message by message with its button rows (printed with RECAP_DUMP=1)."""
-        import os
-        self.promise('mine', 'Alex', 'send the Q3 deck', due='2026-10-26')
-        for title, n in (('Order leaf-basket supplies', 3), ('Pay the painter', 2)):
-            self.snoozed_card(title, n)
-        sent = self.send()
-        dump = '\n\n'.join(f"--- message {i + 1} ---\n{m['message']}" + ''.join(f"\n  [ {' | '.join(r)} ]" for r in self.labels(m)) for i, m in enumerate(sent))
-        if os.environ.get('RECAP_DUMP'):
-            print('\n' + dump)
-        self.assertEqual(len(sent), 4)
-        self.assertNotRegex(dump, r'\[ (Filter|Keep|Drop|Undo) \d')  # no numbered buttons
-
 
 if __name__ == '__main__':
     unittest.main()

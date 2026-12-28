@@ -1,7 +1,7 @@
 ---
 title: 购买管理
 area: graph
-summary: 查看你通过邮件购买的商品、仍可退货的商品及退货期限、保修状态和所有购买记录。
+summary: 根据你的邮件，查看订购的商品、仍可退货的商品及退货期限、保修状态和所有购买记录。
 covers: tab:admin
 code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
@@ -14,7 +14,7 @@ translated: 3d5a9fae82eca10d
 ## 页面内容
 
 - **正在送达**：尚未送达的包裹，待取件的包裹排在最前面，并显示商家提供的送达日期。如果承运商提供了包裹跟踪链接，这里也会显示。一个月内没有新消息的包裹会从列表中移除。
-- **可以返回**：显示商品可退货的最后期限，最早到期的排在最前面。如果邮件只写了“送达后30天内”，系统会计算出日期，并在记录中注明。
+- **可退货**：显示商品可退货的最后期限，最早到期的排在最前面。如果邮件只写了“送达后30天内”，系统会计算出日期，并在记录中注明。
 - **在保修期内**：显示保修截止日期，点击一下即可查看保修文件和发票。
 - **所有购买记录**：按时间从近到远排列。可以按商品、商店、订单号或序列号搜索。
 

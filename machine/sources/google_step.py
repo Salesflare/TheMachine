@@ -1,5 +1,5 @@
 """Google's page in a setup that signs in with the owner's own Google app: Gmail and Google Calendar (onboarding.sign_in_web) and
-Search Console (search_console_setup.py).
+Search Console (search_console_setup.py). Another service that signs in on a page of its own the same way uses it with its `name` (Trakkr).
 
 Such an app comes back only to http://127.0.0.1:<port>/oauth2/callback, the computer or phone with the browser. gog makes the
 link, with a port of its own choice, and keeps it for 10 minutes (the same link again within those). What comes back gets here
@@ -7,6 +7,7 @@ in one of three ways:
 - a browser on the Machine's own computer: Back listens there, on that port, while the question waits;
 - The Machine's phone or desktop app: it listens on its own device and gives the answer to the dashboard
   (dashboard/connections-google.js);
+- another service's page may come back to the dashboard's own https address (`home`), which answers the question (machine/app/connect.py);
 - any other browser: the owner copies the page's address and pastes it.
 
 Closing Google's page, coming back late, or a wrong address or account never ends the setup: it asks again, with a link that
@@ -35,22 +36,23 @@ WHY = {'address': ('That is not the address Google sent you to', 'start again'),
        'failed': ('Google did not accept that sign-in', 'start again; the address works only once and for a few minutes')}
 
 
-def sign_in(ob, ui, email, again, start, finish):
+def sign_in(ob, ui, email, again, start, finish, name=''):
     """start(): Google's link, from gog. finish(landed): hands gog the address it came back to; '' when that signed in,
     else a key of WHY."""
     why, quiet, web = '', 0, hasattr(ui, 'extra')
     while True:
         url = start()
         if not web:
-            ui.say(f'Open this address, sign in as {email} and allow ' + ('access again.' if again else 'read-only access.')
-                   + f' Then copy the whole address Google sends you to.\n{url}')
+            ui.say(f'Open this address{"" if name else f", sign in as {email}"} and allow ' + ('access again.' if again else 'read-only access.')
+                   + f' Then copy the whole address {name or "Google"} sends you to.\n{url}')
         landed = None
         with Back(url, ui) if hasattr(ui, 'answer') else contextlib.nullcontext() as back:
             if web:
-                ui.extra = {'google': {'url': url, 'email': email, 'again': again, 'here': bool(back and back.on), 'why': why}}
+                ui.extra = {'google': {'url': url, 'email': email, 'again': again, 'here': bool(back and back.on), 'why': why,
+                                       **({'name': name, 'home': parts(url)[0].startswith('https://')} if name else {})}}
             before, ui.wait = getattr(ui, 'wait', None), LASTS
             try:
-                landed = ui.ask(PROMPT, always=True).strip()
+                landed = ui.ask(PROMPT.replace('Google', name or 'Google'), always=True).strip()
             except ob.SetupError as error:
                 quiet += 1
                 if error.code != 'no_answer' or quiet >= QUIET:
@@ -66,7 +68,7 @@ def sign_in(ob, ui, email, again, start, finish):
         if not why:
             return
         if not web:
-            raise ob.SetupError(*WHY[why])
+            raise ob.SetupError(*(said.replace('Google', name or 'Google') for said in WHY[why]))
 
 
 @contextlib.contextmanager
@@ -140,7 +142,8 @@ def wrong(landed, url):
         given, host = urllib.parse.parse_qs(at.query), at.hostname
     except ValueError:
         return 'address'
-    if at.scheme != 'http' or host not in ('127.0.0.1', 'localhost') or not ('code' in given or 'error' in given):
+    home = landed.partition('?')[0] == parts(url)[0]
+    if not home and (at.scheme != 'http' or host not in ('127.0.0.1', 'localhost')) or not ('code' in given or 'error' in given):
         return 'address'
     state = parts(url)[1]
     if state and given.get('state') != [state]:  # an earlier link's

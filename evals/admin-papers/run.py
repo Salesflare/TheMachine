@@ -112,11 +112,11 @@ def main():
         plain = {r[0]: r[1] for r in db.execute('SELECT event_id,sure FROM admin_queue')}
         missed = [c['id'] for e, c in by_event.items() if c['want'] and e not in plain]
         none = [e for e, c in by_event.items() if not c['want']]
-        print(f"plain rules: {sum(plain.values())} read at once, {len(plain) - sum(plain.values())} asked about, {len(cases) - len(plain)} left out; papers left out: {missed}; "
-              f"of the {len(none)} that are none: {sum(plain.get(e) == 1 for e in none)} read, {sum(plain.get(e) == 0 for e in none)} asked about")
+        print(f"plain rules: {sum(map(bool, plain.values()))} read at once, {sum(not x for x in plain.values())} asked about, {len(cases) - len(plain)} left out; papers left out: {missed}; "
+              f"of the {len(none)} that are none: {sum(bool(plain.get(e)) for e in none)} read, {sum(plain.get(e) == 0 for e in none)} asked about")
         first = json.loads(Path(a.first).read_text(encoding='utf-8'))['replies'] if a.first else None
-        every = sieve.unsure(db, len(cases))
-        asked_of = [every[i:i + sieve.ASK_MAILS] for i in range(0, len(every), sieve.ASK_MAILS)]
+        every = sieve.unsure(db, len(cases), len(cases))
+        asked_of = [every[i:i + sieve.ASK_LINES] for i in range(0, len(every), sieve.ASK_LINES)]
         questions = [sieve.question(mails) for mails in asked_of]
         for mails, (reply, _) in zip(asked_of, first or ()):
             if sieve.answered(db, mails, reply, stamp) is None:

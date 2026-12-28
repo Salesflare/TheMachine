@@ -133,9 +133,9 @@ Quando o uso mensal da IA incluída acabar e você também tiver entrado no Chat
 
 Se você não tiver uma IA própria ou se ela também tiver atingido o limite, o trabalho aguardará. O topo do painel informa isso, por exemplo: "Limite de uso da IA incluída atingido. Redefinição em 1º de janeiro." A mensagem pode aparecer com um ou dois minutos de atraso.
 
-O ChatGPT não informa sua Machine quando seu plano volta a ter limite disponível, então a mensagem não mostra um horário. Seu pedido continua ativo: a tarefa informa "Sua IA atingiu o limite. Vou continuar quando houver espaço." Sua Machine verifica de novo a cada meia hora, aproximadamente, e continua automaticamente.
+O ChatGPT não informa sua Machine quando seu plano volta a ter limite disponível, então a mensagem não mostra um horário. Seu pedido continua ativo: a tarefa informa "Sua IA chegou ao limite. Vou continuar quando houver capacidade." Sua Machine verifica de novo a cada meia hora, aproximadamente, e continua automaticamente.
 
-Se o acesso ao ChatGPT ou Claude expirar, uma tarefa aguardará da mesma forma e informará, por exemplo: "Você saiu do ChatGPT. Entre de novo e vou continuar." Nada do que você pediu será descartado.
+Se o acesso ao ChatGPT ou Claude expirar, uma tarefa aguardará da mesma forma e informará, por exemplo: "ChatGPT saiu da conta. Entre novamente e vou continuar." Nada do que você pediu será descartado.
 
 ## Com uma alternativa
 

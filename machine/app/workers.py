@@ -15,7 +15,7 @@ from machine import chat_files
 from machine.search import embeddings
 from machine.sources import enrichment
 from machine import error_feed
-from machine.people import fact_sort, fact_ties
+from machine.people import fact_sort, fact_ties, signature_details
 from machine.sources import google_api
 from machine.learning import facts_once
 from machine.learning import history_untie
@@ -28,7 +28,7 @@ import help_topics
 from machine.sources import imap_mail
 from machine.people import linkedin_connections
 import linkedin_sequences
-from machine.app import booking_link, joined_calls, reconnect_asks
+from machine.app import booking_link, joined_calls, reconnect_asks, sequence_stops
 from machine.browser import AGENT_DB
 from machine.runs import quotes_left
 from machine.cards import deadline_end, deadline_of
@@ -41,7 +41,7 @@ from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
 from machine.model_usage import node_bin
-from machine.store import event_counts, plain_keys, review_missed
+from machine.store import event_counts, plain_keys, read_times, review_missed, said_days
 from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
@@ -138,8 +138,8 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
-               'own_loop_browser', 'prompt_cut', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto')
+               'own_loop_browser', 'do_it_quicker', 'prompt_cut', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
+               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto', 'linkedin_catch_up')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -447,9 +447,12 @@ class WorkersApp:
         threading.Thread(target=backup.clear_leftover, args=(self.config,), name='backup-leftover', daemon=True).start()
         quotes_left.settle_soon(self.store)  # what quotes messages that went, when the app stopped before it was cleared
         cpu, memory = StepCpu('upkeep'), memory_line.Hourly()
+        databases = (self.store.path,)
+        read_times.leave(databases)
         while not self.stop.wait(600):
             cpu.begin()
             memory.step()
+            read_times.leave(databases)  # a restore put other files there
             try:
                 openclaw_use.daily()
             except (OSError, ValueError) as error:
@@ -510,6 +513,17 @@ class WorkersApp:
                     passages.backfill(self.store)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('passages backfill error=%s', type(error).__name__)
+            try:  # the days older messages name, back from the newest, a few seconds each ten minutes (machine/store/said_days.py)
+                with cpu.step('said_days'):
+                    said_days.walk(self.store.connect)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('days in messages error=%s', type(error).__name__)
+            try:  # text without spaces (Japanese, Chinese, Thai) found by the words in it, older messages too (machine/unspaced.py)
+                with cpu.step('unspaced'):
+                    from machine.app import unspaced_step
+                    unspaced_step.step(self.store, self.stop.is_set)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('text without spaces error=%s', type(error).__name__)
             try:  # the documents in messages, older ones back from the newest, a few seconds each ten minutes (machine/graph/doc_links.py)
                 with cpu.step('doc_links'):
                     from machine.graph import doc_links
@@ -734,14 +748,19 @@ class WorkersApp:
         return found
 
     def linkedin_connections_worker(self):
-        """LinkedIn connections' titles and companies onto the Graph's people (machine/people/linkedin_connections.py): checks every
-        five minutes; each account's own slow pace decides whether a page is read."""
+        """LinkedIn connections' titles and companies onto the Graph's people (machine/people/linkedin_connections.py), and its
+        Catch Up once a day (machine/app/linkedin_catch_up.py): checks every five minutes; each account's own slow pace, one for
+        both, decides whether a page is read."""
         while not self.stop.wait(300):
             for account in linkedin_connections.accounts(self.config):
                 if self.stop.is_set():
                     break
                 if not self.account_live(account):
                     continue  # disconnected since this round began: never read again
+                try:  # first: it is one page of each kind a day, and the connections wait their next turn after it
+                    self.linkedin_catch_up(account)
+                except Exception as error:  # noqa: BLE001 - as below
+                    LOG.error('linkedin catch up error=%s', type(error).__name__)
                 try:
                     found = linkedin_connections.step(self.store.connect, self.config, account, connected=lambda: self.account_live(account))
                 except Exception as error:  # noqa: BLE001 - its pace waits; never stops the service
@@ -757,14 +776,24 @@ class WorkersApp:
         while not self.stop.wait(linkedin_sequences.PASS_SECONDS):
             if not linkedin_sequences.account(self.config) or not (
                     feature_flags.on(self.config, 'linkedin_sequences') or feature_flags.linkedin_welcome_on(self.config)):
+                self.sequence_todos()  # one from before closes itself
                 continue
             try:
                 did = linkedin_sequences.step(self.store.connect, self.config)
             except Exception as error:  # noqa: BLE001 - the next step tries again; never stops the service
                 LOG.error('linkedin sequences error=%s', type(error).__name__)
                 continue
+            finally:
+                self.sequence_todos()
             if did and not did.get('wait'):
                 LOG.info('linkedin sequences %s', json.dumps(did, sort_keys=True))
+
+    def sequence_todos(self):
+        """The to-dos about sequences that stopped by themselves (machine/app/sequence_stops.py)."""
+        try:
+            sequence_stops.todos(self.store, self.config)
+        except Exception as error:  # noqa: BLE001 - looked at again with the next pass
+            LOG.error('sequence to-dos error=%s', type(error).__name__)
 
     def background_spaced(self):
         """At most one background turn beyond the first look per BACKGROUND_GAP_SECONDS. While one of The Machine's own
@@ -883,6 +912,14 @@ class WorkersApp:
         LOG.info('%s status=%s asked=%s found=%s', pass_.__name__, found.get('error') or 'ok', state['asked'], found)
         return found
 
+    def signatures_step(self):
+        """Reads some signatures (machine/people/signature_details.py), or, switched off, takes away what they gave, a few people a write."""
+        with self.store.connect() as db:
+            if not signature_details.on(db, self.config):
+                signature_details.clear(db)
+                return False
+        return not backup.RUNNING.locked() and self.fact_ties_step(signature_details, 'signatures')
+
     def openclaw_records_step(self):
         """OpenClaw's own skills and the jobs routine_imports does not take, kept read-only as records, at most once a
         day (machine/routines/openclaw_records.py). Plain code, no model turn. A pass that fails is tried again the next day."""
@@ -927,6 +964,7 @@ class WorkersApp:
             self.fact_ties_step(history_untie, 'history-untie')  # one time: notes about the owner off the pages of whoever heard them
             if feature_flags.on(self.config, fact_sort.FLAG):
                 self.fact_ties_step(fact_sort, 'facts-sorted')  # the facts on people's pages: all once, then the new ones, once a day at most
+            self.signatures_step()  # contact details from the signatures under people's mails (machine/people/signature_details.py)
             self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)

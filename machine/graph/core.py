@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS identity_names(identifier TEXT PRIMARY KEY,name TEXT,
 CREATE TABLE IF NOT EXISTS slack_members(user_id TEXT PRIMARY KEY,outside INTEGER NOT NULL,checked_at TEXT NOT NULL,label TEXT);
 CREATE TABLE IF NOT EXISTS graph_merges(a TEXT NOT NULL,b TEXT NOT NULL,same INTEGER NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS graph_same(a TEXT NOT NULL,b TEXT NOT NULL,why TEXT NOT NULL,score REAL NOT NULL,PRIMARY KEY(a,b));
+CREATE TABLE IF NOT EXISTS graph_doubles(a TEXT NOT NULL,b TEXT NOT NULL,why TEXT NOT NULL,asked_at TEXT,merged_at TEXT,undo TEXT,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS graph_nodes(id TEXT PRIMARY KEY,kind TEXT NOT NULL,name TEXT NOT NULL,strength REAL NOT NULL,
   last_at TEXT,signals INTEGER NOT NULL,gap_days REAL,quiet INTEGER NOT NULL DEFAULT 0,trend REAL,info TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_links(a TEXT NOT NULL,b TEXT NOT NULL,kind TEXT NOT NULL,strength REAL NOT NULL,last_at TEXT,PRIMARY KEY(a,b));
@@ -578,7 +579,8 @@ def auto_side(address, threads, projects, accounts):
 JOINED_WHY = {'owner': 'merged by you', 'agent': 'merged by a review', 'directory': 'their Slack profile has this address',
               'message': 'same name, both on one message', 'thread': 'same name, both in one conversation',
               'profile': 'the same LinkedIn profile', 'signature': 'this number is in their own email', 'name': 'same full name on two channels',
-              'written': 'they wrote this address in their chat', 'booking': 'booked from the link in their chat', 'leaddelta': 'their LeadDelta contact lists this address'}
+              'written': 'they wrote this address in their chat', 'booking': 'booked from the link in their chat', 'leaddelta': 'their LeadDelta contact lists this address',
+              'same_profile': 'same name and LinkedIn profile', 'same_address': 'same name and address at two websites of one company'}
 PHONE = re.compile(r'(?<![\w+])(?:\+|00)?\d[\d ()./-]{7,18}\d(?![\w])')
 QUOTED = re.compile(r'^(?:>|On .{4,200} wrote:\s*$|-{2,} ?(?:Original|Forwarded) |From: |Van: |Le .{4,200} a écrit|Am .{4,200} schrieb)', re.M)
 SIGNATURE_MAILS = 12     # recent mails read per address for a phone number in its own text
@@ -2857,7 +2859,7 @@ def not_right(db, node_id, field, value, now, undo=False, actor='owner'):
         db.execute('BEGIN IMMEDIATE')
     node_id, value = str(node_id or ''), str(value or '').strip()
     row = db.execute("SELECT kind,info FROM graph_nodes WHERE id=? AND kind IN ('person','org')", (node_id,)).fetchone()
-    if not row or not value or len(value) > 4000 or field not in (DETAIL_FIELDS if row['kind'] == 'person' else ORG_FIELDS):
+    if not row or not value or len(value) > 4000 or field not in (DETAIL_FIELDS if row['kind'] == 'person' else {*ORG_FIELDS, 'phone', 'address'}):
         raise OwnerError('Say it on a detail of their page')
     if row['kind'] == 'org':
         domain = org_domain(db, node_id)
@@ -3849,6 +3851,8 @@ def merge(db, a, b, same, now, source='agent', keep=None):
     change_log.replace(db, 'graph_merges', (a, b), int(bool(same)), now, source)  # an earlier word on these two, kept first
     db.execute('INSERT OR REPLACE INTO graph_merges(a,b,same,created_at,source) VALUES(?,?,?,?,?)', (a, b, int(bool(same)), now, source))
     db.execute('DELETE FROM graph_same WHERE a=? AND b=?', (a, b))
+    if not same:
+        __import__('machine.graph.doubles', fromlist=['x']).apart(db, a, b, now)  # what came since a merge made there goes back too
     for node, other in ((a, b), (b, a)):  # their pages stop asking too, before the rebuild that joins them (graph_later)
         db.execute("UPDATE graph_nodes SET info=json_set(info,'$.same',(SELECT json_group_array(json(j.value)) FROM json_each(info,'$.same') j "
                    "WHERE json_extract(j.value,'$.id') IS NOT ?)) WHERE id=? AND json_type(info,'$.same')='array'", (other, node))
@@ -3985,7 +3989,7 @@ FORGET_MESSAGE = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for tabl
     ('event_vectors', 'event_id'), ('event_passages', 'event_id'), ('event_vector_skips', 'event_id'), ('event_projects', 'event_id'),
     ('graph_events', 'event_id'), ('event_versions', 'event_id'), ('proposal_evidence', 'event_id'), ('events', 'id')))
 FORGET_PAIRS = tuple(f'DELETE FROM {table} WHERE a IN (SELECT value FROM json_each(?1)) OR b IN (SELECT value FROM json_each(?1))'
-                     for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations'))  # all in SCHEMA
+                     for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations', 'graph_doubles'))  # all in SCHEMA
 FORGET_IDENTIFIER = tuple((table, f'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))') for table in (
     'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
     'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts', 'detail_sources',
@@ -4050,6 +4054,7 @@ def delete_person(db, node_id, config, now):
                 review_whys.drop(db, review['id'], gone_events)
     # The graph: them, their links and scores, aliases, roles, where they work, relations, looked-up details.
     db.execute('DELETE FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', their)
+    __import__('machine.graph.doubles', fromlist=['x']).forget(db, ids)  # what an Undo keeps of others can name them
     for text in FORGET_PAIRS:
         db.execute(text, their)
     db.execute('DELETE FROM graph_events WHERE node_id IN (SELECT value FROM json_each(?))', their)

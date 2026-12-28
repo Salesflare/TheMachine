@@ -9,7 +9,6 @@
 .convo .convo-mark+.convo-turn{margin-top:var(--sp-3)}.convo :is(.convo-day,.convo-mark)+:is(.convo-day,.convo-mark){margin-top:var(--sp-2)}
 .convo-mark{display:flex;justify-content:center;margin:var(--sp-2) 0;font-size:var(--fs-xs);color:var(--muted);text-align:center}
 .convo-mark>span{padding:3px 10px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 6%,transparent)}
-.convo-mark time{color:var(--faint)}
 .convo>.convo-mark{margin:var(--sp-3) 0 0}
 .convo-band{flex:none;margin:0}.convo-band+.convo-band{margin-top:var(--sp-2)}
 .convo-band:not(.convo-band+.convo-band){padding-top:var(--sp-3);border-top:1px solid var(--border)}
@@ -36,8 +35,8 @@
 .convo-said>p+p:last-child::before{content:"";display:block;height:var(--sp-2)}
 .convo-said>.attachments{margin:6px 0 2px}
 .convo-said>.attachments:first-child{margin-top:0}
-:is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say>.convo-t{position:absolute;right:12px;bottom:6px;font-size:11px;line-height:11px;color:var(--faint);font-variant-numeric:tabular-nums}
-:is(#email-content,#send-ctx) .convo-im .convo-turn.me .convo-say>.convo-t{color:color-mix(in srgb,var(--text) 55%,transparent)}
+:is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say>.convo-t{position:absolute;right:12px;bottom:6px;font-size:11px;line-height:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+:is(#email-content,#send-ctx) .convo-im .convo-turn.me .convo-say>.convo-t{color:color-mix(in srgb,var(--text) 80%,transparent)}
 :is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say.convo-main{margin-left:0;padding-left:12px;border-left:0;box-shadow:0 0 0 2px var(--mint)}
 :is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say-media{display:flex;align-items:center;column-gap:10px;padding:5px 12px 5px 5px}
 :is(#email-content,#send-ctx) .convo-im .convo-turn .convo-say-media>.convo-t{position:static;margin:0 0 0 auto}

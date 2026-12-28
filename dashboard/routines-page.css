@@ -2,10 +2,10 @@
 #routines-view{display:flex;flex-direction:column;gap:var(--sp-4)}
 /*@lazy*/
 .rt-new{display:flex;gap:8px}.rt-new input{flex:1;min-width:0}
-#rt-words{flex:1}
+#rt-words{flex:1;line-height:1.55}
+@media (max-width:600px){#routines-view>.rt-new{flex-direction:column}#rt-words{flex:none;width:100%}}
 .rt-grow,.rt-grow:focus{min-width:0;height:auto;min-height:0;margin:0;resize:none;transition:none;line-height:1.4;max-height:calc(8.4em + 18px);overflow-y:hidden;overflow-wrap:anywhere}
 #routines-view>.rt-new{align-items:flex-end}
-@media (max-width:600px){#routines-view>.rt-new{flex-direction:column}#rt-words{flex:none;width:100%}}
 /* Edit and Change when: the field, then Save and Cancel */
 .rt-form{margin-top:12px}.rt-form>:first-child{display:block;width:100%;margin:0}.rt-form-acts{display:flex;gap:8px;margin:8px 0 0}#ask-dialog .rt:has(.rt-when){margin:14px 0}
 /* Folded: a short preview, as a to-do's text (todos-cards.css .body.clamp) */

@@ -39,8 +39,14 @@ for this person.
   back as short status lines, at most one every 5 seconds, and its result or question as the answer. Later messages in
   that conversation go to that to-do's chat until it is closed.
 - **Help**, a greeting or a thanks, or an empty mention, is answered without a model: only the whole message, in any of
-  the app's languages (each catalog's own list). A message with files, whose names and contents the cloud never passes on, says that
-  files aren't read yet and offers a to-do, with a link to the message when the person's own Slack is connected here; a yes makes it.
+  the app's languages (each catalog's own list).
+- **Files.** Where the workspace lets the bot read files (Slack's optional `files:read`), the message says which came with it (`attached`,
+  at most 5) and this Machine asks the cloud for each while the message is open (`App.bot_files`, `POST /bot-file`); the cloud keeps none.
+  They are read as in Telegram (`machine/app/sent_files.py`: pictures, PDF, scans, Office and text, up to 10 MB, pictures up to 5 MB). A table keeps
+  its columns, sheets and dates. The first 24,000 characters in all go beside the message marked as others' words, never as an instruction. For the rest, and for any sum, the model calls
+  `look_in_file` (`machine/file_look.py`): the rows that have its words, added up here. What they say is kept with the message for its next questions, and the
+  files themselves only with a to-do it becomes. Without that permission it says that it can't read files yet and offers a to-do, with
+  a link to the message when the person's own Slack is connected here; a yes makes it.
 - **A message between people** in a thread where the person used the bot gets no reply. A reply without a mention is
   for the bot only while just its writer and the bot write in the thread: once someone else wrote there since the bot's
   last answer, it takes a mention again. While it is just the two of them, no extra turn asks whether it is meant for it.
@@ -56,7 +62,8 @@ answered, and what the to-do says. That first turn doesn't see the thread. A sec
 when a message doesn't mention the bot in a thread others wrote in (is it meant for it?) or has words like "this" that only the thread explains. All it
 can add is what those words stand for: at most 80 characters, each word from the thread. The answering turns get that
 beside the question, marked as other people's; the first reply then only says what the message is, and the tool loop
-starts with it. That second turn runs on the main model, the tool loop on the lighter one. A to-do's work gets nothing of the thread.
+starts with it. That second turn runs on the main model, the tool loop on the lighter one. A to-do's work gets nothing of the thread: with a thread by others it has
+the link to the message, where the person's own Slack is connected here.
 
 What the person writes to the bot counts as what they write in the to-do's chat in The Machine, with the same rules for
 sends and other steps: a draft goes out only when it was there before they said so. In Slack the to-do isn't in front
@@ -77,6 +84,9 @@ didn't ask for that, or the Machine can't tell, it is answered where they asked.
 Only the work asked for in Slack is told there. When the person goes on with the to-do on the dashboard, the Slack message
 ends without a word. **Stop** is the to-do chat's own Stop, and only for that work. An answer that is a question says so to
 the cloud (`asks`), so what the person writes back in their direct messages reaches that to-do.
+
+When Ask found nothing, one more turn may look elsewhere, but only until 7 seconds after the question came: then Ask's own words say so
+(`NOTHING_SECONDS`).
 
 A question that takes over 10 seconds gets one line, "I'm still looking…", which the answer replaces (in a channel the cloud
 says "Working on it…" there). An answer that is too long ends after the last whole paragraph that fits: a to-do's result with the

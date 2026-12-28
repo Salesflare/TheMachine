@@ -33,7 +33,7 @@ from pathlib import Path
 
 from machine import message_seal
 import portable
-from machine.setup import service
+from machine.setup import choose_many, service
 from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
 from machine import grant_history, openclaw_cli, openclaw_off, services as service_registry
@@ -83,7 +83,7 @@ PLACEHOLDERS = {'email': 'alex@example.com', 'connection_id': '00000000-0000-000
                 'identity_sha256': ('sha256-of-your-linked-whatsapp-jid', 'sha256-of-your-telegram-user-id', 'sha256-of-your-linked-signal-number')}
 # Per-account identity: never copied when a new account starts from one you already have.
 IDENTITY = {'id', 'email', 'signin', 'owner_emails', 'display_name', 'connection_id', 'team_id', 'user_id', 'slack_host', 'node_id',
-            'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
+            'identity_sha256', 'store', 'calendar_id', 'handle', 'login', 'url', 'workspace_id', 'brand_ids', 'workspace_name', 'admin_id', 'region', 'stripe_account', 'account_name', 'shared',
             'exclude', 'excluded_terms', 'scope', 'browser_profile', 'browser_cdp', 'connected_at', 'boundary_by', 'tenant_id',
             'scope_check', 'workspace', 'member_name', 'member_id', 'member_email'} | imap_setup.IDENTITY | calendar_setup.IDENTITY
 # The source is set up but can't serve right now (shared browser in use, rate limit): saved anyway, and the
@@ -147,7 +147,7 @@ class SetupError(Exception):  # the owner reads message and fix; learn: a help p
         super().__init__(message + (f' (fix: {fix})' if fix else ''))
 
 
-class UI:
+class UI(choose_many.InTerminal):
     """Terminal questions. Without a terminal every question takes its default and nothing is approved."""
     def __init__(self, interactive=True):
         self.interactive = interactive
@@ -184,7 +184,7 @@ class UI:
                 return options[0][0]
 
 
-class WebUI:
+class WebUI(choose_many.OnPage):
     """The same questions, answered on the dashboard while `connect` runs inside the service (Connections, Add): each
     question waits there, up to `wait` seconds, for the owner's answer, and what it says is shown there as it goes.
     A key typed there only goes to the step that asked for it, never into these lines or a log."""
@@ -195,7 +195,7 @@ class WebUI:
     explains = True  # how to get a key: said in these lines, unless the dashboard's form already says it (prefill)
     guess = False  # Work or Personal from the address it signs in as (prefill)
     team_domains = ()  # the domains of Work Fleet teammates' addresses: an address on one is Work (guess_boundary)
-    wait_signin = 0  # seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
+    home, wait_signin = '', 0  # the dashboard's address a sign-in page can come back to (google_step.py); seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
 
     def __init__(self, wait=900):
         self.lines, self.question, self.wait, self.cancelled = [], None, wait, False
@@ -230,7 +230,7 @@ class WebUI:
 
     def view(self):
         with self._cond:
-            return {'lines': list(self.lines), 'question': dict(self.question) if self.question else None,
+            return {'lines': list(self.lines), 'question': choose_many.shown(self.question),
                     'signin': self.signing_in, 'code': dict(self.code) if self.code else None}
 
     def show_code(self, code):
@@ -363,7 +363,7 @@ def web_form(config, service):
     leaves out a question with its own default (X's usual handle) or one found on the Machine (GitHub's login).
     `company`: the one to prefill for Work, from the boundaries this source would offer first."""
     setup = setup_of(service) or {}
-    note, token_url = WEB_NOTES.get(service) or setup.get('note') or '', calendar_setup.TOKEN_URLS.get(service) or setup.get('token_url')
+    note, token_url = WEB_NOTES.get(service) or setup.get('form_note') or setup.get('note') or '', calendar_setup.TOKEN_URLS.get(service) or setup.get('token_url')
     if service == 'salesflare':
         app = (salesflare_preset(config) or {}).get('app_base') or salesflare_app_base(SALESFLARE_API)
         note, token_url = 'In Salesflare, create an API key under Settings, API keys.', f'{app}/#/settings/apikeys'
@@ -375,9 +375,9 @@ def web_form(config, service):
     scope = service not in NO_SCOPE and setup.get('boundary') != 'workspace'
     works = [b.split(':', 1)[1] for b in boundaries(config, service) if b.startswith('work:')]
     company = works[0] if works else next((company_of(a.get('email')) for a in config.get('accounts', []) if company_of(a.get('email'))), '')
-    return {'ask': ask, 'secret': secret, 'learn': WEB_LEARN.get(service) or setup.get('learn'), 'button': setup.get('button'), 'note': None if TERMINAL_NOTE.search(note) else note or None,
+    return {'ask': ask, 'secret': secret, 'learn': WEB_LEARN.get(service) or setup.get('learn'), 'button': setup.get('button'), 'sign_in': bool(setup.get('sign_in')), 'note': None if TERMINAL_NOTE.search(note) else note or None,
             'token_url': token_url if str(token_url or '').startswith('https://') else None,
-            'token_label': WEB_TOKEN_LABELS.get(service) or WEB_TOKEN_LABELS['key' if 'API key' in (secret or '') else 'token'], 'scope': scope, 'personal': service in ('whatsapp', 'telegram', 'signal'), 'browser': setup.get('browser'), 'company': company if scope else '',
+            'token_label': WEB_TOKEN_LABELS.get(service) or WEB_TOKEN_LABELS['key' if 'API key' in (secret or '') else 'token'], 'scope': scope, 'personal': service in ('whatsapp', 'telegram', 'signal'), 'browser': setup.get('browser'), 'company': company if scope else '', 'ask_company': service in service_registry.of(flag='ask_company'),
             'auto': scope and service in ADDRESS_SCOPE, 'advanced': imap_setup.FIELDS if service == 'imap' else calendar_setup.FIELDS.get(service)}
 
 
@@ -1973,6 +1973,7 @@ def step_plugin(config, account, ui):
         gh_signin(config, ui)  # instead of gh auth login in a terminal
     elif account.get('service') == 'github':
         settle(config, 'gh')
+    if setup.get('sign_in') and plugin(account['service']).sign_in(config, account, ui): return  # noqa: E701 - signed in there; else its key
     if setup.get('note'):
         explain(ui, openclaw_off.note(config, setup['note']))
     for key, prompt, *rest in setup.get('ask', []):
@@ -1986,8 +1987,7 @@ def step_plugin(config, account, ui):
     if setup.get('secret'):
         if account.get('transport') == 'maton':
             account.update(transport=(setup.get('account') or {}).get('transport', 'api'))
-            account.pop('connection_id', None)
-            account.pop('credential_variable', None)
+            for field in ('connection_id', 'credential_variable'): account.pop(field, None)  # noqa: E701
             account['credential'] = (setup.get('account') or {}).get('credential') or account['service']
         account.setdefault('credential', account.get('service', 'gmail'))
         store_secret(config, account, ui, setup['secret'], setup.get('family'))
@@ -2172,11 +2172,9 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
         account = same[0] if same else None
     existing = account is not None
     web = getattr(ui, 'web', False)  # the dashboard's run already shows its name; account IDs are for the terminal
-    if not web:
-        ui.say(f'\n{label(service)}' + (f' ({account["id"]})' if existing else ': new account'))
+    if not web: ui.say(f'\n{label(service)}' + (f' ({account["id"]})' if existing else ': new account'))  # noqa: E701
     account = json.loads(json.dumps(account)) if existing else new_account(config, service, account_id, ui)
-    if not existing and not web:
-        ui.say(f'  saving it as {account["id"]}' + (f' ({scope_label(account["boundary"])})' if ':' in str(account.get('boundary') or '') else ''))
+    if not existing and not web: ui.say(f'  saving it as {account["id"]}' + (f' ({scope_label(account["boundary"])})' if ':' in str(account.get('boundary') or '') else ''))  # noqa: E701
     own = {field: os.environ[var] for field, var in (setup_of(service).get('browser_env') or {}).items() if os.environ.get(var)}
     if own and not any(account.get(field) for field in own):
         account.update(own)  # it reads in the browser it was signed in with, also once others are added
@@ -2191,6 +2189,7 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
     except SetupError:
         if before is not None and place.read_text() != before:
             write_private(place, before)
+        if setup_of(service).get('sign_in'): plugin(service).tidy(config)  # noqa: E701 - the refused sign-in goes
         raise
     account, existing = importlib.import_module('machine.fleet.same_account').signed_in(config, account, existing, account_id or service in STEPS, setup_of(service).get('browser'), write_private)
     if error and error.startswith(BUSY):
@@ -2204,6 +2203,7 @@ def connect(config_path, name, ui, account_id=None, restart=True, another=False)
             account['boundary_by'], account['scope_check'] = 'owner', True
     config['accounts'] = [account if a['id'] == account['id'] else a for a in config.get('accounts', [])] + ([] if existing else [account])
     save(config_path, config)
+    if setup_of(service).get('sign_in'): plugin(service).tidy(config)  # noqa: E701 - the one before goes, now that the new one is saved
     ui.say(f'  ✓ {label(service)} connected')
     if restart:
         restart_and_sync(config, [account['id']], ui, config_path=config_path)
@@ -2254,8 +2254,8 @@ def disconnect(config_path, account_id):
     elif kind == 'ticktick' and not account.get('credential_variable'):
         from connectors.ticktick import forget  # noqa: PLC0415 - as Todoist's
         forget(config, account, assistant().CONNECTOR_HELPERS)  # also withdrawn at TickTick
-    elif kind == 'search_console':
-        importlib.import_module('connectors.search_console').forget(config, account)  # its own sign-in, never the one for mail
+    elif kind in ('search_console', 'trakkr'):
+        importlib.import_module('connectors.' + kind).forget(config, account)  # its own sign-in, never the one for mail
     config['accounts'] = [a for a in config['accounts'] if a.get('id') != account_id and gog_docs.mail_of(config, a) is not account]  # its Google Docs too
     save(config_path, config)
     return account

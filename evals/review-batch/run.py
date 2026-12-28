@@ -260,10 +260,8 @@ def cache_key(cache, round_id, machine, arm, model):
 
 def loose_plans():
     """The first of two steps in evals/chat-plans: the review only names the chats that may hold a plan."""
-    spec = importlib.util.spec_from_file_location('chat_plans_eval', HERE.parent / 'chat-plans' / 'run.py')
-    chats = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(chats)
-    return chats.LOOSE
+    from machine.meetings import chat_plans
+    return chat_plans.LOOSE
 
 
 def run_arm(A, machine, arm, base, key, model, effort, spend, cache='none', round_id=''):

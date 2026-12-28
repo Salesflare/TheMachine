@@ -12,11 +12,12 @@ from unittest import mock
 import test_graph as tg
 
 graph = tg.graph
+import i18n
 from machine.help import chat as help_chat  # noqa: E402
 import model_service  # noqa: E402
 from machine.search import ask as search_ask  # noqa: E402
 from machine.shared_graph import core as shared_graph  # noqa: E402
-from machine import connection_state  # noqa: E402
+from machine import connection_state, timing  # noqa: E402
 from machine.app import ask_connections, ask_memory, search_ask as app_ask  # noqa: E402
 from machine.search import embeddings
 import machine.actions as machine_actions
@@ -387,6 +388,22 @@ class WebHistory(unittest.TestCase):
         got = search_ask.collapse(rows)
         self.assertEqual([(r['id'], r.get('times')) for r in got], [(1, ['1', '3']), (2, None), (4, None)])
         self.assertNotIn('times', rows[0])  # the rows given stay as they were
+
+
+class QuestionsLanguage(unittest.TestCase):
+    def read(self, **plan):
+        return search_ask.parse_plan(json.dumps({'question': True, **plan}))
+
+    def test_the_apps_own_lines_follow_the_question(self):
+        nothing = 'I found nothing about it.'
+        for lang, wanted in (('nl', 'nl'), ('NL-be', 'nl'), ('pt', 'pt-BR'), ('zh', 'zh-CN'), ('en', 'en')):
+            self.assertEqual(search_ask.say(self.read(lang=lang), nothing), i18n.t(nothing, lang=wanted), lang)
+        self.assertNotEqual(i18n.t(nothing, lang='nl'), nothing)
+
+    def test_an_unclear_or_unknown_one_is_as_the_app(self):
+        for plan in ({}, {'lang': None}, {'lang': 3}, {'lang': 'sv'}, {'lang': '-'}):
+            self.assertEqual(search_ask.say(self.read(**plan), 'I found nothing about it.'), 'I found nothing about it.', plan)
+        self.assertEqual(search_ask.say(None, 'I looked further: {}', 'Yes.'), 'I looked further: Yes.')
 
 
 class PersonAndDays(unittest.TestCase):
@@ -1516,6 +1533,29 @@ class JustCameIn(unittest.TestCase):
             self.assertNotIn('in full', prompt)
         self.store.commit_page('birch', {'mode': 'incremental', 'history_id': '5'}, [])
         self.assertNotIn('did not get to the end', self.about('is my birch mail up to date?', connections=[2]))
+
+
+class SideSearches(unittest.TestCase):
+    def test_the_line_of_a_slow_question_says_what_a_side_search_was(self):
+        """Its parts were lost with its thread: the line only said how long the question waited."""
+        def search():
+            with timing.phase('words'):
+                time.sleep(0.07)
+            timing.spent('vectors', 0.01)
+            return 7
+        running = app_ask.SearchAskApp.search_ask_beside(None, search)
+        self.assertEqual(running.result(), 7)
+        timing._REQUEST_TIMING.value = request = {'db_wait': 0.0}
+        try:
+            timing.besides('typed', running.parts)
+        finally:
+            timing._REQUEST_TIMING.value = None
+        self.assertEqual(set(request['phases']), {'typed.words', 'typed.all'})  # its CPU and what took no time stay out
+        self.assertGreaterEqual(request['phases']['typed.all'], request['phases']['typed.words'])
+
+    def test_a_side_search_that_fails_still_fails_for_who_waits(self):
+        with self.assertRaises(ZeroDivisionError):
+            app_ask.SearchAskApp.search_ask_beside(None, lambda: 1 / 0).result()
 
 
 if __name__ == '__main__':

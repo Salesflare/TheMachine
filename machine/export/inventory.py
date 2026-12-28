@@ -80,9 +80,9 @@ _BY_PART = {
     'preferences': _names('''learned_fixes learning_changes learning_signals learning_claims learning_change_signals learning_outdated learning_state rule_changes voices voice_merges voice_prefs
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
-    'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
+    'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_doubles graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
         graph_org_asks graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
-        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups owner_numbers person_edits person_facts detail_sources person_orgs
+        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups signature_reads owner_numbers person_edits person_facts detail_sources person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
         project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_meaning_projects doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
@@ -106,7 +106,7 @@ _BY_PART = {
     # database; it purges itself after 14 days. r2_*: the same for the R2 check (evals/regeneration/rebuild.py)
     'activity': _names('''r2b_units r2b_pages r2b_regen r2b_grade r2b_calls r2b_safety r2b_counts r2b_digest r2_meta r2_people r2_digest r2_rows r2_passes r2_pages r2_calls r2_audit r2_judge r0_meta r0_units r0_calls r0_findings r0_clusters r0_review r0_heldout r0_left_out activity_accounts activity_blocks activity_seen search_order_counts load_speed speed_days faults fault_versions error_feed retention_runs
         store_fixes schema_migrations plain_key_pass seal_backfills data_stamps profile_runs notify_queue notify_digests notify_app_lines notify_app_devices notify_desks push_subscriptions phone_devices browser_devices browser_forgotten browser_seen browser_hidden browser_retired browser_generation browser_rules browser_dkey browser_reach browser_removals browser_ahead'''),
-    'index': _names('graph_who graph_message graph_on graph_days graph_names_on graph_accounts graph_talks graph_flags graph_says graph_pairs graph_own graph_root graph_due graph_person graph_find graph_who_due graph_about graph_touched graph_kept graph_left graph_lists recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages kinds_held event_counts_saved mail_met mail_met_left doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors todo_vectors fact_search'),
+    'index': _names('event_days graph_who graph_message graph_on graph_days graph_names_on graph_accounts graph_talks graph_flags graph_says graph_pairs graph_own graph_root graph_due graph_person graph_find graph_who_due graph_about graph_touched graph_kept graph_left graph_lists recall_files recall_passages recall_vectors recall_search event_search event_vectors event_passages kinds_held event_counts_saved mail_met mail_met_left doc_passages doc_passage_state passage_search attachment_files attachment_scan result_passages result_passage_state result_passage_search event_vector_skips event_vector_changes fact_vectors forgotten_vectors todo_vectors fact_search'),
     'settings': _names('grant_history action_grants grant_lists_key'),  # what was allowed and when (machine/grant_history.py): no credential in it; the key of its lists' fingerprints
 }
 TABLES = {table: part for part, names in _BY_PART.items() for table in names}
@@ -117,7 +117,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # needs for a while. `ephemeral`: phone notification lines, with a bound. Only the last two go by a clock, and a
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
-REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable title_groups') + list(list_refs.MIRRORS)
+REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable title_groups signature_reads') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox telegram_said digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
@@ -227,6 +227,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     doc_meaning_state message:event_id
     doc_off message:event_id
     mail_met message:event_id person:who@
+    event_days message:event_id
     event_projects message:event_id
     event_search message:rowid
     event_vector_skips message:event_id
@@ -273,6 +274,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     graph_probable message:event_id
     graph_identifiers person:identifier person:node_id
     graph_links person:a person:b
+    graph_doubles person:a person:b
     graph_merges person:a person:b
     graph_names person:node_id
     graph_nodes person:id
@@ -319,7 +321,8 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     own_address_fetched account:account_id
     person_edits person:identifier
     person_facts person:identifier message:event_id* account:account_id
-    detail_sources person:identifier message:event_id* account:account_id
+    signature_reads person:identifier message:event_id*
+    detail_sources person:identifier person:ref message:event_id* account:account_id
     person_orgs person:identifier message:event_id- account:account_id
     person_photo_tries person:identifier
     person_photos person:identifier

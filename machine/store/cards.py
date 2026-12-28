@@ -24,7 +24,7 @@ from machine.briefings import prep as meeting_prep
 from machine.todos import priority
 from machine.store import decision_rows, done_checks, graph_identifiers, message_view, outcomes, result_checks
 from machine import notify_again
-from machine.cards import current_title, delivery_time, group_sender
+from machine.cards import blocker_questions, current_title, delivery_time, group_sender
 from machine.config import LOG
 from machine.sources.android import android_app_shown
 from machine.store import phone_previews
@@ -557,6 +557,15 @@ def support_ask(db, card_id, rows):
         'SELECT kind FROM events WHERE id IN (SELECT value FROM json_each((SELECT event_ids FROM suggestions WHERE id=?)))', (card_id,))})
 
 
+def same_matter_question(alike):
+    """What the review is told instead of a save: which open to-dos the new one may be, and how to say it."""
+    return ('Not saved yet. These open cards share people or the project with this signal: '
+            + '; '.join(f"{c['id']} \"{c['title']}\" ({c['status']})" for c in alike)
+            + '. If it is the same matter (the same ask, commitment or conversation, in other words), call suggest again with '
+              'card_id set to that card: it gets the new evidence, title and body and comes back if it was waiting. '
+              'If it is a different matter, call suggest again with separate:true.')
+
+
 def same_matter_cards(db, event_ids, project=None, limit=4):
     """Open cards that may be about the same matter: they share the people a signal is directly about, or its
     project. Only the reviewer can tell by meaning, so these are asked about, never merged by themselves."""
@@ -776,7 +785,7 @@ class CardsStore:
     def set_bill(self, db, suggestion_id, bill):
         return set_bill(db, suggestion_id, bill)
 
-    def code_draft(self, suggestion_id, next_action):
+    def code_draft(self, suggestion_id, next_action, body=None):
         """A draft plain code wrote for a to-do it just made (a refund's chase, refunds.draft): the to-do is ready with
         it, as one prepared ahead, without a run or a model. Nothing is sent: Send stays the owner's. No outcome, so no
         "Needs you" line: Review and send says it. Only while the to-do is still new (pending)."""
@@ -787,17 +796,28 @@ class CardsStore:
                 return {'skipped': 'no longer new'}
             decision_rows.write(db, 'code-draft:' + suggestion_id, suggestion_id, 'prepare_ahead', '', 'assistant', now(), who=decision_rows.BY_RULE)
             todo_moves.transition(db, suggestion_id, todo_states.ACCEPTED, 'prepare_ahead')
-            body = row['body']
+            body = body or row['body']
         return self.prepare(suggestion_id, body, next_action=next_action)
+
+    def code_ask(self, suggestion_id, reason, questions):
+        """What plain code can't decide about a to-do it just made (an agreed day that can be two, plan_todos.py), asked on it as a
+        run's own question: nothing runs, and whoever made it takes the answer. Only while the to-do is still new."""
+        questions = blocker_questions(questions, strict=True)
+        with self.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if db.execute(f"SELECT 1 FROM suggestions WHERE id=? AND status='{todo_states.PENDING}' AND id NOT IN (SELECT suggestion_id FROM preparations)", (suggestion_id,)).fetchone():
+                db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,reason,questions,created_at,updated_at) VALUES(?,?,?,'blocked',?,?,?,?)",
+                           (suggestion_id, 'code-ask:' + suggestion_id, uuid.uuid4().hex, reason, encoded(questions), now(), now()))
 
     def suggest(self, dedupe_key, title, body, event_ids, when='now', digest_at='08:30', work=False, urgent=False, due=None, ahead=False, awaiting=None, project=None,
                 card_id=None, separate=False, reopen=False, match=False, _db=None, suggestion_id=None, owner_step=None, expires_at=None, expires_what=None,
-                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False, importance=None, shape=None, private_area=None, same_answer=None):
+                company=None, personal=False, waiting_on=None, org=None, quiet=False, hold=False, importance=None, shape=None, private_area=None, same_answer=None, apart=()):
         """A new card, or with match (the review) the existing card about the same matter brought up to date:
         card_id names the card the reviewer judged to be the same matter, separate says it is a different one.
         waiting_on: the review's word that the owner did their part of that open card and the next step is someone
         else's (the step and who, "Sam to answer the scope question"): it waits on them (wait_on_others).
         same_answer: {card id: title} of what the same review answer saved just before (same_thread_card's taken).
+        apart: open cards already found to be another ask (machine/app/same_ask.py): not asked about.
         suggestion_id: the new card's id, when the caller made its evidence first (owner_card). owner_step: the step is
         one only the owner can do (True), one The Machine can do (False), or unchanged on an update (None).
         expires_at, expires_what: the moment the card's whole point is tied to, and what it is ("the meeting with Sam");
@@ -819,7 +839,7 @@ class CardsStore:
                 return self.suggest(dedupe_key, title, body, event_ids, when, digest_at, work, urgent, due, ahead, awaiting, project,
                                     card_id, separate, reopen, match, _db=db, suggestion_id=suggestion_id, owner_step=owner_step,
                                     expires_at=expires_at, expires_what=expires_what, company=company, personal=personal, waiting_on=waiting_on,
-                                    org=org, quiet=quiet, hold=hold, importance=importance, shape=shape, private_area=private_area, same_answer=same_answer)
+                                    org=org, quiet=quiet, hold=hold, importance=importance, shape=shape, private_area=private_area, same_answer=same_answer, apart=apart)
         importance, shape = priority.clean(importance, shape)
         if not dedupe_key or not title or not body or not event_ids:
             raise ValueError('Evidence, title, body and stable dedupe_key are required')
@@ -914,13 +934,9 @@ class CardsStore:
                         alike = [c for c in alike if c['id'] not in same_answer]
                     seen = {c['id'] for c in alike}  # and those from the same meeting's notes, by another way (machine/meetings/meeting_mail.py)
                     alike += [c for c in meeting_mail.same_meeting_cards(db, event_ids) if c['id'] not in seen]
-                    alike = [c for c in alike if self.may_update(db, c['id'], event_ids, None if support_ask(db, c['id'], rows) else project)]
+                    alike = [c for c in alike if c['id'] not in apart and self.may_update(db, c['id'], event_ids, None if support_ask(db, c['id'], rows) else project)]
                     if alike:
-                        raise ValueError('Not saved yet. These open cards share people or the project with this signal: '
-                                         + '; '.join(f"{c['id']} \"{c['title']}\" ({c['status']})" for c in alike)
-                                         + '. If it is the same matter (the same ask, commitment or conversation, in other words), call suggest again with '
-                                           'card_id set to that card: it gets the new evidence, title and body and comes back if it was waiting. '
-                                           'If it is a different matter, call suggest again with separate:true.')
+                        raise ValueError(same_matter_question(alike))
             if waiting_on and not target:
                 raise ValueError('waiting_on is for an open to-do the owner did their part of: pass its card_id. With no to-do for the matter, '
                                  'what the other person owes the owner is a promise (direction theirs), not a to-do.')

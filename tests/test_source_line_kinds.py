@@ -18,7 +18,7 @@ def row(kind, id=1, **meta):
 
 class SourceLineKinds(unittest.TestCase):
     def test_a_kind_nothing_names_gives_no_line(self):
-        for kind in ('assistant.test', 'machine.reconnect_ask', 'nothing.here'):
+        for kind in ('assistant.test', 'machine.reconnect_ask', 'machine.sequence_stop', 'nothing.here'):
             self.assertIsNone(source_line([row(kind)]), kind)
         self.assertIsNone(source_label('nothing.here'))
         self.assertEqual(source_kind('nothing.here'), 'signal')  # the model's word for it stays

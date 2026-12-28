@@ -141,7 +141,7 @@ Les champs de modification occupent toute la largeur du contenu de la page. Les 
 
 Dans **Contact**, le lien LinkedIn affiche son nom d’utilisateur public s’il est disponible. Sinon, il indique **Profil LinkedIn**. Dans les deux cas, il ouvre le profil enregistré.
 
-Vos modifications sont conservées, y compris lorsque ses informations sont de nouveau recherchées, ainsi qu’après une **Fusionner** ou une **Annuler**. Videz un champ pour utiliser de nouveau la valeur trouvée. Lorsqu’une information permet d’afficher sa source, une valeur trouvée que vous avez effacée reste supprimée. Si vous effacez le nom, celui qui figure dans ses messages réapparaît.
+Vos modifications sont conservées, y compris lorsque ses informations sont de nouveau recherchées, ainsi qu’après **Fusionner** et **Annuler**. Videz un champ pour utiliser de nouveau la valeur trouvée. Lorsqu’une information permet d’afficher sa source, une valeur trouvée que vous avez effacée reste supprimée. Si vous effacez le nom, celui qui figure dans ses messages réapparaît.
 
 Pour changer sa photo, cliquez dessus : choisissez **Importer une photo**, sélectionnez une photo trouvée pour cette personne ou **Retirer la photo**. Avant l’enregistrement, recadrez-la : faites-la glisser pour la déplacer dans le cercle et réglez le zoom avec le curseur, la molette de la souris ou un pincement, jusqu’à ce que la photo entière soit visible. Les grandes photos prises avec un téléphone sont réduites et remises à l’endroit automatiquement. **Enregistrer** met la nouvelle photo à jour partout immédiatement. Elle reste sur votre Machine.
 
@@ -227,7 +227,7 @@ Les informations sur cette personne se trouvent sur sa page, sous **Informations
 - **Ne concerne pas cette personne** la remet parmi les informations générales, sous **Apprentissage**, **Faits**.
 - **Retirer** la supprime partout.
 
-La santé et l’alimentation sont affichées en premier. Les conseils pour lui écrire se trouvent dans leur propre section, **Quand vous lui écrivez**. Si deux informations sont incompatibles, la seconde s’affiche sous la première. Choisissez **Garder le premier**, **Utiliser celle-ci** ou **Les deux sont corrects**. Vos corrections sont conservées. La source figure sous chaque information : appuyez sur **De vos notes** pour la modifier.
+La santé et l’alimentation sont affichées en premier. Les conseils pour lui écrire se trouvent dans leur propre section, **Quand vous lui écrivez**. Si deux informations sont incompatibles, la seconde s’affiche sous la première. Choisissez **Garder la première**, **Utiliser celle-ci** ou **Les deux sont correctes**. Vos corrections sont conservées. La source figure sous chaque information : appuyez sur **De vos notes** pour la modifier.
 
 Un numéro de compte bancaire figure sous **Contact**, dans la section **Banque** : seuls ses derniers chiffres s’affichent et **Copier** permet de copier le numéro complet. Pour supprimer un numéro incorrect, choisissez **⋯**, puis **Retirer**.
 

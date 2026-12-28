@@ -326,7 +326,7 @@ class CleanupTemplate(routine_templates.Template):
             found = spam_auto.moved_row(db, event) if isinstance(event, int) else None
         account = self.cleanup_account(found[0]['account_id']) if found else None
         if not account:
-            raise OwnerError('That email is gone')
+            raise OwnerError('That message is gone')
         try:
             self.cleanup_unmark(account, found[1])
         except Exception as error:  # noqa: BLE001 - said to the owner, who can move it in their mailbox

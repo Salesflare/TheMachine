@@ -27,7 +27,7 @@ const TITLE={field:'title',value:'Head of Sales',own:false,can_say_not_right:tru
 const GONE={...TITLE,value:'',can_say_not_right:false,values:[{...TITLE.values[0],agrees:false},TITLE.values[1]]};
 const ORG='org:globex.example';
 const org=on=>({id:ORG,kind:'org',name:'Globex',strength:3,closeness:'close',last_at:day(-1),signals:40,ids:['globex.example'],people:[{id:ID,name:'Sam Rivera'}],side:'work',edited:[],fields:[],tags:[],links:[],recent:[],around:[],open:{},
- profile:{website:'https://globex.example',linkedin_url:'https://www.linkedin.com/company/globex-example',about:'Globex makes pumps for ships and harbors.',industry:'Machinery',city:'Ghent',country:'Belgium'},...(on?{details:{on:true}}:{})});
+ profile:{website:'https://globex.example',linkedin_url:'https://www.linkedin.com/company/globex-example',about:'Globex makes pumps for ships and harbors.',industry:'Machinery',city:'Ghent',country:'Belgium'},...(on?{details:{on:true,phones:[{value:'+3292251122'}],addresses:[{value:'{"line":"Meir 5, 2000 Antwerpen"}',line:'Meir 5, 2000 Antwerpen',people:['Ann Maes','Bo Claes','Eva Smet','Tom Baert']},{value:'{"line":"Kouter 12, 9000 Gent"}',line:'Kouter 12, 9000 Gent',people:['Lee Bos','Kim Peeters']}]}}:{})});
 let person=fresh();const calls=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
@@ -77,6 +77,15 @@ try{
   await box.locator('[data-known-all]').click();
   assert.deepEqual((await box.locator('li').allTextContents()).map(x=>x.replace(/\s+/g,' ')),['Head of Sales LinkedIn, December 12 · Google contacts, December 20','Account Executive Salesforce, October 2 Read','Sales Lead LinkedIn, until November 20']);
   await wide();await shot('3-all');
+  // By keyboard: the detail shows its ring, Tab goes into the line and on to what follows the detail, Escape closes it
+  const at=()=>page.evaluate(()=>{const e=document.activeElement;return e.dataset.known||(e.closest('.known-box')?'box':'on')}),title=card.locator('[data-known=title]');
+  await title.click();await box.waitFor({state:'detached'});await page.keyboard.press('Enter');await box.waitFor();
+  assert.notEqual(await title.evaluate(e=>getComputedStyle(e).boxShadow+getComputedStyle(e).outlineStyle),'nonenone','a ring');await shot('9-ring');
+  await page.keyboard.press('Tab');assert.equal(await at(),'box');await page.keyboard.press('Shift+Tab');assert.equal(await at(),'title');
+  await page.keyboard.press('Tab');await page.keyboard.press('Tab');assert.equal(await at(),'box');await page.keyboard.press('Tab');assert.notEqual(await at(),'box');assert.notEqual(await at(),'title');
+  await page.keyboard.press('Shift+Tab');assert.equal(await at(),'title','what follows the detail');
+  await page.keyboard.press('Tab');await page.keyboard.press('Escape');assert.equal(await box.count(),0);assert.equal(await at(),'title');assert.ok(await card.isVisible());
+  await title.click();await box.waitFor();
   // Another detail: the first line goes; the same again: closed
   await card.locator('[data-known=address]').click();await card.locator('.kv+.known-box').waitFor();assert.equal(await box.count(),1);
   assert.equal(calls.at(-1).args.value,'{"line":"Kouter 12, 9000 Gent, Belgium"}');await shot('4-address');
@@ -96,7 +105,7 @@ try{
   await page.locator('#toast button',{hasText:'Undo'}).click();await card.locator('[data-known=title]',{hasText:'Head of Sales'}).waitFor();
   assert.equal(calls.at(-1).args.undo,true);
   // Two dates: one press picks
-  await card.locator('[data-pick=birthday]').nth(1).click();await card.locator('.bday-row .sub',{hasText:'Added by you'}).waitFor();
+  await card.locator('[data-pick=birthday]').nth(1).click();await card.locator('.bday-row [data-known=birthday]').waitFor();assert.equal(await card.locator('.bday-row .sub').count(),0);  // its source is one press away, as every detail's
   assert.deepEqual(calls.at(-1),{action:'graph_birthday',args:{node_id:ID,month:4,day:3,year:''}});
   // The Picture dialog: one line on who gave it
   await card.locator('[data-pic-edit]').first().click();await page.locator('#crm-form [data-pic-known]',{hasText:/^Google contacts, December 20$/}).waitFor();
@@ -104,6 +113,8 @@ try{
   await page.keyboard.press('Escape');
   // An organization's page
   await page.evaluate(id=>people(id),ORG);const other=page.locator('#people-view .org-page');await other.waitFor();
+  // What its people's email signatures have in common: the number, and each office with whose it is
+  assert.deepEqual((await other.locator('.person-contact .kv').allInnerTexts()).slice(2).map(x=>x.replace(/\s+/g,' ').trim()),['Phone +32 9 225 11 22 Copy','Address Meir 5, 2000 Antwerpen Ann Maes, Bo Claes and 2 more Copy','Address Kouter 12, 9000 Gent Lee Bos, Kim Peeters Copy']);
   await other.locator('[data-known=website]').click();await other.locator('.known-box',{hasText:'December 20'}).waitFor();
   assert.equal(calls.at(-1).args.node_id,ORG);await wide();await shot('8-organization');
   assert.deepEqual(errors,[]);await context.close();

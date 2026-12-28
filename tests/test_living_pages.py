@@ -14,6 +14,7 @@ import machine.main as main
 from machine import actions
 from machine.app import preparation
 from machine.owner_error import OwnerError
+from machine.knowledge import page_fill
 from machine.knowledge import note_pages
 from machine.knowledge import page_shape
 import timeutil
@@ -47,6 +48,8 @@ class Living(unittest.TestCase):
         if prompt.startswith(page_shape.KEPT[:60]):  # before a page says that nothing was found
             self.looked.append(prompt)
             return json.dumps(self.kept)
+        if prompt.startswith((page_fill.FILL[:60], page_fill.WORDS[:60])):  # tests/test_page_work.py has these
+            return '{}'
         self.asked.append(prompt)
         if prompt.startswith(living_pages.FOUND):
             return json.dumps(self.found)
@@ -144,6 +147,8 @@ class Living(unittest.TestCase):
         node = self.new(dict(op='add', type='text', text='One'))
 
         def slow(prompt):
+            if prompt.startswith(page_fill.WORDS[:60]):
+                return '{}'
             self.act('shape', id=node, ops=[dict(op='add', type='text', text='Two')])
             return json.dumps(dict(ops=[dict(op='add', type='text', text='Three')]))
         self.app.routine_trigger_model = slow
@@ -155,6 +160,8 @@ class Living(unittest.TestCase):
         limits = []
 
         def ask(prompt, used, timeout):
+            if prompt.startswith(page_fill.WORDS[:60]):  # asked beside it on its own thread, with its own short limit
+                return ''
             limits.append(timeout)
             self.now += timeout
             return ''

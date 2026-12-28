@@ -386,6 +386,7 @@ NO_GRANT = {
     ('machine/sources/enrichment.py', 'people_due'): 'a progress note (people_backfill)',
     ('machine/sources/enrichment.py', 'backfill_since'): 'a progress note (people_backfill)',
     ('machine/sources/enrichment.py', 'facts_from_signals'): 'a progress note',
+    ('linkedin_sequences.py', 'keep_trouble'): 'how its reads go (tries, times): on, paused and its approval stay as they were',
     ('linkedin_sequences.py', '_move_welcome'): "a one-time migration (the LinkedIn welcome became the first sequence): "
                                                 'its approval as it was, still read at the same target',
 }

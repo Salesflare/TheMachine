@@ -3,7 +3,7 @@ title: Pages
 area: graph
 summary: Private pages you shape yourself, with people you know, your boards and to-dos, numbers of connected services, tables from your messages and your own words.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
 ---
 **Pages** is an experiment. When it's on for your Machine, it shows in the sidebar. Pages stay private.
@@ -18,6 +18,12 @@ A page looks first at what your Machine keeps itself: your boards, projects, peo
 
 Ask about people or organizations and it counts or lists everyone you know: "my LinkedIn contacts by position", "companies by industry", "who haven't I spoken to in three months". It can go by position, organization, country, industry, tag, app, last contact or the year you connected.
 
+Ask for one answer and it stands large on top, with the rows it comes from below: "how many birthdays do I know", "which week had the most meetings", "when is my next flight", "how far are we behind our biggest competitor". Your Machine works it out from those rows, never by guessing.
+
+Bills and other things it finds in your messages it lists, each with its message, but doesn’t add up or count: one it missed would make the total wrong. When something can’t be worked out, the page says so.
+
+Name one project, stage or person and only that is shown, with how many there are in all.
+
 Tap a count to see who is in it. Those it knows nothing about are counted too, so the counts add up. A list shows the first 30 and says of how many, with **Show all**.
 
 Say "who is moving through the tester pipeline" and it finds the board that fits, also when its name says it in other words. The page then shows:
@@ -25,15 +31,17 @@ Say "who is moving through the tester pipeline" and it finds the board that fits
 - how many projects are in each stage, and how long they've been there on average
 - who moved, from which stage to which, and when
 - who didn't move in the whole period
-- who reached the last stage, and how many days that took
+- who reached the last stage, with its value, or how many days that took on a board without values
 
 With more boards, pick another one next to the period, and the whole page is about that one. A name the page gave itself changes along; one you gave it stays. A project's name opens the project.
 
-What it knows already is on the page at once. What it has to look up in your messages, notes and meetings takes longer, up to a few minutes. The page shows its name and its parts right away, and each part fills in as soon as it's ready. Above the field you see what it's doing, with **Stop**.
+What it knows already is on the page at once. What it has to look up in your messages, notes and meetings takes longer: mostly some ten seconds, sometimes a few minutes. The page shows its name and its parts right away, and each part fills in as soon as it's ready. Above the field you see what it's doing, with **Stop**.
 
 Leave the page if you like, close the app or go on changing it meanwhile. Say something else in the field, and it takes that along. In the list, the page says **Being made**, and you get a notification when it's ready and you aren't looking at it. One page is made at a time.
 
-Before a page says that something can't be found, your Machine checks what it keeps itself once more. When there may be more than it found, the page says so.
+It searches with your words, with other words for the same thing, and in the other languages people write to you in. Ask for something like birthday wishes and it also counts how many came by which app, and whom you haven't answered yet: that is whether you wrote back in the same conversation.
+
+Before a page says that something can't be found, your Machine checks what it keeps itself once more. When there may be more than it found, the page says so. **Look again** then searches further, which takes longer.
 
 Under each table it says how many messages it read for it, and from when to when. If it stops with parts still to fill, what it found stays and **Go on** continues with the rest. At your AI plan's limit it waits and goes on by itself afterwards; changes that need no looking up still work.
 

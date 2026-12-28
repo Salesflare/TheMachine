@@ -81,6 +81,16 @@ const fits=(page,where)=>page.evaluate(()=>({page:document.documentElement.scrol
 }).map(e=>e.className).slice(0,3)})).then(s=>{assert.ok(s.page<=s.vw&&!s.wide.length,`${where}: wider than the screen ${JSON.stringify(s)}`)});
 try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ // The menu's count with the Calendar never opened: no number until its meetings are in (the to-dos alone would say 1),
+ // then today's; a meeting added since counts too, read again once the week is 15 minutes old and not before
+ {const {context,page}=await open(1440,900),count=()=>page.locator('#badge-calendar').textContent(),saw=n=>page.waitForFunction(n=>document.querySelector('#badge-calendar').textContent===n,n);
+  await page.waitForFunction(()=>typeof calBadge==='function');
+  assert.equal(await page.evaluate(()=>{const had=calMeetings,b=$('#badge-calendar'),was=b.textContent;calMeetings=null;b.textContent='';calBadge();const now=b.textContent;calMeetings=had;b.textContent=was;return now}),'');
+  await saw('3');assert.equal(await page.locator('#calendar').isHidden(),true);
+  meetings.push({id:190,account_id:'cal',title:'Added later',start:iso(at(0,16)),end:iso(at(0,17)),all_day:false,location:'',guests:0,people:[],url:null});
+  const asked=calendarAsks.length;await page.evaluate(()=>calCount());assert.equal(await count(),'3');assert.equal(calendarAsks.length,asked);
+  await page.evaluate(()=>{for(const w of calWeeks.values())w.at-=16*6e4;calCount()});await saw('4');assert.equal(calendarAsks.length,asked+1,'this week, once');
+  meetings.pop();calendarAsks=[];calendarMostAtOnce=0;await context.close()}
  {const {context,page}=await open(1440,900);
   // A sidebar row under To-dos (the Inbox, behind its flag, is hidden)
   const rows=await page.locator('nav button[data-tab]:not([hidden])').evaluateAll(b=>b.map(x=>x.dataset.tab));assert.equal(rows[1],'calendar');

@@ -1,0 +1,17 @@
+[
+ {"id": "new-kitchen", "lang": "en", "q": "which color did we choose for the kitchen?", "fact": "Sage green, with an off-white ceiling."},
+ {"id": "new-hut", "lang": "nl", "q": "hoeveel kostte de hut per persoon?", "fact": "85 each, 340 in all."},
+ {"id": "new-discount", "lang": "en", "q": "what did Kim say about the discount?", "fact": "They can live with 7% if we sign for two years."},
+ {"id": "new-van", "lang": "en", "q": "where is the key of the van?", "fact": "Under the left wheel, behind the bakery."},
+ {"id": "follow-who", "lang": "en", "before": [["which color did we choose for the kitchen?", "Sage green, with an off-white ceiling."]], "q": "and who suggested that?", "fact": "Ana (their sister)."},
+ {"id": "follow-why", "lang": "en", "before": [["who was babysitting Mia during the concert?", "Tim, from six."]], "q": "why couldn't Eva do it?", "fact": "She had a late shift."},
+ {"id": "follow-about", "lang": "en", "before": [["what did Kim say about the discount?", "Kim can live with 7% if you sign for two years."]], "q": "and about lunch?", "fact": "Lunch on Thursday works for Kim."},
+ {"id": "follow-she", "lang": "en", "before": [["where are the spare keys?", "With the neighbor at number 9, Pia wrote."]], "q": "did she write anything else?", "fact": "Yes: the window cleaner was there (on November 7)."},
+ {"id": "follow-advice", "lang": "nl", "before": [["wat was er mis met de wasmachine van Eva?", "De pomp is stuk. De herstelling kost 120 euro."]], "q": "en wat raadde Tim aan?", "fact": "To buy a new one."},
+ {"id": "follow-where", "lang": "en", "before": [["which doctor fixed mum's knee?", "Dr. Ferrer."]], "q": "where is her practice?", "fact": "In the calle del Puerto."},
+ {"id": "follow-use", "lang": "en", "before": [["which laptop did Noor recommend to Leo?", "The 14 inch one with 32 GB, not the light one."]], "q": "what does he need it for?", "fact": "Mostly photos."},
+ {"id": "follow-other", "lang": "en", "before": [["where is the team weekend going?", "To De Haan, in a big house of Leo's aunt."]], "q": "what did we decide for the boat?", "fact": "Renting a boat on November 28, at two at the harbour."},
+ {"id": "list-all", "lang": "en", "q": "what's on my list?", "fact": "Six to-dos, of which five are named: the lease for Pia Stone, Kim's discount, the boat for November 28, the laptop for Leo, the invoice of the pump repair, the restaurant for lunch with Kim."},
+ {"id": "list-kim", "lang": "en", "q": "which to-dos do I have about Kim?", "fact": "Two: answer Kim Vale about the discount, and pick a restaurant for lunch with Kim on Thursday."},
+ {"id": "list-done", "lang": "en", "before": [["which to-dos do I have about Kim?", "Two: answer Kim Vale about the discount, and pick a restaurant for lunch with Kim on Thursday."]], "q": "the first one is done", "fact": "It says that the to-do about answering Kim on the discount is done."}
+]

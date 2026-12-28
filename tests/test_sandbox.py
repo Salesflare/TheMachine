@@ -161,7 +161,80 @@ class StatesTest(unittest.TestCase):
                     self.assertEqual(db.execute("SELECT count(*) FROM suggestions WHERE dedupe_key LIKE 'goal:%'").fetchone()[0], 2)
 
 
+    def test_features_behind_a_flag_each_have_a_state(self):
+        # sandbox/ahead.py: in `all` (the site's demo) only once their flag is on for everyone
+        code = ('''import sys, json; sys.path.insert(0, "sandbox"); import ahead, load
+print(json.dumps([list(ahead.FLAGS), sorted(ahead.on_for_everyone()), sorted(load.parse_states("all") & set(ahead.FLAGS))]))
+ahead.feature_flags.ON_BY_DEFAULT |= {"trip_line"}
+print(json.dumps(sorted(load.parse_states("all") & set(ahead.FLAGS))))
+config, path = load.load(sys.argv[1], load.parse_states(",".join(ahead.FLAGS)))
+from machine.admin import page
+from machine.app import recap
+from machine.knowledge import trip_notes
+from machine.people import detail_page
+from machine.routines import spam_auto
+import assistant, datetime as dt
+store, now = assistant.Store(config["database"]), dt.datetime.now(dt.timezone.utc)
+app = type("App", (recap.RecapApp,), {"store": store, "config": config})()
+with store.connect() as db:
+    said = detail_page.answer(db, "email:mila@northwindanalytics.example", "title")
+    out = {"flags": [config.get(f) for f in ahead.FLAGS], "trips": [t["name"] for t in trip_notes.ahead(db, now)], "spam": [m["why"] for m in spam_auto.moved(db)],
+           "admin": [page.section(db, k, now.date().isoformat())["n"] for k in ("way", "back", "kept")], "bought": len(page.listed(db)["rows"]),
+           "said": [v["value"] for v in said["values"]], "before": [b["value"] for b in said["before"]],
+           "plans": [r[0] for r in db.execute("SELECT title FROM suggestions WHERE dedupe_key LIKE 'chat-plan:%'")]}
+week = app.recap_page_action("recap_page", {}, True)
+print(json.dumps({**out, "lead": week["lead"], "needs": len(week["needs"]), "next": len(week["next"])}))''')
+        with tempfile.TemporaryDirectory() as folder:
+            env = {**os.environ, 'HOME': folder}
+            done = subprocess.run([sys.executable, '-c', code, folder + '/box'], cwd=ROOT, capture_output=True, text=True, timeout=180, env=env)
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        (flags, on, shown), later, got = (json.loads(line) for line in done.stdout.splitlines())
+        self.assertEqual(on, shown)
+        self.assertEqual(later, sorted({*on, 'trip_line'}))
+        self.assertRegex(got.pop('lead'), r'^A busy week: \d+ to-dos done, \d+ more than usual\.')
+        self.assertEqual(got, {'flags': [True] * len(flags), 'trips': ['Lisbon'], 'spam': ['Cold sales pitch', 'Phishing', 'Fake invoice', 'Marked as spam before', 'Scam'],
+                               'admin': [3, 4, 5], 'bought': 9, 'said': ['Head of Data', 'Data Analyst'], 'before': ['Senior Data Lead'],
+                               'plans': ['Add to your calendar: Dinner with Elise'], 'needs': 3, 'next': 3})
+
+
+class RoutinesTest(unittest.TestCase):
+    def test_weekly_routines_ran_on_their_day_whatever_day_it_is_loaded(self):
+        code = ('''import sys, json, datetime as dt; sys.path.insert(0, "sandbox"); import load
+from machine.routines import core
+import assistant
+out = []
+for day in range(7):
+    base = dt.datetime(2026, 12, 28, 10, 0, tzinfo=dt.timezone.utc) + dt.timedelta(days=day)
+    store = assistant.Store(sys.argv[1] + f"/{day}.sqlite")
+    load.load_routines(store, base)
+    with store.connect() as db:
+        for r in core.view(db):
+            days = [x["period"] for x in r["runs"] if x["period"][:2] == "20"]
+            out.append([day, r["name"], r["rule"], days, core.old_job_due(db, core.get(db, r["id"]), base)])
+print(json.dumps(out))''')
+        with tempfile.TemporaryDirectory() as folder:
+            done = subprocess.run([sys.executable, '-c', code, folder], cwd=ROOT, capture_output=True, text=True, timeout=120, env={**os.environ, 'HOME': folder})
+        self.assertEqual(done.returncode, 0, done.stderr[-2000:])
+        rows = json.loads(done.stdout)
+        ran = [(day, name, [dt.date.fromisoformat(d) for d in days]) for day, name, _, days, _ in rows if days]
+        for name, n in (('Weekly Intercom', 3), ('Open deals', 2)):
+            mine = [days for _, who, days in ran if who == name]
+            self.assertEqual([len(days) for days in mine], [n] * 7)
+            self.assertEqual({d.weekday() for days in mine for d in days}, {0}, name)
+            self.assertEqual({(a - b).days for days in mine for a, b in zip(days, days[1:])}, {7}, name)
+        self.assertLess(max(d.weekday() for _, who, days in ran for d in days if who.startswith('List the emails')), 5)
+        self.assertEqual({row[4] for row in rows if row[1] == 'Weekly Intercom'}, {True})  # Turn off the old job? still shows
+
+
 class MeetingsTest(unittest.TestCase):
+    def test_a_family_request_is_about_a_day_still_to_come(self):
+        import run  # sandbox/run.py
+        today = dt.date(2026, 12, 28)
+        self.assertEqual(run.coming({'title': 'Football', 'due': '2026-10-23'}, today)['due'], '2027-01-01')
+        self.assertEqual(run.coming({'start': '2026-10-25T12:30'}, today)['start'], '2027-01-03T12:30')
+        self.assertEqual(run.coming({'due': '2026-10-26'}, today)['due'], '2027-01-04')  # never today
+        self.assertEqual(run.coming({'text': 'Any news about the carpet?'}, today), {'text': 'Any news about the carpet?'})
+
     def test_moving_off_a_weekend_keeps_a_meeting_on_its_side_of_now(self):
         # Loaded early on a Monday, yesterday's meeting moved from Sunday to later that Monday: it had not happened yet,
         # so a person with few other signals fell out of the Graph's active people and the demo recorded then lost them.

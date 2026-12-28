@@ -11,6 +11,7 @@ const {chromium}=await import('./browser.mjs');
 // opens the same form, never the account page. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const MANAGE='https://app.example.org/setup',PLAY='https://play.google.com/store/apps/details?id=computer.themachine.app';
+let known='Acme';  // the company the Machine knows, in a Work Fleet; '' for none
 let states={},asked=[],posted=[],approved=[],ended=[],refuse='',connectors=[],needsYou=[],started=[],statuses=0;
 const PROVIDERS=['google','microsoft','microsoft_docs','zoom','stripe','intercom','github','whatsapp','android'];
 const server=createServer(async(req,res)=>{
@@ -40,7 +41,7 @@ const server=createServer(async(req,res)=>{
    {name:'zoom',service:'zoom',group:'meetings',label:'Zoom',what:'Your meetings.',connected:0,broker:true,hosted_signin:'zoom'},
    {name:'stripe',service:'stripe',group:'customers',label:'Stripe',what:'Payments.',connected:0,broker:false,hosted_signin:'stripe'},
    {name:'intercom',service:'intercom',group:'customers',label:'Intercom',connected:0,broker:false,account_page:'source-intercom',hosted_signin:'intercom'},
-   {name:'whatsapp',service:'whatsapp',group:'chat',label:'WhatsApp',connected:0,broker:false,hosted_signin:'whatsapp'},
+   {name:'whatsapp',service:'whatsapp',group:'chat',label:'WhatsApp',connected:0,broker:false,hosted_signin:'whatsapp',form:{ask:[],secret:null,scope:true,ask_company:true,personal:true,company:known,...(known?{team:true}:{})}},
    {name:'android',service:'android',group:'other',label:'Android notifications',connected:0,broker:false,hosted_signin:'android',phone_app:true},
    {name:'android_calls',service:'android',group:'other',label:'Android calls',connected:0,broker:false,phone_app:true},
    {name:'slack',service:'slack',group:'chat',label:'Slack',connected:0,broker:false,hosted_signin:'slack'},
@@ -126,18 +127,96 @@ try{
   await page.goto('about:blank');await page.goto(base+'/#connections=chat');
   await box(page).locator('[data-connect-signin="whatsapp"]').click();
   await box(page).getByRole('button',{name:'Show the QR code'}).waitFor();
+  // Personal to start with, no company asked; Work shows the known one and what the team sees
+  const side=v=>box(page).locator(`input[name="signin-scope"][value="${v}"]`),company=box(page).locator('input[name="company"]');
+  assert.ok(await side('personal').isChecked());assert.ok(await company.isHidden());
   await shot(page,`whatsapp-intro-${tag}`);
+  await side('work').check();
+  assert.equal(await company.inputValue(),'Acme');
+  assert.match(await box(page).innerText(),/In a Work Fleet, your team sees the client work you share\./);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
+  await shot(page,`whatsapp-work-${tag}`);
+  await side('personal').check();
   const until=Math.floor(Date.now()/1000)+60;
   states={'whatsapp/c_00000000000000cc':[{state:'starting'},{state:'qr',until},{state:'qr',until},{state:'connecting'},{state:'done'}]};
   await box(page).getByRole('button',{name:'Show the QR code'}).click();
   await page.waitForURL(u=>!u.hash);
-  assert.equal(posted.at(-1).source,'whatsapp');
+  assert.deepEqual([posted.at(-1).source,posted.at(-1).scope,posted.at(-1).boundary],['whatsapp','personal','']);
   const qr=box(page).locator('img.connect-qr');await qr.waitFor({timeout:10000});
   assert.match(await qr.getAttribute('src'),/^\/_machine\/connect-qr\?s=whatsapp&c=c_00000000000000cc&v=\d+$/);
   await page.waitForFunction(()=>document.querySelector('img.connect-qr')?.naturalWidth>0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll');
   await shot(page,`whatsapp-qr-${tag}`);
   await box(page).getByText('Connected.').waitFor({timeout:15000});
+  // Work, picked, with no company known: asked right here, nothing starts without it, and it goes along
+  known='';posted=[];states={'whatsapp/c_00000000000000cc':{state:'starting'}};
+  await page.goto('about:blank');await page.goto(base+'/#connections=chat');
+  await box(page).locator('[data-connect-signin="whatsapp"]').click();
+  await side('work').check();
+  assert.match(await box(page).innerText(),/Working for yourself\? Use your business name\./);
+  await box(page).getByRole('button',{name:'Show the QR code'}).click();
+  assert.equal(await box(page).locator('.error').innerText(),'Fill in Company.');
+  await shot(page,`whatsapp-no-company-${tag}`);
+  assert.equal(posted.length,0);
+  await company.fill('Globex');
+  await box(page).getByRole('button',{name:'Show the QR code'}).click();
+  await box(page).getByText('Getting a code from WhatsApp…').waitFor();
+  assert.deepEqual([posted.at(-1).scope,posted.at(-1).boundary],['work','Globex']);
+  known='Acme';
+  // The account refuses Work without a company (an older page): the form says so
+  states={'whatsapp/f_00000000000000e1':{state:'failed',error:'Work needs a company. Fill it in, or pick Personal.'}};
+  await page.goto('about:blank');await page.goto(base+'/#connect=whatsapp/f_00000000000000e1');
+  await box(page).getByText('Work needs a company. Fill it in, or pick Personal.').waitFor({timeout:8000});
+  // Google: which side its address made it, with Change, once its card is there
+  connectors=[{id:'sam-gmail',service:'gmail',email:'sam@gmail.com',boundary:'personal:me',boundary_by:'guess',scope_options:[['personal:me','Personal']],scope_current:'personal:me'}];
+  states={'google/c_00000000000000e2':{state:'done',account:'sam-gmail'}};
+  await page.goto('about:blank');await page.goto(base+'/#connect=google/c_00000000000000e2');
+  await box(page).getByText('Set to Personal from its address.').waitFor({timeout:10000});
+  await shot(page,`google-guessed-${tag}`);
+  // Slack goes by its workspace, not by an address
+  connectors=[{id:'acme-slack',service:'slack',email:'sam@acme.example',boundary:'work:Acme',boundary_by:'guess',scope_options:[['work:Acme','Work']],scope_current:'work:Acme'}];
+  states={'slack/c_00000000000000e3':{state:'done',account:'acme-slack'}};
+  await page.goto('about:blank');await page.goto(base+'/#connect=slack/c_00000000000000e3');
+  await box(page).locator('.connect-guess').waitFor({timeout:10000});
+  assert.match(await box(page).locator('.connect-guess').innerText(),/^Set to [^.]*Acme\. Change$/);connectors=[];
+  // What the address decides isn't asked first: no Work or Personal, and nothing about it goes along
+  for(const [kind,p] of [['mail','google'],['mail','microsoft'],['meetings','zoom'],['customers','stripe'],['chat','slack']]){
+   posted=[];states={[p+'/c_00000000000000cc']:{state:'connecting'}};
+   await page.goto('about:blank');await page.goto(base+'/#connections='+kind);
+   await box(page).locator(p==='google'?'[data-connect-signin="gmail"]':p==='microsoft'?'[data-connect-signin="outlook"]':`[data-connect-signin="${p}"]`).click();
+   const go=box(page).locator('[data-signin-go]');await go.waitFor();
+   assert.equal(await side('work').count()+await side('personal').count(),0,p);
+   if(p==='google')await shot(page,`google-intro-${tag}`);
+   await go.click();await box(page).getByText('Signed in. Connecting it now.').waitFor({timeout:8000});
+   assert.deepEqual([posted.at(-1).source,'scope' in posted.at(-1),'boundary' in posted.at(-1)],[p,false,false]);
+  }
+  // Linking WhatsApp again fails or is stopped: Try again is for that same account, again and again, and asks no side
+  connectors=[{id:'work-whatsapp',service:'whatsapp',transport:'wacli',boundary:'work:Acme',boundary_by:'owner',hosted_signin:'whatsapp',error:'whatsapp_unlinked',signed_out:true}];
+  needsYou=[{key:'work-whatsapp',account:'work-whatsapp',title:'WhatsApp',hosted_signin:'whatsapp',text:'Not linked any more.'}];
+  states={'whatsapp/c_00000000000000cc':{state:'failed',error:'WhatsApp was not linked. The code expired before it was used; press Show the QR code for a new one.'}};posted=[];
+  await page.goto('about:blank');await page.goto(base+'/#connections=chat');
+  await page.evaluate(()=>{const b=document.createElement('button');b.dataset.hostedReconnect='whatsapp';b.dataset.account='work-whatsapp';b.id='again';document.body.append(b)});
+  await page.waitForFunction(()=>state?.manage_url);await page.locator('#again').click();
+  for(let i=1;i<=3;i++){
+   await box(page).getByRole('button',{name:'Show the QR code'}).waitFor();
+   assert.equal(await side('personal').count(),0,'it keeps its side');
+   await box(page).getByRole('button',{name:'Show the QR code'}).click();
+   const retry=box(page).getByRole('button',{name:'Try again'});await retry.waitFor({timeout:8000});
+   assert.deepEqual([posted.length,posted.at(-1).account_id,'scope' in posted.at(-1)],[i,'work-whatsapp',false]);
+   await retry.click();
+  }
+  connectors=[];needsYou=[];
+  // A new one that failed keeps the side that was picked; + Add afterwards starts afresh
+  await page.goto('about:blank');await page.goto(base+'/#connections=chat');
+  await box(page).locator('[data-connect-signin="whatsapp"]').click();
+  await side('work').check();await company.fill('Globex');
+  await box(page).getByRole('button',{name:'Show the QR code'}).click();
+  await box(page).getByRole('button',{name:'Try again'}).click({timeout:8000});
+  assert.ok(await side('work').isChecked());assert.equal(await company.inputValue(),'Globex');
+  assert.ok(!('account_id' in posted.at(-1)));
+  await page.goto('about:blank');await page.goto(base+'/#connections=chat');
+  await box(page).locator('[data-connect-signin="whatsapp"]').click();
+  assert.ok(await side('personal').isChecked());
   // On the phone itself: a code to type, for that number
   await page.goto('about:blank');await page.goto(base+'/#connections=chat');
   await box(page).locator('[data-connect-signin="whatsapp"]').click();

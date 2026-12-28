@@ -1,6 +1,7 @@
 """Adding a source from the dashboard: the connect flow (a session per source, its form, sign-in and grant), the
 Work Fleet's team domains, and an account's other sources on the same sign-in. Moved out of assistant.App as is. A
 mixin of assistant.App (APP_MIXINS)."""
+import hmac
 import json
 import re
 import secrets
@@ -16,7 +17,7 @@ from machine.setup import browser_login
 import browser_viewer
 from machine.agents import codex_signin
 from machine.sources import ews_calendar
-from machine.fleet import core as fleet
+from machine.fleet import companies, core as fleet
 from machine.knowledge import gbrain
 from machine.sources import imap_presets
 from machine.fleet.shared_connectors import INTERCOM_READ
@@ -24,7 +25,7 @@ from machine.browser import LINKEDIN_SIGNIN_PATH, browser_link, site_language
 from machine.config import LOG, SIGNIN_ERROR
 from machine.faults import restart_self
 from machine.sources.connectors import CONNECTOR_HELPERS, HOSTED_SIGNINS, ON_DASHBOARD, gog_docs_sources, hosted_docs_sources, load_connector, reconnect_help
-from machine.sources import browser_history, gog_docs, imessage, obsidian, phone_app, phone_calls
+from machine.sources import browser_history, gog_docs, google_step, imessage, obsidian, phone_app, phone_calls
 from machine.sources.reading import MICROSOFT_SERVICES, NOT_SET_UP
 from machine.owner_error import OwnerError
 
@@ -82,7 +83,25 @@ class ConnectApp:
                        or (available is not None and x['signin'] in available)]
             # Google Docs through the owner's own Google sign-in, when it already holds Drive: under Docs and files
             sources += gog_docs_sources(self.config)
+        team = self.work_fleet_company()
+        for source in sources:
+            form = source.get('form') or {}
+            if team is not None and form.get('scope'):  # in a Work Fleet the form says what Work means for the team
+                source['form'] = {**form, 'team': True, 'company': form.get('company') or team}
         return sources
+
+    def work_fleet_company(self):
+        """The company of the first Work Fleet, by its people's domain (Acme), else the Fleet's name; None without one."""
+        import onboarding
+        try:
+            groups = list(self.fleet.fleets().values()) if getattr(self, 'fleet', None) else []
+        except Exception as error:  # noqa: BLE001 - no Fleet signal: nothing to fill in
+            LOG.warning('fleet company unavailable error=%s', type(error).__name__)
+            return None
+        work = next((g for g in groups if g.get('kind') == 'work'), None)
+        if work is None:
+            return None
+        return next(filter(None, (onboarding.company_of('x@' + d) for d in sorted(companies.domains(work, groups)))), str(work.get('name') or '')[:60])
 
     def connect_action(self, name, args):
         """Connections, Add: the sources this install can add, and adding one with the same steps as `assistant
@@ -367,6 +386,8 @@ class ConnectApp:
                 key = secrets.token_hex(12)
                 ui = onboarding.WebUI()
                 ui.reconnect = again
+                ui.home = self.tool_sign_in_home(args.get('origin'))  # where a service's own page can send this browser back to
+                ui.changing = again and args.get('change') is True
                 if answers is not None:
                     ui.prefill(answers, secrets_)
                 if ui.guess:
@@ -375,7 +396,7 @@ class ConnectApp:
                     # LinkedIn, X: connected before the owner signed in there, it waits, and the dashboard offers that sign-in
                     ui.wait_signin, ui.explains = CONNECT_SIGNIN_WAIT, False
                 session = sessions[key] = {'ui': ui, 'state': 'running', 'source': source, 'account_id': account['id'] if again else None,
-                                           'label': known[source]['label'], 'group': known[source].get('group'), 'at': time.monotonic(), 'hosted': hosted}
+                                           'change': ui.changing, 'label': known[source]['label'], 'group': known[source].get('group'), 'at': time.monotonic(), 'hosted': hosted}
             threading.Thread(target=self.connect_run, args=(session,), daemon=True).start()
             return {'session': key, **self.connect_view(session)}
         if name == 'connect_running':
@@ -388,7 +409,8 @@ class ConnectApp:
             raise OwnerError('That setup has ended; start it again')
         if name == 'connect_answer':
             value = args.get('value')
-            if not isinstance(value, (str, bool, int)) or (isinstance(value, str) and len(value) > 4096):
+            many = isinstance(value, list) and len(value) <= 5000 and all(type(v) is int for v in value)  # choose_many
+            if not many and (not isinstance(value, (str, bool, int)) or (isinstance(value, str) and len(value) > 4096)):
                 raise ValueError('Invalid answer')
             if not session['ui'].answer(args.get('question'), value):
                 raise OwnerError('That question was already answered')
@@ -399,6 +421,18 @@ class ConnectApp:
             if session['state'] == 'running':  # ended now: never picked up again (connect_running) while it winds down
                 session['state'] = 'cancelled'
         return self.connect_view(session)
+
+    def connect_came_back(self, query):
+        """The browser is back from a service's sign-in page at the dashboard's own address: the answer to the setup that waits
+        for it (machine/sources/google_step.py). False: no setup asked for this one."""
+        given = urllib.parse.parse_qs(query).get('state') if isinstance(query, str) and len(query) <= 8000 else None
+        for session in list((self.__dict__.get('connect_sessions') or {}).values()):
+            asked = session['ui'].view()['question'] or {}
+            page = asked.get('google') or {}
+            back, state = google_step.parts(page['url']) if page.get('home') else ('', '')
+            if given and state and hmac.compare_digest(given[0].encode(), state.encode()):
+                return session['ui'].answer(asked['id'], back + '?' + query)
+        return False
 
     def connect_run(self, session):
         from machine.setup import google_pair
@@ -458,7 +492,7 @@ class ConnectApp:
         return {d for d in found if onboarding.company_of('a@' + d)}
 
     def connect_view(self, session):
-        view = {**session['ui'].view(), **{k: session.get(k) for k in ('state', 'source', 'label', 'group', 'error', 'fix', 'learn', 'open', 'account', 'restarting', 'live', 'guessed', 'who')}}
+        view = {**session['ui'].view(), **{k: session.get(k) for k in ('state', 'source', 'label', 'group', 'error', 'fix', 'learn', 'open', 'account', 'restarting', 'live', 'guessed', 'who', 'change')}}
         if view['state'] in ('failed', 'cancelled'):
             # A setup that ended without its source never keeps the steps that went well above that ("WhatsApp: linked",
             # "Connected. Reading your chats now."): they read as if it worked. What stopped it and what to do is the view.

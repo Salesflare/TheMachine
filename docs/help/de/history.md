@@ -64,10 +64,10 @@ Die Notizen erscheinen unter **Lernen**, **Was ich gelernt habe**. Zu jeder steh
 - Eine Regel, die du zweimal mit anderen Worten oder aus zwei Blickwinkeln sagst, oder in Teilen nennst (ein Ziel und sein Sollwert), wird nur einmal gespeichert.
 - Wenn eine Notiz nur „ihn“ oder „sie“ nennen würde, wird anhand deiner Nachricht ergänzt, um wen es geht. Andernfalls wird die Notiz ausgelassen.
 - Arbeit oder Privat richtet sich danach, warum die Information wichtig ist: Ein Abend, den du für deinen Chor freihältst, ist privat, auch wenn du es einem Kunden erzählt hast. Private Notizen bleiben aus der Arbeit heraus.
-- Vertrauliche Dinge werden nie gespeichert: Gesundheit, Liebesleben, Glaube, Politik, Gehalt, Ersparnisse oder Schulden, Passwörter und Codes sowie alles, was vertraulich gesagt wurde. Falls so etwas zuvor gespeichert wurde, wird es einmalig entfernt. Unter **Änderungen** steht die Anzahl. Du kannst es mit **Rückgängig** rückgängig machen.
+- Vertrauliche Dinge werden nie gespeichert: Gesundheit, Liebesleben, Glaube, Politik, Gehalt, Ersparnisse oder Schulden, Passwörter und Codes sowie alles, was vertraulich gesagt wurde. Falls so etwas zuvor gespeichert wurde, wird es einmalig entfernt. Unter **Änderungen** steht die Anzahl. Mit **Rückgängig** holst du es zurück.
 - Nie entstehen daraus Aufgaben, Versprechen oder Antworten. Was vorbei ist, bleibt vorbei.
 
-Die Verarbeitung läuft im Hintergrund nach dem ersten Durchlauf. Sie wartet, während eine Prüfung läuft oder eine Aufgabe vorbereitet wird, und hält sich wie andere Hintergrundprozesse an die Limits deines Plans. Pro Durchlauf verwendet sie höchstens 9 kurze Arbeitsschritte. `history_notes: false` in der Einstellungsdatei schaltet sie aus.
+Die Verarbeitung läuft im Hintergrund nach dem ersten Durchlauf. Sie wartet, während eine Prüfung läuft oder eine Aufgabe vorbereitet wird, und hält sich wie andere Hintergrundprozesse an die Limits deines Tarifs. Pro Durchlauf verwendet sie höchstens 9 kurze Arbeitsschritte. `history_notes: false` in der Einstellungsdatei schaltet sie aus.
 
 ## Wie weit zurück
 

@@ -1696,7 +1696,7 @@ FACT_FIELDS = {'title': 120, 'company': 120, 'headline': 220, 'bio': 400, 'locat
 STATED, RECORD = 2, 1  # their own words; a record about them. A look-up counts 0.
 VIEW_FACTS = ('headline', 'bio')  # their own longer words: read at view time, never copied into the graph
 KEPT_FACTS = ('birthday',)  # kept for what reads them (machine/routines/birthdays.py), not shown on the person's profile
-FACT_SOURCES = {'slack': 'Slack', 'x': 'X', 'linkedin': 'LinkedIn', 'google': 'Google', 'salesflare': 'Salesflare', 'leaddelta': 'LeadDelta'}
+FACT_SOURCES = {'slack': 'Slack', 'x': 'X', 'linkedin': 'LinkedIn', 'linkedin_catch_up': 'LinkedIn', 'google': 'Google', 'salesflare': 'Salesflare', 'leaddelta': 'LeadDelta', 'signature': 'their email signature'}
 IMPORTED = {'LeadDelta': 'leaddelta'}  # a list someone else keeps, imported as it is: its text is marked for a model (marked)
 
 

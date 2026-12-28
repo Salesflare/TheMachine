@@ -10,7 +10,7 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import feature_flags, kinds, locale_prefs
-from machine.admin import find, late, lines, page, papers, rows, shop, sieve
+from machine.admin import find, late, lines, pace, page, papers, rows, shop, sieve, subs
 from machine.config import LOG
 from machine.learning import memory_use
 from machine.owner_error import OwnerError
@@ -21,6 +21,7 @@ from timeutil import now
 
 FLAG = 'admin'
 EVERY = 600              # seconds between two looks for mail to read
+RESUME = 60              # and until the reading on the owner's own plan is started again, after it had to stop
 TURN_SECONDS = 180
 SPACED_WAIT_SECONDS = 1800  # after this long waiting for room between other background turns, it goes anyway (within the budget)
 SETTLE_SECONDS = 5       # rows worked out in one step at most, after an import
@@ -54,11 +55,26 @@ class AdminApp:
             work = found['row']['side'] == 'work'
             self.store.suggest(f"{late.KEY}{found['event']}", title, body, [found['event']], 'now', work=work, personal=not work, quiet=True)
 
+    def admin_look(self, stamp, limit, held=True):
+        """New mail that may hold a paper is noted, and when there is none a stretch of the mail from before; whether there is more."""
+        near = (dt.date.fromisoformat(stamp[:10]) - dt.timedelta(days=papers.NEAR_DAYS)).isoformat()
+        with self.store.connect() as db:
+            looked = sieve.look(db, self.admin_since(stamp), limit, near, [a['id'] for a in self.config.get('accounts') or []], held)  # before the write lock
+            unnamed = sieve.unnamed(db, near, limit)
+            before = {k: papers.state(db, k) for k in looked[0]}
+        with self.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            sieve.name(db, unnamed, stamp)  # first: what was answered before says something of the new ones
+            sieve.collect(db, looked, stamp)
+            sieve.sort_out(db, stamp)
+        return bool(unnamed) or any(str(v) != before[k] for k, v in looked[0].items())
+
     def admin_step(self, every=EVERY):
         """About every ten minutes: new mail that may hold a paper is noted (when there is none, a stretch of held mail),
         rows a change touched are worked out again, and one model call reads the newest few that wait, in a thread of its
-        own, within the usage budget and CALLS_DAY. True when a call started."""
-        if not self.admin_on() or time.monotonic() - self.__dict__.get('admin_at', -every) < every:
+        own, within the usage budget and CALLS_DAY. On the owner's own plan the mail from before is read call after call instead
+        (admin_rounds), looked after here every minute. True when a call started."""
+        if not self.admin_on() or time.monotonic() - self.__dict__.get('admin_at', -every) < (min(every, RESUME) if self.__dict__.get('admin_reads_on') else every):
             return False
         self.admin_at = time.monotonic()
         thread = getattr(self, '_admin_thread', None)
@@ -66,22 +82,29 @@ class AdminApp:
             return False
         stamp = now()
         today = stamp[:10]
-        since, near = ((dt.date.fromisoformat(today) - dt.timedelta(days=days)).isoformat() for days in (papers.LOOK_DAYS, papers.NEAR_DAYS))
         try:
-            with self.store.connect() as db:
-                looked = sieve.look(db, since, near=near, accounts=[a['id'] for a in self.config.get('accounts') or []])  # up to 2,000 messages: before the write lock
+            fast = self.admin_fast()
+            waits = fast and bool(self.admin_waits())
+            self.admin_look(stamp, sieve.BATCH, held=not fast)  # on their own plan admin_rounds looks at the older mail, once the last two months are read
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                sieve.collect(db, looked, stamp)
+                sieve.stop(db, stamp)
                 self.admin_day(db, today)
                 while lines.fill(db):  # once, after the update that brought the page
                     pass
-            until = time.monotonic() + SETTLE_SECONDS
-            while rows.settle(self.store, self.config.get('accounts') or [], today) and time.monotonic() < until:
-                pass  # one round, or a few after an import
+                held = papers._held_left(db)
+                pace.note(db, stamp, self.admin_since(stamp), fast, paused=waits)
+            self.admin_settle(today, SETTLE_SECONDS)
             self.admin_late(today)
             if self.admin_shop_due(today):
                 return False
+            self.admin_reads_on = fast and held
+            if waits and held:
+                return False
+            if self.admin_reads_on:
+                self._admin_thread = threading.Thread(target=self.admin_rounds, name='admin-reading', daemon=True)
+                self._admin_thread.start()
+                return True
             with self.store.connect() as db:
                 if not papers.waiting(db) or not (papers.room(db, stamp) or papers.room(db, stamp, 0, 'asks', sieve.ASKS_DAY)):
                     return False
@@ -124,6 +147,7 @@ class AdminApp:
             return
         papers.state(db, 'day', today)
         papers.new_day(db, today)
+        subs.seed(db)
         rows.passed(db, today)
 
     def admin_ask(self, text, usage=None, small=False):
@@ -135,68 +159,76 @@ class AdminApp:
         model, thinking = small and small_model(self.config) or ('/'.join(background_model(self.config) or ()) or None, None)
         return model_service.run(self.config, text, model, thinking, timeout=TURN_SECONDS, usage=usage, purpose='admin_papers')
 
-    def admin_call(self, stamp, text, answer, mails, copies=(), small=False):
+    def admin_call(self, stamp, text, answer, mails, copies=(), small=False, fast=False):
         """One call within the budget: written down before it goes, answer(its reply or None) before its papers or its sort are
-        kept. False when it couldn't go or nobody answered."""
+        kept. (what was kept, whether it could be read); None when it couldn't go or nobody answered."""
         from machine.help import chat as help_chat
-        tokens, used, reply = len(text) // 3 + (papers.ANSWER // 5 if small else papers.ANSWER), [], None
+        asked, used, reply, of = papers.tokens_of(text), [], None, None
+        tokens, least = (asked + most // (5 if small else 1) for most in (papers.ANSWER, papers.ANSWERED))
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            if not papers.reserve(db, stamp, mails, copies, tokens, *(('asks', sieve.ASKS_DAY) if small else ())):
-                return False
+            if not (of := papers.reserve(db, stamp, mails, copies, tokens, *(('asks', sieve.ASKS_DAY) if small else ('calls', None)), fast)):
+                return None
         try:
             if not self.admin_on():
-                return False
+                return None
             reply = answer(self.admin_ask(text, used, small) if small else self.admin_ask(text, used))
         except help_chat.Unavailable:  # it may have gone out all the same: the try and its tokens stay counted
             LOG.info('admin %s: no model now', 'question' if small else 'read')
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
-                papers.spent(db, tokens, used)
+                papers.spent(db, tokens, used, of, least)
                 sieve.give_up(db)
-                papers.state(db, 'rest', papers.later(stamp, papers.REST_HOURS))
-            return False
+                papers.state(db, 'rest', papers.later(stamp, papers.PLAN_REST_HOURS if fast else papers.REST_HOURS))
+            return None
         except (OSError, ValueError, TypeError) as error:
             LOG.warning('admin read error=%s', type(error).__name__)
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            papers.spent(db, tokens, used)
+            papers.spent(db, tokens, used, of, least)
             if not self.admin_on():  # turned off while the model answered: nothing of it is kept
-                return False
-            kept = sieve.answered(db, mails, reply, stamp) if small else papers.answered(db, mails, reply, stamp)
-        self.admin_kept = kept, reply is not None
-        return True
+                return None
+            return (sieve.answered if small else papers.answered)(db, mails, reply, stamp), reply is not None
+
+    def admin_ask_lines(self, lines, fast=False):
+        """The first question about these lines (sieve.py). True when it was answered."""
+        found = self.admin_call(now(), sieve.question(lines), str, lines, small=True, fast=fast)
+        if found:
+            LOG.info('admin question lines=%d yes=%s', len(lines), found[0])
+        return True if found else None
 
     def admin_question(self):
-        """The first question about the mails plain code can't judge (sieve.py), a full call's worth, or fewer when nothing
-        else waits to be read. True when it was answered."""
-        stamp = now()
+        """The first question about the senders of the mail plain code can't judge, a full call's worth, or fewer when nothing of the
+        last two months waits to be read. True when it was answered."""
         with self.store.connect() as db:
-            mails = sieve.unsure(db)
-            if not mails or len(mails) < sieve.ASK_MAILS and papers.pending(db, stamp, papers.areas(self.config.get('accounts') or []))[0]:
+            lines = sieve.unsure(db)
+            if not lines or len(lines) < sieve.ASK_LINES and sieve.near_waits(db):
                 return False
-        if not self.admin_call(stamp, sieve.question(mails), str, mails, small=True):
-            return False
-        LOG.info('admin question mails=%d yes=%s', len(mails), self.admin_kept[0])
-        return True
+        return bool(self.admin_ask_lines(lines))
+
+    def admin_read_mails(self, mails, copies=(), fast=False):
+        """One call over these mails; what holds up against them is kept. How many papers, or None when it couldn't go."""
+        if not self.admin_on():
+            return None
+        owner = self.config.get('owner_name') or portable.owner_name()
+        found = self.admin_call(now(), papers.prompt(mails, owner, i18n.language_name(locale_prefs.language_of(self.config))),
+                                lambda reply: papers.parse(reply, mails, owner), mails, copies, fast=fast)
+        if not found:
+            return None if mails else 0  # copies alone take no call
+        LOG.info('admin read mails=%d papers=%d answered=%s', len(mails), *found)
+        return found[0]
 
     def admin_read(self):
-        """The first question when mail waits for it, then one call over the newest mails to read; what holds up against them is
-        kept and its rows worked out. Returns how many papers it kept."""
+        """The slow pace: the first question when mail waits for it, then one call over the newest mails to read, and their rows
+        worked out. Returns how many papers it kept."""
         self.admin_question()
-        stamp, accounts = now(), self.config.get('accounts') or []
-        owner = self.config.get('owner_name') or portable.owner_name()
+        stamp = now()
         with self.store.connect() as db:
-            mails, copies = papers.pending(db, stamp, papers.areas(accounts))
-        if not mails and not copies or not self.admin_on():
-            return 0
-        text = papers.prompt(mails, owner, i18n.language_name(locale_prefs.language_of(self.config)))
-        if not self.admin_call(stamp, text, lambda reply: papers.parse(reply, mails, owner), mails, copies):
-            return 0
-        kept, read = self.admin_kept
-        written = rows.settle(self.store, accounts, stamp[:10])
-        LOG.info('admin read mails=%d papers=%d rows=%d answered=%s', len(mails), kept, written, read)
-        return kept
+            mails, copies = papers.pending(db, stamp, papers.areas(self.config.get('accounts') or []))
+        kept = self.admin_read_mails(mails, copies) if mails or copies else 0
+        if kept:
+            self.admin_settle(stamp[:10], TURN_SECONDS)
+        return kept or 0
 
 
 def block(app, about, room):

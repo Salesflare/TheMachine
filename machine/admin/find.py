@@ -7,7 +7,7 @@ import datetime as dt
 import json
 from decimal import Decimal
 
-from machine.admin import papers as admin_papers
+from machine.admin import papers as admin_papers, subs
 from machine.admin.checks import SHARED
 from machine.search import passages
 
@@ -81,6 +81,7 @@ def search(db, bought, allowed, days=None):
         found = [r for r in found if _kind(r, kind)]
     if kind not in ('subscription', 'utility', 'warranty', 'parcel') and (first or last):
         found = [r for r in found if r['kind'] != 'purchase' or (first or '') <= r['day'] <= (last or '9999')]
+    found = subs.once(db, found)
     # every message a row rests on, also those its own list no longer names
     uses = {}
     for r in db.execute('SELECT row_id,event_id FROM admin_uses WHERE row_id IN (SELECT value FROM json_each(?))', (json.dumps([r['id'] for r in found]),)):

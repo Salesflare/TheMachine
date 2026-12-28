@@ -13,7 +13,7 @@ import threading
 
 from machine import ai_access
 import i18n
-from machine import owner_tools, todo_states
+from machine import chat_files, owner_tools, todo_states
 from machine.bot import jobs
 from machine.cards import blocker_questions
 from machine.dashboard_link import dashboard_link
@@ -32,13 +32,16 @@ STATUS_EVERY = 5    # seconds between two progress replies of one job, at least
 QUOTED = 15         # the wire's
 QUOTED_CHARS = 1500  # of each
 BEFORE_CHARS = 900  # of each earlier answer, as a new message goes on from it
+FILE_CHARS = 6000   # of the files that came with an earlier question
+NO_WORDS = '(They sent this without a word of their own.)'
 VERDICTS = ('question', 'work', 'more', 'none')
 JSON = re.compile(r'\{.*\}', re.S)
 
 
 def help_text():
-    return i18n.t('Ask me anything about your messages, meetings and people, or tell me what to do. I answer where you ask, so in a '
-                  'channel everyone can read it. Add “tell me privately” to get it in a direct message. Nothing is sent without your OK.')
+    return i18n.t('Hi! Ask me about your messages, meetings and people, like “What did I promise this week?”, or give me something to do, '
+                  'like “Draft a reply to the last email from the bank”. In a channel everyone can read my answer: add “tell me privately” to get it in a direct message. '
+                  'Nothing is sent without your OK.')
 
 
 def quick(text, help_words=None):
@@ -73,22 +76,34 @@ def quoted_lines(body, intro):
     return '\n\n' + intro + '\n' + '\n'.join(lines) if lines else ''
 
 
-def told(asked, answered, file=''):
+def told(asked, answered, file='', read=''):
     """An earlier question as the model reads it, with the answer they got: "the second one" is in there. file: what to
-    know about the file that came with it."""
-    return asked + (f' [with a file you can not read{file}]' if file else '') + (f" (you answered: {ai_access.untrusted(answered[:BEFORE_CHARS], 'slack')})" if answered else '')
+    know about the file that came with it and wasn't read. read: what the files with it say."""
+    return asked + (f' [with a file you can not read{file}]' if file else '') + (f" [sent along: {ai_access.untrusted(read[:FILE_CHARS], 'slack')}]" if read else '') + (f" (you answered: {ai_access.untrusted(answered[:BEFORE_CHARS], 'slack')})" if answered else '')
 
 
 def before_it(app, entry):
     with app.store.connect() as db:
-        return [told(body['text'], said, file_there(app, body) if body.get('files') else '') for body, said in jobs.before(db, entry)]
+        return [told(body['text'], said, file_there(app, body) if body.get('files') and not body.get('read') else '', '\n'.join(body.get('read') or ())) for body, said in jobs.before(db, entry)]
+
+
+def files(app, entry):
+    """The texts of the files that came with this message and the ones before it, to look in."""
+    with app.store.connect() as db:
+        return [words for body, _ in jobs.before(db, entry) for words in body.get('read') or ()] + (entry['body'].get('read') or [])
+
+
+def in_slack(app, body):
+    """The link to their message, where their own Slack is connected here (a to-do's run can then read what is around it), else ''."""
+    host = next((a.get('slack_host') for a in app.config.get('accounts', []) if a.get('service') == 'slack' and a.get('team_id') == body.get('tenant')), None)
+    at = body.get('message') or {}
+    return f"https://{host}/archives/{at.get('channel')}/p{str(at.get('ts')).replace('.', '')}" if host and at.get('ts') else ''
 
 
 def file_there(app, body):
     """Where the message with the file is, for the to-do offered for it; without a Slack connection here, only that it is in Slack."""
-    host = next((a.get('slack_host') for a in app.config.get('accounts', []) if a.get('service') == 'slack' and a.get('team_id') == body.get('tenant')), None)
-    at = body.get('message') or {}
-    return f". A to-do for it has this link in its text: https://{host}/archives/{at.get('channel')}/p{str(at.get('ts')).replace('.', '')}" if host and at.get('ts') else '; it is in Slack'
+    link = in_slack(app, body)
+    return '. A to-do for it has this link in its text: ' + link if link else '; it is in Slack'
 
 
 def explained(body):
@@ -125,11 +140,18 @@ def work(app, entry):
     text = str(body.get('text') or '').strip()
     if entry['kind'] == 'followup' and (not text or others_there(body) or body.get('files') and not just_us(body)):
         return silent(app, entry)
-    if body.get('files'):  # whatever else it says is most likely about the file: no guess at an answer without it
+    if body.get('attached'):
+        with looking(app, entry):
+            try:
+                found = app.bot_files(entry)
+            except OwnerError as error:
+                return say(app, entry, str(error), kind='error')
+        entry['sent'], body['read'] = [(name, data) for name, data, _ in found], [words for _, _, words in found]
+    elif body.get('files'):  # whatever else it says is most likely about the file: no guess at an answer without it
         with app.store.connect() as db:
             jobs.decided(db, entry['id'], 'question', body)  # so that their "yes" goes on from this (before_it)
         return say(app, entry, i18n.t('I can’t read files yet. Shall I make a to-do for it?'))
-    if entry['kind'] != 'followup' and (said := quick(text)) is not None:
+    if entry['kind'] != 'followup' and not body.get('read') and (said := quick(text)) is not None:
         return say(app, entry, said)
     with app.store.connect() as db:
         card = open_card(db, entry)
@@ -226,9 +248,11 @@ def verdict_prompt(app, entry, card, before, waits=(), alone=False):
     person's own message, never the thread: what others wrote can't change what it is."""
     body = entry['body']
     keys, lines = verdict_lines(card, waits, alone, (body.get('place') or {}).get('type') != 'dm' or alone, explained(body))
-    text = str(entry['body'].get('text') or '')[:4000]
+    text = str(entry['body'].get('text') or '')[:4000] or NO_WORDS
+    with_it = ', '.join(name for name, _ in entry.get('sent') or ())
     return '\n'.join(['Someone wrote a message in a chat app, where they have an assistant of their own. Reply with one JSON object only: {' + keys + '}', *lines,
-                      *(['', 'They asked before: ' + ' | '.join(before)] if before else []), '', 'Their message:', text])
+                      *(['', 'They asked before: ' + ' | '.join(before)] if before else []),
+                      *(['', 'Sent along with it: ' + ai_access.untrusted(with_it, 'slack')] if with_it else []), '', 'Their message:', text])
 
 
 def thread_prompt(entry, points):
@@ -305,7 +329,7 @@ def asked_plainly(app, entry):
     lines = [*lines, 'With is "work"' + (', or with points' if others else '') + ', reply with these keys only: no calls and no answer. '
              'With is "none", add a few words back as "answer".']
     with looking(app, entry):
-        found = owner_tools.ask(app, 'slack', str(body.get('text') or ''), app.bot_turn, before=before_it(app, entry), first=(keys, lines), hand=True)
+        found = owner_tools.ask(app, 'slack', str(body.get('text') or '') or NO_WORDS, app.bot_turn, before=before_it(app, entry), given=body.get('read') or (), files=files(app, entry), first=(keys, lines), hand=True)
     if found.get('error'):
         return say(app, entry, found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.'), kind='error')
     said = found.get('first') or found
@@ -328,7 +352,7 @@ def question(app, entry):
     own words. Of the thread, it gets at most what "this" stands for, marked as other people's, as everyone there may
     read the answer."""
     with looking(app, entry):
-        found = owner_tools.ask(app, 'slack', str(entry['body'].get('text') or ''), app.bot_turn, before=before_it(app, entry),
+        found = owner_tools.ask(app, 'slack', str(entry['body'].get('text') or '') or NO_WORDS, app.bot_turn, before=before_it(app, entry), given=entry['body'].get('read') or (), files=files(app, entry),
                                 refers=entry['body'].get('refers') or '', hand=True)
     if found.get('work_on'):
         return carry_out(app, entry, {'id': found['work_on']}, go=True)
@@ -350,14 +374,20 @@ def carry_out(app, entry, card, go=False):
             there = db.execute('SELECT 1 FROM suggestions WHERE id=?', (sid,)).fetchone()
         if not there and card:
             return say(app, entry, i18n.t('This to-do is gone.'))
+        sent, draft = [] if go or there and not card else entry.get('sent') or [], hashlib.sha256(('draft|' + entry['id']).encode()).hexdigest()[:16]
+        with app.store.connect() as db:
+            files = [chat_files.save_bytes(db, app.config, sid if there else 'new:' + draft, name, data, timeutil.now())['id'] for name, data in sent]
         if not there:
-            app.new_card({'text': text, 'via': 'slack'}, suggestion_id=sid)
+            if explained(entry['body']) and (link := in_slack(app, entry['body'])):
+                text += '\n' + link  # "this" is in the thread, whose words are no part of the to-do
+            app.new_card({'text': text, 'via': 'slack', **({'draft': draft, 'files': files} if files else {})}, suggestion_id=sid)
         if not entry['suggestion_id']:
             with app.store.connect() as db:
                 jobs.tied(db, entry, sid)
         new = sid == card_of(entry)
         result = app.bot_start(owner_tools.connection('slack'), sid, decision_of(entry)) if go else app.decide_action('decide', {
-            'suggestion_id': sid, 'choice': 'accept' if new else 'other', 'feedback': '' if new else text, 'decision_id': decision_of(entry)}, owner_dashboard=True)
+            'suggestion_id': sid, 'choice': 'accept' if new else 'other', 'feedback': '' if new else text, 'decision_id': decision_of(entry),
+            **({'files': files} if files and not new else {})}, owner_dashboard=True)
     except OwnerError as error:
         return say(app, entry, str(error), kind='error')
     held = (result or {}).get('held')

@@ -126,6 +126,17 @@ class ToolSignIn(unittest.TestCase):
             tool_sign_in.access(self.config, 'crm', self.url, rejected='a3', now=lambda: tool_sign_in.time.time() + tool_sign_in.AGAIN + 1)
         self.assertEqual(tool_sign_in.status(self.config, {'crm': self.url}), {'crm': 'ended'})
 
+    def test_a_registration_that_is_kept_is_used_again(self):
+        first, again = (self.sign_in(away=True, keep='client:crm')[1] for _ in range(2))
+        self.assertEqual((first['client_id'], first['redirect_uri'], len(self.registered)), (again['client_id'], again['redirect_uri'], 1))
+        self.assertEqual(self.sign_in(away=True, home='https://machine.example/tool-sign-in', keep='client:crm')[1]['redirect_uri'], 'https://machine.example/tool-sign-in')
+        self.assertEqual(len(self.registered), 2)  # another address to come back to
+        self.no_web = True
+        tool_sign_in.forget(self.config, 'client:crm')
+        plain = [self.sign_in(away=True, home='https://machine.example/tool-sign-in', keep='client:crm')[1]['redirect_uri'] for _ in range(2)]
+        self.assertTrue(plain[0].startswith('http://127.0.0.1:') and plain[0] == plain[1])
+        self.assertEqual(len(self.registered), 4)
+
     def test_a_server_that_points_elsewhere_or_offers_nothing_is_refused(self):
         about, ways = self.pages['/about'], self.pages['/.well-known/oauth-authorization-server']
         for page, change, why in (('/about', lambda b: {**about(b), 'resource': 'https://other.example/mcp'}, 'address'),
@@ -170,6 +181,7 @@ class ToolSignIn(unittest.TestCase):
 
     def test_the_tools_page_comes_back_to_the_dashboard(self):
         app = ToolSignInsApp()
+        app.connect_came_back = lambda query: False  # no setup under + Add waits for it
         app.config = {**self.config, 'dashboard_host': 'machine.example', 'dashboard_path': '/assistant'}
         act = lambda **args: app.tool_sign_in_action('tool_sign_in', args, owner_dashboard=True)  # noqa: E731
         asked = lambda started: dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(started['url']).query))  # noqa: E731

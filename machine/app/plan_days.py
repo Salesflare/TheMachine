@@ -36,6 +36,17 @@ def _slashed(text, sent):
     return found
 
 
+def weekdays(text):
+    return {said_dates.DAYS[m[1].lower()] if m[1] else said_dates.CJK_DAYS[(m[2] or m[3] or m[4]).replace('天', '日')] for m in days_ahead.WEEKDAY.finditer(text)}
+
+
+def names(text, sent, day):
+    """Whether a text sent that day names this day: 2 by its date or weekday, 1 when it only says a time, else 0."""
+    if any(on == day for _, on, _, _ in said_dates.dates(text, sent)) or day in _slashed(text, sent) or day.weekday() in weekdays(text):
+        return 2
+    return int(bool(said_dates.clocks(text) or CLOCK.search(text)))
+
+
 def surely(text, at):
     """What a sentence sent at that moment (in the owner's zone) surely says, as (days, weekdays): the plan's day must be one of
     the days, or fall on one of the weekdays. Both empty when code can't be sure."""
@@ -45,7 +56,7 @@ def surely(text, at):
         return ({on for on in days if on >= sent}, set()) if any(on >= sent for on in days) else (set(), set())  # one that is past isn't the plan's
     if not (said_dates.clocks(text) or CLOCK.search(text)):
         return set(), set()
-    said = {said_dates.DAYS[m[1].lower()] if m[1] else said_dates.CJK_DAYS[(m[2] or m[3] or m[4]).replace('天', '日')] for m in days_ahead.WEEKDAY.finditer(text)}
+    said = weekdays(text)
     weeks = {monday for _, monday, _ in days_ahead.weeks_in(text, sent)}
     if len(weeks) == 1 and said and sent.weekday() < 5:  # at a weekend, "next week" may be either
         return {next(iter(weeks)) + dt.timedelta(days=n) for n in said}, set()

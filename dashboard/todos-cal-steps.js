@@ -3,7 +3,9 @@
 // time; what is the same for all (calendar, guests, place, notes) is said once under them, what differs on its own line.
 const calRest=a=>[['Calendar',a.calendar_name],...calRows(a).slice(2)],calSame=list=>{const all=list.map(calRest);return all[0].filter(r=>all.every(x=>x.some(y=>y[0]===r[0]&&y[1]===r[1])))};
 const calOne=list=>list.every(a=>a.op===list[0].op)?list[0].op:'',calInvited=list=>new Set(list.flatMap(a=>a.guests||[])).size;
-const calAll=list=>{const op=calOne(list),n=list.length,g=calInvited(list);return g?t({create:['Add {} event and invite {}','Add {} events and invite {}'],update:['Save {} event and invite {}','Save {} events and invite {}']}[op]||['Save {} change and invite {}','Save {} changes and invite {}'],n,g):t({create:['Add {} event','Add {} events'],update:['Save {} event','Save {} events'],delete:['Delete {} event','Delete {} events']}[op]||['Save {} change','Save {} changes'],n)};
+const calAll=list=>{const op=calOne(list),n=list.length,g=calInvited(list);
+ return g?op==='create'?t(['Add {} event and invite {}','Add {} events and invite {}'],n,g):op==='update'?t(['Save {} event and invite {}','Save {} events and invite {}'],n,g):t(['Save {} change and invite {}','Save {} changes and invite {}'],n,g)
+  :op==='create'?t(['Add {} event','Add {} events'],n):op==='update'?t(['Save {} event','Save {} events'],n):op==='delete'?t(['Delete {} event','Delete {} events'],n):t(['Save {} change','Save {} changes'],n)};
 const calMailsAll=list=>[calInvited(list)&&t('Everyone invited gets an email for each event.'),list.some(a=>a.removed?.length)&&t('Everyone it takes off gets a cancellation by email.'),list.some(a=>calStay(a).length)&&t('The other guests may get an update.')].filter(Boolean).join(' ');
 const calRowsHtml=rows=>rows.map(([k,v])=>html`<div><dt>${k}</dt><dd>${v}</dd></div>`);
 function calListHtml(list){const same=calSame(list),op=calOne(list);
@@ -19,4 +21,5 @@ $('#send-preview').hidden=!draft.notes;sendBody(draft.notes||'');sendFine(calMai
 function calGroup(s){const list=calSteps(s),mails=calMailsAll(calLeft(s));
  return html`<div class="draft cal-change" role="group" aria-label="${t('Calendar changes')}"><div class="dm">${viaIco(actionVia(list[0]))}<span>${t('{} calendar changes',list.length)}</span></div>${calListHtml(list)}${mails?html`<p class="fine muted">${mails}</p>`:''}</div>`}
 const calDoneNote=(s,a)=>{const went=calSteps(s).filter(x=>x.state?.status==='sent');return a===went[0]?html`<p class="note sent-ok">${calDoneAll(went)}</p>`:''};
-const calDoneAll=list=>{const op=calOne(list),n=list.length;return list.every(a=>a.calendar_name===list[0].calendar_name)&&op?t({create:'Added {} events to {}.',update:'Changed {} events on {}.',delete:'Deleted {} events from {}.'}[op],n,list[0].calendar_name):t('Made {} calendar changes.',n)};
+const calDoneAll=list=>{const n=list.length,on=list[0].calendar_name,op=list.every(a=>a.calendar_name===on)?calOne(list):'';
+ return op==='create'?t(['Added {} event to {}.','Added {} events to {}.'],n,on):op==='update'?t(['Changed {} event on {}.','Changed {} events on {}.'],n,on):op==='delete'?t(['Deleted {} event from {}.','Deleted {} events from {}.'],n,on):t(['Made {} calendar change.','Made {} calendar changes.'],n)};

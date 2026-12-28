@@ -48,6 +48,8 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
   if(r.action==='search_ask'&&r.args.more){res.end(JSON.stringify(await rest));return}
   if(r.action==='search_ask'){asks.push(r.args);
    if(mode==='looking'){res.end(JSON.stringify({looking:true,more:'aa11'}));return}
+   if(mode==='further'){res.end(JSON.stringify({answer:PART,sources:[],more:'cc33',further:true}));return}
+   if(mode==='further alone'){res.end(JSON.stringify({looking:true,more:'cc34',further:true}));return}
    if(mode==='part'){res.end(JSON.stringify({answer:PART,sources:[{id:41,kind:'gmail.message',title:'Pilot timing',from:'Kim Vale',at:MSGS[0].occurred_at}],more:'bb22'}));return}
    if(mode==='who'){res.end(JSON.stringify(roles.length?{answer:'Otto comes on Thursday at 8.',sources:[{id:41,kind:'gmail.message',title:'Leak',from:'Otto Finn',at:MSGS[0].occurred_at}],messages:[]}
     :{answer:'I don’t know yet who that is.',sources:[],messages:[],who:{ask:'Who is your plumber?',as:'plumber',people:[{id:'p7',name:'Otto Finn',role:'plumber'},{id:'p8',name:'Lee Park',role:'Friend, plumber'}]}}));return}
@@ -172,6 +174,12 @@ try{
    go(OLDER);await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,OLDER.answer);assert.equal((await labels(page))[0],'Pilot price');
    rest=Promise.resolve({none:true});await page.locator('#pal-q').fill('what does the plane cost');
    await page.locator('#pal-answer',{hasText:'Nothing found.'}).waitFor();await page.keyboard.press('Escape')}
+  // Looked into further: what is sure stays with "Looking further…" under it, then the fuller answer in its place; with nothing sure, only that
+  for(const [m,q] of [['further','who objected to the pilot and why?'],['further alone','which trips clash with the pilot?']]){let go;rest=new Promise(r=>go=r);mode=m;
+   await palOpenNow(page,1440);await page.locator('#pal-q').fill(q);await page.locator('.pal-where',{hasText:'Looking further…'}).waitFor();
+   if(m==='further')await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,PART);
+   go(OLDER);await page.waitForFunction(t=>document.querySelector('#pal-answer')?.textContent===t,OLDER.answer);
+   assert.equal(await page.locator('.pal-where').count(),0);await page.keyboard.press('Escape')}
   // An empty answer after its dots showed: words in their place, never a box that goes away or stays empty
   for(const [m,q] of [['empty','which discount did we get?'],['blank','which discount was it again?'],['none','the pilot discount again?']]){mode=m;await palOpenNow(page,1440);await page.locator('#pal-q').fill(q);
    await page.locator('#pal-answer',{hasText:'Nothing found.'}).waitFor();await page.keyboard.press('Escape')}

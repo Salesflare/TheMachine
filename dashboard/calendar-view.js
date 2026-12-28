@@ -272,8 +272,11 @@ function calFirstHour(box,shown=8){const tops=[...box.querySelectorAll('.cal-blk
  let h=Math.max(0,Math.min(8,...tops)-.5);const now=box.querySelector('.cal-now');
  if(now){const n=parseFloat(now.style.top)/CAL_HOUR;if(n>h+shown-.5)h=Math.max(0,n-Math.min(2,shown/3))}
  return Math.min(h,Math.max(0,24-shown))}
-// The row's count: what is on today, also before the Calendar is opened (its meetings come once, a moment after the start)
-function calBadge(){if(!state)return;const {items}=calItems(),n=items.filter(i=>i.day===localDay(new Date())).length,b=$('#badge-calendar');if(b&&b.textContent!==(n?String(n):''))b.textContent=n?String(n):''}
+// The row's count: what is on today, also before the Calendar is opened. Nothing until this week's meetings are in (a
+// moment after the start): the to-dos alone would show a lower number first. With the Calendar closed they are read
+// again every 15 minutes, and on a new week, so a meeting added since counts too (calCount, with each new status).
+function calBadge(){if(!state||!calMeetings)return;const {items}=calItems(),n=items.filter(i=>i.day===localDay(new Date())).length,b=$('#badge-calendar');if(b&&b.textContent!==(n?String(n):''))b.textContent=n?String(n):''}
+function calCount(){calBadge();const mon=calMonday(new Date()),w=calWeeks.get(localDay(mon));if(calMeetings&&!w?.loading&&Date.now()-(w?.at||0)>9e5)calFetchSpan([mon]).then(calBadge)}
 setTimeout(()=>calFetch().then(calBadge),2000);
 setInterval(()=>{if(!$('#calendar').hidden&&!calList())calRender()},60000);  // the now line moves on
 // More days: a week at a time, below as you near the end, above as you scroll up to the top; a tap does it too, and

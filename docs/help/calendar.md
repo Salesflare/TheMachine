@@ -120,13 +120,15 @@ No meetings yet? Without a calendar, **Connect your calendar** opens Connections
 
 ## Plans from your chats
 
-When you agree with someone in a chat to do something on a day, like "Saturday at 2 at ours" and "yes!", your Machine can make a to-do that offers it for your Google Calendar. **Add to calendar** adds it. Nothing is added until you tap it, nobody is invited, and it sends no notification.
+When you agree with someone in a chat to do something on a day, like "Saturday at 2 at ours" and "yes!", your Machine can make a to-do that offers it for your Google Calendar. It shows the day in words, like "Tuesday, January 12", beside the message it came from. **Add to calendar** adds it. Nothing is added until you tap it, nobody is invited, and it sends no notification.
 
-It needs a yes from one side and a question from the other, one of them you, in the same chat. A maybe, a joke, or a plan between others in a group gives nothing. Each plan comes up once, and not at all when a calendar already has it. When the plan is called off or moves, or you add it yourself, its to-do closes. An event you already added stays in your calendar: change it there.
+It needs a yes from one side and a question from the other, one of them you, in the same chat. A maybe, a joke, or a plan between others in a group gives nothing. Two plans in one chat are two to-dos. Each plan comes up once, and not at all when a calendar already has it. When the plan is called off or moves, or you add it yourself, its to-do closes. An event you already added stays in your calendar: change it there.
+
+Some words can mean two days: "in 8 days" is a week from today in German, French and Dutch. Then the to-do asks which day you agreed on. Pick one, and it has its **Add to calendar**.
 
 When nobody said how long, it takes an hour. Without a time, it's for the whole day.
 
-This is still being tested and is off. On a Machine you run yourself, `chat_plans` in `config.json` turns it on. It works while GPT-6.2 Sol reads your messages, the one [model](model.md) that did well enough in our tests.
+This is still being tested and is off. On a Machine you run yourself, `chat_plans` in `config.json` turns it on. It works while GPT-6.2 Sol reads your messages, or on [Included AI](model.md): the [models](model.md) that did well enough in our tests. On Included AI, a chat that may hold a plan is read once more. That counts toward your month, and stops once 80% of it is used.
 
 ## Clashes with your other calendar
 

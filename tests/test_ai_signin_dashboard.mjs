@@ -135,7 +135,12 @@ try{
    state={state:'none'};next={state:'code',code:'QX7K-M42TD',url:DEVICE};hang=1;posts=[];await page.evaluate(()=>refresh());await line.click();await open.waitFor({timeout:30000});assert.equal(posts.length,1);await press('Close').click();await sheet.waitFor({state:'hidden'})}
   // too many codes, and an account without this: its own page, as before
   needs=[need('chatgpt')];await page.evaluate(()=>refresh());state={state:'none'};next={state:'wait'};await line.click();await says('That was a lot of new codes. Try again in an hour.');await press('Close').last().click();
-  status=404;await line.click();await settled(()=>hops,['to=ai'],'goes to the account pages');await page.waitForURL('**/account-hop');
+  // never by itself: it says where it goes, and one press goes there
+  status=404;await line.click();await says('You sign in to {} on your account page.','ChatGPT');assert.deepEqual(hops,[]);await shot('20-on-the-account');
+  await press('Not now').click();await sheet.waitFor({state:'hidden'});
+  // a Machine with a ChatGPT sign-in of its own does that one, here
+  own={signed_in:false,ended:false,waiting:false,move:null};await page.evaluate(()=>refresh());await line.click();await sheet.getByRole('button',{name:T('Sign in with ChatGPT')}).waitFor();assert.deepEqual(hops,[]);await press('Not now').click();await sheet.waitFor({state:'hidden'});own=null;await page.evaluate(()=>refresh());
+  await line.click();await press('Go to your account').click();await settled(()=>hops,['to=ai'],'goes to the account pages');await page.waitForURL('**/account-hop');
   // an account that answers with an error page: tried again, then its own page is offered; never "You're offline", which only the browser knows
   const away=sheet.getByRole('button',{name:T('Manage on your account'),exact:true}),down=sheet.getByText(T('Can’t reach your account right now.'),{exact:true});
   const never=async()=>assert.equal(await sheet.getByText(T('You’re offline. This goes on by itself once you’re back.')).count(),0);

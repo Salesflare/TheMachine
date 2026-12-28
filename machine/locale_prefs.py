@@ -347,6 +347,12 @@ def money_text(amount, currency):
     return f'{sign}{text}' if sign and lang not in SIGN_SPACED else f'{sign or currency}\u00a0{text}'
 
 
+def between_text(a, b):
+    """Two times or days as one range, as the page writes it (rangeText): '16:00 to 16:30' in English, '16:00–16:30' in
+    the other languages, with spaces round the dash when a side has one."""
+    return f'{a} to {b}' if language() == 'en' else f'{a} – {b}' if re.search(r'\s', a + b) else f'{a}–{b}'
+
+
 def range_text(start, end):
     """'2:00 PM–3:00 PM' or '14:00–15:00'."""
     return clock_text(start) + '–' + clock_text(end)

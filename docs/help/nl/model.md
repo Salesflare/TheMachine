@@ -135,7 +135,7 @@ Als je geen eigen AI hebt, of die ook de limiet heeft bereikt, wacht het werk. B
 
 ChatGPT laat je Machine niet weten wanneer je abonnement weer ruimte heeft. Daarom staat er dan geen tijd bij de melding. Je verzoek blijft staan. Bij de to-do staat: "Je AI heeft de limiet bereikt. Ik ga verder zodra er weer ruimte is." Je Machine controleert dit ongeveer elk halfuur en gaat vanzelf verder.
 
-Als je ChatGPT- of Claude-login verloopt, wacht een to-do op dezelfde manier en staat er bijvoorbeeld: "Je bent uitgelogd bij ChatGPT. Log opnieuw in, dan ga ik verder." Er wordt niets van je verzoek verwijderd.
+Als je ChatGPT- of Claude-login verloopt, wacht een to-do op dezelfde manier en staat er bijvoorbeeld: "ChatGPT is uitgelogd. Log opnieuw in, dan ga ik verder." Er wordt niets van je verzoek verwijderd.
 
 ## Met een terugvalmodel
 

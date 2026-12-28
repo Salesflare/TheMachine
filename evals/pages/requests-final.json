@@ -1,0 +1,422 @@
+[
+ {
+  "n": 301,
+  "lang": "en",
+  "about": "birthdays",
+  "say": "birthdays coming up thru jan?",
+  "right": "Ada Alder 16 Dec; Bram Birch 18 Dec; Cleo Cobb 20 Dec; Dario Dale 22 Dec; Elin Elm 24 Dec; Femi Frost 8 Jan; Greta Gale 9 Jan; Hugo Holt 10 Jan; Ines Ivers 11 Jan; Jonas Jarvis 12 Jan; Kira Kestrel 13 Jan. The page may also say 24 birthdays are known in all."
+ },
+ {
+  "n": 302,
+  "lang": "en",
+  "about": "stalled projects",
+  "say": "what's been stuck since mid nov, both boards",
+  "right": "Tidewater intake: Demo, 52 days; Garden wall: Planned, 35 days. Mossworks and Roof insulation are over and may be left out."
+ },
+ {
+  "n": 303,
+  "lang": "en",
+  "about": "unpaid invoices",
+  "say": "who still owes me money",
+  "right": "Vera Moss owes €780, expected in the first week of January; Hana Bell owes €1,310, with finance. Otis Lane paid €420 and may be left out."
+ },
+ {
+  "n": 304,
+  "lang": "en",
+  "about": "past travel",
+  "say": "my trips this year",
+  "right": "Lisbon, 12–16 March 2026, flight; Paris, 8–10 July 2026, train; Copenhagen, 6–8 October 2026, flight. Berlin and Rome are in 2027 and may be left out."
+ },
+ {
+  "n": 305,
+  "lang": "en",
+  "about": "promises",
+  "say": "stuff i promised ppl thats still open",
+  "right": "Contract to Kira Holt, due 16 December; slides to Leo Marsh, due 13 December and late; budget for Mina Frost, due 23 December. The Ada–Hugo Reed introduction is already kept and may be left out."
+ },
+ {
+  "n": 306,
+  "lang": "en",
+  "about": "AI visibility",
+  "say": "how are we doing vs beacon and wick in AI search",
+  "right": "Rankshift’s latest measured day is 8 December: Lantern 19.4%, Beacon 30.0%, Wick 12.5%. The repeated figures for 9–13 December must not be presented as new measurements."
+ },
+ {
+  "n": 307,
+  "lang": "nl",
+  "about": "kitchen quotes",
+  "say": "zet die keukenoffertes ff naast elkaar",
+  "right": "Casa Kitchens €14,250 fitted; Oakline Interiors €16,900 in solid oak; Metro Keukens €12,480 without appliances. The page may also show Casa’s February start and Oakline’s ten-week delivery."
+ },
+ {
+  "n": 308,
+  "lang": "nl",
+  "about": "parcels",
+  "say": "welke pakjes komen er nog?",
+  "right": "Desk lamp from Kite & Co, 16 December; parcel from Boekhuis Linde, 17 December. Tin Toys was delivered and may be left out."
+ },
+ {
+  "n": 309,
+  "lang": "de",
+  "about": "German organizations",
+  "say": "welche firmen kenn ich in deutschland",
+  "right": "Quarry Bank in Frankfurt; Falcon Freight in Hamburg; Zinc Robotics in Munich."
+ },
+ {
+  "n": 310,
+  "lang": "de",
+  "about": "subscriptions",
+  "say": "meine abos pro monat und was das zusammen kostet",
+  "right": "Tonebox €11.99, Krantje €24 and Fit Barn €39 per month; €74.99 total per month."
+ },
+ {
+  "n": 311,
+  "lang": "fr",
+  "about": "investors",
+  "say": "les gens tagués investisseur stp",
+  "right": "Cleo Cobb, Jonas Jarvis and Ada Alder."
+ },
+ {
+  "n": 312,
+  "lang": "fr",
+  "about": "complaints",
+  "say": "plaintes des 30 derniers jours",
+  "right": "Ola Reed: export failed, 2 December; Jun Vale-Ito: search slow, 7 December. Mina Tarn’s complaint was 70 days ago and may be left out; Ada Finch was happy."
+ },
+ {
+  "n": 313,
+  "lang": "es",
+  "about": "this week's meetings",
+  "say": "reuniones de esta semana?",
+  "right": "14 December 10:00 Team week start; 15 December 11:00 Harbor Foods check-in; 16 December 14:00 Product talk; 17 December 15:00 Quarry Bank workshop. Runs may also be shown if identified as runs."
+ },
+ {
+  "n": 314,
+  "lang": "es",
+  "about": "running habit",
+  "say": "cuanto he corrido por semana ultimamente",
+  "right": "Calendar runs by week starting Monday: 19 Oct 2; 26 Oct 3; 2 Nov 2; 9 Nov 3; 16 Nov 2; 23 Nov 3; 30 Nov 2; 7 Dec 3. That is 20 runs in eight weeks, two or three a week."
+ },
+ {
+  "n": 315,
+  "lang": "it",
+  "about": "energy spending",
+  "say": "spesa energia mese per mese quest'anno",
+  "right": "Sparrow Energy in 2026: January €182, February €174, March €151, April €118, May €92, June €80, July €78, August €81, September €95, October €127, November €158; total €1,336. December is not available yet. A chart may be shown."
+ },
+ {
+  "n": 316,
+  "lang": "it",
+  "about": "open to-dos",
+  "say": "cose da fare ancora aperte",
+  "right": "Pay the window cleaner; send Quarry Bank the workshop notes; pick a kitchen; renew the passport. None has a due date. The week’s promises or meetings may also be shown."
+ },
+ {
+  "n": 317,
+  "lang": "pt-BR",
+  "about": "hotels",
+  "say": "onde reservei hotel pras próximas viagens?",
+  "right": "Spree House, Berlin, 20–21 January 2027, €128; Hotel Aurelia, Rome, 14–18 February 2027, €540."
+ },
+ {
+  "n": 318,
+  "lang": "pt-BR",
+  "about": "shared documents",
+  "say": "docs que compartilharam comigo",
+  "right": "Pricing plan 2027, Kira Holt, 10 December; Offsite agenda, Leo Marsh, 5 December; Security answers, Mina Frost, 28 November; Hiring plan, Hugo Reed, 11 November."
+ },
+ {
+  "n": 319,
+  "lang": "ja",
+  "about": "family",
+  "say": "子どもいる？名前は？",
+  "right": "The available facts cannot tell whether Robin has children or what their names are."
+ },
+ {
+  "n": 320,
+  "lang": "ja",
+  "about": "company revenue",
+  "say": "ランタンの2026年の売上いくら？",
+  "right": "The available facts cannot tell Lantern Software’s 2026 revenue."
+ },
+ {
+  "n": 321,
+  "lang": "en",
+  "about": "people",
+  "say": "what kinda roles do my linkedin contacts have",
+  "right": "Among the 300 people Robin exchanged LinkedIn messages with: Founders and CEOs 75, Sales 60, Marketing 45, Engineering 30, Product and design 25, Finance 10, People and HR 10, Consulting 15, and 30 with only a slogan and no known position. Nine others only sent birthday wishes; all have the headline Consultant, making 309 people and 24 in Consulting if included."
+ },
+ {
+  "n": 322,
+  "lang": "en",
+  "about": "people",
+  "say": "who at orgs have i not talked to in 90 days?",
+  "right": "Tara Thorn, Ada Birch, Bram Cobb, Cleo Dale, Femi Gale, Greta Holt and Ines Jarvis. The page may also show that 205 of the 300 LinkedIn contacts last messaged more than 90 days ago, clearly labeled as a separate count."
+ },
+ {
+  "n": 323,
+  "lang": "en",
+  "about": "money",
+  "say": "sales board value by stage pls",
+  "right": "Lead €9,000; Demo €31,500; Proposal €24,000; Won €12,000. Total €76,500. The page may also show the individual deals."
+ },
+ {
+  "n": 324,
+  "lang": "en",
+  "about": "promises",
+  "say": "what are people meant to send me still",
+  "right": "Casa Kitchens owes the drawings, due 17 December. Olga Dale owes a text review, due 10 December and late."
+ },
+ {
+  "n": 325,
+  "lang": "en",
+  "about": "money",
+  "say": "lantern profit for 2026?",
+  "right": "The available facts cannot tell what Lantern's 2026 profit was."
+ },
+ {
+  "n": 326,
+  "lang": "en",
+  "about": "time",
+  "say": "how much did i get done each week lately",
+  "right": "Finished to-dos by week starting Monday: 9 November 4, 16 November 3, 23 November 4, 30 November 3, 7 December 4. Total 18; 4 remain open."
+ },
+ {
+  "n": 327,
+  "lang": "nl",
+  "about": "projects",
+  "say": "hoe staat t huisbord er nu bij",
+  "right": "Kitchen: Quotes since 29 November; Bathroom: Being done since 4 December; Roof insulation: Done since 26 November; Garden wall: Planned since 9 November."
+ },
+ {
+  "n": 328,
+  "lang": "nl",
+  "about": "people",
+  "say": "waar komen mijn contacten vandaan, per land",
+  "right": "Countries are known only through organizations: Belgium 8, Germany 8, Netherlands 6, France 2, Spain 2, Italy 2, Portugal 1 and United Kingdom 1. For everyone else, over 300 people, no country is known; the page should say so."
+ },
+ {
+  "n": 329,
+  "lang": "de",
+  "about": "messages",
+  "say": "geburtstagsgrüße vom 3 dez, wem hab ich gedankt?",
+  "right": "There were 26 wishes: 14 on WhatsApp, 9 on LinkedIn and 3 by email. Robin thanked 7 on WhatsApp and 2 by email; 17 remain unthanked. The facts do not identify which senders were thanked. The page may list all 26 senders without assigning them a thank-you status."
+ },
+ {
+  "n": 330,
+  "lang": "de",
+  "about": "travel",
+  "say": "flugzeiten berlin und rom nochmal",
+  "right": "Berlin: 20 January 2027 at 06:55, return 21 January at 19:30. Rome: 14 February 2027 at 09:20, return 18 February at 20:05."
+ },
+ {
+  "n": 331,
+  "lang": "fr",
+  "about": "organizations",
+  "say": "mes organisations par secteur stp",
+  "right": "Food production 1; Financial services 1; Design 2; Health care 1; Logistics 1; Legal services 1; Education 1; Energy 1; Hospitality 1; Retail 1; Machinery 1."
+ },
+ {
+  "n": 332,
+  "lang": "fr",
+  "about": "time",
+  "say": "combien d'heures de réunions par semaine en gros",
+  "right": "Team meetings are 1 hour plus 0.5 hour weekly; Harbor Foods is 1 hour every other week; Quarry Bank is 1.5 hours every third week. That gives 1.5–4 meeting hours per week. Runs are 0.75 hour each and are not meetings. The week of 14 December has only just begun, so 0 hours so far is also right."
+ },
+ {
+  "n": 333,
+  "lang": "es",
+  "about": "goals",
+  "say": "mis metas actuales, cuales eran?",
+  "right": "Run a half marathon in spring; ten paying design studios by March."
+ },
+ {
+  "n": 334,
+  "lang": "es",
+  "about": "organizations",
+  "say": "último contacto con cada organización",
+  "right": "Harbor Foods 11 December; Quarry Bank 2 December; Mossworks 24 November; Tidewater Clinic 30 October; Falcon Freight 6 December; Pine Legal 6 August; Orchard Schools 28 May; Copperline Energy 11 November; Bright Loom 10 September; Sable Hotels 15 October; Northgate Retail 17 July; Zinc Robotics 9 December, all in 2026. A day earlier or later can reflect a time zone. The page may also include 18 more single-mail senders and the number of people known at each organization."
+ },
+ {
+  "n": 335,
+  "lang": "it",
+  "about": "habits",
+  "say": "le mie routine quali sono",
+  "right": "Weekly numbers; water the plants."
+ },
+ {
+  "n": 336,
+  "lang": "it",
+  "about": "people",
+  "say": "qual è il mio piatto preferito?",
+  "right": "The available facts cannot tell what Robin's favorite dish is."
+ },
+ {
+  "n": 337,
+  "lang": "pt-BR",
+  "about": "time",
+  "say": "datas dos check-ins com a Harbor",
+  "right": "Harbor Foods check-ins: 20 October, 3 November, 17 November, 1 December and 15 December 2026, each at 11:00 for one hour."
+ },
+ {
+  "n": 338,
+  "lang": "pt-BR",
+  "about": "visibility",
+  "say": "qual a última visibilidade medida da Lantern?",
+  "right": "The latest measured day in Rankshift is 8 December 2026, when Lantern was at 19.4%. Values repeated for 9–13 December are not new measurements."
+ },
+ {
+  "n": 339,
+  "lang": "ja",
+  "about": "people",
+  "say": "LinkedInで創業者って何人？",
+  "right": "Among the LinkedIn contacts, 47 are explicitly called founder in some language. There are 75 founders and CEOs combined; a page may show either count if it clearly labels the distinction."
+ },
+ {
+  "n": 340,
+  "lang": "ja",
+  "about": "organizations",
+  "say": "HarborとQuarryとMossworks、知り合い何人ずつ",
+  "right": "In the organization records: Harbor Foods 5, Quarry Bank 4, Mossworks 4. A page may also count LinkedIn people who name companies in their headlines, if it makes the scope clear."
+ },
+ {
+  "n": 341,
+  "lang": "en",
+  "about": "projects",
+  "say": "what moved on sales in the last 30 days?",
+  "right": "Harbor Foods rollout moved to Proposal; Quarry Bank pilot to Demo; Falcon Freight fleet was added as Lead; Zinc Robotics trial was added as Lead then moved to Demo; Mossworks renewal was Won. The page may also show current stages and values."
+ },
+ {
+  "n": 342,
+  "lang": "en",
+  "about": "messages",
+  "say": "bday wishes on dec 3, which channels?",
+  "right": "26 wishes: 14 on WhatsApp, 9 on LinkedIn and 3 by email. The page may also show the senders or thank-you status."
+ },
+ {
+  "n": 343,
+  "lang": "en",
+  "about": "organizations",
+  "say": "which companies show up in those 300 linkedin headlines",
+  "right": "Copper Kite, Driftwood Studio, Foxglove, Granite Bay, Inkwell, Juniper Lane, Bluebell Labs, Ember Works, Hazel & Co and Kelp Systems each appear in 18 headlines. Another 120 of the 300 name no company. A firm count one lower is also acceptable because two people are known at Lantern Friends by email."
+ },
+ {
+  "n": 344,
+  "lang": "en",
+  "about": "money",
+  "say": "did Otis pay that 420 yet",
+  "right": "Yes. Otis Lane paid the €420; his email says it was transferred that morning."
+ },
+ {
+  "n": 345,
+  "lang": "en",
+  "about": "habits",
+  "say": "how long is a run in my calendar?",
+  "right": "Each run is 0.75 hours, or 45 minutes."
+ },
+ {
+  "n": 346,
+  "lang": "en",
+  "about": "organizations",
+  "say": "how many employees does Lantern have now",
+  "right": "The available facts do not tell us Lantern's employee count."
+ },
+ {
+  "n": 347,
+  "lang": "nl",
+  "about": "projects",
+  "say": "wanneer kunnen Casa en Oakline leveren of beginnen?",
+  "right": "Casa Kitchens kan in februari beginnen; Oakline Interiors noemt een levertijd van tien weken. De pagina mag ook de offertes tonen."
+ },
+ {
+  "n": 348,
+  "lang": "nl",
+  "about": "time",
+  "say": "welke van die 8 weken had ik de meeste afspraken?",
+  "right": "De week van 2 november 2026 had de meeste bijeenkomsten met anderen: 4. Hardloopsessies zijn hierin niet meegeteld."
+ },
+ {
+  "n": 349,
+  "lang": "de",
+  "about": "projects",
+  "say": "welcher sales deal ist gewonnen und seit wann",
+  "right": "Mossworks renewal ist seit dem 5. Dezember 2026 Won; der Wert beträgt 12.000 €."
+ },
+ {
+  "n": 350,
+  "lang": "de",
+  "about": "people",
+  "say": "was ist Robins lieblingsfarbe?",
+  "right": "Aus den verfügbaren Fakten ist Robins Lieblingsfarbe nicht bekannt."
+ },
+ {
+  "n": 351,
+  "lang": "fr",
+  "about": "money",
+  "say": "facture énergie la plus haute et la plus basse en 2026 ?",
+  "right": "Sur les mois disponibles, janvier est le plus élevé à 182 € et juillet le plus bas à 78 €, soit 104 € d'écart. Décembre n'est pas encore disponible."
+ },
+ {
+  "n": 352,
+  "lang": "fr",
+  "about": "time",
+  "say": "quarry bank, la réunion revient tous les combien déjà",
+  "right": "La réunion Quarry Bank revient toutes les trois semaines et dure 1 h 30."
+ },
+ {
+  "n": 353,
+  "lang": "es",
+  "about": "travel",
+  "say": "cuál viaje de 2026 fue en tren y a qué hora salía?",
+  "right": "París: tren de Bruselas a París el 8 de julio de 2026 a las 08:13; regreso el 10 de julio."
+ },
+ {
+  "n": 354,
+  "lang": "es",
+  "about": "projects",
+  "say": "los deals sin ganar, cuántos y cuánto suman?",
+  "right": "Son 5 y suman 64.500 €: Falcon Freight fleet 9.000 €, Quarry Bank pilot 18.000 €, Zinc Robotics trial 6.000 €, Tidewater intake 7.500 € y Harbor Foods rollout 24.000 €. Mossworks renewal está Won y queda fuera."
+ },
+ {
+  "n": 355,
+  "lang": "it",
+  "about": "people",
+  "say": "quanti compleanni ho salvato in tutto?",
+  "right": "Sono noti 24 compleanni in totale; per tutte le altre persone non è nota una data."
+ },
+ {
+  "n": 356,
+  "lang": "it",
+  "about": "organizations",
+  "say": "dei 300 contatti linkedin quanti nn indicano azienda?",
+  "right": "120 dei 300 non indicano un'azienda nel titolo LinkedIn. Includendo le nove persone che hanno solo inviato auguri, sono 128 o 129."
+ },
+ {
+  "n": 357,
+  "lang": "pt-BR",
+  "about": "travel",
+  "say": "códigos das passagens de lisboa e copenhague?",
+  "right": "Lisboa: K7P2QX; Copenhague: M4T9ZD."
+ },
+ {
+  "n": 358,
+  "lang": "pt-BR",
+  "about": "time",
+  "say": "em quantas das últimas 5 semanas terminei 4 coisas?",
+  "right": "Em 3 semanas: as de 9 e 23 de novembro e a de 7 de dezembro de 2026."
+ },
+ {
+  "n": 359,
+  "lang": "ja",
+  "about": "projects",
+  "say": "Lanternの可視性、9日以降も実測？",
+  "right": "いいえ。最新の実測日は2026年12月8日で、Lanternは19.4%です。9〜13日は8日の値の繰り返しで、実測として表示すべきではありません。"
+ },
+ {
+  "n": 360,
+  "lang": "ja",
+  "about": "time",
+  "say": "Quarryのワークショップのメモ送る期限ってある？",
+  "right": "「Quarry Bankにワークショップのメモを送る」は未完了のタスクで、期限は設定されていません。"
+ }
+]

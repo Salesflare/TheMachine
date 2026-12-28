@@ -227,7 +227,7 @@ As informações sobre a pessoa ficam na página dela, em **Informações conhec
 - **Não é sobre essa pessoa** transforma a informação novamente em uma informação geral, em **Aprendizado**, **Fatos**.
 - **Remover** exclui a informação de todos os lugares.
 
-Saúde e alimentação vêm primeiro. A forma de escrever para a pessoa tem uma seção própria, **Ao escrever para**. Quando duas informações não podem ser verdadeiras ao mesmo tempo, a segunda aparece abaixo da primeira. Pressione **Manter o primeiro**, **Use este** ou **As duas opções estão certas**. O que você corrigir continuará corrigido. A fonte aparece abaixo da informação. Pressione **Das suas notas** para alterá-la.
+Saúde e alimentação vêm primeiro. A forma de escrever para a pessoa tem uma seção própria, **Ao escrever para**. Quando duas informações não podem ser verdadeiras ao mesmo tempo, a segunda aparece abaixo da primeira. Pressione **Manter o primeiro**, **Usar este** ou **Os dois estão certos**. O que você corrigir continuará corrigido. A fonte aparece abaixo da informação. Pressione **Das suas notas** para alterá-la.
 
 O número de uma conta bancária fica em **Contato**, em **Banco**. Só os últimos dígitos aparecem, e **Copiar** copia o número completo. Para remover um número incorreto, escolha **⋯** e **Remover**.
 

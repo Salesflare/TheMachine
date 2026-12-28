@@ -260,7 +260,7 @@ class Promises(unittest.TestCase):
         card = self.store.snapshot([])['suggestions'][0]
         self.assertEqual((card['title'], card['due'], card['dedupe_key']), ('Send the Q3 deck for Alex', '2026-10-22', f'promise:{mine}'))
         # The title says what; the one line adds only who and when, never the title again
-        self.assertEqual(card['body'], 'Promised Alex on Mon, Oct 19 for Thu, Oct 22. Nothing shows it done yet.')
+        self.assertEqual(card['body'], 'You promised Alex on Mon, Oct 19 to do this by Thu, Oct 22. Nothing shows it done yet.')
         self.assertEqual(card['owner_step'], 0)
         self.assertEqual((card['status'], card['early']), ('accepted', 1))  # prepared ahead
         self.assertEqual(self.row(mine)['suggestion_id'], card['id'])
@@ -339,7 +339,7 @@ class Promises(unittest.TestCase):
         app.promise_step()
         card = self.store.snapshot([])['suggestions'][0]
         self.assertEqual(card['title'], 'Come by in the afternoon for the paint order for Sam at the paint shop')
-        self.assertEqual(card['body'], 'Promised Sam at the paint shop on Mon, Oct 19 for Tue, Oct 20. Nothing shows it done yet.')
+        self.assertEqual(card['body'], 'You promised Sam at the paint shop on Mon, Oct 19 to do this by Tue, Oct 20. Nothing shows it done yet.')
         self.assertEqual((card['status'], card['owner_step']), ('pending', 1))
         labels = [b['label'] for block in machine_cards.controls(card)['blocks'] for b in block['buttons']]
         self.assertEqual(labels[:2], ['Mark done', 'Plan it'])

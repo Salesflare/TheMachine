@@ -309,6 +309,38 @@ incremental lists (`machine/graph/lists.py`), so a new message counts at once an
 A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
 prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
 
+### The same one twice
+
+With `people_doubles` on (off by default), the Machine merges the same person or company by itself when it is certain, and asks about
+the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, on the pairs that build found alike.
+
+- **People, certain**: the same full name and the same LinkedIn profile, or the same full name and the same address before the @ at two
+  websites of one company. Never on a phone number: a father and a son can share both that and their name.
+- **Companies, certain**: the same name, and the same LinkedIn page or two people who each have an address at both. The same name at
+  another ending (acme.com and acme.io) is only a question. A holding and its subsidiary, or a franchise, stay apart.
+- **Asked once**: only when something says more than a name: one LinkedIn profile with two surnames, or their own chat; for companies the same
+  name or page. Ten questions at a time for people and ten for companies, only in the lists under People and Organizations. A
+  question nobody answers in 30 days goes, and comes back only when there is another reason to think so.
+- **Undo** (Joined from, or Split off) keeps the two apart for good and puts everything back: messages, roles, relations, facts and projects,
+  also what came in after the merge. Each message says whose it was. What you wrote or picked yourself in between stays where you put it.
+
+### Who knows whom
+
+With `people_known` on (off by default), pages say who can help you reach someone (`machine/graph/who_knows.py`): plain code, no
+model, nothing stored, read from the last year of the incremental lists.
+
+- **In touch both ways**: you wrote each other in one thread or chat, had a call, or met with at most 5 others. Mail that
+  only comes in never counts, however much of it there is.
+- **Who you know there**, on an organization's page: the 3 you are most in touch with both ways. A day counts for less the longer ago it is
+  and the more people were on the mail. Never an address several people answer.
+- **Who could introduce you**, on the page of someone you were never in touch with, and of an organization where you know nobody: people you
+  are in touch with both ways on 3 days or more, and who were seen together with them (as above, on 3 days or more), or work at the same
+  organization and had them on their mail to you on 2 days. Not for an address that is on most of someone's mail: an assistant's or an office's.
+- **First in touch: through a mail from Ann**: her mail was the first with this person on it. Not in the first 30 days of what was
+  read, where nobody can tell.
+- **How they're related**: your own word always shows. What a review read in one message shows only when something else agrees: both are work
+  contacts at one organization, seen together. The rest stays off the page, and what two people are to each other in private is yours to say.
+
 **Known about them** is one list. With `people_facts_sorted` on (off by default), the background model reads the facts on
 people's pages (`machine/people/fact_sort.py`): everything kept before once (about 7,000 tokens for 100 facts), then what is new,
 once a day at most.
@@ -558,7 +590,7 @@ Sources don't set one: being in the CRM, paying through Stripe or sharing a surn
   direct messages. `assistant roles` runs only that step, for example after connecting more sources.
 - Stripe events add their customer as a faint contact and name the organization when the CRM doesn't.
 
-Roles show on people in the Graph tab, in preparation context, `graph` results and the recap's gone-quiet line.
+Roles show on people in the Graph tab, in preparation context and in `graph` results.
 
 **Kept honest:**
 
@@ -583,8 +615,7 @@ Roles show on people in the Graph tab, in preparation context, `graph` results a
   up. Organizations' **Warm up** tab lists them with Undo.
 
 **Used.** Preparations write to each person as you would to who they are. Open to-dos made at the same moment sort by who
-they're about (closeness, +2 when their organization pays through Stripe). The recap's gone-quiet line falls back to
-the organization's role.
+they're about (closeness, +2 when their organization pays through Stripe).
 
 **Names in every script.** Names compare without case or accents, with the letters of every script
 (`machine/folding.py`): two organizations named in Cyrillic, Japanese, Korean or Chinese are two, and "To you" words for
@@ -719,6 +750,16 @@ threads even after the ordinary repeat window. Off by default: config `what_chan
 200 older emails (`machine/routines/offers.py`; [Configuration](configuration.md)). With the flag off, a routine of it from
 before makes no to-do. A to-do's why starts with what changed against what, naming the older message's month and
 channel ("Acme now says ...; their March email said ...", "your March WhatsApp message"; a month after "in" would read as a missed date to the timing check), with no feature name. Eval: `evals/historical-revisit`.
+
+**Someone's new job** is judged in the same pass (`what_changed.moves`), with no routine, flag or question of its own
+in a week without one. What counts: a move to another company in the past 14 days that LinkedIn's Catch up told
+(`job_news`, route `catch_up`; never only an edited headline or an imported list), of someone who wrote with the owner
+one to one on that side in the two years before, isn't in touch since and isn't named in a to-do of those days (so the
+congratulation and this never both come). Up to four of their own latest messages, each with the next two within 14
+days, stand next to the move; at most eight pairs a side go to the two judges (`MOVE_RULE`), each person by
+themselves: together, drafts came out in another person's language. It becomes a to-do only
+when both give the top score and quote both sides, with a message ready in that person's language: at most one a week,
+within the week's cap. Its evidence is their message. Eval: `evals/job-moves`.
 Learning keeps lasting decisions with the owner's stated reasons, alternatives and assumptions as editable
 facts in the existing notes pass. No new memory store or connector quota.
 
@@ -1107,7 +1148,9 @@ differently, the same topic in another source, an answer that already came in.
   a rest of at least 20 seconds and ten times the pass. It waits while a history import, a first look or a review is
   running. A changed signal drops its old passages and is split again.
 - **Fitting the server.** Each input is cut to `max_input_tokens` (2,048 by default; 8,191 for api.openai.com), counted
-  as one token per UTF-8 byte, the worst case (`bytes_per_token` raises that). A request holds up to
+  as one token per UTF-8 byte, the worst case (`bytes_per_token` raises that). A text with many figures or codes is cut at about
+  800 tokens (`embeddings.lighter`): the server keeps about 1 MB of memory for each token of the longest request it ever got. A
+  long message goes on in its passages from there. Ordinary text of 2,000 characters is about 500 tokens. A request holds up to
   `max_batch_tokens` (4,096; 300,000 for OpenAI) and `max_batch_inputs` (16; 2,048). A signal the server still refuses
   is set aside (`event_vector_skips`) and tried again after a day or when it changes.
 - **One request at a time.** The service sends the server one request at a time from all its parts, and a search
@@ -1194,6 +1237,28 @@ there, the Machine counts where the messages it cites stood in each.
   20,000 vectors a background thread reads it first, while searches compare every vector as before.
   A search that never lists history (the messages a to-do's start may name) scores only the signals and what came since,
   which stand first in that copy.
+
+### How fast the messages you have come in
+
+New and changed messages always go first, then the older ones, newest first (`machine/search/embed_pace.py`). After 10 seconds of
+older ones the Machine looks for new messages again. How fast it goes depends on what else the computer does:
+
+| What goes on | Older messages |
+|---|---|
+| Nobody asks anything, less than half of the processors busy, the disk free | One batch after the other, with half a second between them. On a computer with 4 cores or fewer, a rest of half the time the batch took, so it works two thirds of the time at most |
+| A Do it or a Graph build runs, someone clicked or searched in the last 20 seconds, the processors or the disk are busy | 30 seconds between two batches. The program that comes with `meaning_search` stops for a Do it and a Graph build |
+| A request took over 2 seconds in the last minute | Nothing, until a minute has passed |
+| A review, a first import or the first look runs, or memory or disk space is short | Nothing |
+
+- **What others use** is measured in the rest after a batch, so the Machine never takes its own work for someone else's.
+  Outside Linux it can't be measured: a server of your own then gets the pause of 30 seconds, the program that comes with
+  `meaning_search` goes on.
+- **An open page** that asks for the list by itself is nobody asking.
+- **In the log:** `search by meaning fill messages=… minutes=… rests=…`, once an hour: how many came in, and the seconds
+  it rested for each reason.
+- **Measured** (December 2026, 6 cores of a shared x86 server, a llama-server of its own, made-up messages, a few minutes each):
+  about 6,600 messages an hour with nobody there, about 700 while someone clicked every few seconds. Real messages, and the
+  program that comes with `meaning_search` on a small Arm server, haven't been measured at this pace.
 
 ### OpenClaw's memory search on the same server
 
@@ -1392,6 +1457,10 @@ No model decides or explains any of it.
   LeadDelta copies LinkedIn and Google Calendar copies Google contacts, so each pair counts once.
 - **Birthdays** don't change, so the last change and what was heard later say nothing there.
 - **Several can be right:** phones, emails, addresses, websites and profile links all stay.
+- **Someone's new job** is told once (`machine/people/job_news.py`), whichever of LinkedIn's connections, its Catch Up page or
+  LeadDelta sees it first: the same person and company within 60 days is one move, and a later one fills in the title the
+  first didn't have. An item that says itself that they moved counts over what was known before, from the day it is dated,
+  never over something newer. Over 14 days old, it only fills in their details.
 - **Still equal:** the page shows both values with their sources and one press picks. The Birthdays routine names both dates
   on the first of the two and makes no greeting to-do.
 - **One person with several addresses** is judged over all of them, on their page and in the build. `person_facts` keeps each
@@ -1399,7 +1468,7 @@ No model decides or explains any of it.
 - **How do you know this?** (`graph_detail`): pressing a detail shows its source and day, who else says it and what it was
   before. **All sources** lists each value once, with every source that says it and the message it was read in. Names are also counted from their latest 200
   messages. Only you see this, on your own dashboard: it is never in the Graph's own rows or a shared record.
-- **Organizations:** their look-up, what you filled in and what you had before. A look-up's earlier values are kept from the day
+- **Organizations:** their look-up, what you filled in, what you had before, and what [their people's signatures](#email-signatures) have in common. A look-up's earlier values are kept from the day
   this is on.
 - **Not right** (`graph_not_right`) is kept in `person_edits` and `org_edits` (`not_right`): that value stays away for this person,
   whoever repeats it, through rebuilds, merges and with the setting off again. It is kept with the day a source last changed
@@ -1420,6 +1489,31 @@ No model decides or explains any of it.
   too. Another source's value counts again at once. What you said "Not right" to is your own word and stays. A Work Fleet's
   rows and log lines go by account, and a person's with them. Values are sealed.
 - **In a terminal:** `assistant details "<name>"`, with `--json`, lists all of it. Read-only.
+
+### Email signatures
+
+With `signatures` on (off by default, and only with `detail_sources` on), the signature under someone's own mails fills in their title,
+company, phone numbers, website, LinkedIn link and address (`machine/people/signature_details.py`).
+
+- **Whose mail:** only what someone wrote themselves, without quoted or forwarded text. Never a shared inbox, a mailing, an automatic
+  mail or your own.
+- **Finding it** (`signature_block.py`): code looks in their latest six mails for a line with their own name near the end, what stands
+  under it, and what returns right above it in other threads. A short one under a reply ("Kim, sent from my phone") takes nothing away from the
+  fuller one before it.
+- **Reading it:** code reads numbers, links and addresses. The background model says who signs, which lines are that person's own
+  (not a banner's, a legal text's or a bank account's), what is their title and company, and what kind a number is that its country's numbering doesn't
+  tell. Nothing counts unless it stands in the block, and nothing at all when who signs isn't the sender: an assistant's
+  signature is not theirs.
+- **Addresses** (`signature_places.py`) are taken apart into street, number, postal code, city, region and country, with the line
+  as written beside them. One row per country says how its place line looks. What doesn't fit is asked in the same turn, and each part
+  has to stand in the line.
+- **The newest wins,** in the place of what their signature said before, which stays in the log. A detail counts from the day of its mail.
+- **Colleagues** (`signature_shared.py`): an address, number or website in the signatures of two people at one domain is their organization's.
+  It shows on the organization's page, two offices as two addresses with whose they are, and no longer on each person's. A mail
+  provider's addresses make no colleagues.
+- **Cost:** each different signature is read once, up to 12 in a turn and 48 in a run, about 300 tokens each. A new mail
+  compares fingerprints, by code. Not during a backup or in the fleet's busy hours. An answer that isn't as asked is tried three times.
+- **`signature_reads`** says who is next and holds the fingerprint read last, no text. Switched off, what signatures gave goes within some minutes to hours.
 
 ### Where it shows
 
@@ -2540,7 +2634,7 @@ them.
 ### Asking
 
 When it asks (Send automatically off, or learnings from Personal to-dos): a quiet offer under Learning, Shared and a
-line in the weekly recap: "Share 3 learnings with The Machine team?"
+line on the weekly recap's page: "3 learnings to share, if you like".
 
 - **Review** shows exactly what would be sent, item by item, to edit or remove. An edit that adds a name back is
   refused.

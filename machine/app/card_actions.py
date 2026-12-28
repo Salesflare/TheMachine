@@ -36,7 +36,7 @@ from machine.sources.calendar import calendar_write_events, calendar_write_ids
 from machine.sources.connectors import CONNECTOR_HELPERS, doc_comments, doc_write_files, load_connector
 from machine.sources.signal_chats import owner_signal_chats
 from machine.runs import preparation_state
-from machine.app import handled_check, shop_todos
+from machine.app import handled_check, plan_todos, shop_todos
 from machine.app.model_pacing import hold
 from machine.sources.telegram import owner_telegram_chats
 from machine.sources.whatsapp import owner_whatsapp_chats, reply_spots
@@ -624,6 +624,7 @@ class CardActionsApp:
             saved['skill_hint'] = self.skills.hint(args['suggestion_id'], args['skill_hint'])  # "There's a skill for this", if it clearly helps
         if isinstance(saved, dict) and not saved.get('replayed'):
             saved.update(what_applied(saved, args))
+            self.roles_with_save(args)
         return saved
 
     def draft_checked(self, row, args, *, use_reply_spots=True):
@@ -808,6 +809,8 @@ class CardActionsApp:
                 briefing = db.execute('SELECT dedupe_key,status FROM suggestions WHERE id=?', (args.get('suggestion_id'),)).fetchone()
                 if briefing and meeting_prep.is_briefing(briefing[0]) and (args['choice'] == 'accept' or args['choice'] == 'retry' and briefing[1] == 'pending'):
                     raise OwnerError(i18n.t('A briefing is only for reading.'))
+        if args.get('choice') == 'other' and not args.get('files') and (settled := plan_todos.picked(self, args.get('suggestion_id'), args.get('feedback'))):
+            return settled
         terminal_job=None
         files=args.get('files') if owner_dashboard and args.get('choice')=='other' else None  # added in the chat's composer
         feedback=args.get('feedback', '')

@@ -260,7 +260,16 @@ def starts_browser(config, accounts, lean):
     if browser_apart(config) or not lean and browser_ours(config, accounts):
         return []
     readers = [shown for name, shown in (('linkedin', 'LinkedIn'), ('x', 'X')) if any(a.get('service') == name and not a.get('browser_cdp') for a in accounts)]
-    return ['OpenClaw starts the browser that to-dos and routines use here' + (', and that ' + ' and '.join(readers) + (' are' if readers[1:] else ' is') + ' read in' if readers else '') + '.']
+    return ['OpenClaw starts the browser that to-dos and routines use here' + (', and that ' + ' and '.join(readers) + (' are' if readers[1:] else ' is') + ' read in' if readers else '') + '.'
+            + ('' if lean or has_chrome(config) else ' There is no Google Chrome or Chromium on this computer that The Machine could start itself: with one, that no longer needs OpenClaw.')]
+
+
+def has_chrome(config):
+    from machine.engine.tools import browser_start
+    try:
+        return browser_start.chrome(browser_start.place(config)) is not None
+    except (browser_start.Unsure, AttributeError, TypeError, ValueError):
+        return True  # not known, so nothing said about it
 
 
 def brain_there(config):
@@ -547,7 +556,7 @@ def begin(config, run, unit, enabled, anew, answers=None, within=STARTS, sleep=t
     """The Gateway started, and answering."""
     if not gateway(run, unit, enabled, True, anew):
         raise Refused(['OpenClaw’s Gateway could not be started.'])
-    answers = answers or (lambda: openclaw_gateway.accepts(openclaw_gateway.port(config, run)))
+    answers = answers or (lambda: openclaw_gateway.up(openclaw_gateway.port(config, run)))
     until = clock() + within
     while not answers():
         if clock() >= until:

@@ -30,7 +30,7 @@ RELEASED = {'claude': f'{CORE}-skill.zip', 'clawhub': f'{CORE}-clawhub.zip'}
 PLUGIN_ZIP, OPENAI_ZIP = 'the-machine-claude-plugin.zip', 'the-machine-openai-plugin.zip'
 # The skills on ClawHub are for OpenClaw: raise this when a text or the changes for OpenClaw below change. Published from 1.2.2 on without the
 # words on Settings, Apps, OpenClaw: those wait until everyone has the release with that row
-CLAWHUB_VERSION = '1.2.3'
+CLAWHUB_VERSION = '1.2.4'
 HELP = 'https://themachine.computer/help/ai-connections'
 SCHEMA = 'https://agent-plugins.org/schemas/1.0.0/{}.schema.json'
 WHEN = (2026, 1, 1, 0, 0, 0)
@@ -150,7 +150,7 @@ def for_openclaw(body):
     The Machine's own page. Every `name_like_this` is a tool (tests/test_skill_package.py)."""
     for said, instead in NARROWED:
         body = body.replace(said, instead)
-    body = re.sub(r'`([a-z]+(?:_[a-z]+)+)`', r'`the-machine__\1`', body)
+    body = re.sub(r'`(ask|[a-z]+(?:_[a-z]+)+)`', r'`the-machine__\1`', body)
     body = body.replace(HELP, HELP + ' or, in The Machine, Settings, Apps, OpenClaw')
     title, _, rest = body.lstrip().partition('\n\n')
     return (f'\n{title}\n\nThe Machine\'s tools have names like `the-machine__list_todos`. Not in your list? Look for them with `tool_search`. '

@@ -119,6 +119,8 @@ A demo Machine (the app directories' review account) is a real Machine with the 
 
 To add data, edit `sandbox/fixture.py`: new names come from its invented pools, and new addresses use `.example`. To add a state, extend `sandbox/load.py` (`STATES` and `load`) and, for the Network, `sandbox/stub_network.py`.
 
+A feature still behind a flag gets a state named after its flag, with its own made-up data, in `sandbox/ahead.py` (`trip_line`, `chat_plans`, `spam_auto`, `detail_sources`, `admin`). `all` has it from the moment the flag is on for everyone (`machine/feature_flags.py`), so the site's demo shows a feature with the release that turns it on.
+
 ## Click speed
 
 Every click answers in about 100 ms ([vision](vision.md)). `tests/click-speed.mjs` times the dashboard's most common clicks (open and close a to-do, Do it, Done, Snooze, the Work/Personal filter, search, the To-dos, Calendar, Graph and Routines tabs, a chat message) from the click to the end of the frame that shows its answer, at 1440x900 and at 390x844 with the CPU 4x slower. The page runs on the sandbox's busy day, recorded into `tests/click-speed-fixture.json` and served back with 40 ms per call, so no sandbox needs to run.

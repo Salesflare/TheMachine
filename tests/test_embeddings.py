@@ -641,6 +641,17 @@ class Embeddings(unittest.TestCase):
         for code in ('unreachable', 'timeout', 'model_mismatch', 'http_401', 'http_429'):
             self.assertFalse(emb.refused(emb.EmbeddingError(code)))
 
+    def test_a_text_of_figures_is_cut_where_it_gets_heavy_and_ordinary_words_are_not(self):
+        words, figures = ('We agreed on the plan for the garden. ' * 60)[:2000], ' '.join('48151623' for _ in range(222))
+        self.assertEqual(emb.cut(words, SETTINGS), words)
+        kept = emb.cut(figures, SETTINGS)
+        self.assertTrue(figures.startswith(kept) and 700 < len(kept) <= emb.TOKENS_MOST)
+        self.assertEqual(emb.cut(figures, {**SETTINGS, 'url': 'https://api.openai.com/v1'}), figures)  # its memory isn't ours
+        self.assertEqual([t for g in emb.batches([figures], SETTINGS) for t in g], [kept])
+        body = '\n'.join('Ana: 48151623 4815 1623 4815' for _ in range(120))  # a long one goes on in its passages from there
+        first = len(emb.cut(emb.document('Figures', body), SETTINGS)) - len(emb.document('Figures', ''))
+        self.assertLessEqual(emb.passages('Figures', body, SETTINGS)[0][0], first)
+
     def test_requests_stay_within_the_provider_limits(self):
         self.assertEqual(emb.limits(SETTINGS), (2048, 4096, 16, 1.0))
         self.assertEqual(emb.limits({**SETTINGS, 'url': 'https://api.openai.com/v1'}), (8191, 300000, 2048, 1.0))

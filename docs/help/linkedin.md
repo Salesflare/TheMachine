@@ -3,7 +3,7 @@ title: LinkedIn
 area: connections
 summary: Your LinkedIn messages, read in your Machine's own signed-in browser. Replies only after you approve.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
 ---
 ## What it reads
@@ -25,6 +25,18 @@ It also keeps the titles and companies of your LinkedIn connections up to date o
 The title comes from their headline, like "Head of Sales at Acme" or "VP Sales and Strategy", never a slogan. It finds them by their profile link, or by name and company. Without a company to compare, a full name only one person in your Graph has is enough. Their page also shows since when you're connected.
 
 It reads very slowly: one page at a time, minutes apart, a few dozen pages a day, only during the day. About 3,000 connections take some four days. If LinkedIn pushes back, it stops until the next day.
+
+## Job changes and birthdays
+
+Once a day it also reads LinkedIn's Catch up page: who changed jobs and whose birthday it is. That goes onto people already in your Graph. Work anniversaries are left out.
+
+A job change becomes a to-do only when someone you're really in touch with went to another company and you haven't talked since. It comes with a short draft where you usually write to them, and goes out only when you send it. That is at most one a day and two a week, and most weeks none.
+
+Where they went comes from their headline, so a to-do can follow up to a week later. The first time it reads the page, nothing on it becomes a to-do.
+
+If LinkedIn refuses three days in a row, it stops reading that page. LinkedIn’s card on Connections then says so, with **Turn back on**. If LinkedIn asks you to sign in, it waits until you have.
+
+A birthday counts for the **Birthdays** routine in [Routines](routines.md), like one from your calendar. It never replaces one you filled in yourself.
 
 ## What it can send
 
@@ -61,7 +73,24 @@ LinkedIn sequences are available when you connect LinkedIn. Each new sequence st
 
 On the LinkedIn card in **Connections**, open **LinkedIn sequences**. Closed, it says how many are on or paused and when the next send is. It opens by itself when a sequence needs you; otherwise it stays as you left it.
 
-If your Machine's browser is busy or restarting, a sequence waits and tries again by itself. It pauses only when you need to act: open it with **Edit** to see why, and press **Resume** once that's fixed.
+If your Machine's browser is busy or LinkedIn can't be reached, a sequence tries again by itself: after half an hour, two hours and the next working day. Only then does it pause. Nothing is ever sent twice: when it's unclear whether something went out, it isn't sent again.
+
+### When a sequence stops by itself
+
+It asks you once, with a to-do and a notification on a work day: which sequence, why, how many people wait, and the button that fixes it. After three working days there is one reminder. The to-do closes itself once the sequence runs again. The LinkedIn row in **Connections** shows it too, like "2 sequences paused".
+
+- LinkedIn couldn't be reached for a working day: it looks again once a day and goes on when that works. **Resume** tries right away.
+- LinkedIn is signed out: press **Sign in to LinkedIn**. It goes on by itself within a few hours of signing in.
+- LinkedIn's own limit was reached: it goes on by itself after a week. The account's daily limit is halved first. Raise it again under **Limits**.
+- LinkedIn asks for a security check: press **Open LinkedIn**, finish the check, then press **Resume**. It never goes on without you. All sequences on that LinkedIn account wait, and so does reading job changes and birthdays, until LinkedIn reads normally again.
+- Pressing **Pause** on a sequence that stopped by itself keeps it off until you press **Resume**.
+
+- **Can do things** was turned off for LinkedIn: it goes on once that is on again.
+- Its LinkedIn account is no longer connected: connect LinkedIn, then approve the sequence again under **Edit**.
+
+A sequence you paused yourself stays paused until you resume it.
+
+If only one person's profile keeps failing, the sequence goes on without them. In **People** they show "Couldn't be reached, 2 tries". Add their link again to try once more.
 
 Press **New sequence** and start from one of three:
 

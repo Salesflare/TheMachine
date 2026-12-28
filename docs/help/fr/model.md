@@ -133,9 +133,9 @@ Lorsque l’utilisation mensuelle de l’IA incluse est épuisée et que vous ê
 
 Si vous n’avez pas votre propre IA, ou si elle a également atteint sa limite, le travail est mis en attente. Le haut du tableau de bord l’indique, par exemple : « La limite d’utilisation de l’IA incluse est atteinte. Réinitialisation le 1er janvier. » Ce message peut s’afficher une ou deux minutes plus tard.
 
-ChatGPT n’indique pas à votre Machine quand votre forfait est de nouveau disponible. Le message ne précise donc pas l’heure de réinitialisation. Votre demande reste en attente et la tâche correspondante indique : « Votre IA a atteint sa limite. Je reprendrai dès qu’elle sera de nouveau disponible. » Votre Machine vérifie environ toutes les demi-heures et reprend automatiquement.
+ChatGPT n’indique pas à votre Machine quand votre forfait est de nouveau disponible. Le message ne précise donc pas l’heure de réinitialisation. Votre demande reste en attente et la tâche correspondante indique : « Votre IA a atteint sa limite. Je reprendrai dès que ce sera possible. » Votre Machine vérifie environ toutes les demi-heures et reprend automatiquement.
 
-Si votre connexion à ChatGPT ou Claude expire, une tâche est mise en attente de la même façon et affiche, par exemple : « La session ChatGPT est déconnectée. Reconnectez-vous et je reprendrai. » Aucune de vos demandes n’est abandonnée.
+Si votre connexion à ChatGPT ou Claude expire, une tâche est mise en attente de la même façon et affiche, par exemple : « ChatGPT est déconnecté. Reconnectez-vous et je reprendrai. » Aucune de vos demandes n’est abandonnée.
 
 ## Avec un modèle de secours
 

@@ -219,6 +219,11 @@ def note_ai_signin_reminder(db, name, **found):
         db.execute("UPDATE milestones SET detail=json_set(detail,'$.'||?,?) WHERE name=?", (key, value, name))
 
 
+def note_recap_taps(db, name, at, counts):
+    """How often each kind of line of the weekly recap was opened, per week (machine/app/recap_week.py): counts only."""
+    db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps(counts, sort_keys=True)))
+
+
 def note_source_stop(db, name, at, detail):
     """A source that stopped until the owner signs in again, and when they were told (machine/app/source_stopped.py): times only."""
     db.execute('INSERT OR REPLACE INTO milestones(name,at,detail) VALUES(?,?,?)', (name, at, json.dumps(detail, sort_keys=True)))

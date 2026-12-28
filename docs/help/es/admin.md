@@ -1,5 +1,5 @@
 ---
-title: Administración
+title: Papeleo
 area: graph
 summary: Qué has pedido, qué puedes devolver todavía y hasta cuándo, qué está en garantía y todas tus compras, desde tu correo.
 covers: tab:admin
@@ -7,14 +7,14 @@ code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, mach
 order: 9
 translated: 3d5a9fae82eca10d
 ---
-**Administración** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
+**Papeleo** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Es privada: no se comparte nada con un equipo ni con un Fleet.
 
 Tu Machine encuentra los pedidos, las facturas, los recibos, los paquetes y las garantías en tu correo, y agrupa en una misma línea lo que corresponde a cada compra. No tienes que rellenar nada.
 
 ## Qué aparece en la página
 
 - **En camino**: paquetes que aún no han llegado. Los que tienes que recoger aparecen primero. También verás la fecha indicada por la tienda y un enlace para seguir el paquete, si la empresa de transporte ofrece uno. Un paquete sobre el que nadie ha escrito durante un mes desaparece de esta lista.
-- **Se puede volver atrás**: hasta qué día puedes devolver cada compra, con las fechas más próximas primero. Si un correo solo dice «30 días desde la entrega», se calcula la fecha y se indica en la línea.
+- **Se puede devolver**: hasta qué día puedes devolver cada compra, con las fechas más próximas primero. Si un correo solo dice «30 días desde la entrega», se calcula la fecha y se indica en la línea.
 - **En garantía**: hasta cuándo, con la garantía y la factura a un toque.
 - **Todas las compras**: de la más reciente a la más antigua. Busca por producto, tienda, número de pedido o número de serie.
 

@@ -64,7 +64,8 @@ try{
   // A sign-in that ran out, with the model's own line too: one line, which sign-in, Sign in again and Use Included AI
   let r=await show({signedOut:true});
   assert.deepEqual(r.lines,['Your ChatGPT sign-in didn’t finish.Sign in againUse Included AI']);
-  assert.ok(r.button&&!r.wide&&r.link===manage+'#model',`${width}: the offer fits`);await shot('lapsed');
+  assert.ok(r.button&&!r.wide&&r.link===manage+'#model',`${width}: the offer fits`);
+  assert.equal(await page.locator('#needs-you a[data-ai-sheet="chatgpt"]').count(),1,'Sign in again opens the sheet here, not the account pages');await shot('lapsed');
   // The press: Included AI for good, posted once, then it is set up
   posted.length=0;await page.click('#needs-you [data-ai-offer]');
   await page.waitForFunction(()=>document.querySelector('#needs-you li').textContent==='Setting up Included AI…');
@@ -103,7 +104,7 @@ try{
    const c=await page.evaluate(()=>{const c=document.querySelector('#setup-card'),x=e=>e?.textContent??null;return {head:x(c.querySelector('strong')),main:x(c.querySelector('.primary')),other:x(c.querySelector('.setup-more')),
     needs:!document.querySelector('#needs-you').hidden,wide:document.documentElement.scrollWidth>innerWidth}});await shot('card-'+name);return c};
   assert.deepEqual(await step({ai:view()},'pick'),{head:'Pick your AI to get your first to-dos.',main:'Use Included AI',other:'Pick your AI',needs:false,wide:false});
-  assert.deepEqual(await step({ai:view({lapsed:'Claude'})},'lapsed'),{head:'Your Claude sign-in didn’t finish.',main:'Use Included AI',other:'Sign in again',needs:false,wide:false});
+  assert.deepEqual(await step({ai:view({lapsed:'Claude'})},'lapsed'),{head:'Your Claude sign-in didn’t finish.',main:'Use Included AI',other:'Sign in again',needs:false,wide:false});assert.equal(await page.locator('#setup-card a[data-ai-sheet="claude"]').count(),1);
   free='key';assert.deepEqual(await step({ai:view()},'key'),{head:'Your API key stopped working. Check its credits, add a new key or use another AI.',main:'Pick your AI',other:'Use Included AI',needs:false,wide:false});
   free=null;await step({ai:view()},'again');posted.length=0;await page.click('#setup-card [data-ai-offer]');
   await page.waitForFunction(()=>document.querySelector('#setup-card strong').textContent==='Setting up Included AI…'&&!document.querySelector('#setup-card .primary'));

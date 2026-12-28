@@ -1,5 +1,5 @@
 ---
-title: Acquisti
+title: Scartoffie
 area: graph
 summary: Cosa hai ordinato, cosa puoi ancora restituire e entro quando, cosa è in garanzia e tutti i tuoi acquisti, dalle email.
 covers: tab:admin
@@ -7,14 +7,14 @@ code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, mach
 order: 9
 translated: 3d5a9fae82eca10d
 ---
-**Acquisti** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
+**Scartoffie** è una funzione sperimentale. Quando è attiva sulla tua Machine, compare nella barra laterale. È privata: non viene condivisa con un team o con una Fleet.
 
 La tua Machine trova nelle email ordini, fatture, ricevute, pacchi e garanzie, e riunisce in un’unica riga le informazioni che si riferiscono allo stesso acquisto. Non devi compilare nulla.
 
 ## Cosa trovi nella pagina
 
 - **In arrivo**: i pacchi non ancora consegnati, con in alto quelli da ritirare, la data indicata dal negozio e un link per seguire il pacco, se il corriere lo mette a disposizione. Un pacco di cui non arrivano notizie per un mese scompare da questa lista.
-- **Si può tornare indietro**: entro quale giorno puoi restituire un acquisto, con in alto quello la cui scadenza è più vicina. Se un’email dice solo «30 giorni dalla consegna», la data viene calcolata e la riga lo indica.
+- **Si può restituire**: entro quale giorno puoi restituire un acquisto, con in alto quello la cui scadenza è più vicina. Se un’email dice solo «30 giorni dalla consegna», la data viene calcolata e la riga lo indica.
 - **In garanzia**: fino a quando, con la garanzia e la fattura a portata di un clic.
 - **Tutti gli acquisti**: dal più recente al meno recente. Cerca per oggetto, negozio, numero d’ordine o numero di serie.
 
@@ -26,7 +26,7 @@ All’inizio la tua Machine esamina a poco a poco l’ultimo anno di email, part
 
 Seleziona ✕ su una riga, oppure aprila e seleziona **Non corretto**. Nelle prime tre liste, l’acquisto viene rimosso solo da quella lista. In **Tutti gli acquisti**, invece, viene rimosso del tutto. Non ricompare, nemmeno quando arrivano altre email. **Annulla** lo ripristina.
 
-Con **Non so** puoi vedere come risolvere la situazione:
+**Non so** indica dove puoi chiarire tu. Apri la riga:
 
 - Non ci sono email che confermano la consegna: inserisci l’ultimo giorno utile per restituire l’acquisto.
 - C’è solo una fattura, inviata da un mittente che non ti ha mai scritto prima: seleziona **Questo è mio** oppure **Non corretto**.

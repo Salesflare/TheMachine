@@ -180,9 +180,10 @@ REPLY_SERVICES = abilities.REPLY_SERVICES
 def connector_says(account, service):
     import onboarding
     try:
-        what = onboarding.setup_of('gmail' if service == 'imap' else service).get('what')
+        setup = onboarding.setup_of('gmail' if service == 'imap' else service)
+        what, picks = setup.get('what'), setup.get('picks')
     except Exception:  # noqa: BLE001 - a card without its line, never a status without cards
-        what = None
+        what = picks = None
     acts = ''
     if account and abilities.actions_on(account):  # never a Fleet grant's (abilities.can_act)
         if next_actions.mail_account(account):
@@ -191,7 +192,8 @@ def connector_says(account, service):
             acts = 'calendar'
         elif service in REPLY_SERVICES or service == 'intercom' and next_actions.intercom_replies_on(account):
             acts = 'reply'
-    return {**({'what': what} if isinstance(what, str) and what else {}), **({'acts': acts} if acts else {})}
+    picks = {'label': picks[1], 'n': len(account.get(picks[0]) or [])} if picks and account and not account.get('shared') else None  # Change, under Details
+    return {**({'what': what} if isinstance(what, str) and what else {}), **({'acts': acts} if acts else {}), **({'picks': picks} if picks else {})}
 
 
 def docs_write_offered(config, kind):

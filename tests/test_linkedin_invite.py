@@ -230,5 +230,77 @@ class Relationship(unittest.TestCase):
         self.assertEqual(self.verify('zz'), ({'found': False, 'attempted': None, 'history_damaged': False}, 0))
 
 
+
+MESSAGE = r"""
+const [answer, script] = process.argv.slice(-2), A = JSON.parse(answer);
+globalThis.location = {host: 'www.linkedin.com', origin: 'https://www.linkedin.com', pathname: '/robots.txt'};
+globalThis.document = {readyState: 'complete', cookie: 'JSESSIONID="ajax:1"'};
+const json = (j) => ({ok: true, status: 200, redirected: false, url: '', headers: new Headers({'content-type': 'application/json'}), json: async () => j, text: async () => JSON.stringify(j)});
+const page = {ok: true, status: 200, redirected: true, url: 'https://www.linkedin.com/checkpoint/challenge/x', headers: new Headers({'content-type': 'text/html'}),
+  json: async () => JSON.parse('<html>'), text: async () => '<html>'};
+globalThis.fetch = async (u, o) => {
+  if (o && o.method === 'POST') return A.post === 'checkpoint' ? page : A.post === 'page' ? {...page, redirected: false, url: u} : json(A.post);
+  if (A.read === 'checkpoint') return page;
+  if (u === '/voyager/api/me') return json({data: {'*miniProfile': 'urn:li:fs_miniProfile:ME'}});
+  return json({included: [{entityUrn: 'urn:li:fsd_profile:ADA', publicIdentifier: 'ada-example', firstName: 'Ada', lastName: 'Example'}]});
+};
+eval(script)().then(r => console.log(JSON.stringify(r)));
+"""
+
+
+@unittest.skipUnless(shutil.which('node'), 'node is not installed')
+class MessageScript(unittest.TestCase):
+    """A message is sent only when LinkedIn's answer names the message."""
+
+    def run_js(self, **answer):
+        params = {'which': '', 'profile': 'ada-example', 'conversation': '', 'text': 'Hi', 'token': 't', 'send': True, 'ids': {}}
+        out = subprocess.run(['node', '-e', MESSAGE, '--', json.dumps(answer), reader.SEND_JS.replace('__PARAMS__', json.dumps(params))],
+                             capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    def test_a_check_or_a_page_after_the_write_is_unclear(self):
+        got = self.run_js(post='checkpoint')
+        self.assertEqual((got['sent'], got['error']), ('uncertain', 'security-check'))
+        self.assertEqual(self.run_js(post='page')['sent'], 'uncertain')
+        self.assertEqual(self.run_js(post={'value': {}})['sent'], 'uncertain')
+        self.assertEqual(self.run_js(post={'value': {'entityUrn': 'urn:li:msg_message:(urn:li:fsd_profile:ME,1)'}})['sent'], 'sent')
+
+    def test_a_check_before_the_write_is_named(self):
+        self.assertEqual(self.run_js(read='checkpoint')['error'], 'security-check')
+
+
+class Receipt(unittest.TestCase):
+    """What the send log knows of a send id, without the browser."""
+
+    def receipt(self, *results):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(reader, 'SENDS_LOG', Path(tmp, 'sends.jsonl')), \
+                patch.object(reader, 'with_tab', side_effect=AssertionError('no browser')), redirect_stdout(io.StringIO()) as out:
+            for result in results:
+                reader.log_send({'token': 'a', 'result': result, 'text': 'Hi'})
+            reader.cmd_receipt(type('A', (), {'token': 'a'}))
+        return json.loads(out.getvalue())
+
+    def test_sent_unclear_and_unknown(self):
+        self.assertEqual(self.receipt()['sent'], None)
+        self.assertEqual(self.receipt('intent')['sent'], 'uncertain')
+        self.assertEqual(self.receipt('intent', 'uncertain')['sent'], 'uncertain')
+        self.assertEqual(self.receipt('intent', 'failed')['sent'], None)
+        got = self.receipt('intent', 'sent')
+        self.assertEqual((got['sent'], got['text'], bool(got['at'])), ('sent', 'Hi', True))
+
+    def test_a_check_after_the_write_is_printed_as_unclear_never_as_a_refused_read(self):
+        answers = iter(({'preview': {'name': 'Ada'}}, {'sent': 'uncertain', 'error': 'security-check', 'target': {'name': 'Ada'}}))
+        a = type('A', (), {'text': 'Hi', 'token': 'b', 'yes': True, 'to': None, 'profile': 'ada-example', 'conversation': None, 'json': True})
+        with tempfile.TemporaryDirectory() as tmp, patch.object(reader, 'SENDS_LOG', Path(tmp, 'sends.jsonl')), patch.object(reader, 'load_ids', return_value={}), \
+                patch.object(reader, 'dry_run', return_value=False), patch.object(reader, 'with_tab', side_effect=lambda url, go: go('tab')), \
+                patch.object(reader, 'evaluate_when_ready', side_effect=lambda *_: next(answers)), patch.object(reader, 'evaluate', side_effect=lambda *_: next(answers)), \
+                redirect_stdout(io.StringIO()) as out:
+            with self.assertRaises(SystemExit) as stopped:
+                reader.send_locked(a)
+            self.assertEqual(reader.prior_send('b')['result'], 'uncertain')
+        self.assertEqual((stopped.exception.code, json.loads(out.getvalue())['error']), (4, 'security-check'))
+
+
 if __name__ == '__main__':
     unittest.main()

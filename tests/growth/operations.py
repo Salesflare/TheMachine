@@ -117,6 +117,55 @@ def arriving(app):
             'chat names, looking back': lambda: settle({'names_back': 400}, lambda chats: {})}
 
 
+def job_change(app):
+    """LinkedIn said the closest person moved: whether it is worth a to-do, and what they said before for What changed?."""
+    from machine.app import linkedin_catch_up
+    from machine.people import crm
+    from machine.routines import what_changed
+    with app.store.connect() as db:
+        crm.ensure(db)
+        node = db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC,id LIMIT 1").fetchone()[0]
+        crm.change(db, node, 'job', '{"company": "Globex"}', '{"company": "Hooli", "routes": [{"route": "catch_up"}]}', data.NOW.astimezone(data.dt.timezone.utc).isoformat())
+
+    def look():
+        with app.store.connect() as db:
+            return linkedin_catch_up.worth(db, data.NOW, ('U00OWNER',))
+
+    def said():
+        with app.store.connect() as db:
+            for area in what_changed.AREAS:
+                what_changed.moves(db, [a['id'] for a in app.config['accounts']], area, set(), {'U00OWNER'}, data.NOW)
+    return {'a job change': look, 'a job change, what they wrote before': said}
+
+
+def looked(app, at):
+    """Where a question goes on (machine/search/looks.py), on a store where every fourth message names a day: the newest ones those
+    of the next months, as many on any store."""
+    from machine.app import ask_further
+    from machine.search import looks
+    first, there = data.NOW.date(), []
+
+    def look(make):
+        def run():
+            if not there:
+                with app.store.connect() as db:
+                    db.execute("INSERT OR IGNORE INTO event_days(day,event_id) SELECT date(?,CASE WHEN id>(SELECT max(id) FROM events)-800 THEN '+' ELSE '-9' END||(id/4%60)||' days'),id FROM events WHERE id%4=0", (first.isoformat(),))
+                    # the company is the same on every store too: its busiest one has more messages and people on a larger store, up to what one look reads
+                    people = [f'wa:fennick-{n}' for n in range(5)]
+                    db.executemany("INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,0.1,40,'{}')",
+                                   [('org:fennick.example', 'org', 'Fennick Works'), *((p, 'person', f'Fennick {n}') for n, p in enumerate(people))])
+                    db.executemany("INSERT INTO graph_links(a,b,kind,strength) VALUES(?,'org:fennick.example','member',0.1)", [(p,) for p in people])
+                    for n, p in enumerate(people):
+                        db.execute("INSERT INTO graph_events(node_id,event_id,at,direct,probable) SELECT ?,id,occurred_at,1,0 FROM events WHERE kind='gmail.message' ORDER BY id DESC LIMIT 12 OFFSET ?", (p, n * 12))
+                there.append(1)
+            if not make(looks.Looks(app.store, ask_further.owner_sees(app, None), lambda words, days: [])):
+                raise LookupError('nothing looked at')
+        return run
+    return {'look: person': look(lambda x: x.around(at['person'])), 'look: organization': look(lambda x: x.around('org:fennick.example')), 'look: project': look(lambda x: x.around(at['project'])),
+            'look: around a message': look(lambda x: x.thread(at['chat'])), 'look: a day': look(lambda x: x.days(first, first)),
+            'look: three months': look(lambda x: x.days(first, first + data.dt.timedelta(days=90), ['3 January']))}
+
+
 def drains_counted(app):
     """A day's count of what the owner does again and again, in this process so it is seen, on a store where the first count is done."""
     from machine.routines import drains
@@ -135,6 +184,25 @@ def drains_counted(app):
     while not filled():
         day()
     return day
+
+
+def signatures_read(app):
+    """Email signatures (machine/people/signature_details.py) once everyone is queued: a run where new mail came in and nobody's signature is new."""
+    from machine.people import signature_details
+    from machine.sources import enrichment
+    found = {}
+
+    def run():
+        with app.store.connect() as db:
+            if not found:
+                signature_details.queue(db)
+                db.execute("UPDATE signature_reads SET state='done'")
+                found['last'] = db.execute('SELECT max(id) FROM events').fetchone()[0]
+            enrichment.set_pref(db, signature_details.STATE, str(found['last'] - 200))
+            signature_details.due(db, data.NOW)
+            return signature_details.prepare(db, app.config)
+    run()
+    return run
 
 
 def operations(app, ask, at):
@@ -173,6 +241,7 @@ def operations(app, ask, at):
     owner = lambda name, **args: (lambda: app.action(name, args, True))
     agent = lambda name, **args: (lambda: app.action(name, args, False))
     allof = ['all']
+    app.search_ask_spoken(None)  # else the first one reads it in a thread of its own, counted or not as it happens (search_ask_examples_action)
     acts = {
         'search examples': owner('search_ask_examples'),
         'message filter, chats': owner('filter_messages', account_ids=allof, kinds=['whatsapp.message', 'slack.message']),
@@ -211,8 +280,11 @@ def operations(app, ask, at):
     for name, call in app_profile.background(app).items():
         out.append(('worker', name, call))
     out += [('worker', n, c) for n, c in arriving(app).items()]
+    out += [('worker', n, c) for n, c in job_change(app).items()]
     out.append(('worker', 'time drains, a day', drains_counted(app)))
+    out.append(('worker', 'email signatures, a run', signatures_read(app)))
     out.append(('worker', 'graph build', lambda: app.graph_build(apart=False)))
+    out += [('action', n, c) for n, c in looked(app, at).items()]  # late: it adds a company, and a graph without one is counted another way
     out.append(('tool', 'events, files on email, one area', files_search(app, common)))  # late: its first call adds files and a to-do
     asks = {  # last: the first adds messages, on which other lists would fill
         'message search, ask about someone': ask_about(app, 'fennelwort'),

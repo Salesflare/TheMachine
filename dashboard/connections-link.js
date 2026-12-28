@@ -26,7 +26,11 @@ async function openConnectLinkNow(){const m=/^#connect=([a-z][a-z0-9_]*)(?:\/([c
    if(matchMedia('(pointer:coarse)').matches)viewTop($('#connect-add'))}return}}
  const x=hostedSource(n);if(!x||!connectList.manage_url){toast(t('That sign-in didn’t finish.'),true);return}
  const command=m[2]&&m[2]!=='stopped'?m[2]:'';
- connectSignin=signinOf(x,command.startsWith('f_')?'checking':command?ON_DASHBOARD.includes(n)?'starting':'connecting':m[2]?'stopped':'intro',command);$('#connect-add').dataset.sig='';renderConnectSignin();hostedPoll();viewTop($('#connect-add'));
+ connectSignin=signinOf(x,command.startsWith('f_')?'checking':command?ON_DASHBOARD.includes(n)?'starting':'connecting':m[2]?'stopped':'intro',command);
+ // Which account and side it was for, so Try again doesn't make a new one
+ let was;try{was=JSON.parse(sessionStorage.signinFor||'null')}catch{}
+ delete sessionStorage.signinFor;if(m[2]&&was?.via===n){delete was.via;Object.assign(connectSignin,was)}
+ $('#connect-add').dataset.sig='';renderConnectSignin();hostedPoll();viewTop($('#connect-add'));
  if(m[2]&&sessionStorage.askFor)lazyRun('asklink',()=>askBack())}  // an AI's link led here: it says when to go back to the chat
 // Reconnect on the only TickTick account (connections-cards.js): its sign-in, for that account. True once something shows.
 async function ticktickAgain(account){

@@ -64,7 +64,7 @@ ${lsqMade?html`<div class="lsq-made" role="status"><span><strong>${t('Your new k
 ${s.state==='on'?html`<p class="fine">${t('Changing the steps or keys pauses it until you approve again.')}</p>`:''}
 <p class="fine" id="lsq-own" hidden>${t('{} is written for each person by whoever adds them. It goes out without a separate approval. People shows each message before it goes.','{personal_line}')}</p>
 <div class="actions"><button type="button" class="primary" data-lsqf="approve">${t('Approve and turn on')}</button><button type="button" data-lsqf="save">${t('Save')}</button></div>
-<div class="sf-actions">${s.state==='on'?btn('pause','Pause'):''}${s.state==='paused'&&s.approved?btn('resume','Resume'):''}${s.state!=='off'?btn('stop','Stop'):''}${btn('delete','Delete')}</div></form>`,fresh)}
+<div class="sf-actions">${s.state==='on'||s.goes_on?btn('pause','Pause'):''}${s.state==='paused'&&s.approved?btn('resume','Resume'):''}${s.state!=='off'?btn('stop','Stop'):''}${btn('delete','Delete')}</div></form>`,fresh)}
 const lsqOwn=steps=>steps.some(x=>x.text.includes('{personal_line}'));
 const lsqSteps=()=>[...document.querySelectorAll('#lsq-steps .lsq-step')].map(f=>{const v=n=>f.querySelector(`[name=${n}]`).value;
  return {key:f.dataset.key,pair:f.dataset.pair,type:v('type'),when:f.elements.when?.value||'always',after:+v('after')||0,unit:v('unit'),from:v('from'),text:v('text')}});

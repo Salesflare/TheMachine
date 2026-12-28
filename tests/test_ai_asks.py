@@ -223,7 +223,7 @@ class Asks(AskBase):
         flagged = (*ai_access.ASKS, 'propose_routine', 'propose_setting')
         self.assertEqual({ai_access.FLAGGED[t] for t in flagged}, {'ai_setup'})
         named = [t for t in ai_access.TOOLS if 'ask' in t or t.startswith(('connect', 'propose'))]
-        self.assertCountEqual(named, ['ask_for_changes', 'connect_source', 'propose_routine', 'propose_setting'])
+        self.assertCountEqual(named, ['ask', 'ask_for_changes', 'connect_source', 'propose_routine', 'propose_setting'])  # ask answers a question, it makes none
 
     def test_a_hosted_press_is_noted_and_the_link_still_works(self):
         ident = self.ask()

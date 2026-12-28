@@ -3,16 +3,17 @@
 Every `openclaw` command (bar a few, such as `status` and `health`) starts with a cleanup that takes OpenClaw's database
 under its maintenance lock. It backs off only from a Gateway that holds its lifecycle lock, and a starting Gateway holds
 none until it binds its port, about 15 s in (2026-11-30 on a desktop: 15.1 s). So a command run meanwhile takes the
-lock, and the starting Gateway exits on "offline maintenance" (systemd starts it again). The app's own commands ask
-`starting` first: the model-status poll skips that round (models.py), and a model turn's CLI fallback waits for the
-Gateway (machine/help/chat.py). The sign-in service waits the same way after it starts the Gateway (credentials/openclaw_side.py).
+lock, and the starting Gateway exits on "offline maintenance" (systemd starts it again). The app's own commands
+ask `starting` first, all in one place (machine/openclaw_cli.py): work in the background skips that round, what the owner
+waits for waits for the Gateway. The sign-in service waits the same way after it starts the Gateway (credentials/openclaw_side.py).
 
 The port, like OpenClaw finds its own: the Gateway unit's `--port`, else OPENCLAW_GATEWAY_PORT in that unit's
 environment, else in ours, else `gateway.port` in openclaw.json, else 18789. The unit's environment is read for that one
 number only: nothing else of it is kept, logged or returned.
 
 On a Mac the Gateway is OpenClaw's LaunchAgent, `ai.openclaw.gateway` or `ai.openclaw.<profile>`, and `launchctl print` says how it is.
-That gives no time of its start, so `starting` is never true there. Starting and stopping it: machine/openclaw_switch.py."""
+Its start is the age of its process there. Starting and stopping it: machine/openclaw_switch.py."""
+import http.client
 import json
 import os
 import plistlib
@@ -73,7 +74,23 @@ def _shown(run, label):
     agent = _agent(label)
     state = {'ActiveState': 'inactive'} if out.returncode else {'ActiveState': 'active'} if re.search(r'^\s*state = running\s*$', out.stdout or '', re.M) \
         else {'ActiveState': 'activating', 'SubState': 'auto-restart'}
+    pid = re.search(r'(?:^|\s)pid = (\d{1,10})\b', out.stdout or '')
+    if pid and state['ActiveState'] == 'active':
+        state['ActiveEnterTimestampMonotonic'] = _began(run, pid[1])
     return {**state, 'ExecStart': ' '.join(agent.get('args', ())), 'Environment': f"OPENCLAW_GATEWAY_PORT={agent.get('port', '')}"}
+
+
+def _began(run, pid):
+    """When this process started, in systemd's own words: microseconds on this computer's own clock. '0' when nobody says."""
+    try:
+        said = run(['ps', '-o', 'etime=', '-p', pid], capture_output=True, text=True, timeout=15).stdout or ''
+    except (OSError, subprocess.SubprocessError):
+        return '0'
+    age = re.fullmatch(r'\s*(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)\s*', said)  # [[days-]hours:]minutes:seconds
+    if not age:
+        return '0'
+    days, hours, minutes, seconds = (int(part or 0) for part in age.groups())
+    return str(max(1, int((time.monotonic() - (((days * 24 + hours) * 60 + minutes) * 60 + seconds)) * 1e6)))
 
 
 def units(run=subprocess.run):
@@ -147,6 +164,25 @@ def accepts(number, timeout=1):
         return False
 
 
+def up(number, timeout=2):
+    """Whether the Gateway on this port is done starting. It opens its port halfway: a change of its settings before the end makes it
+    exit too (2026-12-28, by an update of ours). `coreReady` stays true when only a channel of theirs is down. Anything else that
+    answers, an older OpenClaw too, is up."""
+    if not accepts(number):
+        return False
+    ask = http.client.HTTPConnection('127.0.0.1', number, timeout=timeout)
+    try:
+        ask.request('GET', '/readyz')
+        found = json.loads(ask.getresponse().read(20_000))
+        return not (isinstance(found, dict) and found.get('coreReady') is False)
+    except TimeoutError:
+        return False  # busy starting; `starting` stops asking after READY seconds
+    except (OSError, ValueError, http.client.HTTPException):
+        return True
+    finally:
+        ask.close()
+
+
 def running(config, run=subprocess.run):
     """Whether the Gateway runs here or is starting."""
     props = show(run)
@@ -167,7 +203,7 @@ def _seconds(props, key):
 
 
 def starting(config, run=subprocess.run, ready=None, now=None):
-    """True while the Gateway unit is starting: activating, or active and not yet accepting connections, for less than
+    """True while the Gateway unit is starting: activating, or active and not yet done with it (up), for less than
     READY seconds since that state began. Never for a crash loop: not between systemd's restarts (SubState
     auto-restart: nothing runs then) and not once systemd restarted it LOOP times since its last start by hand, so a
     broken Gateway never holds the app's commands back (a real sign-out still reaches the owner). False without systemd
@@ -182,7 +218,7 @@ def starting(config, run=subprocess.run, ready=None, now=None):
     since = _seconds(props, 'ActiveEnterTimestampMonotonic' if state == 'active' else 'StateChangeTimestampMonotonic')
     if not since or (time.monotonic() if now is None else now) - since >= READY:
         return False
-    return state != 'active' or not (ready or (lambda: accepts(port(config, run, props))))()
+    return state != 'active' or not (ready or (lambda: up(port(config, run, props))))()
 
 
 def wait(config, within=READY, run=subprocess.run, sleep=time.sleep, clock=time.monotonic, ready=None, now=None):

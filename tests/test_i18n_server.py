@@ -24,7 +24,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PATHS = {
     'machine/app/feedback.py': ['prompt_text'],
     'machine/app/fleet.py': ['fleet_notify_brief', 'fleet_tell'],
-    'machine/app/recap.py': ['recap_graph_lines', 'recap_share_lines', 'weekly_recap_message', 'recap_buttons'],
+    'machine/app/recap.py': ['recap_buttons'],
+    'machine/app/recap_week.py': ['compose', '_choices', 'telegram_text', 'push_text', 'mail'],
     'machine/cards.py': ['card', 'checkin_line', 'controls'],
     'machine/delivery/push.py': ['push_notify', 'reminder_line'],
     'machine/delivery/telegram.py': ['telegram'],

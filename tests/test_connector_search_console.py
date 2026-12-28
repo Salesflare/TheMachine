@@ -12,11 +12,13 @@ import os
 import stat
 import sys
 import tempfile
+import time
 import types
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import assistant
 import machine.main as machine_main
 import machine.sources.connectors as machine_sources_connectors
 import onboarding
@@ -24,6 +26,7 @@ from connectors import search_console as sc
 from machine.knowledge import page_figures
 from machine.sources import search_console_setup as setup
 from machine.sources import reading as sources
+from seams import patch_everywhere
 
 NOW = '2026-11-20T12:00:00+00:00'
 LAST = '2026-11-17'  # the last settled day
@@ -87,9 +90,15 @@ elif args[0] == 'searchconsole':
     if args[1:3] == ['sites', 'list']:
         print(json.dumps({'sites': [{'siteUrl': s, 'permissionLevel': 'siteUnverifiedUser' if s in said.get('unverified', []) else 'siteOwner'} for s in said['sites']]}))
         sys.exit()
-    site, ask = args[2], json.loads(flag('--request'))
+    if '--request' in args:  # gog 0.43 sends --type (its own default too) as searchType next to whatever the request says
+        stop('Google API error (400 badRequest): type and searchType fields cannot be used together')
+    site, ask = args[2], {'startDate': flag('--from'), 'endDate': flag('--to'), 'dimensions': flag('--dimensions').split(',')}
     if site in said.get('refused', []):
         stop("googleapi: Error 403: User does not have sufficient permission for site '" + site + "'. See also: https://support.google.com/webmasters/answer/2451999.")
+    if said.get('no_clicks') and ask['dimensions'] == ['DATE']:
+        stop('dial tcp: lookup searchconsole.googleapis.com: no such host')
+    if said.get('quota') and said['quota'] <= (world / 'calls.jsonl').read_text().count('"query"'):
+        stop('Google API error (403 quotaExceeded): Search Analytics load quota exceeded.')
     if ask['dimensions'] == ['DATE']:
         day, rows = dt.date.fromisoformat(ask['startDate']), []
         while day.isoformat() <= min(ask['endDate'], said['last']):
@@ -113,7 +122,8 @@ class Asked:
     """The dashboard's questions, answered in turn: by the text of a choice, or a function of the question."""
     interactive, web, marks, extra = True, True, False, None
 
-    def __init__(self, *answers, reconnect=False):
+    def __init__(self, *answers, reconnect=False, changing=False):
+        self.changing = changing
         self.answers, self.reconnect, self.seen, self.google = list(answers), reconnect, [], None
 
     def say(self, text=''):
@@ -127,6 +137,15 @@ class Asked:
         if isinstance(wanted, Exception):
             raise wanted
         return next(value for value, text in options if text == wanted)
+
+    def choose_many(self, prompt, rows, button=(), count='', note=''):
+        """Answered with the names to tick, or None for Continue as the list stands."""
+        self.rows, self.note = [dict(r) for r in rows], note
+        self.seen.append((prompt, [r['name'] for r in rows]))
+        wanted = self.answers.pop(0)
+        if isinstance(wanted, Exception):
+            raise wanted
+        return [r['value'] for r in rows if (r['on'] if wanted is None else r['name'] in wanted)]
 
     def ask(self, prompt, default='', always=False):
         self.google, self.extra = self.extra or self.google, None
@@ -319,8 +338,8 @@ class Connecting(Base):
         def back(ui):
             self.world(ended=False)
             return BACK
-        with self.assertRaisesRegex(onboarding.SetupError, 'Stopped'):  # signed in again, then stopped at the sites
-            self.connect(back, onboarding.SetupError('Stopped'), account_id=account['id'], reconnect=True)
+        with self.assertRaisesRegex(onboarding.SetupError, 'Stopped'):  # signed in again in a terminal, then stopped at the sites
+            self.connect(back, onboarding.SetupError('Stopped'), account_id=account['id'])
         self.assertEqual({f.name: f.read_bytes() for f in home.rglob('*') if f.is_file()}, was)
         self.assertEqual([p.name for p in home.parent.iterdir()], [home.name])
 
@@ -334,25 +353,115 @@ class Connecting(Base):
             self.connect('Work · Acme', SAM, BACK, onboarding.SetupError('Stopped'))
         self.nothing_left()
 
-    def test_the_sites_offered_leave_out_what_would_count_twice(self):
-        self.world(sites={'https://www.acme.example/': 30, 'sc-domain:pots.example': 2, 'sc-domain:acme.example': 40, 'https://garden.example/blog/': 9})
-        account, ui = self.connect('Work · Acme', SAM, BACK, 'All: acme.example, garden.example/blog, pots.example')
-        self.assertEqual(ui.seen[-1], ('Which sites do you want to follow?', ['All: acme.example, garden.example/blog, pots.example', 'acme.example', 'garden.example/blog',
-                                                                             'pots.example']))
-        self.assertEqual(account['sites'], ['sc-domain:acme.example', 'https://garden.example/blog/', 'sc-domain:pots.example'])
-        # signing in again keeps its sign-in while that works, and leads with the sites it has
-        again, ui = self.connect('The same as now: acme.example, garden.example/blog, pots.example', account_id=account['id'], reconnect=True)
-        self.assertEqual((again['sites'], ui.google), (account['sites'], None))
+    MIXED = {'https://www.acme.example/': 30, 'sc-domain:pots.example': 2, 'sc-domain:acme.example': 40, 'https://garden.example/blog/': 9,
+             'sc-domain:shop.acme.example': 35, 'https://quiet.example/': 0}
 
-    def test_a_domain_and_its_own_addresses_ask_nothing(self):
-        self.world(sites={'https://www.acme.example/': 30, 'sc-domain:acme.example': 40, 'https://shop.acme.example/': 9})
+    def test_the_list_names_each_site_and_ticks_the_visited_ones_once(self):
+        self.world(sites=self.MIXED)
+        account, ui = self.connect('Work · Acme', SAM, BACK, None)
+        self.assertEqual([(r['name'], r['about'], r['at'], r['part_of'], r['n'], r['on']) for r in ui.rows], [
+            ('acme.example', 'Domain property, all its addresses', '', '', 1120, True),
+            ('shop.acme.example', 'Domain property, all its addresses', '', 'acme.example', 980, False),
+            ('www.acme.example', 'URL prefix', 'https://www.acme.example/', 'acme.example', 840, False),
+            ('garden.example/blog', 'URL prefix', 'https://garden.example/blog/', '', 252, True),
+            ('pots.example', 'Domain property, all its addresses', '', '', 56, True),
+            ('quiet.example', 'URL prefix', 'https://quiet.example/', '', 0, False)])
+        self.assertEqual((account['sites'], ui.note), (['sc-domain:acme.example', 'https://garden.example/blog/', 'sc-domain:pots.example'], ''))
+
+    def test_signing_in_again_keeps_the_sites_and_change_keeps_the_sign_in(self):
+        self.world(sites=self.MIXED)
+        account, _ = self.connect('Work · Acme', SAM, BACK, None)
+        again, ui = self.connect(account_id=account['id'], reconnect=True)
+        self.assertEqual((again['sites'], ui.google, ui.seen), (account['sites'], None, []))
+        home = sc.home_of(self.config, account['id'])
+        was = {str(f): f.read_bytes() for f in home.rglob('*') if f.is_file()}
+        changed, ui = self.connect(['pots.example', 'www.acme.example'], account_id=account['id'], reconnect=True, changing=True)
+        self.assertEqual([r['name'] for r in ui.rows if r['on']], ['acme.example', 'garden.example/blog', 'pots.example'])  # as followed now
+        self.assertIn('stays', ui.note)
+        self.assertEqual((changed['sites'], ui.google), (['https://www.acme.example/', 'sc-domain:pots.example'], None))
+        self.assertEqual({str(f): f.read_bytes() for f in home.rglob('*') if f.is_file()}, was)
+        self.world(ended=True)
+        with self.assertRaisesRegex(onboarding.SetupError, 'ended this sign-in'):
+            self.connect(account_id=account['id'], reconnect=True, changing=True)
+
+    def test_an_only_site_asks_nothing_until_changed(self):
         account, ui = self.connect('Work · Acme', SAM, BACK)
         self.assertEqual((account['sites'], ui.answers), (['sc-domain:acme.example'], []))
+        _, ui = self.connect(None, account_id=account['id'], reconnect=True, changing=True)
+        self.assertEqual([r['name'] for r in ui.rows], ['acme.example'])
 
-    def test_many_sites_stay_a_short_list(self):
-        self.world(sites={f'sc-domain:site{n}.example': n for n in range(30)})
-        account, ui = self.connect('Work · Acme', SAM, BACK, 'The 5 most visited: site19.example, site18.example, site17.example…')
-        self.assertEqual((len(account['sites']), len(ui.seen[-1][1])), (5, 8))
+    def test_no_clicks_anywhere_ticks_all_and_a_site_not_theirs_to_read_is_left_out(self):
+        self.world(sites={'sc-domain:new.example': 0, 'https://www.new.example/': 0, 'sc-domain:young.example': 0, 'sc-domain:gone.example': 3}, refused=['sc-domain:gone.example'])
+        account, ui = self.connect('Work · Acme', SAM, BACK, None)
+        self.assertEqual([(r['name'], r['on']) for r in ui.rows], [('new.example', True), ('www.new.example', False), ('young.example', True)])
+        self.assertEqual(len(account['sites']), 2)
+
+    def test_an_account_with_many_sites_shows_before_all_clicks_are_in(self):
+        self.world(sites={f'sc-domain:site{n:03}.example': n for n in range(200)})
+
+        class Later(Asked):
+            def choose_many(self, prompt, rows, **more):
+                self.first = [r['n'] for r in rows]
+                until = time.monotonic() + 60
+                while any(r['n'] is None for r in rows) and time.monotonic() < until:
+                    time.sleep(.05)
+                return super().choose_many(prompt, rows, **more)
+        ui = Later('Work · Acme', SAM, BACK, None)
+        with patch.object(setup, 'FIRST_WAIT', .3):
+            account = onboarding.connect(self.path, 'search_console', ui, None, restart=False)
+        self.assertGreater(ui.first.count(None), 100)
+        self.assertEqual([r['name'] for r in ui.rows][:2], ['site199.example', 'site198.example'])
+        self.assertEqual((len(ui.rows), len(account['sites'])), (200, 199))  # all but the one without clicks
+
+    def test_google_not_answering_the_clicks_still_lists_and_follows(self):
+        self.world(sites={f'sc-domain:site{n}.example': n for n in range(28)}, no_clicks=True)
+        account, ui = self.connect('Work · Acme', SAM, BACK, None)
+        self.assertEqual((len(ui.rows), {r['n'] for r in ui.rows}, len(account['sites'])), (28, {False}, 28))
+        self.assertLess(len([c for c in self.calls() if c['args'][:2] == ['searchconsole', 'query']]), 9)
+
+    def test_change_on_the_dashboard_fills_in_while_it_shows_and_saves_only_the_sites(self):
+        """The whole way: connect_start with change, the rows as the page gets them, a list as the answer, the account saved."""
+        self.world(sites={f'sc-domain:site{n:02}.example': n for n in range(28)})
+        account, _ = self.connect('Work · Acme', SAM, BACK, ['site03.example'])
+        app = object.__new__(assistant.App)
+        app.config, app.config_path = json.loads(self.path.read_text()), self.path
+        act = lambda name, args: app.action(name, args, owner_dashboard=True)
+        with patch.object(setup, 'FIRST_WAIT', .1), patch_everywhere(assistant, 'restart_self', return_value=True):
+            view = act('connect_start', {'name': 'search_console', 'account': account['id'], 'change': True})
+            seen, until = [], time.monotonic() + 60
+            while time.monotonic() < until and (not view.get('question') or None in [r['n'] for r in view['question']['options']]):
+                seen += [len(view['question']['options'])] if view.get('question') else []
+                time.sleep(.05)
+                view = {**view, **act('connect_poll', {'session': view['session']})}
+            rows = view['question']['options']
+            self.assertEqual((view['change'], view['question']['kind'], len(rows), set(seen) <= {28}), (True, 'many', 28, True))
+            self.assertEqual((rows[0]['name'], [r['name'] for r in rows if r['on']]), ('site27.example', ['site03.example']))
+            self.assertNotIn('value', rows[0])
+            answer = {'session': view['session'], 'question': view['question']['id']}
+            for bad in (['0'], [True], {'a': 1}, [0] * 5001):
+                with self.assertRaises(ValueError):
+                    act('connect_answer', {**answer, 'value': bad})
+            act('connect_answer', {**answer, 'value': [r['id'] for r in rows if r['name'] in ('site03.example', 'site27.example')]})
+            while view['state'] == 'running' and time.monotonic() < until:
+                time.sleep(.05)
+                view = {**view, **act('connect_poll', {'session': view['session']})}
+        self.assertEqual(view['state'], 'done', view)
+        saved = next(a for a in json.loads(self.path.read_text())['accounts'] if a['id'] == account['id'])
+        self.assertEqual(sorted(saved['sites']), ['sc-domain:site03.example', 'sc-domain:site27.example'])
+        self.assertEqual({k: v for k, v in saved.items() if k != 'sites'}, {k: v for k, v in account.items() if k != 'sites'})
+        from machine.sources.connectors import connector_says
+        self.assertEqual(connector_says(saved, 'search_console')['picks'], {'label': 'Sites', 'n': 2})
+        self.assertNotIn('picks', connector_says({**saved, 'shared': {'by': 'x'}}, 'search_console'))
+
+    def test_in_a_terminal_numbers_all_or_enter(self):
+        rows = [{'value': v, 'name': v, 'about': 'URL prefix', 'at': f'https://{v}/', 'part_of': '', 'n': 7, 'on': v != 'b'} for v in 'abc']
+        ui, said = onboarding.UI(), []
+        ui.say = said.append
+        for typed, picked in (('1 3', 'ac'), ('2,3', 'bc'), ('all', 'abc'), ('', 'ac'), ('9', None)):
+            with patch('builtins.input', side_effect=[typed, 'all']):
+                self.assertEqual(ui.choose_many('Which', rows, count='Clicks'), list(picked or 'abc'), typed)
+        self.assertEqual(said[0], '  1. * a (URL prefix, https://a/)  7')
+        self.assertEqual(onboarding.UI(interactive=False).choose_many('Which', rows), ['a', 'c'])
 
     def test_a_failed_new_sign_in_keeps_the_one_it_had(self):
         account, _ = self.connect('Work · Acme', SAM, BACK)
@@ -494,6 +603,65 @@ class Reading(Base):
             self.sync()
         self.assertEqual(str(caught.exception), 'search_console_no_site:HTTP_403')
 
+    def test_many_sites_come_in_a_few_at_a_time_and_a_quota_waits_as_google_says(self):
+        sites = [f'sc-domain:site{n}.example' for n in range(6)]
+        self.world(sites={s: 5 for s in sites})
+        self.account['sites'] = sites
+        went = []
+        with patch.object(sc, 'READ_SECONDS', 0):
+            while not went or self.store.checkpoint('acme-search')['page_token']:
+                self.sync()
+                went.append(len(self.rows('trend')))
+        self.assertEqual(went, [1, 2, 3, 4, 5, 6])  # one site a read; the collector comes back in seconds while page_token is there
+        self.sync()
+        self.assertEqual(len(self.rows('trend')), 6)
+        # no longer followed: nothing new comes in, what is there stays; a new pick starts a new round
+        self.account['sites'] = ['sc-domain:site1.example', 'sc-domain:new.example']
+        self.world(sites={**{s: 5 for s in sites}, 'sc-domain:new.example': 5}, last='2026-11-18')
+        self.sync()
+        self.assertEqual({r['title'].split()[0] for r in self.rows('trend') if r['occurred_at'][:10] == '2026-11-18'}, {'site1.example', 'new.example'})
+        self.assertEqual(len(self.rows('trend')), 7)
+        # the quota ends halfway: what is in is kept, and the next read waits the quarter of an hour Google asks for
+        self.account['sites'] = sites
+        self.world(last='2026-11-19', quota=sum('query' in c['args'] for c in self.calls()) + 6)
+        self.sync()
+        self.assertTrue(self.store.checkpoint('acme-search')['round'])
+        with self.assertRaises(sources.SourceError) as caught:
+            self.sync()
+        self.assertEqual((str(caught.exception), caught.exception.retry_after), ('search_console_http:HTTP_429', 900))
+
+    def test_an_address_beside_its_domain_keeps_its_own_numbers_and_says_so(self):
+        self.world(sites={'sc-domain:acme.example': 40, 'https://www.acme.example/': 30})
+        self.account['sites'] = ['sc-domain:acme.example', 'https://www.acme.example/']
+        self.sync()
+        trends = {json.loads(r['metadata'])['brand']: r for r in self.rows('trend')}
+        self.assertNotIn('Part of', trends['acme.example']['body'])
+        self.assertTrue(trends['www.acme.example']['body'].endswith('Part of acme.example: its numbers count these too, never add them up'))
+        self.assertEqual(json.loads(trends['www.acme.example']['metadata'])['part_of'], 'acme.example')
+
+    def test_many_sites_all_refused_is_a_failure_not_a_quiet_success(self):
+        sites = [f'sc-domain:site{n}.example' for n in range(3)]
+        self.account['sites'] = sites
+        with patch.object(sc, 'READ_SECONDS', 0):
+            with patch.object(sc, 'read', side_effect=sources.SourceError('search_console_http', 400)), self.assertRaises(sources.SourceError):
+                self.sync()  # the first of them already
+            with patch.object(sc, 'read', side_effect=sources.SourceError('search_console_no_site', 403)):
+                self.sync()
+                self.sync()
+                with self.assertRaises(sources.SourceError):  # the round's last
+                    self.sync()
+
+    def test_a_first_read_that_fails_comes_back_soon(self):
+        from machine.app.sync import failed_wait
+        refused, row = sources.SourceError('search_console_http', 400), lambda failures, success=None: {'failures': failures, 'last_success': success}
+        waits = [sources.outage_backoff(refused, failed_wait(refused, r, 43200), n, failed_wait(refused, r, 43200))
+                 for n, r in enumerate((None, row(1), row(2), row(3)))]
+        self.assertEqual(waits, [300, 1800, 7200, 43200])
+        self.assertEqual(failed_wait(refused, row(1, '2026-11-18T00:00:00+00:00'), 43200), 43200)  # it has read before
+        self.assertEqual(failed_wait(refused, row(1), 300), 300)  # never later than its poll
+        self.assertEqual(failed_wait(sources.SourceError('search_console_http', 429), None, 43200), 43200)
+        self.assertEqual(failed_wait(sources.SourceError('x_security_check'), None, 43200), 43200)
+
     def test_an_ended_sign_in_asks_the_owner(self):
         self.world(ended=True)
         with self.assertRaises(sources.SourceError) as caught:
@@ -526,7 +694,8 @@ class Reading(Base):
         for text, label in (('oauth2: "invalid_grant" x', 'search_console_signin_expired'), ('googleapi: Error 429: Quota exceeded', 'search_console_http:HTTP_429'),
                             ('dial tcp: lookup searchconsole.googleapis.com: no such host', 'search_console_network'), ('odd', 'search_console_http')):
             self.assertEqual(str(sc.failure(sources.SourceError, text)), label)
-        self.assertEqual(setup.ALL, 5)
+        refused = sc.failure(sources.SourceError, "Google API error (400 badRequest): type and searchType fields cannot be used together for 'https://secret.example/'", 'query DATE')
+        self.assertEqual((str(refused), refused.route), ('search_console_http:HTTP_400', 'query DATE badRequest type searchType'))
 
 
 if __name__ == '__main__':

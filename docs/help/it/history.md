@@ -23,7 +23,7 @@ I dati vengono conteggiati per circa gli ultimi 13 mesi. Lo storico più vecchio
 
 Lo storico, da solo, non crea mai un’attività o una promessa, non viene mai considerato come nuovo, non avvia mai un controllo e non aggiunge mai elementi a un progetto. Lo storico personale resta privato, come le email personali.
 
-Anche un messaggio più vecchio di un mese che viene trovato solo ora viene considerato storico, per esempio una vecchia email che archivi o sposti in un’altra cartella. Le attività create in precedenza da queste email e che non hai modificato vengono chiuse una volta come Non serve, con la possibilità di **Annulla** per un giorno.
+Anche un messaggio più vecchio di un mese che viene trovato solo ora viene considerato storico, per esempio una vecchia email che archivi o sposti in un’altra cartella. Le attività create in precedenza da queste email e che non hai modificato vengono chiuse una volta come Non serve, con **Annulla** disponibile per un giorno.
 
 A parte la ricerca per significato, il tuo modello di IA legge questi dati nei seguenti casi:
 
@@ -64,7 +64,7 @@ Le note compaiono in **Apprendimento**, **Cosa ho imparato**, con l’indicazion
 - La stessa regola, scritta due volte con parole diverse o da due punti di vista, oppure in più parti (un obiettivo e il suo traguardo), viene conservata una sola volta.
 - Una nota che direbbe solo «lui» o «lei» specifica di chi si tratta in base al tuo messaggio, oppure viene omessa.
 - Le note vengono classificate come Lavoro o Personale in base al motivo: una serata che tieni libera per il tuo coro è Personale, anche se ne hai parlato con un cliente. Le note Personali restano fuori dal lavoro.
-- Le informazioni private non vengono mai conservate: salute, vita sentimentale, fede, politica, retribuzione, risparmi o debiti, password e codici, o ciò che è stato detto in confidenza. Se una di queste informazioni era già stata conservata, viene rimossa una volta. **Modifiche** indica quante, con la possibilità di **Annulla**.
+- Le informazioni private non vengono mai conservate: salute, vita sentimentale, fede, politica, retribuzione, risparmi o debiti, password e codici, o ciò che è stato detto in confidenza. Se una di queste informazioni era già stata conservata, viene rimossa una volta. **Modifiche** indica quante, con **Annulla** per ripristinarle.
 - Non crea mai un’attività, una promessa o una risposta. Ciò che è finito resta finito.
 
 Viene eseguita in background dopo la prima analisi e si ferma mentre è in corso un controllo o si prepara un’attività. Rispetta i limiti del tuo piano, come gli altri processi in background, e usa al massimo 9 brevi passaggi per ogni ciclo. `history_notes: false` nel file delle impostazioni la disattiva.

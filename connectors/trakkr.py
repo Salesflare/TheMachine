@@ -1,10 +1,13 @@
 """Trakkr: how the owner's brands show up in AI answers (ChatGPT, Claude, Perplexity, Gemini and the rest Trakkr asks),
-next to their competitors. Read only: Trakkr's public API (https://trakkr.ai/openapi.json), GET only, five endpoints:
-get-brands, get-scores, get-competitor-data, get-citations and, for experiments, get-prompts. Nothing is ever written to Trakkr.
-
-The key is a Trakkr API key (Exports, API keys; the REST API comes with the Scale plan), pasted. Trakkr signs in with
-OAuth only for its MCP server, which answers a chat model in free text, so the documented API and its key are what
-read the numbers. The key is treated as opaque: any printable text without spaces.
+next to their competitors. Read only, five reads: get-brands, get-scores, get-competitor-data, get-citations and, for
+experiments, get-prompts. Nothing is ever written to Trakkr. Two ways in, the same reads:
+- Sign in with Trakkr (sign_in): its MCP server (https://trakkr.ai/learn/api/mcp), on every paid plan. Each read is one of
+  TOOLS, whose answer is the endpoint's own JSON as text. No model reads it: Tools takes it only in the shape of SHAPES and
+  refuses anything else (trakkr_format_changed), so a number is never taken out of a sentence. A tool the plan doesn't have
+  isn't on the server's list, and what it would bring is left out. The credential file holds only the name of the sign-in in
+  the sign-in service's vault (machine/credentials/tool_sign_in.py), which renews it.
+- A Trakkr API key (Exports, API keys), pasted: the public API (https://trakkr.ai/openapi.json), GET only, on the Scale plan.
+  The key is treated as opaque: any printable text without spaces.
 
     {"id": "trakkr", "service": "trakkr", "transport": "api", "boundary": "work", "credential": "trakkr",
      "poll_seconds": 21600}
@@ -31,9 +34,13 @@ import http.client
 import json
 import logging
 import re
+import secrets
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from contextlib import closing
+from pathlib import Path
 
 from machine import kinds as kind_rows
 from machine.experiments import questions
@@ -48,10 +55,14 @@ SETUP = {
     'account': {'id': 'trakkr', 'service': 'trakkr', 'transport': 'api', 'boundary': 'work', 'credential': 'trakkr',
                 'poll_seconds': 21600},
     'secret': 'Trakkr API key',
-    'note': 'In Trakkr: Exports, API keys (Scale plan). Only reads.',
+    'sign_in': True,  # signs in at Trakkr first (sign_in below); the key is the other way
+    # where only a key can be given (a hosted Machine's account page), and beside the key on the dashboard's form
+    'note': 'An API key needs Trakkr’s Scale plan. On other plans, sign in from Connections on your Machine.',
+    'form_note': 'In Trakkr: Exports, API keys (Scale plan). Only reads.',
     'token_url': 'https://trakkr.ai/exports/api-keys',
-    'no_oauth': 'Trakkr offers OAuth only for its MCP server, which answers in free text; its API takes an API key.',
     'hints': {'trakkr_key_rejected': 'Trakkr asks for a new API key',
+              'trakkr_signin_expired': 'Trakkr asks you to sign in again',
+              'trakkr_format_changed': 'Trakkr changed how it answers, so its numbers aren’t read for now',
               'trakkr_http:HTTP_402': 'Trakkr’s API needs its Scale plan'},
     # What the owner reads when the check turns the key down (onboarding.connect): plain words and what to do.
     'errors': {'trakkr_key_rejected': ('Trakkr didn’t accept that key', 'copy the API key from Trakkr again and paste it here'),
@@ -59,19 +70,295 @@ SETUP = {
                'trakkr_http:HTTP_403': ('Trakkr didn’t allow that key', 'check that the key can read your brand'),
                'trakkr_credential_unavailable': ('That doesn’t look like a Trakkr API key', 'copy it again from Trakkr and paste it here'),
                'trakkr_no_brand': ('This Trakkr account tracks no brand yet', 'add your brand in Trakkr, then connect again'),
-               'trakkr_network': ('Trakkr didn’t answer', 'try again in a minute')},
+               'trakkr_network': ('Trakkr didn’t answer', 'try again in a minute'),
+               'trakkr_signin_expired': ('Trakkr asks you to sign in again', 'connect again'),
+               'trakkr_signin_failed': ('Trakkr didn’t sign this Machine in', 'try again, or use an API key instead'),
+               'trakkr_signin_not_saved': ('This Machine couldn’t save the sign-in', 'try again in a minute'),
+               'trakkr_other_workspace': ('That’s another Trakkr workspace', 'add it as its own connection'),
+               'trakkr_format_changed': ('Trakkr changed how it answers', 'try again after the next update of The Machine')},
 }
 BASE = 'https://api.trakkr.ai/'
 SITE = 'https://trakkr.ai/'
 LOG = logging.getLogger('personal-assistant')
 PATHS = ('get-brands', 'get-scores', 'get-competitor-data', 'get-citations', 'get-prompts')
+MCP = 'https://api.trakkr.ai/mcp'
+HOSTS = ('trakkr.ai',)  # where signing in and renewing it may go: only here and under it
+SCOPE = 'trakkr:mcp offline_access'  # reading through MCP, and a sign-in that renews itself
+KEPT, CLIENT = 'connector:trakkr:', 'client:trakkr'  # its sign-ins' names in the vault begin so; and this Machine's own registration there
+# The only tools ever called: each read's own, all of them only read
+TOOLS = {'get-brands': 'list_brands', 'get-scores': 'get_visibility_scores', 'get-competitor-data': 'get_competitors',
+         'get-citations': 'get_citations', 'get-prompts': 'list_prompts'}
+WHOLE = ('get-competitor-data', 'get-citations')  # their usual answer leaves rows out
+PACE = 1.0           # seconds between two calls: Trakkr allows most of these reads 60 times a minute
 TOKEN = re.compile(r'[\x21-\x7e]{8,4000}')  # opaque: any printable text without spaces
 BRANDS = 5           # brands read per account
 REREAD_DAYS = 3      # Trakkr may restate the last days
 OLDER_DAYS = 365     # with Pages on, once: the days before the first run's, so a page can show a longer period
 TREND_DAYS = 30      # also one of the competitor views' windows (7, 14, 30, 90)
+LONG = 1000          # characters of one text in an answer
 COMPETITORS = 8      # competitors named on a day and in the trend
 DOMAINS = 10         # most cited sources in the trend
+
+
+# What one value of an answer must be. Each gives the value to keep, in a bounded size, or raises ValueError
+def measure(value):
+    """A number, or none measured."""
+    if value is None or type(value) in (int, float) and 0 <= value < 1e15:
+        return value
+    raise ValueError
+
+
+def of_100(value):
+    if (measure(value) or 0) > 100:
+        raise ValueError
+    return value
+
+
+def count(value):
+    if type(value) is not int:
+        raise ValueError
+    return measure(value)
+
+
+def named(value):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError
+    return value[:LONG]
+
+
+def ident(value):
+    if len(named(value)) > 200:  # never cut: it would be another one's
+        raise ValueError
+    return value
+
+
+def dated(value):
+    if not isinstance(value, str) or not re.match(r'\d{4}-\d{2}-\d{2}(T|$)', value):
+        raise ValueError
+    return value[:10]
+
+
+def flag(value):
+    if value is not None and type(value) is not bool:
+        raise ValueError
+    return value
+
+
+def points(value):
+    if not isinstance(value, list) or not all(isinstance(p, dict) for p in value):
+        raise ValueError
+    return [{'date': dated(p.get('date')), 'visibility': of_100(p.get('visibility'))} for p in value]
+
+
+# What only adds to a number is left out when it is anything else, never a reason to refuse the rest
+def said(value):
+    return value[:LONG] if isinstance(value, str) else None
+
+
+def words(value):
+    return [w[:LONG] for w in value if isinstance(w, str)][:100] if isinstance(value, list) else []
+
+
+def address(value):
+    return value if isinstance(value, str) and re.fullmatch(r'https?://[^\s<>"\\]{1,490}', value) else None
+
+
+def site(value):
+    """A brand's website: an address, or only its domain."""
+    return address(value) or (value if isinstance(value, str) and re.fullmatch(r'[\w-]+(\.[\w-]+)+', value) and len(value) < 254 else None)
+
+
+# (read, its view): (the list its answer holds, {what every row has}, {what a row may have}). Nothing else of an answer is passed on
+SHAPES = {('get-brands', None): ('brands', {'id': ident, 'name': named}, {'active': flag, 'website': site}),
+          ('get-scores', 'time_series'): ('time_series', {'date': dated, 'visibility': of_100, 'presence': of_100},
+                                          {'average_rank': measure, 'mentions': measure, 'models_mentioned': measure}),
+          ('get-scores', 'by_model'): ('models', {'model': named, 'visibility': of_100, 'presence': of_100}, {}),
+          ('get-scores', 'by_prompt'): ('prompts', {'prompt_id': ident, 'presence': of_100}, {}),
+          ('get-competitor-data', 'over_time'): ('brands', {'name': named, 'data_points': points}, {'visibility': of_100, 'is_you': flag}),
+          ('get-citations', 'sources'): ('sources', {'domain': named, 'total_citations': count}, {}),
+          ('get-citations', 'list'): ('citations', {'url': address}, {'domain': said, 'prompts': words, 'competitors': words, 'mentions_brand': flag}),
+          ('get-prompts', None): ('prompts', {'id': ident, 'text': named}, {'focus_area': said})}
+
+
+class Tools:
+    """The same reads through Trakkr's MCP server, with the owner's sign-in there."""
+
+    def __init__(self, config, kept, SourceError):
+        from machine.credentials import tool_sign_in  # here: only for who signed in this way
+        from machine.engine.tools import mcp_client
+        self.SourceError, self.client, self.refused, self.offered, self.free = SourceError, mcp_client, '', None, 0.0
+
+        def sign(rejected=None):
+            try:
+                return tool_sign_in.access(config, kept, MCP, rejected, hosts=HOSTS)
+            except tool_sign_in.Refused as refused:
+                self.refused = str(refused)
+                raise mcp_client.SignIn(APP) from None
+        self.link = mcp_client.Address(APP, {'url': MCP, 'transport': 'streamable-http'}, sign)
+
+    def talk(self, what, *args):
+        """One exchange, at a calm pace. What goes wrong is one of the connector's own labels, never the server's words."""
+        time.sleep(max(0, self.free - time.monotonic()))
+        try:
+            return what(*args)
+        except self.client.SignIn as problem:
+            if self.refused in ('unreachable', 'refused'):
+                raise self.SourceError('trakkr_network') from None
+            if self.refused == 'not_saved':
+                raise self.SourceError('trakkr_signin_not_saved') from None
+            if not self.refused and problem.status == 403:
+                raise self.SourceError('trakkr_http', 403) from None
+            raise self.SourceError('trakkr_signin_expired') from None
+        except self.client.Trouble as problem:
+            if problem.status:
+                raise self.SourceError('trakkr_http', problem.status, retry_after=problem.retry_after or (60 if problem.status == 429 else None)) from None
+            raise self.SourceError('trakkr_network') from None
+        finally:
+            self.free = time.monotonic() + PACE
+
+    def get(self, path, **params):
+        tool, view = TOOLS.get(path), params.get('view')
+        if not tool or (path, view) not in SHAPES:
+            raise self.SourceError('trakkr_path_not_allowed')
+        if self.offered is None:
+            self.offered = {t['name'] for t in self.talk(self.link.hello)}
+        needed = path == 'get-brands' or view == 'time_series'
+        if tool not in self.offered:
+            if needed:
+                raise self.SourceError('trakkr_format_changed')
+            return {}  # not on this plan
+        given = {k: v == 'true' if v in ('true', 'false') else v for k, v in params.items() if v is not None}
+        got = self.talk(self.link.call, tool, {**given, **({'response_format': 'detailed'} if path in WHOLE else {})})
+        if got.get('isError'):
+            if re.search(r'\b429\b|rate.?limit', json.dumps(got.get('content')), re.I):  # only how long to wait hangs on these words
+                raise self.SourceError('trakkr_http', 429, retry_after=60)
+            if needed:
+                raise self.SourceError('trakkr_tool_refused')
+            LOG.warning('trakkr left out read=%s view=%s', path, view)
+            return {}
+        return self.checked(path, view, got)
+
+    def checked(self, path, view, given):
+        """What is known of the answer's own JSON, in the shape it is known in: anything else there is refused whole, or not passed on."""
+        rows, must, may = SHAPES[path, view]
+        texts = [part.get('text') for part in given.get('content') or () if isinstance(part, dict) and part.get('type') == 'text'] if isinstance(given.get('content'), list) else []
+        try:
+            answer = json.loads(texts[0]) if len(texts) == 1 else given.get('structuredContent')
+        except (TypeError, ValueError):
+            answer = given.get('structuredContent')
+        try:
+            if not isinstance(answer[rows], list):
+                raise ValueError
+            out = {rows: [{**{k: right(row[k]) for k, right in must.items()}, **{k: right(row.get(k)) for k, right in may.items()}} for row in answer[rows]]}
+            return {**out, 'date': dated(answer['date'])} if view == 'by_prompt' and answer.get('date') else out
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise self.SourceError('trakkr_format_changed') from None
+
+    def close(self):
+        self.link.close()
+
+
+def kept_as(secret):
+    """The name of the sign-in a credential file points to; None for a key."""
+    try:
+        found = json.loads(secret).get('sign_in')
+    except (AttributeError, TypeError, ValueError):
+        return None
+    return found if isinstance(found, str) and found.startswith(KEPT) else None
+
+
+def _pointer(config, account):
+    """The sign-in this connection reads with; None for a key or nothing yet. Raises OSError when its file can't be read now."""
+    place = (config.get('credentials') or {}).get(account.get('credential') or '')
+    try:
+        return kept_as(Path(place).expanduser().read_text()) if place else None
+    except (FileNotFoundError, UnicodeError):
+        return None
+
+
+def _signed_in(config, account):
+    try:
+        return _pointer(config, account)
+    except OSError:
+        return None
+
+
+def tidy(config):
+    """The sign-ins no connection reads with go: one replaced and saved since, or of a setup that was refused or never finished."""
+    from machine.credentials import tool_sign_in
+    from machine.credentials.vault import VaultError
+    try:
+        tool_sign_in.tidy(config, KEPT, {_pointer(config, a) for a in config.get('accounts') or [] if a.get('service') == 'trakkr'})
+    except (VaultError, OSError):  # the next setup tries again
+        LOG.warning('trakkr earlier sign-in not removed')
+
+
+def _with_key(config, account, ui):
+    """Whether a key is what the owner connects with. A form of a page that can't sign in elsewhere only takes a key."""
+    typed, web = getattr(ui, 'secrets', None), getattr(ui, 'web', False)
+    if typed or not web and (typed is not None or not ui.interactive):
+        return True
+    if web and ui.answers or _signed_in(config, account):
+        return False
+    return ui.choose('How do you want to connect Trakkr', [(False, 'Sign in with Trakkr'), (True, 'Use an API key instead')])
+
+
+def sign_in(config, account, ui):
+    """The step of `connect` that signs in on Trakkr's page (onboarding.step_plugin). False: with a key, which that step asks for."""
+    import onboarding
+    from machine.credentials import tool_sign_in
+    from machine.credentials.vault import VaultError
+    from machine.sources import google_step
+    if _with_key(config, account, ui):
+        return False
+    others = [a for a in config.get('accounts') or [] if a.get('service') == 'trakkr' and a.get('id') != account['id']]
+    kept, attempt = KEPT + secrets.token_hex(8), None
+
+    def start():
+        nonlocal attempt
+        if not attempt or attempt.done.is_set():
+            attempt = tool_sign_in.Attempt(config, kept, MCP, {'scope': SCOPE}, away=True, home=getattr(ui, 'home', ''), keep=CLIENT, hosts=HOSTS)
+        return attempt.url
+
+    def finish(landed):
+        attempt.answered(landed.partition('?')[2].partition('#')[0])
+        if attempt.outcome not in ('signed_in', 'declined', 'unreachable'):  # maybe Trakkr no longer knows this Machine: known anew next time
+            LOG.info('trakkr sign-in ended=%s', attempt.outcome)
+            tool_sign_in.forget(config, CLIENT)
+        return {'signed_in': '', 'declined': 'denied'}.get(attempt.outcome, 'failed')
+    tidy(config)
+    try:
+        google_step.sign_in(onboarding, ui, '', False, start, finish, APP)
+    except tool_sign_in.Refused as refused:
+        LOG.info('trakkr sign-in not started why=%s', refused)
+        raise onboarding.setup_problem('trakkr', 'trakkr_network' if str(refused) == 'unreachable' else 'trakkr_signin_failed', account) from None
+    except (VaultError, OSError):
+        raise onboarding.setup_problem('trakkr', 'trakkr_signin_not_saved', account) from None
+    finally:
+        if attempt:
+            attempt.end()
+    if any(a.get('credential') == account.get('credential') for a in others):  # that one goes on with its own
+        account['credential'] = account['id']
+    path = config.setdefault('credentials', {}).setdefault(account['credential'], str(onboarding.data_dir(config) / (account['credential'] + '.env')))
+    onboarding.write_private(Path(path).expanduser(), json.dumps({'sign_in': kept}) + '\n')
+    return True
+
+
+def forget(config, account):
+    """Disconnected: its sign-in here goes. A pasted key stays, as every connector's does. When it can't go now, nothing is disconnected:
+    without the file that names it, nobody could remove it later."""
+    import onboarding
+    from machine.credentials import tool_sign_in
+    from machine.credentials.vault import VaultError
+    if any(a.get('id') != account.get('id') and a.get('credential') == account.get('credential') for a in config.get('accounts') or []):
+        return
+    try:
+        if kept := _pointer(config, account):
+            tool_sign_in.forget(config, kept)
+            Path(config['credentials'][account['credential']]).expanduser().unlink(missing_ok=True)
+    except (VaultError, OSError):
+        LOG.warning('trakkr sign-in not removed')
+        raise onboarding.SetupError('Trakkr is still connected: this Machine couldn’t remove its sign-in. Try again in a minute.') from None
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -121,17 +408,28 @@ class Source:
         except Exception:
             raise helpers.SourceError('trakkr_credential_unavailable') from None
         secret = str(secret or '').strip()
+        self.sites = {}  # {brand: its website}, as get-brands gives it
+        self.every = set()  # the key of each brand there, paused ones too
+        kept = kept_as(secret)
+        self.tools = Tools(config, kept, helpers.SourceError) if kept else None
+        if kept:
+            return
         if not TOKEN.fullmatch(secret):
             raise helpers.SourceError('trakkr_credential_unavailable')
         self.headers = {'Authorization': 'Bearer ' + secret, 'Accept': 'application/json', 'User-Agent': 'TheMachine/1'}
         self.opener = urllib.request.build_opener(NoRedirect())
-        self.sites = {}  # {brand: its website}, as get-brands gives it
+
+    def close(self):
+        if self.tools:
+            self.tools.close()
 
     def get(self, path, **params):
         """One GET of one of PATHS. Never another path, host or method."""
         SourceError = self.helpers.SourceError
         if path not in PATHS:
             raise SourceError('trakkr_path_not_allowed')
+        if self.tools:
+            return self.tools.get(path, **params)
         query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
         request = urllib.request.Request(BASE + path + ('?' + query if query else ''), headers=self.headers, method='GET')
         try:
@@ -159,6 +457,7 @@ class Source:
         """[(id, name)] of the active brands the key reads, at most BRANDS."""
         found = self.get('get-brands').get('brands')
         out = []
+        self.every = {key(str(row['id'])) for row in found if isinstance(row, dict) and row.get('id')} if isinstance(found, list) else set()
         for row in found if isinstance(found, list) else ():
             if isinstance(row, dict) and row.get('active', True) is not False and row.get('id') and text(row.get('name')):
                 out.append((str(row['id']), text(row['name'])))
@@ -309,7 +608,11 @@ def day_events(account, brand_id, name, points, rivals):
 
 
 def sync(store, config, account, helpers):
-    source = Source(config, account, helpers)
+    with closing(Source(config, account, helpers)) as source:
+        return read(source, store, config, account, helpers)
+
+
+def read(source, store, config, account, helpers):
     state = dict(store.checkpoint(account['id']) or {})
     today = dt.date.fromisoformat(helpers.now()[:10])
     last = (today - dt.timedelta(days=1)).isoformat()  # finished days only
@@ -359,7 +662,19 @@ def sync(store, config, account, helpers):
 
 
 def check(config, account, helpers):
-    """A real read without storing anything: the key reads at least one active brand."""
-    if not Source(config, account, helpers).brands():
-        raise helpers.SourceError('trakkr_no_brand')
+    """A real read without storing anything: at least one active brand. Its brands say whose connection this is, never one of them alone: a
+    connection that is here keeps reading brands it knows, and a new one with a brand that is read here already goes on as that connection
+    (machine/fleet/same_account.py)."""
+    from machine.fleet import left_accounts
+    with closing(Source(config, account, helpers)) as source:
+        if not source.brands():
+            raise helpers.SourceError('trakkr_no_brand')
+        every = source.every
+    here = {a['id']: left_accounts.brands(config, a) for a in config.get('accounts') or [] if a.get('service') == 'trakkr'}
+    if None in here.values():  # nobody can tell now
+        raise helpers.SourceError('trakkr_signin_not_saved')
+    known = here.get(account['id']) or set()
+    if known and not known & every:
+        raise helpers.SourceError('trakkr_other_workspace')
+    account['brand_ids'] = sorted(known | every)
     return None

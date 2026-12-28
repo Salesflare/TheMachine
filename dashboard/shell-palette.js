@@ -96,10 +96,10 @@ const PAL_MEMORY={promise:['Promise',m=>{location.hash=promiseHref(m)}],fact:['L
 const palMemoryRow=m=>{const [name,go]=PAL_MEMORY[m.type]||PAL_MEMORY.meeting;
  return {a:{id:'ask:'+m.type+':'+m.id,run:()=>go(m),entity:true},label:m.title||t(name),sub:[t(name),m.from,m.at?humanTime(m.at):''].filter(Boolean).join(' · ')}};
 // While it works: three gentle dots (still with reduced motion), and Looking… for a screen reader
-const palDots='<span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span>',palWhere=()=>`<span class="pal-where">${esc(t('Looking in your mailboxes…'))}</span></p>`;
-const palAnswer=a=>a.state==='done'?`<p class="pal-answer" id="pal-answer" translate="no" dir="auto">${esc(a.text.slice(0,a.shown))}</p>${a.on?`<p class="pal-answer pal-on muted" role="status">${palDots}${palWhere()}`:''}`
+const palDots='<span class="pal-dots" aria-hidden="true"><i></i><i></i><i></i></span>',palWhere=a=>`<span class="pal-where">${esc(a.further?t('Looking further…'):t('Looking in your mailboxes…'))}</span></p>`;
+const palAnswer=a=>a.state==='done'?`<p class="pal-answer" id="pal-answer" translate="no" dir="auto">${esc(a.text.slice(0,a.shown))}</p>${a.on?`<p class="pal-answer pal-on muted" role="status">${palDots}${palWhere(a)}`:''}`
  :a.state==='error'?`<p class="pal-answer muted" id="pal-answer">${esc(a.why||t('Couldn’t answer that right now.'))}</p>`
- :`<p class="pal-answer muted" id="pal-answer" role="status">${palDots}${a.mailboxes?palWhere():`<span class="pal-sr">${esc(t('Looking…'))}</span></p>`}`;
+ :`<p class="pal-answer muted" id="pal-answer" role="status">${palDots}${a.mailboxes?palWhere(a):`<span class="pal-sr">${esc(t('Looking…'))}</span></p>`}`;
 function palRender(){const d=$('#palette');if(!d?.open)return;palAskShow();const groups=palRows(),list=d.querySelector('#pal-list'),was=pal.items[pal.sel]?.a.id;pal.items=[];let html='';
  for(const [g,xs,ask] of groups){html+=`${g?`<div class="pal-group" role="presentation">${esc(g)}</div>`:''}${ask?palAnswer(ask):''}`;
   for(const x of xs){const i=pal.items.push(x)-1;const keys=x.a.review?'':x.a.keys;
@@ -120,18 +120,18 @@ const palTop=rows=>[...rows.filter(m=>!m.weak).slice(0,4),...rows.filter(m=>m.we
 // an answer to an older query is dropped.
 // Messages come from the results page's search (api/events: by meaning and words, every account) on their own, as
 // it can take longer: the rest shows first.
-const PAL_PAGE=Math.random().toString(36).slice(2,10).padEnd(8,'0'),PAL_REST=220;
+const PAL_REST=220;
 function palFind(){clearTimeout(pal.timer);pal.stop?.abort();  /* a search for words typed over since stops, here and on the server (machine/web/newest.py) */
  const quick={signal:(pal.stop=new AbortController()).signal,restartWait:false};const q=pal.q.trim(),seq=++pal.seq;palAsk(q,seq);pal.web=[];if(q.length<2){pal.found=[];pal.msgs=[];return}pal.found=null;pal.msgs=null;
- pal.timer=setTimeout(async()=>{let found=[],done=[];const e=encodeURIComponent(q);
+ pal.timer=setTimeout(async()=>{let found=[],done=[];const e=encodeURIComponent(q),turn='&turn='+PAL_PAGE+'.'+seq;
   // Two steps, as search() does; the keyboard stays on its row. The keyword step waits for the owner's date format.
-  const ask=(more,then,wait)=>request('api/events?account=all&q='+e+more+'&turn='+PAL_PAGE+'.'+seq,quick).then(r=>Array.isArray(r)?r:[]).catch(()=>[]).then(rows=>wait?wait.then(()=>rows):rows).then(rows=>{if(seq===pal.seq&&$('#palette')?.open){pal.web=rows.filter(palWeb);then(rows.filter(m=>!palWeb(m)))}});let last=false;
+  const ask=(more,then,wait)=>request('api/events?account=all&q='+e+more+turn,quick).then(r=>Array.isArray(r)?r:[]).catch(()=>[]).then(rows=>wait?wait.then(()=>rows):rows).then(rows=>{if(seq===pal.seq&&$('#palette')?.open){pal.web=rows.filter(palWeb);then(rows.filter(m=>!palWeb(m)))}});let last=false;
   ask('&words=1',rows=>{if(!last&&rows.length){pal.msgs=Object.assign(palTop(rows),{early:true});pal.keep=true;palRender()}},localeIn());
   // by meaning, the slow one, once typing rests a little longer
   setTimeout(()=>{if(seq===pal.seq)ask('',rows=>{last=true;const top=palTop(rows),shown=(pal.msgs||[]).filter(m=>top.some(x=>x.id===m.id));
    pal.msgs=[...shown,...top.filter(m=>!shown.some(x=>x.id===m.id))];pal.keep=true;palRender()})},PAL_REST);
-  await Promise.all([request('api/graph?q='+e,quick).then(r=>{found=Array.isArray(r?.found)?r.found:[]}).catch(()=>{}),
-   request('api/cards/done?limit=8&q='+e,quick).then(r=>{done=Array.isArray(r?.cards)?r.cards:[]}).catch(()=>{})]);  /* done cards beyond the loaded ones */
+  await Promise.all([request('api/graph?q='+e+turn,quick).then(r=>{found=Array.isArray(r?.found)?r.found:[]}).catch(()=>{}),
+   request('api/cards/done?limit=8&q='+e+turn,quick).then(r=>{done=Array.isArray(r?.cards)?r.cards:[]}).catch(()=>{})]);  /* done cards beyond the loaded ones */
   if(seq!==pal.seq||!$('#palette')?.open)return;pal.found=found;pal.done=done;palRender()},180)}
 // Ask from search (machine/search/ask.py): words that ask something get a short answer from the person's own messages, above
 // the results, with each message it used as a row that opens it. Only from the area in view (All, Work or Personal).
@@ -152,7 +152,7 @@ function palAsk(q,seq,now){clearTimeout(pal.askTimer);if(pal.ask&&pal.ask.q!==q)
   let r=await post({staged:true,turn:PAL_PAGE+'.'+seq,...(plan?{plan}:{})});
   if(pal.ask!==a)return;
   // In two parts: what the messages here say at once, or that it looks in the mailboxes; then the rest, only when it adds something
-  if(r?.more){if(r.looking)a.mailboxes=a.asked=a.mark=true;else{palAnswered(a,r);a.on=true}
+  if(r?.more){a.further=!!r.further;if(r.looking)a.mailboxes=a.asked=a.mark=true;else{palAnswered(a,r);a.on=true}
    pal.keep=true;palRender();if(a.state==='done')palReveal(a);
    const rest=await post({more:r.more});
    if(pal.ask!==a)return;a.on=a.mailboxes=false;

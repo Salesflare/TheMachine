@@ -129,7 +129,7 @@ async function graphPage(page,label){
  assert.equal(await page.locator('[data-graph-panel="people"] .graph-list article').count(),had);
  const n1=calls.length;await page.evaluate(()=>{const i=document.querySelector('#people-query'),type=v=>{i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};type('Person 01');setTimeout(()=>type('Person 012'),60)});
  await until(async()=>(await page.locator('#people-view .graph-found article').count())===1,'debounced search '+label);
- assert.deepEqual(calls.slice(n1).filter(c=>c.startsWith('/api/graph?q=')),['/api/graph?q=Person%20012&cursor=0&kind=person'],'typing waits for a pause '+label);
+ assert.deepEqual(calls.slice(n1).filter(c=>c.startsWith('/api/graph?q=')).map(c=>c.replace(/&turn=\w+\.\d+$/,'')),['/api/graph?q=Person%20012&cursor=0&kind=person'],'typing waits for a pause '+label);
  await q.fill('');
  // Projects: Open only (no Done tab while it is empty), ordered by last activity first
  await page.evaluate(()=>showTab('people','projects'));const pp=page.locator('[data-graph-panel="projects"]');

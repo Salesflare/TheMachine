@@ -78,9 +78,11 @@ Only want no to-dos from a list, and keep its mail? Say "Nothing from this list 
 
 Receipts, orders and payment notices are left out. Mail that came through a group address, like a Google Group, is listed under who wrote it and never unsubscribes you from the group. When the sender has no unsubscribe of their own, its row says **Unsubscribe by hand**.
 
-**Spam cleanup** checks every hour for mail from unknown senders that got past your spam filter. Obvious spam goes to your spam folder by itself (Junk in Outlook): pitches sent to everyone, scams, phishing, fake invoices, and any sender you marked as spam before in that mailbox. Nothing is deleted.
+**Spam cleanup** checks every hour for mail from unknown senders that got past your spam filter. What looks like spam waits on one to-do. Pick **Spam** or **Not spam** there: Outlook moves spam to Junk, Gmail marks it as spam. New ones join the same to-do while it’s open. A sender you marked as spam before comes with **Spam** already picked.
 
-What may be worth a look waits on one to-do, each with a short line on why: something in your field, press, an event, or a real person who wrote it for you. Pick **Spam** or **Not spam** there. New ones join the same to-do while it’s open. Mail from anyone you know is never moved, nor mail through a list or group.
+Spam that goes by itself is being tried out, so you may not have it yet. Then obvious spam goes to your spam folder without asking (Junk in Outlook): pitches sent to everyone, scams, phishing, fake invoices, and any sender you marked as spam before in that mailbox. Nothing is deleted. Mail from anyone you know is never moved, nor mail through a list or group.
+
+What may be worth a look still waits on the to-do, each with a short line on why: something in your field, press, an event, or a real person who wrote it for you.
 
 What it moved is on the routine’s card under **Moved to spam**, newest first, for 30 days: who, the subject and why. **Not spam** puts it back in your inbox and never moves that sender again. Taking it out of spam in your mailbox does the same. After a **Not spam**, it asks about that kind of mail again for a week.
 
@@ -94,7 +96,7 @@ A sender you picked **Not spam** for isn’t asked about or moved again in that 
 
 **Spam** moves only that email, never the rest of its conversation. Mail through a group or mailing list is looked at fresh each time.
 
-Nothing on a cleanup to-do changes until you confirm there, or say yes in [Talk](talk-live.md). Tap a sender to read the email first: it stays unread and nothing changes. You can read a newsletter while its pictures load. From Spam cleanup, its images from the web don’t load, so the sender can’t see it was opened.
+Nothing on a cleanup to-do changes until you confirm there, or say yes in [Talk](talk-live.md). Tap a sender to read the email first: it stays unread and nothing changes. Opening a newsletter loads its pictures. From Spam cleanup, web pictures stay off, so the sender can’t see it was opened.
 
 Senders you decided on aren’t asked again. A day without newsletters or spam makes no to-do, and these to-dos never send a notification.
 
@@ -120,7 +122,7 @@ Friends nobody in your Graph has are counted, with a few names. **Add … as per
 
 **Undo** on the to-do takes exactly those people away again, also after **Import again**.
 
-**Subscriptions and trials** reads your receipts, invoices and renewal notices once a month and puts your subscriptions in one to-do: what each costs, when it charges next, and a flag when a trial ends or a price goes up. Only ones it is sure of are listed. When nothing is found, there is no to-do.
+**Subscriptions and trials** reads your receipts, invoices and renewal notices once a month and puts your subscriptions in one to-do: what each costs, when it charges next, and a flag when a trial ends or a price goes up. Only ones it is sure of are listed. When nothing is found, there is no to-do. With [Admin](admin.md) on, they are all in its list too.
 
 Pick **Keep** or **Cancel it** for each. A kept one isn’t asked about again unless its price changes. **Cancel it** gives their cancel page or a draft asking them to cancel, which goes only when you send it. Between runs it checks each day and makes a to-do when a trial or renewal charges within 7 days.
 
@@ -168,6 +170,8 @@ A feature you shipped might remove a buyer's objection, a recommendation might f
 
 A to-do says plainly what changed and against what, like "Acme now says the export is live; their March email said it was missing" or "your March WhatsApp message", with both messages and a draft or comparison.
 
+Someone's new job counts too, when LinkedIn says they moved to another company and their own earlier words give a reason to write now, like "my manager didn't approve the budget". That is at most one a week, with a short message ready. A move alone makes no to-do here, and it works only where [LinkedIn](linkedin.md#job-changes-and-birthdays)'s Catch up is read.
+
 Nothing goes out automatically. Check-ins, anniversaries, newsletters and news with no change make no to-do. **Not needed** rules out that earlier thread, even if another update arrives. It checks a sample, at most four to-dos a week, so it can miss a match. **Stop** ends the checks.
 
 **Discoveries** looks on the web once a week for what could change what you do: a grant or deadline that fits your work, a rule that affects a project, a better tool for a problem on your to-dos. It works from your projects, to-dos left open for days, what it learned about you and your digest interests. Finding nothing is common, and then there’s no to-do.
@@ -188,7 +192,7 @@ Newsletter cleanup and Spam cleanup still end in the same to-do with a choice pe
 
 At its time your Machine reads what it needs, like your messages, meetings and the Graph, and puts the result on the Routines page. Each result says **Ready**, **Nothing new** (with why) or **Didn’t work** (with why). A run that ends without a result counts as one that didn't work, never as done.
 
-Routines only read: your messages, web pages, GitHub and sites like X in the browser. They don’t send, reply, post or change anything. They open pages they found in what they read or in a search, plain page addresses and well-known sites, never an address made up to carry what they read. Only a template changes mail: what you confirm on its to-do, and obvious spam.
+Routines only read: your messages, web pages, GitHub and sites like X in the browser. They don’t send, reply, post or change anything. They open pages they found in what they read or in a search, plain page addresses and well-known sites, never an address made up to carry what they read. Only a template changes mail: what you confirm on its to-do, and obvious spam where that goes by itself.
 
 When a routine’s job ends in a post or a message, it does everything up to that step and shows the draft, like **Would post on X:**. After a real run you get it as a to-do to approve; a test run only shows it.
 

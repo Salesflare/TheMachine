@@ -9,7 +9,7 @@ counts in any case. File names (.skill, SKILL.md) don't count, nor does a name s
 
 **Admin** as the name of a page (`Admin (a page)`) is household paperwork: what was bought, invoices, warranties. Never a
 person's role (that is the key `Admin`): Dutch *Administratie*, German *Papierkram*, French *Administratif*, Spanish *Papeleo*,
-Italian *Scartoffie*.
+Italian *Scartoffie*. The other languages are in the last table.
 
 **Take care of this** delegates an outcome. **Ongoing responsibility** means looking after it until the owner stops it.
 Keep the invitation short and distinguish it from a goal or a scheduled routine.
@@ -34,7 +34,7 @@ row's **Not for me** is a polite no to that one suggestion.
 
 In the filename `Pasted image {}`, translate the name and keep the date and time placeholder.
 
-On a Projects board, `Call on {}` is an already booked meeting, not an instruction to make a call. `Keep both`
+On a Projects board, `Call: {}` is an already booked meeting, with its day, not an instruction to make a call. `Keep both`
 leaves the two suggested projects separate.
 
 A Sheet's **tab** and **cell** (an edit to Google Sheets, "New tab “Q4”", "Cells B2:C3 in “Budget”") are the words
@@ -137,6 +137,10 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 
 | Key | Meaning |
 |---|---|
+| `by {} (a day)` | The placeholder is a day, like "3 Jan": pick the parcel up no later than that day (German "bis {}", Japanese "{}まで"). Never who did it: that is the key `by {}`. |
+| `Order number` | The number a shop gave an order. |
+| `Number (a reference)` | A customer or contract number, as it stands on a bill (German "Nummer"). Never a numeral or how many. |
+| `Online lookup` | Where a detail about a person comes from: it was looked up online. |
 | `Low thinking` | How long the model thinks before it answers, shown under a chat's message box with no label beside it. In Dutch the label comes with it: "Denktijd: kort", and so for the other levels (geen, heel kort, kort, gemiddeld, lang, heel lang, aanpasbaar, maximaal, ultra). |
 | `Low thinking (a level)` | The same level under the label Thinking. In Dutch only the level: "Kort", and so for the others. |
 | `Pick a key` | The empty choice in LinkedIn welcome’s Adds people picker. A key is the credential made in Settings, Apps, under Add a key. |
@@ -243,6 +247,9 @@ The Inbox chip *To do* means the conversation still needs an action from the own
 | Previous / Next (week, month, days) | one whole string per step ("Vorige week"), never "Previous {}": the word agrees with the noun | | | | | |  |  |  |  |
 | Work / Personal | Werk / Privé | Travail / Perso | Arbeit / Privat | Trabajo / Personal | Lavoro / Personale | Trabalho / Pessoal | 工作 / 个人 | 仕事 / 個人 | 업무 / 개인 | Работа / Личное |
 | People / Organizations / Projects | Personen / Organisaties / Projecten | Personnes / Organisations / Projets | Personen / Organisationen / Projekte | Personas / Organizaciones / Proyectos | Persone / Organizzazioni / Progetti | Pessoas / Organizações / Projetos | 人员 / 组织 / 项目 | 人物 / 組織 / プロジェクト | 사람 / 조직 / 프로젝트 | Люди / Организации / Проекты |
+| Admin (a page: what you bought, its papers and returns; never a role) | Administratie | Administratif | Papierkram | Papeleo | Scartoffie | Papelada | 购买管理 | 購入管理 | 구매 관리 | Покупки |
+| plan (what you agreed in a chat to do on a day: "Plans from your chats"; never a subscription) | afspraak | rendez-vous | Verabredung | plan | appuntamento, impegno | compromisso | 安排 | 予定 | 약속 | план |
+| Can be returned (a purchase you can still return to the shop; never going back a screen) | Kan nog terug | Retour possible | Rückgabe möglich | Se puede devolver | Si può restituire | Dá para devolver | 可退货 | 返品できます | 반품 가능 | Можно вернуть |
 | Note, Notes (a page of its own in the Graph, next to People; not meeting notes or the Notes field on a record) | Notitie, Notities | Note, Notes | Notiz, Notizen | Nota, Notas | Nota, Note | Nota, Notas | 笔记 | メモ | 메모 | Заметка, Заметки |
 | Linked from (the notes that link to a page) | Gelinkt vanuit | Lié depuis | Verlinkt von | Enlazado desde | Collegato da | Vinculado de | 链接自 | リンク元 | 링크한 곳 | Ссылаются |
 | Trip, Trips (a dated note The Machine fills in from booking mail) | Reis, Reizen | Voyage, Voyages | Reise, Reisen | Viaje, Viajes | Viaggio, Viaggi | Viagem, Viagens | 行程 | 旅行 | 여행 | Поездка, Поездки |

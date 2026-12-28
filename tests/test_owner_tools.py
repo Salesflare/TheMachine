@@ -61,6 +61,8 @@ class Registry(unittest.TestCase):
         mcp = {t['name']: t for t in ai_access.tool_list(learnings=True, flags=ai_access.flags_on({}))}
         self.assertIs(tools[0], owner_tools.ASK)  # the one tool of these surfaces' own
         for t in tools[1:]:
+            if t['name'] == 'create_todo':
+                continue  # its area as told for these surfaces (class Area)
             self.assertEqual((t['description'], t['inputSchema']), (mcp[t['name']]['description'], mcp[t['name']]['inputSchema']))
         names = {t['name'] for t in tools}
         text = owner_tools.prompt({}, 'slack', 'What is on my list?', names, tools)
@@ -76,6 +78,13 @@ class Registry(unittest.TestCase):
     def test_the_owners_grant_sees_every_area_with_messages(self):
         self.assertEqual(owner_tools.connection('slack'), {'id': 'owner:slack', 'name': 'Slack', 'area': 'both', 'messages': True, 'owner_surface': 'slack'})
         self.assertNotIn('owner_surface', ai_access.SCHEMA + str(ai_access.COLUMNS))  # never a stored connection's: only made in this process
+
+
+class Area(unittest.TestCase):
+    def test_a_new_to_do_takes_an_area_only_when_they_name_one(self):
+        tool = next(t for t in owner_tools.listed(ALL) if t['name'] == 'create_todo')
+        self.assertIn('Only when they name', tool['inputSchema']['properties']['area']['description'])
+        self.assertNotIn('Only when they name', str(ai_access.TOOLS['create_todo']))  # connected AIs hear what they did
 
 
 class Loop(unittest.TestCase):
@@ -157,7 +166,7 @@ class Loop(unittest.TestCase):
         self.assertEqual(len(app.prompts), owner_tools.ROUNDS)
         self.assertIn('No more tool calls', app.prompts[-1])
         self.assertEqual(len(app.calls), owner_tools.ROUNDS - 1)  # what the last round still asks for is never run
-        self.assertRegex(logged.output[-1], r'owner ask surface=slack outcome=no_answer rounds=\d calls=\d model_ms=\d+ tool_ms=\d+ total_ms=\d+')
+        self.assertRegex(logged.output[-1], r'owner ask surface=slack outcome=no_answer rounds=\d calls=\d tools=[a-z_,]+ model_ms=\d+ tool_ms=\d+ total_ms=\d+')
         self.assertNotIn('loop forever', ' '.join(logged.output))  # ids and numbers only, never words
 
     def test_a_plain_reply_is_the_answer_and_a_failed_turn_says_why(self):

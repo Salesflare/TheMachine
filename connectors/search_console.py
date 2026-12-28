@@ -30,6 +30,7 @@ import os
 import re
 import shutil
 import subprocess
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -43,6 +44,7 @@ SETUP = {
     'what': 'How your sites do in Google Search: clicks, searches and pages.',
     'account': {'id': 'search_console', 'service': 'search_console', 'transport': 'gog-search', 'boundary': 'work', 'poll_seconds': 43200},
     'note': 'Pick a Google account, allow Search Console and choose your sites. Only reads.',
+    'picks': ('sites', 'Sites'),
     'hints': {'search_console_signin_expired': 'the Google sign-in for Search Console ended: connect it again'},
     'errors': {
         'search_console_signin_expired': ('Google ended this sign-in', 'connect Search Console again'),
@@ -64,6 +66,11 @@ MOVED = 5            # of those that clearly moved, each way
 MOVED_CLICKS, MOVED_SHARE = 10, .3  # "clearly": at least this many clicks, and this much of what it was
 ROWS = 1000          # searches or pages compared
 PRIVATE = 'credentials'  # the folder that holds the own sign-ins: one that exports and backups treat as keys
+FIELDS = ('siteUrl', 'startDate', 'endDate', 'dimensions', 'type', 'searchType', 'dataState', 'aggregationType', 'rowLimit', 'startRow')
+# Google's limits for these reads: 1,200 a minute per site and per user, 40,000 a minute per project, and a load quota over
+# ten minutes and a day (https://developers.google.com/webmaster-tools/limits). A read asks one thing at a time and stops
+# after READ_SECONDS; the sites left come in the next ones, with a pause between them (sync). A quota used up waits as Google says.
+READ_SECONDS, QUOTA_WAIT = 6, 900
 NO_PROGRAM = (FileNotFoundError, NotADirectoryError, PermissionError)
 
 
@@ -95,26 +102,37 @@ def forget(config, account):
 
 # Reading -------------------------------------------------------------------------------------------------------------------
 
-def failure(SourceError, text):
-    """gog's words for what Google answered, as a label without content."""
-    low = text.lower()
+def reason(text):
+    """What Google refused, without contents: its own word for it (badRequest) and the fields of the request it names."""
+    word = re.search(r'\((?:\d{3} )?([a-z][A-Za-z]{3,40})\)|\b(?:\d{3})[: ]+([a-z]+[A-Z][A-Za-z]{2,40})\b', text)
+    return ' '.join(([word[1] or word[2]] if word else []) + [f for f in FIELDS if re.search(rf'\b{f}\b', text)])
+
+
+def failure(SourceError, text, asked=''):
+    """gog's words for what Google answered, as a label without content. asked: which request it was. That and the reason
+    stand in the log beside the label (SourceError.route)."""
+    low, route = text.lower(), ' '.join(filter(None, (asked, reason(text)))) or None
     if 'no auth for' in low or 'invalid_grant' in low or 'expired or revoked' in low:
         return SourceError('search_console_signin_expired', retry_after=3600)
     if 'api is not enabled' in low or 'accessnotconfigured' in low or 'api has not been used' in low:
         return SourceError('search_console_api_disabled', 403, retry_after=3600)
     if 'insufficient permissions for search console' in low or 'insufficient authentication scopes' in low:
-        return SourceError('search_console_permission', 403, retry_after=3600)
+        return SourceError('search_console_permission', 403, retry_after=3600, route=route)
     if 'sufficient permission for site' in low:
-        return SourceError('search_console_no_site', 403)
+        return SourceError('search_console_no_site', 403, route=route)
     status = re.search(r'\b(?:error |http |status )?(400|401|403|404|429|5\d\d)\b', low)
+    if re.search(r'quota ?exceeded|ratelimitexceeded', low) or status and status[1] == '429':
+        return SourceError('search_console_http', 429, retry_after=QUOTA_WAIT, route=route)
     if status:
-        return SourceError('search_console_http', int(status[1]))
+        return SourceError('search_console_http', int(status[1]), route=route)
     if re.search(r'dial tcp|no such host|timeout|connection re|network is unreachable|eof', low):
-        return SourceError('search_console_network')
-    return SourceError('search_console_http')
+        return SourceError('search_console_network', route=route)
+    return SourceError('search_console_http', route=route)
 
 
 class Source:
+    timeout = 90  # seconds one request may take
+
     def __init__(self, config, account, helpers, home=None):
         self.config, self.account, self.helpers = config, account, helpers
         if not account.get('email') or not account.get('client'):
@@ -129,13 +147,13 @@ class Source:
         command = [self.config.get('gog') or 'gog', 'searchconsole', *words, '--account', self.account['email'],
                    '--client', self.account['client'], '--json', '--readonly', '--no-input']
         try:
-            result = subprocess.run(command, env=self.env, capture_output=True, text=True, timeout=90)
+            result = subprocess.run(command, env=self.env, capture_output=True, text=True, timeout=self.timeout)
         except subprocess.TimeoutExpired:
             raise SourceError('search_console_network') from None
         except NO_PROGRAM:
             raise SourceError('search_console:not_installed') from None
         if result.returncode:
-            raise failure(SourceError, result.stderr + result.stdout)
+            raise failure(SourceError, result.stderr + result.stdout, ' '.join([words[0], *(w for w in words if w in ('DATE', 'QUERY', 'PAGE'))]))
         try:
             found = json.loads(result.stdout)
         except ValueError:
@@ -151,8 +169,9 @@ class Source:
 
     def query(self, site, first, last, dimension, limit=ROWS):
         """[(day, search or page, clicks, impressions, position)] of settled days."""
-        ask = {'startDate': first, 'endDate': last, 'dimensions': [dimension], 'type': 'WEB', 'dataState': 'FINAL', 'rowLimit': limit}
-        rows = self.call('query', site, '--request', json.dumps(ask, separators=(',', ':'))).get('rows') or []
+        # as flags, not --request: with that gog sends the search type under two names, which Google refuses (400)
+        rows = self.call('query', site, '--from', first, '--to', last, '--dimensions', dimension, '--type', 'WEB', '--data-state', 'FINAL',
+                         '--max', str(limit)).get('rows') or []
         out = []
         for row in rows:
             try:
@@ -170,10 +189,10 @@ def domain_of(site):
     return site.removeprefix('sc-domain:').lower() if site.startswith('sc-domain:') else ''
 
 
-def covered(site, sites):
-    """Whether another of these sites counts all of this one's visits already (a whole domain, and an address on it)."""
-    host = (urllib.parse.urlsplit(site).hostname or '').lower()
-    return not domain_of(site) and any(d and (host == d or host.endswith('.' + d)) for d in map(domain_of, sites))
+def part_of(site, sites):
+    """The one of these sites that counts all of this one's visits already, or '': the widest whole domain it falls in."""
+    host = domain_of(site) or (urllib.parse.urlsplit(site).hostname or '').lower()
+    return min((s for s in sites if s != site and (d := domain_of(s)) and (host == d or host.endswith('.' + d))), key=len, default='')
 
 
 def labels(sites):
@@ -272,6 +291,12 @@ def back(day, days):
     return (dt.date.fromisoformat(day) - dt.timedelta(days=days)).isoformat()
 
 
+def recent_clicks(source, site, today):
+    """A site's clicks in the last WINDOW settled days, as its overview counts them."""
+    days = source.query(site, back(today, WINDOW + 4), today, 'DATE')
+    return round(sum(d[1] for d in days if d[0] > back(max(days)[0], WINDOW)))
+
+
 def key(*parts):
     return hashlib.sha256('\n'.join(parts).encode()).hexdigest()[:32]
 
@@ -282,8 +307,9 @@ def event(account, kind, site, name, day, title, body, more):
             'metadata': {'brand': name, **more, 'source_url': SITE + urllib.parse.quote(site, safe='')}}
 
 
-def read(source, account, site, name, today, through, bootstrap):
-    """(events, last settled day) of one site; no events when there is no new day."""
+def read(source, account, site, name, today, through, bootstrap, part=''):
+    """(events, last settled day) of one site; no events when there is no new day. part: the followed domain whose numbers
+    hold this one's too. Each site keeps its own numbers and nothing here adds sites up; the overview says it for who does."""
     days = sorted(source.query(site, back(today, 7 * WEEKS + 4), today, 'DATE'))
     if not days or days[-1][0] == through:
         return [], through
@@ -293,36 +319,46 @@ def read(source, account, site, name, today, through, bootstrap):
     first, before = back(last, WINDOW - 1), back(last, 2 * WINDOW - 1)
     searches, pages = [(source.query(site, first, last, d), source.query(site, before, back(first, 1), d)) for d in ('QUERY', 'PAGE')]
     return events + [event(account, 'trend', site, name, last, f'{name} in Google Search, last {WINDOW} days',
-                           trend_text(site, days, last, searches, pages), {'from': first, 'to': last})], last
+                           trend_text(site, days, last, searches, pages) + (f'\nPart of {part}: its numbers count these too, never add them up' if part else ''),
+                           {'from': first, 'to': last, **({'part_of': part} if part else {})})], last
 
 
 def sync(store, config, account, helpers):
+    """A round goes over every site. One read does as many as fit in READ_SECONDS; the ones left (`round`) come in the next,
+    seconds later (`page_token`: read_has_more). Other sites followed since: a new round."""
     source, sites = Source(config, account, helpers), list(account.get('sites') or [])
     if not sites:
         raise helpers.SourceError('search_console:not_set_up')
-    state = dict(store.checkpoint(account['id']) or {})
+    state, following = dict(store.checkpoint(account['id']) or {}), key(*sorted(sites))
+    left = list(state.get('round') or []) if state.get('following') == following else []
+    refused = state.get('refused', 0) if left else 0  # in this round, over its reads
+    left = left or list(sites)
     through, older, names = dict(state.get('through') or {}), dict(state.get('older') or {}), labels(sites)
-    today, events, refused, bootstrap = helpers.now()[:10], [], [], int(config.get('bootstrap_days', 30))
-    for site in sites:
+    today, events, bootstrap, until, went = helpers.now()[:10], [], int(config.get('bootstrap_days', 30)), time.monotonic() + READ_SECONDS, 0
+    while left and (not went or time.monotonic() < until):
+        site = left[0]
         try:
-            found, last = read(source, account, site, names[site], today, through.get(site), bootstrap)
+            found, last = read(source, account, site, names[site], today, through.get(site), bootstrap, names.get(part_of(site, sites), ''))
             if config.get('living_pages') is True and last and not older.get(site):
-                events += [event(account, 'day', site, names[site], d[0], f'{names[site]} in Google Search, {d[0]}', day_text(d), {'day': d[0]})
-                           for d in source.query(site, back(today, OLDER_DAYS), back(today, bootstrap + 1), 'DATE')]
+                found = found + [event(account, 'day', site, names[site], d[0], f'{names[site]} in Google Search, {d[0]}', day_text(d), {'day': d[0]})
+                                 for d in source.query(site, back(today, OLDER_DAYS), back(today, bootstrap + 1), 'DATE')]
                 older[site] = True
+            events += found
+            if last:
+                through[site] = last
         except helpers.SourceError as error:
             if error.category not in ('search_console_no_site', 'search_console_http') or error.status == 429:
+                if went:
+                    break  # what is in is kept; the next read meets it again, and says so
                 raise  # the sign-in or the network: the same for every site
-            LOG.warning('search_console site error=%s', error.category)  # one site gone or refused: the others go on
-            refused.append(error)
-            continue
-        events += found
-        if last:
-            through[site] = last
-    if len(refused) == len(sites):
-        raise refused[0]
+            LOG.warning('search_console site error=%s route=%s', error, error.route)  # one site gone or refused: the others go on
+            refused += 1
+            if refused == len(sites) or error.status == 400 and not through and went + 1 == refused and time.monotonic() >= until:
+                raise  # each of them, or a request Google doesn't take from any site: never a connection that looks fine
+        left.pop(0)
+        went += 1
     state.update(through={s: d for s, d in through.items() if s in sites}, older={s: True for s in older if s in sites}, mode='incremental',
-                 coverage_complete=True, page_token=None,
+                 coverage_complete=True, page_token='sites' if left else None, round=left, following=following, refused=refused,
                  account_name=names[sites[0]] + (f' +{len(sites) - 1}' if len(sites) > 1 else ''))
     return {'mode': 'incremental', 'events': store.commit_page(account['id'], state, events)}
 

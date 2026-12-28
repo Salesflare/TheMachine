@@ -133,9 +133,9 @@ Quando hai esaurito l’IA inclusa per il mese e hai effettuato l’accesso anch
 
 Se non hai un’IA tua o anche la tua ha raggiunto il limite, il lavoro resta in attesa. In cima al pannello compare un messaggio, per esempio «Hai raggiunto il limite di utilizzo dell’IA inclusa. Si azzera il 1 gen». La riga può comparire con uno o due minuti di ritardo.
 
-ChatGPT non avvisa la tua Machine quando il tuo piano torna disponibile, quindi in quel caso la riga non indica un orario. La richiesta resta attiva: l’attività mostra «La tua IA ha raggiunto il limite. Riprenderò quando sarà di nuovo disponibile». La tua Machine ricontrolla ogni mezz’ora circa e riprende da sola.
+ChatGPT non avvisa la tua Machine quando il tuo piano torna disponibile, quindi in quel caso la riga non indica un orario. La richiesta resta attiva: l’attività mostra «La tua IA ha raggiunto il limite. Continuerò quando ci sarà spazio». La tua Machine ricontrolla ogni mezz’ora circa e riprende da sola.
 
-Se la sessione ChatGPT o Claude scade, un’attività resta in attesa allo stesso modo e mostra, per esempio, «La sessione ChatGPT è stata disconnessa. Accedi di nuovo e riprenderò». Le tue richieste non vengono annullate.
+Se la sessione ChatGPT o Claude scade, un’attività resta in attesa allo stesso modo e mostra, per esempio, «La sessione di ChatGPT è terminata. Accedi di nuovo e continuerò». Le tue richieste non vengono annullate.
 
 ## Con un modello di riserva
 

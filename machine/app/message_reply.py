@@ -206,14 +206,36 @@ class MessageReplyApp:
                 return None
             if args.get('thread_event') is not None:
                 event_id = int(args['thread_event'])
-                other = db.execute("SELECT metadata FROM events WHERE id=? AND account_id=? AND kind='slack.message' AND deleted=0",
-                                   (event_id, found['account_id'])).fetchone()
-                meta = json.loads(other['metadata']) if other else {}
-                ts = str(meta.get('thread_ts') or meta.get('message_ts') or '')
-                if meta.get('channel_id') != found['channel_id'] or not reply_target.SLACK_TS.fullmatch(ts):
-                    raise OwnerError(i18n.t('This message can’t be answered from here'))
+                ts, _ = self.slack_thread_of(db, event_id, found['account_id'], found['channel_id'])
                 found['thread_ts'] = ts
         return event_id, found
+
+    def slack_thread_of(self, db, event_id, account_id, channel_id):
+        """(ts, whether the message is a reply in it) of the thread a stored message of this conversation is in, or starts."""
+        row = db.execute("SELECT metadata FROM events WHERE id=? AND account_id=? AND kind='slack.message' AND deleted=0",
+                         (event_id, account_id)).fetchone()
+        meta = json.loads(row['metadata']) if row else {}
+        ts = str(meta.get('thread_ts') or meta.get('message_ts') or '')
+        if not channel_id or meta.get('channel_id') != channel_id or not reply_target.SLACK_TS.fullmatch(ts):
+            raise OwnerError(i18n.t('This message can’t be answered from here'))
+        return ts, ts != str(meta.get('message_ts') or '')
+
+    def slack_dm_thread(self, event_id, args, thread):
+        """Where a reply from the window goes in a Slack direct message: the thread of `thread_event`, the conversation
+        itself when that is 0, and without one (a page from before it said so) the thread the message is a reply in. So
+        what came after the message never moves it, unlike a to-do's draft (next_actions.slack_thread). thread: that
+        rule's answer, which a channel keeps."""
+        with self.store.connect() as db:
+            row = db.execute('SELECT account_id,metadata FROM events WHERE id=?', (event_id,)).fetchone()
+            meta = json.loads(row['metadata'])
+            channel = str(meta.get('channel_id') or '')
+            if meta.get('conversation_type') != 'dm' and not channel.startswith('D'):
+                return thread
+            asked = args.get('thread_event')
+            if asked == 0:
+                return None
+            ts, reply = self.slack_thread_of(db, event_id if asked is None else int(asked), row['account_id'], channel)
+        return {'channel_id': channel, 'ts': ts, 'dm': True} if reply or asked is not None else None
 
     def slack_reply_echo(self, found, ids):
         """The owner sees their own approved send until the exact Slack receipt appears in this account's signals."""
@@ -574,6 +596,9 @@ class MessageReplyApp:
             # The conversation's event locates the chat; it isn't a message the owner picked to quote.
             _, action, _ = self.draft_checked({'event_ids': json.dumps([event_id]), 'account_ids': json.dumps(accounts)},
                                               {'suggestion_id': '', 'next_action': draft}, use_reply_spots=draft['kind'] == 'slack')
+        if action['kind'] == 'slack':
+            thread = self.slack_dm_thread(event_id, args, action.pop('thread', None))
+            action.update({'thread': thread} if thread else {})
         if uploads:  # the draft keeps its own copy now
             with self.store.connect() as db:
                 for file_id, _, _ in uploads:

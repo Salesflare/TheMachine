@@ -28,6 +28,7 @@ import model_service
 import i18n
 from machine.routines import templates as routine_templates
 from machine.routines import core as routines
+from machine.admin import subs as admin_subs
 from machine.routines import defaults, offers as routine_offers, subscriptions
 from machine import todo_areas
 from machine import owner_name
@@ -84,6 +85,8 @@ class SubscriptionsTemplate(routine_templates.Template):
             subscriptions.ensure(db)
             rows = self.subs_rows(db, sid)
             row = subscriptions.pick(db, sid, n, choice, self.routines_stamp(), rows)
+            if row.get('contract') and self.admin_on():
+                admin_subs.note(db, row['contract'], choice, row.get('amount'), row.get('currency'), self.routines_stamp())
         out = {'saved': True, 'choice': choice}
         if choice == 'cancel':
             out['draft'] = subscriptions.draft(row, graph.person_name(owner_name.full_name(self.config)).strip()[:80])
@@ -110,8 +113,14 @@ class SubscriptionsTemplate(routine_templates.Template):
         now = timeutil.clock()
         with self.store.connect() as db:
             subscriptions.ensure(db)
-            found = subscriptions.fresh(db, subscriptions.scan(db, accounts, now, soon), soon, self.routines_now().date())
-        return found
+            found = subscriptions.scan(db, accounts, now, soon)
+        today, admin = self.routines_now().date(), self.admin_on()
+        if admin:  # Admin's list goes along with what this look found, and gives what it knows itself (machine/admin/subs.py)
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                admin_subs.update(db, found)
+        with self.store.connect() as db:
+            return subscriptions.fresh(db, admin_subs.joined(db, found, today.isoformat()) if admin else found, soon, today)
 
     def subs_template_run(self, run):
         """The monthly run (routine_template_run): always done here, never an agent turn (True). No candidates: nothing
@@ -164,14 +173,23 @@ class SubscriptionsTemplate(routine_templates.Template):
         """The one model call over the candidates; what it confirms, checked against the mail, becomes the to-do after
         the run is settled. None confirmed: nothing new, no to-do. A reply that isn't one: didn't work."""
         areas = {}
+        checked = [c for c in found if c.get('checked')]  # a contract of Admin's: its papers were checked when they were read
+        found = [c for c in found if not c.get('checked')]
         for c in found:
             account = self.cleanup_account(c['account'])
             areas[c['id']] = 'personal' if not account or todo_areas.area_of_account(account) == todo_areas.PERSONAL else 'work'
-        text = self.subs_ask(subscriptions.prompt(found, areas))
+        test = run['id'] is not None and routines.is_test(run)
+        text = self.subs_ask(subscriptions.prompt(found, areas)) if found else '{"rows": []}'
         answer = subscriptions.reply(text)
         rows = subscriptions.confirmed(found, answer, self.routines_now().date()) if answer is not None else []
+        if rows and self.admin_on() and not test:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                admin_subs.feed(db, rows)
+        if answer is not None and checked:
+            keep = ('key', 'name', 'amount', 'currency', 'period', 'next', 'change', 'area', 'account', 'event', 'link', 'reply', 'contract')
+            rows = sorted([*rows, *({k: c[k] for k in keep} for c in checked)], key=lambda r: r['next'])[:subscriptions.MAX_ROWS]
         stamp = self.routines_stamp()
-        test = run['id'] is not None and routines.is_test(run)
         if run['id'] is not None:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')

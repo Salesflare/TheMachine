@@ -26,7 +26,7 @@ La conversation a sa propre page : la tâche en cours s’affiche en haut, avec 
 
 Demandez-lui de lire un brouillon, de le modifier, de le mettre en attente, de le marquer comme fait ou de passer au suivant. Ce que vous dites au sujet d’une tâche est ajouté à son chat. Elle mentionne les nouvelles tâches lors d’une pause. Dites « ajoute une tâche pour… » pour en ajouter une sans perdre votre place.
 
-Lors du nettoyage des spams ou des newsletters, elle décrit chaque e-mail en quelques mots et vous demande quoi faire. Répondez comme à une personne : « tous les spams », « garder le deuxième » ou « passer » pour le laisser de côté. Elle vous relit vos choix et ne les enregistre qu’après un oui clair, par exemple en réponse à **Enregistrer les choix**. Rien ne change dans la tâche avant cela.
+Lors du nettoyage des spams ou des newsletters, elle décrit chaque e-mail en quelques mots et vous demande quoi faire. Répondez comme à une personne : « tout est du spam », « garder le deuxième » ou « passer » pour le laisser de côté. Elle vous relit vos choix et ne les enregistre qu’après un oui clair, par exemple en réponse à **Enregistrer les choix**. Rien ne change dans la tâche avant cela.
 
 Pour une étape qu’elle ne peut pas effectuer à l’oral, comme Garder ou Annuler pour des abonnements, une connexion ou un brouillon à copier, elle vous indique qu’il faut passer à l’écran, puis continue. Vous pouvez toujours marquer la tâche comme faite ou la mettre en attente.
 

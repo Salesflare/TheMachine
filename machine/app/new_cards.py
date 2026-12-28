@@ -338,6 +338,9 @@ class NewCardsApp:
         if not accounts:
             raise ValueError('No Gmail or Outlook account here to write it from' if draft else 'No account here for this')
         account = accounts[0]['id']
+        if not draft and area is None and any(todo_areas.areas(accounts)):  # no area said: where an owner's own to-do would go
+            with self.store.connect() as db:
+                account = owner_card_area(db, accounts, (), text)[0]
         if draft:
             action = next_actions.validate({'kind': 'email', 'label': 'Send', 'account_id': account, 'to': draft['to'],
                                             'subject': draft['subject'], 'body': draft['body']}, self.config, [account])

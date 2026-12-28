@@ -309,7 +309,13 @@ def run(name, kill=0, faults=(), kind='own', before=None):
                 again -= 1
                 continue
             break
-        found = wrong()
+        found, until = wrong(), time.time() + MOST
+        while time.time() < until and any(MISSING.match(f) for f in found) and not (at and case.unsure()):
+            time.sleep(.1)  # a busy test server: what is still to come isn't lost
+            found = wrong()
+            if not found:
+                time.sleep(QUIET)  # and doesn't come twice
+                found = wrong()
         if at and case.unsure():
             found = [f for f in found if not MISSING.match(f)]
         return found, 'never' if kill else at
@@ -460,7 +466,10 @@ class Troubled(unittest.TestCase):
                 time.sleep(.6)
                 case.kill()
                 case.start() if way == 'stop' and not case.said() else None
-                time.sleep(.6)
+                until = time.time() + MOST
+                while time.time() < until and (times('welcome', case.said()) or case.seen()[0]['news']):  # said, and Telegram knows we have it
+                    time.sleep(.05)
+                time.sleep(.6)  # and not once more
                 self.assertEqual(times('welcome', case.said()), [])
                 self.assertEqual(case.seen()[0]['news'], [])
 

@@ -44,7 +44,11 @@ If LinkedIn's sign-in gets stuck, choose **Use your Machine’s browser** to con
 
 On a hosted Machine, sources with a sign-in of their own sign in right here: Google, Microsoft (Outlook, OneDrive and Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce and Trello.
 
-Pick **Work** or **Personal** and press its sign-in button, like **Sign in with Google**. You come back to this form, which shows how it went. GitHub, WhatsApp, Codex, Telegram chats and your Android phone show their code here too.
+Press its sign-in button, like **Sign in with Google**. The address or workspace you sign in with decides whether it's Work or Personal. The form says which, with **Change** next to it.
+
+Where the sign-in doesn't say whose it is, like WhatsApp or GitHub, you pick **Work**, with your company's name, or **Personal**. WhatsApp starts on **Personal**. If a sign-in doesn't finish, **Try again** keeps your choice and signs in the same account.
+
+After signing in, this form shows how it went. GitHub, WhatsApp, Codex, Telegram chats and your Android phone show their code here too.
 
 If LinkedIn or X is still waiting for you to sign in, the other connection still shows its own code or result. Press **Back** from that form to pick up the waiting sign-in. If you try to add a different source that also runs its setup on your Machine, it asks you to finish or stop the waiting one.
 
@@ -54,7 +58,7 @@ On your own computer, the same sources sign in once your Machine is paired with 
 
 ## Work or personal
 
-Each source counts as work (for a company you name) or personal. Change it under **Details**: the menu lists each of your companies, **Personal**, and **Work, another company…**. **Guessed** means your Machine picked it from the address. Work to-dos wait for your work days.
+Each source counts as work (for a company you name) or personal. Change it under **Details**: the menu lists each of your companies, **Personal**, and **Work, another company…**. **Guessed** means your Machine picked it from the address. Work to-dos wait for your work days. In a Work Fleet, your team sees the [client work you share](team-graph.md). Personal stays with you.
 
 Google and Microsoft mail and calendars take it from their address when it's clear: a mail provider like Gmail or Outlook.com is Personal, your team's domain is Work. An address that carries the name of a company you already connected for work, like acme.io next to acme.com, goes with that company.
 

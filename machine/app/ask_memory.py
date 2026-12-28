@@ -75,7 +75,6 @@ CHAT_TIMEOUT = 10
 NAMED = 2             # organizations and projects named in one question
 NAME_LETTERS = 4      # a name's first word counts alone from this many letters, when no other record has it
 MEETING_KINDS = tuple(sorted(embeddings.PASSAGE_KINDS - set(graph.MESSAGE_KINDS)))
-ORDER = ('admin', 'promises', 'facts', 'records', 'meetings', 'documents', 'results')
 INTRO = ("Also from The Machine's own memory, matching the question. P: a promise it tracks, F: something it learned, "
          "S: its summary of a person, organization or project, M: meeting notes, D: a doc. They count like the "
          "messages. After a "
@@ -159,13 +158,13 @@ def context(app, question, area, scope=None, hits=(), starts=None, days=None, be
             node = (scope or {}).get('node')
             if node and accounts:
                 subjects.append({'id': node, 'kind': 'person', 'name': scope.get('name') or '', 'scoped': True})
-            subjects += named(db, question, accounts)
+            subjects += app.search_ask_named(db, question, accounts)
     except sqlite3.Error as error:  # no Graph yet: the question is then about no record
         LOG.info('ask memory subjects error=%s', type(error).__name__)
     days = days if days and any(days) else None
     return {'question': question, 'area': area, 'accounts': accounts, 'subjects': subjects, 'hits': [int(i) for i in hits or ()], 'best': [int(i) for i in best or ()][:PROMISE_HITS],
             'vector': vector, 'starts': dict(starts or {}), 'days': days, 'past': bool(days and days[1] and days[1] <= now()),
-            'keep': lambda rows: app.search_ask_keep(rows, area)}
+            'keep': lambda rows: app.search_ask_keep(rows, area), 'blocks': list(app.ask_blocks)}
 
 
 def _within(value, days):
@@ -443,7 +442,7 @@ def meetings(app, about, room):
                 sql += f' AND e.occurred_at{mark}?'
                 args.append(bound)
         with app.store.connect() as db:
-            ids = [r[0] for r in db.execute(sql + ' ORDER BY e.occurred_at DESC LIMIT ?', (*args, MEETINGS * 2))]
+            ids = embeddings.seen_first(db, lambda most: [r[0] for r in db.execute(sql + ' ORDER BY e.occurred_at DESC LIMIT ?', (*args, most))], MEETINGS * 2)
     if not ids:
         return _block([], [])
     rows = app.store.events(accounts, event_ids=ids, kinds=list(MEETING_KINDS))
@@ -489,7 +488,7 @@ def documents(app, about, room):
         name = attachment_passages.LABEL if r['kind'] in attachment_passages.KINDS else kinds.KINDS[r['kind']]['name']
         # its title and place are its author's words as much as its text: all inside the marks that say "data"
         line = (f"[{tag}] {name}, {str(r['occurred_at'])[:10]}\n<<<{_data(title)}" + (f' · {_data(where)}' if where else '')
-                + f": {_data(passages.excerpt(p['text'], question, DOCUMENT_CHARS))}>>>")
+                + f": {_data(passages.excerpt(app.search_ask_clean(p['text']), question, DOCUMENT_CHARS))}>>>")
         note = lambda: memory_use.note('signal', r['id'], line, 'about' if r['id'] in linked else 'match', source='signal', at=r['occurred_at'])
         return note, tag, line, {'type': 'document', 'id': r['id'], 'title': title, 'from': where, 'at': str(r['occurred_at'] or '')[:32], 'kind': r['kind']}
     return _block(*_lines(found[:DOCUMENTS], room, line_of))
@@ -532,20 +531,21 @@ def admin(app, about, room):
     return _block(*app_admin.block(app, about, room))
 
 
-BLOCKS = {'admin': admin, 'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results}
+BLOCKS = {  # in the prompt's order
+    'admin': admin, 'promises': promises, 'facts': facts, 'records': records, 'meetings': meetings, 'documents': documents, 'results': results}
 
 
 def add(memory, app):
     """Puts the six blocks on an `ask` recall (machine/app/recall.py)."""
-    for name in ORDER:
-        memory.add(name, functools.partial(BLOCKS[name], app))
+    for name, block in app.ask_blocks.items():
+        memory.add(name, functools.partial(block, app))
 
 
 def read(memory, about, budget):
     """The six blocks for the prompt, each fitted (Recalled.fit) to what is left of MEMORY_CHARS inside the prompt's
     budget: (text, entries by tag). ('', {}) when nothing matched: the prompt is then the one without them."""
     parts, entries, used = [], {}, len(INTRO) + 1
-    for name in ORDER:
+    for name in about['blocks']:
         try:
             text = memory.fit(name, used, budget - MEMORY_CHARS, about, MEMORY_CHARS - used)
         except (sqlite3.Error, ValueError, KeyError, TypeError, json.JSONDecodeError) as error:  # one block never costs the answer

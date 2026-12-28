@@ -57,6 +57,8 @@ import zlib
 from contextlib import closing
 from pathlib import Path
 
+from machine import unspaced
+
 LAYER = 0  # the seal on message text, and the key's place
 
 MAGIC = b'\x00\xffMC1\x00'
@@ -111,7 +113,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'analyses': ('summary', 'whys'),
            'fleet_questions': ('draft', 'answer'),  # a family member's question: its draft and the exact answer that went
            'fleet_in': ('question', 'draft'),'fleet_out': ('question', 'answer'), 'network_replies': ('body',),
-           'task_pages': ('record',), 'meet_links': ('record',), 'handoff_mails': ('record',), 'recaps': ('text',), 'chat_stops': ('text',),  # a stopped chat reply's partial text
+           'task_pages': ('record',), 'meet_links': ('record',), 'handoff_mails': ('record',), 'recaps': ('text', 'page'), 'chat_stops': ('text',),  # a stopped chat reply's partial text
            'chat_files': ('name',),
            'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (machine/sources/whatsapp_images.py)  # a file's name the owner added to a chat message (machine/chat_files.py)
            'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (machine/sources/whatsapp_voice.py)
@@ -163,7 +165,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'missed_audit_items': ('reason',),  # why the missed-work audit saw work in a signal (machine/learning/missed_work.py)
            'review_misses': ('what', 'why'),  # a confirmed miss: the work the audit saw, the review's line on why none (machine/learning/missed_work.py)
            'projects': ('stage_reason', 'next_step', 'next_review_why', 'sort_note', 'notes', 'outcome_reason', 'about'),
-           'graph_merges': ('project_why', 'project_undo'),
+           'graph_merges': ('project_why', 'project_undo'), 'graph_doubles': ('undo',),  # what each of two had when they became one (machine/graph/doubles.py)
            'board_fits': ('why',), 'board_backfill_asks': ('why',), 'project_moves': ('reason',), 'board_suggestions': ('about', 'reason'), 'board_offers': ('answer',),
            'team_mail': ('body',), 'team_records': ('body',), 'team_files': ('name', 'data'), 'team_blobs': ('dk',), 'share_lines': ('line',),
            'agent_jobs': ('brief', 'asks', 'progress', 'summary', 'diff', 'files', 'error', 'answers'),
@@ -651,6 +653,13 @@ class Sealer:
             return text
         return ' '.join([self._word(w) for w in WORD.findall(folded(text))])
 
+    def words_and_pairs(self, text):
+        """The same, with the pairs of signs of text written without spaces (machine/unspaced.py)."""
+        text = self.open_any(text)
+        if not isinstance(text, str) or text.isascii() or not unspaced.HAS(text := folded(text)):
+            return self.words(text)
+        return ' '.join([self._word(w) for w in (*WORD.findall(text), *unspaced.index_words(text))])
+
     def key_hash(self, text):
         """A short keyed hash of a text, to match it again without keeping it (an email file's key, machine/search/attachment_passages.py)."""
         return self._word(str(text))
@@ -757,7 +766,10 @@ def match(db, words, joiner):
     for word in words:
         if sealer:
             hashed = sealer.words(word)
-            if hashed:
+            if hashed and not word.isascii() and (parts := unspaced.asked(folded(word))):  # as one word, and by its pairs of signs
+                pairs = ' AND '.join('"' + ' '.join(map(sealer.key_hash, part)) + '"' for part in parts)
+                phrases.append(f'("{hashed}" OR ({pairs}))' if pairs != f'"{hashed}"' else pairs)
+            elif hashed:
                 phrases.append('"' + hashed + '"')
         else:
             phrases.append('"' + word.replace('"', '""') + '"')
@@ -799,6 +811,7 @@ def attach(db, sealer):
     db.create_function('mc_is_sealed_json', 1, is_sealed_json, deterministic=True)
     db.create_function('mc_seal_json', 2, lambda text, column: sealer.seal_json(text, plain_keys(column)))
     db.create_function('mc_words', 1, sealer.words, deterministic=True)
+    db.create_function('mc_pairs', 1, sealer.words_and_pairs, deterministic=True)
     opened = sealer.open_any
 
     def row(cursor, values):
@@ -831,6 +844,10 @@ SEARCH_TABLE_SEALED = "CREATE VIRTUAL TABLE event_search USING fts5(title,body,c
 SEARCH_SEALED = {name: sql.replace('new.title', 'mc_words(new.title)').replace('new.body', 'mc_words(new.body)')
                  .replace('old.title', 'mc_words(old.title)').replace('old.body', 'mc_words(old.body)')
                  for name, sql in SEARCH_PLAIN.items()}
+# Once the database has text written without spaces: a message from the mark on is indexed with its pairs of signs, an earlier
+# one as above (machine/unspaced.py)
+_PAIRED = "CASE WHEN {row}.id>=(SELECT n FROM data_stamps WHERE name='search_pairs') THEN mc_pairs({row}.{column}) ELSE mc_words({row}.{column}) END"
+SEARCH_PAIRS = {name: re.sub(r'mc_words\((new|old)\.(title|body)\)', lambda m: _PAIRED.format(row=m[1], column=m[2]), sql) for name, sql in SEARCH_SEALED.items()}
 
 
 def _tables(db):
@@ -895,10 +912,18 @@ def is_protected(db):
     return any(name.startswith('mc_') for name in triggers(db))
 
 
+_INDEXED = {'plain': 'INSERT INTO event_search(rowid,title,body) SELECT id,title,body FROM events',
+            'words': 'INSERT INTO event_search(rowid,title,body) SELECT id,mc_words(title),mc_words(body) FROM events',
+            'pairs': 'INSERT INTO event_search(rowid,title,body) SELECT id,mc_pairs(title),mc_pairs(body) FROM events'}
+
+
 def _set_search(db, sealed):
     if 'event_search' not in _tables(db):
         return
-    wanted = SEARCH_SEALED if sealed else SEARCH_PLAIN
+    pairs = sealed and unspaced.on(db) is not None
+    if not pairs:
+        unspaced.forget(db)
+    wanted = SEARCH_PAIRS if pairs else SEARCH_SEALED if sealed else SEARCH_PLAIN
     for name in wanted:
         db.execute(f'DROP TRIGGER IF EXISTS {name}')
     # Made anew from the table: the old index's words (in the clear, or hashed) go with it. Sealed, the index keeps no
@@ -907,8 +932,9 @@ def _set_search(db, sealed):
     db.execute(SEARCH_TABLE_SEALED if sealed else SEARCH_TABLE_PLAIN)
     for sql in wanted.values():
         db.execute(sql)
-    title, body = ('mc_words(title)', 'mc_words(body)') if sealed else ('title', 'body')
-    db.execute(f'INSERT INTO event_search(rowid,title,body) SELECT id,{title},{body} FROM events')
+    db.execute(_INDEXED['pairs' if pairs else 'words' if sealed else 'plain'])
+    if pairs:
+        unspaced.reached(db, 0)  # every message has them now
     db.execute("INSERT INTO event_search(event_search) VALUES('optimize')")
 
 
@@ -934,11 +960,37 @@ def ensure_triggers(db):
     _search_triggers(db, present)
 
 
+def index_pairs(db):
+    """From the next message on the index holds the pairs of signs too (machine/app/unspaced_step.py). In the caller's transaction."""
+    unspaced.turn_on(db)
+    _put_triggers(db, SEARCH_PAIRS, {})
+
+
+def index_again(db, rowid, title, body):
+    """A message there already, now with its pairs. In the caller's transaction, which also moves the mark past it."""
+    words, pairs = db.sealer.words, db.sealer.words_and_pairs
+    db.execute("INSERT INTO event_search(event_search,rowid,title,body) VALUES('delete',?,?,?)", (rowid, words(title), words(body)))
+    db.execute('INSERT INTO event_search(rowid,title,body) VALUES(?,?,?)', (rowid, pairs(title), pairs(body)))
+
+
+def _wanted_search(db):
+    return SEARCH_SEALED if unspaced.on(db) is None else SEARCH_PAIRS
+
+
 def _search_triggers(db, present):
-    for name, sql in SEARCH_SEALED.items():
-        if 'event_search' in _tables(db) and present.get(name) != sql:
+    wanted = _wanted_search(db)
+    if 'event_search' not in _tables(db) or all(present.get(name) == sql for name, sql in wanted.items()):
+        return
+    if wanted is SEARCH_PAIRS:  # an earlier version, after a rollback, wrote without pairs meanwhile: gone through again
+        unspaced.turn_on(db)
+    _put_triggers(db, wanted, present)
+
+
+def _put_triggers(db, wanted, present):
+    for name in ('search_insert', 'search_update', 'search_delete'):  # all of SEARCH_PLAIN
+        if present.get(name) != wanted[name]:
             db.execute(f'DROP TRIGGER IF EXISTS {name}')
-            db.execute(sql)
+            db.execute(wanted[name])
 
 
 # A sealed column whose guards (as defined now) were in place before all it held was sealed, by its guards' hash. A guard
@@ -1038,7 +1090,7 @@ def seal_new(db):
     many values were sealed."""
     found = sum(guard_column(db, *c) for c in unguarded(db))
     present = triggers(db)
-    if any(present.get(name) != sql for name, sql in SEARCH_SEALED.items()) and 'event_search' in _tables(db):
+    if any(present.get(name) != sql for name, sql in _wanted_search(db).items()) and 'event_search' in _tables(db):
         with db:
             _search_triggers(db, present)
     return found

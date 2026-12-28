@@ -1,5 +1,5 @@
 ---
-title: Verwaltung
+title: Papierkram
 area: graph
 summary: Was du bestellt hast, was du noch zurückgeben kannst und bis wann, was unter Garantie steht und alle Käufe, direkt aus deinen E-Mails.
 covers: tab:admin
@@ -7,14 +7,14 @@ code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, mach
 order: 9
 translated: 3d5a9fae82eca10d
 ---
-**Verwaltung** ist ein Experiment. Wenn sie auf deiner Machine aktiviert ist, erscheint sie in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
+**Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
-Deine Machine findet Bestellungen, Rechnungen, Belege, Pakete und Garantien in deinen E-Mails und fasst zusammen, was zusammengehört. Du musst nichts eintragen.
+Deine Machine findet Bestellungen, Rechnungen, Belege, Pakete und Garantien in deinen E-Mails und fasst in einer Zeile zusammen, was zusammengehört. Du musst nichts eintragen.
 
 ## Was auf der Seite zu sehen ist
 
 - **Unterwegs**: Pakete, die noch nicht angekommen sind. Pakete, die du abholen musst, stehen ganz oben. Dazu siehst du den vom Shop genannten Tag und, sofern der Zusteller einen anbietet, einen Link zur Sendungsverfolgung. Ein Paket, zu dem es einen Monat lang keine Nachricht gab, verschwindet aus dieser Liste.
-- **Kann zurückgehen**: bis zu welchem Tag du einen Kauf zurückgeben kannst, wobei der früheste Tag ganz oben steht. Wenn in einer E-Mail nur „30 Tage ab Zustellung“ steht, wird der Tag berechnet und das in der Zeile angegeben.
+- **Rückgabe möglich**: bis zu welchem Tag du einen Kauf zurückgeben kannst, wobei der früheste Tag ganz oben steht. Wenn in einer E-Mail nur „30 Tage ab Zustellung“ steht, wird der Tag berechnet und das in der Zeile angegeben.
 - **Unter Garantie**: bis wann die Garantie gilt. Die Garantie und die Rechnung sind mit einem Fingertipp erreichbar.
 - **Alle Käufe**: die neuesten zuerst. Suche nach Produkt, Shop, Bestellnummer oder Seriennummer.
 

@@ -573,6 +573,15 @@ class SalesflareStopAndRestart(unittest.TestCase):
         a.sync_salesflare(self.store, {}, ACCOUNT, crm)
         self.assertEqual(len(self.store.checkpoint('work-crm')['window']['pending']), 1)  # a new round of the same accounts
 
+    def test_try_now_reads_any_failed_connection_unless_it_asked_for_rest(self):
+        self.app.read_now = self.soon.append
+        self.store.failed('work-mail', a.SourceError('gmail_http', 400, retry_after=3600))
+        self.assertEqual((self.app.connector_sync({'account': 'work-mail', 'do': 'now'}), self.soon), ({'ok': True, 'do': 'now'}, ['work-mail']))
+        self.store.failed('work-mail', a.SourceError('gmail_http', 429, retry_after=3600))
+        with self.assertRaisesRegex(ValueError, 'asked for a pause'):
+            self.app.connector_sync({'account': 'work-mail', 'do': 'now'})
+        self.assertEqual(self.soon, ['work-mail'])
+
     def test_only_a_salesflare_connection_and_only_these_three(self):
         for args in ({'account': 'work-mail', 'do': 'stop'}, {'account': 'nope', 'do': 'stop'}, {'account': 'work-crm', 'do': 'wipe'}):
             with self.assertRaises(ValueError):

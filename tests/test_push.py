@@ -234,7 +234,7 @@ class PhoneNotifications(unittest.TestCase):
                 patch_everywhere(a, 'telegram_request', side_effect=AssertionError('no Telegram')), \
                 patch_everywhere(a, 'local_tz', return_value=a.dt.timezone.utc):
             self.assertEqual(self.app.recap_step(current=friday), 'sent')
-        self.assertEqual((sent[0]['payload']['title'], sent[0]['payload']['url']), ('Your week', 'https://the-machine.example/assistant/'))
+        self.assertEqual((sent[0]['payload']['title'], sent[0]['payload']['url']), ('Your week', 'https://the-machine.example/assistant/#recap'))
         with self.store.connect() as db:
             db.execute("INSERT INTO feedback_prompts(request_id,suggestion_id,card_id,title,status,created_at,updated_at,kind) VALUES('r','s','c','T','queued',?,?,'change')", (a.now(), a.now()))
         self.assertIsNone(self.app.feedback_prompt_step(sender=lambda row: self.fail('no Telegram prompt')))

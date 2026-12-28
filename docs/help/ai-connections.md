@@ -175,9 +175,15 @@ Either way your Machine decides. Only an AI you approved on its page gets in, wi
 
 A connection sees only its area. Work covers your work accounts' to-dos and promises, work people, companies, projects and your Work Fleet's team brief. Personal covers the rest. Message text stays on your Machine unless you turn on **Messages**: without it, an AI sees a to-do's sources by sender, subject and date only.
 
-A to-do whose **Area** still says **Not sure yet** is only there for a connection with both areas, until it is placed.
+A to-do whose **Area** still says **Not placed yet** is only there for a connection with both areas, until it is placed.
 
 Teammates' Team Graph records never go to an outside AI.
+
+## Ask a question
+
+Ask your AI anything open, like "when does my brother land?" or "what did we agree with Marta?". It can pass your question to The Machine, which looks through your messages, people, promises, to-dos and calendar together and answers with its sources.
+
+It uses only what that connection may see. With **Messages** off, the answer comes from your to-dos, promises, calendar, people and Obsidian notes, and it says so. The answer is written by the model you picked in The Machine, so it counts on your plan or Included AI, up to 100 questions a day per connection and 20 an hour for all of them together.
 
 ## Messages
 

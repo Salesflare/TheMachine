@@ -122,9 +122,9 @@ class ListConnections(Base):
         _, tokens = self.signed_in('read')
         _, _, listed = self.call(tokens['access_token'], 'tools/list')
         tools = listed['result']['tools']
-        self.assertEqual([t['name'] for t in tools], [LISTED[0], 'list_connections', 'connect_source', 'propose_routine', 'propose_setting', 'decline_suggestion', *LISTED[1:]])
-        self.assertTrue(tools[1]['annotations']['readOnlyHint'])
-        self.assertIn(ai_access.MARKED_LINE, tools[1]['description'])
+        self.assertEqual([t['name'] for t in tools], [*LISTED[:2], 'list_connections', 'connect_source', 'propose_routine', 'propose_setting', 'decline_suggestion', *LISTED[2:]])
+        self.assertTrue(tools[2]['annotations']['readOnlyHint'])
+        self.assertIn(ai_access.MARKED_LINE, tools[2]['description'])
         self.ask()
         self.assertEqual(self.activity()[-1]['tool'], 'list_connections')
 

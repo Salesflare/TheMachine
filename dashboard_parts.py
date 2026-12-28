@@ -120,6 +120,7 @@ LAZY = {
     'browser': ('connections-browser.js',),  # Browser history: its browsers on the card, and Delete shared history
     'browserpair': ('connections-browser-pair.css', 'connections-browser-pair.js'),  # its pairing page under + Add; not in 'browser', which is at its budget
     'googlestep': ('connections-google.js',),  # Google's page in a setup with the owner's own Google app
+    'picks': ('connections-picks.css', 'connections-picks.js'),  # a setup's list with ticks, and its row under Details
     'obsidianpair': ('connections-obsidian.css', 'connections-obsidian.js'),
     'imessagepair': ('connections-imessage.css', 'connections-imessage.js'),  # its page under + Add, from the desktop app on a Mac like Obsidian's
     'crmsync': ('connections-crm-sync.js',),  # Update contact details, a section of the Salesforce card
@@ -200,6 +201,7 @@ LAZY = {
     'goal': ('todos-experiment.css', 'todos-goal.js', 'todos-experiment.js'),
     'buy': ('todos-shop.css', 'todos-shop.js'),
     'older': ('todos-older.css', 'todos-older.js'),
+    'recap': ('todos-recap.css', 'todos-recap.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
     'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js'),
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)
@@ -215,6 +217,7 @@ LAZY = {
     'chatgptown': ('settings-chatgpt.js',),  # Settings, Model's own ChatGPT sign-in, only where the Machine offers it
     'aisheet': ('shell-ai-signin.js',),  # signing in to ChatGPT, Claude or Codex, in one sheet (aiSheet)
     'aiswitch': ('shell-ai-switch.js',),  # that sheet after a sign-in while Included AI does the work; not in 'aisheet', which is at its budget
+    'aiown': ('shell-ai-own.js',),  # that sheet for The Machine's own ChatGPT sign-in: its steps and the pasted address
     'ownai': ('settings-own-ai.js',),  # Settings, Model: choosing the AI on a Machine that never had OpenClaw
     'telegramown': ('settings-telegram-own.js',),  # Settings, Notifications: The Machine's own Telegram bot, only with Telegram on
     'toolsignin': ('connections-tool-signin.js',),  # Connections: The Machine's own sign-ins to the owner's tools, only without OpenClaw
@@ -258,6 +261,7 @@ LAZY_WITH = {
     'slackbot': ('connections',),  # the same
     'browserpair': ('connections',),  # the same
     'googlestep': ('connections',),  # the same
+    'picks': ('connections',),  # the same
     'obsidianpair': ('connections',),  # the same
     'imessagepair': ('connections',),  # the same
     'crmsync': ('connections',),  # the same
@@ -316,7 +320,8 @@ LAZY_WITH = {
     'leftwork': ('learning',),  # draws only into What I've learned once Learning drew it (keptDraw)
     'chatgptown': ('settings', 'chatgptask'),  # asked for only once Settings is in (renderModelUsage)
     'aiswitch': ('aisheet',),  # asked for only by the sheet's asTest
-    'aisheet': ('chatgptask', 'chatgptown'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for both before it draws
+    'aisheet': ('chatgptask', 'chatgptown', 'aiown'),  # only for The Machine's own ChatGPT sign-in: aiSheet('own') waits for all three before it draws
+    'aiown': ('aisheet', 'chatgptask', 'chatgptown'),  # asked for only by aiSheet('own'), once those are in
     'telegramown': ('settings',),  # asked for only by renderNotify
     'ownai': ('settings',),  # asked for only once Settings is in (renderModelUsage)
     'aisource': ('settings',),  # asked for only by Settings' upkeepRender, with the account's view it reads
