@@ -269,14 +269,17 @@ class Trials(Settings):
 
     def test_by_itself_it_stays_under_its_limit(self):
         server = self.server('responses', key='sk-fake-' + 'k' * 24 + 'openai')
-        for model, looked in (('gpt-6-astra', False), ('gpt-6.2-sol', True)):
+        for model, looker in (('gpt-6-astra', 'gpt-6-luna'), ('gpt-6.2-sol', 'gpt-6.2-sol')):  # a look on Astra alone is more than the limit
             self.openclaw('openai/' + model, profiles={'openai': ('openai', 'api_key')})
             with mock.patch.dict(routes.PROVIDERS, openai=('responses', server.at + '/v1', ('OPENAI_API_KEY',))), mock.patch.object(trial, 'WEB', '127.0.0.1'):
                 way = routes.untried(self.config, 'openai', model)
                 self.assertIsNone(trial.run(self.config, way, self.engine, by_itself=True))
-                self.assertEqual((routes.route(self.config).searches(), trial.row(self.config, way).get('skipped')), (looked, None if looked else ['search']))
-                self.assertIsNone(self.tried(way))  # the owner's press: all of it
-                self.assertTrue(routes.route(self.config).searches())
+                self.assertEqual((routes.route(self.config).searches(), trial.row(self.config, way).get('skipped')), (True, None))
+                self.assertEqual({body['model'] for body in server.asked if {'type': 'web_search'} in (body.get('tools') or ())}, {looker})
+                server.asked.clear()
+                self.assertIsNone(self.tried(way))  # the owner's press: all of it, on this model
+                self.assertIn(model, {body['model'] for body in server.asked if {'type': 'web_search'} in (body.get('tools') or ())})
+                server.asked.clear()
         long = lambda server: max((len(re.findall('Item', json.dumps(a))) for a in server.asked), default=0) * 18  # noqa: E731
         for name, pages, cost, expected in (('runs here', models(max_model_len=64_000), None, 16_000), ('a gateway that says no price', models(context_length=64_000), None, 8_000),
                                             ('a cheap one', models(context_length=64_000), {'input': 0.3, 'output': 1.2}, 16_000)):
@@ -286,6 +289,19 @@ class Trials(Settings):
                 self.assertAlmostEqual(long(server), expected, delta=20)
         way = self.own(self.server(pages=models(context_length=64_000)), cost={'input': 30, 'output': 180})
         self.assertEqual(trial.run(self.config, way, self.engine, by_itself=True), 'dear')
+
+    def test_a_look_that_did_not_fit_is_taken_from_another_model_of_theirs(self):
+        """2026-12-28: an OpenAI key starts on Astra, whose trial passed without the look, so its to-dos stayed with OpenClaw for good."""
+        server = self.server('responses', key='sk-fake-' + 'k' * 24 + 'openai')
+        self.openclaw('openai/gpt-6-astra', profiles={'openai': ('openai', 'api_key')})
+        with mock.patch.dict(routes.PROVIDERS, openai=('responses', server.at + '/v1', ('OPENAI_API_KEY',))), mock.patch.object(trial, 'WEB', '127.0.0.1'):
+            astra, sol = (routes.untried(self.config, 'openai', model) for model in ('gpt-6-astra', 'gpt-6.2-sol'))
+            for row, there in (({'skipped': ['search']}, True), ({}, False)):  # one that tried and couldn't, can't
+                trial.keep(self.config, astra, {'ok': True, 'passed': ['pictures'], **row})
+                trial.keep(self.config, sol, {'ok': True, 'passed': []})
+                self.assertFalse(routes.route(self.config).searches())
+                trial.keep(self.config, sol, {'ok': True, 'passed': ['search']})
+                self.assertEqual(routes.route(self.config).searches(), there)
 
     def test_the_purse(self):
         for rate in ((10e-6, 50e-6), (5e-6, 30e-6), (1e-7, 5e-7)):  # the most every call could cost, all of them after each other

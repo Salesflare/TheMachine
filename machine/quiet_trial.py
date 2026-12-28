@@ -118,10 +118,11 @@ def view(config):
             continue
         row = trial.row(config, way)
         # Not a word about a failure that says nothing of the model: it is tried again by itself
-        state = 'passed' if trial.known(config, way) else 'waits' if not row or row.get('ok') or row.get('why') in (*FREE, 'stopped') else 'dear' if row.get('why') == 'dear' else 'failed'
+        known = trial.known(config, way)
+        state = 'passed' if known else 'waits' if not row or row.get('ok') or row.get('why') in (*FREE, 'stopped') else 'dear' if row.get('why') == 'dear' else 'failed'
         if state == 'waits' and way.effort == thinking.ELSEWHERE:  # a thinking level only OpenClaw can place
             continue
         found.append({'model': ref, 'state': state, 'uses': 'plan' if way.api == claude_program.API else 'key' if way.key else 'home',
                       **({'at': row['at']} if state != 'waits' else {}), **({'why': row.get('why')} if state == 'failed' else {}),
-                      **({'unsearched': True} if state == 'passed' and 'search' in (row.get('skipped') or ()) else {})})
+                      **({'unsearched': True} if state == 'passed' and 'search' in (row.get('skipped') or ()) and not known.searches() else {})})
     return found

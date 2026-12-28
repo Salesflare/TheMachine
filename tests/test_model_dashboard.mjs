@@ -73,7 +73,7 @@ try{
  const tried=await page.locator('#model-panel small').allTextContents(),line=w=>assert.equal(tried.filter(s=>w.test(s)).length,1,w+' in '+tried.join(' | '));
  line(/^Will be tested once while you’re away, for 10 cents at most on your key\.$/);line(/^Will be tested once while you’re away, with a small part of your plan\.$/);
  line(/^Tested .+\. It works with The Machine’s own engine\.$/);line(/^Tested .+\. It didn’t pass, so its work goes on as before\. It can’t use tools well\. Run the whole test$/);line(/^Tested .+ It gave no good answer\. Run the whole test$/);
- line(/own engine\. Web search wasn’t tested, to stay under 10 cents\. Run the whole test$/);line(/^Not tested yet: that may cost more than 10 cents on your key\. Run the whole test$/);
+ line(/own engine\. Web search wasn’t tested, to stay under 10 cents, so to-dos and routines go on as before\. Run the whole test$/);line(/^Not tested yet: that may cost more than 10 cents on your key\. Run the whole test$/);
  assert.equal(await page.locator('#model-panel [data-model-trial]').count(),4,'a button where something is left to test');
  assert.ok(await page.evaluate(()=>document.querySelector('#model-panel').getBoundingClientRect().right<=innerWidth));
  if(process.env.SHOT){await page.locator('#model-panel').screenshot({path:process.env.SHOT})}
