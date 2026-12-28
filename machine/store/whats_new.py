@@ -44,6 +44,8 @@ MESSAGES = (*services.of(group=services.MAIL), *services.of(group=services.CHAT)
 ENTRIES = [
     {'id': 'known-about-tidy', 'date': '2026-12-28', 'weight': 1, 'flag': 'people_facts_sorted', 'title': 'What I know about someone, tidier',
      'text': 'On someone’s page, allergies and diets now come first and doubles are gone. If two facts can’t both be true, one press says which is right.', 'art': 'profile'},
+    {'id': 'ask-from-connected-ai', 'date': '2026-12-28', 'weight': 2, 'title': 'Ask me from Claude or ChatGPT',
+     'text': 'Ask your connected AI “when does my brother land?” and it passes the question to me. I look through what it may see and answer with the sources.', 'art': 'chats'},
     {'id': 'chat-plans', 'date': '2026-12-28', 'weight': 2, 'flag': 'chat_plans', 'service': 'calendar', 'title': 'Plans from your chats',
      'text': 'Agreed on something in a chat? I offer it for your calendar. It’s only added when you press Add to calendar.', 'art': 'meeting'},
     {'id': 'spam-by-itself', 'date': '2026-12-28', 'weight': 2, 'flag': 'spam_auto', 'service': 'messages', 'title': 'Obvious spam goes by itself',

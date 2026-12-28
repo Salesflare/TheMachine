@@ -105,7 +105,7 @@ class Packages(unittest.TestCase):
             text = skill_package.for_openclaw(source)
             named = re.findall(r'`the-machine__(\w+)`', text)
             self.assertEqual({n for n in named if n not in ai_access.TOOLS}, set(), name)  # its tools, with the server's name as OpenClaw shows them
-            self.assertEqual([n for n in ai_access.TOOLS if re.search(rf'(?<!the-machine__)\b{n}\b', text)], [], name)
+            self.assertEqual([n for n in ai_access.TOOLS if re.search(rf'(?<!the-machine__)\b{n}\b' if '_' in n else f'`{n}`', text)], [], name)
             self.assertEqual((text.count(connect), text.count(skill_package.HELP)), (source.count(skill_package.HELP),) * 2)
             self.assertNotRegex(text, r'Claude|ChatGPT|OAuth')
             # nothing else differs

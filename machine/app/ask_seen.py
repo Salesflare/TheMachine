@@ -40,11 +40,13 @@ def _plain(value):
 class Seen(SearchAskApp):
     """The app as one connection sees it, for one question."""
 
+    sees_part = True  # of their connections (ask_connections.facts)
+
     def __init__(self, app, connection, area):
         ids, self._want = app.ai_accounts(connection, area)  # refuses an area this connection hasn't
         self._app, self._connection = app, {**connection, 'area': area or connection['area']}
         ids = ids | set(app.ai_note_accounts(self._connection)[0])
-        self.config = {**app.config, 'accounts': [a for a in app.config.get('accounts', []) if a.get('id') in ids], 'parts_hidden': True}
+        self.config = {**app.config, 'accounts': [a for a in app.config.get('accounts', []) if a.get('id') in ids]}
         self._read = {}  # event id: whether this connection may read it
         self.ask_blocks = {'todos': todos, 'promises': promises, 'events': events, 'records': records,
                            'meetings': ask_memory.meetings, 'documents': ask_memory.documents}
@@ -205,11 +207,11 @@ def tool(app, connection, args):
     with app.store.connect() as db:  # it may have taken a while: what this connection may see now
         now_ = ai_access.held(db, connection, level='read')
     if (now_['area'], bool(now_['messages'])) != (connection['area'], bool(connection['messages'])):
-        raise ValueError('Access changed before this answer could be given. Ask again.')
+        raise ValueError('Access changed before this reply could be sent.')
     ids = [s['id'] for s in out['sources'] if s['type'] in ('message', 'meeting')]
     rows = {r['id']: r for r in app.ai_messages(connection, event_ids=ids, limit=len(ids))[0]} if ids else {}
     if set(ids) - set(rows):
-        raise ValueError('Access changed before this answer could be given. Ask again.')
+        raise ValueError('Access changed before this reply could be sent.')
     for s in out['sources']:
         if s['type'] == 'todo' and (link := app.ai_link(s['id'])):
             s['link'] = link
