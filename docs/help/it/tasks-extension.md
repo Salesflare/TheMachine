@@ -11,14 +11,14 @@ translated: 5675de61e08da0d6
 
 In Todoist, Microsoft To Do e Google Tasks sul web, l’estensione mostra lo stato della tua Machine nella riga dell’attività, accanto alla data, e nei dettagli dell’attività aperta:
 
-- Uno stato come **Bozza pronta**, **Serve la tua risposta** o **In attesa di una loro risposta**. Selezionalo per vedere la bozza, il risultato o la domanda senza uscire dall’elenco.
+- Uno stato come **Bozza pronta**, **Aspetta la tua risposta** o **In attesa di una loro risposta**. Selezionalo per vedere la bozza, il risultato o la domanda senza uscire dall’elenco.
 - **Affida a The Machine** su una delle tue attività che non è ancora un’attività da fare. La tua Machine la acquisisce come attività da fare e la prepara, proprio come un’attività con una scadenza.
 
 Leggi la bozza, scorrendo fino alla fine se serve, per attivare **Invia**. Se disponibile, usa **Fallo** per avviare il lavoro. **Modifica** apre l’attività da fare sulla tua Machine, dove puoi rispondere alle domande, modificare le bozze e rivedere i passaggi che richiedono una schermata più grande.
 
 Usa **Posticipa** per scegliere quando riprenderla, oppure **Non serve** per ignorarla. Puoi annullare con **Annulla**. Premi Escape o fai clic fuori dalla finestra per chiuderla.
 
-Quando è connessa, l’estensione sostituisce la riga **Apri in The Machine** nelle note dell’attività con lo stato. Anche senza l’estensione, il link continua ad aprire l’attività da fare. Le copie precedenti vengono rimosse durante la sincronizzazione. Le tue note restano.
+Quando è connessa, l’estensione sostituisce la riga **Apri in The Machine** nelle note dell’attività con lo stato. Anche senza l’estensione, il link continua ad aprire l’attività da fare. Le copie precedenti vengono ripulite durante la sincronizzazione. Le tue note restano.
 
 Funziona con le app per le attività che hai collegato: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) o [Google Tasks](google-tasks.md). Se la tua Machine non ha ancora acquisito un’attività, non vedrai alcun pulsante. Riprova qualche minuto dopo averla aggiunta.
 

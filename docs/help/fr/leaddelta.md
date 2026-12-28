@@ -7,26 +7,26 @@ code: connectors/leaddelta.py, machine/people/leaddelta.py, onboarding.py
 site: Connect, More sources, Remove
 translated: cafb583f1093a78b
 ---
-## Ce que LeadDelta lit
+## Ce qu’elle lit
 
-Vos relations LinkedIn telles que LeadDelta les conserve : nom, adresses e-mail, numéro de téléphone, intitulé de poste, entreprise et lieu. LeadDelta lit la liste entière environ une fois par jour.
+Vos relations LinkedIn telles que LeadDelta les conserve : nom, adresses e-mail, numéro de téléphone, intitulé de poste, entreprise et lieu. Votre Machine lit la liste entière environ une fois par jour.
 
-LeadDelta ajoute ces informations aux personnes déjà présentes dans votre [Graph](graph.md), sans jamais en ajouter de nouvelles. La correspondance se fait d’abord par adresse e-mail, ou par nom si une seule personne de votre Graph et une seule relation ont ce nom. La personne correspondante reçoit l’intitulé de poste, l’entreprise, le lieu, le numéro de téléphone et les adresses e-mail de la relation. Ainsi, si vous recevez plus tard un e-mail de cette personne, elle sera identifiée dès le premier message.
+Elle ajoute ces informations aux personnes déjà présentes dans votre [Graph](graph.md), sans jamais en ajouter de nouvelles. La correspondance se fait d’abord par adresse e-mail, ou par nom si une seule personne de votre Graph et une seule relation ont ce nom. La personne correspondante reçoit l’intitulé de poste, l’entreprise, le lieu, le numéro de téléphone et les adresses e-mail de la relation. Ainsi, si vous recevez plus tard un e-mail de cette personne, elle sera identifiée dès le premier message.
 
 Lorsque l’intitulé de poste ou l’entreprise d’une personne change, sa page l’indique une seule fois, avec la même ligne que celle écrite par les relations LinkedIn. Aucun message n’est importé et aucune tâche n’est créée.
 
-## Ce que LeadDelta peut faire
+## Ce qu’elle peut faire
 
-Rien. LeadDelta se contente de lire et ne modifie, n’étiquette ni ne supprime jamais un contact.
+Rien dans LeadDelta. Elle se contente de lire et ne modifie, n’étiquette ni ne supprime jamais un contact.
 
-## Ce dont LeadDelta a besoin
+## Ce qu’elle demande
 
 Une clé API LeadDelta, disponible avec ses abonnements payants. LeadDelta ne propose pas de connexion pour les applications, uniquement cette clé. Celle-ci pourrait aussi modifier vos données LeadDelta. The Machine ne demande donc que l’accès à votre liste de contacts.
 
 ## Connecter LeadDelta
 
 1. Dans LeadDelta : **Intégrations**, **Clé API**, **Générer une clé API**. Copiez-la.
-2. Dans le tableau de bord : **Connexions**, **Clients**, LeadDelta. Ou, sur la page de configuration d’une Machine hébergée, à l’adresse app.themachine.computer/setup : **Autres sources**, LeadDelta. Sur votre ordinateur, `assistant connect leaddelta` vous la demande aussi.
+2. Dans le tableau de bord : **Connexions**, **Clients**, LeadDelta. Ou, sur la page de configuration d’une Machine hébergée, à l’adresse app.themachine.computer/setup : **Plus de sources**, LeadDelta. Sur votre ordinateur, `assistant connect leaddelta` vous la demande aussi.
 3. Collez la clé et appuyez sur **Connecter**.
 
 La clé est vérifiée immédiatement. Si LeadDelta la refuse par la suite, l’intégration LeadDelta dans **Connexions** vous demandera une nouvelle clé.

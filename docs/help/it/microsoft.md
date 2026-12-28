@@ -24,8 +24,8 @@ Conserva anche il testo dei file PDF, Word, Excel e PowerPoint allegati alle tue
 - Un’email da un’attività, solo dopo la tua approvazione. Viene inviata dall’indirizzo della casella, non da un alias.
 - Una risposta viene inserita nella conversazione di Outlook a cui risponde.
 - Puoi allegare file, per un totale massimo di 18 MB. Se non è possibile aggiungerne uno, non viene inviato nulla.
-- Dopo che Outlook conferma la risposta, i messaggi della conversazione in Posta in arrivo vengono spostati in una cartella Posticipati per alcuni giorni (3, a meno che l’attività non indichi diversamente). Poi tornano nella Posta in arrivo, oppure quando qualcuno risponde, e non restano mai fuori fino a dopo la scadenza.
-- L’attività resta in **Per te** e mostra **Invio…** mentre Outlook controlla. Nel frattempo non puoi modificare la risposta. Se Outlook non la conferma, la conversazione resta dov’è e l’avviso rimane in **Per te**. Controlla Outlook prima di inviare di nuovo. Quando la risposta è stata gestita, premi **Fatto**.
+- Dopo che Outlook conferma la risposta, i messaggi della conversazione in Posta in arrivo vengono spostati in una cartella Posticipati per alcuni giorni (3, a meno che l’attività non indichi diversamente). Poi tornano nella Posta in arrivo, oppure quando qualcuno risponde, e non restano mai fuori oltre la scadenza.
+- L’attività resta in **Per te** e mostra **Invio…** mentre Outlook controlla. Nel frattempo non puoi modificare la risposta. Se Outlook non la conferma, la conversazione resta dov’è e l’avviso rimane in **Per te**. Controlla Outlook prima di inviare di nuovo. Quando la risposta è stata gestita, premi **Segna come fatto**.
 
 Il calendario non viene mai modificato.
 
@@ -33,13 +33,13 @@ Una reazione emoji di Gmail può comparire sulla relativa email. La connessione 
 
 ## Foto di colleghi e contatti
 
-A Microsoft viene anche chiesto di leggere i profili di base della tua organizzazione (nome, email e foto) e i tuoi contatti di Outlook. La tua Machine li usa solo per mostrare le foto, i ruoli e le aziende di persone già presenti nel tuo Graph, fino a 200 foto al giorno. Per chi non ha una foto, viene fatto un nuovo controllo dopo 30 giorni.
+A Microsoft viene anche chiesto il permesso di leggere i profili di base della tua organizzazione (nome, email e foto) e i tuoi contatti di Outlook. La tua Machine li usa solo per mostrare le foto, i ruoli e le aziende di persone già presenti nel tuo Graph, fino a 200 foto al giorno. Per chi non ha una foto, viene fatto un nuovo controllo dopo 30 giorni.
 
-L’amministratore della tua organizzazione potrebbe dover approvare le foto dei colleghi. Se non lo fa, Outlook si connette comunque, ma senza queste foto. Per un account già connesso, viene creata un’attività: premi **Riconnetti** oppure **Non serve** per chiuderla definitivamente. Un account personale (Outlook.com, Hotmail) non ha colleghi, quindi l’attività chiede solo le foto dei contatti.
+L’amministratore della tua organizzazione potrebbe dover approvare le foto dei colleghi. Se non lo fa, Outlook si connette comunque, ma senza queste foto. Per un account collegato prima di questa novità, viene creata un’attività: premi **Riconnetti** oppure **Non serve** per chiuderla definitivamente. Un account personale (Outlook.com, Hotmail) non ha colleghi, quindi l’attività chiede solo le foto dei contatti.
 
 ## Connetti Outlook
 
-Su una Machine in hosting:
+Su una Machine ospitata:
 
 1. Apri la pagina di configurazione su app.themachine.computer/setup.
 2. Premi **Collega Microsoft** e accedi.
@@ -47,7 +47,7 @@ Su una Machine in hosting:
 
 Oppure, nella dashboard: **Connessioni**, **Email**, seleziona Outlook e premi **Accedi con Microsoft**. Il link per l’amministratore si trova subito sotto il pulsante.
 
-Sul tuo computer, dopo averlo [associato al tuo account](friends.md#a-machine-on-your-own-computer): apri **Connessioni**, poi **Email**, seleziona Outlook e premi **Accedi con Microsoft**. Email e calendario si connettono insieme. Dopo il passaggio su Microsoft, torni in **Connessioni** nella dashboard.
+Sul tuo computer, dopo averlo [abbinato al tuo account](friends.md#a-machine-on-your-own-computer): apri **Connessioni**, poi **Email**, seleziona Outlook e premi **Accedi con Microsoft**. Email e calendario si connettono insieme. Dopo il passaggio su Microsoft, torni in **Connessioni** nella dashboard.
 
 Per i team IT che hanno una propria app Microsoft Entra: apri **Usa la tua app** oppure esegui `assistant connect outlook`.
 
@@ -59,13 +59,13 @@ Per l’amministratore, in Microsoft Entra:
 
 1. Apri i log di accesso della persona e cerca l’app **The Machine** tra gli accessi non interattivi.
 2. Nell’accesso non riuscito è indicata la regola di accesso condizionale che l’ha bloccato. Consenti l’app o la persona da lì.
-3. Se non trovi una regola con quel nome, controlla in Applicazioni aziendali che The Machine sia attiva e che la persona possa usarla.
+3. Se non è indicata nessuna regola, controlla in Applicazioni aziendali che The Machine sia attiva e che la persona possa usarla.
 
 The Machine legge le tue email dal proprio computer o server, non dal computer di lavoro. Una regola che richiede un dispositivo aziendale o la rete dell’ufficio ne impedisce l’accesso.
 
 ## Rimuovi la connessione
 
-- Su una Machine in hosting: premi **Disconnetti** accanto all’account nella pagina di configurazione. **Disconnetti ↗** in Connessioni ti porta lì.
+- Su una Machine ospitata: premi **Disconnetti** accanto all’account nella pagina di configurazione. **Disconnetti ↗** in Connessioni ti porta lì.
 - Sul tuo computer: apri **Connessioni**, seleziona l’account, poi **Dettagli** e **Disconnetti**.
 
 ## Disinstalla su Microsoft

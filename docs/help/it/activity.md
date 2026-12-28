@@ -17,14 +17,14 @@ Apri **Impostazioni**, **Movimenti**. Ogni riga mostra un’attività svolta da 
 - un link all’attività corrispondente, se presente
 - per un’IA che hai collegato, come ChatGPT o Claude: il suo nome seguito da **(IA collegata)**, così puoi distinguerla da The Machine
 
-L’elenco include messaggi e risposte, modifiche a documenti e calendari, azioni sul web, correzioni unite, agenti di programmazione, domande e risposte di Fleet, apprendimenti inviati al team di The Machine, skill, importazioni da Graph, informazioni che hai chiesto alla tua chat di dimenticare (con **Annulla**), connessioni aggiunte o rimosse e ogni accesso del nostro team tramite [Accesso dell’assistenza](get-support.md#support-access), anche quelli rifiutati.
+L’elenco include messaggi e risposte, modifiche a documenti e calendari, azioni sul web, correzioni unite, agenti di programmazione, domande e risposte di Fleet, apprendimenti inviati al team di The Machine, skill, importazioni nel Graph, informazioni che hai chiesto alla tua chat di dimenticare (con **Annulla**), connessioni aggiunte o rimosse e ogni accesso del nostro team tramite [Accesso per l’assistenza](get-support.md#support-access), anche quelli rifiutati.
 
 ## Cosa ha permesso l’azione
 
 Per ogni messaggio, modifica a documenti o calendari, azione sul web e correzione unita, trovi indicato cosa ne ha permesso l’esecuzione:
 
 - **Approvato nell’attività** o **Approvato su Telegram**: hai toccato Invia, Conferma o Unisci
-- **Approvato a voce**: hai risposto di sì in Talk
+- **Approvato a voce**: hai risposto di sì in Parla
 - Per un’[IA collegata](ai-connections.md#send-when-i-say-so), Movimenti indica l’IA che ha richiesto l’invio e riporta le parole che ha dichiarato. Puoi annullare l’invio da qui finché non è iniziato. Le parole riportate non sono incluse nell’esportazione delle conoscenze.
 - **Approvato con Siri**: hai confermato la richiesta di Siri nell’app per iPhone
 - **Toccato «Fallo»**: hai toccato Fallo nell’attività

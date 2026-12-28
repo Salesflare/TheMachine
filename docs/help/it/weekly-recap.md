@@ -26,7 +26,7 @@ Tocca **Vedi tutta la settimana** o la notifica per aprire La tua settimana nell
 - **Ti è ancora utile?**: una fonte molto attiva che non ha generato attività (**Smetti di controllare** o **Continua a controllare**) e un’attività che hai posticipato più di una volta (**Non serve**, **Fallo** o **Tieni**). Non cambia nulla finché non fai una scelta. **Annulla** riattiva il controllo di una fonte.
 - Per il team di The Machine: apprendimenti da condividere, se ce ne sono in attesa. Vedi [Condividere gli apprendimenti con il team](share-learnings.md).
 
-Se smetti di controllare il mittente di un sistema di posta, le sue notifiche di consegna non compariranno nella Posta in arrivo né tra le attività. La tua Machine continuerà comunque a rilevare gli [indirizzi che restituiscono messaggi non recapitati](people.md#bounced), così i promemoria potranno usare un indirizzo funzionante.
+Se smetti di controllare il mittente di un sistema di posta, le sue notifiche di consegna non compariranno nella Posta in arrivo né tra le attività. La tua Machine continuerà comunque a rilevare gli [indirizzi che restituiscono messaggi non recapitati](people.md#bounced), così i ricontatti potranno usare un indirizzo funzionante.
 
 ## Quando e dove
 

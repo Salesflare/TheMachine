@@ -30,7 +30,7 @@ La registrazione viene eliminata non appena il testo è pronto.
 
 ## Preparazione
 
-Per trascrivere la voce direttamente sulla tua Machine, prima la tua Machine scarica un modello vocale (da 150 a 500 MB) in background, quando non è occupata. Nel frattempo, in Impostazioni compare **Preparazione in corso (in background)**. Il download non viene avviato se usi OpenAI.
+Per trascrivere la voce da sola, la tua Machine scarica prima un modello vocale (da 150 a 500 MB) in background, quando non è occupata. Nel frattempo, in Impostazioni compare **In preparazione (in background)**. Il download non viene avviato se usi OpenAI.
 
 Fino ad allora, **Automatico** usa il riconoscimento vocale del browser, se disponibile, e lo segnala sotto la casella. Alcuni browser inviano la registrazione al produttore. Se hai selezionato **Su questa Machine**, la registrazione resta in attesa e nella casella compare «Preparazione dell’input vocale…» con il tempo rimanente.
 

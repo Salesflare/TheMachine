@@ -15,17 +15,17 @@ Ouvrez **Paramètres** avec la roue dentée en haut. Les onglets :
 - **Activité** : tout ce que The Machine a fait pour vous, du plus récent au plus ancien. Voir [Activité](activity.md).
 - **Notifications** : ce qui vous est envoyé et où, ainsi que vos heures de travail. Voir [Notifications](notifications.md) et [Heures de travail](work-hours.md).
 - **Rédaction** : vos signatures et votre façon d’écrire. Voir [Rédaction](writing.md).
-- **Applis** : les applis de The Machine pour votre téléphone et votre ordinateur, puis Claude, ChatGPT et les autres IA que vous avez connectées, ainsi que ce que chacune peut faire. Sur un ordinateur, la liste comprend l’appli de bureau pour Windows, Mac et Linux, avec **Télécharger** pour Windows et Linux et le **Mac App Store** pour Mac. L’appli installée sur **Cet ordinateur** est indiquée. Voir [L’app mobile](mobile-app.md), [L’application de bureau](desktop-app.md) et [Connecter d’autres IA](ai-connections.md).
+- **Applis** : les apps de The Machine pour votre téléphone et votre ordinateur, puis Claude, ChatGPT et les autres IA que vous avez connectées, ainsi que ce que chacune peut faire. Sur un ordinateur, la liste comprend l’app de bureau pour Windows, Mac et Linux, avec **Télécharger** pour Windows et Linux et le **Mac App Store** pour Mac. L’app installée sur **Cet ordinateur** est indiquée. Voir [L’app mobile](mobile-app.md), [L’application de bureau](desktop-app.md) et [Connecter d’autres IA](ai-connections.md).
 - **Modèle** : l’IA qui lit et rédige pour vous, ainsi que ses limites. Voir [Modèle](model.md). Vous trouverez aussi **Codex et Claude Code** : voir [Transférer à Claude Code ou Codex](hand-to-agent.md). Et **Recherche par le sens**, plus bas.
 
 Un onglet sans contenu est masqué.
 
 ## Général
 
-- **Langue et région** : votre **Région** détermine la façon dont les dates, les heures et les nombres s’affichent (24 oct. ou 24 octobre). **Format de l’heure** permet de choisir entre le format 12 heures (2:05 PM) et le format 24 heures (14:05). Les tâches, Telegram, le récap et les messages Fleet utilisent ces deux réglages. Une Machine hébergée utilise le fuseau horaire choisi lors de l’inscription.
+- **Langue et région** : votre **Région** détermine la façon dont les dates, les heures et les nombres s’affichent (Oct 24 ou 24 oct.). **Format de l’heure** permet de choisir entre le format 12 heures (2:05 PM) et le format 24 heures (14:05). Les tâches, Telegram, le récap et les messages Fleet utilisent ces deux réglages. Une Machine hébergée utilise le fuseau horaire choisi lors de l’inscription.
 - **Langue** : English, Nederlands, Français, Deutsch, Español, Italiano, Português (Brasil), 简体中文, 日本語, 한국어 ou Русский. La langue de votre navigateur est sélectionnée par défaut. Le tableau de bord, l’aide, les notifications, Telegram, le récap hebdo et les tâches rédigées par votre Machine changent dès que vous choisissez une langue. Les anciens textes restent inchangés. Vos collègues reçoivent les questions Fleet Travail et Fleet Famille dans leur langue, tandis que les brouillons destinés à d’autres personnes restent dans la langue de leur conversation.
 - **Cet appareil** : **Installer l’app**, **Notifications** avec **Envoyer un test**, et **Mode clair**, uniquement pour ce navigateur ou téléphone. Voir [Installer l’app et activer les notifications](phone-app.md). Sur [Omarchy](omarchy.md), vous trouverez aussi **Thème Omarchy**. De la mi-décembre au début janvier, **Look des fêtes** désactive la neige et le chapeau du robot.
-- **Saisie vocale** : comment vos paroles sont converties en texte et quelle voix est utilisée pour Talk live. Voir [Saisie vocale](voice-input.md) et [Parler en direct](talk-live.md).
+- **Saisie vocale** : comment vos paroles sont converties en texte et quelle voix est utilisée pour Parler en direct. Voir [Saisie vocale](voice-input.md) et [Parler en direct](talk-live.md).
 - **Ouvrir le navigateur de la Machine ↗** : le navigateur que votre Machine utilise pour des sites comme LinkedIn.
 - **Règles Fleet** : voir [Règles de partage](sharing-rules.md).
 - **Exporter** :
@@ -55,7 +55,7 @@ Lorsque votre Machine fonctionne sur votre propre ordinateur, certaines opérati
 
 ## Vos adresses
 
-Toutes les adresses que votre Machine a trouvées : vos comptes, vos alias Gmail ou Outlook, votre agenda, vos profils Slack et Intercom. Les e-mails et les réunions provenant de chacune de ces adresses sont considérés comme les vôtres. **Retirer** une adresse qui ne vous appartient pas.
+Toutes les adresses que votre Machine a trouvées : vos comptes, vos alias Gmail ou Outlook, votre agenda, vos profils Slack et Intercom. Les e-mails et les réunions provenant de chacune de ces adresses sont considérés comme les vôtres. Appuyez sur **Retirer** pour enlever une adresse qui ne vous appartient pas.
 
 Une adresse partagée, comme info@ ou un groupe Google, n’est jamais considérée comme la vôtre à elle seule. Les adresses dont votre Machine n’est pas sûre apparaissent sous **Peut-être à vous**. Choisissez une option :
 
@@ -71,6 +71,6 @@ Choisissez en fonction des personnes qui répondent aujourd’hui. Une boîte d�
 
 Les domaines de vos propres adresses sont considérés comme ceux de votre entreprise. Vous en utilisez un autre aussi, comme acme.co en plus de acme.com ? Saisissez-le sous **Les domaines de votre entreprise**, puis appuyez sur **Ajouter**.
 
-Les personnes qui utilisent ce domaine sont alors considérées comme des collègues, jamais comme des clients. Leurs fils de discussion n’apparaissent pas dans le Graph d’équipe et aucune organisation n’est créée pour eux. **Retirer** supprime de nouveau le domaine. Les domaines de messagerie gratuits comme gmail.com ne peuvent pas être ajoutés.
+Les personnes qui utilisent ce domaine sont alors considérées comme des collègues, jamais comme des clients. Leurs fils de discussion n’apparaissent pas dans le Graph de l’équipe et aucune organisation n’est créée pour eux. **Retirer** supprime de nouveau le domaine. Les domaines de messagerie gratuits comme gmail.com ne peuvent pas être ajoutés.
 
 Un alias Gmail qui vous appartient peut aussi être l’adresse **De** d’un brouillon, si Gmail confirme que vous pouvez envoyer des messages avec cet alias. Voir [Gmail](gmail.md#what-it-can-send).

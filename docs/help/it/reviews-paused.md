@@ -7,19 +7,19 @@ code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.p
 order: 3
 translated: 5108bb6f1f49b405
 ---
-Le attività arrivano dai controlli: la tua Machine esamina ciò che è arrivato negli ultimi 15 minuti circa.
+Le attività arrivano dai controlli: la tua Machine esamina ciò che arriva entro circa 15 minuti.
 
 ## Hai appena creato l’account
 
-Su una nuova Machine ospitata, i controlli si avviano da soli una volta collegati l’IA e la posta. In Attività, una barra di avanzamento mostra la prima scansione, senza un conteggio finché non inizia la lettura. Quando è chiaro quanto tempo ci vorrà, compare una stima, ad esempio: "Prime attività tra circa 2 min." Se manca un passaggio, **Serve il tuo intervento** lo indica, ad esempio con **Collega la posta**, insieme a un link per completarlo.
+Su una nuova Machine ospitata, i controlli si avviano da soli una volta collegati l’IA e la posta. In Attività, una barra di avanzamento mostra la prima occhiata, senza un conteggio finché non inizia la lettura. Quando è chiaro quanto tempo ci vorrà, compare una stima, ad esempio: «Prime attività tra circa 2 min.» Se manca un passaggio, **Serve il tuo intervento** lo indica, ad esempio con **Collega la posta**, insieme a un link per completarlo.
 
-Durante la lettura, Attività mostra a che punto è arrivata ("Letti 20 messaggi su 132. Lettura dei prossimi 40…"), alcune delle persone e organizzazioni che ha trovato e la prima attività non appena è pronta. Il numero indica quanti messaggi ha finito di leggere; la barra continua ad avanzare mentre legge i successivi. I nomi provengono dalla tua posta e li vedi solo tu.
+Durante la lettura, Attività mostra a che punto è arrivata («Letti 20 messaggi su 132. Lettura dei prossimi 40…»), alcune delle persone e organizzazioni che ha trovato e la prima attività non appena è pronta. Il numero indica quanti messaggi ha finito di leggere; la barra continua ad avanzare mentre legge i successivi. I nomi provengono dalla tua posta e li vedi solo tu.
 
-Se la prima scansione non trova nulla per te, indica cosa ha letto e suggerisce i passaggi successivi, come collegare un servizio da cui ricevi spesso email o chiedere cosa è cambiato questa settimana.
+Se la prima occhiata non trova nulla per te, indica cosa ha letto e suggerisce i passaggi successivi, come collegare un servizio da cui ricevi spesso email o chiedere cosa è cambiato questa settimana.
 
 ## I controlli sono disattivati
 
-In cima ad Attività compare "I controlli sono disattivati, quindi le attività non sono ancora disponibili." Su una Machine ospitata, premi **Attiva i controlli**. Sul tuo computer, esegui `./install.sh --activate`.
+In cima ad Attività compare «I controlli sono disattivati, quindi le attività non sono ancora disponibili.» Su una Machine ospitata, premi **Attiva i controlli**. Sul tuo computer, esegui `./install.sh --activate`.
 
 ## Il limite del tuo modello
 
@@ -33,13 +33,13 @@ Finché non si è rimesso in pari, le nuove attività arrivano senza una bozza, 
 
 ## Di notte
 
-Dalle 00:00 alle 06:30, i controlli si mettono in pausa e i nuovi messaggi restano in attesa. Alle 06:30 vengono controllati tutti insieme, prima del riepilogo del mattino. In **Controlli** compare "In pausa per la notte, recupero alle 06:30". Usa l’app, scrivi in chat o tocca un’attività: i controlli ripartono e continuano finché non resti inattivo per un’ora. **Controlla ora** avvia subito un controllo.
+Dalle 00:00 alle 06:30, i controlli si mettono in pausa e i nuovi messaggi restano in attesa. Alle 06:30 vengono controllati tutti insieme, prima del riepilogo del mattino. In **Controlli** compare «In pausa per la notte, recupero alle 06:30». Usa l’app, scrivi in chat o tocca un’attività: i controlli ripartono e continuano finché non resti inattivo per un’ora. **Controlla ora** avvia subito un controllo.
 
 ## Un’esecuzione non è riuscita
 
 In **Connessioni**, **Controlli**, **Esecuzioni recenti** mostra ogni esecuzione. Se una non riesce, viene riprovata automaticamente. Se l’IA smette di rispondere, ad esempio perché la sessione di accesso è scaduta, accedi di nuovo in **Impostazioni**, **Modello**: i controlli ripartono subito.
 
-Se un’esecuzione si è fermata al raggiungimento del limite di utilizzo del tuo piano IA, compare **Il limite di utilizzo dell’IA è stato raggiunto.** con l’orario in cui verrà rimosso. È una pausa, non un errore: i messaggi restano in attesa e verranno controllati dopo il ripristino del limite. Non viene inviata alcuna [segnalazione di errore](error-reports.md).
+Se un’esecuzione si è fermata al raggiungimento del limite di utilizzo del tuo piano IA, compare **È stato raggiunto il limite di utilizzo dell’IA.** con l’orario in cui verrà rimosso. È una pausa, non un errore: i messaggi restano in attesa e verranno controllati dopo il ripristino del limite. Non viene inviata alcuna [segnalazione di errore](error-reports.md).
 
 ## Messi da parte
 
