@@ -23,9 +23,15 @@ def _on(day, days=0):
     return (dt.date.fromisoformat(day[:10]) + dt.timedelta(days=days)).isoformat()
 
 
+def _paid_back(row):
+    """Whether all of it was refunded."""
+    back = sum(Decimal(x['total']) for x in row.get('refunds', ()) if x['currency'] == row.get('currency'))
+    return bool(back and row.get('total') and back >= Decimal(row['total']))
+
+
 def coming(row):
     """The parcels of a purchase that aren't there yet."""
-    return [] if row.get('canceled') else [i for i in row.get('parcels', ()) if i.get('state') not in OVER]
+    return [] if row.get('canceled') or _paid_back(row) else [i for i in row.get('parcels', ()) if i.get('state') not in OVER]
 
 
 def of(row):
@@ -34,8 +40,7 @@ def of(row):
     if 'way' not in hidden and (parcels := coming(row)):
         last = max(p['at'] for p in row['papers'])
         out.append(('way', max(i['until'] if i.get('state') == 'pickup' and i.get('until') else max(_on(i.get('at') or last, QUIET_DAYS), i.get('expected') or '') for i in parcels)))
-    refunded = sum(Decimal(x['total']) for x in row.get('refunds', ()) if x['currency'] == row.get('currency'))
-    gone = row.get('canceled') or refunded and refunded >= Decimal(row['total']) or any(i.get('state') == 'returned' for i in row.get('parcels', ()))
+    gone = row.get('canceled') or _paid_back(row) or any(i.get('state') == 'returned' for i in row.get('parcels', ()))
     if 'back' not in hidden and (back := row.get('return')) and not gone:
         out.append(('back', back.get('day') or _on(row['bought_on'], back['return_days'] + ARRIVE_DAYS)))
     if 'kept' not in hidden and (kept := row.get('warranty')) and kept.get('day') and not gone:

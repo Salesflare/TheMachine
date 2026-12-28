@@ -343,6 +343,18 @@ def _evidence(papers):
     return [{'event': p['event'], 'role': p['role'], 'at': p['at'][:10], **({'number': p['invoice']} if p.get('invoice') else {})} for p in papers]
 
 
+def _refunds(papers):
+    """What came back, each once: the shop says it when it takes the thing back and again when it pays, and the payment service says it too."""
+    out = []
+    for p in papers:
+        if p['role'] != 'refund' or not p.get('total'):
+            continue
+        on = p.get('date') or p['at'][:10]
+        if not any(x['total'] == p['total'] and x['currency'] == p['currency'] and x['event'] != p['event'] and abs((_day(x['on']) - _day(on)).days) <= SAME_DAYS for x in out):
+            out.append({'total': p['total'], 'currency': p['currency'], 'on': on, 'event': p['event'], **({} if p.get('date') else {'by': 'mail'})})
+    return out
+
+
 def _buy(db, g, area, shops, clear):
     papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
     number = _first(papers, 'order') or _first(papers, 'invoice')
@@ -357,8 +369,7 @@ def _buy(db, g, area, shops, clear):
            'total': main and main['total'], 'currency': main and main['currency'],
            'paid': proof and {'on': proof.get('date') or proof['at'][:10], 'event': proof['event'], **({} if proof.get('date') else {'by': 'mail'})},
            'invoices': [{'event': p['event'], 'number': p.get('invoice')} for p in papers if p.get('invoice') or p['role'] == 'invoice'],
-           'refunds': [{'total': p['total'], 'currency': p['currency'], 'on': p.get('date') or p['at'][:10], 'event': p['event'], **({} if p.get('date') else {'by': 'mail'})}
-                       for p in papers if p['role'] == 'refund' and p.get('total')],
+           'refunds': _refunds(papers),
            'canceled': any(p['role'] == 'canceled' for p in papers), 'return': _until(papers, 'return', 'return_days', bought, delivered),
            'warranty': _until(papers, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
            # an invoice alone, from someone who never sent another paper: it may not be the owner's, or not even real

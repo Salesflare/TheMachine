@@ -14,7 +14,7 @@ from unittest import mock
 
 import cli
 import machine.main as machine_main
-from machine.admin import carriers, checks, find, papers, rows, sieve
+from machine.admin import carriers, checks, find, lines, papers, rows, sieve
 from machine.app import admin as app_admin
 from machine.search import ask as search_ask
 
@@ -393,6 +393,20 @@ class Admin(unittest.TestCase):
         self.read()
         row, = self.buys()
         self.assertEqual((row['total'], [r['total'] for r in row['refunds']]), ('20.00', ['8.00']))
+
+    def test_a_refund_said_twice_is_one_and_all_of_it_back_means_nothing_comes(self):
+        self.buy('5001', '20.00', '2026-06-01')
+        self.mail('Sent', 'Brightshop order 5001 has shipped', {'role': 'parcel', 'supplier': 'Brightshop', 'order': '5001', 'parcels': [{'state': 'shipped'}]}, on='2026-06-02')
+        said = {'role': 'refund', 'supplier': 'Brightshop', 'order': '5001', 'currency': 'EUR'}
+        for n, title in enumerate(('We got your return', 'Your refund')):
+            self.mail(title, 'Brightshop refunds €10.00 for order 5001', {**said, 'total': '10.00'}, on=f'2026-06-1{n}')
+        self.read()
+        row, = self.buys()
+        self.assertEqual([r['total'] for r in row['refunds']], ['10.00'])
+        self.assertTrue(lines.coming(row))
+        self.mail('Your refund', 'Brightshop refunds the other €10.00, €20.00 in all, for order 5001', {**said, 'total': '20.00'}, on='2026-06-12')
+        self.read()
+        self.assertEqual(lines.coming(self.buys()[0]), [])
 
     def test_an_invoice_is_not_a_payment_and_one_from_nowhere_is_not_confirmed(self):
         self.mail('Invoice 9', 'Invoice 9009 €950.00', {'role': 'invoice', 'supplier': 'Domain Desk', 'invoice': '9009', 'total': '950.00', 'currency': 'EUR'}, sender='Domain Desk <x@domains.example>')
