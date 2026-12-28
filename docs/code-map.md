@@ -341,7 +341,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     `machine/graph/units.py` is how contact adds up in whole units, so the same rows give the same strengths in any
     order; `tests/graph_equality.py` checks a store's Graph equals a build from scratch after each kind of change.
   - `machine/app/search_ask.py` (`SearchAskApp`): Ask from search: the messages a question in Search finds in the area
-    in view and the one-shot turn that answers it (`search_ask.py` has the prompt and the answer).
+    in view and the one-shot turn that answers it (`search_ask.py` has the prompt and the answer). `machine/app/ai_ask.py` gives that
+    answer to Slack, Telegram, Siri and the Android assistant (`owner_tools.ASK`).
   - `machine/search/changed_accounts.py`: the bank accounts Ask leaves out of what its turn reads: changed, or from another
     address than the party writes from. By shape, in every language; no model.
   - `machine/search/passed_on.py`: what others wrote about someone the Machine doesn't know ("the roofer"): when Ask may pass it on, with who

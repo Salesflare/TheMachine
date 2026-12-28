@@ -34,7 +34,7 @@ for this person.
 - **A question** is answered as a connected AI would answer it, with the connector's own tools (list_todos, list_events,
   search_messages and the rest) over everything the person can access: Work and Personal, and all their Fleets
   ([owner tools](ai-connections.md#on-the-owners-own-surfaces)). It goes with their last few questions in the
-  conversation. A change those tools make (Mark done, Snooze, a new to-do) is made as the owner asked; a send never is.
+  conversation and what the bot answered, so "the second one" is clear. An answer given privately is left out. A change those tools make (Mark done, Snooze, a new to-do) is made as the owner asked; a send never is.
 - **Work** becomes a to-do on the person's Machine and starts right away, as New to-do and Do it would. Its steps come
   back as short status lines, at most one every 5 seconds, and its result or question as the answer. Later messages in
   that conversation go to that to-do's chat until it is closed.
@@ -42,7 +42,7 @@ for this person.
   the app's languages (each catalog's own list). A message with only files says files aren't read yet.
 - **A message between people** in a thread where the person used the bot gets no reply. A reply without a mention is
   for the bot only while just its writer and the bot write in the thread: once someone else wrote there since the bot's
-  last answer, it takes a mention again.
+  last answer, it takes a mention again. While it is just the two of them, no extra turn asks whether it is meant for it.
 
 For a new message with no work under way, the tool loop's first reply also says which it is and whether the person wants
 the answer privately (unsaid, a question in a channel is answered to them alone), so a question that needs no tool, or
@@ -52,7 +52,7 @@ meant for it.
 
 Only the writer of a message can ask for anything, and their own words stay the request: they are what is looked up and
 answered, and what the to-do says. That first turn doesn't see the thread. A second one does, marked as untrusted, only
-when a message doesn't mention the bot (is it meant for it?) or has words like "this" that only the thread explains. All it
+when a message doesn't mention the bot in a thread others wrote in (is it meant for it?) or has words like "this" that only the thread explains. All it
 can add is what those words stand for: at most 80 characters, each word from the thread. The answering turns get that
 beside the question, marked as other people's; the first reply then only says what the message is, and the tool loop
 starts with it. That second turn runs on the main model, the tool loop on the lighter one. A to-do's work gets nothing of the thread.

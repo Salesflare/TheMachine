@@ -51,6 +51,22 @@ class BotApp:
         """The Fleet's loop tells of waiting messages here (fleet_attach)."""
         self.fleet.bot_waiting = self.bot_waiting
 
+    def bot_can_start(self, connection, sid):
+        """Whether do_todo would start this to-do now."""
+        try:
+            with self.store.connect() as db:
+                return bool(self.ai_may_decide(db, connection, str(sid), 'accept'))
+        except ValueError:
+            return False
+
+    def bot_start(self, connection, sid, decision_id):
+        """do_todo for a surface that follows the run itself (machine/bot/run.py, machine/app/telegram_chat.py): the owner's own Do it,
+        held to what do_todo may start. The same decision again (after a restart) is a repeat, not a second start."""
+        def check(db):
+            if not db.execute('SELECT 1 FROM decisions WHERE id=?', (decision_id,)).fetchone():
+                self.ai_may_decide(db, connection, sid, 'accept')
+        return self.decide_action('decide', {'suggestion_id': sid, 'choice': 'accept', 'feedback': '', 'decision_id': decision_id}, owner_dashboard=True, check=check)
+
     def bot_waiting(self, count):
         """Only a note: never any work in the Fleet's own loop."""
         if count and bot.on(self.config):

@@ -1454,6 +1454,30 @@ class AiApp:
             row = db.execute('SELECT status,due,what FROM promises WHERE id=?', (pid,)).fetchone()
         return {'promise': pid, 'undone': True, 'status': row['status'], 'due': row['due']}, i18n.t('“{}”', (row['what'] or '')[:80])
 
+    def ai_may_decide(self, db, connection, sid, choice, pressed=None):
+        """The to-do's row when this connection may make this decision on it now, else the refusal that says why. In the
+        decision's own transaction (ai_decide, bot_start)."""
+        from machine.app.action_runs import active_work  # what is working right now, as a restart's check reads it
+        # its grant as it is now (signed out, Off, Read, a narrower area since the call began: refused)
+        ids, want = self.ai_accounts(ai_access.held(db, connection), None)
+        r = self.ai_todo_row(db, sid, ids, want, refuse=True)
+        self.ai_check_seen(r, pressed or {})
+        if r['status'] in todo_states.CLOSED:
+            raise ai_access.TodoChanged('That to-do is done already' if r['status'] == todo_states.COMPLETED else 'That to-do is closed already')
+        working = {w['suggestion_id'] for rows in active_work(db).values() for w in rows}
+        if self.ai_states(db, [r])[r['id']] == 'preparing' or r['id'] in working:
+            raise ValueError('The Machine is working on that to-do right now. Ask the owner to change it in The Machine, or try again once it is ready.')
+        if send_later.waiting(db, r['id']):
+            raise ValueError('That to-do has a scheduled send. Open it in the app.')
+        if choice == 'accept' and not self.ai_startable(r):  # Do it starts a to-do that waits; never Unsnooze or a second run
+            if ai_todo_work.questions(db, r):
+                raise ai_access.TodoChanged('The Machine needs the owner for the next step: ask them the questions from get_todo, '
+                                            'then use answer_todo_question.')
+            raise ai_access.TodoChanged('The Machine worked on this to-do already and needs the owner for the next step. Open it in The Machine.'
+                                        if r['status'] == todo_states.PREPARED else
+                                        'Only a to-do that waits for the owner can be started. Open it in The Machine.')
+        return r
+
     def ai_decide(self, connection, tool, args, pressed=None):
         """One of the owner's own decisions on a to-do (App.decide_action, choice complete, snooze or reject), asked
         through a connected AI: the to-do moves as from the dashboard, its row the AI's (source ai:<connection>), its chat
@@ -1463,30 +1487,11 @@ class AiApp:
         of it can change in between. Everything after is the app's own (its task page, the Fleet, a task app). It applies
         at once, Messages on or off: it is no Graph change, and Undo in Activity reverses it as the app does (ai_undo).
         Returns (the to-do's row as it was, the write id)."""
-        from machine.app.action_runs import active_work  # what is working right now, as a restart's check reads it
         decision = 'ai-' + args['choice'] + ':' + uuid.uuid4().hex
         found = {}
 
         def check(db):
-            # its grant as it is now (signed out, Off, Read, a narrower area since the call began: refused)
-            ids, want = self.ai_accounts(ai_access.held(db, connection), None)
-            r = self.ai_todo_row(db, args['suggestion_id'], ids, want, refuse=True)
-            self.ai_check_seen(r, pressed or {})
-            if r['status'] in todo_states.CLOSED:
-                raise ai_access.TodoChanged('That to-do is done already' if r['status'] == todo_states.COMPLETED else 'That to-do is closed already')
-            working = {w['suggestion_id'] for rows in active_work(db).values() for w in rows}
-            if self.ai_states(db, [r])[r['id']] == 'preparing' or r['id'] in working:
-                raise ValueError('The Machine is working on that to-do right now. Ask the owner to change it in The Machine, or try again once it is ready.')
-            if send_later.waiting(db, r['id']):
-                raise ValueError('That to-do has a scheduled send. Open it in the app.')
-            if args['choice'] == 'accept' and not self.ai_startable(r):  # Do it starts a to-do that waits; never Unsnooze or a second run
-                if ai_todo_work.questions(db, r):
-                    raise ai_access.TodoChanged('The Machine needs the owner for the next step: ask them the questions from get_todo, '
-                                                'then use answer_todo_question.')
-                raise ai_access.TodoChanged('The Machine worked on this to-do already and needs the owner for the next step. Open it in The Machine.'
-                                            if r['status'] == todo_states.PREPARED else
-                                            'Only a to-do that waits for the owner can be started. Open it in The Machine.')
-            found['todo'] = r
+            found['todo'] = self.ai_may_decide(db, connection, args['suggestion_id'], args['choice'], pressed)
 
         def then(db, result):
             # in the same transaction: its Undo exists exactly when the change does, bound to this very move (todo_moves:

@@ -437,6 +437,10 @@ def _scope_lines(scope):
     if scope.get('called') and name and scope.get('labeled'):  # the first turn's pick is read once more, by its meaning
         lines.append(f'That is because they are kept as “{_data(scope["labeled"])}”. Only if that is plainly another relation than “{_data(scope["called"])}” (a sister is '
                      'no brother; doctor and GP are the same): then it is someone else, so name no one, and say only that you do not know yet who that is.')
+    if name and not scope.get('called') and not scope.get('each'):
+        known = _data(scope.get('is') or '')
+        lines.append((f'What {_data(name)} is to them: {known}. ' if known else '') + 'When they ask who someone is, tell it as a friend who knows them both would: who it is to them, '
+                     'then what goes on between them now. Never that something isn’t stated, nor how you know who it is.')
     if name and scope.get('later'):
         late = ', '.join(dict.fromkeys(_data(n) for n in scope['later'].values()))
         lines.append(f'More than one person has the name they ask about. {late} wrote in the last hours, {name} is the one they are most in touch with: the messages '
