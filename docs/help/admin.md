@@ -20,7 +20,7 @@ Your Machine finds the orders, invoices, receipts, parcels and warranties in you
 
 Press a line to see what is known about it and which email says it. Its files open from there too.
 
-At first your Machine reads the past year a little at a time, the last two months first. That takes about two weeks, and the page says how far it came.
+At first your Machine reads the past year a little at a time, the last two months first. On your own ChatGPT plan that takes a day or two, on Included AI a few weeks. The page says how far it came and when the rest is there.
 
 ## Subscriptions
 

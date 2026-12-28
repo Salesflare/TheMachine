@@ -87,6 +87,7 @@ class Admin(unittest.TestCase):
         self.app.config = {'accounts': [HOME, WORK], 'database': str(self.store.path), 'owner_name': 'Alex Owner', 'admin': True}
         self.app.background_pause = lambda **_: None
         self.app.background_spaced = lambda: True
+        self.app.admin_fast = lambda: False  # the pace of Included AI or a key; test_admin_reading.py has the other
         self.app.background_started = lambda: None
         self.asked, self.says, self.n = [], {}, 0
         self.questions, self.lines, self.no, self.running = [], [], set(), set()
@@ -668,7 +669,7 @@ class Admin(unittest.TestCase):
         self.addCleanup(passed.stop)
         for n in range(3):
             self.mail(f'Order 90{n}1', f'Order 90{n}1 total €{n + 5}.00', on=f'2026-06-1{n}')
-        with mock.patch.object(papers, 'MAILS', 1), mock.patch.object(papers.pending, '__defaults__', (1,)):
+        with mock.patch.object(papers, 'MAILS', 1), mock.patch.object(papers.pending, '__defaults__', (1, ())):
             self.read(1)
             self.assertEqual(self.state('all'), '1 1500')
             with mock.patch.object(papers, 'TOKENS_ALL', 1500 + papers.ANSWER):  # not enough for the next one
@@ -893,7 +894,7 @@ class Admin(unittest.TestCase):
         runs = self.mail('Your plan 88417 renews', 'Total €9.00', on='2025-09-01', sender='Nimbus <billing@nimbus.example>')
         new = self.mail('Order 6212', 'Total €30.00', on='2026-06-10', sender='Fair <orders@fair.example>')
         self.running = {'Your plan 88417 renews'}
-        with mock.patch.object(papers.pending, '__defaults__', (1,)):
+        with mock.patch.object(papers.pending, '__defaults__', (1, ())):
             self.read(5)
         self.assertEqual([int(x.split('<<<MAIL ')[1].split()[0]) for x in self.asked], [new, runs, old])
 
