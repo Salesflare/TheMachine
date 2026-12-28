@@ -55,3 +55,20 @@ A ready table was handed in without looking 5 times and was the wrong one twice 
 version 32 failed both times, in order, every other one: 604, 611, 621, 624, 631, 640, 643, 648, 653, 659. Of those it did well both times, every other one, the first five: 603, 618, 623, 632, 636. Of
 the second set's that version 32 did well, the same: 403, 425, 436, 448, 456. Each runs twice, both ways; one is good only when the judge finds it good both times.
 Needed: 16 of 20, no wrong number, median under 40 seconds, under $0.10 a page.
+
+Code frozen at `a61595fc1`, after the faults were fixed. The present way ran on the same code, so it has the calendar and date fixes too. Good only when both runs are. The marks by
+hand were made before the judge's were seen, on shuffled pages without labels.
+
+| | Present way | In steps | Needed |
+|---|---|---|---|
+| Good both times, by the judge (each run) | 9 of 20 (10, 9) | 11 of 20 (13, 13) | 16 |
+| Good both times, by hand (each run) | 11 of 20 (12, 11) | 14 of 20 (15, 14) | |
+| Pages with a number marked wrong or incomplete, of 40 | 4 | 4 | 0 |
+| Median seconds, slowest | 6.2, 19.7 | 7.3, 14.3 | under 40 |
+| Median tokens | 8,984 | 15,334 | |
+| Dollars a page, dearest | 0.008, 0.015 | 0.017, 0.044 | under 0.10 |
+
+Not enough, so there was no fourth blind set. Five requests failed both times. Three were a ready table handed in without looking (425, 624, 640): the shortcut was taken for 5 requests and
+wrong for 3. 448 has a typing mistake and nothing was found; 611 shows the last five weeks and doesn't say that there are more.
+
+The value check turned down none of the 514 values looked up in this round and the tries before it. Put wrong on purpose, 87 of 90 were caught; the other three are another date in the same message.
