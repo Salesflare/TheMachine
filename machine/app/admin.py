@@ -17,7 +17,7 @@ from machine.owner_error import OwnerError
 from machine.store import outcomes
 from models import background_model, small_model
 import portable
-from timeutil import now
+from timeutil import local_day_text, now
 
 FLAG = 'admin'
 EVERY = 600              # seconds between two looks for mail to read
@@ -77,7 +77,7 @@ class AdminApp:
                     db.execute('BEGIN IMMEDIATE')
                     refs = manuals.keep(db, row_id, item, found, stamp)
                 if refs:
-                    page.again(self, refs, stamp[:10])
+                    page.again(self, refs, local_day_text(stamp))
                 said = ''
         except openclaw_cli.SlotBusy:
             said = 'busy'
@@ -127,7 +127,7 @@ class AdminApp:
         if thread and thread.is_alive():
             return False
         stamp = now()
-        today = stamp[:10]
+        today = local_day_text(stamp)  # the owner's own day; the budget counts by the day of the stamps
         try:
             fast = self.admin_fast()
             waits = fast and bool(self.admin_waits())
@@ -192,7 +192,7 @@ class AdminApp:
         if papers.state(db, 'day') == today:
             return
         papers.state(db, 'day', today)
-        papers.new_day(db, today)
+        papers.new_day(db, now()[:10])
         subs.seed(db)
         rows.passed(db, today)
         own.sweep(db, self.config)
@@ -274,7 +274,7 @@ class AdminApp:
             mails, copies = papers.pending(db, stamp, papers.areas(self.config.get('accounts') or []))
         kept = self.admin_read_mails(mails, copies) if mails or copies else 0
         if kept:
-            self.admin_settle(stamp[:10], TURN_SECONDS)
+            self.admin_settle(local_day_text(stamp), TURN_SECONDS)
         return kept or 0
 
 

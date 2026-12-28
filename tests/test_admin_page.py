@@ -7,6 +7,7 @@ import time
 import unittest
 from unittest import mock
 
+import timeutil
 from machine.actions import DASHBOARD_ACTIONS, OWNER_ACTIONS
 from machine.admin import late, lines, page, papers, rows
 from machine.app import admin as app_admin
@@ -56,6 +57,17 @@ class Page(unittest.TestCase):
         self.assertEqual([r['warranty']['day'] for r in got['kept']['rows']], ['2028-06-09'])
         self.assertEqual(self.names(got['all']), ['Wool coat', 'Nova 9 telefoon'])
         self.assertNotIn('hide', json.dumps(got))
+
+    def test_the_last_day_lasts_until_the_owners_midnight(self):
+        self.order(return_days=30, return_from='order')
+        self.read()
+        clock = mock.patch.object(app_admin, 'now', lambda: '2026-07-11T02:00:00+00:00')  # 19:00 on July 10 in Los Angeles
+        clock.start()
+        self.addCleanup(clock.stop)
+        with mock.patch.object(timeutil, 'LOCAL_TZ', timeutil.zone('America/Los_Angeles')):
+            got = self.ask()
+            self.assertEqual((got['today'], got['back']['n']), ('2026-07-10', 1))
+        self.assertEqual(self.ask()['back']['n'], 0)
 
     def test_a_line_goes_from_its_section_only_and_comes_back(self):
         self.order(return_days=30, return_from='order')
