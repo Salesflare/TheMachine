@@ -127,8 +127,13 @@ final class WalkTest: XCTestCase {
         XCUIDevice.shared.press(.home)
         Thread.sleep(forTimeInterval: 2)
         ask("/push?tag=" + todo)
-        let notice = phone.otherElements.matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
-        see(notice, "the notification", 30)
+        let notice = phone.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView'")).firstMatch
+        for n in 1...3 where !notice.exists { Thread.sleep(forTimeInterval: 1); shot("11-push-\(n)") }
+        if !notice.exists {  // it went to Notification Center meanwhile: pulled down from the top
+            phone.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0)).press(forDuration: 0.1, thenDragTo: phone.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.8)))
+        }
+        if !notice.waitForExistence(timeout: 10) { print("WALK springboard\n\(phone.debugDescription)") }
+        see(notice, "the notification", 5)
         shot("11-notification")
         print("WALK notification says: \(notice.label)")
         print("WALK the extension asked the Machine: \(said("notice asked", 5) { $0["app"] as? Bool == true } != nil)")
