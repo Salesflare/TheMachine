@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {quiet,settled} from './page-calls.mjs';
+import {quiet,settled,trackRequests} from './page-calls.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {chromium} from './browser.mjs';
@@ -18,7 +18,7 @@ try{for(const [width,height,scheme] of sizes){
   const at='http://127.0.0.1:'+info.port,phone=width<900,errors=[];
   const context=await browser.newContext({viewport:{width,height},colorScheme:scheme,hasTouch:phone,isMobile:phone,deviceScaleFactor:shots?3:1,locale:'en-US',timezoneId:'UTC'});
   await context.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
-  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+  const page=await context.newPage();trackRequests(page);page.on('pageerror',e=>errors.push(e.message));
   await page.clock.install({time:Date.parse('2026-12-10T10:00:00Z')});
   const win=page.locator('#send-dialog'),text=win.locator('#send-body'),go=win.locator('.reply-go'),line=win.locator('.sl-thread'),thread=win.locator('.convo-thread');
   const posts=async()=>(await fetch(at+'/posts')).json(),stamp=async id=>(await (await fetch(`${at}/api/originals?event=${id}`)).json()).originals[0].slack_ts;
