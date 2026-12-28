@@ -329,8 +329,10 @@ person (`machine/graph/by_name.py`): plain code, worked out again each build.
 (`machine/spelled.py`, `machine/graph/spellings.py`). Korean, Chinese, Cyrillic and Greek names are held against Latin ones by the Unicode data
 and plain rules for what people spell in two ways (Jung and Jeong, Yulia and Julia). No model, and no list of names.
 
-- **The spelling alone never joins.** One thing more has to agree: the company, a phone number, LinkedIn profile or birthday, a small project,
-  or two addresses at different websites on one mail. And only when it fits nobody else of that name on the same channel.
+- **The spelling alone never joins.** One thing more has to agree: a phone number, LinkedIn profile or birthday, the company by its whole
+  name, a small project, or two addresses at different websites on one mail.
+- **With a namesake about, less counts.** When the name is common here, somebody else has it too, or both write from one company, only a
+  phone number, LinkedIn profile or birthday is enough. And only when it fits nobody else of that name on the same channel.
 - **Else at most a question**, when the two are the only ones of that name, under the limit below.
 - **Search** finds people by either spelling, also with the setting off. A last name alone too, except in Korean and Chinese.
 - **Not read**: Cantonese and Taiwanese spellings (Wong for 王), Japanese names, and short forms (Sasha for Alexander).

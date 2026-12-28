@@ -2,8 +2,9 @@
 another script (김민준, Minjun Kim), another order (Kim Min-jun) or other letters (Jørgen, Joergen), as machine/spelled.py reads them.
 
 The spelling alone never makes two people one. They are joined when nothing speaks against it and one thing more agrees
-(by_name.ByName.sign), and only when that says it of nobody else of that name on the same channel. Else, when those two are the only
-ones of that name, it is a question, asked under the same limit as a name alone (doubles.with_open_todos).
+(by_name.ByName.sign: more when a namesake is about), and only when that says it of nobody else of that name on the same channel.
+Else, when those two are the only ones of that name, it is a question, asked under the same limit as a name alone
+(doubles.with_open_todos).
 
 Which other scripts there are among the names decides under which keys a Latin name is kept (scripts): most Machines have none, and
 then nothing is kept for them."""
