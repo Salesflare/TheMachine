@@ -14,7 +14,7 @@ import time
 
 import timeutil
 from machine import change_log
-from machine.graph import by_name, core as graph, doubles, lists
+from machine.graph import by_name, core as graph, doubles, lists, spellings
 from machine.people import person_summary
 from machine.sources import enrichment
 from machine.store import facts
@@ -149,7 +149,7 @@ def dry_run(db, config, now):
     owner = fill.owner_of(db, config, gather.Gathered(db).evidence(db, config))
     found = gather.Gathered(db, every=True, earlier=True)
     *_, gone, _, names, _, _, _, _, _, _, _, keys, senders, _, _ = found.identities(db, owner, config, graph.parse_time(now))
-    union, *_ = join_identities(db, found, gone, names, keys, senders, (config.get('booking_links') or {}).values(), careful=True)
+    union, *_, asked = join_identities(db, found, gone, names, keys, senders, (config.get('booking_links') or {}).values(), careful=True)
     groups = _groups(db)
     parts, why, made, rows = apart(groups, union), collections.Counter(), collections.Counter(), collections.Counter()
     for node, sides in parts.items():
@@ -166,6 +166,8 @@ def dry_run(db, config, now):
             'come apart': len(parts), 'into': sum(map(len, parts.values())), 'come apart, by what says they are two': dict(why.most_common()),
             'come apart, by what had made them one': dict(made.most_common()),
             'newly one': sum(1 for ids in union.members.values() if len(ids) > 1 and len({was[i] for i in ids if i in was}) > 1),
+            'one by another spelling of the name': sum(why == spellings.WHY for _, _, why in union.edges),
+            'another spelling, a question at most': sum(why == spellings.ASKED for why in asked.values()),
             'names that are common here': sum(keys.careful.common.values()), 'names looked at': len(keys.careful.common),
             # of who is one person for another reason than a name: how often the employer agrees, which decides about a common name
             'surely one on mail and LinkedIn, by company': dict(sorted(collections.Counter(

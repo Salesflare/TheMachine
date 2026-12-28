@@ -360,6 +360,7 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     (common ones alone: the newest), once for all the searches that ask it at the same time. One typed over stops.
   - `machine/graph/labels.py`: people and organizations by what they are to the owner ("my accountant", "our bank"): the
     labels Ask's first turn picks from by meaning, and the hint the lookups by name give when no one has that name.
+  - `machine/graph/spellings.py`: one person under another spelling of their name (`machine/spelled.py`: Korean, Chinese, Cyrillic and Greek names and Latin ones).
   - `machine/graph/name_starts.py`: where the names of organizations, projects and people begin or have a word, and who has a label:
     small lists Ask looks in instead of reading every record for a question, made again when a name or info changes
   - `machine/app/ask_connections.py`: a question about the owner's own mailbox or chat account: the list the first turn
