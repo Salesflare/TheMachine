@@ -126,11 +126,11 @@ HINTS = (
     ('android_notifications_unavailable', 'allow notification access for the OpenClaw app on the phone'),
     ('android_identity_mismatch', 'that phone is not paired with OpenClaw any more; pick it again'),
     ('android', 'the OpenClaw Gateway could not reach the phone'),
-    ('x_browser_busy', 'the OpenClaw browser was busy; it retries by itself'),
-    ('linkedin_browser_busy', 'the OpenClaw browser was busy; it retries by itself'),
+    ('x_browser_busy', 'your Machine’s browser was busy; it retries by itself'),
+    ('linkedin_browser_busy', 'your Machine’s browser was busy; it retries by itself'),
     ('x_rate_limited', 'X asked to slow down; it retries by itself'),
-    ('x_browser_unreachable', 'the OpenClaw browser stopped answering; it restarts it and retries by itself'),
-    ('linkedin_browser_unreachable', 'the OpenClaw browser stopped answering; it restarts it and retries by itself'),
+    ('x_browser_unreachable', 'your Machine’s browser stopped answering; it restarts it and retries by itself'),
+    ('linkedin_browser_unreachable', 'your Machine’s browser stopped answering; it restarts it and retries by itself'),
     *((code, 'the browser didn’t answer; it retries by itself') for code in ('x_browser_stalled', 'linkedin_browser_stalled')),
     ('network:', 'a network error; it retries by itself'),
     ('timeout', 'the source was slow to answer; it retries by itself'),
@@ -1853,7 +1853,7 @@ def telegram_remove(config, account):
 
 
 def step_android(config, account, ui):
-    if openclaw_off.never(config): raise SetupError('Your Android phone connects from The Machine app', 'open the app on your phone and allow notification access')
+    if openclaw_off.on(config): raise SetupError('Your Android phone connects from The Machine app', 'open the app on your phone and allow notification access')
     nodes = android_nodes(tool(config, 'openclaw'))
     if not nodes:
         raise SetupError('No Android phone is paired with OpenClaw', 'install the OpenClaw app on the phone, pair it with this Gateway (https://themachine.computer/help/android#connect-it), '
@@ -3062,7 +3062,7 @@ def doctor(config_path, workspace=None):
     if not on:
         add('!', 'checks and to-dos in Telegram are off', 'try one: assistant preview; turn them on: ./install.sh --activate')
     elif not last_review or last_review < (timeutil.clock() - dt.timedelta(days=2)).isoformat():
-        add('!', 'no check in the last 2 days' if last_review else 'no check yet', 'assistant reviews; openclaw logs')
+        add('!', 'no check in the last 2 days' if last_review else 'no check yet', 'assistant reviews; ' + openclaw_off.logs(config))
     else:
         add('✓', f'checks on, last one {ago(last_review)}')
     results += importlib.import_module('machine.run_counts').doctor(config)

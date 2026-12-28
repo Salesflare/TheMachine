@@ -103,6 +103,13 @@ class Requests(unittest.TestCase):
         self.fleet.requests_round()
         self.assertEqual(len(self.relay.calls), calls)
 
+    def test_an_intro_to_someone_without_a_name_greets_no_address(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE graph_nodes SET name='sam@client.example' WHERE id='email:sam@client.example'")
+        self.ask('intro', {'about': 'client.example'}, 'q1')
+        action = json.loads(self.card_row(self.fleet.decide('q1', 'once')['card_id'])['next_action'])
+        self.assertEqual((action['to'], action['body'].split('\n')[0]), (['sam@client.example'], 'Hi there,'))
+
     def test_an_intro_to_nobody_they_know_or_to_injected_text_is_declined_without_a_card(self):
         self.ask('intro', {'about': EVIL}, 'q1')
         done = self.fleet.decide('q1', 'once')

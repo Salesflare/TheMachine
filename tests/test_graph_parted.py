@@ -162,7 +162,7 @@ class Parted(unittest.TestCase):
         self.assertEqual({k: v for k, v in said.items() if k != 'seconds'}, {
             'people': 2, 'with several addresses or numbers': 1, 'come apart': 1, 'into': 2, 'come apart, by what says they are two': {'both write in one conversation': 1},
             'come apart, by what had made them one': {'thread': 1}, 'newly one': 0, 'names that are common here': 0, 'names looked at': 1,
-            'kept things that move': {'person_roles: to the other one': 1}})
+            'surely one on mail and LinkedIn, by company': {}, 'kept things that move': {'person_roles: to the other one': 1}})
         path = Path(self.config['database']).with_name('config.json')  # and as a command, with the setting still off
         path.write_text(json.dumps({**self.config, 'careful_names': False}))
         spec = importlib.util.spec_from_file_location('assistant_cli', Path(__file__).parent.parent / 'cli.py')

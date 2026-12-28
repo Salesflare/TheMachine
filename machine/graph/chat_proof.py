@@ -399,6 +399,11 @@ def names_company(text, domain):
     return _names(text, names) or len(first) >= 4 and label.startswith(first)
 
 
+def company_in(text, domain):
+    """Whether a longer text, like a headline ("CEO | Acme, ex-Globex"), has the company of this domain in it, by its whole name."""
+    return _names(text, {n for n in _company_names(domain)[1] if len(n) >= 4})
+
+
 def _names(text, names):
     """Whether a text names one of these companies: a domain's own letters, as one to three words ("Blue Harbor" at
     blueharbor.example) or as its address."""

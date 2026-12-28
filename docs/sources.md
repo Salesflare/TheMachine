@@ -113,6 +113,7 @@ Microsoft 365 and Outlook.com. `machine/sources/ms_graph.py` reads them through 
 - If a conversation scan reaches its 10-page limit before the last page, it stops with `outlook_conversation_scan_incomplete` without moving any messages.
 - Messages deleted for good, rather than moved to Deleted Items, are found by an hourly check (see [Deleted at the source](#deleted-at-the-source)).
 - Shared calendars sync by delta like the main one.
+- Outlook's delta calls a meeting outside the days read "removed" whenever it is changed there, deleted or not. A meeting kept from before those days therefore stays, also when it is deleted in Outlook later.
 
 **Signing in right after connecting:** Microsoft can refuse a new sign-in for a few minutes while it takes the permissions. A broker account whose `connected_at` is less than 15 minutes old retries with backoff (`microsoft_signin_pending`), and a broker that answers 503 or 429 is asked again after its `Retry-After` (`microsoft_broker_busy`). Later refusals show `microsoft_signin_expired` and retry every 3 hours, or as soon as you connect the account again.
 
@@ -147,7 +148,7 @@ Any mailbox a mail app reads over IMAP: iCloud, Yahoo, Fastmail, an internet pro
 
 Seven past and thirty future days, recurring events expanded, incremental sync token with a daily full refresh. A missing event is "unavailable", not "canceled". Context for email and preparation, not a reminder feed.
 
-An event keeps its title, times, status, description, location, organizer, guests (with their answers and booked rooms), Google's Meet link (`video`) and the files attached to the invite. Those files are links only (`attachments`: up to 10 of `{title, url, type}`, titles cut to 120 characters, http and https links only): The Machine never downloads or opens them. They show under **Files** in the meeting's details, the review sees them with the event, and a meeting's briefing gets their titles. They live on the event, so they go with it: a meeting canceled or deleted at its source loses them, like its description, in its row and its earlier readings, and Delete permanently takes the meeting. Google Calendar only: Outlook keeps an event's files behind a separate call per event (`/events/{id}/attachments`), so Outlook Calendar reads none.
+An event keeps its title, times, status, description, location, organizer, guests (with their answers and booked rooms), the link of its Google Meet or, from Outlook, Teams call (`video`) and the files attached to the invite. Those files are links only (`attachments`: up to 10 of `{title, url, type}`, titles cut to 120 characters, http and https links only): The Machine never downloads or opens them. They show under **Files** in the meeting's details, the review sees them with the event, and a meeting's briefing gets their titles. They live on the event, so they go with it: a meeting canceled or deleted at its source loses them, like its description, in its row and its earlier readings, and Delete permanently takes the meeting. Google Calendar only: Outlook keeps an event's files behind a separate call per event (`/events/{id}/attachments`), so Outlook Calendar reads none.
 
 ### Other calendars: iCloud, CalDAV, calendar links and Exchange Server
 
@@ -238,12 +239,14 @@ An HD photo or video reaches `wacli` as two messages: the normal one and, about 
 `telegram_mirror.py`, a user service (`the-machine-<account>.service`, for example `the-machine-personal-telegram.service`), is the only process that holds the Telegram session. The collector reads its store read-only.
 
 - **What it reads:** private chats and groups of up to 50 members; never channels, bots, Saved Messages or Telegram's service messages. It skips muted and archived chats unless listed in `telegram_include`.
-- **First start:** the last `bootstrap_days` (7 by default, at most 30) of up to 100 chats, the window the other sources use, slowly. Then only what arrives.
+- **First start:** the last `bootstrap_days` (7 by default, at most 30) of up to 100 chats, the window the other sources use, slowly. Then what arrives.
+- **After a stop or a sleep:** Telegram doesn't send again what came in meanwhile, so the mirror reads the chats with something new back to where it left off, at most 90 days. An edit, a deletion or a reaction made meanwhile on an older message doesn't come in.
 - It never marks anything read and tells Telegram it is offline. Flood waits are kept.
 - The mirror keeps Telegram's outgoing read position from its ordinary dialog refresh and read updates. Two checks mean read by at least one person; there is no separate delivery state.
 - Message text, reaction counts, and the session are sealed with a key derived from the message key (or the store's own `store.key`). An export carries them across with a key made for the move, a backup's restore with the backup's own. The new Machine seals them with its own before it puts them in place (`machine/export/chat_mirrors.py`).
 - **Sends** go through the store's outbox, keyed by the approved action, at least 20 seconds apart. This also carries reactions the owner picks in the dashboard. A send that may have gone out is never repeated.
 - When Telegram ends the login (`telegram_logged_out`) or stops accepting the app ID (`telegram_app_blocked`), the mirror stops for good and Connections says so. It never logs in again by itself.
+- **A mirror that went quiet** (its service doesn't run, or can't reach Telegram): the store still reads fine, so after about an hour without a sign of life Connections says **Reconnecting automatically** (`telegram_offline`, `signal_offline` and `whatsapp_offline`; `live_arrival.mirror_heard`). For WhatsApp the sign of life is wacli's sync holding its store.
 - Disconnect (and `./install.sh --uninstall`) logs the device out at Telegram and deletes the store.
 - **Group photo and members:** once a day per group with a message in the last week, the app asks the mirror through the store (`group_asks`), like people's photos. The mirror fetches the group's small photo and its members (only for a group it reads, never the owner, bots or deleted accounts), paced and at most 50 groups a day, sealed until the app takes them. Each ask carries the hashes of the people deleted permanently, and the mirror leaves them out as it writes its answer; a deletion or a restore drops every waiting ask, and an export or a backup never carries them (a passing cache), wherever the mirror's store sits. Private chats are never asked.
 

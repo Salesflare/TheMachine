@@ -126,7 +126,7 @@ try{
   await card('b1').getByText('Oak Studio').waitFor();assert.equal(await page.locator('.pg-soon').count(),1);await shot('making-part');
   await note.getByRole('button',{name:'Stop'}).click();await note.filter({hasText:'Stopped. Part of the page isn’t filled.'}).waitFor();await card('b2').getByText('Not filled yet').waitFor();await shot('stopped');
   await note.getByRole('button',{name:'Go on'}).click();await page.locator('.pg-soon').waitFor();
-  for(const [w,text,name] of [[work('part',{why:'more'}),'Part of the page isn’t filled yet.','part'],[work('part',{why:'failed'}),'It stopped halfway.','failed'],[work('waiting',{behind:true}),'Waits for another page to be ready…','queued'],
+  for(const [w,text,name] of [[work('part',{why:'more'}),'Part of the page isn’t filled yet.','part'],[work('part',{why:'failed'}),'It stopped halfway.','failed'],[work('part',{why:'limit',fast:true}),'Your AI is at its limit. Try again later. Try again','fast-limit'],[work('waiting',{behind:true}),'Waits for another page to be ready…','queued'],
    [work('waiting',{why:'limit',until:Date.now()/1000+3600}),'Your AI is at its limit. Goes on after','limit']]){made.work=w;await page.reload();await note.filter({hasText:text}).waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await shot('work-'+name)}
   await page.goto(base+'#pages');await page.locator('.pg-list').getByText('Being made').waitFor();await shot('list-making');
   made.work=work('running');await page.goto(base+'#pages/2');await page.locator('.pg-soon').waitFor();made.work=null;made.blocks[0]={...table,missing:'the first plan'};made.blocks[1]={...soon('b2','Complaints'),wait:null,missing:'customers who complained'};

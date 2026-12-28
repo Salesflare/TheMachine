@@ -77,5 +77,10 @@ try{
   assert.equal(calls.some(c=>/confirm|compose_email/.test(c.action)),false);
   assert.deepEqual(errors,[]);await context.close();
  }
+ // The last day itself, in the evening west of Greenwich: it isn't over yet
+ {const context=await browser.newContext({locale:'en-US',timezoneId:'America/Los_Angeles'}),page=await context.newPage();
+  await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+  await page.clock.install({time:Date.parse('2026-12-31T04:00:00Z')});await page.goto('http://127.0.0.1:'+server.address().port+'/');
+  assert.match(await page.evaluate(()=>leftLine({organization:'Oak Ltd',last_day:'2026-12-31'})),/^Leaves Oak Ltd, last day /);await context.close()}
  console.log('departures: all checks passed');
 }finally{await browser?.close();server.close()}

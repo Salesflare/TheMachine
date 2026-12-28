@@ -267,6 +267,15 @@ class Runner:
         with self.lock:
             if self.runs.setdefault(job, run) is not run:
                 return {'run_id': job, 'status': 'admitted'}
+        try:
+            return self.begin(run, request)
+        except Exception:  # a busy database, say: nothing was asked of the engine, so the same start may come again
+            with self.lock:
+                self.runs.pop(job, None)
+            raise
+
+    def begin(self, run, request):
+        job, session, kind, way = run.job, run.session, run.kind, run.way
         with self.app.store.connect() as db:
             said = sessions.elsewhere(db, session, job, True) if session != job else ''
             runtime_items.open_run(db, job, session, kind.name, request.get('provider'), request.get('model'), self.now().isoformat(), run.background, run.thinking)
@@ -560,6 +569,7 @@ class Runner:
             self.engine_of(run).send({'type': 'stop', 'run': run.job})
         finally:
             run.let_go()
+            run.read, run.before, run.outputs = [], (), {}  # it stays in the app's list of runs; all it read needn't: megabytes
 
     def lines(self, run):
         """Its lines in order: what to keep is kept before a call that comes after it is done."""
@@ -581,8 +591,7 @@ class Runner:
                 run.turns.asked(said)
                 if run.kind.tokens:
                     run.spent = self.used(run) >= run.kind.tokens[0]
-                with self.app.store.connect() as db:
-                    model_use.asked(db, run.job, self.now().isoformat(), run.way, said)
+                self.counted(run, lambda db, run=run, said=said: model_use.asked(db, run.job, self.now().isoformat(), run.way, said))
                 told = getattr(self.app, 'preparation_model_call_action', None) if run.kind.name == 'preparation' else None
                 if told:  # its timing line, as the bridge tells it for OpenClaw's runs (run_timing.py); no action of the run's
                     told('preparation_model_call', {'job_id': run.job, 'duration_ms': said.get('whole_ms'), 'first_byte_ms': said.get('first_ms'), 'ok': not said.get('error')})
@@ -708,8 +717,8 @@ class Runner:
             output = '{"error": "The Machine could not check this step, so it was not done."}'
         if run.held is not said:
             checks.after(run, said['name'], said['arguments'], output)
-        with self.app.store.connect() as db:
-            model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], int((time.monotonic() - begun) * 1000), broke)
+        took = int((time.monotonic() - begun) * 1000)
+        self.counted(run, lambda db: model_use.called(db, run.job, self.now().isoformat(), 'held' if held else said['name'], took, broke))
         run.turns.called(said['name'], said['arguments'], time.monotonic() - begun, bool(broke), getattr(output, 'slow', ''))
         run.outputs[said['call']] = output
         run.handed = run.handed or hand_over.went(said['name'], output)
@@ -726,6 +735,14 @@ class Runner:
         if steering.READ_FIRST in output:
             self.steer(run)  # so it is there before this answer
         self.engine_of(run).send({'type': 'result', 'run': run.job, 'call': said['call'], 'output': output, **({'images': [documents.url(image)]} if image else {}), **({} if end is None else {'end': end})})
+
+    def counted(self, run, write):
+        """A count of the run's. A database that is busy loses the count, never the run."""
+        try:
+            with self.app.store.connect() as db:
+                write(db)
+        except sqlite3.Error as error:
+            LOG.warning('engine run not counted job=%s error=%s', run.job, type(error).__name__)
 
     @staticmethod
     def used(run):

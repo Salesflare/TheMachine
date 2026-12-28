@@ -244,9 +244,11 @@ class Mirror:
             units = units[:2 * start] + label.encode('utf-16-le') + units[2 * (start + length):]
         return units.decode('utf-16-le', errors='replace').replace('￼', '@someone')
 
-    def keep(self, chat_id, author, sent_at, from_me, sender, message, edited=False):
+    def keep(self, chat_id, author, sent_at, from_me, sender, message, edited=None):
         text = self.mentions_named(message.get('message') if isinstance(message.get('message'), str) else '', message.get('mentions'))
         media = media_kind(message)
+        if edited:
+            sent_at = ss.first_sent(self.db, author, sent_at)
         if isinstance(reaction := message.get('reaction'), dict):
             target = reaction.get('targetAuthorUuid') or reaction.get('targetAuthor')
             target = 'me' if target in (self.own_uuid(), self.account) else target
@@ -264,12 +266,15 @@ class Mirror:
         seconds = message.get('expiresInSeconds') or 0
         expires = (timeutil.clock() + dt.timedelta(seconds=int(seconds))).isoformat(timespec='seconds') if seconds else None
         quote = message.get('quote') or {}
+        quoted, quoted_at = str(quote.get('authorUuid') or quote.get('author') or '') or None, quote.get('id')
+        if quoted in (self.own_uuid(), self.account):
+            quoted = 'me'  # as the owner's messages are kept
+        quoted_at = ss.first_sent(self.db, quoted, quoted_at) if type(quoted_at) is int else None
         if not sent_at:
             return False
         ss.keep_message(self.db, self.seal, {'chat_id': chat_id, 'author': author, 'sent_at': sent_at, 'from_me': from_me, 'sender': sender,
-                                             'text': text, 'media': media, 'edited': edited, 'expires_at': expires,
-                                             'quote_author': str(quote.get('authorUuid') or quote.get('author') or '') or None,
-                                             'quote_sent_at': quote.get('id') if isinstance(quote.get('id'), int) else None})
+                                             'text': text, 'media': media, 'edited': bool(edited), 'expires_at': expires,
+                                             'quote_author': quoted, 'quote_sent_at': quoted_at, 'edited_as': edited})
         return True
 
     def removed(self, author, sent_at):
@@ -317,13 +322,15 @@ class Mirror:
             if kind == 'dm':
                 self.save_chat(peer, 'dm', '')  # known as a chat, its name from the contact list
             target = inner.get('targetSentTimestamp') if inner else (sent.get('timestamp') or envelope.get('timestamp'))
-            return self.keep(chat, 'me', target, True, 'You', message, edited=bool(inner))
+            return self.keep(chat, 'me', target, True, 'You', message,
+                             edited=(message.get('timestamp') or sent.get('timestamp') or envelope.get('timestamp')) if inner else None)
         if isinstance(edit, dict) and isinstance(edit.get('dataMessage'), dict):
             message = edit['dataMessage']
             chat, kind = self.chat_of(message, source)
             if not chat:
                 return False
-            return self.keep(chat, source, edit.get('targetSentTimestamp') or 0, False, name or 'Unknown sender', message, edited=True)
+            return self.keep(chat, source, edit.get('targetSentTimestamp') or 0, False, name or 'Unknown sender', message,
+                             edited=message.get('timestamp') or envelope.get('timestamp'))
         if not isinstance(data, dict) or not ss.re_person(source):
             return False
         if data.get('remoteDelete'):

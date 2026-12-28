@@ -165,6 +165,19 @@ class Android:
         return data
 
 
+CHAT_LINES = 30  # of a chat's notification, the newest
+
+
+def chat_lines(kept, text):
+    """A chat app's notification after a new post: most show only the newest message, so what it said before stays above
+    it until the notification is cleared. One that repeats what it said, or already shows it all, adds nothing twice."""
+    if not kept or f'\n{kept}\n' in f'\n{text}\n':
+        return text
+    if not text or f'\n{text}\n' in f'\n{kept}\n':
+        return kept
+    return '\n'.join(f'{kept}\n{text}'.split('\n')[-CHAT_LINES:])
+
+
 def settle_left(received, current):
     """Seconds until a notification's rows (their received_at times) are read (Store.android_feed_batch): a short quiet
     period absorbs progress updates, and a five-minute cap keeps one that keeps updating from starving review."""

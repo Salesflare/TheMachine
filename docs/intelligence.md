@@ -317,11 +317,13 @@ person (`machine/graph/by_name.py`): plain code, worked out again each build.
 - **Two people**: both addresses write in one conversation and stand on one mail there. Someone who copies their other address in, or is
   written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
   not a rare one among your contacts. They are not asked about either.
-- **Can't tell**, so they stay two and come up under Same person?: a name that is common among your own contacts, or one that isn't rare there with
-  another employer or city on each side. How common a name is, is counted in your own contacts: how many share the first name and how many
-  the last. No list of names is used.
-- **Else one person**, as without the setting. Another employer alone doesn't outweigh a rare name: people change jobs, and a company's
-  website is often called otherwise than the company.
+- **Can't tell**, so they stay two: a name that is common among your own contacts, with nothing else that agrees; or a rare one in two
+  countries. How common a name is, is counted in your own contacts: how many share the first name and how many the last. No list of names is used.
+- **One person**: a rare name, as without the setting, or a common one and one thing more on both sides: the company their LinkedIn headline
+  names and the other writes from, a phone number, LinkedIn profile or birthday (their email signature says some of these), or a small project.
+  Another employer alone says little: people change jobs, and a company's website is often called otherwise than the company.
+
+You are asked about a name alone (Same person?, on People) only when one of the two is on an open to-do, and at most ten times in 30 days, your answers included.
 
 Who is one person already stays so, unless something says they are two. Then each gets their own back (`machine/graph/parted.py`):
 messages and projects by who is on them; a role, where they work, a relation or a fact by the message it came from. What came from no message
@@ -1253,11 +1255,13 @@ there, the Machine counts where the messages it cites stood in each.
   300 MB more without it. A first `openclaw memory index` (below) took another 940 MB. Next to OpenClaw and a browser
   that is tight on 4 GB of RAM; 8 GB is comfortable. Give the unit its own `MemoryMax` and `MemorySwapMax=0`, so the
   kernel ends it alone when it grows too big and systemd restarts it.
-- Vectors are about 1 KB each at 256 dimensions (5 MB for 5,000 signals). Search keeps an 8-bit copy of them in memory
-  (about 27 MB per 100,000 vectors), scores them all in one pass of plain Python and reads exactly only the ones that
-  could still rank, so results are the same as comparing every stored vector: about 0.3 s over 80,000 vectors, where
-  reading each took 0.7 to 0.9 s. The copy follows added, removed and re-embedded vectors through a change log; past
-  20,000 vectors a background thread reads it first, while searches compare every vector as before.
+- Vectors are about 1 KB each at 256 dimensions (5 MB for 5,000 signals). Search keeps a small copy of them in memory
+  (about 20 MB per 100,000 vectors): two bits a value to score them all, in one pass of plain Python, and four bits a
+  value to put the best 2,000 in order. Only the few that lead are read from the database and compared exactly. With
+  600,000 vectors that takes about 0.15 s, and at least 99% of the best 20 are the ones that comparing every stored
+  vector finds. When a filter (an account, a kind, some days) leaves too few of them, the best among what it allows are
+  looked at. The copy follows added, removed and re-embedded vectors through a change log; past 20,000 vectors a
+  background thread reads it first, while searches compare every vector.
   A search that never lists history (the messages a to-do's start may name) scores only the signals and what came since,
   which stand first in that copy.
 
@@ -1551,7 +1555,7 @@ organization (`machine/people/departures.py`).
 - **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
   reply says they are only away, and when the message is deleted. It never makes a to-do.
 - **Where it shows:** on their page under their name, on a draft to that address, in the send sheet, and in a reply to a message from before it ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
-  instead"). It never stops a send. A new email goes to another address of theirs once they wrote from it after the reply, and is never moved to the
+  instead"). It never stops a send. A new email goes to another address of theirs once they wrote from it after the reply, and the draft says that they left, but only when your mail service confirmed who sent the reply; it is never moved to the
   person named instead, as its text is for someone else. A thread keeps its address. Nothing shows for a mailbox at a mail provider.
 - **Not right** takes it away for that address, also when another reply says it.
 - **Cost:** about 200 tokens a reply, up to 8 in a turn and 48 in a run. An answer that isn't as asked is tried three times.

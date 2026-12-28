@@ -20,11 +20,11 @@ import re
 
 import timeutil
 from machine.turns import turn
-from machine import bounce_reports, feature_flags, forgotten_people, mail_senders, owner_identity
+from machine import bounce_reports, feature_flags, forgotten_people, mail_senders, owner_identity, stamps
 from machine.ai_text import untrusted
 from machine.graph import core as graph
 from machine.people import signature_shared
-from machine.sources import detail_sources, enrichment
+from machine.sources import detail_sources, enrichment, verified_sender
 from machine.text import said_in, unquoted
 
 FLAG = 'departures'
@@ -316,15 +316,36 @@ def left(db, addresses):
 
 
 def newer(db, addresses):
-    """{address someone left: another one of theirs, that they wrote from since}: where a new email to them goes."""
+    """{address someone left: another one of theirs, that they wrote from since}: where a new email to them goes. Only by a
+    reply whose sender their mail service checked (verified_sender): anyone can write a From, and any other keeps the address and its line."""
     from machine.people import bounces  # noqa: PLC0415 - it asks this module
     out = {}
     for address, found in left(db, addresses).items():
+        reply = db.execute('SELECT metadata FROM events WHERE id=? AND deleted=0', (found['event_id'],)).fetchone()
+        if not reply or json.loads(reply[0] or '{}').get(verified_sender.KEY) is not True:
+            continue
         others = [a for a in bounces.person_emails(db, address) if a != address]
         gone = {*left(db, others), *bounces.flags(db, others)}
         wrote = {a: at for a in others if a not in gone and (at := db.execute('SELECT max(at) FROM mail_met WHERE who=? AND sent=0', (a,)).fetchone()[0]) and at[:10] > found['said_on']}
         if wrote:
             out[address] = max(wrote, key=wrote.get)
+    return out
+
+
+PEOPLE = stamps.Kept(4, word='left')  # moved between connections, by the graph_nodes stamp
+
+
+def moved(db, to):
+    """{address: what `left` says of the one it stands in for}: a new email's To that is where `newer` sends what was for an address they
+    left, so the draft says so before it goes."""
+    from machine.people import bounces  # noqa: PLC0415 - it asks this module
+    to, out = {str(a).lower() for a in to if a}, {}
+    ids = tuple(sorted(r[0] for r in detail_sources.said_by(db, FIELD, SOURCE))) if to else ()
+    if ids:  # from the address they left to their other ones, as bounces.bounced_people: an address the owner added is no identifier to look up by
+        people = PEOPLE.get(ids, stamps.stamp(db, ('graph_nodes',)), lambda: [(i[6:], bounces.person_emails(db, i[6:])) for i in ids])
+        for was, emails in people:
+            if to & {*emails} - {was} and (now := newer(db, [was]).get(was)) in to:
+                out[now] = {**left(db, [was])[was], 'write_to_instead': []}  # the text is for them, and it goes to them
     return out
 
 

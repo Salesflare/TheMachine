@@ -304,7 +304,8 @@ def taken_line(name):
 def intro_draft(asker, contact, me):
     """The double-opt-in email: ask the contact first whether they want the intro. Plain code, no model."""
     subject = f'An introduction to {asker}?'
-    body = (f"Hi {first_name(contact) or 'there'},\n\n"
+    greeted = '' if '@' in contact else first_name(contact)  # someone known by their address only
+    body = (f"Hi {greeted or 'there'},\n\n"
             f"{asker}, a colleague of mine, would like to get in touch with you. Would you be open to an introduction? "
             f"If so, I'll put you two in touch by email.\n\nNo problem at all if not, just let me know.\n\nBest,\n{first_name(me)}")
     return subject, body

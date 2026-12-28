@@ -121,6 +121,32 @@ class WhatsAppTests(unittest.TestCase):
    with patch.object(machine_sources_whatsapp,'arrived_late',return_value=(None,None)):
     pin.move(minutes=1);machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)
    self.assertNotIn('LATE-3',ids())
+ def test_a_sync_that_stopped_running_shows_on_its_card(self):
+  # wacli's sync holds its store while it runs; without it the store still reads fine and nothing comes in
+  import datetime as dt,portable
+  from pinned import pinned
+  folder=Path(self.tmp.name)/'wa';folder.mkdir();(folder/'wacli.db').touch();mine={**account,'service':'whatsapp','boundary':'personal','store':str(folder)}
+  src=machine_sources_whatsapp.WhatsApp({},mine);start=dt.datetime.now(dt.timezone.utc)
+  def read(minutes):
+   with pinned((start+dt.timedelta(minutes=minutes)).isoformat()),patch.object(src,'profile',return_value={}),patch.object(src,'read',return_value={'messages':[]}):
+    machine_sources_whatsapp.sync_whatsapp(self.store,{},mine,src);return self.store.snapshot([mine])['connectors'][0]['error']
+  with open(folder/'LOCK','a') as held:
+   portable.lock(held,blocking=False);self.assertIsNone(read(300));self.assertIsNone(read(340));portable.unlock(held)
+  self.assertIsNone(read(345));self.assertEqual(read(380),'whatsapp_offline')
+ def test_a_message_right_where_a_full_window_splits_comes_in(self):
+  # wacli leaves out both --after and --before, by whole seconds
+  import datetime as dt
+  from pinned import pinned
+  src=machine_sources_whatsapp.WhatsApp({},account);at=lambda s:dt.datetime.fromisoformat(s).replace(microsecond=0)
+  with pinned('2026-10-10T00:00:00+00:00'):
+   end=dt.datetime(2026,10,10,tzinfo=dt.timezone.utc);middle=end-dt.timedelta(days=3.5)
+   stored=[{**message(),'MsgID':f'M{i}','Timestamp':(middle+dt.timedelta(minutes=i)).isoformat()} for i in range(-600,600)]
+   def read(args):
+    if args[0]!='messages' or '--after' not in args:return {'messages':[]}
+    a,b=at(args[args.index('--after')+1]),at(args[args.index('--before')+1])
+    return {'messages':[m for m in stored if a<at(m['Timestamp'])<b][:1000]}
+   with patch.object(src,'profile',return_value={}),patch.object(src,'read',side_effect=read):machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)
+  with self.store.connect() as db:self.assertEqual(db.execute("SELECT count(*) FROM events WHERE kind='whatsapp.message'").fetchone()[0],1200)
  def test_saturated_or_invalid_window_cannot_advance_checkpoint(self):
   src=machine_sources_whatsapp.WhatsApp({},account)
   with patch.object(src,'profile',return_value={}),patch.object(src,'read',return_value={'messages':[message()]*1000}),self.assertRaises(sources.SourceError):machine_sources_whatsapp.sync_whatsapp(self.store,{},account,src)
