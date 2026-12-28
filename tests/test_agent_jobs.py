@@ -1315,6 +1315,38 @@ class AgentJobs(unittest.TestCase):
         self.assertEqual(jobs.get(job['id'])['error'], agent_jobs.RESTARTED)  # says why, and what Try again does
         launch.assert_not_called()
 
+    def test_codex_that_died_by_itself_is_not_blamed_on_a_restart(self):
+        for up, kind in ((0, 'restart'), (10 ** 9, 'failed')):  # the computer itself started again meanwhile, or not
+            with self.subTest(up=up):
+                jobs = self.jobs()
+                with patch.object(jobs, 'launch'):
+                    job = jobs.start(self.sid, 'codex', 'Write out.txt')
+                with self.store.connect() as db:
+                    db.execute("UPDATE agent_jobs SET status='running',session_id=?,started_at=? WHERE id=?", (THREAD, agent_jobs.now(), job['id']))
+                folder = Path(self.tmp.name) / 'agent-jobs' / job['id']
+                folder.mkdir(parents=True, exist_ok=True)
+                (folder / agent_jobs.SERVER_FILE).write_text(json.dumps({'unit': 'the-machine-job-x.service', 'port': 1, 'token': 't' * 32}))
+                with patch.object(agent_jobs, 'unit_active', lambda unit: False), patch.object(agent_jobs, 'stop_unit', lambda unit: None), \
+                        patch.object(agent_jobs, 'booted_since', lambda at: not up):
+                    jobs.recover()
+                job = jobs.get(job['id'])
+                self.assertEqual((job['status'], 'restarted' in job['error']), ('failed', kind == 'restart'), job['error'])
+                jobs.set_outcome(job['id'], 'done')
+
+    def test_codex_that_dies_once_followed_again_is_not_blamed_on_the_restart(self):
+        runner, sent = agent_jobs.AppServerCodex('codex'), iter([{}, {'thread': {'turns': [{'status': 'inProgress'}]}}])
+        state, log = {'error': '', 'summary': '', 'status': ''}, unittest.mock.Mock()
+        log.name = str(Path(self.tmp.name) / 'turn-1.jsonl')
+        for lost, kind in ((EOFError, 'failed'), (None, 'restart')):
+            def call(method, params, lost=lost):
+                if lost is None:
+                    raise EOFError
+                return next(sent)
+            with self.subTest(kind=kind), patch.object(runner, 'rpc', lambda *a: (None, call, lambda: None, unittest.mock.Mock(side_effect=lost))):  # noqa: B023
+                with self.assertRaises(agent_jobs.Stopped) as stop:
+                    runner.follow(unittest.mock.Mock(), None, log, state, {'session_id': THREAD}, lambda line: None, 60)
+                self.assertEqual((stop.exception.kind, 'restarted' in str(stop.exception)), (kind, kind == 'restart'))
+
     def test_the_brief_and_result_are_sealed_at_rest(self):
         jobs = self.jobs()
         job = wait(jobs, jobs.start(self.sid, 'claude', 'Summarize the card into summary.md')['id'])
