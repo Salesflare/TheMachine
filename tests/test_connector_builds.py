@@ -66,8 +66,21 @@ class Builds(test_own_loop.Base):
         app.config = {**given, 'own_connector_writer': True, 'timezone': 'Europe/Brussels', 'openclaw_state': str(self.folder / 'none.sqlite'), 'database': str(path),
                       'engine': self.program, 'accounts': [], **config}
         app.store.accounts = []
-        self.addCleanup(lambda: app.own_loop() and app.own_loop().engine.close())
+        app.stop = threading.Event()
+        self.addCleanup(self.stop, app)
         return app
+
+    def stop(self, app):
+        """As the app stops, and until its last run is over: every build here has the same job and shares the one engine, so one that went
+        on after its test ended for the next test's too, with "connection_error" from a model that was gone."""
+        app.stop.set()
+        if not (loop := app.own_loop()):
+            return
+        loop.engine.close()
+        until = time.monotonic() + 30
+        while not all(run.closed for run in list(loop.runs.values())):
+            self.assertLess(time.monotonic(), until, 'a run outlives its test')
+            time.sleep(0.01)
 
     def ask(self, **more):
         return self.made.action('connector_build', {**ASKED, **more})
