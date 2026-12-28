@@ -18,24 +18,28 @@ import mailbox  # noqa: E402
 
 
 def begin(folder):
-    from machine.admin import papers, second
+    from machine.admin import papers, second, sieve
     truth = json.loads((Path(folder) / 'truth.json').read_text())
     cases = json.loads((HERE / 'cases-fifth.json').read_text(encoding='utf-8'))
     store, r = mailbox.store_of(folder), random.Random(5)
     store.commit_page('home', None, [{'account_id': 'home', 'source_id': f"fifth{c['id']}", 'kind': 'gmail.message', 'occurred_at': f"{c['on']}T{r.randrange(8, 20):02d}:00:00+00:00", 'title': c['title'], 'body': c['body'],
                                       'deleted': False, 'metadata': {'from': c['from'], 'labels': ['INBOX'], 'thread_id': f"fifth{c['id']}"}} for c in cases], record_sync=False)
+    # half of the rest names a day ahead, as real offers, newsletters and invitations do: more than the mailbox was made with
+    with store.connect() as db:
+        rest = [dict(e) for e in db.execute('SELECT e.source_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM admin_queue q JOIN events e ON e.id=q.event_id').fetchall() if r.random() < .5]
+    for e in rest:
+        day = dt.date.fromisoformat(e['occurred_at'][:10]) + dt.timedelta(days=r.randrange(3, 60))
+        e.update(account_id='home', deleted=False, metadata=json.loads(e['metadata']),
+                 body=e['body'] + r.choice(('\nValid until {}', '\nGeldig tot {}', '\nGültig bis {}', "\nJusqu'au {}")).format(f'{day.day} {mailbox.MONTHS[day.month - 1]} {day.year}'))
+    store.commit_page('home', None, rest, record_sync=False)
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         ids = {int(x[1][5:]): x[0] for x in db.execute("SELECT id,source_id FROM events WHERE source_id LIKE 'fifth%'")}
-        db.execute("INSERT OR IGNORE INTO admin_queue(event_id,occurred_at,since,sure,sender,line) SELECT id,occurred_at,occurred_at,0,'fifth '||id,'' FROM events WHERE source_id LIKE 'fifth%'")
-        db.execute('UPDATE admin_queue SET done_at=? WHERE done_at IS NULL', (mailbox.STAMP,))
-        # half of the rest names a day ahead, as real offers, newsletters and invitations do: more than the mailbox was made with
-        for (event, at) in db.execute("SELECT q.event_id,q.occurred_at FROM admin_queue q WHERE q.sender NOT LIKE 'fifth%'").fetchall():
-            if r.random() < .5:
-                day = dt.date.fromisoformat(at[:10]) + dt.timedelta(days=r.randrange(3, 60))
-                db.execute("UPDATE events SET body=body||? WHERE id=?", (r.choice(('\nValid until {}', '\nGeldig tot {}', '\nGültig bis {}', "\nJusqu'au {}")).format(f'{day.day} {mailbox.MONTHS[day.month - 1]} {day.year}'), event))
+        found = [(e, at, 0, {'weigh': 0, 'sender': f'fifth {e}', 'line': '', 'known': False}) for e, at in db.execute("SELECT id,occurred_at FROM events WHERE source_id LIKE 'fifth%'").fetchall()]
+        sieve.collect(db, ({}, found), mailbox.STAMP)
+        papers.answered(db, left := [{'id': x[0]} for x in db.execute('SELECT event_id FROM admin_queue WHERE done_at IS NULL').fetchall()], {m['id']: [] for m in left}, mailbox.STAMP)
         for event in truth['buys']:  # it gave a paper then
-            db.execute("INSERT INTO admin_papers(event_id,account_id,occurred_at,said) VALUES(?,'home',?,'{\"role\":\"order\",\"about\":\"purchase\"}')", (int(event), mailbox.STAMP))
+            papers.keep(db, {'id': int(event), 'at': mailbox.STAMP, 'account': 'home', 'site': '', 'from': '', 'title': '', 'body': ''}, [{'role': 'order', 'about': 'purchase'}])
         papers.state(db, 'bottom', '1'), papers.state(db, 'near', 'done')
         second.begin(db, mailbox.STAMP)
         print('handled before:', db.execute('SELECT count(*) FROM admin_queue').fetchone()[0], '; from', papers.state(db, 'second'))

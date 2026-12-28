@@ -35,8 +35,8 @@ def begin(db, stamp):
     if not papers.state(db, 'second'):
         last = db.execute('SELECT max(event_id) FROM admin_queue WHERE done_at IS NOT NULL').fetchone()[0]
         papers.state(db, 'second', f'{stamp} {last + 1}' if last else 'done')
-        db.execute("INSERT OR IGNORE INTO admin_state(name,value) SELECT DISTINCT 'again:'||r.ref_key,'' FROM admin_contracts c JOIN admin_uses u ON u.row_id=c.id "
-                   "JOIN admin_papers p ON p.event_id=u.event_id JOIN admin_refs r ON r.paper_id=p.id WHERE r.ref_key GLOB 's:*'")  # the terms already kept, worked out: no model
+        papers.mark(db, 'again', [r[0] for r in db.execute("SELECT DISTINCT r.ref_key FROM admin_contracts c JOIN admin_uses u ON u.row_id=c.id JOIN admin_papers p ON p.event_id=u.event_id "
+                                                           "JOIN admin_refs r ON r.paper_id=p.id WHERE r.ref_key GLOB 's:*'")])  # the terms already kept, worked out: no model
 
 
 def open_(db):
@@ -226,4 +226,6 @@ def spent(db, tokens, used):
 
 def finish(db):
     papers.state(db, 'second', 'done')
-    db.execute("DELETE FROM admin_state WHERE name='second-ask' OR name>='second-line:' AND name<'second-line;' OR name>='second-from:' AND name<'second-from;' OR name>='second-read:' AND name<'second-read;'")
+    papers.forget(db, 'second-ask')
+    for name in ('second-line', 'second-from', 'second-read'):
+        papers.forget_all(db, name)

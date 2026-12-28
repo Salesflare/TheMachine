@@ -41,11 +41,11 @@ def mailbox():
 
 
 def worked_out(store, batches, replies):
-    from machine.admin import papers, rows, same
+    from machine.admin import papers, rows, same, sieve
     given = json.loads(Path(replies).read_text(encoding='utf-8'))['replies']
     with store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        db.execute("INSERT INTO admin_queue(event_id,occurred_at,since,sure,sender,line) SELECT id,occurred_at,occurred_at,2,'','' FROM events")
+        sieve.collect(db, ({}, [(r[0], r[1], 2) for r in db.execute('SELECT id,occurred_at FROM events').fetchall()]), STAMP)
         left = []
         while given:
             if not batches:

@@ -189,10 +189,7 @@ def take_out(app, event, stamp):
         refs = [r[0] for r in db.execute("SELECT r.ref_key FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id WHERE p.event_id=? AND r.ref_key GLOB '[st]:*'", (event,))]
         for ref in refs:
             papers.state(db, 'again:' + ref, '1')
-        db.execute('DELETE FROM admin_papers WHERE event_id=?', (event,))
-        db.execute('DELETE FROM admin_uses WHERE event_id=?', (event,))
-        db.execute('DELETE FROM admin_said WHERE event_id=?', (event,))
-        papers.changed(db)
+        papers.take_out(db, event)
     again(app, refs, timeutil.local_day_text(stamp))
     return bool(refs)
 
@@ -290,7 +287,7 @@ def act(app, args, stamp):
     if op == 'payer' or op == 'undo' and str(args.get('undo')).startswith('payer:'):
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            undo, refs = subs.move(db, row_id, str(args.get('to')), whose[0], stamp) if op == 'payer' else ('', subs.move_back(db, args['undo'][6:]))
+            undo, refs = subs.move(db, row_id, str(args.get('payer')), whose[0], stamp) if op == 'payer' else ('', subs.move_back(db, args['undo'][6:]))
         if refs:
             again(app, refs, today)
         return {'done': True, **({'undo': undo} if undo else {})}

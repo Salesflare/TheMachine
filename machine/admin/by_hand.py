@@ -103,11 +103,7 @@ def add(db, args, read, accounts, stamp):
 def sweep(db):
     """Once a day: the ones the owner took out are gone for good, before their files are (own.sweep)."""
     for r in db.execute("SELECT DISTINCT event_id FROM admin_said WHERE event_id<0 AND what_kind='not'").fetchall():
-        for paper in db.execute('SELECT id FROM admin_papers WHERE event_id=?', (r[0],)).fetchall():
-            db.execute('DELETE FROM admin_papers WHERE id=?', (paper[0],))
-        db.execute('DELETE FROM admin_uses WHERE event_id=?', (r[0],))
-        db.execute('DELETE FROM admin_said WHERE event_id=?', (r[0],))
-        papers.changed(db)
+        papers.take_out(db, r[0])
 
 
 # ------------------------------------------------------------------------------------------------- a fact put right
@@ -145,7 +141,7 @@ def found_by(db, row_id, said):
     words = ' '.join(str(said.get(k) or '') for k in ('name', 'supplier', 'plan'))
     paper = words.strip() and db.execute('SELECT p.id FROM admin_uses u JOIN admin_papers p ON p.event_id=u.event_id WHERE u.row_id=? ORDER BY p.id LIMIT 1', (row_id,)).fetchone()
     if paper:
-        db.executemany('INSERT OR IGNORE INTO admin_refs(ref_key,paper_id) VALUES(?,?)', [(papers.hashed(db, 'w', w), paper[0]) for w in papers.passages.stems(words) if len(w) > 1])
+        papers.words(db, paper[0], words)
 
 
 def corrected(db, row_id, args, stamp):

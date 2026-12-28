@@ -74,7 +74,7 @@ def begin(db):
     """Once, with the version that brought this: every purchase there is gets looked at."""
     if not papers.state(db, 'same-began'):
         papers.state(db, 'same-began', '1')
-        db.execute("INSERT OR IGNORE INTO admin_state(name,value) SELECT 'same-look:'||id,'' FROM admin_buys")
+        papers.mark(db, 'same-look', [r[0] for r in db.execute('SELECT id FROM admin_buys')])
 
 
 def left(db):

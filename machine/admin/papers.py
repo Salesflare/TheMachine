@@ -248,6 +248,28 @@ def forget(db, name):
     db.execute('DELETE FROM admin_state WHERE name=?', (name,))
 
 
+def forget_all(db, prefix):
+    db.execute('DELETE FROM admin_state WHERE name>=? AND name<?', (prefix + ':', prefix + ';'))
+
+
+def mark(db, prefix, ids):
+    """One name each, to be worked on later; one that is there stays as it is."""
+    db.executemany("INSERT OR IGNORE INTO admin_state(name,value) VALUES(?,'')", [(f'{prefix}:{i}',) for i in ids])
+
+
+def words(db, paper, text):
+    """These words find the paper too."""
+    db.executemany('INSERT OR IGNORE INTO admin_refs(ref_key,paper_id) VALUES(?,?)', [(hashed(db, 'w', w), paper) for w in passages.stems(text) if len(w) > 1])
+
+
+def take_out(db, event):
+    """What the owner added by hand goes, with its corrections and its row (admin_use_gone)."""
+    db.execute('DELETE FROM admin_papers WHERE event_id=?', (event,))
+    db.execute('DELETE FROM admin_uses WHERE event_id=?', (event,))
+    db.execute('DELETE FROM admin_said WHERE event_id=?', (event,))
+    changed(db)
+
+
 def put_contract(db, row_id, kind, next_on, ends_on, said, events):
     """In a write transaction: a row that isn't worked out from papers (subs.py: what the Subscriptions routine confirmed), with the
     messages it rests on, in place of the one it had."""
