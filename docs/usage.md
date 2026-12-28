@@ -32,6 +32,7 @@ sends it, on every channel. A longer one is shown first: email, LinkedIn, Slack,
 
 - The outbox records intent before sending. A send with an unknown outcome is held as `uncertain` and checked against the chat. It is never resent blindly.
 - After 30 minutes with no sign of it, the to-do says so and you may tap Send again yourself (`SEND_RETRY_AFTER`).
+- On LinkedIn and X, Send again first reads the conversation once more (`machine/sending/unclear_send.py`). When the earlier try is there, nothing goes again. When it can’t tell, the to-do says once that it may already be there; your next Send goes.
 - A refused send says "Last attempt failed" with the reason, and can be retried at once. Your new Send queues it again with its current text, on every channel; the same approval never goes twice.
 - LinkedIn and X messages share one browser and go one at a time. A follow-up that waits (spaced in its batch, or paused) lets messages in other conversations go first; those in its own conversation stay in order behind it.
 - Only a draft's own attempts lock it. When a to-do reopens with a new draft after an earlier reply went out, you can edit and send the new one. Send sends exactly the edited text.
@@ -613,7 +614,7 @@ For a teammate in your Work Fleet, the result is a Fleet handoff instead (`kind:
 - The `linkedin` action either replies in a conversation from the task's own LinkedIn signals (`conversation_id`, from the account the message came in on, whatever the to-do's area; filled in when there is only one), or writes to a profile slug you gave (`profile` plus `to_name`, from an account in the to-do's area).
 - When you press Send on a reply into a conversation, in the reply window or on a to-do's draft, the bundled reader checks the signed-in mailbox and sends the approved message in one visit. It reuses its neutral tab for the next reply. A new message to a profile and scheduled sends still resolve the recipient in a separate preview. A profile whose name doesn't match `to_name` blocks the send.
 - The reader uses the job ID as token and records its intent before the one write (fsynced, token admission locked). It never repeats a write with that token.
-- An unclear outcome stays uncertain and is checked through `linkedin_inbox.py verify` by exact message identity, not by matching text or time. Missing or damaged send evidence stays uncertain and is never resent by itself: only the owner's own Send again sends it once more.
+- An unclear outcome stays uncertain and is checked through `linkedin_inbox.py verify` by exact message identity, not by matching text or time. Missing or damaged send evidence stays uncertain and is never resent by itself: only the owner's own Send again sends it once more, after another look.
 - A busy browser just waits.
 
 ### X replies and DMs
@@ -628,7 +629,7 @@ These go through the same signed-in x.com session the X source reads with.
 - **X's new web app:** an account X shows its new web app can't reply through The Machine yet: the send stops before anything is written and says so. DMs send as before.
 - **A DM** goes to the DM inbox API (`dm/new2`) with a request ID derived from the token.
 - The reader logs its intent before the one write (fsynced, in `~/.local/share/x-inbox/sends.jsonl`) and never sends a token that is already in the log. It switches accounts only under its run lock and always switches back.
-- An unclear outcome stays uncertain and is checked through `x_inbox.py verify` (the returned post ID, else that account's reply to the post with the same text; for a DM the request ID). Never resent.
+- An unclear outcome stays uncertain and is checked through `x_inbox.py verify` (the returned post ID, else that account's reply to the post with the same text; for a DM the request ID). Never resent by itself: only the owner's own Send again sends it once more, after another look.
 - Encrypted X Chat conversations are refused.
 - By hand, `x_inbox.py send --handle <h> --primary <p> --reply-to <id> --text '…'` only previews; `--check` also fills X's composer without posting; only `--yes` sends.
 
