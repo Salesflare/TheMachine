@@ -43,18 +43,21 @@ class Refused(Exception):
 
 # ------------------------------------------------------------------ talking to the server and to who signs in for it
 
-def safe(url):
-    """An address a key may go to: https, or this computer."""
+def safe(url, hosts=()):
+    """An address a key may go to: https, or this computer. hosts: only these and what is under them, for a service whose own are known."""
     try:
         parts = urllib.parse.urlsplit(str(url or ''))
-        return bool(parts.hostname) and not parts.username and (parts.scheme == 'https' or parts.scheme == 'http' and parts.hostname in LOOPBACK)
+        host = parts.hostname or ''
+        if hosts and not (re.fullmatch(r'[a-z0-9.-]+', host) and any(host == h or host.endswith('.' + h) for h in hosts)):
+            return False
+        return bool(host) and not parts.username and (parts.scheme == 'https' or parts.scheme == 'http' and host in LOOPBACK)
     except ValueError:
         return False
 
 
-def ask(url, form=None, body=None, headers=None, opener=None):
+def ask(url, form=None, body=None, headers=None, opener=None, hosts=()):
     """(status, answer, headers) of one call, never redirected. answer: {} when it isn't an object. Raises Refused."""
-    if not safe(url):
+    if not safe(url, hosts):
         raise Refused('address')
     data = urllib.parse.urlencode(form).encode() if form is not None else json.dumps(body).encode() if body is not None else None
     kind = {'Content-Type': 'application/x-www-form-urlencoded' if form is not None else 'application/json'} if data else {}
@@ -84,11 +87,11 @@ def known(base, name, path=''):
     return f'{parts.scheme}://{parts.netloc}/.well-known/{name}{path.rstrip("/")}'
 
 
-def first(urls, wants, opener=None):
+def first(urls, wants, opener=None, hosts=()):
     """The first of these documents that has `wants`; {} when none has."""
     for url in dict.fromkeys(urls):
         try:
-            status, answer, _ = ask(url, opener=opener)
+            status, answer, _ = ask(url, opener=opener, hosts=hosts)
         except Refused as refused:
             if str(refused) == 'unreachable':
                 raise
@@ -98,25 +101,27 @@ def first(urls, wants, opener=None):
     return {}
 
 
-def found(url, opener=None):
-    """Who signs people in for this server: {'authorize', 'token', 'register', 'issuer', 'resource', 'scope'}."""
+def found(url, opener=None, hosts=()):
+    """Who signs people in for this server: {'authorize', 'token', 'register', 'issuer', 'resource', 'scope'}. hosts: as safe's, for every one of them."""
     path = urllib.parse.urlsplit(url).path
-    _, _, head = ask(url, body={'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, headers={'Accept': 'application/json, text/event-stream'}, opener=opener)
+    _, _, head = ask(url, body={'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}, headers={'Accept': 'application/json, text/event-stream'}, opener=opener, hosts=hosts)
     said = dict(re.findall(r'\b(\w{1,60})="([^"]*)"', (head.get('WWW-Authenticate') or '')[:8000]))
     about = first([u for u in (said.get('resource_metadata'), known(url, 'oauth-protected-resource', path), known(url, 'oauth-protected-resource')) if u],
-                  'authorization_servers', opener)
+                  'authorization_servers', opener, hosts)
     if about.get('resource') and not covers(about['resource'], url):
         raise Refused('address')  # a sign-in for another address than this one
     servers = about.get('authorization_servers')
     issuer = servers[0] if isinstance(servers, list) and servers and isinstance(servers[0], str) else '{0.scheme}://{0.netloc}'.format(urllib.parse.urlsplit(url))
-    if not safe(issuer):
+    if not safe(issuer, hosts):
         raise Refused('address')
     under = urllib.parse.urlsplit(issuer).path.rstrip('/')
     ways = first([known(issuer, 'oauth-authorization-server', under), known(issuer, 'openid-configuration', under), issuer.rstrip('/') + '/.well-known/openid-configuration'],
-                 'token_endpoint', opener)
+                 'token_endpoint', opener, hosts)
     methods = ways.get('code_challenge_methods_supported')
     if not ways or not safe(ways.get('authorization_endpoint')) or not safe(ways.get('token_endpoint')) or isinstance(methods, list) and 'S256' not in methods:
         raise Refused('not_offered')
+    if hosts and not all(safe(ways[k], hosts) for k in ('authorization_endpoint', 'token_endpoint', 'registration_endpoint') if ways.get(k)):
+        raise Refused('address')
     named = ways.get('issuer') if isinstance(ways.get('issuer'), str) else issuer
     if [urllib.parse.urlsplit(named)[i] for i in (0, 1)] != [urllib.parse.urlsplit(issuer)[i] for i in (0, 1)]:
         raise Refused('address')  # another site's; the same site with its sign-in under a path of its own is common
@@ -135,23 +140,23 @@ def covers(resource, url):
         return False
 
 
-def register(ways, redirect, opener=None):
+def register(ways, redirect, opener=None, hosts=()):
     """This program made known there: (client id, its secret or '')."""
     if not ways['register']:
         raise Refused('no_registration')
     status, answer, _ = ask(ways['register'], body={'client_name': NAME, 'redirect_uris': [redirect], 'grant_types': ['authorization_code', 'refresh_token'],
-                                                    'response_types': ['code'], 'application_type': 'web' if redirect.startswith('https:') else 'native', 'token_endpoint_auth_method': 'none'}, opener=opener)
+                                                    'response_types': ['code'], 'application_type': 'web' if redirect.startswith('https:') else 'native', 'token_endpoint_auth_method': 'none'}, opener=opener, hosts=hosts)
     if status not in (200, 201) or not isinstance(answer.get('client_id'), str):
         raise Refused('no_registration')
     secret = answer.get('client_secret') if answer.get('token_endpoint_auth_method') != 'none' else ''
     return answer['client_id'], secret if isinstance(secret, str) else ''
 
 
-def tokens(record, form, opener=None, now=time.time):
+def tokens(record, form, opener=None, now=time.time, hosts=()):
     """`record` with a new pair. Raises Refused: 'ended' when the owner has to sign in again."""
     if record.get('secret'):
         form = {**form, 'client_secret': record['secret']}
-    status, answer, _ = ask(record['token'], form={**form, 'client_id': record['client_id'], 'resource': record['resource']}, opener=opener)
+    status, answer, _ = ask(record['token'], form={**form, 'client_id': record['client_id'], 'resource': record['resource']}, opener=opener, hosts=hosts)
     if status >= 500 or status == 429:
         raise Refused('unreachable')
     if status != 200:
@@ -204,9 +209,9 @@ def status(config, servers):
     return {name: (kept.get(name) or {}).get('state', 'none') if (kept.get(name) or {}).get('url') == url else 'none' for name, url in servers.items()}
 
 
-def access(config, name, url, rejected=None, opener=None, now=time.time):
-    """The key for one request, renewed when it is near its end or is the one the server just turned down. Raises Refused: 'none', 'ended',
-    'unreachable' or 'not_saved'."""
+def access(config, name, url, rejected=None, opener=None, now=time.time, hosts=()):
+    """The key for one request, renewed when it is near its end or is the one the server just turned down. hosts: as safe's, where it is renewed.
+    Raises Refused: 'none', 'ended', 'unreachable' or 'not_saved'."""
     try:
         record = record_of(config, name, url)
         if _good(record, rejected, now()):
@@ -218,14 +223,14 @@ def access(config, name, url, rejected=None, opener=None, now=time.time):
                 return record['access_token']
             if not record:
                 raise Refused('none')
-            if record.get('state') != 'ok' or not record.get('refresh_token'):
+            if record.get('state') != 'ok' or not record.get('refresh_token') or hosts and not safe(record.get('token'), hosts):
                 _save(store, name, {**record, 'state': 'ended'})
                 raise Refused('ended')
             if now() < record.get('retry_at', 0):
                 raise Refused('unreachable')
             _save(store, name, {**record, 'retry_at': int(now()) + AGAIN})  # the vault takes a write now, so the new pair will be kept
             try:
-                fresh = tokens(record, {'grant_type': 'refresh_token', 'refresh_token': record['refresh_token']}, opener, now)
+                fresh = tokens(record, {'grant_type': 'refresh_token', 'refresh_token': record['refresh_token']}, opener, now, hosts)
             except Refused as refused:
                 if str(refused) == 'ended':
                     _save(store, name, {**record, 'state': 'ended', 'access_token': None, 'refresh_token': None})
@@ -260,26 +265,27 @@ class Attempt:
     """One sign-in: `url` is what the owner's browser opens, `outcome` how it ended. The one before stays until this one is whole.
     away: the browser is on another device, and the owner brings the address back. home: the dashboard's own https address for it (HOME), where
     the tool's page sends that browser itself; a tool that takes no such address gets the other way.
-    keep: a name to keep this Machine's registration there under, for the next attempt (with away or home, whose address stays the same)."""
+    keep: a name to keep this Machine's registration there under, for the next attempt (with away or home, whose address stays the same).
+    hosts: as safe's, for every address this sign-in uses there."""
 
-    def __init__(self, config, name, url, given=None, away=False, opener=None, now=time.time, home='', keep=''):
-        self.config, self.name, self.at, self.opener, self.now, self.away = config, name, url, opener, now, away
+    def __init__(self, config, name, url, given=None, away=False, opener=None, now=time.time, home='', keep='', hosts=()):
+        self.hosts, self.config, self.name, self.at, self.opener, self.now, self.away = hosts, config, name, url, opener, now, away
         self.outcome, self.done, self.taking = None, threading.Event(), threading.Lock()
         self.state, self.verifier = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
-        self.ways = found(url, opener)
+        self.ways = found(url, opener, hosts)
         known = record_of(config, keep, url) if keep else {}
         known = known if known.get('asked') == home and known.get('token') == self.ways['token'] else {}
         self.home, self.client, self.redirect = home, tuple(known['client']) if known else None, known.get('redirect', '')
         if home and self.ways['register'] and not known:
             with contextlib.suppress(Refused):
-                self.redirect, self.client = home, register(self.ways, home, opener)
+                self.redirect, self.client = home, register(self.ways, home, opener, hosts)
         self.home = home if self.client and self.redirect == home else ''
         self.server = None if away or self.home else own_chatgpt._Listener(('127.0.0.1', 0), own_chatgpt._Callback)
         self.redirect = self.home or known.get('redirect') or f'http://127.0.0.1:{secrets.choice(own_chatgpt.PORTS) if away else self.server.server_address[1]}{own_chatgpt.CALLBACK}'
         try:
             own = given if isinstance(given, dict) else {}
             # a client the owner set up there by hand only where new ones can't make themselves known: it was made for OpenClaw
-            self.client = self.client or register(self.ways, self.redirect, opener) if self.ways['register'] or not own.get('clientId') else (own['clientId'], str(own.get('clientSecret') or ''))
+            self.client = self.client or register(self.ways, self.redirect, opener, hosts) if self.ways['register'] or not own.get('clientId') else (own['clientId'], str(own.get('clientSecret') or ''))
         except Refused:
             if self.server:
                 self.server.server_close()
@@ -329,7 +335,7 @@ class Attempt:
         if given.get('iss', self.ways['issuer'] if not self.ways['names_issuer'] else '').rstrip('/') != self.ways['issuer'].rstrip('/'):
             raise Refused('refused')  # another one's answer
         record = {'url': self.at, 'client_id': self.client[0], 'secret': self.client[1], 'token': self.ways['token'], 'resource': self.ways['resource'], 'signed_in_at': int(self.now())}
-        record = tokens(record, {'grant_type': 'authorization_code', 'code': given['code'], 'code_verifier': self.verifier, 'redirect_uri': self.redirect}, self.opener, self.now)
+        record = tokens(record, {'grant_type': 'authorization_code', 'code': given['code'], 'code_verifier': self.verifier, 'redirect_uri': self.redirect}, self.opener, self.now, self.hosts)
         store = own_chatgpt.vault(self.config)
         with store.locked(name=LOCK):
             _save(store, self.name, record)

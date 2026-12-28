@@ -34,7 +34,7 @@ row's **Not for me** is a polite no to that one suggestion.
 
 In the filename `Pasted image {}`, translate the name and keep the date and time placeholder.
 
-On a Projects board, `Call on {}` is an already booked meeting, not an instruction to make a call. `Keep both`
+On a Projects board, `Call: {}` is an already booked meeting, with its day, not an instruction to make a call. `Keep both`
 leaves the two suggested projects separate.
 
 A Sheet's **tab** and **cell** (an edit to Google Sheets, "New tab “Q4”", "Cells B2:C3 in “Budget”") are the words

@@ -54,7 +54,7 @@ function ibQueueSearch(){
 }
 
 async function ibRunSearch(seq,query){
- const options={q:query,channel:ib.channel,area:ibArea()},words=ibSearchWords(query);
+ const options={q:query,channel:ib.channel,area:ibArea(),turn:PAL_PAGE+'i.'+seq},words=ibSearchWords(query);
  let answer,off=false,failed=false;ibAbort=new AbortController();
  try{if(navigator.onLine===false)throw offline();
   answer=await request('api/inbox?'+new URLSearchParams(options),{signal:ibAbort.signal,restartWait:false});

@@ -66,7 +66,7 @@ class Trakkr(http.server.BaseHTTPRequestHandler):
                      'registration_endpoint': base + '/mcp/oauth/register', 'revocation_endpoint': base + '/mcp/oauth/revoke',
                      'grant_types_supported': ['authorization_code', 'refresh_token'], 'code_challenge_methods_supported': ['S256'],
                      'token_endpoint_auth_methods_supported': ['none', 'client_secret_post', 'client_secret_basic'], 'scopes_supported': ['trakkr:mcp', 'offline_access']}}
-        self.json(200, pages[self.path]) if self.path in pages else self.json(404, {})
+        self.json(200, {**pages[self.path], **{k: v for k, v in test.elsewhere.items() if k in pages[self.path]}}) if self.path in pages else self.json(404, {})
 
     def do_DELETE(self):
         self.say(405)
@@ -145,7 +145,7 @@ class SignedIn(unittest.TestCase):
         self.dir = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.registered, self.asked, self.refuses, self.busy, self.calls = [], [], [], [], []
         self.access, self.renews, self.number, self.lasts, self.lock = '', '', 0, 3600, threading.Lock()
-        self.tools = [*PATH_OF, 'delete_brand', 'create_prompt']
+        self.tools, self.elsewhere = [*PATH_OF, 'delete_brand', 'create_prompt'], {}
         self.change = lambda tool, args, answer: answer
         server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Trakkr)
         server.handle_error = lambda *_: None  # a connection the client closed
@@ -163,7 +163,7 @@ class SignedIn(unittest.TestCase):
         self.enterContext(mock.patch.object(socket.socket, 'connect', only_here))
         self.enterContext(mock.patch.object(socket, 'getaddrinfo', side_effect=self.here(socket.getaddrinfo)))
         for thing, name, value in ((own_chatgpt, 'choose_key', lambda base, path: FileKey(path)), (trakkr, 'MCP', server.base + '/mcp'),
-                                   (trakkr, 'PACE', 0)):
+                                   (trakkr, 'HOSTS', ('127.0.0.1',)), (trakkr, 'PACE', 0)):
             self.enterContext(mock.patch.object(thing, name, value))
         # the numbers of the test with a key, asked and answered as its API
         self.rest = by_key.TrakkrTests()
@@ -277,7 +277,7 @@ class SignedIn(unittest.TestCase):
             asked.assert_not_called()
         self.assertEqual(len(self.saved()['accounts']), 1)
         self.connect(Page(), account_id='trakkr')
-        self.assertLessEqual(len(self.kept()), 2)  # the ones before are gone, but the last
+        self.assertEqual(len(self.kept()), 1)  # the ones before are gone
         self.assertEqual(len(self.registered), 1)  # known there once, however often it signs in
 
     def test_a_key_typed_in_the_form_or_on_a_page_that_only_takes_one_is_the_way(self):
@@ -407,6 +407,122 @@ class SignedIn(unittest.TestCase):
         with mock.patch.object(trakkr, 'PACE', 0.2), mock.patch.object(trakkr.time, 'sleep') as slept:
             self.sync()
         self.assertGreater(sum(c.args[0] > 0.1 for c in slept.call_args_list), 3)
+
+    def brands(self, *ids):
+        self.rest.brands = [{'id': i, 'name': f'Example {i[:3]}', 'active': True} for i in ids]
+
+    def pointer(self):
+        return json.loads(Path(self.saved()['credentials']['trakkr']).read_text())['sign_in']
+
+    def test_signing_in_only_goes_to_trakkrs_own_hosts(self):
+        for url, ok in (('https://trakkr.ai/a', True), ('https://api.trakkr.ai/mcp', True), ('https://API.Trakkr.ai/mcp', True), ('http://trakkr.ai/a', False),
+                        ('https://trakkr.ai.example/a', False), ('https://nottrakkr.ai/a', False), ('https://trakkr.ai@evil.example/a', False),
+                        ('https://evil.example\\.trakkr.ai/a', False), ('http://127.0.0.1/a', False), ('https://evil.example/trakkr.ai', False)):
+            with self.subTest(url):
+                self.assertEqual(tool_sign_in.safe(url, ('trakkr.ai',)), ok)
+        for named in ('authorization_endpoint', 'token_endpoint', 'registration_endpoint', 'authorization_servers'):
+            there = 'https://elsewhere.example/x'
+            self.elsewhere = {named: [there] if named == 'authorization_servers' else there}
+            with self.subTest(named), self.assertRaisesRegex(onboarding.SetupError, 'didn’t sign this Machine in'):
+                self.connect()  # looking elsewhere.example up would fail the test
+        self.assertEqual((self.registered, self.asked, self.saved()['accounts'], self.kept()), ([], [], [], {}))
+        self.assertEqual(tool_sign_in.found(trakkr.MCP)['issuer'] if not self.elsewhere.clear() else '', trakkr.MCP.removesuffix('/mcp'))  # as before without hosts
+
+    def test_a_saved_renewal_address_is_checked_again(self):
+        self.lasts = 10  # near its end
+        self.connect()
+        store, name = own_chatgpt.vault(self.config), self.pointer()
+        tool_sign_in._save(store, name, {**self.kept()[name], 'token': 'https://elsewhere.example/token'})
+        before = len(self.asked)
+        self.fails('trakkr_signin_expired')
+        self.assertEqual(len(self.asked), before)
+
+    def test_another_workspace_never_takes_a_connections_place(self):
+        self.brands('one', 'two')
+        self.connect()
+        before, name = self.saved(), self.pointer()
+        self.brands('three', 'four')
+        with self.assertRaises(onboarding.SetupError) as caught:
+            self.connect(account_id='trakkr')
+        self.assertEqual((caught.exception.message, caught.exception.fix), ('That’s another Trakkr workspace', 'add it as its own connection'))
+        self.assertEqual((self.saved(), self.pointer(), [*self.kept()]), (before, name, [name]))  # the refused sign-in is gone too
+        with self.subTest('its first brand is no id: one in common is enough'):
+            self.brands('zero', 'two')
+            self.connect(account_id='trakkr')
+            self.assertNotEqual(self.pointer(), name)
+        with self.subTest('nobody can tell while the messages can not be read'), mock.patch.object(onboarding.left_accounts, 'asked', return_value=None), \
+                self.assertRaisesRegex(onboarding.SetupError, 'couldn’t save the sign-in'):
+            self.connect(account_id='trakkr')
+
+    def test_adding_a_workspace_with_a_brand_that_is_read_here_renews_that_connection(self):
+        self.brands('one', 'two')
+        first, _ = self.connect()
+        name = self.pointer()
+        self.brands('zero', 'two', 'three')
+        again, _ = self.connect()
+        self.assertEqual((again['id'], again['boundary'], len(self.saved()['accounts'])), (first['id'], first['boundary'], 1))
+        self.assertEqual([*self.kept()], [self.pointer()])
+        self.assertNotEqual(self.pointer(), name)
+        self.brands('four')
+        other, _ = self.connect()
+        self.assertEqual((other['id'] != 'trakkr', len(self.saved()['accounts']), len(self.kept())), (True, 2, 2))
+        with self.subTest('disconnected and added again, it goes on under its own id'):
+            onboarding.disconnect(self.path, 'trakkr')
+            self.brands('two')
+            self.assertEqual(self.connect()[0]['id'], 'trakkr')
+
+    def test_the_sign_in_before_goes_only_once_the_new_one_is_saved(self):
+        self.connect()
+        name, seen, save = self.pointer(), [], onboarding.save
+
+        def saving(*args, **more):
+            seen.append(name in self.kept())
+            return save(*args, **more)
+        with mock.patch.object(onboarding, 'save', saving):
+            self.connect(account_id='trakkr')
+        self.assertEqual((seen, [*self.kept()]), ([True], [self.pointer()]))
+        with self.subTest('it can not go now: connected all the same, and the next setup removes it'):
+            with mock.patch.object(tool_sign_in, 'tidy', side_effect=OSError), self.assertLogs('personal-assistant', 'WARNING'):
+                self.connect(account_id='trakkr')
+            self.assertEqual(len(self.kept()), 2)
+        with self.subTest('a file that can not be read now is no unused sign-in'):
+            with mock.patch.object(trakkr.Path, 'read_text', side_effect=PermissionError), self.assertLogs('personal-assistant', 'WARNING'):
+                trakkr.tidy(json.loads(self.path.read_bytes()))
+            self.assertEqual(len(self.kept()), 2)
+        trakkr.tidy(self.saved())
+        self.assertEqual([*self.kept()], [self.pointer()])
+
+    def test_a_sign_in_that_can_not_be_removed_stays_connected_and_says_so(self):
+        self.connect()
+        before, name = self.saved(), self.pointer()
+        with mock.patch.object(tool_sign_in, 'forget', side_effect=OSError), self.assertLogs('personal-assistant', 'WARNING'), \
+                self.assertRaisesRegex(onboarding.SetupError, 'Trakkr is still connected'):
+            onboarding.disconnect(self.path, 'trakkr')
+        self.assertEqual((self.saved(), self.pointer(), [*self.kept()]), (before, name, [name]))
+        onboarding.disconnect(self.path, 'trakkr')
+        self.assertEqual((self.saved()['accounts'], self.kept()), ([], {}))
+
+    def test_only_what_was_checked_of_an_answer_is_passed_on_in_a_bounded_size(self):
+        self.connect()
+        config, long = self.saved(), 'x' * 5000
+        source = trakkr.Source(config, config['accounts'][0], self.helpers)
+        self.addCleanup(source.close)
+        for path, params, row, kept in (
+                ('get-brands', {}, {'id': 'b', 'name': long, 'website': 'javascript:alert(1)', 'secret': 'x'}, {'id': 'b', 'name': long[:trakkr.LONG], 'active': None, 'website': None}),
+                ('get-brands', {}, {'id': 'b', 'name': 'B', 'website': 'example.org', 'active': True}, {'id': 'b', 'name': 'B', 'active': True, 'website': 'example.org'}),
+                ('get-citations', {'view': 'list'}, {'url': 'javascript:alert(1)', 'prompts': [long, 7], 'competitors': 'Rival', 'note': 'x'},
+                 {'url': None, 'domain': None, 'prompts': [long[:trakkr.LONG]], 'competitors': [], 'mentions_brand': None}),
+                ('get-citations', {'view': 'list'}, {'url': 'https://example.org/' + long}, {'url': None, 'domain': None, 'prompts': [], 'competitors': [], 'mentions_brand': None}),
+                ('get-citations', {'view': 'list'}, {'url': 'https://example.org/a', 'domain': 'example.org'},
+                 {'url': 'https://example.org/a', 'domain': 'example.org', 'prompts': [], 'competitors': [], 'mentions_brand': None})):
+            rows = trakkr.SHAPES[path, params.get('view')][0]
+            self.change = lambda tool, args, answer: {rows: [row], 'about': long}  # noqa: B023
+            with self.subTest(str(row)[:60]):
+                self.assertEqual(source.get(path, **params, **({'brand_id': by_key.BRAND} if params else {})), {rows: [kept]})
+        for row in ({'id': long, 'name': 'B'}, {'id': 'b', 'name': 'B', 'active': 'no'}):
+            self.change = lambda tool, args, answer: {'brands': [row]}  # noqa: B023
+            with self.subTest(str(row)[:40]), self.assertRaisesRegex(sources.SourceError, 'trakkr_format_changed'):
+                source.get('get-brands')
 
     def test_disconnect_forgets_the_sign_in(self):
         self.connect()

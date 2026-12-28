@@ -343,8 +343,8 @@ def promise_text(p):
     if p['direction'] == 'mine':
         title = p['what'][:1].upper() + p['what'][1:]
         title = title if named_in(p['who'], p['what']) or len(title) + len(p['who']) > 84 else title + t(' for {}', p['who'])
-        body = (t('Promised {} on {} for {}. Nothing shows it done yet.', p['who'], said, by) if by else
-                t('Promised {} on {}. Nothing shows it done yet.', p['who'], said))
+        body = (t('You promised {} on {} to do this by {}. Nothing shows it done yet.', p['who'], said, by) if by else
+                t('You promised {} on {}. Nothing shows it done yet.', p['who'], said))
     else:
         title = t('Waiting on {}: {}', p['who'], p['what'])
         first = p['who'].split()[0] if p['who'].split() else p['who']

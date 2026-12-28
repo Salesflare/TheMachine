@@ -67,8 +67,17 @@ def stopping(over):
         _asking.over = None
 
 
+def look():
+    """Stops here (TypedOver) when the search this thread answers was typed over: between the parts of a search."""
+    over = getattr(_asking, 'over', None)
+    if over is not None and over():
+        raise TypedOver
+
+
 @contextlib.contextmanager
 def stoppable(db):
+    """One read that stops midway when typed over. Only around SQL whose errors nothing catches: what takes an error for
+    "not there" would keep a wrong answer."""
     over = getattr(_asking, 'over', None)
     if over is None:
         yield

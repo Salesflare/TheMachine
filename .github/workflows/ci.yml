@@ -455,9 +455,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-latest]
+        os: [ubuntu-24.04, macos-26]
+        way: [clean_install, beside_openclaw]  # the second: beside a real OpenClaw of the owner's, from the last release on (tests/beside_openclaw.py)
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
@@ -471,8 +472,10 @@ jobs:
         run: |
           sudo loginctl enable-linger "$USER"  # this user's own systemd
           for _ in $(seq 50); do [ -S "/run/user/$(id -u)/bus" ] && break; sleep .2; done
+      - if: matrix.way == 'beside_openclaw'
+        run: npm install --global openclaw@2026.11.33 @anthropic-ai/claude-code
       - name: Install, use and update
-        run: ${{ runner.os == 'Linux' && '/usr/bin/' || '' }}python3 tests/clean_install.py  # Ubuntu's own Python
+        run: ${{ runner.os == 'Linux' && '/usr/bin/' || '' }}python3 tests/${{ matrix.way }}.py  # Ubuntu's own Python
 
   gate:
     # The check main's rules require, under the name it had before the shards: green only when the plan and every

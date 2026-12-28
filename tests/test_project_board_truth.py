@@ -51,7 +51,7 @@ class BoardTruth(unittest.TestCase):
         with self.store.connect() as db, patch.object(timeutil, 'LOCAL_TZ', dt.timezone(dt.timedelta(hours=2))):
             tile = self.tile(db, node)
             step = tile['next']
-            self.assertRegex(step, r'^Call on .*21')
+            self.assertRegex(step, r'^Call: .*21')
             self.assertEqual(tile['next_event_id'], event)
             self.assertEqual(graph.project_moves(db, node)['next'], step)
             self.assertEqual(graph.page(db, 'projects')['items'][0]['next'], step)
@@ -80,7 +80,7 @@ class BoardTruth(unittest.TestCase):
             with self.store.connect() as db, patch.object(project_next, '_meeting', wraps=project_next._meeting) as opened:
                 return self.tile(db, node)['next'], opened.call_count
         first, _ = step(fresh=True)
-        self.assertRegex(first, '^Call on ')
+        self.assertRegex(first, '^Call: ')
         self.assertEqual(step(), (first, 0))
         for stamp, meta in (('2026-10-22T10:00:00+00:00', {}), ('2026-10-22T10:00:00+00:00', {'status': 'cancelled'}),
                             ('2026-10-22T10:00:00+00:00', {'attendees': []}), ('2026-10-20T10:00:00+00:00', {})):
