@@ -4,8 +4,8 @@ area: connections
 summary: Les scores quotidiens de Trakkr indiquent comment les réponses de l’IA mentionnent votre marque. L’intégration ne fait que lire.
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
-site: Connect, Remove
-translated: a6b5993db8d62830
+site: Connect, Remove, API and MCP
+translated: d7453e9a607e5249
 ---
 ## Données consultées
 
@@ -21,16 +21,22 @@ Rien de plus. Trakkr se contente de lire et ne modifie jamais vos marques, vos p
 
 ## Ce qu’il vous faut
 
-Une clé API Trakkr. L’API de Trakkr est incluse dans son forfait Scale. La clé donne accès à cinq marques actives au maximum.
+Votre compte Trakkr, avec n’importe quelle formule payante. Sans la formule Scale, vous n’avez pas besoin de clé API. L’intégration lit jusqu’à cinq marques actives auxquelles vous avez accès.
+
+Si votre formule n’inclut pas les concurrents ou les sites cités, ils ne seront pas inclus ici non plus. Avec la formule Scale, vous pouvez utiliser une clé API.
 
 ## Connecter l’intégration
 
-1. Dans Trakkr : **Exports**, **Clés API**. Créez une clé et copiez-la.
-2. Dans le tableau de bord : **Connexions**, **Statistiques**, Trakkr. Sur votre propre ordinateur, `assistant connect trakkr` vous la demande aussi.
-3. Collez la clé, gardez **Travail** (ou choisissez **Perso**), puis cliquez sur **Connecter**.
+1. Dans le tableau de bord : **Connexions**, **Statistiques**, Trakkr. Vous pouvez aussi utiliser `assistant connect trakkr` sur votre propre ordinateur.
+2. Laissez **Travail** sélectionné (ou choisissez **Perso**), puis appuyez sur **Se connecter avec Trakkr**.
+3. Appuyez sur **Ouvrir Trakkr** et autorisez l’accès dans Trakkr. La suite se fait automatiquement. Si votre navigateur affiche une page qui ne s’ouvre pas, copiez son adresse et collez-la ici.
 
-La clé est vérifiée immédiatement, et la connexion est nommée d’après votre marque. Si Trakkr refuse ensuite la clé, Trakkr vous en demande une nouvelle dans **Connexions**.
+Pour utiliser une clé, appuyez sur **Utiliser une clé API**. Créez-en une dans Trakkr, sous **Exports**, **Clés API**, collez-la, puis appuyez sur **Connecter**.
+
+L’intégration lit immédiatement vos marques et nomme la connexion d’après celles-ci. Si Trakkr met fin à la connexion ou refuse la clé, Trakkr vous demandera de vous reconnecter dans **Connexions**. Chaque espace de travail Trakkr supplémentaire nécessite sa propre connexion. Ajoutez-le avec **+ Ajouter**.
+
+Déjà connecté avec une clé ? Connectez-vous de la même façon. La connexion conserve son historique et aucun élément n’est importé deux fois.
 
 ## Supprimer l’intégration
 
-Dans le tableau de bord : **Connexions**, ouvrez Trakkr, puis sélectionnez **Détails** et **Déconnecter**. Les données déjà importées restent.
+Dans le tableau de bord : **Connexions**, ouvrez Trakkr, appuyez sur **Détails**, puis sur **Déconnecter**. Les données déjà importées sont conservées. La connexion établie avec Trakkr est supprimée de votre Machine. Vous pouvez aussi y mettre fin dans Trakkr, sous **Paramètres**, **API et MCP**.

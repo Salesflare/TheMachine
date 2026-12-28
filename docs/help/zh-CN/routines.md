@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 5350db37eae6dfba
+translated: 82a52eff6d442e4a
 ---
 ## 创建例行程序
 
@@ -79,9 +79,11 @@ translated: 5350db37eae6dfba
 
 收据、订单和付款通知不会列入。来自群组地址（例如Google Group）的邮件会按实际撰写者列出，绝不会让你退订整个群组。如果发件人没有自己的退订选项，邮件旁会显示**手动退订**。
 
-**清理垃圾邮件**每小时都会检查垃圾邮件过滤器漏掉的陌生发件人邮件。明显的垃圾邮件会自动移至垃圾邮件文件夹（Outlook中为“垃圾邮件”），例如群发推销、诈骗、钓鱼邮件、假发票，以及你以前在该邮箱中标记为垃圾邮件的任何发件人。不会删除任何邮件。
+**清理垃圾邮件**每小时都会检查被垃圾邮件过滤器漏掉的陌生发件人邮件。疑似垃圾邮件会集中放在一个待办中。你可以在待办中选择**垃圾邮件**或**不是垃圾邮件**：Outlook会将邮件移至“垃圾邮件”文件夹，Gmail会将邮件标记为垃圾邮件。待办未关闭时，新邮件会继续添加到其中。你之前标记为垃圾邮件的发件人，其邮件会默认选中**垃圾邮件**。
 
-值得查看的邮件会放在一个待办中，每封邮件旁都会简要说明原因，例如与你所在领域有关的内容、新闻报道、活动，或某位真人专门写给你的邮件。在待办中选择**垃圾邮件**或**不是垃圾邮件**。待办未关闭时，发现的新邮件会添加到同一个待办中。认识的人发来的邮件绝不会被移走，列表或群组中的邮件也不会。
+自动移走垃圾邮件的功能仍在试用中，你可能还没有。如果已启用，明显的垃圾邮件会直接移至垃圾邮件文件夹，不会询问你。Outlook中会移至“垃圾邮件”文件夹。包括群发推销、诈骗、钓鱼邮件、虚假发票，以及你之前在该邮箱中标记为垃圾邮件的发件人发来的邮件。邮件不会被删除。认识的人发来的邮件，以及通过邮件列表或群组发送的邮件，都不会被移走。
+
+可能值得一看的邮件会留在待办中，每封都附有简短说明：为什么值得关注，例如与你所在领域有关的内容、媒体报道、活动，或真人专门为你撰写的内容。
 
 被移走的邮件会显示在例行程序卡片的**已移至垃圾邮件**下，按最新优先排列，并保留30天：包括发件人、主题和移走原因。点击**不是垃圾邮件**会将邮件放回收件箱，并且以后不会再移走该发件人的邮件。在邮箱中将邮件移出垃圾邮件文件夹也会有同样效果。点击**不是垃圾邮件**后，一周内还会继续询问你是否要处理这类邮件。
 
@@ -95,7 +97,7 @@ translated: 5350db37eae6dfba
 
 点击**垃圾邮件**只会移走那封邮件，不会移走同一对话中的其他邮件。每次收到列表或邮件组的邮件，系统都会重新判断。
 
-确认之前，清理待办中的任何操作都不会生效；你也可以在[对话](talk-live.md)中回复“是”来确认。点击发件人可以先阅读邮件：邮件仍会保持未读，且不会发生任何变化。阅读新闻邮件时，图片可以正常加载。从清理垃圾邮件待办中打开邮件时，网页图片不会加载，因此发件人无法知道你打开过邮件。
+清理待办中的邮件不会发生任何变化，除非你在待办中确认，或在[对话](talk-live.md)中表示同意。点击发件人可以先阅读邮件：邮件会保持未读，且不会发生任何变化。打开新闻邮件会加载其中的图片。使用清理垃圾邮件时，网页图片会保持关闭，因此发件人无法知道你打开过邮件。
 
 你已经作出决定的发件人不会再次被询问。某天没有收到新闻邮件或垃圾邮件时，不会创建待办；这些待办也不会发送通知。
 
@@ -121,7 +123,7 @@ Graph中没有对应联系人的好友也会计入，并会列出其中几个人
 
 点击待办上的**撤销**，即可准确移除这些联系人，即使是在点击**重新导入**之后也可以。
 
-**订阅和试用期**每月会读取收据、发票和续订通知，并将订阅汇总到一个待办中：包括每项订阅的费用、下次扣费时间，以及试用期即将结束或价格上涨的提醒。只会列出能够确认的信息。如果没有发现订阅，就不会创建待办。
+**订阅和试用期**每月会读取收据、发票和续订通知，并将订阅集中放在一个待办中：每项订阅的费用、下次扣费时间，以及试用期即将结束或价格上涨的提示。只有确认无误的订阅才会列出。没有发现订阅时，不会创建待办。启用[购买管理](admin.md)后，这些订阅也会显示在它的列表中。
 
 为每项订阅选择**保留**或**取消**。选择保留后，除非价格发生变化，否则不会再询问你。点击**取消**会打开相应的取消页面，或生成一封请对方取消订阅的草稿；只有你发送后才会发出。两次运行之间，系统每天都会检查一次，并在试用期结束或续订扣费日期临近7天内创建待办。
 
@@ -169,6 +171,8 @@ Graph中没有对应联系人的好友也会计入，并会列出其中几个人
 
 待办会直接说明发生了什么变化以及对比对象，例如“Acme现在表示导出功能已经上线；他们3月的邮件说当时还没有”，或“你3月的WhatsApp消息”，并附上两条消息以及草稿或比较结果。
 
+LinkedIn显示某人换了公司，而且对方之前亲自说过的话表明现在有联系的理由时，例如“经理没有批准预算”，对方的新工作也会纳入考虑。每周最多提醒一次，并附上一条简短消息草稿。仅仅换工作不会创建待办；此功能仅适用于会读取[LinkedIn](linkedin.md#job-changes-and-birthdays)“保持联系”信息的情况。
+
 不会自动发送任何内容。没有变化的跟进消息、纪念日、新闻邮件和新闻内容都不会生成待办。对某段旧对话选择**不需要**后，即使有新进展，也不会再针对它创建待办。系统会抽样检查，每周最多创建4个待办，因此可能会漏掉相关内容。点击**停止**即可结束检查。
 
 **发现**每周会在网上查找可能影响你行动的内容：适合你工作的补助金或截止日期、影响某个项目的规定，或能解决待办中某个问题的更好工具。它会参考你的项目、已打开数日的待办、对你的了解，以及你在摘要中的兴趣。经常找不到内容，这种情况下不会创建待办。
@@ -189,7 +193,7 @@ Graph中没有对应联系人的好友也会计入，并会列出其中几个人
 
 到设定时间时，你的Machine会读取所需信息，例如消息、会议和Graph，然后将结果放到“例行程序”页面上。每个结果都会显示**已备好**、**暂无新内容**（并说明原因）或**没起作用**（并说明原因）。运行结束却没有结果，也算作运行失败，不算完成。
 
-例行程序只会读取内容：你的消息、网页、GitHub，以及浏览器中的X等网站。它们不会发送消息、回复、发帖或更改任何内容。它们只会打开从读取内容或搜索结果中找到的页面、普通网页地址和知名网站，不会打开为了传递读取内容而临时拼出的地址。只有模板会更改邮件：你在其待办中确认的操作，以及明显的垃圾邮件。
+例行程序只会读取内容：你的消息、网页、GitHub，以及浏览器中的X等网站。它们不会发送、回复、发布或更改任何内容。它们只会打开在读取内容或搜索中找到的网页，包括普通网页地址和知名网站，不会打开为携带所读内容而编造的地址。只有模板会更改邮件：包括你在待办中确认的操作，以及自动移走的明显垃圾邮件。
 
 如果例行程序的最后一步是发布内容或发送消息，它会完成此前的步骤并显示草稿，例如**准备在X上发布：**。实际运行后，草稿会作为待办交给你审批；试运行只会显示草稿。
 

@@ -5,7 +5,7 @@ summary: Una tarea por cada cosa que necesita tu atención, lista para que des t
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 9245ee530fac7257
+translated: a6cecbc5f0db2f5f
 ---
 Tu Machine lee todo lo nuevo y crea una tarea solo cuando algo necesita tu atención. Una tarea por asunto, aunque haya varios mensajes.
 
@@ -89,7 +89,7 @@ Las tareas de un proyecto muestran el nombre del proyecto debajo del título. P�
 
 Si una tarea necesita pasar a tu otra área y todos los mensajes de origen están allí, se mueve automáticamente y continúa. Si no, aparece **Mover a Trabajo** y no se mueve hasta que lo pulses.
 
-Si añades una tarea sin elegir Trabajo o Personal, se mueve automáticamente cuando encuentra el área que le corresponde. Hasta entonces, **Área** indica **Aún no lo sé** y la tarea se mantiene privada. Pulsa la opción para elegir tú. Mencionar a personas que conoces bien, como tu hermano, suele bastar para asignarla enseguida.
+Una tarea que hayas añadido sin elegir Trabajo o Personal se mueve automáticamente cuando encuentra el área que le corresponde. Hasta entonces, **Área** indica **Aún sin definir** y la tarea sigue siendo privada. Tócala para elegir el área. Añadir a personas que conoces bien, como tu hermano, suele asignarla enseguida.
 
 Una tarea siempre puede leer los mensajes de los que procede. Si necesita otros mensajes de tu otra área, te lo pide con **Usar este correo para esta tarea**. Un buzón de trabajo que hayas marcado como Personal cuenta como Personal. El correo de otras empresas tuyas se asigna a las tareas de esa empresa. Una tarea sobre tu vida personal, como un mensaje de tu familia a tu dirección de trabajo, es Personal desde el principio.
 

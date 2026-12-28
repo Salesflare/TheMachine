@@ -5,7 +5,7 @@ summary: La settimana che ti aspetta, tutto in un unico posto: riunioni, attivit
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 50bedc27a3d1dd4a
+translated: 318b2417ff1d1345
 ---
 ## Cosa mostra
 
@@ -121,13 +121,15 @@ Non hai ancora riunioni? Se non hai collegato un calendario, **Collega il tuo ca
 
 ## Programmi dalle tue chat
 
-Quando in una chat concordi con qualcuno di fare qualcosa in un certo giorno, per esempio «sabato alle 14 da noi» e «sì!», la tua Machine può creare un’attività che ti propone di aggiungerlo a Google Calendar. **Aggiungi al calendario** lo aggiunge. Non viene aggiunto nulla finché non lo tocchi, non viene invitato nessuno e non viene inviata alcuna notifica.
+Quando in una chat vi accordate per fare qualcosa in un certo giorno, per esempio «Sabato alle 14 a casa nostra» e «Sì!», la tua Machine può creare un’attività che ti propone di aggiungere l’impegno a Google Calendar. Accanto al messaggio da cui proviene, mostra il giorno scritto per esteso, per esempio «Martedì 12 gennaio». **Aggiungi al calendario** lo aggiunge. Non viene aggiunto nulla finché non lo tocchi, nessuno riceve un invito e non viene inviata alcuna notifica.
 
-Serve un sì da una persona e una domanda dall’altra, e una delle due persone devi essere tu. Devono essere nella stessa chat. Un forse, una battuta o un programma concordato tra altre persone in un gruppo non crea nulla. Ogni programma viene proposto una sola volta e non viene proposto se è già presente in un calendario. Se il programma viene annullato o spostato, o se lo aggiungi tu, l’attività viene chiusa. Un evento che hai già aggiunto resta nel calendario: modificalo da lì.
+Nella stessa chat, serve una domanda da una persona e un sì dall’altra, e una delle due devi essere tu. Un forse, una battuta o un impegno tra altre persone in un gruppo non crea nulla. Due impegni nella stessa chat creano due attività. Ogni impegno viene proposto una sola volta, e non viene proposto se è già presente in un calendario. Se l’impegno viene annullato o spostato, oppure lo aggiungi tu, la relativa attività si chiude. Un evento che hai già aggiunto resta nel calendario: modificalo lì.
+
+Alcune espressioni possono indicare due giorni diversi: «in 8 days» in tedesco, francese e olandese indica una settimana da oggi. In quel caso, l’attività ti chiede quale giorno avete concordato. Scegline uno e comparirà **Aggiungi al calendario**.
 
 Se non è stata indicata una durata, l’evento dura un’ora. Se non è stato indicato un orario, dura tutto il giorno.
 
-Questa funzione è ancora in fase di test ed è disattivata. Su una Machine che gestisci tu, `chat_plans` in `config.json` la attiva. Funziona quando GPT-6.2 Sol legge i tuoi messaggi, l’unico [modello](model.md) che ha ottenuto risultati sufficienti nei nostri test.
+La funzione è ancora in fase di test ed è disattivata. Su una Machine che gestisci tu, `chat_plans` in `config.json` la attiva. Funziona mentre GPT-6.2 Sol legge i tuoi messaggi oppure con [l’IA inclusa](model.md): i [modelli](model.md) che hanno ottenuto risultati sufficienti nei nostri test. Con l’IA inclusa, una chat che potrebbe contenere un impegno viene riletta. Questo consuma parte del tuo limite mensile e si interrompe quando ne hai usato l’80%.
 
 ## Conflitti con gli altri calendari
 

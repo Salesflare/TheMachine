@@ -1,27 +1,38 @@
 ---
 title: Resumo semanal
 area: weekly
-summary: Resumo semanal de como sua Machine foi: tarefas, promessas, pessoas e projetos, e o que ela percebeu. Ativado por padrão.
+summary: Uma vez por semana, um resumo de como foi sua semana, do que precisa de você e do que vem pela frente. Ativado por padrão.
 covers: weekly-recap
-code: assistant.py, machine/app/recap_settings.py, config.example.json
+code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 557e58fdf70c3a2e
+translated: 0cea36885c678524
 ---
 ## O que inclui
 
-- Precisa de você: promessas atrasadas feitas a você e suas próprias promessas atrasadas ou com vencimento nas próximas duas semanas. Com os objetivos ativados, também inclui um objetivo muito importante sem tarefas nas próximas 3 semanas, no máximo uma vez a cada duas semanas e, para o mesmo objetivo, no máximo uma vez a cada seis semanas.
-- Próxima semana: suas reuniões (com um link quando a preparação estiver pronta), tarefas com vencimento e promessas que outras pessoas fizeram para esse período.
-- O que mudou: quantas tarefas valeram a pena em comparação com a semana anterior, quantas vezes **Fazer** acertou de primeira, o que ela ajustou na sua forma de escrever e nos filtros, e quantos rascunhos foram enviados como estavam.
+Uma mensagem curta, para ler em 20 segundos:
+
+- Uma linha sobre como foi a semana: quantas tarefas foram concluídas ou se a semana foi tranquila, agitada ou a sua primeira semana. Depois de uma semana fora, informa quantas tarefas podem esperar e quantas não podem. Se uma fonte parou, informa desde quando nada novo chegou.
+- **Precisa de você**: até três itens. Primeiro, uma fonte na qual você precisa entrar novamente; depois, o que você prometeu e o que vence; por fim, o que outras pessoas devem a você e o que está pronto para sua aprovação. Com Objetivos ativados, às vezes aparece um objetivo muito importante que não recebeu tarefas nas últimas 3 semanas.
+- **Próxima semana**: até três itens. Primeiro, o que tem uma tarefa ou uma data; depois, suas reuniões com outras pessoas.
+
+Uma semana tranquila aparece em duas linhas.
+
+## A semana toda
+
+Toque em **Ver a semana toda** ou na notificação para abrir Sua semana no painel. Além do que a mensagem informa, você verá:
+
+- O que mais precisa de você e o que mais está por vir na próxima semana.
+- Projetos que ficaram mais movimentados e novas pessoas que você conhece pelo nome.
+- **Ainda é útil?**: uma fonte movimentada que não gerou tarefas (**Parar de verificar** ou **Continuar verificando**) e uma tarefa que você adiou mais de uma vez (**Não precisa**, **Fazer** ou **Manter**). Nada muda até você escolher, e **Desfazer** volta a verificar a fonte.
 - Para a equipe da The Machine: aprendizados para compartilhar, se houver algum esperando por você. Veja [Compartilhe aprendizados com a equipe](share-learnings.md).
-- Pessoas e projetos: projetos ganhando ou perdendo ritmo, quem chegou e quem anda sumido.
-- Nos bastidores: quantos sinais ela verificou nesta semana e quantos ainda estão pendentes.
-- No [Telegram](telegram.md), você recebe opções em mensagens separadas: uma fonte movimentada sem resultados (**Parar de verificar** ou **Continuar verificando**) e uma tarefa adiada mais de uma vez (**Não precisa**, **Fazer** ou **Manter**). Nada muda até você tocar em uma opção.
 
 Se você parar de verificar um remetente de um sistema de e-mail, os relatórios de entrega dele não aparecem na sua Caixa de entrada nem nas tarefas. Sua Machine ainda identifica [endereços que rejeitaram mensagens](people.md#bounced), para que os follow-ups possam usar um endereço válido.
 
 ## Quando e onde
 
-Por padrão, o resumo chega uma vez por semana, na sexta-feira, depois das 16h no seu fuso horário. Ele chega pelo [Telegram](telegram.md) ou como uma notificação intitulada "Sua semana" no [app para celular](phone-app.md) e no app do painel.
+Uma vez por semana, por padrão, às sextas-feiras depois das 16:00 no seu fuso horário. Você recebe o resumo no [Telegram](telegram.md) ou como uma notificação com o título "Sua semana", enviada pelo [app para celular](phone-app.md) e pelo app do painel. Se o texto das notificações estiver desativado, a notificação apenas informa que sua semana está disponível.
+
+Sua Machine conta quais tipos de linha você abre durante quatro semanas para mostrar primeiro as mais úteis. As contagens ficam na sua Machine e não revelam de qual linha se trata.
 
 ## Desativar
 

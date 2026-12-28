@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 7c9c264c4fbcf1fd
+translated: 3d4997d33addc7e1
 ---
 ## En bref
 
@@ -17,7 +17,7 @@ translated: 7c9c264c4fbcf1fd
 - Vos données ne servent pas à entraîner l’IA : nous n’entraînons pas de modèles d’IA. Votre fournisseur fonctionne avec votre compte et selon ses conditions. Si vous choisissez l’IA incluse, elle fonctionne sur Microsoft Azure OpenAI. Les requêtes peuvent aussi être traitées hors de l’UE.
 - Des apprentissages partagés avec l’équipe, sauf si vous les désactivez : de temps en temps, quelques conseils généraux, rien de personnel, vérifiés avant leur envoi. Voir [Partager les apprentissages](share-learnings.md).
 - Des rapports d’erreur, sauf si vous les désactivez : en cas de problème, le type d’erreur et son emplacement dans le code. Jamais vos messages, noms ou adresses. Voir [Rapports d’erreur](error-reports.md).
-- Compteurs d’utilisation sur une Machine hébergée : le nombre quotidien de vos actions, comme les tâches ouvertes ou les e-mails envoyés, jamais leur contenu, l’heure de votre dernière utilisation de The Machine et de votre dernière tâche traitée, la vitesse d’ouverture de votre tableau de bord (temps de chargement uniquement, sur téléphone ou ordinateur, dans l’application ou le navigateur) et la vitesse à laquelle votre Machine effectue son propre travail (quelques chiffres par jour : la fréquence et la durée, et seulement une estimation du nombre de messages, peu ou beaucoup).
+- Données d’utilisation d’une Machine hébergée : le nombre quotidien de vos actions (par exemple, les tâches ouvertes ou les e-mails envoyés), jamais leur contenu, l’heure de votre dernière utilisation de The Machine et de la dernière tâche traitée, le temps d’ouverture de votre tableau de bord (temps de chargement uniquement, selon que vous utilisez un téléphone ou un ordinateur, l’application ou un navigateur), et la vitesse à laquelle votre Machine effectue ses propres tâches (quelques chiffres par jour : leur fréquence et leur durée, ainsi qu’une estimation approximative du nombre de messages, faible ou élevé). Les noms des paramètres qui diffèrent des valeurs par défaut sont également envoyés, jamais ce que vous avez saisi ou choisi. Pour un bouton marche/arrêt, le nom indique son état. Seule la liste la plus récente est conservée.
 - Emportez vos données ou supprimez-les : exportez tout depuis **Paramètres** › **Général**, ou supprimez votre Machine et ses sauvegardes avec un seul bouton. Voir [Résilier ou supprimer](cancel-and-delete.md).
 - Nos accès sont consignés : chaque fois qu’un membre de notre équipe consulte le rapport ou les journaux de votre Machine hébergée. Les propriétaires et les administrateurs de Fleet peuvent les consulter dans **Activité**. Voir [Fleets](fleet.md).
 

@@ -5,11 +5,13 @@ summary: Vos discussions WhatsApp sont lues comme sur un appareil connecté. Les
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## Ce que WhatsApp lit
 
 Vos discussions WhatsApp sont lues comme sur un appareil connecté à WhatsApp sur votre téléphone, comme WhatsApp sur un ordinateur. Quand vous connectez WhatsApp, l’application envoie aussi vos anciennes discussions, parfois plusieurs années d’historique. Votre Machine les conserve toutes, mais seules les messages des 7 derniers jours deviennent des tâches. Un nouveau message arrive sur votre Machine en 15 secondes environ.
+
+Le réglage initial est **Perso**. Choisissez **Travail** et indiquez le nom de votre entreprise si vous utilisez ce téléphone pour le travail. Voir [Usage professionnel ou personnel](connections.md#work-or-personal).
 
 Une photo, un message vocal ou un fichier sans légende apparaît sous son type, par exemple « Photo », avec son icône. Les notifications propres à WhatsApp, comme celle sur le chiffrement ou l’arrivée d’une personne dans un groupe, n’ont pas de texte et sont ignorées.
 

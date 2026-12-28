@@ -4,7 +4,7 @@ area: graph
 summary: Tutte le persone con cui sei in contatto, dalla più vicina: la loro pagina, il riepilogo e la cronologia, e come aggiungere, modificare, unire o eliminare qualcuno.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 07712e3833b5a915
+translated: 9efa47583899fe85
 ---
 Tutte le persone con cui sei in contatto, dalle più vicine in poi, in base ai tuoi messaggi e alle tue riunioni. Newsletter, ricevute e altre comunicazioni non aggiungono nessuno finché non rispondi. Le trovi sotto Mittenti nascosti, in fondo all’elenco: **Mostra come persona** ne aggiunge una. Campi, tag e importazione funzionano allo stesso modo in tutte e tre le liste, e ognuna ha i propri filtri: vedi [Il Graph](graph.md).
 
@@ -200,6 +200,8 @@ Questa funzione è in prova, quindi potresti non vederla ancora. Seleziona un de
 **Tutte le fonti** elenca ogni valore una volta e indica chi lo riporta. **Leggi** apre il messaggio in cui è stato rilevato. Quando due fonti non concordano e non c’è modo di stabilire quale sia corretta, vengono mostrati entrambi i valori con la rispettiva fonte: seleziona quello corretto.
 
 **Non corretto** rimuove definitivamente un valore, anche quando un’altra fonte lo ripete. Può comunque arrivare un nuovo valore, ma non un ruolo, un’organizzazione o un luogo precedente: seleziona **Modifica**, poi **Tutte le fonti**, per vederli. **Annulla** o l’inserimento manuale in **Modifica** lo ripristina. Funziona anche nella pagina di un’organizzazione.
+
+La firma nelle email inviate da una persona può compilare il suo titolo, i numeri di telefono, il sito web, il profilo LinkedIn e l’indirizzo. Anche questa funzione è in prova. Vale la firma più recente; i dati inseriti da te hanno sempre la precedenza. Le informazioni condivise dai colleghi, come l’indirizzo e il numero principale dell’ufficio, compaiono nella pagina della loro organizzazione.
 
 Outlook aggiunge le foto dei colleghi della tua organizzazione e dei tuoi contatti Outlook, oltre ai titoli professionali e alle aziende dei tuoi contatti ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 

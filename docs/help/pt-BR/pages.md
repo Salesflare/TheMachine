@@ -3,9 +3,13 @@ title: Páginas
 area: graph
 summary: Páginas privadas que você cria do seu jeito, com pessoas que conhece, seus quadros e tarefas, números de serviços conectados, tabelas feitas com suas mensagens e suas próprias palavras.
 covers: tab:pages
+<<<<<<< HEAD
 code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+=======
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+>>>>>>> origin/main
 order: 8
-translated: 96831a6622b42ea3
+translated: 02eb3786e8234f4e
 ---
 **Páginas** é um experimento. Quando está ativado na sua Machine, aparece na barra lateral. As páginas são privadas.
 
@@ -19,6 +23,12 @@ A página começa pelo que sua Machine mantém: seus quadros, projetos, pessoas,
 
 Pergunte sobre pessoas ou organizações, e ela conta ou lista todas que você conhece: "meus contatos do LinkedIn por cargo", "empresas por setor", "com quem não falo há três meses". Ela pode filtrar por cargo, organização, país, setor, marcador, app, último contato ou ano em que vocês se conectaram.
 
+Peça uma única resposta, e ela aparece em destaque no topo, com as linhas que a embasam logo abaixo: "quantos aniversários de pessoas que conheço", "em que semana tive mais reuniões", "quando é meu próximo voo", "quanto estamos atrás da nossa maior concorrente". Sua Machine calcula a resposta com base nessas linhas, sem nunca adivinhar.
+
+Contas e outras coisas que ela encontra nas suas mensagens são listadas, cada uma com a mensagem correspondente, mas não são somadas nem contadas: uma que passar despercebida deixaria o total errado. Quando não dá para chegar a uma resposta, a página avisa.
+
+Diga o nome de um projeto, uma etapa ou uma pessoa, e só esse item aparece, com o total de itens.
+
 Toque em uma contagem para ver quem está nela. Quem ela não conhece também entra na contagem, para que os números batam. A lista mostra as primeiras 30 pessoas e o total, com **Mostrar todas**.
 
 Diga "quem está avançando pelo pipeline de testes" e ela encontra o quadro correspondente, mesmo que o nome use outras palavras. A página mostra:
@@ -26,15 +36,17 @@ Diga "quem está avançando pelo pipeline de testes" e ela encontra o quadro cor
 - quantos projetos estão em cada etapa e há quanto tempo estão nela, em média
 - quem mudou de etapa, de qual para qual e quando
 - quem não mudou durante todo o período
-- quem chegou à última etapa e quantos dias levou
+- quem chegou à última etapa, com o valor, ou quantos dias isso levou em um quadro sem valores
 
 Se houver mais quadros, escolha outro ao lado do período, e a página inteira passa a tratar dele. Um nome que a página escolheu muda junto; um nome que você deu a ela permanece. Toque no nome de um projeto para abri-lo.
 
-O que ela já sabe aparece na página de imediato. O que precisa pesquisar nas suas mensagens, notas e reuniões pode levar alguns minutos. A página mostra o nome e as seções logo de início, e cada seção é preenchida assim que fica pronta. Acima do campo, você vê o que ela está fazendo e pode escolher **Parar**.
+O que ela já sabe aparece na página na hora. O que precisa buscar nas suas mensagens, notas e reuniões leva mais tempo: geralmente cerca de dez segundos, às vezes alguns minutos. A página mostra o nome e os blocos logo de início, e cada bloco é preenchido assim que fica pronto. Acima do campo, você vê o que ela está fazendo, com **Parar**.
 
 Você pode sair da página, fechar o app ou continuar editando enquanto isso. Se escrever outra coisa no campo, ela também leva isso em conta. Na lista, a página aparece como **Sendo criada**, e você recebe uma notificação quando estiver pronta, se não estiver olhando para ela. Só uma página é criada por vez.
 
-Antes de dizer que algo não foi encontrado, sua Machine verifica mais uma vez o que mantém. Se houver a possibilidade de existir mais informação do que ela encontrou, a página avisa.
+Ela pesquisa com as palavras que você usou, com outras palavras para a mesma coisa e nos outros idiomas em que as pessoas escrevem para você. Peça algo como mensagens de aniversário, e ela também conta quantas chegaram por cada app e para quem você ainda não respondeu: ela verifica se você respondeu na mesma conversa.
+
+Antes de a página avisar que não encontrou algo, sua Machine verifica mais uma vez o que mantém. Se houver a possibilidade de existir mais informações, a página avisa. **Ver novamente** faz uma busca mais ampla, que leva mais tempo.
 
 Abaixo de cada tabela, aparece quantas mensagens foram lidas e de quando até quando. Se a criação parar antes de preencher tudo, o que ela encontrou é mantido, e **Continuar** conclui o restante. Quando você atinge o limite do seu plano de IA, ela espera e continua sozinha depois. Mudanças que não exigem pesquisa continuam funcionando.
 

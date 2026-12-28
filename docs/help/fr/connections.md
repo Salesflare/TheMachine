@@ -5,7 +5,7 @@ summary: Toutes vos sources au même endroit : leur état, comment en ajouter un
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 45417cf128af02e6
+translated: f6e47ccdc4d87e82
 ---
 ## Leur état
 
@@ -45,7 +45,11 @@ Si la connexion à LinkedIn se bloque, choisissez **Utiliser le navigateur de vo
 
 Sur une Machine hébergée, les sources qui ont leurs propres identifiants se connectent ici : Google, Microsoft (Outlook, OneDrive et Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce et Trello.
 
-Choisissez **Travail** ou **Perso**, puis appuyez sur le bouton de connexion, par exemple **Se connecter avec Google**. Vous revenez à ce formulaire, qui indique le résultat. GitHub, WhatsApp, Codex, les conversations Telegram et votre téléphone Android affichent aussi leur code ici.
+Appuyez sur son bouton de connexion, par exemple **Se connecter avec Google**. L’adresse ou l’espace de travail utilisé pour vous connecter détermine si le compte est classé **Travail** ou **Perso**. Le formulaire vous l’indique, avec **Modifier** à côté.
+
+Si la connexion ne précise pas à qui appartient le compte, comme pour WhatsApp ou GitHub, choisissez **Travail**, avec le nom de votre entreprise, ou **Perso**. WhatsApp sélectionne **Perso** par défaut. Si la connexion n’aboutit pas, **Réessayer** conserve votre choix et vous reconnecte au même compte.
+
+Après la connexion, ce formulaire indique le résultat. Le code GitHub, WhatsApp, Codex, les chats Telegram et votre téléphone Android s’affichent également ici.
 
 Si LinkedIn ou X attend toujours que vous vous connectiez, l’autre connexion continue d’afficher son propre code ou résultat. Appuyez sur **Retour** dans ce formulaire pour reprendre la connexion en attente. Si vous essayez d’ajouter une autre source qui effectue aussi sa configuration sur votre Machine, elle vous demande de terminer ou d’arrêter la configuration en attente.
 
@@ -55,7 +59,7 @@ Sur votre propre ordinateur, ces mêmes sources se connectent une fois votre Mac
 
 ## Travail ou perso
 
-Chaque source est classée comme professionnelle, pour une entreprise que vous indiquez, ou personnelle. Modifiez ce choix dans **Détails** : le menu répertorie chacune de vos entreprises, **Perso** et **Travail, autre entreprise…**. **Déduite** signifie que votre Machine a déterminé le choix à partir de l’adresse. Les tâches Travail attendent vos jours de travail.
+Chaque source est classée comme professionnelle, pour une entreprise que vous indiquez, ou personnelle. Modifiez ce choix dans **Détails** : le menu affiche chacune de vos entreprises, **Perso** et **Travail, autre entreprise…**. **Déduit** signifie que votre Machine a fait son choix à partir de l’adresse. Les tâches Travail attendent vos jours travaillés. Dans une Fleet Travail, votre équipe voit le [travail client que vous partagez](team-graph.md). Les éléments Perso restent privés.
 
 Pour les e-mails et les agendas Google et Microsoft, le classement est déduit de l’adresse lorsque c’est évident : un fournisseur de messagerie comme Gmail ou Outlook.com correspond à **Perso**, le domaine de votre équipe à **Travail**. Une adresse qui reprend le nom d’une entreprise déjà connectée pour le travail, comme acme.io à côté de acme.com, est associée à cette entreprise.
 

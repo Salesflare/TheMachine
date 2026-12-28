@@ -3,9 +3,13 @@ title: Pages
 area: graph
 summary: Des pages privées que vous créez avec les personnes que vous connaissez, vos tableaux et vos tâches, les chiffres de services connectés, des tableaux tirés de vos messages et vos propres mots.
 covers: tab:pages
+<<<<<<< HEAD
 code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+=======
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+>>>>>>> origin/main
 order: 8
-translated: 96831a6622b42ea3
+translated: 02eb3786e8234f4e
 ---
 **Pages** est une fonctionnalité expérimentale. Lorsqu’elle est activée pour votre Machine, elle apparaît dans la barre latérale. Vos pages restent privées.
 
@@ -19,6 +23,12 @@ Une page commence par consulter ce que votre Machine conserve elle-même : vos t
 
 Posez des questions sur des personnes ou des organisations pour compter ou répertorier toutes les personnes que vous connaissez : « mes contacts LinkedIn par poste », « les entreprises par secteur » ou « à qui n’ai-je pas parlé depuis trois mois ? ». La recherche peut se faire par poste, organisation, pays, secteur, étiquette, application, dernier contact ou année de connexion.
 
+Posez une question et la réponse s’affiche en grand en haut, avec les lignes qui la justifient en dessous : « combien de personnes dont je connais la date d’anniversaire », « quelle semaine a compté le plus de réunions », « quand est mon prochain vol », « quel est notre retard sur notre principal concurrent ». Votre Machine calcule la réponse à partir de ces lignes, sans jamais la deviner.
+
+Les factures et autres éléments trouvés dans vos messages sont répertoriés avec le message correspondant, sans être additionnés ni comptés : un élément manquant fausserait le total. Si la page ne peut pas calculer le résultat, elle vous le signale.
+
+Indiquez le nom d’un projet, d’une étape ou d’une personne : seuls les résultats correspondants s’affichent, avec leur nombre total.
+
 Touchez un nombre pour voir les personnes qu’il inclut. Les personnes sur lesquelles votre Machine ne sait rien sont également comptées, afin que le total soit juste. Une liste affiche les 30 premiers résultats et indique le nombre total avec **Tout afficher**.
 
 Dites « qui avance dans le parcours des testeurs » : votre Machine trouve le tableau qui convient, même si son nom l’exprime autrement. La page affiche alors :
@@ -26,15 +36,17 @@ Dites « qui avance dans le parcours des testeurs » : votre Machine trouve le t
 - le nombre de projets à chaque étape et leur durée moyenne à cette étape
 - qui a changé d’étape, de laquelle à laquelle, et quand
 - qui n’a pas changé d’étape pendant toute la période
-- qui a atteint la dernière étape, et le nombre de jours que cela a pris
+- qui a atteint la dernière étape, avec sa valeur, ou le nombre de jours nécessaires sur un tableau sans valeurs
 
 Si vous avez plusieurs tableaux, choisissez-en un autre à côté de la période. Toute la page porte alors sur ce tableau. Le nom que la page s’est donné change avec le tableau ; celui que vous lui avez donné reste le même. Touchez le nom d’un projet pour l’ouvrir.
 
-Les informations que votre Machine connaît déjà s’affichent immédiatement. Les recherches dans vos messages, notes et réunions prennent plus de temps, jusqu’à quelques minutes. Le nom de la page et ses sections s’affichent tout de suite, puis chaque section se remplit dès qu’elle est prête. Le champ indique ce que votre Machine est en train de faire, avec **Arrêter**.
+Les informations qu’elle connaît déjà s’affichent tout de suite. Les recherches dans vos messages, notes et réunions prennent plus de temps : généralement une dizaine de secondes, parfois quelques minutes. Le nom de la page et ses sections s’affichent immédiatement, puis chaque section se remplit dès qu’elle est prête. Au-dessus du champ, vous voyez ce qu’elle fait, avec **Arrêter**.
 
 Vous pouvez quitter la page, fermer l’application ou continuer à la modifier. Si vous écrivez autre chose dans le champ, votre Machine en tient compte. Dans la liste, la page indique **En cours de création**. Vous recevez une notification lorsqu’elle est prête si vous ne la consultez pas. Une seule page est créée à la fois.
 
-Avant d’indiquer qu’une information est introuvable, votre Machine vérifie une nouvelle fois ce qu’elle conserve elle-même. Si les résultats ne sont peut-être pas exhaustifs, la page le précise.
+Elle effectue ses recherches avec vos mots, avec d’autres mots pour désigner la même chose et dans les autres langues utilisées pour vous écrire. Demandez par exemple les vœux d’anniversaire : elle indique aussi combien vous en avez reçus sur chaque application et à qui vous n’avez pas encore répondu. Pour le savoir, elle vérifie si vous avez répondu dans la même conversation.
+
+Avant d’indiquer qu’elle ne trouve pas quelque chose, votre Machine vérifie une nouvelle fois ce qu’elle conserve elle-même. Si elle pense qu’il y a peut-être d’autres résultats, la page vous le signale. **Réessayer** lance une recherche plus approfondie, qui prend plus de temps.
 
 Sous chaque tableau, vous voyez le nombre de messages consultés et la période concernée. Si la création s’interrompt alors qu’il reste des sections à remplir, les résultats déjà trouvés sont conservés et **Continuer** reprend le travail. Lorsque vous atteignez la limite de votre forfait IA, la création se met en pause puis reprend automatiquement. Vous pouvez toujours effectuer les modifications qui ne nécessitent aucune recherche.
 

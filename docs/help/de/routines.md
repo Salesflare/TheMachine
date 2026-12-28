@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 5350db37eae6dfba
+translated: 82a52eff6d442e4a
 ---
 ## Eine Routine erstellen
 
@@ -79,9 +79,11 @@ Wenn du keine Aufgaben zu einer Mailingliste möchtest, ihre Mails aber behalten
 
 Belege, Bestellungen und Zahlungsbenachrichtigungen werden ausgelassen. Mails, die über eine Gruppenadresse wie eine Google Group eingehen, werden unter der Person aufgeführt, die sie geschrieben hat. Du wirst nie von der Gruppe abgemeldet. Wenn der Absender keine eigene Abmeldemöglichkeit hat, steht in der Zeile **Selbst abmelden**.
 
-**Spam aufräumen** prüft jede Stunde, ob Mails von unbekannten Absendern deinen Spamfilter passiert haben. Offensichtlicher Spam wird automatisch in deinen Spam-Ordner verschoben (in Outlook „Junk“): Massenwerbung, Betrugsversuche, Phishing, gefälschte Rechnungen und alle Absender, die du in diesem Postfach schon einmal als Spam markiert hast. Es wird nichts gelöscht.
+**Spam aufräumen** prüft jede Stunde, ob Mails unbekannter Absender deinen Spamfilter passiert haben. Mails, die nach Spam aussehen, warten gesammelt in einer Aufgabe. Wähle dort **Spam** oder **Kein Spam**: Outlook verschiebt Spam in den Junk-Ordner, Gmail markiert ihn als Spam. Solange die Aufgabe offen ist, kommen neue Mails dazu. Bei Absendern, die du schon einmal als Spam markiert hast, ist **Spam** bereits ausgewählt.
 
-Mails, die vielleicht interessant sind, warten in einer Aufgabe auf dich. Jede enthält eine kurze Begründung: zum Beispiel, dass die Mail zu deinem Fachgebiet gehört, eine Pressemitteilung oder eine Veranstaltungsankündigung ist oder eine echte Person sie für dich geschrieben hat. Wähle dort **Spam** oder **Kein Spam**. Neue Mails kommen zur selben Aufgabe hinzu, solange sie offen ist. Mails von Personen, die du kennst, werden nie verschoben. Das gilt auch für Mails über eine Mailingliste oder Gruppe.
+Die automatische Spam-Bereinigung wird noch erprobt. Vielleicht steht sie dir noch nicht zur Verfügung. Eindeutiger Spam wird dann ohne Nachfrage in den Spam-Ordner verschoben, bei Outlook in den Junk-Ordner: Massenwerbung, Betrugsversuche, Phishing, gefälschte Rechnungen und Mails von Absendern, die du in diesem Postfach schon einmal als Spam markiert hast. Nichts wird gelöscht. Mails von Personen, die du kennst, und Mails über Mailinglisten oder Gruppen werden nie verschoben.
+
+Was einen Blick wert sein könnte, wartet weiterhin in der Aufgabe. Zu jedem Eintrag steht kurz, warum: zum Beispiel ein Thema aus deinem Fachgebiet, Presse, eine Veranstaltung oder eine echte Person, die dir geschrieben hat.
 
 Auf der Karte der Routine findest du unter **In Spam verschoben** 30 Tage lang die zuletzt verschobenen Mails mit Absender, Betreff und Begründung. Mit **Kein Spam** wird eine Mail zurück in den Posteingang verschoben. Mails von diesem Absender werden nie wieder verschoben. Dasselbe passiert, wenn du sie in deinem Postfach aus dem Spam-Ordner nimmst. Nach der Auswahl von **Kein Spam** fragt The Machine eine Woche lang wieder nach ähnlichen Mails.
 
@@ -95,7 +97,7 @@ Bei einem Absender, den du als **Kein Spam** markiert hast, wird in diesem Postf
 
 Mit **Spam** wird nur diese Mail verschoben, nie der Rest der Unterhaltung. Mails über eine Gruppe oder Mailingliste werden jedes Mal neu geprüft.
 
-Änderungen an einer Aufgabe zum Aufräumen werden erst übernommen, wenn du sie dort bestätigst oder in [Talk](talk-live.md) zustimmst. Tippe auf einen Absender, um zuerst die Mail zu lesen: Sie bleibt ungelesen und es wird nichts geändert. Einen Newsletter kannst du lesen, während seine Bilder geladen werden. Bei Spam aufräumen werden Bilder aus dem Web nicht geladen, damit der Absender nicht sehen kann, dass du die Mail geöffnet hast.
+In einer Aufgabe zum Aufräumen wird nichts geändert, bis du es dort bestätigst oder in [Talk](talk-live.md) zustimmst. Tippe auf einen Absender, um die Mail zuerst zu lesen: Sie bleibt ungelesen und nichts wird geändert. Beim Öffnen eines Newsletters werden dessen Bilder geladen. Bei **Spam aufräumen** bleiben Bilder aus dem Web deaktiviert, damit der Absender nicht sieht, dass du die Mail geöffnet hast.
 
 Absender, für die du dich entschieden hast, werden nicht erneut abgefragt. Wenn es an einem Tag keine Newsletter oder Spam-Mails gibt, wird keine Aufgabe erstellt. Diese Aufgaben lösen nie eine Benachrichtigung aus.
 
@@ -121,7 +123,7 @@ Freunde, die niemand in deinem Graph kennt, werden gezählt und mit einigen Name
 
 Mit **Rückgängig** in der Aufgabe werden genau diese Personen wieder entfernt, auch nach **Erneut importieren**.
 
-**Abos und Testphasen** liest einmal im Monat deine Belege, Rechnungen und Verlängerungsbenachrichtigungen und sammelt deine Abos in einer Aufgabe: Preis, nächster Abbuchungstermin und ein Hinweis, wenn eine Testphase endet oder der Preis steigt. Aufgeführt werden nur Abos, bei denen sich The Machine sicher ist. Wenn nichts gefunden wird, wird keine Aufgabe erstellt.
+**Abos und Testphasen** liest einmal im Monat deine Belege, Rechnungen und Verlängerungsbenachrichtigungen und sammelt deine Abos in einer Aufgabe: mit den Kosten, dem nächsten Abbuchungstermin und einem Hinweis, wenn eine Testphase endet oder der Preis steigt. Aufgeführt werden nur Abos, bei denen sich The Machine sicher ist. Wenn sie nichts findet, wird keine Aufgabe erstellt. Wenn [Papierkram](admin.md) aktiviert ist, stehen die Abos auch in der dortigen Liste.
 
 Wähle für jedes Abo **Behalten** oder **Kündigen**. Bei einem Abo, das du behältst, wird nur bei einer Preisänderung wieder nachgefragt. Mit **Kündigen** erhältst du die Seite zum Kündigen oder einen Entwurf, in dem um die Kündigung gebeten wird. Dieser wird nur gesendet, wenn du ihn verschickst. Zwischen den monatlichen Läufen wird täglich geprüft, ob eine Testphase oder Verlängerung innerhalb von 7 Tagen abgerechnet wird. In diesem Fall wird eine Aufgabe erstellt.
 
@@ -169,6 +171,8 @@ Ein von dir veröffentlichtes Feature könnte einen Einwand eines Käufers ausr�
 
 In einer Aufgabe steht klar, was sich im Vergleich wozu geändert hat, zum Beispiel „Acme sagt jetzt, dass der Export verfügbar ist. In der Mail vom März stand, dass er noch fehlt“ oder „deine WhatsApp-Nachricht vom März“. Dazu gibt es beide Nachrichten und einen Entwurf oder Vergleich.
 
+Auch der Jobwechsel einer Person zählt, wenn LinkedIn meldet, dass sie zu einem anderen Unternehmen gewechselt ist, und ihre eigenen früheren Worte einen Grund liefern, ihr jetzt zu schreiben, zum Beispiel „Mein Vorgesetzter hat das Budget nicht genehmigt“. Das kommt höchstens einmal pro Woche vor, mit einer kurzen Nachricht als Entwurf. Ein Jobwechsel allein erstellt hier keine Aufgabe. Die Funktion gibt es nur dort, wo [LinkedIn](linkedin.md#job-changes-and-birthdays)'s Catch up gelesen wird.
+
 Es wird nichts automatisch verschickt. Nachfragen, Jahrestage, Newsletter und Neuigkeiten ohne Änderungen führen zu keiner Aufgabe. Mit **Nicht nötig** wird der frühere Thread ausgeschlossen, auch wenn ein weiteres Update eingeht. Es wird nur eine Auswahl geprüft und pro Woche werden höchstens vier Aufgaben erstellt. Deshalb kann ein passender Fall übersehen werden. Mit **Stoppen** werden die Prüfungen beendet.
 
 **Entdeckungen** sucht einmal pro Woche im Web nach Dingen, die ändern könnten, was du tust: einem Zuschuss oder einer Frist, die zu deiner Arbeit passt, einer Regel, die ein Projekt betrifft, oder einem besseren Tool für ein Problem in deinen Aufgaben. Die Suche stützt sich auf deine Projekte, Aufgaben, die seit Tagen offen sind, Erkenntnisse über dich und deine Interessen in der Zusammenfassung. Häufig wird nichts gefunden. In diesem Fall gibt es keine Aufgabe.
@@ -189,7 +193,7 @@ Newsletter aufräumen und Spam aufräumen erstellen weiterhin dieselbe Aufgabe m
 
 Zur festgelegten Zeit liest deine Machine die benötigten Inhalte, zum Beispiel Nachrichten, Besprechungen und den Graph, und zeigt das Ergebnis auf der Seite Routinen an. Jedes Ergebnis lautet **Bereit**, **Nichts Neues** (mit Begründung) oder **Hat nicht geklappt** (mit Begründung). Ein Lauf, der ohne Ergebnis endet, zählt als fehlgeschlagen, nie als erledigt.
 
-Routinen lesen nur: deine Nachrichten, Webseiten, GitHub und Seiten wie X im Browser. Sie senden, beantworten oder veröffentlichen nichts und ändern auch sonst nichts. Sie öffnen Seiten, die sie in den gelesenen Inhalten oder einer Suche finden, einfache Webadressen und bekannte Websites. Sie öffnen nie eine Adresse, die aus gelesenen Inhalten zusammengesetzt wurde. Nur Vorlagen ändern Mails: was du in der zugehörigen Aufgabe bestätigst und offensichtlichen Spam.
+Routinen lesen nur: deine Nachrichten, Webseiten, GitHub und Seiten wie X im Browser. Sie senden oder beantworten nichts, veröffentlichen nichts und ändern nichts. Sie öffnen Seiten, die sie in den gelesenen Inhalten oder bei einer Suche gefunden haben, außerdem einfache Seitenadressen und bekannte Websites. Sie öffnen nie eine eigens erstellte Adresse, die gelesene Inhalte enthält. Nur Vorlagen verändern Mails: Mails, die du in der zugehörigen Aufgabe bestätigst, und eindeutiger Spam, wenn die automatische Bereinigung aktiviert ist.
 
 Wenn eine Routine mit einem Beitrag oder einer Nachricht enden soll, erledigt sie alles bis zu diesem Schritt und zeigt den Entwurf an, zum Beispiel **Würde auf X posten:**. Nach einem echten Lauf erhältst du den Entwurf als Aufgabe zur Freigabe. Bei einem Testlauf wird er nur angezeigt.
 
@@ -197,7 +201,7 @@ Der Name beschreibt, worum es geht und wohin der Inhalt soll. Mit **Aus deiner R
 
 Die Aufgabe wird im Bereich des Kontos erstellt, von dem aus der Inhalt gesendet wird, zum Beispiel in Work für das X-Konto deines Unternehmens. Du musst also nicht darum bitten, die Aufgabe zu verschieben.
 
-Ein Lauf kann deinen aktivierten [Skills](skills.md) folgen, wenn sie zur Aufgabe der Routine passen. Nur passende Skills werden vollständig gelesen. Im Ergebnis werden sie unter **Verwendet:** aufgeführt. Ein Skill sorgt nie dafür, dass eine Routine etwas sendet oder ändert.
+Ein Lauf kann deinen aktivierten [Skills](skills.md) folgen, wenn sie zur Aufgabe der Routine passen. Nur passende Skills werden vollständig gelesen. Im Ergebnis werden sie unter **Genutzt:** aufgeführt. Ein Skill sorgt nie dafür, dass eine Routine etwas sendet oder ändert.
 
 Deine Routinen findest du unter **Deine Routinen**, unterhalb der Vorschläge. Lange Ergebnisse werden zu einer kurzen Vorschau eingeklappt. Mit **Mehr anzeigen** oder durch Tippen auf die Vorschau wird das ganze Ergebnis geöffnet.
 

@@ -3,7 +3,7 @@ title: SlackやTelegramでThe Machineに質問する
 area: connections
 summary: Slackのチャットや自分専用のTelegram botから、メッセージや会議、人物について質問したり、作業を依頼したりできます。
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: fa3878c5cf3077cd
+translated: 4a9e870c20fe99b0
 ---
 ## 質問できること
 
@@ -41,5 +41,5 @@ Slackワークスペースからbotを削除するには、オーナーまたは
 ## 知っておくと便利なこと
 
 - 回答に時間がかかる場合は、引き続き確認中であることが表示されます。Machineが再起動した場合は、再起動後に回答が届きます。
-- Slackでは、まだファイルを読み取れません。ToDoの作成を提案します。自分のSlackを接続している場合は、メッセージへのリンクも表示されます。
+- メッセージに画像、PDF、スキャンした書類、Officeファイル、テキストファイルを添付すると、それも読み取ります。長い表の場合は、すべての行を確認して合計を計算します。Slackでは、ワークスペースでbotによるファイルの読み取りが許可されている場合のみ利用できます。許可されていない場合は、自分のSlackが接続されていれば、メッセージへのリンク付きのToDoを提案します。
 - 結果が長い場合は、冒頭部分と、続きがあるToDoへのリンクが表示されます。

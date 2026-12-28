@@ -5,7 +5,7 @@ summary: Scopri come vanno i tuoi siti nella Ricerca Google con Google Search Co
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: a7ca5d96adecf19f
+translated: 07f0357171e8d56a
 ---
 ## Cosa legge
 
@@ -30,13 +30,17 @@ Funziona su una Machine sul tuo computer, una volta collegati Gmail o Google Cal
 1. Nella dashboard: **Connessioni**, **Statistiche**, Google Search Console. Sul tuo computer, `assistant connect search_console` fa lo stesso.
 2. Lascia selezionato **Lavoro** (o scegli **Personale**) e premi **Collega**.
 3. Scegli l’account Google che usi per aprire Search Console, premi **Apri Google** e autorizza l’accesso.
-4. Scegli i tuoi siti. Se Search Console include un intero dominio, i singoli indirizzi che ne fanno parte non vengono elencati.
+4. Seleziona i siti che vuoi seguire, tutti quelli che vuoi, e premi **Segui**. Sono già selezionati quelli con clic negli ultimi 28 giorni.
+
+Una **Proprietà di dominio** include un intero dominio e tutti i suoi indirizzi. Un **Prefisso URL** include solo gli indirizzi che iniziano esattamente con quello. Un indirizzo contenuto in un dominio del tuo elenco compare sotto di esso, non selezionato: i suoi accessi sono già conteggiati nei dati del dominio. Selezionalo anche per visualizzarlo separatamente. Ognuno ha i propri dati, quindi non sommarli.
 
 Se usi un browser sul computer della Machine, la procedura si completa automaticamente dopo aver autorizzato l’accesso. Sul telefono o su un altro computer, il browser termina su una pagina che non si apre. È normale: copia l’indirizzo di quella pagina, torna alla dashboard e premi **Incolla**. Hai chiuso la pagina di Google o sei tornato tardi? La procedura è ancora aperta: premi **Apri di nuovo Google**.
 
 Se compare un messaggio che dice che l’API di Search Console è disattivata nel tuo progetto Google Cloud, premi **Apri Google Cloud**. Accedi con l’account con cui hai creato la tua app Google, premi **Abilita**, attendi un minuto e poi premi **Riprova**. Se in seguito Google termina la sessione, Search Console in **Connessioni** ti chiederà di accedere di nuovo.
 
-Per seguire altri siti, apri Search Console in **Connessioni**, poi **Dettagli**, e premi **Riconnetti**.
+## Cambia i siti
+
+Apri Search Console in **Connessioni**, poi **Dettagli**, e premi **Cambia** accanto a **Siti**. Non devi accedere di nuovo. Un sito che deselezioni non riceve nuovi dati, ma quelli già presenti restano. **Riconnetti** serve solo per accedere di nuovo.
 
 ## Rimuovila
 

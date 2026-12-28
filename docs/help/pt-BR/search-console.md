@@ -5,7 +5,7 @@ summary: Veja o desempenho dos seus sites na Pesquisa Google com o Google Search
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: a7ca5d96adecf19f
+translated: 07f0357171e8d56a
 ---
 ## O que ela consulta
 
@@ -30,13 +30,17 @@ Ela funciona em uma Machine no seu próprio computador, desde que o Gmail ou o G
 1. No painel: **Conexões**, **Análises**, Google Search Console. No seu próprio computador, `assistant connect search_console` faz o mesmo.
 2. Mantenha **Trabalho** (ou escolha **Pessoal**) e pressione **Conectar**.
 3. Escolha a Conta do Google que você usa para abrir o Search Console, pressione **Abrir o Google** e permita o acesso.
-4. Escolha seus sites. Quando o Search Console inclui um domínio inteiro, os endereços separados que fazem parte dele não aparecem na lista.
+4. Marque os sites que quiser acompanhar e pressione **Acompanhar**. Os que tiveram cliques nos últimos 28 dias já vêm marcados.
+
+Uma **Propriedade de domínio** inclui um domínio inteiro e todos os endereços dele. Um **Prefixo do URL** inclui apenas os endereços que começam exatamente com aquele endereço. Um endereço dentro de um domínio da sua lista aparece logo abaixo dele, desmarcado. Os números do domínio já incluem as visitas a esse endereço. Marque-o também para ver os números dele separadamente. Cada um mantém seus próprios números, então não some os valores.
 
 No navegador do computador em que sua Machine está, o processo continua automaticamente depois que você permite o acesso. No celular ou em outro computador, o navegador termina em uma página que não abre. Isso mesmo: copie o endereço dessa página, volte ao painel e pressione **Colar**. Fechou a página do Google ou voltou tarde? A configuração continua aberta: pressione **Abrir o Google de novo**.
 
 Se aparecer uma mensagem dizendo que a API do Search Console está desativada no seu projeto do Google Cloud, pressione **Abrir o Google Cloud**. Faça login com a conta que criou seu app do Google, pressione **Ativar**, espere um minuto e pressione **Tentar de novo**. Se o Google encerrar o login mais tarde, o Search Console em **Conexões** vai pedir que você faça login novamente.
 
-Para acompanhar outros sites, abra o Search Console em **Conexões**, **Detalhes** e pressione **Reconectar**.
+## Alterar seus sites
+
+Abra o Search Console em **Conexões**, **Detalhes** e pressione **Mudar** ao lado de **Sites**. Você não precisa fazer login de novo. Um site que você desmarcar não recebe novos dados, e os dados que já estão aqui continuam. **Reconectar** serve apenas para fazer login novamente.
 
 ## Remover
 

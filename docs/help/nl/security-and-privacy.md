@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 7c9c264c4fbcf1fd
+translated: 3d4997d33addc7e1
 ---
 ## Kort samengevat
 
@@ -17,7 +17,7 @@ translated: 7c9c264c4fbcf1fd
 - Je gegevens worden niet gebruikt om AI te trainen: we trainen geen AI-modellen. Je provider werkt onder jouw account en de voorwaarden van die provider. Kies je voor Included AI, dan draait die op Microsoft Azure OpenAI. Verzoeken kunnen ook buiten de EU worden verwerkt.
 - Inzichten voor het team, tenzij je dit uitschakelt: af en toe een paar algemene tips, niets persoonlijks, die worden gecontroleerd voordat ze worden gedeeld. Zie [Inzichten delen](share-learnings.md).
 - Foutrapporten, tenzij je dit uitschakelt: als er iets misgaat, wordt het soort fout gedeeld en waar in de code die optrad. Nooit je berichten, namen of adressen. Zie [Foutrapporten](error-reports.md).
-- Gebruiksgegevens op een gehoste Machine: dagelijkse aantallen van wat je hebt gedaan, zoals geopende to-do's of verstuurde e-mails, nooit de inhoud ervan. Ook het tijdstip waarop je The Machine en een to-do voor het laatst hebt gebruikt, hoe snel je dashboard opent (alleen laadtijden, op je telefoon of computer, in de app of browser) en hoe snel je Machine zelf werkt (een paar cijfers per dag: hoe vaak en hoe lang, en alleen een ruwe indicatie of er weinig of veel berichten zijn).
+- Gebruiksstatistieken van een gehoste Machine: dagelijkse aantallen van wat je hebt gedaan, zoals geopende to-do's of verstuurde e-mails, nooit de inhoud ervan. Ook het tijdstip waarop je The Machine voor het laatst hebt gebruikt en waarop je voor het laatst een to-do hebt afgehandeld, hoe snel je dashboard opent (alleen laadtijden, op je telefoon of computer, in de app of browser) en hoe snel je Machine zelf werkt (een paar cijfers per dag: hoe vaak en hoe lang, en alleen bij benadering of er weinig of veel berichten zijn). Ook worden de namen doorgegeven van Instellingen die afwijken van de standaard, nooit wat je hebt getypt of gekozen. Bij een aan-uitknop geeft de naam aan welke stand is gekozen. We bewaren alleen de meest recente lijst.
 - Neem je gegevens mee of verwijder ze: exporteer alles via **Instellingen** › **Algemeen**, of verwijder je Machine en de back-ups ervan met één knop. Zie [Opzeggen of verwijderen](cancel-and-delete.md).
 - Onze toegang wordt geregistreerd: elke keer dat iemand van ons team het foutrapport of de logs van je gehoste Machine bekijkt. Fleet-eigenaren en -beheerders zien dit onder **Activiteit**. Zie [Fleets](fleet.md).
 

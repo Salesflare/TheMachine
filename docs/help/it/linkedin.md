@@ -3,9 +3,9 @@ title: LinkedIn
 area: connections
 summary: Leggi i messaggi di LinkedIn nel browser della tua Machine, con il tuo account. Le risposte partono solo dopo la tua approvazione.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 7e2284cf2bd6f888
+translated: 1d56bc7078827fbf
 ---
 ## Cosa legge
 
@@ -26,6 +26,18 @@ La tua Machine tiene aggiornati anche i ruoli e le aziende delle tue connessioni
 Il ruolo viene ricavato dal titolo del profilo, per esempio «Head of Sales in Acme» o «VP Sales and Strategy», mai da uno slogan. La persona viene individuata tramite il link al profilo oppure nome e azienda. Se non c’è un’azienda da confrontare, basta che nel tuo Graph ci sia una sola persona con quel nome completo. La pagina mostra anche da quando siete connessi.
 
 La lettura è molto lenta: una pagina alla volta, a distanza di alcuni minuti, poche decine di pagine al giorno e solo di giorno. Per circa 3.000 connessioni servono quattro giorni. Se LinkedIn pone dei limiti, la lettura si interrompe fino al giorno successivo.
+
+## Cambi di lavoro e compleanni
+
+Una volta al giorno legge anche la pagina Catch up di LinkedIn: chi ha cambiato lavoro e chi compie gli anni. Le informazioni vengono aggiunte alle persone già presenti nel tuo Graph. Gli anniversari di lavoro non sono inclusi.
+
+Un cambio di lavoro diventa un’attività solo se una persona con cui sei davvero in contatto è passata a un’altra azienda e da allora non vi siete sentiti. L’attività include una breve bozza nel canale in cui di solito le scrivi e viene inviata solo quando la invii. Al massimo una al giorno e due a settimana, e nella maggior parte delle settimane nessuna.
+
+Il nuovo lavoro viene ricavato dal titolo del profilo, quindi l’attività può arrivare anche una settimana dopo. La prima volta che legge la pagina, non crea attività.
+
+Se LinkedIn rifiuta l’accesso per tre giorni di fila, smette di leggere quella pagina. La scheda di LinkedIn in **Connessioni** lo indica con **Riattiva**. Se LinkedIn ti chiede di accedere, aspetta finché non lo fai.
+
+Un compleanno viene conteggiato nella routine **Compleanni** in [Routine](routines.md), come uno inserito nel calendario. Non sostituisce mai un compleanno che hai inserito tu.
 
 ## Cosa può inviare
 
@@ -62,7 +74,24 @@ Le sequenze LinkedIn sono disponibili quando colleghi LinkedIn. Ogni nuova seque
 
 Nella scheda LinkedIn in **Connessioni**, apri **Sequenze LinkedIn**. Quando è chiusa, indica quante sequenze sono attive o in pausa e quando è previsto il prossimo invio. Si apre automaticamente quando una sequenza richiede il tuo intervento, altrimenti resta nello stato in cui l’hai lasciata.
 
-Se il browser della tua Machine è occupato o si sta riavviando, una sequenza aspetta e riprova automaticamente. Si mette in pausa solo quando devi intervenire. Aprila con **Modifica** per vedere il motivo e premi **Riprendi** quando hai risolto.
+Se il browser della tua Machine è occupato o LinkedIn non è raggiungibile, la sequenza riprova da sola: dopo mezz’ora, dopo due ore e il giorno lavorativo successivo. Solo allora si mette in pausa. Non invia mai nulla due volte: se non è chiaro se un messaggio è partito, non lo invia di nuovo.
+
+### Quando una sequenza si interrompe da sola
+
+Ti avvisa una volta, con un’attività e una notifica in un giorno lavorativo: quale sequenza, perché si è fermata, quante persone sono in attesa e quale pulsante premere per risolvere il problema. Dopo tre giorni lavorativi ricevi un promemoria. L’attività si chiude da sola quando la sequenza riparte. La riga di LinkedIn in **Connessioni** mostra la stessa informazione, per esempio «2 sequenze in pausa».
+
+- LinkedIn non è raggiungibile per un giorno lavorativo: riprova una volta al giorno e riparte quando riesce a collegarsi. **Riprendi** avvia un nuovo tentativo subito.
+- Hai effettuato la disconnessione da LinkedIn: premi **Accedi a LinkedIn**. La sequenza riparte da sola entro poche ore dall’accesso.
+- Hai raggiunto il limite imposto da LinkedIn: la sequenza riparte da sola dopo una settimana. Prima, il limite giornaliero dell’account viene dimezzato. Puoi aumentarlo di nuovo da **Limiti**.
+- LinkedIn chiede una verifica di sicurezza: premi **Apri LinkedIn**, completala e poi premi **Riprendi**. La sequenza non riparte senza il tuo intervento. Tutte le sequenze di quell’account LinkedIn restano in pausa, così come la lettura dei cambi di lavoro e dei compleanni, finché LinkedIn non torna a funzionare normalmente.
+- Se premi **Metti in pausa** su una sequenza che si è fermata da sola, resta in pausa finché non premi **Riprendi**.
+
+- **Può fare cose** è stato disattivato per LinkedIn: la sequenza riparte quando viene riattivato.
+- L’account LinkedIn non è più collegato: collega LinkedIn e approva di nuovo la sequenza da **Modifica**.
+
+Una sequenza che hai messo in pausa tu resta in pausa finché non la riprendi.
+
+Se il profilo di una sola persona continua a non essere raggiungibile, la sequenza prosegue senza di lei. In **Persone** compare «Impossibile raggiungere, 2 tentativi». Aggiungi di nuovo il link per riprovare una volta.
 
 Premi **Nuova sequenza** e scegli uno dei tre modelli:
 
