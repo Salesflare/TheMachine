@@ -385,6 +385,7 @@ object PhoneBridge {
                     look = o.optString("look", "").takeIf { it.isNotEmpty() },
                     step = o.optString("step", ""),
                     lead = o.optString("lead", ""),
+                    writes = o.optBoolean("writes", false),
                 )
             }
         }.getOrDefault(emptyList())

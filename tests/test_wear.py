@@ -238,7 +238,7 @@ class WearBackendTest(unittest.TestCase):
         self.assertEqual(out['todos'][0]['due'], '2026-12-08')
         self.assertIn('Send to Sam', out['todos'][1]['summary'])
         for t in out['todos']:
-            self.assertEqual(set(t) - {'id', 'title', 'summary', 'due', 'lead'}, set())
+            self.assertEqual(set(t) - {'id', 'title', 'summary', 'due', 'lead', 'writes'}, set())
         self.assertEqual([t.get('lead') for t in out['todos']], ['Do it', None, 'Do it'])  # a ready draft: wear_todo says
         self.assertEqual(out['preparing'], 0)
 

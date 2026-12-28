@@ -8,6 +8,7 @@ from test_siri import DRAFT, SID, Siri as Base
 
 import next_actions
 from machine import actions, chat, talk_live
+from machine.app import wear_todo
 
 SHORT = {'body': 'Hi Dana, Thursday works.\n\nSee you then.'}
 NAMES = ('wear_act', 'wear_chat', 'wear_draft_seen', 'wear_send', 'wear_send_undo', 'wear_todo')
@@ -41,6 +42,18 @@ class WearTodo(unittest.TestCase):
         self.assertEqual(got['about'], 'Dana asks which day works.\n\nShe needs it today.')
         self.assertTrue(got['done'] and got['reject'])
         self.assertEqual([x['option'] for x in got['snooze']][:2], ['2h', 'tomorrow'])
+
+    def test_a_drafts_button_has_the_dashboards_words(self):
+        for label, said in (('Send reply', 'Review and send reply'), ('Send to Dana', 'Review and send to Dana'), ('Reply to Dana', 'Review and send'), ('Send', 'Review and send')):
+            self.assertEqual(wear_todo.review_label(label), said)
+
+    def test_what_is_said_while_it_works_goes_in_when_that_is_on(self):
+        with self.store.connect() as db:
+            db.execute("UPDATE suggestions SET status='accepted' WHERE id=?", (SID,))
+            db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,'d1','j1','running','2026-11-28T09:00:00Z','2026-11-28T09:00:00Z')", (SID,))
+        for on, add in ((True, 'Add something'), (False, None)):
+            with patch.object(wear_todo.steering, 'hears', lambda db, config, job: on):
+                self.assertEqual(self.todo()['working'].get('add'), add)
 
     def test_do_it_is_the_dashboards_decide_once_per_press(self):
         for _ in range(2):

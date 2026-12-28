@@ -22,7 +22,7 @@ from machine.cards import answered_only, ask_question, controls, needs_owner, pa
 from machine.delivery.deliver import CARD_ROWS, shown_rows
 from machine.delivery.push import strip_result_links
 from machine.owner_error import OwnerError
-from machine.store import decision_rows, proposals
+from machine.store import decision_rows, proposals, steering
 from machine.text import clamp, code_text
 
 TODO_ID = re.compile(r'[a-f0-9]{16}')
@@ -35,6 +35,13 @@ CHAT_CHARS = 2500
 SAY_CHARS = 2000
 CHOICES = {'do': 'accept', 'retry': 'retry', 'say': 'other', 'done': 'complete', 'snooze': 'snooze', 'reject': 'reject'}
 SIGNAL = 'draft_on_watch'
+
+
+def review_label(label):
+    """The words of a draft's button, as the dashboard has them (reviewSend, dashboard/todos-kit.js): Review and send reply."""
+    whole, to = re.sub(r'^Send\b', 'Review and send', label), re.fullmatch(r'Send to (.+)', label)
+    known = i18n.catalog('de')   # every catalog has the same keys; English keeps none
+    return i18n.t(whole) if whole in known else i18n.t('Review and send to {}', to[1]) if to else i18n.t('Review and send')
 
 
 def prose(text, limit):
@@ -61,7 +68,7 @@ class WearTodo:
 
     def _wear_offers(self, row, handed, drafts):
         """(its lead: {'kind', 'label'}, the choices its own buttons give now: {choice: label})."""
-        labels = {}
+        labels, writes = {}, False
         for block in (controls(row) or {}).get('blocks') or ():
             for b in block.get('buttons') or ():
                 action = b.get('action') or {}
@@ -74,14 +81,15 @@ class WearTodo:
         if special or not (row['status'] == 'pending' or answered_only(row)):
             labels.pop('accept', None)
         elif labels.get('accept') == i18n.t('Do it'):  # as the dashboard names it: Write reply, Write email
-            labels['accept'] = i18n.t(row.get('do_label') or next_actions.do_label(steps))
+            label = row.get('do_label') or next_actions.do_label(steps)
+            labels['accept'], writes = i18n.t(label), label != 'Do it'
         if special or (row.get('preparation_browser') or {}).get('signin_url'):
             labels.pop('retry', None)
         working = row.get('preparation_status') in ('queued', 'starting', 'running', 'working') or row['status'] == 'accepted' and not row.get('preparation_status')
         if row['status'] in todo_states.CLOSED:
             lead = {'kind': 'closed', 'label': ''}
         elif drafts:
-            lead = {'kind': 'draft', 'label': i18n.t('Review and send')}
+            lead = {'kind': 'draft', 'label': review_label(next_actions.label(drafts[0]))}
         elif working:
             lead = {'kind': 'working', 'label': ''}
         elif ask_question(row, steps):
@@ -89,7 +97,7 @@ class WearTodo:
         elif 'retry' in labels:
             lead = {'kind': 'retry', 'label': labels['retry']}
         elif 'accept' in labels and not row.get('owner_step'):
-            lead = {'kind': 'do', 'label': labels['accept']}
+            lead = {'kind': 'do', 'label': labels['accept'], **({'writes': True} if writes else {})}
         elif special or row.get('preparation_status') == 'blocked' or any(a.get('kind') != 'open' for a in steps):
             lead = phone
         elif 'complete' in labels:
@@ -127,6 +135,10 @@ class WearTodo:
             out['due'] = str(row['due'])[:10]
         if lead['kind'] == 'working':
             out['working'] = self._wear_doing(sid) if feature_flags.on(self.config, 'robot_at_work') else {'look': 'think'}
+            with self.store.connect() as db:   # what is said now goes into this run (machine/store/steering.py)
+                job = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (sid,)).fetchone()
+                if job and steering.hears(db, self.config, job['job_id']):
+                    out['working'] = {**out['working'], 'add': i18n.t('Add something')}
         if lead['kind'] == 'answer':
             steps = row['next_actions'] if row.get('next_actions') is not None else next_actions.visible_actions(row.get('next_action'), for_todo=True)
             out['question'] = prose(ask_question(row, steps), 500)

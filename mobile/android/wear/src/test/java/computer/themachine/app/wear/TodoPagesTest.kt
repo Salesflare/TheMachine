@@ -43,10 +43,10 @@ private val DRAFT = TodoDraft(
     text = "Hi Sam,\n\nFriday at 14:00 works for me. I'll bring the samples and the two frames we talked about, so you can pick one on the spot.\n\nIs there parking near the studio, or should I take the tram?\n\nSee you then!",
     files = listOf("frames.pdf"), also = listOf("+ your signature"),
 )
-private val TODO = WatchTodo("a".repeat(16), "Reply to Sam about Friday", "Sam asks if Friday at 14:00 still works", lead = "Write reply")
+private val TODO = WatchTodo("a".repeat(16), "Reply to Sam about Friday", "Sam asks if Friday at 14:00 still works", lead = "Write reply", writes = true)
 private val WAITING = TodoDetail(
     title = TODO.title, about = "Sam asks if Friday at 14:00 still works, and whether you can bring the samples.\n\nHe needs to book the studio today.",
-    lead = TodoLead.DO, leadLabel = "Write reply", snooze = listOf("2h" to "In 2 hours, 17:40", "tomorrow" to "Tomorrow, 09:00", "3d" to "Thursday, 09:00", "1w" to "Next week, 09:00"),
+    lead = TodoLead.DO, leadLabel = "Write reply", writes = true, snooze = listOf("2h" to "In 2 hours, 17:40", "tomorrow" to "Tomorrow, 09:00", "3d" to "Thursday, 09:00", "1w" to "Next week, 09:00"),
     done = true, reject = "Not needed",
 )
 private val CHAT = TodoChat(
@@ -131,11 +131,25 @@ abstract class TodoPagesTest(private val size: String) {
     }
 
     @Test
+    fun whileHeWorksSomethingCanBeAdded() {
+        var chat = 0
+        show("4b-working-add") { Page(open(WAITING.copy(lead = TodoLead.WORKING, look = "type", step = "Writing the reply", add = "Add something")), TodoActions(onChat = { chat++ })) }
+        rule.onNodeWithText("Add something").assertIsDisplayed().performClick()
+        assertEquals(1, chat)
+    }
+
+    @Test
+    fun aDoItStartsAndOnlyMarkDoneHasTheCheck() {
+        show("1b-do-it") { Page(open(WAITING.copy(leadLabel = "Do it", writes = false))) }
+        rule.onNodeWithText("Do it").assertIsDisplayed()
+    }
+
+    @Test
     fun aReadyDraftLeadsAndASendCanBeUndone() {
-        val ready = WAITING.copy(lead = TodoLead.DRAFT, leadLabel = "Review and send", drafts = listOf(DRAFT))
+        val ready = WAITING.copy(lead = TodoLead.DRAFT, leadLabel = "Review and send reply", drafts = listOf(DRAFT))
         val state = mutableStateOf(open(ready))
         show("5-ready") { Page(state.value) }
-        rule.onNodeWithText("Review and send").assertIsDisplayed()
+        rule.onNodeWithText("Review and send reply").assertIsDisplayed()
         rule.runOnIdle { state.value = open(ready).copy(pressed = "send", send = TodoSend(DRAFT, "wear-1234")) }
         rule.waitForIdle()
         rule.onNodeWithText("Sending\u2026").assertExists()
@@ -143,7 +157,7 @@ abstract class TodoPagesTest(private val size: String) {
         rule.waitForIdle()
         rule.onNodeWithText("Sending in 9 s").assertExists()
         rule.onNodeWithText("Undo").assertIsDisplayed()
-        rule.onAllNodesWithText("Review and send").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+        rule.onAllNodesWithText("Review and send reply").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
         shot("8-undo")
     }
 

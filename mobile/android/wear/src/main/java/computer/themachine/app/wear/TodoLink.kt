@@ -26,6 +26,10 @@ data class TodoDetail(
     val done: Boolean = false, val reject: String = "", val look: String = "", val step: String = "", val question: String = "",
     /** The Machine's own word on the last send: waiting, sending, sent, failed, blocked or unsure; "" for none. */
     val sending: String = "", val sendingWhy: String = "",
+    /** Its first button writes something. */
+    val writes: Boolean = false,
+    /** The words of the button for adding something while he works; "" when what is said waits for the next run. */
+    val add: String = "",
 )
 
 data class TodoLine(val kind: String, val text: String, val from: String = "", val mine: Boolean = false)
@@ -218,6 +222,7 @@ object TodoLink {
             snooze = objects(o, "snooze").map { it.optString("option") to it.optString("label") },
             done = o.optBoolean("done"), reject = o.optString("reject"), look = working.optString("look"), step = working.optString("step"),
             question = o.optString("question"), sending = sending.optString("state"), sendingWhy = sending.optString("why"),
+            writes = lead.optBoolean("writes"), add = working.optString("add"),
         )
     }
 

@@ -155,7 +155,7 @@ object WearSync {
                     .put("title", item.title)
                     .put("summary", item.summary)
                 if (!item.due.isNullOrEmpty()) obj.put("due", item.due)
-                if (item.lead.isNotEmpty()) obj.put("lead", item.lead)
+                if (item.lead.isNotEmpty()) obj.put("lead", item.lead).put("writes", item.writes)
                 if (item.look != null) obj.put("look", item.look).put("step", item.step)
                 arr.put(obj)
             }

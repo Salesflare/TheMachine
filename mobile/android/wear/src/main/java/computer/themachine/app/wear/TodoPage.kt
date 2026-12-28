@@ -100,9 +100,10 @@ fun TodoDetailScreen(
     val step = detail?.step.orEmpty().ifEmpty { if (detail == null) todo.step else "" }
     val sending = sendingState(open, nowMs)
     val why = whyText(open.why)
+    val adds = look != null && detail?.add.orEmpty().isNotEmpty() // goes into the work that is going on
     val waiting = detail == null && !open.old && open.why.isEmpty() && phoneConnected && todo.lead.isEmpty() && look == null
     WearListScreen {
-        if (look != null) item { RobotAtWork(look, step.ifEmpty { stringResource(R.string.robot_preparing) }) }
+        if (look != null) item { RobotAtWork(look, step.ifEmpty { stringResource(R.string.robot_preparing) }, small = adds) }
         item {
             Column(Modifier.fillMaxWidth().roundSafeText().padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(detail?.title?.ifEmpty { null } ?: todo.title, color = WearColors.OnSurface, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -125,14 +126,15 @@ fun TodoDetailScreen(
         val lead = detail?.lead
         var led = true
         when {
+            adds -> item { LeadButton(detail?.add.orEmpty(), R.drawable.ic_mic, !busy, actions.onChat) }
             look != null || sending?.over == false -> led = false
             waiting -> item { LeadButton("\u2026", null, false) {} }
-            detail == null && todo.lead.isNotEmpty() && phoneConnected && !open.old -> item { LeadButton(todo.lead, R.drawable.ic_check, !busy) { actions.onDo("do") } }
-            lead == TodoLead.DO -> item { LeadButton(detail.leadLabel, R.drawable.ic_check, !busy) { actions.onDo("do") } }
+            detail == null && todo.lead.isNotEmpty() && phoneConnected && !open.old -> item { LeadButton(todo.lead, if (todo.writes) R.drawable.ic_pencil else R.drawable.ic_start, !busy) { actions.onDo("do") } }
+            lead == TodoLead.DO -> item { LeadButton(detail.leadLabel, if (detail.writes) R.drawable.ic_pencil else R.drawable.ic_start, !busy) { actions.onDo("do") } }
             lead == TodoLead.RETRY -> item { LeadButton(detail.leadLabel, R.drawable.ic_undo, !busy) { actions.onDo("retry") } }
             lead == TodoLead.ANSWER -> item { LeadButton(detail.leadLabel, R.drawable.ic_mic, !busy, actions.onChat) }
             lead == TodoLead.DRAFT -> for (draft in detail.drafts) item {
-                LeadButton(if (detail.drafts.size == 1) detail.leadLabel else draft.label, R.drawable.ic_check, !busy) { actions.onDraft(draft) }
+                LeadButton(if (detail.drafts.size == 1) detail.leadLabel else draft.label, R.drawable.ic_send, !busy) { actions.onDraft(draft) }
             }
             lead == TodoLead.PHONE -> item { LeadButton(stringResource(R.string.todo_open_phone), null, true, actions.onOnPhone) }
             lead == TodoLead.DONE -> item { LeadButton(stringResource(R.string.action_mark_done), R.drawable.ic_check, !busy) { onMarkDone(todo) } }
@@ -143,7 +145,7 @@ fun TodoDetailScreen(
             else LeadButton(stringResource(R.string.talk_button), R.drawable.ic_wave, true) { onTalkClick(todo) }
         }
         if (!phoneConnected) item { StatusChip(stringResource(R.string.phone_not_connected), WearColors.OfflineAmber, R.drawable.ic_phone_off) }
-        if (!open.old && open.id.isNotEmpty() && phoneConnected) item { SideButton(stringResource(R.string.todo_chat), R.drawable.ic_keyboard, true, actions.onChat) }
+        if (!open.old && open.id.isNotEmpty() && phoneConnected && !adds) item { SideButton(stringResource(R.string.todo_chat), R.drawable.ic_keyboard, true, actions.onChat) }
         if (lead != TodoLead.DONE && (detail == null || detail.done)) item { SideButton(stringResource(R.string.action_mark_done), R.drawable.ic_check, !busy) { onMarkDone(todo) } }
         if (detail == null || detail.snooze.isNotEmpty()) item {
             SideButton(stringResource(R.string.action_snooze), R.drawable.ic_snooze, !busy) { if (detail != null && phoneConnected && actions.onSnoozeTimes != null) actions.onSnoozeTimes.invoke() else onSnooze(todo) }
@@ -302,7 +304,7 @@ fun DraftScreen(draft: TodoDraft, open: TodoOpen, wordsVisible: Boolean, onSeen:
             why?.let { item(key = "why") { Text(it, color = WearColors.OfflineAmber, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) } }
             item(key = "send") {
                 if (draft.long) LeadButton(stringResource(R.string.todo_open_phone), null, true, onOnPhone)
-                else LeadButton(stringResource(R.string.draft_send), R.drawable.ic_check, read && open.pressed.isEmpty(), onSend)
+                else LeadButton(stringResource(R.string.draft_send), R.drawable.ic_send, read && open.pressed.isEmpty(), onSend)
             }
         }
         UnderClock(w)
@@ -381,7 +383,7 @@ fun TodoChatScreen(
                 if (!wordsVisible) return@LazyColumn
                 if (hearing != null) item(key = "hearing") { Bubble(hearing.words.ifEmpty { "\u2026" }, true, w) }
                 else for (d in drafts.asReversed()) item(key = "d" + d.key) {
-                    LeadButton(if (drafts.size == 1) detail?.leadLabel.orEmpty().ifEmpty { d.label } else d.label, R.drawable.ic_check, open.pressed.isEmpty()) { onDraft(d) }
+                    LeadButton(if (drafts.size == 1) detail?.leadLabel.orEmpty().ifEmpty { d.label } else d.label, R.drawable.ic_send, open.pressed.isEmpty()) { onDraft(d) }
                 }
                 if (open.said.isNotEmpty()) item(key = "said") { Bubble(open.said, true, w) }
                 if (!chat?.live.isNullOrEmpty()) item(key = "live") { Bubble(chat?.live.orEmpty(), false, w) }

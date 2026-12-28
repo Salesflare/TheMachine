@@ -234,10 +234,11 @@ def _working(db, current):
 
 
 def _first_look(row, blocked):
-    """The words of a waiting to-do's Do it as the dashboard names it, from its row alone; '' when more decides it (wear_todo)."""
+    """The words of a waiting to-do's Do it as the dashboard names it, from its row alone, and whether it writes something; None when more decides it (wear_todo)."""
     if row['status'] != 'pending' or blocked or row.get('owner_step') or row.get('skill_proposal') or row.get('preparation_status') or todo_kinds.close_only(row):
-        return ''
-    return i18n.t(next_actions.do_label(next_actions.visible_actions(row.get('next_action'), for_todo=True)))
+        return None
+    label = next_actions.do_label(next_actions.visible_actions(row.get('next_action'), for_todo=True))
+    return i18n.t(label), label != 'Do it'
 
 
 # The open to-dos the watch may show, with coding agents' jobs or not (agent_jobs.shown_preparation)
@@ -328,7 +329,7 @@ class WearApp(WearTodo):
             if row.get('due'):
                 item['due'] = str(row['due'])[:10]
             if lead := _first_look(row, blocked):
-                item['lead'] = lead
+                item['lead'], item['writes'] = lead
             items.append(item)
         with self.store.connect() as db:
             working = _working(db, current)

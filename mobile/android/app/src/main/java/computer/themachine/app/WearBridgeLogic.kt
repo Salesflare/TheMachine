@@ -76,6 +76,7 @@ class WearBridgeLogic(
         val look: String? = null, val step: String = "",
         /** The words of its Do it, when its row alone says so: the watch draws that button before the to-do's page has loaded. */
         val lead: String = "",
+        val writes: Boolean = false,
     )
 
     /** A coming calendar meeting, for the watch's own "What's my next meeting?" (ISO times, as the Machine gave them). */
@@ -123,7 +124,7 @@ class WearBridgeLogic(
             val due = (m["due"] as? String)?.take(10)?.takeIf { it.isNotEmpty() }
             val look = (m["look"] as? String)?.take(10)?.takeIf { it.isNotEmpty() }
             TodoItem(id = id, title = title, summary = summary, due = due, look = look, step = PushText.clip(m["step"] as? String ?: "", 60),
-                lead = PushText.clip(m["lead"] as? String ?: "", 40))
+                lead = PushText.clip(m["lead"] as? String ?: "", 40), writes = m["writes"] == true)
         }.take(TODOS_MAX).let(::fitTodos)
         val meetings = (answer.body["meetings"] as? List<*>)?.mapNotNull { entry ->
             val m = entry as? Map<*, *> ?: return@mapNotNull null
@@ -487,7 +488,7 @@ class WearBridgeLogic(
         fun fitTodos(items: List<TodoItem>, budget: Int = TODOS_BYTES): List<TodoItem> {
             var used = 0
             return items.takeWhile { item ->
-                used += 48 + listOf(item.id, item.title, item.summary, item.due.orEmpty(), item.look.orEmpty(), item.step, item.lead).sumOf { text ->
+                used += 64 + listOf(item.id, item.title, item.summary, item.due.orEmpty(), item.look.orEmpty(), item.step, item.lead).sumOf { text ->
                     text.toByteArray(Charsets.UTF_8).size + text.count { it == '"' || it == '\\' || it == '/' || it < ' ' } * 5 // escaped, at most 6 bytes
                 }
                 used <= budget

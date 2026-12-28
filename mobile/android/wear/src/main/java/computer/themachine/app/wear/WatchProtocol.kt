@@ -187,6 +187,8 @@ data class WatchTodo(
     val step: String = "",
     /** The words of its Do it, when the list knows them already. */
     val lead: String = "",
+    /** That button writes something (a pencil), else it starts the work. */
+    val writes: Boolean = false,
 )
 
 /** A coming calendar meeting, as the Machine gave it (ISO times with their offset), for the watch's own answers. */
