@@ -875,9 +875,9 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
          last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past) if not gathered else gathered.contact(union))
         messages = gathered or Messages(signals, per_event, past, event_people, direct_people, node_events, history_events, owner_events)
         (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
-         unnamed, probable_rows) = lap('projects', place_on_projects(db, messages, config, current, age))
+         unnamed, probable_rows) = lap('projects', place_on_projects(db, messages, config, current, age, union))
         decided = lap('decisions', weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union, part))
-        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, messages, projects))
+        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, messages, projects, union))
         if part:
             part.check_work(project_people, project_people_last, on_projects, project_side, decided)
         if not gathered:

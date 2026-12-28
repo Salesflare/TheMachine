@@ -7,7 +7,7 @@ import test_doubles
 import test_people_around
 import timeutil
 from machine.app import review_facts
-from machine.graph import core as graph
+from machine.graph import core as graph, show as graph_show
 from machine.learning import team_learnings
 from machine.people import crm, fact_links, record_log
 from machine.store import facts as fact_store
@@ -138,6 +138,23 @@ class AfterAMerge(unittest.TestCase):
             graph.set_role(db, target, '', 'owner', timeutil.stamp())
         self.build()
         self.assertIsNone(role()[0])
+
+    def test_someone_the_owner_put_on_a_project_stays_on_it(self):
+        gone = self.gone()
+        with self.store.connect() as db:
+            node = graph.save_project(db, {'name': 'Office move', 'people': [gone]}, timeutil.stamp())['node_id']
+        self.build()
+        on = lambda: [p['id'] for p in self.card(node)['people']]  # noqa: E731
+        self.assertEqual(on(), [gone])
+        left = self.merge()[0]
+        self.assertEqual(on(), [left])
+        with self.store.connect() as db:  # and after a change that shows at once, before the next build
+            graph_show.show_projects(db, {}, [int(node.split(':')[1])], timeutil.stamp(), self.config)
+        self.assertEqual(on(), [left])
+
+    def card(self, node):
+        with self.store.connect() as db:
+            return graph.project_card(db, node)
 
     def row(self, node):
         with self.store.connect() as db:
