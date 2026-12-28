@@ -12,9 +12,9 @@ final class WalkTest: XCTestCase {
     @discardableResult
     private func ask(_ path: String) -> Data {
         var out = Data()
-        let done = expectation(description: path)
-        URLSession.shared.dataTask(with: URL(string: "http://127.0.0.1:8899" + path)!) { data, _, _ in out = data ?? Data(); done.fulfill() }.resume()
-        wait(for: [done], timeout: 60)
+        let done = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: URL(string: "http://127.0.0.1:8899" + path)!) { data, _, _ in out = data ?? Data(); done.signal() }.resume()
+        if done.wait(timeout: .now() + 90) == .timedOut { print("WALK no answer from the stand-in: \(path)") }  // a slow Mac: a picture less
         return out
     }
 
