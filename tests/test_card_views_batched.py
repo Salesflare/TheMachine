@@ -166,12 +166,16 @@ class CardViewsBatched(unittest.TestCase):
         """A read made another way than db.execute would not be compared, and a change it sees would not show."""
         from unittest.mock import patch
         from machine import stamps
+        from machine.fleet import core as fleet
         from machine.store import views
         names = re.compile(r'\b(?:FROM|JOIN)\s+(?:' + '|'.join(views.CARD_READS) + r')\b')
         asked, traced, raw = [], [], stamps._raw
         views.CARDS.clear()
         self.addCleanup(views.CARDS.clear)
         with self.store.connect() as db:
+            fleet.ensure(db)  # a read that fails is asked, not made
+            stamps.watch(db, views.CARD_TABLES)  # as the next start does
+            db.commit()
             cards = [dict(db.execute('SELECT * FROM suggestions WHERE id=?', (i,)).fetchone()) for i in self.cards]
             with patch.object(stamps, '_raw', side_effect=lambda d, sql, p: asked.append(sql) or raw(d, sql, p)):
                 db.set_trace_callback(traced.append)
