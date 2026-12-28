@@ -26,9 +26,10 @@ async function talkConnect(v,old){const {main,wear,first}=v;
 addEventListener('pagehide',()=>talkEnd());
 document.addEventListener('click',e=>{const v=talk;if(v?.other&&e.target.closest('[data-talk-here]')){talkEnd();talkStart(v.main,v.first,null,true,v.agreed)}
  if(v?.ask&&e.target.closest('[data-talk-ok]')){talkEnd();talkStart(v.main,v.first,null,v.here,true)}});
-// After a restart the app doesn't know this conversation: nothing the voice does would work, so it ends here
-function talkAlive(v){if(v.wear||Date.now()-(v.aliveAt||0)<1e4)return;v.aliveAt=Date.now();const id=v.id;
- micPost('talk_alive',{id,...(v.wire.length?{sent:v.wire.splice(0)}:{})}).then(r=>{if(r.moved&&talk===v){talkEnd();toast(t('Talk went on somewhere else.'))}else if(r.gone&&v.id===id&&v.state==='live')talkLost(v)}).catch(()=>{})}
+// After a restart the app doesn't know this conversation: nothing the voice does would work, so it ends here.
+// The watch's Talk asks too: its page in the phone app shows why on the watch
+function talkAlive(v){if(Date.now()-(v.aliveAt||0)<1e4)return;v.aliveAt=Date.now();const id=v.id;
+ micPost('talk_alive',{id,...(v.wire.length?{sent:v.wire.splice(0)}:{})}).then(r=>{if(r.moved&&talk===v){const why=t('Talk went on somewhere else.');if(v.wear)talkFail(v,why);else{talkEnd();toast(why)}}else if(r.gone&&v.id===id&&v.state==='live')talkLost(v)}).catch(()=>{})}
 // The voice's own setup: this page's instructions and tools (never the Gateway's agent), and what the owner says written down
 function talkReady(v){if(talk!==v)return;v.state='live';v.t0=Date.now();v.day=talkDay();if(!v.wear){talkWake(v);talkMedia(v)}
  if(v.gpt){v.bye=()=>gptBye(v);v.tick=setInterval(()=>{gptTick(v);talkTick(v)},250);v.ear=setInterval(()=>gptHear(v),60);talkPaint();return}
