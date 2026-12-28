@@ -367,6 +367,12 @@ class LearnedSkills(unittest.TestCase):
         self.assertEqual([(d['tries'], d['claim']) for d in self.drafts()], [(0, None)])
         self.assertEqual(len(self.app.learned_run(ask=judge)['written']), 1)
 
+    def test_a_check_that_runs_out_of_time_is_a_try(self):
+        self.hand_in()
+        for _ in range(p.TRIES):
+            self.app.learned_run(ask=lambda page: (_ for _ in ()).throw(help_chat.too_long()))
+        self.assertEqual(self.drafts(), [])
+
     def test_what_waits_is_scrubbed_bounded_and_short_lived(self):
         self.attach(self.first, 1, 'Robin Vale <robin@supplier.example>', 'Invoice', 'Here it is')
         self.hand_in()

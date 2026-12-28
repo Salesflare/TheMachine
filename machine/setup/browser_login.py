@@ -655,7 +655,7 @@ class LoginStore:
                               *(['-d'] if decrypt else []), '-pass', 'env:MACHINE_LOGIN_KEY'],
                              input=data, capture_output=True, env={**os.environ, 'MACHINE_LOGIN_KEY': self._key()})
         if run.returncode:
-            raise OwnerError('Saved sign-ins could not be ' + ('read' if decrypt else 'saved'))
+            raise OwnerError('Saved sign-ins could not be read' if decrypt else 'Saved sign-ins could not be saved')
         return run.stdout if decrypt else FALLBACK_MAGIC + run.stdout
 
     def _read_file(self, sealed, own):
@@ -667,8 +667,8 @@ class LoginStore:
             data = sealed.read_bytes()
             if message_seal.is_sealed_bytes(data):
                 if not key:
-                    raise OwnerError('Saved sign-ins are encrypted with the message key, which is not here '
-                                     + ('yet' if message_seal.held_elsewhere(sealed) else 'any more'))
+                    raise OwnerError('Saved sign-ins are encrypted with the message key, which is not here yet' if message_seal.held_elsewhere(sealed)
+                                     else 'Saved sign-ins are encrypted with the message key, which is not here any more')
                 try:
                     return json.loads(message_seal.Sealer(key).open_bytes(data))
                 except message_seal.SealError:
@@ -691,8 +691,8 @@ class LoginStore:
         if key:
             target, data = sealed, message_seal.Sealer(key).seal_bytes(json.dumps(content).encode())
         elif message_seal.held_elsewhere(sealed):
-            raise OwnerError('Saved sign-ins wait for the message key ' + ('from your keyring' if message_seal.in_keyring(sealed) else 'your hosting keeps')
-                             + '; try again in a minute')
+            raise OwnerError('Saved sign-ins wait for the message key from your keyring; try again in a minute' if message_seal.in_keyring(sealed)
+                             else 'Saved sign-ins wait for the message key your hosting keeps; try again in a minute')
         else:
             target, data = own, self._openssl(json.dumps(content).encode(), False)
         temp = target.with_name(target.name + '.tmp')

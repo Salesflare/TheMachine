@@ -30,7 +30,7 @@ L’enregistrement est supprimé dès que le texte est récupéré.
 
 ## Préparation
 
-Pour transcrire elle-même la parole, votre Machine télécharge d’abord un modèle de reconnaissance vocale (150 à 500 MB) en arrière-plan, lorsque l’activité est faible. Pendant ce temps, **Paramètres** affiche **Préparation en arrière-plan**. Ce téléchargement est inutile si OpenAI est utilisé.
+Pour transcrire elle-même la parole, votre Machine télécharge d’abord un modèle de reconnaissance vocale (150 à 500 Mo) en arrière-plan, lorsque l’activité est faible. Pendant ce temps, **Paramètres** affiche **Préparation en cours (en arrière-plan)**. Ce téléchargement est inutile si OpenAI est utilisé.
 
 En attendant, **Automatique** utilise la reconnaissance vocale intégrée à votre navigateur, si celui-ci en propose une, et l’indique sous la zone. Certains navigateurs envoient l’enregistrement à leur éditeur. Si vous choisissez **Sur cette Machine**, votre enregistrement attend et la zone affiche « Préparation de la voix… » avec le temps restant.
 
@@ -48,7 +48,7 @@ Pour parler à The Machine en direct, à voix haute, consultez [Parler en direct
 Si rien ne se passe quand vous appuyez sur le micro, commencez par les deux premières solutions.
 
 - **Le microphone est bloqué** : autorisez l’accès au microphone pour ce site dans les paramètres de votre navigateur. Dans l’application mobile, vérifiez les autorisations de l’application.
-- **Le microphone est désactivé pour The Machine** : dans l’application de bureau, activez-le dans les paramètres de votre ordinateur. Sur Mac : Réglages Système, Confidentialité et sécurité, Microphone.
+- **Le micro est désactivé pour The Machine** : dans l’application de bureau, activez-le dans les paramètres de votre ordinateur. Sur Mac : Réglages Système, Confidentialité et sécurité, Microphone.
 - **Aucun microphone détecté** : connectez-en un, puis réessayez.
 - **Impossible de démarrer le microphone** : une autre application l’utilise peut-être. Fermez cette application, puis réessayez.
 - **Impossible de joindre votre Machine** : votre enregistrement est conservé et transcrit lorsque votre Machine est de nouveau disponible. Pour réessayer plus tôt, appuyez sur **Essayer maintenant**.

@@ -44,7 +44,7 @@
 .known-all{list-style:none;margin:0;padding:0}.known-all li{padding:2px 0}.known-all .known-v{color:var(--text)}.known-all small{font-size:inherit}
 .pic-known{margin:0 0 8px;text-align:center}
 .person-either{margin:2px 0 0;color:var(--muted);font-size:var(--fs-sm)}.person-page :is(.person-either,.bday) button.link{display:inline;border:0;background:none;box-shadow:none;margin:0;padding:0;min-height:0;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}
-.person-place{margin:2px 0 0;color:var(--faint);font-size:var(--fs-sm)}
+.person-place,.person-left{margin:2px 0 0;color:var(--faint);font-size:var(--fs-sm)}.person-left :is(a,.node){display:inline;padding:0;margin:0;border:0;background:none;box-shadow:none;min-height:0;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}
 .person-rel{margin:14px 0 0;color:var(--muted);font-size:var(--fs-sm);line-height:1.5}
 /* A person's summary (machine/people/person_summary.py): its lines in the text color, each with its sources quietly after it; Edit opens the lines as one field */
 .person-summary .summary-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2)}.person-summary .summary-head h4{margin:0;font-size:var(--fs-sm);font-weight:var(--fw-strong);color:var(--faint);letter-spacing:.01em}
@@ -60,7 +60,7 @@
 .detail-section .graph-links{margin-top:6px}.detail-section .relations .relation{margin-top:2px}
 /*@eager*/
 .bounce-note{display:inline-block;margin-left:6px;font-size:var(--fs-xs);font-weight:500;color:var(--amber);white-space:nowrap}
-.send-bounce{margin:0 0 var(--sp-2);padding:6px 10px;border-radius:8px;background:#eca45b1f;color:var(--amber);font-size:var(--fs-sm);line-height:1.4}
+.send-bounce{margin:0 0 var(--sp-2);padding:6px 10px;border-radius:8px;background:#eca45b1f;color:var(--amber);font-size:var(--fs-sm);line-height:1.4}.send-bounce.quiet{padding:0;background:none;color:var(--muted)}
 /*@lazy*/
 .kv{display:grid;grid-template-columns:5.2rem minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:5px 0;min-height:30px;font-size:var(--fs-md);line-height:1.45}
 .kv>.k{color:var(--faint);font-size:var(--fs-sm)}.kv>.v{min-width:0;overflow-wrap:anywhere;color:var(--text)}
@@ -401,4 +401,5 @@ button.inline-node{display:inline;min-height:0;box-shadow:none;border-radius:0;p
 .graph-today>summary::-webkit-details-marker{display:none}.graph-today>summary::before{content:none}.graph-today>summary:hover,.graph-today[open]>summary{color:var(--text)}
 .today-list{list-style:none;margin:var(--sp-2) 0 0;padding:0 0 0 14px;display:grid;gap:4px}.today-list li{display:flex;gap:8px;min-width:0;align-items:baseline}
 .today-list button{flex:none;min-height:0;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;font-weight:600;color:var(--text);cursor:pointer}.today-list button:hover{text-decoration:underline;text-underline-offset:3px}.today-what{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(pointer:coarse){.graph-today>summary{padding-block:10px;margin-top:-10px}.graph-today:not([open])>summary{margin-bottom:-10px}.today-list{gap:0;margin:0 0 -10px}.today-list li{position:relative;padding-block:10px}.today-list button::before{content:"";position:absolute;inset:0}.same-pair .graph-row{row-gap:12px}.same-pair .graph-row>.node:not(:focus-visible){padding-block:10px;margin-block:-10px}}
 /*@eager*/

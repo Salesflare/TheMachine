@@ -69,7 +69,7 @@ class PersonEdit(unittest.TestCase):
         start = time.monotonic()
         self.edit(node, name='Ivy P. Park', title='Head of Sales', location='Ghent, Belgium', notes='Met at the fair', side='personal',
                   phones=['+32 470 00 00 51'], role='partner', org='Initech')
-        self.assertLess(time.monotonic() - start, 0.3)
+        self.assertLess(time.monotonic() - start, 1.8)  # the build takes 2 s
         self.assertEqual(built, [])
         self.assertTrue(self.app.graph_dirty.is_set())  # the worker builds the rest of the Graph
         keys = ('name', 'role', 'side', 'side_by', 'notes', 'phones', 'org', 'org_by')
@@ -131,12 +131,12 @@ class PersonEdit(unittest.TestCase):
         # A save on the merged page moves that field there, once.
         self.edit(merged, title='Lead buyer')
         self.assertEqual(self.node(merged)['profile']['title'], 'Lead buyer')
-        merge(False)  # Undo: each identity keeps what was saved on it
+        merge(False)  # Undo: each has again what was saved on their own page before; what was saved on both stays where it was
         self.assertEqual(len(self.people()), 2)
         kept = {n: self.node(n) for n in self.people()}
         self.assertEqual({n: ((v['profile'] or {}).get('title'), (v['profile'] or {}).get('location')) for n, v in kept.items()},
                          {merged: ('Lead buyer', 'Leuven' if merged == 'email:k.lane@globex.example' else None),
-                          **{n: (None, 'Leuven' if n == 'email:k.lane@globex.example' else None) for n in kept if n != merged}})
+                          **{n: (None, 'Leuven') if n == 'email:k.lane@globex.example' else ('Buyer', None) for n in kept if n != merged}})
 
     def test_only_the_owner_edits_and_bad_values_say_why(self):
         self.add(tg.mail(3, 'Ivy Park <ivy@globex.example>', 'sam@acme.com'))

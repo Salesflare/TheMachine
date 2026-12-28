@@ -9,7 +9,7 @@ translated: 9d1d70dab167ed04
 ---
 ## Qué lee
 
-Las nuevas oportunidades y las que cambian de etapa o de importe. Tus tareas abiertas, llamadas y otras tareas marcadas como Hecho con notas, además de reuniones con descripción. Lee los últimos 7 días al conectarlo y, después, los datos nuevos cada 15 minutos.
+Las nuevas oportunidades y las que cambian de etapa o de importe. Tus tareas abiertas, llamadas y otras tareas marcadas como hechas con notas, además de reuniones con descripción. Lee los últimos 7 días al conectarlo y, después, los datos nuevos cada 15 minutos.
 
 Cada oportunidad se convierte en un proyecto de tu Graph, y los contactos asociados aparecen en las páginas de las personas correspondientes como contactos de Salesforce en su cuenta.
 

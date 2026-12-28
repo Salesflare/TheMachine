@@ -168,6 +168,15 @@ class DaysAhead(unittest.TestCase):
             with self.subTest(words):
                 self.assertEqual([d.day for d in days_ahead.about([(words, sent, 1)], today)], days)
 
+    def test_a_message_that_names_last_year_keeps_its_days_around_new_year(self):
+        sent = dt.datetime(2027, 1, 5, 15)
+        for words, days in (('Invoice 2026-114 is due on January 20', ['2027-01-20']), ('Le bilan 2026 : rendez-vous le 14 janvier ?', ['2027-01-14']),
+                            ('The 2027 plan, on 14 January?', ['2027-01-14']), ('As in 2025, on 14 January', [])):
+            with self.subTest(words):
+                self.assertEqual([d.isoformat() for d in days_ahead.about([(words, sent, 1)], sent.date())], days)
+        summer = dt.datetime(2027, 6, 7, 15)  # by then a date next to last year may be last year's
+        self.assertEqual(days_ahead.about([('In 2026 we met on June 14', summer, 1)], summer.date()), [])
+
     def test_a_named_week_is_its_monday_to_friday(self):
         sent, today = dt.datetime(2026, 12, 9, 15), dt.date(2026, 12, 10)
         weeks = lambda words, at=sent: [f'{m:%m-%d}' for m in days_ahead.weeks([(words, at, 5)], today)]  # noqa: E731

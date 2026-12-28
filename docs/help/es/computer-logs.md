@@ -1,7 +1,7 @@
 ---
 title: Problemas en tu ordenador
 area: troubleshooting
-summary: Tu Machine lee sus propios registros del ordenador y te avisa de los problemas reales, con la causa y una solución. Una solución solo se ejecuta cuando pulsas **Hazlo**.
+summary: Tu Machine lee los registros de su propio ordenador y te avisa de los problemas reales, con la causa y una solución. Una solución solo se ejecuta cuando pulsas **Hazlo**.
 covers: computer-logs
 code: machine/system_logs.py, machine/sources/gateway.py, onboarding.py
 keywords: logs, journal, journalctl, crash, coredump, systemd, Hyprland, Omarchy, bar
@@ -34,7 +34,7 @@ Si hay una solución segura, la tarea incluye **Hazlo**. Si uno de tus servicios
 
 Si explicas el motivo con **No hace falta**, se aplica a la siguiente tarea: «no crear tareas cuando no pueda hacer nada al respecto» mantiene ese tipo de problema sin avisos, para este servicio o para todos, según lo que quieras decir. Si un servicio sigue averiado, la tarea vuelve a aparecer, salvo que también digas que no quieres que aparezca. **Aprendizaje** muestra lo que se ha guardado. Si lo olvidas desde ahí, esas tareas volverán a aparecer.
 
-El mismo problema genera como máximo una tarea cada dos semanas, y nunca mientras la tarea siga abierta. Se crean como máximo dos tareas nuevas al día. Una tarea sobre un servicio detenido se cierra en la siguiente revisión del estado de Machine cuando el servicio vuelve a funcionar o se elimina.
+El mismo problema genera como máximo una tarea cada dos semanas, y nunca mientras la tarea siga abierta. Se crean como máximo dos tareas nuevas al día. Una tarea sobre un servicio detenido se cierra en la siguiente revisión del estado de la Machine cuando el servicio vuelve a funcionar o se elimina.
 
 En el caso de un servicio que sigue en marcha, las tareas sobre fallos anteriores, reinicios o memoria se cierran cuando el servicio lleva al menos 30 minutos funcionando con normalidad. Una tarea sobre fallos anteriores permanece abierta mientras se esté usando su chat.
 

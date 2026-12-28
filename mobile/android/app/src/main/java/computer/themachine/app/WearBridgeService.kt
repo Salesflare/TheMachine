@@ -13,12 +13,14 @@ import java.util.concurrent.TimeUnit
 import org.json.JSONObject
 
 /**
- * WearableListenerService on the phone app: receives Talk live channels, Mark done / Snooze actions, refresh requests, and
+ * WearableListenerService on the phone app: receives Talk live channels, a to-do's page, Mark done / Snooze, refresh requests, and
  * ChannelClient audio chunk streams from the paired Wear OS watch. All work runs off the main thread through
  * WearBridgeLogic using the phone's existing Machine sign-in; the watch never holds credentials.
  */
 class WearBridgeService : WearableListenerService() {
     private val executor = Executors.newSingleThreadExecutor()
+    /** A to-do open on the watch: its owner looks at it, so it never waits behind a recording's upload. */
+    private val page = Executors.newFixedThreadPool(2)
 
     override fun onMessageReceived(event: MessageEvent) {
         val app = applicationContext
@@ -34,6 +36,10 @@ class WearBridgeService : WearableListenerService() {
             if (raw.isBlank()) emptyMap() else GeminiLink.plain(JSONObject(raw))
         }.getOrDefault(emptyMap())
 
+        if (path == WearBridgeLogic.PATH_TODO) {
+            page.execute { WearSync.logic(app).handleTodo(nodeId, payload) }
+            return
+        }
         executor.execute {
             val logic = WearSync.logic(app)
             WearSync.ensurePeriodic(app)
@@ -106,6 +112,7 @@ class WearBridgeService : WearableListenerService() {
 
     override fun onDestroy() {
         executor.shutdown()
+        page.shutdown()
         super.onDestroy()
     }
 }

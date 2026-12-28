@@ -10,9 +10,13 @@ from unittest import mock
 from machine.sending import calendar_writes
 from machine.sending import doc_writes
 from machine.sending import linear_writes
+import i18n
 import next_actions as n
 import test_doc_writes
-from machine.app import preparation
+from machine.runs import preparation_state
+from machine import kinds
+from machine.app import graph_actions, preparation
+from machine.sources import connectors
 
 ROOT = Path(__file__).parent.parent
 SOURCES = ('PREPARATION.md', 'machine/app/preparation.py', 'machine/sources/connectors.py', 'machine/new_post.py', 'machine/sending/github_route.py',
@@ -188,6 +192,58 @@ class CallShapes(unittest.TestCase):
         job = {'job_id': 'j' * 32, 'suggestion_id': 's1'}
         for said in (preparation.chat_prompt(job), preparation.preparation_prompt(job)):
             self.assertIn('do_now:true beside next_actions', said)
+
+    def test_a_message_prepared_ahead_is_a_draft_on_every_app_a_draft_can_go_out_on(self):
+        # It named four of them, and said anything else is a step in the browser: also a WhatsApp or Intercom reply
+        said = preparation.preparation_prompt({'job_id': 'j' * 32, 'suggestion_id': 's1', 'ahead': True})
+        drafts = said.split('End with that last step as a next action: ')[1].split(' as a ready draft')[0]
+        for kind in kinds.TO_PERSON:
+            self.assertIn(kinds.SENDS[kind]['name'], drafts)
+        self.assertNotIn('support inbox', said)
+
+    def test_the_rules_say_how_often_the_graph_is_rebuilt(self):
+        said = re.search(r'from every account, rebuilt every (\d+) minutes', (ROOT / 'AGENTS.md').read_text())
+        self.assertEqual(int(said[1]) * 60, graph_actions.GRAPH_EVERY_SECONDS)
+
+    def test_the_rules_say_when_a_run_without_a_result_goes_on(self):
+        said = re.search(r'continues once by itself after (\d+) minutes? \((\d+) minutes', (ROOT / 'AGENTS.md').read_text())
+        self.assertEqual(tuple(int(x) * 60 for x in said.groups()), preparation_state.AUTO_RETRY_BACKOFF)
+
+    def test_a_note_in_obsidian_can_be_edited_where_the_job_says_so(self):
+        # The source's note said The Machine never writes to the vault, beside a job that offers an edit of the same note
+        # and the job said nothing where the vault was the only place a doc can go
+        vault = {'id': 'notes', 'service': 'obsidian', 'boundary': 'personal'}
+        self.assertEqual(connectors.doc_write_prompt({'accounts': [vault]}), '')  # off until the owner allows edits
+        job = connectors.doc_write_prompt({'accounts': [{**vault, 'actions': True}]})
+        self.assertIn('Obsidian: a note of this task', job)
+        note = (ROOT / 'source-notes/obsidian.md').read_text()
+        self.assertNotRegex(note, 'never writes|never offer to edit')
+        self.assertIn('`doc_write`', note)
+
+    def test_the_rules_agree_on_when_a_new_doc_is_made(self):
+        place = {'work-docs': {'provider': 'google', 'boundary': 'work:Example', 'email': 'robin@example.com', 'name': 'Docs'}}
+        with mock.patch.object(connectors.DOC_PLACES, 'get', lambda key, make: place):
+            job = connectors.doc_write_prompt({'accounts': [{'id': 'work-docs', 'service': 'docs'}]})
+        for said in (job, (ROOT / 'source-notes/docs.md').read_text()):
+            self.assertRegex(said, r'A new doc is made[^.]* as soon as you save the result')
+            self.assertRegex(said, r"[Aa]n edit [^.]*waits for the owner's OK")
+
+    def test_a_calendar_change_prepared_ahead_is_a_calendar_step(self):
+        # The limits for work ahead left only a browser step for it, beside a line that offers kind:calendar for the same change
+        said = preparation.preparation_prompt({'suggestion_id': 's', 'job_id': 'j', 'ahead': True})
+        self.assertIn('an event on a calendar you can change as kind:calendar; anything else as {kind:finish,', said)
+        self.assertNotIn('for a calendar invitation', said)
+
+    def test_the_whatsapp_note_says_a_reply_can_go_there(self):
+        note = (ROOT / 'source-notes/whatsapp.md').read_text()
+        self.assertNotIn('Read-only', note)
+        self.assertIn('A reply is a `whatsapp` draft', note)
+
+    def test_the_rules_leave_the_language_to_the_owner_s_setting(self):
+        # "Use US English" stood in the rules of every review and Do it, beside the line that names the owner's own language
+        self.assertIn('in Dutch', i18n.prompt_rule('nl'))
+        for name in ('AGENTS.md', 'PREPARATION.md'):
+            self.assertNotIn('US English', (ROOT / name).read_text())
 
 
 if __name__ == '__main__':

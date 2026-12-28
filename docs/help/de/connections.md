@@ -29,7 +29,7 @@ Bei jeder Quelle steht außerdem in einer Zeile, was sie einliest und, wenn sie 
 
 Öffne eine Art (**E-Mail**, **Kalender**, **Chat**, **Meetings**, **Dokumente und Dateien**, **Kunden**, **Projekte und Aufgaben**, **Code**, **Statistiken**, **Andere**) und wähle unter **Weitere hinzufügen** eine Quelle aus. Wenn noch keine Quelle verbunden ist, kannst du sie unter der Liste auswählen. Die allgemeine Option steht ganz unten: **Andere E-Mail** unter „E-Mail“ sowie **Kalenderlink (ICS)** und **Anderer Kalender** unter „Kalender“. Exchange Server liest Meetings ein und ist deshalb unter „Kalender“ zu finden.
 
-Jede Art zeigt nur die passenden Quellen an. Auf einer gehosteten Machine findest du unter **E-Mail** außerdem **Google verbinden**, **Microsoft verbinden** und **Andere E-Mail verbinden**. Jede Art endet mit **Quelle fehlt? Schlag sie vor.** Während das Formular für eine Quelle geöffnet ist, werden nur das Formular und **Zurück** angezeigt.
+Jede Art zeigt nur die passenden Quellen an. Auf einer gehosteten Machine findest du unter **E-Mail** außerdem **Google verbinden**, **Microsoft verbinden** und **Anderes E-Mail-Konto verbinden**. Jede Art endet mit **Quelle fehlt? Schlag sie vor.** Während das Formular für eine Quelle geöffnet ist, werden nur das Formular und **Zurück** angezeigt.
 
 **Für dich vorgeschlagen** wird oben in **Verbindungen** angezeigt, wenn deine Machine einen Grund für eine Quelle erkennt. Der Grund steht in einer Zeile: etwa E-Mails von Stripe, Zoom-Meetings in deinem Kalender, Nachrichten mit Links zu Google Docs oder eine Einrichtung, die nicht abgeschlossen wurde. Die Quelle bleibt außerdem in ihrer eigenen Gruppe und ist dort als **Vorgeschlagen** markiert. Diese Angaben werden auf deiner Machine gezählt. Nichts davon wird weitergegeben. Eine bereits verbundene Quelle wird nie vorgeschlagen.
 
@@ -72,8 +72,8 @@ Eine Quelle kann Daten einlesen (die dann zu Aufgaben werden), Aufgaben für dic
 - E-Mail: **E-Mails lesen** und **Von dir genehmigte E-Mails senden**.
 - Google Calendar: **Termine lesen** und **Von dir genehmigte Termine hinzufügen und ändern**.
 - Chats: **Von dir genehmigte Nachrichten senden**. Intercom: **Von dir genehmigte Antworten senden**.
-- Docs und Notion: **Kommentare und geteilte Beiträge lesen** (Notion: **Seiten und Kommentare lesen**) und **Dokumente öffnen und von dir genehmigte Änderungen vornehmen** (Notion: **Seiten öffnen und von dir genehmigte Änderungen vornehmen**).
-- Linear: **Vorgänge lesen** und **Von dir genehmigte Vorgänge hinzufügen und aktualisieren**.
+- Docs und Notion: **Kommentare und Freigaben lesen** (Notion: **Seiten und Kommentare lesen**) und **Dokumente öffnen und von dir genehmigte Änderungen vornehmen** (Notion: **Seiten öffnen und von dir genehmigte Änderungen vornehmen**).
+- Linear: **Issues lesen** und **Von dir genehmigte Issues hinzufügen und aktualisieren**.
 - Todoist, TickTick, Microsoft To Do und Google Tasks: **Aufgaben hinzufügen und abschließen**.
 - Obsidian: **Von dir genehmigte Notizen bearbeiten**.
 

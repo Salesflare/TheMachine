@@ -27,7 +27,7 @@ Wenn du zu Included wechselst, nachdem das Limit deines eigenen Tarifs erreicht 
 
 Deine eigene KI übernimmt erst, wenn sie eine Testnachricht beantwortet. Wenn das nicht klappt, läuft Included weiter und unter **KI** steht der Grund, zum Beispiel „Deine KI hat nicht rechtzeitig geantwortet.“ oder „Deine KI hat ihr Nutzungslimit erreicht.“ Mit **Erneut versuchen** wird deine eigene KI noch einmal abgefragt.
 
-Wenn eine gehostete Machine keine funktionierende KI hat, zum Beispiel weil die Anmeldung bei ChatGPT oder Claude nicht abgeschlossen wurde, wird das oben unter **Aufgaben** angezeigt: Mit **Erneut anmelden** meldest du dich direkt dort an. Mit **Included AI verwenden** kann die Arbeit mit einem Klick weitergehen.
+Wenn eine gehostete Machine keine funktionierende KI hat, zum Beispiel weil die Anmeldung bei ChatGPT oder Claude nicht abgeschlossen wurde, wird das oben unter **Aufgaben** angezeigt: Mit **Erneut anmelden** meldest du dich direkt dort an. Mit **Enthaltene KI verwenden** kann die Arbeit mit einem Klick weitergehen.
 
 Bei einer gehosteten Machine mit ChatGPT-Anmeldung ist GPT-6.2 Sol das Hauptmodell: Es antwortet schneller als GPT-6.1 Sol und kostet gleich viel.
 
@@ -113,15 +113,15 @@ Oben im Dashboard steht, welches Limit erreicht wurde und wann es zurückgesetzt
 
 Wenn das Limit vor deinem ersten Blick erreicht wird, steht das unter „Aufgaben“. Der erste Blick startet automatisch, sobald das Limit zurückgesetzt ist. Wenn das Guthaben eines API-Schlüssels aufgebraucht ist, lade beim Anbieter Guthaben nach. Der erste Blick startet dann innerhalb weniger Minuten automatisch. Ein API-Schlüssel ohne auslesbare Nutzungslimits, zum Beispiel ein kostenloser Gemini-Schlüssel, gilt als eingeschränkt, wenn der Anbieter ihn immer wieder ablehnt. Die Arbeit wartet dann zwischen den Versuchen eine halbe Stunde.
 
-Die Limits eines kostenlosen Tarifs sind für deine Machine zu niedrig. Warten ändert daran nichts. Wenn ein Schlüssel für einen kostenlosen Tarif oder ein Gemini-Schlüssel, der einen kurzen Test nicht schafft, sein Limit erreicht, steht unter **Braucht dich**: „Dein KI-Schlüssel stößt immer wieder an seine Limits, wie es bei Schlüsseln für kostenlose Tarife der Fall ist.“ Verwende einen Schlüssel mit aktivierter Abrechnung. Auf einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“. Mit **Included AI verwenden** wechselst du mit einem Klick.
+Die Limits eines kostenlosen Tarifs sind für deine Machine zu niedrig. Warten ändert daran nichts. Wenn ein Schlüssel für einen kostenlosen Tarif oder ein Gemini-Schlüssel, der einen kurzen Test nicht schafft, sein Limit erreicht, steht unter **Braucht dich**: „Dein KI-Schlüssel stößt immer wieder an seine Limits, wie es bei Schlüsseln für kostenlose Tarife der Fall ist.“ Verwende einen Schlüssel mit aktivierter Abrechnung. Auf einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“. Mit **Enthaltene KI verwenden** wechselst du mit einem Klick.
 
 Wenn deine KI nicht rechtzeitig auf ihren kurzen Test antwortet oder noch startet, steht unter „Aufgaben“: „Deine KI hat noch nicht geantwortet. Sie versucht es in ein paar Minuten erneut.“ Du musst nichts tun. Der Test wird automatisch wiederholt.
 
 Wenn dein KI-Anbieter deinen API-Schlüssel oder die Abrechnung ablehnt, bevor du zum ersten Mal nachsiehst, wartet der erste Blick. Das kann zum Beispiel passieren, wenn der Schlüssel gelöscht wurde. Unter **Braucht dich** steht dann: „Dein API-Schlüssel funktioniert nicht mehr. Prüfe dein Guthaben, füge einen neuen Schlüssel hinzu oder verwende eine andere KI.“
 
-Auf einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“, wo du einen neuen Schlüssel einfügst. Mit **Included AI verwenden** wechselst du mit einem Klick. Sobald der neue Schlüssel einen kurzen Test beantwortet, startet der erste Blick automatisch.
+Auf einer gehosteten Machine öffnet **Wähle deine KI** den Bereich „Deine KI“, wo du einen neuen Schlüssel einfügst. Mit **Enthaltene KI verwenden** wechselst du mit einem Klick. Sobald der neue Schlüssel einen kurzen Test beantwortet, startet der erste Blick automatisch.
 
-Bei anderen Limits fragt eine gehostete Machine, die Included AI anbietet, nach Erreichen des Limits einmal nach: „Dein ChatGPT-Limit ist erreicht. Möchtest du mit Included AI weitermachen, bis es zurückgesetzt wird?“ Mit **Included AI verwenden** kann deine Arbeit sofort weitergehen. Unter **KI** steht außerdem: „Deine Anmeldung funktioniert. Das Limit wird um 16:30 zurückgesetzt.“ Bei einem Limit musst du dich nicht erneut anmelden.
+Bei anderen Limits fragt eine gehostete Machine, die Included AI anbietet, nach Erreichen des Limits einmal nach: „Dein ChatGPT-Limit ist erreicht. Möchtest du mit Included AI weitermachen, bis es zurückgesetzt wird?“ Mit **Enthaltene KI verwenden** kann deine Arbeit sofort weitergehen. Unter **KI** steht außerdem: „Deine Anmeldung funktioniert. Das Limit wird um 16:30 zurückgesetzt.“ Bei einem Limit musst du dich nicht erneut anmelden.
 
 Nachdem du dich wieder bei ChatGPT oder Claude angemeldet hast, testet **KI** die Verbindung mit einer kurzen Frage. Es wird angezeigt, ob „Es funktioniert“ oder was nicht stimmt. Nach einer ChatGPT-Anmeldung startet deine Machine zuerst neu. Das dauert ungefähr eine Minute.
 

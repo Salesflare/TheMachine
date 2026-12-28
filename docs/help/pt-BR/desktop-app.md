@@ -55,9 +55,9 @@ Na primeira vez, a janela do app abre para você entrar. Se sua Machine estiver 
 
 Uma página da sua Machine pode trazer o app para a frente por meio de um link próprio, `computer.themachine.desktop://open`. O link só abre o app ou uma das suas tarefas nele.
 
-Quando **Abrir na The Machine** ou **Chat** em uma tarefa no Todoist, Microsoft To Do ou Google Tasks abre no navegador, em um computador em que você usa o app para computador, a página pergunta **Abrir esta tarefa no app para computador?**. **Abrir** abre a tarefa no app. A página no navegador continua funcionando.
+Quando **Open in The Machine** ou **Chat** em uma tarefa no Todoist, Microsoft To Do ou Google Tasks abre no navegador, em um computador em que você usa o app para computador, a página pergunta **Abrir esta tarefa no app para computador?**. **Abrir** abre a tarefa no app. A página no navegador continua funcionando.
 
-O link **Abrir na The Machine** no corpo de uma cópia do TickTick funciona da mesma forma.
+O link **Open in The Machine** no corpo de uma cópia do TickTick funciona da mesma forma.
 
 Para usar o painel como um app do Chrome ou Edge, veja [Instale o app](phone-app.md).
 

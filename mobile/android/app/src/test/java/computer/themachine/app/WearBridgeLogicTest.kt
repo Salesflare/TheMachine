@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Unit tests for the phone's Wear OS bridge (WearBridgeLogic): To-dos (no Send / Do it), 15-minute throttle, chunked
+ * Unit tests for the phone's Wear OS bridge (WearBridgeLogic): To-dos (what waits offline is never Send or Do it; a to-do's page is live), 15-minute throttle, chunked
  * meeting upload + immediate audio deletion upon Machine confirmation, items tied to the Machine they were made for,
  * transient vs permanent decide failures, and sign-out cleanup.
  */
@@ -120,6 +120,54 @@ class WearBridgeLogicTest {
         val a = FakeAudio()
         val w = FakeWatch()
         return Triple(WearBridgeLogic(m, a, w, clockMs), m, a to w)
+    }
+
+    private fun todo(kind: String, vararg more: Pair<String, Any?>) = mapOf("rid" to "wear-ask12345", "kind" to kind, "id" to todoA, "pairing" to machineA) + more
+
+    @Test
+    fun aTodosPageAsksOnlyItsOwnActionsWithTheirOwnArguments() {
+        val (logic, machine, pair) = build()
+        machine.answers["wear_todo"] = WearBridgeLogic.Answer(200, mapOf("title" to "Reply to Dana"))
+        logic.handleTodo("watch-1", todo("open", "text" to "not for this one"))
+        assertEquals(listOf<Triple<String, Map<String, Any?>, String?>>(Triple("wear_todo", mapOf("id" to todoA), null)), machine.actions)
+        val answer = pair.second.sent.single()
+        assertEquals(WearBridgeLogic.PATH_TODO_ANSWER, answer.second)
+        assertEquals(mapOf("rid" to "wear-ask12345", "kind" to "open", "id" to todoA, "ok" to true, "why" to "", "body" to mapOf("title" to "Reply to Dana")), answer.third)
+
+        for (kind in listOf("decide", "wear_send", "confirm_action", "")) logic.handleTodo("watch-1", todo(kind))
+        logic.handleTodo("watch-1", todo("open") + ("id" to "../x"))
+        assertEquals(1, machine.actions.size)
+        assertEquals(1, pair.second.sent.size)
+    }
+
+    @Test
+    fun aDraftGoesWithTheWatchsOwnMarksAndTheListFollows() {
+        val (logic, machine, _) = build()
+        machine.answers["wear_todos"] = WearBridgeLogic.Answer(200, mapOf("count" to 0, "todos" to emptyList<Any>(), "updated_at" to "2026-12-07T14:00:00Z"))
+        val marks = arrayOf<Pair<String, Any?>>("revision" to "r1", "digest" to "d1", "approval" to "wear-send1234")
+        logic.handleTodo("watch-1", todo("send", *marks, "to" to "someone@else.example"))
+        assertEquals("wear_send" to (mapOf<String, Any?>("id" to todoA) + marks), machine.actions[0].first to machine.actions[0].second)
+        assertEquals("wear_todos", machine.actions[1].first)
+    }
+
+    @Test
+    fun aTodosPageSaysWhyItGotNoAnswer() {
+        val (logic, machine, pair) = build()
+        fun why(answer: WearBridgeLogic.Answer): Any? {
+            machine.answers["wear_todo"] = answer
+            logic.handleTodo("watch-1", todo("open"))
+            return pair.second.sent.last().third["why"]
+        }
+        assertEquals("old", why(WearBridgeLogic.Answer(403, mapOf("error" to "Operation is not available here"))))
+        assertEquals("signin", why(WearBridgeLogic.Answer(401, null)))
+        assertEquals("reach", why(WearBridgeLogic.Answer(0, null)))
+        assertEquals("This to-do changed.", why(WearBridgeLogic.Answer(400, mapOf("error" to "This to-do changed."))))
+        machine.pairingNow = machineB
+        val before = machine.actions.size
+        assertEquals("dropped", why(WearBridgeLogic.Answer(200, emptyMap())))
+        machine.isSignedIn = false
+        assertEquals("signin", why(WearBridgeLogic.Answer(200, emptyMap())))
+        assertEquals(before, machine.actions.size)
     }
 
     @Test

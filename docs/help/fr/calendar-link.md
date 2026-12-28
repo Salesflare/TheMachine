@@ -19,7 +19,7 @@ Proton Calendar ne propose pas d’autre moyen d’accès aux applications : il 
 
 1. Ouvrez Proton Calendar sur le Web, à l’adresse calendar.proton.me. Vous ne pouvez pas créer de lien de partage dans ses applications mobiles.
 2. Allez dans **Paramètres**, **Tous les paramètres**, **Agendas**, puis sélectionnez l’agenda.
-3. Sous **Partager avec tout le monde**, appuyez sur **Créer un lien**, puis sélectionnez **Vue complète**. La vue limitée indique seulement vos disponibilités.
+3. Sous **Partager avec tout le monde**, appuyez sur **Créer un lien**, puis sélectionnez **Vue complète**. La vue limitée indique seulement quand vous êtes occupé.
 4. Appuyez sur **Copier le lien**.
 5. Dans le tableau de bord, ouvrez **Connexions**, puis **Agenda**, sélectionnez **Proton Calendar**, collez le lien et appuyez sur **Connecter**.
 

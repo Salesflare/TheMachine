@@ -56,7 +56,7 @@ Scrivilo nella chat, per esempio «Non è l’amministratore delegato» oppure �
 
 Le altre bozze basate sul valore errato vengono riscritte, una alla volta. Nella loro chat compare **Nuova bozza dopo una correzione**. Le bozze che hai modificato o approvato e quelle in fase di invio restano invariate. La risposta indica quante ce ne sono per ciascun tipo.
 
-In una pagina GBrain, cambiano solo le sezioni scritte dalla Machine. Quello che hai scritto tu resta invariato. Se non riesce a capire da dove proviene un’informazione, la apprende dalla tua nota.
+In una pagina GBrain, cambiano solo le sezioni scritte dalla Machine. Quello che hai scritto tu resta invariato. Se non riesce a capire da dove proviene un’informazione, impara dalla tua nota.
 
 ## Modello e ragionamento
 

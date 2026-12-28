@@ -167,6 +167,24 @@ def retry_later(error):
     return status == 429 or status >= 500
 
 
+class Redirects(urllib.request.HTTPRedirectHandler):
+    """Zoom sends a download on to where the file is. The sign-in goes along on Zoom's own hosts only."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        found = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if found is not None and not zoom_host(newurl):
+            found.remove_header('Authorization')
+        return found
+
+
+def zoom_host(url):
+    host = urllib.parse.urlsplit(url)
+    return host.scheme == 'https' and (host.hostname == 'zoom.us' or str(host.hostname).endswith('.zoom.us'))
+
+
+def fetch(request, timeout=30):
+    return urllib.request.build_opener(Redirects()).open(request, timeout=timeout)
+
+
 class Source:
     def __init__(self, config, account, helpers):
         self.config, self.account, self.helpers = config, account, helpers
@@ -181,7 +199,7 @@ class Source:
         if self.maton:
             if host.scheme != 'https' or host.hostname != 'api.maton.ai':
                 raise self.helpers.SourceError('zoom_unexpected_host')
-        elif host.scheme != 'https' or not (host.hostname == 'zoom.us' or str(host.hostname).endswith('.zoom.us')):
+        elif not zoom_host(target):
             raise self.helpers.SourceError('zoom_unexpected_host')
         for attempt in (0, 1):
             token = maton_key(self.config, self.account, self.helpers) if self.maton else broker_token(self.config, self.account, self.helpers, fresh=bool(attempt))
@@ -190,7 +208,7 @@ class Source:
                 headers['Maton-Connection'] = self.account['connection_id']
             request = urllib.request.Request(target, method='GET', headers=headers)
             try:
-                with urllib.request.urlopen(request, timeout=30) as response:
+                with (fetch if url else urllib.request.urlopen)(request, timeout=30) as response:
                     body = response.read(limit + 1)
                 if len(body) > limit:
                     raise self.helpers.SourceError('zoom_response_too_large')

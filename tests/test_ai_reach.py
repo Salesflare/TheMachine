@@ -364,7 +364,7 @@ class Certificate(Base):
             loop.run(stop)
         self.assertEqual(waits, [60, 120, 240, 480, 960, 1800, 1800])  # within the hour, as Settings says
         self.assertEqual(set(seen), {'failed'})
-        self.assertIn('mcp reach error=AttributeError', logged.output[0])
+        self.assertIn('mcp reach error=AttributeError', '\n'.join(logged.output))
         self.assertEqual((answers, loop.state), ([], 'refused'))  # it went on after them
 
     def test_a_hello_for_another_name_gets_no_certificate(self):

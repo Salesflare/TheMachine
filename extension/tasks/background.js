@@ -40,6 +40,19 @@ async function ask(machine, body, key) {
   }
 }
 
+// A hosted Machine that got another name: the account sends its old address on to the new one. This follows it, signed
+// in, and says where it is now; null for any other place (ask itself never follows, so the key goes nowhere unseen).
+async function moved(machine) {
+  if (!Address.machineAddress(machine).hosted) return null;
+  try {
+    const response = await fetch(machine, {credentials: 'include', cache: 'no-store'});
+    const now = Address.machineAddress(new URL(response.url).origin);
+    return response.redirected && now && now.hosted && now.url !== machine ? now.url : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 const signedOut = got => got.status === 403 || (got.status === 401 && got.data.error !== 'unknown_key');
 
 async function pair(address) {
@@ -67,7 +80,13 @@ async function disconnect() {
 async function tasks(service, op, ids, extra) {
   const link = await pairing();
   if (!link) return {state: 'unpaired'};
-  const got = await ask(link.machine, {op, service, ids, ...extra}, link.key);
+  const asked = {op, service, ids, ...extra};
+  let got = await ask(link.machine, asked, link.key);
+  const now = got.status ? null : await moved(link.machine);
+  if (now) {
+    got = await ask(now, asked, link.key);
+    if (got.status === 200) await chrome.storage.local.set({machine: now});  // it knows the key: the same Machine
+  }
   if (signedOut(got)) {
     badge(true);
     return {state: 'signed_out'};

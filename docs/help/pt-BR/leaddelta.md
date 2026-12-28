@@ -9,7 +9,7 @@ translated: cafb583f1093a78b
 ---
 ## O que ela lê
 
-Suas conexões do LinkedIn, como LeadDelta as mantém: nome, endereços de e-mail, telefone, cargo, empresa e localização. Ela lê a lista inteira aproximadamente uma vez por dia.
+Suas conexões do LinkedIn, como o LeadDelta as mantém: nome, endereços de e-mail, telefone, cargo, empresa e localização. Ela lê a lista inteira aproximadamente uma vez por dia.
 
 Ela adiciona informações a pessoas que já estão no [Graph](graph.md) e nunca adiciona pessoas novas. Primeiro, uma conexão é associada por endereço de e-mail. Se não houver e-mail, a associação é feita pelo nome quando há apenas uma pessoa no Graph e uma conexão com esse nome. A pessoa associada recebe o cargo, a empresa, a localização, o telefone e os endereços de e-mail da conexão. Assim, um e-mail futuro enviado por ela será reconhecido desde a primeira mensagem.
 
@@ -21,7 +21,7 @@ Nada no LeadDelta. Ela só lê e nunca altera, marca com tags nem exclui um cont
 
 ## O que ela pede
 
-Uma chave de API do LeadDelta, disponível nos planos pagos. O LeadDelta não permite entrar em apps, apenas usar essa chave. Como a chave também poderia alterar seus dados no LeadDelta, a The Machine só pede acesso à sua lista de contatos.
+Uma chave de API do LeadDelta, disponível nos planos pagos. O LeadDelta não oferece login para apps, só essa chave. Como a chave também poderia alterar seus dados no LeadDelta, a The Machine só consulta sua lista de contatos.
 
 ## Conecte
 

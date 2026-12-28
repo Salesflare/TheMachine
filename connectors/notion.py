@@ -5,8 +5,8 @@ What comes in (each an event, linked to people like mail), from the pages the in
 - notion.comment: someone else's comment on a page the owner made, or a reply in a discussion they are in.
 - notion.mention: a comment that @mentions the owner.
 - notion.task: a database item a person property assigns to the owner, with its due date and status. It shows in
-  Calendar through its to-do's due date. Once Notion says it is done (a status in the Complete group, a checked
-  checkbox, or a status named Done or Closed), the same event says so and its to-do closes (Store.close_done_notion).
+  Calendar through its to-do's due date. Once Notion says it is done (a status in the Complete group or named
+  Done or Closed, or its Done checkbox checked: done_box), the same event says so and its to-do closes (Store.close_done_notion).
 - notion.page: a page with its text (Markdown: headings, lists, to-do boxes; TEXT_KEEP characters), one event a page,
   a new version on each edit (as an Obsidian note's). The owner's own: one they made or edited last, in the last
   FRESH_DAYS, read once it has been quiet SETTLE_MINUTES; the first sync's are context (reviewed), never news. And a
@@ -145,6 +145,8 @@ HISTORY_PEOPLE_KEEP = 200
 FIXED = '￼'  # a mention or an equation in a paragraph: never part of a change
 DONE_WORDS = re.compile(r'(?i)\s*(?:done|complete|completed|closed|finished|resolved|cancell?ed|archived)\s*')
 DUE_WORDS = re.compile(r'(?i)due|deadline|date|when')
+DONE_BOX = re.compile(r'(?i)\b(?:done|completed?|finished|closed|resolved)\b')  # what a checkbox that says done is called
+STATUS_NAME = re.compile(r'(?i)status|state|stage')
 # The calls this connector makes, as (method, path pattern). Writes only through Writer and Replier.
 READS = (('GET', r'users/me'), ('GET', r'users/[0-9a-f-]{32,36}'), ('GET', r'users'), ('POST', r'search'),
          ('GET', r'comments'), ('GET', r'blocks/[0-9a-f-]{32,36}/children'), ('GET', r'pages/[0-9a-f-]{32,36}'),
@@ -631,6 +633,16 @@ def in_database(page):
     return parent if isinstance(parent, dict) and parent.get('type') in ('data_source_id', 'database_id') else None
 
 
+def done_box(props):
+    """The checkbox that says a database item is done: one named so; without one, the first, unless a select gives the
+    item's status (then a box is about something else: Billable, Urgent). None: no box says it."""
+    boxes = [n for n, p in props.items() if isinstance(p, dict) and p.get('type') == 'checkbox']
+    named = next((n for n in boxes if DONE_BOX.search(n)), None)
+    if named or any(isinstance(p, dict) and p.get('type') == 'select' and STATUS_NAME.search(n) for n, p in props.items()):
+        return named
+    return next(iter(boxes), None)
+
+
 def task_of(page, owner, schema):
     """{due, status, done} of a database item a person property assigns to the owner, else None."""
     if not in_database(page):
@@ -650,6 +662,7 @@ def task_of(page, owner, schema):
             for g in (p.get('status') or {}).get('groups') or ():
                 for oid in g.get('option_ids') or ():
                     groups[oid] = str(g.get('name') or '')
+    box = done_box(props)
     for n, p in props.items():
         if not isinstance(p, dict):
             continue
@@ -657,12 +670,12 @@ def task_of(page, owner, schema):
             status = oneline(p['status'].get('name'), 60)
             group = groups.get(p['status'].get('id'))
             done = (group.lower() == 'complete') if group else bool(DONE_WORDS.fullmatch(status))
-        elif p.get('type') == 'checkbox' and done is None:
+        elif n == box and done is None:
             done = bool(p.get('checkbox'))
             status = status or ('Checked' if done else 'Not checked')
-        elif p.get('type') == 'select' and re.search(r'(?i)status|state|stage', n) and not status:
-            status = oneline((p.get('select') or {}).get('name'), 60)
-            done = bool(DONE_WORDS.fullmatch(status)) if status else False
+        elif p.get('type') == 'select' and STATUS_NAME.search(n) and status in ('', 'Checked', 'Not checked'):
+            status = oneline((p.get('select') or {}).get('name'), 60) or status
+            done = bool(done or DONE_WORDS.fullmatch(status))
     return {'due': due, 'status': status, 'done': bool(done)}
 
 
@@ -679,11 +692,10 @@ def done_change(page, schema):
             chosen = chosen or next((o for o in options.values() if o and DONE_WORDS.fullmatch(o)), None)
             if chosen:
                 return n, {'status': {'name': chosen}}
+    if box := done_box(props):
+        return box, {'checkbox': True}
     for n, p in props.items():
-        if isinstance(p, dict) and p.get('type') == 'checkbox':
-            return n, {'checkbox': True}
-    for n, p in props.items():
-        if isinstance(p, dict) and p.get('type') == 'select' and re.search(r'(?i)status|state|stage', n):
+        if isinstance(p, dict) and p.get('type') == 'select' and STATUS_NAME.search(n):
             options = [o.get('name') for o in (((schema or {}).get('properties') or {}).get(n) or {}).get('select', {}).get('options') or ()]
             chosen = next((o for o in options if o and DONE_WORDS.fullmatch(o)), None)
             if chosen:

@@ -26,7 +26,7 @@ La tua Machine conserva anche il testo dei file PDF, Word, Excel e PowerPoint al
 - Segue la sua email: mantiene la stessa categoria Lavoro o Personale (una conversazione personale in una casella di lavoro resta Personale), le stesse regole e viene eliminato insieme all’email. È crittografato quando è attiva la protezione dei messaggi.
 - Se lo stesso file è presente in più email, viene letto una sola volta. I file più grandi di 10 MB, i PDF scansionati e gli altri tipi di file non vengono conservati.
 - Da Outlook e dagli altri servizi email (IMAP) vengono letti solo i file allegati alle email degli ultimi 30 giorni: queste caselle non indicano quando elimini le email più vecchie.
-- I file delle nuove email vengono elaborati in background, pochi alla volta, poi tocca a quelli delle email più vecchie, dopo il primo controllo. L’elaborazione si interrompe come [Storico](history.md). Nessuna IA li legge.
+- I file delle nuove email vengono elaborati in background, pochi alla volta, poi tocca a quelli delle email più vecchie, dopo la prima occhiata. L’elaborazione si interrompe come [Storico](history.md). Nessuna IA li legge.
 
 ## Cosa può inviare
 
@@ -52,14 +52,14 @@ Se ti sei registrato con Google e in quella schermata hai autorizzato Gmail e Ca
 
 Oppure, nella dashboard: **Connessioni**, **Email**, scegli Gmail e premi **Accedi con Google**. Al termine torni alla dashboard.
 
-Sul tuo computer, dopo averlo [collegato al tuo account](friends.md#a-machine-on-your-own-computer):
+Sul tuo computer, dopo averlo [abbinato al tuo account](friends.md#a-machine-on-your-own-computer):
 
 1. Nella dashboard, apri **Connessioni**, poi **Email** e scegli Gmail.
 2. Premi **Accedi con Google** ed effettua l’accesso nella scheda che si apre. Gmail e Google Calendar si collegano insieme.
 
-Il collegamento associa la Machine al tuo account. Gmail richiede comunque un accesso Google separato. Se una connessione a Gmail mostra **Configurazione non ancora completata**, premi **Collega Gmail** per autorizzarla. Fino ad allora resta in attesa e non viene conteggiata come sincronizzazione non riuscita.
+L’abbinamento collega la Machine al tuo account. Gmail richiede comunque un accesso Google separato. Se una connessione a Gmail mostra **Configurazione non ancora completata**, premi **Collega Gmail** per autorizzarla. Fino ad allora resta in attesa e non viene conteggiata come sincronizzazione non riuscita.
 
-Se la Machine non è collegata al tuo account o usi il tuo client OAuth di Google, apri **Usa la tua app** oppure esegui `assistant connect gmail`. Premi **Apri Google** ed effettua l’accesso. Si collega anche Google Calendar per lo stesso indirizzo.
+Se la Machine non è abbinata al tuo account o usi il tuo client OAuth di Google, apri **Usa la tua app** oppure esegui `assistant connect gmail`. Premi **Apri Google** ed effettua l’accesso. Si collega anche Google Calendar per lo stesso indirizzo.
 
 Se usi un browser sul computer della Machine, la configurazione si completa automaticamente dopo aver autorizzato l’accesso. Se usi il telefono o un altro computer, il browser termina su una pagina che non si apre. È normale: copia l’indirizzo di quella pagina, torna alla dashboard e premi **Incolla**. Hai chiuso la pagina di Google o sei tornato in ritardo? La configurazione è ancora aperta: premi **Apri di nuovo Google**.
 

@@ -47,9 +47,9 @@ from machine.sources import read_gaps, signal_chats, telegram
 from machine.sources.exclusions import routine_rules
 from machine.sources.gmail import past
 from machine.sources.rows import SKIPPED, Skips
-from machine.sources.whatsapp import page_rows
+from machine.sources.whatsapp import ONE_SECOND, page_rows
 from machine.sources.reading import SourceError, rate_limited, upstream_busy
-from machine.sources.slack import slack_read_asked
+from machine.sources.slack import slack_deleted, slack_read_asked
 from timeutil import local_tz, now
 from machine import todo_areas
 
@@ -156,6 +156,9 @@ def pace_after(pace, state, current, failed=None):
     state['next_at'] = (current + dt.timedelta(minutes=random.uniform(least, most))).isoformat()
     if failed and not str(failed).endswith('_browser_busy'):
         state['stopped_until'] = (current + dt.timedelta(days=PACED_STOP_DAYS)).isoformat()
+        state.setdefault('failed_since', current.isoformat())  # off for days: told (machine/app/silent_stops.py)
+    elif not failed:
+        state.pop('failed_since', None)
 
 
 def free_disk(database):
@@ -996,11 +999,11 @@ class HistoryApp:
             if span > WHATSAPP_DAYS:
                 raise Wider  # a widened read that found the chats: the next step reads that stretch a week at a time
             middle = a + (b - a) / 2
-            return read(a, middle) + read(middle, b)
+            return read(a, middle) + read(middle - ONE_SECOND, b)
 
         events = {}
         try:
-            found = read(start, end)
+            found = read(start - ONE_SECOND, end)
         except Wider:
             state['span'] = WHATSAPP_DAYS
             return 0, None, False
@@ -1119,7 +1122,7 @@ class HistoryApp:
         left_out = bot_collector.skipped(self.store, self.config, source, account, state, channel, messages, live.get('bot_users'))
         events = []
         for raw in messages:
-            if raw.get('subtype') == 'message_deleted' or (thread and raw.get('ts') == thread[1]):
+            if slack_deleted(raw) or (thread and raw.get('ts') == thread[1]):
                 continue  # a deletion, or the thread's own first message (its conversation's walk has it)
             try:
                 found = event(account, channel, raw, names)

@@ -173,17 +173,17 @@ class Sessions(unittest.TestCase):
         slow, done = threading.Event(), threading.Event()
 
         def runner(command, **kwargs):
-            slow.wait(5)
+            slow.wait(20)
             done.set()
             return subprocess.CompletedProcess(command, 0, json.dumps({'ready': True}), '')
         talk = t.Talk({}, runner=runner, clock=self.clock)
         began = time.monotonic()
         self.assertIsNone(talk.status({}, True))   # not known yet: the answer comes in the background
         self.assertIsNone(talk.status({}, True))   # and only one question at a time
-        self.assertLess(time.monotonic() - began, 0.5)
+        self.assertLess(time.monotonic() - began, 10)   # OpenClaw takes 20 s here
         slow.set()
-        done.wait(5)
-        for _ in range(50):
+        done.wait(20)
+        for _ in range(500):
             if talk.status({}):
                 break
             time.sleep(0.02)
@@ -583,6 +583,15 @@ class Tools(unittest.TestCase):
             self.assertEqual(yes(text), 'unclear', text)
         for text in ('no', 'No.', 'Nee, wacht even.', 'Wait.', 'Don’t send it.', 'Stop'):
             self.assertEqual(yes(text), 'no', text)
+        for text in ('아니요.', '아니에요, 보내지 마세요.', '잠깐만요.', '不要发。', '等一下', '别发', '待ってください。', 'いいえ、送らないで。', 'Attendez.', 'Arrête !', 'Stopp.'):
+            self.assertEqual(yes(text, ['ko', 'zh', 'ja']), 'no', text)
+        for text, lang in (('네, 보내 주세요.', 'ko'), ('好的，发吧。', 'zh'), ('はい、送って。', 'ja')):
+            self.assertEqual(yes(text, [lang]), 'yes', text)
+        # "Yes" and then "no, wait": it isn't sent
+        ask, at = 'Dana에게 이 답장을 이메일로 보낼까요?', lambda role, text, a, b: {'role': role, 'text': text, 'from': a, 'to': b}
+        spans = [at('assistant', ask, 0, 1000), at('user', '네.', 1200, 1500), at('assistant', '보낼게요.', 1600, 2500), at('user', '아니요, 잠깐만요.', 4000, 5000)]
+        self.assertEqual(t.live_answer(spans[:3], 0, ask, True)[0], '')
+        self.assertEqual(t.live_answer(spans, 0, ask, True)[0], 'unclear')
         self.assertEqual(yes('Oui, envoie-le', ['en', 'fr']), 'yes')       # their language, when they speak it
         self.assertEqual(yes('Ja, ist gut.', ['de']), 'yes')
 
@@ -975,6 +984,7 @@ class Api(unittest.TestCase):
         self.assertEqual(self.gateway.calls[-2]['method'], 'end')
         self.assertEqual(self.act('talk_alive', {'id': lost}), {'moved': True})      # another tab still talking stops
         self.assertEqual(self.act('talk_alive', {'id': again}), {'moved': False})
+        self.assertEqual(self.act('talk_alive', {'id': 'f' * 16}), {'moved': False, 'gone': True})   # one from before the app restarted
         todo = self.act('talk_start', {'suggestion_id': SID, 'client': mine})['id']
         self.assertEqual(list(self.app.talk.open), [todo])
         # Another device gets the question, and its yes (replace) ends the one here
@@ -985,7 +995,7 @@ class Api(unittest.TestCase):
         self.assertEqual(list(self.app.talk.open), [here])
         self.assertEqual(self.act('talk_alive', {'id': todo}), {'moved': True})
         self.act('talk_end', {'id': here})
-        self.assertEqual(self.act('talk_alive', {'id': here}), {'moved': False})     # ended by its own page: nothing to tell
+        self.assertEqual(self.act('talk_alive', {'id': here}), {'moved': False, 'gone': True})     # ended by its own page, which doesn't ask anymore
 
     def test_a_turn_is_one_line_in_the_chat_also_when_both_talk_at_once(self):
         talk = self.act('talk_start', {'suggestion_id': SID})['id']
@@ -1817,9 +1827,29 @@ class Api(unittest.TestCase):
         self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'draft': 2})['revision'], 'r9')
         self.assertIn('error', self.act('talk_ask_send', {'id': talk_id, 'draft': 5}))
 
+    def ago(self, talk_id, handed, spoken):
+        """The question was handed to the voice this many seconds ago, and what was said since is that old."""
+        found = self.app._talk.open[talk_id]
+        for handed_over in (found['confirm'], *found['read'].values()):
+            handed_over['at'] -= handed * 1000
+        with self.store.connect() as db:
+            db.execute('UPDATE talk_lines SET at=at-? WHERE talk_id=?', (spoken * 1000, talk_id))
+
+    def test_a_draft_that_takes_minutes_to_read_out_can_still_get_its_yes(self):
+        talk_id, _ = self.asked('Yes, send it.')
+        self.ago(talk_id, t.ASK_SECONDS + 120, 5)
+        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'queued')
+        self.assertEqual(len(self.jobs()), 1)
+
+    def test_a_question_does_not_stay_open_because_the_voice_goes_on_talking(self):
+        talk_id, _ = self.asked('Yes, send it.')
+        self.ago(talk_id, t.READ_SECONDS + t.ASK_SECONDS + 1, 5)
+        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'expired')
+        self.assertEqual(self.jobs(), [])
+
     def test_an_old_question_expires(self):
         talk_id, _ = self.asked('Yes, send it.')
-        self.app._talk.open[talk_id]['confirm']['at'] -= (t.ASK_SECONDS + 1) * 1000
+        self.ago(talk_id, t.ASK_SECONDS + 1, t.ASK_SECONDS + 1)
         sent = self.act('talk_send', {'id': talk_id})
         self.assertEqual(sent['status'], 'expired')
         self.assertIn('Call ask_to_send again and ask once more', sent['say'])

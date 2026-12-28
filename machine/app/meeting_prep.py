@@ -15,8 +15,9 @@ import i18n
 from machine.learning import loop as learning_loop
 from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
+from machine.meetings import calendar_busy
 from machine.people import person_summary
-from machine import model_reply, openclaw_cli, signin_search
+from machine import model_reply, openclaw_cli, owner_name, signin_search
 from machine.config import LOG
 from machine.prompts import bias
 from machine.sources.calendar import calendar_owned
@@ -99,8 +100,11 @@ class MeetingPrepApp:
         current = dt.datetime.fromisoformat(now())
         with self.store.connect() as db:
             emails, domains = self.meeting_prep_owner(db)
-            keys = {m['key'] for m in meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz())}
+            keys = {m['key'] for m in meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz(), stopped=self.meeting_prep_stopped)}
             return len(keys - meeting_prep.judged(db, keys))
+
+    def meeting_prep_stopped(self, account_id):
+        return calendar_busy.stopped(self.config, account_id)
 
     def meeting_prep_owner(self, db):
         owner = graph.Owner({'accounts': self.config.get('accounts', [])}, db)
@@ -122,7 +126,7 @@ class MeetingPrepApp:
                 passed['day'] = self.meeting_prep_waiting()
                 return None
             emails, domains = self.meeting_prep_owner(db)
-            found = meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz())
+            found = meeting_prep.upcoming(db, current, calendar_owned, emails, domains, local_tz(), stopped=self.meeting_prep_stopped)
             done = meeting_prep.judged(db, [m['key'] for m in found])
             series = lambda m: bool(m['meta'].get('recurring_event_id'))
             room = meeting_prep.recurring_today(db, (current - dt.timedelta(days=1)).isoformat()) < meeting_prep.RECURRING_PER_DAY
@@ -173,7 +177,7 @@ class MeetingPrepApp:
         and the owner has it on, on their own ChatGPT or Claude sign-in (machine/signin_search.py): its results
         [{'title', 'url', 'description', 'published'}], or None when there is no search or it failed. The query is
         only a public name, organization and domain (meeting_prep.research_queries), or a Discoveries topic's query that
-        discoveries.search_query put together (about 'topic', machine.app.discoveries.discover_search). Background work: raises
+        discoveries.search_query put together (about 'topic', machine.app.discoveries.discover_search), or the name of a thing whose manual the owner asked for (machine/admin/manuals.py). Background work: raises
         openclaw_cli.SlotBusy while another `openclaw` command runs (meeting_prep_run leaves the meeting for a later pass)."""
         stand_in, query = getattr(self, 'meeting_prep_web_search', None), ask['query']  # tests and the sandbox: (query)
         if stand_in:
@@ -247,7 +251,7 @@ class MeetingPrepApp:
         swap = background_model(self.config)  # the model meeting_prep_model_turn runs on, for its own bias correction
         note = bias.model_note('/'.join(swap) if swap else openclaw_model(self.config))
         if meeting['evidence'].get('notes'):
-            meeting['evidence']['owner_name'] = self.owner_full_name()  # the notes name who does what: which of them is the owner
+            meeting['evidence']['owner_name'] = owner_name.written(self.owner_full_name())  # the notes name who does what: which of them is the owner
         text = meeting_prep.prompt(meeting, meeting['evidence'], local_tz(), i18n.prompt_rule(locale_prefs.language_of(self.config)), note)
         return model_reply.ask(self.meeting_prep_model_turn, text, lambda reply: meeting_prep.parse(reply, meeting['evidence']))
 
@@ -276,7 +280,9 @@ class MeetingPrepApp:
         from machine.help import chat as help_chat
         try:
             found = self.meeting_prep_brief(meeting)
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
+            if model_reply.tried(failure):  # it ran out of time: a few times a day at most, the other meetings first
+                model_reply.waiting(self, 'meeting-prep').missed([meeting['key']])
             LOG.info('meeting prep: no model now')
             return None  # not judged: the next pass asks again
         except openclaw_cli.SlotBusy:  # another `openclaw` command ran: no turn, a later pass asks again
@@ -355,7 +361,9 @@ class MeetingPrepApp:
         from machine.help import chat as help_chat
         try:
             found = self.meeting_prep_brief(meeting)
-        except help_chat.Unavailable:
+        except help_chat.Unavailable as failure:
+            if model_reply.tried(failure):  # it ran out of time: a few times a day at most, the other meetings first
+                model_reply.waiting(self, 'meeting-prep').missed([meeting['key']])
             LOG.info('meeting prep: no model now')
             return None  # not stamped: a later pass asks again
         except openclaw_cli.SlotBusy:  # another `openclaw` command ran: no turn, a later pass asks again
@@ -386,7 +394,7 @@ class MeetingPrepApp:
         return sid
 
     def meeting_prep_follow(self, current=None):
-        """A briefing follows its meeting: a new time moves when it closes by itself; a canceled meeting's closes now."""
+        """A briefing follows its meeting: a new time moves when it closes by itself; a canceled or declined meeting's closes now."""
         current = current or dt.datetime.fromisoformat(now())
         try:
             with self.store.connect() as db:

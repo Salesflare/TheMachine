@@ -27,9 +27,9 @@ En général, cocher une tâche dans TickTick clôture la tâche à faire qui lu
 
 ## Ce qui est synchronisé dans TickTick
 
-Lorsque **Ajouter et clôturer des tâches** est activé, vos autres tâches à faire sont copiées dans **Travail - The Machine** ou **Personnel - The Machine**. Chaque copie reprend le titre et la date de la tâche, ainsi qu’un lien vers celle-ci lorsqu’il est disponible. The Machine ne supprime jamais rien dans TickTick.
+Lorsque **Ajouter et clôturer des tâches** est activé, vos autres tâches à faire sont copiées dans **Work - The Machine** ou **Personal - The Machine**. Chaque copie reprend le titre et la date de la tâche, ainsi qu’un lien vers celle-ci lorsqu’il est disponible. The Machine ne supprime jamais rien dans TickTick.
 
-Les états Fait et Pas nécessaire, ainsi que la réouverture d’une tâche, sont synchronisés lorsque TickTick le permet. Toute modification du titre ou de la date dans TickTick est répercutée sur la tâche à faire. Reporter une copie modifie son échéance sans toucher à sa date de début, à son fuseau horaire ni à son réglage « toute la journée ». Lorsque la tâche revient, son échéance précédente est rétablie, sauf si vous l’avez modifiée dans TickTick.
+Les états Fait et Pas nécessaire, ainsi que la réouverture d’une tâche, sont synchronisés lorsque TickTick le permet. Toute modification du titre ou de la date dans TickTick est répercutée sur la tâche à faire. Mettre une copie en attente modifie son échéance sans toucher à sa date de début, à son fuseau horaire ni à son réglage « toute la journée ». Lorsque la tâche revient, son échéance précédente est rétablie, sauf si vous l’avez modifiée dans TickTick.
 
 Si vous supprimez votre tâche dans TickTick, la tâche à faire reste ici et son lien est supprimé. La suppression d’une copie peut marquer la tâche à faire comme Pas nécessaire si The Machine peut confirmer la suppression. Si elle ne peut pas déterminer si une tâche a été supprimée ou simplement masquée, elle ne modifie pas la tâche à faire.
 

@@ -42,6 +42,8 @@ AI = 'ai:'  # + the connection's id
 AUTOMATIC = 'automatic'  # no surface: The Machine by itself
 SURFACES = ('dashboard', 'phone_app', 'desktop_app', 'notification', 'telegram', 'talk', 'chat', 'fleet', 'connected_ai', 'siri', 'android', 'wear', 'slack', AUTOMATIC, 'unknown')
 
+SAID_MAX = 20_000  # characters kept of one message; the owner's longer one is refused, never cut (machine/app/card_actions.py)
+
 BY_RULE, BY_MODEL, BY_MACHINE = (RULE, AUTOMATIC), (MODEL, AUTOMATIC), (MACHINE, AUTOMATIC)
 AS_NAMED = ('as', 'named')  # this path writes for whoever its caller's source names: named(source, id)
 
@@ -61,14 +63,14 @@ SOURCES = {
 # source -> ((id prefix, actor, surface), ...): what the id adds. Only under its own source: an id is the client's to
 # choose, a source never is (App.decide_action), so no id can make a row the owner's or take it from them.
 PREFIXES = {
-    'dashboard': (('notify-', OWNER, 'notification'), ('chat-voice-', OWNER, 'talk'), ('chat-talk-', OWNER, 'talk'), ('talk-', OWNER, 'talk'),
+    'dashboard': (('notify-', OWNER, 'notification'), ('chat-voice-', OWNER, 'talk'), ('chat-talk-', OWNER, 'talk'), ('chat-wear-', OWNER, 'wear'), ('talk-', OWNER, 'talk'),
                   ('siri-', OWNER, 'siri'),  # Siri on the iPhone app: Snooze, Mark done (machine/app/siri.py)
                   ('android-', OWNER, 'android'),  # the Android app's assistant (Gemini): the same two
-                  ('wear-', OWNER, 'wear'),  # the Wear OS app: Snooze, Mark done (machine/app/wear.py)
+                  ('wear-', OWNER, 'wear'),  # the Wear OS app: a to-do's buttons (machine/app/wear_todo.py); its chat is chat-wear-
                   ('slack-', OWNER, 'slack'),  # a message to the bot: its to-do's Do it and chat (machine/bot/run.py)
                   ('telegram-chat-', OWNER, 'telegram'),  # a message to the Telegram bot: the same (machine/app/telegram_chat.py)
                   ('chat-', OWNER, 'chat')),  # a word in the to-do's chat, after the longer chat- ids above
-    'voice': (('siri-', OWNER, 'siri'), ('android-', OWNER, 'android')),  # a send after Siri's or the Android assistant's confirmation (machine/app/siri.py)
+    'voice': (('siri-', OWNER, 'siri'), ('android-', OWNER, 'android'), ('wear-', OWNER, 'wear')),  # a send after Siri's or the Android assistant's confirmation (machine/app/siri.py)
     'fleet': (('fleet-handoff-wait-', RULE, 'fleet'), ('fleet-handoff-result-', RULE, 'fleet'), ('fleet-silent-undo-', RULE, 'fleet')),
     'assistant': (
         # a run read the owner's words as asking for it (send_now, do_now, "remind me on Tuesday")

@@ -40,6 +40,6 @@ El instalador detecta tus cuentas, las conecta una a una y muestra una vista pre
 - En el ordenador donde se ejecuta tu Machine, `assistant open` abre tu panel sin Tailscale. Si es la primera instalación, se abrirá al final del proceso. El navegador mantendrá la sesión iniciada durante 30 días desde la última vez que lo usaste. `assistant open --sign-out` cierra la sesión. Aún no se ha probado en Mac ni en Windows.
 - Comprueba que todo funciona con `assistant doctor`. Muestra una solución para cada problema.
 - Instala la versión firmada más reciente y se actualiza cada noche, solo con versiones firmadas y cuando no hay nada en ejecución. En Linux y Windows se usa un temporizador del sistema; en Mac, una tarea en segundo plano. Si un Mac ha estado suspendido durante la noche, se actualiza al reactivarse. Si falla una actualización o tu Machine lleva una semana sin estar al día, aparecerá una tarea. Para actualizarla manualmente, establece `"auto_update": false` en config.json y vuelve a ejecutar `./install.sh`.
-- Vincula tu cuenta y, después de iniciar sesión, la app del móvil abrirá tu panel. El instalador te lo ofrece al final; más adelante, ejecuta `assistant pair`. Para deshacerlo, ejecuta `assistant unpair`.
+- Vincúlala con tu cuenta y, después de iniciar sesión, la app del móvil la abrirá. El instalador te lo ofrece al final; más adelante, ejecuta `assistant pair`. Para deshacerlo, ejecuta `assistant unpair`.
 
 La guía completa está en el repositorio: [Primeros pasos](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md).

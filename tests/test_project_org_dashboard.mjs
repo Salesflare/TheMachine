@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {leaveAsks} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A project's organization: its page, its board card and its row link to it; the Edit form picks one from the Graph
@@ -62,6 +63,12 @@ try{
   await page.locator('#people-view [data-proj-edit]').first().click();const d=page.locator('#project-dialog[open]');await d.waitFor();
   assert.match(await d.locator('.ed-org li').textContent(),/Umicore\s*From its people/);
   assert.ok(await d.locator('button.primary').isDisabled(),'nothing changed yet');
+  // Closed with nothing typed: no question. With something typed: Escape and the × ask once, and No keeps it
+  await page.keyboard.press('Escape');await d.waitFor({state:'detached'});
+  for(const close of [()=>page.keyboard.press('Escape'),()=>d.locator('[data-pj-close]').first().click()]){
+   await page.locator('#people-view [data-proj-edit]').first().click();await d.waitFor();await d.locator('textarea[name="notes"]').fill('Kickoff soon');
+   await leaveAsks(page,d,close)}
+  await page.locator('#people-view [data-proj-edit]').first().click();await d.waitFor();
   await d.locator('textarea[name="notes"]').fill('Kickoff soon');
   calls=[];await d.locator('button.primary').click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   assert.equal(calls.filter(c=>c.action==='project_save').length,1);assert.ok(!('org' in calls[0].args),'an untouched organization is not sent');
@@ -81,6 +88,12 @@ try{
   assert.deepEqual(calls.map(c=>[c.action,c.args]),[['graph_new',{kind:'org',name:'Newco',website:''}]]);
   calls=[];await d.locator('button.primary').click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});
   assert.equal(calls.find(c=>c.action==='project_save').args.org,'org:named:newco');
+  // Typed and not picked: Save says what to do and sends nothing, so it is never dropped in silence; the same for a person
+  await page.locator('#people-view [data-proj-edit]').first().click();await d.waitFor();await d.locator('[data-pj-org-drop]').click();await d.locator('input[name="orgq"]').fill('Newer');
+  calls=[];await d.locator('button.primary').click();await d.locator('[data-pj-error]',{hasText:'Pick an organization'}).waitFor({timeout:5000});
+  await d.locator('input[name="orgq"]').fill('');await d.locator('input[name="person"]').fill('Ada');
+  await d.locator('button.primary').click();await d.locator('[data-pj-error]',{hasText:'Pick someone'}).waitFor({timeout:5000});
+  assert.equal(calls.filter(c=>c.action==='project_save').length,0);await leaveAsks(page,d,()=>d.locator('[data-pj-close]').first().click());
   // Taken off and saved: an empty pick is sent, so it stays off
   await page.locator('#people-view [data-proj-edit]').first().click();await d.waitFor();await d.locator('[data-pj-org-drop]').click();
   calls=[];await d.locator('button.primary').click();await page.locator('#project-dialog[open]').waitFor({state:'detached'});

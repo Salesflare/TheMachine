@@ -25,7 +25,7 @@ Digite seu endereço primeiro. Se ele estiver no Microsoft 365, o formulário in
 2. Preencha seu endereço de e-mail de trabalho e sua senha do Windows.
 3. Clique em **Conectar**.
 
-O servidor é encontrado pelo seu endereço (Autodiscover). Não encontrou? Abra **Configurações do servidor** e digite o servidor que sua equipe de TI informa para o Outlook, como `mail.example.com`. Se você entrar com um nome diferente do seu endereço, digite-o em `DOMAIN\name`, em **Nome de usuário**.
+O servidor é encontrado pelo seu endereço (Autodiscover). Não encontrou? Abra **Configurações do servidor** e digite o servidor que sua equipe de TI informa para o Outlook, como `mail.example.com`. Se você entrar com um nome diferente do seu endereço, digite-o como `DOMAIN\name` em **Nome de usuário**.
 
 A conexão usa NTLM ou Basic, somente por https.
 

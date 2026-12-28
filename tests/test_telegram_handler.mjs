@@ -139,6 +139,21 @@ await handler(ctx('back'));assert.deepEqual(edits.pop().buttons.map(row=>row.map
  assert.equal(r.text,'Send this Slack message?\nTo: Sam (sam@example.com)\n\nCould you check the invoice?\n\nAfter sending, this to-do waits 3 days for Sam’s reply; it closes when they answer.');
  assert.deepEqual(r.buttons.flat().map(b=>b.text).filter(t=>t!=='Edit'),['Send now','Cancel']);assert.equal(choices.length,before);
  await handler(ctx('confirm_abcdef123456'));assert.equal(choices.pop().revision,'abcdef123456');edits.pop();}
+// A reply in a channel's thread says so: everyone there reads it.
+item.next_action={kind:'slack',label:'Send to Sam',revision:'abcdef123456',account_id:'slack',to_name:'Sam',body:'It ships Friday.',thread:{channel_name:'launch'}};
+await handler(ctx('send_abcdef123456'));assert.equal(edits.pop().text,'Send this Slack message?\nTo: Sam\nIn thread in #launch\n\nIt ships Friday.');
+// Every other channel's Send works from the message that shows its draft whole; else its draft opens on the dashboard.
+for(const kind of ['telegram','signal','imessage','intercom','teams','doc_reply']){
+ item.status='prepared';item.next_action={kind,label:'Send',revision:'abcdef123456',account_id:'a',to_name:'Sam',body:'Friday works.'};
+ await handler(ctx('back'));assert.equal(edits.pop().buttons.flat()[0].text,'Send',kind);
+ const before=[choices.length,replies.length];await handler(ctx('confirm_abcdef123456'));assert.equal(choices.length,before[0]+1,kind);
+ {const c=choices.pop();assert.equal(c.revision,'abcdef123456');assert.equal(c.review,false);}assert.equal(replies.length,before[1]);edits.pop();
+ await handler(ctx('send_abcdef123456'));{const b=edits.pop().buttons.flat();assert.deepEqual(b.map(x=>x.text),['Review and send','Cancel']);assert.match(b[0].url,/#send=[a-f0-9]{16}&revision=abcdef123456$/);}
+ assert.equal(choices.length,before[0]);}
+// One that may go again (retry_ok) keeps its Send; one that may still have gone out doesn't.
+for(const [state,sends] of [[{status:'uncertain',retry_ok:true},1],[{status:'uncertain'},0]]){
+ item.next_action={kind:'whatsapp',label:'Send',revision:'abcdef123456',account_id:'a',to_name:'Sam',body:'Friday works.',state};
+ const before=choices.length;await handler(ctx('confirm_abcdef123456'));assert.equal(choices.length,before+sends);if(sends)choices.pop();else replies.pop();edits.pop();}
 // X: a reply shows the account and the post it answers; a DM the conversation.
 item.status='prepared';item.next_action={kind:'x',label:'Reply on X',revision:'abcdef123456',account_id:'x-acme',handle:'acme',reply_to:'1978',to_screen_name:'ada',to_name:'Ada',to_text:'Does it sync?',body:'Yes, it does.'};
 await handler(ctx('back'));assert.equal(edits.pop().buttons.flat()[0].text,'Reply on X');

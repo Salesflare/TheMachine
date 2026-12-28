@@ -352,8 +352,10 @@ class Part:
 
     def _projects_moved(self):
         """A name on a work and a personal contact: whether they are one goes by the small projects both are on too
-        (join_keys.Keys.agree). Those who are on others now."""
-        return {i for row in self.stored.read(self.stored.find('A', '')).values() if self.g.keys.small_of(row['ids']) != row['small'] for i in row['ids']}
+        (join_keys.Keys.agree), and by how common the name is among all (by_name.ByName.size). Those of whom that is another now."""
+        held = self.g.keys.careful
+        return {i for row in self.stored.read(self.stored.find('A', '')).values() if self.g.keys.small_of(row['ids']) != row['small']
+                or held and any(held.size(full) != size for full, size in row['common'].items()) for i in row['ids']}
 
     def _links(self):
         """What ties two identifiers whatever they are called: a merge, the directory, a relation, a question their chat raised."""
@@ -802,9 +804,10 @@ def describe(g, union, nodes_of, made, live, last_day, history_events, strength,
                 marks.add('S:' + graph.folded_words(org_of[node][2]))
         if row['work']['on'] or row['work']['sides'] or row['work']['decided']:
             marks.add('T:')
-        if unsure & {x for names in row['full'].values() for x in names}:
+        common = {x: g.keys.careful.common[x] for names in row['full'].values() for x in names if x in g.keys.careful.common} if g.keys.careful else {}
+        if common or unsure & {x for names in row['full'].values() for x in names}:
             marks.add('A:')
-            row['small'] = g.keys.small_of(ids)
+            row.update(small=g.keys.small_of(ids), common=common)
         out[node] = (row, marks)
     for domain in members:
         name, label = graph.folded_words(org_name(domain)), graph.folded_words(domain.split('.')[0])

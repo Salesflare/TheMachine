@@ -229,6 +229,8 @@ def thread_keys(rows):
             keys.add(('mail', mail['account'], str(mail['thread'])))
         elif r['kind'] == 'slack.message' and m.get('channel_id') and m.get('thread_ts'):
             keys.add(('slack', r['account_id'], m['channel_id'], str(m['thread_ts'])))
+        elif m.get('file_id') and m.get('comment_id'):  # one comment thread on a document (Google Docs, Notion)
+            keys.add(('comment', r['account_id'], str(m['file_id']), str(m['comment_id'])))
     return keys
 
 
@@ -549,6 +551,21 @@ def owner_card_alike(db, own, rows, event_ids, project=None, limit=4):
     return list(found.values())[:limit]
 
 
+def same_document_cards(db, rows, limit=4):
+    """Open to-dos made from the same Notion page or document as these signals (its task, its text, a comment on it). One page
+    can hold several asks, so the review is asked."""
+    page = lambda row: json.loads(row['metadata'] or '{}').get('file_id')  # noqa: E731 - read here: SQL can't see it on a sealed Machine
+    pages = set(map(page, rows)) - {None, ''}
+    if not pages:
+        return []
+    found = {}
+    for r in db.execute(f'SELECT s.id,s.title,s.status,e.metadata FROM suggestions s,json_each(s.event_ids) j JOIN events e ON e.id=j.value '
+                        f"WHERE s.status IN {todo_states.sql(CARD_OPEN)} AND (e.kind LIKE 'notion.%' OR e.kind LIKE 'docs.%') ORDER BY s.created_at DESC").fetchall():
+        if page(r) in pages:
+            found.setdefault(r['id'], {'id': r['id'], 'title': r['title'], 'status': r['status']})
+    return list(found.values())[:limit]
+
+
 def support_ask(db, card_id, rows):
     """Whether these signals or this card's evidence hold a support conversation. That is one customer's own matter: a
     project it shares with another customer's ("Customer support", the owner's company) says nothing about whose it is."""
@@ -559,7 +576,7 @@ def support_ask(db, card_id, rows):
 
 def same_matter_question(alike):
     """What the review is told instead of a save: which open to-dos the new one may be, and how to say it."""
-    return ('Not saved yet. These open cards share people or the project with this signal: '
+    return ('Not saved yet. These open cards share people, the project or the document with this signal: '
             + '; '.join(f"{c['id']} \"{c['title']}\" ({c['status']})" for c in alike)
             + '. If it is the same matter (the same ask, commitment or conversation, in other words), call suggest again with '
               'card_id set to that card: it gets the new evidence, title and body and comes back if it was waiting. '
@@ -934,6 +951,8 @@ class CardsStore:
                         alike = [c for c in alike if c['id'] not in same_answer]
                     seen = {c['id'] for c in alike}  # and those from the same meeting's notes, by another way (machine/meetings/meeting_mail.py)
                     alike += [c for c in meeting_mail.same_meeting_cards(db, event_ids) if c['id'] not in seen]
+                    seen = {c['id'] for c in alike}
+                    alike += [c for c in same_document_cards(db, rows) if c['id'] not in seen]
                     alike = [c for c in alike if c['id'] not in apart and self.may_update(db, c['id'], event_ids, None if support_ask(db, c['id'], rows) else project)]
                     if alike:
                         raise ValueError(same_matter_question(alike))

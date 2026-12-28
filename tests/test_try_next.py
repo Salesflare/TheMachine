@@ -75,8 +75,8 @@ class TryNext(unittest.TestCase):
 
     def phone(self, platform='fcm'):
         with self.store.connect() as db:
-            db.execute('CREATE TABLE IF NOT EXISTS notify_app_devices(id TEXT PRIMARY KEY,platform TEXT NOT NULL,label TEXT NOT NULL,created_at TEXT NOT NULL)')
-            db.execute('INSERT INTO notify_app_devices VALUES(?,?,?,?)', ('p' + platform, platform, 'Phone', NOW.isoformat()))
+            db.execute('CREATE TABLE IF NOT EXISTS notify_app_devices(id TEXT PRIMARY KEY,platform TEXT NOT NULL,label TEXT NOT NULL,created_at TEXT NOT NULL,gone_at TEXT)')
+            db.execute('INSERT INTO notify_app_devices(id,platform,label,created_at) VALUES(?,?,?,?)', ('p' + platform, platform, 'Phone', NOW.isoformat()))
 
     def pick(self, current=NOW, config=None):
         return try_next.pick_step(self.store, config or self.config, current)

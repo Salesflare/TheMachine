@@ -16,13 +16,13 @@ Prima chiede il robots.txt del sito e lascia stare la pagina se il sito dice di 
 
 Niente. Legge solo la pagina.
 
-## Collegalo
+## Collegala
 
 1. Nella dashboard, apri **Connessioni**, poi **Altro**, e scegli Pagina web. Oppure esegui `assistant connect web_page`.
 2. Incolla l’indirizzo della pagina.
 
-Oppure chiedilo nella tua chat: "Osserva questa pagina per i cambi di prezzo" con il suo indirizzo. Chiedi quali pagine osservi, o di smettere di osservarne una.
+Oppure chiedilo nella tua chat: «Osserva questa pagina per i cambi di prezzo» con il suo indirizzo. Chiedi quali pagine osservi, o di smettere di osservarne una.
 
-## Rimuovilo
+## Rimuovila
 
 Nella dashboard: **Connessioni**, apri la pagina, **Dettagli**, poi **Disconnetti**. Oppure chiedi alla tua chat di smettere di osservarla.

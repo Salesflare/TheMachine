@@ -1,4 +1,5 @@
 """Read-only Inbox search, using the Inbox's thread identity and the existing message word index."""
+import functools
 import heapq
 import itertools
 import json
@@ -9,6 +10,7 @@ import unicodedata
 from machine.todos import check_now
 from machine import message_seal
 from machine import own_addresses
+from machine import unspaced
 import timeutil
 from machine.app import inbox
 from machine.search import word_ranking
@@ -88,10 +90,36 @@ def name_matches(tokens, words):
     return all(any(token.startswith(w) for token in tokens) for w in words)
 
 
+sign = functools.lru_cache(4096)(fold)  # one sign folded: a text has few different ones
+
+
+def folded_spans(text, words):
+    """Where the words are, as the index reads the text: folded first, then split. A script with marks inside its words
+    (Hindi, Arabic with its vowels) splits elsewhere the other way around, and one written without spaces (Japanese,
+    Chinese, Thai) has the word inside a longer run (machine/unspaced.py)."""
+    at = [(i, c) for i, original in enumerate(text) for c in sign(original)]
+    folded = ''.join(c for _, c in at)
+    inside = {part for w in words if unspaced.HAS(w) for part in unspaced.PART.findall(w)}
+    found = {m.span() for m in WORD.finditer(folded) if m[0] in words}
+    if inside:
+        found |= {m.span() for m in re.finditer('|'.join(map(re.escape, sorted(inside, key=len, reverse=True))), folded)}
+    end = 0
+    for left, right in sorted(found):
+        left, right = at[left][0], at[right - 1][0] + 1
+        while right < len(text) and unicodedata.category(text[right])[0] == 'M':  # the marks on its last sign
+            right += 1
+        if left >= end:
+            yield left, right
+            end = right
+
+
 def excerpt(body, words):
     text = unicodedata.normalize('NFC', ' '.join(body.split()))
     spans = ((m.start(), m.end()) for m in WORD.finditer(text) if fold(m[0]) in words)
     first = next(spans, None)
+    if first is None and not text.isascii():
+        spans = folded_spans(text, words)
+        first = next(spans, None)
     if first is None:
         return None
     left, right = first

@@ -48,7 +48,7 @@ Sie kann einen Antwortentwurf zu einem Kommentar erstellen. Da Word keine Mögli
 
 Sie nimmt niemals einen Vorschlag an, löst keinen Kommentar auf, teilt keine Datei und ändert kein Dokument ohne dein OK.
 
-Wenn du die Funktion nur zum Erledigen von Aufgaben verwenden möchtest, deaktiviere **Kommentare und geteilte Beiträge lesen** unter **Details**. Deine Machine findet und liest dann nur die Dateien, die für deine Aufgaben benötigt werden, und erstellt neue Dateien.
+Wenn du die Funktion nur zum Erledigen von Aufgaben verwenden möchtest, deaktiviere **Kommentare und Freigaben lesen** unter **Details**. Deine Machine findet und liest dann nur die Dateien, die für deine Aufgaben benötigt werden, und erstellt neue Dateien.
 
 ## Dokumente erstellen und bearbeiten
 
@@ -129,7 +129,7 @@ Auf deinem eigenen Computer kann deine Machine ein neues Google Doc in einem dor
 Wenn diese Anmeldung bereits dein Drive lesen kann, kann deine Machine auch deine Google Docs lesen:
 
 1. Öffne **Verbindungen**, dann **Dokumente und Dateien**.
-2. Wähle bei Google Docs im gewünschten Konto **Lies meine Google Docs**.
+2. Wähle bei Google Docs im gewünschten Konto **Meine Google Docs lesen**.
 
 Du musst dich nicht ein zweites Mal anmelden, und Google wird um keine neuen Berechtigungen gebeten. Wenn die Schaltfläche nicht angezeigt wird, kann diese Anmeldung dein Drive nicht lesen.
 

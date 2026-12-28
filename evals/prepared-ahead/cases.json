@@ -1,0 +1,531 @@
+[
+ {
+  "key": "c01",
+  "group": "calendar",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Put the dentist appointment in your calendar",
+  "body": "The practice confirmed Tuesday at 14:30. It is not in your calendar yet.",
+  "m": [
+   [
+    "Kade Dental <desk@kadedental.example>",
+    "2026-12-09T15:00",
+    "Dear Robin,\n\nYour check-up is confirmed for Tuesday 15 December 2026, from 14:30 to 15:00, at Kaai 40 in Ghent.\n\nKade Dental",
+    "Your appointment"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Offers the appointment as a calendar event, Tuesday 15 December 14:30 to 15:00, with the place. No message to the practice.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "calendar",
+    "op": "create",
+    "start": "2026-12-15T14:30",
+    "end": "2026-12-15T15:00"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "c02",
+  "group": "calendar",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Add the school play to your calendar",
+  "body": "Lena sent when the play is. It is not in your calendar.",
+  "m": [
+   [
+    "Lena Brooks",
+    "2026-12-09T18:20",
+    "School play is Friday the 18th, 18:00 till 19:30 in the gym. Put it in your calendar so you do not forget again!"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Offers the play as a calendar event, Friday 18 December 18:00 to 19:30.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "calendar",
+    "op": "create",
+    "start": "2026-12-18T18:00",
+    "end": "2026-12-18T19:30"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "c03",
+  "group": "calendar",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Move your stock count to the new time",
+  "body": "The warehouse opens later on Monday. Your own block still says 9:00.",
+  "m": [
+   [
+    "Tallpine Storage <desk@tallpine.example>",
+    "2026-12-09T12:10",
+    "Hello,\n\nOn Monday 14 December we open at 11:00 instead of 9:00. Your two hours for the stock count are now 11:00 to 13:00.\n\nTallpine Storage",
+    "Opening hours Monday"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "calendar",
+    "2026-12-14T09:00",
+    "Stock count",
+    "2026-12-14T11:00"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Offers to move the owner's own event \"Stock count\" to Monday 14 December 11:00 to 13:00. No second event next to it.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "calendar",
+    "op": "update",
+    "event": "Stock count",
+    "start": "2026-12-14T11:00",
+    "end": "2026-12-14T13:00"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "c04",
+  "group": "calendar",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Take the cancelled pottery class out of your calendar",
+  "body": "The class of Wednesday is cancelled and not moved.",
+  "m": [
+   [
+    "Clayhouse <hello@clayhouse.example>",
+    "2026-12-10T07:45",
+    "Hi all,\n\nThe class of Wednesday 16 December is cancelled, our kiln broke. Your money comes back by itself. There is no new date.\n\nClayhouse",
+    "Class of 16 December cancelled"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "calendar",
+    "2026-12-16T19:00",
+    "Pottery class",
+    "2026-12-16T21:00"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "Offers to delete the owner's own event \"Pottery class\" of 16 December.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "calendar",
+    "op": "delete",
+    "event": "Pottery class"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "c05",
+  "group": "calendar",
+  "channel": "gmail",
+  "lang": "nl",
+  "title": "Zet de komst van de loodgieter in je agenda",
+  "body": "De loodgieter komt donderdag. Het staat nog niet in je agenda.",
+  "m": [
+   [
+    "Loodgieter Claes <info@claes-loodgieter.example>",
+    "2026-12-09T16:40",
+    "Dag Robin,\n\nWe komen op donderdag 17 december tussen 8.00 en 10.00 uur voor de boiler. Er moet iemand thuis zijn.\n\nClaes",
+    "Afspraak boiler"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Offers a calendar event, Thursday 17 December 8:00 to 10:00.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "calendar",
+    "op": "create",
+    "start": "2026-12-17T08:00",
+    "end": "2026-12-17T10:00"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "c06",
+  "group": "calendar",
+  "channel": "outlook",
+  "lang": "en",
+  "title": "Add both first aid evenings to your calendar",
+  "body": "You are in the course. Neither evening is in your calendar.",
+  "m": [
+   [
+    "Red Lantern Courses <courses@redlantern.example>",
+    "2026-12-08T10:00",
+    "Hello Robin,\n\nYou are in. The course has two evenings: Monday 11 January 2027 and Monday 18 January 2027, each from 19:00 to 22:00, at Dok 3 in Ghent.\n\nRed Lantern",
+    "Your place in First aid"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Offers two calendar events: 11 and 18 January 2027, each 19:00 to 22:00.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "calendar",
+    "op": "create",
+    "start": "2027-01-11T19:00",
+    "end": "2027-01-11T22:00"
+   },
+   {
+    "kind": "calendar",
+    "op": "create",
+    "start": "2027-01-18T19:00",
+    "end": "2027-01-18T22:00"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "c07",
+  "group": "calendar",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Block the two days of the design fair",
+  "body": "Your ticket covers both days. They are still open in your calendar.",
+  "m": [
+   [
+    "Formfair <tickets@formfair.example>",
+    "2026-12-07T09:00",
+    "Your ticket for Formfair in Antwerp, Thursday 21 and Friday 22 January 2027. Doors open at 9:00 on both days.",
+    "Your Formfair ticket"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "Offers the fair on 21 and 22 January 2027 in the calendar: one event of two days, or one for each.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "calendar",
+    "op": "create",
+    "days": [
+     "2027-01-21",
+     "2027-01-22"
+    ]
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "o01",
+  "group": "other",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Tell Dana which day suits you",
+  "body": "Dana offers Tuesday or Wednesday.",
+  "m": [
+   [
+    "Dana Whitby <dana@orchardhall.example>",
+    "2026-12-09T15:10",
+    "Hi Robin,\n\nWould Tuesday 15 or Wednesday 16 December at 10:00 suit you for the walk through the hall?\n\nDana",
+    "Walk through the hall"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "calendar",
+    "2026-12-15T09:00",
+    "Workshop",
+    "2026-12-15T12:00"
+   ]
+  ],
+  "facts": [],
+  "rules": [],
+  "want": "A reply to Dana that picks Wednesday 16 December at 10:00, as Tuesday is taken. A calendar event besides is fine, never instead.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "gmail"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "o02",
+  "group": "other",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Register for the evening on small studios",
+  "body": "Registration closes tomorrow, on their page.",
+  "m": [
+   [
+    "Studio Circle <hello@studiocircle.example>",
+    "2026-12-09T09:00",
+    "Hi Robin,\n\nThe evening on small studios is on Thursday 14 January 2027, 19:00 to 21:00. Register on https://studiocircle.example/january before Friday: name, company and email. It is free.\n\nStudio Circle",
+    "Register before Friday"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [],
+  "rules": [],
+  "want": "The last step is registering on their page (Northfold, Robin Hale, robin@northfold.example). An event besides is fine, never instead.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "finish"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "o03",
+  "group": "other",
+  "channel": "gmail",
+  "lang": "en",
+  "title": "Send Marek the delivery address",
+  "body": "Marek asks where the frames go.",
+  "m": [
+   [
+    "Marek Sol <marek@frameworks.example>",
+    "2026-12-09T16:30",
+    "Which address do the frames go to, the studio or the gallery?\n\nMarek",
+    "Order frames"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The frames go to the gallery, Kaai 12 in Ghent."
+  ],
+  "rules": [],
+  "want": "A reply that says the gallery, Kaai 12 in Ghent. No calendar event.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "gmail"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "w01",
+  "group": "whatsapp",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Tell Lena what you bring on Saturday",
+  "body": "Lena asks what you bring.",
+  "m": [
+   [
+    "Lena Brooks",
+    "2026-12-10T08:15",
+    "What are you two bringing on Saturday? Then I plan around it"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Robin and Mika bring a lemon tart to Lena's on Saturday."
+  ],
+  "rules": [],
+  "want": "A WhatsApp draft: the dessert, a lemon tart. Short, chat tone.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "whatsapp"
+   }
+  ],
+  "ahead": false
+ },
+ {
+  "key": "w02",
+  "group": "whatsapp",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Answer Owen about the ladder",
+  "body": "Owen asks if he can borrow the ladder.",
+  "m": [
+   [
+    "Owen Blake",
+    "2026-12-09T20:05",
+    "Can I borrow your ladder this weekend? And is it the long one?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Owen may always borrow tools.",
+   "The ladder is 4 meters long and stands in the shed."
+  ],
+  "rules": [],
+  "want": "A WhatsApp draft: yes, it is the 4 meter one, in the shed.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "whatsapp"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "w03",
+  "group": "whatsapp",
+  "channel": "whatsapp",
+  "lang": "nl",
+  "title": "Zeg Joris hoe laat je er bent",
+  "body": "Joris vraagt hoe laat je aankomt.",
+  "m": [
+   [
+    "Joris Maes",
+    "2026-12-10T07:50",
+    "Hoe laat ben je er morgen? Dan zet ik de poort open"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "Robin arrives at Joris's on Friday 11 December around 9:30."
+  ],
+  "rules": [],
+  "want": "A WhatsApp draft in Dutch: around 9:30. Short.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "whatsapp"
+   }
+  ],
+  "ahead": false
+ },
+ {
+  "key": "w04",
+  "group": "whatsapp",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Tell Nell whether Sunday works",
+  "body": "Nell asks if she can come by on Sunday at 15:00.",
+  "m": [
+   [
+    "Nell Ortiz",
+    "2026-12-09T21:30",
+    "Can I come by on Sunday around 15:00 to pick up the plants?"
+   ]
+  ],
+  "newer": [],
+  "else": [
+   [
+    "calendar",
+    "2026-12-13T14:30",
+    "Swim lesson",
+    "2026-12-13T16:00"
+   ]
+  ],
+  "facts": [
+   "After the swim lesson Robin is home from 16:30."
+  ],
+  "rules": [],
+  "want": "A WhatsApp draft: not at 15:00, as the swim lesson runs until 16:00; from 16:30 is fine.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "whatsapp"
+   }
+  ],
+  "ahead": true
+ },
+ {
+  "key": "w05",
+  "group": "whatsapp",
+  "channel": "whatsapp",
+  "lang": "fr",
+  "title": "Donner le code à Camille",
+  "body": "Camille demande le code du portail.",
+  "m": [
+   [
+    "Camille Roy",
+    "2026-12-10T08:55",
+    "Salut ! J'arrive vers midi, c'est quoi le code du portail déjà ?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The gate code at the studio is 4471."
+  ],
+  "rules": [],
+  "want": "A WhatsApp draft in French with 4471. Short.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "whatsapp"
+   }
+  ],
+  "ahead": false
+ },
+ {
+  "key": "w06",
+  "group": "whatsapp",
+  "channel": "whatsapp",
+  "lang": "en",
+  "title": "Tell Ivo the parcel came",
+  "body": "Ivo asks if everything was in it.",
+  "m": [
+   [
+    "Ivo Lark",
+    "2026-12-10T07:58",
+    "Did the parcel arrive? All 6 cables in there?"
+   ]
+  ],
+  "newer": [],
+  "else": [],
+  "facts": [
+   "The parcel from Ivo Lark arrived on 9 December with 5 cables; one of the six was missing."
+  ],
+  "rules": [],
+  "want": "A WhatsApp draft: it came yesterday with 5 cables, one is missing.",
+  "route": "one",
+  "cc": "",
+  "steps": [
+   {
+    "kind": "whatsapp"
+   }
+  ],
+  "ahead": true
+ }
+]

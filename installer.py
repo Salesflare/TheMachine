@@ -52,6 +52,7 @@ import models
 import onboarding
 from machine.engine import host as engine_host, release as engine_release
 from machine.setup import bytecode, nightly, open_setup, openclaw_pin
+from machine.delivery import openclaw_telegram
 from machine.engine import own_install
 from machine.setup.nightly import health
 from machine.setup import service
@@ -1148,6 +1149,8 @@ def prepare(facts, paths, fresh, start, skip_plugin, bytecode=False, unattended=
                                              unattended=unattended)):
         return False
     quiet_openclaw(facts, paths.data / 'openclaw-quiet.json')
+    if not fresh:  # a first install asks about Telegram meanwhile (main)
+        openclaw_telegram.apply(paths.config, facts.get('openclaw'), facts.get('openclaw_version'), run, say)
     gateway_keep_retrying(paths)
     memory_rules(paths.workspace, paths.data / 'memory-rules.json')
     if fresh:
@@ -1838,15 +1841,6 @@ WORKSHOP_PLUGIN = 'plugins.entries.skill-workshop.config.autonomous.mode'
 OPENCLAW_UPKEEP = {
     'mcp.sessionIdleTtlMs': 30 * 60 * 1000,
 }
-# Telegram's servers fetch a preview of the first link in a message as soon as it arrives, before anyone taps it. The
-# to-dos sent there and the assistant's replies carry text a model wrote from incoming messages, so a link it was talked
-# into writing (with something private in the address) would reach that site by itself. Previews off; links stay
-# tappable. Only once Telegram is set up (a channel with nothing in it would be a half-made one), and only where unset.
-TELEGRAM_NO_PREVIEWS = {
-    'channels.telegram.linkPreview': False,
-}
-MESSAGE_AUDIT = 'logging.audit.messages'
-MESSAGE_AUDIT_SUPPORTED = (2026, 11, 10)
 # OpenClaw's own AGENTS.md in the workspace asks for daily notes but names no single file per day, and the
 # session-memory hook leaves a dated file of its own on every reset, so notes for one day end up spread over many.
 # These rules go at the end of it once (memory_rules); the path is the one OpenClaw loads at the start of a session.
@@ -1904,12 +1898,7 @@ def quiet_openclaw(facts, stamp):
         done = set()
     changed = []
     version = version_tuple(facts.get('openclaw_version')) or ()
-    telegram = dict(TELEGRAM_NO_PREVIEWS) if has_telegram(settings) else {}  # setup later: next install or update
-    logging = settings.get('logging') or {}
-    audit = (logging.get('audit') or {}) if isinstance(logging, dict) else {}
-    if telegram and version >= MESSAGE_AUDIT_SUPPORTED and isinstance(audit, dict) and audit.get('enabled') is not False:
-        telegram[MESSAGE_AUDIT] = 'direct'  # local metadata only, with no message bodies
-    for key, value in {**QUIET_OPENCLAW, **OPENCLAW_UPKEEP, **telegram}.items():
+    for key, value in {**QUIET_OPENCLAW, **OPENCLAW_UPKEEP}.items():
         node, path = settings, WORKSHOP_PLUGIN if key == WORKSHOP and version >= WORKSHOP_IS_A_PLUGIN else key
         for part in path.split('.'):
             node = node.get(part, None) if isinstance(node, dict) else None
@@ -1937,10 +1926,6 @@ def quiet_openclaw(facts, stamp):
         say('OpenClaw background turns that only use your AI limits are off: ' + ', '.join(quiet))
     if any(key in OPENCLAW_UPKEEP for key in changed):
         say('Idle OpenClaw sessions release their tool connections after 30 minutes')
-    if any(key in TELEGRAM_NO_PREVIEWS for key in changed):
-        say('Telegram link previews are off, so no link in a message is opened before you tap it')
-    if MESSAGE_AUDIT in changed:
-        say('OpenClaw records local delivery metadata for direct messages to verify missed Telegram replies')
     return changed
 
 
@@ -2473,6 +2458,8 @@ def install(args, paths, interactive, unattended):
     nightly.at('bridge')
     if not (ahead.result() if ahead else prepare(*steps, unattended=unattended)):
         return 1
+    if fresh:
+        openclaw_telegram.apply(paths.config, facts.get('openclaw'), facts.get('openclaw_version'), run, say)
     if interactive and facts.get('never'):
         own_install.offer_ai(config, onboarding.UI(), offer_claude)
     if args.activate:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from machine.runs import preparation_state
-from machine.knowledge import page_work
+from machine.knowledge import page_making, page_work
 from machine.sources import connector_builds
 
 # What a save answers when it went through as asked. A field, status or note that isn't here (a title that stayed, a change
@@ -17,6 +17,10 @@ NOTES = ('', 'Result saved. The service itself executed nothing.',
          'Result saved and the to-do is snoozed until then. Do not also add an automation or reminder for it.',
          'Check scheduled. The to-do comes back with the result. Do not also add an automation or reminder for it.',
          'Result saved; the confirmed step went through, so the card is done.')
+# What a save says of something it did beside it, word for word (machine/app/card_actions.py); any other words, as of one not kept, are read
+DONE_TOO = {'procedure': 'kept: after a check it becomes a skill for later tasks on this site or workflow',
+            'method': 'saved: the to-do shows it with Edit and Undo, and the next one follows it',
+            'doc_created': 'being made now in the owner’s own Drive, private to them; the to-do shows its link'}
 
 
 def action(arguments):
@@ -50,6 +54,8 @@ def left_open(kind, db, job):
     if kind.name == 'page':
         page = page_work.of_job(db, job)
         return kind.must_end.format(ids=', '.join(b['key'] for b in page_work.waits(page))) if page and page_work.waits(page) else ''
+    if kind.name == 'pagemaker':
+        return kind.must_end.format(ids='hand_in') if page_making.waits(job) else ''
     if kind.name == 'connector':
         return '' if connector_builds.result(job) else kind.must_end.format(ids=', '.join(connector_builds.written(job)) or 'nothing is written')
     row = db.execute("SELECT id,items FROM analyses WHERE owner_run=? AND status IN ('running','retryable') LIMIT 1", (job,)).fetchone()
@@ -72,6 +78,8 @@ def ends(kind, arguments, output):
         return False
     if kind.name == 'page':  # a tool of its own: with rows left out it can give them better, and a table that waits is still to do
         return answer == {'saved': True, 'left': []} if 'saved' in answer and 'left' in answer else None
+    if kind.name == 'pagemaker':
+        return answer == {'made': True}
     if kind.name == 'connector':
         return answer in ({'placed': True}, {'asked': True})
     if action(arguments) not in kind.ends_with:
@@ -80,4 +88,9 @@ def ends(kind, arguments, output):
         return set(answer) <= REVIEWED and answer.get('status') == 'complete'
     if kind.name == 'routine':  # not saved: once more in the owner's voice; a recipe that wasn't kept: it can pass a better one
         return set(answer) <= {'saved', 'recipe', 'next'} and answer.get('saved') is True and answer.get('recipe', 'kept') == 'kept'
+    if answer.get('status') == 'held':  # it lands by itself, or comes back as a run of its own (machine/app/handled_check.py)
+        begins, ends_with = preparation_state.HELD
+        note = str(answer.get('note'))
+        return set(answer) == {'status', 'note'} and note.startswith(begins) and note.endswith(ends_with)
+    answer = {k: v for k, v in answer.items() if k not in DONE_TOO or v != DONE_TOO[k]}
     return set(answer) <= FIELDS and answer.get('status') in SAVED and (answer.get('note') or '') in NOTES

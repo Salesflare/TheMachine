@@ -373,7 +373,7 @@ def invite_people(db, query, owner=(), limit=8):
 def calendar_write_ids(value):
     """The event ids that calendar changes in a next action (or a list of them) name."""
     items = value if isinstance(value, list) else [value]
-    return [i.get('event') for i in items if isinstance(i, dict) and i.get('kind') == 'calendar']
+    return [calendar_writes.event_number(i.get('event')) for i in items if isinstance(i, dict) and i.get('kind') == 'calendar']
 
 
 def calendar_keys(metadata, title, start, end):
@@ -454,6 +454,8 @@ def _sync_calendar(store, config, account):
             return None
         if raw.get('status') == 'cancelled':
             e = store.tombstone(account['id'], raw['id'])
+            if e and raw.get('removed') and not (e['occurred_at'] < state['time_max'] and e['metadata']['end_at'] > state['time_min']):
+                return None  # kept from before this window: Outlook calls any change to it removed (ms_graph.calendar_item)
             if e:
                 e['metadata']['status'] = 'cancelled'
             return e

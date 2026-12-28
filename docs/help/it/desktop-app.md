@@ -51,13 +51,13 @@ Anche accanto all’AppImage Linux e al .deb trovi una firma (con lo stesso nome
 
 ## Accedi
 
-Al primo avvio, si apre la finestra di accesso. Per una Machine ospitata o una sulla The Machine Network, si apre il tuo account nel browser e poi si torna all’app. Per una Machine ospitata autonomamente serve il suo indirizzo, da un computer sulla tua rete Tailscale. Sul computer che ospita la tua Machine (Linux o macOS), l’app accede automaticamente, senza Tailscale.
+Al primo avvio, si apre la finestra di accesso. Per una Machine ospitata o una su The Machine Network, si apre il tuo account nel browser e poi si torna all’app. Per una Machine self-hosted serve il suo indirizzo, da un computer sulla tua rete Tailscale. Sul computer che ospita la tua Machine (Linux o macOS), l’app accede automaticamente, senza Tailscale.
 
 Una pagina della tua Machine può portare l’app in primo piano con un link dedicato, `computer.themachine.desktop://open`. Il link apre solo l’app o una delle tue attività al suo interno.
 
-Se, su un computer dove usi l’app desktop, **Apri in The Machine** o **Chat** su un’attività in Todoist, Microsoft To Do o Google Tasks si apre nel browser, la pagina ti chiede **Aprire questa attività nell’app desktop?**. **Apri** la apre nell’app. Puoi continuare a usare anche la pagina del browser.
+Se, su un computer dove usi l’app desktop, **Open in The Machine** o **Chat** su un’attività in Todoist, Microsoft To Do o Google Tasks si apre nel browser, la pagina ti chiede **Aprire questa attività nell’app desktop?**. **Apri** la apre nell’app. Puoi continuare a usare anche la pagina del browser.
 
-Anche il link **Apri in The Machine** nel testo di una copia di TickTick funziona allo stesso modo.
+Anche il link **Open in The Machine** nel testo di una copia di TickTick funziona allo stesso modo.
 
 Per usare la dashboard come app di Chrome o Edge, vedi [Installa l’app](phone-app.md).
 
@@ -73,10 +73,10 @@ L’app può registrare una chiamata senza che un bot vi partecipi: registra ins
 
 Per registrare una chiamata, fai clic destro sul robot (oppure apri il suo riquadro e fai clic sui tre puntini), poi scegli **Registra una riunione**. Su Windows, trovi **Registra una riunione** anche nell’icona dell’app accanto all’orologio; su Mac, nell’icona nella barra dei menu.
 
-Quando è in corso una riunione Zoom, Meet o Teams presente nel tuo calendario, il robot ti chiede se vuoi registrarla (se non usi il robot, ricevi una notifica). La registrazione non parte mai finché non scegli **Registra**. Le riunioni di cui Zoom, Meet o Teams forniscono già le note non vengono proposte. Viene invece proposta una riunione Zoom ospitata da un’altra persona, perché Zoom fornisce solo le note delle tue riunioni.
+Quando è in corso una riunione Zoom, Meet o Teams presente nel tuo calendario, il robot ti chiede se vuoi registrarla (se non usi il robot, ricevi una notifica). La registrazione non parte mai finché non scegli **Registra**. Le riunioni di cui Zoom, Meet o Teams forniscono già le note non vengono proposte. Viene invece proposta una riunione Zoom organizzata da un’altra persona, perché Zoom fornisce solo le note delle tue riunioni.
 
 Durante la registrazione, il robot mostra un punto rosso e la durata. Fai clic per mettere in pausa o interrompere la registrazione. Si interrompe automaticamente quando termina la chiamata o dopo 2 ore. Informa le altre persone presenti che stai registrando.
 
-La tua Machine riceve l’audio in clip di 30 secondi, conserva solo il testo e crea note e attività come per una registrazione dal tuo [watch](wear-os.md). Se non c’è connessione, le clip restano sul tuo computer, dove solo tu puoi leggerle, e vengono inviate in seguito. Una registrazione viene inviata solo alla Machine a cui avevi effettuato l’accesso quando l’hai fatta.
+La tua Machine riceve l’audio in clip di 30 secondi, conserva solo il testo e crea note e attività come per una registrazione dal tuo [orologio](wear-os.md). Se non c’è connessione, le clip restano sul tuo computer, dove solo tu puoi leggerle, e vengono inviate in seguito. Una registrazione viene inviata solo alla Machine a cui avevi effettuato l’accesso quando l’hai fatta.
 
 Le notifiche dell’app seguono la colonna **Computer** in **Impostazioni**, **Notifiche** nella dashboard. Vedi [Notifiche](notifications.md).

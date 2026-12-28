@@ -45,7 +45,7 @@ To stop this, turn off **Add and close tasks** under **Details**. Your tasks sti
 
 ## Connect it
 
-In **Connections**, press **+ Add**, choose Google Tasks, then **Sign in with Google** and allow access to your tasks. Google asks for this on its own, only when you add Google Tasks. Your first Google sign-in never includes it. If you say no, nothing else changes: Gmail and Calendar stay connected as they are. If you run The Machine yourself, pair it with your account first.
+In **Connections**, open **Projects and tasks**, pick Google Tasks, then **Sign in with Google** and allow access to your tasks. Google asks for this on its own, only when you add Google Tasks. Your first Google sign-in never includes it. If you say no, nothing else changes: Gmail and Calendar stay connected as they are. If you run The Machine yourself, pair it with your account first.
 
 ## Remove it
 

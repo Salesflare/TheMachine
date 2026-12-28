@@ -313,6 +313,41 @@ class Arriving(unittest.TestCase):
         for plain in (b'Lunch', b'Chapter 3', b'Pat Example', b'Book club', b'secret'):
             self.assertNotIn(plain, raw)  # sealed, names too
 
+    def test_a_message_edited_again_stays_one_message(self):
+        # Signal names an edited message by its latest edit, also in a reply, a reaction and a deletion
+        m, t = self.m, NOW_MS
+
+        def edit(at, target, text):
+            return {'sourceUuid': PAT, 'timestamp': at, 'editMessage': {'targetSentTimestamp': target, 'dataMessage': {'timestamp': at, 'message': text}}}
+        m.on_envelope(incoming(PAT, t, 'Lunch at noon'))
+        m.on_envelope(edit(t + 10, t, 'Lunch at one'))
+        m.on_envelope(edit(t + 20, t + 10, 'Lunch at two'))
+        self.assertEqual({k: m.seal.open(r['text']) for k, r in rows(m).items()}, {(PAT, PAT, t): 'Lunch at two'})
+        m.on_envelope(incoming(PAT, t + 30, 'As I said', quote={'id': t + 20, 'authorUuid': PAT}))
+        self.assertEqual(rows(m)[(PAT, PAT, t + 30)]['quote_sent_at'], t)
+        m.on_envelope(incoming(PAT, t + 40, remoteDelete={'timestamp': t + 20}))
+        self.assertEqual((rows(m)[(PAT, PAT, t)]['deleted'], rows(m)[(PAT, PAT, t)]['text']), (1, None))
+
+    def test_the_owners_message_edited_again_on_the_phone_stays_one_message(self):
+        m, t = self.m, NOW_MS
+
+        def sent(at, **fields):
+            return {'sourceUuid': OWN, 'timestamp': at, 'syncMessage': {'sentMessage': {'destinationUuid': PAT, 'timestamp': at, **fields}}}
+        m.on_envelope(sent(t, message='Sure'))
+        for n, text in ((1, 'Sure, at one'), (2, 'Sure, at two')):
+            m.on_envelope(sent(t + n, editMessage={'targetSentTimestamp': t + n - 1, 'dataMessage': {'timestamp': t + n, 'message': text}}))
+        self.assertEqual({k: m.seal.open(r['text']) for k, r in rows(m).items()}, {(PAT, 'me', t): 'Sure, at two'})
+
+    def test_a_reply_to_the_owners_message_names_it_as_it_is_kept(self):
+        from machine import quotes
+        from machine.sources.signal_chats import signal_event, Signal
+        m, t = self.m, NOW_MS
+        m.on_envelope({'sourceUuid': OWN, 'timestamp': t, 'syncMessage': {'sentMessage': {'destinationUuid': PAT, 'timestamp': t, 'message': 'Friday?'}}})
+        m.on_envelope(incoming(PAT, t + 1, 'Yes', quote={'id': t, 'authorUuid': OWN, 'text': 'Friday?'}))
+        account = {'id': 'signal', 'store': str(self.store)}
+        mine, answer = (signal_event(account, row)['metadata'] for row in Signal({}, account).messages(''))
+        self.assertEqual(answer[quotes.KEY], quotes.mark(mine['message_id']))
+
     def test_someone_deleted_permanently_leaves_the_store_and_stays_out(self):
         m, t = self.m, NOW_MS
         m.on_envelope(incoming(PAT, t, 'Lunch on Friday?'))
@@ -590,6 +625,50 @@ class Sending(unittest.TestCase):
                 db.execute('UPDATE signal_outbox SET status=?', (status,))
             accept.send(action, {**job, 'approval_id': 'third-tap'})
             self.assertEqual(self.outbox()[0]['status'], status)
+
+    def claimed(self):
+        with ss.connect(self.account['store']) as db:
+            db.execute("UPDATE signal_outbox SET status='sending' WHERE status='queued'")
+
+    def test_what_the_mirror_never_started_is_taken_back_and_an_unclear_one_goes_again_on_a_new_tap(self):
+        self.ready()
+        confirm = lambda key: self.app().action('confirm_action', {'suggestion_id': self.sid, 'revision': self.row()['next_action']['revision'],
+                                                                   'approval_id': key}, owner_dashboard=True)
+        confirm('first-tap')
+        clock = iter(range(0, 10000, 60))
+        away = signal_send.SignalTransport(self.config, sleep=lambda _: None, clock=lambda: next(clock))
+        self.assertEqual((self.app().action_step(away), self.outbox()), ('waiting', []))
+        with self.store.connect() as db:
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        slow = iter(range(0, 10000, 20))
+        unclear = signal_send.SignalTransport(self.config, sleep=lambda _: self.claimed(), clock=lambda: next(slow))
+        self.assertEqual(self.app().action_step(unclear), 'uncertain')
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2026-01-01T00:00:00+00:00'")
+        confirm('second-tap')
+        ticks = iter(range(0, 100000, 5))
+        back = signal_send.SignalTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(ticks))
+        self.assertEqual(self.app().action_step(back), 'sent')
+        self.assertEqual([r['status'] for r in self.outbox()], ['sent'])
+
+    def test_a_restart_during_the_wait_takes_it_back_and_it_goes_after(self):
+        self.ready()
+        self.app().action('confirm_action', {'suggestion_id': self.sid, 'revision': self.row()['next_action']['revision'], 'approval_id': 'tap'}, owner_dashboard=True)
+        def killed(_):
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.app().action_step(signal_send.SignalTransport(self.config, sleep=killed))
+        self.assertEqual([r['status'] for r in self.outbox()], ['queued'])  # it would go whenever the mirror is back
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM action_jobs').fetchone()[0], 'sending')
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        self.assertEqual((self.app().action_step(signal_send.SignalTransport(self.config)), self.outbox()), ('waiting', []))
+        with self.store.connect() as db:
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        ticks = iter(range(0, 100000, 5))
+        back = signal_send.SignalTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(ticks))
+        self.assertEqual(self.app().action_step(back), 'sent')
+        self.assertEqual([r['status'] for r in self.outbox()], ['sent'])
 
     def mirror_sends(self):
         with ss.connect(self.account['store']) as db:

@@ -63,9 +63,12 @@ class Pages(unittest.TestCase):
     def tearDown(self):
         self.ended = self.controlled = False
         self.b.over()
-        for target, url in browser_start.browser_cdp.pages(self.place.base):
-            if self.origin in url:
+        ours = lambda: [target for target, url in browser_start.browser_cdp.pages(self.place.base) if self.origin in url]
+        until = time.monotonic() + 20
+        while (left := ours()) and time.monotonic() < until:  # until they are gone: the next test counts what is open
+            for target in left:
                 browser_start.browser_cdp.close_tab(self.place.base, target)
+            time.sleep(0.05)
 
     def do(self, action, **args):
         self.said = self.b.call({'action': action, **args})
@@ -111,6 +114,12 @@ class Pages(unittest.TestCase):
         self.assertIn('[e3 link "Back to plain"]', said)
         self.assertIn('There is no e2 on this page', self.act('click', ref='e2'))
         self.assertIn('# Plain page', self.do('navigate', url='back'))
+
+    def test_a_batch_that_is_too_long_says_where_it_stopped(self):
+        self.open('/plain')
+        steps = [{'kind': 'hover', 'ref': self.ref('"Press"')}] * browser.STEPS
+        self.assertIn(f'Stopped after step {browser.STEPS} of {browser.STEPS + 2}:', self.act('batch', actions=steps + steps[:2]))
+        self.assertIn(f'All {browser.STEPS} steps done.', self.act('batch', actions=steps))
 
     def test_a_whole_form_in_one_call(self):
         said = self.open('/form')
@@ -352,6 +361,14 @@ class Pages(unittest.TestCase):
         self.assertEqual(len(asked), 2)
         self.b.unheard = lambda: 'Read it first.'  # one step alone: the gate has asked
         self.assertIn('Done.', self.act('click', ref=press['ref']))
+
+    def test_a_batch_that_takes_long_says_how_far_it_came(self):
+        """The engine ends a run it hears nothing of for two minutes: a few slow pages in one batch took that."""
+        self.open('/plain')
+        with mock.patch.object(browser, 'LONG', 0.5):
+            said = self.act('batch', actions=[{'kind': 'wait', 'timeMs': 400}] * 5)
+        self.assertRegex(said, r'Stopped before step [23] of 5: the steps before it took long\. Go on from there\.')
+        self.assertIn('All 2 steps done.', self.act('batch', actions=[{'kind': 'wait', 'timeMs': 100}] * 2))
 
     def test_a_batch_stops_when_the_page_moves_on(self):
         self.open('/plain')
@@ -766,10 +783,14 @@ class Pages(unittest.TestCase):
         self.assertIn(self.origin + '/form', left)
         self.assertNotIn(self.origin + '/plain', left)
 
-    def tabs_left(self):
-        """The paths of our pages that are open, once Chrome has closed what it was told to."""
+    def tabs_left(self, paths):
+        """Only these pages of ours are open, once Chrome has closed what it was told to, and stay so."""
+        there = lambda: sorted(url[len(self.origin):] for _, url in browser_start.browser_cdp.pages(self.place.base) if url.startswith(self.origin))
+        until = time.monotonic() + 20
+        while there() != paths and time.monotonic() < until:
+            time.sleep(0.1)
         time.sleep(0.5)
-        return sorted(url[len(self.origin):] for _, url in browser_start.browser_cdp.pages(self.place.base) if url.startswith(self.origin))
+        self.assertEqual(paths, there())
 
     def worked(self, *paths, text=None):
         """Each of these open in a tab of its own, with something done in it. text: typed there, and still there."""
@@ -784,7 +805,7 @@ class Pages(unittest.TestCase):
         self.worked('/plain?1', '/plain?2', '/next?3')
         self.do('open', url=self.origin + '/next?kept', keep=True)
         self.b.over(well=True)
-        self.assertEqual(['/next?3', '/next?kept'], self.tabs_left())
+        self.tabs_left(['/next?3', '/next?kept'])
 
     def test_never_two_tabs_on_one_address(self):
         for how in ({'well': True}, {}, {'keep': True}):
@@ -792,7 +813,7 @@ class Pages(unittest.TestCase):
                 self.worked('/plain', '/plain', '/plain')
                 last = self.b.tab.target
                 self.b.over(**how)
-                self.assertEqual(['/plain'], self.tabs_left())
+                self.tabs_left(['/plain'])
                 self.assertIn(last, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
                 browser_start.browser_cdp._http(self.place.base, '/json/close/' + last, timeout=5)
                 self.b = self.browser()
@@ -801,7 +822,7 @@ class Pages(unittest.TestCase):
         self.worked('/form', '/form', text='Ada')
         self.worked('/plain')
         self.b.over(well=True)
-        self.assertEqual(['/form', '/form', '/plain'], self.tabs_left())
+        self.tabs_left(['/form', '/form', '/plain'])
 
     def test_what_the_owner_typed_stays_too(self):
         self.open('/form?theirs')
@@ -810,21 +831,21 @@ class Pages(unittest.TestCase):
         self.assertFalse(self.b.tab.acted)
         self.worked('/plain')
         self.b.over(well=True)
-        self.assertEqual(['/form?theirs', '/plain'], self.tabs_left())
+        self.tabs_left(['/form?theirs', '/plain'])
 
     def test_a_field_the_page_took_away_was_sent(self):
         self.worked('/form?sent', text='Ada')
         self.act('evaluate', fn='() => document.querySelector("form").remove()')
         self.worked('/plain')
         self.b.over(well=True)
-        self.assertEqual(['/plain'], self.tabs_left())
+        self.tabs_left(['/plain'])
 
     def test_a_sign_in_that_waits_stays(self):
         self.worked('/plain?in')
         self.act('evaluate', fn='() => { document.body.innerHTML = "<input type=password aria-label=Password>" }')
         self.worked('/plain')
         self.b.over(well=True)
-        self.assertEqual(['/plain', '/plain?in'], self.tabs_left())
+        self.tabs_left(['/plain', '/plain?in'])
 
     def test_a_tab_of_an_earlier_run_is_never_closed(self):
         self.worked('/plain')
@@ -835,7 +856,7 @@ class Pages(unittest.TestCase):
         self.act('evaluate', fn='() => 1')
         self.worked('/plain', '/next')
         self.b.over(well=True)
-        self.assertEqual(['/next', '/plain'], self.tabs_left())
+        self.tabs_left(['/next', '/plain'])
         self.assertIn(left, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
 
     def test_tabs_of_a_lost_run_close_after_a_start(self):
@@ -858,7 +879,7 @@ class Pages(unittest.TestCase):
             self.assertEqual(0, browser_left.close({}, tabs))
             self.controlled = False
             self.assertEqual(2, browser_left.close({}, tabs))
-        self.assertEqual(['/next?theirs', '/plain?in', '/plain?moved', '/plain?typed'], self.tabs_left())
+        self.tabs_left(['/next?theirs', '/plain?in', '/plain?moved', '/plain?typed'])
         self.assertIn(owners, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
 
     def test_what_a_run_ended_on_decides_what_stays(self):
@@ -1167,7 +1188,9 @@ class Pages(unittest.TestCase):
     def test_a_dialog_without_an_answer(self):
         self.open('/plain')
         self.act('evaluate', fn='() => { setTimeout(() => { document.title = "said " + confirm("Delete it?") }, 50) }')
-        time.sleep(0.5)
+        until = time.monotonic() + 20
+        while not self.b.tab.dialog and time.monotonic() < until:
+            time.sleep(0.05)
         for wrong in ({}, {'accept': 'yes'}, {'accept': None}, {'accept': 1}):
             self.assertIn('The dialog was not touched', self.do('dialog', **wrong))
             self.assertTrue(self.b.tab.dialog)
@@ -1187,7 +1210,9 @@ class Pages(unittest.TestCase):
         self.assertFalse(chrome.reader.is_alive())
         self.site.asked.clear()
         browser_start.browser_cdp._call(self.place.base, target, 'Page.navigate', {'url': self.origin + '/next'}, 5)
-        time.sleep(0.5)
+        until = time.monotonic() + 20
+        while (target, self.origin + '/next') not in browser_start.browser_cdp.pages(self.place.base) and time.monotonic() < until:
+            time.sleep(0.05)  # there, not only asked for: a tab on its way has no address, and tearDown would not know it as ours
         self.assertTrue(any('/next' in a for a in self.site.asked))
 
     def test_a_forbidden_address_never_hears_of_it(self):

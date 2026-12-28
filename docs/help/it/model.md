@@ -15,13 +15,13 @@ Le IA con cui chatti, come Claude o ChatGPT collegati alla tua Machine, sono sep
 
 ## IA inclusa o il tuo modello
 
-Se il tuo account ospitato la supporta, **IA** ti permette di scegliere **Inclusa** o **Il tuo modello** e di passare da una all’altra quando vuoi. Per usare l’IA inclusa non serve accedere e vengono usati modelli più piccoli, adatti all’uso quotidiano: per le bozze usa GPT-6.1 Terra, per tutto il resto GPT-6 Luna. Il tuo modello usa quelli più potenti inclusi nel tuo piano. **IA** indica quale modello sta svolgendo il lavoro. Quando è attiva l’IA inclusa, una barra mostra quanto hai usato questo mese e quando si azzera.
+Se il tuo account ospitato la supporta, **IA** ti permette di scegliere **Inclusa** o **La tua IA** e di passare da una all’altra quando vuoi. Per usare l’IA inclusa non serve accedere e vengono usati modelli più piccoli, adatti all’uso quotidiano: per le bozze usa GPT-6.1 Terra, per tutto il resto GPT-6 Luna. Il tuo modello usa quelli più potenti inclusi nel tuo piano. **IA** indica quale modello sta svolgendo il lavoro. Quando è attiva l’IA inclusa, una barra mostra quanto hai usato questo mese e quando si azzera.
 
 La barra è piena quando quello che resta del mese non basta per la richiesta successiva.
 
 Con l’IA inclusa vengono preparate in anticipo meno attività, a un ritmo che evita di esaurire il limite mensile.
 
-**Il tuo modello** usa il tuo account ChatGPT, Claude o un altro servizio di IA. **Collega il tuo modello** apre la sezione La tua IA del tuo account, dove puoi accedere. Finché non colleghi un modello tuo, **IA** lo indica e l’IA inclusa continua a funzionare. Quando hai esaurito l’utilizzo mensile incluso e non hai ancora un modello tuo, compare anche **Collega il tuo modello**.
+**La tua IA** usa il tuo account ChatGPT, Claude o un altro servizio di IA. **Collega il tuo modello** apre la sezione La tua IA del tuo account, dove puoi accedere. Finché non colleghi un modello tuo, **IA** lo indica e l’IA inclusa continua a funzionare. Quando hai esaurito l’utilizzo mensile incluso e non hai ancora un modello tuo, compare anche **Collega il tuo modello**.
 
 Se passi all’IA inclusa dopo aver raggiunto il limite del tuo piano, il lavoro riprende subito: i limiti del tuo piano non valgono per l’IA inclusa.
 
@@ -105,11 +105,11 @@ Prima di un controllo, un modello più piccolo, GPT-6 Luna con ChatGPT o Haiku c
 
 Se il tuo piano ChatGPT ha azzeramenti disponibili, in Attività compare una breve riga quando il lavoro in background rallenta: intorno al 65% del limite di 5 ore o al 90% di quello settimanale. La riga indica quanto hai usato e quanti azzeramenti restano. **Usa un azzeramento** azzera i limiti dopo la tua conferma. × nasconde la riga finché il limite non si azzera. Se non hai azzeramenti disponibili, non compare nulla.
 
-Su una Machine ospitata, la tua Machine vede e usa gli azzeramenti quando hai effettuato l’accesso a Codex sulla tua Machine con lo stesso account ChatGPT. Fino a quel momento, in Attività e Impostazioni compare **Attiva i ripristini**. Accedi a Codex con un codice, come per l’accesso a ChatGPT.
+Su una Machine ospitata, la tua Machine vede e usa gli azzeramenti quando hai effettuato l’accesso a Codex sulla tua Machine con lo stesso account ChatGPT. Fino a quel momento, in Attività e Impostazioni compare **Attiva gli azzeramenti**. Accedi a Codex con un codice, come per l’accesso a ChatGPT.
 
 ## Quando viene raggiunto un limite
 
-In cima al pannello viene indicato quale limite è stato raggiunto e quando si azzera. Il lavoro resta in attesa e poi riprende da dove si era interrotto. Non perdi nulla. Se il tuo piano ChatGPT ha degli azzeramenti, **Usa un azzeramento** azzera i limiti. Su una Machine ospitata senza accesso a Codex, **Attiva i ripristini** ti fa accedere prima a Codex. Altrimenti, **Vedi gli azzeramenti in ChatGPT** apre la pagina di ChatGPT.
+In cima al pannello viene indicato quale limite è stato raggiunto e quando si azzera. Il lavoro resta in attesa e poi riprende da dove si era interrotto. Non perdi nulla. Se il tuo piano ChatGPT ha degli azzeramenti, **Usa un azzeramento** azzera i limiti. Su una Machine ospitata senza accesso a Codex, **Attiva gli azzeramenti** ti fa accedere prima a Codex. Altrimenti, **Vedi gli azzeramenti in ChatGPT** apre la pagina di ChatGPT.
 
 Se il limite viene raggiunto prima che tu dia un’occhiata, in Attività compare un avviso e il primo controllo parte da solo quando il limite si azzera. Se un account associato a una chiave API ha esaurito i crediti, ricarica il tuo account con il provider: il primo controllo partirà da solo entro pochi minuti. Una chiave API senza limiti di utilizzo consultabili, per esempio una chiave Gemini gratuita, viene considerata limitata se il provider continua a rifiutarla. In quel caso, il lavoro resta in attesa per mezz’ora tra un tentativo e l’altro.
 

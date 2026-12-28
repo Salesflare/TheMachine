@@ -311,14 +311,16 @@ def due(start, current, tz, hours=None, team=False):
     return timeutil.is_work_day(local, hours) and timeutil.in_hours(local, hours)
 
 
-def upcoming(db, current, owned, owner_emails, owner_domains, tz, hours=None, days=AHEAD_DAYS):
+def upcoming(db, current, owned, owner_emails, owner_domains, tz, hours=None, days=AHEAD_DAYS, stopped=lambda account_id: False):
     """The meetings whose briefing is due now: [{'id', 'account_id', 'key', 'title', 'start', 'meta', 'guests'}],
-    soonest first. One on two calendars (one iCalUID) shows once."""
+    soonest first. One on two calendars (one iCalUID) shows once. stopped: whether that calendar isn't read any more."""
     rows = db.execute("SELECT id,account_id,source_id,title,body,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 "
                       'AND occurred_at>? AND occurred_at<? ORDER BY occurred_at,id',
                       (current.isoformat(), (current + dt.timedelta(days=days)).isoformat())).fetchall()
     out, seen = [], set()
     for r in rows:
+        if stopped(r['account_id']):
+            continue
         try:
             meta = json.loads(r['metadata'] or '{}')
         except ValueError:
@@ -1213,8 +1215,8 @@ def with_news(body, news, t):
 
 
 def moved(db, open_states, current):
-    """Open briefing to-dos whose meeting moved or was canceled: [(suggestion_id, new start or None, key)]. A canceled
-    or deleted meeting's to-do gets None (it closes)."""
+    """Open briefing to-dos whose meeting moved or was canceled: [(suggestion_id, new start or None, key)]. The to-do of
+    one that was canceled or deleted, or that the owner declined since, gets None (it closes)."""
     ensure(db)
     rows = db.execute("SELECT m.dedupe_key,m.suggestion_id,m.starts_at,e.occurred_at,e.deleted,e.metadata FROM meeting_preps m JOIN events e ON e.id=m.event_id "
                       f"JOIN suggestions s ON s.id=m.suggestion_id WHERE m.verdict='made' AND s.status IN ({','.join('?' * len(open_states))})",
@@ -1225,7 +1227,8 @@ def moved(db, open_states, current):
             meta = json.loads(r['metadata'] or '{}')
         except ValueError:
             continue
-        if r['deleted'] or meta.get('status') == 'cancelled':
+        declined = any(a.get('self') and a.get('responseStatus') == 'declined' for a in meta.get('attendees') or () if isinstance(a, dict))
+        if r['deleted'] or meta.get('status') == 'cancelled' or declined:
             out.append((r['suggestion_id'], None, r['dedupe_key']))
             continue
         start = _at(r['occurred_at'])

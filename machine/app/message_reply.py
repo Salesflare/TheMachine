@@ -27,7 +27,7 @@ import shutil
 from machine import chat_files
 from machine.sources import chat_groups
 from machine.todos import check_now
-from machine.people import follow_ups
+from machine.people import departures, follow_ups
 from machine.help import chat as help_chat
 import i18n
 from machine.sources import mail_attachments
@@ -45,6 +45,7 @@ from machine.config import LOG
 from machine.owner_error import OwnerError
 from machine.prompts import bias, message_reply as reply_prompt
 from machine.sources.slack import slack_named
+from machine import locale_prefs
 from machine.store import inbox_threads, message_view, send_later, sent_echo
 from machine.store.voices import EVENT_CHANNELS, voice_lines
 from machine.text import shown_body
@@ -84,8 +85,7 @@ def quoted(view, own):
     when = (when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)).astimezone(timeutil.local_tz())
     who = ' '.join(str(view.get('from') or '').split())[:300]
     who = own if view.get('reply') == 'follow_up' or not who else who
-    stamp = f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"
-    return {'wrote': i18n.t('On {}, {} wrote:', stamp, who)[:400], 'text': said(view)[0]}
+    return {'wrote': i18n.t('On {}, {} wrote:', locale_prefs.at_text(when, year=True), who)[:400], 'text': said(view)[0]}
 
 
 def forwarded(view, own):
@@ -97,7 +97,7 @@ def forwarded(view, own):
     who = ' '.join(str(view.get('from') or '').split())[:300]
     who = own if view.get('reply') == 'follow_up' or who in ('', 'You') else who
     head = [i18n.t('From: {}', who),
-            i18n.t('Date: {}', f"{when:%a}, {when:%b} {when.day}, {when.year} at {when:%H:%M}"),
+            i18n.t('Date: {}', locale_prefs.at_text(when, year=True)),
             i18n.t('Subject: {}', ' '.join(str(view.get('title') or '').split())[:300]),
             i18n.t('To: {}', ' '.join(', '.join(mail_senders.recipients(view.get('to'))).split())[:300])]
     return {'wrote': '---------- ' + i18n.t('Forwarded message') + ' ---------', 'text': said(view)[0],
@@ -204,7 +204,7 @@ class MessageReplyApp:
             found = row and reply_target.slack_channel(row['kind'], row['account_id'], json.loads(row['metadata']), self.config['accounts'])
             if not found:
                 return None
-            if args.get('thread_event') is not None:
+            if args.get('thread_event'):  # 0 or none: the conversation itself
                 event_id = int(args['thread_event'])
                 ts, _ = self.slack_thread_of(db, event_id, found['account_id'], found['channel_id'])
                 found['thread_ts'] = ts
@@ -322,6 +322,9 @@ class MessageReplyApp:
             with self.store.connect() as db:
                 nodes = message_view.address_people(db, addresses)
                 names = message_view.address_names(db, addresses, people=nodes)
+                at = db.execute('SELECT occurred_at FROM events WHERE id=?', (event_id,)).fetchone()[0]
+                if left := {a: x for a, x in departures.left(db, addresses).items() if x['said_on'] >= at[:10]}:  # since this message
+                    out['left'] = left
             out['to'] = message_view.named(out['to'], names)
         # the head shows who it's with as a chat app does: their photo ('pic') and Graph person ('node'); a group, a
         # channel or an email to several people shows the group ('group': true, an email's its people's first names), never
@@ -537,7 +540,7 @@ class MessageReplyApp:
             import model_service
             model, thinking = self.search_ask_model()
             turn = lambda text: model_service.run(self.config, text, model, thinking, timeout=TIMEOUT, purpose='message_reply', asked=True)  # noqa: E731
-        text = reply_prompt.prompt(owner_name.full_name(self.config), channel, found['name'], messages, view['reply'] == 'follow_up',
+        text = reply_prompt.prompt(owner_name.told(self.config), channel, found['name'], messages, view['reply'] == 'follow_up',
                                    voice, bias.plain_writing(model), i18n.prompt_rule())
         try:
             return model_reply.ask(turn, text, reply_prompt.parse)
@@ -576,7 +579,7 @@ class MessageReplyApp:
             # the recipients as the window shows them (Reply or Reply all, chips added or taken out), each an address
             for field in ('to', 'cc', 'bcc'):
                 if isinstance(args.get(field), list):
-                    draft[field] = list(dict.fromkeys(a for _, a in mail_senders.addresses([str(x) for x in args[field][:20]])))
+                    draft[field] = list(dict.fromkeys(a for _, a in mail_senders.addresses([str(x) for x in args[field]])))
             if not draft.get('to'):
                 raise OwnerError(i18n.t('Add who it goes to first.'))
             # From another of the owner's mailboxes, picked in the window (message_reply_from): the reply goes from it,

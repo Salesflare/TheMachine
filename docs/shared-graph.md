@@ -517,7 +517,9 @@ when:
 
 - the round is forced: a member OK, **Share now**, an admin's remove, an opt-out;
 - the owner chose something: a thread's Team or Only you, **Keep private**, a sharing rule, who a board or thread is
-  shared with, an Only-you board or project and its messages, a connection, who is Personal, Family or Friends;
+  shared with, an Only-you board or project and its messages, a connection, who is Personal, Family or Friends. A round
+  that is still sending threads (a first history) looks for this every 15 seconds and ends, and records have room of
+  their own on top of the hour's and day's budget, so what is kept private never waits for that history;
 - a thread that went is now kept back: Only you by hand, or the review's call is no longer client.
 
 So taking something back still reaches teammates within a round. Each Machine fetches with a cursor. The Network's

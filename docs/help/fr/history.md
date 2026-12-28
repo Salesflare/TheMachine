@@ -31,11 +31,11 @@ En dehors de la recherche par sens, votre modèle d’IA lit ces éléments dans
 - les e-mails contenant des détails de réservation, pour les [voyages et événements](calendar.md#trips-and-events)
 - le [briefing de réunion](calendar.md#ready-for-your-meetings) : les notes des réunions précédentes et quelques anciens messages avec les personnes que vous allez rencontrer
 - les messages que vous avez écrits vous-même, pour apprendre votre façon de travailler, notamment les décisions durables, leurs raisons, les alternatives et les hypothèses que vous avez formulées
-- si vous ajoutez **Qu’est-ce qui a changé ?** dans [Routines](routines.md), les anciens e-mails et messages de chat qui correspondent aux nouveaux du même côté, Travail ou Personnel
+- si vous ajoutez **Qu’est-ce qui a changé ?** dans [Routines](routines.md), les anciens e-mails et messages de chat qui correspondent aux nouveaux du même côté, Travail ou Perso
 
 ## Quand l’historique est traité
 
-Le traitement commence après le premier examen de vos messages. Pour chaque connexion, il commence une fois les messages de sa première semaine importés, y compris pour une connexion ajoutée plus tard. Il s’effectue lentement en arrière-plan et s’interrompt pendant une vérification ou une synchronisation, si un service lui demande de ralentir ou si votre Machine manque d’espace. Les nouveaux messages sont toujours traités en priorité.
+Le traitement commence après le premier passage sur vos messages. Pour chaque connexion, il commence une fois les messages de sa première semaine importés, y compris pour une connexion ajoutée plus tard. Il s’effectue lentement en arrière-plan et s’interrompt pendant une vérification ou une synchronisation, si un service lui demande de ralentir ou si votre Machine manque d’espace. Les nouveaux messages sont toujours traités en priorité.
 
 Une fois l’historique d’une boîte mail importé, votre Machine relit les e-mails qu’elle conserve afin d’en extraire les détails de réservation et de billets. Les anciennes réservations apparaissent ainsi aussi dans [voyages et événements](calendar.md#trips-and-events). La lecture se fait tout aussi lentement et s’interrompt pour les mêmes raisons.
 
@@ -63,15 +63,15 @@ Ces éléments s’affichent dans **Apprentissage**, sous **Ce que j’ai appris
 - Chaque connexion est traitée séparément, quelle que soit la langue dans laquelle vous écrivez.
 - Une même règle répétée deux fois, formulée autrement ou sous deux angles, ou exprimée en plusieurs parties (un objectif et sa cible), n’est conservée qu’une fois.
 - Une note qui ne ferait que dire « lui » ou « elle » précise de qui il s’agit à partir de votre message, ou est écartée.
-- La catégorie Travail ou Personnel dépend de la raison : une soirée réservée à votre chorale est Personnelle, même si vous l’avez dit à un client. Une note Personnelle n’est pas utilisée pour le travail.
+- La catégorie Travail ou Perso dépend de la raison : une soirée réservée à votre chorale est classée Perso, même si vous l’avez dit à un client. Une note Perso n’est pas utilisée pour le travail.
 - Les sujets privés ne sont jamais conservés : santé, vie amoureuse, religion, politique, salaire, épargne ou dettes, mots de passe et codes, ou informations confiées en privé. Si l’un de ces éléments avait été conservé auparavant, il est supprimé une fois. **Modifications** indique leur nombre, avec la possibilité d’**Annuler**.
 - Jamais de tâche, de promesse ni de réponse. Ce qui est terminé le reste.
 
-Le traitement s’effectue en arrière-plan après le premier examen. Il attend tant qu’une vérification est en cours ou qu’une tâche se prépare, respecte les limites de votre forfait comme les autres tâches en arrière-plan et effectue au maximum 9 petites étapes par passage. `history_notes: false` dans le fichier de paramètres le désactive.
+Le traitement s’effectue en arrière-plan après le premier passage. Il attend tant qu’une vérification est en cours ou qu’une tâche se prépare, respecte les limites de votre forfait comme les autres tâches en arrière-plan et effectue au maximum 9 petites étapes par passage. `history_notes: false` dans le fichier de paramètres le désactive.
 
 ## Jusqu’où remonter
 
-Environ un an. Pour modifier cette durée pour une connexion, ouvrez sa fiche dans **Connexions**, puis **Détails**, et choisissez **Historique** : **Désactivé**, **1 an**, **2 ans** ou **Tout**. Si vous choisissez une durée plus longue, le traitement reprend là où il s’était arrêté. Si vous choisissez une durée plus courte, les éléments déjà importés sont conservés. Sur votre propre ordinateur, `history_days` dans le fichier de paramètres définit la durée pour toutes les connexions (0 la désactive, ou `"all"`). Telegram et les autres sources n’importent pas d’historique plus ancien.
+Environ un an. Pour modifier cette durée pour une connexion, ouvrez sa carte dans **Connexions**, puis **Détails**, et choisissez **Historique** : **Désactivé**, **1 an**, **2 ans** ou **Tout**. Si vous choisissez une durée plus longue, le traitement reprend là où il s’était arrêté. Si vous choisissez une durée plus courte, les éléments déjà importés sont conservés. Sur votre propre ordinateur, `history_days` dans le fichier de paramètres définit la durée pour toutes les connexions (0 la désactive, ou `"all"`). Telegram et les autres sources n’importent pas d’historique plus ancien.
 
 **Tout** remonte aussi loin que le permet la source, au même rythme lent, après les nouveaux messages et après la première ou les deux premières années de traitement de chaque autre connexion. Une boîte mail contenant 100 000 e-mails prend environ un jour et demi et occupe de 0,3 à 1,5 Go sur le disque.
 

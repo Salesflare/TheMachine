@@ -12,7 +12,7 @@ translated: a6797f44ab5747cc
 
 Em **Nova tarefa**, escolha **Repete** e uma frequência: **Diário**, **Dias úteis**, semanalmente, mensalmente em uma data ou dia da semana, como na primeira segunda-feira, ou anualmente. **Personalizado…** permite usar suas próprias palavras, no seu idioma, como a cada 2 semanas ou em toda última sexta-feira.
 
-Ou simplesmente diga: "faça a folha de pagamento na primeira segunda-feira do mês" em Nova tarefa ou no Talk para criar uma tarefa recorrente.
+Ou simplesmente diga: "faça a folha de pagamento na primeira segunda-feira do mês" em Nova tarefa ou em Falar para criar uma tarefa recorrente.
 
 Dias úteis também são considerados: "envie as faturas no segundo dia útil do mês" ou "feche os livros no último dia útil do mês". Um dia útil é de segunda a sexta, sem contar os feriados nacionais do seu país.
 

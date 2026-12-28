@@ -20,7 +20,8 @@ ROOT, REPLY, LATER, SENT = '1796917800.000001', '1796917860.000001', '1796917920
 
 
 class SlackAPI:
-    def __init__(self):
+    def __init__(self, name='Casey'):
+        self.name = name
         self.calls = []
         self.channels = {
             CHANNEL['id']: {'is_member': True},
@@ -30,6 +31,7 @@ class SlackAPI:
         }
         self.posts = []
         self.unknown = False
+        self.kept = lambda text: text  # as Slack gives a posted text back
 
     def call(self, action, method, params):
         self.calls.append(method)
@@ -42,7 +44,7 @@ class SlackAPI:
         if method == 'conversations.open':
             return {'ok': True, 'channel': {'id': DM['id'], 'user': params['users'], 'is_im': True}}
         if method == 'users.info':
-            return {'ok': True, 'user': {'id': params['user'], 'real_name': 'Casey', 'profile': {'real_name': 'Casey'}}}
+            return {'ok': True, 'user': {'id': params['user'], 'real_name': self.name, 'profile': {'real_name': self.name}}}
         if method == 'chat.postMessage':
             self.posts.append(params)
             if self.unknown:
@@ -51,7 +53,7 @@ class SlackAPI:
         if method in ('conversations.replies', 'conversations.history'):
             post = self.posts[-1]
             assert params['channel'] == post['channel'] and params.get('ts') == post.get('thread_ts')
-            return {'ok': True, 'messages': [{'ts': SENT, 'text': post['text'], 'user': ACCOUNT['user_id']}]}
+            return {'ok': True, 'messages': [{'ts': SENT, 'text': self.kept(post['text']), 'user': ACCOUNT['user_id']}]}
         raise AssertionError(method)
 
 
@@ -139,6 +141,25 @@ class SlackChannelReply(unittest.TestCase):
         self.assertIn('conversations.replies', api.calls)
         with self.assertRaises(OwnerError):
             self.send(key(), inbox=True, body='Wrong thread.', thread_event=self.ids[key(LEFT, ROOT)])
+
+    def test_a_lost_answer_is_found_when_slack_marked_the_bare_link(self):
+        api, transport = self.prepare()
+        api.unknown = True
+        body = 'The outline: https://docs.example/a?x=1&y=2 or docs.example, else mail pat@example.com.'
+        api.kept = lambda text: (text.replace('https://docs.example/a?x=1&amp;y=2', '<https://docs.example/a?x=1&amp;y=2>')
+                                 .replace('or docs.example', 'or <http://docs.example|docs.example>')
+                                 .replace('pat@example.com', '<mailto:pat@example.com|pat@example.com>'))
+        self.confirm(self.send(key(), inbox=True, body=body, channel_id=CHANNEL['id']))
+        self.assertEqual(self.app.action_step(transport), 'uncertain')
+        with self.store.connect() as db:
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        self.app.action_step(transport)
+        self.assertEqual([status for _, status in self.jobs()], ['sent'])
+        self.assertEqual(len(api.posts), 1)
+        # Other words on a link, or another address, are another message
+        compared = slack_send.slack_compared
+        self.assertNotEqual(compared('See <https://a.example/1|the plan>'), compared('See <https://a.example/2|the plan>'))
+        self.assertNotEqual(compared('See https://a.example/1'), compared('See <https://a.example/2>'))
 
     def direct(self, *messages):
         """A direct message with Casey: (ts, text, theirs, thread)."""

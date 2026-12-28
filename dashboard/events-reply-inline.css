@@ -10,7 +10,8 @@
 .mg-chip>:last-child,.mg-addr .mg-chip>:first-child{display:none}
 .mg-addr .mg-chip>:last-child{display:inline}
 #send-head .reply-to input{flex:1 1 4ch;min-width:4ch;box-sizing:border-box;min-height:0;height:26px;margin:0;padding:0;border:0;background:none;color:var(--text);box-shadow:none}
-.reply-to input.bad{color:var(--orange)}
+#send-head .reply-to input.bad{color:var(--orange)}
+#send-head .reply-left dd{color:var(--muted);font-size:var(--fs-sm);line-height:1.4}
 .mg-mode{display:inline-flex;align-items:center;gap:3px;min-height:0;height:26px;padding:0;border:0;background:none;color:var(--muted)}
 .mg-mode::after{content:'';margin-top:3px;border:4px solid transparent;border-top-color:currentColor}
 #send-dialog .mg-from:not(#_){appearance:none;width:auto;max-width:100%;min-height:0;padding:0 18px 0 0;border:0;background:linear-gradient(45deg,transparent 50%,var(--muted) 50%) right 9px top 55%/5px 5px no-repeat,linear-gradient(135deg,var(--muted) 50%,transparent 50%) right 4px top 55%/5px 5px no-repeat;color:var(--text);font:inherit;cursor:pointer}
@@ -62,4 +63,4 @@
 /* the toolbar scrolls sideways when the card is narrow; a narrow card has the pane's whole width, no photo */
 #send-dialog .mg-cbox .mail-tools{flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
 @container (max-width:519px){.mg-cbox{margin-left:0}.mg-me{display:none}}
-.mg-who{display:block;max-width:100%;min-height:26px;padding:0;overflow:hidden;border:0;background:none;color:var(--text);font:inherit;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:text}
+.mg-who{display:flex;gap:8px;align-items:center;max-width:100%;min-height:26px;padding:0;overflow:hidden;border:0;background:none;color:var(--text);font:inherit;text-align:left;white-space:nowrap;cursor:text}.mg-who span{overflow:hidden;text-overflow:ellipsis}.mg-who small{flex:none;color:var(--muted);font-size:var(--fs-sm)}

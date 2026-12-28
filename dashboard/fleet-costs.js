@@ -12,7 +12,7 @@ const fcDay=d=>d?localeDate(new Date(d+'T12:00:00'),DL,{day:'numeric',month:'lon
 const fcHop=(to,fleet,label,cls='link')=>html`<form method="post" action="/_machine/account-hop" class="inline"><input type="hidden" name="to" value="${to}">${fleet?html`<input type="hidden" name="fleet" value="${fleet}">`:''}<button class="${cls}">${label}</button></form>`;
 function fcHopNow(to,fleet){const f=document.createElement('form');f.method='post';f.action='/_machine/account-hop';f.hidden=true;
  for(const [k,v] of Object.entries(fleet?{to,fleet}:{to})){const i=document.createElement('input');i.type='hidden';i.name=k;i.value=v;f.append(i)}document.body.append(f);f.submit()}
-function fcDialog(){let d=$('#fc-dialog');if(d)return d;d=document.createElement('dialog');d.id='fc-dialog';d.setAttribute('aria-labelledby','fc-title');document.body.append(d);
+function fcDialog(){let d=$('#fc-dialog');if(d)return d;d=document.createElement('dialog');d.id='fc-dialog';d.dataset.leave='out';d.setAttribute('aria-labelledby','fc-title');document.body.append(d);
  d.addEventListener('click',fcClick);d.addEventListener('submit',fcSubmit);d.addEventListener('close',()=>{fcOpen=null});return d}
 function fcShell(title,body){const d=fcDialog();setHTML(d,html`<form method="dialog"><div class="snooze-heading"><h2 id="fc-title" class="ell">${title}</h2><button aria-label="${t('Close')}">×</button></div></form><div class="fc-body">${body}</div>`);if(!d.open)d.showModal();return d}
 async function fcLoad(){const r=await fetch('/_machine/fleet-costs',{credentials:'same-origin',redirect:'manual'});if(!r.ok)throw Error('unavailable');const d=await r.json();if(!Array.isArray(d.fleets))throw Error('unavailable');fcData=d;return d}
@@ -21,11 +21,12 @@ async function fcPost(body,btn){if(btn)btn.disabled=true;$('#fc-error')?.remove(
   let d={};try{d=await r.json()}catch{}if(!r.ok)throw Error(d.error||t('That did not work. Try again.'));if(Array.isArray(d.fleets))fcData=d;return d}
  catch(err){errCaught(err);const p=document.createElement('p');p.id='fc-error';p.className='fc-error';p.setAttribute('role','alert');p.textContent=err.message;(btn?.closest('form,.actions')||$('#fc-dialog .fc-body'))?.after(p);if(btn)btn.disabled=false;return null}}
 // From the row under a Fleet's name: its window, after the control plane's answer; without one, the account's step
-async function fleetCostsGo({facct:to,fleet}){fcOpen={to,fleet};
+async function fleetCostsGo({facct:to,fleet}){const me=fcOpen={to,fleet};
  const titles={fleet_costs:t('What it costs'),fleet_start:t('Start a Fleet'),fleet_leave:t('Leave this Fleet')};
  fcShell(titles[to],html`<p class="muted">${t('Loading…')}</p>`);
- try{await fcLoad()}catch{$('#fc-dialog').close();return fcHopNow(to,fleet)}fcDraw()}
-function fcDraw(){if(!fcOpen)return;const {to,fleet}=fcOpen,x=fcData.fleets.find(f=>f.id===fleet);
+ // closed meanwhile, or offline: never away from the page
+ try{await fcLoad()}catch{const d=$('#fc-dialog');if(fcOpen!==me||!d.open)return;d.close();return navigator.onLine?fcHopNow(to,fleet):toast(t('Can’t reach your account right now.'),true)}if(fcOpen===me)fcDraw()}
+function fcDraw(){if(!fcOpen||!$('#fc-dialog').open)return;const {to,fleet}=fcOpen,x=fcData.fleets.find(f=>f.id===fleet);
  if(to==='fleet_start'?!fcData.start:!x){$('#fc-dialog').close();return fcHopNow(to,fleet)}
  if(to==='fleet_start')return fcShell(t('Start a Fleet'),fcStart(fcData.start));
  if(to==='fleet_leave')return fcShell(t('Leave {}?',x.name),fcLeave(x));
@@ -71,9 +72,10 @@ async function fcClick(e){const d=$('#fc-dialog');
  const r=await fcPost({do:what,fleet},b);if(!r)return;
  if(r.hop)return fcHopNow(r.hop,fleet);
  toast(t({'ask-pay':'Asked. Its owner confirms it.','ask-withdraw':'Withdrawn.',resume:'Kept. It renews as before.',leave:'Left it.'}[what]));
- if(what==='leave'){d.close();fleetFresh()}else fcDraw()}
+ if(what==='leave'){d.close();fleetFresh()}
+ else{const typed=[...d.querySelectorAll('.fc-details input')].map(i=>i.value);fcDraw();if(d.typed)d.querySelectorAll('.fc-details input').forEach((i,n)=>{i.value=typed[n]??i.value})}}  // billing details typed and not saved stay
 async function fcSubmit(e){const f=e.target;if(!f.matches('.fc-details,.fc-start'))return;e.preventDefault();const v=n=>f.elements[n]?.value.trim()||'',btn=f.querySelector('button:not([type=button])');
- if(f.matches('.fc-details')){const r=await fcPost({do:'billing',fleet:fcOpen.fleet,bill_email:v('bill_email'),bill_name:v('bill_name'),vat:v('vat')},btn);if(r){toast(t('Saved.'));fcDraw()}return}
+ if(f.matches('.fc-details')){const r=await fcPost({do:'billing',fleet:fcOpen.fleet,bill_email:v('bill_email'),bill_name:v('bill_name'),vat:v('vat')},btn);if(r){$('#fc-dialog').typed=0;toast(t('Saved.'));fcDraw()}return}
  const r=await fcPost({do:'create',kind:f.querySelector('[name=kind]:checked')?.value||v('kind'),name:v('name'),bill_email:v('bill_email'),bill_name:v('bill_name'),vat:v('vat')},btn);if(!r)return;
  if(r.hop)return fcHopNow(r.hop);
  $('#fc-dialog').close();toast(t('Started. Invite people next.'));await fleetFresh();showFleetPane('manage')}

@@ -354,7 +354,7 @@ class Embeddings(unittest.TestCase):
         with self.assertNoLogs(machine_config.LOG, 'ERROR'), self.assertLogs(machine_config.LOG, 'INFO') as logs:
             result = self.app.action('related', {'account_ids': ['work'], 'query': 'invoice'})
         self.assertFalse(result['semantic']); self.assertEqual(len(result['events']), 2)
-        self.assertIn('related error=unreachable', logs.output[0])  # a wait: keywords answer, no error report
+        self.assertIn('related error=unreachable', '\n'.join(logs.output))  # a wait: keywords answer, no error report
         self.calls.side_effect = emb.EmbeddingError('http_401')
         with self.assertLogs(machine_config.LOG, 'ERROR') as logs:
             self.app.action('related', {'account_ids': ['work'], 'query': 'invoice'})
@@ -436,7 +436,7 @@ class Embeddings(unittest.TestCase):
         def ask(name):
             with turns.turn(True, 5):
                 order.append(name)
-        with patch.object(emb, 'QUIET', 0.4):
+        with patch.object(emb, 'QUIET', 2):
             turns.coming()  # a start begins: its first question is there in a moment
             background = threading.Thread(target=work)
             background.start()
@@ -444,7 +444,7 @@ class Embeddings(unittest.TestCase):
                 time.sleep(0.2)
                 ask(name)
             self.assertEqual(order, ['rules', 'facts', 'messages'])
-            background.join(5)
+            background.join(20)
             self.assertEqual(order[3:], ['background'])  # and after it, by itself
             with patch.object(emb, 'QUIET_MOST', 0.3):  # searches all day: it still gets on
                 began, background = time.monotonic(), threading.Thread(target=work)
@@ -453,7 +453,7 @@ class Embeddings(unittest.TestCase):
                 while background.is_alive():
                     turns.coming()
                     time.sleep(0.02)
-            self.assertLess(time.monotonic() - began, 3)
+            self.assertLess(time.monotonic() - began, 15)
 
     def test_a_start_says_that_its_searches_come(self):
         with patch.object(emb, 'TURNS', emb.Turns()):

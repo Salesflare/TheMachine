@@ -13,7 +13,7 @@ from machine.app.recap import recap_escape, recap_meetings
 from machine.cards import looks_done, needs_owner, NOT_FOR_OWNER_SQL, snooze_choices, waits_on_others
 from machine.config import LOG
 from machine.delivery import desk
-from machine.delivery.push import (app_wake, cloud_target, mail_ready, phone_app, push_reach, push_send, quick_web,
+from machine.delivery.push import (APP_GONE, app_wake, cloud_target, mail_ready, phone_app, push_reach, push_send, quick_web, reported,
                                    reply_waits, waiting_count, web_send)
 from machine.delivery.telegram import DeliveryNotSent, telegram_request
 from machine.model_usage import telegram_account, telegram_on
@@ -29,6 +29,7 @@ from machine.owner_error import OwnerError
 from machine.dashboard_link import dashboard_link
 import timeutil
 from machine import todo_kinds
+from machine.routines import core as routines_core
 from machine.routines import spam_auto
 
 
@@ -161,6 +162,8 @@ class NotificationsApp:
             db.execute('''INSERT INTO push_subscriptions(endpoint,p256dh,auth,created_at,computer) VALUES(?,?,?,?,?)
                     ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh,auth=excluded.auth,computer=excluded.computer''',
                        (endpoint, keys['p256dh'].rstrip('='), keys['auth'].rstrip('='), now(), args.get('computer') if args.get('computer') in desk.COMPUTERS else None))
+            if notify.device_kind(args.get('computer')) == 'phone':  # a phone's browser is back
+                notify.app_devices_back(db, 'web')
         return {'subscribed': True}
 
     def push_desk_action(self, name, args, owner_dashboard=False):
@@ -215,7 +218,7 @@ class NotificationsApp:
         when = lambda iso: locale_prefs.clock_text(dt.datetime.fromisoformat(iso).astimezone(local_tz()))
         digest = notify.compose(meetings, due, overnight, root, parts['show'], when, total=parts['total'], top=top, ready=ready, promised=promised,
                                 per=parts['per'], name=parts['name'], replies=[r['id'] for r in ready if reply_waits(r)], asking=parts['asking'],
-                                own=[r['id'] for r in top if r.get('origin') == 'owner'], spam=self.spam_moved_lately(current))  # "Added by you": always named
+                                own=[r['id'] for r in top if r.get('origin') == 'owner'], spam=self.spam_moved_lately(current), ended=self.routines_ended_lately(current), school=parts['school'])  # "Added by you": always named
         if digest:  # the to-dos it speaks of, listed or counted: their held email lines go with it (digest_step)
             digest['covers'] = sorted({r['id'] for r in due + overnight + top if r.get('id')} |
                                       {p['covers'] for p in promised if p.get('covers')})
@@ -223,6 +226,13 @@ class NotificationsApp:
             # Nothing done: the morning digest doesn't recap the day (the evening digest does)
             digest['counts'] = {a: {'done': 0, 'open': len(r[1])} for a, r in self.area_rows(current).items()}
         return digest
+
+    def routines_ended_lately(self, current):
+        """The routines whose last day passed since the last morning summary, at most a week back."""
+        today, utc = current.astimezone(local_tz()).date().isoformat(), lambda days: (current - dt.timedelta(days=days)).astimezone(dt.timezone.utc).isoformat()
+        with self.store.connect() as db:
+            notify.ensure(db)
+            return routines_core.ended_since(db, max(notify.digest_before(db, today) or utc(1), utc(7)), today)
 
     def spam_moved_lately(self, current):
         """How many mails Spam cleanup moved by itself since the last morning summary, at most a week back (machine/routines/spam_auto.py)."""
@@ -238,8 +248,8 @@ class NotificationsApp:
         """What the morning digest is made of as of `current`, for the digest (digest) and the spoken brief a connected AI
         reads (machine.app.ai_access, get_spoken_brief): the day's meetings still to come, what is due, what came in overnight, the
         waiting to-dos in the dashboard's order (top), the ready ones, the owner's promises due today, and how many wait.
-        Each meeting has its account and each to-do its account_ids and area. keep(kind, row) -> bool narrows them to one
-        area ('meeting', 'todo' or 'promise' rows; None: all), before the promises are matched to their to-dos; total
+        school: the days without school and activities today and tomorrow. Each meeting has its account and each to-do its account_ids and area. keep(kind, row) -> bool narrows them to one
+        area ('meeting', 'todo', 'promise' or 'school' rows; None: all), before the promises are matched to their to-dos; total
         then counts only what is kept."""
         current = current or dt.datetime.fromisoformat(now())
         local = current.astimezone(local_tz())
@@ -252,7 +262,7 @@ class NotificationsApp:
             since -= dt.timedelta(days=1)
         utc = lambda t: t.astimezone(dt.timezone.utc).isoformat()
         with self.store.connect() as db:
-            meetings = recap_meetings(db, utc(start), utc(end), {})
+            meetings = recap_meetings(db, utc(start), utc(end), {}, config=self.config)
             meetings = [m for m in meetings if m['at'] >= utc(local)] or []
             open_states = todo_states.sql(todo_states.OPEN_NOT_SNOOZED)
             due = [dict(r) for r in db.execute(
@@ -280,15 +290,16 @@ class NotificationsApp:
             total = waiting_count(db)
             per = clear_pace.seconds(db, current)  # the owner's pace: "12 more can wait, about 5 min to clear."
             show = security_levels.notify_text(db, False)
-        promises = self.store.promises()
+        promises, school = self.store.promises(), self.school_soon(local)
         if keep:  # one area: what waits there (the badge's count is every area's)
             meetings = [m for m in meetings if keep('meeting', m)]
             due, overnight, top, ready = ([r for r in rows if keep('todo', r)] for rows in (due, overnight, top, ready))
             promises = [p for p in promises if keep('promise', p)]
+            school = [d for d in school if keep('school', d)]
             total = len(top)
         promised = notify.promised_today(promises, top, local.date().isoformat(), lambda p: promise_text(p)[0])
         return {'meetings': meetings, 'due': due, 'overnight': overnight, 'top': top, 'ready': ready, 'promised': promised,
-                'asking': asking, 'total': total, 'per': per, 'show': show, 'name': notify.first_name(self.owner_full_name())}
+                'school': school, 'asking': asking, 'total': total, 'per': per, 'show': show, 'name': notify.first_name(self.owner_full_name())}
 
     def area_digests(self, current=None):
         """Each area's digest as of `current` (notify.area_digest): {'work': text, 'personal': text}, '' for an area with
@@ -400,9 +411,9 @@ class NotificationsApp:
         utc = lambda t: t.astimezone(dt.timezone.utc).isoformat()
         with self.store.connect() as db:
             done = done_today(db, utc(start), utc(current))
-            named = {(m['at'], m['title']) for m in recap_meetings(db, utc(start), utc(current), {})}
-            held = [{**m, 'named': (m['at'], m['title']) in named} for m in recap_meetings(db, utc(start), utc(current), {}, routine=True)]
-            ahead = recap_meetings(db, utc(following), utc(ahead_end), {})[:2]
+            named = {(m['at'], m['title']) for m in recap_meetings(db, utc(start), utc(current), {}, config=self.config)}
+            held = [{**m, 'named': (m['at'], m['title']) in named} for m in recap_meetings(db, utc(start), utc(current), {}, routine=True, config=self.config)]
+            ahead = recap_meetings(db, utc(following), utc(ahead_end), {}, config=self.config)[:2]
             due = [dict(r) for r in db.execute(
                 f"SELECT id,title,account_ids,area FROM suggestions WHERE status IN {todo_states.sql(todo_states.OPEN_NOT_SNOOZED)} AND due=? AND NOT " + NOT_FOR_OWNER_SQL + " "
                 "ORDER BY urgent DESC,created_at LIMIT 20", (following.date().isoformat(),))]
@@ -518,7 +529,9 @@ class NotificationsApp:
             device = str(args.get('id') or '')
             if not notify.APP_ID.fullmatch(device):
                 raise ValueError('Invalid phone')
-            target = cloud_target(self.config)
+            with self.store.connect() as db:
+                gone = any(d['id'] == device for d in notify.app_devices_gone(db))
+            target = None if gone else cloud_target(self.config)
             answer = notify.app_push(*target, {'action': 'unregister', 'id': device}) if target else {'missing': True}
             if not answer:
                 raise OwnerError('Couldn’t remove this phone. Try again.')
@@ -558,6 +571,9 @@ class NotificationsApp:
         """Whether a held notification's to-do or Fleet question still waits for the owner."""
         what, _, key = ref.partition(':')
         with self.store.connect() as db:
+            if what == 'push':  # by its tag: only a to-do's can be over, done, snoozed or solved meanwhile (as app_notice)
+                row = db.execute('SELECT * FROM suggestions WHERE id=?', (key,)).fetchone()
+                return not row or reported(dict(row)) or not (row['status'] in APP_GONE or row['handled_hint'])
             if what == 'suggestion':
                 row = db.execute('SELECT s.status,s.handled_hint,s.outcome,p.status prep FROM suggestions s LEFT JOIN preparations p ON p.suggestion_id=s.id '
                                  'WHERE s.id=?', (key,)).fetchone()
@@ -574,12 +590,13 @@ class NotificationsApp:
         with self.store.connect() as db:
             prefs = notify.prefs(db)
             browsers = [notify.device_kind(r[0]) for r in db.execute('SELECT computer FROM push_subscriptions')]
+            gone = notify.app_devices_gone(db)
             phones = notify.app_devices(db)  # the mobile app's phones count as devices too, and are listed to remove
             robot = desk.seen(db)  # the desktop app: a desktop device, also without a browser's push
         # Phone and Desktop's columns: how many of each kind can get a push (none: its switches wait for one)
         kinds = {'phone': browsers.count('phone') + len(phones), 'desktop': browsers.count('desktop') + (1 if robot else 0)}
         return {'prefs': prefs, 'telegram': telegram_on(self.config), 'telegram_own': self.telegram_own_view(), 'email': mail_ready(self.config),
-                'push_devices': len(browsers) + len(phones), 'app_devices': phones, 'device_kinds': kinds,
+                'push_devices': len(browsers) + len(phones), 'app_devices': phones, 'gone_devices': gone, 'device_kinds': kinds,
                 'app_push_ready': bool(cloud_target(self.config)), 'phone_app': phone_app(self.config),
                 'push_ready': bool(self.config.get('dashboard_host')), 'digest_at': self.config.get('digest_at', '08:30'),
                 'weekly_recap': self.recap_switch_view()}

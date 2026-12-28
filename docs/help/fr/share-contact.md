@@ -27,9 +27,9 @@ Pour une personne marquée comme personnelle ou que vous gardez privée de votre
 
 Dans **À propos de vous**, choisissez **Partager mes coordonnées**. Sélectionnez les adresses et numéros à partager, de la même façon.
 
-## Quand quelqu’un partage ses coordonnées avec vous
+## Quand quelqu’un partage un contact avec vous
 
-Les coordonnées apparaissent dans **Partagés avec vous**, en haut de la section People, avec le nom de la personne qui les a envoyées et sa note. Choisissez **Ajouter** pour les ajouter à votre Graph, ou **Écarter**.
+Les coordonnées apparaissent dans **Partagés avec vous**, en haut de la section Personnes, avec le nom de la personne qui les a envoyées et sa note. Choisissez **Ajouter** pour les ajouter à votre Graph, ou **Écarter**.
 
 - Si cette personne est déjà dans votre Graph (même adresse e-mail ou même numéro), Ajouter ajoute uniquement les nouvelles informations. Son nom, son poste et sa catégorie restent les vôtres.
 - Les coordonnées d’un collègue sont ajoutées comme contact professionnel, avec la mention « Partagé par » suivie de son nom. Celles d’un ami ou d’un membre de votre Fleet Famille sont proposées à l’ajout, et leur catégorie est définie comme pour n’importe quelle autre personne.

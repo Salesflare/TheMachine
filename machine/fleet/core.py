@@ -57,7 +57,7 @@ import urllib.request
 from machine import grant_history
 from machine.graph import core as graph
 from machine.fleet import companies
-from machine.fleet.contact import NODE_EVENTS, shared_events, took_part, work_contact
+from machine.fleet.contact import NODE_EVENTS, person_at, shared_events, took_part, work_contact
 from machine.fleet.brief import BRIEF_SHOWN, QUIET_MIN_DAYS, assemble_brief, brief_items, brief_text, gmail_search, settled
 from machine import kinds as event_kinds
 from machine import stamps
@@ -166,7 +166,7 @@ MEETING_DAYS, APPROVAL_DAYS = 7, 3
 # A waiting question tells the owner once: after it settled for NOTIFY_SETTLE seconds, so questions that
 # arrive together share one phone notification and one Telegram message, and never later than NOTIFY_MAX.
 NOTIFY_SETTLE, NOTIFY_MAX, NOTIFY_ROWS = 15, 60, 5
-NOTICE_KINDS = ('seat_request', 'joined', 'server_started', 'left', 'seat_confirmed', 'seat_declined', 'seat_moved')
+NOTICE_KINDS = ('seat_request', 'joined', 'server_started', 'left', 'seat_confirmed', 'seat_declined', 'seat_moved', 'owner')
 FLEET_ID = re.compile(r'fl_[0-9a-f]{16}')
 NOTICE_DAYS = 30
 DECIDED = {'once': 'Answered once', 'always': 'Answered, and always from now on', 'decline': 'Declined', 'never': 'Declined, and never from now on'}
@@ -1055,7 +1055,7 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
         if address in members or not any(domain == d or domain.endswith('.' + d) for d in internal) or (_tokens(address) & me):
             return False
         if address not in personal:
-            row = db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND instr(info,?)>0 LIMIT 1", (json.dumps('email:' + address),)).fetchone()
+            row = person_at(db, address)
             personal[address] = bool(row and works_with(row))
         return not personal[address]
 
@@ -1065,7 +1065,7 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
         if str(event_id) in carded:
             return True
         if address not in known:
-            row = db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND instr(info,?)>0 LIMIT 1", (json.dumps('email:' + address),)).fetchone()
+            row = person_at(db, address)
             known[address] = bool(row and works_with(row))
         return known[address]
     touched = {}
@@ -1097,7 +1097,10 @@ def brief_facts(db, accounts, since, secret, internal, today=None, team=(), mine
                 for t in active[:THREADS_SHARED]])
         out['touched'].append(item)
     quiet = {}
-    for row in db.execute("SELECT id FROM graph_nodes WHERE kind='person' AND (signals>=4 OR json_extract(info,'$.history') IS NOT NULL)").fetchall():  # four days of contact
+    for row in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person' AND (signals>=4 OR json_extract(info,'$.history') IS NOT NULL)").fetchall():  # four days of contact
+        at = next((d for d in sorted({e.rsplit('@', 1)[1] for e in _emails(row) if not graph.bulk(e)}) if _outside(d, internal)), None)
+        if not at or at in touched:  # nothing to say of them: their messages aren't read
+            continue
         for domain in domains(row['id'])[:1]:
             if (last := contact[row['id']][1]) and domain not in touched:
                 quiet[domain] = max(quiet.get(domain, ''), str(last)[:10])
@@ -1982,8 +1985,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         return self.team_gate(db, fleet) or (lambda event: False)
 
     def team_sharing(self, fleet, db=None):
-        """Whether this Machine shares its Graph with a Work Fleet now (started, not paused by an admin). Read at most
-        every few seconds."""
+        """Whether this Machine shares its Graph with a Work Fleet now (started, not paused by an admin). Kept a few seconds."""
         ref = self.ref(fleet)
         stamp, kept = getattr(self, '_sharing', (0, {}))
         if time.monotonic() - stamp > 2:
@@ -2849,9 +2851,13 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
                     [m['member_id'] for m, rule in fits if rule == 'always'], [label(m) for m, rule in fits if rule == 'ask'])
         return None
 
+    def claim_dropped(self, db, card_id):
+        db.execute('DELETE FROM fleet_claims WHERE suggestion_id=?', (card_id,))
+
     def claims_round(self):
         """Claim what the owner took on, and look up who holds the rest, for emails shared with teammates whose
         handling rule is Always (within its scope). With Ask me first nothing goes out: the card offers to tell them."""
+        self.claims_back()
         fleets = self.fleets()
         with self.connect() as db:
             teams, offers = {}, {}
@@ -3319,7 +3325,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             if intercom_read:
                 raise OwnerError('Sharing Intercom needs a read-only sign-in. Coming soon.') from None
             if isinstance(error, Off):
-                raise OwnerError('The control plane does not take this yet. Try again later.') from None
+                raise OwnerError('Your account can’t do this yet. Try again later.') from None
             self.signin_refused(source)
             raise SigninUnavailable(SIGNIN_REFUSED) from None
         url = str((found or {}).get('url') or '')
@@ -3327,7 +3333,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         link = urllib.parse.urlsplit(url)
         hosts = set(MAIN_HOSTS) if home.hostname in MAIN_HOSTS else {home.hostname}
         if link.scheme != ('http' if home.scheme == 'http' and home.hostname == '127.0.0.1' else 'https') or link.hostname not in hosts or not re.fullmatch(r'/connect/start/[A-Za-z0-9_-]{32}', link.path) or link.query:
-            raise OwnerError('The control plane gave no start link. Try again.')
+            raise OwnerError('Your account gave no sign-in link. Try again.')
         import time
         self.set_meta('signin:' + source, {'state': 'started', 'at': time.time()})
         LOG.info('connect start source=%s', source)

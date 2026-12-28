@@ -788,6 +788,13 @@ class DoneElsewhere(unittest.TestCase):
             looked, find = [], handled_check.graph.find
             with patch.object(handled_check.graph, 'find', lambda db, name, **more: looked.append(name) or find(db, name, **more)):
                 self.assertEqual([handled_check.named_people(db, text) for text in words], before)
+            asked = []
+            db.set_trace_callback(asked.append)
+            firsts = set(handled_check.first_names(db, dict.fromkeys(handled_check.NAMED.findall('\n'.join(words)))))  # for all in one go, as a round does
+            db.set_trace_callback(None)
+            self.assertEqual(len(asked), 1)
+            with patch.object(handled_check, 'first_names', side_effect=AssertionError('read again')):
+                self.assertEqual([handled_check.named_people(db, text, firsts=firsts) for text in words], before)
             self.assertGreater(sum(map(bool, before)), 3)
             self.assertFalse({'Reply', 'Contract', 'Invoice', 'Report', 'Initech', 'Nothing'} & set(looked), 'no name begins with these')
 

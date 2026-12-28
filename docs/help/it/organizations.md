@@ -24,7 +24,7 @@ Puoi eliminare un’organizzazione che hai aggiunto dal menu **⋯**, se non ci 
 
 ## Modificare un’organizzazione
 
-Seleziona **Modifica** in alto per cambiare i dettagli e cosa rappresenta per te. Per cambiare il logo, selezionalo: puoi **Carica un’immagine**, sceglierne una tra quelle trovate oppure **Rimuovi foto**. Un nuovo logo si apre per intero nel cerchio di ritaglio, su sfondo bianco, così anche un logo largo ci sta. Trascina e usa lo zoom per modificarne l’inquadratura, poi seleziona **Salva**.
+Seleziona **Modifica** in alto per cambiare i dettagli e cosa rappresenta per te. Per cambiare il logo, selezionalo: scegli **Carica un’immagine**, una di quelle trovate oppure **Rimuovi foto**. Un nuovo logo si apre per intero nel cerchio di ritaglio, su sfondo bianco, così anche un logo largo ci sta. Trascina e usa lo zoom per modificarne l’inquadratura, poi seleziona **Salva**.
 
 ## Unire due organizzazioni
 

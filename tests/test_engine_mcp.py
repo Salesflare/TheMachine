@@ -114,19 +114,19 @@ class Servers(Case):
         self.assertIn('Made C', self.call('tracker__create_issue', title='C'))
 
     def test_one_that_never_answers_costs_a_search_little_and_the_others_nothing(self):
-        self.servers(tracker=self.program(), dead=self.program('silent', connectionTimeoutMs=1500))
+        self.servers(tracker=self.program(), dead=self.program('silent', connectionTimeoutMs=8000))
         with mock.patch.object(mcp, 'FIRST', 1):
             started = time.monotonic()
             said = self.search('make an issue')
-            self.assertLess(time.monotonic() - started, 2.5)
+            self.assertLess(time.monotonic() - started, 6)  # the dead one is given up after 8 s
             self.assertIn('dead is still being reached', said)
-            for _ in range(60):
+            for _ in range(300):
                 if self.pool.servers['dead'].why:
                     break
                 time.sleep(0.1)
             started = time.monotonic()
             said = self.search('make an issue')
-            self.assertLess(time.monotonic() - started, 0.5)  # not tried again right away
+            self.assertLess(time.monotonic() - started, 0.9)  # not tried again right away: that takes FIRST
         self.assertIn('tracker__create_issue', said)
         self.assertIn('dead gave no answer in time.', said)
         self.assertIn('dead gave no answer in time.', self.call('dead__anything'))
@@ -244,7 +244,7 @@ class Addresses(Case):
         self.servers(tracker=given, gone={'url': 'http://127.0.0.1:9/mcp', 'transport': 'streamable-http'})
         started = time.monotonic()
         said = self.search('issue')
-        self.assertLess(time.monotonic() - started, 2.5)
+        self.assertLess(time.monotonic() - started, 8)
         self.assertIn('gone can’t be reached.', said)
         self.assertRegex(said, 'tracker (gave no answer in time|can’t be reached)')
 

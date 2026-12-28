@@ -5,7 +5,7 @@ import {dashboardPage} from './dashboard-page.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Connections, a source added from its kind, after it is added (renderConnectRun, connectFollow):
-// - While it runs, the pane offers Cancel (not Stop, which on a Salesflare card means stop syncing).
+// - While it runs, the pane offers Back (not Stop, which on a Salesflare card means stop syncing).
 // - Done: the pane says it restarts, waits while the service is away, and once it answers with the new account it moves
 //   to that account's card, opened and marked for a moment, in place of the setup; the card says what it does before its
 //   first sync.
@@ -65,11 +65,11 @@ try{
  assert.doesNotMatch(await page.locator('#connectors article[data-conn="personal-whatsapp"]').innerHTML(),/Guessed/);
  await page.evaluate(()=>showHealthPane('mail'));
  assert.match(await page.locator('#connectors article[data-conn="home-cal"]').innerHTML(),/Guessed\. Pick one to be sure\./);
- // Salesflare from its kind (Other: the fixture's source has no group): Cancel while running, then the restart, then its card
+ // Salesflare from its kind (Other: the fixture's source has no group): Back while running, then the restart, then its card
  await page.evaluate(()=>showHealthPane('other'));
  await page.locator('#connect-add [data-connect="salesflare"]').click();
  await page.locator('#connect-add [data-connect-stop]').waitFor();
- assert.equal(await page.locator('#connect-add [data-connect-stop]').innerText(),'Cancel');
+ assert.equal(await page.locator('#connect-add [data-connect-stop]').innerText(),'Back');
  await page.locator('#connect-add .sent-ok',{hasText:'Restarting to start reading it…'}).waitFor({timeout:8000});
  await page.locator('#connectors article[data-conn="work-crm"].conn-new').waitFor({timeout:20000});
  assert.equal(await page.evaluate(()=>healthPane),'other');

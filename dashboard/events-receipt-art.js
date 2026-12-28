@@ -3,7 +3,7 @@ const tickStyles=new Map(Object.entries(SOURCE_KINDS.kinds).filter(([,r])=>r.rec
 const tickRanks=['sent','delivered','read'];
 const ibReceipt=r=>r.delivery?receiptArt(tickStyles.get(r.kind),r.delivery,{pic:r.delivery_pic,preview:true}):'';
 // A reply's bubble and browser draft survive a window change independently.
-function replyBubble(s,body,bits){const p={thread:s.thread,from:'You',body,occurred_at:new Date().toISOString(),pend:'waiting',...bits};replyTrack(p);return p}
+function replyBubble(s,body,bits){const p={thread:s.thread,from:'You',body,slack_thread:s.threadTs,occurred_at:new Date().toISOString(),pend:'waiting',...bits};replyTrack(p);return p}
 function replyKept(k){const kept=ktGet(k);return {kept,gone:()=>{if(kept)ktWrite(k,x=>x?.at===kept.at&&x.by===kept.by?null:x)}}}
 function replyWatch(p,s){lazyRun('replysent',()=>replyGo(p,s,null,true))}
 function slackPending(s,body){const p=replyBubble(s,body,{kind:'slack',chat:s.who,anchor:s.threadEvent||s.event,pend:'sending'});

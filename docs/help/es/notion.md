@@ -18,7 +18,7 @@ Las páginas a las que tiene acceso tu conexión de Notion. Incluye:
 - Notas de reuniones: notas de reuniones de Notion AI y páginas con transcripciones creadas por una app de notas, por ejemplo, como filas en una base de datos de reuniones. Aparecen en la reunión en **Calendario**, marcadas como **Desde Notion**, igual que las notas de Zoom o Granola. Solo las tareas pendientes que te corresponden se convierten en tareas. Las casillas marcadas y las tareas de otras personas sirven de contexto.
 - Un aviso discreto cuando alguien cambia una página que pediste que modificaran. Nunca hace sonar una notificación.
 
-Las páginas funcionan como las notas de [Obsidian](obsidian.md). Cuando editas una página, se actualiza esa misma página. Cuando tu Machine trabaja en una tarea, lee las páginas relacionadas con ella, solo en el área de esa tarea. De los archivos de una página, solo ve el nombre. Busca páginas por el título, no por los archivos que contienen.
+Las páginas funcionan como las notas de [Obsidian](obsidian.md). Cuando editas una página, se actualiza esa misma página. Cuando tu Machine trabaja en una tarea, lee las páginas relacionadas con ella, solo en el área de esa tarea. La primera vez que te conectas, tus páginas se importan solo como contexto, para que no llenen tus tareas.
 
 Si eliminas una página, la mueves a la papelera o dejas de compartirla con The Machine, tu Machine la olvida en una revisión posterior: su texto, las versiones anteriores y los comentarios.
 
@@ -32,7 +32,7 @@ Para usarlo solo para hacer cosas, desactiva **Leer páginas y comentarios** en 
 
 Cuando una tarea o una reunión necesita otra página, tu Machine lee esa página, solo mientras trabaja en ella. De un archivo incluido en una página, solo ve el nombre. Busca páginas por su título, no por los archivos que contienen.
 
-En estos casos, tu tarea espera a que des el visto bueno:
+Cada una de estas acciones espera tu visto bueno en su tarea:
 
 - Responder a un comentario en su conversación.
 - Crear una página nueva. Es privada hasta que la compartas.
@@ -53,7 +53,7 @@ Para conectar otro espacio de trabajo, añade Notion de nuevo.
 
 En **O pega un token de integración**, pulsa **Consigue tu token**. Notion abrirá su página de integraciones: crea una integración interna, permite leer e insertar contenido y comentarios, y leer información de usuarios con direcciones de correo. Copia el token, pégalo y pulsa **Conectar**.
 
-Después, comparte tus páginas con la integración en Notion, en **Conexiones** dentro de cada página. También se incluyen las páginas que estén dentro de una página compartida. Si apenas puede ver páginas, su ficha en **Conexiones** te lo indica. Si usas tu propio ordenador, también te lo pide `assistant connect notion`.
+Después, comparte tus páginas con la integración en Notion, en **Conexiones** dentro de cada página. También se incluyen las páginas que estén dentro de una página compartida. Si apenas puede ver páginas, su tarjeta en **Conexiones** te lo indica. Si usas tu propio ordenador, también te lo pide `assistant connect notion`.
 
 ## Quitar la conexión
 

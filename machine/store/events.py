@@ -23,7 +23,7 @@ from machine.graph import core as graph
 from machine.config import LOG
 from machine.sources import browser_history, chat_names, doc_shared, whatsapp_hd
 from machine import quotes, table_names, telegram_cache, write_turns
-from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
+from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, chat_lines, own_bot_chat, settle_left
 from machine.sources.calendar import (
     all_day_span,
     calendar_edit_times,
@@ -368,6 +368,25 @@ def hashed_with_updated(old, event, digest_event):
     return old['content_hash'] == hashlib.sha256(encoded({**digest_event, 'metadata': metadata}).encode()).hexdigest()
 
 
+def own_answer_added(old, event, digest_event):
+    """Whether a stored calendar event is this same one, kept before the owner's own answer was read from Outlook (ms_graph
+    _own_answer: its organizer has no `self` yet): without that answer, what came in now has the hash it has."""
+    if event['kind'] != 'calendar.event' or event['deleted']:
+        return False
+    now_, before = digest_event['metadata'], json.loads(old['metadata'])
+    if 'self' not in (now_.get('organizer') or {}) or 'self' in (before.get('organizer') or {}):
+        return False
+    was = next((a for a in before.get('attendees') or [] if a.get('self')), None)
+    guests = [{**a, 'responseStatus': was.get('responseStatus')} if a.get('self') else a
+              for a in now_.get('attendees') or [] if was or not a.get('self')]
+    body = event['body']
+    if len(guests) < len(now_['attendees']):  # the owner's own line was added, so also to the last line of the text
+        head, _, _ = body.rpartition('Participants: ')
+        body = head + 'Participants: ' + ', '.join(a.get('email', a.get('displayName', '')) for a in guests) if guests else head.rstrip('\n')
+    metadata = {**now_, 'organizer': {k: v for k, v in now_['organizer'].items() if k != 'self'}, 'attendees': guests}
+    return old['content_hash'] == hashlib.sha256(encoded({**digest_event, 'body': body, 'metadata': metadata}).encode()).hexdigest()
+
+
 def found_news_line(last_success):
     """From when found mail counts as news: the last sync less FOUND_NEWS_SLACK, None when the account never synced."""
     try:
@@ -692,7 +711,11 @@ class EventsStore:
                     package = event['metadata']['package_name']
                     event['title'] = (android_text_shown(raw.get('text'), package) or android_app_shown(package))[:1000]
                     # the app's account line after the text, as the OpenClaw path adds subText (android.py android_event)
-                    event['body'] = '\n'.join(x for x in (raw.get('text', ''), raw.get('sub_text', '')) if x)[:40000]
+                    text = raw.get('text', '')
+                    if raw.get('category') == 'msg':
+                        line = event['metadata'].get('account_line')
+                        text = chat_lines(event['body'].removesuffix('\n' + line) if line else event['body'], text)
+                    event['body'] = '\n'.join(x for x in (text, raw.get('sub_text', '')) if x)[:40000]
                     # the account line on its own too (sealed with the rest of metadata): what the overlap rule matches
                     if raw.get('sub_text'):
                         event['metadata']['account_line'] = raw['sub_text']
@@ -910,7 +933,7 @@ class EventsStore:
                 if 'passages' in event:
                     event = {k: v for k, v in event.items() if k != 'passages'}
                 if how:  # deleted or revoked at its source: its words go here too, the subject or first line with them
-                    event = {**event, 'title': '', 'body': ''}
+                    event = event_versions.emptied(event)
                 if event['deleted'] and event['kind'] == 'calendar.event' and 'attachments' in (event.get('metadata') or {}):
                     # canceled or gone at its source: the files on the invite go with its description (earlier readings below)
                     event = {**event, 'metadata': {k: v for k, v in event['metadata'].items() if k != 'attachments'}}
@@ -950,7 +973,8 @@ class EventsStore:
                     digest_event = mail_digest_event(event)
                 slack = event['kind'] == 'slack.message' and isinstance(event.get('metadata'), dict)
                 if slack:  # its title names people as they become known: the same message, not an edit (slack_raw_title)
-                    digest_event = {**event, 'title': slack_raw_title(event)}
+                    digest_event = {**event, 'title': slack_raw_title(event),
+                                    'metadata': {k: v for k, v in event['metadata'].items() if k != 'bot_name'}}  # kept since 2026-12, no edit either
                 counts = event['metadata'].get('reaction_counts')
                 if counts is not None:
                     digest_event = {**digest_event, 'metadata': {k: v for k, v in digest_event['metadata'].items() if k != 'reaction_counts'}}
@@ -972,8 +996,9 @@ class EventsStore:
                                  + (',occurred_at,deleted' if mail_kind or chat else '')
                                  + (',body' if mail_kind or spacing_reread or chat else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
-                if old and old['content_hash'] != digest and hashed_with_updated(old, event, digest_event):
-                    # not a version: the same event, its hash from before the "updated" stamp was left out of it
+                if old and old['content_hash'] != digest and (hashed_with_updated(old, event, digest_event) or own_answer_added(old, event, digest_event)):
+                    # not a version: the same event, its hash from before the "updated" stamp was left out of it, or before
+                    # the owner's own answer was read
                     db.execute('UPDATE events SET content_hash=? WHERE id=?', (digest, old['id']))
                     old = {**dict(old), 'content_hash': digest}
                 if chat and old and old['content_hash'] != digest and not history:
@@ -1061,6 +1086,9 @@ class EventsStore:
                     passages.write(db, old['id'] if old else new_id, event['title'], passages.blocks_of(event['kind'], event['title'], event['body'], given),
                                    sealer, passages.ready(made, event, given, sealer))
                 said_days.write(db, old['id'] if old else new_id, event)
+                if old and event['deleted']:
+                    from machine.store import inbox_state
+                    inbox_state.gone(db, old['id'], account, event['kind'], {**json.loads(old['metadata']), **event['metadata']})
                 if not history and (not old or facts or claimed_job is not None):
                     from machine.store import inbox_state
                     inbox_state.ingest(self, db, event, old['id'] if old else new_id)
@@ -1630,6 +1658,33 @@ class EventsStore:
             shown = [{'node_id': k, 'name': str(v)[:80]} for k, v in projects.items() if k not in (personal & doubtful.get(row['id'], set()))][:6]
             if shown:
                 row['projects'] = shown
+
+    def slack_deleted(self, account_id):
+        """Slack messages kept from before 2026-12-28 with Slack's own words for a deleted one ("This message was
+        deleted.") as if that were an edit: deleted, so what they said before goes from their earlier readings too."""
+        with self.connect() as db:
+            rows = db.execute("SELECT source_id,metadata FROM events WHERE kind='slack.message' AND account_id=? AND deleted=0", (account_id,)).fetchall()
+            return [tombstone(db, account_id, r['source_id']) for r in rows if json.loads(r['metadata'] or '{}').get('subtype') == 'tombstone']
+
+    def slack_absent(self, account_id, channel_id, since, until, page, thread=''):
+        """The stamps of a Slack conversation's stored messages between two stamps that Slack's page of them (page: its
+        stamps) no longer has: its top-level messages, or a thread's replies."""
+        from machine.store import conversation  # it reads this store
+        anchor = {'kind': 'slack.message', 'account_id': account_id, 'metadata': {'channel_id': channel_id}}
+        start = dt.datetime.fromtimestamp(float(since), dt.timezone.utc).replace(microsecond=0).isoformat()
+        found = []
+        with self.connect() as db:
+            for row in conversation.slack_rows(db, anchor, start):
+                m = json.loads(row['metadata'] or '{}')
+                ts = str(m.get('message_ts') or '')
+                if not ts or m.get('sent_echo'):
+                    continue  # just sent from here: Slack's own copy is still to come
+                if float(ts) > float(until):
+                    break
+                reply = conversation.slack_reply_to(m)
+                if float(ts) >= float(since) and ts not in page and (reply == thread if thread else not reply or m.get('subtype') == 'thread_broadcast'):
+                    found.append(ts)
+        return found
 
     def name_slack_titles(self, account_id, ids=None):
         """Writes stored Slack titles again with people's names in place of member ids ("#DM U02AB3CD4: hi" becomes

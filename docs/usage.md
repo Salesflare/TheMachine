@@ -25,7 +25,8 @@ waits quietly for the one morning summary.
 
 ### Telegram
 
-Telegram uses OpenClaw's existing bot and message route, never a second poller.
+Telegram uses OpenClaw's existing bot and message route, never a second poller. **Send** under a draft the message shows whole
+sends it, on every channel. A longer one is shown first: email, LinkedIn, Slack, X and WhatsApp there, the others on the dashboard.
 
 **Sending safely**
 
@@ -127,7 +128,7 @@ When a message shows that a to-do is already finished before its first notificat
 
 ### Reading the original message
 
-Any signal, on a to-do or in message search and the Graph, opens in a built-in reader: the full email with its images and attachments (fetched read-only), or the calendar text. A chat (Slack, WhatsApp, Telegram, LinkedIn, X, Intercom) reads as one thread: the conversation named once, its messages oldest first with each sender's run under their name and time once, Slack's `:emoji:` codes as emoji, the to-do's own message marked when more came after it, a day line between days, and one link to open it in the app (`event_views` `chat`/`dm`, an Intercom conversation's `turns`; `chatThreadHTML`). WhatsApp, Telegram, Signal, LinkedIn, X and Teams read like their app: the owner's bubbles on the right, each bubble with its time, a photo or file without a caption as a chip (`media`), and a bare link as the page it leads to. You don't need the original app.
+Any signal, on a to-do or in message search and the Graph, opens in a built-in reader: the full email with its images and attachments (fetched read-only), or the calendar text. A chat (Slack, WhatsApp, Telegram, LinkedIn, X, Intercom) reads as one thread: the conversation named once, its messages oldest first with each sender's run under their name and time once, Slack's `:emoji:` codes as emoji, the to-do's own message marked when more came after it, a day line between days, a Slack thread's replies along a line under the message they answer (Slack's own count, the ones not shown a press away; `slack_threads` in `machine/store/conversation.py`), and one link to open it in the app (`event_views` `chat`/`dm`, an Intercom conversation's `turns`; `chatThreadHTML`). WhatsApp, Telegram, Signal, LinkedIn, X and Teams read like their app: the owner's bubbles on the right, each bubble with its time, a photo or file without a caption as a chip (`media`), and a bare link as the page it leads to. You don't need the original app.
 
 Wherever it is opened (a to-do, the last check, search, the Graph, Ask's sources, the Fleet), a message reads with what was said around it: a chat or Slack thread its messages before and after, with **Show earlier**, an email its thread folded around it; the opened one is marked, and all the new ones of a check's row are. One path, `emailOpen` over `api/originals` (`id=`, `event=`, or `events=` with `near=`) and `Store.message_context`: only messages of the same connection and kind, read when opened, nothing marked as read. A message with nothing stored around it opens alone.
 
@@ -446,7 +447,7 @@ If the work stops on something only you can settle (a question, a sign-in, anoth
 
 Nothing is sent, submitted, paid or changed before you confirm. Reviews can request drafts as they find work. Your Machine also checks the order in For you and keeps the first three eligible to-dos ready if usage allows. When you open the dashboard, it continues down the list in order for up to 15 minutes. It skips drafts already made from the same evidence.
 
-**Do it** and to-do chat take priority while you're waiting for them. Background drafts pause and can continue later. A provider usage limit can still hold the work you ask for. A review that has fallen far behind can also hold some drafts until it catches up.
+**Do it** and to-do chat take priority while you're waiting for them. Background drafts pause and can continue later. A provider usage limit can still hold the work you ask for; a press of yours (**Do it**, a word in the chat) is then tried at once, one a minute (`pressed_at_limit`), and when it goes through, everything that waited goes on. Not at the end of Included AI's month. A review that has fallen far behind can also hold some drafts until it catches up.
 
 The default is 24 drafts in 24 hours, including up to six started by rank. The last quarter is kept for urgent work or work due within two days. The rest goes mostly to kinds of to-dos whose drafts you use and direct asks. Included AI paces drafts and automated follow-ups together against 40% of the remaining monthly budget, spread over the days left. See `prepare_ahead`, `prepare_ahead_per_day` and `prepare_ahead_top` in [Configuration](configuration.md).
 
@@ -573,6 +574,7 @@ On Linux with systemd, the Machine health source also reads the computer's own l
 | `assistant experience-situation <message id>` | One situation from a message outward: its conversation, every to-do built on any of its messages (each read as `assistant experience` reads it) and what a review made no to-do of, with its reason. Read-only; `--as-of` and `--detail` as above |
 | `assistant experience-coverage` | How many of each kind of gap the to-dos' experiences have, in numbers only (`--as-of`, `--limit`). Read-only |
 | `assistant admin count` | How many of your messages of the last thirteen months may be about a purchase, a subscription or a utility, and about how many tokens and days reading them takes (the `admin` setting, off). Numbers only, read-only, no model call |
+| `assistant careful-names` | How many people the `careful_names` setting would tell apart, before you turn it on: by what says they are two, and what would move with them. Numbers only, read-only ([One name, two people](intelligence.md#one-name-two-people)) |
 | `assistant journal-scan` | How many kept tool calls and run evidence rows hold a secret, a one-time code or a signed link, in numbers only (`--limit`). Read-only: rows stored before `journal_scrub` stay as they are ([Retention](operations.md#retention-and-local-copies)) |
 | `assistant export-knowledge` | What The Machine learned, as Markdown, JSONL and CSV files for another AI, in a zip (`--out` picks the folder; `--folder` writes a folder instead; `--messages` adds message text; `--private` adds private and Careful content; `--encrypt` asks for a passphrase). See [Knowledge for another AI](knowledge-export.md) |
 | `assistant import <file>` | Put an export back on a fresh install (asks its export code or passphrase) and list what to connect again; `--force` replaces a setup that already has sources, keeping a copy |
@@ -611,7 +613,7 @@ For a teammate in your Work Fleet, the result is a Fleet handoff instead (`kind:
 - The `linkedin` action either replies in a conversation from the task's own LinkedIn signals (`conversation_id`, from the account the message came in on, whatever the to-do's area; filled in when there is only one), or writes to a profile slug you gave (`profile` plus `to_name`, from an account in the to-do's area).
 - When you press Send on a reply into a conversation, in the reply window or on a to-do's draft, the bundled reader checks the signed-in mailbox and sends the approved message in one visit. It reuses its neutral tab for the next reply. A new message to a profile and scheduled sends still resolve the recipient in a separate preview. A profile whose name doesn't match `to_name` blocks the send.
 - The reader uses the job ID as token and records its intent before the one write (fsynced, token admission locked). It never repeats a write with that token.
-- An unclear outcome stays uncertain and is checked through `linkedin_inbox.py verify` by exact message identity, not by matching text or time. Missing or damaged send evidence stays uncertain and is never resent.
+- An unclear outcome stays uncertain and is checked through `linkedin_inbox.py verify` by exact message identity, not by matching text or time. Missing or damaged send evidence stays uncertain and is never resent by itself: only the owner's own Send again sends it once more.
 - A busy browser just waits.
 
 ### X replies and DMs

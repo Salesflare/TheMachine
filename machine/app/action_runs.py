@@ -20,7 +20,7 @@ import i18n
 from machine.sending import drive_writes
 from machine.sending import linear_writes
 from machine.cards import ACTION_WORKING, deadline_of, hide_until, PREPARATION_WORKING, wait_return
-from machine.app import ai_send, ai_signin, sequence_stops, source_stopped
+from machine.app import ai_send, ai_signin, sequence_stops, silent_stops, source_stopped
 from machine.config import LOG
 from machine.delivery.deliver import deliver
 from machine.delivery.push import app_clear_step
@@ -192,6 +192,7 @@ class ActionRunsApp:
                 ai_signin.step(self)  # a model sign-in that needs the owner: told once (phone, Telegram, email)
                 source_stopped.step(self)  # a source only the owner can start again: told once, and once more after 3 days
                 sequence_stops.step(self)  # LinkedIn sequences that stopped by themselves: the same, from their to-do
+                silent_stops.step(self)  # reads that are off for days, a learned skill that went off, a phone or Mac not heard from
                 self.digest_step()
                 self.evening_step()
                 app_clear_step(self.store, self.config)  # notifications on phones for what no longer waits
@@ -204,8 +205,8 @@ class ActionRunsApp:
             if not replies:
                 db.execute('BEGIN IMMEDIATE')
                 cancel_ai_sends(db, ai_access.stamp())
-                for candidate in db.execute("SELECT j.id,j.revision,s.status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.status IN ('queued','blocked')").fetchall():
-                    if candidate['status']!='prepared' or not next_actions.selected(candidate['next_action'],candidate['revision']):
+                for candidate in db.execute("SELECT j.id,j.revision,j.suggestion_id,s.status,s.next_action FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.status IN ('queued','blocked')").fetchall():
+                    if not send_later.may_go(db,candidate['suggestion_id'],candidate['status']) or not next_actions.selected(candidate['next_action'],candidate['revision']):
                         db.execute("UPDATE action_jobs SET status='cancelled',updated_at=? WHERE id=?",(now(),candidate['id']))
             job=None
             stamp = now()
@@ -250,11 +251,14 @@ class ActionRunsApp:
             # interrupted send; no-match/ambiguity never permits resending.
             try:result=transport.reconcile(action,job)
             except Exception:result={}
+            if result.get('not_sent'):  # a restart cut off its wait, and its mirror never started it
+                return self.not_taken(action, job, job['scheduled'], ACTION_RETRY_SECONDS, {'lock_wait_ms': 0})
             with self.store.connect() as db:
                 if result.get('message_id'):
                     if db.execute("UPDATE action_jobs SET status='sent',message_id=?,error=NULL,updated_at=? WHERE id=? AND status IN ('sending','uncertain')",(result['message_id'],now(),job['id'])).rowcount and action['kind'] in VERIFIED_KINDS:
                         note_first(db,'first_verified_action',action['kind'])  # the provider confirmed it (first_cards_report)
                     action_effects.executed(db,job['id'],result)  # its receipt and effect key, as found
+                    send_later.found_sent(db,job,now())
                     queue_thread_snooze(db,action,job);queue_delegate_wait(db,action,job,result);self.handoff_mail.sent(db,action,job,result)
                     if action['kind']=='doc_write':settle_doc_write(self.store,db,job['suggestion_id'],job['id'],action,result.get('url'))
                     elif action['kind']!='merge':settle_sent(self.store,db,job['suggestion_id'],job['id'],next_actions.label(action),calendar_writes.done(action) if action['kind']=='calendar' else doc_writes.done(action) if action['kind']=='doc_write' else linear_writes.done(action) if action['kind']=='linear' else drive_writes.done(action) if action['kind']=='drive' else None)
@@ -376,7 +380,7 @@ class ActionRunsApp:
             current=db.execute("SELECT j.status,s.status suggestion_status,s.next_action,s.account_ids,s.area FROM action_jobs j JOIN suggestions s ON s.id=j.suggestion_id WHERE j.id=? AND j.approval_id=?",(job['id'],job['approval_id'])).fetchone()
             if not current or current['status']!='queued':return 'skipped'
             latest = next_actions.selected(current['next_action'], job['revision'])
-            if current['suggestion_status']!='prepared' or not latest:
+            if not send_later.may_go(db,job['suggestion_id'],current['suggestion_status']) or not latest:
                 db.execute("UPDATE action_jobs SET status='cancelled' WHERE id=?",(job['id'],));return 'skipped'
             if approved:
                 connection = db.execute('SELECT * FROM ai_connections WHERE id=?', (job['source'][3:],)).fetchone()
@@ -506,7 +510,7 @@ class ActionRunsApp:
                 queue_thread_snooze(db,action,job);queue_delegate_wait(db,action,job,result);self.handoff_mail.sent(db,action,job,result)
                 if action['kind']=='doc_write':settle_doc_write(self.store,db,job['suggestion_id'],job['id'],action,result.get('url'))
                 elif action['kind']!='merge':settle_sent(self.store,db,job['suggestion_id'],job['id'],next_actions.label(action),calendar_writes.done(action) if action['kind']=='calendar' else doc_writes.done(action) if action['kind']=='doc_write' else linear_writes.done(action) if action['kind']=='linear' else drive_writes.done(action) if action['kind']=='drive' else None)
-            if scheduled and status!='sent':send_later.failed(db,job['id'],now())
+            if status!='sent':send_later.failed(db,job['id'],now())
             if status=='sent' and action['kind']=='merge' and result.get('commit'):db.execute('INSERT OR IGNORE INTO merge_effects VALUES(?,?,?,?,?)',(job['id'],'merge',encoded(result),'pending',now()))
             db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=?',(job['suggestion_id'],))
         if status=='sent' and action['kind']=='merge':

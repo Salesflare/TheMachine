@@ -55,9 +55,9 @@ De eerste keer verschijnt in het venster een login. Bij een gehoste Machine of e
 
 Een pagina van je Machine kan de app naar voren halen met een eigen link: `computer.themachine.desktop://open`. De link opent alleen de app of een van je to-do's erin.
 
-Als je in Todoist, Microsoft To Do of Google Tasks op een taak op **Openen in The Machine** of **Chat** klikt en die opent in je browser, vraagt de pagina op een computer waarop je de desktopapp gebruikt: **Deze to-do openen in de desktopapp?** Klik op **Open** om de to-do daar te openen. De pagina in de browser blijft ook werken.
+Als je in Todoist, Microsoft To Do of Google Tasks op een taak op **Open in The Machine** of **Chat** klikt en die opent in je browser, vraagt de pagina op een computer waarop je de desktopapp gebruikt: **Deze to-do openen in de desktopapp?** Klik op **Open** om de to-do daar te openen. De pagina in de browser blijft ook werken.
 
-De link **Openen in The Machine** in de tekst van een TickTick-kopie werkt op dezelfde manier.
+De link **Open in The Machine** in de tekst van een TickTick-kopie werkt op dezelfde manier.
 
 Wil je het dashboard in Chrome of Edge als app gebruiken? Zie [De app installeren](phone-app.md).
 

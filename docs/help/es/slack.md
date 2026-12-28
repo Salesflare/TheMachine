@@ -25,7 +25,7 @@ No se envía nada hasta que pulses **Enviar**. Pulsa Intro para añadir una lín
 
 Una tarea puede seguir preparando un borrador de mensaje directo para una persona. Las respuestas al mensaje de Slack del que surgió una tarea van en el hilo de ese mensaje. El borrador indica **En el hilo** y espera tu visto bueno.
 
-Las reacciones de Slack aparecen en el mensaje. Si has iniciado sesión con la opción **Inicia sesión con Slack**, puedes añadir o quitar tus propias reacciones desde el panel. Solo se envían cuando las pulsas. Si iniciaste sesión antes de que se añadieran las reacciones, no tendrás un botón para reaccionar. La tarjeta de Slack muestra **Vuelve a conectar para añadir reacciones**. Vuelve a conectar cuando quieras añadirlas. La conexión de Slack mediante una clave de API de Maton no permite enviar reacciones.
+Las reacciones de Slack aparecen en el mensaje. Si has iniciado sesión con la opción **Iniciar sesión con Slack**, puedes añadir o quitar tus propias reacciones desde el panel. Solo se envían cuando las pulsas. Si iniciaste sesión antes de que se añadieran las reacciones, no tendrás un botón para reaccionar. La tarjeta de Slack muestra **Vuelve a conectar para añadir reacciones**. Vuelve a conectar cuando quieras añadirlas. La conexión de Slack mediante una clave de API de Maton no permite enviar reacciones.
 
 ## The Machine en Slack
 
@@ -43,10 +43,10 @@ Cuando llega un mensaje, Slack le indica al servicio de alojamiento en qué conv
 
 ## Conectarlo
 
-1. Ve a **Conexiones**, **Chat**, **Slack** y luego pulsa **Inicia sesión con Slack**. Autoriza la conexión en Slack. Si usas tu propio ordenador, primero vincula tu Machine con tu cuenta en themachine.computer.
+1. Ve a **Conexiones**, **Chat**, **Slack** y luego pulsa **Iniciar sesión con Slack**. Autoriza la conexión en Slack. Si usas tu propio ordenador, primero vincula tu Machine con tu cuenta en themachine.computer.
 2. Primero llegan los mensajes nuevos y los mensajes directos. Las conversaciones con mensajes nuevos se leen a continuación, normalmente en unos minutos. Slack permite que las apps lean aproximadamente una conversación por minuto, así que los mensajes antiguos van llegando a lo largo de unas horas.
 
-Las conexiones existentes de Maton seguirán funcionando. Ábrela en **Conexiones** y luego ve a **Chat** y pulsa **Inicia sesión con Slack**. Inicia sesión como el mismo usuario de Slack y en el mismo espacio de trabajo para conservar el historial y los ajustes.
+Las conexiones existentes de Maton seguirán funcionando. Ábrela en **Conexiones** y luego ve a **Chat** y pulsa **Iniciar sesión con Slack**. Inicia sesión como el mismo usuario de Slack y en el mismo espacio de trabajo para conservar el historial y los ajustes.
 
 ## Quitar la conexión
 

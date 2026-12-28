@@ -739,7 +739,7 @@ def log_send(entry):
 def send_entries():
     entries, damaged = [], False
     try:
-        for line in SENDS_LOG.read_text().splitlines():
+        for line in SENDS_LOG.read_text().split('\n'):  # only newlines: a text may hold other line separators
             if not line.strip():
                 continue
             try:
@@ -754,14 +754,15 @@ def send_entries():
     return entries, damaged
 
 
-def prior_send(token):
+def prior_send(token, again=False):
+    # again: the owner sends an unclear one once more; only one that surely went still stops it
     entries, damaged = send_entries()
     for e in reversed(entries):
         if e.get('token') != token:
             continue
-        if e.get('result') in ('failed', 'not-sent'):
+        if not again and e.get('result') in ('failed', 'not-sent'):
             break  # its last try was refused, nothing went: the owner's new approval can try again
-        if e.get('result') in ('sent', 'uncertain', 'intent'):
+        if e.get('result') == 'sent' or not again and e.get('result') in ('uncertain', 'intent'):
             return e
     if damaged:
         raise Fail('send history is unreadable or damaged; reconcile it before sending')
@@ -864,7 +865,7 @@ def cmd_send(a):
     # For a dashboard DM the outbox will try again shortly if a read is in progress. Never interrupt an account switch.
     lock = one_at_a_time(wait=0) if getattr(a, 'immediate', False) and a.yes and a.conversation else one_at_a_time()
     try:
-        if a.yes and (prev := prior_send(token)):
+        if a.yes and (prev := prior_send(token, getattr(a, 'again', False))):
             raise Fail('this send (token ' + token + ') was already attempted at ' + prev['at'] + ' with result "' + prev['result'] + '"; not sending again')
         try:
             res = with_tab(NEUTRAL_URL, go, switching)
@@ -954,6 +955,7 @@ def main():
     s.add_argument('--send-id', '--token', dest='token', help='idempotency key; an id already used is never sent again')
     s.add_argument('--check', action='store_true', help='also open the reply composer and check it, without posting')
     s.add_argument('--yes', action='store_true', help='really send (only after explicit approval)'); s.add_argument('--json', action='store_true')
+    s.add_argument('--again', action='store_true', help='with a used --send-id: the owner sends an unclear one once more')
     s.add_argument('--immediate', action='store_true', help='return busy without waiting for another X run (approved DMs)')
     s = sub.add_parser('verify', help='JSON: did the send with this token land?'); s.add_argument('--send-id', '--token', dest='token', required=True)
     a = p.parse_args()

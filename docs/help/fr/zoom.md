@@ -29,7 +29,7 @@ Votre Machine se contente de lire, et uniquement vos propres réunions. Elle ne 
 
 Sur une Machine hébergée :
 
-1. Ouvrez votre page de configuration sur app.themachine.computer/setup, puis accédez à **Autres sources**.
+1. Ouvrez votre page de configuration sur app.themachine.computer/setup, puis accédez à **Plus de sources**.
 2. Ouvrez Zoom, choisissez un compte professionnel ou personnel, puis appuyez sur **Connecter Zoom**.
 3. Connectez-vous à Zoom et autorisez The Machine (créée par Salesflare).
 

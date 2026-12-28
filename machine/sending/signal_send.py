@@ -40,11 +40,30 @@ def check(value, config, signal_chats, reply_spots=None):
     return result
 
 
+def checked(transport, action, job, result):
+    """What the check of an interrupted or unclear send makes of its outbox row: sent, or, when a restart cut off the wait and
+    the mirror never started it, taken back as at the end of that wait."""
+    if result.get('message_id') or result or job.get('status') != 'sending':
+        return result if result.get('message_id') else {}
+    store, db = transport.open(action)
+    db.close()
+    return taken_back(transport, store, action, job, 'send')
+
+
+def taken_back(transport, store, action, job, op):
+    """No answer from a Telegram or Signal mirror in time. A row it never started leaves the outbox, so it can't go later on its
+    own, after the owner changed it or wrote it themselves: nothing went. One it did start stays, its outcome unknown ({})."""
+    with contextlib.closing(transport.open(action, readonly=False)[1]) as db:
+        if not store.take_back(db, job['id']):
+            return {}
+    return {'not_sent': True} if op == 'send' else {'rejected': 'offline'}  # a reaction isn't tried again by itself
+
+
 class SignalTransport:
     """Sends one owner-approved Signal text into an existing chat. The app never holds the Signal keys: it puts the
     message in the mirror's outbox, keyed by the approved action job, and the mirror sends it and writes back what
     happened. A job is queued at most once, and a row the mirror started is never sent again."""
-    WAIT = 120  # seconds a send waits for the mirror; it keeps at least 20 seconds between two sends
+    WAIT, RETRY_WAIT = 120, 30  # seconds a send waits for the mirror, and when tried again; it keeps at least 20 seconds between two sends
 
     def __init__(self, config, sleep=time.sleep, clock=time.monotonic):
         self.config, self.sleep, self.clock = config, sleep, clock
@@ -85,9 +104,10 @@ class SignalTransport:
             db.close()
             return {'rejected': 'no_key'}
         with contextlib.closing(db):
-            ss.queue_send(db, seal, job['id'], action['chat_id'], text, action.get('quote'), op=op, approval=job.get('approval_id'))
+            ss.queue_send(db, seal, job['id'], action['chat_id'], text, action.get('quote'), op=op, approval=job.get('approval_id'),
+                          again=bool(action.get('again')))
         with mirror_wait or contextlib.nullcontext():
-            return self.outcome(action, job, wait=self.WAIT)
+            return self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT) or taken_back(self, ss, action, job, op)
 
     def outcome(self, action, job, wait=0):
         ss, db = self.open(action)
@@ -108,4 +128,4 @@ class SignalTransport:
             result = self.outcome(action, job)
         except ValueError:
             return {}
-        return result if result.get('message_id') else {}
+        return checked(self, action, job, result)

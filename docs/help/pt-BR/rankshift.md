@@ -13,7 +13,7 @@ Os números que o Rankshift acompanha sobre sua marca em respostas de IA, como a
 
 Para cada dia: sua visibilidade (em quantas respostas de IA sua marca apareceu), sua participação de voz, quantas vezes seu site foi citado, a visibilidade em cada modelo de IA e os concorrentes que o Rankshift acompanha junto com você. A cada dia, também é atualizada uma visão geral dos últimos 30 dias com os sites mais citados em respostas de IA.
 
-Pergunte sobre esses números no chat ou encontre-os em Search. Eles nunca criam tarefas.
+Pergunte sobre esses números no chat ou encontre-os em Pesquisar. Eles nunca criam tarefas.
 
 ## O que ela pode fazer
 

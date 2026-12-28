@@ -69,6 +69,16 @@ impl Saved {
         self.record_allowed = false;
     }
 
+    /// The same Machine at another address (Machine::moved_to): what the person turned on for it goes on there. Without
+    /// this the vault and iMessage stopped being read after a change of name, and nothing said so.
+    pub fn moved(&mut self, from: &str, to: &str) {
+        for at in [&mut self.vault_at, &mut self.imessage_at, &mut self.exit_at] {
+            if at.as_deref() == Some(from) {
+                *at = Some(to.into());
+            }
+        }
+    }
+
     /// What was kept, or else its second copy. One that is there and can't be read is never written over: it is put aside.
     pub fn read(file: &Path) -> Saved {
         let found = parsed(file).or_else(|| {
@@ -241,6 +251,16 @@ mod tests {
         assert!(writer.join().unwrap());
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 2); // and nothing else
         fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_machine_that_moved_keeps_its_vault_and_imessage() {
+        let (old, new) = ("https://old.app.themachine.computer/", "https://new.app.themachine.computer/");
+        let at = |s: &str| Some(s.to_string());
+        let mut saved = Saved { vault_at: at(old), vault_id: "v1".into(), imessage_at: at("https://other.example.com/"), exit_at: at(old), ..one() };
+        saved.moved(old, new);
+        assert_eq!((saved.vault_at, saved.exit_at, saved.vault_id.as_str()), (at(new), at(new), "v1"));
+        assert_eq!(saved.imessage_at, at("https://other.example.com/"), "another Machine's stays its own");
     }
 
     #[test]

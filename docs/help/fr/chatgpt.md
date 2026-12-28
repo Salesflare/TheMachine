@@ -15,7 +15,7 @@ Connectez-vous à ChatGPT pour que votre Machine lise et rédige avec lui, avec 
 
 Sur une Machine hébergée, sélectionnez **Se connecter avec ChatGPT** sur la page de configuration.
 
-Vous êtes déconnecté par la suite ? Sélectionnez **Se reconnecter** en haut de la section Tâches, ou dans l’e-mail ou le message Telegram correspondant. Tout se passe dans une seule fenêtre : sélectionnez **Copier le code et ouvrir OpenAI**, collez le code sur la page qui s’ouvre, puis revenez ici. Votre Machine pose ensuite une courte question à ChatGPT et vous indique si tout fonctionne. Si le code expire, sélectionnez **Obtenir un nouveau code**. Vous restez connecté avec l’ancien code jusqu’à l’approbation du nouveau.
+Vous êtes déconnecté par la suite ? Sélectionnez **Se reconnecter** en haut de la section Tâches, ou dans l’e-mail ou le message Telegram correspondant. Tout se passe dans une seule fenêtre : sélectionnez **Copier le code et ouvrir OpenAI**, collez le code sur la page qui s’ouvre, puis revenez ici. Votre Machine pose ensuite une courte question à ChatGPT et vous indique si tout fonctionne. Si le code expire, sélectionnez **Obtenir un nouveau code**. Vous restez connecté avec l’ancienne connexion jusqu’à l’approbation de la nouvelle.
 
 Une carte en haut de la section Tâches vous propose de sélectionner **Se connecter avec ChatGPT** ? Cette méthode ne nécessite pas de code. Dans l’app The Machine, confirmez sur la page ChatGPT, puis revenez. Dans un navigateur, la page vous redirige vers une page qui ne s’ouvre pas : copiez son adresse, revenez ici et sélectionnez **Coller l’adresse**. Un abonnement payant est nécessaire.
 
@@ -40,7 +40,7 @@ Avec ChatGPT Business, Enterprise ou Edu, l’espace de travail détermine si se
 Le propriétaire ou l’admin de l’espace de travail peut activer cette option dans ChatGPT :
 
 1. Ouvrez [Paramètres de l’espace de travail, Autorisations et rôles](https://chatgpt.com/admin/permissions).
-2. Recherchez « Codex Local » (ou, dans certains espaces de travail, « Codex et Work Local »).
+2. Recherchez « Codex Local » (ou, dans certains espaces de travail, « Codex and Work Local »).
 3. Activez « Autoriser les membres à utiliser Codex localement » (ou « Autoriser les membres à utiliser Codex et Work localement ») et « Activer l’authentification par code d’appareil pour Codex CLI ».
 
 Saisissez ensuite le code, ou sélectionnez **Nouveau code** s’il a expiré. Vous n’êtes pas admin ? Envoyez-lui ces étapes. En attendant, **Utiliser l’IA incluse** vous permet de commencer sans vous connecter, si cette option apparaît sur la page de configuration.

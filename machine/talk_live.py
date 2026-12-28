@@ -66,7 +66,7 @@ MAIN_WARN_SECONDS = 1740
 # "no" from before it looked at the sign-in, and only a question over 30 seconds later makes it look (its CATALOG_REFRESH_MS)
 AGAIN_SECONDS = 32
 LOOK_SECONDS = 5             # and that look is done by then
-ROLES = ('user', 'assistant')
+ROLES = ('user', 'assistant', 'typed')   # typed: the owner's, from the watch's keyboard. Only 'user' (said aloud) is ever judged as a yes (answer)
 SESSION_PREFIX = 'agent:main:assistant-talk-'
 # What the owner reads when the Gateway can't open a session, by the helper's reason (talk-live-run.mjs failure())
 START_FAILED = {'auth': 'Talk live couldn’t start. Check the ChatGPT sign-in or OpenAI key, then try again.',
@@ -74,7 +74,9 @@ START_FAILED = {'auth': 'Talk live couldn’t start. Check the ChatGPT sign-in o
                 'offline': 'Talk live couldn’t start: the AI on this Machine isn’t answering. Try again in a minute.',
                 'other': 'Talk live couldn’t start. Try again.'}
 UNDO_SECONDS = 10            # a send approved by voice waits this long, with Undo in the chat
-ASK_SECONDS = 180            # a confirm question older than this needs asking again
+ASK_SECONDS = 180            # a confirm question older than this needs asking again: since the voice last spoke, as a long draft takes minutes to read out,
+READ_SECONDS = 900           # but no longer than this after it was handed over
+MOVED = 'Talk went on somewhere else.'
 SEND_KINDS = (*SEND, 'doc_write')
 CHANNELS = {'email': 'by email', 'linkedin': 'on LinkedIn', 'slack': 'on Slack', 'x': 'on X', 'whatsapp': 'on WhatsApp',
             'telegram': 'on Telegram', 'signal': 'on Signal', 'imessage': 'on iMessage', 'intercom': 'in Intercom', 'teams': 'in Teams', 'doc_reply': 'as a comment in the doc', 'doc_write': 'in the doc'}
@@ -509,7 +511,10 @@ YES = {lang: tuple({w for word in group for w in re.findall(r'\w+', ''.join(c fo
        for lang, pair in YES.items()}
 NO_START = {'no', 'nope', 'nah', 'nee', 'neen', 'niet', 'nein', 'non', 'nao', 'wait', 'wacht', 'warte', 'attends', 'espera',
             'aspetta', 'stop', 'cancel', 'dont', 'hold', 'undo', 'never', 'not', 'нет', 'не', 'стоп', 'подожди', 'подождите',
-            'отмена', 'いいえ', 'いや', 'まって', '아니', '아니요', '아뇨', '잠깐', '不', '不要', '不用', '等等', '别'}
+            'отмена', 'attendez', 'arrete', 'annule', 'stopp', 'halt', 'annulla', 'cancela', 'espere', 'annuleer'}
+# Written without spaces between words, or with the ending on it ("不要发", "아니에요", "待ってください"): a no by how the answer begins
+NO_BEGINS = ('いいえ', 'いや', 'まって', '待って', 'ちょっと待', 'やめて', '아니', '아뇨', '잠깐', '잠시만', '기다려', '취소', '하지마', '不', '等等', '等一下', '别', '取消', '先别')
+NO_BEGINS = tuple(unicodedata.normalize('NFKD', word) for word in NO_BEGINS)   # as answer_words() reads them: Hangul in its letters
 
 
 def answer_words(text):
@@ -537,7 +542,7 @@ def clear_answer(text, languages=('en',), names=()):
     found = answer_words(text)
     if not found:
         return 'unclear'
-    if found[0] in NO_START:
+    if found[0] in NO_START or found[0].startswith(NO_BEGINS):
         return 'no'
     if '?' in str(text) or '？' in str(text):
         return 'unclear'
@@ -918,7 +923,7 @@ def lines(db, suggestion_id):
             if key in turns:
                 turns[key]['text'] = joined(turns[key]['text'], r['text'])
             else:
-                turns[key] = {'kind': 'you' if r['role'] == 'user' else 'reply', 'text': r['text'], 'via': 'live', 'at': r['at']}
+                turns[key] = {'kind': 'reply' if r['role'] == 'assistant' else 'you', 'text': r['text'], 'via': 'live', 'at': r['at']}
         order = sorted(turns, key=lambda k: k[1]) if all(isinstance(k, tuple) for k in turns) else list(turns)
         at = rows[0]['at']
         for key in order:   # the chat sorts by time: never one before the turn it follows
@@ -1477,7 +1482,10 @@ class Talk:
                 found['seen'] = self.clock()
                 if sound:
                     found['sound'] = sound
-            return {'moved': not found and talk_id in self.moved}
+        if found and hasattr(found['held'], 'seen'):
+            found['held'].seen()   # gpt_live.Kept
+        with self.lock:
+            return {'moved': not found and talk_id in self.moved, **({} if found or talk_id in self.moved else {'gone': True})}   # gone: the app restarted since
 
     def start(self, suggestion_id, env, voice='cedar', languages=('en',), surface='', replace=False, held=None, client=''):
         """A new conversation about this to-do, or the main one (suggestion_id None): its ID for the dashboard, never
@@ -1586,7 +1594,7 @@ class Talk:
                    (subject(found) or '', talk_id, role, text, at, turn if type(turn) is int else None))
         if sound and role == 'user':
             found.setdefault('sounds', []).append((at, text))
-        if 'spans' in found and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (start, end)):
+        if 'spans' in found and role != 'typed' and all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in (start, end)):
             found['spans'].append({'role': role, 'text': text, 'from': start, 'to': end})
         return {'ok': True}
 
@@ -1725,7 +1733,8 @@ class Talk:
             c = found.get('confirm')
         if not c:
             return 'not_asked', None
-        if at - c['at'] > ASK_SECONDS * 1000:
+        spoke = db.execute("SELECT MAX(at) FROM talk_lines WHERE talk_id=? AND role='assistant' AND at>=?", (talk_id, c['at'])).fetchone()[0]
+        if at - min(spoke or c['at'], c['at'] + READ_SECONDS * 1000) > ASK_SECONDS * 1000:
             found.pop('confirm', None)
             return 'expired', None
         if 'spans' in found:
@@ -1859,6 +1868,8 @@ class Talk:
                 found['sound'] = sound
         if not found:
             self.sounded(sound)
+            if closed and talk_id in self.moved:   # the new one ended it a moment before its page heard
+                why = MOVED
         else:
             self.over(found)
             why = found['held'].why() if closed and hasattr(found['held'], 'why') else None

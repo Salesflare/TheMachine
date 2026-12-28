@@ -64,6 +64,7 @@ from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
 from machine.skills import core as skills
 from machine import todo_areas
+from machine.fleet import bug_queue
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -85,6 +86,8 @@ WAIT_AT_MOST = 12 * 3600  # a run that couldn't start in this long didn't work (
 SPACED_WAIT = 1800
 SMALL_MEMORY = 6 * 1024 ** 3  # a 4 GB server: OpenClaw's Gateway leaves about 1 GB of it free
 SESSION = re.compile(r'^agent:main:assistant-review-routine-([a-f0-9]{32})$')
+RUN_ROW = ('SELECT t.*,r.trial,r.period,r.events,r.steps AS run_steps,r.draft AS drafted FROM routine_runs r '
+           'JOIN routines t ON t.id=r.routine_id WHERE r.id=?')  # a run with its routine
 DRAFTS_MAX = 3  # drafts in one to-do, from a routine asked for in a chat
 DRAFT_ACTS = ('post', 'send')  # what a draft's step does: its to-do's button says it (machine/store/views.py ROUTINE_ACT)
 # The owner's voice reaches a run that leaves a draft: in its turn's message when an earlier run of the routine left one
@@ -109,6 +112,7 @@ WHY_FAILED = {'usage_limited': 'Your AI plan’s usage limit was reached.', 'run
               'secondhand_login': 'The site asks you to sign in. The to-do says how.',
               'secondhand_captcha': 'The site shows a robot check. The to-do says how.',
               'secondhand_blocked': 'The site stopped the read. The to-do says how.'}
+UNREAD_LOOKS = 6  # looks in a row, about an hour, whose answer had no verdict in it before their messages are left out
 WATCH_EVERY = 60  # how often trigger routines look at what came in (plain code; the small model only when needed)
 TRIGGER_TIMEOUT = 120
 STEP_SAID = 200  # characters of what a step that didn't work said (its stderr, else its output), shown under the reason
@@ -121,6 +125,11 @@ def _age(stamp):
 
 # what a routine's run a message started may not call: they read across areas (the Graph's recent subjects, to-dos)
 ROUTINE_CLOSED = ('graph', 'status')
+
+
+def drafted(args):
+    """The drafts a run's report hands in: several, or its one."""
+    return args['drafts'] if isinstance(args.get('drafts'), list) and args['drafts'] else [args.get('draft')]
 
 
 class RoutinesApp:
@@ -359,6 +368,14 @@ class RoutinesApp:
         """A run that ended without a result: tried again later today where that helps (routines.again), else over as didn't work.
         Only for one that has made nothing yet: what it makes (a to-do, a draft) comes with or after its result."""
         # A sign-in that ended may be back by now, or Included AI in its place, so that nothing waits any more: it goes on all the same
+        run = db.execute(RUN_ROW, (run_id,)).fetchone()
+        kept = json.loads(run['drafted']) if run and run['drafted'] and run['trial'] is None and not routines.is_test(run) else {}
+        if str(kept.get('text') or '').strip():  # it had its draft, and ended before it said it again in the owner's voice: that draft beats none
+            if routines.steps_of({'steps': run['run_steps']}).get('check'):
+                routines.hold(db, run_id, text=kept.get('text'))
+            else:
+                routines.report(db, run_id, text=kept.get('text'), stamp=stamp)
+            return
         signin = error == 'auth_failed' and openclaw_off.on(self.config) and not key_configured(self.config, openclaw_model(self.config))
         if routines.again(db, run_id, error, self.routines_now(), rests=error == 'usage_limited' or signin or bool(self.plan_waits()) or self.ai_away(db)):
             LOG.info('routine run tried again later error=%s', error)
@@ -382,15 +399,18 @@ class RoutinesApp:
             routines.room(db)  # before the old job goes off
         # A job one of our own runs made for the owner (routines_own_jobs): the same press turns it off, so nothing runs twice
         own = bool(row['todo']) and str(row['origin'] or '').startswith('openclaw:')
-        if own and openclaw_off.on(self.config) and routine_imports.still_on(self.config, row['origin'][9:]):  # not ours to change now
+        still = own and routine_imports.still_on(self.config, row['origin'][9:])
+        rests = still and openclaw_off.on(self.config)  # not ours to change now
+        if rests and openclaw_off.unused(self.config):
             raise OwnerError('OpenClaw still has this as a job of its own. Turn it off there first, then add it here.')
-        if own and routine_imports.still_on(self.config, row['origin'][9:]) and not self.openclaw_job_off(row['origin'][9:]):
+        if still and not rests and not self.openclaw_job_off(row['origin'][9:]):  # one that rests runs nothing: asked once it is back (old_job)
             raise OwnerError('Couldn’t turn the old job off. Try again in a minute.')
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             routines.accept(db, args.get('id'), self.routines_now(), self.routines_stamp())
             if own:
-                routines.answer_old_job(db, row['id'], 'off', self.routines_stamp())
+                if not rests:
+                    routines.answer_old_job(db, row['id'], 'off', self.routines_stamp())
                 routine_asks.note(db, 'added', self.routines_stamp(), row['todo'], routine_id=row['id'])
         self.routines_wake().set()  # the next job can be sorted now
         return self.routines_view(str(args.get('id')))
@@ -495,16 +515,17 @@ class RoutinesApp:
         m = SESSION.match(str(args.get('_routine_session') or ''))
         if not m:
             raise ValueError('Only a routine’s own run reports its result')
-        given = args.get('drafts') if isinstance(args.get('drafts'), list) and args.get('drafts') else [args.get('draft')]
+        given = drafted(args)
         voice = self.routine_draft_voice(m.group(1), given[0])
-        if voice:  # its first draft: once more in the owner's voice, nothing saved yet
+        if voice:  # its first draft: once more in the owner's voice, kept in case the run ends before that
+            with self.store.connect() as db:
+                routines.keep_draft(db, m.group(1), args)
             return {'saved': False, 'voice': voice,
                     'next': 'Nothing is saved yet. Make the draft follow how the owner writes there (voice), then call routine_result again with all the same fields.'}
         stamp = self.routines_stamp()
         with self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            mine = db.execute('SELECT t.*,r.trial,r.period,r.events,r.steps AS run_steps FROM routine_runs r JOIN routines t ON t.id=r.routine_id WHERE r.id=?',
-                              (m.group(1),)).fetchone()
+            mine = db.execute(RUN_ROW, (m.group(1),)).fetchone()
             words = mine and (mine['trial'] if mine['trial'] is not None else mine['instructions'])
             key = mine and routine_templates.own(mine['origin'], words, routines.steps_of({'steps': mine['run_steps']}))
             if key == 'spam' and mine['trial'] is None:
@@ -521,11 +542,13 @@ class RoutinesApp:
                     used=self.routine_used(db, args.get('skills')), **({} if checked else {'stamp': stamp}))
                 if mine and args.get('name') and mine['trial'] is None:  # Try it never renames the routine it tries words for
                     routines.named(db, mine['id'], args.get('name'), stamp)
+                draft = draft if mine and mine['trial'] is None and not routines.is_test(mine) else None  # a test run only shows it
+                routines.keep_draft(db, m.group(1), args if draft else None)  # None: what it handed in before (voice) makes no to-do either
                 db.commit()
                 if checked:  # Check finishes it, in a thread of its own: the turn ends now either way
                     self.routine_spawn(self.routine_check, m.group(1))
-                if draft and mine and mine['trial'] is None and not routines.is_test(mine):  # a test run only shows it
-                    self.routine_draft_todo(mine, m.group(1), draft)
+                if draft:
+                    self.routine_draft_kept(m.group(1))
                 elif mine and routine_asks.by_chat(mine) and not checked and args.get('nothing') is not True and mine['trial'] is None and not routines.is_test(mine):
                     self.routine_tell(mine, args.get('text'))  # "let me know": they asked for it in a chat
                 if cleanup:  # the same cleanup to-do as the template's, after the transaction: no network inside it
@@ -590,6 +613,21 @@ class RoutinesApp:
                              + ', '.join(str(a.get('id')) for a in accounts or () if todo_areas.area_of_account(a)))
         to = ' '.join(str(draft.get('to') or '').split())[:200] if by_chat else ''
         return {'title': title, 'text': text, **({'act': act} if act else {}), **({'account': account} if account else {}), **({'to': to} if to else {})}
+
+    def routine_draft_kept(self, run_id):
+        """The to-do of what a run drafted and kept (routines.keep_draft): right after its report, or, when that was cut off, on the next step."""
+        with self.store.connect() as db:
+            mine = db.execute(RUN_ROW, (run_id,)).fetchone()
+        try:
+            kept = json.loads(mine['drafted'])
+            draft = self.routine_drafts(drafted(kept), kept.get('title'), self.routine_run_accounts(mine), bool(routine_asks.by_chat(mine)))
+        except (TypeError, ValueError) as error:
+            LOG.info('routine draft not kept error=%s', type(error).__name__)
+            draft = None
+        if draft:
+            self.routine_draft_todo(mine, run_id, draft)
+        with self.store.connect() as db:
+            routines.keep_draft(db, run_id, None)
 
     def routine_draft_todo(self, routine, run_id, draft):
         """A real run's draft as a to-do: the owner reads it and approves it there; nothing goes out without them. Its
@@ -1012,6 +1050,10 @@ class RoutinesApp:
         budget allows (routine_held; Run now waits only for a limit)."""
         with self.routines_lock():
             now, stamp = self.routines_now(), self.routines_stamp()
+            with self.store.connect() as db:
+                left = routines.kept_drafts(db)
+            for run_id in left:  # drafted, and the app ended before their to-do was made
+                self.routine_draft_kept(run_id)
             scheduled = "SELECT id,state,next_due,rule,anchor,at,trigger,until FROM routines WHERE state='on' AND waiting IS NULL"
             with self.store.connect() as db:
                 notices = routines.refresh_waits(db)
@@ -1181,7 +1223,9 @@ class RoutinesApp:
         rows = matched = [r for r in rows if r not in follows]
         unjudged = False
         if rows and trigger.get('judge'):
-            if self.background_pause(job='routine'):
+            held = self.__dict__.setdefault('_routine_unjudged', {})  # routine -> (looks in a row without an answer, no look before)
+            tries, rest = held.get(rid, (0, 0))
+            if time.monotonic() < rest or self.background_pause(job='routine'):
                 return  # within the usage budget like every background turn: it looks again later, from where it was
             room = max(0, routine_triggers.JUDGE_DAY - watch['judged'])
             if room < len(rows):
@@ -1189,12 +1233,19 @@ class RoutinesApp:
                     LOG.error('routine trigger judged its daily cap, more messages left out')
                     watch['capped'] = today
                 rows = rows[:room]
-            matched = routine_triggers.judge(trigger, rows, lambda prompt: self.routine_trigger_ask(prompt, watch))
-            watch['judged'] += len(rows)
+            said = []
+            matched = routine_triggers.judge(trigger, rows, lambda prompt: said.append(self.routine_trigger_ask(prompt, watch)) or said[-1])
             unjudged = matched is None
-            if unjudged:  # no answer: these messages are judged again at the next look
+            if unjudged and said[-1] and tries + 1 >= UNREAD_LOOKS:  # the model answers, never with a verdict: the ones after these go on
+                LOG.error('routine trigger got no verdict in %s looks, its messages left out', tries + 1)
+                unjudged, matched = False, []
+            if unjudged:  # no answer: judged again, each look later than the one before; nothing of the day's cap is used
+                held[rid] = (tries + 1, time.monotonic() + bug_queue.wait(tries))
                 seen = watch['seen']
                 matched = []
+            else:
+                held.pop(rid, None)
+                watch['judged'] += len(rows)
         matched = follows + matched
         stamp, started = self.routines_stamp(), False
         midnight = dt.datetime.combine(dt.date.fromisoformat(today), dt.time(), self.routines_tz()).astimezone(dt.timezone.utc).isoformat()
@@ -1224,9 +1275,9 @@ class RoutinesApp:
         if started:
             self.routines_wake().set()
 
-    def routine_trigger_ask(self, prompt, watch, timeout=TRIGGER_TIMEOUT):
+    def routine_trigger_ask(self, prompt, watch, timeout=TRIGGER_TIMEOUT, thinking=None):
         """One small model call for a trigger (the background model without one): its reply, its tokens counted on the
-        routine's day (watch). Raises nothing: a call that fails is no answer."""
+        routine's day (watch). Raises nothing: a call that fails is no answer. thinking: a level it needs, instead of the small model's own."""
         ask = self.__dict__.get('routine_trigger_model')  # tests, evals and the sandbox: (prompt) -> reply
         used, reply = [], ''
         try:
@@ -1235,7 +1286,8 @@ class RoutinesApp:
             else:
                 small = small_model(self.config)
                 big = background_model(self.config)
-                model, thinking = small if small else ('/'.join(big) if big else None, 'low')
+                model, usual = small if small else ('/'.join(big) if big else None, 'low')
+                thinking = thinking or usual
                 reply = model_service.run(self.config, prompt, model, thinking, timeout=timeout, usage=used, purpose='routine_trigger')
         except Exception as error:
             LOG.warning('routine trigger model error=%s', type(error).__name__)

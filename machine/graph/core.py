@@ -50,6 +50,7 @@ from machine.runs import run_stamp
 import timeutil
 
 import deletion_reach
+from machine.people.joined_edits import PERSON_FIELDS, PERSON_LISTS, contact_key, join_edits
 from machine.sources import detail_rules, detail_sources, enrichment
 from machine.runs import experience
 from machine import forgotten_people
@@ -61,7 +62,7 @@ from machine import mail_senders, table_names, write_turns
 from machine.routines import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import accounts, fact_pairs, person_summary
-from machine import services as service_registry, stamps, todo_states
+from machine import feature_flags, services as service_registry, stamps, todo_states
 from machine.search import embeddings
 from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
 from machine.kinds import BROWSING, KINDS, of
@@ -91,6 +92,7 @@ CREATE TABLE IF NOT EXISTS slack_members(user_id TEXT PRIMARY KEY,outside INTEGE
 CREATE TABLE IF NOT EXISTS graph_merges(a TEXT NOT NULL,b TEXT NOT NULL,same INTEGER NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS graph_same(a TEXT NOT NULL,b TEXT NOT NULL,why TEXT NOT NULL,score REAL NOT NULL,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS graph_doubles(a TEXT NOT NULL,b TEXT NOT NULL,why TEXT NOT NULL,asked_at TEXT,merged_at TEXT,undo TEXT,PRIMARY KEY(a,b));
+CREATE TABLE IF NOT EXISTS graph_parted(identifier TEXT PRIMARY KEY,was TEXT NOT NULL,why TEXT NOT NULL,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_nodes(id TEXT PRIMARY KEY,kind TEXT NOT NULL,name TEXT NOT NULL,strength REAL NOT NULL,
   last_at TEXT,signals INTEGER NOT NULL,gap_days REAL,quiet INTEGER NOT NULL DEFAULT 0,trend REAL,info TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_links(a TEXT NOT NULL,b TEXT NOT NULL,kind TEXT NOT NULL,strength REAL NOT NULL,last_at TEXT,PRIMARY KEY(a,b));
@@ -830,6 +832,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     from machine.graph.people import person_nodes
     from machine.graph.organizations import place_in_organizations
     from machine.graph.same_person import find_same_people
+    from machine.graph import parted
     from machine.graph.org_nodes import org_and_project_nodes
     from machine.graph.relations import relation_links
     from machine.graph.rows import event_and_unnamed_rows
@@ -868,16 +871,16 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         part = gathered.part if gathered else None  # only the people a change concerns (machine/graph/part.py), None: everyone
         del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
         union, manual, manual_people, joined, asked = lap('joins', join_identities(db, gathered or chat_proof.Read(per_event, senders), gone, names, keys, senders,
-                                                                                   (config.get('booking_links') or {}).values(), part=part))
+                                                                                   (config.get('booking_links') or {}).values(), part=part, careful=feature_flags.on(config, 'careful_names')))
         del senders  # each part goes after its last reader: what a build holds at once is what a small server needs for it
         keys.joined(entities.on(config))
         (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
          last_day, age, strength, live, signal_events) = lap('strength', weigh_contact(per_event, union, current, tz, past) if not gathered else gathered.contact(union))
         messages = gathered or Messages(signals, per_event, past, event_people, direct_people, node_events, history_events, owner_events)
         (projects, spread, probable, heat_day, project_events, project_people, project_people_last,
-         unnamed, probable_rows) = lap('projects', place_on_projects(db, messages, config, current, age))
+         unnamed, probable_rows) = lap('projects', place_on_projects(db, messages, config, current, age, union))
         decided = lap('decisions', weigh_decisions(db, current, projects, messages, age, heat_day, strength, live, manual_people, union, part))
-        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, messages, projects))
+        side_of_account, project_side, thread_sides, on_projects = lap('sides', read_sides(config, db, spread, messages, projects, union))
         if part:
             part.check_work(project_people, project_people_last, on_projects, project_side, decided)
         if not gathered:
@@ -917,6 +920,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         if not locked:  # what the publish will write, found in the snapshot too
             compared = graph_publish.compare(db, same_rows, nodes, links, unnamed_rows, bool(gathered and gathered.some_rows), part and part.scope(nodes, links))
             graph_history.compare(db, bool(gathered and gathered.some_rows))
+            entity_plan = entities.plan(db, nodes, gone, keys.signals, links) if entities.on(config) else None
             lap('compare')
         took = int((timeutil.clock() - started).total_seconds() * 1000)
     except sqlite3.DatabaseError as error:
@@ -943,11 +947,11 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         if side_rows is not None:
             db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
             db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
+        keys.careful and parted.note(db, union, now)  # whom this build tells apart
         private = graph_joins.private_parts(db, union, kept), graph_joins.private_otherwise(db)  # Keep private follows a person this build tells apart
         graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
         graph_history.publish(db, history_rows, holds)
         graph_kept.publish_probable(db, probable_rows)  # what the next build need not compare again (machine/graph/kept.py)
-        fill_orgs(db, now)  # projects with no organization yet get their people's, where that is clear
         return pre, noted, private
     if locked:
         pre, noted, private = writes(db)
@@ -957,7 +961,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
             pre, noted, private = write_turns.turns(write_turns.begun(db), writes, last=patient)
         except write_turns.TooSlow:
             raise TooSlow() from None
-    stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
+    stable = entities.assign(db, nodes, now, joined, gone, keys.signals, links, None if locked else entity_plan) if entities.on(config) else entities.settle(db)  # permanent ids (entity_ids, off by default)
     graph_joins.keep_private(db, *private, owner)
     mailings.publish(db, hidden, part and part.fresh)  # Hidden senders, under People
     db.execute('INSERT OR REPLACE INTO graph_state(id,built_at,signals,took_ms) VALUES(1,?,?,?)', (now, read, took))
@@ -974,6 +978,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         raise Outdated()
     db.execute('COMMIT')
     lap('publish')
+    mark = fill_orgs(db, now, mark)  # projects with no organization yet get their people's, where that is clear
     if rest:
         rest()
         lap('kept')
@@ -1828,8 +1833,9 @@ def network_marks(db, marks, fleets=None, people=None):
 def with_bounces(db, result):
     """Marks a person's email addresses that bounced (machine/people/bounces.py) in a graph view: each email row gets bounced_at,
     bounce_kind and bounce_event, and 'bounced' {address: when} says it for the list's addresses. A working address
-    goes first, so it is the one shown and used; the bounced one stays, readable, after it."""
-    from machine.people import bounces
+    goes first, so it is the one shown and used; the bounced one stays, readable, after it. The same for an address of an
+    organization they left ('left', machine/people/departures.py)."""
+    from machine.people import bounces, departures
     people = []
 
     def walk(value):
@@ -1848,12 +1854,17 @@ def with_bounces(db, result):
         return v[6:].lower() if v.startswith('email:') else v.lower()
     wanted = {address(e) for p in people for e in list(p.get('emails') or ()) + list(p.get('ids') or ()) if '@' in address(e)}
     try:
-        found = bounces.flags(db, wanted)
+        found, gone = bounces.flags(db, wanted), departures.left(db, wanted)
     except sqlite3.Error:
         return result
-    if not found:
+    if not found and not gone:
         return result
     for p in people:
+        if said := {a: gone[a] for a in (address(e) for e in list(p.get('emails') or ()) + list(p.get('ids') or ())) if a in gone}:
+            p['left'] = list(said.values())
+            for k in ('emails', 'ids'):
+                if p.get(k):
+                    p[k] = sorted(p[k], key=lambda e: address(e) in said)
         mine = {a: found[a] for a in (address(e) for e in list(p.get('emails') or ()) + list(p.get('ids') or ())) if a in found}
         if not mine:
             continue
@@ -1920,7 +1931,7 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
     out = {'you_promised': [], 'they_promised': [], 'cards': [], 'known': []}
     row = db.execute("SELECT kind,name,info FROM graph_nodes WHERE id=?", (node_id,)).fetchone()
     project = row if row and row['kind'] == 'project' else None
-    ids = list(dict.fromkeys([node_id, *((json.loads(row['info'] or '{}').get('identifiers') or []) if row else [])]))
+    ids = person_summary.identifiers(db, node_id)
     on_node = 'SELECT 1 FROM json_each({}) j CROSS JOIN graph_events g ON g.event_id=j.value WHERE g.node_id=?'
     try:
         elses = graph_promises.of_others(db, node_id)
@@ -1956,7 +1967,7 @@ def open_between(db, node_id, limit=6, skip_card=None, promises_only=False, know
             "AND (f.valid_until IS NULL OR f.valid_until>=?) "
             "AND EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NULL AND coalesce(a.part,'') NOT IN ('once','off') AND a.node_id IN (SELECT value FROM json_each(?))) "
             "AND NOT EXISTS (SELECT 1 FROM fact_about a WHERE a.fact_id=f.id AND a.removed_at IS NOT NULL AND a.node_id IN (SELECT value FROM json_each(?))) "
-            "ORDER BY f.created_at DESC LIMIT ?", (them, timeutil.clock().date().isoformat(), them, them, known or limit))]
+            "ORDER BY f.created_at DESC LIMIT ?", (them, timeutil.local_day_text(timeutil.now()), them, them, known or limit))]
         said = {f['id']: f for f in out['known']}
         out['known'] = [f for f in out['known'] if elses.get(f['id']) not in said]
         for other, shown in elses.items():
@@ -2355,11 +2366,11 @@ def rename(db, node_id, name, now):
         raise OwnerError('Rename a person, organization or project from graph results')
     if len(name) > 100:
         raise OwnerError('A name is up to 100 characters')
-    change_log.replace(db, 'graph_names', (node_id,), name or None, now, 'owner')
+    for i in [node_id] if name or node_id.startswith('org:') else person_summary.identifiers(db, node_id):  # given back: also a name from before a merge
+        change_log.replace(db, 'graph_names', (i,), name or None, now, 'owner')
+        db.execute('DELETE FROM graph_names WHERE node_id=?', (i,))
     if name:
         db.execute('INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)', (node_id, name, now))
-    else:
-        db.execute('DELETE FROM graph_names WHERE node_id=?', (node_id,))
     return {'node_id': node_id, 'name': name or None}
 
 
@@ -2701,14 +2712,8 @@ def picture_links(db, node_id):
     return list(dict.fromkeys(links))[:4]
 
 
-PERSON_FIELDS = {'title': 120, 'location': 120, 'linkedin_url': 200, 'side': 8, 'notes': 4000}
-PERSON_LISTS = {'phones': 40, 'emails': 200}
 PHONE = re.compile(r'\+?[\d\s().-]{6,40}')
 EMAIL = re.compile(r'[^@\s]+@[^@\s]+\.[^@\s]+')
-
-
-def contact_key(kind, value):
-    return re.sub(r'\D', '', value) if kind == 'phones' else value.casefold()
 
 
 def found_contacts(identifiers):
@@ -2732,14 +2737,6 @@ def shown_contacts(identifiers, edits):
                 seen.add(contact_key(kind, v))
         out[kind] = rows
     return out
-
-
-def join_edits(rows):
-    """One person's edits from those of each of their identities, oldest first: a later save wins, every "Not right" holds."""
-    rows = list(rows)
-    out = {k: v for kept in rows for k, v in kept.items()}
-    wrong = enrichment.joined_wrong(kept.get('not_right') for kept in rows)
-    return {**out, 'not_right': wrong} if wrong else out
 
 
 def edited_fields(edits):
@@ -2788,7 +2785,7 @@ def person_edit(db, node_id, fields, now, actor='owner'):
                 if not text:
                     continue
                 if len(text) > limit or not (PHONE if field == 'phones' else EMAIL).fullmatch(text):
-                    raise OwnerError(f'{text[:60]} is not {"a phone number" if field == "phones" else "an email address"}')
+                    raise OwnerError(f'{text[:60]} is not a phone number' if field == 'phones' else f'{text[:60]} is not an email address')
                 if contact_key(field, text) not in keys:
                     keys.add(contact_key(field, text))
                     values.append(text)
@@ -2859,7 +2856,7 @@ def not_right(db, node_id, field, value, now, undo=False, actor='owner'):
         db.execute('BEGIN IMMEDIATE')
     node_id, value = str(node_id or ''), str(value or '').strip()
     row = db.execute("SELECT kind,info FROM graph_nodes WHERE id=? AND kind IN ('person','org')", (node_id,)).fetchone()
-    if not row or not value or len(value) > 4000 or field not in (DETAIL_FIELDS if row['kind'] == 'person' else {*ORG_FIELDS, 'phone', 'address'}):
+    if not row or not value or len(value) > 4000 or field not in ({*DETAIL_FIELDS, 'left'} if row['kind'] == 'person' else {*ORG_FIELDS, 'phone', 'address'}):
         raise OwnerError('Say it on a detail of their page')
     if row['kind'] == 'org':
         domain = org_domain(db, node_id)
@@ -3263,20 +3260,27 @@ def org_from_people(db, weight, cache=None):
     return key if top >= ORG_SHARE * total and key in engaged else None
 
 
-def fill_orgs(db, now):
+def fill_orgs(db, now, mark=None):
     """Sets the organization of each project that has none and that nobody set, where infer_org is sure; the first
-    run after an update is the one-time backfill ('backfill'), later ones 'auto'. Each is kept in project_org_fills."""
+    run after an update is the one-time backfill ('backfill'), later ones 'auto'. Each is kept in project_org_fills.
+    After a build's publish: hundreds of projects are gone through without the write lock, and only what was found is written
+    under it (a stop in between: the next build finds it again). Returns the build's mark with these writes as its own."""
+    from machine.graph import setup
     pending = db.execute('SELECT done_at FROM project_org_backfill WHERE id=1').fetchone()
-    source = 'backfill' if pending and not pending['done_at'] else 'auto'
-    filled, cache = 0, {}
-    for (pid,) in db.execute('SELECT id FROM projects WHERE org IS NULL AND org_by IS NULL ORDER BY id').fetchall():
-        key = infer_org(db, pid, cache)
-        if key:
-            set_inferred_org(db, pid, key, source, now)
-            filled += 1
+    source, cache = 'backfill' if pending and not pending['done_at'] else 'auto', {}
+    found = [(pid, infer_org(db, pid, cache)) for (pid,) in db.execute('SELECT id FROM projects WHERE org IS NULL AND org_by IS NULL ORDER BY id').fetchall()]
+    found = [(pid, key) for pid, key in found if key]
+    if not found and source == 'auto':
+        return mark
+    db.execute('BEGIN IMMEDIATE')
+    pre = setup.counters(db)
+    for pid, key in found:
+        set_inferred_org(db, pid, key, source, now)
     if source == 'backfill':
-        db.execute('UPDATE project_org_backfill SET done_at=?,filled=? WHERE id=1', (now, filled))
-    return filled
+        db.execute('UPDATE project_org_backfill SET done_at=?,filled=? WHERE id=1', (now, len(found)))
+    mark = setup.mark(mark, pre, setup.counters(db))
+    db.execute('COMMIT')
+    return mark
 
 
 def set_inferred_org(db, pid, key, source, now):
@@ -3672,11 +3676,12 @@ def save_project(db, args, now):
             db.execute("UPDATE projects SET org=?,org_by='owner' WHERE id=?", (key, pid))
             db.execute('DELETE FROM project_org_fills WHERE project_id=?', (pid,))
     if 'value' in args:
-        raw = str(args.get('value') if args.get('value') is not None else '').replace(',', '').replace(' ', '').lstrip('€$£')
-        try:
-            value = round(float(raw), 2) if raw else None
-        except ValueError:
-            raise OwnerError('Value: a number, like 12000') from None
+        from machine.people import crm_fixes  # reads 12.000 and 1.500,50 as people in Europe type them
+        raw = str(args.get('value') if args.get('value') is not None else '').strip()
+        read = crm_fixes.money(raw) if raw else None
+        if raw and not read:
+            raise OwnerError('Value: a number, like 12000')
+        value = round(read[0], 2) if read else None
         if value is not None and not 0 <= value < 1e12:
             raise OwnerError('Value: a number, like 12000')
         db.execute('UPDATE projects SET value=? WHERE id=?', (value, pid))
@@ -3839,7 +3844,7 @@ def merge(db, a, b, same, now, source='agent', keep=None):
     gone = forgotten(db)
     if gone(a) or gone(b):
         raise OwnerError('That person was deleted permanently')
-    said = db.execute('SELECT source FROM graph_merges WHERE a=? AND b=?', (a, b)).fetchone()
+    said = db.execute('SELECT source,same,created_at FROM graph_merges WHERE a=? AND b=?', (a, b)).fetchone()
     if said and said['source'] == 'owner' and source != 'owner':
         raise OwnerError('The owner already decided about these two; their word stays')
     if same and source != 'owner':  # a review never makes one person of an address and its imitation (machine/people/lookalike.py)
@@ -3851,8 +3856,8 @@ def merge(db, a, b, same, now, source='agent', keep=None):
     change_log.replace(db, 'graph_merges', (a, b), int(bool(same)), now, source)  # an earlier word on these two, kept first
     db.execute('INSERT OR REPLACE INTO graph_merges(a,b,same,created_at,source) VALUES(?,?,?,?,?)', (a, b, int(bool(same)), now, source))
     db.execute('DELETE FROM graph_same WHERE a=? AND b=?', (a, b))
-    if not same:
-        __import__('machine.graph.doubles', fromlist=['x']).apart(db, a, b, now)  # what came since a merge made there goes back too
+    doubles = __import__('machine.graph.doubles', fromlist=['x'])  # it imports this module
+    doubles.remember(db, a, b, source, now) if same else doubles.apart(db, a, b, now, said['created_at'] if said and said['same'] else None)
     for node, other in ((a, b), (b, a)):  # their pages stop asking too, before the rebuild that joins them (graph_later)
         db.execute("UPDATE graph_nodes SET info=json_set(info,'$.same',(SELECT json_group_array(json(j.value)) FROM json_each(info,'$.same') j "
                    "WHERE json_extract(j.value,'$.id') IS NOT ?)) WHERE id=? AND json_type(info,'$.same')='array'", (other, node))
@@ -3892,6 +3897,7 @@ def merge_all(db, pairs, now):
 
 def unmerge(db, a, b, at):
     """Undo one merge the owner's word made at this time (a contact detail's, machine/people/contact_facts.py); any other decision stays."""
+    __import__('machine.graph.doubles', fromlist=['x']).apart(db, *sorted((a, b)), timeutil.stamp(), at)
     change_log.keep_rows(db, 'graph_merges', db.execute("SELECT * FROM graph_merges WHERE a=? AND b=? AND same=1 AND source='owner' AND created_at=?",
                                                         (*sorted((a, b)), at)), timeutil.stamp(), 'owner', 'undo')
     db.execute("DELETE FROM graph_merges WHERE a=? AND b=? AND same=1 AND source='owner' AND created_at=?", (*sorted((a, b)), at))
@@ -3899,6 +3905,8 @@ def unmerge(db, a, b, at):
 
 def unmerge_all(db, batch):
     """Undo Merge all: the batch's merges go, so the pairs are separate people and asked again; any other decision stays."""
+    for r in db.execute("SELECT a,b FROM graph_merges WHERE created_at=? AND same=1 AND source='owner' ORDER BY rowid DESC", (str(batch),)).fetchall():
+        __import__('machine.graph.doubles', fromlist=['x']).apart(db, r['a'], r['b'], timeutil.stamp(), str(batch))
     change_log.keep_rows(db, 'graph_merges', db.execute("SELECT * FROM graph_merges WHERE created_at=? AND same=1 AND source='owner'", (str(batch),)), timeutil.stamp(), 'owner', 'undo')
     return db.execute("DELETE FROM graph_merges WHERE created_at=? AND same=1 AND source='owner'", (str(batch),)).rowcount
 
@@ -3991,7 +3999,7 @@ FORGET_MESSAGE = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for tabl
 FORGET_PAIRS = tuple(f'DELETE FROM {table} WHERE a IN (SELECT value FROM json_each(?1)) OR b IN (SELECT value FROM json_each(?1))'
                      for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations', 'graph_doubles'))  # all in SCHEMA
 FORGET_IDENTIFIER = tuple((table, f'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))') for table in (
-    'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
+    'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'graph_parted', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
     'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts', 'detail_sources',
     'role_corrections'))
 FORGET_FACT = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for table, column in (

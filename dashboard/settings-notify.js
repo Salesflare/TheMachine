@@ -15,7 +15,7 @@ const NOTIFY_KINDS=[['todo','New to-dos','Only what can’t wait: due today, a r
  ['reminder','Reminders','Snoozes and waits coming back'],['digest','Morning digest','Meetings, what’s due, what came in overnight'],['evening','Evening digest','']];
 // Push by kind of device (notify.DEVICES): Phone is the mobile app and a phone's browser, Desktop the desktop app and a
 // computer's browser. A kind with no device yet (device_kinds) shows its switches dimmed, with None yet over them.
-const NOTIFY_COLS={phone:'Phone',desktop:'Desktop',telegram:'Telegram',email:'Email'};
+const NOTIFY_COLS={phone:'Phone (a device)',desktop:'Desktop',telegram:'Telegram',email:'Email'};
 const notifyNone=(n,c)=>n.device_kinds?.[c]===0;
 const notifyHM=t=>{try{return fmtHM('2000-01-01T'+t).replace(' ','\u00a0')}catch{return t}};
 // When the morning digest goes (notify.digest_time): its own time, but never before 5 minutes after the morning's
@@ -33,8 +33,8 @@ function renderNotify(){const n=state?.notify,box=$('#settings-notify');
  // the digest row's line: its time (set in Work hours below) and Preview, shown on the page, nothing sent
  const h=state.hours||{},own=h.digest_at||n.digest_at||'08:30',at=digestTime(own,h),digest=html`<span>${at===own?t('Work days at {}',notifyHM(at)):t('Work days at {}, after snoozes land',notifyHM(at))}</span><span aria-hidden="true">\u00a0· </span><button type="button" class="notify-link" data-notify-preview>${$('#notify-preview').hidden?'Preview':'Hide preview'}</button>`;
  const cell=(kind,label,ch)=>{const p=n.prefs[kind]||{};if(!(ch in p))return html`<span class="notify-cell" role="cell"><span class="notify-na">–</span></span>`;
-  return html`<span class="notify-cell" role="cell"${kind==='result'&&ch==='email'?html` id="notify-result-email"`:''}><button type="button" class="lookup-switch" role="switch" aria-checked="${!!p[ch]&&!notifyNone(n,ch)}" aria-label="${label+': '+NOTIFY_COLS[ch]}" data-notify-kind="${kind}" data-notify-channel="${ch}"${notifyNone(n,ch)?html` disabled`:''}></button></span>`};
- putHTML(grid,html`<div class="notify-row" role="row"><span role="columnheader"></span>${cols.map(c=>html`<span class="notify-col${notifyNone(n,c)?' notify-none':''}" role="columnheader">${NOTIFY_COLS[c]}${notifyNone(n,c)?html`<small>None yet</small>`:''}</span>`)}</div>${
+  return html`<span class="notify-cell" role="cell"${kind==='result'&&ch==='email'?html` id="notify-result-email"`:''}><button type="button" class="lookup-switch" role="switch" aria-checked="${!!p[ch]&&!notifyNone(n,ch)}" aria-label="${label+': '+t(NOTIFY_COLS[ch])}" data-notify-kind="${kind}" data-notify-channel="${ch}"${notifyNone(n,ch)?html` disabled`:''}></button></span>`};
+ putHTML(grid,html`<div class="notify-row" role="row"><span role="columnheader"></span>${cols.map(c=>html`<span class="notify-col${notifyNone(n,c)?' notify-none':''}" role="columnheader">${t(NOTIFY_COLS[c])}${notifyNone(n,c)?html`<small>None yet</small>`:''}</span>`)}</div>${
   NOTIFY_KINDS.map(([k,label,hint])=>html`<div class="notify-row" role="row"><span role="rowheader"><strong>${label}</strong><small>${k==='digest'?digest:k==='evening'?t('Work days at {}',notifyHM(h.evening_time||'')):hint}</small></span>${cols.map(c=>cell(k,label,c))}</div>`)}${recapRow(n.weekly_recap,cols)}`);
  // In the mobile app this device is the phone: its own push (www/inject.js keeps the id app_push_register gave it),
  // not the web's, which a WebView doesn't have. It turns on with the phone's notifications for the app.
@@ -46,10 +46,12 @@ function renderNotify(){const n=state?.notify,box=$('#settings-notify');
   :desktopApp?'Choose in the app’s Settings: the robot or notifications.':on?'Push is on here.':!can?'This browser can’t show push here.':n.push_devices?t(['Push is off here, on for {} other device.','Push is off here, on for {} other devices.'],n.push_devices):'Push is off here.';
  // Phones with the mobile app (machine/notify.py, app_push): each with Remove, which stops its notifications
  const phones=(n.app_devices||[]).filter(p=>p!==mine).map(p=>html`<div><span class="grow"><strong>${p.label}</strong><small>Phone with the app</small></span><button type="button" data-app-remove="${p.id}">Remove</button></div>`);
+ // A phone whose notifications stopped by themselves (notify.app_devices_gone): since when, and how to get them back
+ const gone=(n.gone_devices||[]).map(p=>html`<div><span class="grow"><strong>${p.label||t('A phone’s browser')}</strong><small>${t(p.platform==='web'?'Notifications stopped on {}. Open the dashboard on that phone, then turn them on here.':'Notifications stopped on {}. Open The Machine app on that phone and allow them again.',localeDate(p.gone_at,DL,{day:'numeric',month:'short'}))}</small></span><button type="button" data-app-remove="${p.id}">${t('Remove')}</button></div>`);
  // Which column this device is: the apps by what they are, a browser by its User-Agent as the Machine reads it
  // (desk.computer 'other', notify.device_kind)
  const kind=phone||!desktopApp&&/Android|iPhone|iPad|iPod|Mobi/.test(navigator.userAgent)?'Phone':'Desktop';
- putHTML($('#notify-more'),html`<div><span class="grow"><strong>This device</strong><small><span>${kind}</span><span aria-hidden="true"> · </span><span>${device}</span></small></span>${mine&&!app?html`<button type="button" class="ghost" data-app-test="${mine.id}">Send a test</button>`:''}${!on&&can?html`<button type="button" data-device="push-on">Turn on</button>`:''}${app==='blocked'?html`<button type="button" data-app-settings>Open settings</button>`:app==='off'?html`<button type="button" data-app-on>Turn on</button>`:''}</div>${phones}`);if(n.telegram_own||$('#telegram-own'))lazyRun('telegramown',()=>telegramOwnDraw());settingsMailShow()}
+ putHTML($('#notify-more'),html`<div><span class="grow"><strong>This device</strong><small><span>${kind}</span><span aria-hidden="true"> · </span><span>${device}</span></small></span>${mine&&!app?html`<button type="button" class="ghost" data-app-test="${mine.id}">Send a test</button>`:''}${!on&&can?html`<button type="button" data-device="push-on">Turn on</button>`:''}${app==='blocked'?html`<button type="button" data-app-settings>Open settings</button>`:app==='off'?html`<button type="button" data-app-on>Turn on</button>`:''}</div>${phones}${gone}`);if(n.telegram_own||$('#telegram-own'))lazyRun('telegramown',()=>telegramOwnDraw());settingsMailShow()}
 $('#settings-notify').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
  const d=b.dataset,out=$('#notify-preview');
  if('appSettings' in d){window.machinePhone?.settings().catch(()=>{});return}
@@ -61,7 +63,7 @@ $('#settings-notify').addEventListener('click',async e=>{const b=e.target.closes
   else if(d.appTest){await sendPushTest({app_device:d.appTest});return}
   else if('appOn' in d){await appPushOn();return}
   else if(d.appRemove){await notifyPost('app_push_unregister',{id:d.appRemove});
-   const n=state.notify;n.app_devices=(n.app_devices||[]).filter(p=>p.id!==d.appRemove);n.push_devices=Math.max(0,(n.push_devices||1)-1);toast('Removed')}
+   const n=state.notify;if((n.gone_devices||[]).some(p=>p.id===d.appRemove))n.gone_devices=n.gone_devices.filter(p=>p.id!==d.appRemove);else{n.app_devices=(n.app_devices||[]).filter(p=>p.id!==d.appRemove);n.push_devices=Math.max(0,(n.push_devices||1)-1)}toast('Removed')}
   else if(d.device){try{await deviceRun(d.device)}finally{renderNotify()}return}
   else if('notifyPreview' in d){const r=await notifyPost('notify_preview');out.textContent=r.empty?'Nothing for a digest right now.':r.text;out.hidden=false;
    // Keep the opened preview in view, even in a short window.

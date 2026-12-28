@@ -267,6 +267,7 @@ class Crm(unittest.TestCase):
             self.assertEqual(names('people', org='org:globex.example'), ['Ivy'])
             found = graph.page(db, 'projects', filters={'value_min': '1'})
             self.assertEqual((found['total'], found['filters']), (2, {'value_min': 1.0}))
+            self.assertEqual(graph.page(db, 'projects', filters={'value_min': '12.000'})['filters'], {'value_min': 12000.0})
             with self.assertRaisesRegex(ValueError, 'a number'):
                 graph.page(db, 'projects', filters={'value_min': 'lots'})
             with self.assertRaisesRegex(ValueError, 'a date'):

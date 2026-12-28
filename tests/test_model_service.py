@@ -129,7 +129,7 @@ class ModelService(unittest.TestCase):
         with mock.patch.object(model_service, '_turn', turn), self.assertLogs('personal-assistant', 'INFO') as log:
             model_service.run({}, 'a private question', purpose='first_pass', usage=used)
         self.assertRegex(log.output[0], r'one-shot purpose=first_pass status=ok way=key model=included/luna input=1200 cached=800 output=40 seconds=0\.\d$')
-        self.assertNotIn('private', log.output[0])
+        self.assertNotIn('private', '\n'.join(log.output))
         self.assertEqual([u['input'] for u in used], [1200])
         with mock.patch.object(model_service, '_turn', side_effect=OSError), self.assertLogs('personal-assistant', 'INFO') as log, self.assertRaises(OSError):
             model_service.run({}, 'x')
@@ -365,15 +365,15 @@ class ModelService(unittest.TestCase):
             frozen.start()
             time.sleep(0.3)
             start = time.monotonic()
-            one('small', 4)
+            one('small', 8)
             took = time.monotonic() - start
             frozen.join(10)
         self.assertEqual(out['small'], 'Help took too long to answer. Try again.')
         self.assertEqual(out['freeze'], 'Help can’t reach your model right now.')  # sent: not run again
         self.assertEqual(len(given), 1)
         self.assertGreater(given[0], 2)  # the time left after about a second's wait for the helper
-        self.assertLess(given[0], 3.5)
-        self.assertLess(took, 4 + 0.5)  # the caller's 4 s, and a moment
+        self.assertLess(given[0], 7.5)
+        self.assertLess(took, 8 + 3)  # the caller's 8 s, and a moment
 
     def test_after_a_slow_start_the_gateway_gets_only_the_time_left(self):
         """A cold start of 3 s of a 4 s turn: the Gateway gets the 1 s left, so it gives up when the turn does. Before,

@@ -395,7 +395,7 @@ class WeeklyRecap(unittest.TestCase):
             sent = self.send()
         self.assertNotIn('on your goal:', sent[0]['message'])
         self.assertEqual(self.page()['choices'][0]['title'], 'School parents')
-        self.assertIn('goals recap read error=OperationalError', log.output[0])
+        self.assertIn('goals recap read error=OperationalError', '\n'.join(log.output))
 
     def test_a_failed_goal_nudge_write_leaves_the_recap_sent(self):
         with patch.object(goals, 'neglected', return_value={'id': 1, 'text': 'Run a marathon'}), \
@@ -403,7 +403,7 @@ class WeeklyRecap(unittest.TestCase):
             sent = self.send()
         self.assertIn('Run a marathon', sent[0]['message'])
         self.assertEqual(self.page()['choices'][0]['title'], 'School parents')
-        self.assertIn('goals recap write error=OperationalError', log.output[0])
+        self.assertIn('goals recap write error=OperationalError', '\n'.join(log.output))
         with self.store.connect() as db:
             self.assertEqual(tuple(db.execute('SELECT status,message_id FROM recaps').fetchone()), ('sent', '555'))
 

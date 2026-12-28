@@ -11,7 +11,7 @@ translated: 2eca25792460cc5d
 ## Passar uma tarefa
 
 1. Na tarefa, abra **…**, depois **Passar…**, e escolha **Codex** ou **Claude Code**. Só aparecem as ferramentas que você configurou.
-2. Confira o resumo e o que será feito, adicione uma observação se quiser e pressione **Passar**. **Ver o trabalho completo** mostra o briefing inteiro.
+2. Confira o resumo e o que ele vai receber, adicione uma observação se quiser e pressione **Passar**. **Ver o trabalho completo** mostra o briefing inteiro.
 
 A tarefa mostra que está em andamento e, depois, exibe o resultado, com **O que fez** e **Mostrar mudanças**. **Pedir mudanças** envia instruções sobre o que alterar. **Passar…**, em **…**, começa de novo. **Ocultar** esconde o resultado. Uma tarefa travada que você passa mostra **Processando…** em vez de **Travada** enquanto o trabalho é executado.
 

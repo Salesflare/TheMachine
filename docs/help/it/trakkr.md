@@ -17,11 +17,11 @@ Puoi chiedere informazioni su questi numeri in chat o trovarli nella Ricerca. No
 
 ## Cosa può fare
 
-Trakkr non può fare nulla. Legge soltanto e non modifica mai i tuoi brand, i prompt o le impostazioni.
+Niente in Trakkr. Legge soltanto e non modifica mai i tuoi brand, i prompt o le impostazioni.
 
 ## Cosa richiede
 
-Il tuo account Trakkr deve avere uno dei suoi piani a pagamento. Senza il piano Scale non ti serve una chiave API. Legge fino a cinque brand attivi che puoi vedere lì.
+La tua autorizzazione in Trakkr, con uno qualsiasi dei suoi piani a pagamento. Senza il piano Scale non ti serve una chiave API. Legge fino a cinque brand attivi che puoi vedere lì.
 
 Se il tuo piano non include i concorrenti o i siti citati, non li vedrai nemmeno qui. Con il piano Scale puoi usare una chiave API.
 
@@ -33,9 +33,9 @@ Se il tuo piano non include i concorrenti o i siti citati, non li vedrai nemmeno
 
 Per usare una chiave: premi **Usa una chiave API**. Creane una in Trakkr, in **Esportazioni**, **Chiavi API**, incollala e premi **Collega**.
 
-Legge subito i tuoi brand e dà alla connessione il loro nome. Se Trakkr termina l’accesso o rifiuta la chiave, nella sezione **Connessioni** ti verrà chiesto di collegare di nuovo Trakkr. Ogni altro spazio di lavoro Trakkr richiede una connessione separata: aggiungilo con **+ Aggiungi**.
+Legge subito i tuoi brand e dà alla connessione il loro nome. Se Trakkr termina l’accesso o rifiuta la chiave, nella sezione **Connessioni** ti verrà chiesto di collegare di nuovo Trakkr. Ogni altro workspace Trakkr richiede una connessione separata: aggiungilo con **+ Aggiungi**.
 
-Hai già effettuato la connessione con una chiave? Accedi allo stesso modo. La connessione conserva la cronologia e non importa di nuovo gli stessi dati.
+Hai già effettuato la connessione con una chiave? Accedi allo stesso modo. La connessione conserva lo storico e non importa di nuovo gli stessi dati.
 
 ## Rimuovi
 

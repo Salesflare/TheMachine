@@ -27,7 +27,7 @@ from machine.browser import browser_read_failure, recover_browser
 from machine.config import LOG, ROOT
 from machine import kept_answer, names
 from machine.services import SERVICES as SHIPPED_SERVICES
-from machine.sources import imessage, obsidian
+from machine.sources import imessage, live_arrival, obsidian
 from machine.sources.rows import Skips
 import next_actions
 from machine.shared_accounts import intercom_signin
@@ -196,6 +196,12 @@ def connector_says(account, service):
     return {**({'what': what} if isinstance(what, str) and what else {}), **({'acts': acts} if acts else {}), **({'picks': picks} if picks else {})}
 
 
+def calendar_reads_only(config, account):
+    """Whether this is a Google calendar whose sign-in may only read, as Connect Google's: its card then offers no changes.
+    From the last check (may_write, never asked inside the status); not known yet counts as reading."""
+    return calendar_writes.writable(account) and not calendar_writes.may_write(config, credential, account, next_actions.granted_scopes, wait=False)
+
+
 def docs_write_offered(config, kind):
     """Where Allow edits signs in: Microsoft's Files.ReadWrite.All through the control plane (microsoft_docs_write), on a
     hosted Machine once its account page offers it (`docs_write_consent`, like docs_consent), on a self-hosted one through
@@ -355,7 +361,7 @@ DOC_PLACES = kept_answer.Kept('doc places', 60, 24 * 3600)
 def doc_write_prompt(config):
     """The preparation's line about writing docs: where a doc can go (Docs connections, and gog Google sign-ins that can
     already make one), each with its place and area, and the rules for picking one."""
-    plugin = load_connector('docs') if any(a.get('service') in abilities.DOC_SERVICES or a.get('transport') == 'gog' for a in (config or {}).get('accounts') or ()) else None
+    plugin = load_connector('docs') if any(a.get('service') in doc_writes.DOC_SERVICES or a.get('transport') == 'gog' for a in (config or {}).get('accounts') or ()) else None
     # a gog sign-in's own scopes take a program to read, one start after the other: kept (kept_answer.py). What a run then
     # saves is checked against the scopes as they are (doc_writes.context)
     found = DOC_PLACES.get(json.dumps([config.get('gog'), config.get('accounts')], sort_keys=True, default=str),
@@ -689,6 +695,8 @@ def silent_failure(db, account, checkpoint, at=None):
     # A Mac asleep or off feeds no iMessage: its card says so calmly, never a failed read (imessage.sync)
     if (mac := imessage.offline(account, state)):
         return mac
+    if (mirror := live_arrival.mirror_offline(account, state, stamp)):
+        return mirror
     # The Machine app's phones check in every hour, but a night in airplane mode or in Doze misses some: missed
     # check-ins count only past the phone's usual rhythm (its longest quiet in the week before), a day while it has none
     if phone_away and state.get('transport') == 'machine_app':

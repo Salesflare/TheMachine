@@ -1,5 +1,5 @@
 ---
-title: Configura una Machine nel cloud
+title: Configura una Machine ospitata
 area: getting-started
 summary: Accedi, attiva il periodo di prova gratuito, collega la posta e scegli l’IA. Bastano pochi minuti.
 code: onboarding.py, dashboard.html
@@ -7,13 +7,13 @@ site: Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with
 order: 1
 translated: 029345ff7382d448
 ---
-Una Machine nel cloud funziona nell’UE, solo per te. La teniamo in funzione e aggiornata.
+Una Machine ospitata gira nel cloud, nell’UE, solo per te. La teniamo in funzione e aggiornata.
 
 ## Registrati
 
 1. Vai su app.themachine.computer e premi **Continua con Google** o **Continua con Microsoft**. In questo modo crei il tuo account. Con Google, la stessa schermata ti chiede di collegare Gmail e Calendar. Autorizza l’accesso e la posta sarà collegata, senza un’altra schermata di Google. Hai lasciato Gmail deselezionato? Nella schermata successiva ti verrà chiesto di nuovo. **Salta per ora** per collegarlo più tardi.
-2. Scegli le dimensioni e l’indirizzo della tua Machine. I primi {trial_days} giorni sono gratis e non ti verrà addebitato nulla prima della loro scadenza. Se durante la configurazione non ti viene chiesto di inserire una carta di pagamento, aggiungila alla pagina del tuo account prima di allora.
-3. Premi **Aggiungi una passkey** e usa l’impronta digitale, il riconoscimento del volto o il PIN del dispositivo. Il tuo computer non ne ha una? Premi **Usa il telefono** e scansiona il codice mostrato dal browser. Preferisci un’app di autenticazione? Apri **Usa invece un’app di autenticazione**, scansiona il codice, inserisci le sei cifre e premi **Attiva**. Se hai annullato la configurazione della passkey, vedrai gli altri metodi.
+2. Scegli le dimensioni e l’indirizzo della tua Machine. I primi {trial_days} giorni sono gratis e non ti verrà addebitato nulla prima della loro scadenza. Se durante la configurazione non ti viene chiesto di inserire una carta di pagamento, aggiungila nella pagina del tuo account prima di allora.
+3. Premi **Aggiungi una passkey** e usa l’impronta digitale, il riconoscimento del volto o il PIN del dispositivo. Il tuo computer non ha nulla di tutto questo? Premi **Usa il telefono** e scansiona il codice mostrato dal browser. Preferisci un’app di autenticazione? Apri **Usa invece un’app di autenticazione**, scansiona il codice, inserisci le sei cifre e premi **Attiva**. Se hai annullato la configurazione della passkey, vedrai gli altri metodi.
 
 Hai aperto il link da LinkedIn, Instagram o un’altra app? Google non consente di accedere da lì. Premi **Copia link** e aprilo nel browser.
 
@@ -23,12 +23,12 @@ Arrivi da The Machine in ChatGPT o Claude? Dopo aver aggiunto la passkey, **Avvi
 
 La configurazione prevede un passaggio per schermata: il tuo piano, la passkey, poi **Posta e calendario** e **La tua IA**. In alto puoi vedere a che punto sei. La tua Machine si avvia in background, così non devi aspettarla.
 
-1. **Posta e calendario**: premi **Collega Google** o **Collega Microsoft**. Si inizia con l’account usato per registrarti. Se hai già autorizzato Gmail e Calendar quando ti sei registrato con Google, questo passaggio viene saltato e si passa all’IA. Il tipo di account, di lavoro o personale, dipende dall’indirizzo. Puoi modificarlo più tardi nelle impostazioni dell’account. Vedi [Gmail](gmail.md) e [Microsoft](microsoft.md).
+1. **Posta e calendario**: premi **Collega Google** o **Collega Microsoft**. Si inizia con l’account usato per registrarti. Se hai già autorizzato Gmail e Calendar quando ti sei registrato con Google, questo passaggio viene saltato e si passa all’IA. Il tipo di account, di lavoro o personale, dipende dall’indirizzo. Puoi modificarlo più tardi, su quell’account. Vedi [Gmail](gmail.md) e [Microsoft](microsoft.md).
 2. **La tua IA**: con **Usa l’IA inclusa** non serve accedere e la tua Machine si avvia subito, con modelli più piccoli adatti alle attività di tutti i giorni. Hai un piano ChatGPT o Claude? Accedi per usare i modelli più avanzati, subito o più tardi da **Impostazioni**, **Modello**. Con Claude, incolla il codice dalla pagina di Claude. Vedi [ChatGPT](chatgpt.md).
-   Trovi una chiave del tuo provider di IA in **Altri metodi**. Il provider ti addebita i costi in base all’utilizzo. **Salva chiave** la verifica prima di salvarla. Se il provider non la accetta, il motivo appare subito sotto la chiave e non viene salvato nulla.
+   Per usare una chiave del tuo provider di IA, apri **Altri metodi**. Il provider ti addebita i costi in base all’utilizzo. **Salva chiave** la verifica prima di salvarla. Se il provider non la accetta, il motivo appare subito sotto la chiave e non viene salvato nulla.
 **Indietro** e il pulsante Indietro del browser riportano al passaggio precedente. Quando la posta e l’IA funzionano, arrivi alla tua dashboard.
 
-La tua Machine inizia la prima analisi non appena l’IA supera un breve test e arriva la prima email. Controlla prima le email più recenti, poi quelle degli ultimi 7 giorni. In Attività vedrai la prima analisi finché il riepilogo non sarà pronto. Se un controllo non va a buon fine e deve essere ripetuto, Attività te lo segnala.
+La tua Machine inizia la prima occhiata non appena l’IA supera un breve test e arriva la prima email. Controlla prima le email più recenti, poi quelle degli ultimi 7 giorni. In Attività vedrai la prima occhiata finché il riepilogo non sarà pronto. Se un controllo non va a buon fine e deve essere ripetuto, Attività te lo segnala.
 
 La configurazione non ti chiede di fare nulla di facoltativo. In seguito, nella pagina di configurazione, **Aggiungi altro in qualsiasi momento** ti permette di accedere a **Altre fonti**, come Slack, WhatsApp, GitHub, [Telegram](telegram.md) e [Codex](hand-to-agent.md). Anche la tua dashboard ti suggerisce una fonte quando può essere utile, per esempio GitHub se continuano ad arrivare email da GitHub.
 

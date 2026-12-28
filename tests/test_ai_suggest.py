@@ -207,7 +207,7 @@ class Suggest(Base):
             failed = self.ask('list_todos')
         self.app.config['ai_setup'] = False
         self.assertEqual(json.dumps(failed), json.dumps(self.ask('list_todos')))
-        self.assertIn('ai setup extra left out error=ValueError', log.output[0])
+        self.assertIn('ai setup extra left out error=ValueError', '\n'.join(log.output))
 
 
 if __name__ == '__main__':

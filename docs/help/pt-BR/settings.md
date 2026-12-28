@@ -9,10 +9,10 @@ translated: 5e07aafff603877a
 ---
 Abra **Configurações** pela engrenagem no topo. Estas são as abas:
 
-- **Conta**: **Seus endereços** (os que contam como seus) e **Sair**, no topo. Em uma Machine hospedada, você também encontra seu plano, faturas, backups, Fleet, amigos, acesso e dados, com **Cancelar plano** e **Excluir conta** no final da página. Em uma Machine no seu próprio computador, pareada à Network: Fleet, nome de usuário, amigos e acesso, cada um com um link que abre essa parte da sua conta (acesse por lá), e **Excluir conta** no final. Se ainda não estiver pareada: **Entrar na Network**, no topo. Veja [Planos e cobrança](plans-and-billing.md).
+- **Conta**: **Seus endereços** (os que contam como seus) e **Sair**, no topo. Em uma Machine hospedada, você também encontra seu plano, faturas, backups, Fleet, amigos, acesso e dados, com **Cancelar plano** e **Excluir conta** no final da página. Em uma Machine no seu próprio computador, pareada com a Network: Fleet, nome de usuário, amigos e acesso, cada um com um link que abre essa parte da sua conta (acesse por lá), e **Excluir conta** no final. Se ainda não estiver pareada: **Entrar na Network**, no topo. Veja [Planos e cobrança](plans-and-billing.md).
 - **Geral**: idioma e região, este dispositivo, entrada por voz, navegador da sua Machine, Fleet, exportação e importação, além da versão em execução. Se a aba **Conta** não aparecer, **Entrar na Network** fica no final.
 - **Segurança**: Padrão ou Cuidadoso. Veja [Níveis de segurança](security-levels.md). Também há **Acesso de suporte** enquanto estiver ativado: veja [Fale com o suporte](get-support.md#support-access).
-- **Atividade**: tudo o que The Machine fez por você, começando pelo mais recente. Veja [Atividade](activity.md).
+- **Atividade**: tudo o que a The Machine fez por você, começando pelo mais recente. Veja [Atividade](activity.md).
 - **Notificações**: o que chega até você e onde, além do seu horário de trabalho. Veja [Notificações](notifications.md) e [Horário de trabalho](work-hours.md).
 - **Escrita**: assinaturas e seu jeito de escrever. Veja [Escrita](writing.md).
 - **Apps**: os apps da The Machine para celular e computador, depois Claude, ChatGPT e outras IAs que você conectou, e o que cada uma pode fazer. No computador, a lista inclui o app para Windows, Mac e Linux, com **Baixar** para Windows e Linux e a **Mac App Store** para Mac. O app deste computador aparece marcado como **Este computador**. Veja [O app para celular](mobile-app.md), [O app para computador](desktop-app.md) e [Conectar outras IAs](ai-connections.md).
@@ -22,10 +22,10 @@ Uma aba sem conteúdo fica oculta.
 
 ## Geral
 
-- **Idioma e região**: sua **Região** define como datas, horários e números aparecem (24 de out. ou 24 out.). **Formato de hora** define o formato de 12 horas (2:05 PM) ou 24 horas (14:05). As tarefas, o Telegram, o resumo e as mensagens do Fleet seguem essas duas configurações. Uma Machine hospedada usa inicialmente o fuso horário escolhido no cadastro.
+- **Idioma e região**: sua **Região** define como datas, horários e números aparecem (out. 24 ou 24 out.). **Formato de hora** define o formato de 12 horas (2:05 PM) ou 24 horas (14:05). As tarefas, o Telegram, o resumo e as mensagens do Fleet seguem essas duas configurações. Uma Machine hospedada usa inicialmente o fuso horário escolhido no cadastro.
 - **Idioma**: English, Nederlands, Français, Deutsch, Español, Italiano, Português (Brasil), 简体中文, 日本語, 한국어 ou Русский. A configuração inicial usa o idioma do navegador. O painel, a Ajuda, as notificações, o Telegram, o resumo semanal e as tarefas escritas pela sua Machine mudam assim que você escolhe outro idioma. Os textos antigos não mudam. As perguntas do Fleet e da Família aparecem no idioma de cada integrante da equipe, e os rascunhos para outras pessoas continuam no idioma da conversa.
 - **Este dispositivo**: **Instalar app**, **Notificações** com **Enviar um teste** e **Modo claro**, só para este navegador ou celular. Veja [Instalar o app e ativar notificações](phone-app.md). No [Omarchy](omarchy.md), há também **Tema do Omarchy**. De meados de dezembro ao início de janeiro, **Visual de fim de ano** desativa a neve e o chapéu do robô.
-- **Entrada por voz**: como sua fala vira texto e qual voz é usada no Talk ao vivo. Veja [Entrada por voz](voice-input.md) e [Conversa ao vivo](talk-live.md).
+- **Entrada por voz**: como sua fala vira texto e qual voz é usada em **Falar ao vivo**. Veja [Entrada por voz](voice-input.md) e [Falar ao vivo](talk-live.md).
 - **Abrir o navegador da Machine ↗**: o navegador que sua Machine usa em sites como o LinkedIn.
 - **Regras do Fleet**: veja [Regras de compartilhamento](sharing-rules.md).
 - **Exportar**:
@@ -36,7 +36,7 @@ Uma aba sem conteúdo fica oculta.
 
 A versão em execução na sua Machine. As atualizações são instaladas automaticamente. Quando uma versão mais recente está pronta em uma Machine hospedada, **Atualizar agora** instala a atualização imediatamente. Isso leva alguns minutos e seus dados são mantidos. **Código-fonte** abre o código da versão em execução.
 
-No seu próprio computador, uma tarefa noturna instala cada nova versão assinada no Linux, Windows e macOS. Uma tarefa avisa se uma atualização falhar ou ficar uma semana atrasada. Veja [Use sua Machine no próprio computador](self-hosted-setup.md).
+No seu próprio computador, uma tarefa noturna instala cada nova versão assinada no Linux, Windows e macOS. Uma tarefa avisa se uma atualização falhar ou ficar uma semana atrasada. Veja [Use a The Machine no seu próprio computador](self-hosted-setup.md).
 
 ## Busca por significado
 
@@ -55,7 +55,7 @@ Quando sua Machine é executada no seu próprio computador, algumas tarefas são
 
 ## Seus endereços
 
-Todos os seus endereços encontrados pela Machine: suas contas, aliases do Gmail ou Outlook, seu calendário e seus perfis no Slack e no Intercom. E-mails e reuniões de qualquer um deles contam como seus. **Remover** os que não são seus.
+Todos os seus endereços encontrados pela Machine: suas contas, aliases do Gmail ou Outlook, seu calendário e seus perfis no Slack e no Intercom. E-mails e reuniões de qualquer um deles contam como seus. **Remover** tira os que não são seus.
 
 Um endereço compartilhado, como info@ ou um Grupo do Google, nunca conta por conta própria. Um endereço sobre o qual a Machine não tem certeza fica em **Talvez seus**. Escolha uma opção:
 

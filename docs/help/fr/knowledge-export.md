@@ -13,7 +13,7 @@ Tout ce que votre Machine apprend vous appartient. Transférez-le vers une autre
 
 1. Dans **Paramètres** › **Général** › **Exporter**, appuyez sur **Exporter** à côté de **Connaissances pour une autre IA**.
 2. **Texte des messages** est désactivé par défaut : seuls l’origine de chaque élément et sa date sont indiquées. Activez cette option pour inclure le texte.
-3. Activez **Privé et Prudent** uniquement pour inclure les projets réservés à vous seul, les fils de discussion privés et les Fleet Prudent.
+3. Activez **Privé et Prudent** uniquement pour inclure les projets réservés à vous seul, les fils de discussion privés et les Fleets au niveau Prudent.
 4. Vous pouvez définir une **Phrase secrète** (10 caractères minimum) pour chiffrer le fichier.
 5. Appuyez sur **Télécharger**. Le fichier ne peut être téléchargé qu’une seule fois.
 
@@ -26,9 +26,9 @@ Le fonctionnement est le même sur une Machine hébergée et sur votre propre or
 - Faits passés : ce qui n’est plus vrai (terminé ou remplacé), avec ce qui l’a remplacé. Les faits que vous avez supprimés n’y figurent pas.
 - Règles, style d’écriture et signatures : ce que suivent vos brouillons.
 - Compétences : vos guides pratiques, activés ou désactivés.
-- Contexte : résumés d’équipe, lignes de synthèse, promesses et tâches en cours.
+- Contexte : briefs d’équipe, lignes de synthèse, promesses et tâches en cours.
 - Événements : tâches terminées, propositions de votre Machine, modifications et décisions de votre part, éléments envoyés et résultats. Le texte des messages est inclus uniquement si vous activez cette option.
-- Sources : l’origine de chaque élément, avec son identifiant et sa date, ainsi que les modifications apportées à un message après sa lecture. Pour un message supprimé de sa source, seul son identifiant et sa date d’envoi sont conservés. Les messages que vous avez exclus et les personnes que vous avez supprimées n’y figurent pas du tout.
+- Sources : l’origine de chaque élément, avec son identifiant et sa date, ainsi que les modifications apportées à un message après sa lecture. Pour un message supprimé de sa source, seuls son identifiant et sa date de suppression sont conservés. Les messages que vous avez exclus et les personnes que vous avez supprimées n’y figurent pas du tout.
 - Création : le modèle d’IA et la version de votre Machine qui ont rédigé chaque élément, ainsi que les instructions de départ.
 
 Les contacts et les tâches sont aussi fournis sous forme de feuilles de calcul (CSV). Un fichier README placé à la racine explique à l’IA comment tout lire. Importez le fichier zip dans l’IA en tant que fichier de connaissances ou projet.

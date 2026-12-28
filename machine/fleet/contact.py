@@ -6,6 +6,7 @@ import json
 
 from machine.fleet.brief import QUIET_MIN_DAYS
 from machine.graph import core as graph
+from machine.store import graph_identifiers
 
 # A node's signals and its history (machine/store/graph_history.py): who knows someone counts both, under the same rules
 NODE_EVENTS = '(SELECT node_id,event_id FROM graph_events UNION ALL SELECT node_id,event_id FROM graph_history_events)'
@@ -61,3 +62,11 @@ def work_contact(db, node_id, accounts, ok, mine, today, slack=()):
     since = (today - days[0]).days if days else 0
     quiet = len(gaps) >= 3 and len(wrote) > 1 and max(QUIET_MIN_DAYS, 3 * gaps[len(gaps) // 2]) < since < 365
     return engaged, days[0].isoformat() if quiet else None
+
+
+def person_at(db, address):
+    """The person with an email address, the first the Graph has: from the index of identifiers (graph_identifiers), as reading
+    every person's details for each sender of two weeks was half of a brief."""
+    found = [node_id for node_id, _ in graph_identifiers.having(db, ['email:' + address])]
+    return db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND id IN (SELECT value FROM json_each(?)) ORDER BY rowid LIMIT 1",
+                      (json.dumps(found),)).fetchone() if found else None

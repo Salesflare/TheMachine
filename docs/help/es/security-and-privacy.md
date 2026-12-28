@@ -43,11 +43,11 @@ Las nuevas claves de recuperación tienen 14 grupos de cuatro caracteres. Las cl
 
 Al restaurar, nunca se recupera lo que eliminaste o desactivaste después de la copia de seguridad. Si no se puede determinar qué cambió después, la restauración se detiene, explica el motivo y no cambia nada. Si falla o se interrumpe a mitad, revierte todo lo que había aplicado. Después de un cierre inesperado o un corte de electricidad, la restauración te lo indica: mueve la carpeta de datos a otro lugar y vuelve a restaurar.
 
-Para restaurar de todos modos, añade `--restricted`. Se aplicará lo que aún se pueda verificar, pero es posible que vuelvan algunas cosas que eliminaste. Por eso, las IA conectadas quedan desactivadas, los seguimientos y aprendizajes quedan pendientes y el Fleet te preguntará primero cuando tenga la opción **Siempre**. Los datos breves irán a **Nunca**.
+Para restaurar de todos modos, añade `--restricted`. Se aplicará lo que aún se pueda verificar, pero es posible que vuelvan algunas cosas que eliminaste. Por eso, las IA conectadas quedan desactivadas, los seguimientos y aprendizajes te esperan, y lo que un Fleet tenga en **Siempre** te pregunta antes (los datos breves pasan a **Nunca**).
 
-También se desactiva lo que se comparte en tu nombre: compartir en Graph del equipo, la Network, el trabajo en el segundo cerebro, lo que pueden preguntar otras Machines, la búsqueda de contactos de trabajo y el uso compartido de las preguntas a Ayuda. No se elimina nada y **Hazlo** sigue tal como lo configuraste. Lo que se ha mantenido o desactivado aparece en **Copia de seguridad**, con su nombre y la opción **Mantener** o **Devolver**.
+También se desactiva lo que se comparte en tu nombre: compartir en el Graph del equipo, la Network, el trabajo en el segundo cerebro, lo que pueden preguntar otras Machines, la búsqueda de contactos de trabajo y el uso compartido de las preguntas a Ayuda. No se elimina nada y **Hazlo** sigue tal como lo configuraste. Lo que se ha mantenido o desactivado aparece en **Copia de seguridad**, con su nombre y la opción **Mantener** o **Devolver**.
 
-También puedes restaurar importando una exportación de **Todo** protegida con una contraseña. Guárdala en otro disco. Consulta [Primeros pasos](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
+También puedes restaurar importando una exportación de **Todo** protegida con una frase de contraseña. Guárdala en otro disco. Consulta [Primeros pasos](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 
 ## Niveles de seguridad
 
@@ -55,11 +55,11 @@ También puedes restaurar importando una exportación de **Todo** protegida con 
 
 ## Inicio de sesión
 
-Para abrir el panel de una Machine alojada, necesitas una clave de acceso o iniciar sesión con Google o Microsoft y usar un código de una app de autenticación.
+Para abrir el panel de una Machine alojada, necesitas una llave de acceso o iniciar sesión con Google o Microsoft y usar un código de una app de autenticación.
 
-¿Tienes un dispositivo nuevo y la clave de acceso está en tu móvil? Pulsa **Usar tu clave de acceso**, elige tu móvil en la ventana que se abre y escanea el código. Después, puedes añadir una clave de acceso para el dispositivo nuevo.
+¿Tienes un dispositivo nuevo y la llave de acceso está en tu móvil? Pulsa **Usar tu llave de acceso**, elige tu móvil en la ventana que se abre y escanea el código. Después, puedes añadir una llave de acceso para el dispositivo nuevo.
 
-¿No tienes el móvil contigo? Abre **¿No tienes el móvil contigo? Recibe un enlace por correo** y pulsa **Enviarme un enlace por correo**. Abre el enlace en el dispositivo nuevo para añadir una clave de acceso. Solo se puede usar una vez, durante 15 minutos, y después de iniciar sesión en ese dispositivo con Google o Microsoft. Puedes recibir un máximo de 3 por hora. Cada vez que añadas una clave de acceso de este modo, recibirás un correo.
+¿No tienes el móvil contigo? Abre **¿No tienes el móvil contigo? Recibe un enlace por correo** y pulsa **Enviarme un enlace por correo**. Abre el enlace en el dispositivo nuevo para añadir una llave de acceso. Solo se puede usar una vez, durante 15 minutos, y después de iniciar sesión en ese dispositivo con Google o Microsoft. Puedes recibir un máximo de 3 por hora. Cada vez que añadas una llave de acceso de este modo, recibirás un correo.
 
 ¿Has perdido la app de autenticación? Inicia sesión con Google o Microsoft. En la página donde se te pide el código, abre **¿Has perdido la app de autenticación?** y pulsa **Enviarme un enlace por correo**. Funciona igual. La app de autenticación anterior seguirá funcionando hasta que pulses **Quitar app de autenticación** en la página de tu cuenta, en **Seguridad**.
 

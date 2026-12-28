@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 from machine import chat_files  # noqa: E402
 import machine.main as machine_main  # noqa: E402
-from machine.runs import run_record  # noqa: E402
+from machine.runs import going, run_record  # noqa: E402
 import timeutil  # noqa: E402
 from machine.engine import host, runner, sessions  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
@@ -196,6 +196,12 @@ class Restart(test_own_loop.Base):
         with self.connect() as db:
             db.execute("UPDATE runtime_items SET at='2026-01-01T00:00:00+00:00' WHERE run_id=?", (old,))
         self.assertEqual(runs.handle({'action': 'status', 'job_id': old})['status'], 'lost')
+        tried, busy = cut(resumed=1), []
+        for _ in range(2):  # told once that it is lost, `assistant busy` counts it no longer
+            with self.connect() as db:
+                busy.append(tried in [r['id'] for r in going.engine(db, now=runs.now())])
+            self.assertEqual(runs.handle({'action': 'status', 'job_id': tried})['status'], 'lost')
+        self.assertEqual(busy, [True, False])
         self.assertEqual(fake.asked, [])
 
     def test_what_cannot_be_kept_ends_the_run(self):

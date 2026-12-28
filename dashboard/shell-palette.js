@@ -77,7 +77,7 @@ function palRows(){const q=pal.q.trim(),ctx=pal.ctx,recent=palRecent(),groups=[]
   const web=holding||read?[]:(pal.web||[]).filter(m=>!asked.has(m.id)).map(m=>({a:{id:'msg:'+m.id,run:()=>msgOpen(m),entity:true},label:m.title||m.body,sub:[m.metadata?.host,humanTime(m.occurred_at)].filter(Boolean).join(' · ')}));
   if(q.length>=2&&web.length)groups.push(['Browser history',web]);
   if(q.length>=2)groups.push([msgs.length?'Messages':'',[...msgs,  /* no heading over See all results alone */
-   {a:{id:'msg-all',run:()=>msgSearch(q),entity:true},label:t('See all results for “{}”',q),sub:(pal.msgs===null||pal.msgs.early)&&!holding&&!read?t('Looking…'):''}]])}
+   {a:{id:'msg-all',run:()=>msgSearch(q),entity:true},label:t('See all results for “{}”',q),sub:(pal.msgs===null||pal.msgs.early)&&!holding&&!read?t('Looking…'):pal.fail&&!msgs.length?t('Couldn’t search. Try again.'):''}]])}
  // From the sidebar's Search box: the to-dos first (before typing, the first open ones)
  if(pal.todos){if(!q){const open=(state.suggestions||[]).filter(s=>!closed(s)).slice(0,5);if(open.length)groups.unshift(['To-dos',open.map(s=>({a:{id:'card:'+s.id,run:()=>chatGo(s.id),entity:true},label:s.title,sub:palCardSub(s)}))])}
   else groups.sort((x,y)=>['To-dos','Done'].includes(y[0])-['To-dos','Done'].includes(x[0]))}
@@ -122,10 +122,10 @@ const palTop=rows=>[...rows.filter(m=>!m.weak).slice(0,4),...rows.filter(m=>m.we
 // it can take longer: the rest shows first.
 const PAL_REST=220;
 function palFind(){clearTimeout(pal.timer);pal.stop?.abort();  /* a search for words typed over since stops, here and on the server (machine/web/newest.py) */
- const quick={signal:(pal.stop=new AbortController()).signal,restartWait:false};const q=pal.q.trim(),seq=++pal.seq;palAsk(q,seq);pal.web=[];if(q.length<2){pal.found=[];pal.msgs=[];return}pal.found=null;pal.msgs=null;
+ const quick={signal:(pal.stop=new AbortController()).signal,restartWait:false};const q=pal.q.trim(),seq=++pal.seq;pal.fail=0;palAsk(q,seq);pal.web=[];if(q.length<2){pal.found=[];pal.msgs=[];return}pal.found=null;pal.msgs=null;
  pal.timer=setTimeout(async()=>{let found=[],done=[];const e=encodeURIComponent(q),turn='&turn='+PAL_PAGE+'.'+seq;
   // Two steps, as search() does; the keyboard stays on its row. The keyword step waits for the owner's date format.
-  const ask=(more,then,wait)=>request('api/events?account=all&q='+e+more+turn,quick).then(r=>Array.isArray(r)?r:[]).catch(()=>[]).then(rows=>wait?wait.then(()=>rows):rows).then(rows=>{if(seq===pal.seq&&$('#palette')?.open){pal.web=rows.filter(palWeb);then(rows.filter(m=>!palWeb(m)))}});let last=false;
+  const ask=(more,then,wait)=>request('api/events?account=all&q='+e+more+turn,quick).then(r=>{if(seq===pal.seq)pal.fail=0;return Array.isArray(r)?r:[]}).catch(()=>{if(seq===pal.seq)pal.fail=1;return []}).then(rows=>wait?wait.then(()=>rows):rows).then(rows=>{if(seq===pal.seq&&$('#palette')?.open){pal.web=rows.filter(palWeb);then(rows.filter(m=>!palWeb(m)))}});let last=false;
   ask('&words=1',rows=>{if(!last&&rows.length){pal.msgs=Object.assign(palTop(rows),{early:true});pal.keep=true;palRender()}},localeIn());
   // by meaning, the slow one, once typing rests a little longer
   setTimeout(()=>{if(seq===pal.seq)ask('',rows=>{last=true;const top=palTop(rows),shown=(pal.msgs||[]).filter(m=>top.some(x=>x.id===m.id));

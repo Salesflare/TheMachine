@@ -14,6 +14,7 @@ from pathlib import Path
 LAYER = 0
 NEVER = 'never'
 AI = 'ai'  # in the data folder
+OFF = ('openclaw_off', 'openclaw_want', 'ai_settings', 'chatgpt_own_sign_in', 'own_loop', 'own_loop_browser', 'own_loop_kinds')  # how a Machine works without an OpenClaw it has
 KINDS = ['preparation', 'once', 'review', 'batch_review', 'profile', 'skills', 'routine']  # all of them: nobody else does any
 
 
@@ -49,7 +50,10 @@ def stays(imported, path):
     names = tuple(config('/'))
     if here.get('openclaw_off') == NEVER:
         return {**{k: v for k, v in imported.items() if k not in (*names, 'ai_settings')}, **{k: here[k] for k in names if k in here}}
-    return {k: v for k, v in imported.items() if k not in names} if imported.get('openclaw_off') == NEVER else imported
+    came = {k: v for k, v in imported.items() if k not in names} if imported.get('openclaw_off') == NEVER else imported
+    if here.get('openclaw_off'):  # its Gateway is stopped, or the owner's own: an export from before would wait for it
+        return {**{k: v for k, v in came.items() if k not in OFF}, **{k: here[k] for k in OFF if k in here}}
+    return came
 
 
 def named(argv):

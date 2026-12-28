@@ -13,12 +13,15 @@ import threading
 from machine.people import bounces
 from machine.routines import goals
 from machine.graph import core as graph
+from machine.meetings import calendar_busy
 import i18n
 from machine.cards import looks_done, waits_on_others
 from machine.config import LOG
 from machine.delivery.push import APP_EMPTY, app_wake, push_node, quick_web
 from machine.delivery.telegram import DeliveryNotSent, telegram_request
 from machine.model_usage import telegram_account, telegram_on
+from machine.kinds import KINDS
+from machine.mail_senders import chat_said
 from machine.sources.android import android_app_shown
 from machine.sources.calendar import calendar_keys, calendar_owned
 from machine import feature_flags
@@ -67,9 +70,9 @@ def recap_noise(db, since):
         if kind == 'slack.message' and m.get('channel_name') and not str(m['channel_name']).startswith('DM '):
             where, rule = '#' + m['channel_name'], {'channels': [m['channel_name']]}
         elif kind == 'whatsapp.message' and str(m.get('chat_id', '')).endswith('@g.us'):
-            where, rule = m.get('chat_name') or 'WhatsApp group', {'chats': [m['chat_id']]}
+            where, rule = chat_said(m.get('chat_name') or 'WhatsApp group'), {'chats': [m['chat_id']]}
         elif kind in ('telegram.message', 'signal.message', 'imessage.message') and m.get('chat_kind') == 'group' and m.get('chat_id'):
-            where, rule = m.get('chat_name') or kind.split('.')[0].title() + ' group', {'chats': [m['chat_id']]}
+            where, rule = chat_said(m.get('chat_name') or KINDS[kind]['via'] + ' group'), {'chats': [m['chat_id']]}
         elif kind == 'android.notification' and m.get('package_name'):
             app = android_app_shown(m['package_name'], m.get('app_name'))  # com.Slack → Slack, com.linkedin.android → LinkedIn
             if not app:
@@ -147,16 +150,17 @@ def recap_presentation(buttons):
     return {'blocks': blocks or [{'type': 'buttons', 'buttons': []}]}
 
 
-def recap_meetings(db, start, end, cards, routine=False):
+def recap_meetings(db, start, end, cards, routine=False, config=None):
     """The week ahead's meetings worth a line: the owner's own (calendar_owned: on a shared calendar, only those they
     organize or are invited to), with other people, said yes or not answered, and either a one-off or one with a card on
     it (a weekly one-on-one is routine, unless something is prepared for it). A meeting on two calendars shows once.
-    routine: the routine ones too (the evening digest counts every meeting held)."""
+    routine: the routine ones too (the evening digest counts every meeting held). config: its accounts, so a calendar that is
+    not read any more says nothing (calendar_busy.stopped)."""
     seen, out = set(), []
     for r in db.execute("SELECT id,account_id,title,occurred_at,metadata FROM events WHERE kind='calendar.event' AND deleted=0 AND occurred_at>=? AND occurred_at<? "
                         'ORDER BY occurred_at,id LIMIT 300', (start, end)):
         m = json.loads(r['metadata'])
-        if not calendar_owned(m):
+        if not calendar_owned(m) or calendar_busy.stopped(config, r['account_id']):
             continue
         people = [x for x in m.get('attendees') or [] if isinstance(x, dict)]
         if m.get('access') == 'shared_read_only':  # 'self' there is the calendar's owner: the Machine's owner is by address
