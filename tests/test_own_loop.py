@@ -300,9 +300,10 @@ class LoopTest(Base):
         self.assertIn('Notes of steps 1 and 2', json.dumps(after[1]))
 
     def test_context_refusal_folds_once(self):
+        """Then what the fold left is cut (test_engine_fold.py), and after that it is over."""
         full = (400, '{"error":{"code":"context_length_exceeded"}}')
         self.assertEqual(self.go(FakeModel(full, [says('Notes.')], [says('Saved.')])).folds, 1)
-        self.assertEqual(self.go(FakeModel(full, [says('Notes.')], full), job='c' * 32).error, 'context_overflow')
+        self.assertEqual(self.go(FakeModel(full, [says('Notes.')], full, full), job='c' * 32).error, 'context_overflow')
 
     def test_tries_again_only_what_can_pass(self):
         fake = FakeModel(429, 503, [says('Done.')])
