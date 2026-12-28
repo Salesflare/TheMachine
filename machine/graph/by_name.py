@@ -60,6 +60,11 @@ class ByName:
         self.common[full] = self.size(full)
         return self._told(full, one, other)
 
+    def joining(self, union, full, one, other):
+        """against, for everyone each of these is by now: two people never become one through a third address of either."""
+        sides = [union.members[union.find(i)] for i in (one, other)]
+        return self.against(full, *sides) if sides[0] is not sides[1] else None
+
     def keep(self, union, one, other, why):
         """These two are one person already by their name: they stay so, unless something says they are two."""
         full, (one_side, other_side) = self.keys.name_of(one, other), (union.members[union.find(i)] for i in (one, other))

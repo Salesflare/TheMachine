@@ -20,11 +20,11 @@ class CarefulNames(unittest.TestCase):
         self.config = {**g.CONFIG, 'accounts': [*g.CONFIG['accounts'], {'id': 'linkedin', 'service': 'linkedin', 'email': 'LinkedIn'}]}
         self.n = 0
 
-    def mail(self, sender, to=(), cc=(), thread=None, name='Ann Lee'):
+    def mail(self, sender, to=(), cc=(), thread=None, name='Ann Lee', body='Hello there'):
         self.n += 1
         said = lambda i: g.OWNER if i == 'me' else f'{name} <{i[6:]}>'
-        g.put(self.store, {}, [self.rows.mail(g.NOW - dt.timedelta(days=9, minutes=-self.n), said(sender), ', '.join(map(said, to or ('me',))), ', '.join(map(said, cc)),
-                                              labels=('SENT',) if sender == 'me' else ('INBOX',), thread=thread)])
+        g.put(self.store, {}, [{**self.rows.mail(g.NOW - dt.timedelta(days=9, minutes=-self.n), said(sender), ', '.join(map(said, to or ('me',))), ', '.join(map(said, cc)),
+                                                 labels=('SENT',) if sender == 'me' else ('INBOX',), thread=thread), 'body': body}])
 
     def chat(self, headline=None, name='Ann Lee', chat=CHAT):
         self.n += 1
@@ -76,6 +76,20 @@ class CarefulNames(unittest.TestCase):
     def test_two_who_write_in_one_conversation_with_both_on_it(self):
         self.mail(WORK, cc=[OTHER], thread='a')
         self.mail(OTHER, cc=[WORK], thread='a')
+        self.assertTrue(self.one(WORK, OTHER, careful=False))
+        self.assertFalse(self.one(WORK, OTHER))
+
+    def test_two_people_stay_two_with_a_third_address_of_one_of_them(self):
+        private = 'email:ann.lee@gmail.com'
+        self.mail(WORK, cc=[OTHER], thread='a')
+        self.mail(OTHER, cc=[WORK], thread='a')
+        self.mail(private, cc=[WORK, OTHER], thread='b')
+        self.assertFalse(self.one(WORK, OTHER))
+
+    def test_two_people_stay_two_with_one_number_in_both_signatures(self):
+        g.put(self.store, {}, [self.rows.said('whatsapp.message', g.NOW - dt.timedelta(days=5), 'phone', chat_id='32470123456@s.whatsapp.net', chat_name='Ann Lee', from_me=False)])
+        for sender, other in ((WORK, OTHER), (OTHER, WORK)):
+            self.mail(sender, cc=[other], thread='a', body='Best,\nAnn Lee\n+32 470 12 34 56')
         self.assertTrue(self.one(WORK, OTHER, careful=False))
         self.assertFalse(self.one(WORK, OTHER))
 
