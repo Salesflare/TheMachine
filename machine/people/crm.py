@@ -91,6 +91,14 @@ def change(db, node_id, field, old, new, now):
     db.execute('INSERT INTO record_changes(node_id,field,old,new,at) VALUES(?,?,?,?,?)', (node_id, field, old, new, now))
 
 
+def rewrite(db, line, new):
+    """A line's new text (JSON), or None to take the line away: a job move another source also saw (job_news.py)."""
+    if new is None:
+        db.execute('DELETE FROM record_changes WHERE id=?', (line,))
+    else:
+        db.execute('UPDATE record_changes SET new=? WHERE id=?', (new, line))
+
+
 def changes(db, row, limit=CHANGES):
     """A record's own history for its timeline: owner changes, organizations merged into it or split off, imports."""
     group = group_of(row)

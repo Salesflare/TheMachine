@@ -189,6 +189,13 @@ def offered(db, identifier, field, values, rank, source, now, account=None, ref=
     return other
 
 
+def moved(db, identifier, field, source, at, account=None, event=None):
+    """The item this source's value was just read in (offered) says itself that it is new: it changed that day."""
+    # not a change: the value stays, only when and how it came
+    db.execute("UPDATE detail_sources SET how='moved',changed_at=? WHERE identifier=? AND field=? AND source=? AND account_id IS ? AND event_id IS ?",
+               (at, identifier, field, source, account, event))
+
+
 def gone(db, identifiers, field, source, now, keep=None):
     """A source's values of a detail are taken back under these identifiers (all but keep): an Undo, a cleared import."""
     change_log.keep_rows(db, 'detail_sources', db.execute(

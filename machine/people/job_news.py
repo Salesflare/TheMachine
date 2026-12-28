@@ -116,8 +116,7 @@ def keep(db, node_id, fields, at, source, account=None, event=None, rank=enrichm
             continue  # read newest first: a later item of this source said it, or something else, already
         changed += enrichment.offer_facts(db, [([row['id']], {field: value}, rank, None, event)], source, at.isoformat(), account=account)
         if moved:
-            db.execute("UPDATE detail_sources SET how='moved',changed_at=? WHERE identifier=? AND field=? AND source=? AND account_id IS ? AND event_id IS ?",
-                       (at.isoformat(), row['id'], field, source, account, event))
+            detail_sources.moved(db, row['id'], field, source, at.isoformat(), account, event)
             if enrichment.rules_on(db):
                 changed += enrichment.settle(db, row['id'], [field], at.isoformat())
     return changed
@@ -150,7 +149,7 @@ def moved(db, node_id, new, at, route, account=None, event=None, old=None, now=N
     if line:
         routes = _routes(line)
         if not any((r['route'], r.get('event')) == (route, mark.get('event')) and all(r.get(p) == new.get(p) for p in PARTS) for r in routes):
-            db.execute('UPDATE record_changes SET new=? WHERE id=?', (json.dumps(_line([*routes, mark])), line['id']))
+            crm.rewrite(db, line['id'], json.dumps(_line([*routes, mark])))
         return 'same'
     crm.change(db, node_id, 'job', json.dumps(old) if old else None, json.dumps(_line([mark])), at.isoformat())
     return 'older' if now - at > dt.timedelta(days=NEWS_DAYS) else 'new'
@@ -176,8 +175,5 @@ def forget(db, events):
         if len(left) == len(routes):
             continue
         gone += 1
-        if left:
-            db.execute('UPDATE record_changes SET new=? WHERE id=?', (json.dumps(_line(left)), r['id']))
-        else:
-            db.execute('DELETE FROM record_changes WHERE id=?', (r['id'],))
+        crm.rewrite(db, r['id'], json.dumps(_line(left)) if left else None)
     return gone
