@@ -15,6 +15,7 @@ CHANNEL = {'id': 'C0PROJECT1', 'name': 'project-room', 'type': 'channel'}
 PRIVATE = {'id': 'C0PRIVATE1', 'name': 'private-room', 'type': 'channel'}
 MPIM = {'id': 'G0PROJECT1', 'name': 'mpdm-sam--casey-1', 'type': 'group'}
 LEFT = {'id': 'C0ARCHIVE1', 'name': 'former-room', 'type': 'channel'}
+DM = {'id': 'D0CASEY001', 'name': 'DM U0CASEY01', 'type': 'dm'}
 ROOT, REPLY, LATER, SENT = '1796917800.000001', '1796917860.000001', '1796917920.000001', '1796917980.000001'
 
 
@@ -38,11 +39,15 @@ class SlackAPI:
             return {'ok': True, 'channel': {'id': params['channel'], **self.channels[params['channel']]}}
         if method == 'conversations.members':
             return {'ok': True, 'members': [ACCOUNT['user_id'], 'U0CASEY01']}
+        if method == 'conversations.open':
+            return {'ok': True, 'channel': {'id': DM['id'], 'user': params['users'], 'is_im': True}}
+        if method == 'users.info':
+            return {'ok': True, 'user': {'id': params['user'], 'real_name': 'Casey', 'profile': {'real_name': 'Casey'}}}
         if method == 'chat.postMessage':
             self.posts.append(params)
             if self.unknown:
                 raise TimeoutError()
-            return {'ok': True, 'ts': SENT}
+            return {'ok': True, 'ts': SENT if len(self.posts) == 1 else f'{float(SENT) + len(self.posts):.6f}'}
         if method in ('conversations.replies', 'conversations.history'):
             post = self.posts[-1]
             assert params['channel'] == post['channel'] and params.get('ts') == post.get('thread_ts')
@@ -134,6 +139,47 @@ class SlackChannelReply(unittest.TestCase):
         self.assertIn('conversations.replies', api.calls)
         with self.assertRaises(OwnerError):
             self.send(key(), inbox=True, body='Wrong thread.', thread_event=self.ids[key(LEFT, ROOT)])
+
+    def direct(self, *messages):
+        """A direct message with Casey: (ts, text, theirs, thread)."""
+        self.store.commit_page(ACCOUNT['id'], {}, [slack_event(ACCOUNT, DM, {
+            'ts': ts, 'user': 'U0CASEY01' if theirs else ACCOUNT['user_id'], 'text': text, **({'thread_ts': thread} if thread else {})})
+            for ts, text, theirs, thread in messages])
+        with self.store.connect() as db:
+            self.ids.update({r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')})
+
+    def said(self, api, transport, ts, body, **args):
+        """Send from the window on this message; where Slack was asked to post it, and the thread kept with the send."""
+        draft = self.send(key(DM, ts), body=body, **args)
+        self.confirm(draft, 'approve-' + str(len(api.posts)))
+        self.app.action_step(transport)
+        post = api.posts[-1]
+        self.assertEqual((post['text'], post['channel']), (body, DM['id']))
+        with self.store.connect() as db:
+            kept = json.loads(db.execute('SELECT payload FROM action_jobs WHERE suggestion_id=?', (draft['suggestion_id'],)).fetchone()[0])
+        self.assertEqual((kept.get('thread') or {}).get('ts'), post.get('thread_ts'))
+        return post.get('thread_ts')
+
+    def test_messages_in_a_row_stay_in_the_direct_message(self):
+        api, transport = self.prepare()
+        self.direct((ROOT, 'Are you there?', True, None))
+        self.assertIsNone(self.said(api, transport, ROOT, 'Yes.'))
+        self.assertIsNone(self.said(api, transport, ROOT, 'I am back.'))
+        self.direct((f'{float(SENT) + 30:.6f}', 'Good to hear.', True, None))
+        self.assertIsNone(self.said(api, transport, ROOT, 'What do you need?'))
+        self.assertIsNone(self.said(api, transport, ROOT, 'Tell me.', thread_event=0, inbox=True))
+
+    def test_direct_message_reply_goes_where_the_window_says(self):
+        api, transport = self.prepare()
+        self.direct((ROOT, 'Which one is it?', False, None), (REPLY, 'The second one.', True, ROOT), (LATER, 'Lunch?', True, None))
+        self.assertEqual(self.said(api, transport, REPLY, 'Thanks.'), ROOT)  # a page that names no place
+        self.assertEqual(self.said(api, transport, REPLY, 'Great.', thread_event=self.ids[key(DM, REPLY)]), ROOT)
+        self.assertIsNone(self.said(api, transport, REPLY, 'Lunch at noon?', thread_event=0))
+        self.assertIsNone(self.said(api, transport, ROOT, 'Any news?'))
+        self.assertEqual(self.said(api, transport, LATER, 'Yes, lunch.', thread_event=self.ids[key(DM, LATER)]), LATER)
+        for other in (self.ids[key(CHANNEL, REPLY)], 999999):  # never another conversation's thread, or one that isn't there
+            with self.assertRaises(OwnerError):
+                self.send(key(DM, REPLY), body='Wrong place.', thread_event=other)
 
     def test_read_only_before_draft_and_after_membership_changes(self):
         api, transport = self.prepare()
