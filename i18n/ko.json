@@ -10913,7 +10913,7 @@
  "last yearly bill": "지난 연간 청구액",
  "last {}": "마지막 확인 {}",
  "less than a day": "하루 미만",
- "line is required": "line은 필수예요",
+ "line is required": "line은 required예요.",
  "link is a whole https:// link": "link는 https://로 시작하는 전체 링크예요",
  "list is one of {}": "list는 {} 중 하나예요",
  "mail without a tag": "태그 없는 메일",

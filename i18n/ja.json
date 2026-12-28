@@ -10913,7 +10913,7 @@
  "last yearly bill": "最後の年間請求額",
  "last {}": "前回：{}",
  "less than a day": "1日未満",
- "line is required": "lineは必須です",
+ "line is required": "lineはrequiredです",
  "link is a whole https:// link": "link は https:// から始まるリンク全体です",
  "list is one of {}": "list は{}のいずれかです",
  "mail without a tag": "タグのないメール",
