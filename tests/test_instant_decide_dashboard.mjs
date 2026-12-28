@@ -53,7 +53,8 @@ try{
   assert.ok(!await shown(page,A),'not needed: the to-do left at once');
   assert.equal(await toast(page),'Marked not needed Undo');assert.equal(answered,n0,'before the save landed');
   // A status from before the save doesn't bring it back meanwhile
-  await page.evaluate(()=>refresh());assert.ok(!await shown(page,A),'still gone after a status from before the save');
+  await page.evaluate(async()=>{const frame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));await frame();await refresh();await frame()});
+  assert.equal(answered,n0);assert.ok(!await shown(page,A),'still gone after a status from before the save');
   // Undo right away waits for the save, then undoes
   await page.locator('#toast [data-undo]').click();
   await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Reopened.'),null,{timeout:10000});
