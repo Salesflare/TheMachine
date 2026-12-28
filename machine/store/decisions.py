@@ -193,9 +193,8 @@ def own_title(db, suggestion_id, title):
 
 
 def send_retry_ok(job, kind):
-    """An unconfirmed message send the owner may retry: it was checked for SEND_RETRY_AFTER without a trace. Never one
-    with a receipt (an Intercom reply found there without its files): that one arrived. A calendar change too: made again
-    it is the same event, never a second one (calendar_writes.event_id)."""
+    """An unconfirmed send the owner may retry: checked for SEND_RETRY_AFTER without a trace, and no receipt (an Intercom reply
+    there without its files arrived). A calendar change made again is the same event (calendar_writes.event_id)."""
     return (job['status'] == 'uncertain' and kind in (*MESSAGE_KINDS, 'calendar') and not job['message_id']
             and job['updated_at'] <= (dt.datetime.fromisoformat(now()) - SEND_RETRY_AFTER).isoformat())
 
@@ -1249,8 +1248,7 @@ class DecisionsStore:
                               (encoded(ids), stamp)).fetchall()
             for row in rows:
                 sid = row['id']
-                if send_later.waiting(db, sid) or db.execute(
-                        "SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain')", (sid,)).fetchone():
+                if send_later.approved(db, sid):
                     continue  # a send the owner approved, also for later, goes first
                 decision_id = 'expired:' + uuid.uuid4().hex
                 close_by_itself(db, row, decision_id, 'No longer needed: its moment passed.', 'expiry', stamp, undo_hours, lapsed=True)
@@ -2203,10 +2201,7 @@ class DecisionsStore:
             if action['kind'] in ('prepare','finish') and db.execute("SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('sending','uncertain')",(suggestion_id,)).fetchone():
                 raise OwnerError('An earlier send is still being checked. Wait for that outcome before changing the result.')
             previous=db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? AND revision=?',(suggestion_id,revision)).fetchone()
-            if previous and action['kind']=='intercom' and (proof:=json.loads(previous['payload']).get('proof')):
-                action={**action,'proof':proof}  # when the earlier attempt went: the send looks for it first (IntercomTransport.preflight)
-            if previous and action['kind'] in MESSAGE_KINDS and action['kind']!='intercom' and (send_retry_ok(previous,action['kind']) or json.loads(previous['payload']).get('again')):
-                action={**action,'again':True}  # LinkedIn, X, Telegram and Signal refuse an unclear send they know by its id: not this one, the owner sends it again
+            if previous and action['kind'] in MESSAGE_KINDS:action=send_later.tried_before(action,json.loads(previous['payload']),send_retry_ok(previous,action['kind']))
             if later:
                 if previous and previous['status'] not in send_later.RESEND:return {'status':previous['status'],'duplicate':True}
                 return send_later.schedule(db,row,revision,action,approval_id,source,self.based(db,basis,source,approval_id),later,now())
