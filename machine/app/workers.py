@@ -515,6 +515,12 @@ class WorkersApp:
                     said_days.walk(self.store.connect)
             except Exception as error:  # noqa: BLE001 - tried again in ten minutes
                 LOG.warning('days in messages error=%s', type(error).__name__)
+            try:  # text without spaces (Japanese, Chinese, Thai) found by the words in it, older messages too (machine/unspaced.py)
+                with cpu.step('unspaced'):
+                    from machine.app import unspaced_step
+                    unspaced_step.step(self.store, self.stop.is_set)
+            except Exception as error:  # noqa: BLE001 - tried again in ten minutes
+                LOG.warning('text without spaces error=%s', type(error).__name__)
             try:  # the documents in messages, older ones back from the newest, a few seconds each ten minutes (machine/graph/doc_links.py)
                 with cpu.step('doc_links'):
                     from machine.graph import doc_links

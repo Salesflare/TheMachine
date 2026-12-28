@@ -49,7 +49,7 @@ except ImportError:  # Windows
     resource = None
 
 from machine import message_seal
-from machine import timing
+from machine import timing, unspaced
 from machine.config import LOG
 from machine.search import compare_orders, local, word_ranking
 from machine.sources import browser_history
@@ -1708,7 +1708,7 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
     (search_words) are left out. Over a large history the rarest words choose what is ranked (word_ranking). When that holds too few
     for a narrow search (one area, one kind) every match in its accounts is ranked after all. Given ids, some days or small accounts: only theirs are ranked (word_ranking.among). few: these accounts hold few of all messages, so only theirs
     are ranked (word_ranking.within)."""
-    words = search_words(query)
+    words = search_words(unspaced.spread(query) if getattr(db, 'protected', False) else query)
     if not words and not match:
         return []
     asked = {'accounts': json.dumps(list(accounts)), 'signals': int(bool(signals_only)),
