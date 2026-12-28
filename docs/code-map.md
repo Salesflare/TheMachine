@@ -400,6 +400,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
     or replaced facts as history, that bear on the to-do or the waiting signals, in a small slice.
   - `machine/app/start_status.py`: a run's `status` and `preparation_history` in its start message (`status_text`,
     `history_text`), the owner's newest message in a chat turn (`said_text`), and marking the history read once that start is admitted (`start_history_read`).
+    In our own engine the history is shorter: a call that only looked something up is one line (`preparation_state.looked`); one that may have
+    changed something, or whose end isn't known, stays as it is.
   - `machine/app/tool_servers.py` (`ToolServersApp`): which tool servers a to-do's run starts without (`servers_left_out`)
     and how it gets one back (`tool_server_back`); `machine/store/tool_server_use.py` holds what was used and left out.
   - `machine/app/words_rest.py`: what a search by words found beyond the messages it shows, one line each.

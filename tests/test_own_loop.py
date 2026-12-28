@@ -24,7 +24,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / 'tests')]
 import engine_program  # noqa: E402
-from machine.engine import gate, host, kinds, runner  # noqa: E402
+from machine.engine import finish, gate, host, kinds, runner  # noqa: E402
 from machine.engine.kinds import rules  # noqa: E402
 from machine.engine.route import Route, route  # noqa: E402
 from machine.store import runtime_items  # noqa: E402
@@ -333,7 +333,9 @@ class LoopTest(Base):
         result = self.go(fake)
         self.assertEqual((result.status, len(fake.asked), self.ran()), ('ok', 1, ['graph', 'prepare']))
         for n, more in enumerate(({**saved, 'title_note': 'Title not changed'}, {**saved, 'not_applied': ['due']}, {**saved, 'note': saved['note'] + ' Tell them how it comes back'},
-                                  {**saved, 'status': 'held'}, {'something': 'new'})):
+                                  {**saved, 'status': 'held'}, {'status': 'held', 'note': 'Saved and held: it goes to the owner by itself once'}, {'something': 'new'},
+                                  {**saved, 'procedure': 'not kept: only a run that got its task done teaches a skill'}, {**saved, 'doc_created': 'waits for the owner'},
+                                  {**saved, 'skill_hint': 'shown'}, {**saved, 'auto_merge': 'queued'}, {'status': 'prepared', 'replayed': True})):
             self.answers['prepare'] = more
             fake = FakeModel([calls('prepare', 1, body='Draft')], [says('Saved.')])
             self.go(fake, job=f'{n}' * 32)
@@ -342,6 +344,17 @@ class LoopTest(Base):
         fake = FakeModel([calls('events', 1, fail=True), calls('prepare', 2, body='Draft')], [says('Saved.')])
         self.go(fake, job='a' * 32)
         self.assertEqual(len(fake.asked), 2)  # a step beside it failed: the model sees that
+
+    def test_a_save_that_did_more_ends_the_run_too(self):
+        """A skill or a way of working kept with it, a new doc: said in fixed words that ask nothing. They are the app's own, word for word."""
+        saved = {'status': 'prepared', 'note': 'Result saved. The service itself executed nothing.', 'title': 'Chairs'}
+        source = ''.join((ROOT / 'machine/app' / name).read_text() for name in ('card_actions.py', 'learned_skills.py'))
+        for n, (field, words) in enumerate(finish.DONE_TOO.items()):
+            self.assertIn(f"'{words}'", source)
+            self.answers['prepare'] = {**saved, field: words}
+            fake = FakeModel([calls('prepare', 1, body='Draft')], [says('Saved.')])
+            self.go(fake, job=f'{n}' * 32)
+            self.assertEqual(len(fake.asked), 1, field)
 
     def test_words_into_a_running_run(self):
         """What the owner says meanwhile is in its next model call, also when it was about to end."""
