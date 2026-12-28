@@ -392,7 +392,7 @@ def history_fact(db, text, rule, preference, event_id, day, quote, side, node=No
     text = ' '.join(str(text or '').split())
     if not 5 <= len(text) <= 240 or side not in ('work', 'personal') or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', str(day)):
         raise ValueError('A note from history is one short sentence with its area and its day')
-    if db.execute('SELECT 1 FROM facts WHERE lower(text)=lower(?) AND (removed_at IS NULL OR merged_into IS NULL)', (text,)).fetchone():
+    if db.execute('SELECT 1 FROM facts WHERE lower(text)=lower(?) AND (removed_at IS NULL OR merged_into IS NULL OR merged_into=?||id)', (text, 'private:')).fetchone():
         return None
     if not node:
         keep_in_bounds(db, general_count(db))
@@ -471,6 +471,19 @@ def same_back(db, fact_id, ids, said, before):
     unless it was said again since (said: what the join made it)."""
     db.execute('UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into=? AND id IN (SELECT value FROM json_each(?))', (f'same:{int(fact_id)}', json.dumps(ids)))
     db.execute('UPDATE facts SET confirmed_at=? WHERE id=? AND confirmed_at=?', (before, int(fact_id), said))
+
+
+def private_out(db, ids):
+    """Notes too private to keep (machine/learning/private_out.py): set aside as 'private:<id>', never deleted, so nothing reads them.
+    As with a removed one, the kept start messages that read them lose their text, and their vectors go."""
+    run_record.forget_facts(db, [int(i) for i in ids])
+    db.execute('DELETE FROM fact_vectors WHERE fact_id IN (SELECT value FROM json_each(?))', (json.dumps(ids),))
+    db.executemany("UPDATE facts SET removed_at=?,merged_into='private:'||id WHERE id=? AND removed_at IS NULL", [(now(), int(i)) for i in ids])
+
+
+def private_back(db, ids):
+    """Undo of private_out: the ones still set aside that way are current again."""
+    db.execute("UPDATE facts SET removed_at=NULL,merged_into=NULL WHERE merged_into='private:'||id AND id IN (SELECT value FROM json_each(?))", (json.dumps(ids),))
 
 
 def history_to_owner(db, moves, at):

@@ -2146,7 +2146,7 @@ first next time. Only the prefix read in full counts as read: a note from a mess
 covered waits for the next pass. Each pass on the
 background model, after `background_pause` like all background work, never while a review or a preparation runs
 (both checked again before every turn: one that began mid-pass stops it, nothing saved and nothing marked read), in
-at most 8 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
+at most 9 turns (`MAX_TURNS`, which counts every model call of the pass; some 12,000 tokens in and 7,000 out per
 pass). It reads only what is stored: no source is asked anything. `history_notes: false` in config.json turns it off.
 Chats, other mail and the later passes run only with `history_notes_channels: true` (off by default, while it is
 tried out); without it, it is one pass per Gmail mailbox, as before.
@@ -2187,6 +2187,24 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   characters a pass: all of it when it fits, else the most telling across all of it, not only the newest. What is telling is read from structure, the same in every language, with no word
   list: a number, some length, words few of their messages use, and such words said to more than one recipient. A
   script written without spaces is read by its characters.
+- What the owner said before isn't sent again (`unsaid`): a mail sent to many is read once, whoever it goes to; another number or word
+  makes it new. The rest counts as read together with the message it repeats.
+- Never sent, by its shape (`nothing_in`): under three words, only links, or one question in one breath. An older message is
+  read like a new one: the most telling 60% held 87% of the rules (`evals/learning-own`).
+- Never kept (`PRIVATE`): health, love life, faith, politics, trouble with the law, pay, savings or debts, a password, code, card or
+  account number, what was said in confidence, and what only gives such a matter away. Of a message that also says something else, only
+  that is kept, with only those words as its quote (`evals/learning-own`).
+- Notes from before that rule are read once (`machine/learning/private_out.py`): what is private is set aside
+  (`merged_into` `private:<id>`), so no prompt, page, search, connected AI or team gets it. One line under Learning, Changes says how
+  many, with Undo; the log has only counts. A note you kept or edited isn't read. A Machine with five such notes or more waits for its
+  own moment in the first day after the update (`private_out.moment`), and none looks between 00:30 and 03:30 UTC.
+- What went to The Machine team from such a note is withdrawn (`team_learnings.take_back`): its whole batch, as nothing says which
+  learning came from which note. Undo brings back your own note only, and that note never feeds a learning for the team again.
+- One small turn (`CHECK`, at `CHECK_THINKING`) reads the pass's new notes against their messages: who does what for whom ("Ann shops, and you
+  cook"), and whether a note gives away something private. It reads "OWNER" for "you", who is someone else in the message. What it
+  calls wrong is dropped (`not_what_was_said`). It writes both down before it judges, as Included AI runs Luna without thinking.
+- A number in a note must be in its quote, in digits or words ("elf uur", "half zeven" for 6:30). The words come from Unicode CLDR
+  (`machine/learning/said_numbers.py`; `scripts/number_words.py` writes the table). In a language it has no words for, the quote alone decides.
 - Extract, one turn per batch (at most 20 messages and some 9,000 characters each, so a turn has room for a note
   from each; what the turns don't take waits for the next pass): at most 20 notes, each with the owner's exact words from one message, its kind, its area
   by the meaning of why it is so (family, health and hobbies are personal also when told to a client, time kept free
@@ -2201,14 +2219,14 @@ tried out); without it, it is one pass per Gmail mailbox, as before.
   (`shared_graph_kept.slack_places`: not a guest, not Slack Connect). The model's reading or a quote never widens it.
   A Slack channel never does either: its member list is today's, not who heard the message when it was sent. A
   group or channel never makes a rule for everyone, however well its members are known (its terms may be
-  that group's own): only a note for one person in it is kept. A guest's DM, a Teams chat with someone unknown and a
+  that group's own): only a note for one person in it is kept, or one only about the owner's own world (`is_about` `owner`), Personal unless the connection is Work. A guest's DM, a Teams chat with someone unknown and a
   mixed audience never widen it.
   Several recipients alone show nothing: they may all be one customer. The owner's own standing way told to one colleague holds for everyone when the note doesn't name
   them ("I read client mail on Mondays"); their duties stay theirs. The model says who does it, by meaning in any language: when the owner's "you" means
   who heard it ("Ravi, the invoices are yours"), the note names them and holds with them, else it is dropped. A deal for one person or company stays theirs, also when told to a colleague. One the
   message never names is not who it holds for: who heard it decides. Else it holds only with
   the one it holds for or was said to (scope `with:<node>`, on their Graph page, found by the source's own id for who
-  it was said to, by a name only when one record has it); one the Graph can't place is not kept,
+  it was said to, by a name only when one record has it); one the Graph can't place is not kept (nor put on the page of who heard it; one about the owner's own world is theirs),
   except a named colleague's duty ("Pat runs payroll") told to the owner's own colleagues only, which is kept in its
   area. A client's terms whose person the Graph can't place are dropped, never everyone's. A note kept with someone
   is said about them by name. One EXTRACT files as only about the owner's own world (`is_about` exactly `owner`: their

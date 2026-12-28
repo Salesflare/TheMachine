@@ -63,9 +63,10 @@ They show under **Learning**, **What I've learned**, each with where and when yo
 - One rule you wrote twice, in other words or from two sides, or in parts (a goal and its target), is kept once.
 - A note that would only say "him" or "her" names who, from your message, or is left out.
 - Work or Personal by why it is so: an evening kept free for your choir is Personal, also when you told a client. A Personal note stays out of work.
+- Private matters are never kept: health, love life, faith, politics, pay, savings or debts, passwords and codes, or what is said in confidence. If one was kept before, it's removed, once. **Changes** says how many, with **Undo**.
 - Never a to-do, a promise or a reply. What is over stays over.
 
-It runs in the background after the first look, waits while a check or a to-do is being prepared, waits for your plan's limits like other background work, and uses at most 8 small turns per pass. `history_notes: false` in the settings file turns it off.
+It runs in the background after the first look, waits while a check or a to-do is being prepared, waits for your plan's limits like other background work, and uses at most 9 small turns per pass. `history_notes: false` in the settings file turns it off.
 
 ## How far back
 

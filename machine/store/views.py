@@ -1287,7 +1287,7 @@ class ViewsStore(ConversationStore):
             last = db.execute("SELECT at FROM rule_changes WHERE kind='condense' AND text LIKE 'Condensed%' ORDER BY at DESC LIMIT 1").fetchone()
             if last:  # the latest pass: every note merged that day
                 day = last['at'][:10]
-                result['condensed'] = {'at': last['at'], 'notes': db.execute("SELECT count(*) FROM facts WHERE merged_into IS NOT NULL AND substr(removed_at,1,10)=?", (day,)).fetchone()[0]}
+                result['condensed'] = {'at': last['at'], 'notes': db.execute("SELECT count(*) FROM facts WHERE merged_into IS NOT NULL AND merged_into NOT LIKE 'private:%' AND substr(removed_at,1,10)=?", (day,)).fetchone()[0]}
             # Keep outstanding items visible even after a long completed history.
             # The done ones: the `done` closed last (a to-do made weeks ago and sent just now is the newest done), each with
             # when it was closed, so Done starts with the one just finished; also every one closed in the last day (its

@@ -6443,6 +6443,10 @@
  "Removed on {}": "Removido em {}",
  "Removed the line.": "A linha foi removida.",
  "Removed {}": "Removida {}",
+ "Removed {} notes that were too private": {
+  "one": "{} nota privada demais removida",
+  "other": "{} notas privadas demais removidas"
+ },
  "Removed {}’s role": "Papel de {} removido",
  "Removed “{}” from what I’ve learned": "“{}” removido do que aprendi",
  "Removed, confirmed": "Removido, confirmado",

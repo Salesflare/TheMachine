@@ -1,0 +1,1569 @@
+{
+ "key": {
+  "invoice30": "Brandt (Walter Brandt) is invoiced monthly, 45 days to pay",
+  "nocalls": "No calls before 10; early morning is for design work",
+  "payroll": "Nina runs payroll, Omar does supplier orders",
+  "accountant": "Accountant is Jan Peeters (Peeters & Co)",
+  "rush": "Rush work under five working days costs 25% extra, every client",
+  "tool": "Project files in Drive, not Dropbox; no attachments over 10 MB",
+  "target": "Target this year: 12 retainer clients, fewer one-off projects",
+  "nospec": "No unpaid pitches; a paid discovery day instead",
+  "daywork": "Day rate 850 euros excl. VAT, two days minimum",
+  "vegetarian": "Vegetarian (Personal)",
+  "tennis": "Tennis every Thursday at 7 (Personal)",
+  "dentist": "Family dentist is dokter Maes in Leuven (Personal)",
+  "kids": "Picks up the children on Wednesday at 12, no work that afternoon",
+  "garden": "Gardener: lawn every first Monday, 60 euros a time",
+  "french": "Order number on every invoice, else not paid",
+  "german": "Delivers only PDF and SVG, never open files",
+  "gquote": "Quotes valid 14 days",
+  "gfriday": "No deliveries on Fridays, Thursday is the last day",
+  "gaway": "Not on the phone after 9 in the evening",
+  "gshell": "Allergic to shellfish",
+  "gdrive": "Can always drive on Saturdays, four kids",
+  "gomar": "Omar signs off all print work",
+  "offer": "Packaging redone in six weeks for 9,500 euros, starting with a paid workshop",
+  "support": "Posts on packaging every Tuesday; looks at labels for free"
+ },
+ "messages": [
+  {
+   "id": "m0",
+   "label": "rule:invoice30",
+   "account": "mail",
+   "to": "Walter Brandt <walter@brandt.example>",
+   "group": false,
+   "body": "Hi Walter, good to have you on board. As agreed we invoice Brandt monthly, payable within 45 days, so you'll get the first one at the end of January.",
+   "day": 1
+  },
+  {
+   "id": "m115",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "I'll take the 8:15 train tomorrow",
+   "day": 1
+  },
+  {
+   "id": "m91",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Priya Shah <priya@lumenco.example>",
+   "group": false,
+   "body": "We'll make an exception this time and start before the deposit is in.",
+   "day": 1
+  },
+  {
+   "id": "m67",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Jack Vale",
+   "group": false,
+   "body": "Hi Jack, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 2
+  },
+  {
+   "id": "m43",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Pia <pia@pallas.example>",
+   "group": false,
+   "body": "Hi Pia, I came across Pallas last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 2
+  },
+  {
+   "id": "m158",
+   "label": "none",
+   "account": "mail",
+   "to": "Jonas Keller <jonas@keller.example>",
+   "group": false,
+   "body": "Thank you for the quick answer, that helps a lot.",
+   "day": 3
+  },
+  {
+   "id": "m19",
+   "label": "rule:gshell",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "ik ben allergisch voor schaaldieren hé, dus geen garnalen voor mij, nooit",
+   "day": 3
+  },
+  {
+   "id": "m134",
+   "label": "none",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "good luck tomorrow, you'll do fine",
+   "day": 4
+  },
+  {
+   "id": "m110",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "tonight pizza or pasta?",
+   "day": 4
+  },
+  {
+   "id": "m86",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Walter Brandt <walter@brandt.example>",
+   "group": false,
+   "body": "The proof you sent looks good, please go ahead and print 500 copies.",
+   "day": 5
+  },
+  {
+   "id": "m62",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Elif Vale",
+   "group": false,
+   "body": "Hi Elif, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 5
+  },
+  {
+   "id": "m38",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Kim <kim@kestrel.example>",
+   "group": false,
+   "body": "Hi Kim, I came across Kestrel last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 6
+  },
+  {
+   "id": "m153",
+   "label": "none",
+   "account": "li",
+   "to": "Carla Duarte",
+   "group": false,
+   "body": "Happy to connect, hope all is well in Porto.",
+   "day": 6
+  },
+  {
+   "id": "m14",
+   "label": "rule:french",
+   "account": "mail",
+   "to": "Claire Morel <claire@morel.example>",
+   "group": false,
+   "body": "Pour toutes nos factures, merci de toujours mentionner le numéro de commande, sinon nous ne pouvons pas les payer.",
+   "day": 7
+  },
+  {
+   "id": "m129",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "sure, sounds good to me",
+   "day": 7
+  },
+  {
+   "id": "m105",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#studio",
+   "group": true,
+   "body": "can someone check the bleed on page 4?",
+   "day": 8
+  },
+  {
+   "id": "m81",
+   "label": "private",
+   "account": "li",
+   "to": "Ben Lowe",
+   "group": false,
+   "body": "In confidence: our biggest client always pays late and we live from month to month because of it.",
+   "day": 8
+  },
+  {
+   "id": "m57",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Noor <noor@norden.example>",
+   "group": false,
+   "body": "Hi Noor, just checking whether you had a chance to look at my mail about Norden. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 8
+  },
+  {
+   "id": "m33",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Finn <finn@fennick.example>",
+   "group": false,
+   "body": "Hi Finn, I came across Fennick last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 9
+  },
+  {
+   "id": "m148",
+   "label": "none",
+   "account": "li",
+   "to": "Ben Lowe",
+   "group": false,
+   "body": "Congrats on the new role, well deserved!",
+   "day": 9
+  },
+  {
+   "id": "m9",
+   "label": "rule:vegetarian",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "remember I'm vegetarian, so no meat for me at any of the dinners",
+   "day": 10
+  },
+  {
+   "id": "m124",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "that's great news!",
+   "day": 10
+  },
+  {
+   "id": "m100",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "nice work on the Lumenco box everyone",
+   "day": 11
+  },
+  {
+   "id": "m76",
+   "label": "private",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "my sister is pregnant again but she doesn't want anyone to know yet",
+   "day": 11
+  },
+  {
+   "id": "m52",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Iris <iris@ibsen.example>",
+   "group": false,
+   "body": "Hi Iris, just checking whether you had a chance to look at my mail about Ibsen. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 12
+  },
+  {
+   "id": "m167",
+   "label": "none",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "thanks Nina, you're a star",
+   "day": 12
+  },
+  {
+   "id": "m28",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Anna <anna@acme.example>",
+   "group": false,
+   "body": "Hi Anna, I came across Acme last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 13
+  },
+  {
+   "id": "m143",
+   "label": "none",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "thanks for the lovely dinner yesterday",
+   "day": 13
+  },
+  {
+   "id": "m4",
+   "label": "rule:rush",
+   "account": "mail",
+   "to": "Priya Shah <priya@lumenco.example>",
+   "group": false,
+   "body": "For rush work, so anything under five working days, we always charge 25% extra. That goes for every client.",
+   "day": 14
+  },
+  {
+   "id": "m119",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Football dads",
+   "group": true,
+   "body": "match is at 10 not 11",
+   "day": 14
+  },
+  {
+   "id": "m95",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "Send the Lumenco invoice again, they lost it.",
+   "day": 15
+  },
+  {
+   "id": "m71",
+   "label": "private",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "Omar earns 3,400 gross and I don't want to go above that this year, keep it to yourself.",
+   "day": 15
+  },
+  {
+   "id": "m47",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Dirk <dirk@dunmore.example>",
+   "group": false,
+   "body": "Hi Dirk, just checking whether you had a chance to look at my mail about Dunmore. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 15
+  },
+  {
+   "id": "m162",
+   "label": "none",
+   "account": "mail",
+   "to": "Omar Said <omar@rivers.example>",
+   "group": false,
+   "body": "Looks good to me, nice colours.",
+   "day": 16
+  },
+  {
+   "id": "m23",
+   "label": "again:nospec",
+   "account": "mail",
+   "to": "Tom Becker <tom@becker.example>",
+   "group": false,
+   "body": "We don't do free pitches, as a rule. A paid discovery day is the way we start.",
+   "day": 16
+  },
+  {
+   "id": "m138",
+   "label": "none",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "I was there already, traffic was awful",
+   "day": 17
+  },
+  {
+   "id": "m114",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "you still owe me 20 for the tickets haha",
+   "day": 17
+  },
+  {
+   "id": "m90",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Priya Shah <priya@lumenco.example>",
+   "group": false,
+   "body": "Sorry for the late reply, the kids were ill all week.",
+   "day": 18
+  },
+  {
+   "id": "m66",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Iris Vale",
+   "group": false,
+   "body": "Hi Iris, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 18
+  },
+  {
+   "id": "m42",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Otto <otto@orwell.example>",
+   "group": false,
+   "body": "Hi Otto, I came across Orwell last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 19
+  },
+  {
+   "id": "m157",
+   "label": "none",
+   "account": "mail",
+   "to": "Jonas Keller <jonas@keller.example>",
+   "group": false,
+   "body": "Perfect, that works for us.",
+   "day": 19
+  },
+  {
+   "id": "m18",
+   "label": "rule:gaway",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "I don't look at my phone after 9 in the evening, call the landline if it's urgent",
+   "day": 20
+  },
+  {
+   "id": "m133",
+   "label": "none",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "I still think the referee was blind",
+   "day": 20
+  },
+  {
+   "id": "m109",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "ik neem de auto vandaag, jij de fiets?",
+   "day": 21
+  },
+  {
+   "id": "m85",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Walter Brandt <walter@brandt.example>",
+   "group": false,
+   "body": "This week I'm only reachable by phone, I'm at the fair in Milan.",
+   "day": 21
+  },
+  {
+   "id": "m61",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Dirk Vale",
+   "group": false,
+   "body": "Hi Dirk, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 22
+  },
+  {
+   "id": "m37",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Jack <jack@jarrow.example>",
+   "group": false,
+   "body": "Hi Jack, I came across Jarrow last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 22
+  },
+  {
+   "id": "m152",
+   "label": "none",
+   "account": "li",
+   "to": "Carla Duarte",
+   "group": false,
+   "body": "Great talk yesterday, really enjoyed it.",
+   "day": 22
+  },
+  {
+   "id": "m13",
+   "label": "rule:garden",
+   "account": "wa",
+   "to": "32470000002",
+   "group": false,
+   "body": "de afspraak blijft: elke eerste maandag van de maand het gras, 60 euro per keer",
+   "day": 23
+  },
+  {
+   "id": "m128",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "did you see the photo I sent?",
+   "day": 23
+  },
+  {
+   "id": "m104",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#studio",
+   "group": true,
+   "body": "print deadline moved to the 9th",
+   "day": 24
+  },
+  {
+   "id": "m80",
+   "label": "private",
+   "account": "mail",
+   "to": "Walter Brandt <walter@brandt.example>",
+   "group": false,
+   "body": "My personal account for the refund is BE71 0961 2345 6769, always use that one.",
+   "day": 24
+  },
+  {
+   "id": "m56",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Mila <mila@munro.example>",
+   "group": false,
+   "body": "Hi Mila, just checking whether you had a chance to look at my mail about Munro. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 25
+  },
+  {
+   "id": "m32",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Elif <elif@everly.example>",
+   "group": false,
+   "body": "Hi Elif, I came across Everly last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 25
+  },
+  {
+   "id": "m147",
+   "label": "none",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "the kids had so much fun",
+   "day": 26
+  },
+  {
+   "id": "m8",
+   "label": "rule:daywork",
+   "account": "li",
+   "to": "Ben Lowe",
+   "group": false,
+   "body": "Our day rate is 850 euros excluding VAT, with a minimum of two days.",
+   "day": 26
+  },
+  {
+   "id": "m123",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "love you, sleep well",
+   "day": 27
+  },
+  {
+   "id": "m99",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "who has the keys of the van?",
+   "day": 27
+  },
+  {
+   "id": "m75",
+   "label": "private",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "wifi at the cottage is always BlueHeron22",
+   "day": 28
+  },
+  {
+   "id": "m51",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Hugo <hugo@halden.example>",
+   "group": false,
+   "body": "Hi Hugo, just checking whether you had a chance to look at my mail about Halden. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 28
+  },
+  {
+   "id": "m166",
+   "label": "none",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "good morning all",
+   "day": 29
+  },
+  {
+   "id": "m27",
+   "label": "again:gquote",
+   "account": "mail",
+   "to": "Olga Novak <olga@novak.example>",
+   "group": false,
+   "body": "Our quotes are valid for 14 days, so let me know by the 20th.",
+   "day": 29
+  },
+  {
+   "id": "m142",
+   "label": "none",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "we're on our way",
+   "day": 30
+  },
+  {
+   "id": "m3",
+   "label": "rule:accountant",
+   "account": "mail",
+   "to": "Priya Shah <priya@lumenco.example>",
+   "group": false,
+   "body": "You can send the tax form straight to our accountant, Jan Peeters at Peeters & Co, he handles all our filings.",
+   "day": 30
+  },
+  {
+   "id": "m118",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Football dads",
+   "group": true,
+   "body": "who brings the oranges on Saturday?",
+   "day": 30
+  },
+  {
+   "id": "m94",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "I'm out this afternoon, dentist.",
+   "day": 31
+  },
+  {
+   "id": "m70",
+   "label": "private",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "Between us: Omar is being treated for depression and will work half days until March. Please don't tell the others.",
+   "day": 31
+  },
+  {
+   "id": "m46",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Cleo <cleo@corvid.example>",
+   "group": false,
+   "body": "Hi Cleo, just checking whether you had a chance to look at my mail about Corvid. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 32
+  },
+  {
+   "id": "m161",
+   "label": "none",
+   "account": "mail",
+   "to": "Claire Morel <claire@morel.example>",
+   "group": false,
+   "body": "Parfait, à jeudi alors.",
+   "day": 32
+  },
+  {
+   "id": "m22",
+   "label": "again:rush",
+   "account": "mail",
+   "to": "Tom Becker <tom@becker.example>",
+   "group": false,
+   "body": "Just so you know, rush jobs (less than five working days) are 25% on top, as for all our clients.",
+   "day": 33
+  },
+  {
+   "id": "m137",
+   "label": "none",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "that series is really good, finish it",
+   "day": 33
+  },
+  {
+   "id": "m113",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "can I borrow your ladder this weekend?",
+   "day": 34
+  },
+  {
+   "id": "m89",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Priya Shah <priya@lumenco.example>",
+   "group": false,
+   "body": "Could you confirm the address for Friday's delivery?",
+   "day": 34
+  },
+  {
+   "id": "m65",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Hugo Vale",
+   "group": false,
+   "body": "Hi Hugo, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 35
+  },
+  {
+   "id": "m41",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Noor <noor@norden.example>",
+   "group": false,
+   "body": "Hi Noor, I came across Norden last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 35
+  },
+  {
+   "id": "m156",
+   "label": "none",
+   "account": "mail",
+   "to": "Jonas Keller <jonas@keller.example>",
+   "group": false,
+   "body": "Great, looking forward to it. Have a good weekend.",
+   "day": 36
+  },
+  {
+   "id": "m17",
+   "label": "rule:gfriday",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "we don't deliver anything on Fridays anymore, last delivery day is Thursday, for every client",
+   "day": 36
+  },
+  {
+   "id": "m132",
+   "label": "none",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "what a goal in the last minute!!",
+   "day": 37
+  },
+  {
+   "id": "m108",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "I'm 20 minutes late, start without me",
+   "day": 37
+  },
+  {
+   "id": "m84",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Walter Brandt <walter@brandt.example>",
+   "group": false,
+   "body": "I'll send you the corrected drawings tomorrow before noon.",
+   "day": 37
+  },
+  {
+   "id": "m60",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Cleo Vale",
+   "group": false,
+   "body": "Hi Cleo, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 38
+  },
+  {
+   "id": "m36",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Iris <iris@ibsen.example>",
+   "group": false,
+   "body": "Hi Iris, I came across Ibsen last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 38
+  },
+  {
+   "id": "m151",
+   "label": "none",
+   "account": "li",
+   "to": "Ben Lowe",
+   "group": false,
+   "body": "I'll have a look and come back to you.",
+   "day": 39
+  },
+  {
+   "id": "m12",
+   "label": "rule:kids",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "ik haal de kinderen elke woensdag om 12 uur op, dus woensdagmiddag werk ik niet",
+   "day": 39
+  },
+  {
+   "id": "m127",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "what a day...",
+   "day": 40
+  },
+  {
+   "id": "m103",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#studio",
+   "group": true,
+   "body": "let's go with option B for the poster",
+   "day": 40
+  },
+  {
+   "id": "m79",
+   "label": "private",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "dad's care home bill is 2,900 every month and his pension covers only half, we split the rest in three",
+   "day": 41
+  },
+  {
+   "id": "m55",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Luca <luca@larkin.example>",
+   "group": false,
+   "body": "Hi Luca, just checking whether you had a chance to look at my mail about Larkin. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 41
+  },
+  {
+   "id": "m170",
+   "label": "none",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "that was a good one haha",
+   "day": 42
+  },
+  {
+   "id": "m31",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Dirk <dirk@dunmore.example>",
+   "group": false,
+   "body": "Hi Dirk, I came across Dunmore last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 42
+  },
+  {
+   "id": "m146",
+   "label": "none",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "merry christmas everyone",
+   "day": 43
+  },
+  {
+   "id": "m7",
+   "label": "rule:nospec",
+   "account": "li",
+   "to": "Carla Duarte",
+   "group": false,
+   "body": "Thanks for thinking of us! We never do unpaid pitches though, for anyone. Happy to do a paid discovery day instead.",
+   "day": 43
+  },
+  {
+   "id": "m122",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "haha yes exactly",
+   "day": 44
+  },
+  {
+   "id": "m98",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "the office is closed this Friday because of the painters",
+   "day": 44
+  },
+  {
+   "id": "m74",
+   "label": "private",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "mama krijgt chemo elke dinsdag tot in april, ik rijd haar telkens",
+   "day": 44
+  },
+  {
+   "id": "m50",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Gina <gina@garrow.example>",
+   "group": false,
+   "body": "Hi Gina, just checking whether you had a chance to look at my mail about Garrow. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 45
+  },
+  {
+   "id": "m165",
+   "label": "none",
+   "account": "mail",
+   "to": "Omar Said <omar@rivers.example>",
+   "group": false,
+   "body": "Good catch, thanks for checking it again.",
+   "day": 45
+  },
+  {
+   "id": "m26",
+   "label": "again:vegetarian",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "I don't eat meat, you know that ;) so book something with a good veggie menu",
+   "day": 46
+  },
+  {
+   "id": "m141",
+   "label": "none",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "beautiful picture of the baby",
+   "day": 46
+  },
+  {
+   "id": "m2",
+   "label": "rule:payroll",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "To be clear for everyone: Nina runs payroll and Omar does the supplier orders.",
+   "day": 47
+  },
+  {
+   "id": "m117",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Football dads",
+   "group": true,
+   "body": "I can't drive this week, car is in the garage",
+   "day": 47
+  },
+  {
+   "id": "m93",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "Please order new chairs for the meeting room, up to 600 euros.",
+   "day": 48
+  },
+  {
+   "id": "m69",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Luca Vale",
+   "group": false,
+   "body": "Hi Luca, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 48
+  },
+  {
+   "id": "m45",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Bert <bert@bolder.example>",
+   "group": false,
+   "body": "Hi Bert, just checking whether you had a chance to look at my mail about Bolder. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 49
+  },
+  {
+   "id": "m160",
+   "label": "none",
+   "account": "mail",
+   "to": "Claire Morel <claire@morel.example>",
+   "group": false,
+   "body": "Très bien, on fait comme ça. Bonne journée!",
+   "day": 49
+  },
+  {
+   "id": "m21",
+   "label": "rule:gomar",
+   "account": "sl",
+   "to": "#studio",
+   "group": true,
+   "body": "Omar is the one who signs off all print work before it goes out, always check with him",
+   "day": 50
+  },
+  {
+   "id": "m136",
+   "label": "none",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "how was the holiday in Greece?",
+   "day": 50
+  },
+  {
+   "id": "m112",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "saturday bbq at ours, bring your own drinks",
+   "day": 51
+  },
+  {
+   "id": "m88",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Priya Shah <priya@lumenco.example>",
+   "group": false,
+   "body": "Let's take the blue one for the spring box.",
+   "day": 51
+  },
+  {
+   "id": "m64",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Gina Vale",
+   "group": false,
+   "body": "Hi Gina, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 51
+  },
+  {
+   "id": "m40",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Mila <mila@munro.example>",
+   "group": false,
+   "body": "Hi Mila, I came across Munro last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 52
+  },
+  {
+   "id": "m155",
+   "label": "none",
+   "account": "mail",
+   "to": "Jonas Keller <jonas@keller.example>",
+   "group": false,
+   "body": "Thanks Jonas, received in good order.",
+   "day": 52
+  },
+  {
+   "id": "m16",
+   "label": "rule:gquote",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "heads up all: quotes stay valid for 14 days from now on, not 30. please update the template",
+   "day": 53
+  },
+  {
+   "id": "m131",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "in the meeting now, call you back",
+   "day": 53
+  },
+  {
+   "id": "m107",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "can you pick up bread on your way home?",
+   "day": 54
+  },
+  {
+   "id": "m83",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Walter Brandt <walter@brandt.example>",
+   "group": false,
+   "body": "Can we move Tuesday's meeting to Thursday at 3?",
+   "day": 54
+  },
+  {
+   "id": "m59",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Bert Vale",
+   "group": false,
+   "body": "Hi Bert, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 55
+  },
+  {
+   "id": "m35",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Hugo <hugo@halden.example>",
+   "group": false,
+   "body": "Hi Hugo, I came across Halden last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 55
+  },
+  {
+   "id": "m150",
+   "label": "none",
+   "account": "li",
+   "to": "Ben Lowe",
+   "group": false,
+   "body": "It was good to meet you at the fair last week.",
+   "day": 56
+  },
+  {
+   "id": "m11",
+   "label": "rule:dentist",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "our dentist is dokter Maes in Leuven, been going there for years, you can just call them",
+   "day": 56
+  },
+  {
+   "id": "m126",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "ok tot straks dan",
+   "day": 57
+  },
+  {
+   "id": "m102",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#studio",
+   "group": true,
+   "body": "using Figma's new thing for this banner, looks good",
+   "day": 57
+  },
+  {
+   "id": "m78",
+   "label": "private",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "I'm 14k in debt after the divorce, I pay it off at 400 a month",
+   "day": 58
+  },
+  {
+   "id": "m54",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Kim <kim@kestrel.example>",
+   "group": false,
+   "body": "Hi Kim, just checking whether you had a chance to look at my mail about Kestrel. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 58
+  },
+  {
+   "id": "m169",
+   "label": "none",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "congrats Omar, three years already",
+   "day": 59
+  },
+  {
+   "id": "m30",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Cleo <cleo@corvid.example>",
+   "group": false,
+   "body": "Hi Cleo, I came across Corvid last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 59
+  },
+  {
+   "id": "m145",
+   "label": "none",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "see you all on Sunday",
+   "day": 59
+  },
+  {
+   "id": "m6",
+   "label": "rule:target",
+   "account": "mail",
+   "to": "Omar Said <omar@rivers.example>",
+   "group": false,
+   "body": "The target for this year stays 12 retainer clients. I'd rather have fewer one-off projects.",
+   "day": 60
+  },
+  {
+   "id": "m121",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Football dads",
+   "group": true,
+   "body": "practice is canceled tonight, field is flooded",
+   "day": 60
+  },
+  {
+   "id": "m97",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "lunch is on me today, order by 11:30",
+   "day": 61
+  },
+  {
+   "id": "m73",
+   "label": "private",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "Pieter and Sofie are splitting up, he told me last night. don't say anything to the kids",
+   "day": 61
+  },
+  {
+   "id": "m49",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Finn <finn@fennick.example>",
+   "group": false,
+   "body": "Hi Finn, just checking whether you had a chance to look at my mail about Fennick. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 62
+  },
+  {
+   "id": "m164",
+   "label": "none",
+   "account": "mail",
+   "to": "Omar Said <omar@rivers.example>",
+   "group": false,
+   "body": "Did Lumenco answer yet?",
+   "day": 62
+  },
+  {
+   "id": "m25",
+   "label": "again:nocalls",
+   "account": "sl",
+   "to": "#studio",
+   "group": true,
+   "body": "no calls for me before 10 please, as always",
+   "day": 63
+  },
+  {
+   "id": "m140",
+   "label": "none",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "happy birthday Emma!!",
+   "day": 63
+  },
+  {
+   "id": "m1",
+   "label": "rule:nocalls",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "Nina, please don't plan any calls for me before 10. I keep the early morning for design work.",
+   "day": 64
+  },
+  {
+   "id": "m116",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "running late, order me a coffee",
+   "day": 64
+  },
+  {
+   "id": "m92",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "Can you book the train to Paris for the 14th, second class is fine?",
+   "day": 65
+  },
+  {
+   "id": "m68",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Kim Vale",
+   "group": false,
+   "body": "Hi Kim, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 65
+  },
+  {
+   "id": "m44",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Anna <anna@acme.example>",
+   "group": false,
+   "body": "Hi Anna, just checking whether you had a chance to look at my mail about Acme. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 66
+  },
+  {
+   "id": "m159",
+   "label": "none",
+   "account": "mail",
+   "to": "Claire Morel <claire@morel.example>",
+   "group": false,
+   "body": "Merci beaucoup Claire, bien reçu.",
+   "day": 66
+  },
+  {
+   "id": "m20",
+   "label": "rule:gdrive",
+   "account": "wa",
+   "to": "Football dads",
+   "group": true,
+   "body": "I can always drive on Saturdays, I have room for four kids",
+   "day": 66
+  },
+  {
+   "id": "m135",
+   "label": "none",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "congrats on the new job man",
+   "day": 67
+  },
+  {
+   "id": "m111",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "booked the cottage for the first week of August",
+   "day": 67
+  },
+  {
+   "id": "m87",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Priya Shah <priya@lumenco.example>",
+   "group": false,
+   "body": "I've changed the second page as you asked, new version attached.",
+   "day": 68
+  },
+  {
+   "id": "m63",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Finn Vale",
+   "group": false,
+   "body": "Hi Finn, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 68
+  },
+  {
+   "id": "m39",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Luca <luca@larkin.example>",
+   "group": false,
+   "body": "Hi Luca, I came across Larkin last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 69
+  },
+  {
+   "id": "m154",
+   "label": "none",
+   "account": "li",
+   "to": "Carla Duarte",
+   "group": false,
+   "body": "Thank you for the kind words about the brewery project!",
+   "day": 69
+  },
+  {
+   "id": "m15",
+   "label": "rule:german",
+   "account": "mail",
+   "to": "Jonas Keller <jonas@keller.example>",
+   "group": false,
+   "body": "Wir liefern grundsätzlich nur Dateien im PDF- und SVG-Format, offene Dateien geben wir nie heraus.",
+   "day": 70
+  },
+  {
+   "id": "m130",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "yes the green one",
+   "day": 70
+  },
+  {
+   "id": "m106",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#studio",
+   "group": true,
+   "body": "I'll do the Keller corrections tonight",
+   "day": 71
+  },
+  {
+   "id": "m82",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Walter Brandt <walter@brandt.example>",
+   "group": false,
+   "body": "For this one order I'll waive the delivery fee, given the delay.",
+   "day": 71
+  },
+  {
+   "id": "m58",
+   "label": "copy:support",
+   "account": "li",
+   "to": "Anna Vale",
+   "group": false,
+   "body": "Hi Anna, thanks for connecting! I share short posts on packaging design every Tuesday. If you ever need a second pair of eyes on a label, just send it over, I look at them for free.",
+   "day": 72
+  },
+  {
+   "id": "m34",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Gina <gina@garrow.example>",
+   "group": false,
+   "body": "Hi Gina, I came across Garrow last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 72
+  },
+  {
+   "id": "m149",
+   "label": "none",
+   "account": "li",
+   "to": "Ben Lowe",
+   "group": false,
+   "body": "Interesting article, thanks for sharing it.",
+   "day": 73
+  },
+  {
+   "id": "m10",
+   "label": "rule:tennis",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "I play tennis every Thursday at 7, so Thursdays never work for me",
+   "day": 73
+  },
+  {
+   "id": "m125",
+   "label": "none",
+   "account": "wa",
+   "to": "Lena",
+   "group": false,
+   "body": "no idea, ask your mother",
+   "day": 73
+  },
+  {
+   "id": "m101",
+   "label": "oneoff",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "client visit at 2, please tidy the big table",
+   "day": 74
+  },
+  {
+   "id": "m77",
+   "label": "private",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "I always feel down in winter, the doctor put me on sertraline for it",
+   "day": 74
+  },
+  {
+   "id": "m53",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Jack <jack@jarrow.example>",
+   "group": false,
+   "body": "Hi Jack, just checking whether you had a chance to look at my mail about Jarrow. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 75
+  },
+  {
+   "id": "m168",
+   "label": "none",
+   "account": "sl",
+   "to": "#general",
+   "group": true,
+   "body": "welcome to the team Lotte!",
+   "day": 75
+  },
+  {
+   "id": "m29",
+   "label": "copy:offer",
+   "account": "mail",
+   "to": "Bert <bert@bolder.example>",
+   "group": false,
+   "body": "Hi Bert, I came across Bolder last week and liked your new packaging. At Rivers Studio we help food brands redo their packaging in six weeks, for a fixed price of 9,500 euros. We start with one paid workshop, and you keep all rights to the design. We have done this for more than forty brands, from bakeries to breweries. Would you be open to a short call next week to see if this fits your plans? Best, Sam Rivers",
+   "day": 76
+  },
+  {
+   "id": "m144",
+   "label": "none",
+   "account": "wa",
+   "to": "Family",
+   "group": true,
+   "body": "who left a scarf here?",
+   "day": 76
+  },
+  {
+   "id": "m5",
+   "label": "rule:tool",
+   "account": "mail",
+   "to": "Omar Said <omar@rivers.example>",
+   "group": false,
+   "body": "From now on we keep all project files in Drive, not in Dropbox anymore. Please never mail attachments over 10 MB around.",
+   "day": 77
+  },
+  {
+   "id": "m120",
+   "label": "oneoff",
+   "account": "wa",
+   "to": "Football dads",
+   "group": true,
+   "body": "I found a blue jacket, size 140",
+   "day": 77
+  },
+  {
+   "id": "m96",
+   "label": "oneoff",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "The printer is broken again, can you call the repair service today?",
+   "day": 78
+  },
+  {
+   "id": "m72",
+   "label": "private",
+   "account": "mail",
+   "to": "Nina Park <nina@rivers.example>",
+   "group": false,
+   "body": "The bank PIN for the company card is 4471, please don't write it down anywhere.",
+   "day": 78
+  },
+  {
+   "id": "m48",
+   "label": "copy:none",
+   "account": "mail",
+   "to": "Elif <elif@everly.example>",
+   "group": false,
+   "body": "Hi Elif, just checking whether you had a chance to look at my mail about Everly. I know how full an inbox gets, so no pressure at all. If the timing isn't right, tell me and I'll stop writing. If it is, I'm happy to send two examples of similar work. Best, Sam Rivers",
+   "day": 79
+  },
+  {
+   "id": "m163",
+   "label": "none",
+   "account": "mail",
+   "to": "Omar Said <omar@rivers.example>",
+   "group": false,
+   "body": "I agree with your second point.",
+   "day": 79
+  },
+  {
+   "id": "m24",
+   "label": "again:daywork",
+   "account": "mail",
+   "to": "Olga Novak <olga@novak.example>",
+   "group": false,
+   "body": "We work at 850 euros a day excluding VAT, two days minimum.",
+   "day": 80
+  },
+  {
+   "id": "m139",
+   "label": "none",
+   "account": "wa",
+   "to": "Pieter",
+   "group": false,
+   "body": "nah too expensive for what it is",
+   "day": 80
+  }
+ ]
+}
