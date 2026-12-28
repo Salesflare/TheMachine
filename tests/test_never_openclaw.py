@@ -28,7 +28,7 @@ from machine.app import status  # noqa: E402
 from machine.app.chatgpt_own import ChatGPTOwnApp  # noqa: E402
 from machine.app.own_ai import OwnAiApp  # noqa: E402
 from machine.credentials import vault  # noqa: E402
-from machine.engine import own_ai, route  # noqa: E402
+from machine.engine import own_ai, route, trial  # noqa: E402
 from machine.engine.tools import addresses, policy  # noqa: E402
 from machine.export import moving  # noqa: E402
 from machine.owner_error import OwnerError  # noqa: E402
@@ -471,6 +471,9 @@ class Moving(Home):
         settings.unlink()
         self.config['model_before'] = 'anthropic/gone'
         self.assertEqual(self.choose('anthropic', KEY), 'claude-sonnet-5')
+
+    def test_no_reason_a_model_fails_its_trial_names_openclaw(self):
+        self.assertEqual([code for code, words in trial.WHY.items() if 'OpenClaw' in words], [])
 
     def test_whether_a_computer_has_openclaw_does_not_move_along(self):
         theirs, ours = {'openclaw_config': '/x/openclaw.json', 'timezone': 'UTC'}, dict(self.config)
