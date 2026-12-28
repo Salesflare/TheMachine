@@ -44,7 +44,7 @@ A personal ChatGPT or Claude plan may train on your chats by default: **Turn off
 
 ## When OpenClaw does some of the work
 
-On a Machine you run yourself, with OpenClaw on, The Machine does its own work and OpenClaw helps out. When one kind of work, like routines or reading new messages, fails twice in a row, OpenClaw does it for a day. **Settings**, **Model** then says which work, and when The Machine tries again itself: after a day, or with its next update.
+This is being tried out on some Machines people run themselves, so yours may not do it yet. With OpenClaw on, The Machine does its own work and OpenClaw helps out. When one kind of work, like routines or reading new messages, fails twice in a row, OpenClaw does it for a day. **Settings**, **Model** then says which work, and when The Machine tries again itself: after a day, or with its next update.
 
 A usage limit, an ended sign-in, no internet or your own **Stop** doesn't count as failing. If you turned `own_loop` on or off yourself in `config.json`, that stays as you set it. See [Work without OpenClaw](without-openclaw.md).
 
@@ -58,9 +58,7 @@ After you sign in, your Machine switches over by itself. If your plan doesn't ha
 
 If ChatGPT ever ends the sign-in, your Machine goes back to how it worked before and asks you to sign in again.
 
-Under **Also for work it does by itself** you choose whether reviews, briefs and drafts use this sign-in too.
-
-Your question and the messages needed to answer it go to OpenAI, and what it reads for reviews, briefs and drafts when that is on. A question someone in your Family asks never uses this sign-in.
+Your question and the messages needed to answer it go to OpenAI, and what it reads for reviews, briefs and drafts when **Also for work it does by itself** is on. A question someone in your Family asks never uses this sign-in.
 
 Signing in happens on ChatGPT's own page. In The Machine's app, on your phone or computer, and on the computer your Machine runs on, you come back signed in by itself. In another browser you copy one address at the end: after you say yes, a page shows that doesn't open. Copy its address and paste it in the window that waits for it. Closed it? **Show**, under **Settings**, **Model**, opens it again.
 
