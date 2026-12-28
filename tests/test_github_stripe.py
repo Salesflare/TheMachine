@@ -115,6 +115,19 @@ class Stripe(Base):
         # Names come from the event when it has one; otherwise one cached lookup, only for relevant events.
         self.assertEqual(sum(1 for path, _ in source.calls if path.startswith('v1/customers/')), 1)
 
+    def test_a_cancellation_under_flexible_billing_comes_in(self):
+        # Stripe's customer portal then sets cancel_at and leaves cancel_at_period_end false
+        def updated(eid, before, **extra):
+            return {'id': eid, 'type': 'customer.subscription.updated', 'created': 1792000300, 'livemode': True,
+                    'data': {'object': sub('sub_a', 120000, 'year', cancel_at_period_end=False, **extra), 'previous_attributes': before}}
+        source = FakeStripe([updated('evt_3', {'cancel_at': 1794600000}, cancel_at=None),  # taken back
+                             updated('evt_2', {'cancel_at': 1794500000}, cancel_at=1794600000),  # only its date moved
+                             updated('evt_1', {'cancel_at': None, 'canceled_at': None}, cancel_at=1794600000)])
+        stripe.sync(self.store, {'bootstrap_days': 30000}, STRIPE, H, source)
+        [row] = self.stored()
+        self.assertEqual((row['source_id'], row['title']), ('evt_1', 'Cancellation scheduled: Acme BV, 200 EUR/month'))
+        self.assertIn('Ends 2026-11-13.', row['body'])
+
     def test_connected_again_the_same_events_are_the_messages_already_here(self):
         """Disconnected and connected again (here, or by an uninstall and install at Stripe): the same account goes on where
         it was, under its own id, so nothing comes in twice, and a to-do already handled neither comes back nor is made again."""
