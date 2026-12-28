@@ -517,6 +517,57 @@ class TeamLearnings(unittest.TestCase):
             self.app.learnings_auto_send()
         self.assertEqual(len(self.sends()), 2)  # the to-do it came from is still Work
 
+    def only_you(self, card, choice='private'):
+        """The conversation a to-do came from, set to Only you (or not) by hand."""
+        from machine.shared_graph import core as sg
+        self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'm-' + card, 'kind': 'gmail.message', 'occurred_at': a.now(), 'title': 'Hello', 'body': 'Text',
+                                             'deleted': False, 'metadata': {'from': 'kim@client.example', 'to': 'owner@globex.example', 'thread_id': 't-' + card}}])
+        with self.store.connect() as db:
+            event = db.execute('SELECT id FROM events WHERE source_id=?', ('m-' + card,)).fetchone()[0]
+            db.execute('UPDATE suggestions SET event_ids=? WHERE id=?', (json.dumps([event]), card))
+            sg.ensure(db)
+            sg.set_hand(db, event, choice)
+        return event
+
+    def test_what_stays_with_the_owner_is_never_read_for_learnings(self):
+        """A note, a fact, a rule and a voice from an Only you conversation, and a vote's case: none is in what the turn reads,
+        and nobody is asked for it; the rest goes on as before."""
+        event = self.only_you('s0')
+        with self.store.connect() as db:
+            fact = lambda text, card=None, said='': db.execute("INSERT INTO facts(kind,text,created_at,source,side,suggestion_id,decision_id) VALUES('fact',?,?,'dashboard','work',?,?)",
+                                                                 (text, a.now(), card, said)).lastrowid
+            fact('Fact from that to-do', 's0')
+            fact('Fact from that message', None, f'history:2026-01-01:{event}')
+            work = fact('Fact from work', 's1')
+            for text, ref in (('Rule from that to-do', 'decision:d0'), ('Rule from work', 'decision:d1')):
+                db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'draft',?,?)", (a.now(), text, ref))
+            db.execute("INSERT INTO voices(channel,text,source,ref,updated_at) VALUES('Email','Voice from that to-do','assistant','decision:d0',?)", (a.now(),))
+            db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,'voice','Email voice: Voice from that to-do','decision:d0')", (a.now(),))
+            found = tl.evidence(db, None, None, self.store.accounts)
+            text = json.dumps(found['rows'])
+            for gone in ('Introduce yourself first', 'Fact from that', 'Rule from that', 'Voice from that'):
+                self.assertNotIn(gone, text)
+            for there in ('Send it on WhatsApp instead', 'Fact from work', 'Rule from work'):
+                self.assertIn(there, text)
+            self.assertFalse(found['personal'])
+            self.assertEqual((found['read']['cards'], found['read']['facts']), (['s1', 's2'], [work]))
+            db.execute("INSERT INTO team_learning_votes(candidate_id,ref,text,example,area,status,fetched_at,use_cases) VALUES('c1','','Text','','other','pending',?,'[]')", (a.now(),))
+            votes = json.dumps(tl.vote_evidence(db)['owner'])
+            self.assertNotIn('Introduce yourself first', votes)
+            self.assertIn('Send it on WhatsApp instead', votes)
+        self.only_you('s0', 'team')
+        with self.store.connect() as db:
+            self.assertIn('Introduce yourself first', json.dumps(tl.evidence(db, None, None, self.store.accounts)['rows']))
+
+    def test_a_batch_made_private_right_before_it_goes_is_dropped(self):
+        self.by_default()
+        with patch.object(self.app, 'learnings_auto_send'):
+            self.assertIsNone(self.distil([{'text': 'Drafts for new contacts should introduce the context first.'}]))
+        self.only_you('s0')
+        self.app.learnings_auto_send()
+        self.assertEqual(self.sends(), [])
+        self.assertIsNone(self.app.learnings_view()['ask'])  # and nobody is asked
+
     def test_a_fact_the_learning_loop_placed_in_personal_counts_as_personal(self):
         """A fact with no to-do that the learning loop placed in Personal (facts.side) makes its run Personal, by the one
         rule for a fact's side (facts.in_area): learnings from it wait for the owner's OK."""
