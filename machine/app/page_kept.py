@@ -169,7 +169,7 @@ def graph_sources(app, db):
 
     def persons(days, by, only):
         rows = pick(everyone(), only or {})
-        return dict(columns=[t('Person'), t('Position'), t('Last contact')], rows=[person_row(r) for r in rows], total=len(rows), what=lead(people(rows), only))
+        return dict(columns=[t('Person'), t('Position or organization'), t('Last contact')], rows=[person_row(r) for r in rows], total=len(rows), what=lead(people(rows), only))
 
     def organizations(days, by, only):
         rows = pick(firms(), only)

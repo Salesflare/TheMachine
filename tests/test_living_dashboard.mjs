@@ -136,7 +136,7 @@ try{
   // what the Machine keeps: a count opens its names, a list says how many of all it shows, and a meeting opens itself
   const person=i=>[{to:'email:p'+i+'@example.com',text:'Person '+i},'Founder','2026-11-14'],kept={type:'table',title:''},group=(key,n)=>({key,name:key==='founder'?'Founders and CEOs':key,n});
   made=null;page1={...whole(),blocks:[{...kept,key:'b1',name:'People by position',what:'309 people · LinkedIn',counts:[group('founder',75),...Array.from({length:17},(_,i)=>group('group '+i,20-i))],note:'Some have more than one.'},
-   {...kept,key:'b2',name:'People',what:'40 people',columns:['Person','Position','Last contact'],rows:Array.from({length:30},(_,i)=>person(i)),total:40,more:10},
+   {...kept,key:'b2',name:'People',what:'40 people',columns:['Person','Position or organization','Last contact'],rows:Array.from({length:30},(_,i)=>person(i)),total:40,more:10},
    {...kept,key:'b3',name:'Meetings',columns:['Meeting','Who','When'],rows:[[{event:7,kind:'calendar.event',text:'Harbor check-in'},'Ada','2026-11-14 11:00']],total:1,more:0},
    {key:'b4',type:'numbers',title:'',name:'Five',tiles:['One','Two','Three','Four','Five'].map((name,i)=>({name,unit:'',value:i,good:'',before:1}))},{...chart({with:[]}),key:'b5',ends:days[24]}]};
   await page.goto(base+'#pages/1');await page.reload();const founders=card('b1').locator('.pg-bar').first();await founders.waitFor();assert.equal(await card('b1').locator('.pg-bars').first().locator(':scope>.pg-bar').count(),15);
