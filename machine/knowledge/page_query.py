@@ -28,6 +28,7 @@ from machine.people import crm_fields, person_birthday
 from machine.phone_numbers import calling_code
 from machine.routines import core as routines
 from machine.search import embeddings
+from machine.store.promise_aside import NOT_ASIDE
 from machine.store.review import own_message
 
 KEPT, GIVEN = 2000, 60              # rows of one result kept, and shown to the model
@@ -234,7 +235,7 @@ def period_rows(desk, db):
         span = first, begins_on[n + 1][1] - days(days=1)
         if first <= day <= span[1] + days(days=180) or first > day and not any(x[0] == f'this {name}' for x in out):  # the one that is on or was last; over for half a year: the one to come
             out = [x for x in out if x[0] != f'this {name}'] + [(f'this {name}', *span)]
-        elif first > day and not any(x[0] == f'next {name}' for x in out):
+        if first > day and not any(x[0] == f'next {name}' for x in out):  # in December next spring is the one that comes, also when it is this spring too
             out.append((f'next {name}', *span))
     return {'period': [(name, a.isoformat(), b.isoformat()) for name, a, b in out]}
 
@@ -371,9 +372,10 @@ def todo_rows(desk, db):
 
 
 def promise_rows(desk, db):
+    # not one a second look found to be none, nor the same one given twice
     said = {'open': 'open', 'carded': 'open', 'kept': 'kept'}
-    return {'promise': [(int(r['direction'] == 'mine'), tally.clean_name(r['who']), r['what'], none(str(r['due'] or '')[:10]), said.get(r['status'], 'over'), timeutil.local_day_text(r['created_at']), late(str(r['due'] or '')[:10], said.get(r['status']) == 'open'), r['area'] or r['side'], f'promise:{r["id"]}')
-                        for r in db.execute('SELECT p.*,e.side FROM promises p LEFT JOIN events e ON e.id=p.event_id ORDER BY p.id')]}
+    return {'promise': [(int(r['direction'] == 'mine'), tally.clean_name(r['who']), r['what'], none(str(r['due'] or '')[:10]), said.get(r['status'], 'over'), timeutil.local_day_text(min(r['made_at'] or r['created_at'], r['created_at'])), late(str(r['due'] or '')[:10], said.get(r['status']) == 'open'), r['area'] or r['side'], f'promise:{r["id"]}')
+                        for r in db.execute("SELECT p.*,e.side,e.occurred_at made_at FROM promises p LEFT JOIN events e ON e.id=p.event_id WHERE NOT EXISTS (SELECT 1 FROM promise_log l WHERE l.promise_id=p.id AND l.kind='merged') AND " + NOT_ASIDE + ' ORDER BY p.id')]}
 
 
 def calendar_rows(desk, db):

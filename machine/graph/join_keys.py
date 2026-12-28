@@ -241,6 +241,12 @@ class Keys:
         small = any(known['weights'].get(pid, 1.0) >= PROJECT_EVIDENCE for pid in self.on_projects(work, known) & self.on_projects(chat, known))
         return bool(small or orgs(work) & orgs(chat))
 
+    def small_together(self, db, one, other):
+        """Whether these are on one small project."""
+        from machine.graph.same_person import PROJECT_EVIDENCE
+        known = self.labels(db)
+        return any(known['weights'].get(pid, 1.0) >= PROJECT_EVIDENCE for pid in self.on_projects(one, known) & self.on_projects(other, known))
+
     def join_names(self, db, union, known, best, held=None):
         """The same full name on different channels is one person, unless two people carry it on one channel (two
         addresses or two chats not shown to be one), someone said they differ, or it is all a work contact and a

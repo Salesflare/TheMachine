@@ -42,7 +42,16 @@ class RetryBudget(unittest.TestCase):
         app = object.__new__(machine_main.App)
         app.store = store
         app.config = {'accounts': [], 'database': str(self.data / 'events.sqlite')}
+        app.routine_claim_model = lambda prompt: 'TRUE'
+        self.addCleanup(self.claims_checked, app)
         return app
+
+    @staticmethod
+    def claims_checked(app):
+        """A saved reply is checked after it, in a thread of its own (routine_claim_later): waited for, or it logs into the next test."""
+        thread = app.__dict__.get('_claims_later', {}).get('thread')
+        if thread:
+            thread.join(30)
 
     def step(self, status='admitted'):
         """One worker tick: a start is admitted, a running run's status check says `status`."""

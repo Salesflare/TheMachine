@@ -55,7 +55,7 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     held = keys.careful = (keys.careful or by_name.ByName(db, read, keys)) if careful else None
     unsure = {}
     for one, other, where in keys.together():
-        speaks = held and held.against(keys.name_of(one, other), {one}, {other})
+        speaks = held and held.against(keys.name_of(one, other), {one}, {other}, met=True)
         if not speaks:
             union.join(one, other, where)
         elif speaks == by_name.ASK:  # two addresses on one message, of a name that is common here: nothing else asks about those

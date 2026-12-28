@@ -66,6 +66,7 @@ from timeutil import in_hours, is_work_day, local_tz, now as now_iso
 READER = Path(__file__).resolve().parent / 'integrations' / 'linkedin_inbox.py'
 EXPIRE_DAYS, CAP, HOURLY = 21, 20, 5
 PASS_SECONDS = 120
+SCAN_PAGES, SCAN_OVERLAP_MS = 6, 3600000  # reads for an answer before a message, and how far before the sync's last whole scan
 SEND_ORDER = 'due_at,id'
 CHECK_MINUTES = 30   # how often pending invites are checked for an accept
 NOTE_MAX = 200       # the reader's limit on an invite note
@@ -226,14 +227,20 @@ def get(db, sid):
     return _row(r) if r else None
 
 
+def _new_id(db):
+    """Never the number of a deleted sequence: its people stay as the record of what went out, and would be the new one's."""
+    return db.execute('SELECT 1+MAX((SELECT COALESCE(MAX(id),0) FROM linkedin_sequences),'
+                      '(SELECT COALESCE(MAX(sequence),0) FROM linkedin_welcome_people))').fetchone()[0]
+
+
 def _put(db, s, at, by):
+    if s.get('id') is None:
+        s['id'] = _new_id(db)
     db.execute('INSERT OR REPLACE INTO linkedin_sequences(id,name,area,preset,steps,cap,hourly,hours,sources,account,revision,approved,state,'
                'why,trouble,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,COALESCE((SELECT created_at FROM linkedin_sequences WHERE id=?),?),?)',
                (s.get('id'), s['name'], s['area'], s.get('preset'), json.dumps(s['steps'], ensure_ascii=False, sort_keys=True), s['cap'],
                 s['hourly'], json.dumps(s['hours']) if s.get('hours') else None, json.dumps(s['sources']), s.get('account'), s['revision'],
                 s.get('approved'), s['state'], s.get('why'), json.dumps(s['trouble']) if s.get('trouble') else None, s.get('id'), at, at))
-    if s.get('id') is None:
-        s['id'] = db.execute('SELECT last_insert_rowid()').fetchone()[0]
     grant_history.note(db, 'linkedin_sequences', by, s.get('why') or '')  # a standing approval: on or off, and the hash of what was approved
     return s
 
@@ -664,9 +671,10 @@ _INBOX_SENDS = ("FROM action_jobs WHERE json_extract(payload,'$.kind')='linkedin
 
 
 def _sends(db, account, kind, since):
-    """Sends of this kind on this account since then, newest first: (count, latest time)."""
+    """Sends of this kind on this account since then, newest first: (count, latest time). A deleted sequence's count too:
+    LinkedIn counts them."""
     r = db.execute(f'SELECT COUNT(*),MAX(s.at) {_SEND_ROWS} AND s.kind=? AND s.at>=? '
-                   'AND p.sequence IN (SELECT id FROM linkedin_sequences WHERE account IS ?)',
+                   'AND p.sequence NOT IN (SELECT id FROM linkedin_sequences WHERE account IS NOT ?)',
                    (kind, since, account)).fetchone()
     count = r[0]
     if kind == 'message' and _has(db, 'action_jobs'):  # the owner's own Inbox sends count too (never held for it)
@@ -1583,6 +1591,31 @@ def theirs(p, m):
                                             or p['name'] and folded(m.get('from')) == folded(p['name'])))
 
 
+def _wrote(connect, reader, s, row, at):
+    """What stops a message right before it goes: they wrote since they were added, or a read that didn't complete; else
+    None. What LinkedIn's own sync has is read here; from its last whole scan on, LinkedIn is, every page of it."""
+    since = int(_at(row['started_at']).timestamp() * 1000)
+    with connect() as db:
+        known = db.execute('SELECT state FROM checkpoints WHERE account_id=?', (s['account'],)).fetchone() if _has(db, 'checkpoints') else None
+        whole = (json.loads(known[0] or '{}') if known else {}).get('completed_ms')
+        wrote = bool(replied(db, [row]))
+    since, state = max(since, whole - SCAN_OVERLAP_MS) if type(whole) is int else since, {}
+    for _ in range(SCAN_PAGES):
+        if wrote:
+            break
+        code, out, err = reader('sync', '--since', str(since), '--state', json.dumps(state))
+        if code or not isinstance((out or {}).get('messages'), list):
+            return _trouble(connect, s, 'sync', (code, out, err), at)
+        wrote, state = any(theirs(row, m) for m in out['messages']), out.get('state') or {}
+        if not wrote and not out.get('more'):
+            return None
+    if not wrote:  # more than that to read: their answer may be in what is left
+        return _trouble(connect, s, 'sync', (0, None, ''), at)
+    with connect() as db:
+        _end(db, row['id'], 'stopped', 'replied', at)
+    return {'stopped': row['id'], 'why': 'replied'}
+
+
 def message(connect, reader, row, s, x, at, still=lambda: True):
     if x['when'] == 'connected':
         preview, done = _profile(connect, reader, s, row, at)
@@ -1598,13 +1631,8 @@ def message(connect, reader, row, s, x, at, still=lambda: True):
             row = db.execute('SELECT * FROM linkedin_welcome_people WHERE id=?', (row['id'],)).fetchone()
     # what they wrote since they were added, read fresh on the account it sends from: a reply stops it, and a read
     # that doesn't complete means no message now
-    code, out, err = reader('sync', '--since', str(int(_at(row['started_at']).timestamp() * 1000)), '--state', '{}')
-    if code or not isinstance((out or {}).get('messages'), list):
-        return _trouble(connect, s, 'sync', (code, out, err), at)
-    if any(theirs(row, m) for m in out['messages']):
-        with connect() as db:
-            _end(db, row['id'], 'stopped', 'replied', at)
-        return {'stopped': row['id'], 'why': 'replied'}
+    if done := _wrote(connect, reader, s, row, at):
+        return done
     target, person = _target(row), dict(row)
     if not row['conversation']:  # the profile again: the one invited (pinned at the invite), or nothing goes
         code, out, err = reader('send', *target, '--text', x['text'], '--json')
@@ -1700,7 +1728,7 @@ def _scheduled(db, target, at, config):
     sent = {'invite': [], 'message': []}
     started = {sid: [] for sid in live}
     history = db.execute(f"SELECT s.kind,s.at {_SEND_ROWS} AND s.kind IN ('invite','message') AND s.at>=? "
-                         'AND p.sequence IN (SELECT id FROM linkedin_sequences WHERE account=?) ORDER BY s.at LIMIT ?',
+                         'AND p.sequence NOT IN (SELECT id FROM linkedin_sequences WHERE account IS NOT ?) ORDER BY s.at LIMIT ?',
                          (since, account_id, PREVIEW_HISTORY + 1)).fetchall()
     begins = db.execute(_BEGUN, (ids, since, PREVIEW_HISTORY + 1)).fetchall()
     inbox = db.execute(f'SELECT updated_at {_INBOX_SENDS} ORDER BY updated_at LIMIT ?',

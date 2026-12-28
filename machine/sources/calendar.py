@@ -454,6 +454,8 @@ def _sync_calendar(store, config, account):
             return None
         if raw.get('status') == 'cancelled':
             e = store.tombstone(account['id'], raw['id'])
+            if e and raw.get('removed') and not (e['occurred_at'] < state['time_max'] and e['metadata']['end_at'] > state['time_min']):
+                return None  # kept from before this window: Outlook calls any change to it removed (ms_graph.calendar_item)
             if e:
                 e['metadata']['status'] = 'cancelled'
             return e

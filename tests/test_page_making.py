@@ -3,7 +3,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -275,6 +275,113 @@ class PageMakingTests(unittest.TestCase):
         page = self.act('read', id=node)['page']
         self.assertEqual(len(self.loop.asked), n + 1)
         self.assertEqual(len(page['blocks']), 1)
+
+    def test_a_page_whose_first_reading_takes_long_is_not_said_to_have_failed(self):
+        """lost() looks every minute; what a run reads before its model starts takes seconds."""
+        reads = page_query.Making
+
+        def slow(*args, **more):
+            page_making.lost(self.app)
+            return reads(*args, **more)
+        with mock.patch.object(page_query, 'Making', slow):
+            node = self.act('new')['id']
+            self.act('shape', id=node, say='my open to-dos')
+        self.assertEqual(self.act('read', id=node)['page']['work']['state'], 'running')
+        self.call(1, 'query', QUERY)
+        self.assertTrue(self.call(2, 'hand_in', PAGE)['over'])
+        self.assertEqual(len(self.act('read', id=node)['page']['blocks']), 1)
+
+    def test_stop_while_it_reads_first_starts_no_run(self):
+        reads = page_query.Making
+
+        def stopped(*args, **more):
+            page_making.stop(self.app, node)
+            return reads(*args, **more)
+        node = self.act('new')['id']
+        with mock.patch.object(page_query, 'Making', stopped):
+            self.act('shape', id=node, say='my open to-dos')
+        self.assertEqual([r['action'] for r in self.loop.asked], ['stop'])
+        self.assertEqual(self.act('read', id=node)['page']['work']['why'], 'stopped')
+
+    def test_a_run_ends_when_they_ask_for_something_else(self):
+        node = self.made()
+        first = self.loop.asked[-1]['job_id']
+        self.act('shape', id=node, say='only the plumber')
+        said = self.app.page_make_action('page_make', {'_page_run': first, 'turn': 3, 'tool': 'query', 'arguments': json.dumps(QUERY)})
+        self.assertTrue(said['over'])
+        self.assertIn('no longer being made', said['answer'])
+
+    def aged(self, node, **more):
+        with self.app.store.connect() as db:
+            page = living_pages.kept(db, node)
+            page['made']['at'] = (timeutil.clock() - timedelta(days=2)).isoformat()
+            living_pages.save(db, dict(page, **more))
+
+    def test_only_a_page_they_asked_for_gives_a_notification(self):
+        told = []
+        self.app.page_ready = told.append
+        node = self.made()
+        self.app._page_seen = {}  # they left
+        self.call(3, 'hand_in', PAGE)
+        self.assertEqual(told, [node])
+        self.aged(node)
+        self.act('read', id=node)  # made again by itself
+        self.app._page_seen = {}
+        self.call(1, 'query', QUERY)
+        self.assertTrue(self.call(2, 'hand_in', PAGE)['over'])
+        self.assertEqual(told, [node])
+
+    def test_what_they_change_while_it_is_made_again_by_itself_stays(self):
+        two = dict(PAGE, blocks=[*PAGE['blocks'], dict(PAGE['blocks'][0], title='Later')])
+        for change in ([{'op': 'remove', 'key': 'q2'}], [{'op': 'set', 'key': 'q1', 'title': 'Mine'}], [{'op': 'move', 'key': 'q2', 'to': 0}]):
+            with self.subTest(change[0]['op']):
+                node = self.made()
+                self.call(3, 'hand_in', two)
+                self.aged(node)
+                n = len(self.loop.asked)
+                self.act('read', id=node)
+                self.assertEqual(len(self.loop.asked), n + 1)
+                was = [b['title'] for b in self.act('shape', id=node, ops=change)['page']['blocks']]
+                self.assertNotEqual(was, ['To do', 'Later'])
+                self.call(1, 'query', QUERY)
+                self.assertTrue(self.call(2, 'hand_in', two)['over'])
+                page = self.act('read', id=node)['page']
+                self.assertEqual(([b['title'] for b in page['blocks']], page['work']), (was, None))
+                self.aged(node, tried=None)
+                self.act('read', id=node)
+                self.assertEqual(len(self.loop.asked), n + 1)  # and not again by itself
+
+    def test_their_own_words_stay_where_they_put_them(self):
+        node = self.made()
+        self.call(3, 'hand_in', PAGE)
+        self.act('shape', id=node, ops=[{'op': 'add', 'type': 'text', 'text': 'Below.'}])
+        page = self.act('shape', id=node, ops=[{'op': 'add', 'type': 'text', 'text': 'On top.'}])['page']
+        self.act('shape', id=node, ops=[{'op': 'move', 'key': page['blocks'][-1]['key'], 'to': 0}])
+        self.aged(node)
+        self.act('read', id=node)
+        self.call(1, 'query', QUERY)
+        self.assertTrue(self.call(2, 'hand_in', dict(PAGE, blocks=[*PAGE['blocks'], dict(PAGE['blocks'][0], title='Later')]))['over'])
+        self.assertEqual([b.get('text') or b['title'] for b in self.act('read', id=node)['page']['blocks']], ['On top.', 'To do', 'Later', 'Below.'])
+
+    def test_next_spring_is_the_first_one_to_come(self):
+        for day, this, coming in (('2026-12-28', '2027-03-20', '2027-03-20'), ('2026-12-01', '2026-03-20', '2027-03-20'), ('2026-04-02', '2026-03-20', '2027-03-20')):
+            with self.subTest(day), mock.patch.object(page_query, 'today', return_value=date.fromisoformat(day)):
+                spans = {name: first for name, first, _ in page_query.period_rows(None, None)['period']}
+                self.assertEqual((spans['this spring'], spans['next spring']), (this, coming))
+
+    def test_a_promise_counts_once_and_from_the_day_it_was_made(self):
+        """A second look found that one was none, one was given twice, and what was read weeks later was made weeks ago."""
+        self.event('work', 1, 'I will send the drawings.')
+        now, before = timeutil.now(), (timeutil.clock() - timedelta(days=40)).isoformat()
+        with self.app.store.connect() as db:
+            event = db.execute('SELECT id FROM events').fetchone()[0]
+            db.execute('UPDATE events SET occurred_at=? WHERE id=?', (before, event))
+            for n, (what, status, log) in enumerate((('send the drawings', 'open', None), ('send the plans', 'dropped', 'merged'), ('call once you choose', 'dropped', 'set_aside'), ('paint the gate', 'dropped', 'closed')), 1):
+                db.execute("INSERT INTO promises(id,direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,'mine','Ada',?,?,?,'work',?,?,?)", (n, what, now, event, status, now, now))
+                if log:
+                    db.execute('INSERT INTO promise_log(promise_id,at,kind) VALUES(?,?,?)', (n, now, log))
+        rows = page_query.Desk(self.app, 'x').query('SELECT what,state,made FROM promise ORDER BY what')['rows']
+        self.assertEqual(rows, [('paint the gate', 'over', timeutil.local_day_text(before)), ('send the drawings', 'open', timeutil.local_day_text(before))])
 
     def test_only_selects_over_the_views(self):
         desk = page_query.Desk(self.app, 'x')
