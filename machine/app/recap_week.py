@@ -127,7 +127,7 @@ def compose(store, config, current=None):
         for card in opened.values():
             for event in json.loads(card['event_ids']):
                 on_event.setdefault(event, card)
-        meetings = recap_meetings(db, utc(start), utc(end), on_event)
+        meetings = recap_meetings(db, utc(start), utc(end), on_event, config=config)
         items = _choices(db, config, since, opened,
                          lambda text, card: f'[{recap_escape(text)}]({notify.todo_link(root, card)})' if root else recap_escape(text))
         share = team_learnings.waiting(db)

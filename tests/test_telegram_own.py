@@ -269,6 +269,16 @@ class Own(unittest.TestCase):
         self.assertEqual((self.feedback(), heard[0][1]), (['Make it warmer'], b'made-up sound'))
         self.assertFalse(heard[0][0].exists())  # the sound is kept nowhere
 
+    def test_a_voice_message_stays_here_when_voice_input_does(self):
+        self.connect()
+        with self.app.store.connect() as db:
+            taps.voice_notes.voice_input.set_prefs(db, {'engine': 'local'}, False)
+        with mock.patch.object(taps.voice_notes, 'way', return_value='openclaw'), mock.patch.object(taps.voice_notes, 'transcribe', return_value='Sent out') as out, \
+                mock.patch.object(taps.voice_notes, 'here', return_value='Make it warmer'):
+            self.reply(voice={'file_id': 'v'})
+            self.until(self.feedback)
+        self.assertEqual((self.feedback(), out.called), (['Make it warmer'], False))
+
     def test_a_voice_message_nobody_could_write_down(self):
         self.connect()
         with mock.patch.object(taps.voice_notes, 'way', return_value=None):
