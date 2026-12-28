@@ -36,7 +36,10 @@ UNKNOWN = 'That button did nothing: it is not one this Machine knows. Please use
 def listen(app, after=None):
     """The bot's one reader, until the app stops. The Machine's own bot is read whatever OpenClaw does, until it is another one or gone.
     OpenClaw's: while its Gateway runs here (it is being turned off, or brought back) that is the reader, and this one waits. A lean Gateway (`openclaw_off: "lean"`) runs too, with its Telegram off."""
-    pause, own = 0, bot.own(app.config).get('id')
+    kept = bot.own(app.config)
+    pause, own = 0, kept.get('id')
+    # its own bot in each question, also while another takes its place: that one would lose what our offset says was read
+    config = lambda: {**app.config, bot.BEFORE: {'token': kept['token']} if own else {}}  # noqa: E731
     owed = app.__dict__.setdefault('_telegram_owed', [])
     me = app.telegram_reader = object()
     telegram_chat.resume(app, lambda message, key: hear(app, message, key))
@@ -44,7 +47,7 @@ def listen(app, after=None):
         if app.telegram_reader is not me or own and bot.own(app.config).get('id') != own:
             return  # also when the same bot was connected again, which started a reader of its own
         if own in bot.openclaw_bots(app.config)[0] if own else app.config.get('openclaw_off') != 'lean' and openclaw_gateway.running(app.config):
-            pause, after = 60 if own else 15, let_go(app, after)
+            pause, after = 60 if own else 15, let_go(config(), after)
             continue
         if not pause:
             with contextlib.suppress(sqlite3.Error):
@@ -53,7 +56,7 @@ def listen(app, after=None):
             while owed:
                 write(app, owed[0])
                 owed.pop(0)
-            news = bot.call(app.config, 'getUpdates', {'timeout': WAIT, 'allowed_updates': ['message', 'callback_query'], **({'offset': after} if after else {})},
+            news = bot.call(config(), 'getUpdates', {'timeout': WAIT, 'allowed_updates': ['message', 'callback_query'], **({'offset': after} if after else {})},
                             timeout=WAIT + 15)
             pause = 0
         except bot.Refused as refused:  # 409: something else reads this bot; 401: its token is over
@@ -73,14 +76,14 @@ def listen(app, after=None):
                 if ours(app, update):
                     owed.append(i18n.t('Your Machine did not answer just now, so nothing was done. Tap the button again in a minute.') if update.get('callback_query') else
                                 i18n.t('Your reply was not saved. Please send it again in a minute.'))
-    let_go(app, after)
+    let_go(config(), after)
 
 
-def let_go(app, after):
+def let_go(config, after):
     """Tells Telegram what we have, which the next question would: whoever reads this bot next doesn't get it again."""
     if after:
         with contextlib.suppress(OSError, ValueError, KeyError, bot.Refused):
-            bot.call(app.config, 'getUpdates', {'timeout': 0, 'limit': 1, 'offset': after})
+            bot.call(config, 'getUpdates', {'timeout': 0, 'limit': 1, 'offset': after})
     return None
 
 
