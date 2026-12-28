@@ -8,7 +8,7 @@ const pgSayForm=(n,said)=>html`<form class="pg-say" data-pg-say>${n.blocks.lengt
  <div class="chat-box"><textarea id="pg-ask" rows="1" maxlength="1000" placeholder="${n.blocks.length?t('Say what to change'):t('What should this page show?')}" aria-label="${t('Say what to change')}"${pgBusy?html` readonly`:''}>${said}</textarea>
  <button class="chat-send" aria-label="${t('Change')}" title="${t('Change')}">${PG_SEND}</button></div></form>`;
 // The line above the field: what is going on, what a change did (with Undo), or why it didn't
-const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:html`${pgSay?html`<div>${pgSay}</div>`:''}${pgWork(pagesShown.work)}`)};
+const pgTell=()=>{const x=pgView.querySelector('.pg-note');if(x)setHTML(x,pgBusy?html`<span class="pg-work">${pgBusy>1?t('Still working. You can go on with the page.'):pagesShown.blocks.length?t('Changing the page…'):t('Making the page…')}</span>`:html`${pgSay?html`<div>${pgSay}</div>`:''}${pgWork(pagesShown.work)}${pgOffer&&pagesShown.again?html`<small>${t('Not quite right?')} <button type="button" class="link" data-pg="remake">${t('Make it again')}</button></small>`:''}`)};
 // The work on the page: what it does now, with Stop; why it waits; or what is left of it, with the way on
 const pgStep=(d,fast)=>!d&&fast?pagesShown.blocks.length?t('Changing the page…'):t('Making the page…'):!d||d.do==='look'?t('Looking in your messages…'):d.do==='search'?t('Searching for “{}”…',d.what):d.do==='data'?t('Looking up what the page needs…'):d.do==='check'?t('Checking the page…'):t('Reading your messages…');
 function pgWork(w){if(!w||w.quiet)return '';const act=(what,label)=>html`<button type="button" class="link" data-pg="${what}">${label}</button>`;
@@ -25,7 +25,7 @@ async function pgDo(ask,quiet){const id=pagesShown.id,empty=!pagesShown.blocks.l
  if(r.slow){pgSaid=ask.say;pgSay=pgFailed(t('That took too long, so nothing changed.'));pgBusy=0;pgPaint();return r}
  pagesShown=r.page;if(quiet&&!pgLate){pageHead();return r}
  const did=r.done.length&&!(ask.say&&pgMaking(r.page))?html`${pgDone(r.done,ask.say&&empty)} <button type="button" class="link" data-pg="undo">${t('Undo')}</button>`:'';
- if(ask.say){pgBusy=0;pgAsked=ask.say;if(!did&&r.cannot&&r.cannot.why!=='unclear')pgSaid=ask.say}pgSay=r.page.wants?null:did&&r.cannot?html`<div>${did}</div><div>${pgCannot(r.cannot)}</div>`:did||(r.cannot?pgCannot(r.cannot):null);pgTake(r);pgFit();
+ if(ask.say){pgBusy=0;pgOffer=true;pgAsked=ask.say;if(!did&&r.cannot&&r.cannot.why!=='unclear')pgSaid=ask.say}pgSay=r.page.wants?null:did&&r.cannot?html`<div>${did}</div><div>${pgCannot(r.cannot)}</div>`:did||(r.cannot?pgCannot(r.cannot):null);pgTake(r);pgFit();
  const el=r.done.map(d=>pgView.querySelector(`[data-key="${CSS.escape(String(d[1]))}"]`)).find(Boolean);
  if(el&&!empty){el.scrollIntoView({block:'nearest'});if(ask.say){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1700)}}
  return r}

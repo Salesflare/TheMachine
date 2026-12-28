@@ -59,7 +59,9 @@ Say in the field what to change, and the page is made again with that. What was 
 
 Open a page that is older than a day and it's made again, while you look at the last one. One that you changed by hand is only made again when you ask.
 
-It works with a ChatGPT plan and GPT-6.2 Sol. With another AI, and for pages from before, pages are made and changed as described above.
+A page from before is changed as described above, until you choose **Make it again** under **⋯** at the top. It's then made anew from what you asked for. Your own words stay, and **Undo** brings the last one back.
+
+It works with a ChatGPT plan and GPT-6.2 Sol. With another AI, pages are made and changed as described above.
 
 ## Change it
 
