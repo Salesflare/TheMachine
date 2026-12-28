@@ -233,8 +233,9 @@ def chatgpt_signin_item(config, manage):
 def oauth_signin_item(provider, manage, config=None):
     if provider == 'chatgpt' and config and own_chatgpt.asks(config):  # The Machine's own sign-in, in Settings
         return {'id': 'chatgpt-signed-out', 'text': ai_signin.signout_text(provider)[1], 'url': '#settings/model', 'action': 'Sign in again', 'sheet': 'own', 'stay': True}
+    here = not manage and openclaw_off.on(config)  # chosen and signed in to in Settings, Model
     return {'id': f'{provider}-signed-out', 'text': ai_signin.signout_text(provider)[1],
-            'url': ai_signin.ai_step(manage) if manage else None, 'action': 'Sign in again' if manage else 'Run: openclaw models auth login',
+            'url': ai_signin.ai_step(manage) if manage else '#settings/model' if here else None, 'action': 'Sign in again' if manage or here else 'Run: openclaw models auth login',
             **({'sheet': provider} if manage and provider in ai_signin.SHEETS else {}), 'stay': True}
 
 
@@ -258,7 +259,7 @@ def needs_you(config, checked=None):
     # The main model can't run (no sign-in or key for its provider): nothing gets reviewed, the first look neither
     model = main_model(config)
     provider = model_check.oauth_signed_out(config, checked, model)
-    choose = openclaw_off.chooses_ai(config)  # in Settings (machine/app/own_ai.py), else on the host's setup page
+    choose = openclaw_off.chooses_ai(config) or not manage and openclaw_off.on(config)  # in Settings (machine/app/own_ai.py), else on the host's setup page
     if openclaw_off.ours(config) and not model:
         items.append({'id': 'no-ai', 'text': 'Choose your AI. Nothing gets checked until your Machine has one.', 'url': ai_signin.ai_step(manage) if manage else '#settings/model', 'action': 'Choose', 'stay': True})
     if config.get(openclaw_off.AI):  # its AI was taken over from OpenClaw, whose folder still holds the notes and skills

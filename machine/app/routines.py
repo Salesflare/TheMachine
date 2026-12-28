@@ -382,15 +382,18 @@ class RoutinesApp:
             routines.room(db)  # before the old job goes off
         # A job one of our own runs made for the owner (routines_own_jobs): the same press turns it off, so nothing runs twice
         own = bool(row['todo']) and str(row['origin'] or '').startswith('openclaw:')
-        if own and openclaw_off.on(self.config) and routine_imports.still_on(self.config, row['origin'][9:]):  # not ours to change now
+        still = own and routine_imports.still_on(self.config, row['origin'][9:])
+        rests = still and openclaw_off.on(self.config)  # not ours to change now
+        if rests and openclaw_off.unused(self.config):
             raise OwnerError('OpenClaw still has this as a job of its own. Turn it off there first, then add it here.')
-        if own and routine_imports.still_on(self.config, row['origin'][9:]) and not self.openclaw_job_off(row['origin'][9:]):
+        if still and not rests and not self.openclaw_job_off(row['origin'][9:]):  # one that rests runs nothing: asked once it is back (old_job)
             raise OwnerError('Couldn’t turn the old job off. Try again in a minute.')
         with self.routines_lock(), self.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             routines.accept(db, args.get('id'), self.routines_now(), self.routines_stamp())
             if own:
-                routines.answer_old_job(db, row['id'], 'off', self.routines_stamp())
+                if not rests:
+                    routines.answer_old_job(db, row['id'], 'off', self.routines_stamp())
                 routine_asks.note(db, 'added', self.routines_stamp(), row['todo'], routine_id=row['id'])
         self.routines_wake().set()  # the next job can be sorted now
         return self.routines_view(str(args.get('id')))

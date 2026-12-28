@@ -142,7 +142,7 @@ class Android:
 
     def snapshot(self):
         if openclaw_off.on(self.config):  # its Gateway has the phone
-            raise SourceError('android_gateway_unavailable', retry_after=3600)
+            raise SourceError('android_needs_app', retry_after=3600)
         openclaw_use.note()
         try:
             result = subprocess.run([node_bin(self.config), str(ROOT / 'helpers' / 'android-notifications.mjs'),

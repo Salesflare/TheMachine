@@ -128,7 +128,7 @@ class ConnectApp:
                      'saveable': bool(getattr(self, 'config_path', None))}
             if not hosted:
                 found['paired'], found['pair_url'] = getattr(self, 'fleet', None) is not None, fleet.PAIR_PAGE
-            if not hosted or gbrain.on(self.config):
+            if not hosted and not openclaw_off.on(self.config) or gbrain.on(self.config):  # its tools reach a check through OpenClaw
                 # GBrain (machine/knowledge/gbrain.py): one optional tile at the end, on a Machine where the owner can install it
                 found['gbrain'] = {'on': gbrain.on(self.config)}
             if agent_jobs.settings(self.config) is not None:

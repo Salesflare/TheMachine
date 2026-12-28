@@ -125,6 +125,7 @@ HINTS = (
     ('android_offline', 'the phone is not connected to OpenClaw right now; open the OpenClaw app on it'),
     ('android_notifications_unavailable', 'allow notification access for the OpenClaw app on the phone'),
     ('android_identity_mismatch', 'that phone is not paired with OpenClaw any more; pick it again'),
+    ('android_needs_app', 'connect your phone again, from The Machine app on it'),
     ('android', 'the OpenClaw Gateway could not reach the phone'),
     ('x_browser_busy', 'your Machine’s browser was busy; it retries by itself'),
     ('linkedin_browser_busy', 'your Machine’s browser was busy; it retries by itself'),
@@ -2981,6 +2982,10 @@ def doctor(config_path, workspace=None):
     owner = str(config.get('telegram_owner') or '')
     if not owner:
         add('✓', 'Telegram off: to-dos reach you through the dashboard app (add it to your home screen and turn on notifications)')
+    elif openclaw_off.on(config) and not openclaw_off.unused(config):  # its pairing isn't asked: The Machine reads and answers the bot itself
+        reads = importlib.import_module('machine.delivery.telegram_bot').reads(config)
+        add('✓' if reads else '✗', 'Telegram: The Machine answers your bot itself' if reads else 'Telegram has no bot that The Machine can use',
+            '' if reads else 'dashboard: Settings, Notifications, Telegram')
     elif not owners:
         add('!', 'could not confirm your Telegram ID in OpenClaw', 'message your bot; if it asks for pairing: openclaw pairing approve telegram <code>')
     elif owner in owners:
@@ -2988,7 +2993,7 @@ def doctor(config_path, workspace=None):
     else:
         add('✗', f'telegram_owner {owner} is not an approved Telegram sender in OpenClaw (found {", ".join(owners)})',
             'set telegram_owner in config.json to your own ID, or approve it: openclaw pairing list telegram')
-    bots = telegram_accounts(openclaw_settings()) if owner else []
+    bots = telegram_accounts(openclaw_settings()) if owner and not openclaw_off.on(config) else []
     configured = str(config.get('telegram_account') or 'default')
     if bots and configured not in bots:
         add('✗', f'telegram_account {configured} is not a Telegram account in OpenClaw (there: {", ".join(bots)})',
