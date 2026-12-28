@@ -79,6 +79,8 @@ CONNECTOR_WRITER = (
     '- No secrets, personal data or real names in the files. Keys come from helpers.credential at run time. Never call the real service: the tests use canned answers.\n'
     '- OAuth when the service offers it, reusing The Machine\'s sign-ins (Google, Microsoft, Zoom, Intercom, Stripe, GitHub) with the narrowest read-only scopes. Never send the owner to a developer '
     'console. A token or key only when there is no OAuth, or The Machine has no app for it yet: say why in SETUP[\'no_oauth\'] and in your summary.\n'
+    '- A sign-in page comes back by itself to an https address: the Machine\'s own dashboard, or The Machine\'s hosted service. Never to localhost or 127.0.0.1, and never an address to copy and paste. '
+    'When the service allows nothing else, ask for a key instead and say so in your summary.\n'
     '- SETUP has a one-line \'what\' and a \'note\' with what the owner does to connect it, with full https:// links.\n'
     '- connectors/rss.py is a small complete example, connectors/trello.py one with pages; read what you need, not everything. The help article follows docs/help/rss.md.\n'
     '- add_texts needs each new text in every language; search i18n/glossary.md for its terms (code_find) and follow them. Change no text that is there.\n'

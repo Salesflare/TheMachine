@@ -195,7 +195,7 @@ class WebUI(choose_many.OnPage):
     explains = True  # how to get a key: said in these lines, unless the dashboard's form already says it (prefill)
     guess = False  # Work or Personal from the address it signs in as (prefill)
     team_domains = ()  # the domains of Work Fleet teammates' addresses: an address on one is Work (guess_boundary)
-    home, wait_signin = '', 0  # the dashboard's address a sign-in page can come back to (google_step.py); seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
+    home, here, wait_signin = '', False, 0  # the dashboard's address a sign-in page can come back to (google_step.py), or whether the browser is on this computer itself; seconds a LinkedIn or X connect waits for the owner to sign in there (onboarding.connect)
 
     def __init__(self, wait=900):
         self.lines, self.question, self.wait, self.cancelled = [], None, wait, False
