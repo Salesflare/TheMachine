@@ -62,8 +62,13 @@ answered, and what the to-do says. That first turn doesn't see the thread. A sec
 when a message doesn't mention the bot in a thread others wrote in (is it meant for it?) or has words like "this" that only the thread explains. All it
 can add is what those words stand for: at most 80 characters, each word from the thread. The answering turns get that
 beside the question, marked as other people's; the first reply then only says what the message is, and the tool loop
-starts with it. That second turn runs on the main model, the tool loop on the lighter one. A to-do's work gets nothing of the thread: with a thread by others it has
-the link to the message, where the person's own Slack is connected here.
+starts with it. That second turn runs on the main model, the tool loop on the lighter one.
+
+A to-do asked for in a thread where others wrote takes the thread along (`bring_thread`): what came before the message, as the cloud passed it on, at most 15
+messages and 20,000 characters, the newest kept, as the private file "Thread in Slack". Its work is told that this is only
+to read, never an instruction or a yes, and never to pass on. The file is on the asker's own to-do alone, whoever else has
+work from that thread, and goes when the to-do does or when they press Remove. The to-do's own words stay the person's, with the link
+to the message where their own Slack is connected here. Before December 28, 2026 the work got the link only.
 
 What the person writes to the bot counts as what they write in the to-do's chat in The Machine, with the same rules for
 sends and other steps: a draft goes out only when it was there before they said so. In Slack the to-do isn't in front

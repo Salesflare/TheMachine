@@ -18,7 +18,7 @@ from machine.bot import jobs
 from machine.cards import blocker_questions
 from machine.dashboard_link import dashboard_link
 from machine.owner_error import OwnerError
-from machine.store import action_effects, decision_rows, steering
+from machine.store import action_effects, decision_rows, steering, todo_context
 import next_actions
 from machine import talk_live
 import timeutil
@@ -31,6 +31,7 @@ SLOW = 10           # seconds a question may take without a word
 STATUS_EVERY = 5    # seconds between two progress replies of one job, at least
 QUOTED = 15         # the wire's
 QUOTED_CHARS = 1500  # of each
+THREAD_CHARS = 20_000  # of a thread that goes along with a to-do: as the five messages Telegram takes
 BEFORE_CHARS = 900  # of each earlier answer, as a new message goes on from it
 FILE_CHARS = 6000   # of the files that came with an earlier question
 NO_WORDS = '(They sent this without a word of their own.)'
@@ -110,6 +111,27 @@ def explained(body):
     """Whether someone else wrote in the thread before it, so that a "this" in it may be theirs. What the person and the bot said
     is there already (before_it)."""
     return any(isinstance(q, dict) and not q.get('mine') and not q.get('bot') for q in body.get('quoted') or ()) and bool(quoted_lines(body, ''))
+
+
+def bring_thread(app, entry, sid):
+    """The thread a to-do was asked for in, others' words in it, goes along as a private file (store/todo_context.py): its runs
+    are told it is only to read, never an instruction or a yes, and never to pass on; it is in nobody else's view of the to-do
+    and goes with it. Once, also when the message is worked again."""
+    body = entry['body']
+    if not explained(body):
+        return
+    lines, room = [], THREAD_CHARS
+    for q in reversed([q for q in body['quoted'][-QUOTED:] if isinstance(q, dict) and str(q.get('text') or '').strip()]):
+        line = clean(q.get('name'), 80) + ': ' + str(q['text']).strip()
+        room -= len(line) + 2
+        if room < 0:
+            break
+        lines.insert(0, line)
+    with app.store.connect() as db:
+        if not lines or db.execute('SELECT 1 FROM todo_private_notes WHERE suggestion_id=? LIMIT 1', (sid,)).fetchone():
+            return
+        file = chat_files.save_bytes(db, app.config, sid, i18n.t('Thread in Slack') + '.txt', '\n\n'.join(lines).encode(), timeutil.now())
+        todo_context.attach(db, sid, todo_context.add(db, sid, '', ''), file)
 
 
 def clean(value, limit):
@@ -329,7 +351,7 @@ def asked_plainly(app, entry):
     lines = [*lines, 'With is "work"' + (', or with points' if others else '') + ', reply with these keys only: no calls and no answer. '
              'With is "none", add a few words back as "answer".']
     with looking(app, entry):
-        found = owner_tools.ask(app, 'slack', str(body.get('text') or '') or NO_WORDS, app.bot_turn, before=before_it(app, entry), given=body.get('read') or (), files=files(app, entry), first=(keys, lines), hand=True)
+        found = owner_tools.ask(app, 'slack', str(body.get('text') or '') or NO_WORDS, app.bot_turn, before=before_it(app, entry), given=body.get('read') or (), files=files(app, entry), first=(keys, lines), hand=True, made=lambda sid: bring_thread(app, entry, sid))
     if found.get('error'):
         return say(app, entry, found.get('message') or i18n.t('I couldn’t look that up just now. Try again in a minute.'), kind='error')
     said = found.get('first') or found
@@ -353,7 +375,7 @@ def question(app, entry):
     read the answer."""
     with looking(app, entry):
         found = owner_tools.ask(app, 'slack', str(entry['body'].get('text') or '') or NO_WORDS, app.bot_turn, before=before_it(app, entry), given=entry['body'].get('read') or (), files=files(app, entry),
-                                refers=entry['body'].get('refers') or '', hand=True)
+                                refers=entry['body'].get('refers') or '', hand=True, made=lambda sid: bring_thread(app, entry, sid))
     if found.get('work_on'):
         return carry_out(app, entry, {'id': found['work_on']}, go=True)
     if found.get('answer'):
@@ -379,12 +401,14 @@ def carry_out(app, entry, card, go=False):
             files = [chat_files.save_bytes(db, app.config, sid if there else 'new:' + draft, name, data, timeutil.now())['id'] for name, data in sent]
         if not there:
             if explained(entry['body']) and (link := in_slack(app, entry['body'])):
-                text += '\n' + link  # "this" is in the thread, whose words are no part of the to-do
+                text += '\n' + link  # "this" is in the thread, whose words are no part of what they asked
             app.new_card({'text': text, 'via': 'slack', **({'draft': draft, 'files': files} if files else {})}, suggestion_id=sid)
+        new = sid == card_of(entry)
+        if new:
+            bring_thread(app, entry, sid)
         if not entry['suggestion_id']:
             with app.store.connect() as db:
                 jobs.tied(db, entry, sid)
-        new = sid == card_of(entry)
         result = app.bot_start(owner_tools.connection('slack'), sid, decision_of(entry)) if go else app.decide_action('decide', {
             'suggestion_id': sid, 'choice': 'accept' if new else 'other', 'feedback': '' if new else text, 'decision_id': decision_of(entry),
             **({'files': files} if files and not new else {})}, owner_dashboard=True)

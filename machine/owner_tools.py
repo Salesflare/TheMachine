@@ -291,10 +291,11 @@ def beginning(text, room):
     return head + f'\n(Only its first {head.count(chr(10)) + 1} of {text.count(chr(10)) + 1} lines. {LOOK["name"]} looks in all of it.)'
 
 
-def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False):
+def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), first=None, hand=False, made=None):
     """{'answer': text} (with the first reply's own keys), {'first': the first reply} when it says only what the message
     is (first's keys: work for a to-do, a "this" to read first), or {'message': why there is none, 'error': True}.
     files: the texts of files they sent, now or before, to look in. hand: Do it on a to-do comes back as {'work_on': its id}, for a surface that starts it itself and tells what comes of it.
+    made: told the id of a to-do they asked for here.
     turn(prompt) is one model turn: its text, or {'message'} when it couldn't run."""
     started, model_ms, tool_ms, called, rounds = time.monotonic(), 0, 0, [], []
     ahead = Ahead(app, text, refers, before) if not given else None  # what they sent along is not for Ask
@@ -340,6 +341,9 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), files=(), f
             with concurrent.futures.ThreadPoolExecutor(len(wanted)) as pool:
                 got = list(pool.map(lambda c: call(app, surface, c.get('tool'), c.get('args'), names, refers, ahead, files), wanted))
             tool_ms += int((time.monotonic() - at) * 1000)
+            for c, r in zip(wanted, got):
+                if made and c.get('tool') == 'create_todo' and r.get('id'):
+                    made(r['id'])
             called += [c.get('tool') for c in wanted if c.get('tool') in names]
             if [c.get('tool') for c in wanted] == [ASK['name']] and answered(got[0]):  # answered: nothing to add to it
                 outcome = 'asked'

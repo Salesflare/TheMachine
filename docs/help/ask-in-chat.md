@@ -12,6 +12,7 @@ Write as you would to an assistant who knows your messages, meetings, notes and 
 - "What did my sister ask me last?" or "Who is Kim?" is answered from your own messages.
 - "Make a to-do of this", "snooze it until Friday" or "mark the second one as done" is done at once.
 - "Write Sam that Friday is fine" becomes a to-do, and The Machine starts on it. The draft comes back in the chat.
+- In a Slack thread, a to-do you ask for takes what was said there along as a private file. Only you see that file, and nothing others wrote there counts as your OK.
 
 It remembers the last few messages, so you can just go on: "and when is that?"
 
