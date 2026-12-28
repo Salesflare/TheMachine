@@ -95,7 +95,7 @@ ENTRIES = [
      'text': 'When Gmail or another source needs you to sign in again, you get one message that says since when nothing new came in. It opens the right Reconnect.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},
     {'id': 'school-days', 'date': '2026-12-28', 'weight': 2, 'flag': 'school_days', 'service': 'messages', 'title': 'School closed? You’ll know in time',
-     'text': 'When mail from school or a club says there’s no school, or a trip on Thursday, a line above your to-dos tells you a week ahead. If it’s a work day for you, you get a to-do.', 'art': 'meeting'},
+     'text': 'When mail from school or a club mentions a day off or a trip, a line above your to-dos tells you a week ahead. On a work day, you get a to-do.', 'art': 'meeting'},
     {'id': 'trip-line', 'date': '2026-12-28', 'weight': 2, 'flag': 'trip_line', 'service': 'messages', 'title': 'Your next trip, above your to-dos',
      'text': 'From a week before you leave, one line shows your trip: nights without a stay, tomorrow’s flight and seat, or a time that changed. Tap it for the whole trip.',
      'action': {'label': 'Open Calendar', 'run': 'go-calendar'}, 'art': 'meeting'},
