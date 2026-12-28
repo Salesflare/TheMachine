@@ -228,6 +228,12 @@ class CallShapes(unittest.TestCase):
             self.assertRegex(said, r'A new doc is made[^.]* as soon as you save the result')
             self.assertRegex(said, r"[Aa]n edit [^.]*waits for the owner's OK")
 
+    def test_a_calendar_change_prepared_ahead_is_a_calendar_step(self):
+        # The limits for work ahead left only a browser step for it, beside a line that offers kind:calendar for the same change
+        said = preparation.preparation_prompt({'suggestion_id': 's', 'job_id': 'j', 'ahead': True})
+        self.assertIn('an event on a calendar you can change as kind:calendar; anything else as {kind:finish,', said)
+        self.assertNotIn('for a calendar invitation', said)
+
     def test_the_rules_leave_the_language_to_the_owner_s_setting(self):
         # "Use US English" stood in the rules of every review and Do it, beside the line that names the owner's own language
         self.assertIn('in Dutch', i18n.prompt_rule('nl'))
