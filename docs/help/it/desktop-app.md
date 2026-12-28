@@ -55,9 +55,9 @@ Al primo avvio, si apre la finestra di accesso. Per una Machine ospitata o una s
 
 Una pagina della tua Machine può portare l’app in primo piano con un link dedicato, `computer.themachine.desktop://open`. Il link apre solo l’app o una delle tue attività al suo interno.
 
-Se, su un computer dove usi l’app desktop, **Apri in The Machine** o **Chat** su un’attività in Todoist, Microsoft To Do o Google Tasks si apre nel browser, la pagina ti chiede **Aprire questa attività nell’app desktop?**. **Apri** la apre nell’app. Puoi continuare a usare anche la pagina del browser.
+Se, su un computer dove usi l’app desktop, **Open in The Machine** o **Chat** su un’attività in Todoist, Microsoft To Do o Google Tasks si apre nel browser, la pagina ti chiede **Aprire questa attività nell’app desktop?**. **Apri** la apre nell’app. Puoi continuare a usare anche la pagina del browser.
 
-Anche il link **Apri in The Machine** nel testo di una copia di TickTick funziona allo stesso modo.
+Anche il link **Open in The Machine** nel testo di una copia di TickTick funziona allo stesso modo.
 
 Per usare la dashboard come app di Chrome o Edge, vedi [Installa l’app](phone-app.md).
 

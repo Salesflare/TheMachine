@@ -18,7 +18,7 @@ Leggi la bozza, scorrendo fino alla fine se serve, per attivare **Invia**. Se di
 
 Usa **Posticipa** per scegliere quando riprenderla, oppure **Non serve** per ignorarla. Puoi annullare con **Annulla**. Premi Escape o fai clic fuori dalla finestra per chiuderla.
 
-Quando è connessa, l’estensione sostituisce la riga **Apri in The Machine** nelle note dell’attività con lo stato. Anche senza l’estensione, il link continua ad aprire l’attività da fare. Le copie precedenti vengono ripulite durante la sincronizzazione. Le tue note restano.
+Quando è connessa, l’estensione sostituisce la riga **Open in The Machine** nelle note dell’attività con lo stato. Anche senza l’estensione, il link continua ad aprire l’attività da fare. Le copie precedenti vengono ripulite durante la sincronizzazione. Le tue note restano.
 
 Funziona con le app per le attività che hai collegato: [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) o [Google Tasks](google-tasks.md). Se la tua Machine non ha ancora acquisito un’attività, non vedrai alcun pulsante. Riprova qualche minuto dopo averla aggiunta.
 

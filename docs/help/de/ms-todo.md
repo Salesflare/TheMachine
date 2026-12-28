@@ -9,7 +9,7 @@ translated: 59997092f0868d94
 ---
 ## Aufgaben übertragen
 
-Verbinde Microsoft To Do, um die offenen Aufgaben aus deinen eigenen Listen zu übernehmen. Du musst sie vorher nicht exportieren. Titel und Fälligkeitsdaten werden mit übernommen. Geteilte Listen bleiben außen vor. Jede Aufgabe wird je nach Inhalt Arbeit oder Privates zugeordnet, genau wie eine Aufgabe, die du hinzufügst. Eine Aufgabe, die du zu **Arbeit - The Machine** oder **Privates - The Machine** hinzufügst, wird dem entsprechenden Bereich zugeordnet. Kürzlich erledigte Aufgaben bleiben als Kontext erhalten und werden nicht zu Aufgaben.
+Verbinde Microsoft To Do, um die offenen Aufgaben aus deinen eigenen Listen zu übernehmen. Du musst sie vorher nicht exportieren. Titel und Fälligkeitsdaten werden mit übernommen. Geteilte Listen bleiben außen vor. Jede Aufgabe wird je nach Inhalt Arbeit oder Privates zugeordnet, genau wie eine Aufgabe, die du hinzufügst. Eine Aufgabe, die du zu **Work - The Machine** oder **Personal - The Machine** hinzufügst, wird dem entsprechenden Bereich zugeordnet. Kürzlich erledigte Aufgaben bleiben als Kontext erhalten und werden nicht zu Aufgaben.
 
 Wenn du eine Aufgabe zwischen diesen beiden Listen verschiebst, wechselt auch die zugehörige Aufgabe die Liste. Microsoft To Do wird nie mit einer Work Fleet geteilt.
 
@@ -24,13 +24,13 @@ Große Listen werden möglicherweise in mehreren Durchläufen übernommen. Unter
 
 ## Deine Aufgaben in Microsoft To Do
 
-Deine offenen Aufgaben erscheinen auch in Microsoft To Do. Dazu gehören auch zurückgestellte und wartende Aufgaben. Sie enthalten ihr Fälligkeitsdatum und einen Link zurück zur Aufgabe: Private Aufgaben erscheinen in einer Liste namens **Privates - The Machine**, Aufgaben für die Arbeit in **Arbeit - The Machine**. Du kannst diese Listen umbenennen. Eine Aufgabe, deren Bereich noch nicht feststeht, wird der Arbeit zugeordnet und verschoben, sobald ihr Bereich bekannt ist.
+Deine offenen Aufgaben erscheinen auch in Microsoft To Do. Dazu gehören auch zurückgestellte und wartende Aufgaben. Sie enthalten ihr Fälligkeitsdatum und einen Link zurück zur Aufgabe: Private Aufgaben erscheinen in einer Liste namens **Personal - The Machine**, Aufgaben für die Arbeit in **Work - The Machine**. Du kannst diese Listen umbenennen. Eine Aufgabe, deren Bereich noch nicht feststeht, wird der Arbeit zugeordnet und verschoben, sobald ihr Bereich bekannt ist.
 
-Die Nachrichten zu einer Aufgabe bleiben hier. Eine zuvor **The Machine** genannte Liste wird zu **Arbeit - The Machine**, einschließlich ihrer Aufgaben.
+Die Nachrichten zu einer Aufgabe bleiben hier. Eine zuvor **The Machine** genannte Liste wird zu **Work - The Machine**, einschließlich ihrer Aufgaben.
 
 Microsoft To Do kann keine Priorisierung von anderen Apps übernehmen. Deshalb werden Kopien, die deine Aufmerksamkeit brauchen, als wichtig markiert, wartende und zurückgestellte dagegen nicht. Sortiere eine Liste nach Wichtigkeit, damit sie oben angezeigt werden. Änderst du die Wichtigkeit selbst, bleibt sie so, bis die Aufgabe verschoben wird.
 
-Wenn du eine Aufgabe zurückstellst, bleibt ihre Kopie offen und wird auf den Tag verschoben, an dem sie wieder aufgenommen wird. Wenn andere am Zug sind, erhält ihre Kopie die Kategorie **Wartend** und wird auf den Zeitpunkt verschoben, an dem es Zeit ist, nachzufragen. Die ursprüngliche Frist bleibt in The Machine bei der Aufgabe. Deine eigenen Notizen bleiben so, wie du sie geschrieben hast.
+Wenn du eine Aufgabe zurückstellst, bleibt ihre Kopie offen und wird auf den Tag verschoben, an dem sie wieder aufgenommen wird. Wenn andere am Zug sind, erhält ihre Kopie die Kategorie **Waiting** (wartend) und wird auf den Zeitpunkt verschoben, an dem es Zeit ist, nachzufragen. Die ursprüngliche Frist bleibt in The Machine bei der Aufgabe. Deine eigenen Notizen bleiben so, wie du sie geschrieben hast.
 
 Wenn du eine Kopie selbst auf einen späteren Tag verschiebst, wird die Aufgabe samt ihren anderen Kopien ebenfalls verschoben. Ein von The Machine festgelegtes Datum zählt nie als neue Zurückstellung.
 

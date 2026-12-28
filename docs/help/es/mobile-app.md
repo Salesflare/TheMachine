@@ -26,9 +26,9 @@ Si la app no puede conectarse con tu Machine, te avisa y vuelve a intentarlo aut
 
 ## Los enlaces abren la app
 
-En una Machine alojada, los enlaces a tu panel se abren en la app si los tocas desde el móvil, como **Abrir en The Machine** o **Chat** en una tarea de Todoist, Microsoft To Do o Google Tasks. Se abre esa tarea o su chat.
+En una Machine alojada, los enlaces a tu panel se abren en la app si los tocas desde el móvil, como **Open in The Machine** o **Chat** en una tarea de Todoist, Microsoft To Do o Google Tasks. Se abre esa tarea o su chat.
 
-El enlace **Abrir en The Machine** del texto de una copia de una tarea de TickTick también abre esa tarea en la app.
+El enlace **Open in The Machine** del texto de una copia de una tarea de TickTick también abre esa tarea en la app.
 
 Los demás enlaces a tu panel, los enlaces a la Machine de otra persona y cualquier enlace que no tenga la app se abren en el navegador como antes. Los enlaces de una Machine autohospedada siguen abriéndose en el navegador: una app solo puede hacerse cargo de las direcciones para las que se ha creado.
 

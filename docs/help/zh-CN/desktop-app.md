@@ -55,9 +55,9 @@ Linux的AppImage和.deb旁边也有签名文件（文件名相同，后缀为`.s
 
 你的Machine页面可以通过专属链接将应用置于最前方，链接格式为`computer.themachine.desktop://open`。该链接只会打开应用，或在应用中打开某个待办。
 
-在Todoist、Microsoft To Do或Google Tasks中，如果待办上的**在The Machine中打开**或**聊天**链接是在浏览器中打开的，并且这台电脑上正在使用桌面应用，页面会询问**要在桌面端应用中打开此待办吗？**点击**打开**即可在桌面应用中查看。浏览器页面仍可继续使用。
+在Todoist、Microsoft To Do或Google Tasks中，如果待办上的**Open in The Machine**或**聊天**链接是在浏览器中打开的，并且这台电脑上正在使用桌面应用，页面会询问**要在桌面端应用中打开此待办吗？**点击**打开**即可在桌面应用中查看。浏览器页面仍可继续使用。
 
-TickTick副本正文中的**在The Machine中打开**链接也有相同效果。
+TickTick副本正文中的**Open in The Machine**链接也有相同效果。
 
 如果想改用Chrome或Edge将仪表板作为应用使用，请参阅[安装应用](phone-app.md)。
 

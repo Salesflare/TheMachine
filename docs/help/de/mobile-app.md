@@ -26,9 +26,9 @@ Wenn die App deine Machine nicht erreichen kann, weist sie dich darauf hin und v
 
 ## Links öffnen die App
 
-Auf einer gehosteten Machine öffnet ein Link zu deinem Dashboard die App, wenn du ihn auf deinem Handy öffnest. Das gilt zum Beispiel für **In The Machine öffnen** oder **Chat** bei einer Aufgabe in Todoist, Microsoft To Do oder Google Tasks. Der Link öffnet die entsprechende Aufgabe oder den zugehörigen Chat.
+Auf einer gehosteten Machine öffnet ein Link zu deinem Dashboard die App, wenn du ihn auf deinem Handy öffnest. Das gilt zum Beispiel für **Open in The Machine** oder **Chat** bei einer Aufgabe in Todoist, Microsoft To Do oder Google Tasks. Der Link öffnet die entsprechende Aufgabe oder den zugehörigen Chat.
 
-Der Link **In The Machine öffnen** im Text einer TickTick-Kopie öffnet die Aufgabe ebenfalls in der App.
+Der Link **Open in The Machine** im Text einer TickTick-Kopie öffnet die Aufgabe ebenfalls in der App.
 
 Andere Links zu deinem Dashboard, Links zu einer Machine anderer Personen und Links ohne die App öffnen sich wie bisher im Browser. Links zu einer selbst gehosteten Machine öffnen sich weiterhin im Browser: Eine App kann nur Adressen öffnen, für die sie eingerichtet wurde.
 
