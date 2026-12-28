@@ -115,6 +115,12 @@ class Pages(unittest.TestCase):
         self.assertIn('There is no e2 on this page', self.act('click', ref='e2'))
         self.assertIn('# Plain page', self.do('navigate', url='back'))
 
+    def test_a_batch_that_is_too_long_says_where_it_stopped(self):
+        self.open('/plain')
+        steps = [{'kind': 'hover', 'ref': self.ref('"Press"')}] * browser.STEPS
+        self.assertIn(f'Stopped after step {browser.STEPS} of {browser.STEPS + 2}:', self.act('batch', actions=steps + steps[:2]))
+        self.assertIn(f'All {browser.STEPS} steps done.', self.act('batch', actions=steps))
+
     def test_a_whole_form_in_one_call(self):
         said = self.open('/form')
         self.assertNotIn('hunter2', said)
