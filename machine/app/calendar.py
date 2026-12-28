@@ -11,9 +11,10 @@ history does."""
 import datetime as dt
 import sqlite3
 
+from machine.meetings import calendar_busy
 from machine.store import history
 
-from timeutil import local_tz
+from timeutil import local_tz, now
 from machine.sources.calendar import (
     CALENDAR_BACK_DAYS,
 )
@@ -53,6 +54,20 @@ class CalendarApp:
         if not owner_dashboard:
             raise OwnerError('Only the owner asks for notes to be written, in the Calendar')
         return self.meeting_write(args)
+
+    def calendar_ends(self, only=None):
+        """The day (the owner's, ISO) the calendars stop being read (30 days ahead, sources/calendar.py): from then on an empty day
+        may hold events that didn't come in yet. None while no calendar is known. only: of these calendar ids."""
+        with self.store.connect() as db:
+            until = calendar_busy.reach(db, self.config, dt.datetime.fromisoformat(now()), only)
+        return until.astimezone(local_tz()).date().isoformat() if until else None
+
+    def calendar_past_end(self, first, days, only=None):
+        """{'not_read': a sentence for a model} when some of these days lie past what is read of the calendars, else {}."""
+        ends = self.calendar_ends(only)
+        if not ends or (first + dt.timedelta(days=days - 1)).isoformat() < ends:
+            return {}
+        return {'not_read': f'The calendar is read up to {ends}. That day and later ones can hold events that are not listed here: never call them free or empty.'}
 
     def calendar_starts(self):
         """The first day the Calendar has meetings for: {'day': its local date, 'joined': True when that calendar came

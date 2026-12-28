@@ -89,6 +89,14 @@ class Calendar(Base):
             line = db.execute("SELECT tool,outcome,detail FROM ai_activity WHERE tool='list_events'").fetchone()
         self.assertEqual(tuple(line), ('list_events', 'ok', '2 events'))
 
+    def test_days_past_what_was_read_are_never_told_as_free(self):
+        read = {'mode': 'incremental', 'read_from': '2026-11-23T08:00:00+00:00', 'read_until': '2026-12-30T08:00:00+00:00'}
+        with self.db() as db:
+            db.execute('INSERT OR REPLACE INTO checkpoints(account_id,state,last_success) VALUES(?,?,?)', ('wc', json.dumps(read), a.now()))
+        self.assertNotIn('not_read', self.events(day='2026-12-20', days=10))
+        self.assertIn('2026-12-30', self.events(day='2027-02-01', days=7)['not_read'])
+        self.assertNotIn('not_read', self.events('personal', day='2027-02-01'))  # nothing known of that one: said by its own gap
+
     def test_no_description_goes_out_messages_on_or_off(self):
         for messages in (False, True):
             out = json.dumps(self.events(messages=messages, days=14))
