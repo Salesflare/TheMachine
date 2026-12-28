@@ -42,6 +42,8 @@ AI = 'ai:'  # + the connection's id
 AUTOMATIC = 'automatic'  # no surface: The Machine by itself
 SURFACES = ('dashboard', 'phone_app', 'desktop_app', 'notification', 'telegram', 'talk', 'chat', 'fleet', 'connected_ai', 'siri', 'android', 'wear', 'slack', AUTOMATIC, 'unknown')
 
+SAID_MAX = 20_000  # characters kept of one message; the owner's longer one is refused, never cut (machine/app/card_actions.py)
+
 BY_RULE, BY_MODEL, BY_MACHINE = (RULE, AUTOMATIC), (MODEL, AUTOMATIC), (MACHINE, AUTOMATIC)
 AS_NAMED = ('as', 'named')  # this path writes for whoever its caller's source names: named(source, id)
 

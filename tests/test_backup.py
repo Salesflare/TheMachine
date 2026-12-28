@@ -920,6 +920,14 @@ class Settings(Machine):
         """Every file the Machine keeps, as text: the key must be in none of them."""
         return ''.join(p.read_bytes().decode('latin-1') for p in self.tmp.rglob('*') if p.is_file() and 'repo' not in p.parts)
 
+    def test_it_names_the_command_that_installs_restic_here(self):
+        from machine.app import backup_settings
+        self.assertEqual(backup_settings.install_command('darwin'), 'brew install restic')
+        self.assertEqual(backup_settings.install_command('win32'), 'winget install restic.restic')
+        for found, said in (('pacman', 'sudo pacman -S restic'), ('apt', 'sudo apt install restic'), (None, '')):
+            with patch.object(backup_settings.shutil, 'which', side_effect=lambda tool, found=found: tool == found):
+                self.assertEqual(backup_settings.install_command('linux'), said)
+
     def test_set_up_shows_the_key_once_and_the_first_snapshot_follows(self):
         self.assertFalse(self.app.backup_status_action('backup_status', {}, True)['on'])
         with self.assertRaises(OwnerError):

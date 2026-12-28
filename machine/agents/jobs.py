@@ -372,6 +372,8 @@ def kill(proc):
 
 # Why a job stopped, in plain words, and what Try again does about it.
 RESTARTED = 'The Machine restarted (an update, or the computer) while it worked on this, which stopped it. Try again carries on where it left off.'
+# Codex or Claude Code itself ended, in a process of its own that a restart of The Machine leaves alone.
+CLOSED = '{} closed before it finished, without saying why'
 # What Try again tells a session that stopped during the handoff itself.
 CARRY_ON = ('You were stopped before you finished (The Machine restarted or the run was cut off). Carry on with the task '
             'from where you left off, then end with the summary it asks for.')
@@ -922,6 +924,14 @@ def read_server(folder):
     return found
 
 
+def booted_since(at):
+    """Whether this computer started after `at` (a job's started_at); True when that can't be told."""
+    try:
+        return time.time() - float(Path('/proc/uptime').read_text().split()[0]) > dt.datetime.fromisoformat(str(at)).timestamp()
+    except (OSError, ValueError, IndexError):
+        return True
+
+
 def worker_gone(folder, row, at=None):
     """Whether nothing works on this local job any more although its status says it runs: no heartbeat, transcript
     line or status update for STALE, and no detached app server unit of its own. Read from the folder and the row only,
@@ -1332,7 +1342,7 @@ class AppServerCodex:
             until_done()
         except (EOFError, OSError, ValueError) as error:
             raise stopped() or Stopped('failed', state['error'] or (str(error) if isinstance(error, ValueError) else '') or
-                                        Local.stderr_hint(log.name) or 'Codex closed before it finished, without saying why') from None
+                                        Local.stderr_hint(log.name) or CLOSED.format('Codex')) from None
         return self.outcome(state, stopped, thread_id)
 
     def follow(self, chan, flags, log, state, job, on_progress, timeout):
@@ -1340,6 +1350,7 @@ class AppServerCodex:
         thread_id = str(job.get('session_id') or '')
         if not thread_id:
             raise Stopped('restart', RESTARTED)
+        following = False  # once it does, the restart is behind it: an end from here on is Codex's own
         try:
             call('initialize', {'clientInfo': {'name': 'the_machine', 'title': 'The Machine', 'version': '1'}})
             chan.send({'jsonrpc': '2.0', 'method': 'initialized'})
@@ -1353,12 +1364,14 @@ class AppServerCodex:
                     queued = json.loads((Path(log.name).parent / QUEUED_FILE).read_text())
                 except (OSError, ValueError):
                     queued = None
+                following = True
                 on_progress('Carrying on after The Machine restarted')
                 self.in_app(call, state, stopped, thread_id, queued if isinstance(queued, dict) and queued.get('thread') == thread_id else None, on_progress)
                 return self.outcome(state, stopped, thread_id)
             turns = [t for t in thread.get('turns') or [] if isinstance(t, dict)]
             last = turns[-1] if turns else {}
             if str(last.get('status') or '') == 'inProgress':
+                following = True
                 on_progress('Carrying on after The Machine restarted')
                 until_done()
             else:  # it ended while The Machine was down: its answer is in the thread
@@ -1367,8 +1380,9 @@ class AppServerCodex:
                 state['error'] = str(error.get('message') or '')[:500]
                 said = [str(i.get('text') or '').strip() for i in last.get('items') or [] if isinstance(i, dict) and i.get('type') == 'agentMessage']
                 state['summary'] = next((t for t in reversed(said) if t), '')
-        except (EOFError, OSError, ValueError):
-            raise stopped() or Stopped('restart', RESTARTED) from None
+        except (EOFError, OSError, ValueError) as error:
+            raise stopped() or (Stopped('failed', state['error'] or (str(error) if isinstance(error, ValueError) else '') or Local.stderr_hint(log.name) or CLOSED.format('Codex'))
+                                if following else Stopped('restart', RESTARTED)) from None
         return self.outcome(state, stopped, thread_id)
 
     @staticmethod
@@ -2220,11 +2234,13 @@ class AgentJobs:
             waiting = db.execute("SELECT * FROM agent_jobs WHERE status='sent'").fetchall()
             going = db.execute("SELECT * FROM agent_jobs WHERE (status IN ('running','waiting') AND place!='local') OR token_hash IN (SELECT ticket_hash FROM agent_result_receipts WHERE acked=0)").fetchall()
         for row in running:
+            own_process = None  # the name of what ran on its own, and is gone although the computer stayed on
             if row['tool'] == 'claude' and (row['url'] or '').startswith('https://claude.ai/code') and row['session_id']:
                 # A Claude Code background session runs on without The Machine: follow it again.
                 try:
                     runner = self.runner(row)
                     found = runner.entry(session=row['session_id']) if isinstance(runner, BackgroundClaude) else None
+                    own_process = 'Claude Code' if isinstance(runner, BackgroundClaude) else None
                 except (Stopped, OSError, subprocess.SubprocessError):
                     found = None
                 if found and found.get('id'):
@@ -2236,9 +2252,13 @@ class AgentJobs:
                 threading.Thread(target=self.worker, args=(row['id'], self.rejoin, dict(row), live), daemon=True, name='agent-job').start()
                 continue
             if live:
+                own_process = None if unit_active(live['unit']) else 'Codex'
                 stop_unit(live['unit'])
                 (self.folder(row['id']) / SERVER_FILE).unlink(missing_ok=True)
-            self.finish(row['id'], 'failed', error=RESTARTED, error_kind='restart')
+            if own_process and not booted_since(row['started_at']):
+                self.finish(row['id'], 'failed', error=CLOSED.format(own_process), error_kind='failed')
+            else:
+                self.finish(row['id'], 'failed', error=RESTARTED, error_kind='restart')
         for row in waiting:
             asks = json.loads(row['asks'] or '[]')
             self.launch(row['id'], asks[-1]['text'] if asks and row['session_id'] else row['brief'], row['session_id'] if asks else None)

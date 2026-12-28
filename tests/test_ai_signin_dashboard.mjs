@@ -75,7 +75,7 @@ try{
   await context.setOffline(true);await says('You’re offline. This goes on by itself once you’re back.');await shot('5-offline');
   state={state:'connecting'};await context.setOffline(false);await says('Signed in. Connecting it now.');
   test={state:'testing'};state={state:'done',at:new Date().toISOString()};await says('Signed in. Asking {} a short question. This can take a minute.','ChatGPT');await shot('6-testing');
-  assert.equal(tests[0].name,'ChatGPT');assert.equal(tests[0].at,state.at);test=testing={...testing,state:'works'};needs=[];await says('It works. Your {} is doing the work.','ChatGPT');await shot('7-works');
+  assert.equal(tests[0].name,'ChatGPT');assert.equal(tests[0].at,state.at);test=testing={...testing,state:'works'};needs=[];await says('It works. Your {} is doing the work.','ChatGPT');assert.equal(await page.locator('#as-title').textContent(),await page.evaluate(()=>t('Signed in to {}','ChatGPT')));await shot('7-works');
   await press('Done').click();await sheet.waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>localStorage.getItem('ai-sheet')),null);
   // A code that ran out while they were away says so, and one press gives a new one
   needs=[need('chatgpt')];test=testing=null;state={state:'none'};next={state:'code',code:'QX7K-M42TD',url:DEVICE};await page.evaluate(()=>refresh());await line.click();await open.waitFor();

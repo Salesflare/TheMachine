@@ -775,6 +775,9 @@ class Runner:
         job = request['job_id']
         run = self.found(job)
         if run is None:  # the app ended in the middle of a step that may have been done
+            with self.app.store.connect() as db:
+                if (row := runtime_items.run(db, job)) and row['status'] is None:
+                    runtime_items.mark(db, job, status='lost')  # told once, so `assistant busy` no longer counts it
             return {'run_id': job, 'status': 'lost', 'error': 'runtime_lost', 'error_phase': 'runtime'}
         if run.done is None or not run.over.is_set():
             return {'run_id': job, 'status': 'pending'}

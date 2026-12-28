@@ -135,6 +135,20 @@ class Matter(unittest.TestCase):
             self.assertEqual(db.execute('SELECT count(*) FROM suggestions').fetchone()[0], 1)
         self.assertEqual(self.suggest(dedupe_key='billing', event_ids=[1], project='billing', card_id=first['id'])['id'], first['id'])
 
+    def test_one_notion_page_is_asked_about_and_one_comment_thread_is_one_to_do(self):
+        def row(kind, source, **more):
+            return {'account_id': 'g', 'source_id': source, 'kind': kind, 'occurred_at': '2026-10-21T09:00:00+00:00', 'title': 'Launch plan', 'body': 'Hi',
+                    'metadata': {'provider': 'notion', 'file_id': 'p1', 'doc_title': 'Launch plan', **more}, 'deleted': False}
+        self.store.commit_page('g', {}, [row('notion.task', 'task'), row('notion.page', 'page'), row('notion.comment', 'c1', comment_id='d1'),
+                                         row('notion.mention', 'c2', comment_id='d1'), row('notion.page', 'other', file_id='p2')])
+        first = self.suggest(dedupe_key='task', title='Finish the launch plan', event_ids=[5])
+        with self.assertRaisesRegex(ValueError, first['id']):
+            self.suggest(dedupe_key='page', title='Read the launch plan', event_ids=[6])
+        asked = self.suggest(dedupe_key='comment', title='Answer about the date', event_ids=[7], separate=True)
+        self.assertNotEqual(asked['id'], first['id'])
+        self.assertEqual(self.suggest(dedupe_key='mention', title='Answer about the date', event_ids=[8])['id'], asked['id'])
+        self.assertNotIn(self.suggest(dedupe_key='another', title='Read the budget', event_ids=[9])['id'], (first['id'], asked['id']))
+
     def test_same_key_with_new_evidence_updates_that_card(self):
         first = self.suggest(dedupe_key='billing', event_ids=[3], title='Talk to Kim about the bill Sam is looking into')
         same = self.suggest(dedupe_key='billing', event_ids=[1], separate=True)

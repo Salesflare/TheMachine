@@ -104,7 +104,7 @@ def decide(store, db, row, choice, option, decision_id, feedback, source):
     row = put_back(db, row, was)
     if choice == 'snooze':
         return row, None
-    decision_rows.write(db, decision_id, row['id'], choice, feedback[:5000], source, now(), who=decision_rows.AS_NAMED)
+    decision_rows.write(db, decision_id, row['id'], choice, feedback[:decision_rows.SAID_MAX], source, now(), who=decision_rows.AS_NAMED)
     if row['status'] in todo_states.PREPARING:
         store.queue_preparation(db, row['id'], decision_id, resume_action=True)
     return row, {'status': row['status'], 'snoozed_until': None, 'unsnoozed': True}

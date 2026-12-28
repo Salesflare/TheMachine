@@ -702,7 +702,7 @@ function heldBy(s,m){const who=m.from||'';
 // Whether a link opens one of the to-do's own source messages (original_urls): the same page, its query aside.
 const ownConversation=(s,url)=>{const key=u=>{try{const x=new URL(u);return x.origin+x.pathname.replace(/\/$/,'')+x.hash}catch{return null}};
  const k=key(url);return k!=null&&(s.original_urls||[]).some(u=>key(u)===k)};
-function suggestionCard(s,section){writtenHere(s);
+function suggestionCard(s,section){if(s.went)return wentRow(s);writtenHere(s);
 const reply=s.conversation_reply,checking=reply?.todo_state==='checking',smart=checking?[]:taskActions(s),tpSent=taskPageSent(s,smart);
 // A result that only answered, explained or planned leaves the task itself to do: Do it leads again. So does a draft for a web page.
 const answered=s.status==='prepared'&&(outState(s)==='answered'||pageDraft(s,smart));
