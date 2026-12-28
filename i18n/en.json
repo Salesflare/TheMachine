@@ -10409,6 +10409,7 @@
  "Your AI plan’s usage limit was reached.": "Your AI plan’s usage limit was reached.",
  "Your AI reached its usage limit. Your first look starts by itself once it resets.": "Your AI reached its usage limit. Your first look starts by itself once it resets.",
  "Your AI refused its sign-in or key.": "Your AI refused its sign-in or key.",
+ "Your AI service refused your key or sign-in. Check it in Settings, Model, then tap Try again.": "Your AI service refused your key or sign-in. Check it in Settings, Model, then tap Try again.",
  "Your AI’s sign-in ended.": "Your AI’s sign-in ended.",
  "Your AI’s tools": "Your AI’s tools",
  "Your API key stopped working. Check its credits, add a new key or use another AI.": "Your API key stopped working. Check its credits, add a new key or use another AI.",

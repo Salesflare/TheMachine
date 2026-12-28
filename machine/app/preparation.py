@@ -1083,6 +1083,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 details={'run_ended_without_preparation':'The AI run ended without saving a result or a blocker.',
                          'ai_run_timed_out':'The AI run hit its time limit.'}.get(error,'The AI run failed (often a model timeout or overload).')+(
                          ' The automatic retry ended the same way.' if current['auto_retries'] else ' No more automatic retries until something new comes in.')
+                if status=='error' and result.get('reason') in preparation_state.SIGNIN_REASONS and not included(self.config):
+                    reason='Your AI service refused your key or sign-in. Check it in Settings, Model, then tap Try again.'
+                    details='The AI service answered that the key or sign-in isn’t valid.'
                 if unsure:
                     reason='This was cut off in the middle of its last step, and I can’t see whether that step went through. Check it before you tap Try again.'
                 if refused:  # never a turn: the same start would be refused again, so no automatic retry
