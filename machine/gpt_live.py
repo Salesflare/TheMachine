@@ -44,7 +44,7 @@ WHY = {'talk_used_up': 'Talk’s minutes for this month are used up. There are n
        'rate_limited': 'Talk is busy right now. Try again in a few minutes.'}
 # Why the control plane ended one that went on, by its word for it
 ENDED = {'used_up': WHY['talk_used_up'], 'time': 'Talk stopped because it reached its longest time. Start it again to go on.',
-         'off': 'Talk was switched off for this Machine.', 'replaced': 'Talk went on somewhere else.'}
+         'off': 'Talk was switched off for this Machine.', 'replaced': talk_live.MOVED}
 ON_KEY = 'This month’s included minutes of Talk are used up. Start it again to go on with your OpenAI API key.'
 PIECE = 1200    # bytes: what is appended at once must fit 500 tokens, in any language
 
