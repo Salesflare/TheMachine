@@ -11355,7 +11355,7 @@
   "one": "{} wijziging wacht op verzending.",
   "other": "{} wijzigingen wachten op verzending."
  },
- "{} channel": "{} kanaal",
+ "{} channel": "{}-kanaal",
  "{} characters left for the personal line": "{} tekens over voor de persoonlijke regel",
  "{} checked": "{} gecheckt",
  "{} client threads": {
@@ -11542,7 +11542,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} toont alleen de meest recente cijfers voor ‘{1}’, dus er is geen eerdere periode om mee te vergelijken.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} verdwijnt voorgoed, met zijn verplaatsingen. De berichten en personen blijven.",
  "{} goes to": "{} gaat naar",
- "{} group": "{} groep",
+ "{} group": "{}-groep",
  "{} guests": {
   "one": "{} gast",
   "other": "{} gasten"

@@ -11355,7 +11355,7 @@
   "one": "{} Änderung wartet aufs Senden.",
   "other": "{} Änderungen warten aufs Senden."
  },
- "{} channel": "{} Kanal",
+ "{} channel": "{}-Kanal",
  "{} characters left for the personal line": "{} Zeichen für die persönliche Zeile übrig",
  "{} checked": "{} geprüft",
  "{} client threads": {
@@ -11542,7 +11542,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} liefert nur die neuesten Zahlen zu „{1}“, daher gibt es keinen früheren Zeitraum zum Vergleichen.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} wird endgültig gelöscht, mit seinen Verschiebungen. Nachrichten und Personen bleiben.",
  "{} goes to": "{} geht nach",
- "{} group": "{} Gruppe",
+ "{} group": "{}-Gruppe",
  "{} guests": {
   "one": "{} Gast",
   "other": "{} Gäste"

@@ -11224,7 +11224,7 @@
  "{} changes wait to send.": {
   "other": "보낼 변경 사항 {}개가 있어요."
  },
- "{} channel": "{}개 채널",
+ "{} channel": "{} 채널",
  "{} characters left for the personal line": "개인화 문구에 {}자 남았어요",
  "{} checked": "{}개 확인됨",
  "{} client threads": {
@@ -11380,7 +11380,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0}에는 “{1}”의 최신 수치만 있어 비교할 이전 기간이 없어요.",
  "{} goes for good, with its moves. Its messages and people stay.": "영구 삭제: {}. 이동 기록도 함께 삭제돼요. 메시지와 사람들은 그대로 남아요.",
  "{} goes to": "{}로 이동해요",
- "{} group": "{}개 그룹",
+ "{} group": "{} 그룹",
  "{} guests": {
   "other": "게스트 {}명"
  },

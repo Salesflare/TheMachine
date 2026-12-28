@@ -11617,7 +11617,7 @@
   "one": "Ожидает отправки {} изменение.",
   "other": "Ожидает отправки {} изменения."
  },
- "{} channel": "{} каналов",
+ "{} channel": "Канал {}",
  "{} characters left for the personal line": "Для персональной фразы осталось символов: {}",
  "{} checked": "Проверено: {}",
  "{} client threads": {
@@ -11866,7 +11866,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} указывает только последние показатели для «{1}», поэтому сравнить их с предыдущим периодом нельзя.",
  "{} goes for good, with its moves. Its messages and people stay.": "Удаление {} вместе с перемещениями будет окончательным. Сообщения и люди останутся.",
  "{} goes to": "{} переходит в",
- "{} group": "{} групп",
+ "{} group": "Группа {}",
  "{} guests": {
   "few": "{} гостя",
   "many": "{} гостей",

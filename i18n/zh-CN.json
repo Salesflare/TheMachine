@@ -11224,7 +11224,7 @@
  "{} changes wait to send.": {
   "other": "有{}项更改等待发送。"
  },
- "{} channel": "{} 个频道",
+ "{} channel": "{}频道",
  "{} characters left for the personal line": "个性化开场白还可输入{}个字符",
  "{} checked": "{}项已检查",
  "{} client threads": {
@@ -11380,7 +11380,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0}仅显示“{1}”的最新数据，因此没有可供比较的上一时间段。",
  "{} goes for good, with its moves. Its messages and people stay.": "{}将被永久删除，连同它的移动记录。消息和联系人会保留。",
  "{} goes to": "{}移至",
- "{} group": "{} 个群组",
+ "{} group": "{}群组",
  "{} guests": {
   "other": "{}位访客"
  },
