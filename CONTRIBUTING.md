@@ -165,7 +165,7 @@ What every pull request needs:
   fails when a flag's default is on and the file doesn't know it. A flag that goes on for hosted Machines through the
   control plane has no test: add the moment by hand.
 - **An app version or listing that goes live in a store** is in no pull request, so add it under `launched` on the day people
-  can get it (not the day it was submitted). `waiting` keeps texts for what is coming; nothing there is published.
+  can get it (not the day it was submitted). `waiting` keeps texts for what is coming, with the `week` they are for and what has to be true first (`after`); nothing there is published.
 - A round of many changes needs a line per change: list each with its own `Added:`, `Improved:` or `Fixed:` in the description.
 - The daily workflow groups finished days into Monday-to-Sunday weeks in Europe/Brussels. It writes the
   [GitHub changelog](docs/changelog.md), with two recent weeks and links to older ones, and the site's

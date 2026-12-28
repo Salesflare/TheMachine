@@ -511,6 +511,9 @@ class TurnedOnTest(unittest.TestCase):
             self.assertNotIn(m['line'], feed)
             self.assertNotIn(m['title'], feed)
             changelog.copy_text(m['text'], 80, 6)
+        for text in self.told['waiting_also'].values():
+            self.assertNotIn(text, feed)
+            changelog.copy_text(text, 45, 2)
 
 
 if __name__ == '__main__':
