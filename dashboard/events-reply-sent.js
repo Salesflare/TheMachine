@@ -48,6 +48,6 @@ async function replyGo(p,s,box,resume){if(resume)sentWatch.set(p.sid,{reply:true
   }
   self.replyNotice?.(p.sid,r);if(r.synced&&r.todo_state!=='checking')return}
  replyCurrent(p)?.rd()}
-function replyDraw(box,s){if(box?.isConnected&&sendDraft===s){box.rd();s.threadTs?slackShow(s,box,'[data-pending-at]'):box.scrollTop=box.scrollHeight}}  // the newest in view
+function replyDraw(box,s){if(box?.isConnected&&sendDraft===s){box.rd();s.show?s.show('[data-pending-at]'):box.scrollTop=box.scrollHeight}}  // the newest in view
 async function slackApproved(r,active,p){p.sid=r.suggestion_id;p.rev=r.revision;try{await sendConfirmed(p.sid,p.rev,'slack',{},true);return true}
  catch(e){errCaught(e);const why=t('Not sent. The reply waits in a to-do.');active()?$('#send-error').textContent=why:toastOpen(why,r.suggestion_id)}}

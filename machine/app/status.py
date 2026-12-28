@@ -17,11 +17,12 @@ from machine.fleet import core as fleet
 from machine.graph import core as graph
 import i18n
 from machine import bot, busy_threads, feature_flags
-from machine.app import ai_signin, inbox, source_stopped, try_next
+from machine.app import ai_signin, inbox, silent_stops, source_stopped, try_next
 from machine.app.first_look import FIRST_LOOK_FEW
 from machine.app.setup_card import phone_app_nudge, setup_card
 from machine.browser import browser_link
 from machine.cards import snooze_choices, snooze_due
+from machine.store.history import CONNECTOR_HISTORY
 from machine.store import reply_waits
 from machine.chat import chat_draft
 from machine.config import LOG, WORKSPACE
@@ -734,8 +735,13 @@ class StatusApp:
                                  ability_note=i18n.t('After you agree in the extension, matching history goes to the AI preparing your to-dos.'))
             kind = docs_provider(self.config, account)
             connector.update(reconnect_help(account, manage, docs_offered(self.config, kind)))
-            if account and connector.get('error'):  # the sign-in a notice about it links to (#reconnect=)
-                connector['stop_ref'] = source_stopped.ref(account, connector['error'])
+            if account and account.get('service') in CONNECTOR_HISTORY and not connector.get('error'):  # connections or older messages not read for days
+                with self.store.connect() as db:
+                    off = silent_stops.reads_off(db, account, clock())
+                if off:
+                    connector['reads_off'] = silent_stops.reads_off_text(account, off)
+            if account and (connector.get('error') or connector.get('reads_off')):  # the sign-in or card a notice about it links to (#reconnect=)
+                connector['stop_ref'] = source_stopped.ref(account, connector.get('error') or '')
             if connector.get('error') == 'connector_code':  # an own connector whose code doesn't load: signing in again can't help, so no Reconnect
                 connector['code_note'] = i18n.t('This connector’s code needs an update: ask The Machine in chat to fix it.')
             if account and account.get('service') == 'notion' and isinstance(told.get('visible'), int):  # a pasted token sees only what is shared with it
@@ -872,6 +878,10 @@ class StatusApp:
             result['trips'] = self.trip_line_view()
         except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
             LOG.warning('trip line error=%s', type(error).__name__); result['trips'] = []
+        try:  # days without school and activities, lines beside the trips' (machine/app/school_days.py)
+            result['school'] = self.school_line_view()
+        except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
+            LOG.warning('school line error=%s', type(error).__name__); result['school'] = []
         busy_threads.part('fleet')
         result['team_learnings'] = self.learnings_view()
         result['rules_waiting'] = self.ai_rules_waiting()  # Learning, How to do things: a connected AI's rule, Approve or Dismiss

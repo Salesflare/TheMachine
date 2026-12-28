@@ -616,6 +616,7 @@
  "Also for work it does by itself": "也适用于它自主完成的工作",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "此外，AI自主完成的工作（如评审、简报和草稿）所涉及的消息也会发送给OpenAI。",
  "Also in personal chats": "也包括私人聊天",
+ "Also in the conversation": "也发到了对话中",
  "Also noted: {}": "另有记录：{}",
  "Also on": "也在",
  "Also send it to me": "也发送给我",
@@ -3742,6 +3743,7 @@
  "Last night’s update did not go in.": "昨晚的更新未能安装。",
  "Last phone check: {}": "上次检查手机：{}",
  "Last price": "上次价格",
+ "Last reply {}": "最后回复 {}",
  "Last run": "上次运行",
  "Last run {} {}; it retries.": "上次运行{0}（{1}），会自动重试。",
  "Last seen {}": "上次在线：{}",
@@ -4411,7 +4413,6 @@
  "Needs an answer": "需要回复",
  "Needs its {}": "需要它的{}",
  "Needs me": "需要我",
- "Needs restic on this computer first.": "请先在这台电脑上安装restic。",
  "Needs setup": "需要设置",
  "Needs you": "需要你",
  "Needs you to sign in": "需要你登录",
@@ -6617,6 +6618,7 @@
  "Replaced. Teammates get the new one.": "已替换。队友会收到新的内容。",
  "Replaces the saved {} sign-in": "替换已保存的{}登录信息",
  "Replied once, not twice": "已回复一次，未重复回复",
+ "Replied to a thread:": "回复了讨论串：",
  "Replied to {} on {}. Kept open in case the work is still to do.": "已于{1}回复{0}。暂时保留为待办，以防还有后续工作。",
  "Replied to {} on {}. The work is still to do.": "已回复{0}，日期为{1}。这项工作仍是待办。",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "此Intercom账号未启用回复功能：所有者需要亲自登录Intercom才能启用（Fleet分享令牌只能读取）。请改为在正文中提供回复内容。",
@@ -6634,7 +6636,7 @@
  "Reply from any message": "回复任意消息",
  "Reply in a doc": "在文档中回复",
  "Reply in a thread in {}": "在{}的线程中回复",
- "Reply in thread": "在线程中回复",
+ "Reply in thread": "在讨论串中回复",
  "Reply mode": "回复模式",
  "Reply not sent.": "回复未发送。",
  "Reply on X as @{}?": "要以@{}的身份在X上回复吗？",
@@ -6653,7 +6655,7 @@
  "Reply to a comment in Drive": "回复云端硬盘中的评论",
  "Reply to this message": "回复这条消息",
  "Reply to {}": "回复{}",
- "Replying in thread to {}": "正在回复{}中的线程",
+ "Replying in thread to {}": "正在讨论串中回复{}",
  "Replying to": "正在回复",
  "Report a bug": "报告错误",
  "Report a problem": "报告问题",
@@ -7203,7 +7205,6 @@
  "Set up": "设置",
  "Set up LinkedIn follow-ups": "设置LinkedIn跟进",
  "Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.": "为你的LinkedIn联系人设置一系列邀请和消息。未经你批准，这些内容都不会发送。",
- "Set up by hand on this computer. Learn more shows how.": "在这台电脑上手动设置。点“了解更多”查看操作方法。",
  "Set up from your connected AI": "通过已连接的AI完成设置",
  "Setting up Included AI…": "正在设置内置AI…",
  "Setting up your Machine…": "正在设置你的Machine…",
@@ -8983,6 +8984,7 @@
  "This message can’t be answered from here": "无法在此处回复这条消息",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "此消息不是针对该请求发送的消息，因此未执行任何操作。请使用控制面板。",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "这条消息显示的是较早版本的草稿。请在更新后的消息或The Machine中查看草稿，然后在那里发送。",
+ "This message was deleted": "此消息已删除",
  "This model can’t use tools well.": "这个模型不太会使用工具。",
  "This model couldn’t read a picture.": "这个模型无法读取图片。",
  "This model gave no good answer.": "这个模型没有给出有用的回答。",
@@ -9799,9 +9801,6 @@
  "What your email files say": "邮件中的文件写了什么",
  "What you’re working toward. It helps me see what matters most.": "你正在努力实现的目标。这能帮我了解什么对你最重要。",
  "What {} costs": "{}的费用",
- "What's shared": "分享的内容",
- "What's shared with {}": "与{}分享的内容",
- "What's shared · {}": "分享的内容 · {}",
  "WhatsApp": "WhatsApp",
  "WhatsApp button labels must say Send, such as Send reply": "WhatsApp按钮标签必须使用“发送”，例如“发送回复”",
  "WhatsApp can’t be read right now, so I can’t find the chat. Put the message in the body and say in one line that they can send it on WhatsApp themselves.": "现在无法读取WhatsApp，所以我找不到聊天。请把消息放在正文中，并用一句话说明对方可以自行通过WhatsApp发送。",
@@ -9828,6 +9827,9 @@
  "WhatsApp, Telegram, Signal and other chats now look like the app they came from.": "WhatsApp、Telegram、Signal等聊天现在看起来和各自来源的应用一致。",
  "What’s going on, per folder": "各文件夹动态",
  "What’s included": "包含哪些内容",
+ "What’s shared": "分享的内容",
+ "What’s shared with {}": "与{}分享的内容",
+ "What’s shared · {}": "分享的内容 · {}",
  "What’s still off?": "还有哪里不对？",
  "When": "时间",
  "When Android shows a new LinkedIn, X, or Teams message, its preview can appear in the conversation while The Machine gets the full message.": "当Android显示新的LinkedIn、X或Teams消息时，预览内容可能会出现在对话中，同时The Machine会收到完整消息。",
@@ -11220,8 +11222,9 @@
  "{} changes wait to send.": {
   "other": "有{}项更改等待发送。"
  },
- "{} channel": "{} 个频道",
+ "{} channel": "{}频道",
  "{} characters left for the personal line": "个性化开场白还可输入{}个字符",
+ "{} chat": "{}聊天",
  "{} checked": "{}项已检查",
  "{} client threads": {
   "other": "{}个客户对话"
@@ -11376,7 +11379,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0}仅显示“{1}”的最新数据，因此没有可供比较的上一时间段。",
  "{} goes for good, with its moves. Its messages and people stay.": "{}将被永久删除，连同它的移动记录。消息和联系人会保留。",
  "{} goes to": "{}移至",
- "{} group": "{} 个群组",
+ "{} group": "{}群组",
  "{} guests": {
   "other": "{}位访客"
  },
@@ -11649,6 +11652,9 @@
   "other": "从昨天起新增了{}个待办。"
  },
  "{} new/changed": "新增或更改{}条",
+ "{} newer messages in the conversation": {
+  "other": "对话中有{}条更新的消息"
+ },
  "{} newsletters": {
   "other": "{}份新闻邮件"
  },
@@ -11803,6 +11809,9 @@
   "other": "{}条相关消息"
  },
  "{} replied, so I closed this.": "{}回复了，所以我关闭了这项内容。",
+ "{} replies": {
+  "other": "{}条回复"
+ },
  "{} replies in thread": {
   "other": "讨论串中的{}条回复"
  },

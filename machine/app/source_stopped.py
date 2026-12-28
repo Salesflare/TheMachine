@@ -30,12 +30,13 @@ from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
 from machine.store import machine_cards
 from machine.store.first_look import forget_source_stop, note_source_stop
 import timeutil
-from timeutil import in_hours, local_tz, quiet_hours
+from timeutil import in_hours, is_work_day, local_tz, next_work_day, quiet_hours
 
 NAME = 'source_stopped:'
 WAIT, REMIND_AFTER, SAME_STOP = dt.timedelta(hours=1), dt.timedelta(days=3), dt.timedelta(days=1)
 EVERY = dt.timedelta(minutes=5)  # the delivery worker comes by every few seconds
 USED_DAYS = 60
+REMIND_DAYS = 3  # working days, for what tell_once tells
 LINK = '#reconnect='  # opens Connections at that sign-in's Reconnect (dashboard/connections-link.js)
 SIGN_IN = re.compile(r'(auth|unauthor|invalid_grant|signin_expired|HTTP_401)')
 ACCESS = re.compile(r'(forbidden|permission|HTTP_403)|^imessage_no_access$')
@@ -205,6 +206,47 @@ def over(app, key, note, telegram):
             telegram(app.config, {'text': i18n.t('Solved: it reads again.'), 'buttons': []}, message_id=note['telegram'])
     except Exception as error:  # noqa: BLE001 - tidying up is best effort
         LOG.warning('source stopped clear error=%s', type(error).__name__)
+
+
+def remind_at(told, days=REMIND_DAYS):
+    """The same time `days` working days later."""
+    local = told.astimezone(local_tz())
+    for _ in range(days):
+        local = next_work_day(local + dt.timedelta(days=1))
+    return local
+
+
+def tell_once(app, name, found, at, push, telegram, mail, clear=True):
+    """Tells what else stopped by itself: each once, on a work day within the owner's hours, and once more REMIND_DAYS
+    later while it still stands. found: {key: {'full', 'plain', 'links' (say), 'tag'?, 'waits'? (not now), 'said'? (told
+    already, elsewhere)}}; name: where it is kept in milestones. What is over is forgotten and its notification goes (not
+    clear: the to-do it opens takes it along).
+    Returns {key: the channels it went to}."""
+    local, went = at.astimezone(local_tz()), {}
+    with app.store.connect() as db:
+        noted = kept(db, name)
+    for key in noted.keys() - found.keys():
+        with app.store.connect() as db:
+            forget_source_stop(db, name + key)
+        if clear:
+            over(app, key, {}, None)
+    if not is_work_day(local) or not in_hours(local) or at_night(local):
+        return went
+    for key, stop in found.items():
+        note = dict(noted.get(key) or {})
+        told = _moment(note.get('told'))
+        still = bool(told) and not note.get('reminded') and at >= remind_at(told)
+        if stop.get('waits') or told and not still:
+            continue
+        note['reminded' if still else 'told'] = at.isoformat()
+        with app.store.connect() as db:  # kept before it goes, so a restart never says it twice
+            note_source_stop(db, name + key, at.isoformat(), note)
+        if stop.get('said'):
+            continue
+        again = lambda w: (i18n.t('Reminder: {}', w[0]), w[1], w[2]) if still else w  # noqa: E731,B023 - used right here
+        went[key] = say(app, stop.get('tag') or 'source-' + key, again(stop['full']), again(stop['plain']), stop['links'], {'at': note['told']}, still,
+                        push, telegram, mail)
+    return went
 
 
 def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):

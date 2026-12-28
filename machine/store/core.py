@@ -74,12 +74,12 @@ from machine.knowledge import note_pages
 from machine.search import passages
 from machine.search import attachment_passages
 from machine.admin import papers as admin_papers
-from machine.knowledge import trip_notes
+from machine.knowledge import school_days, trip_notes
 from machine.upkeep import pacing
 from machine.people import leaddelta as leaddelta_people
 from machine.sources import detail_sources
 from machine.people import person_summary
-from machine.people import signature_details
+from machine.people import departures, signature_details
 import portable
 from machine.runs import preparation_state
 from machine.todos import recurring
@@ -606,6 +606,7 @@ class StoreCore:
             learning_loop.ensure(db)  # the learning loop's changes, each undoable (machine/learning/loop.py)
             person_summary.ensure(db)  # the summary on top of a person's page (machine/people/person_summary.py)
             detail_sources.ensure(db)  # each source's own value of a detail about someone (machine/sources/detail_sources.py)
+            departures.ensure(db)  # what automatic replies say of who left, codes only (machine/people/departures.py)
             signature_details.ensure(db)  # whose email signature was read last (machine/people/signature_details.py)
             leaddelta_people.ensure(db)  # LeadDelta's connections, kept as listed (machine/people/leaddelta.py)
             # The dashboard's first view reads it: made here, never by the view itself, which would wait for the
@@ -807,6 +808,7 @@ class StoreCore:
             learned_skills.ensure(db)  # what waits for a learned skill's check (machine/skills/learned.py): a new table, empty
             note_pages.ensure(db)  # where trips and events are kept (machine/knowledge/note_pages.py): new tables only
             admin_papers.ensure(db)  # what the owner bought and pays for (machine/admin/papers.py): new tables, empty while `admin` is off
+            school_days.ensure(db)  # days from mail of a school, daycare, club or camp (machine/knowledge/school_days.py): a new table only
             trip_notes.ensure(db)  # the bookings trips are built from (machine/knowledge/trip_notes.py): new tables only
             meeting_prep.ensure(db)  # which meetings have a briefing (machine/briefings/prep.py), which the to-dos' views read: an empty table
             # The question(s) a note of the owner's answered (Store._decide): its own line in the chat, the run's question

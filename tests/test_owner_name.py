@@ -231,6 +231,26 @@ class OwnerNameTest(unittest.TestCase):
         self.assertIn('- The owner is Dr. Robin Vale;', preparation.owner_details(self.config))
         self.assertEqual(knowledge.StoreReader(None, self.config).owner()['name'], 'Dr. Robin Vale')
 
+    def test_a_name_in_one_case_is_written_normally(self):
+        for typed, normal in {'adel smith': 'Adel Smith', 'ADEL SMITH': 'Adel Smith', 'jan van de velde': 'Jan van de Velde', 'JAN VAN DE VELDE': 'Jan van de Velde',
+                              'sam': 'Sam', 'van morris': 'Van Morris', 'eva von berg': 'Eva von Berg', "anne-marie o'neil": "Anne-Marie O'Neil", 'j.p. moore': 'j.p. moore',
+                              'robin e. vale': 'Robin E. Vale', 'ROBIN VALE III': 'Robin Vale III', 'éva ångström': 'Éva Ångström', 'İPEK KAYA': 'Ipek Kaya',
+                              'მარიამ ბერიძე': 'მარიამ ბერიძე', '王小明': '王小明'}.items():
+            self.assertEqual(owner_name.written(typed), normal, typed)
+
+    def test_a_name_in_mixed_case_and_what_is_no_name_stay(self):
+        for name in ('Sam rivera', 'sam Rivera', 'McKay', 'DeShawn Vale', 'AJ Smith', 'AJ', 'Jan Van de Velde', 'JAN van de Velde', 'bell Hooks', 'acme bv', 'info', 'sam@acme.example', ''):
+            self.assertEqual(owner_name.written(name), name, name)
+
+    def test_only_what_a_run_is_told_changes(self):
+        self.config['owner_name'] = 'adel smith'
+        self.user_md('# About me\n\n- Name: adel smith\n')
+        before = self.path.read_text(encoding='utf-8')
+        self.assertIn('- The owner is Adel Smith; sign emails with their first name.', preparation.owner_details(self.config))
+        self.assertEqual((owner_name.told(self.config), owner_name.full_name(self.config)), ('Adel Smith', 'adel smith'))
+        self.assertEqual((self.config['owner_name'], self.path.read_text(encoding='utf-8')), ('adel smith', before))
+        self.assertEqual(knowledge.StoreReader(None, self.config).owner()['name'], 'adel smith')
+
     def test_the_cancel_draft_is_signed_with_it(self):
         row = {'name': 'Streamly', 'reply': 'help@streamly.example', 'link': ''}
         app = self.app()

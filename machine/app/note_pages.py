@@ -129,7 +129,8 @@ class NotesApp:
         trips and events it changed."""
         try:
             accounts, clock = self.config.get('accounts') or [], monotonic()
-            added = self.__dict__.pop('trip_bookings_added', False) or not getattr(self, 'trip_notes_built', False)
+            on = self.trip_line_on()
+            added = self.__dict__.pop('trip_bookings_added', False) or getattr(self, 'trip_notes_built', None) != on  # the first round, and the flag turned
             with self.store.connect() as db:
                 looked = trip_notes.look(db)  # up to 5,000 mails: no press or sync waits behind this for the write lock
             with self.store.connect() as db:
@@ -137,13 +138,13 @@ class NotesApp:
                 kept = trip_notes.collect(db, looked) or added
                 touched = []
                 if kept:
-                    found, keep = trip_notes.drafts(db, accounts)
+                    found, keep = trip_notes.drafts(db, accounts, canceled_too=on)
                     touched = note_pages.sync(db, 'trip', found, now(), keep)
                 if kept or clock - getattr(self, 'event_notes_at', -EVENTS_EVERY) >= EVENTS_EVERY:
                     self.event_notes_at = clock
                     found, keep = event_notes.drafts(db, accounts)
                     touched += note_pages.sync(db, 'event', found, now(), keep)
-            self.trip_notes_built = True
+            self.trip_notes_built = on
             return touched
         except Exception as error:  # the next round tries again from the same mail
             LOG.warning('trip notes error=%s', type(error).__name__)
@@ -177,10 +178,12 @@ class NotesApp:
     def trip_line_hide_action(self, name, args, owner_dashboard=False):
         if not owner_dashboard:
             raise OwnerError('Only the owner hides a trip’s line, on the dashboard')
-        node = note_pages.node_id(note_pages.parse_id((args or {}).get('id')))
+        node = str((args or {}).get('id'))
+        if not any(node == d['id'] for d in self.school_line_view()):  # a school day's line, closed alike (machine/app/school_days.py)
+            node = note_pages.node_id(note_pages.parse_id(node))
         with self.store.connect() as db:
             trip_line.hide(db, node)
-        return {'trips': self.trip_line_view()}
+        return {'trips': self.trip_line_view(), 'school': self.school_line_view()}
 
     def note_page(self, node):
         """A trip's or an event's page, opened from its band in Calendar: each line with the message it came from (what
@@ -189,10 +192,12 @@ class NotesApp:
             found = note_pages.page(db, node)
             if self.trip_line_on() and found['kind'] == 'trip':
                 found['no_stay'] = trip_notes.no_stay(found, today().isoformat())
-                owed = trip_notes.refund_todos(db, {x['event_id'] for x in found['lines'] if x.get('event_id')})
-                for x in found['lines']:  # a refund being chased opens from the first line of its booking
-                    if todo := owed.pop(x.get('event_id'), None):
-                        x['data'] = {**(x.get('data') or {}), 'todo': todo}
+                owed = trip_notes.refunds_on(db, found['lines'])
+                for x in found['lines']:  # money back for a booking is said on its line; one being chased opens its to-do
+                    if refund := owed.get(x['id']):
+                        x['refund'] = refund['text']
+                        if refund['todo']:
+                            x['data'] = {**(x.get('data') or {}), 'todo': refund['todo']}
         todos = sorted({str(x['data']['todo']) for x in found['lines'] if isinstance(x.get('data'), dict) and x['data'].get('todo')})
         if todos:  # a ticket's line opens its to-do, while it is there
             with self.store.connect() as db:

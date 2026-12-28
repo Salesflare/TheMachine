@@ -44,7 +44,7 @@ bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.v
 browser_devices.last_seen browser_devices.ended_why browser_inbox.device browser_inbox.payload
 browser_devices.prefer browser_ahead.device browser_ahead.dkey browser_retired.dkey browser_removals.device browser_dkey.dkey browser_reach.dkey
 ref_suggestion_events.ref ref_suggestion_accounts.ref ref_analysis_events.ref ref_card_use_events.ref ref_board_backfill_ask_events.ref
-ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept title_groups.title signature_reads.print
+ref_graph_unnamed_events.ref graph_probable.projects graph_state.kept title_groups.title signature_reads.print departure_reads.print
 board_backfill_asks.fit board_backfills.ranked board_fits.fit board_suggestions.projects boards.visibility board_suggestions.visibility
 deliveries.shown_drafts
 bring_in_lines.line bring_in_items.file bring_in_lines.file calendar_clashes.side calendar_writes.op calendar_writes.payload
@@ -58,7 +58,7 @@ fleet_out.context fleet_questions.hold fleet_splits.meeting fleet_reviews.scope 
 follow_up_basis.basis follow_up_cards.channel follow_up_cards.why follow_up_holds.why follow_up_pauses.scope follow_up_rules.scope
 follow_up_rules.settings follow_up_sends.batch follow_up_sends.grp forgotten_people.digest forgotten_salt.salt forgotten_salt.chats_owed
 grant_history.grantor grant_history.setting grant_history.scope grant_history.change grant_history.was grant_history.now grant_history.basis
-discover_topics.area gbrain_pages.section graph_imports.counts graph_doubles.a graph_doubles.b graph_doubles.why graph_links.a graph_links.b graph_merges.a graph_merges.b graph_relations.a graph_relations.b
+discover_topics.area gbrain_pages.section graph_imports.counts graph_doubles.a graph_doubles.b graph_doubles.why graph_links.a graph_links.b graph_merges.a graph_merges.b graph_parted.identifier graph_parted.was graph_parted.why graph_relations.a graph_relations.b
 graph_relations.relation graph_same.a graph_same.b history_backfill.oldest read_gaps.after read_gaps.before learned_drafts.claim
 learning_signals.ref learning_claims.ref learning_change_signals.ref learning_change_signals.basis learning_outdated.reason learning_outdated.effect load_speed.metric load_speed.bins speed_days.what speed_days.bins mail_cleanup_items.how mail_hidden.why meet_links.pick_card meet_log.what
 meet_log.outcome meet_pins.fingerprint meet_seen.msg meet_sessions.keys meet_sessions.start meet_sessions.slot
@@ -143,7 +143,7 @@ WORDS = {
         network_looked.email network_people.email network_people.username network_people.name network_people.hint network_people.reasons network_pins.name
         network_sealed.asker network_sealed.me notify_app_devices.label phone_devices.label browser_devices.label org_aliases.undo org_edits.domain org_edits.fields org_logo_retries.domain
         org_logo_tries.domain org_profiles.domain org_profiles.profile own_address_choices.address own_addresses.address own_domains.domain
-        owner_numbers.number person_edits.identifier person_edits.fields person_facts.identifier signature_reads.identifier signature_reads.domain detail_sources.identifier person_orgs.identifier person_orgs.org
+        owner_numbers.number person_edits.identifier person_edits.fields person_facts.identifier signature_reads.identifier signature_reads.domain departure_reads.identifier detail_sources.identifier person_orgs.identifier person_orgs.org
         person_photo_tries.identifier person_photos.identifier person_profiles.identifier person_profiles.profile person_roles.identifier
         project_org_checks.org project_org_fills.org projects.name projects.org promises.who push_subscriptions.endpoint notify_desks.endpoint
         reconnect_asks.ask record_owners.owner record_owners.name role_corrections.identifier role_corrections.name

@@ -380,9 +380,10 @@ class MessageOpened(unittest.TestCase):
         self.assertEqual(around['event_id'], dm[8])
         self.assertIn('Great, thanks :pray:', bodies(around['before']))
         self.assertNotIn('Testers list attached in this thread', bodies(around['before']))
-        thread, = around['rest']
-        self.assertEqual((thread['event_id'], thread['ids'], thread['thread']), (reply, [reply], True))
-        self.assertEqual(bodies(thread['before']), [SLACK_DM[1][2]])  # what the thread is under
+        self.assertNotIn('rest', around)  # it hangs under its message in the same conversation, not apart from it
+        self.assertEqual([o['event_id'] for o in around['opened']], [reply])
+        root = next(o for o in around['before'] if o['body'] == SLACK_DM[1][2])
+        self.assertEqual([(t['ts'], t['n']) for t in around['threads']], [(root['slack_ts'], 1)])
 
     def test_a_slack_thread_reply_opened_alone_reads_its_thread_and_what_it_answers(self):
         around = self.opened(self.ids['D0LISTS:1793700065.000100'])['around']

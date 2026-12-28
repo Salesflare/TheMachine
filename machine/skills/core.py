@@ -801,7 +801,7 @@ class Skills:
         """A learned skill whose steps no longer worked on `failed` to-dos in a row goes off (note 'failed:<n>', a learned
         skill's only use of it). The owner's skills are never touched. Whether it did."""
         with self.connect() as db:
-            done = db.execute("UPDATE skills SET status='off',note=? WHERE id=? AND origin='learned' AND status='on'", (f'failed:{failed}', skill_id)).rowcount
+            done = db.execute("UPDATE skills SET status='off',note=?,updated_at=? WHERE id=? AND origin='learned' AND status='on'", (f'failed:{failed}', now(), skill_id)).rowcount
         if done:
             self.sync()
         return bool(done)

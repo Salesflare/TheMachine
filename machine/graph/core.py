@@ -61,7 +61,7 @@ from machine import mail_senders, table_names, write_turns
 from machine.routines import openclaw_records
 from machine.mail_senders import AUTOMATED_PRECEDENCE, BULK, RELAY, address_name, addresses, automated, bulk, list_unsubscribes, mass_mail, owner_kept, relay, shared_inbox  # noqa: F401
 from machine.people import accounts, fact_pairs, person_summary
-from machine import services as service_registry, stamps, todo_states
+from machine import feature_flags, services as service_registry, stamps, todo_states
 from machine.search import embeddings
 from machine.graph_lookups import not_resources, resources, slack_names, SOURCE_NAMES  # noqa: F401 (handed out as graph.<name> too)
 from machine.kinds import BROWSING, KINDS, of
@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS slack_members(user_id TEXT PRIMARY KEY,outside INTEGE
 CREATE TABLE IF NOT EXISTS graph_merges(a TEXT NOT NULL,b TEXT NOT NULL,same INTEGER NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS graph_same(a TEXT NOT NULL,b TEXT NOT NULL,why TEXT NOT NULL,score REAL NOT NULL,PRIMARY KEY(a,b));
 CREATE TABLE IF NOT EXISTS graph_doubles(a TEXT NOT NULL,b TEXT NOT NULL,why TEXT NOT NULL,asked_at TEXT,merged_at TEXT,undo TEXT,PRIMARY KEY(a,b));
+CREATE TABLE IF NOT EXISTS graph_parted(identifier TEXT PRIMARY KEY,was TEXT NOT NULL,why TEXT NOT NULL,at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_nodes(id TEXT PRIMARY KEY,kind TEXT NOT NULL,name TEXT NOT NULL,strength REAL NOT NULL,
   last_at TEXT,signals INTEGER NOT NULL,gap_days REAL,quiet INTEGER NOT NULL DEFAULT 0,trend REAL,info TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS graph_links(a TEXT NOT NULL,b TEXT NOT NULL,kind TEXT NOT NULL,strength REAL NOT NULL,last_at TEXT,PRIMARY KEY(a,b));
@@ -830,6 +831,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
     from machine.graph.people import person_nodes
     from machine.graph.organizations import place_in_organizations
     from machine.graph.same_person import find_same_people
+    from machine.graph import parted
     from machine.graph.org_nodes import org_and_project_nodes
     from machine.graph.relations import relation_links
     from machine.graph.rows import event_and_unnamed_rows
@@ -868,7 +870,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         part = gathered.part if gathered else None  # only the people a change concerns (machine/graph/part.py), None: everyone
         del old  # the identities pass is history's only reader: its opened rows (tens of thousands) go before the passes after it
         union, manual, manual_people, joined, asked = lap('joins', join_identities(db, gathered or chat_proof.Read(per_event, senders), gone, names, keys, senders,
-                                                                                   (config.get('booking_links') or {}).values(), part=part))
+                                                                                   (config.get('booking_links') or {}).values(), part=part, careful=feature_flags.on(config, 'careful_names')))
         del senders  # each part goes after its last reader: what a build holds at once is what a small server needs for it
         keys.joined(entities.on(config))
         (roles, live_roles, pair_day, node_events, event_people, direct_people, next_meeting, accounts, history_events,
@@ -943,6 +945,7 @@ def _build_in(db, config, now, team, kin, locked, history=False, still=None, lis
         if side_rows is not None:
             db.executemany('INSERT OR REPLACE INTO side_changes(node_id,rule,before,after,why,at) VALUES(?,?,?,?,?,?)', side_rows)
             db.execute('INSERT OR REPLACE INTO side_rule(id,rule,at) VALUES(1,?,?)', (SIDE_RULE, now))
+        keys.careful and parted.note(db, union, now)  # whom this build tells apart
         private = graph_joins.private_parts(db, union, kept), graph_joins.private_otherwise(db)  # Keep private follows a person this build tells apart
         graph_publish.publish(db, same_rows, nodes, links, event_rows, unnamed_rows, compared if holds else None)  # only what changed: a short write lock
         graph_history.publish(db, history_rows, holds)
@@ -1828,8 +1831,9 @@ def network_marks(db, marks, fleets=None, people=None):
 def with_bounces(db, result):
     """Marks a person's email addresses that bounced (machine/people/bounces.py) in a graph view: each email row gets bounced_at,
     bounce_kind and bounce_event, and 'bounced' {address: when} says it for the list's addresses. A working address
-    goes first, so it is the one shown and used; the bounced one stays, readable, after it."""
-    from machine.people import bounces
+    goes first, so it is the one shown and used; the bounced one stays, readable, after it. The same for an address of an
+    organization they left ('left', machine/people/departures.py)."""
+    from machine.people import bounces, departures
     people = []
 
     def walk(value):
@@ -1848,12 +1852,17 @@ def with_bounces(db, result):
         return v[6:].lower() if v.startswith('email:') else v.lower()
     wanted = {address(e) for p in people for e in list(p.get('emails') or ()) + list(p.get('ids') or ()) if '@' in address(e)}
     try:
-        found = bounces.flags(db, wanted)
+        found, gone = bounces.flags(db, wanted), departures.left(db, wanted)
     except sqlite3.Error:
         return result
-    if not found:
+    if not found and not gone:
         return result
     for p in people:
+        if said := {a: gone[a] for a in (address(e) for e in list(p.get('emails') or ()) + list(p.get('ids') or ())) if a in gone}:
+            p['left'] = list(said.values())
+            for k in ('emails', 'ids'):
+                if p.get(k):
+                    p[k] = sorted(p[k], key=lambda e: address(e) in said)
         mine = {a: found[a] for a in (address(e) for e in list(p.get('emails') or ()) + list(p.get('ids') or ())) if a in found}
         if not mine:
             continue
@@ -2859,7 +2868,7 @@ def not_right(db, node_id, field, value, now, undo=False, actor='owner'):
         db.execute('BEGIN IMMEDIATE')
     node_id, value = str(node_id or ''), str(value or '').strip()
     row = db.execute("SELECT kind,info FROM graph_nodes WHERE id=? AND kind IN ('person','org')", (node_id,)).fetchone()
-    if not row or not value or len(value) > 4000 or field not in (DETAIL_FIELDS if row['kind'] == 'person' else {*ORG_FIELDS, 'phone', 'address'}):
+    if not row or not value or len(value) > 4000 or field not in ({*DETAIL_FIELDS, 'left'} if row['kind'] == 'person' else {*ORG_FIELDS, 'phone', 'address'}):
         raise OwnerError('Say it on a detail of their page')
     if row['kind'] == 'org':
         domain = org_domain(db, node_id)
@@ -3991,7 +4000,7 @@ FORGET_MESSAGE = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for tabl
 FORGET_PAIRS = tuple(f'DELETE FROM {table} WHERE a IN (SELECT value FROM json_each(?1)) OR b IN (SELECT value FROM json_each(?1))'
                      for table in ('graph_links', 'graph_merges', 'graph_same', 'graph_relations', 'graph_doubles'))  # all in SCHEMA
 FORGET_IDENTIFIER = tuple((table, f'DELETE FROM {table} WHERE identifier IN (SELECT value FROM json_each(?))') for table in (
-    'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
+    'identity_names', 'manual_nodes', 'person_roles', 'person_orgs', 'graph_parted', 'person_edits', 'graph_role_asks', 'graph_org_asks', 'person_profiles',
     'person_photos', 'person_photo_tries', 'contact_photo_links', 'whatsapp_photo_asks', 'telegram_photo_asks', 'ms_photo_asks', 'person_facts', 'detail_sources',
     'role_corrections'))
 FORGET_FACT = tuple((table, f'DELETE FROM {table} WHERE {column}=?') for table, column in (

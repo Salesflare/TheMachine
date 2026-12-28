@@ -630,6 +630,7 @@
  "Also for work it does by itself": "Anche per il lavoro che svolge da sola",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "Anche per le attività che svolge da sola: revisioni, briefing e bozze che prepara. Anche i messaggi relativi vengono inviati a OpenAI.",
  "Also in personal chats": "Anche nelle chat personali",
+ "Also in the conversation": "Anche nella conversazione",
  "Also noted: {}": "Annotato anche: {}",
  "Also on": "Anche su",
  "Also send it to me": "Invialo anche a me",
@@ -3793,6 +3794,7 @@
  "Last night’s update did not go in.": "L’aggiornamento della scorsa notte non è stato installato.",
  "Last phone check: {}": "Ultimo controllo del telefono: {}",
  "Last price": "Ultimo prezzo",
+ "Last reply {}": "Ultima risposta: {}",
  "Last run": "Ultima esecuzione",
  "Last run {} {}; it retries.": "Ultima esecuzione {0} {1}; riprova da sola.",
  "Last seen {}": "Visto per l’ultima volta {}",
@@ -4474,7 +4476,6 @@
  "Needs an answer": "Serve una risposta",
  "Needs its {}": "Richiede {}",
  "Needs me": "Tocca a me",
- "Needs restic on this computer first.": "Prima devi installare restic su questo computer.",
  "Needs setup": "Da configurare",
  "Needs you": "Serve il tuo intervento",
  "Needs you to sign in": "Devi accedere",
@@ -6702,6 +6703,7 @@
  "Replaced. Teammates get the new one.": "Sostituito. I colleghi ricevono quello nuovo.",
  "Replaces the saved {} sign-in": "Sostituisce l’accesso {} salvato",
  "Replied once, not twice": "Hai risposto una volta, non due volte",
+ "Replied to a thread:": "Risposta a un thread:",
  "Replied to {} on {}. Kept open in case the work is still to do.": "Hai risposto a {0} il {1}. L’attività è rimasta aperta nel caso ci fosse ancora del lavoro da fare.",
  "Replied to {} on {}. The work is still to do.": "Risposto a {0} il {1}. Il lavoro è ancora da fare.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Le risposte non sono attive per questo account Intercom: il proprietario le attiva accedendo lui stesso con Intercom (un token condiviso nella Fleet può solo leggere). Metti invece il testo della risposta nel corpo.",
@@ -6719,7 +6721,7 @@
  "Reply from any message": "Rispondi da qualsiasi messaggio",
  "Reply in a doc": "Risposta in un documento",
  "Reply in a thread in {}": "Rispondi nella conversazione in {}",
- "Reply in thread": "Rispondi nella conversazione",
+ "Reply in thread": "Rispondi nel thread",
  "Reply mode": "Modalità di risposta",
  "Reply not sent.": "Risposta non inviata.",
  "Reply on X as @{}?": "Rispondere su X come @{}?",
@@ -6738,7 +6740,7 @@
  "Reply to a comment in Drive": "Rispondi a un commento in Drive",
  "Reply to this message": "Rispondi a questo messaggio",
  "Reply to {}": "Rispondi a {}",
- "Replying in thread to {}": "Risposta nella conversazione a {}",
+ "Replying in thread to {}": "Risposta nel thread a {}",
  "Replying to": "In risposta a",
  "Report a bug": "Segnala un bug",
  "Report a problem": "Segnala un problema",
@@ -7303,7 +7305,6 @@
  "Set up": "Configura",
  "Set up LinkedIn follow-ups": "Configura i follow-up su LinkedIn",
  "Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.": "Configura una serie di inviti e messaggi per i tuoi contatti su LinkedIn. Non partirà nulla finché non approvi la sequenza.",
- "Set up by hand on this computer. Learn more shows how.": "Si configura a mano su questo computer. Scopri di più spiega come.",
  "Set up from your connected AI": "Configura tramite la tua IA collegata",
  "Setting up Included AI…": "Configurazione dell’IA inclusa…",
  "Setting up your Machine…": "Configurazione della tua Machine…",
@@ -9094,6 +9095,7 @@
  "This message can’t be answered from here": "Non puoi rispondere a questo messaggio da qui",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "Questo messaggio non è quello inviato per quella richiesta, quindi non è stato fatto nulla. Usa la dashboard.",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "Questo messaggio mostrava una versione precedente della bozza. Leggi la bozza nel messaggio aggiornato o in The Machine, poi inviala da lì.",
+ "This message was deleted": "Questo messaggio è stato eliminato",
  "This model can’t use tools well.": "Questo modello non usa bene gli strumenti.",
  "This model couldn’t read a picture.": "Questo modello non è riuscito a leggere un’immagine.",
  "This model gave no good answer.": "Questo modello non ha dato una risposta utile.",
@@ -9916,9 +9918,6 @@
  "What your email files say": "Cosa dicono i file nelle tue email",
  "What you’re working toward. It helps me see what matters most.": "A cosa stai lavorando. Mi aiuta a capire cosa conta di più.",
  "What {} costs": "Quanto costa {}",
- "What's shared": "Cosa è condiviso",
- "What's shared with {}": "Cosa è condiviso con {}",
- "What's shared · {}": "Cosa è condiviso · {}",
  "WhatsApp": "WhatsApp",
  "WhatsApp button labels must say Send, such as Send reply": "Le etichette dei pulsanti WhatsApp devono indicare «Invia», ad esempio «Invia risposta»",
  "WhatsApp can’t be read right now, so I can’t find the chat. Put the message in the body and say in one line that they can send it on WhatsApp themselves.": "Ora non riesco a leggere WhatsApp, quindi non trovo la chat. Metti il messaggio nel testo e di’ in una riga che può inviarlo di persona su WhatsApp.",
@@ -9945,6 +9944,9 @@
  "WhatsApp, Telegram, Signal and other chats now look like the app they came from.": "Le chat di WhatsApp, Telegram, Signal e altre ora sembrano l’app da cui vengono.",
  "What’s going on, per folder": "Novità in ogni cartella",
  "What’s included": "Cosa è incluso",
+ "What’s shared": "Cosa è condiviso",
+ "What’s shared with {}": "Cosa è condiviso con {}",
+ "What’s shared · {}": "Cosa è condiviso · {}",
  "What’s still off?": "Cosa non va ancora?",
  "When": "Quando",
  "When Android shows a new LinkedIn, X, or Teams message, its preview can appear in the conversation while The Machine gets the full message.": "Quando Android mostra un nuovo messaggio su LinkedIn, X o Teams, la sua anteprima può comparire nella conversazione mentre The Machine riceve il messaggio completo.",
@@ -11351,8 +11353,9 @@
   "one": "{} modifica in attesa di invio.",
   "other": "{} modifiche in attesa di invio."
  },
- "{} channel": "{} canale",
+ "{} channel": "Canale {}",
  "{} characters left for the personal line": "{} caratteri rimasti per la frase personale",
+ "{} chat": "Chat {}",
  "{} checked": "{} controllati",
  "{} client threads": {
   "one": "{} conversazione con clienti",
@@ -11538,7 +11541,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} mostra solo i dati più recenti di “{1}”, quindi non c’è un periodo precedente con cui confrontarli.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} viene eliminato per sempre, con i suoi spostamenti. I messaggi e le persone restano.",
  "{} goes to": "{} va in",
- "{} group": "{} gruppo",
+ "{} group": "Gruppo {}",
  "{} guests": {
   "one": "{} invitato",
   "other": "{} invitati"
@@ -11854,6 +11857,10 @@
   "other": "{} nuove attività da ieri."
  },
  "{} new/changed": "{} nuovi/modificati",
+ "{} newer messages in the conversation": {
+  "one": "{} messaggio più recente nella conversazione",
+  "other": "{} messaggi più recenti nella conversazione"
+ },
  "{} newsletters": {
   "one": "{} newsletter",
   "other": "{} newsletter"
@@ -12044,6 +12051,10 @@
   "other": "{} messaggi correlati"
  },
  "{} replied, so I closed this.": "{} ha risposto, quindi l’ho chiusa.",
+ "{} replies": {
+  "one": "{} risposta",
+  "other": "{} risposte"
+ },
  "{} replies in thread": {
   "one": "{} risposta nel thread",
   "other": "{} risposte nel thread"

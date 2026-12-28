@@ -111,11 +111,11 @@ try{
   assert.ok(await inView(box.locator('.convo-main').first()),'the first new one is in view');
   assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1),'no sideways scroll');
   await centered();await shot('check-whatsapp-lines');await close();await closed();
-  // Slack, two in the DM and a reply in a thread: the DM, then that thread, its reply under the message it answers, every new one marked
+  // Slack, two in the DM and a reply in a thread: one conversation, the reply under the message it answers, every new one marked
   await tap('threads');await shot('check-slack');
   assert.deepEqual(asked,[data.threads.query]);
-  assert.deepEqual(await box.locator('.convo-main').allInnerTexts(),['Great, thanks 🙏','Let me know if you need the tester’s device details','Testers list attached in this thread']);
-  assert.deepEqual(await box.evaluate(n=>[...n.querySelectorAll('.convo-thread,.convo-say')].slice(-3).map(e=>e.matches('.convo-thread')?'thread':'say')),['say','thread','say']);
+  assert.deepEqual(await box.locator('.convo-main').allInnerTexts(),['Testers list attached in this thread','Great, thanks 🙏','Let me know if you need the tester’s device details']);
+  assert.deepEqual(await box.locator('.convo-thread').evaluateAll(l=>l.map(e=>[e.querySelectorAll('.convo-say').length,e.previousElementSibling.matches('.convo-turn')])),[[1,true]]);
   assert.equal(await title.innerText(),'DM with Kai Moreno');
   assert.doesNotMatch(await box.innerText(),/Standup|beta build/);await centered();await close();await closed();
   // An email that can be answered: its thread, as Gmail's, Reply under the newest; the opened one open, the others folded

@@ -66,7 +66,7 @@ from machine.store.events import MAIL_KINDS
 from machine.store.machine_cards import parked_redo
 from machine.text import _address, clamp, encoded, mail_people, quoted_history, shown_body
 from models import INCLUDED, background_swap, claude_plan_route, job_model
-from machine.store import browsing_refs, done_checks, message_view, open_drafts, outcomes, promises, result_checks, runtime_items, send_later, steering, todo_context
+from machine.store import browsing_refs, decision_rows, done_checks, message_view, open_drafts, outcomes, promises, result_checks, runtime_items, send_later, steering, todo_context
 from machine.sending.outlook_snooze import snooze_send_status
 from machine.todos import recurring
 from machine.runs import run_record
@@ -591,7 +591,7 @@ class CardChatApp:
                 continue   # Talk live handed this to the chat: the owner's own words are the talk lines
             if r['choice'] == 'other':
                 attached = sent_files.get(r['id'], [])
-                said = '' if attached and r['feedback'] in CHAT_FILES_ONLY else clamp(r['feedback'], 5000)
+                said = '' if attached and r['feedback'] in CHAT_FILES_ONLY else clamp(r['feedback'], decision_rows.SAID_MAX)
                 if answered.get(r['id']):
                     # Several answers at once come as one line per question, the question then its answer: the
                     # questions it answered show as the asked line, the owner's message as the answers alone

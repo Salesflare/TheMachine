@@ -20,9 +20,11 @@ from machine.web.serving import dashboard_files  # noqa: E402
 from test_message_context import asked  # noqa: E402
 from test_slack_channel_reply import ACCOUNT, DM, SlackAPI  # noqa: E402
 
-CASEY, SAM, ME = 'U0CASEY01', 'U0SAMROWE', ACCOUNT['user_id']
+CASEY, SAM, ROBIN, ME = 'U0CASEY01', 'U0SAMROWE', 'U0ROBINV1', ACCOUNT['user_id']
 ROOM = {'id': 'C0PROJECT1', 'name': 'project-room', 'type': 'channel'}
 GROUP = {'id': 'G0PROJECT1', 'name': 'mpdm-sam--casey-1', 'type': 'group'}
+DESK = {'id': 'C0DESK0001', 'name': 'fair-desk', 'type': 'channel'}
+ODD = {'id': 'C0STAND001', 'name': 'stand-build', 'type': 'channel', 'external': True}
 OLD = {'id': 'C0PRIVATE1', 'name': 'launch-room', 'type': 'channel'}
 DAY = 1796893200  # 2026-12-10 09:00 UTC
 
@@ -32,7 +34,10 @@ def at(minutes):
 
 
 PARENT, SECOND, ROOM_ROOT, GROUP_ROOT = at(-900), at(20), at(30), at(5)
-# name: (channel, minutes from 9:00, who, text, thread)
+SAMPLES, PRINT, VAN = at(-11500), at(12), at(15)  # threads in the desk's channel: one of eight days ago, two at the same time
+GONE, FILES, BOT, OWN, HUDDLE = at(6), at(16), at(20), at(24), at(28)
+LONG = at(-4300)
+# name: (channel, minutes from 9:00, who, text, thread, what else Slack says)
 SAID = {
     **{f'old{i}': (DM, -1100 + i * 9, CASEY if i % 2 else ME, text, None) for i, text in enumerate((
         'Did the samples arrive?', 'They did, all four boxes', 'Great, I will pass that on', 'One label was torn, the rest is fine',
@@ -51,25 +56,55 @@ SAID = {
     'g1': (GROUP, 5, SAM, 'Shall we meet before the fair?', None),
     'g2': (GROUP, 9, CASEY, 'Thursday works. Can you book a table?', GROUP_ROOT),
     'lost': (OLD, 60, CASEY, 'The price list is still missing the new sizes.', at(-90000)),
+    # An older message answered again, two threads answered at the same time, one of the replies also sent to the channel
+    'samples': (DESK, -11500, CASEY, 'Did the samples arrive at the *warehouse*? The list is in <https://files.example/samples|the samples sheet>.', None,
+                {'reply_count': 6, 'latest_reply': at(47)}),
+    'sam1': (DESK, -11400, SAM, 'Two of the four boxes did.', SAMPLES), 'sam2': (DESK, -10000, ME, 'I will ask the courier.', SAMPLES),
+    'sam3': (DESK, -1300, SAM, 'Box three came in this afternoon.', SAMPLES), 'sam4': (DESK, 47, CASEY, 'The last box is here. Can you sign for it?', SAMPLES),
+    'desk1': (DESK, 2, SAM, 'Good morning, the hall opens at noon.', None),
+    'print': (DESK, 12, CASEY, 'Are the banners printed?', None, {'reply_count': 3, 'latest_reply': at(31)}),
+    'van': (DESK, 15, SAM, 'Who drives the van?', None, {'reply_count': 2, 'latest_reply': at(29)}),
+    'pr1': (DESK, 20, SAM, 'Two are, one is still at the printer.', PRINT), 'van1': (DESK, 22, CASEY, 'I can, from ten.', VAN),
+    'pr2': (DESK, 26, ME, 'I can pick it up on the way.', PRINT), 'van2': (DESK, 29, SAM, 'Then I load at half past nine.', VAN),
+    'both': (DESK, 31, SAM, 'All three banners are ready, no need to go by the printer.', PRINT, {'subtype': 'thread_broadcast'}),
+    'desk2': (DESK, 40, CASEY, 'Please bring your badge tomorrow.', None), 'desk3': (DESK, 52, SAM, 'Parking is behind hall 2.', None),
+    # What Slack sends in its own ways
+    'gone': (ODD, 6, 'USLACKBOT', 'This message was deleted.', None, {'subtype': 'tombstone', 'reply_count': 2, 'latest_reply': at(9)}),
+    'go1': (ODD, 7, SAM, 'I would keep the wall white.', GONE), 'go2': (ODD, 9, CASEY, 'Same here.', GONE),
+    'files': (ODD, 16, ROBIN, '', None, {'files': [{'name': 'stand-front.png'}, {'name': 'stand-side.png'}], 'reply_count': 1, 'latest_reply': at(18)}),
+    'fi1': (ODD, 18, CASEY, '', FILES, {'files': [{'name': 'stand-front-marked.pdf'}], 'subtype': 'file_share'}),
+    'bot': (ODD, 20, None, '', None, {'subtype': 'bot_message', 'bot_id': 'B0FORMS01', 'username': 'Stand forms', 'attachments': [{'title': 'New booking request', 'text': 'Table for six at the stand'}],
+                                      'reply_count': 1, 'latest_reply': at(22)}),
+    'bo1': (ODD, 22, SAM, 'I will call them.', BOT),
+    'own': (ODD, 24, ME, 'The floor plan is final, edited this morning.', None, {'edited': {'ts': at(25)}, 'reply_count': 2, 'latest_reply': at(27)}),
+    'ow1': (ODD, 26, ME, 'Sockets are on the left.', OWN), 'ow2': (ODD, 27, ME, 'And the carpet is gray.', OWN),
+    'huddle': (ODD, 28, 'USLACKBOT', 'A huddle started', None, {'subtype': 'huddle_thread', 'room': {'id': 'R0HUDDLE1'}, 'reply_count': 1, 'latest_reply': at(36)}),
+    'hu1': (ODD, 36, ROBIN, 'Notes: we order the lights today.', HUDDLE),
+    'odd1': (ODD, 45, CASEY, 'Can you send Robin the measurements?', None),
+    # A thread of days, longer than a page
+    'long': (GROUP, -4300, SAM, 'Which songs do we play at the stand?', None, {'reply_count': 130, 'latest_reply': at(0)}),
+    **{f'long{i}': (GROUP, -4300 + (i + 1) * 4300 / 130, CASEY if i % 2 else SAM, f'Song {i + 1} for the list', LONG) for i in range(130)},
 }
-TODOS = {'dm': ('Send Casey the hall layout', ['answer']), 'channel': ('Send Sam the slides', ['r3']),
+TODOS = {'desk': ('Bring the badge tomorrow', ['desk2']), 'samples': ('Sign for the last box', ['sam4']), 'both': ('Skip the printer', ['both']),
+         'odd': ('Send Robin the measurements', ['odd1']), 'long': ('Pick the songs', ['long129']),
+         'dm': ('Send Casey the hall layout', ['answer']), 'channel': ('Send Sam the slides', ['r3']),
          'root': ('Find someone for the opening talk', ['root']), 'group': ('Book a table for Thursday', ['g2']),
          'lost': ('Add the new sizes to the price list', ['lost']), 'plain': ('Answer Casey about lunch', ['plain'])}
 
 
-def commit(t, channel, ts, who, text, thread):
+def commit(t, channel, ts, who, text, thread, more=None):
     t.store.commit_page(ACCOUNT['id'], {}, [slack_event(ACCOUNT, channel, {'ts': ts, 'user': who, 'text': text,
-                                                                         **({'thread_ts': thread} if thread else {})})])
+                                                                         **({'thread_ts': thread} if thread else {}), **(more or {})})])
 
 
 def fixture(t):
     t.app.config.update(accounts=[*t.app.config['accounts'], dict(ACCOUNT)], inbox=True)
     t.store.accounts, t.store.owner_user_ids = t.app.config['accounts'], {ME}
-    for channel, minutes, who, text, thread in SAID.values():
-        commit(t, channel, at(minutes), who, text, thread)
+    for channel, minutes, *said in SAID.values():
+        commit(t, channel, at(minutes), *said)
     with t.store.connect() as db:
         db.execute("DELETE FROM events WHERE account_id<>?", (ACCOUNT['id'],))
-        for user, name in ((CASEY, 'Casey Bloom'), (SAM, 'Sam Rowe')):
+        for user, name in ((CASEY, 'Casey Bloom'), (SAM, 'Sam Rowe'), (ROBIN, 'Robin Vale'), ('USLACKBOT', 'Slackbot')):
             db.execute("INSERT INTO identity_names(identifier,name,checked_at) VALUES(?,?,'2026-12-10')", ('slack:' + user, name))
         stored = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
     ids = {name: stored[f"{channel['id']}:{at(minutes)}"] for name, (channel, minutes, *_) in SAID.items()}
@@ -82,6 +117,7 @@ def main():
     t.setUp()
     ids, todos = fixture(t)
     api = SlackAPI(name='Casey Bloom')
+    api.channels.update({c['id']: {'is_member': True} for c in (DESK, ODD)})
     transport = next_actions.SlackTransport(t.app.config, None)
     page, scripts = dashboard_files('fixture', 'owner', '/')
     status = {'suggestions': [{'id': todos[n], 'title': title, 'body': '', 'status': 'pending', 'scope': 'work', 'created_at': '2026-12-10T09:55:00Z',
@@ -130,7 +166,7 @@ def main():
             sent = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
             with busy:
                 if self.path == '/say':
-                    channel = next(c for c in (DM, ROOM, GROUP) if c['id'] == sent['channel'])
+                    channel = next(c for c in (DM, ROOM, GROUP, DESK) if c['id'] == sent['channel'])
                     commit(t, channel, sent['ts'], CASEY, sent['text'], sent.get('thread'))
                     return self.out({})
                 try:

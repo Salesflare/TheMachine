@@ -630,6 +630,7 @@
  "Also for work it does by itself": "Aussi pour les tâches qu’elle effectue seule",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "Pour les tâches qu’elle effectue aussi de manière autonome : les analyses, les synthèses et les brouillons qu’elle prépare. Les messages associés sont également envoyés à OpenAI.",
  "Also in personal chats": "Aussi dans les discussions perso",
+ "Also in the conversation": "Aussi dans la conversation",
  "Also noted: {}": "Également noté : {}",
  "Also on": "Aussi sur",
  "Also send it to me": "Me l’envoyer aussi",
@@ -3793,6 +3794,7 @@
  "Last night’s update did not go in.": "La mise à jour de la nuit dernière n’a pas été installée.",
  "Last phone check: {}": "Dernière vérification du téléphone : {}",
  "Last price": "Dernier prix",
+ "Last reply {}": "Dernière réponse : {}",
  "Last run": "Dernière exécution",
  "Last run {} {}; it retries.": "Dernière exécution {0} {1} ; nouvel essai à venir.",
  "Last seen {}": "Vu pour la dernière fois {}",
@@ -4474,7 +4476,6 @@
  "Needs an answer": "Réponse requise",
  "Needs its {}": "Requiert ses {}",
  "Needs me": "M’attend",
- "Needs restic on this computer first.": "restic doit d’abord être installé sur cet ordinateur.",
  "Needs setup": "À configurer",
  "Needs you": "Vous attend",
  "Needs you to sign in": "Connexion nécessaire",
@@ -6702,6 +6703,7 @@
  "Replaced. Teammates get the new one.": "Remplacé. Les coéquipiers reçoivent le nouveau.",
  "Replaces the saved {} sign-in": "Remplace l’identifiant {} enregistré",
  "Replied once, not twice": "Répondu une fois, pas deux",
+ "Replied to a thread:": "Réponse à un fil :",
  "Replied to {} on {}. Kept open in case the work is still to do.": "Réponse envoyée à {0} le {1}. Tâche laissée ouverte au cas où il resterait du travail à faire.",
  "Replied to {} on {}. The work is still to do.": "A répondu à {0} le {1}. La tâche reste à faire.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Les réponses ne sont pas activées pour ce compte Intercom : le propriétaire les active en se connectant lui-même avec Intercom (un jeton partagé dans la Fleet ne fait que lire). Donnez plutôt le texte de la réponse dans le corps.",
@@ -7303,7 +7305,6 @@
  "Set up": "Configurer",
  "Set up LinkedIn follow-ups": "Configurer les relances LinkedIn",
  "Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.": "Configurez une série d’invitations et de messages à envoyer à vos relations LinkedIn. Rien ne sera envoyé tant que vous n’aurez pas approuvé la séquence.",
- "Set up by hand on this computer. Learn more shows how.": "Se configure à la main sur cet ordinateur. En savoir plus explique comment.",
  "Set up from your connected AI": "Configurer depuis votre IA connectée",
  "Setting up Included AI…": "Configuration de l’IA incluse…",
  "Setting up your Machine…": "Configuration de votre Machine…",
@@ -9094,6 +9095,7 @@
  "This message can’t be answered from here": "Impossible de répondre à ce message ici",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "Ce message n’est pas celui envoyé pour cette demande, rien n’a donc été fait. Utilisez le tableau de bord.",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "Ce message affichait une version antérieure du brouillon. Consultez le brouillon dans le message mis à jour ou dans The Machine, puis envoyez-le depuis l’un de ces endroits.",
+ "This message was deleted": "Ce message a été supprimé",
  "This model can’t use tools well.": "Ce modèle ne maîtrise pas bien les outils.",
  "This model couldn’t read a picture.": "Ce modèle n’a pas réussi à lire une image.",
  "This model gave no good answer.": "Ce modèle n’a pas donné de réponse satisfaisante.",
@@ -9916,9 +9918,6 @@
  "What your email files say": "Ce que disent les fichiers de vos e-mails",
  "What you’re working toward. It helps me see what matters most.": "Ce que vous cherchez à accomplir. Cela m’aide à voir ce qui compte le plus.",
  "What {} costs": "Ce que coûte {}",
- "What's shared": "Ce qui est partagé",
- "What's shared with {}": "Ce qui est partagé avec {}",
- "What's shared · {}": "Ce qui est partagé · {}",
  "WhatsApp": "WhatsApp",
  "WhatsApp button labels must say Send, such as Send reply": "Les libellés des boutons WhatsApp doivent dire Envoyer, comme Envoyer la réponse",
  "WhatsApp can’t be read right now, so I can’t find the chat. Put the message in the body and say in one line that they can send it on WhatsApp themselves.": "WhatsApp ne peut pas être lu pour l’instant, donc je ne trouve pas le chat. Mettez le message dans le corps et dites en une ligne qu’ils peuvent l’envoyer eux-mêmes sur WhatsApp.",
@@ -9945,6 +9944,9 @@
  "WhatsApp, Telegram, Signal and other chats now look like the app they came from.": "Les discussions WhatsApp, Telegram, Signal et autres ressemblent maintenant à l’app d’où elles viennent.",
  "What’s going on, per folder": "L’activité par dossier",
  "What’s included": "Ce qui est inclus",
+ "What’s shared": "Ce qui est partagé",
+ "What’s shared with {}": "Ce qui est partagé avec {}",
+ "What’s shared · {}": "Ce qui est partagé · {}",
  "What’s still off?": "Qu’est-ce qui ne va toujours pas ?",
  "When": "Quand",
  "When Android shows a new LinkedIn, X, or Teams message, its preview can appear in the conversation while The Machine gets the full message.": "Quand Android affiche un nouveau message LinkedIn, X ou Teams, son aperçu peut apparaître dans la conversation pendant que The Machine reçoit le message complet.",
@@ -11351,8 +11353,9 @@
   "one": "{} modification attend d’être envoyée.",
   "other": "{} modifications attendent d’être envoyées."
  },
- "{} channel": "Nombre de canaux : {}",
+ "{} channel": "Canal {}",
  "{} characters left for the personal line": "Il vous reste {} caractères pour la phrase personnalisée.",
+ "{} chat": "Discussion {}",
  "{} checked": "{} vérifiés",
  "{} client threads": {
   "one": "{} conversation client",
@@ -11538,7 +11541,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} ne fournit que les chiffres les plus récents pour « {1} ». Il n’y a donc pas de période précédente à comparer.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} est supprimé définitivement, avec ses déplacements. Ses messages et ses personnes restent.",
  "{} goes to": "{} va dans",
- "{} group": "Nombre de groupes : {}",
+ "{} group": "Groupe {}",
  "{} guests": {
   "one": "{} invité",
   "other": "{} invités"
@@ -11854,6 +11857,10 @@
   "other": "{} nouvelles tâches depuis hier."
  },
  "{} new/changed": "{} nouveaux/modifiés",
+ "{} newer messages in the conversation": {
+  "one": "{} message plus récent dans la conversation",
+  "other": "{} messages plus récents dans la conversation"
+ },
  "{} newsletters": {
   "one": "{} newsletter",
   "other": "{} newsletters"
@@ -12044,6 +12051,10 @@
   "other": "{} messages liés"
  },
  "{} replied, so I closed this.": "{} a répondu, j’ai donc clôturé ceci.",
+ "{} replies": {
+  "one": "{} réponse",
+  "other": "{} réponses"
+ },
  "{} replies in thread": {
   "one": "{} réponse dans le fil",
   "other": "{} réponses dans le fil"

@@ -111,7 +111,7 @@ class EvidenceMoments(unittest.TestCase):
                                          group_message('UOWNER1', '2026-10-16T09:00:00+00:00', 'Done, I told Ana.'),
                                          mail('b1', '2026-10-17T09:00:00+00:00', thread='t2'))
         app = self.app()
-        app.slack_channels = lambda: {'slack': [GROUP]}
+        app.slack_channels = lambda db=None: {'slack': [GROUP]}
         with self.store.connect() as db:
             found = app.handled_since(db, [ask, other], app.handled_people(db, [ask, other]))
         self.assertEqual([x['id'] for x in found], [answer])

@@ -630,6 +630,7 @@
  "Also for work it does by itself": "Ook voor werk dat hij zelf doet",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "Ook voor werk dat hij zelfstandig doet, zoals reviews, briefings en concepten die hij opstelt. Ook de berichten hiervoor gaan naar OpenAI.",
  "Also in personal chats": "Ook in privéchats",
+ "Also in the conversation": "Ook in het gesprek",
  "Also noted: {}": "Ook genoteerd: {}",
  "Also on": "Ook op",
  "Also send it to me": "Stuur het ook naar mij",
@@ -3793,6 +3794,7 @@
  "Last night’s update did not go in.": "De update van afgelopen nacht is niet geïnstalleerd.",
  "Last phone check: {}": "Laatste telefooncheck: {}",
  "Last price": "Laatste prijs",
+ "Last reply {}": "Laatste antwoord {}",
  "Last run": "Laatste uitvoering",
  "Last run {} {}; it retries.": "Laatste run {0} {1}; wordt opnieuw geprobeerd.",
  "Last seen {}": "Laatst gezien {}",
@@ -4474,7 +4476,6 @@
  "Needs an answer": "Nog te beantwoorden",
  "Needs its {}": "Heeft zijn {} nodig",
  "Needs me": "Wacht op mij",
- "Needs restic on this computer first.": "restic moet eerst op deze computer staan.",
  "Needs setup": "Moet ingesteld worden",
  "Needs you": "Wacht op jou",
  "Needs you to sign in": "Wacht tot je inlogt",
@@ -6702,6 +6703,7 @@
  "Replaced. Teammates get the new one.": "Vervangen. Teamgenoten krijgen het nieuwe.",
  "Replaces the saved {} sign-in": "Vervangt de opgeslagen login voor {}",
  "Replied once, not twice": "Eén keer beantwoord, niet twee keer",
+ "Replied to a thread:": "Antwoord op een thread:",
  "Replied to {} on {}. Kept open in case the work is still to do.": "Gereageerd op {0} op {1}. Open gelaten voor het geval er nog werk te doen is.",
  "Replied to {} on {}. The work is still to do.": "Geantwoord aan {0} op {1}. Het werk moet nog gebeuren.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Antwoorden staan niet aan voor dit Intercom-account: de eigenaar zet ze aan door zelf in te loggen met Intercom (een token gedeeld via de Fleet kan alleen lezen). Zet de antwoordtekst in plaats daarvan in de hoofdtekst.",
@@ -7303,7 +7305,6 @@
  "Set up": "Instellen",
  "Set up LinkedIn follow-ups": "LinkedIn-opvolging instellen",
  "Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.": "Stel een reeks uitnodigingen en berichten op via je LinkedIn-koppeling. Er wordt niets verstuurd voordat je de reeks goedkeurt.",
- "Set up by hand on this computer. Learn more shows how.": "Wordt met de hand ingesteld op deze computer. Meer weten toont hoe.",
  "Set up from your connected AI": "Instellen via je gekoppelde AI",
  "Setting up Included AI…": "Inbegrepen AI instellen…",
  "Setting up your Machine…": "Je Machine wordt ingesteld…",
@@ -9094,6 +9095,7 @@
  "This message can’t be answered from here": "Je kunt dit bericht niet vanaf hier beantwoorden",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "Dit is niet het bericht dat voor dat verzoek is verstuurd, dus er is niets gedaan. Gebruik het dashboard.",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "In dit bericht werd een eerdere versie van het concept weergegeven. Lees het concept in het bijgewerkte bericht of in The Machine en verstuur het daar.",
+ "This message was deleted": "Dit bericht is verwijderd",
  "This model can’t use tools well.": "Dit model kan niet goed met tools werken.",
  "This model couldn’t read a picture.": "Dit model kon een afbeelding niet lezen.",
  "This model gave no good answer.": "Dit model gaf geen goed antwoord.",
@@ -9916,9 +9918,6 @@
  "What your email files say": "Wat er in je e-mailbestanden staat",
  "What you’re working toward. It helps me see what matters most.": "Waar je naartoe werkt. Zo zie ik wat het belangrijkst is.",
  "What {} costs": "Wat {} kost",
- "What's shared": "Wat gedeeld wordt",
- "What's shared with {}": "Wat er met {} gedeeld wordt",
- "What's shared · {}": "Wat er gedeeld wordt · {}",
  "WhatsApp": "WhatsApp",
  "WhatsApp button labels must say Send, such as Send reply": "Labels van WhatsApp-knoppen moeten Send zeggen, zoals Send reply",
  "WhatsApp can’t be read right now, so I can’t find the chat. Put the message in the body and say in one line that they can send it on WhatsApp themselves.": "WhatsApp kan nu niet gelezen worden, dus ik vind de chat niet. Zet het bericht in de tekst en zeg in één regel dat ze het zelf via WhatsApp kunnen versturen.",
@@ -9945,6 +9944,9 @@
  "WhatsApp, Telegram, Signal and other chats now look like the app they came from.": "WhatsApp-, Telegram-, Signal- en andere chats zien er nu uit als de app waar ze vandaan komen.",
  "What’s going on, per folder": "Wat er speelt, per map",
  "What’s included": "Wat zit erbij?",
+ "What’s shared": "Wat gedeeld wordt",
+ "What’s shared with {}": "Wat er met {} gedeeld wordt",
+ "What’s shared · {}": "Wat er gedeeld wordt · {}",
  "What’s still off?": "Wat klopt er nog niet?",
  "When": "Wanneer",
  "When Android shows a new LinkedIn, X, or Teams message, its preview can appear in the conversation while The Machine gets the full message.": "Wanneer Android een nieuw bericht van LinkedIn, X of Teams toont, kan de voorvertoning ervan in het gesprek verschijnen terwijl The Machine het volledige bericht ontvangt.",
@@ -11351,8 +11353,9 @@
   "one": "{} wijziging wacht op verzending.",
   "other": "{} wijzigingen wachten op verzending."
  },
- "{} channel": "{} kanaal",
+ "{} channel": "{}-kanaal",
  "{} characters left for the personal line": "{} tekens over voor de persoonlijke regel",
+ "{} chat": "{}-chat",
  "{} checked": "{} gecheckt",
  "{} client threads": {
   "one": "{} klantthread",
@@ -11538,7 +11541,7 @@
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} toont alleen de meest recente cijfers voor ‘{1}’, dus er is geen eerdere periode om mee te vergelijken.",
  "{} goes for good, with its moves. Its messages and people stay.": "{} verdwijnt voorgoed, met zijn verplaatsingen. De berichten en personen blijven.",
  "{} goes to": "{} gaat naar",
- "{} group": "{} groep",
+ "{} group": "{}-groep",
  "{} guests": {
   "one": "{} gast",
   "other": "{} gasten"
@@ -11854,6 +11857,10 @@
   "other": "{} nieuwe to-do's sinds gisteren."
  },
  "{} new/changed": "{} nieuw/gewijzigd",
+ "{} newer messages in the conversation": {
+  "one": "{} nieuwer bericht in het gesprek",
+  "other": "{} nieuwere berichten in het gesprek"
+ },
  "{} newsletters": {
   "one": "{} nieuwsbrief",
   "other": "{} nieuwsbrieven"
@@ -12044,6 +12051,10 @@
   "other": "{} verwante berichten"
  },
  "{} replied, so I closed this.": "{} heeft geantwoord, dus ik heb dit gesloten.",
+ "{} replies": {
+  "one": "{} antwoord",
+  "other": "{} antwoorden"
+ },
  "{} replies in thread": {
   "one": "{} antwoord in thread",
   "other": "{} antwoorden in thread"

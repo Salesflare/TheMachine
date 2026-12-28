@@ -30,6 +30,8 @@ NOT_NAMES = frozenset('''info support hello hi team sales billing admin office c
     everyone staff general enquiries inquiries reception bookings events community media noreply no-reply mail post shop store
     webmaster postmaster me my you your the this that our us it owner user name unknown none not todo tbd file document notes profile
     preferences assistant agent family home life work company business machine openclaw'''.split())
+# Words inside a name that keep small letters ("Jan van de Velde"); as its first or last word each is a name itself
+PARTICLES = frozenset("van von der den de het ter ten te zu zum zur du des del della di da do dos das la el al bin ibn af av 't".split())
 LEGAL = frozenset('inc ltd llc llp bv nv bvba vzw gmbh srl sarl plc corp limited company'.split())
 
 SENT_LOOKED_AT, MAIL_LOOKED_AT = 40, 2000  # the newest sent messages the From name comes from, among this many of the mailbox
@@ -222,6 +224,30 @@ def full_name(config, db=None):
         if first_name(name) and not company(name, config):
             return name
     return (mailbox_name(config, db) if db is not None else '') or said
+
+
+def _word(word, middle):
+    """One word of a name typed all in one case, as names are written."""
+    low = unicodedata.normalize('NFC', word.lower().replace('i\u0307', 'i'))  # "İ" in small letters is an i and a loose dot
+    if middle and low in PARTICLES or word.isupper() and low in ('ii', 'iii', 'iv'):
+        return low if low in PARTICLES else word
+    return re.sub(r"(^|[-'’.])([^\W\d_])", lambda m: m[1] + m[2].title(), low)
+
+
+def written(name):
+    """A name typed all in small letters or all in capitals, as names are written: "adel smith" and "ADEL SMITH" are Adel
+    Smith, "jan van de velde" Jan van de Velde. One with any mix of the two ("Sam rivera", "McKay", "AJ Smith") was
+    written on purpose and stays, as does one that isn't a person's."""
+    words = str(name or '').split()
+    whole = ' '.join(words)
+    if not (whole.islower() or whole.isupper()) or not first_name(whole) or whole.isupper() and len(whole) < 3:  # "AJ"
+        return whole
+    return ' '.join(_word(w, 0 < n < len(words) - 1) for n, w in enumerate(words))
+
+
+def told(config, db=None):
+    """The owner's name as an AI run is told it, which signs with it. What is stored stays as they typed it."""
+    return written(full_name(config, db))
 
 
 def for_greeting(config, db=None):

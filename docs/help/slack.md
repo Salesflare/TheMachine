@@ -12,15 +12,19 @@ The conversations you're a member of: channels, private channels, direct message
 
 About a year of older messages comes in later as [history](history.md), a little at a time.
 
+Slack doesn't say when an old message gets a new reply. The Machine keeps following the threads it knows for 30 days, and finds a first reply on messages of the last week. A later reply shows only when it was also sent to the channel.
+
 A forwarded message comes in with who wrote it, an app's post with what it says, and a shared file by its name. The file itself isn't read.
 
 People show by their name and apps by theirs, never by a Slack ID. Someone whose Slack account is gone shows as a former Slack user.
 
 ## What it can send
 
-From the [Inbox](people.md#reply-from-the-timeline) or a to-do, open a Slack conversation and type in the box at the bottom. The box says where your message goes: **Reply in thread**, or **Message** and the name of the person or channel.
+From the [Inbox](people.md#reply-from-the-timeline) or a to-do, open a Slack conversation and type in the box at the bottom. The box shows whether you write in a thread (**Reply in thread**) or to everyone there (**Message** and the name of the person or channel).
 
-Replies in a thread show under the message they answer, along a line. When you open a thread reply, your answer goes in that thread. From a to-do, an answer in a channel or group DM always starts in the thread of its message. Select **×** to write to the conversation instead.
+Replies in a thread show under the message they answer, along a line. In a channel you see how many there are, such as **3 replies**; select it to read them there. An older message that got a new reply is listed where that reply came in. A reply that was also sent to the channel shows once, with the thread it answers.
+
+When you open a thread reply, your answer goes in that thread. From a to-do, an answer in a channel or group DM always starts in the thread of its message. Select **×** to write to the conversation instead.
 
 To answer another message in its thread, hover over it and choose **Reply in thread**, or on a phone tap the message. The message you're answering is outlined, and what you typed comes along.
 

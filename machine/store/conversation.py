@@ -7,10 +7,15 @@ A reply in a Slack thread often answers what was said in the channel before the 
 list of questions): its thread then comes with the channel's run before the thread's first message, so the reply
 reads with what it answers. A Teams channel thread is its own conversation (its chat_id), read the same way as a chat.
 
+A Slack channel says which threads it has (slack_threads): how many replies each message has and when the last one came,
+with a line where an older message's thread was answered, since those replies are in no channel run. A thread says how
+much the channel said after it. What isn't shown is always named, and opens in place (slack_thread, slack_later).
+
 Only messages of the same connection (account) and kind as the message are read (and a WhatsApp chat's calls,
 COMPANION), so a Work one never shows with a Personal one and the other way around; a teammate's shared message (fleet.*) and an Intercom conversation (one
 stored event that already holds all its turns) get nothing added. Read-only."""
 import datetime as dt
+import itertools
 import json
 
 from timeutil import local_tz
@@ -25,7 +30,11 @@ CONTEXT_KEYS = {'slack.message': 'channel_id', 'whatsapp.message': 'chat_id', 't
 COMPANION = {'whatsapp.message': 'whatsapp.call'}
 BEFORE_MAX, BEFORE_MIN, AFTER_MAX, EARLIER_PAGE = 10, 3, 20, 20
 THREAD_MAX = 20  # a Slack thread reply: its thread's earlier messages shown at once (more come with Show earlier)
-SCAN = 400  # candidate rows read on each side; a busy channel's threads are filtered out in Python
+SCAN = 400  # candidate rows read on each side
+SLACK_SCAN = 4000  # a Slack channel's rows looked through for those: a thread's few replies can be weeks apart in it
+THREAD_OPEN = 100  # a thread opened in place: its newest replies
+THREAD_LINES = 20  # older messages' threads answered in what is shown, a line each, the newest
+NEWEST = {'occurred_at': '9999', 'id': 0}  # a cursor after everything
 # One fixed query per side, key and way to find them (thread_rows: by the key's index, or a walk of the account in time order)
 _SIDES = {'before': ('<', 'DESC'), 'after': ('>', 'ASC')}
 _SIDE_SQL = {(side, key, by_key): 'SELECT id,occurred_at,metadata FROM events WHERE ' + ('+account_id=? AND +kind' if by_key else 'account_id=? AND kind') + ' IN (?,?) '
@@ -52,33 +61,38 @@ def one_to_one(kind, m):
 
 def slack_member(anchor, m):
     """Whether a Slack message belongs with the anchor: a reply sees its thread (the parent and the other replies); a
-    top-level message sees the channel's other top-level messages and its own replies, not other threads' replies."""
+    top-level message sees the channel's other top-level messages and its own replies, not other threads' replies
+    (slack_threads names those) unless they were also sent to the channel (thread_broadcast)."""
     ts = str(anchor.get('message_ts') or '')
     thread = str(anchor.get('thread_ts') or ts)
     own_ts = str(m.get('message_ts') or '')
     own_thread = str(m.get('thread_ts') or own_ts)
     if ts and thread != ts:
         return own_thread == thread
-    return own_thread == own_ts or bool(ts) and own_thread == ts
+    return own_thread == own_ts or bool(ts) and own_thread == ts or m.get('subtype') == 'thread_broadcast'
+
+
+def slack_reply_to(m):
+    """The stamp of the message a Slack thread reply answers, '' for a top-level message."""
+    thread = str(m.get('thread_ts') or '')
+    return thread if thread != str(m.get('message_ts') or '') else ''
+
+
+def slack_message(db, anchor, ts):
+    """The message with this stamp in the anchor's Slack conversation, when it is stored, else None."""
+    return db.execute("SELECT id,account_id,kind,occurred_at,metadata FROM events WHERE account_id=? AND source_id=? AND kind='slack.message' "
+                      'AND deleted=0', (anchor['account_id'], f"{_meta(anchor)['channel_id']}:{ts}")).fetchone()
 
 
 def thread_reply(anchor):
     """Whether the anchor is a reply in a Slack thread (not the thread's first message)."""
-    if anchor['kind'] != 'slack.message':
-        return False
     m = _meta(anchor)
-    ts = str(m.get('message_ts') or '')
-    return bool(ts) and str(m.get('thread_ts') or ts) != ts
+    return anchor['kind'] == 'slack.message' and bool(m.get('message_ts') and slack_reply_to(m))
 
 
-def thread_start(anchor, older):
-    """For a Slack thread reply, its thread's first message among `older` (its thread before it, oldest first), else None."""
-    if not thread_reply(anchor) or not older:
-        return None
-    first = older[0]
-    if str(_meta(first).get('message_ts') or '') != str(_meta(anchor).get('thread_ts') or ''):
-        return None  # its first message isn't stored (older than the first import)
-    return {**dict(first), 'account_id': anchor['account_id'], 'kind': anchor['kind']}
+def thread_start(db, anchor):
+    """A Slack thread reply's first message, None when it isn't stored (older than the first import) or for no reply."""
+    return slack_message(db, anchor, slack_reply_to(_meta(anchor))) if thread_reply(anchor) else None
 
 
 def reaching(rows, ids, size, lead=0):
@@ -121,18 +135,61 @@ def event_anchor(db, ids):
     return next((found[i] for i in ids if i in found and found[i]['kind'] in CONTEXT_KEYS and _meta(found[i]).get(CONTEXT_KEYS[found[i]['kind']])), None)
 
 
-def conversation_ids(db, anchor, side, cursor=None):
-    """Event ids of the anchor's conversation on one side ('before': newest first; 'after': oldest first), up to SCAN
-    read. cursor: an event of that conversation to page from instead of the anchor."""
+def _rows(db, anchor, side, cursor, limit):
+    """The conversation's rows on one side of the cursor, nearest first, whatever thread they are in."""
     kind, key = anchor['kind'], CONTEXT_KEYS[anchor['kind']]
-    start, value = cursor or anchor, str(_meta(anchor)[key])
-    rows = db.execute(
+    value = str(_meta(anchor)[key])
+    return db.execute(
         _SIDE_SQL['before' if side == 'before' else 'after', key, thread_rows.short(db, key, value)],
-        (anchor['account_id'], kind, COMPANION.get(kind, kind), value, start['occurred_at'], start['occurred_at'], start['id'], SCAN)).fetchall()
-    if kind == 'slack.message':
-        m = _meta(anchor)
-        rows = [r for r in rows if slack_member(m, _meta(r))]
-    return rows
+        (anchor['account_id'], kind, COMPANION.get(kind, kind), value, cursor['occurred_at'], cursor['occurred_at'], cursor['id'], limit))
+
+
+def conversation_ids(db, anchor, side, cursor=None):
+    """Event ids of the anchor's conversation on one side ('before': newest first; 'after': oldest first), up to SCAN.
+    cursor: an event of that conversation to page from instead of the anchor."""
+    if anchor['kind'] != 'slack.message':
+        return _rows(db, anchor, side, cursor or anchor, SCAN).fetchall()
+    m = _meta(anchor)
+    return list(itertools.islice((r for r in _rows(db, anchor, side, cursor or anchor, SLACK_SCAN) if slack_member(m, _meta(r))), SCAN))
+
+
+def slack_threads(db, anchor, shown, since, until=None, lines=(), new=True):
+    """What a Slack conversation's view says about the threads in it, [{'ts' (their first message's stamp), 'n' (its
+    replies, None when nobody knows), 'kept' (how many of them are stored, when all were looked through), 'at' (the last
+    one's time), 'parent' (its event id, for one not in `shown`)}]:
+    those of the top-level messages `shown`, and with `new` those of older ones answered from `since` to `until` (rows),
+    the newest THREAD_LINES. lines: stamps of threads to name anyway.
+
+    n is Slack's own number (the first message's reply_count, as of its latest_reply) and the stored replies since, one
+    just sent from here among them; never fewer than are stored."""
+    tops = {str(m['message_ts']): m for m in map(_meta, shown) if m.get('message_ts') and not slack_reply_to(m)}
+    stored, read = {}, 0
+    for read, r in enumerate(_rows(db, anchor, 'before', until or NEWEST, SLACK_SCAN), 1):
+        if r['occurred_at'] < since['occurred_at']:
+            break
+        m = _meta(r)
+        if (ts := slack_reply_to(m)) and m.get('message_ts'):
+            stored.setdefault(ts, set()).add(float(m['message_ts']))
+    others = [ts for ts in dict.fromkeys([*lines, *sorted(stored, key=lambda ts: -max(stored[ts]))[:THREAD_LINES if new else 0]]) if ts not in tops]
+    found = []
+    for ts in [*tops, *others]:
+        parent = None if ts in tops else slack_message(db, anchor, ts)
+        m, mine = tops.get(ts) or (_meta(parent) if parent else {}), stored.get(ts, set())
+        count, latest = int(m.get('reply_count') or 0), float(m.get('latest_reply') or 0)
+        n = max(count + sum(at > latest for at in mine), len(mine))
+        if n or ts in lines:
+            last = max([latest, *mine])
+            found.append({'ts': ts, 'n': n if m else None, 'at': last and dt.datetime.fromtimestamp(last, dt.timezone.utc).isoformat(),
+                          **({'kept': len(mine)} if ts in tops and not until and read < SLACK_SCAN else {'parent': parent and parent['id']} if ts not in tops else {})})
+    return found
+
+
+def slack_newer(db, anchor, start):
+    """What the channel said after a thread's first message, outside its thread: (rows newest first, whether that is all)."""
+    rows, m = _rows(db, anchor, 'before', NEWEST, SLACK_SCAN).fetchall(), _meta(start)
+    at = (start['occurred_at'], start['id'])
+    newer = [r for r in rows if (r['occurred_at'], r['id']) > at]
+    return [r for r in newer if (own := _meta(r)) and slack_member(m, own) and slack_reply_to(own) != str(m['message_ts'])], len(newer) < SLACK_SCAN
 
 
 def context_cursor(db, anchor, event_id, start=None):
@@ -175,6 +232,51 @@ class ConversationStore:
             rows = self.conversation_ids(db, anchor, 'after', cursor)[:AFTER_MAX]
         return self.event_views([r['id'] for r in rows]) if rows else []
 
+    def slack_views(self, threads):
+        """slack_threads as the dashboard gets them: a first message that isn't shown as event_views shows it."""
+        views = {v['event_id']: v for v in self.event_views([t['parent'] for t in threads if t.get('parent')])}
+        return [{**t, 'parent': views.get(t['parent'])} if 'parent' in t else t for t in threads]
+
+    def slack_news(self, event, after):
+        """The threads answered in a Slack conversation since the event `after`, for a view of it that is open."""
+        with self.connect() as db:
+            anchor = event_anchor(db, [int(event)])
+            if not anchor or anchor['kind'] != 'slack.message':
+                return {}
+            top = thread_start(db, anchor) or anchor
+            threads = slack_threads(db, anchor, [top], context_cursor(db, anchor, after, top), new=not thread_reply(anchor))
+        return {'threads': self.slack_views(threads)}
+
+    def slack_thread(self, event, ts):
+        """A thread of the event's Slack conversation, opened in place: its newest stored replies, oldest first."""
+        with self.connect() as db:
+            anchor = event_anchor(db, [int(event)])
+            if not anchor or anchor['kind'] != 'slack.message':
+                raise OwnerError('Original not available')
+            found = self.slack_thread_rows(db, anchor, ts)
+        return self.event_views([r['id'] for r in found])
+
+    def slack_thread_rows(self, db, anchor, ts):
+        """The newest THREAD_OPEN stored replies of a thread in the anchor's Slack conversation, oldest first."""
+        start = slack_message(db, anchor, ts)
+        rows = itertools.takewhile(lambda r: not start or r['occurred_at'] >= start['occurred_at'], _rows(db, anchor, 'before', NEWEST, SLACK_SCAN))
+        return list(itertools.islice((r for r in rows if slack_reply_to(_meta(r)) == ts), THREAD_OPEN))[::-1]
+
+    def slack_later(self, event, before=None):
+        """What the channel said after the thread a Slack reply is in: the newest EARLIER_PAGE before the event `before`,
+        oldest first, and how many more there are between (None: more than were looked through)."""
+        with self.connect() as db:
+            anchor = event_anchor(db, [int(event)])
+            start = anchor and thread_start(db, anchor)
+            if not start:
+                raise OwnerError('Original not available')
+            rows, all_ = slack_newer(db, anchor, start)
+            if before:
+                cursor = context_cursor(db, start, before)
+                rows = [r for r in rows if (r['occurred_at'], r['id']) < (cursor['occurred_at'], cursor['id'])]
+            page = rows[:EARLIER_PAGE]
+        return {'items': self.event_views([r['id'] for r in page][::-1]), 'later': {'n': len(rows) - len(page) if all_ else None, 'at': None} if len(rows) > len(page) else None}
+
     def message_delivery(self, event, ids):
         """Receipt updates only for messages in the same account and conversation."""
         with self.connect() as db:
@@ -201,45 +303,68 @@ class ConversationStore:
         reaches all of them in its conversation, with what came before the first. Those in other threads of the same
         Slack channel come as `rest`: [{'event_id', 'ids' (theirs), 'before', 'after', 'thread'}], each with its thread.
 
-        A Slack thread reply: its thread before it (up to THREAD_MAX) and, when that reaches the thread's first message,
-        the channel's run before that message (the same rule as for a channel message), so the reply reads with what it
-        answers. Show earlier pages the thread, then the channel before it."""
+        A Slack thread reply: its thread's first message and the replies before it (up to THREAD_MAX), under the channel's
+        run before that message (the same rule as for a channel message), so the reply reads with what it answers. Show
+        earlier pages the channel before it. threads: what the view says about the threads in it (slack_threads). later:
+        {'n', 'at'} of what the channel said after a reply's thread began. opened: the replies in other threads among
+        `also`, with their threads, each of which shows in its place."""
         with self.connect() as db:
             anchor = event_anchor(db, [int(event)]) if event is not None else self.context_anchor(db, suggestion_id)
             if not anchor:
                 return None
-            older = list(reversed(self.conversation_ids(db, anchor, 'before')))
+            slack, start = anchor['kind'] == 'slack.message', thread_start(db, anchor)
             also = {int(i) for i in also} - {anchor['id']}
-            start = thread_start(anchor, older)
+            more = {}
             if before is not None:
                 cursor = context_cursor(db, anchor, before, start)
-                if start and (cursor['id'] == start['id'] or not thread_reply(cursor)):  # past the thread: the channel before it
-                    rows = self.conversation_ids(db, start, 'before', cursor)
-                    page, earlier = list(reversed(rows[:EARLIER_PAGE])), len(rows) > EARLIER_PAGE
-                else:
-                    rows = self.conversation_ids(db, anchor, 'before', cursor)
-                    page, earlier = list(reversed(rows[:EARLIER_PAGE])), len(rows) > EARLIER_PAGE
-                    if start and not earlier:
-                        lead, earlier = self.channel_lead(db, start)
-                        page = lead + page
-                return {'event_id': anchor['id'], 'before': self.event_views([r['id'] for r in page]), 'after': [], 'earlier': earlier}
-            later = self.conversation_ids(db, anchor, 'after')
-            later = later[:reaching(later, also, AFTER_MAX)]
-            near = older[::-1]
-            if start:
-                size = reaching(near, also, THREAD_MAX)
-                shown, earlier = older[-size:], len(older) > size
-                if not earlier:
-                    lead, earlier = self.channel_lead(db, start)
-                    shown = lead + shown
+                if start and (cursor['occurred_at'], cursor['id']) > (start['occurred_at'], start['id']):
+                    cursor = start
+                rows = self.conversation_ids(db, start or anchor, 'before', cursor)
+                page, earlier = list(reversed(rows[:EARLIER_PAGE])), len(rows) > EARLIER_PAGE
+                if slack and page:
+                    more['threads'] = slack_threads(db, anchor, page, page[0], cursor, new=not thread_reply(anchor))
+                shown, later, rest = page, [], []
             else:
-                size = BEFORE_MAX if anchor['kind'] == 'gmail.message' else len(same_day_run(older, _at(anchor)))
-                shown = older[-reaching(near, also, size, BEFORE_MIN):] if older else []
-                earlier = len(older) > len(shown)
-            rest = self.other_threads(db, anchor, also, {r['id'] for r in shown + later})
+                older = list(reversed(self.conversation_ids(db, anchor, 'before')))
+                later = self.conversation_ids(db, anchor, 'after')
+                all_later = len(later)
+                later = later[:reaching(later, also, AFTER_MAX)]
+                if start:
+                    older = [r for r in older if r['id'] != start['id']]
+                    lead, earlier = self.channel_lead(db, start)
+                    shown = [*lead, start, *older[-reaching(older[::-1], also, THREAD_MAX):]]
+                    newer, all_ = slack_newer(db, anchor, start)
+                    if newer:
+                        more['later'] = {'n': len(newer) if all_ else None, 'at': newer[0]['occurred_at']}
+                else:
+                    size = BEFORE_MAX if anchor['kind'] == 'gmail.message' or thread_reply(anchor) else len(same_day_run(older, _at(anchor)))
+                    shown = older[-reaching(older[::-1], also, size, BEFORE_MIN):] if older else []
+                    earlier = len(older) > len(shown)
+                if slack:
+                    seen, reply = {r['id'] for r in shown + later}, thread_reply(anchor)
+                    apart = {} if reply else self.slack_replies(db, anchor, also - seen)
+                    also -= set(apart)
+                    top, end = [r for r in (*shown, anchor, *later) if not slack_reply_to(_meta(r))], later[-1] if len(later) < all_later else None
+                    more['threads'] = slack_threads(db, anchor, top, (shown or [anchor])[0], end, dict.fromkeys(apart.values()), not reply)
+                    opened = [r['id'] for ts in dict.fromkeys(apart.values()) for r in self.slack_thread_rows(db, anchor, ts)]
+                rest = self.other_threads(db, anchor, also, {r['id'] for r in shown + later})
+        if more.get('threads'):
+            more['threads'] = self.slack_views(more['threads'])
+        if before is None and slack and opened:
+            more['opened'] = self.event_views(opened)
         return {'event_id': anchor['id'], 'before': self.event_views([r['id'] for r in shown]),
-                'after': self.event_views([r['id'] for r in later]), 'earlier': earlier,
+                'after': self.event_views([r['id'] for r in later]), 'earlier': earlier, **{k: v for k, v in more.items() if v},
                 **({'rest': [{**found, **{side: self.event_views(found[side]) for side in ('before', 'after')}} for found in rest]} if rest else {})}
+
+    def slack_replies(self, db, anchor, ids):
+        """{event id: its thread's stamp} of the thread replies among `ids` in the anchor's own Slack conversation."""
+        found = {}
+        for r in db.execute("SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND account_id=? AND kind='slack.message' "
+                            'AND deleted=0', (json.dumps(sorted(ids)), anchor['account_id'])):
+            m = _meta(r)
+            if m.get('channel_id') == _meta(anchor)['channel_id'] and slack_reply_to(m):
+                found[r['id']] = slack_reply_to(m)
+        return found
 
     def other_threads(self, db, anchor, ids, seen):
         """The messages of `ids` that `seen` (shown with the anchor) lacks, in other threads of its Slack channel: each

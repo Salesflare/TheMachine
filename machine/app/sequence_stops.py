@@ -3,7 +3,7 @@ account, which says which sequences, how many people wait and what ends it, with
 LinkedIn's sign-in first). It closes itself once they run again.
 
 todos() keeps those to-dos right, from the sequences' own worker. step(), from the delivery worker, tells each once on the
-owner's channels for Results and questions, on a work day within their hours, and once more REMIND_DAYS working days later
+owner's channels for Results and questions, on a work day within their hours, and once more three working days later
 while it still waits: the way a source that stopped is told (machine/app/source_stopped.py), which stays quiet about a
 LinkedIn sign-in told here, and the other way around. A pause of the owner's own is none of this."""
 import datetime as dt
@@ -16,12 +16,10 @@ from machine.delivery.push import push_send
 from machine.delivery.telegram import fleet_telegram
 from machine.people import linkedin_trouble
 from machine.store import machine_cards
-from machine.store.first_look import forget_source_stop, note_source_stop
 import timeutil
-from timeutil import in_hours, is_work_day, local_tz, next_work_day
+from timeutil import local_tz
 
 NAME = 'sequence_stopped:'  # with the to-do's id, in milestones: when it was told, times only
-REMIND_DAYS = 3
 
 
 def standing(db, config):
@@ -89,41 +87,18 @@ def todos(store, config):
     return made
 
 
-def remind_at(told, days=REMIND_DAYS):
-    """The same time `days` working days later."""
-    local = told.astimezone(local_tz())
-    for _ in range(days):
-        local = next_work_day(local + dt.timedelta(days=1))
-    return local
-
-
 def step(app, current=None, push=push_send, telegram=fleet_telegram, mail=None):
-    """Tells each open to-do once, and once more later. Returns {its id: the channels it went to}."""
+    """Tells each open to-do once, and once more later (source_stopped.tell_once). Returns {its id: the channels it went to}."""
     at = current or timeutil.clock()
-    local, went = at.astimezone(local_tz()), {}
     with app.store.connect() as db:
-        noted = source_stopped.kept(db, NAME)
-        cards = {c['id']: c for c in machine_cards.sequence_cards(db)}
-        for gone in noted.keys() - cards.keys():
-            forget_source_stop(db, NAME + gone)
+        cards = machine_cards.sequence_cards(db)
         sources = source_stopped.kept(db) if cards else {}
-    if not is_work_day(local) or not in_hours(local) or source_stopped.at_night(local):
-        return went
     accounts = {a.get('id'): a for a in app.config.get('accounts') or ()}
-    for card in cards.values():
-        note = dict(noted.get(card['id']) or {})
-        told = dt.datetime.fromisoformat(note['told']) if note.get('told') else None
-        still = bool(told) and not note.get('reminded') and at >= remind_at(told)
-        if card['status'] == 'snoozed' or told and not still:
-            continue
-        note['reminded' if still else 'told'] = at.isoformat()
-        with app.store.connect() as db:  # kept before it goes, so a restart never says it twice
-            note_source_stop(db, NAME + card['id'], at.isoformat(), note)
+    plain, found = i18n.t('A LinkedIn sequence is paused'), {}
+    for card in cards:
         source = sources.get(source_stopped.ref(accounts[card['account']])) if card['account'] in accounts else None
-        if card['why'] == 'signed-out' and source and source.get('told') and not source.get('over'):
-            continue  # its own notice asks for the same sign-in
-        title = i18n.t('Reminder: {}', card['title']) if still else card['title']
-        plain = i18n.t('A LinkedIn sequence is paused')
-        went[card['id']] = source_stopped.say(app, card['id'], (title, plain, card['body']), (plain, plain, ''),
-                                              source_stopped.links(app.config, card['id'], '#card='), {'at': note['told']}, still, push, telegram, mail)
-    return went
+        found[card['id']] = {'full': (card['title'], plain, card['body']), 'plain': (plain, plain, ''), 'tag': card['id'],
+                             'links': source_stopped.links(app.config, card['id'], '#card='), 'waits': card['status'] == 'snoozed',
+                             # its source's own notice asks for the same sign-in
+                             'said': bool(card['why'] == 'signed-out' and source and source.get('told') and not source.get('over'))}
+    return source_stopped.tell_once(app, NAME, found, at, push, telegram, mail, clear=False)

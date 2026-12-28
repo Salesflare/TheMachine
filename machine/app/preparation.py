@@ -414,11 +414,11 @@ def retry_after_update(db, version, held=lambda job: False):
 
 
 def owner_details(config=None, booking=''):
-    """Optional owner facts: their name (owner_name.full_name: the config's, else USER.md's, never one a mailbox gives)
+    """Optional owner facts: their name (owner_name.told: the config's, else USER.md's, never one a mailbox gives)
     and the line on their booking link (machine/app/booking_link.py)."""
     config = config or {}
     lines = []
-    owner = owner_name.full_name(config)
+    owner = owner_name.told(config)
     if owner:
         lines.append(f"- The owner is {owner}; sign emails with their first name.")
     if booking:
@@ -710,7 +710,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # work: one usage check each (model_budget), the first look's first one as the first magic, the others one
             # per tick once the first card was shown. They show on the board as Preparing, so they don't wait for
             # BACKGROUND_GAP_SECONDS behind a review or another background turn.
+            self.limit_lifted(db)
             limited=self.background_pause(owner=True)
+            pressed_now=self.pressed_at_limit(db,limited)  # the to-do the owner pressed at a limit: tried at once, once a minute
             if self.switch_hold():room=0  # the AI is being switched: what starts now waits for the new one, a few seconds
             fallback = self.fallback_covers(provider_failure=True) if room and not limited and db.execute(
                 "SELECT 1 FROM preparations WHERE status='queued' AND provider_wait IS NOT NULL LIMIT 1").fetchone() else None
@@ -726,12 +728,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 (p.error='usage_limited' AND p.retry_at>? AND (julianday(p.retry_at)-julianday(p.updated_at))*86400>?) limit_over,
                 (s.urgent=1 OR (coalesce(s.due,'')<>'' AND substr(s.due,1,10)<=?)) pressing FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
                 WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
-                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready OR limit_over)
+                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready OR limit_over OR p.suggestion_id=?) AND (? IS NULL OR p.suggestion_id=?)
                 AND NOT EXISTS(SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=p.job_id
                                AND (r.suggestion_id=p.suggestion_id OR r.session_job_id=coalesce(p.session_job_id,p.job_id)))
                 ORDER BY s.early=1,pressing DESC,coalesce(p.decision_id,'') LIKE ? DESC,p.created_at LIMIT ?""",
-                (fallback,model_budget.provider_of(fallback),stamp,model_budget.LIMIT_WAIT + 1,pressing_cutoff(),stamp,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
-            picked={j['suggestion_id'] for j in queued if j['limit_over'] and self.waits_for_its_model(j)}
+                (fallback,model_budget.provider_of(fallback),stamp,model_budget.LIMIT_WAIT + 1,pressing_cutoff(),stamp,*[pressed_now]*3,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and (pressed_now or not limited) else []
+            picked={j['suggestion_id'] for j in queued if j['limit_over'] and not pressed_now and self.waits_for_its_model(j)}
             going={j['suggestion_id'] for j in queued if j['limit_over']}-picked
             queued=[j for j in queued if j['suggestion_id'] not in picked]
             ahead_first=not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone()
@@ -830,12 +832,13 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                     held[sid]={'why':'busy'}
             self.store.preparation_holds=held
             queued=admitted
+            if pressed_now and admitted:self.limit_try={'at':time.time(),'job':admitted[0]['job_id'],'suggestion':pressed_now}
             jobs=[]
             # The starts in one short transaction, each job read again under the lock: one a press moved on since (a
             # snooze, a new run in its session) is left as it is now, and never more runs than preparation_concurrency
             with briefly(db):
                 for job in active+queued:
-                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready') and not job.get('limit_over'):continue
+                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready') and not job.get('limit_over') and job['suggestion_id']!=pressed_now:continue
                     fresh=db.execute('SELECT p.status,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.job_id=?',
                                      (job['job_id'],)).fetchone()
                     if not fresh or (fresh['status']=='queued')!=(job['status']=='queued') or fresh['status'] not in ('queued','starting','running'):
@@ -1007,8 +1010,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         if action=='start':
             # Where a start's time went, before the AI sees it: putting its message together (by part) and the runner's
             # call to the Gateway. Part names and seconds only (docs/operations.md).
-            LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s own=%s parts=%s reads=%s',job['job_id'],
-                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.own,'-' if kept else start.slowest(),'-' if kept else start.read())
+            LOG.info('preparation start timing job=%s context=%s build=%.1fs runner=%.1fs status=%s own=%s parts=%s reads=%s chars=%s',job['job_id'],
+                     'kept' if kept else 'chat' if chat else 'full',built-begun,time.monotonic()-built,result.get('status','unavailable'),'-' if kept else start.own,'-' if kept else start.slowest(),'-' if kept else start.read(),'-' if kept else start.chars())
             if result.get('status')=='admitted':self.run_admitted(job['job_id'],built-begun,time.monotonic()-built,None if kept else start.spans)
         if result.get('status') in preparation_state.TERMINAL:  # the run ended: the files its to-do links as they are now (machine/runs/result_files.py)
             with self.store.connect() as db:  # not while its save is held: that save keeps them once it lands (handled_check.py)
@@ -1254,7 +1257,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         explain = card_explanations.PROMPT if not (job.get('finish') or briefing) else ''
         build=lambda p:preparation_prompt(job,'\n\n'.join(filter(None,(p['facts'],p['retained']))),self.config,p['edits'],p['rules'],p['style'],p['gaps'],model,own_tools,booking)+briefing+explain
         start.base,gone=start_message.trimmed(build,parts,('edits','gaps','retained','style','facts','rules'),start.base_room())
-        start.cut={name:len(parts[name]) for name in gone}
+        start.cut={name:len(parts[name]) for name in gone};start.inside={name:len(text) for name,text in parts.items()}
         start.mark('base')
         for block in set(gone)&{'facts','retained','rules'}:memory.drop(block)
         # the same parts for a plain reply done in one turn (one_turn.py), and the rule on a draft's options
@@ -1278,7 +1281,7 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         try:start.add('status',self.start_status(job),start_message.NEWER)  # what most runs asked for first (start_status.py)
         except Exception as error:LOG.error('start status error=%s',type(error).__name__)
         try:  # the calls of its earlier runs, short: read once the start that holds them went (preparation_gateway)
-            text=self.start_history(job)
+            text=self.start_history(job,own_tools is not None)
             if text:
                 request['_history_read']=True
                 start.add('no_history' if text.strip()==start_status.NO_HISTORY else 'history',text,start_message.NEWER,lambda:request.pop('_history_read',None))

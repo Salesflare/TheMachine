@@ -12,7 +12,7 @@ States (combine with commas, e.g. fleet,friends):
     family       busy, in a Family Fleet
     expired      busy, with the work Google sign-in expired (Gmail and Calendar)
     all          busy + fleet + friends + family, and the features behind a flag that are on for everyone
-    trip_line, chat_plans, spam_auto, detail_sources, admin
+    trip_line, school_days, chat_plans, spam_auto, detail_sources, admin
                  busy, with that feature behind its flag turned on (sandbox/ahead.py)
 
 A demo Machine (the app directories' review account) is a real, freshly installed Machine with the busy day loaded

@@ -19,6 +19,8 @@ from machine.config import LOG
 from machine.delivery.push import APP_EMPTY, app_wake, push_node, quick_web
 from machine.delivery.telegram import DeliveryNotSent, telegram_request
 from machine.model_usage import telegram_account, telegram_on
+from machine.kinds import KINDS
+from machine.mail_senders import chat_said
 from machine.sources.android import android_app_shown
 from machine.sources.calendar import calendar_keys, calendar_owned
 from machine import feature_flags
@@ -67,9 +69,9 @@ def recap_noise(db, since):
         if kind == 'slack.message' and m.get('channel_name') and not str(m['channel_name']).startswith('DM '):
             where, rule = '#' + m['channel_name'], {'channels': [m['channel_name']]}
         elif kind == 'whatsapp.message' and str(m.get('chat_id', '')).endswith('@g.us'):
-            where, rule = m.get('chat_name') or 'WhatsApp group', {'chats': [m['chat_id']]}
+            where, rule = chat_said(m.get('chat_name') or 'WhatsApp group'), {'chats': [m['chat_id']]}
         elif kind in ('telegram.message', 'signal.message', 'imessage.message') and m.get('chat_kind') == 'group' and m.get('chat_id'):
-            where, rule = m.get('chat_name') or kind.split('.')[0].title() + ' group', {'chats': [m['chat_id']]}
+            where, rule = chat_said(m.get('chat_name') or KINDS[kind]['via'] + ' group'), {'chats': [m['chat_id']]}
         elif kind == 'android.notification' and m.get('package_name'):
             app = android_app_shown(m['package_name'], m.get('app_name'))  # com.Slack → Slack, com.linkedin.android → LinkedIn
             if not app:

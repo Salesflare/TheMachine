@@ -26,7 +26,9 @@ async function openReply(id,fail,inbox=fail,todo){const n=++replyAt,h='#conversa
  sendHeader=()=>sendRows(mail?[['From',r.from],['To',r.to||t('Unknown sender')]]:[]);
  // Draft it for me, only while this window is open; then the conversation over the box, the box focused only where
  // there's a keyboard: a phone's opens when they tap it, as a chat app's
- sendDraft.inbox=!!inbox;if(r.slack_channel)sendDraft.slack=r;if(!r.slack_channel||!inbox&&!r.why)replyAsk(d,id,mail);
+ // where it goes: Slack's box says which thread (events-reply-slack.js)
+ const s=sendDraft;s.to=()=>r.kind==='slack'?{event:id,inbox:true,thread_event:s.threadEvent||0}:{event:id};
+ s.inbox=!!inbox;if(r.slack_channel)sendDraft.slack=r;if(!r.slack_channel||!inbox&&!r.why)replyAsk(d,id,mail);
  d.ibJump=jump;d.todo=todo;
  d.showModal();if(inbox)self.ibHeader?.(d,id);editSend(matchMedia('(pointer:fine)').matches);lazyRun('replyctx',()=>replyContext(id))}
 // Send: what the window shows, kept as the reply's draft, then that exact revision confirmed
@@ -36,4 +38,4 @@ async function replySend(_,later,active){const d=sendDraft,mail=d.kind==='email'
  if(!body.trim()&&!d.carries?.())throw Error(t('Write the message first.'));
  // kept and confirmed there (events-reply-sent.js): the window stays open, what went at the bottom of it
  await lazyPart('replysent');
- if(active())await replySent({...d.kind==='slack'?slackTo(d):{event:d.event},subject,body,reply_todo:$('#send-dialog').todo?.id,...d.sendTo?.(),...d.attach?.()},later,active)}
+ if(active())await replySent({...d.to(),subject,body,reply_todo:$('#send-dialog').todo?.id,...d.sendTo?.(),...d.attach?.()},later,active)}

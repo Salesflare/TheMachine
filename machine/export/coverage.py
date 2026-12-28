@@ -108,12 +108,13 @@ LEFT_OUT = {
         'graph_due', 'graph_person', 'graph_find', 'graph_who_due', 'graph_about', 'graph_noted', 'graph_touched', 'graph_kept', 'graph_left', 'graph_lists'},
     'what kind of work each job title is, for a page\'s counts (machine/graph/positions.py): read again from the titles': {'title_groups'},
     'whose email signature was read last, by its fingerprint (machine/people/signature_details.py): read again from the mail': {'signature_reads'},
+    'which automatic replies say that someone left (machine/people/departures.py): read again from the mail': {'departure_reads'},
     'the ids of a JSON list as rows, an index rebuilt from the list (machine/store/list_refs.py)': {
         'ref_suggestion_events', 'ref_suggestion_accounts', 'ref_analysis_events', 'ref_card_use_events',
         'ref_board_backfill_ask_events', 'ref_graph_unnamed_events'},
     'permanent ids for people and organizations (entity_ids, off by default): kept by the full export, read by nothing yet': {
         'entities', 'entity_identifiers', 'entity_assertions', 'entity_returns'},
-    'Notes in the Graph: kept by the full export, not in the knowledge export yet': {'note_pages', 'note_page_lines', 'note_page_links', 'trip_bookings', 'trip_state', 'trip_pending', 'section_topics', 'section_state', 'topic_routes', 'topic_state', 'topic_aliases', 'note_writeups', 'folder_overviews',
+    'Notes in the Graph: kept by the full export, not in the knowledge export yet': {'note_pages', 'note_page_lines', 'note_page_links', 'trip_bookings', 'trip_state', 'trip_pending', 'school_mail', 'section_topics', 'section_state', 'topic_routes', 'topic_state', 'topic_aliases', 'note_writeups', 'folder_overviews',
                                                                                      'memory_seed_pages', 'memory_seed_state'},
     'what the owner bought and pays for (machine/admin): kept by the full export, not in the knowledge export yet': {
         'admin_queue', 'admin_state', 'admin_papers', 'admin_refs', 'admin_buys', 'admin_contracts', 'admin_uses', 'admin_said', 'admin_lines'},
@@ -145,7 +146,7 @@ LEFT_OUT = {
         'doc_mentions', 'doc_mention_mark', 'time_drain_times', 'time_drain_mark', 'doc_about', 'doc_about_state', 'doc_about_names', 'doc_meaning', 'doc_meaning_state', 'doc_meaning_projects', 'doc_off', 'edits_offered', 'email_bounce_backfill', 'email_bounce_cc', 'email_bounce_cc_scan', 'email_bounce_events', 'email_bounce_scan', 'email_bounces', 'error_feed', 'fact_search', 'fact_vectors', 'forgotten_vectors', 'fault_versions',
         'faults', 'feedback_prompts', 'first_look_ahead', 'ahead_holds', 'gateway_starts', 'follow_up_advice', 'follow_up_basis', 'follow_up_cards', 'follow_up_changes',
         'follow_up_ends', 'follow_up_holds', 'follow_up_pace', 'follow_up_pauses', 'follow_up_sends', 'follow_up_threads',
-        'forgotten_people', 'forgotten_salt', 'graph_edits', 'graph_history', 'graph_history_events', 'graph_imports', 'graph_probable', 'graph_offers', 'graph_org_asks', 'graph_role_asks',
+        'forgotten_people', 'forgotten_salt', 'graph_edits', 'graph_history', 'graph_history_events', 'graph_imports', 'graph_parted', 'graph_probable', 'graph_offers', 'graph_org_asks', 'graph_role_asks',
         'graph_state', 'graph_unnamed', 'handoff_mails', 'help_topics', 'history_backfill', 'read_gaps', 'learned_drafts', 'learned_fixes', 'learning_changes', 'learning_signals',
         'learning_state', 'learning_claims', 'learning_change_signals', 'learning_outdated', 'fact_overturns', 'meet_links', 'meet_log', 'meet_pins', 'meet_seen', 'meet_sessions', 'meeting_moves', 'meeting_preps', 'meeting_prep_web', 'meeting_writes', 'memory_use', 'run_turns', 'run_imports',
         'merge_effects', 'milestones', 'missed_audit_calibration', 'missed_audit_items', 'missed_audits', 'moved_in', 'note_kinds', 'notify_app_lines',

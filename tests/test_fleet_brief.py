@@ -13,6 +13,7 @@ from unittest import mock
 from test_fleet import CONFIG, NOW, TEAM, FakeRelay, fleet, graph, mail
 import machine.main as machine_main
 from machine.fleet import companies
+from machine.fleet.contact import person_at
 
 SECRET = 's' * 64
 
@@ -204,6 +205,30 @@ class Brief(unittest.TestCase):
         chat = {'id': 'chat', 'service': 'slack', 'user_id': 'U0OWNER001', 'boundary': 'work:Acme'}
         with mock.patch.dict(self.fleet.config, {'accounts': [*self.fleet.config['accounts'], chat]}):
             self.assertIn('slacked.example', {t['domain'] for t in self.facts()['touched']})
+
+    def test_a_sender_is_found_by_the_index_as_a_pass_over_everyone_finds_them(self):
+        """Every sender of two weeks used to be looked for in the details of every person."""
+        def scan(db, address):
+            return db.execute("SELECT * FROM graph_nodes WHERE kind='person' AND instr(info,?)>0 LIMIT 1", (json.dumps('email:' + address),)).fetchone()
+        facts, asked, connect = self.facts(), [], self.fleet.connect
+        self.assertTrue(facts['quiet'] and facts['unanswered'] and facts['replied'])
+        with mock.patch('machine.fleet.core.person_at', scan):
+            self.assertEqual(self.facts(), facts)
+        with connect() as db:
+            for address in ('sam@client.example', 'robin@vendor.example', 'nobody@nowhere.example'):
+                found, there = person_at(db, address), scan(db, address)
+                self.assertEqual(found and tuple(found), there and tuple(there), address)
+            db.set_trace_callback(asked.append)
+            self.fleet.compute(db, 'brief', {'period': 'week', 'since': self.since}, False, 'work')
+            db.set_trace_callback(None)
+        self.assertEqual([sql for sql in asked if 'instr(info' in sql], [])
+
+    def test_nobody_already_in_touch_or_of_the_team_has_their_messages_read_to_see_if_they_went_quiet(self):
+        read, real = [], fleet.work_contact
+        with mock.patch('machine.fleet.core.work_contact', lambda db, node, *a, **k: read.append(node) or real(db, node, *a, **k)):
+            self.facts()
+        self.assertIn('email:lou@quiet.example', read)
+        self.assertEqual([n for n in read if n.endswith(('@acme.example', '@gmail.com'))], [])
 
     def test_a_contact_is_looked_up_from_their_own_links_however_much_mail_there_is(self):
         """SQLite's own steps, not the clock: the same for a contact with 300 or 6,000 other messages in the account."""

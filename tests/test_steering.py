@@ -11,6 +11,7 @@ from unittest import mock
 import test_unread_words
 from machine.runs import preparation_state
 from machine import chat_files, talk_live
+from machine.app import handled_check
 from machine.app import preparation as app_preparation
 from machine.chat import unseen_draft
 from machine.engine.tools import browser
@@ -711,6 +712,66 @@ class NotIntoTheRun(Steered):
                 self.tearDown()
                 self.setUp()
                 self.assertFalse(any(self.takes(change)))
+
+
+class AtTheLastMoment(Steered):
+    """A save ends the run without another question to the model, also one held until Slack has read the conversation. What the owner
+    says right then is never lost: before it is kept the save is refused and the run reads it, after that a new run begins with it."""
+
+    def held(self, *steps):
+        app = self.todo(*steps)
+        app.config['draft_before_slack'] = False
+        app.handled_gate = lambda *a, **k: handled_check.Hold('Jonas', ['a group chat'])
+        return app
+
+    def is_held(self):
+        with self.on.store.connect() as db:
+            return [bool(r[0]) for r in db.execute('SELECT held FROM preparation_runs ORDER BY rowid')]
+
+    def test_a_held_save_is_its_last_step(self):
+        app = self.held(self.notes_it)
+        self.steps(app, lambda: self.is_held() == [True] and app.own_loop().runs[self.row(app, self.sid)['job_id']].over.is_set())
+        for _ in range(3):
+            app.preparation_step(app.preparation_gateway)
+        self.assertEqual((len(self.questions()), self.is_held(), self.now(app)[0]), (1, [True], 'running'))
+
+    def test_just_before_it_is_held(self):
+        app = self.held(self.notes_it, self.notes_it)
+        real, said = preparation_state.hold_save, []
+
+        def hold(*args):
+            if not said:
+                said.append(1)
+                self.says_now(FIRST)
+            return real(*args)
+        with mock.patch.object(preparation_state, 'hold_save', hold):
+            self.to_the_end(app)
+        self.assertEqual((self.heard(), self.runs(), self.steers(), self.is_held()), ([[], [FIRST]], ['ok'], ['read'], [False]))
+        self.assertIn(steering.READ_FIRST, self.results()[0])
+
+    def right_after(self, app, owner, name):
+        """The message lands when the save is in and the engine hasn't heard so yet."""
+        real, said = getattr(owner, name), []
+
+        def saves(*args, **more):
+            done = real(*args, **more)
+            if not said:
+                said.append(1)
+                self.says_now(FIRST)
+            return done
+        with mock.patch.object(owner, name, saves):
+            self.steps(app, lambda: len(self.runs()) == 2)
+            self.to_the_end(app)
+        self.assertEqual((self.heard()[0], self.heard()[-1]), ([], [FIRST]))
+        self.assertEqual((run_record_unread(app, self.sid), self.now(app)[0], self.is_held()[-1]), ([], 'done', False))
+
+    def test_right_after_it_is_held(self):
+        app = self.held(self.notes_it, self.notes_it)
+        self.right_after(app, app, 'hold_save')
+
+    def test_right_after_it_is_saved(self):
+        app = self.todo(self.notes_it, self.notes_it)
+        self.right_after(app, app.store, 'prepare')
 
 
 class InOpenClaw(Steered):

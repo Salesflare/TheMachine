@@ -4,11 +4,11 @@
 // typed comes along, unless that place has a draft of its own: each keeps its own. s.threadEvent: the message answered in
 // its thread, s.threadTs: that thread. A channel or group DM (s.slack) also has its own Send, since the server checks
 // mentions and who may post there.
-const slackTo=s=>({event:s.event,inbox:true,thread_event:s.threadEvent||0});
 // What was just sent in view: under its thread's message, or at the end
 function slackShow(s,box,sent){const e=s.threadTs&&[...box.querySelectorAll(sent)].at(-1);e?.scrollIntoView({block:'nearest'});if(!e||box.scrollHeight-box.scrollTop-box.clientHeight<48)box.scrollTop=box.scrollHeight}
 function slackReplyBox(dialog,s,box,go){
  const editor=$('#send-editor'),text=$('#send-body'),r=s.slack,draw=()=>box.rd();
+ s.show=sent=>slackShow(s,box,sent);
  if(r){
   s.slackButton=go;const later=s.go;s.go=(n,at,active)=>at?later(n,at,active):slackReplySend(s,active);$('#send-later').hidden=s.inbox;
   if(r.why){
@@ -78,7 +78,7 @@ function slackReplyBox(dialog,s,box,go){
   const now=Date.now(),at=Math.max(now,...box.mails.map(o=>Date.parse(o.occurred_at)+1).filter(Number.isFinite));
   posts.set(id,{sid:id,rev,thread:key(),until:now+3600_000,message:{sid:id,kind:'slack',body,from:'You',chat:s.who,occurred_at:new Date(at).toISOString(),echo:sendPendingLabel(true),slack_thread:s.threadTs}});
   if(posts.size>20)posts.delete(posts.keys().next().value);
-  text.value='';text.dispatchEvent(new Event('input'));draw();slackShow(s,box,`[data-sl-send="${id}"]`);poll();
+  text.value='';text.dispatchEvent(new Event('input'));draw();s.show(`[data-sl-send="${id}"]`);poll();
  };
  slackCancel(box,posts,key,poll);
  dialog.addEventListener('close',()=>{closed=true;clearTimeout(timer);text.readOnly=false;text.removeEventListener('input',warn);warning.remove()},{once:true});draw()
@@ -89,7 +89,7 @@ async function slackReplySend(s,active){
  const p=slackPending(s,body),{gone}=replyKept(s.key);
  text.readOnly=true;go.disabled=true;$('#send-error').textContent='';
  try{
-  const r=await sharePost('message_reply_send',{...slackTo(s),body,reply_todo:$('#send-dialog').todo?.id});
+  const r=await sharePost('message_reply_send',{...s.to(),body,reply_todo:$('#send-dialog').todo?.id});
   await lazyPart('replysent');if(await slackApproved(r,active,p)){gone();slackPendingDone(p,s,r,active())}else replyDrop(p);
  }catch(e){replyDrop(p);throw e;
  }finally{if(active()){text.readOnly=false;go.disabled=!text.value.trim()}}

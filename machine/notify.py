@@ -100,7 +100,7 @@ EVENING_LISTED = 3  # to-dos named per part; the rest is a count
 EVENING_VIEW = '#digest=evening'  # where the evening's notification opens: that digest (DIGEST_VIEW)
 MAIL_SUBJECT, MAIL_TEXT = 120, 4000
 # Phones with the mobile app: what Settings shows. The control plane holds their push tokens and sends the wakeups.
-APP_DEVICES = 'CREATE TABLE IF NOT EXISTS notify_app_devices(id TEXT PRIMARY KEY,platform TEXT NOT NULL,label TEXT NOT NULL,created_at TEXT NOT NULL)'
+APP_DEVICES = 'CREATE TABLE IF NOT EXISTS notify_app_devices(id TEXT PRIMARY KEY,platform TEXT NOT NULL,label TEXT NOT NULL,created_at TEXT NOT NULL,gone_at TEXT)'
 APP_KINDS = ('todo', 'result', 'reminder', 'digest', 'fleet', 'test', 'clear')  # the control plane's fixed text per kind; clear: none
 APP_ID = re.compile(r'[A-Za-z0-9_-]{1,64}')
 # The line a woken app shows ("Ready: Reply about the listing"), by the wakeup's tag: the same words as the web push,
@@ -135,6 +135,8 @@ def ensure(db):
     for row in db.execute('SELECT id FROM notify_queue WHERE delivery IS NULL').fetchall():
         db.execute('UPDATE notify_queue SET delivery=? WHERE id=?', (uuid.uuid4().hex, row[0]))
     db.execute(APP_DEVICES)
+    if 'gone_at' not in {r[1] for r in db.execute('PRAGMA table_info(notify_app_devices)')}:
+        db.execute('ALTER TABLE notify_app_devices ADD COLUMN gone_at TEXT')
     db.execute(APP_LINES_TABLE)
     if 'body' not in {r[1] for r in db.execute('PRAGMA table_info(notify_app_lines)')}:
         db.execute("ALTER TABLE notify_app_lines ADD COLUMN body TEXT NOT NULL DEFAULT ''")
@@ -789,7 +791,7 @@ def headline(name, ready=0, replies=0, due=0, piled=0, minutes=0, first_at='', n
 
 
 def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso: iso[11:16], waiting=None, total=None,
-            top=None, ready=(), promised=(), per=None, name='', replies=(), asking=(), own=(), spam=0):
+            top=None, ready=(), promised=(), per=None, name='', replies=(), asking=(), own=(), spam=0, ended=(), school=()):
     """The morning summary from its parts, short and scannable: meetings [{at, title}], due and overnight [{id?, title}].
     Returns None when there is nothing to say, else {push: {title, body, url, tag}, text, subject}.
 
@@ -817,6 +819,8 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
     isn't one of the waiting ones: listed and counted add up to total (tests/test_digest_completeness.py). total: how many to-dos wait
     (waiting_count); left out, the ones given here. waiting is kept for callers that pass it and not used.
     spam: how many mails Spam cleanup moved by itself since the last one: a line of its own at the end, never a summary for that alone.
+    ended: the names of routines whose last day passed since then: one line, the same way.
+    school: lines of days without school and activities today or tomorrow (App.school_soon), beside the meetings; no summary for those alone.
     Without show_text (Careful, or notify_text off) only counts and the meeting time: no titles anywhere. The push's
     body never names a meeting or a person's words beyond the to-do titles the lock screen already allows."""
     seen = set()
@@ -925,8 +929,13 @@ def compose(meetings, due, overnight, root='', show_text=True, clock=lambda iso:
         lines += [tail, '']
     if opening and not about_meeting:  # a headline about the first meeting already says it
         lines += [opening, '']
+    if show_text and school:
+        lines += [' · '.join(clip(d['title'], 90) for d in school[:3]), '']
     if spam:
         lines += [t('Moved {} spam emails.', spam), '']
+    if ended:
+        lines += [t('Routine “{}” reached its last day and is off now.', clip(ended[0], 60)) if len(ended) == 1 and show_text else
+                  t('{} routines reached their last day and are off now.', len(ended)), '']
     # No Work and Personal recap below it: what got done is the evening digest's, and what is still open is the list
     # and its count above (To-dos' Digest shows each area's, Today so far)
     read = read_text(lines)
@@ -964,7 +973,7 @@ def spoken_title(text):
 
 
 def spoken(meetings, due, overnight, top, ready=(), promised=(), total=None, name='', show_text=True,
-           clock=lambda iso: iso[11:16], mark=lambda kind, item, text: text):
+           clock=lambda iso: iso[11:16], mark=lambda kind, item, text: text, school=()):
     """The morning digest's parts (App.digest_parts) as a few short plain sentences to read aloud: no links, ids or
     markup. In compose's order of what matters: the day's meetings still to come, what is ready for the owner's OK,
     their own promises due today, what else is due, what came in since yesterday, then how many more wait. Each part
@@ -990,6 +999,8 @@ def spoken(meetings, due, overnight, top, ready=(), promised=(), total=None, nam
                        for m in meetings[:SPOKEN_LISTED])
         else:
             out.append(t('{} meetings today, the first at {}.', len(meetings), clock(meetings[0]['at'])))
+    if show_text:
+        out.extend(mark('school', d, spoken_title(d['title'])) + '.' for d in school[:SPOKEN_LISTED])
     ready = once(list(ready))
     promised = once([p for p in promised if not (p.get('covers') and p['covers'] in seen)])
     seen.update(p['covers'] for p in promised if p.get('covers'))
@@ -1222,13 +1233,38 @@ def mail(url, token, subject, text, opener=urllib.request.urlopen, delivery=None
 def app_devices(db):
     """[{id, platform, label, created_at}] of the owner's phones with the app, oldest first."""
     ensure(db)
-    return [dict(r) for r in db.execute('SELECT id,platform,label,created_at FROM notify_app_devices ORDER BY created_at,id')]
+    return [dict(r) for r in db.execute('SELECT id,platform,label,created_at FROM notify_app_devices WHERE gone_at IS NULL ORDER BY created_at,id')]
 
 
 def app_device_add(db, device_id, platform, label, at):
     ensure(db)
     db.execute('INSERT INTO notify_app_devices(id,platform,label,created_at) VALUES(?,?,?,?) '
-               'ON CONFLICT(id) DO UPDATE SET platform=excluded.platform,label=excluded.label', (device_id, platform, label, at))
+               'ON CONFLICT(id) DO UPDATE SET platform=excluded.platform,label=excluded.label,gone_at=NULL', (device_id, platform, label, at))
+    app_devices_back(db, platform, label)
+
+
+def app_devices_gone(db):
+    """[{id, platform, label, gone_at}] of phones whose notifications stopped by themselves (the app was removed, or their
+    push expired) and that didn't come back: Settings, Notifications says how to get them back. platform 'web': a browser."""
+    ensure(db)
+    return [dict(r) for r in db.execute('SELECT id,platform,label,gone_at FROM notify_app_devices WHERE gone_at IS NOT NULL ORDER BY gone_at,id')]
+
+
+def app_device_gone(db, ids, at):
+    ensure(db)
+    db.executemany('UPDATE notify_app_devices SET gone_at=? WHERE id=? AND gone_at IS NULL', [(at, i) for i in ids])
+
+
+def web_phone_gone(db, at):
+    """A phone's browser whose push expired: one line for it, whichever browser it was."""
+    app_devices_back(db, 'web')
+    db.execute("INSERT INTO notify_app_devices(id,platform,label,created_at,gone_at) VALUES(?,'web','',?,?)", (uuid.uuid4().hex[:16], at, at))
+
+
+def app_devices_back(db, platform, label=''):
+    """One like it is on again, under a new id: the line about the old one goes."""
+    ensure(db)
+    db.execute('DELETE FROM notify_app_devices WHERE gone_at IS NOT NULL AND platform=? AND label=?', (platform, label))
 
 
 def app_device_remove(db, ids):

@@ -79,7 +79,7 @@ def single(held):
 
 def _held(db):
     return _keys(db, [{'id': r['id'], 'kind': r['kind'], 'row': json.loads(r['said'])} for r in
-                      db.execute('SELECT id,kind,said FROM admin_contracts ORDER BY rowid DESC LIMIT ?', (READ,))])
+                      db.execute("SELECT id,kind,said FROM admin_contracts WHERE kind<>'document' ORDER BY rowid DESC LIMIT ?", (READ,))])
 
 
 def _off_name(db, key):
@@ -133,7 +133,7 @@ def _when(r, today):
 def _view(r, choice):
     row = r['row']
     keep = ('supplier', 'plan', 'utility', 'price', 'currency', 'period', 'next', 'ends', 'trial', 'notice_by', 'canceled', 'change', 'yearly', 'numbers', 'address', 'usage',
-            'papers', 'side', 'side_by')
+            'papers', 'side', 'side_by', 'worked', 'renews', 'power')
     return {'id': r['id'], 'kind': r['kind'], 'name': _title(row), **{k: row[k] for k in keep if row.get(k)}, 'charges': row.get('charges', [])[-CHARGES:],
             **({'before': before} if (before := _before(row)) else {}), **({'choice': choice['choice']} if choice else {})}
 

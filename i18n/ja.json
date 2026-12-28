@@ -616,6 +616,7 @@
  "Also for work it does by itself": "自動で行う作業にも",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "自動で行う作業についても同様です。作成するレビュー、概要、下書きに関するメッセージもOpenAIに送信されます。",
  "Also in personal chats": "個人チャットでも",
+ "Also in the conversation": "会話にも投稿",
  "Also noted: {}": "ほかにも記録：{}",
  "Also on": "ほかの場所",
  "Also send it to me": "自分にも送信",
@@ -3742,6 +3743,7 @@
  "Last night’s update did not go in.": "昨夜のアップデートを適用できませんでした。",
  "Last phone check: {}": "最後に電話を確認：{}",
  "Last price": "最終価格",
+ "Last reply {}": "最終返信 {}",
  "Last run": "最終実行",
  "Last run {} {}; it retries.": "前回の実行：{0}（{1}）。再試行します。",
  "Last seen {}": "最終確認：{}",
@@ -4411,7 +4413,6 @@
  "Needs an answer": "回答が必要です",
  "Needs its {}": "{}が必要です",
  "Needs me": "対応が必要です",
- "Needs restic on this computer first.": "先にこのコンピューターにresticをインストールしてください。",
  "Needs setup": "設定が必要です",
  "Needs you": "対応が必要",
  "Needs you to sign in": "ログインが必要です",
@@ -6617,6 +6618,7 @@
  "Replaced. Teammates get the new one.": "置き換えました。チームメンバーには新しいものが表示されます。",
  "Replaces the saved {} sign-in": "保存済みの{}のログイン情報を置き換えます",
  "Replied once, not twice": "返信は1回だけです",
+ "Replied to a thread:": "スレッドへの返信:",
  "Replied to {} on {}. Kept open in case the work is still to do.": "{1}に{0}へ返信しました。作業がまだ残っている可能性があるため、未完了のままにしました。",
  "Replied to {} on {}. The work is still to do.": "{0}に返信しました（{1}）。作業はまだ残っています。",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "このIntercomアカウントでは返信が有効になっていません。オーナー本人がIntercomにログインすると有効になります（Fleetで共有されたトークンは読み取り専用です）。代わりに、本文に返信文を入力してください。",
@@ -7203,7 +7205,6 @@
  "Set up": "設定する",
  "Set up LinkedIn follow-ups": "LinkedInのフォローアップを設定",
  "Set up a series of invites and messages on your LinkedIn connection. Nothing goes out until you approve the sequence.": "LinkedInのつながりに向けた招待とメッセージのシーケンスを設定します。承認するまで送信されません。",
- "Set up by hand on this computer. Learn more shows how.": "このコンピューターで手動設定します。「詳しく見る」で手順を確認できます。",
  "Set up from your connected AI": "接続済みのAIで設定する",
  "Setting up Included AI…": "付属のAIを設定中…",
  "Setting up your Machine…": "Machineを設定しています…",
@@ -8983,6 +8984,7 @@
  "This message can’t be answered from here": "ここからはこのメッセージに返信できません",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "このメッセージはそのリクエストに対して送信されたものではないため、何も行われませんでした。ダッシュボードをお使いください。",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "このメッセージには、以前の下書きが表示されています。更新後のメッセージまたはThe Machineで下書きを確認して、そちらから送信してください。",
+ "This message was deleted": "このメッセージは削除されました",
  "This model can’t use tools well.": "このモデルはツールをうまく使えません。",
  "This model couldn’t read a picture.": "このモデルは画像を読み取れませんでした。",
  "This model gave no good answer.": "このモデルからは適切な回答がありませんでした。",
@@ -9799,9 +9801,6 @@
  "What your email files say": "メール内のファイルの内容",
  "What you’re working toward. It helps me see what matters most.": "取り組んでいる目標です。何を最も重視しているかを把握するのに役立ちます。",
  "What {} costs": "{}の料金",
- "What's shared": "共有内容",
- "What's shared with {}": "{}との共有内容",
- "What's shared · {}": "共有内容 · {}",
  "WhatsApp": "WhatsApp",
  "WhatsApp button labels must say Send, such as Send reply": "WhatsAppのボタンラベルには「送信」を含めてください。「返信を送信」など。",
  "WhatsApp can’t be read right now, so I can’t find the chat. Put the message in the body and say in one line that they can send it on WhatsApp themselves.": "現在WhatsAppを読み取れないため、チャットが見つかりません。本文にメッセージを入れ、WhatsAppで自分で送信できることを一文で伝えてください。",
@@ -9828,6 +9827,9 @@
  "WhatsApp, Telegram, Signal and other chats now look like the app they came from.": "WhatsApp、Telegram、Signalなどのチャットが、元のアプリに合わせた見た目になりました。",
  "What’s going on, per folder": "フォルダーごとの状況",
  "What’s included": "含まれるもの",
+ "What’s shared": "共有内容",
+ "What’s shared with {}": "{}との共有内容",
+ "What’s shared · {}": "共有内容 · {}",
  "What’s still off?": "まだ気になるところはありますか？",
  "When": "いつ",
  "When Android shows a new LinkedIn, X, or Teams message, its preview can appear in the conversation while The Machine gets the full message.": "AndroidでLinkedIn、X、Teamsの新着メッセージが表示されると、プレビューが会話に表示され、The Machineにはメッセージ全文が届きます。",
@@ -11222,6 +11224,7 @@
  },
  "{} channel": "{}チャンネル",
  "{} characters left for the personal line": "個別メッセージの残り{}文字",
+ "{} chat": "{}チャット",
  "{} checked": "{}件確認済み",
  "{} client threads": {
   "other": "クライアントとのスレッド{}件"
@@ -11649,6 +11652,9 @@
   "other": "昨日から新しいToDoが{}件あります。"
  },
  "{} new/changed": "{}件の新規／変更",
+ "{} newer messages in the conversation": {
+  "other": "会話に新しいメッセージ{}件"
+ },
  "{} newsletters": {
   "other": "{}件のニュースレター"
  },
@@ -11803,6 +11809,9 @@
   "other": "{}件の関連メッセージ"
  },
  "{} replied, so I closed this.": "{}から返信があったため、これを終了しました。",
+ "{} replies": {
+  "other": "返信{}件"
+ },
  "{} replies in thread": {
   "other": "スレッド内の返信{}件"
  },
