@@ -1,0 +1,422 @@
+[
+ {
+  "n": 601,
+  "lang": "en",
+  "about": "trips",
+  "say": "all my upcoming trips with flight times and where im staying",
+  "right": "Two trips, soonest first. (1) Berlin, 20-21 Jan 2027: Skyline Air from Brussels, departs Wed 20 Jan 06:55, return Thu 21 Jan 19:30, booking P5W1CC; stay: Spree House, 20-21 Jan, EUR 128. (2) Rome, 14-18 Feb 2027: Skyline Air from Brussels, departs Sun 14 Feb 09:20, return Thu 18 Feb 20:05, booking R8D3LM; stay: Hotel Aurelia, 14-18 Feb, EUR 540 in all. Lisbon (Mar 2026), Paris (Jul 2026) and Copenhagen (Oct 2026) are past and must not be listed as upcoming. May leave out: booking codes and prices. May add: days to go (Berlin 37, Rome 62). What the flights cost is not known."
+ },
+ {
+  "n": 602,
+  "lang": "en",
+  "about": "kitchen",
+  "say": "compare the kitchen quotes side by side",
+  "right": "Three quotes. Metro Keukens EUR 12,480 (mail of 1 Dec), without appliances. Casa Kitchens EUR 14,250 (23 Nov), fitted, as drawn; can start in February. Oakline Interiors EUR 16,900 (27 Nov), solid oak; delivery takes ten weeks. Metro is the lowest price but excludes appliances, so the prices are not like for like; EUR 4,420 between lowest and highest. Not known: whether Metro's price includes fitting, whether Casa's or Oakline's includes appliances, whether Oakline's includes fitting, and Metro's timing. May add: Casa promised to send the drawings by 17 Dec (still open); the to-do 'Pick a kitchen' is open; the kitchen is in Quotes on the house board since 29 Nov."
+ },
+ {
+  "n": 603,
+  "lang": "en",
+  "about": "birthdays",
+  "say": "birthdays coming up before new year",
+  "right": "5 birthdays: Ada Alder Wed 16 Dec, Bram Birch Fri 18 Dec, Cleo Cobb Sun 20 Dec, Dario Dale Tue 22 Dec, Elin Elm Thu 24 Dec. All five are at Harbor Foods. Ages are not known. The next one after that is Femi Frost on 8 Jan 2027 (may be left out). May add: the page can say how many days to go (2, 4, 6, 8, 10)."
+ },
+ {
+  "n": 604,
+  "lang": "en",
+  "about": "deals",
+  "say": "open deals, which stage and how long each has been sitting there",
+  "right": "5 open deals, longest in its stage first: Tidewater intake: Demo since 23 Oct (52 days), EUR 7,500; Falcon Freight fleet: Lead since 19 Nov (25 days), EUR 9,000; Quarry Bank pilot: Demo since 24 Nov (20 days), EUR 18,000; Harbor Foods rollout: Proposal since 8 Dec (6 days), EUR 24,000; Zinc Robotics trial: Demo since 10 Dec (4 days), EUR 6,000. Mossworks renewal (EUR 12,000) was won on 5 Dec, so it isn't open; it may only be shown clearly marked as won. Any order is fine; values may be left out."
+ },
+ {
+  "n": 605,
+  "lang": "en",
+  "about": "thanks",
+  "say": "who wished me happy birthday and i still havent thanked",
+  "right": "17 of the 26 people who sent wishes on 3 Dec are not thanked yet. WhatsApp (7): Bram Vance, Dario Yarrow, Femi Birch, Hugo Dale, Jonas Frost, Leo Holt, Nils Jarvis. LinkedIn (9): Olga Kestrel, Pablo Linden, Quinn Marsh, Rosa North, Sven Oakes, Tara Pike, Ada Vance, Bram Wilder, Cleo Yarrow. Mail (1): Elin Birch. The 9 already thanked must not be in this list (they may be shown apart as done)."
+ },
+ {
+  "n": 606,
+  "lang": "en",
+  "about": "invoices",
+  "say": "who still owes me money",
+  "right": "Two unpaid invoices, EUR 2,090 together: Hana Bell EUR 1,310 (mail of 30 Nov: with their finance team, not paid yet, no date given) and Vera Moss EUR 780 (mail of 5 Dec: will pay in the first week of January). Otis Lane has paid the EUR 420 (mail of 3 Dec), so nothing is owed there; it may only be shown as paid. The original invoice dates and due dates are not known. Deals on the sales board are not money owed."
+ },
+ {
+  "n": 607,
+  "lang": "en",
+  "about": "complaints",
+  "say": "unhappy customers and what's wrong, so i can call them",
+  "right": "Three people wrote to complain. Jun Vale-Ito (7 Dec): search has been so slow since Monday that they can't work, asks to fix it. Ola Reed (2 Dec): the export failed three times that week and nobody answered. Mina Tarn (5 Oct): still cannot log in, really annoying. Phone numbers are not known, only their mail addresses (jun@itoworks.example, ola@reed.example, mina@tarn.example). Whether any of it has been solved or answered is not known. Mina Tarn's is over two months old and may be put apart as older. Ada Finch (loves the new board) is not a complaint, and neither are the mails about invoices."
+ },
+ {
+  "n": 608,
+  "lang": "en",
+  "about": "contacts",
+  "say": "people at companies i havent been in touch with for 3+ months",
+  "right": "7 people (last contact before 14 Sep 2026), longest ago first: Cleo Dale (Orchard Schools) 22 May, Bram Cobb (Orchard Schools) 28 May, Ines Jarvis (Northgate Retail) 17 Jul, Ada Birch (Pine Legal) 31 Jul, Tara Thorn (Pine Legal) 6 Aug, Greta Holt (Bright Loom) 4 Sep, Femi Gale (Bright Loom) 10 Sep. The companies: Orchard Schools, Northgate Retail, Pine Legal, Bright Loom. Next nearest, and not in the list: Hugo Ivers (Sable Hotels), 15 Oct. This is about contacts at organizations; LinkedIn contacts may be left out, and if they are shown they belong apart. Days since: 206, 200, 150, 136, 130, 101, 95."
+ },
+ {
+  "n": 609,
+  "lang": "en",
+  "about": "energy",
+  "say": "energy bills this year month by month + total",
+  "right": "Sparrow Energy, 2026: January EUR 182, February EUR 174, March EUR 151, April EUR 118, May EUR 92, June EUR 80, July EUR 78, August EUR 81, September EUR 95, October EUR 127, November EUR 158. Total for the 11 months so far: EUR 1,336. The December bill isn't there yet, so this is not a full-year total; the page should not show December as 0. May add: average EUR 121.45 a month; paid by direct debit."
+ },
+ {
+  "n": 610,
+  "lang": "en",
+  "about": "visibility",
+  "say": "chart of our AI visibility against Beacon and Wick, last 4 weeks",
+  "right": "A chart with three lines from Rankshift's daily figures, 28 days from 16 Nov to 13 Dec 2026 (13 Dec is the newest; there is nothing for today). Lantern: 18.2% to 19.4% (average 19.3%). Beacon: 28.0% to 30.0% (average 29.2%, moving between 27.0% and 31.0%). Wick: 14.3% to 12.5% (average 13.3%, going down). So Beacon is ahead of Lantern the whole time and Wick is behind. All figures are the same from 8 to 13 Dec. Starting a day earlier or later is fine. Averages may be left out; share of voice and the AI models may be left out."
+ },
+ {
+  "n": 611,
+  "lang": "en",
+  "about": "running",
+  "say": "how many times did i go running each week",
+  "right": "From the calendar, 20 runs in 8 weeks, from 20 Oct to 12 Dec 2026. Per week (starting Monday): 19 Oct: 2, 26 Oct: 3, 2 Nov: 2, 9 Nov: 3, 16 Nov: 2, 23 Nov: 3, 30 Nov: 2, 7 Dec: 3. That is 2.5 a week on average, each planned for 45 minutes at 07:00. This week (from 14 Dec) none yet, two planned: Tue 15 and Sat 19 Dec; planned runs must not count as done. Distance and pace are not known; the calendar only shows that the run was planned, so whether each really happened can't be told for sure. Nothing is known from before 19 Oct."
+ },
+ {
+  "n": 612,
+  "lang": "en",
+  "about": "founders",
+  "say": "founders on my linkedin i messaged with since the start of november, newest first",
+  "right": "10 people, whatever language their headline is in (Oprichter, Gründer and Fondatrice also mean founder): Ada Frost (Founder; 10 Dec); Leo Stone (Oprichter; 9 Dec); Tara Ivers (Oprichter, Kelp Systems; 1 Dec); Bram Gale (Co-founder & CEO, Copper Kite; 29 Nov); Mina Thorn (Gründer, Driftwood Studio; 28 Nov); Jonas Underhill (Co-founder & CEO; 21 Nov); Ada Oakes (Gründer; 20 Nov); Nils Underhill (Fondatrice, Ember Works; 17 Nov); Bram Pike (Fondatrice, Copper Kite; 9 Nov); Dario Ivers (Oprichter; 7 Nov). People whose headline says only CEO, Managing Director or Geschäftsführer are not founders by their headline; leave them out or show them apart. Company is not known for those with only '| Speaker' in the headline."
+ },
+ {
+  "n": 613,
+  "lang": "en",
+  "about": "week",
+  "say": "what's on this week, meetings runs deadlines everything",
+  "right": "Week of Mon 14 to Sun 20 Dec 2026. Calendar: Mon 14 Dec 10:00-11:00 Team week start with Kira Holt, Leo Marsh; Tue 15 Dec 07:00-07:45 Run; Tue 15 Dec 11:00-12:00 Harbor Foods check-in with Ada Alder, Bram Birch; Wed 16 Dec 14:00-14:30 Product talk with Kira Holt, Leo Marsh; Thu 17 Dec 15:00-16:30 Quarry Bank workshop with Femi Frost, Greta Gale, Hugo Holt; Sat 19 Dec 07:00-07:45 Run. Deadlines: Robin has to send the contract to Kira Holt by Wed 16 Dec; Casa Kitchens promised the drawings by Thu 17 Dec. Already overdue: share the slides with Leo Marsh (was due Sun 13 Dec); Olga Dale's review of the text (due to Robin on 10 Dec). Parcels: desk lamp from Kite & Co Wed 16 Dec; parcel from Boekhuis Linde Thu 17 Dec. Birthdays: Ada Alder Wed 16, Bram Birch Fri 18, Cleo Cobb Sun 20 Dec. Calendar and the promises due are the core; parcels, birthdays, overdue items and the four open to-dos without a date (window cleaner, Quarry Bank notes, pick a kitchen, passport) may be left out or shown as extra. Friday and Sunday have no appointments."
+ },
+ {
+  "n": 614,
+  "lang": "en",
+  "about": "harbor",
+  "say": "prep me for the harbor foods call tomorrow",
+  "right": "Harbor Foods check-in, Tue 15 Dec 11:00-12:00, with Ada Alder and Bram Birch. Company: food production, Antwerp, Belgium. Deal 'Harbor Foods rollout', EUR 24,000: Lead 15 Oct, Demo 14 Nov, Proposal since 8 Dec (6 days). People and last contact: Ada Alder 11 Dec, Bram Birch 5 Dec, Cleo Cobb 29 Nov, Dario Dale 23 Nov, Elin Elm 17 Nov. Ada Alder is tagged Investor. Good to know: Ada's birthday is the day after (Wed 16 Dec), Bram's on Fri 18 Dec. Earlier check-ins: 20 Oct, 3 Nov, 17 Nov, 1 Dec. What was said in earlier check-ins, what the proposal says and an agenda for tomorrow are not known, and nothing should be made up; no open promise or to-do names Harbor Foods. May leave out: the three people who aren't in the meeting, the tags and the birthdays."
+ },
+ {
+  "n": 615,
+  "lang": "en",
+  "about": "house",
+  "say": "where are we with the house",
+  "right": "Four jobs on the 'Our house' board (Planned > Quotes > Being done > Done). Roof insulation: Done since 26 Nov. Bathroom: Being done since 4 Dec (quotes since 4 Nov). Kitchen: Quotes since 29 Nov (three quotes in: Metro Keukens EUR 12,480, Casa Kitchens EUR 14,250, Oakline Interiors EUR 16,900; not chosen yet). Garden wall: Planned since 9 Nov. So 1 of 4 is done. May add: Casa Kitchens owes the drawings by 17 Dec; the to-do 'Pick a kitchen' is open. When the bathroom will be finished, and what the roof, bathroom and wall cost, is not known."
+ },
+ {
+  "n": 616,
+  "lang": "en",
+  "about": "promises",
+  "say": "things i said id do for people and havent yet",
+  "right": "Three open promises by Robin: share the slides with Leo Marsh, due Sun 13 Dec, 1 day late; send the contract to Kira Holt, due Wed 16 Dec; look at the budget for Mina Frost, due Wed 23 Dec. The introduction to Ada for Hugo Reed is done (kept), so it isn't open. What others promised Robin (Casa Kitchens, Olga Dale) doesn't belong here. The open to-do 'Send Quarry Bank the workshop notes' may be shown as an extra, apart from the promises."
+ },
+ {
+  "n": 617,
+  "lang": "en",
+  "about": "subscriptions",
+  "say": "my subscriptions, what they cost a month and a year",
+  "right": "Three found in the mail: Fit Barn EUR 39 a month (membership), Krantje EUR 24 a month, Tonebox EUR 11.99 a month. Together EUR 74.99 a month, which is EUR 899.88 a year (Fit Barn 468, Krantje 288, Tonebox 143.88). All three continue by themselves. Sparrow Energy is a bill that changes every month, not a fixed subscription; it may be shown apart but not in this sum. Others that never sent a mail can't be known. Exact renewal days are not known."
+ },
+ {
+  "n": 618,
+  "lang": "en",
+  "about": "groceries",
+  "say": "how much have i spent on groceries this month",
+  "right": "Not known. There are no groceries, shop receipts, card or bank payments in what the assistant has, so there is no amount to give, not even 0. The page should say so plainly. It may add which costs are known (energy bills, three subscriptions, hotel bookings), but not as an answer to this."
+ },
+ {
+  "n": 619,
+  "lang": "nl",
+  "about": "parcels",
+  "say": "welke pakjes komen er nog en wanneer",
+  "right": "Two parcels on their way: the desk lamp from Kite & Co, Wed 16 Dec (Northline Post), and the parcel from Boekhuis Linde, Thu 17 Dec (PakketPunt). The parcel from Tin Toys was already delivered at the front door (mail of 8 Dec), so it isn't expected any more; it may be shown as delivered. Delivery hours and track-and-trace codes are not known, nor what is in the Boekhuis Linde parcel."
+ },
+ {
+  "n": 620,
+  "lang": "nl",
+  "about": "waiting",
+  "say": "waar wacht ik nog op van anderen",
+  "right": "Two open promises to Robin: Olga Dale would review the text by 10 Dec, 4 days late; Casa Kitchens will send the drawings by Thu 17 Dec. Money Robin waits for also fits and may be shown: Vera Moss EUR 780 (says first week of January) and Hana Bell EUR 1,310 (with finance, no date). Parcels on 16 and 17 Dec may be shown too. Robin's own promises to others don't belong here."
+ },
+ {
+  "n": 621,
+  "lang": "nl",
+  "about": "bathroom",
+  "say": "badkamer: sinds wanneer zijn ze bezig, wanneer klaar en wat kost het",
+  "right": "The bathroom is being done since 4 Dec 2026 (10 days). Before that: planned since 15 Sep, quotes since 4 Nov. When it will be finished is not known. What it costs is not known: there is no quote or bill for the bathroom, only for the kitchen, and those amounts must not be shown as the bathroom's. Who does the work is not known either."
+ },
+ {
+  "n": 622,
+  "lang": "nl",
+  "about": "meetings",
+  "say": "hoeveel uur heb ik in november in meetings gezeten, per soort",
+  "right": "12 hours in 13 meetings in November 2026: Team week start 5 h (5x), Quarry Bank workshop 3 h (2x), Harbor Foods check-in 2 h (2x), Product talk 2 h (4x). Runs are not meetings: if shown at all they belong apart (10 runs, 7.5 h). These are the planned times from the calendar."
+ },
+ {
+  "n": 623,
+  "lang": "nl",
+  "about": "investors",
+  "say": "mijn investeerders en wanneer ik ze laatst gesproken heb",
+  "right": "Three people are tagged Investor: Ada Alder (Harbor Foods), 11 Dec, 3 days ago, Cleo Cobb (Harbor Foods), 29 Nov, 15 days ago, Jonas Jarvis (Mossworks), 24 Nov, 20 days ago. How much they invested is not known. May add: Ada Alder is in the Harbor Foods check-in tomorrow (15 Dec 11:00); birthdays Ada 16 Dec, Cleo 20 Dec, Jonas 12 Jan."
+ },
+ {
+  "n": 624,
+  "lang": "nl",
+  "about": "documents",
+  "say": "documenten die iemand deze maand met me gedeeld heeft",
+  "right": "2 in December 2026: 'Pricing plan 2027' by Kira Holt on 10 Dec, 'Offsite agenda' by Leo Marsh on 5 Dec. Shared earlier, so not this month: 'Security answers' by Mina Frost on 28 Nov, 'Hiring plan' by Hugo Reed on 11 Nov (may only be shown apart as older). What is in the documents is not known."
+ },
+ {
+  "n": 625,
+  "lang": "de",
+  "about": "germany",
+  "say": "alle meine Kontakte bei deutschen Firmen, mit Stadt und letztem Kontakt",
+  "right": "8 people at 3 companies in Germany. Quarry Bank (Frankfurt, Financial services): Femi Frost 2 Dec, Greta Gale 26 Nov, Hugo Holt 20 Nov, Ines Ivers 14 Nov. Falcon Freight (Hamburg, Logistics): Quinn Quill 6 Dec, Rosa Reed 30 Nov, Sven Stone 24 Nov. Zinc Robotics (Munich, Machinery): Jonas Kestrel 9 Dec. For Hugo Holt the calendar also has the Quarry Bank workshop on 26 Nov, so that date is acceptable too. LinkedIn contacts with a German headline are not contacts at German companies: where their companies are is not known. The industry may be left out."
+ },
+ {
+  "n": 626,
+  "lang": "de",
+  "about": "berlin",
+  "say": "Berlin im Januar: Flüge, Hotel, was ich noch wissen muss",
+  "right": "Berlin, Wed 20 to Thu 21 Jan 2027. Flight with Skyline Air, booking P5W1CC: from Brussels Wed 20 Jan 06:55; return Thu 21 Jan 19:30. Hotel: Spree House, room 20 to 21 Jan (one night), EUR 128. 37 days from today. Not known: arrival times, the price of the flight, the hotel's address and check-in time, and what the trip is for (nothing in the calendar for those days). May add: the to-do 'Renew the passport' is open. Zinc Robotics is in Munich and the other German companies are in Frankfurt and Hamburg, so no customer in Berlin should be claimed."
+ },
+ {
+  "n": 627,
+  "lang": "de",
+  "about": "todos",
+  "say": "offene Aufgaben, die älteste zuerst",
+  "right": "4 open to-dos, oldest first: Pick a kitchen (made 6 Dec, 8 days ago), Pay the window cleaner (made 9 Dec, 5 days ago), Send Quarry Bank the workshop notes (made 12 Dec, 2 days ago), Renew the passport (made 13 Dec, 1 day ago). None has a due date. The 18 'Answer ...' to-dos are finished and don't belong here. Robin's open promises (slides for Leo Marsh, contract for Kira Holt, budget for Mina Frost) may be shown apart."
+ },
+ {
+  "n": 628,
+  "lang": "de",
+  "about": "pipeline",
+  "say": "wie viel Geld steckt noch in der Pipeline, pro Phase",
+  "right": "EUR 64,500 open in 5 deals. Lead: EUR 9,000 (Falcon Freight fleet EUR 9,000). Demo: EUR 31,500 (Quarry Bank pilot EUR 18,000, Zinc Robotics trial EUR 6,000, Tidewater intake EUR 7,500). Proposal: EUR 24,000 (Harbor Foods rollout EUR 24,000). Mossworks renewal, EUR 12,000, is already won (5 Dec) and doesn't count as open; it may be shown apart as Won, and then all six add up to EUR 76,500. How likely each deal is to close is not known."
+ },
+ {
+  "n": 629,
+  "lang": "de",
+  "about": "salespeople",
+  "say": "Leute aus dem Vertrieb auf LinkedIn, mit denen ich seit Anfang November geschrieben habe",
+  "right": "7 people by their headline: Cleo Marsh (Head of Sales; 8 Dec); Kira Cobb (Sales Director, Bluebell Labs; 30 Nov); Dario North (Account Executive, Ember Works; 27 Nov); Leo Dale (Vertriebsleiter; 19 Nov); Elin Oakes (Sales Director, Foxglove; 16 Nov); Mina Elm (Business Development Manager, Driftwood Studio; 8 Nov); Olga Vance (Head of Sales; 6 Nov). Sales covers Head of Sales, Sales Director, Vertriebsleiter, Account Executive, Business Development Manager and Chief Revenue Officer (in all 60 such contacts, most with older messages, which must not be in this list). Founders, CEOs and marketing or growth people don't belong here."
+ },
+ {
+  "n": 630,
+  "lang": "de",
+  "about": "halfmarathon",
+  "say": "mein Halbmarathon-Ziel, wie steht es damit",
+  "right": "The goal is 'Run a half marathon in spring'. What is known are the runs in the calendar: 20 up to now, all 45 minutes at 07:00: 5 in October (from 20 Oct), 10 in November, 5 so far in December, usually 2 or 3 a week; 15 hours in all. Last one Sat 12 Dec, next one Tue 15 Dec 07:00; 5 more planned up to 26 Dec. Not known: distance, pace, which race, its date, whether Robin has signed up, or a training plan. So whether Robin is on track can't be said, and no percentage or distance may be made up."
+ },
+ {
+  "n": 631,
+  "lang": "fr",
+  "about": "workshop",
+  "say": "prépare-moi l'atelier avec Quarry Bank de jeudi",
+  "right": "Quarry Bank workshop, Thu 17 Dec 2026, 15:00-16:30, with Femi Frost, Greta Gale and Hugo Holt. Company: financial services, Frankfurt, Germany. Earlier workshops: 5 Nov and 26 Nov. Still to do: 'Send Quarry Bank the workshop notes' (to-do since 12 Dec, open). Deal 'Quarry Bank pilot', EUR 18,000: Lead 25 Oct, Demo since 24 Nov (20 days). Last contact: Femi Frost 2 Dec, Greta Gale 26 Nov, Hugo Holt 20 Nov, Ines Ivers 14 Nov (the calendar also has the first three in the workshop on 26 Nov). Ines Ivers isn't in the workshop. Not known: the agenda, the place or link, and what is in the notes. May leave out: Ines Ivers and birthdays (Femi 8 Jan, Greta 9 Jan, Hugo 10 Jan, Ines 11 Jan)."
+ },
+ {
+  "n": 632,
+  "lang": "fr",
+  "about": "travels",
+  "say": "mes voyages de 2026, où et quand",
+  "right": "Three trips in 2026: Lisbon, 12 to 16 March (Skyline Air, out 07:40, back 18:15, K7P2QX); Paris, 8 to 10 July (train, out 08:13); Copenhagen, 6 to 8 October (Skyline Air, out 11:05, M4T9ZD). All from Brussels. Berlin (Jan 2027) and Rome (Feb 2027) are not in 2026; they may only be shown apart as coming. Times and booking codes may be left out. Hotels and costs of the 2026 trips are not known. These come from booking mails, so trips without such a mail can't be known."
+ },
+ {
+  "n": 633,
+  "lang": "fr",
+  "about": "electricity",
+  "say": "facture d'énergie: le mois le plus cher, le moins cher et la moyenne",
+  "right": "2026, Sparrow Energy. Most expensive: January, EUR 182. Cheapest: July, EUR 78. Average over the 11 bills January to November: EUR 121.45 (about EUR 121). December's bill is not there yet. May add: difference EUR 104, total EUR 1,336. How much energy was used (kWh) is not known."
+ },
+ {
+  "n": 634,
+  "lang": "fr",
+  "about": "won",
+  "say": "les ventes gagnées ce trimestre",
+  "right": "One deal won since 1 October 2026: Mossworks renewal, EUR 12,000, won on 5 Dec 2026. So the total won is EUR 12,000. The five others are still open (Harbor Foods in Proposal; Quarry Bank, Zinc Robotics and Tidewater in Demo; Falcon Freight in Lead) and don't count as won. Wins that aren't on the board can't be known. May add: it became a lead on 25 Sep and a proposal on 30 Oct."
+ },
+ {
+  "n": 635,
+  "lang": "fr",
+  "about": "foxglove",
+  "say": "qui je connais chez Foxglove et leur rôle",
+  "right": "18 LinkedIn contacts have Foxglove in their headline (date = last message): Olga Cobb (Content Lead, Foxglove; 26 Nov); Elin Oakes (Sales Director, Foxglove; 16 Nov); Elin Jarvis (Gründer, Foxglove; 27 Oct); Elin Yarrow (Software Engineer, Foxglove; 27 Oct); Elin Stone (Business Development Manager, Foxglove; 7 Oct); Olga Birch (Managing Director, Foxglove; 27 Sep); Olga Underhill (CFO, Foxglove; 7 Sep); Elin Reed (HR Manager, Foxglove; 8 Aug); Elin Marsh (Content Lead, Foxglove; 19 Jul); Olga Thorn (Sales Director, Foxglove; 9 Jul); Elin Vance (Software Engineer, Foxglove; 29 Jun); Olga Elm (Content Lead, Foxglove; 19 Jun); Olga Yarrow (Managing Director, Foxglove; 30 May); Elin Linden (Gründer, Foxglove; 20 May); Olga Ivers (Business Development Manager, Foxglove; 10 May); Elin Underhill (Founder, Foxglove; 30 Apr); Elin Pike (Consultant, Foxglove; 10 Apr); Olga Wilder (Head of Product, Foxglove; 31 Mar). May leave out the dates, and may show role names in French. Foxglove isn't among the organizations, and there is no deal with them. Any order is fine, but nobody may be missing."
+ },
+ {
+  "n": 636,
+  "lang": "fr",
+  "about": "compliments",
+  "say": "les messages gentils de clients, pour les montrer à l'équipe",
+  "right": "One: Ada Finch, 6 Dec 2026, 'Love the new board': 'The new board is great, thank you!' No other mail praises the product. Otis Lane's 'Thanks for waiting!' (3 Dec) is about a late payment, not a compliment. The complaints (Ola Reed, Jun Vale-Ito, Mina Tarn) must not be here. Birthday wishes are not client feedback, and their texts are not known."
+ },
+ {
+  "n": 637,
+  "lang": "es",
+  "about": "rome",
+  "say": "viaje a Roma en febrero, todo junto",
+  "right": "Rome, Sun 14 to Thu 18 Feb 2027 (4 nights). Flight with Skyline Air, booking R8D3LM: from Brussels Sun 14 Feb 09:20; return Thu 18 Feb 20:05. Hotel Aurelia, 14 to 18 Feb, confirmed, EUR 540 in all (EUR 135 a night). 62 days to go. Not known: the price of the flight, arrival times, the hotel's address, who travels along, and any plans there. May add: the to-do 'Renew the passport' is open. The Berlin trip doesn't belong here."
+ },
+ {
+  "n": 638,
+  "lang": "es",
+  "about": "studios",
+  "say": "¿cómo voy con lo de los diez estudios de diseño para marzo?",
+  "right": "The goal is 'Ten paying design studios by March'. How many pay now is not recorded, so there is no exact count to give. What is known: two organizations are in design. Mossworks (Utrecht): the renewal of EUR 12,000 was won on 5 Dec, so that is one that can be counted. Bright Loom (Milan): no deal on the board, last contact 10 Sep. Vera Moss (mossdesign.example) has an unpaid invoice of EUR 780 and might be a design studio by the name, but that isn't certain. So what can be shown: one clear studio, and nine to go if there are no others. The page must say that the real number isn't known, or that the count covers only what it can see. No other company may be counted as a design studio; Driftwood Studio on LinkedIn has no deal or payment."
+ },
+ {
+  "n": 639,
+  "lang": "es",
+  "about": "kira",
+  "say": "próximas reuniones con Kira Holt y lo que tengo pendiente con ella",
+  "right": "4 meetings coming up, all also with Leo Marsh: Mon 14 Dec 10:00 Team week start (1 hour); Wed 16 Dec 14:00 Product talk (30 minutes); Mon 21 Dec 10:00 Team week start (1 hour); Wed 23 Dec 14:00 Product talk (30 minutes). Pending: Robin promised to send the contract by Wed 16 Dec (open). Nothing is in the calendar after 23 Dec with Kira. May add: Kira shared 'Pricing plan 2027' on 10 Dec. Kira Kestrel (Mossworks) and the other Kiras are other people. Which contract it is about is not known."
+ },
+ {
+  "n": 640,
+  "lang": "es",
+  "about": "done",
+  "say": "qué tareas terminé la semana pasada",
+  "right": "4 to-dos finished in the week of Mon 7 to Sun 13 Dec: Answer Dario Birch (7 Dec), Answer Cleo Alder (9 Dec), Answer Bram Yarrow (11 Dec), Answer Ada Wilder (13 Dec). If the page takes the last seven days instead (from Mon 7 Dec) the list is the same. Answer Elin Cobb (5 Dec) and earlier are before that. The four open ones (window cleaner, Quarry Bank notes, kitchen, passport) are not finished."
+ },
+ {
+  "n": 641,
+  "lang": "es",
+  "about": "resellers",
+  "say": "mis revendedores: empresa, país y último contacto",
+  "right": "2 people are tagged Reseller: Elin Elm, Harbor Foods (Antwerp, Belgium), last contact 17 Nov (27 days ago); Leo Linden, Mossworks (Utrecht, Netherlands), last contact 12 Nov (32 days ago). What they have sold is not known. May add: birthdays Elin Elm 24 Dec, Leo Linden 15 April."
+ },
+ {
+  "n": 642,
+  "lang": "es",
+  "about": "flights",
+  "say": "cuánto me he gastado en vuelos este año",
+  "right": "Not known. The booking mails from Skyline Air (Lisbon, Copenhagen, Berlin, Rome) give dates and times but no prices, and neither does the train to Paris. The page should say so and not show 0 or a guess. It may add which flights were booked in 2026: Lisbon (12-16 Mar), Copenhagen (6-8 Oct), Berlin (20-21 Jan 2027), Rome (14-18 Feb 2027). The hotel prices that are known (Hotel Aurelia EUR 540, Spree House EUR 128, together EUR 668) are not flights and may only be shown apart as such."
+ },
+ {
+  "n": 643,
+  "lang": "it",
+  "about": "tidewater",
+  "say": "Tidewater Clinic: da quanto non li sento e a che punto è la trattativa",
+  "right": "Last contact with anyone there was Nils North on 30 Oct 2026, 45 days ago; Olga Oakes 24 Oct (51 days), Pablo Pike 18 Oct (57 days). Deal 'Tidewater intake', EUR 7,500: Lead 5 Oct, Demo since 23 Oct, so 52 days without moving. Health care, Ghent, Belgium. No meeting with them in the calendar, and no open promise or to-do. Why it stands still is not known. May leave out the city, industry and value."
+ },
+ {
+  "n": 644,
+  "lang": "it",
+  "about": "january",
+  "say": "compleanni di gennaio con azienda",
+  "right": "6 birthdays in January 2027: Femi Frost (Quarry Bank) Fri 8 Jan 2027, Greta Gale (Quarry Bank) Sat 9 Jan 2027, Hugo Holt (Quarry Bank) Sun 10 Jan 2027, Ines Ivers (Quarry Bank) Mon 11 Jan 2027, Jonas Jarvis (Mossworks) Tue 12 Jan 2027, Kira Kestrel (Mossworks) Wed 13 Jan 2027. Four at Quarry Bank and two at Mossworks, on six days in a row. Ages are not known. The five in December (Harbor Foods) don't belong here. Birthdays of six of the 30 people at organizations are not known."
+ },
+ {
+  "n": 645,
+  "lang": "it",
+  "about": "christmas",
+  "say": "cosa ho in agenda la settimana di Natale",
+  "right": "Mon 21 to Sun 27 Dec 2026: Mon 21 Dec 10:00-11:00 Team week start with Kira Holt, Leo Marsh; Tue 22 Dec 07:00-07:45 Run; Wed 23 Dec 14:00-14:30 Product talk with Kira Holt, Leo Marsh; Thu 24 Dec 07:00-07:45 Run; Sat 26 Dec 07:00-07:45 Run. Two meetings and three runs. Friday 25 Dec (Christmas) and Sunday 27 Dec are empty. Also in that week and allowed as extra: look at the budget for Mina Frost, due Wed 23 Dec; birthdays of Dario Dale (Tue 22) and Elin Elm (Thu 24). No holiday or time off is in the calendar, so whether Robin is off is not known."
+ },
+ {
+  "n": 646,
+  "lang": "it",
+  "about": "models",
+  "say": "visibilità di Lantern su Alpha e Beta negli ultimi 30 giorni",
+  "right": "From Rankshift's daily figures, 14 Nov to 13 Dec 2026 (30 days, 13 Dec is the newest). Alpha: from 21.0% to 23.4%, average 22.4%, rising steadily; highest 23.4%. Beta: from 15.0% to 15.0%, average 15.4%, only going back and forth between 15.0% and 16.0%. So Lantern is seen more on Alpha than on Beta every day of the period. A window shifted by a day is fine. May leave out: averages. May add: overall visibility 17.0% to 19.4%. How the competitors do per model is not known."
+ },
+ {
+  "n": 647,
+  "lang": "it",
+  "about": "cto",
+  "say": "tutti i CTO che ho su LinkedIn",
+  "right": "7 contacts have CTO in their headline (date = last message): Jonas Pike (CTO, Kelp Systems; 1 Nov); Rosa Frost (CTO, Inkwell; 24 Oct); Femi Alder (CTO; 16 Oct); Nils Yarrow (CTO, Ember Works; 9 Aug); Bram Stone (CTO, Copper Kite; 1 Aug); Jonas Reed (CTO; 25 May); Bram Quill (CTO; 3 Apr). For the three with only 'CTO | Speaker' the company is not known. Dates may be left out. Engineering Managers and developers are not CTOs."
+ },
+ {
+  "n": 648,
+  "lang": "it",
+  "about": "wall",
+  "say": "muro del giardino: chi lo fa, quando e quanto costa",
+  "right": "The garden wall is only Planned, on the house board since 9 Nov 2026 (35 days). Who will do it, when it starts and what it costs are all not known: there is no quote, mail, appointment or to-do about it. The page should say so, and must not use the kitchen quotes for it."
+ },
+ {
+  "n": 649,
+  "lang": "pt",
+  "about": "countries",
+  "say": "minhas empresas por país, com quantas pessoas conheço em cada uma",
+  "right": "12 companies in 8 countries, 30 people. Belgium: Harbor Foods (5), Tidewater Clinic (3), together 8. Germany: Quarry Bank (4), Falcon Freight (3), Zinc Robotics (1), together 8. Netherlands: Mossworks (4), Orchard Schools (2), together 6. Spain: Copperline Energy (2). France: Pine Legal (2). Italy: Bright Loom (2). United Kingdom: Northgate Retail (1). Portugal: Sable Hotels (1). May add cities or a map. Which of them really are customers is only partly known. The companies in LinkedIn headlines (such as Copper Kite or Foxglove) are not among these: their countries are not known."
+ },
+ {
+  "n": 650,
+  "lang": "pt",
+  "about": "falcon",
+  "say": "tudo que tenho sobre a Falcon Freight",
+  "right": "Falcon Freight: logistics, Hamburg, Germany. People and last contact: Quinn Quill 6 Dec, Rosa Reed 30 Nov, Sven Stone 24 Nov. Deal 'Falcon Freight fleet', EUR 9,000, in Lead since 19 Nov (25 days, no move since). Birthdays: Sven Stone 22 Feb, Quinn Quill 20 Sep, Rosa Reed 21 Oct. No meeting, mail, promise, to-do or shared document about them is known. May leave out the birthdays."
+ },
+ {
+  "n": 651,
+  "lang": "pt",
+  "about": "wishes",
+  "say": "quantas mensagens de parabéns recebi no meu aniversário e por onde",
+  "right": "26 people sent wishes on 3 Dec 2026: WhatsApp 14, LinkedIn 9, mail 3. May add: 9 are thanked (WhatsApp 7, mail 2, LinkedIn 0) and 17 not yet. May add the names. What they wrote is not known."
+ },
+ {
+  "n": 652,
+  "lang": "pt",
+  "about": "recruiters",
+  "say": "recrutadores e pessoal de RH no meu LinkedIn, quero contratar",
+  "right": "10 contacts. Recruiters (5): Tara Dale (Recruiter, Kelp Systems; 11 Nov); Hugo Wilder (Recruiter; 3 Nov); Pablo Vance (Recruiter, Granite Bay; 27 Aug); Nils Ivers (Recruiter, Ember Works; 20 Jul); Bram Marsh (Recruiter, Copper Kite; 13 May). HR Managers (5): Sven Cobb (HR Manager; 22 Nov); Quinn Wilder (HR Manager; 16 Aug); Elin Reed (HR Manager, Foxglove; 8 Aug); Cleo North (HR Manager, Driftwood Studio; 2 May); Kira Dale (HR Manager, Bluebell Labs; 24 Apr). The date is the last message. For those with '| Speaker' the company is not known. May add: Hugo Reed shared a 'Hiring plan' on 11 Nov. Which jobs Robin wants to fill is not known."
+ },
+ {
+  "n": 653,
+  "lang": "pt",
+  "about": "mossworks",
+  "say": "quanto tempo levou pra fechar a renovação da Mossworks, etapa por etapa",
+  "right": "71 days from lead to won: Lead on 25 Sep 2026, 35 days later Proposal on 30 Oct, 36 days later Won on 5 Dec. No Demo stage is recorded for this deal. Value EUR 12,000. What happened in between is not known. May add the people there: Jonas Jarvis 24 Nov, Kira Kestrel 18 Nov, Leo Linden 12 Nov, Mina Marsh 6 Nov."
+ },
+ {
+  "n": 654,
+  "lang": "pt",
+  "about": "plants",
+  "say": "quando foi a última vez que reguei as plantas",
+  "right": "Not known. 'Water the plants' is one of Robin's routines, but no days on which it was done, and no schedule, are recorded; it isn't in the calendar or the to-dos either. The page should say so and not make up a date. It may offer to keep track from now on."
+ },
+ {
+  "n": 655,
+  "lang": "ja",
+  "about": "today",
+  "say": "今日の予定と、もう期限が過ぎてるもの",
+  "right": "Today, Mon 14 Dec 2026: one appointment, Team week start 10:00-11:00 with Kira Holt and Leo Marsh. Past due: Robin promised to share the slides with Leo Marsh, due 13 Dec (1 day late); and Olga Dale promised Robin to review the text, due 10 Dec (4 days late). Nothing is due today itself. The page must make clear which one is Robin's own. The four open to-dos have no due date, so they are not overdue; they may be shown apart. Unpaid invoices have no known due date."
+ },
+ {
+  "n": 656,
+  "lang": "ja",
+  "about": "casa",
+  "say": "Casa Kitchensとのこれまでのやりとりと、次に待っているもの",
+  "right": "Casa Kitchens (offers@casakitchens.example): on 23 Nov 2026 they mailed their quote after Robin's visit: the kitchen as drawn costs EUR 14,250, fitted; they can start in February. Waiting for: they promised to send the drawings by Thu 17 Dec (open, not late yet). Not chosen yet: 'Pick a kitchen' is an open to-do. When the visit was, and whether Robin answered, is not known. May add for comparison: Metro Keukens EUR 12,480 without appliances, Oakline Interiors EUR 16,900."
+ },
+ {
+  "n": 657,
+  "lang": "ja",
+  "about": "linkedin",
+  "say": "12月にLinkedInでやりとりした人の一覧",
+  "right": "11 contacts with a last message in December 2026, newest first: Ada Frost (Founder; 10 Dec); Ada Thorn (Marketing Manager, Bluebell Labs; 10 Dec); Leo Stone (Oprichter; 9 Dec); Cleo Marsh (Head of Sales; 8 Dec); Nils Birch (Responsable marketing; 7 Dec); Elin Thorn (Product Manager; 6 Dec); Pablo Ivers (Helping teams do their best work; 5 Dec); Greta Marsh (Engineering Manager, Hazel & Co; 4 Dec); Rosa Birch 🎯 (she/her) (Finance Manager, Inkwell; 3 Dec); Ines Thorn (Always learning | Dog person; 2 Dec); Tara Ivers (Oprichter, Kelp Systems; 1 Dec). Any order is fine; the headline may be left out. Who wrote last and what was said is not known. The nine who sent birthday wishes over LinkedIn on 3 Dec (Olga Kestrel, Pablo Linden, Quinn Marsh, Rosa North, Sven Oakes, Tara Pike, Ada Vance, Bram Wilder, Cleo Yarrow) are not in the contact list; they may be shown as an extra, apart."
+ },
+ {
+  "n": 658,
+  "lang": "ja",
+  "about": "overtake",
+  "say": "LanternのAI表示率がWickを抜いたのはいつ？推移も見たい",
+  "right": "First day above Wick: 22 Oct 2026 (16.7% against 16.4%). After that it went back and forth (level on 26 Oct at 16.1%; below on 23, 24, 27 and 30 Oct), and Lantern has been above Wick every day since 31 Oct 2026 (17.6% against 15.7%). Either date is right if the page says which it is. The trend: Lantern from 8.0% on 16 Aug to 19.4% on 13 Dec, Wick from 22.0% down to 12.5%. The figures start on 16 Aug and end on 13 Dec 2026. May add Beacon (30.0% on 13 Dec, still ahead of Lantern)."
+ },
+ {
+  "n": 659,
+  "lang": "ja",
+  "about": "passport",
+  "say": "パスポートの更新、いつまでにやれば次の旅行に間に合う？",
+  "right": "The next trip is Berlin, departing Wed 20 Jan 2027 at 06:55, 37 days from today; then Rome on Sun 14 Feb 2027, 62 days from today. 'Renew the passport' is an open to-do, made on 13 Dec, without a due date. Not known: when the passport expires, how long the renewal takes, Robin's nationality, and whether Robin needs the passport for these trips (or can use an identity card). So the page can only say: before 20 Jan to have it for Berlin, before 14 Feb for Rome; an exact last day to apply can't be given, and nothing should be made up."
+ },
+ {
+  "n": 660,
+  "lang": "ja",
+  "about": "fixedcosts",
+  "say": "毎月の固定費、光熱費とサブスク合わせて11月はいくら？",
+  "right": "November 2026: EUR 232.99. Energy (Sparrow Energy) EUR 158, plus subscriptions EUR 74.99 (Fit Barn EUR 39, Krantje EUR 24, Tonebox EUR 11.99). Other fixed costs such as rent or mortgage, water, phone, internet and insurance are not known, so this isn't everything; the page should say so. The bills for December's energy are not there yet."
+ }
+]
