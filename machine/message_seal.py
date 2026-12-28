@@ -165,7 +165,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'missed_audit_items': ('reason',),  # why the missed-work audit saw work in a signal (machine/learning/missed_work.py)
            'review_misses': ('what', 'why'),  # a confirmed miss: the work the audit saw, the review's line on why none (machine/learning/missed_work.py)
            'projects': ('stage_reason', 'next_step', 'next_review_why', 'sort_note', 'notes', 'outcome_reason', 'about'),
-           'graph_merges': ('project_why', 'project_undo'),
+           'graph_merges': ('project_why', 'project_undo'), 'graph_doubles': ('undo',),  # what each of two had when they became one (machine/graph/doubles.py)
            'board_fits': ('why',), 'board_backfill_asks': ('why',), 'project_moves': ('reason',), 'board_suggestions': ('about', 'reason'), 'board_offers': ('answer',),
            'team_mail': ('body',), 'team_records': ('body',), 'team_files': ('name', 'data'), 'team_blobs': ('dk',), 'share_lines': ('line',),
            'agent_jobs': ('brief', 'asks', 'progress', 'summary', 'diff', 'files', 'error', 'answers'),

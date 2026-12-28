@@ -309,6 +309,38 @@ incremental lists (`machine/graph/lists.py`), so a new message counts at once an
 A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
 prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
 
+### The same one twice
+
+With `people_doubles` on (off by default), the Machine merges the same person or company by itself when it is certain, and asks about
+the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, on the pairs that build found alike.
+
+- **People, certain**: the same full name and the same LinkedIn profile, or the same full name and the same address before the @ at two
+  websites of one company. Never on a phone number: a father and a son can share both that and their name.
+- **Companies, certain**: the same name, and the same LinkedIn page or two people who each have an address at both. The same name at
+  another ending (acme.com and acme.io) is only a question. A holding and its subsidiary, or a franchise, stay apart.
+- **Asked once**: only when something says more than a name: one LinkedIn profile with two surnames, or their own chat; for companies the same
+  name or page. Ten questions at a time for people and ten for companies, only in the lists under People and Organizations. A
+  question nobody answers in 30 days goes, and comes back only when there is another reason to think so.
+- **Undo** (Joined from, or Split off) keeps the two apart for good and puts everything back: messages, roles, relations, facts and projects,
+  also what came in after the merge. Each message says whose it was. What you wrote or picked yourself in between stays where you put it.
+
+### Who knows whom
+
+With `people_known` on (off by default), pages say who can help you reach someone (`machine/graph/who_knows.py`): plain code, no
+model, nothing stored, read from the last year of the incremental lists.
+
+- **In touch both ways**: you wrote each other in one thread or chat, had a call, or met with at most 5 others. Mail that
+  only comes in never counts, however much of it there is.
+- **Who you know there**, on an organization's page: the 3 you are most in touch with both ways. A day counts for less the longer ago it is
+  and the more people were on the mail. Never an address several people answer.
+- **Who could introduce you**, on the page of someone you were never in touch with, and of an organization where you know nobody: people you
+  are in touch with both ways on 3 days or more, and who were seen together with them (as above, on 3 days or more), or work at the same
+  organization and had them on their mail to you on 2 days. Not for an address that is on most of someone's mail: an assistant's or an office's.
+- **First in touch: through a mail from Ann**: her mail was the first with this person on it. Not in the first 30 days of what was
+  read, where nobody can tell.
+- **How they're related**: your own word always shows. What a review read in one message shows only when something else agrees: both are work
+  contacts at one organization, seen together. The rest stays off the page, and what two people are to each other in private is yours to say.
+
 **Known about them** is one list. With `people_facts_sorted` on (off by default), the background model reads the facts on
 people's pages (`machine/people/fact_sort.py`): everything kept before once (about 7,000 tokens for 100 facts), then what is new,
 once a day at most.

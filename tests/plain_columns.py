@@ -23,6 +23,8 @@ CODE_NAME = re.compile(
 # doc_meaning_state.why a code (doc_meaning.WHYS), doc_meaning_projects.last a day.
 # doc_about_names.words is a tag and checksums of a name's words, look a SHA-256 digest: never the name (graph_nodes has it, plain).
 # time_drain_times.ref is e: and a message's id, t: or s: and a to-do's, with a skill's slug after it.
+# linkedin_sequences.trouble is JSON of how its reads go: times, counts, reason codes, and the last failure as which read, exit
+# code, step and error class (machine/people/linkedin_trouble.py failure), never the error's own words.
 # title_groups.title is a fingerprint of a job title, never its words (machine/graph/positions.py).
 # graph_state.kept is JSON of the last build's record: digests of the settings and of our own source files, those files' names, and a
 # count of edits (machine/graph/resume.py).
@@ -55,7 +57,7 @@ fleet_out.context fleet_questions.hold fleet_splits.meeting fleet_reviews.scope 
 follow_up_basis.basis follow_up_cards.channel follow_up_cards.why follow_up_holds.why follow_up_pauses.scope follow_up_rules.scope
 follow_up_rules.settings follow_up_sends.batch follow_up_sends.grp forgotten_people.digest forgotten_salt.salt forgotten_salt.chats_owed
 grant_history.grantor grant_history.setting grant_history.scope grant_history.change grant_history.was grant_history.now grant_history.basis
-discover_topics.area gbrain_pages.section graph_imports.counts graph_links.a graph_links.b graph_merges.a graph_merges.b graph_relations.a graph_relations.b
+discover_topics.area gbrain_pages.section graph_imports.counts graph_doubles.a graph_doubles.b graph_doubles.why graph_links.a graph_links.b graph_merges.a graph_merges.b graph_relations.a graph_relations.b
 graph_relations.relation graph_same.a graph_same.b history_backfill.oldest read_gaps.after read_gaps.before learned_drafts.claim
 learning_signals.ref learning_claims.ref learning_change_signals.ref learning_change_signals.basis learning_outdated.reason learning_outdated.effect load_speed.metric load_speed.bins speed_days.what speed_days.bins mail_cleanup_items.how mail_hidden.why meet_links.pick_card meet_log.what
 meet_log.outcome meet_pins.fingerprint meet_seen.msg meet_sessions.keys meet_sessions.start meet_sessions.slot
@@ -91,7 +93,7 @@ entity_returns.basis entity_returns.valid_from entity_returns.digest entity_retu
 r2_audit.event r2_audit.route r2_calls.host r2_calls.part r2_calls.route r2_digest.tbl r2_judge.label r2_judge.pair r2_meta.value
 r2_pages.route r2_passes.route r2_people.plant r2_rows.tbl
 r2b_units.ukey r2b_units.plant r2b_regen.route r2b_grade.order_
-linkedin_sequences.why linkedin_sequences.area linkedin_sequences.preset linkedin_sequences.hours linkedin_sequences.sources
+linkedin_sequences.why linkedin_sequences.trouble linkedin_sequences.area linkedin_sequences.preset linkedin_sequences.hours linkedin_sequences.sources
 linkedin_limits.limits linkedin_welcome_people.step linkedin_welcome_people.invited_step linkedin_welcome_people.conversation linkedin_welcome_people.why
 linkedin_welcome_steps.step linkedin_welcome_steps.outcome
 r2b_calls.route r2b_safety.route r2b_safety.check_ r2b_counts.name r2b_digest.tbl

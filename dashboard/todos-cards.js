@@ -431,6 +431,17 @@ const ID=c=>c,mmClass=(c,tag)=>[...c.split(' ').filter(x=>x&&x!=='primary'),...(
 // changes beside it, Snooze and the rest in the …. A made doc without a link (Word) has Mark done lead.
 const docMade=(s,a)=>a.kind==='doc_write'&&(a.state||s.action_status)?.status==='sent';
 const docMadeLink=(s,a)=>docMade(s,a)&&safeURL(a.url||(a.state||s.action_status)?.url)||'';
+// LinkedIn sequences that stopped by themselves (machine/app/sequence_stops.py): Resume, or LinkedIn's sign-in window. A
+// security check needs both: Open LinkedIn leads until it was pressed, then Resume.
+const seqOpened=new Set(),seqLeads=s=>{const {sequences:why,account}=s.reconnect,
+ open=k=>html`<button class="${k('primary','button')}" data-signin="${account}" data-seq-open="${s.id}">${t(why==='signed-out'?'Sign in to LinkedIn':'Open LinkedIn')}</button>`,
+ go=k=>html`<button class="${k('primary','button')}" data-seq-resume="${s.id}">${t('Resume')}</button>`;
+ return why==='signed-out'?[open]:why!=='security-check'?[go]:seqOpened.has(s.id)?[go,open]:[open,go]};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-seq-open],[data-seq-resume]');if(!b)return;
+ if(b.dataset.seqOpen){seqOpened.add(b.dataset.seqOpen);render();return}
+ const s=(state.suggestions||[]).find(x=>x.id===b.dataset.seqResume);if(!s?.reconnect)return;b.disabled=true;
+ try{await sharePost('linkedin_sequences_resume',{why:s.reconnect.sequences,account:s.reconnect.account});toast(t('Resumed'));await refresh()}
+ catch(err){errCaught(err);toast(err.message,true);b.disabled=false}});
 // a goal's question or test: answered on it, never "done" (todos-goal.js)
 function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.experiment)choices=choices.filter(([c])=>c!=='complete');
  const skill=skillLead(s),copy=copyLead(s,smart)||skill,asked=moveAsk(s)||useAsk(s)||connectAsk(s);
@@ -441,6 +452,7 @@ function cardActions(s,choices,smartButtons,unmerge,hint,smart){if(s.goal||s.exp
  // A second-hand search the site stopped: Open (its search in The Machine's browser, todos-secondhand.js) leads, Mark done beside it
  else if(shStopped(s))smartButtons=[k=>html`<button type="button" class="${k('primary','button')}" data-sh-open="${s.id}">${t('Open')}</button>`,...smartButtons];
  else if(s.reorder&&self.roGo)smartButtons=[roGo(s)];
+ else if(s.reconnect?.sequences&&!closed(s))smartButtons=[...seqLeads(s),...smartButtons];
  // Reconnect: a hosted Machine's sign-in under + Add; a self-hosted one's is its source's, as on its Connections card
  else if(s.reconnect&&!closed(s))smartButtons=[k=>state.manage_url?html`<button class="${k('primary','button')}" data-hosted-reconnect="${s.reconnect.provider}" data-email="${s.reconnect.email}"${s.reconnect.personal?html` data-personal="1"`:''}>${t('Reconnect')}</button>`
   :html`<button class="${k('primary','button')}" data-reconnect="${s.reconnect.source||''}" data-account="${s.reconnect.account||''}" data-signin-source="${s.reconnect.provider}"${s.reconnect.personal?html` data-personal="1"`:''}>${t('Reconnect')}</button>`,...smartButtons];

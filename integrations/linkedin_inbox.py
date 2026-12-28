@@ -34,7 +34,7 @@ Holds the shared browser lease (integrations/browser-lease.py) while it runs. Re
 original send command close their own tabs. Dashboard replies reuse one separate neutral tab.
 Used by connectors/linkedin.py and next_actions.py.
 """
-import argparse, contextlib, json, os, subprocess, sys, time, uuid, re
+import argparse, contextlib, json, os, subprocess, sys, time, traceback, uuid, re
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -583,7 +583,25 @@ CHECKPOINT_PAGE = re.compile(r'/(?:checkpoint|challenge)(?:/|$)')
 
 
 class Fail(Exception):
-    pass
+    def __init__(self, text, kind='', status=None):
+        super().__init__(text)
+        self.kind, self.status = kind, status
+
+
+STEP = 'start'  # how far this run is, for a failure's last line (failed_line)
+
+
+def at_step(name):
+    global STEP
+    STEP = name
+
+
+def failed_line(error):
+    """A failed run's last line on stderr: the step it was at and the class of the error (and LinkedIn's HTTP status). Never
+    the error's own words, which may quote a message, a name or a link: this line may go in a log."""
+    kind = re.sub(r'[^a-z0-9_-]', '', str(getattr(error, 'kind', '') or type(error).__name__).lower())[:40] or 'error'
+    status = getattr(error, 'status', None)
+    return f'linkedin-inbox-failed step={STEP} class={kind}' + (f' status={status}' if type(status) is int and 100 <= status <= 599 else '')
 
 
 class Busy(Fail):
@@ -660,6 +678,7 @@ def bring_cookie_back(label, *, cdp=None):
         path = where['path'] if feed(where) else ''
         return 'signed-out' if SIGN_IN_PAGE.match(path) else 'security-check' if CHECKPOINT_PAGE.match(path) else None
 
+    at_step('cookie')
     navigate(label, FEED_URL, cdp=cdp)
     where = wait_for_page(label, FEED_SECONDS, lambda at: feed(at) and (at.get('csrf') or problem(at)), cdp=cdp)
     if not feed(where):
@@ -803,6 +822,7 @@ def clean_stopped_tabs():
 
 
 def with_tab(url, fn):
+    at_step('lease')
     guard = tab_guard()
     target, claimed = None, False
     try:
@@ -812,9 +832,14 @@ def with_tab(url, fn):
         if claim.returncode:
             raise Fail('could not claim the browser lease: ' + (claim.stderr or claim.stdout).strip()[:200])
         claimed = True
+        at_step('old-tabs')
         clean_stopped_tabs()
+        at_step('open-tab')
         target = open_tab('linkedin-inbox-' + uuid.uuid4().hex[:6], url)
-        return fn(target)
+        at_step('page')
+        done = fn(target)
+        at_step('answer')
+        return done
     finally:
         try:
             if target:
@@ -981,12 +1006,12 @@ def checked(res, which=''):
     if err == 'security-check':
         raise Fail('LinkedIn asked for a security check; finish it in the OpenClaw browser')
     if err == 'odd-answer':
-        raise Fail('LinkedIn answered in an unexpected shape: ' + str(res.get('detail') or '')[:120])
+        raise Fail('LinkedIn answered in an unexpected shape: ' + str(res.get('detail') or '')[:120], err)
     if err == 'query-failed':
         raise Fail('LinkedIn rejected the query (HTTP ' + str(res.get('status')) + '); its internal ids may have '
-                   'changed: run `linkedin-inbox discover` and retry')
+                   'changed: run `linkedin-inbox discover` and retry', err, res.get('status'))
     if err:
-        raise Fail('LinkedIn read failed: ' + str(res.get('detail') or err))
+        raise Fail('LinkedIn read failed: ' + str(res.get('detail') or err), err, res.get('status'))
     return res
 
 
@@ -1373,7 +1398,7 @@ def send_locked(a):
     if err == 'ambiguous':
         raise Fail('several conversations match: ' + '; '.join(res.get('options', [])[:8]))
     if err:
-        raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err))
+        raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err), err, res.get('status'))
     if a.json:
         print(json.dumps({'token': token, **res}, ensure_ascii=False, indent=1))
         if res.get('sent') not in (None, 'sent', 'dry-run'):
@@ -1479,7 +1504,7 @@ def invite_locked(a):
     if err == 'no-match':
         raise Fail('no LinkedIn profile matches "' + params['profile'] + '"')
     if err:
-        raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err))
+        raise Fail('LinkedIn lookup failed: ' + str(res.get('detail') or err), err, res.get('status'))
     if a.json:
         print(json.dumps({'token': token, **res}, ensure_ascii=False, indent=1))
         if res.get('sent') not in (None, 'sent', 'dry-run', 'skipped'):
@@ -1640,10 +1665,16 @@ def main():
         a.fn(a)
     except Fail as e:
         print('linkedin-inbox: ' + str(e), file=sys.stderr)
+        print(failed_line(e), file=sys.stderr)
         sys.exit(2)
-    except subprocess.TimeoutExpired:
+    except subprocess.TimeoutExpired as e:
         print('linkedin-inbox: the browser did not answer in time; try again', file=sys.stderr)
+        print(failed_line(e), file=sys.stderr)
         sys.exit(2)
+    except Exception as e:  # its traceback and exit code 1 stay as they were: a send counts that as unclear
+        traceback.print_exc()
+        print(failed_line(e), file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == '__main__':
