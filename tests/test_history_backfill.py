@@ -1,5 +1,6 @@
 """History backfill: older messages and meetings kept to search and read, never as signals (machine/store/history.py,
 machine/app/history.py). Every source is faked: no network, no wacli, no model."""
+import threading
 import datetime as dt
 import importlib.util
 import json
@@ -671,9 +672,12 @@ class OnboardingFirst(Base):
         with self.store.connect() as db:
             self.assertEqual([r['title'] for r in embeddings.pending(db, settings, 10)], ['Live'])
             self.assertEqual([r['title'] for r in embeddings.pending(db, settings, 10, history=True)], ['Old 6', 'Old 5'])
+        self.app.stop = threading.Event()
+        newest_first = embeddings.pending_ids(self.store.connect, settings, 10, history=True)
         with mock.patch.object(embeddings, 'embed_pending', return_value=2) as embedded:
-            self.assertEqual(self.app.history_embed_step(settings), app_history.EMBED_GAP_SECONDS)
-        self.assertEqual(embedded.call_args.kwargs, {'history': True})
+            self.assertGreater(self.app.history_embed_step(settings), app_history.embed_pace.GAP_SECONDS - 5)  # the pause of a busy computer: it can't be told yet
+        self.assertEqual(embedded.call_args.kwargs, {'history': True, 'ids': newest_first})
+        self.app.embed_pace, self.app.embed_ahead = app_history.embed_pace.Pace(), []
         with mock.patch.object(embeddings, 'embed_pending', side_effect=embeddings.EmbeddingError('http_429')):
             self.assertEqual(self.app.history_embed_step(settings), app_history.WAIT_SECONDS)
         self.assertEqual(self.app.history_wait(), 'rate_limit')

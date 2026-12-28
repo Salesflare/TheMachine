@@ -174,9 +174,17 @@ class MakesWay(unittest.TestCase):
         self.assertIsNone(self.app.computer_needed())
 
     def test_history_comes_with_hardly_a_rest_from_the_program_only(self):
-        with patch.object(self.app, 'history_hold', return_value=None) as held, patch.object(history.embeddings, 'embed_pending', return_value=4):
+        pace = history.embed_pace
+        with patch.object(self.app, 'history_hold', return_value=None) as held, patch.object(history.embeddings, 'embed_pending', return_value=4) as asked, \
+                patch.object(history.embeddings, 'pending_ids', return_value=list(range(400))), patch.object(pace, 'used', return_value=None), \
+                patch.dict(pace.LAST, asked=-1e9, slow=-1e9), patch.object(pace, 'LOOK_SECONDS', 0), patch.object(pace, 'ROUND_SECONDS', 0.05):
+            self.app.embed_pace = pace.Pace(cores=8)
             self.assertEqual(self.app.history_embed_step(self.OWN), history.OWN_GAP_SECONDS)
-            self.assertEqual(self.app.history_embed_step({'url': 'http://127.0.0.1:9', 'model': 'm'}), history.EMBED_GAP_SECONDS)
+            self.assertGreater(asked.call_count, 1)  # several in a row, a few messages each
+            self.app.embed_pace = pace.Pace(cores=8)
+            asked.reset_mock()
+            self.assertGreater(self.app.history_embed_step({'url': 'http://127.0.0.1:9', 'model': 'm'}), 25)  # it can't be told how busy it is
+            self.assertEqual(asked.call_count, 1)
             held.return_value = 'review'
             self.assertEqual(self.app.history_embed_step(self.OWN), history.WAIT_SECONDS)
 

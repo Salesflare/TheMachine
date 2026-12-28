@@ -23,6 +23,7 @@ from machine.sending import calendar_writes
 from machine import chat_files
 from machine.sources import chat_groups
 from machine.people import crm
+from machine.app import embed_pace
 from machine.search import embeddings, word_ranking
 from machine.sources import enrichment
 from machine.fleet import core as fleet
@@ -300,6 +301,7 @@ def make_handler(app):
             if self.started is None or timing is None:
                 return
             total = time.monotonic() - self.started - timing.get('waited', 0)  # a wait on purpose is not slowness
+            embed_pace.answered(urllib.parse.urlsplit(getattr(self, 'path', '') or '').path, total)
             if total < SLOW_REQUEST_SECONDS:
                 if line := slow_page(timing, total):
                     LOG.info(line)

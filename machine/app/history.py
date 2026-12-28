@@ -25,6 +25,7 @@ import threading
 import time
 
 from machine import abilities
+from machine.app import embed_pace
 from machine.child_oom import lowest_priority
 from machine.search import attachment_passages
 from machine import peak_work
@@ -82,10 +83,9 @@ HISTORY_WRITE = 4  # history events per write transaction (history_keep): its wr
 HISTORY_YIELD = 0.15  # seconds between those transactions: longer than SQLite's longest busy-wait sleep (100 ms), so a waiting writer gets in
 EMBED_BATCH = 8  # history events per embedding request: small, so a live one never waits long behind it
 WARM_DAYS = 7  # the vectors are read in after a start where someone searched by meaning this recently (warm_search_step)
-EMBED_GAP_SECONDS = 30  # between two history embedding batches
+EMBED_AHEAD = 400  # how many history messages are looked up at once: finding the next ones passes every one that is done
 # With the program on this computer (`meaning_search`): fewer at a time, so it is out of the way in seconds when work starts,
-# and hardly a rest. It has the lowest priority; 30 seconds after each four made 39,000 old messages last four days for a
-# status answer a few milliseconds sooner.
+# and hardly a rest. It has the lowest priority; how fast history goes: machine/app/embed_pace.py.
 OWN_BATCH, OWN_GAP_SECONDS = 4, 0.1
 FILES_REFUSED_SECONDS = 86400  # a file that is not the one the release names is asked for again a day later
 # Passages of long meetings and conversations (embeddings.passage_pass, a few per pass): the next pass waits at least
@@ -810,7 +810,7 @@ class HistoryApp:
             return 5
         if self.store.asked_ahead(settings, self.notes_asked) == asked_vectors.AT_ONCE:  # what the open to-dos are about, after every new message
             return OWN_GAP_SECONDS if own else 5
-        return 60 if done else min(60, self.passage_step(settings), self.history_embed_step(settings))
+        return min(60, self.passage_step(settings), self.history_embed_step(settings))
 
     def computer_needed(self):
         """What the program that makes vectors here waits for, or None: a review, a Do it (or a draft ahead), a Graph build,
@@ -865,30 +865,66 @@ class HistoryApp:
     def passage_step(self, settings):
         """A few more passages for long signals (embedding_worker calls it only when no signal waits for its first
         vector), held back by all that holds history back: never during the first look, a review or a first import.
-        Seconds until the next one."""
+        Seconds until the next one, which it keeps to when it is called sooner (for history's messages)."""
         if not settings or self.history_hold():
             return WAIT_SECONDS
         started = time.monotonic()
+        if (left := self.__dict__.get('passages_at', started) - started) > 0:
+            return left
         done, more = embeddings.passage_pass(self.store.connect, settings)
-        if not more:
-            return WAIT_SECONDS
-        return max(PASSAGE_GAP_SECONDS, PASSAGE_REST * (time.monotonic() - started)) if done else PASSAGE_LOOK_GAP_SECONDS
+        ended = time.monotonic()
+        wait = max(PASSAGE_GAP_SECONDS, PASSAGE_REST * (ended - started)) if done else PASSAGE_LOOK_GAP_SECONDS
+        self.passages_at = ended + (wait if more else 60)
+        return wait if more else WAIT_SECONDS
 
     def history_embed_step(self, settings):
-        """One small batch of history vectors for Search by meaning (embedding_worker calls it only when no signal waits
-        for one), newest first. Seconds until the next one: longer while held back, after a 429 or when all are in."""
+        """Batches of history vectors for Search by meaning (embedding_worker calls it only when no signal waits for one),
+        newest first, for ROUND_SECONDS at most, so a new message comes first again. Between them it rests as long as the
+        computer's other work asks for (embed_pace.Pace). Seconds until it may go on: longer while held back, after a 429 or
+        when all are in."""
         if not settings or self.history_hold():
             return WAIT_SECONDS
         own = bool(settings.get('program'))
-        try:
-            later = {'but': doc_pages.KIND} if self.mail_before_docs() else {}
-            done = embeddings.embed_pending(self.store.connect, settings, OWN_BATCH if own else EMBED_BATCH, history=True, **later)
-        except embeddings.EmbeddingError as error:
-            status = str(error)[5:] if str(error).startswith('http_') else ''
-            if status.isdigit() and self.history_rest(SourceError('embeddings', int(status))):
-                LOG.info('history embeddings rest error=%s', error)
-            return WAIT_SECONDS
-        return (OWN_GAP_SECONDS if own else EMBED_GAP_SECONDS) if done else WAIT_SECONDS
+        pace = self.__dict__.setdefault('embed_pace', embed_pace.Pace())
+        until = time.monotonic() + embed_pace.ROUND_SECONDS
+        while True:
+            if rest := pace.rest(self.computer_needed(), fast=own):
+                break
+            began = time.monotonic()
+            try:
+                done = self.history_embed_batch(settings, OWN_BATCH if own else EMBED_BATCH)
+            except embeddings.EmbeddingError as error:
+                status = str(error)[5:] if str(error).startswith('http_') else ''
+                if status.isdigit() and self.history_rest(SourceError('embeddings', int(status))):
+                    LOG.info('history embeddings rest error=%s', error)
+                return WAIT_SECONDS
+            if not done:
+                return WAIT_SECONDS
+            pace.ran(began, done)
+            if self.stop.wait(embed_pace.LOOK_SECONDS) or time.monotonic() >= until or self.history_hold():
+                rest = OWN_GAP_SECONDS
+                break
+        if line := pace.line():
+            LOG.info('search by meaning fill %s', line)
+        return rest
+
+    def history_embed_batch(self, settings, limit):
+        """The next `limit` history messages get their vectors: how many did, 0 when none waits. The next EMBED_AHEAD are
+        found at once and kept by id; one that got its vector or went away meanwhile is passed over."""
+        fresh = False
+        while True:
+            ahead = self.__dict__.get('embed_ahead')
+            if not ahead:
+                if fresh:
+                    return 0
+                later = {'but': doc_pages.KIND} if self.mail_before_docs() else {}
+                ahead = self.embed_ahead = embeddings.pending_ids(self.store.connect, settings, EMBED_AHEAD, history=True, **later)
+                fresh = True
+                continue
+            ids, self.embed_ahead = ahead[:limit], ahead[limit:]
+            if done := embeddings.embed_pending(self.store.connect, settings, limit, history=True, ids=ids):
+                return done
+            fresh = False
 
     def history_upper(self, account, stamp):
         """Where a connection's history ends: where its own import starts (a mailbox's first import, the week a

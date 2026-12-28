@@ -732,20 +732,26 @@ def has_index(db, name):
     return db.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name=?", (name,)).fetchone() is not None
 
 
-def pending(db, settings, limit, newest=True, history=False, but=None):
+def pending(db, settings, limit, newest=True, history=False, but=None, ids=None, text=True):
     """Live signals without a vector for their current version, model and size. history: history rows instead
     (machine/store/history.py), newest first, which the service embeds only once no signal waits, at a slower pace
-    (machine/app/history.py history_embed_step). but: a kind left out, whose turn comes later. Found by id first: only the few that are left have their text read."""
+    (machine/app/history.py history_embed_step). but: a kind left out, whose turn comes later. ids: only among these.
+    Found by id first: only the few that are left have their text read (text=False: the ids alone)."""
     order = ('e.occurred_at' if history else 'e.id') + (' DESC' if newest else ' ASC')
     small = 'INDEXED BY event_vectors_current ' if has_index(db, 'event_vectors_current') else ''  # or SQLite takes the rows, vectors and all
     return [dict(r) for r in db.execute(
-        'SELECT e.id,e.version,e.title,e.body FROM events e WHERE e.id IN ('
+        f"SELECT e.id{',e.version,e.title,e.body' if text else ''} FROM events e WHERE e.id IN ("
         f'SELECT e.id FROM events e LEFT JOIN event_vectors v {small}ON v.event_id=e.id '
         'LEFT JOIN event_vector_skips s ON s.event_id=e.id AND s.version=e.version AND s.model=? AND s.at>? '
         f'WHERE e.deleted=0 AND {NEVER_EMBEDDED} AND e.history={int(bool(history))} AND (v.event_id IS NULL OR v.version<>e.version OR v.model<>? OR v.dims<>?) AND s.event_id IS NULL '
-        'AND e.kind<>? '
+        f"AND e.kind<>? {'' if ids is None else 'AND e.id IN (SELECT value FROM json_each(?)) '}"
         f'ORDER BY {order} LIMIT ?) ORDER BY {order}',
-        (settings.get('model', ''), time.time() - SKIP_SECONDS, settings.get('model', ''), int(settings.get('dims', 256)), but or '', limit))]
+        (settings.get('model', ''), time.time() - SKIP_SECONDS, settings.get('model', ''), int(settings.get('dims', 256)), but or '', *([] if ids is None else [json.dumps(ids)]), limit))]
+
+
+def pending_ids(connect, settings, limit, **which):
+    with connect() as db:
+        return [r['id'] for r in pending(db, settings, limit, text=False, **which)]
 
 
 def save(db, settings, rows, vectors):
@@ -790,11 +796,11 @@ def skip(db, settings, failed):
                    [(r['id'], r['version'], settings.get('model', ''), reason, time.time(), r['id'], r['version']) for r, reason in failed])
 
 
-def embed_pending(connect, settings, limit=16, newest=True, history=False, but=None):
+def embed_pending(connect, settings, limit=16, newest=True, history=False, but=None, ids=None):
     """One small pass: read, embed outside any transaction, write. Returns the number of events done
     (embedded, or set aside because the server refused that one input while it took the others)."""
     with connect() as db:
-        rows = pending(db, settings, limit, newest, history, but)
+        rows = pending(db, settings, limit, newest, history, but, ids)
     if not rows:
         return 0
     done, failed = embed_isolating(settings, rows, [document(r['title'], r['body']) for r in rows])
