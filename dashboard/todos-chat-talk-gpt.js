@@ -129,7 +129,7 @@ function gptOut(v,i,output,quiet){let {readout,...rest}=output||{};
 // A draft and its question, one part after the other: the next goes once the last words of the one before are said. The
 // question is last; from then on (v.askClock) the owner's words can answer it. Talked over, or when the voice stops before
 // the end of a text (most letter pairs of its last words, as a transcript can spell a number its own way), nothing is asked.
-async function gptRead(v,parts){gptRest(v);const text=parts.length>1||!v.asked;if(text)v.wear?.say?.({did:v.does?'read_step':'read'});const mine=v.reading={text},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0};let again=false;v.askClock=null;
+async function gptRead(v,parts){gptRest(v);const text=parts.length>1||!v.asked;if(text)v.wear?.say?.({did:v.does?'read_step':'read'});const mine=v.reading={text},on=()=>talk===v&&v.reading===mine&&v.dc?.readyState==='open',flat=s=>talkWords(s).join(''),ask=()=>{v.askClock=v.clock||0;v.askText=v.askSound=0;v.askedAt=Date.now()};let again=false;v.askClock=null;
  for(const [n,content] of parts.entries()){
   if(n===parts.length-1){while(on()&&Date.now()-(v.soundAt||0)<400)await new Promise(ok=>setTimeout(ok,60));if(!on())return;gptLine(v,'assistant');gptRest(v);mine.text=!v.asked;ask()}  // the text before it has been heard
   const end=flat(content.match(/<say>(.*)<\/say>/s)?.[1]).slice(-14),at=Date.now();v.readOut='';gptSend(v,{type:'session.instructions.append',delegation_id:null,content},n===parts.length-1?'question':'text');

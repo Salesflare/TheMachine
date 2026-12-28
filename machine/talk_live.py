@@ -74,7 +74,8 @@ START_FAILED = {'auth': 'Talk live couldn’t start. Check the ChatGPT sign-in o
                 'offline': 'Talk live couldn’t start: the AI on this Machine isn’t answering. Try again in a minute.',
                 'other': 'Talk live couldn’t start. Try again.'}
 UNDO_SECONDS = 10            # a send approved by voice waits this long, with Undo in the chat
-ASK_SECONDS = 180            # a confirm question older than this needs asking again
+ASK_SECONDS = 180            # a confirm question older than this needs asking again: since the voice last spoke, as a long draft takes minutes to read out,
+READ_SECONDS = 900           # but no longer than this after it was handed over
 SEND_KINDS = (*SEND, 'doc_write')
 CHANNELS = {'email': 'by email', 'linkedin': 'on LinkedIn', 'slack': 'on Slack', 'x': 'on X', 'whatsapp': 'on WhatsApp',
             'telegram': 'on Telegram', 'signal': 'on Signal', 'imessage': 'on iMessage', 'intercom': 'in Intercom', 'teams': 'in Teams', 'doc_reply': 'as a comment in the doc', 'doc_write': 'in the doc'}
@@ -1728,7 +1729,8 @@ class Talk:
             c = found.get('confirm')
         if not c:
             return 'not_asked', None
-        if at - c['at'] > ASK_SECONDS * 1000:
+        spoke = db.execute("SELECT MAX(at) FROM talk_lines WHERE talk_id=? AND role='assistant' AND at>=?", (talk_id, c['at'])).fetchone()[0]
+        if at - min(spoke or c['at'], c['at'] + READ_SECONDS * 1000) > ASK_SECONDS * 1000:
             found.pop('confirm', None)
             return 'expired', None
         if 'spans' in found:

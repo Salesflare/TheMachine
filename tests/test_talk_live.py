@@ -1826,9 +1826,29 @@ class Api(unittest.TestCase):
         self.assertEqual(self.act('talk_ask_send', {'id': talk_id, 'draft': 2})['revision'], 'r9')
         self.assertIn('error', self.act('talk_ask_send', {'id': talk_id, 'draft': 5}))
 
+    def ago(self, talk_id, handed, spoken):
+        """The question was handed to the voice this many seconds ago, and what was said since is that old."""
+        found = self.app._talk.open[talk_id]
+        for handed_over in (found['confirm'], *found['read'].values()):
+            handed_over['at'] -= handed * 1000
+        with self.store.connect() as db:
+            db.execute('UPDATE talk_lines SET at=at-? WHERE talk_id=?', (spoken * 1000, talk_id))
+
+    def test_a_draft_that_takes_minutes_to_read_out_can_still_get_its_yes(self):
+        talk_id, _ = self.asked('Yes, send it.')
+        self.ago(talk_id, t.ASK_SECONDS + 120, 5)
+        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'queued')
+        self.assertEqual(len(self.jobs()), 1)
+
+    def test_a_question_does_not_stay_open_because_the_voice_goes_on_talking(self):
+        talk_id, _ = self.asked('Yes, send it.')
+        self.ago(talk_id, t.READ_SECONDS + t.ASK_SECONDS + 1, 5)
+        self.assertEqual(self.act('talk_send', {'id': talk_id})['status'], 'expired')
+        self.assertEqual(self.jobs(), [])
+
     def test_an_old_question_expires(self):
         talk_id, _ = self.asked('Yes, send it.')
-        self.app._talk.open[talk_id]['confirm']['at'] -= (t.ASK_SECONDS + 1) * 1000
+        self.ago(talk_id, t.ASK_SECONDS + 1, t.ASK_SECONDS + 1)
         sent = self.act('talk_send', {'id': talk_id})
         self.assertEqual(sent['status'], 'expired')
         self.assertIn('Call ask_to_send again and ask once more', sent['say'])

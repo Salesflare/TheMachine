@@ -109,9 +109,10 @@ try{
   const asked=await work('ask_to_send');assert.ok(!('readout' in asked));await done();
   await until(async()=>(await sent('session.instructions.append')).length===1);
   await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after ',clock+500);await page.waitForFunction(()=>Date.now()-talk.voiceAt>450);
-  assert.equal((await sent('session.instructions.append')).length,1);
+  assert.equal((await sent('session.instructions.append')).length,1);await page.evaluate(()=>{talk.askedAt-=170000});  // a long draft: the time for a yes counts from its question
   await speak('assistant','two works. See you then.');await until(async()=>(await sent('session.instructions.append')).length===2);
   assert.match((await sent('session.instructions.append'))[1].content,/Send this reply to Lotte by email\?/);
+  assert.ok(await page.evaluate(()=>talkAsking(talk)&&Date.now()-talk.askedAt<60000));
   const at=clock;await speak('assistant',QUESTION,clock+600);await shot('g2-asking');
   await speak('user','Yes, send it.',clock+400);const given=await work('send_answer');await done();
   // A clear yes is judged once, as soon as it is spoken, and told by the page: nothing is left for the backend to say
