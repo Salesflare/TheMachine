@@ -5,8 +5,8 @@ What comes in (each an event, linked to people like mail), from the pages the in
 - notion.comment: someone else's comment on a page the owner made, or a reply in a discussion they are in.
 - notion.mention: a comment that @mentions the owner.
 - notion.task: a database item a person property assigns to the owner, with its due date and status. It shows in
-  Calendar through its to-do's due date. Once Notion says it is done (a status in the Complete group, a checked
-  checkbox, or a status named Done or Closed), the same event says so and its to-do closes (Store.close_done_notion).
+  Calendar through its to-do's due date. Once Notion says it is done (a status in the Complete group or named
+  Done or Closed, or its Done checkbox checked: done_box), the same event says so and its to-do closes (Store.close_done_notion).
 - notion.page: a page with its text (Markdown: headings, lists, to-do boxes; TEXT_KEEP characters), one event a page,
   a new version on each edit (as an Obsidian note's). The owner's own: one they made or edited last, in the last
   FRESH_DAYS, read once it has been quiet SETTLE_MINUTES; the first sync's are context (reviewed), never news. And a
