@@ -6,15 +6,15 @@
    Forwards and the mail of `ordinary` (from people) are asked about beside a batch, as many as the app adds to one (school_days.RIDERS).
 2. The reader's own prompt over each case's named mails, in the order they came: those of one day in one call, a later one with the days noted so
    far. Lookalikes go up to five in a call, with those of the same family.
-3. Plain code's own checks and rules of what stands (machine/knowledge/school_days.py), on a database in memory."""
+3. Plain code's own checks and rules of what stands (machine/knowledge/school_days.py), in the app's own store in a temporary folder."""
 import argparse
 import collections
 import datetime as dt
 import hashlib
 import json
 import random
-import sqlite3
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -49,28 +49,40 @@ class Kept:
 
 def read(cases, named, ask):
     """What stands after the named mails of cases that share a family."""
+    import machine.main as app
     from machine.knowledge import school_days
     from machine.prompts.school_days import school_days_prompt
-    db = sqlite3.connect(':memory:')
-    db.row_factory = sqlite3.Row
-    db.execute('CREATE TABLE events(id INTEGER PRIMARY KEY,deleted INTEGER DEFAULT 0)')
-    school_days.ensure(db)
     family = [cases[0]['family']] if cases[0]['family'] else []
     calls = collections.OrderedDict()
     for m in sorted((m for c in cases for m in c['mails'] if m['id'] in named), key=lambda m: m['sent']):
         calls.setdefault('all' if len(cases) > 1 else m['sent'][:10], []).append(
             {'id': m['id'], 'sent': dt.datetime.fromisoformat(m['sent']), 'sender': m['from'], 'title': m['subject'], 'text': m['body']})
     last = max(m['sent'] for c in cases for m in c['mails'])[:10]
-    for n, mails in enumerate(calls.values()):
-        noted = school_days.standing(db, mails[0]['sent'].date().isoformat())
-        found = school_days.parse(ask(school_days_prompt(mails, family, noted, 'US English'), READER, 'read'), mails, family, noted)
-        if found is None:
-            print('no answer:', cases[0]['id'])
-        for m in mails:
-            db.execute('INSERT INTO events(id) VALUES(?)', (m['id'],))
-            school_days.mark(db, [(m['id'], 'home', m['sent'].isoformat())], school_days.WAIT, str(n))
-        school_days.keep(db, mails, found, str(n))
-    return school_days.standing(db, last)
+    with tempfile.TemporaryDirectory() as folder:
+        store = app.Store(Path(folder) / 'events.sqlite')
+        store.commit_page('home', {}, [{'account_id': 'home', 'source_id': str(m['id']), 'kind': 'gmail.message', 'occurred_at': m['sent'].astimezone(dt.timezone.utc).isoformat(), 'title': m['title'],
+                                        'body': m['text'], 'metadata': {'from': m['sender'], 'labels': ['INBOX']}, 'deleted': False} for mails in calls.values() for m in mails])
+        with store.connect() as db:
+            school_days.ensure(db)
+            stored = {int(r['source_id']): r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+            case_id = {i: n for n, i in stored.items()}
+
+            def standing(day):  # with the mails' numbers in the set, which the kept replies were asked with
+                return [{**x, 'event_id': case_id[x['event_id']], 'id': '{}-{}'.format(case_id[int(x['id'].split('-')[0])], x['id'].split('-')[1])} for x in school_days.standing(db, day)]
+
+            def its(day_id):
+                return day_id and '{}-{}'.format(stored[int(day_id.split('-')[0])], day_id.split('-')[1])
+            for n, mails in enumerate(calls.values()):
+                noted = standing(mails[0]['sent'].date().isoformat())
+                found = school_days.parse(ask(school_days_prompt(mails, family, noted, 'US English'), READER, 'read'), mails, family, noted)
+                if found is None:
+                    print('no answer:', cases[0]['id'])
+                else:
+                    found = {stored[i]: [{**d, 'noted': its(d['noted'])} for d in days] for i, days in found[0].items()}, [its(i) for i in found[1]]
+                mails = [{**m, 'id': stored[m['id']]} for m in mails]
+                school_days.mark(db, [(m['id'], 'home', m['sent'].isoformat()) for m in mails], school_days.WAIT, str(n))
+                school_days.keep(db, mails, found, str(n))
+            return standing(last)
 
 
 def report(cases, got, show, ask, named=None):

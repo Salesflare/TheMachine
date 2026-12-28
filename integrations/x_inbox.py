@@ -739,7 +739,7 @@ def log_send(entry):
 def send_entries():
     entries, damaged = [], False
     try:
-        for line in SENDS_LOG.read_text().splitlines():
+        for line in SENDS_LOG.read_text().split('\n'):  # only newlines: a text may hold other line separators
             if not line.strip():
                 continue
             try:

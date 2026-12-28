@@ -3,9 +3,10 @@ times at once is worked out once for all that wait for it."""
 import sqlite3
 import threading
 
+from machine import feature_flags
 from machine.config import LOG
 from machine.fleet import core as fleet
-from machine.graph import boards as graph_boards, core as graph, doubles, updates as graph_updates
+from machine.graph import boards as graph_boards, by_name, core as graph, doubles, updates as graph_updates
 from machine.people import crm, crm_fields, crm_import, detail_page, record_log
 from machine.shared_graph import core as shared_graph
 from machine.timing import phase
@@ -154,6 +155,8 @@ def mine(app, lists=False):
         found['org_doubles'] = crm.org_doubles(db, 12)  # "Same organization?"
         if doubles.on(app.config):  # each asked once, ten at a time (machine/graph/doubles.py)
             found.update(same_person=doubles.asked(db, 'person'), org_doubles=doubles.asked(db, 'org'))
+        elif feature_flags.on(app.config, by_name.FLAG):
+            found['same_person'] = doubles.listed(db)
         found['last_import'] = crm_import.last(db)  # "Undo last import"
         found['crm_fields'] = crm_fields.fields(db)  # the owner's own fields per record type
         found['tags'] = crm_fields.tags_in_use(db)  # for the filter sheet

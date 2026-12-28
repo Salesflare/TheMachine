@@ -153,7 +153,8 @@ def sync_signal(store, config, account, source=None):
     live_arrival.keep_read(checkpoint, full, after, stamp.isoformat(), max((e['occurred_at'] for e in events), default=None),
                            retained_days=config.get('bootstrap_days', 7), available_messages=len(rows),
                            coverage='Seven-day reread of the Signal mirror store, from the moment of linking. Nothing here talks to Signal.')
-    checkpoint.update(mirror_last_ok=state_.get('last_ok'), linked_at=state_.get('linked_at'),
+    live_arrival.mirror_heard(checkpoint, state_.get('last_ok'), stamp)
+    checkpoint.update(linked_at=state_.get('linked_at'),
                       account_name=state_.get('name'))  # the linked account's own name, for its card (machine/names.py)
     chat_names.settle(store, account, checkpoint, events, {str(r.get('chat_id')): r.get('chat_name') for r in rows if r.get('chat_name')},
                       lambda _: {str(c['id']): c['name'] for c in source.chats(limit=100000)}, stamp.date().isoformat(), 'Signal')

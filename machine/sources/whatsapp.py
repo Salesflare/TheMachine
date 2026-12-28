@@ -16,6 +16,7 @@ from machine.sources import chat_groups
 from machine.sources import chat_names, live_arrival, phone_calls, whatsapp_polls
 from machine.sources.connectors import load_connector
 from machine import quotes, reactions, table_names
+from machine.setup.whatsapp_setup import store_busy
 from machine.sources.rows import Skips
 from machine.sources import read_gaps
 from machine.text import encoded
@@ -458,6 +459,11 @@ def call_events(account, rows, stamp):
     return out
 
 
+# wacli keeps whole seconds and leaves out both ends of a stretch: the next one starts a second early, or a message right
+# where they meet is in neither
+ONE_SECOND = dt.timedelta(seconds=1)
+
+
 def page_rows(page):
     """The rows of one `wacli messages list` answer. A window with no messages comes back as "messages": null (wacli's
     empty list), so that is an empty page; a page without the key or with anything else is whatsapp_invalid_page."""
@@ -496,6 +502,15 @@ def arrived_late(source, token, floor):
     return (max(floor, oldest - dt.timedelta(seconds=1)) if oldest else None), got['next_checkpoint']
 
 
+def last_synced(store, stamp):
+    """When wacli last kept this store in step: now while its sync holds it, else when the store last changed."""
+    folder = Path(store).expanduser()
+    if store_busy(folder):
+        return stamp.isoformat()
+    seen = [s[0] for s in live_arrival.files_seen(folder / 'wacli.db') if s]
+    return dt.datetime.fromtimestamp(max(seen) / 1e9, dt.timezone.utc).isoformat() if seen else None
+
+
 def sync_whatsapp(store, config, account, source=None):
     source = source or WhatsApp(config, account)
     linked = source.profile()
@@ -529,7 +544,7 @@ def sync_whatsapp(store, config, account, source=None):
         if end - start <= dt.timedelta(hours=1):
             raise SourceError('whatsapp_window_limit')
         middle = start + (end - start) / 2
-        return read_window(start, middle) + read_window(middle, end)
+        return read_window(start, middle) + read_window(middle - ONE_SECOND, end)
     rows = read_window(start, stamp)
     # A row this importer can't take (a WhatsApp Channel post from an ...@newsletter chat, a status update, an imported
     # row, an odd timestamp) is skipped and counted by reason, never failing the whole account (machine/sources/rows.py).
@@ -548,6 +563,8 @@ def sync_whatsapp(store, config, account, source=None):
         retained_days=config.get('bootstrap_days', 7), available_messages=len(rows), skipped_messages=dict(sorted(skipped.items())),
         upstream_live_sync='Not established by a successful local read',
         coverage='Incremental reads with a daily replay of the retained window. No network sync, backfill or media download by this collector.')
+    if account.get('store'):
+        live_arrival.mirror_heard(state, last_synced(account['store'], stamp), stamp)
     if changes:
         state['changes'] = changes
     if not state.get(whatsapp_hd.SINCE) and any(isinstance(raw, dict) and 'AssociationType' in raw for raw in rows):

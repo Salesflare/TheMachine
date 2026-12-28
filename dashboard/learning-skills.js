@@ -3,7 +3,7 @@
 // installed by the owner.
 function skillMeta(s){if(s.status==='incoming')return `${esc(t(s.update?'Update by {} · version {}':'Shared by {} · version {}',s.author||t('a teammate'),s.version))}${s.note?` · <span translate="no">“${esc(s.note)}”</span>`:''}`;
  if(s.status==='proposed')return (s.update?'Update proposed by your Machine':'Proposed by your Machine')+(s.note?`: ${esc(s.note)}`:'');
- const bits=[];if(s.status==='off')bits.push(s.retired?'Off: its steps stopped working':'Off');if(s.imported)bits.push(`Imported from ${{claude:'Claude',chatgpt:'ChatGPT'}[s.imported.from]||'elsewhere'}`);if(s.origin==='learned')bits.push('Learned from a task');if(s.origin==='shared')bits.push(`From ${esc(s.author||'a teammate')}, version ${s.version}`);
+ const bits=[];if(s.status==='off')bits.push(s.retired?'Off: its steps stopped working':'Off');if(s.imported)bits.push(`Imported from ${{claude:'Claude',chatgpt:'ChatGPT',clawhub:'ClawHub'}[s.imported.from]||'elsewhere'}`);if(s.origin==='learned')bits.push('Learned from a task');if(s.origin==='shared')bits.push(`From ${esc(s.author||'a teammate')}, version ${s.version}`);
  if(s.shares?.length)bits.push(t('Shared: {}',s.shares.map(x=>`${esc(x.name)} ${esc(x.status)}`).join(', ')));if(s.changed)bits.push('Changed since you shared it');return bits.join(' · ')}
 function skillRow(s,targets){const wait=s.status==='incoming'||s.status==='proposed',meta=skillMeta(s);
  // A proposed update opens its before and after; Update skill there is the only way it changes the skill.
@@ -57,10 +57,10 @@ async function lookInstalled(name,why=''){const d=await skillCall('skill_install
   html`${i.toggle?html`<button type="button" class="${i.on?'ghost':'primary'}" data-look-toggle="${name}" data-on="${i.on?0:1}">${i.on?'Turn off':'Turn on'}</button>`:''}<button type="button" class="ghost" data-look-close>Close</button>`)}
 async function lookHub(ref,why=''){$('#hub-status').textContent='';const d=await skillCall('skill_hub_get',{ref});lookShown={kind:'clawhub',...d};
  lookOpen(d.name,`Third-party, from ClawHub: by @${d.owner}, version ${d.version}. Not written or checked by The Machine.`,
-  [why&&[t('Why: {}',why)],d.flagged&&['ClawHub flagged this skill.',true],d.code?.length&&[`It comes with ${d.code.length} script or code file${d.code.length>1?'s':''} (${d.code.slice(0,3).join(', ')}${d.code.length>3?', …':''}) your agent could run.`,true],
+  [why&&[t('Why: {}',why)],d.flagged&&['ClawHub flagged this skill.',true],d.code?.length&&[`It comes with ${plural(d.code.length,'script or code file')} (${d.code.slice(0,3).join(', ')}${d.code.length>3?', …':''}) your agent could run.`,true],
    d.install_steps&&['It has install steps: The Machine may install tools for it.',true],d.asks_keys&&['It asks for keys or settings.',true],
    d.scan&&[`ClawHub’s scan: ${d.scan}${d.scan_warnings?', with warnings':''}.${d.scan_summary?' '+d.scan_summary:''}`,d.scan!=='clean'||d.scan_warnings],
-   ['Once installed, your Machine can use it in any task, like your other skills.']],d.body,
+   ...d.once.map(x=>[x])],d.body,
   html`<button type="button" class="primary" data-hub-install="${d.ref}">Install</button><a class="btn-link ghost" href="${safeURL(d.url)}" target="_blank" rel="noopener">On ClawHub ↗</a><button type="button" class="ghost" data-look-close>Close</button>`)}
 async function hintLook(id){const h=(state.skills?.hints||[]).find(x=>x.id===id);if(!h)return;return h.kind==='clawhub'?lookHub(h.skill,h.why):lookInstalled(h.skill,h.why)}
 async function hintDismiss(id){const v=await skillCall('skill_hint_dismiss',{id});if(v?.skills)state.skills=v;skillsKey='';tabDraw('feedback','skills',renderSkills);render()}

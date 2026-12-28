@@ -6,6 +6,7 @@ import datetime as dt
 import hashlib
 import importlib.util
 import io
+import itertools
 import json
 import sys
 import tarfile
@@ -428,6 +429,46 @@ class Mirroring(unittest.TestCase):
         self.assertNotIn(b'Saturday', raw)  # sealed
         self.assertTrue(ts.get_state(self.mirror.db)['backfilled_at'])
 
+    def follow_once(self, ticks=0):
+        """follow_chats until the connection ends after `ticks` rounds of its loop."""
+        left = [ticks]
+
+        def is_connected():
+            left[0] -= 1
+            return left[0] >= 0
+        self.client.is_connected = is_connected
+        self.client.session = types.SimpleNamespace(save=lambda: 'SESSION')
+        asyncio.run(tm.follow_chats(self.client, self.mirror, 7, tm.REFRESH_CHATS))
+
+    def kept(self):
+        return {(r['chat_id'], r['msg_id']) for r in self.rows('SELECT chat_id, msg_id FROM messages')}
+
+    def test_messages_from_while_it_was_stopped_come_in_at_the_next_start(self):
+        ts.set_state(self.mirror.db, backfilled_at=ts.now(), last_ok=(NOW - dt.timedelta(minutes=60 * 24 * 4)).isoformat())
+        self.follow_once()
+        self.assertEqual(self.kept(), {('7', 2), ('7', 3), ('-20', 5)})  # not the older one it had its chance at
+        self.assertGreater(ts.get_state(self.mirror.db)['last_ok'], (NOW - dt.timedelta(minutes=1)).isoformat())
+
+    def test_a_catch_up_cut_short_is_done_again(self):
+        left_off = (NOW - dt.timedelta(days=4)).isoformat()
+        ts.set_state(self.mirror.db, backfilled_at=ts.now(), last_ok=left_off)
+
+        async def lost(*_, **__):
+            raise ConnectionError
+            yield
+        with patch.object(self.client, 'iter_messages', lost), self.assertRaises(ConnectionError):
+            self.follow_once()
+        self.assertEqual(ts.get_state(self.mirror.db)['last_ok'], left_off)
+
+    def test_messages_from_while_the_computer_slept_come_in_after_it_wakes(self):
+        async def slept():  # in the loop, after the start's own catch-up
+            self.client.history[7].insert(0, Message(9, 'Did you see this?', 1))
+            ts.set_state(self.mirror.db, last_ok=(NOW - dt.timedelta(hours=8)).isoformat())
+        ticking = types.SimpleNamespace(monotonic=itertools.count(0, 100).__next__)
+        with patch.object(self.mirror, 'photo', slept), patch.object(tm, 'time', ticking):
+            self.follow_once(ticks=1)
+        self.assertIn(('7', 9), self.kept())
+
     def test_live_messages_edits_and_deletions(self):
         asyncio.run(self.mirror.refresh_chats())
         self.assertTrue(asyncio.run(self.mirror.on_message(7, Message(4, 'See you'))))
@@ -716,6 +757,17 @@ class Collector(unittest.TestCase):
         self.assertEqual(event['body'], '[One-time security code omitted]')
         mine = a.telegram_event(account, {'chat_id': '7', 'msg_id': 2, 'from_me': 1, 'text': 'Probably', 'occurred_at': ts.now(), 'chat_name': 'Sam Whitlock'})
         self.assertEqual((mine['metadata']['from'], mine['metadata']['sender_id']), ('You', None))
+
+    def test_messages_in_the_same_second_keep_their_order(self):
+        # Telegram says whole seconds, and a read back saves the newest first
+        account, at = mirror_store(self.folder), ts.now()
+        seal = ts.sealer(self.folder)
+        with contextlib.closing(ts.connect(self.folder)) as db:
+            for mid, text in ((12, 'third'), (11, 'second'), (10, 'first')):
+                db.execute('INSERT INTO messages(chat_id, msg_id, from_me, sender_id, sender_name, text, occurred_at) VALUES (?,?,?,?,?,?,?)',
+                           ('7', mid, 0, '7', seal.seal('Sam Whitlock'), seal.seal(text), at))
+            db.commit()
+        self.assertEqual([m['text'] for m in a.Telegram({}, account).messages(at) if m['msg_id'] >= 10], ['first', 'second', 'third'])
 
     def test_a_stop_is_said_never_a_silent_gap(self):
         for error, label in (('app_blocked', 'telegram_app_blocked'), ('signed_out', 'telegram_logged_out'), ('logged_out', 'telegram_logged_out')):

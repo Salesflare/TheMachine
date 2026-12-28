@@ -11,7 +11,7 @@ Experiments are being tried out on a few Machines first, so you may not see them
 
 ## Turn it on
 
-In **Learned**, **Goals**, press **Edit** on a goal, tick **Run experiments** and save. **AI it may use** sets how much of your AI model it may use each week: **A little**, **Normal** or **A lot**.
+In **Learning**, open **What I’ve learned**. Under **Goals**, press **Edit** on a goal, tick **Run experiments** and save. **AI it may use** sets how much of your AI model it may use each week: **A little**, **Normal** or **A lot**.
 
 About once a week it looks at your numbers for topics where competitors are named and you hardly are. When a test can tell you something, one to-do comes with the pages it wrote, only from what your own website says.
 
