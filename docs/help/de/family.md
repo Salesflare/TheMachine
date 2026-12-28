@@ -45,7 +45,7 @@ Wenn es bei einer Aufgabe um Familienpläne mit jemandem geht, der noch nicht zu
 - **Einladen** öffnet das Einladungsformular mit der Adresse der Person. Du siehst auch die E-Mail, die sie erhalten würde. Ohne deine Zustimmung wird nichts gesendet.
 - **Nicht jetzt** blendet den Vorschlag 90 Tage lang aus.
 - Nur für Personen, die laut deinem Graph oder deinen eigenen Worten zur Familie gehören. Nie für berufliche Kontakte, Personen, die schon zu deiner Family gehören, oder Personen mit einer offenen Einladung. Pro Person höchstens einmal.
-- Du kannst die Funktion unter „Einstellungen“ > „Allgemein“ im Bereich „Fleet“ ausschalten: **Familie einladen vorschlagen**.
+- Du kannst die Funktion unter „Einstellungen“ > „Allgemein“ im Bereich „Fleet“ ausschalten: **Vorschlagen, die Familie einzuladen**.
 
 ## Schon erledigt
 

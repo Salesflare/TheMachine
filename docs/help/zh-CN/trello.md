@@ -17,7 +17,7 @@ translated: e746b6dccc4491ac
 
 ## 连接
 
-1. 在控制面板中，依次选择**连接**、**项目和待办**、Trello。也可以在托管版Machine的设置页面 app.themachine.computer/setup 中选择**更多来源**、Trello。在自己的电脑上使用时，请先将它与你的账号配对。
+1. 在控制面板中，依次选择**连接**、**项目和任务**、Trello。也可以在托管版Machine的设置页面 app.themachine.computer/setup 中选择**更多来源**、Trello。在自己的电脑上使用时，请先将它与你的账号配对。
 2. 点击**使用Trello登录**并允许读取权限。Trello会显示该应用由Salesflare开发。
 3. 选择要关注的看板，然后点击**连接**。要连接其他看板，请再次添加Trello。
 

@@ -69,7 +69,7 @@ Un gruppo, un canale o un’email inviata a più persone mostra in alto il propr
 
 In Posta in arrivo, seleziona una riga o toccala, oppure premi Invio, per aprire la conversazione nello stesso modo. Su uno schermo ampio l’elenco resta a sinistra e la conversazione si apre accanto. Usa Su e Giù per passare da una conversazione all’altra. Se non puoi rispondere, una riga in basso spiega il motivo.
 
-In un [canale Slack o DM di gruppo](slack.md#what-it-can-send), scrivi nel campo per inviare un messaggio alla conversazione, oppure seleziona **Rispondi nella conversazione** su un messaggio. Chiudi la risposta nella conversazione con **×** per tornare al canale. Dopo aver premuto **Invia**, il messaggio compare in fondo.
+In un [canale Slack o DM di gruppo](slack.md#what-it-can-send), scrivi nel campo per inviare un messaggio alla conversazione, oppure seleziona **Rispondi nel thread** su un messaggio. Chiudi la risposta nella conversazione con **×** per tornare al canale. Dopo aver premuto **Invia**, il messaggio compare in fondo.
 
 I messaggi WhatsApp mostrano [segni di spunta accanto all’ora](whatsapp.md#what-it-reads) quando il loro stato è noto. Le altre app non mostrano questi segni.
 

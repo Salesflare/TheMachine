@@ -16,11 +16,11 @@ Tippe bei einem Produkt auf **Auswählen**, um zur Kasse zu gehen. Prüfe dort d
 
 ## Erneut bestellen
 
-Tippe bei einer Aufgabe aus [Erneut bestellen](routines.md#templates) auf **Im Geschäft zur Kasse gehen**. The Machine sucht dasselbe Produkt mit denselben Optionen im selben Store. Liegt der aktuelle Preis nahe an dem, was du beim letzten Mal bezahlt hast, öffnet sie die Kasse des Stores mit derselben Menge. Du musst dich nicht bei Shop anmelden.
+Tippe bei einer Aufgabe aus [Erneut bestellen](routines.md#templates) auf **Im Shop zur Kasse gehen**. The Machine sucht dasselbe Produkt mit denselben Optionen im selben Store. Liegt der aktuelle Preis nahe an dem, was du beim letzten Mal bezahlt hast, öffnet sie die Kasse des Stores mit derselben Menge. Du musst dich nicht bei Shop anmelden.
 
 Der Store zeigt den Endpreis, die Lieferung und die Zahlungsoptionen. Prüfe alles und bezahle dort. The Machine übermittelt keine Zahlung und kann deine Kartendaten nicht sehen.
 
-Gibt es keine exakte Übereinstimmung oder ist die Kasse nicht verfügbar, wird aus der Schaltfläche **Im Store öffnen**. Damit gelangst du zur Produktseite im Store.
+Gibt es keine exakte Übereinstimmung oder ist die Kasse nicht verfügbar, wird aus der Schaltfläche **Im Shop öffnen**. Damit gelangst du zur Produktseite im Store.
 
 Shop sieht nur Produktbegriffe. The Machine lässt Namen, Adressen, Telefonnummern und Bestellnummern weg. Die Produkttexte selbst erreichen nie die Agentin, die die Aufgabe vorbereitet.
 

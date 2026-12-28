@@ -19,7 +19,7 @@ Le persone vengono mostrate con il loro nome e le app con il proprio, mai con un
 
 ## Cosa può inviare
 
-Dalla [Posta in arrivo](people.md#reply-from-the-timeline), apri un canale Slack o un messaggio diretto di gruppo e scrivi nel campo in basso. Per rispondere a un messaggio specifico, passaci sopra con il cursore e scegli **Rispondi nella conversazione**, oppure tocca il messaggio sul telefono. Il messaggio a cui rispondi viene evidenziato con un contorno. Se rispondi a un messaggio che è già in una conversazione, la risposta resta in quella conversazione. Seleziona **×** per tornare al canale.
+Dalla [Posta in arrivo](people.md#reply-from-the-timeline), apri un canale Slack o un messaggio diretto di gruppo e scrivi nel campo in basso. Per rispondere a un messaggio specifico, passaci sopra con il cursore e scegli **Rispondi nel thread**, oppure tocca il messaggio sul telefono. Il messaggio a cui rispondi viene evidenziato con un contorno. Se rispondi a un messaggio che è già in una conversazione, la risposta resta in quella conversazione. Seleziona **×** per tornare al canale.
 
 Il messaggio non viene inviato finché non premi **Invia**; con Invio vai a capo. Se scrivi `@name`, la persona non riceve una notifica. Se scrivi `@channel`, `@here` o `@everyone`, prima dell’invio compare un avviso. Se la connessione non può pubblicare o non fai più parte della conversazione, puoi solo leggerla.
 

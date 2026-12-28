@@ -10,7 +10,7 @@ translated: 8944bde53eb90503
 ---
 L’app mobile ouvre votre tableau de bord, avec la même session que sur le Web. Téléchargez-la sur l’[App Store](https://apps.apple.com/app/id6829875215) pour iPhone et iPad, ou sur [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) pour Android.
 
-La tâche **Tirez le meilleur de The Machine**, en haut de **Tâches**, vous le propose. Dans le navigateur d’un téléphone, **Obtenir** ouvre la boutique. Sur un téléphone configuré pour afficher les sites pour ordinateur, les liens des deux boutiques s’affichent. Sur un ordinateur, un QR code à scanner avec votre téléphone s’affiche, ainsi que des liens vers les deux boutiques.
+La tâche **Tirez le meilleur de The Machine**, en haut de **Tâches**, vous le propose. Dans le navigateur d’un téléphone, **Télécharger** ouvre la boutique. Sur un téléphone configuré pour afficher les sites pour ordinateur, les liens des deux boutiques s’affichent. Sur un ordinateur, un QR code à scanner avec votre téléphone s’affiche, ainsi que des liens vers les deux boutiques.
 
 Sur n’importe quel téléphone, [themachine.computer/app](https://themachine.computer/app) ouvre la bonne boutique. Dans **Paramètres**, **Applis**, les deux boutiques s’affichent en haut, ou seulement celle de votre téléphone si vous êtes sur un téléphone. Sur un ordinateur, vous y trouverez aussi l’app de bureau pour Windows, Mac et Linux : consultez [L’application de bureau](desktop-app.md).
 
