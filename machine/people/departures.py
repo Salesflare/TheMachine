@@ -124,8 +124,9 @@ BACK = ("SELECT id,occurred_at,metadata FROM events WHERE deleted=0 AND kind='gm
 NEW = 'SELECT id,occurred_at,metadata,kind,deleted FROM events WHERE id>? ORDER BY id LIMIT ?'
 
 
-def _keep(db, rows, owner):
-    """Queues the automatic replies of people in the Graph among these messages."""
+def _replies(db, rows, owner):
+    """[(identifier, print, event, at)] of the automatic replies of people in the Graph among these messages."""
+    out = []
     found = [(r[0], r[1], a) for r in rows if (a := sender(json.loads(r[2] or '{}'), owner))]
     known = _known(db, {a for _, _, a in found}) if found else ()
     for event, at, address in found:
@@ -133,28 +134,32 @@ def _keep(db, rows, owner):
             continue
         subject, text = _own_text(*db.execute('SELECT title,body FROM events WHERE id=?', (event,)).fetchone())
         if subject or text:
-            db.execute('INSERT INTO departure_reads(identifier,print,event_id,at) VALUES(?,?,?,?) ON CONFLICT(identifier,print) DO UPDATE SET '
-                       'event_id=excluded.event_id,at=excluded.at WHERE excluded.at>departure_reads.at', ('email:' + address, _print(subject, text), event, at))
+            out.append(('email:' + address, _print(subject, text), event, at))
+    return out
 
 
 def queue(db, owner, current):
-    """Looks for automatic replies: back over the year from the newest, some pages a run, and in what came since."""
+    """Looks for automatic replies: back over the year from the newest, some pages a run, and in what came since. All is read before
+    the first write, so nobody waits for thousands of messages."""
     ensure(db)
+    found = []
     since, state = (current - dt.timedelta(days=YEAR)).isoformat(), _state(db)
     if not state:
         state = {'new': db.execute('SELECT coalesce(max(id),0) FROM events').fetchone()[0], 'back': ['9999', 0]}
     for _ in range(PAGES if state.get('back') else 0):
         rows = db.execute(BACK, (since, *state['back'], PAGE)).fetchall()
-        _keep(db, rows, owner)
+        found += _replies(db, rows, owner)
         state['back'] = [rows[-1][1], rows[-1][0]] if len(rows) == PAGE else None
         if not state['back']:
             break
     for _ in range(PAGES):
         rows = db.execute(NEW, (state['new'], PAGE)).fetchall()
-        _keep(db, [r for r in rows if r[3] == 'gmail.message' and not r[4] and r[1] >= since], owner)
+        found += _replies(db, [r for r in rows if r[3] == 'gmail.message' and not r[4] and r[1] >= since], owner)
         state['new'] = rows[-1][0] if rows else state['new']
         if len(rows) < PAGE:
             break
+    db.executemany('INSERT INTO departure_reads(identifier,print,event_id,at) VALUES(?,?,?,?) ON CONFLICT(identifier,print) DO UPDATE SET '
+                   'event_id=excluded.event_id,at=excluded.at WHERE excluded.at>departure_reads.at', found)
     enrichment.set_pref(db, STATE, json.dumps({**state, 'at': current.isoformat()}))
 
 
@@ -213,6 +218,7 @@ def prepare(db, config=None, current=None):
     """{'batches': [{'prompt', 'items': {number: the reply}}], 'asked': replies sent}: the latest first."""
     current = current or timeutil.clock()
     queue(db, owner_identity.Owner(config or {}, db), current)
+    db.commit()
     _again(db, current)
     db.commit()  # nobody waits for the reading below
     gone, items = forgotten_people.check(db), []
@@ -273,9 +279,9 @@ def _stands(db, identifier, at, last_day):
 
 def _again(db, current, only=None):
     """Takes away what no longer stands."""
-    for identifier, at, value in detail_sources.said_by(db, FIELD, SOURCE, only):
-        if not _stands(db, identifier, at, json.loads(value).get('on')):
-            detail_sources.only_from(db, identifier, SOURCE, None, current.isoformat() if current else timeutil.stamp())
+    said = detail_sources.said_by(db, FIELD, SOURCE, only)
+    for identifier in [i for i, at, value in said if not _stands(db, i, at, json.loads(value).get('on'))]:  # read whole before the first write
+        detail_sources.only_from(db, identifier, SOURCE, None, current.isoformat() if current else timeutil.stamp())
 
 
 def clear(db):
