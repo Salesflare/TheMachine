@@ -33,7 +33,8 @@ try{
  const shown=()=>page.locator('#people-view .graph-found [data-node]').evaluateAll(els=>[...new Set(els.map(e=>e.dataset.node))].join()),has=q=>asked.some(a=>a.q===q);
  await page.fill('#people-query','robin');await until(()=>has('robin'),'the first name is asked');
  await page.fill('#people-query','robin v');await until(async()=>await shown()==='email:robin v@client.example','a newer one never waits for it');
- await page.fill('#people-query','robin');await page.waitForTimeout(400);stopRobin();
+ await page.evaluate(()=>{const draw=people;people=(...a)=>{globalThis.looked=true;return draw(...a)}});  // the page looks for what is typed now
+ await page.fill('#people-query','robin');await page.waitForFunction(()=>globalThis.looked);stopRobin();
  await until(async()=>await shown()==='email:robin@client.example','the stopped one is asked again');
  assert.equal(await page.getByText('Nothing found.').count(),0);
  const turns=asked.filter(a=>a.path==='/api/graph').map(a=>a.turn.split('.'));
