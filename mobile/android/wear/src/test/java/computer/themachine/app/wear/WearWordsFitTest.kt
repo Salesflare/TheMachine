@@ -56,6 +56,12 @@ class WearWordsFitTest {
             state, {}, {}, {}, { _, _, _ -> }, { _, _, _ -> }, {}, words = TalkWords(words, doing), typedNote = note, listenState = listen, recordingState = recording, nowElapsedMsProvider = { 868_000L },
         )
 
+    private val todoDetail = TodoDetail(title = "Sam", about = "Sam asks if Friday still works and what to bring along", lead = TodoLead.DONE, done = true, reject = "OK", snooze = listOf("2h" to "17:40"))
+    private val todoDraft = TodoDraft("r", "d", "Sam", to = listOf("Sam"), cc = listOf("Noor"), text = "Hi", files = listOf("a.pdf"))
+
+    @Composable
+    private fun Todo(detail: TodoDetail, why: String = "") = TodoDetailScreen(SampleWatchTodos.todos.first(), true, {}, {}, {}, open = TodoOpen("t1", detail, why = why), actions = TodoActions(onSnoozeTimes = {}))
+
     private fun did(vararg kinds: String) = kinds.mapIndexed { n, kind -> TalkLine.Did("d$n", kind, if (kind == "draft") "Sam" else "", if (kind == "snooze") "2027-01-04T08:00:00Z" else "") }
 
     @Composable
@@ -73,6 +79,15 @@ class WearWordsFitTest {
         "home, empty" to { Home(count = 0) },
         "to-dos, no phone" to { TodosListScreen(SampleWatchTodos, false, 0) {} },
         "to-do" to { TodoDetailScreen(SampleWatchTodos.todos.first(), true, {}, {}, {}) },
+        "to-do, whole" to { Todo(todoDetail) },
+        "to-do, on phone" to { Todo(todoDetail.copy(lead = TodoLead.PHONE)) },
+        "to-do, unsure" to { Todo(todoDetail, TodoLink.SENT_UNSURE) },
+        "to-do, no answer" to { Todo(todoDetail, TodoLink.WHY_REACH) },
+        "to-do, older Machine" to { TodoDetailScreen(SampleWatchTodos.todos.first(), true, {}, {}, {}, open = TodoOpen("t1", old = true)) },
+        "to-do, draft" to { DraftScreen(todoDraft, TodoOpen("t1", todoDetail, read = setOf("r/d"), why = TodoLink.WHY_CHANGED), true, {}, {}, {}) },
+        "to-do, long draft" to { DraftScreen(todoDraft.copy(long = true), TodoOpen("t1", todoDetail), true, {}, {}, {}) },
+        "to-do, chat" to { TodoChatScreen("Sam", TodoOpen("t1", todoDetail, TodoChat(more = true, unavailable = true)), null, true, false, {}, {}, {}) },
+        "to-do, chat works" to { TodoChatScreen("Sam", TodoOpen("t1", todoDetail, TodoChat(), pressed = "say"), null, true, false, {}, {}, {}) },
         "talk" to { Talk(talk) },
         "talk, calendar" to { Talk(talk, did("read", "read_step", "draft", "dismiss"), "calendar") },
         "talk, messages" to { Talk(talk, did("snooze", "rename", "reopen"), "messages") },

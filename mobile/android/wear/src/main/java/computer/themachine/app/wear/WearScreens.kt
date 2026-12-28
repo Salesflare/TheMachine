@@ -79,7 +79,7 @@ import kotlinx.coroutines.flow.first
  * the edge, and a label that starts at the left loses its first letter there.
  */
 @Composable
-private fun ActionLabel(text: String, fontWeight: FontWeight? = null, icon: Int? = null, tint: Color? = null, style: TextStyle = LocalTextStyle.current) {
+internal fun ActionLabel(text: String, fontWeight: FontWeight? = null, icon: Int? = null, tint: Color? = null, style: TextStyle = LocalTextStyle.current) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Center,
@@ -251,7 +251,7 @@ fun dueText(due: String): String? {
 }
 
 @Composable
-private fun StatusChip(text: String, tint: Color, iconRes: Int) {
+internal fun StatusChip(text: String, tint: Color, iconRes: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -862,7 +862,7 @@ private fun TodoRowText(todo: WatchTodo, summary: Boolean, lines: Int = 3) {
 }
 
 /**
- * Feature 2: "For you" to-dos list. Tapping any item opens TodoDetailScreen (Mark done / Snooze only).
+ * Feature 2: "For you" to-dos list. Tapping any item opens its page (TodoPage.kt).
  */
 @Composable
 fun TodosListScreen(
@@ -927,116 +927,6 @@ fun TodosListScreen(
         }
         if (banner && crowded) {
             item { ConnectionBanner(phoneConnected, todosState.signedIn, queuedCount) }
-        }
-    }
-}
-
-/**
- * Feature 2: To-do detail screen showing title, one-line summary, per-to-do Talk, Mark done, and Snooze.
- * Never exposes a direct Send or Do it button on the watch (sending in Talk follows full readback + spoken yes + Undo).
- */
-@Composable
-fun TodoDetailScreen(
-    todo: WatchTodo,
-    phoneConnected: Boolean,
-    onMarkDone: (WatchTodo) -> Unit,
-    onSnooze: (WatchTodo) -> Unit,
-    onTalkClick: ((WatchTodo) -> Unit)? = null,
-) {
-    val look = todo.look?.takeIf { phoneConnected } // without the phone nobody knows whether he still works on it
-    WearListScreen {
-        if (look != null) {
-            item { RobotAtWork(look, todo.step.ifEmpty { stringResource(R.string.robot_preparing) }) }
-        }
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .roundSafeText()
-                    .padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = todo.title,
-                    color = WearColors.OnSurface,
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                )
-                if (look == null && todo.summary.isNotEmpty() && todo.summary != todo.title) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = todo.summary,
-                        color = WearColors.OnSurfaceDim,
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                dueText(todo.due.orEmpty())?.let { due ->
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = due,
-                        color = WearColors.Primary,
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
-            }
-        }
-        if (onTalkClick != null) {
-            item {
-                Button(
-                    onClick = { onTalkClick(todo) },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = WearColors.Primary,
-                        contentColor = WearColors.OnPrimary,
-                    ),
-                    label = {
-                        ActionLabel(
-                            stringResource(R.string.talk_button),
-                            fontWeight = FontWeight.SemiBold,
-                            icon = R.drawable.ic_wave,
-                        )
-                    },
-                )
-            }
-        }
-        if (!phoneConnected) {
-            item {
-                StatusChip(
-                    text = stringResource(R.string.phone_not_connected),
-                    tint = WearColors.OfflineAmber,
-                    iconRes = R.drawable.ic_phone_off,
-                )
-            }
-        }
-        item {
-            FilledTonalButton(
-                onClick = { onMarkDone(todo) },
-                modifier = Modifier.fillMaxWidth(),
-                label = {
-                    ActionLabel(
-                        stringResource(R.string.action_mark_done),
-                        fontWeight = FontWeight.SemiBold,
-                        icon = R.drawable.ic_check,
-                        tint = WearColors.Primary,
-                    )
-                },
-            )
-        }
-        item {
-            FilledTonalButton(
-                onClick = { onSnooze(todo) },
-                modifier = Modifier.fillMaxWidth(),
-                label = {
-                    ActionLabel(
-                        stringResource(R.string.action_snooze),
-                        icon = R.drawable.ic_snooze,
-                        tint = WearColors.Primary,
-                    )
-                },
-            )
         }
     }
 }

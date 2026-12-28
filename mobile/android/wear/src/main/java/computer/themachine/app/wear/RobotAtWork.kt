@@ -56,9 +56,9 @@ internal enum class WorkLook(val strip: Int, val frames: Int, val frameMs: Long)
     }
 }
 
-/** The robot at work, big, with the step under him. A still picture while the watch's animations are off. */
+/** The robot at work, big ([small]: leaving room for a button), with the step under him. A still picture while the watch's animations are off. */
 @Composable
-internal fun RobotAtWork(look: String, step: String) {
+internal fun RobotAtWork(look: String, step: String, small: Boolean = false) {
     val work = WorkLook.of(look)
     val strip = ImageBitmap.imageResource(work.strip)
     val resolver = LocalContext.current.contentResolver
@@ -75,7 +75,7 @@ internal fun RobotAtWork(look: String, step: String) {
             }
         }
     }
-    val width = (LocalConfiguration.current.screenWidthDp * 0.48f).coerceAtMost(120f)
+    val width = (LocalConfiguration.current.screenWidthDp * if (small) 0.3f else 0.48f).coerceAtMost(120f)
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.size(width.dp, (width * 0.95f).dp)) {
             val one = strip.width / work.frames
@@ -91,7 +91,7 @@ internal fun RobotAtWork(look: String, step: String) {
         // Always the room of two lines, the step in its middle: a longer one never moves the buttons under a finger
         val style = MaterialTheme.typography.labelMedium
         val room = with(LocalDensity.current) { (style.lineHeight * 2).toDp() }
-        Box(Modifier.heightIn(min = room).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.heightIn(min = if (small) room / 2 else room).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
             Text(
                 text = step,
                 color = WearColors.Primary,
