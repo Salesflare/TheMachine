@@ -85,8 +85,11 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-hint
    for(const row of document.querySelectorAll(`#hub-results [data-hub="${CSS.escape(d.ref)}"] .skill-buttons`))row.innerHTML='<span class="fine">Installed</span>';
    notice(v.differs?'Installed, but what got installed differs from what you read. Check it under Workspace.':'Installed. Your Machine can use it from its next task.');refresh();return}
  }catch(error){errCaught(error);t.disabled=false;if(t.dataset.hubInstall)t.textContent='Install';err(error.message)}});
+// Typed and not saved: another skill, or a form that takes its place, asks first
+let skillWas='';const skillTyped=()=>['name','description','body'].map(k=>$('#skill-'+k).value).join('\n');
+const skillLeft=()=>$('#skill-editor').hidden||skillTyped()===skillWas||confirm(t('Close without saving your changes?'));
 function skillEditor(skill){skillEditing=skill?.id||null;$('#skill-share').hidden=true;$('#skill-editor-title').textContent=skill?.id?'Edit skill':'New skill';
- $('#skill-name').value=skill?.name||'';$('#skill-description').value=skill?.description||'';$('#skill-body').value=skill?.body||'';$('#skill-error').textContent='';$('#skill-delete').hidden=!skill?.id;
+ $('#skill-name').value=skill?.name||'';$('#skill-description').value=skill?.description||'';$('#skill-body').value=skill?.body||'';skillWas=skillTyped();$('#skill-error').textContent='';$('#skill-delete').hidden=!skill?.id;
  $('#skill-editor').hidden=false;$('#skill-editor').scrollIntoView({block:'center',behavior:'smooth'});$('#skill-name').focus({preventScroll:true})}
 function skillShare(id){const v=state.skills,s=v.skills.find(x=>x.id===id);if(!s)return;skillSharing=id;$('#skill-editor').hidden=true;$('#skill-share-title').textContent=`Share “${s.name}”`;
  const opts=[];for(const t of v.targets||[]){if(t.kind==='friends'){for(const m of t.members)opts.push([`${t.fleet}|${m.member_id}`,`Friend: ${m.name}`])}else{opts.push([`${t.fleet}|`,`${t.name}: everyone`]);for(const m of t.members)opts.push([`${t.fleet}|${m.member_id}`,`${t.name}: ${m.name}`])}}
@@ -106,7 +109,7 @@ async function skillRead(id){const s=state.skills?.skills.find(x=>x.id===id);if(
 $('#skill-look-actions').addEventListener('click',async e=>{const b=e.target.closest('[data-skill-decide]');if(!b)return;b.disabled=true;
  try{await skillDecide(b.dataset.id,b.dataset.skillDecide)}catch(err){errCaught(err);b.disabled=false;$('#skill-look-error').textContent=err.message}});
 document.addEventListener('click',e=>{const a=e.target.closest('.skill-about a');if(a)a.closest('dialog').close()});
-$('#learn-skills').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+$('#learn-skills').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||t.matches('#skill-new,#skill-example,#skill-import-open,[data-skill-edit],[data-skill-share]')&&!skillLeft())return;
  try{if(t.id==='skill-new')return skillEditor(null);
   if(t.id==='skill-example')return skillEditor(await skillAct('skill_example',{}));
   if(t.id==='skill-import-open'){$('#skill-editor').hidden=true;$('#skill-share').hidden=true;$('#skill-import').hidden=false;importNote();$('#skill-import').scrollIntoView({block:'start',behavior:'smooth'});return}
