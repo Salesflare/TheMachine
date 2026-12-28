@@ -1,7 +1,7 @@
 ---
 title: Histórico do navegador
 area: connections
-summary: The Machine para Chrome permite que sua Machine navegue no seu Chrome e compartilhe as páginas que você visita como contexto.
+summary: The Machine para Chrome permite que sua Machine navegue no seu Chrome e pode compartilhar como contexto as páginas que você visita.
 covers: connector:browser
 code: machine/sources/browser_history.py, machine/app/browser_history.py, machine/browser_control.py, extension/sanitize.js, extension/sync.js
 site: Remove
@@ -37,13 +37,13 @@ Elas ficam guardadas na sua Machine, protegidas, até você removê-las: toque e
 
 Se uma atualização mudar a forma como sua Machine limpa os endereços, seus navegadores precisarão se conectar novamente. Cada um enviará o que ainda tiver, até 90 dias de histórico. Não é possível recuperar o histórico que o navegador já não guarda.
 
-Sua Machine usa o histórico compartilhado com o provedor de IA escolhido quando você pesquisa, usa o Ask ou o Talk. Depois que você aceita o aviso de privacidade atualizado na extensão do navegador, ela também pode usar o histórico relevante para preparar tarefas em segundo plano. Se você ignorar o aviso, o compartilhamento continua.
+Sua Machine usa o histórico compartilhado com o provedor de IA escolhido quando você pesquisa, pergunta ou fala. Depois que você aceita o aviso de privacidade atualizado na extensão do navegador, ela também pode usar o histórico relevante para preparar tarefas em segundo plano. Se você ignorar o aviso, o compartilhamento continua.
 
 Depois que você aceita e compartilha o histórico, a preparação com o histórico fica ativada por padrão. Para desativá-la, abra Histórico do navegador em **Conexões** e desative **Usar para preparar tarefas**. A mudança vale na próxima tentativa, inclusive para tarefas que já estão aguardando ou tentando novamente.
 
 Só páginas e pesquisas relevantes dos últimos 30 dias, na área da própria tarefa, podem ajudar a prepará-la. Elas não aparecem em revisões nem em rascunhos. Se você remover uma página ou excluir o histórico compartilhado, ela não será usada na próxima tentativa.
 
-O histórico compartilhado não vai para o Shared Graph da sua equipe, para os Fleets de Trabalho nem para o compartilhamento com familiares e amigos. Ele também não aparece na exportação do Knowledge. Quando sua Machine navega para realizar uma tarefa, o conteúdo que ela lê nas páginas é enviado à IA que executa essa tarefa.
+O histórico compartilhado não vai para o Graph compartilhado da sua equipe, para os Fleets de Trabalho nem para o compartilhamento com familiares e amigos. Ele também não aparece na exportação de conhecimento. Quando sua Machine navega para realizar uma tarefa, o conteúdo que ela lê nas páginas é enviado à IA que executa essa tarefa.
 
 Se você mudar para uma nova Machine, as visitas e pesquisas armazenadas e os pareamentos com os navegadores não serão transferidos. Suas conversas e transcrições serão transferidas e podem conter vestígios de navegações anteriores. Conecte a extensão à sua nova Machine.
 

@@ -20,9 +20,9 @@ Isso é separado do [Telegram](telegram.md), em que seu próprio bot envia suas 
 
 ## O que ela pode enviar
 
-Uma mensagem de texto em uma conversa existente, só depois que você aprovar a tarefa. As mensagens são enviadas uma por vez, com uma pausa entre elas.
+Uma mensagem de texto em uma conversa existente, só depois que você a aprovar na tarefa. As mensagens são enviadas uma por vez, com uma pausa entre elas.
 
-Se uma tarefa chegou por e-mail, mas você conversa com essa pessoa pelo Telegram, avise no chat da tarefa. A Machine encontra a conversa que você já tem com essa pessoa e muda o rascunho para o Telegram, para você revisar e enviar. Ela nunca inicia uma conversa nova.
+Se uma tarefa chegou por e-mail, mas você conversa com essa pessoa pelo Telegram, avise no chat da tarefa. A The Machine encontra a conversa que você já tem com essa pessoa e muda o rascunho para o Telegram, para você revisar e enviar. Ela nunca inicia uma conversa nova.
 
 Passe o cursor sobre uma mensagem ou mantenha o dedo pressionado nela para reagir pela sua conta vinculada do Telegram. Selecione o emoji de novo para removê-lo ou escolha outro para substituí-lo. A conversa pode limitar quais emojis aceita.
 

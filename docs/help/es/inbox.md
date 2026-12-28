@@ -17,15 +17,15 @@ Cada fila incluye un enlace a la tarea correspondiente en **Para ti**, aunque la
 Los correos de Salesflare aparecen con el nombre del cliente y el asunto, igual que los de Gmail. En una conversación interna aparece el nombre de la otra persona. Si el último correo dio lugar a una tarea que se marcó como hecha o como no necesaria, su fila sigue enlazando a ella con esa etiqueta. Las demás fuentes no muestran las tareas cerradas.
 
 - **Bandeja de entrada** muestra todas las conversaciones abiertas, empezando por las más recientes.
-- **Tarea** muestra las conversaciones abiertas con una tarea o promesa que tienes que cumplir.
+- **Por hacer** muestra las conversaciones abiertas con una tarea o promesa que tienes que cumplir.
 - **En espera** muestra las conversaciones abiertas en las que otra persona te debe una respuesta o el siguiente paso.
 - **Pospuesta**, **Hecho** y **Todo** están en el botón **⋯** al final de la fila. Cuando eliges una opción, el botón muestra su nombre. En una pantalla estrecha, **En espera** también puede aparecer ahí. La lista **Pospuesta** indica debajo de la vista previa cuándo volverá cada conversación, empezando por la que volverá antes.
 
-**Tarea** y **En espera** se basan en lo que aún está pendiente, independientemente de quién haya escrito el último mensaje. El selector de canales permite filtrar cualquier vista. **Todo** incluye las conversaciones abiertas, pospuestas y marcadas como hechas.
+**Por hacer** y **En espera** se basan en lo que aún está pendiente, independientemente de quién haya escrito el último mensaje. El selector de canales permite filtrar cualquier vista. **Todo** incluye las conversaciones abiertas, pospuestas y marcadas como hechas.
 
 La opción **Trabajo** o **Personal** de la barra lateral también filtra la bandeja de entrada. Mientras haya una activa, una línea encima de las conversaciones lo indica, por ejemplo, **Solo trabajo**. Pulsa **Mostrar todo** para volver a ver todas las conversaciones.
 
-Cada conversación se asigna a Trabajo o Personal según el tema, no solo según la cuenta en la que llegó. Un chat de WhatsApp con un compañero sobre un acuerdo aparece en Trabajo; un chat familiar, en Personal. The Machine se basa en el área de las tareas de la conversación y en quién participa. Los grupos mixtos y los chats que no puede clasificar se quedan con la cuenta correspondiente. Los correos de una cuenta de trabajo siempre se asignan a Trabajo.
+Cada conversación se asigna a Trabajo o Personal según el tema, no solo según la cuenta en la que llegó. Un chat de WhatsApp con un compañero sobre una venta aparece en Trabajo; un chat familiar, en Personal. The Machine se basa en el área de las tareas de la conversación y en quién participa. Los grupos mixtos y los chats que no puede clasificar se quedan con la cuenta correspondiente. Los correos de una cuenta de trabajo siempre se asignan a Trabajo.
 
 Para cambiarlo, abre la conversación y elige **Mover a Trabajo** o **Mover a Personal** en el menú **⋮**. La bandeja de entrada conserva tu elección. Solo cambia dónde aparece la conversación: las tareas mantienen su propia área y lo que ve tu equipo no cambia.
 
@@ -39,11 +39,11 @@ La búsqueda incluye las conversaciones abiertas, pospuestas y marcadas como hec
 
 En el móvil, desliza una fila hacia la derecha para marcarla como hecha o hacia la izquierda para posponerla. Desliza hasta que el icono aumente de tamaño o hazlo rápidamente; después, suelta. Si el deslizamiento es más corto, la fila vuelve a su sitio. Al posponer, se abre el selector de hora. Si lo cierras sin elegir una, la fila vuelve a aparecer. En una conversación pospuesta o marcada como hecha, desliza hacia la izquierda para recuperarla.
 
-En un ordenador, pasa el cursor por una fila o selecciónala con el teclado y elige **Marcar como hecho** o **Posponer**. En una conversación abierta, ambas acciones están en el encabezado, junto al menú **⋮** cuando aparece. Usa **Deshacer** después de cualquiera de las acciones o **Reabrir** en una conversación marcada como hecha.
+En un ordenador, pasa el cursor por una fila o selecciónala con el teclado y elige **Marcar como hecha** o **Posponer**. En una conversación abierta, ambas acciones están en el encabezado, junto al menú **⋮** cuando aparece. Usa **Deshacer** después de cualquiera de las acciones o **Reabrir** en una conversación marcada como hecha.
 
 Al marcar una conversación como hecha o posponerla, también se hace lo mismo con sus [tareas](cards.md) abiertas vinculadas. Al completar la última tarea vinculada, también se marca como hecha la conversación de correo. Los chats, como los de WhatsApp, Signal, Telegram o Slack, permanecen en la bandeja de entrada hasta que marques el chat como hecho.
 
-Al posponer una tarea, solo se pospone esa tarea, independientemente de dónde lo hagas: en Tareas, Telegram, tu app de tareas o un chat. La conversación permanece donde la sitúan sus mensajes, con una línea como «Tarea pospuesta hasta el lun, 09:00 · Envía la presentación». Una tarea pospuesta no cuenta para **Tarea** ni **En espera** hasta que vuelva.
+Al posponer una tarea, solo se pospone esa tarea, independientemente de dónde lo hagas: en Tareas, Telegram, tu app de tareas o un chat. La conversación permanece donde la sitúan sus mensajes, con una línea como «Tarea pospuesta hasta el lun, 09:00 · Envía la presentación». Una tarea pospuesta no cuenta para **Por hacer** ni **En espera** hasta que vuelva.
 
 Cuando termina el tiempo de aplazamiento de una conversación, vuelve a aparecer cerca de la parte superior de la bandeja de entrada. Se coloca según la hora a la que volvió y muestra esa hora. Hasta que la abras, destaca como nueva e incluye una línea que indica cuándo la pospusiste, como «Pospuesta hace 3 días».
 
@@ -53,7 +53,7 @@ Al abrir una conversación, verás entre sus mensajes lo que hiciste y cuándo: 
 
 Una tarea completada sigue hecha, a menos que un mensaje nuevo requiera que vuelvas a ocuparte de ella.
 
-Si tu conexión de Gmail ya tiene permiso para mover mensajes, **Marcar como hecho** archiva el hilo allí y **Posponer** lo quita de la bandeja de entrada de Gmail hasta que vuelva. Sin ese permiso, y en Outlook y otras cuentas de correo, el cambio solo se aplica en The Machine.
+Si tu conexión de Gmail ya tiene permiso para mover mensajes, **Marcar como hecha** archiva el hilo allí y **Posponer** lo quita de la bandeja de entrada de Gmail hasta que vuelva. Sin ese permiso, y en Outlook y otras cuentas de correo, el cambio solo se aplica en The Machine.
 
 ## Abrir y responder
 

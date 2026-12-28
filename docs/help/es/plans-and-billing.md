@@ -15,14 +15,14 @@ translated: 96ddfef895a140df
 
 Tu plan de IA se factura a través de tu proveedor, como OpenAI. No añadimos ningún cargo.
 
-## En Network
+## En la Network
 
-- Amigos y familia: gratis, con cualquier Machine. En un Fleet familiar, el alojamiento de las dos primeras Machine cuesta {price.family_pair} en total; a partir de ahí, cada una cuesta {price.family_seat}, sin IVA.
-- Fleet de trabajo: {price.seat} al mes por plaza o {price.seat_big} por una Machine más grande, sin IVA. Cada compañero que use su propia Machine cuesta {price.network} al mes. Si un compañero ya paga por una Machine alojada, al unirse puede pedir que el Fleet la asuma como una plaza. Cuando el propietario lo confirma, su plan personal se cancela. Hasta entonces, o si el propietario no acepta, seguirá pagando como hasta ahora. Cada Fleet tiene su propia tarjeta y sus propias facturas, y el propietario confirma cada importe antes de que se cobre.
+- Amigos y familia: gratis, con cualquier Machine. En un Fleet familiar, el alojamiento de las dos primeras Machines cuesta {price.family_pair} en total; a partir de ahí, cada una cuesta {price.family_seat}, sin IVA.
+- Fleet de trabajo: {price.seat} al mes por puesto, o {price.seat_big} por una Machine más grande, sin IVA. Cada compañero que use su propia Machine cuesta {price.network} al mes. Si un compañero ya paga por una Machine alojada, al unirse puede pedir que el Fleet la asuma como un puesto. Cuando el propietario lo confirma, su plan personal se cancela. Hasta entonces, o si el propietario no acepta, seguirá pagando como hasta ahora. Cada Fleet tiene su propia tarjeta y sus propias facturas, y el propietario confirma cada importe antes de que se cobre.
 
 Todos los precios son mensuales y no incluyen el IVA. Consulta [Precios](/pricing).
 
-¿Empezaste a usar Network para amigos antes de que Network fuera gratis? Aparece en **Ajustes** › **Cuenta** hasta que lo canceles. **Gestionar** lo abre en tu cuenta, donde puedes cancelarlo o cambiar la tarjeta. Tu nombre de usuario y tus amigos seguirán ahí.
+¿Empezaste a usar Network para amigos antes de que la Network fuera gratis? Aparece en **Ajustes** › **Cuenta** hasta que lo canceles. **Gestionar** lo abre en tu cuenta, donde puedes cancelarlo o cambiar la tarjeta. Tu nombre de usuario y tus amigos seguirán ahí.
 
 ## Tarjeta y facturas
 

@@ -23,7 +23,7 @@ Envía un mensaje de texto a una conversación existente a través de Mensajes e
 
 La primera vez, macOS te pregunta si The Machine puede controlar Mensajes. Selecciona **Aceptar**.
 
-iMessage es Personal hasta que lo cambias a Trabajo en su tarjeta. Un chat sobre trabajo sigue contando como Trabajo cuando tu Machine determina de qué trata.
+iMessage es Personal hasta que lo cambias a Trabajo en su tarjeta. Un chat sobre trabajo también cuenta como Trabajo en cuanto tu Machine determina de qué trata.
 
 ## Conéctalo
 

@@ -20,7 +20,7 @@ El título sigue siendo el que le pusiste, y lo mismo ocurre con su fecha de ven
 
 Los proyectos compartidos quedan excluidos, igual que las tareas que haya añadido otra persona o que te haya asignado.
 
-Todoist incluye tanto Trabajo como Personal, así que cada tarea se asigna a Trabajo o Personal según el tema, igual que una tarea pendiente que añadas. Una tarea que pongas en **Trabajo - The Machine** o **Personal - The Machine** se asigna a esa categoría. Si la cambias a la otra, su tarea pendiente también cambia. Todoist nunca se comparte con un Fleet de trabajo.
+Todoist incluye tanto Trabajo como Personal, así que cada tarea se asigna a Trabajo o Personal según el tema, igual que una tarea pendiente que añadas. Una tarea que pongas en **Work - The Machine** o **Personal - The Machine** se asigna a esa categoría. Si la cambias a la otra, su tarea pendiente también cambia. Todoist nunca se comparte con un Fleet de trabajo.
 
 ## Completar en cualquiera de las dos aplicaciones
 
@@ -32,19 +32,19 @@ Todoist incluye tanto Trabajo como Personal, así que cada tarea se asigna a Tra
 
 ## Tus tareas pendientes en Todoist
 
-Tus tareas pendientes abiertas también aparecen en Todoist, incluidas las pospuestas y las que están en espera, con su título y fecha de vencimiento: las personales en un proyecto llamado **Personal - The Machine** y las de trabajo en **Trabajo - The Machine**. Puedes cambiar el nombre de estos proyectos. Una tarea pendiente cuya categoría aún no está clara se asigna a Trabajo y cambia de categoría cuando se sabe cuál le corresponde.
+Tus tareas pendientes abiertas también aparecen en Todoist, incluidas las pospuestas y las que están en espera, con su título y fecha de vencimiento: las personales en un proyecto llamado **Personal - The Machine** y las de trabajo en **Work - The Machine**. Puedes cambiar el nombre de estos proyectos. Una tarea pendiente cuya categoría aún no está clara se asigna a Trabajo y cambia de categoría cuando se sabe cuál le corresponde.
 
-Con el plan gratuito de Todoist, si no hay espacio para otro proyecto, las tareas van a la bandeja de entrada. También van allí si compartes ese proyecto. Cada una tiene un enlace **Abrir en The Machine** en la descripción. Si haces una copia sin ese enlace, se le asigna la etiqueta **machine**.
+Con el plan gratuito de Todoist, si no hay espacio para otro proyecto, las tareas van a la bandeja de entrada. También van allí si compartes ese proyecto. Cada una tiene un enlace **Open in The Machine** en la descripción. Las copias creadas sin ese enlace reciben la etiqueta **machine**.
 
 Cuando pospones una tarea pendiente, su copia sigue abierta y pasa al día en que vuelve a estar activa. Si está en espera de otras personas, su copia pasa al momento en que toca hacer seguimiento. La fecha límite original se conserva en The Machine y en el campo de fecha límite de Todoist con los planes Pro y Business, a menos que ya hayas definido allí una fecha límite.
 
 Si tú mismo pasas una copia a un día posterior, la tarea pendiente y sus otras copias también cambian de día. Una fecha que haya puesto The Machine nunca cuenta como una nueva posposición.
 
-En cada proyecto, tu Machine añade tres secciones, en el mismo orden que tus tareas pendientes en The Machine: **Te necesita** arriba, luego **En espera** y después **Más tarde** (pospuestas), cada una con la fecha en que vuelve a estar activa. Se crean una sola vez y nunca se eliminan. Tus propias secciones no cambian. Si arrastras una copia a otra sección, se queda allí hasta que su tarea pendiente pase a otra sección.
+En cada proyecto, tu Machine añade tres secciones, en el mismo orden que tus tareas pendientes en The Machine: **Needs you** (te necesita) arriba, luego **Waiting** (en espera) y después **Later** (pospuestas), cada una con la fecha en que vuelve a estar activa. Se crean una sola vez y nunca se eliminan. Tus propias secciones no cambian. Si arrastras una copia a otra sección, se queda allí hasta que su tarea pendiente pase a otra sección.
 
 Una copia retenida para una notificación programada sigue abierta y adopta esa fecha hasta que se cierra su tarea pendiente o termina la retención. En los demás casos, una tarea pendiente que parece completada se marca como completada en Todoist y vuelve a abrirse si vuelve a aparecer. Si cambias aquí el título, también cambia en su copia, a menos que hayas cambiado el título en Todoist desde entonces. En ese caso, prevalece el tuyo.
 
-El contenido de los mensajes de la tarea pendiente se queda aquí. Un proyecto anterior llamado **The Machine** pasa a llamarse **Trabajo - The Machine**, con sus tareas.
+El contenido de los mensajes de la tarea pendiente se queda aquí. Un proyecto anterior llamado **The Machine** pasa a llamarse **Work - The Machine**, con sus tareas.
 
 - Si pasas una copia a un día posterior en Todoist, su tarea pendiente se pospone hasta ese día y conserva su fecha de vencimiento.
 - Si la marcas como Hecho o No hace falta aquí, su tarea también se completa en Todoist, aunque sea una de tus propias tareas. **Deshacer** la vuelve a abrir allí. No se elimina nada en Todoist.
@@ -58,7 +58,7 @@ Para detener esto, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus ta
 
 ## Conectar
 
-1. En el panel de control: **Conexiones**, **+ Añadir**, Todoist. También puedes hacerlo en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Todoist. Si usas tu propio ordenador, primero vincúlalo a tu cuenta.
+1. En el panel: **Conexiones**, **+ Añadir**, Todoist. También puedes hacerlo en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Todoist. Si usas tu propio ordenador, primero vincúlalo a tu cuenta.
 2. Pulsa **Iniciar sesión con Todoist** y autoriza el acceso.
 3. Al volver a The Machine, se comprueba el inicio de sesión enseguida y aparece tu cuenta de Todoist.
 
@@ -70,7 +70,7 @@ En **O pega un token de API**, pulsa **Consigue tu token**. Todoist abre **Ajust
 
 ## Quitar la conexión
 
-- En el panel de control: **Conexiones**, abre Todoist, pulsa **Detalles** y luego **Desconectar**. Lo que ya se haya importado se queda, y nada cambia en Todoist. Tu Machine olvida el inicio de sesión.
+- En el panel: **Conexiones**, abre Todoist, pulsa **Detalles** y luego **Desconectar**. Lo que ya se haya importado se queda, y nada cambia en Todoist. Tu Machine olvida el inicio de sesión.
 - En una Machine alojada, también puedes pulsar **Quitar** junto a Todoist en la página de configuración.
 
 ## Revocar el acceso en Todoist

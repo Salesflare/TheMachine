@@ -40,7 +40,7 @@ Uma linha discreta no início de cada lista informa o que sua Machine atualizou 
 **Filtrar**, ao lado das abas, reduz os resultados da lista. Cada lista tem seus próprios filtros.
 
 - Pessoas: cargo, o que essa pessoa é para você, organização, setor, país, cidade, proximidade, último contato, proprietário, tag e **Tem um projeto aberto**.
-- Organizações: setor, especialidade, o que essa pessoa é para você, porte, país, cidade, último contato, proprietário, tag e **Tem um projeto aberto**.
+- Organizações: setor, especialidade, o que a organização é para você, porte, país, cidade, último contato, proprietário, tag e **Tem um projeto aberto**.
 - Projetos: proprietário, quadro, etapa, tag, organização, valor, data de fechamento prevista e **Sem resposta há mais de 10 dias**.
 
 **Cargo**, **O que essa pessoa é para você** e **Cidade** aceitam várias palavras separadas por vírgulas, como *fundador, CEO*. O setor de uma pessoa é o mesmo da organização onde ela trabalha. O país e a cidade também são os da organização, se os dados da pessoa não forem conhecidos. **Em contato desde** e **Sem contato desde** aceitam uma data.
@@ -59,7 +59,7 @@ Em Campos, na página de uma pessoa, organização ou projeto, clique em um valo
 
 ## Aniversário
 
-O aniversário de uma pessoa aparece em Contato, junto com a origem: contato do Google, aniversário no Google Calendar (a rotina de Aniversários salva essa informação para contatos próximos), importação do Facebook, suas anotações ou você. **Editar** permite definir ou corrigir a data: mês e dia, e o ano, se você souber. Nesse caso, a idade também aparece.
+O aniversário de uma pessoa aparece em Contato, junto com a origem: contato do Google, aniversário no Google Agenda (a rotina de Aniversários salva essa informação para contatos próximos), importação do Facebook, suas anotações ou você. **Editar** permite definir ou corrigir a data: mês e dia, e o ano, se você souber. Nesse caso, a idade também aparece.
 
 A data que você informa tem prioridade sobre todas as fontes e é mantida. **Remover** apaga a data. Ela não volta a aparecer a partir de um contato ou de uma importação.
 

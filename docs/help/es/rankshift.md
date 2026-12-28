@@ -13,7 +13,7 @@ Las cifras que Rankshift registra sobre tu propia marca en respuestas de IA como
 
 Cada día: tu visibilidad (en cuántas respuestas de IA apareció tu marca), tu cuota de voz, cuántas veces citaron tu sitio web, tu visibilidad por modelo de IA y los competidores que Rankshift registra junto a ti. Además, cada día se actualiza un resumen de 30 días con los sitios que más citan las respuestas de IA.
 
-Pregunta por estas cifras en el chat o búscalas en Buscar. Nunca generan tareas.
+Pregunta por estas cifras en el chat o encuéntralas en Buscar. Nunca generan tareas.
 
 ## Qué puede hacer
 

@@ -25,7 +25,7 @@ Una clave de API personal de Granola. Granola ofrece claves de API en sus planes
 
 ## Conectarla
 
-1. En la aplicación de escritorio de Granola: **Ajustes**, **Conectores**, **Claves de API**. Crea una clave con acceso a las notas personales y cópiala.
+1. En la app de escritorio de Granola: **Ajustes**, **Conectores**, **Claves de API**. Crea una clave con acceso a las notas personales y cópiala.
 2. En el panel: **Conexiones**, **Reuniones**, Granola. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Granola. En tu ordenador, `assistant connect granola` también te lo pide.
 3. Pega la clave, elige **Trabajo** o **Personal** y pulsa **Conectar**.
 
@@ -38,4 +38,4 @@ La clave se comprueba en el momento. Si Granola deja de aceptarla más adelante,
 
 ## Revocar la clave en Granola
 
-En la aplicación de escritorio de Granola: **Ajustes**, **Conectores**, **Claves de API** y elimina la clave.
+En la app de escritorio de Granola: **Ajustes**, **Conectores**, **Claves de API** y elimina la clave.

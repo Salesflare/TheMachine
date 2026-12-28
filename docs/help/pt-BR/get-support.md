@@ -32,7 +32,7 @@ Se estiver offline ou tiver enviado vários relatos seguidos, o seu não será p
 
 ## Acesso do suporte
 
-Nossa equipe pode analisar sua Machine, mas só depois que você autorizar. Ao relatar um bug com **Incluir um relatório de suporte** ativado, o acesso é habilitado quando você toca em **Enviar**. No seu próprio computador, sua Machine precisa estar [conectada à sua conta](friends.md).
+Nossa equipe pode analisar sua Machine, mas só depois que você autorizar. Ao relatar um bug com **Incluir um relatório de suporte** ativado, o acesso é habilitado quando você toca em **Enviar**. No seu próprio computador, sua Machine precisa estar [pareada com sua conta](friends.md).
 
 - Somente para leitura: registros, configurações, versões, como cada conexão sincroniza e erros recentes, com dados sensíveis removidos, como no relatório de suporte. Nunca suas mensagens, chaves, senhas ou a identidade dos seus contatos.
 - O acesso só é habilitado depois que sua conta confirma, e pode ser desativado na sua Machine a qualquer momento. Ele termina automaticamente depois de 24 horas. Enquanto estiver ativo, você pode vê-lo em **Configurações**, **Segurança**. Toque em **Desativar** para encerrá-lo agora.

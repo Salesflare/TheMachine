@@ -9,25 +9,25 @@ translated: 265ca7be3a970814
 ---
 ## O que é lido
 
-Suas reuniões, com participantes, salas e observações: a semana anterior e o mês seguinte à conexão e, depois, todas as alterações. Elas aparecem no Calendar e na preparação para reuniões, como as reuniões do Google ou do Outlook. Todos os calendários da conta são lidos, ou apenas aquele que você indicar.
+Suas reuniões, com participantes, salas e observações: a semana anterior e o mês seguinte à conexão e, depois, todas as alterações. Elas aparecem no Calendário e na preparação para reuniões, como as reuniões do Google ou do Outlook. Todos os calendários da conta são lidos, ou apenas aquele que você indicar.
 
 A conexão é somente para leitura: ela nunca adiciona, move ou remove reuniões.
 
 ## Conectar ao iCloud Calendar
 
 1. Crie uma senha específica para apps em [appleid.apple.com](https://appleid.apple.com), em **Início de sessão e segurança**. A senha que você criou para o iCloud Mail também funciona.
-2. No painel, abra **Conexões**, depois **Calendar**, e escolha **iCloud Calendar**.
+2. No painel, abra **Conexões**, depois **Calendário**, e escolha **iCloud Calendar**.
 3. Informe seu ID Apple e a senha específica para apps. Depois, toque em **Conectar**.
 
 ## Conectar outro calendário
 
-1. Abra **Conexões**, depois **Calendar**, e escolha **Outro calendário**.
+1. Abra **Conexões**, depois **Calendário**, e escolha **Outro calendário**.
 2. Informe seu endereço de e-mail e sua senha. Muitos provedores exigem uma senha de app, criada nas configurações da sua conta.
 3. Toque em **Conectar**.
 
 O servidor é detectado automaticamente no Fastmail, Yahoo, Zoho e em servidores que anunciam o próprio endereço. Se o seu não for encontrado, abra **Configurações do servidor** e informe o endereço CalDAV, como `nextcloud.example.com/remote.php/dav`. A opção **Só este calendário** lê apenas o calendário com o nome informado.
 
-Para calendários do Google ou da Microsoft, escolha **Google Calendar** ou **Outlook Calendar**.
+Para calendários do Google ou da Microsoft, escolha **Google Agenda** ou **Outlook Calendar**.
 
 ## Quando parar de funcionar
 

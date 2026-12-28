@@ -13,7 +13,7 @@ A aba **Conexões** lista suas fontes por tipo, com **Logins** e **Verificaçõe
 
 Uma sincronização que falhou, mas foi compensada por uma sincronização posterior, aparece em cinza. Só uma falha que continua sendo a mais recente aparece como problema, com a informação de quando haverá uma nova tentativa.
 
-Quando uma fonte precisa que você faça login novamente, sua Machine avisa uma vez, dentro do seu horário de trabalho: "Gmail (sam@acme.com) precisa que você faça login novamente. Não chegam novos e-mails desde ter., 22 de dez., às 14:10." Abra o aviso para ir direto a **Reconectar**. Se a fonte continuar aguardando depois de 3 dias, você recebe um lembrete. Gmail e Google Calendar compartilham o mesmo login, então você recebe uma única mensagem.
+Quando uma fonte precisa que você faça login novamente, sua Machine avisa uma vez, dentro do seu horário de trabalho: "Gmail (sam@acme.com) precisa que você faça login novamente. Não chegam novos e-mails desde ter., 22 de dez., às 14:10." Abra o aviso para ir direto a **Reconectar**. Se a fonte continuar aguardando depois de 3 dias, você recebe um lembrete. Gmail e Google Agenda compartilham o mesmo login, então você recebe uma única mensagem.
 
 Problemas que não dependem de você, como um serviço fora do ar ou um limite atingido, são tratados automaticamente com novas tentativas. Depois de um dia, uma linha em **Precisa de você** informa o que aconteceu. Uma fonte que não trouxe nada nos últimos 60 dias, ou que você pausou, só aparece aqui.
 
@@ -21,7 +21,7 @@ Um conector criado pela sua Machine espera pelo menos um minuto entre leituras c
 
 As contagens mostram tudo o que a fonte trouxe, inclusive o que está no [histórico](history.md), o que chegou nas últimas 24 horas e o que ainda não foi verificado. Um calendário conta os eventos.
 
-Cada fonte recebe o nome da conta, como o serviço a identifica: seu endereço, um perfil do X, um workspace do Slack ou a pessoa dona da conta do Signal ou Telegram. Abaixo do nome aparece **Trabalho** ou **Pessoal**, além do endereço ou nome de usuário, quando isso ainda não estiver claro. Se duas fontes do mesmo tipo tiverem o mesmo nome, aparece também uma informação para diferenciá-las, como Slack ou X, ou o endereço do workspace.
+Cada fonte recebe o nome da conta, como o serviço a identifica: seu endereço, um perfil do X, um espaço de trabalho do Slack ou a pessoa dona da conta do Signal ou Telegram. Abaixo do nome aparece **Trabalho** ou **Pessoal**, além do endereço ou nome de usuário, quando isso ainda não estiver claro. Se duas fontes do mesmo tipo tiverem o mesmo nome, aparece também uma informação para diferenciá-las, como Slack ou X, ou o endereço do espaço de trabalho.
 
 Cada fonte também informa, em uma linha, o que traz e, se puder executar ações, que só faz isso depois que você toca em **Enviar** ou aprova a ação.
 
@@ -37,15 +37,15 @@ Microsoft Teams aparece em dois lugares: em **Chat**, para os chats, e em **Reun
 
 Se uma fonte já estiver conectada, isso aparece na lista junto com a conta. Escolha-a para adicionar outra ao lado. O formulário informa isso e inclui um link para a fonte que você já tem.
 
-Preencha as informações necessárias, como uma chave ou um endereço, escolha **Trabalho** e a empresa correspondente ou **Pessoal** e toque em **Conectar**. Para sites como LinkedIn ou X, o login abre no navegador da sua Machine e o processo continua automaticamente depois que você entra. GitHub, WhatsApp e Codex mostram um código para inserir. Os chats do Telegram e do Signal mostram um código QR para escanear.
+Preencha as informações necessárias, como uma chave ou um endereço, escolha **Trabalho** e a empresa correspondente ou **Pessoal** (e-mail e calendários só perguntam quando o endereço não deixa isso claro) e toque em **Conectar**. Para sites como LinkedIn ou X, o login abre no navegador da sua Machine e o processo continua automaticamente depois que você entra. GitHub, WhatsApp e Codex mostram um código para inserir. Os chats do Telegram e do Signal mostram um código QR para escanear.
 
-Se o login do LinkedIn travar, escolha **Use o navegador da sua Machine** para continuar de onde parou.
+Se o login do LinkedIn travar, escolha **Usar o navegador da sua Machine** para continuar de onde parou.
 
 **Cancelar** interrompe a adição. Saiu antes de terminar? Abra **Conexões** novamente, em qualquer dispositivo, para retomar na mesma etapa. Depois de conectar, sua Machine começa a ler a fonte na hora e mostra o andamento da primeira sincronização.
 
 Em uma Machine hospedada, as fontes com login próprio permitem entrar aqui mesmo: Google, Microsoft (Outlook, OneDrive e Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce e Trello.
 
-Clique no botão de login, como **Fazer login com o Google**. O endereço ou workspace usado no login define se a classificação é Trabalho ou Pessoal. O formulário informa qual é, com **Mudar** ao lado.
+Clique no botão de login, como **Entrar com o Google**. O endereço ou espaço de trabalho usado no login define se a classificação é Trabalho ou Pessoal. O formulário informa qual é, com **Mudar** ao lado.
 
 Quando o login não indica de quem é a conta, como no WhatsApp ou no GitHub, escolha **Trabalho**, com o nome da sua empresa, ou **Pessoal**. O WhatsApp começa em **Pessoal**. Se o login não for concluído, **Tentar de novo** mantém sua escolha e faz login na mesma conta.
 
@@ -61,7 +61,7 @@ No seu próprio computador, essas mesmas fontes permitem fazer login depois que 
 
 Cada fonte é classificada como de trabalho, para uma empresa que você informa, ou pessoal. Para mudar a classificação, acesse **Detalhes**: o menu lista cada uma das suas empresas, **Pessoal** e **Trabalho, outra empresa…**. **Inferido** significa que sua Machine identificou a classificação pelo endereço. As tarefas de trabalho aguardam seus dias de trabalho. Em um Fleet de Trabalho, sua equipe vê o [trabalho de clientes que você compartilha](team-graph.md). O conteúdo pessoal continua só com você.
 
-O Gmail e o Microsoft Mail e Calendar identificam a classificação pelo endereço quando isso é possível: um provedor de e-mail, como Gmail ou Outlook.com, é pessoal; o domínio da sua equipe é de trabalho. Um endereço que tenha o nome de uma empresa que você já conectou para o trabalho, como acme.io ao lado de acme.com, fica associado a essa empresa.
+Os e-mails e calendários do Google e da Microsoft identificam a classificação pelo endereço quando isso é possível: um provedor de e-mail, como Gmail ou Outlook.com, é pessoal; o domínio da sua equipe é de trabalho. Um endereço que tenha o nome de uma empresa que você já conectou para o trabalho, como acme.io ao lado de acme.com, fica associado a essa empresa.
 
 Caso contrário, sua Machine pergunta uma vez, logo depois que você faz login. **Mudar** permite escolher a classificação. Se mais tarde o e-mail indicar a outra opção, a tarefa **Aproveite mais a The Machine** pergunta uma vez se você quer mudar.
 
@@ -70,10 +70,10 @@ Caso contrário, sua Machine pergunta uma vez, logo depois que você faz login. 
 Uma fonte pode trazer informações (que viram tarefas), executar ações para suas tarefas (como ler um documento ou enviar, responder ou alterar algo depois da sua aprovação) ou fazer as duas coisas. **Detalhes** tem uma opção para cada permissão, descrita com as palavras usadas pela própria fonte:
 
 - E-mail: **Ler e-mails** e **Enviar e-mails que você aprovar**.
-- Google Calendar: **Ler eventos** e **Adicionar e alterar eventos com sua aprovação**.
+- Google Agenda: **Ler eventos** e **Adicionar e alterar eventos com sua aprovação**.
 - Chats: **Enviar mensagens que você aprovar**. Intercom: **Enviar respostas que você aprovar**.
 - Docs e Notion: **Ler comentários e compartilhamentos** (Notion: **Ler páginas e comentários**) e **Abrir documentos e fazer edições com sua aprovação** (Notion: **Abrir páginas e fazer edições com sua aprovação**).
-- Linear: **Ler problemas** e **Adicionar e atualizar problemas com sua aprovação**.
+- Linear: **Ler issues** e **Adicionar e atualizar issues com sua aprovação**.
 - Todoist, TickTick, Microsoft To Do e Google Tasks: **Adicionar e concluir tarefas**.
 - Obsidian: **Editar notas com sua aprovação**.
 
@@ -100,10 +100,10 @@ Um site pode ter várias contas, como **Trabalho** e **Pessoal**. **Salvar como*
 **Importar** adiciona logins de um gerenciador de senhas. Escolha um:
 
 - **LastPass**, **Bitwarden** ou **Gerenciador de senhas do Google**: a página de exportação abre no navegador da sua Machine, dentro da janela, como acontece com o botão Fazer de uma tarefa. Faça login nessa página e sua Machine continua até a exportação. Uma linha informa o que falta fazer, como digitar sua senha mestra. O LastPass envia um link por e-mail para confirmar a exportação. Sua Machine inicia o processo uma vez e abre o link automaticamente quando o e-mail chega a uma caixa de entrada conectada, dentro de 10 minutos. Caso contrário, ela pede que você confirme e exporte novamente. No celular, a tela aproxima automaticamente o campo onde você deve digitar. Se a página estiver diferente do esperado, aparecem as instruções para concluir o processo manualmente. Sua Machine pega o arquivo, lê uma vez e o apaga.
-- **1Password**: exporte um CSV pelo app do 1Password no computador e escolha o arquivo. Se o `op` do 1Password estiver conectado à sua Machine, ela lê os dados diretamente de lá (e também do `lpass` do LastPass).
+- **1Password**: exporte um CSV pelo app do 1Password no computador e escolha o arquivo. Se o `op` do 1Password estiver com a sessão iniciada na sua Machine, ela lê direto dele (o mesmo vale para o `lpass` do LastPass).
 - **De um arquivo de exportação**: um CSV do 1Password, LastPass, Bitwarden ou Chrome. Apague o arquivo quando terminar.
 
-Depois, marque os logins que quer manter. Sua Machine nunca faz login no gerenciador de senhas por você, nunca digita nem lê sua senha mestra e nunca mostra a página à assistente. Você mesma digita a senha na página.
+Depois, marque os logins que quer manter. Sua Machine nunca faz login no gerenciador de senhas por você, nunca digita nem lê sua senha mestra e nunca mostra a página à assistente. É você quem digita a senha na página.
 
 Um login salvo só é usado no próprio endereço da página: o mesmo site, `https` e a mesma porta. Não funciona em um endereço parecido nem em outro subdomínio.
 

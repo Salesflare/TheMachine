@@ -25,7 +25,7 @@ Ela também guarda, como conhecimento, o texto de arquivos PDF, Word, Excel e Po
 - A resposta é adicionada à conversa do Outlook do e-mail ao qual responde.
 - Os arquivos são enviados junto, até um total de 18 MB. Se não for possível adicionar algum arquivo, nada será enviado.
 - Depois que o Outlook confirma o envio da resposta, as mensagens da conversa que estão na Caixa de entrada vão para a pasta Adiados por alguns dias (3, a menos que a tarefa indique outro prazo). Elas voltam para a Caixa de entrada depois desse período ou quando alguém responde, e nunca ficam fora dela além do prazo.
-- A tarefa continua em **Para você** e mostra **Enviando…** enquanto o Outlook verifica o envio. Não é possível editar a resposta durante esse tempo. Se o Outlook não confirmar, a conversa continua onde está e o aviso permanece em **Para você**. Confira no Outlook antes de tentar enviar novamente. Quando a resposta for enviada, pressione **Marcar como feito**.
+- A tarefa continua em **Para você** e mostra **Enviando…** enquanto o Outlook verifica o envio. Não é possível editar a resposta durante esse tempo. Se o Outlook não confirmar, a conversa continua onde está e o aviso permanece em **Para você**. Confira no Outlook antes de tentar enviar novamente. Quando a resposta estiver resolvida, pressione **Marcar como feita**.
 
 O calendário nunca é alterado.
 
@@ -59,9 +59,9 @@ Para o administrador, no Microsoft Entra:
 
 1. Abra os logs de entrada da pessoa e procure o aplicativo **The Machine** em entradas não interativas.
 2. A tentativa de entrada que falhou indica a política de Acesso Condicional que a bloqueou. Permita o aplicativo ou a pessoa nessa política.
-3. Se nenhuma política aparecer, verifique em Aplicativos empresariais se The Machine está ativada e se a pessoa tem permissão para usá-la.
+3. Se nenhuma política aparecer, verifique em Aplicativos empresariais se a The Machine está ativada e se a pessoa tem permissão para usá-la.
 
-The Machine lê seus e-mails pelo próprio computador ou servidor, não pelo computador do trabalho. Uma política que exige um dispositivo da empresa ou acesso pela rede do escritório impede a conexão.
+A The Machine lê seus e-mails pelo próprio computador ou servidor, não pelo computador do trabalho. Uma política que exige um dispositivo da empresa ou acesso pela rede do escritório impede a conexão.
 
 ## Remover a conexão
 

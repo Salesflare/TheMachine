@@ -42,7 +42,7 @@ Adiar a tarefa, renomeá-la ou transformá-la em uma rotina também não altera 
 
 O envio continua nos botões da tarefa: o chat nunca envia um rascunho na mesma resposta em que o escreveu. Uma alteração que você pede e que não afeta mais ninguém, como uma revisão em um documento, é feita na hora, sem pedir confirmação. Qualquer coisa além do que você pediu aguarda sua aprovação. Uma tarefa com mais de uma etapa continua aberta até que todas sejam concluídas.
 
-Se sua Machine já enviou uma resposta ao mesmo e-mail, da mesma conta para as mesmas pessoas, incluindo Cc e Bcc, **Já respondido** mostra quando isso aconteceu. Abra o link para conferir a tarefa anterior. Você ainda pode enviar um follow-up. Um assunto correspondente, por si só, nunca exibe esse aviso.
+Se sua Machine já enviou uma resposta ao mesmo e-mail, da mesma conta para as mesmas pessoas, incluindo Cc e Bcc, **Já respondeu** mostra quando isso aconteceu. Abra o link para conferir a tarefa anterior. Você ainda pode enviar um follow-up. Um assunto correspondente, por si só, nunca exibe esse aviso.
 
 Selecione **Cancelar** ao lado de **Aguardando envio** para interromper uma mensagem aprovada. Ela continua na tarefa como rascunho. Selecione **Editar** para abri-la novamente. Quando a mensagem mostrar **Enviando…**, já é tarde demais para cancelar por aqui.
 
