@@ -861,6 +861,8 @@ class SearchAskApp:
         if not found:
             return plan
         with self.store.connect() as db:
+            if name_words(plan['person']).isdisjoint(name_words(' '.join(plan['labels']))) and self.search_ask_people(db, plan['person']):
+                return {**plan, 'relation': False}  # someone's own name, which the first turn took for what they are ("Ann Lee": customer)
             if len(found) > 1:
                 accounts = self.search_ask_accounts(area)
                 found = [r for r in found if accounts and ask_memory._in_area(db, r['id'], accounts)] or found
