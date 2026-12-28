@@ -109,7 +109,7 @@ try{
   data=empty({});await open();assert.match(await page.locator('.pu').innerText(),/^Reading your mail/);
   data={...household(),reading:{to:'2026-12-09'}};data.kept=empty().kept;await open();assert.match(await page.locator('#pu-top').innerText(),/Back to Dec\s9 so far/);await shot('reading',true);
   // it doesn't load: the error stays, with Try again, also when it comes at once
-  fails=true;await page.goto('about:blank');await page.goto(url+'#admin');await page.locator('[data-pu-again]').waitFor();await page.waitForTimeout(250);assert.equal((await page.locator('#admin').innerText()).replace(/\s+/g,' ').trim(),'Not now Try again');
+  fails=true;await page.goto('about:blank');await page.goto(url+'#admin');await page.locator('[data-pu-again]').waitFor();await page.evaluate(()=>new Promise(r=>lateShow(r)));assert.equal((await page.locator('#admin').innerText()).replace(/\s+/g,' ').trim(),'Not now Try again');
   fails=false;data=household();await press(page.locator('[data-pu-again]'));await line('all','Wool coat').waitFor();
   // the menu, with the second icon the owner may pick, next to its neighbors
   if(SHOTS){data=household();await open();if(phone)await page.locator('#menu-button, [aria-label="Menu"]').first().tap().catch(()=>{});await quiet(page);const nav=page.locator('nav[aria-label="Sections"]');
