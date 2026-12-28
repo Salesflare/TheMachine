@@ -1135,7 +1135,8 @@ def entries_of(entries, token):
     return [e for e in entries if e.get('token') == token or (hashed and e.get('token_sha') == hashed)]
 
 
-def prior_send(token):
+def prior_send(token, again=False):
+    # again: the owner sends an unclear one once more; only one that surely went still stops it
     entries, damaged=send_entries()
     resolved = False
     for e in reversed(entries_of(entries, token)):
@@ -1144,7 +1145,7 @@ def prior_send(token):
         elif e.get('result') == 'intent' and resolved:
             resolved = False
             continue
-        if e.get('result') in ('sent', 'uncertain', 'intent'):
+        if e.get('result') == 'sent' or not again and e.get('result') in ('uncertain', 'intent'):
             return e
     if damaged and SENDS_LOG.exists():
         raise Fail('send history is unreadable or damaged; reconcile it before sending')
@@ -1252,7 +1253,7 @@ def cmd_reply(a):
             except BlockingIOError:
                 raise Busy('the LinkedIn send log is busy') from None
             timings['write_lock_ms'] = ms(start)
-            if prev := prior_send(a.token):
+            if prev := prior_send(a.token, getattr(a, 'again', False)):
                 out = ({'sent': 'sent', 'messageUrn': prev.get('message')} if prev['result']=='sent' else {'sent': 'uncertain'})
             elif dry_run():
                 out = {'sent': 'dry-run'}
@@ -1375,7 +1376,7 @@ def send_locked(a):
         raise Fail('--text is longer than LinkedIn allows')
     token = a.token or str(uuid.uuid4())
     if a.yes:
-        prev = prior_send(token)
+        prev = prior_send(token, getattr(a, 'again', False))
         if prev:
             raise Fail('this send (token ' + token + ') was already attempted at ' + prev['at'] + ' with result "'
                        + prev['result'] + '"; not sending again')
@@ -1620,11 +1621,13 @@ def main():
     p.add_argument('--text', required=True)
     p.add_argument('--send-id', '--token', dest='token', help='idempotency key; an id already used is never sent again')
     p.add_argument('--yes', action='store_true', help='really send (only after explicit approval)')
+    p.add_argument('--again', action='store_true', help='with a used --send-id: the owner sends an unclear one once more')
     p.add_argument('--json', action='store_true')
     p.set_defaults(fn=cmd_send)
     p = sub.add_parser('reply', help='send an approved reply in an exact conversation (text on stdin)')
     p.add_argument('--conversation', required=True)
     p.add_argument('--send-id', dest='token', required=True)
+    p.add_argument('--again', action='store_true', help='with a used --send-id: the owner sends an unclear one once more')
     p.add_argument('--yes', action='store_true')
     p.set_defaults(fn=cmd_reply)
     p = sub.add_parser('react', help='JSON: add (or with --remove take back) your reaction on one message')

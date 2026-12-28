@@ -270,15 +270,16 @@ def purge_receipts(db):
     db.commit()
 
 
-def queue_send(db, seal, job, chat_id, text, quote=None, op='send', approval=None):
+def queue_send(db, seal, job, chat_id, text, quote=None, op='send', approval=None, again=False):
     """The app's side of a send the owner approved: one outbox row, keyed by its action job, so an approval is queued once.
-    A new approval queues a refused or held one again with its current text; one that went or may have gone stays as it is."""
+    A new approval queues a refused or held one again with its current text; one that went or may have gone stays as it is,
+    unless the owner sends an unclear one `again`."""
     db.execute('INSERT INTO signal_outbox(id, op, chat_id, text, approval, created_at, quote_author, quote_sent_at) '
                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status='queued', chat_id=excluded.chat_id, text=excluded.text, "
                'approval=excluded.approval, created_at=excluded.created_at, quote_author=excluded.quote_author, '
                'quote_sent_at=excluded.quote_sent_at, sent_at=NULL, error=NULL, done_at=NULL '
-               "WHERE status IN ('failed','held') AND approval IS NOT excluded.approval",
-               (job, op, chat_id, seal.seal(text), approval or job, now(), (quote or {}).get('author'), (quote or {}).get('sent_at')))
+               "WHERE (status IN ('failed','held') OR ? AND status='sending') AND approval IS NOT excluded.approval",
+               (job, op, chat_id, seal.seal(text), approval or job, now(), (quote or {}).get('author'), (quote or {}).get('sent_at'), again))
     db.commit()
 
 

@@ -917,6 +917,20 @@ class Sending(unittest.TestCase):
         self.assertEqual(away.react(action, {'id': 'reaction', 'approval_id': 'tap'}, '👍', ''), {'rejected': 'offline'})
         self.assertEqual(len(self.outbox()), 1)
 
+    def test_send_again_after_an_unclear_outcome_goes_out(self):
+        self.ready()
+        self.confirm()
+        clock = iter(range(0, 10000, 60))
+        unclear = n.TelegramTransport(self.config, sleep=lambda _: self.claimed(), clock=lambda: next(clock))
+        self.assertEqual(self.app().action_step(unclear), 'uncertain')
+        with self.store.connect() as db:
+            db.execute("UPDATE action_jobs SET updated_at='2026-01-01T00:00:00+00:00'")  # looked for long enough, without a trace
+        self.confirm('second-tap')
+        ticks = iter(range(0, 100000, 5))
+        back = n.TelegramTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(ticks))
+        self.assertEqual(self.app().action_step(back), 'sent')
+        self.assertEqual([r['status'] for r in self.outbox()], ['sent'])
+
     def test_an_unclear_outcome_is_checked_never_resent(self):
         self.ready()
         self.confirm()

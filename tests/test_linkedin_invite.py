@@ -289,6 +289,15 @@ class Receipt(unittest.TestCase):
         got = self.receipt('intent', 'sent')
         self.assertEqual((got['sent'], got['text'], bool(got['at'])), ('sent', 'Hi', True))
 
+    def test_the_owner_sends_an_unclear_one_again_but_never_one_that_went(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(reader, 'SENDS_LOG', Path(tmp, 'sends.jsonl')):
+            for result in ('intent', 'uncertain', 'intent', 'reply-not-written'):
+                reader.log_send({'token': 't', 'result': result})
+            self.assertEqual(reader.prior_send('t')['result'], 'uncertain')
+            self.assertIsNone(reader.prior_send('t', True))
+            reader.log_send({'token': 't', 'result': 'sent'})
+            self.assertEqual(reader.prior_send('t', True)['result'], 'sent')
+
     def test_a_check_after_the_write_is_printed_as_unclear_never_as_a_refused_read(self):
         answers = iter(({'preview': {'name': 'Ada'}}, {'sent': 'uncertain', 'error': 'security-check', 'target': {'name': 'Ada'}}))
         a = type('A', (), {'text': 'Hi', 'token': 'b', 'yes': True, 'to': None, 'profile': 'ada-example', 'conversation': None, 'json': True})

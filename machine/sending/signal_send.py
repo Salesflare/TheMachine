@@ -92,7 +92,8 @@ class SignalTransport:
             db.close()
             return {'rejected': 'no_key'}
         with contextlib.closing(db):
-            ss.queue_send(db, seal, job['id'], action['chat_id'], text, action.get('quote'), op=op, approval=job.get('approval_id'))
+            ss.queue_send(db, seal, job['id'], action['chat_id'], text, action.get('quote'), op=op, approval=job.get('approval_id'),
+                          again=bool(action.get('again')))
         with mirror_wait or contextlib.nullcontext():
             result = self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT)
         # The mirror is away: taken back, so it never goes later on its own, after the owner changed it or wrote it themselves

@@ -2204,6 +2204,8 @@ class DecisionsStore:
             previous=db.execute('SELECT * FROM action_jobs WHERE suggestion_id=? AND revision=?',(suggestion_id,revision)).fetchone()
             if previous and action['kind']=='intercom' and (proof:=json.loads(previous['payload']).get('proof')):
                 action={**action,'proof':proof}  # when the earlier attempt went: the send looks for it first (IntercomTransport.preflight)
+            if previous and action['kind'] in ('linkedin','x','telegram','signal') and (send_retry_ok(previous,action['kind']) or json.loads(previous['payload']).get('again')):
+                action={**action,'again':True}  # these know an unclear send by its id and refuse it: not this one, the owner sends it again
             if later:
                 if previous and previous['status'] not in send_later.RESEND:return {'status':previous['status'],'duplicate':True}
                 return send_later.schedule(db,row,revision,action,approval_id,source,self.based(db,basis,source,approval_id),later,now())
