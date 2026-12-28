@@ -1640,6 +1640,8 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             except Exception as error:loop_failed(LOG,'ranked drafts ahead',error)
             try:self.preparation_step()
             except Exception as error:loop_failed(LOG,'preparation',error)
+            try:self.languages_step()  # which language changed notes set, asked before the next Do it needs it (draft_language.py)
+            except Exception as error:loop_failed(LOG,'draft language',error)
             try:self.change_lessons()  # what a Change done in one turn teaches, when that isn't kept yet (one_turn_change.py)
             except Exception as error:loop_failed(LOG,'change lessons',error)
             try:self.release_finished_browser_lease()
