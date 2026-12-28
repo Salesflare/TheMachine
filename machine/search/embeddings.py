@@ -1501,8 +1501,8 @@ def title_ids(db, accounts, query, limit):
     if not words:
         return []
     with word_ranking.stoppable(db):
-        return [r[0] for r in db.execute(TITLED, {'words': 'title : (' + message_seal.match(db, words, ' AND ') + ')', 'accounts': json.dumps(list(accounts)),
-                                                  'most': TITLES, 'limit': limit})]
+        return seen_first(db, lambda most: [r[0] for r in db.execute(TITLED, {
+            'words': 'title : (' + message_seal.match(db, words, ' AND ') + ')', 'accounts': json.dumps(list(accounts)), 'most': TITLES, 'limit': most})], limit)
 
 
 def best_word_hits(db, accounts, query, n, pool=30):
@@ -1596,6 +1596,22 @@ def visible_ids(db, ids, visible):
     """Check only the events the ranker found, using the store's normal reads (also for sealed text)."""
     return {r['id'] for r in db.execute('SELECT * FROM events WHERE id IN (SELECT value FROM json_each(?))',
                                        (json.dumps(ids),)) if visible(r)} if ids else set()
+
+
+def seen_first(db, read, limit, event=lambda i: i):
+    """The first `limit` of what read(most) gives, best first. On a connected AI's own connection to the store
+    (machine/app/ask_seen.py: db.seen, whether it may see a message) only of what it may see: read further until there are enough, so
+    what it may not see never takes a place. event(item): its message's id."""
+    seen, most = getattr(db, 'seen', None), limit
+    if seen is None:
+        return read(limit)
+    while True:
+        found = read(most)
+        may = visible_ids(db, [event(i) for i in found], seen)
+        shown = [i for i in found if event(i) in may]
+        if len(shown) >= limit or len(found) < most:
+            return shown[:limit]
+        most *= 4
 
 
 # What a keyword search may find (events e). A condition that is not asked is NULL. None of them picks an index: the words
@@ -1708,6 +1724,7 @@ def fts_ids(db, accounts, query, limit, signals_only=False, *, kinds=None, only_
     (search_words) are left out. Over a large history the rarest words choose what is ranked (word_ranking). When that holds too few
     for a narrow search (one area, one kind) every match in its accounts is ranked after all. Given ids, some days or small accounts: only theirs are ranked (word_ranking.among). few: these accounts hold few of all messages, so only theirs
     are ranked (word_ranking.within)."""
+    visible = visible or getattr(db, 'seen', None)
     words = search_words(query)
     if not words and not match:
         return []

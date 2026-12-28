@@ -735,11 +735,11 @@ def parse(answer, found, memory=None, scope=None, further=None):
     return out
 
 
-def plan(question, run, today, lang='en', connections=(), before=(), browsing=False, refers='', labels=(), feasts=False, spoken=(), admin=False):
+def plan(question, run, today, lang='en', connections=(), before=(), browsing=False, refers='', labels=(), feasts=False, spoken=(), admin=False, counted=False):
     """The first turn's plan for a question (parse_plan), or None when it can't be read. Counts as the question's one
-    use of the hour's limit. browsing: Browser history is in view (plan_prompt); without it, "web" is always None."""
+    use of the hour's limit, unless it is counted elsewhere (a connected AI's, machine/app/ask_seen.py). browsing: Browser history is in view (plan_prompt); without it, "web" is always None."""
     question = clean_question(question)
-    if limited():
+    if not counted and limited():
         raise Unavailable('limit')
     read = parse_plan(run(plan_prompt(question, today, lang, connections, before, browsing, refers, labels, feasts, spoken, admin)), today)
     if read and not browsing:

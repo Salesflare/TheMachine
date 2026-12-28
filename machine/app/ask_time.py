@@ -65,8 +65,8 @@ def inside(at, windows):
 
 def telling(db, accounts, since, until):
     """Ids of what was said at most length in the chats of those weeks: whoever plans a feast seldom names it, and a plan is no "ok"."""
-    return [r[0] for r in db.execute(TELLING, {'accounts': json.dumps(list(accounts)), 'kinds': json.dumps(list(ask_people.CHATS)), 'since': since, 'until': until,
-                                               'looked': LOOKED, 'limit': TOLD})]
+    asked = {'accounts': json.dumps(list(accounts)), 'kinds': json.dumps(list(ask_people.CHATS)), 'since': since, 'until': until}
+    return embeddings.seen_first(db, lambda most: [r[0] for r in db.execute(TELLING, {**asked, 'looked': LOOKED * most // TOLD, 'limit': most})], TOLD)
 
 
 def naming(db, accounts, start, end, only=None):

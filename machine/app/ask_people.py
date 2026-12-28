@@ -56,8 +56,9 @@ def ids(db, node, days, accounts, limit=WEIGHED):
     """[(event id, when, whether the Graph has it directly on them)] of their messages, newest first, in the days: from or with them, and in a
     group what they wrote there."""
     since, until = days or ('', '')
-    return [tuple(r) for r in db.execute(THEIRS, {'node': node, 'accounts': json.dumps(list(accounts)), 'kinds': json.dumps(list(graph.MESSAGE_KINDS)),
-                                                  'chats': json.dumps(list(CHATS)), 'since': since or '', 'until': until or '', 'limit': limit})]
+    asked = {'node': node, 'accounts': json.dumps(list(accounts)), 'kinds': json.dumps(list(graph.MESSAGE_KINDS)), 'chats': json.dumps(list(CHATS)),
+             'since': since or '', 'until': until or ''}
+    return embeddings.seen_first(db, lambda most: [tuple(r) for r in db.execute(THEIRS, {**asked, 'limit': most})], limit, lambda found: found[0])
 
 
 def known_sender(meta, theirs):
@@ -178,8 +179,8 @@ def beside(db, opened, anchors, have):
         near = []
         for sql, most, end in ((BESIDE[key][0], BEFORE, -NEAR), (BESIDE[key][1], AFTER, NEAR)):
             try:
-                near += [r[0] for r in db.execute(sql, {'chat': chat, 'at': row['occurred_at'], 'end': _shift(row['occurred_at'], seconds=end.total_seconds()),
-                                                        'account': account, 'limit': most})]
+                asked = {'chat': chat, 'at': row['occurred_at'], 'end': _shift(row['occurred_at'], seconds=end.total_seconds()), 'account': account}
+                near += embeddings.seen_first(db, lambda n: [r[0] for r in db.execute(sql, {**asked, 'limit': n})], most)  # noqa: B023 - called at once
             except sqlite3.OperationalError:  # the index is still being made after an update: without them
                 return []
         lists.append((1, [i for i in near if i not in have]))
