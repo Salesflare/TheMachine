@@ -33,7 +33,7 @@ activity_accounts.service activity_seen.ref search_order_counts.what outcomes.ce
 agent_key_pins.slot agent_key_pins.fingerprint ai_clients.auth_method ai_codes.challenge ai_codes.chosen ai_connections.level ai_connections.area
 ai_connections.events ai_event_seen.item ai_event_subs.args ai_event_subs.name
 offers.via offers_shown.via offers_shown.conversation
-try_log.answer try_state.name try_state.value admin_state.name admin_state.value
+try_log.answer try_state.name try_state.value admin_state.name admin_state.value admin_lines.section
 analyses.items analyses.resumed_from android_feed_health.last_checked android_feed_health.last_recorded android_inbox.payload
 phone_devices.last_seen phone_devices.ended_why
 bot_conversations.conversation bot_jobs.conversation bot_jobs.message bot_jobs.verdict

@@ -29,6 +29,7 @@ CONNECT_ACTIONS = (
 
 OWNER_ACTIONS = {
     *CONNECT_ACTIONS,
+    'admin_page',
     'ai_training_done',
     'bind_feedback_prompt',
     'board_default',
@@ -638,6 +639,7 @@ DASHBOARD_ACTIONS = frozenset({
     *TALK_ACTIONS,
     *VOICE_ACTIONS,
     *WEAR_ACTIONS,
+    'admin_page',
     'ai_training_done',
     'app_push_register',
     'app_push_unregister',

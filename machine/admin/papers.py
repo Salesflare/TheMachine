@@ -13,6 +13,7 @@ Tables (machine/admin owns them), all sealed where they hold words:
   numbers, its words), as hashes.
 - admin_buys, admin_contracts and admin_uses: worked out from the papers (rows.py), and which messages each row rests on.
 - admin_said: the owner's own corrections, which always win.
+- admin_lines: which purchases stand in the page's sections, ids and days only (lines.py).
 A message deleted, excluded or gone takes its papers and every row that used them along at once (the triggers); what the
 other papers still say is worked out again."""
 import datetime as dt
@@ -88,7 +89,7 @@ HEAD, MORE, FILE = 3000, 700, 2600  # characters of a mail's start, of its later
 PAPERS = 4          # papers in one mail at most
 ITEMS = 12
 MAIL_KINDS = tuple(k for service in ('gmail', 'outlook', 'imap') for k in kinds.of(family=kinds.MAIL, service=service))
-NOTICE_KINDS = ('android.notification', *(k for k in kinds.of(family=kinds.CHAT) if k in ('imessage.message', 'whatsapp.message', 'telegram.message', 'signal.message')))
+NOTICE_KINDS = ('android.notification', *kinds.of(family=kinds.CHAT, flag='media'))  # the apps on a phone a shop or carrier writes to
 SHOP_KIND = 'shop.order'  # what Shop says of a parcel (machine/admin/shop.py): no model reads it
 PAYERS = frozenset((*subscriptions.PROCESSORS, 'paypal.be', 'paypal.de', 'mollie.com', 'klarna.com', 'adyen.com'))
 FREE_MAIL = frozenset(('gmail.com', 'outlook.com', 'hotmail.com', 'icloud.com', 'yahoo.com'))
@@ -103,7 +104,8 @@ PERIODS = ('week', 'month', 'quarter', 'halfyear', 'year')
 
 
 def ensure(db):
-    for sql in SCHEMA + TRIGGERS:
+    from machine.admin import lines  # it reads this module's state
+    for sql in SCHEMA + TRIGGERS + lines.SCHEMA:
         db.execute(sql)
 
 
@@ -166,6 +168,12 @@ def room(db, stamp, tokens=0, name='calls', most=None):
         return False
     calls, used = map(int, (state(db, 'all') or '0 0').split())
     return _calls(db, stamp[:10], name) < (most or CALLS_DAY) and (not _held_left(db) or calls < CALLS_ALL and used + tokens <= TOKENS_ALL)
+
+
+def spent_all(db):
+    """Whether the approved total for the held mail is used up: the rest of it isn't read."""
+    calls, used = map(int, (state(db, 'all') or '0 0').split())
+    return calls >= CALLS_ALL or used >= TOKENS_ALL
 
 
 def later(stamp, hours):

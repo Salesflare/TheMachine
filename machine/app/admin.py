@@ -1,7 +1,7 @@
 """Admin, the App's part (flag `admin`, off): what the owner bought and pays for, read from their mail a little at a time.
 machine/admin/papers.py chooses the mail and checks what a small model call reads in it; machine/admin/rows.py works out the
-purchases and contracts; Ask reads them (admin_block). A mixin of App (APP_MIXINS). It sends nothing, makes no to-do and
-shares nothing."""
+purchases and contracts; Ask reads them (admin_block), and so does the Admin page (machine/admin/page.py). A mixin of App
+(APP_MIXINS). It sends nothing and shares nothing; its one to-do is a parcel that is late (machine/admin/late.py)."""
 import datetime as dt
 import sqlite3
 import threading
@@ -10,9 +10,11 @@ import time
 from connectors import shop as shop_connector
 import i18n
 from machine import feature_flags, kinds, locale_prefs
-from machine.admin import find, papers, rows, shop, sieve
+from machine.admin import find, late, lines, page, papers, rows, shop, sieve
 from machine.config import LOG
 from machine.learning import memory_use
+from machine.owner_error import OwnerError
+from machine.store import outcomes
 from models import background_model, small_model
 import portable
 from timeutil import now
@@ -26,10 +28,31 @@ ROOM = 1100              # characters of an Ask prompt at most
 
 
 class AdminApp:
-    ACTIONS = {}
+    ACTIONS = {'admin_page': 'admin_action'}
 
     def admin_on(self):
         return feature_flags.on(self.config, FLAG)
+
+    def admin_action(self, name, args, owner_dashboard=False):
+        """The Admin page's own: reading it, and the owner's corrections."""
+        if not owner_dashboard or not self.admin_on():
+            raise OwnerError('Admin is off on this Machine.')
+        return page.act(self, args, now())
+
+    def admin_late(self, today):
+        """The to-do for a parcel that is late, quiet, and closing it by itself."""
+        with self.store.connect() as db:
+            over, found = late.over(db, today), late.due(db, today)
+        if over:
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                for row, why in over:
+                    if db.execute('SELECT status FROM suggestions WHERE id=?', (row['id'],)).fetchone()[0] == row['status']:
+                        outcomes.close_replaced(db, row, 'admin-late:' + row['id'], why, now())
+        if found:
+            title, body = late.text(found)
+            work = found['row']['side'] == 'work'
+            self.store.suggest(f"{late.KEY}{found['event']}", title, body, [found['event']], 'now', work=work, personal=not work, quiet=True)
 
     def admin_step(self, every=EVERY):
         """About every ten minutes: new mail that may hold a paper is noted (when there is none, a stretch of held mail),
@@ -51,9 +74,12 @@ class AdminApp:
                 db.execute('BEGIN IMMEDIATE')
                 sieve.collect(db, looked, stamp)
                 self.admin_day(db, today)
+                while lines.fill(db):  # once, after the update that brought the page
+                    pass
             until = time.monotonic() + SETTLE_SECONDS
             while rows.settle(self.store, self.config.get('accounts') or [], today) and time.monotonic() < until:
                 pass  # one round, or a few after an import
+            self.admin_late(today)
             if self.admin_shop_due(today):
                 return False
             with self.store.connect() as db:

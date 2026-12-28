@@ -4,6 +4,7 @@
 // Drawn with the Graph's part in (lazyPeer): its times (sinceTime, closeDay) and its ⋯ menus (.fact-menu).
 const pgView=$('#pages');let pagesShown=null,pagesList=null,pgAsk=0,pgBusy=0,pgSaid='',pgSay=null,pgStarts=[],pgLate=false,pgTimer=0,pgRead=0,pgPlace=0;
 const pgParts=()=>Promise.all([lazyPart('pageblocks'),lazyPart('pagechange')]);
+addEventListener('hashchange',()=>{if(!$('#pages').hidden&&/^#pages\b/.test(location.hash))pagesView()});
 const pgPost=a=>sharePost('living_page',a);
 const PG_DAYS=()=>[[7,t('Last 7 days')],[30,t('Last 30 days')],[90,t('Last 90 days')],[365,t('Last 12 months')]];
 const pgDays=n=>PG_DAYS().find(([d])=>d===n)?.[1]||t('Last {} days',n);

@@ -103,5 +103,6 @@
  "writing": "email footer, sign-off, writing preferences, reply length, too wordy, too stiff, too casual, sounds robotic, capitalization, letter case, learning history",
  "x": "twitter, tweets, dms, twitter login, twitter inbox, twitter integration, connect twitter, disconnect twitter, twitter logout, failed tweet, unread dms",
  "zoom": "zoom integration, zoom sync, zoom permissions, zoom authorization, zoom recap, missing summaries, missing transcripts, unlink zoom, zoom uninstall",
- "common-questions": "tasks from one sender, newsletter tasks, mailing list"
+ "common-questions": "tasks from one sender, newsletter tasks, mailing list",
+ "admin": "purchases, orders, receipts, invoices, parcel tracking, late delivery, returns, return window, warranty, serial number, household paperwork"
 }

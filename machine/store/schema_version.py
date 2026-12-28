@@ -17,7 +17,7 @@ import hashlib
 import timeutil
 from machine.store import list_refs, salesflare_links
 
-SCHEMA_VERSION = 74
+SCHEMA_VERSION = 75
 
 MIGRATIONS = {
     1: 'Baseline: the tables of machine/export/inventory.py; network_sent (no code since 2026-10-21) dropped when empty',
@@ -96,10 +96,11 @@ MIGRATIONS = {
     73: 'admin_queue, admin_state, admin_papers, admin_refs, admin_buys, admin_contracts, admin_uses and admin_said: what the owner bought and pays for, read from their mail '
         '(machine/admin/papers.py), new tables, filled a little at a time while `admin` is on',
     74: 'mail_spam_moved: the mail Spam cleanup moved to spam by itself, codes, times and addresses only (machine/routines/spam_auto.py), a new table, empty',
+    75: 'admin_lines: which purchases stand in the sections of the Admin page (machine/admin/lines.py), a new table, filled once from the purchases there are while `admin` is on',
 }
 
 # tables_digest(machine/export/inventory.TABLES) at SCHEMA_VERSION
-TABLES_DIGEST = '5eb7d95717c9725e36e3fb028afdf10f787e0c467ca27f5fe6291decaa484944'
+TABLES_DIGEST = '5ff006ab388817b14b813b4fa3a8a9960258b52dd3667d40ac923611029b72b1'
 
 
 def tables_digest(names):

@@ -1,0 +1,41 @@
+---
+title: Admin
+area: graph
+summary: What you ordered, what can still go back and until when, what is under warranty and every purchase, from your email.
+covers: tab:admin
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+order: 9
+---
+**Admin** is an experiment. When it's on for your Machine, it shows in the sidebar. It stays private: nothing in it is shared with a team or a Fleet.
+
+Your Machine finds the orders, invoices, receipts, parcels and warranties in your email and puts what belongs together on one line. There is nothing to fill in.
+
+## What is on the page
+
+- **On its way**: parcels that aren't there yet, what to pick up on top, with the day the shop gave and a link to follow the parcel where the carrier has one. A parcel nobody wrote about for a month leaves this list.
+- **Can go back**: until which day a purchase can be returned, the first to end on top. When an email only says "30 days from delivery", the day is worked out, and the line says so.
+- **Under warranty**: until when, with the warranty and the invoice one press away.
+- **All purchases**: the newest first. Search by thing, shop, order number or serial number.
+
+Press a line to see what is known about it and which email says it. Its files open from there too.
+
+At first your Machine reads the past year a little at a time, the last two months first. That takes a few weeks, and the page says how far it came.
+
+## When something isn't right
+
+Press ✕ on a line, or open the line and press **Not right**. In the first three lists that takes it off that list only. Under **All purchases** it takes off the whole purchase. It stays away, also when more email comes in. **Undo** brings it back.
+
+**Not sure** shows where you can settle it yourself. Open the line:
+
+- No email says it arrived: fill in the last day it can go back.
+- Only an invoice, from a sender who never sent you anything else: press **This is mine**, or **Not right**.
+
+An amount without a clear currency keeps the sign from the email, like $24.00, unless the shop's other orders or its country say which dollar it is.
+
+## Late parcels
+
+When a parcel is three days or more past the day the shop gave, and the shop hasn't written since, you get one to-do to ask where it is. It closes by itself when the parcel arrives or the shop writes.
+
+An invoice is never shown as paid without a receipt or another proof. When you delete an email, what came from it goes too.
+
+Ask answers from it too, like "where did I buy my phone and what did it cost?"
