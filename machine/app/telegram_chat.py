@@ -13,14 +13,13 @@ import threading
 from machine import ai_access
 import i18n
 import timeutil
-from machine import chat_files, file_text, openclaw_cli, owner_tools, todo_states
-from machine.ai import photo_reading
+from machine import chat_files, owner_tools, todo_states
+from machine.app import sent_files
 from machine.bot import run
 from machine.config import LOG
 from machine.dashboard_link import dashboard_link
 from machine.delivery import telegram_bot as bot
 from machine.owner_error import OwnerError
-from machine.sources import whatsapp_images
 from machine.store import telegram_said
 
 GATHER = .7       # seconds a message waits for what is sent with it: more photos, or what is forwarded after a word about it
@@ -29,10 +28,6 @@ BEFORE_CHARS = 600  # of each earlier answer, as a new message goes on from it
 TRIES = (2, 10, 30)  # seconds before an answer Telegram never got is sent again
 LOCK = threading.Lock()
 NO_WORDS = '(They sent this without a word of their own.)'
-
-
-class NotRead(Exception):
-    """Something they sent couldn't be read; its words are for the owner."""
 
 
 def came(app, message):
@@ -193,7 +188,7 @@ def attempt(app, key, text, given, files, reply):
                     return
                 telegram_said.asks(db, key, json.dumps(asked))
             problem = turn(app, key, text, given, [(name, data) for name, data, _ in found], reply)
-        except (NotRead, OwnerError) as error:
+        except OwnerError as error:
             problem = str(error)
         except Exception as error:  # noqa: BLE001 - the owner is waiting: never silence
             LOG.warning('telegram chat error=%s', type(error).__name__)
@@ -307,38 +302,9 @@ def read(app, message, text):
     """(name, bytes, what it says) of a photo or a file."""
     sent = message['photo'][-1] if message.get('photo') else message['document']
     name = chat_files.plain_name(sent.get('file_name')) or 'photo.jpg'
-    if int(sent.get('file_size') or 0) > chat_files.FILE_BYTES:
-        raise NotRead(i18n.t('That file is too big. Files can be up to {}.', chat_files.human(chat_files.FILE_BYTES)))
+    sent_files.fits(sent.get('file_size'))
     try:
         data = bot.fetched(app.config, sent['file_id'])
     except (OSError, ValueError, KeyError, bot.Refused):
-        raise NotRead(i18n.t('I couldn’t get that file from Telegram. Try again in a minute.')) from None
-    mime = chat_files.kind(name, data)
-    if not mime:
-        raise NotRead(i18n.t('I can’t read that type of file. Add an image, a PDF, a text or an Office file.'))
-    if mime.startswith('image/'):
-        words = photo(app, data, mime, text)
-    else:
-        words = file_text.excerpt(data, mime)
-    return name, data, f'{name}: {words}' if words else f'{name}: a file whose words could not be read here'
-
-
-def photo(app, data, mime, text):
-    """What a photo shows and says, with an eye to what they ask about it, by the model that reads their WhatsApp photos."""
-    ask = whatsapp_images.PROMPT.replace('This photo came in a WhatsApp chat.', 'The owner sent this photo to their assistant.')
-    if text:
-        ask += '\nThey wrote along: ' + json.dumps(text[:1000], ensure_ascii=False) + '\nLet the DESCRIPTION also say what in the photo answers that.'
-    folder = whatsapp_images.private_dir(app.config)
-    try:
-        path = folder / ('photo.' + mime.split('/')[1].replace('jpeg', 'jpg'))
-        path.write_bytes(data)
-        path.chmod(0o600)
-        for model in app.whatsapp_photo_models():
-            said = photo_reading.describe(app.config, path, model, openclaw_cli.run, prompt=ask)
-            if said and any(said):
-                return '\n'.join(filter(None, said))
-    except (photo_reading.SignedOut, openclaw_cli.SlotBusy) as error:
-        LOG.info('telegram photo not read error=%s', type(error).__name__)
-    finally:
-        whatsapp_images.drop(folder)
-    raise NotRead(i18n.t('I couldn’t read that photo just now. Try again in a minute.'))
+        raise sent_files.NotRead(i18n.t('I couldn’t get that file from Telegram. Try again in a minute.')) from None
+    return name, data, sent_files.words(app, name, data, text)

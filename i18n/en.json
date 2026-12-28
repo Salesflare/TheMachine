@@ -3181,6 +3181,7 @@
  "I couldn’t find the next step. Follow these steps:": "I couldn’t find the next step. Follow these steps:",
  "I couldn’t find {} in Slack. Nothing was sent.": "I couldn’t find {} in Slack. Nothing was sent.",
  "I couldn’t finish this. You can try again or change the request.": "I couldn’t finish this. You can try again or change the request.",
+ "I couldn’t get that file from Slack. Try again in a minute.": "I couldn’t get that file from Slack. Try again in a minute.",
  "I couldn’t get that file from Telegram. Try again in a minute.": "I couldn’t get that file from Telegram. Try again in a minute.",
  "I couldn’t load my replies just now. Trying again…": "I couldn’t load my replies just now. Trying again…",
  "I couldn’t look that up just now. Try again in a minute.": "I couldn’t look that up just now. Try again in a minute.",

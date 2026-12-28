@@ -3,6 +3,7 @@ replies. The Fleet's loop only says that something waits (Fleet.bot_waiting); ev
 
 Off (`slack_bot` in config.json, false unless set) nothing is fetched, worked or sent; rows kept from before still go in
 their own time."""
+import base64
 from concurrent.futures import ThreadPoolExecutor
 import datetime as dt
 import logging
@@ -12,7 +13,8 @@ import threading
 import time
 
 import i18n
-from machine import bot
+from machine import bot, chat_files
+from machine.app import sent_files
 from machine.bot import jobs, run
 from machine.sources import slack_bot
 from machine.store import proposals
@@ -237,6 +239,21 @@ class BotApp:
         except help_chat.Unavailable as error:
             from machine.app.search_ask import ask_error
             return ask_error('read', error)
+
+    def bot_files(self, entry):
+        """[(name, bytes, what it says)] of the files that came with a message, each asked of the cloud while its job is open. OwnerError: why not."""
+        attached = [f for f in entry['body'].get('attached') or () if isinstance(f, dict)][:chat_files.MAX_FILES]
+        out = []
+        for f in attached:
+            name = chat_files.plain_name(f.get('name')) or 'file'
+            sent_files.fits(f.get('size'))
+            try:
+                data = base64.b64decode(self.fleet.relay.call('POST', '/bot-file', {'job': entry['id'], 'ref': f.get('ref')}, timeout=60)['data'], validate=True)
+            except (network.Off, network.NetworkUnavailable, network.NetworkNotPaired, OSError, ValueError, KeyError, TypeError) as error:
+                LOG.info('bot file not read job=%s error=%s code=%s', entry['id'], type(error).__name__, getattr(error, 'code', None))
+                raise sent_files.NotRead(i18n.t('I couldn’t get that file from Slack. Try again in a minute.')) from None
+            out.append((name, data, sent_files.words(self, name, data, str(entry['body'].get('text') or ''), sent_files.CHARS // len(attached))))
+        return out
 
     # ---------------------------------------------------------------- out
     def bot_send(self):
