@@ -6,9 +6,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import test_ux as ux  # noqa: F401
 from seams import patch_everywhere  # noqa: E402
+from machine import model_reply
 from machine.app import follow_ups as app_follow_ups, handled_check, promise_checks
 from machine.sources import slack as slack_source
 from machine.store import evidence_moments, review as store_review
