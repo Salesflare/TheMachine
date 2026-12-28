@@ -11,7 +11,7 @@ import re
 
 from machine import kinds, message_seal, todo_states
 from machine.graph import core as graph
-from machine.search import embeddings
+from machine.search import claims, embeddings
 from machine.store import events as event_store, said_days
 from machine.text import without_tags
 
@@ -91,9 +91,11 @@ class Looks:
         if again:
             return f"[{row['id']}] (above)"
         if row['kind'] == 'calendar.event':
-            guests = ['you', *(_name(a.get('displayName') or a.get('email')) for a in meta.get('attendees') or () if isinstance(a, dict) and not a.get('self') and not a.get('resource'))]
+            coming, no = ([('you' if a.get('self') else _name(a.get('displayName') or a.get('email'))) for a in claims.guests_of(meta, said)] for said in (False, True))
+            guests = [*([] if 'you' in no else ['you']), *(n for n in coming if n != 'you')]
             return (f"[{row['id']}] calendar, {_day(meta.get('start')) or _day(row['occurred_at'])} to {_day(meta.get('end')) or _day(meta.get('end_at'))}: <<<{_plain(row['title'])[:120]}>>>"
-                    + (f"; in it: {', '.join(guests[:13])}" if len(guests) > 1 else '; in it: you, nobody else invited') + (f" at <<<{_plain(meta['location'])[:80]}>>>" if meta.get('location') else ''))
+                    + (f"; in it: {', '.join(guests[:13])}" if len(guests) > 1 else '; in it: you, nobody else invited' if not no else f"; in it: {', '.join(guests) or 'nobody'}")
+                    + (f"; said no: {', '.join(no[:13])}" if no else '') + (f" at <<<{_plain(meta['location'])[:80]}>>>" if meta.get('location') else ''))
         mine = meta.get('from_me') or 'SENT' in (meta.get('labels') or ())
         who = 'you' if mine else _name(meta.get('sender_display') or meta.get('from') or meta.get('sender_name'))
         to = _name(meta.get('to') or meta.get('chat_name')) if mine else ''
