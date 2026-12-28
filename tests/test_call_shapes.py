@@ -234,6 +234,11 @@ class CallShapes(unittest.TestCase):
         self.assertIn('an event on a calendar you can change as kind:calendar; anything else as {kind:finish,', said)
         self.assertNotIn('for a calendar invitation', said)
 
+    def test_the_whatsapp_note_says_a_reply_can_go_there(self):
+        note = (ROOT / 'source-notes/whatsapp.md').read_text()
+        self.assertNotIn('Read-only', note)
+        self.assertIn('A reply is a `whatsapp` draft', note)
+
     def test_the_rules_leave_the_language_to_the_owner_s_setting(self):
         # "Use US English" stood in the rules of every review and Do it, beside the line that names the owner's own language
         self.assertIn('in Dutch', i18n.prompt_rule('nl'))
