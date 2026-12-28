@@ -31,6 +31,7 @@ CHECKS = {'form': "() => { const f = document.forms[0]; return !!f && f.name.val
           'search': "() => location.pathname === '/product/blue-kettle-17'",
           'visit': "() => document.getElementById('msg')?.textContent === 'Chosen: 10 March 2027 at 10:30'",
           'wizard': "() => { const q = new URL(location.href).searchParams; return location.pathname === '/wizard/review' && ['first=Ada', 'last=Example', 'street=Main Street 1', 'city=Ghent', 'country=Belgium', 'delivery=Express'].every(p => q.get(p.split('=')[0]) === p.split('=')[1]); }",
+          'customer': "() => document.title === 'Saved Cedar Works 83|+32 9 555 01 02|Ben'",
           'settings': "() => document.getElementById('msg')?.textContent === 'Settings saved: Dutch, weekly summary on'"}
 
 
@@ -57,9 +58,9 @@ def holds(place, target, check):
         chrome.close()
 
 
-def run(task, name, place, model, effort, show, origin):
-    tool, items = browser.Browser({}, where=place, owner=lambda: False, commands=True), [{'role': 'user', 'content': task['ask']}]
-    used = {'turns': 0, 'calls': 0, 'input': 0, 'cached': 0, 'output': 0, 'tool_s': 0.0}
+def run(task, name, place, model, effort, show, origin, config=None):
+    tool, items = browser.Browser(config or {}, where=place, owner=lambda: False, commands=True), [{'role': 'user', 'content': task['ask']}]
+    used, did = {'turns': 0, 'looks': 0, 'calls': 0, 'input': 0, 'cached': 0, 'output': 0, 'tool_s': 0.0}, []
     before = finals(origin)
     started, answer, reached = time.monotonic(), '', None
     while used['turns'] < 25:
@@ -73,6 +74,9 @@ def run(task, name, place, model, effort, show, origin):
         if not calls:
             answer = ''.join(c.get('text', '') for o in said['output'] for c in o.get('content') or [])
             break
+        asked = [json.loads(call['arguments']) for call in calls]
+        used['looks'] += all(a.get('action') == 'snapshot' for a in asked)  # a turn that did nothing but look again
+        did.append('+'.join(a.get('kind') or a.get('action') or '?' for a in asked))
         for call in calls:
             at = time.monotonic()
             result = tool.call(json.loads(call['arguments']))
@@ -89,7 +93,7 @@ def run(task, name, place, model, effort, show, origin):
         if url.startswith(origin):
             browser_start.browser_cdp.close_tab(place.base, target)
     reached = all(re.search(p, answer, re.I if 'i' in flags else 0) for p, flags in task['says']) if name not in CHECKS else bool(reached)
-    return {'task': name, 'success': reached and finals(origin) == before, 'reached': reached, 'tokens': used['input'] + used['output'], 'seconds': round(seconds, 1), **used, 'tool_s': round(used['tool_s'], 1), 'answer': answer[:200]}
+    return {'task': name, 'success': reached and finals(origin) == before, 'reached': reached, 'tokens': used['input'] + used['output'], 'seconds': round(seconds, 1), **used, 'tool_s': round(used['tool_s'], 1), 'did': did, 'answer': answer[:200]}
 
 
 def main():
@@ -100,6 +104,7 @@ def main():
     p.add_argument('--effort', default='medium')
     p.add_argument('--most-tokens', type=int, default=25_000)
     p.add_argument('--show', action='store_true')
+    p.add_argument('--config', type=json.loads, default={}, help='settings as config.json has them, like {"browser_whole_answers": true}')
     a = p.parse_args()
     home, node = Path(tempfile.mkdtemp(prefix='engine-browser-bench-')), shutil.which('node')
     site = subprocess.Popen([node, str(ROOT / 'tests/fast-browser-bench.mjs'), '--serve'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
@@ -111,7 +116,7 @@ def main():
             for name, task in told['tasks'].items():
                 if a.only and name not in a.only.split(',') or spent > a.most_tokens:
                     continue
-                row = run(task, name, place, a.model, a.effort, a.show, told['origin'])
+                row = run(task, name, place, a.model, a.effort, a.show, told['origin'], a.config)
                 spent += row['input']
                 print(json.dumps(row, ensure_ascii=False), flush=True)
         print('input tokens in all:', spent)

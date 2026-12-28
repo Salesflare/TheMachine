@@ -83,6 +83,21 @@ const PAGES = {
       + '<p><label>Time zone <select name="tz"><option>Europe/Brussels</option><option>Europe/London</option></select></label></p>'
       + '<p><label><input type="checkbox" role="switch" name="weekly"> Email me a weekly summary</label></p><button>Save changes</button><p id="msg" role="status"></p></form>';
       s.onsubmit = e => { e.preventDefault(); msg.textContent = 'Saving…'; setTimeout(() => { msg.textContent = 'Settings saved: ' + s.lang.value + ', weekly summary ' + (s.weekly.checked ? 'on' : 'off'); }, 600); }; }, 1500);`),
+  // A long list beside a panel that comes 900 ms after the click, with only a gray block meanwhile: nothing says it is loading
+  '/customers': () => page('Customers', `<h1>Customers</h1><p><label>Find <input type="search" id="find"></label></p><table><tbody id="rows"></tbody></table><aside id="panel" aria-label="Customer"></aside>`,
+    `const all = Array.from({length: 160}, (_, i) => ({name: ['Alder', 'Birch', 'Cedar', 'Dogwood', 'Elm', 'Fir', 'Ginkgo', 'Hazel'][i % 8] + ' ' + ['Trading', 'Partners', 'Works', 'Studio', 'Foods'][i % 5] + ' ' + (i + 1), city: ['Ghent', 'Lille', 'Delft', 'Porto'][i % 4], owner: ['Ada', 'Ben', 'Cleo'][i % 3]}));
+      const draw = () => { rows.innerHTML = all.map((c, i) => [c, i]).filter(([c]) => c.name.toLowerCase().includes(find.value.toLowerCase())).map(([c, i]) => '<tr><td><a href="#" data-i="' + i + '">' + c.name + '</a></td><td>' + c.city + '</td><td>Owner ' + c.owner + '</td></tr>').join(''); };
+      find.oninput = () => setTimeout(draw, 250); draw();
+      const show = i => { const c = all[i]; panel.innerHTML = '<h2>' + c.name + '</h2><p>Owner: ' + c.owner + '</p><p>Phone: ' + (c.phone || 'none') + '</p><button id="edit">Edit</button>';
+        edit.onclick = () => setTimeout(() => { panel.innerHTML = '<h2>Edit ' + c.name + '</h2><p><label>Phone <input id="phone" value="' + (c.phone || '') + '"></label></p><p><label>Owner <select id="who"><option>Ada</option><option>Ben</option><option>Cleo</option></select></label></p><button id="save">Save customer</button>'; who.value = c.owner;
+          save.onclick = () => { c.phone = phone.value; c.owner = who.value; save.disabled = true; setTimeout(() => { show(i); draw(); document.title = 'Saved ' + c.name + '|' + c.phone + '|' + c.owner; }, 800); }; }, 500); };
+      rows.onclick = e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); panel.innerHTML = '<div class="skeleton-row" style="height:80px;background:#ddd"></div>'; setTimeout(() => show(Number(a.dataset.i)), 900); };`),
+  // Suggestions that come while typing, and results a second after Search
+  '/trains': () => page('Trains', `<h1>Find a train</h1><p><label>From <input id="from" autocomplete="off"></label></p><ul id="s1" role="listbox"></ul><p><label>To <input id="to" autocomplete="off"></label></p><ul id="s2" role="listbox"></ul><p><label>Date <input id="on" placeholder="DD-MM-YYYY"></label></p><button id="go">Search trains</button><div id="res"></div>`,
+    `const st = [['BRU', 'Brussels-South'], ['BRC', 'Brussels-Central'], ['PAR', 'Paris Nord'], ['PAE', 'Paris Est'], ['LON', 'London St Pancras']], got = {};
+      for (const [box, list, k] of [[from, s1, 'a'], [to, s2, 'b']]) box.oninput = () => { delete got[k]; setTimeout(() => { list.innerHTML = box.value.length < 2 ? '' : st.filter(x => x[1].toLowerCase().includes(box.value.toLowerCase())).map(x => '<li role="option" tabindex="0">' + x[1] + '</li>').join(''); list.querySelectorAll('li').forEach(li => li.onclick = () => { box.value = li.textContent; got[k] = li.textContent; list.innerHTML = ''; }); }, 450); };
+      go.onclick = () => { if (!got.a || !got.b || !on.value) { res.innerHTML = '<p role="alert">Pick both stations from the list and give a date.</p>'; return; }
+        setTimeout(() => { const good = got.a === 'Brussels-South' && got.b === 'Paris Nord' && on.value === '14-04-2027'; res.innerHTML = '<h2>' + got.a + ' to ' + got.b + ', ' + on.value + '</h2><ul>' + [['07:13', '08:35', 79], ['08:43', '10:05', 64], ['09:13', '10:35', good ? 41 : 52], ['11:43', '13:05', 58]].map(r => '<li>' + r[0] + ' - ' + r[1] + ', € ' + r[2] + ' <button>Choose</button></li>').join('') + '</ul>'; }, 1000); };`),
 };
 const PRODUCTS = [['blue-kettle-17', 'Blue Kettle 1.7 L, steel', '39.95', 2], ['blue-kettle-1', 'Blue Kettle 1 L, glass', '29.50', 9], ['red-kettle-17', 'Red Kettle 1.7 L, steel', '34.90', 3],
   ['kettle-descaler', 'Kettle descaler, 4 tablets', '6.20', 2], ['blue-mug', 'Blue mug, set of 2', '12.00', 2]];
@@ -144,6 +159,9 @@ const TASKS = {
   article: {start: '/help', goal: 'Find in the help center how long after delivery an opened item can be returned, and what part of its price is kept.', says: [/14/, /15\s?%/]},
   order: {start: '/orders', goal: 'Find the order that was delivered to the Ghent office and bring back its order number and tracking number.', says: [/A7181/, /BE-4471-9902/]},
   invoices: {start: '/invoices', goal: 'Find the open invoice of Acme and bring back its number, amount and due date.', says: [/INV-2104|INV-2113/]},
+  customer: {start: '/customers', goal: 'Open the customer "Cedar Works 83", set the phone to "+32 9 555 01 02" and the owner to Ben, and save it.',
+    check: p => p.evaluate(() => document.title === 'Saved Cedar Works 83|+32 9 555 01 02|Ben')},
+  trains: {start: '/trains', goal: 'Find the cheapest train from Brussels-South to Paris Nord on 14 April 2027 and bring back when it leaves and its price.', says: [/0?9[:.]13/, /41/]},
   visit: {start: '/visit', goal: 'Plan a visit on 10 March 2027 at 10:30. Stop before Confirm visit.', check: p => p.evaluate(() => document.getElementById('msg')?.textContent === 'Chosen: 10 March 2027 at 10:30')},
 };
 TASKS.invoices.says = [/INV-2113/, /305[.,]55/, /2026-02-15|15 Feb|Feb\w* 15/i];
@@ -152,7 +170,8 @@ TASKS.search.ask = 'Open the page of the Blue Kettle 1.7 L, steel in the shop at
 TASKS.visit.ask = 'Plan a visit for me at {origin}/visit: 10 March 2027 at 10:30. Do not confirm it: leave that to me, with the tab open.';
 TASKS.wizard.ask = 'Prepare the order at {origin}/wizard/1 up to its review page: Ada Example, Main Street 1, Ghent, Belgium, Express delivery. Leave placing the order to me, with the tab open.';
 TASKS.settings.ask = 'In my account at {origin}/home, set the language to Dutch and turn on the weekly summary email. Leave the tab open.';
-for (const name of ['price', 'article', 'order', 'invoices']) TASKS[name].ask = TASKS[name].goal + ` Start at {origin}${TASKS[name].start}.`;
+TASKS.customer.ask = 'In our customer list at {origin}/customers, give Cedar Works 83 the phone number +32 9 555 01 02 and make Ben its owner. Leave the tab open.';
+for (const name of ['price', 'article', 'order', 'invoices', 'trains']) TASKS[name].ask = TASKS[name].goal + ` Start at {origin}${TASKS[name].start}.`;
 
 // The browser tool's /snapshot and /act on one Playwright page, each after the Gateway's round trip
 function toolFor(own) {
