@@ -1,7 +1,7 @@
 ---
 title: GBrain
 area: connections
-summary: Opcional. Mantén sincronizada la memoria de tu agente GBrain y permite que las comprobaciones la consulten.
+summary: Opcional. Mantén sincronizada con The Machine la memoria de tu agente GBrain y permite que las comprobaciones la consulten.
 covers: gbrain
 code: machine/knowledge/gbrain.py, dashboard.html
 order: 90
@@ -17,7 +17,7 @@ Tu Machine decide qué se incluye: personas y proyectos de tu Graph con un enlac
 
 Las comprobaciones pueden consultar tu memoria (buscar y leer páginas, nunca escribir en ellas) para crear mejores tareas. Tu Machine escribe su parte de cada página entre marcadores claros. Si editas o eliminas esa parte, tu Machine la deja tal como la hayas dejado. Las notas que escribas sobre una persona en GBrain vuelven a tu Machine, para que las comprobaciones y el chat las vean junto a esa persona. Se quedan en tu Machine.
 
-Los datos de las personas y empresas del trabajo solo se incluyen si marcas **Incluir personas y empresas de Trabajo**. Los datos de Graph del equipo de tus compañeros nunca se incluyen.
+Los datos de las personas y empresas del trabajo solo se incluyen si marcas **Incluir personas y empresas de Trabajo**. Los datos del Graph del equipo de tus compañeros nunca se incluyen.
 
 ## Desactivarlo
 

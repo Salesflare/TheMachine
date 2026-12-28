@@ -1,7 +1,7 @@
 ---
 title: Demander une relecture
 area: fleet
-summary: Demandez à une collègue ou à une personne de votre Fleet Famille de relire une tâche, de modifier son brouillon et de vous le renvoyer. Vous choisissez ce que vous gardez.
+summary: Demandez à un collègue ou à une personne de votre Fleet Famille de relire une tâche, de modifier son brouillon et de vous le renvoyer. Vous choisissez ce que vous gardez.
 covers: ask-to-review
 code: machine/fleet/reviews.py, dashboard/todos-review.js
 order: 4

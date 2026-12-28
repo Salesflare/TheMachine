@@ -3,7 +3,7 @@
 // installed by the owner.
 function skillMeta(s){if(s.status==='incoming')return `${esc(t(s.update?'Update by {} · version {}':'Shared by {} · version {}',s.author||t('a teammate'),s.version))}${s.note?` · <span translate="no">“${esc(s.note)}”</span>`:''}`;
  if(s.status==='proposed')return (s.update?'Update proposed by your Machine':'Proposed by your Machine')+(s.note?`: ${esc(s.note)}`:'');
- const bits=[];if(s.status==='off')bits.push(s.retired?'Off: its steps stopped working':'Off');if(s.imported)bits.push(`Imported from ${{claude:'Claude',chatgpt:'ChatGPT'}[s.imported.from]||'elsewhere'}`);if(s.origin==='learned')bits.push('Learned from a task');if(s.origin==='shared')bits.push(`From ${esc(s.author||'a teammate')}, version ${s.version}`);
+ const bits=[];if(s.status==='off')bits.push(s.retired?'Off: its steps stopped working':'Off');if(s.imported)bits.push({claude:t('Imported from {}','Claude'),chatgpt:t('Imported from {}','ChatGPT'),clawhub:t('Imported from {}','ClawHub')}[s.imported.from]||t('Imported from elsewhere'));if(s.origin==='learned')bits.push('Learned from a task');if(s.origin==='shared')bits.push(`From ${esc(s.author||'a teammate')}, version ${s.version}`);
  if(s.shares?.length)bits.push(t('Shared: {}',s.shares.map(x=>`${esc(x.name)} ${esc(x.status)}`).join(', ')));if(s.changed)bits.push('Changed since you shared it');return bits.join(' · ')}
 function skillRow(s,targets){const wait=s.status==='incoming'||s.status==='proposed',meta=skillMeta(s);
  // A proposed update opens its before and after; Update skill there is the only way it changes the skill.
@@ -52,15 +52,15 @@ function lookOpen(title,from,notes,body,actions){$('#skill-look-title').textCont
  setHTML($('#skill-look-notes'),html`${notes.filter(Boolean).map(([text,warn])=>warn?html`<li class="warn">${text}</li>`:html`<li>${text}</li>`)}`);$('#skill-look-notes').hidden=!notes.length;$('#skill-look-body').textContent=body;setHTML($('#skill-look-actions'),actions);
  if(!$('#skill-look').open)$('#skill-look').showModal();$('#skill-look-body').scrollTop=0}
 async function lookInstalled(name,why=''){const d=await skillCall('skill_installed_get',{name});if(!installedView)await loadInstalled();const i=(installedView?.installed||[]).find(x=>x.name===name)||{};lookShown={kind:'installed',name};
- lookOpen(d.name,`${d.source}. ${d.state==='ready'?'Ready.':d.state==='off'?'Off.':'Not ready yet.'} Only read here: its files stay as they are.`,
+ lookOpen(d.name,`${t(d.source)}. ${d.state==='ready'?t('Ready.'):d.state==='off'?t('Off.'):t('Not ready yet.')} ${t('Only read here: its files stay as they are.')}`,
   [why&&[t('Why: {}',why)],d.needs&&d.state!=='ready'&&[d.needs,true],...(d.install_steps||[]).map(x=>[t('The Machine can set it up: {}',x)])],d.body,
   html`${i.toggle?html`<button type="button" class="${i.on?'ghost':'primary'}" data-look-toggle="${name}" data-on="${i.on?0:1}">${i.on?'Turn off':'Turn on'}</button>`:''}<button type="button" class="ghost" data-look-close>Close</button>`)}
 async function lookHub(ref,why=''){$('#hub-status').textContent='';const d=await skillCall('skill_hub_get',{ref});lookShown={kind:'clawhub',...d};
  lookOpen(d.name,`Third-party, from ClawHub: by @${d.owner}, version ${d.version}. Not written or checked by The Machine.`,
-  [why&&[t('Why: {}',why)],d.flagged&&['ClawHub flagged this skill.',true],d.code?.length&&[`It comes with ${d.code.length} script or code file${d.code.length>1?'s':''} (${d.code.slice(0,3).join(', ')}${d.code.length>3?', …':''}) your agent could run.`,true],
+  [why&&[t('Why: {}',why)],d.flagged&&['ClawHub flagged this skill.',true],d.code?.length&&[t(['It comes with {} script or code file ({}) your agent could run.','It comes with {} script or code files ({}) your agent could run.'],d.code.length,d.code.slice(0,3).join(', ')+(d.code.length>3?', …':'')),true],
    d.install_steps&&['It has install steps: The Machine may install tools for it.',true],d.asks_keys&&['It asks for keys or settings.',true],
-   d.scan&&[`ClawHub’s scan: ${d.scan}${d.scan_warnings?', with warnings':''}.${d.scan_summary?' '+d.scan_summary:''}`,d.scan!=='clean'||d.scan_warnings],
-   ['Once installed, your Machine can use it in any task, like your other skills.']],d.body,
+   d.scan&&[(d.scan_warnings?t('ClawHub’s scan: {}, with warnings.',d.scan):t('ClawHub’s scan: {}.',d.scan))+(d.scan_summary?' '+d.scan_summary:''),d.scan!=='clean'||d.scan_warnings],
+   ...d.once.map(x=>[x])],d.body,
   html`<button type="button" class="primary" data-hub-install="${d.ref}">Install</button><a class="btn-link ghost" href="${safeURL(d.url)}" target="_blank" rel="noopener">On ClawHub ↗</a><button type="button" class="ghost" data-look-close>Close</button>`)}
 async function hintLook(id){const h=(state.skills?.hints||[]).find(x=>x.id===id);if(!h)return;return h.kind==='clawhub'?lookHub(h.skill,h.why):lookInstalled(h.skill,h.why)}
 async function hintDismiss(id){const v=await skillCall('skill_hint_dismiss',{id});if(v?.skills)state.skills=v;skillsKey='';tabDraw('feedback','skills',renderSkills);render()}
@@ -140,7 +140,6 @@ const importFrom=()=>document.querySelector('input[name="import-from"]:checked')
 const IMPORT_HOW={chatgpt:'In ChatGPT: Skills, Installed, a skill’s ⋯ menu, Download. Upload the .zip here.',claude:'In Claude: Customize, Skills, open your skill and download it as a .skill file. Upload it here.'};
 // The source picked above Find my skills: where it looks, and the how-to for bringing one in by hand.
 function importNote(){const site=importFrom(),name=IMPORT_SITES[site];$('#import-find-note').textContent=t(state.skills?.import_local===false?'Looks in your {} account.':'Looks on this computer and in your {} account.',name);$('#import-how').textContent=IMPORT_HOW[site]}
-const plural=(n,word)=>`${n} ${word}${n===1?'':'s'}`;
 // After an import the row says so (with a way to see it), never "Can't import". One already here is info, with Replace
 // when it is the owner's own; only a license or an OpenClaw name clash is a real "can't".
 const importHere=i=>!i.done&&!i.blocked&&i.duplicate==='Already in your skills';
@@ -150,9 +149,9 @@ function importLeftOut(i){const rest=(i.left_out||[]).slice(i.script_count?1:0);
  const more=rest.reduce((n,e)=>{const m=/^and (\d+) more files$/.exec(e);return n+(m?+m[1]:1)},0);
  return more<=2?t('Left out: {}',rest.map(e=>e.startsWith('the end of')?'end of SKILL.md':e.replace(/ \(.*$/,'').split('/').pop()).join(', ')):t(['{} other file left out','{} other files left out'],more)}
 function importRow(i){const no=importNo(i),here=importHere(i),id='imp-'+i.key.replace(/[^a-z0-9]/gi,'_').slice(-60)+i.key.length;
- const meta=[`From ${esc(i.from_label)}`,esc(i.source)];if(i.script_count)meta.push(i.depends?`Needs its ${plural(i.script_count,'script')}`:t(['{} script left out','{} scripts left out'],i.script_count));
- const out=importLeftOut(i);if(out)meta.push(esc(out));if(i.references?.length)meta.push(plural(i.references.length,'reference')+' included');if(i.licence)meta.push(esc(t('License: {}',i.licence)));
- const note=i.done?`<small class="import-ok">✓ ${esc(i.done)}</small>`:here?`<small class="import-here">Already in your skills${i.existing?.same?', unchanged':''}</small>`:no?`<small class="import-no">${esc(i.blocked||i.duplicate)}</small>`:'';
+ const meta=[`From ${esc(i.from_label)}`,esc(i.source)];if(i.script_count)meta.push(i.depends?t(['Needs its {} script','Needs its {} scripts'],i.script_count):t(['{} script left out','{} scripts left out'],i.script_count));
+ const out=importLeftOut(i);if(out)meta.push(esc(out));if(i.references?.length)meta.push(t(['{} reference included','{} references included'],i.references.length));if(i.licence)meta.push(esc(t('License: {}',i.licence)));
+ const note=i.done?`<small class="import-ok">✓ ${esc(i.done)}</small>`:here?`<small class="import-here">${i.existing?.same?'Already in your skills, unchanged':'Already in your skills'}</small>`:no?`<small class="import-no">${esc(i.blocked||i.duplicate)}</small>`:'';
  const view=i.done?i.skill_id:here?i.existing?.id:'';
  const buttons=(i.done?'':`<button type="button" class="ghost" data-import-read="${esc(i.key)}">Read</button>`)+(view?`<button type="button" class="ghost" data-import-view="${esc(view)}">View</button>`:'')
   +(here&&i.existing?.replaceable&&!i.existing.same?`<button type="button" class="ghost" data-import-replace="${esc(i.key)}">Replace</button>`:'');
@@ -166,7 +165,7 @@ function renderImport(){const v=importView,list=$('#import-list'),status=$('#imp
  const items=v.items||[],keys=new Set(items.filter(i=>!importNo(i)).map(i=>i.key));importPicked=new Set([...importPicked].filter(k=>keys.has(k)));
  const q=search.value.trim().toLowerCase();search.hidden=items.length<=IMPORT_YOURS&&!q;
  if(q){const hits=items.filter(i=>[i.name,i.description,i.source].some(x=>String(x||'').toLowerCase().includes(q))).sort((a,b)=>importNo(a)-importNo(b));
-  list.innerHTML=hits.length?importSection('search',plural(hits.length,'match').replace('matchs','matches'),hits,true):'<p class="fine">No skill matches that.</p>'}
+  list.innerHTML=hits.length?importSection('search',t(['{} match','{} matches'],hits.length),hits,true):'<p class="fine">No skill matches that.</p>'}
  else{const ok=items.filter(i=>!importNo(i)),rec=ok.filter(i=>i.recommended),yours=ok.filter(i=>!i.recommended&&i.group==='yours').sort((a,b)=>b.key.includes(':account:')-a.key.includes(':account:'));
   const shown=importAll?yours:yours.slice(0,IMPORT_YOURS);
   list.innerHTML=importSection('done','Imported',items.filter(i=>i.done),true)+importSection('recommended','Recommended',rec,true)+importSection('yours','Yours',shown,true,yours.length)
@@ -185,13 +184,13 @@ function renderImport(){const v=importView,list=$('#import-list'),status=$('#imp
  const missed=busy?[]:src.filter(x=>IMPORT_BUSY[x.key]!==undefined&&!x.found&&x.state!=='signed_out');
  if(busy)notes.push(items.length?'Showing what’s in so far. More can still come in.':'Looking…');
  else if(running&&src.length)notes.push('Picking the ones for your work…');
- else if(v.finding?.status==='error')notes.push(items.length?`Found ${plural(items.length,'skill')}, but couldn’t pick the ones for your work this time.`:'Couldn’t check your accounts this time.');
- else if(src.length&&items.length)notes.push(`Found ${plural(items.length,'skill')}, ${picked||'none'} picked for your work.`);
+ else if(v.finding?.status==='error')notes.push(items.length?t(['Found {} skill, but couldn’t pick the ones for your work this time.','Found {} skills, but couldn’t pick the ones for your work this time.'],items.length):'Couldn’t check your accounts this time.');
+ else if(src.length&&items.length)notes.push(picked?t(['Found {} skill, {} picked for your work.','Found {} skills, {} picked for your work.'],items.length,picked):t(['Found {} skill, none picked for your work.','Found {} skills, none picked for your work.'],items.length));
  if(!items.length&&!busy&&!running)notes.push('No skills found.');
- for(const x of missed)notes.push(`${IMPORT_LABELS[x.key]}: looked in ${x.where?x.where.replace(/^https:\/\//,''):IMPORT_LABELS[x.key]}, ${x.detail||(x.state==='done'?'none you made yourself':IMPORT_STATES[x.state]||x.state)}.`);
+ for(const x of missed)notes.push(t('{}: looked in {}, {}.',IMPORT_LABELS[x.key],x.where?x.where.replace(/^https:\/\//,''):IMPORT_LABELS[x.key],t(x.detail||(x.state==='done'?'none you made yourself':IMPORT_STATES[x.state]||x.state))));
  if(missed.length){$('#import-own').open=true;$('#import-how').textContent=missed.map(x=>IMPORT_HOW[x.key]).join(' ')}
  for(const e of (v.errors||[]).slice(0,3))notes.push('Skipped '+e);
- status.textContent=notes.join(' ');status.className=v.finding?.status==='error'&&!busy?'warn':'';
+ status.textContent=notes.map(n=>t(n)).join(' ');status.className=v.finding?.status==='error'&&!busy?'warn':'';
  // A signed-out account: a clear step to sign in on the Machine, and the search carries on there by itself.
  const out=Object.keys(IMPORT_SITES).filter(k=>b[k]==='signed_out'&&!importPending.has(k));
  $('#import-signin').innerHTML=out.map(k=>`<div><span class="grow"><strong>Sign in to ${IMPORT_SITES[k]}</strong><small>Your Machine is signed out of ${IMPORT_SITES[k]}, so your skills there aren’t listed yet.</small></span><button type="button" class="primary" data-import-signin="${k}">Sign in</button></div>`).join('');
@@ -220,7 +219,7 @@ $('#import-folder').addEventListener('change',async e=>{const picked=[...e.targe
  await importUpload({name:root,files:await Promise.all(files.slice(0,300).map(async f=>({path:f.webkitRelativePath||f.name,data:toBase64(await f.arrayBuffer())})))})});
 async function importRead(key){const d=await importCall('skill_import_read',{token:importView.token,key});importShown=d;
  const notes=[[`From ${d.from_label}: ${d.source}`],d.blocked&&[d.blocked,true],(d.done||d.duplicate)&&[d.done||d.duplicate,!(d.done||d.existing)],
-  d.script_count&&[d.depends?`It needs its ${plural(d.script_count,'script')} (${d.scripts.join(', ')}${d.script_count>d.scripts.length?', …':''}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them.`:`Its ${plural(d.script_count,'script')} stay out; the instructions don’t need them.`,d.depends],
+  d.script_count&&[d.depends?t(['It needs its {} script ({}). Imported, it is instructions only and says so; installed, its script comes with it and your agent could run it.','It needs its {} scripts ({}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them.'],d.script_count,d.scripts.join(', ')+(d.script_count>d.scripts.length?', …':'')):t(['Its {} script stays out; the instructions don’t need it.','Its {} scripts stay out; the instructions don’t need them.'],d.script_count),d.depends],
   d.references?.length&&[t('Included: {}',d.references.join(', '))],(d.left_out||[]).length&&[t('Left out: {}',d.left_out.join(', '))],
   ...(d.flags||[]).map(f=>[f,true]),d.licence&&[t('License: {}',d.licence)]];
  const no=d.blocked||d.duplicate;
@@ -228,7 +227,7 @@ async function importRead(key){const d=await importCall('skill_import_read',{tok
   html`${no?(!d.done&&d.existing?.replaceable&&!d.existing.same?html`<button type="button" class="primary" data-import-one="${d.key}" data-replace="1">Replace yours</button>`:''):html`<button type="button" class="primary" data-import-one="${d.key}">Import</button>`}${d.installable?html`<button type="button" class="ghost" data-import-install="${d.key}">Install with its scripts</button>`:''}${d.url?html`<a class="btn-link ghost" href="${safeURL(d.url)}" target="_blank" rel="noopener">Source ↗</a>`:''}<button type="button" class="ghost" data-look-close>Close</button>`)}
 async function importRun(keys,replace=false){const v=await importCall('skill_import_run',{token:importView.token,keys,...(replace?{replace:true}:{})});for(const k of keys)importPicked.delete(k);importView=v.list;state.skills=v;skillsKey='';renderSkills();renderImport();
  const done=v.results.filter(r=>r.status==='imported'||r.status==='replaced'),skipped=v.results.filter(r=>!done.includes(r)),swapped=done.filter(r=>r.status==='replaced').length;
- const text=(done.length?`${swapped===done.length?'Replaced':'Imported'} ${plural(done.length,'skill')}. Your Machine uses ${done.length===1?'it':'them'} from now on.`:'Nothing imported.')+(skipped.length?` Skipped: ${skipped.map(r=>`${r.name||r.key} (${r.reason})`).join(', ')}.`:'');
+ const text=(done.length?swapped===done.length?t(['Replaced {} skill. Your Machine uses it from now on.','Replaced {} skills. Your Machine uses them from now on.'],done.length):t(['Imported {} skill. Your Machine uses it from now on.','Imported {} skills. Your Machine uses them from now on.'],done.length):t('Nothing imported.'))+(skipped.length?' '+t('Skipped: {}.',skipped.map(r=>`${r.name||r.key} (${r.reason})`).join(', ')):'');
  $('#import-status').textContent=text;$('#import-status').className='';notice(text)}
 // View: the skill in your list, scrolled to and marked for a moment.
 function skillShow(id){const f=$('#skills-filter');if(f&&f.value){f.value='';filterSkills()}const row=document.querySelector(`#skills-list [data-skill="${CSS.escape(id)}"]`);if(!row)return;

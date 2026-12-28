@@ -11,15 +11,15 @@ Cet article concerne une Machine installée avec OpenClaw sur votre ordinateur. 
 
 ## Si vous utilisez OpenClaw et souhaitez que The Machine fonctionne sans lui
 
-1. Dans un terminal, exécutez `assistant openclaw unused`. Rien ne change pour le moment : la commande récapitule ce qui est conservé, ce qui ne l’est pas et ce qui fonctionne moins bien.
-2. Si un message vous demande de vous connecter, exécutez `assistant openclaw sign-ins` et ouvrez le lien. Un **Forfait ChatGPT** nécessite une connexion à The Machine, avec l’option **Aussi pour les tâches qu’elle effectue seule** activée. Un **Forfait Claude** se configure avec Claude Code sur cet ordinateur.
-3. La liste vous convient ? Exécutez `assistant openclaw unused --yes`. Votre Machine pose d’abord une courte question pour chaque clé et adresse. Si l’une d’elles ne répond pas, elle continue d’utiliser OpenClaw et vous indique pourquoi.
+1. Dans un terminal, exécutez `assistant openclaw unused`. Rien ne change pour le moment : la commande récapitule ce qui est conservé, ce qui ne l’est pas et ce qui en fera moins.
+2. Si un message vous demande de vous connecter, exécutez `assistant openclaw sign-ins` et ouvrez le lien. Un **Forfait ChatGPT** nécessite une connexion pour The Machine elle-même, avec l’option **Aussi pour les tâches qu’elle effectue seule** activée. Un **Forfait Claude** continue de passer par Claude Code sur cet ordinateur.
+3. La liste vous convient ? Exécutez `assistant openclaw unused --yes`. Votre Machine pose d’abord une courte question à chaque clé et à chaque adresse. Si l’une d’elles ne répond pas, elle continue d’utiliser OpenClaw et vous indique pourquoi.
 
-Un modèle de secours qui ne sert qu’en cas de panne du modèle principal et auquel aucune session n’est ouverte ici reste de côté. La liste le signale.
+Un modèle de secours qui ne sert qu’en cas de panne du modèle principal et qui n’est pas connecté ici reste de côté. La liste le signale.
 
 À partir de là, choisissez l’IA dans **Paramètres**, **Modèle**. Les changements apportés à OpenClaw ne s’appliquent plus à The Machine.
 
-Conservez le dossier OpenClaw, `~/.openclaw`. Les notes et compétences de votre assistante, ses règles concernant les outils et vos serveurs d’outils sont toujours là. Le programme OpenClaw lui-même peut s’arrêter. Si le dossier a disparu, le tableau de bord vous indique ce qui manque.
+Conservez le dossier OpenClaw, `~/.openclaw`. Les notes et compétences de votre assistante, ses règles concernant les outils et vos serveurs d’outils sont toujours là. Le programme OpenClaw lui-même peut être arrêté. Si le dossier a disparu, le tableau de bord vous indique ce qui manque.
 
 ## Utiliser The Machine depuis votre OpenClaw
 

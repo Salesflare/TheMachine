@@ -48,4 +48,4 @@ Vous pouvez aussi exécuter `assistant connect github` et confirmer votre connex
 
 ## Désinstaller sur GitHub
 
-Sur GitHub, ouvrez Paramètres, Applications, Applications OAuth autorisées, puis révoquez l’accès de GitHub CLI. Sur votre propre ordinateur, `gh auth logout` déconnecte également votre compte.
+Sur GitHub, ouvrez Settings, Applications, Authorized OAuth Apps, puis révoquez l’accès de GitHub CLI. Sur votre propre ordinateur, `gh auth logout` déconnecte également votre compte.

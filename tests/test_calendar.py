@@ -2,6 +2,7 @@
 Declined and canceled meetings stay out, all-day ones count on every day they cover, and only https links go out.
 No live calls."""
 import contextlib
+import datetime as dt
 import http.client
 import importlib.util
 import json
@@ -450,6 +451,15 @@ class Starts(unittest.TestCase):
         self.assertIsNone(self.app.calendar_starts())
         self.app.config['accounts'] = self.app.config['accounts'][:1]
         self.assertIsNone(self.app.calendar_starts())
+
+    def test_it_ends_where_the_calendars_stop_being_read(self):
+        self.assertIsNone(self.app.calendar_ends())
+        read = {'mode': 'incremental', 'read_from': '2026-10-30T09:00:00+00:00', 'read_until': '2026-12-06T09:00:00+00:00'}
+        with self.app.store.connect() as db:
+            db.execute('INSERT OR REPLACE INTO checkpoints(account_id,state,last_success) VALUES(?,?,?)', ('cal', json.dumps(read), a.now()))
+        self.assertEqual(self.app.calendar_ends(), '2026-12-06')
+        self.assertEqual(self.app.calendar_past_end(dt.date(2026, 12, 1), 5), {})
+        self.assertIn('2026-12-06', self.app.calendar_past_end(dt.date(2026, 12, 1), 6)['not_read'])
 
     def test_a_week_before_the_first_read_of_the_earliest_calendar(self):
         self.synced('mail', '2026-10-01T08:05:00+00:00')  # mail read earlier says nothing about the calendar

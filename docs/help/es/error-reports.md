@@ -17,7 +17,7 @@ Solo esto, según el tipo de error:
 
 - el tipo de error, como `KeyError`, y, si el error se produce en el propio servicio de The Machine, el paso que lo ha provocado;
 - si se trata de una sincronización o de una página de la app, el mensaje del error sin datos específicos: números, identificadores, texto entre comillas, direcciones de correo, enlaces, rutas de archivos, claves y cualquier palabra que pueda ser un nombre. Los errores del propio servicio no incluyen ningún mensaje;
-- en qué parte del código de The Machine se ha producido, nunca en una carpeta de tu ordenador;
+- en qué parte del código de The Machine se ha producido, nunca una carpeta de tu ordenador;
 - la versión de la app, cuántas veces ha ocurrido y cuándo ocurrió por primera y última vez.
 
 Por ejemplo: `IndexError.fault_event`, en `machine/faults.py:fault_event:246`, versión `05b17ee6ac79`, 1 vez.

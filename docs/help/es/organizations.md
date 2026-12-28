@@ -14,7 +14,7 @@ Se organiza como la página de una persona: su logotipo, nombre y actividad, una
 
 En **Proyectos** aparecen primero los que están abiertos, con su fase. **Documentos** muestra los archivos y enlaces que has intercambiado con las personas de la organización, además de documentos y notas sobre ella o esas personas ([Documentos](docs.md#on-people-and-projects)). En su cronología aparecen los mensajes de esas personas, las conversaciones de Intercom de su dominio y los cambios de sus proyectos. Consulta [Cronología](people.md#timeline).
 
-**Pregunta al Fleet quién conoce la organización** te ayuda a encontrar una vía de contacto a través de tu Fleet.
+**Pregunta al Fleet quién conoce a** la organización te ayuda a encontrar una vía de contacto a través de tu Fleet.
 
 ## Añadir una organización
 

@@ -61,6 +61,7 @@ class MeetingWritesApp:
         self.meeting_notes_at = time.monotonic()
         if not getattr(self, 'notes_model', None) and not has_model(self.config, wait=False):
             return []
+        self.wear_notes_left()
         calendars = [a['id'] for a in self.config.get('accounts', []) if a.get('service') in CALENDAR_SERVICES]
         try:
             with self.store.connect() as db:

@@ -26,12 +26,12 @@ Funciona igual con una Machine alojada y con una que tengas en tu propio ordenad
 - Datos anteriores: lo que ya no se cumple (porque terminó o se sustituyó), y qué lo sustituyó. Los datos que hayas eliminado no se incluyen.
 - Reglas, tu forma de escribir y firmas: lo que siguen tus borradores.
 - Habilidades: tus guías prácticas, activadas o no.
-- Contexto: resúmenes del equipo, líneas de resumen, promesas y tareas pendientes.
-- Lo que ocurrió: tareas pendientes cerradas, lo que propuso tu Machine, lo que cambiaste y decidiste, lo que se envió y qué pasó después. El texto de los mensajes solo se incluye si lo activas.
-- Fuentes: de dónde procede cada elemento, con su identificador y fecha, y cuándo cambió un mensaje después de leerlo. Si se elimina un mensaje de su fuente, solo se conservan su identificador y la fecha de envío. Los mensajes que excluiste y las personas que eliminaste no se incluyen.
+- Contexto: resúmenes del equipo, líneas de resumen, promesas y tareas abiertas.
+- Lo que ocurrió: tareas cerradas, lo que propuso tu Machine, lo que cambiaste y decidiste, lo que se envió y qué pasó después. El texto de los mensajes solo se incluye si lo activas.
+- Fuentes: de dónde procede cada elemento, con su identificador y fecha, y cuándo cambió un mensaje después de leerlo. Si se elimina un mensaje de su fuente, solo se conservan su identificador y la fecha en que se eliminó. Los mensajes que excluiste y las personas que eliminaste no se incluyen.
 - Cómo se creó: qué modelo de IA y qué versión de tu Machine redactaron cada elemento, y las instrucciones iniciales que usaron.
 
-Los contactos y las tareas pendientes también se incluyen en hojas de cálculo (CSV). Al principio encontrarás un README que explica a la IA cómo leerlo todo. Sube el archivo zip a la IA como archivo de conocimiento o proyecto.
+Los contactos y las tareas también se incluyen en hojas de cálculo (CSV). Al principio encontrarás un README que explica a la IA cómo leerlo todo. Sube el archivo zip a la IA como archivo de conocimiento o proyecto.
 
 ## Qué no se incluye
 

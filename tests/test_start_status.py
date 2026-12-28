@@ -93,6 +93,18 @@ class StartStatus(unittest.TestCase):
                                      '2026-11-20T09:02 read {"path":"notes/a.md"}'])
         self.assertEqual((brief[3:], len(whole)), (whole[3:], 14))
 
+    def test_a_lookup_that_was_given_something_to_write_is_no_lookup(self):
+        """graph and meeting_notes write too: told that they changed nothing, the next run added the same notes again."""
+        call = lambda action, **more: {'tool': 'assistant_signals', 'params': json.dumps({'action': action, **more}), 'error': None,  # noqa: E731
+                                       'started_at': '2026-11-20T09:00:11+00:00', 'finished_at': '2026-11-20T09:00:12+00:00'}
+        for look in (call('graph', args={'query': 'Ada'}), call('graph', args={'node_id': 'project:4', 'events': 30}), call('meeting_notes', args={'day': '2026-11-20'}),
+                     call('meeting_notes', event_id=7, field='notes')):
+            self.assertTrue(preparation_state.looked(look), look)
+        for wrote in (call('meeting_notes', args={'event_id': 7, 'text': 'Agreed on oak', 'append': True}), call('meeting_notes', args={'event_id': 7, 'remove': True}),
+                      call('graph', args={'merge': ['email:ada@example.com', 'wa:1']}), call('graph', args={'event_id': 7, 'share': 'team'}),
+                      call('graph', args={'node_id': 'org:x', 'keep_private': True}), call('graph', args={'project': 'Shelves', 'event_ids': [7]}), call('graph', args={}, merge=['a', 'b'])):
+            self.assertIsNone(preparation_state.looked(wrote), wrote)
+
     def test_the_shorter_list_is_the_one_our_run_reads_again(self):
         sid = self.suggest()
         with patch.object(type(self.app), 'own_tools', lambda *a: {'assistant_signals'}):

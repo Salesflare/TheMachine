@@ -12,7 +12,7 @@ translated: bcc75bd51b756c37
 
 - Encontre um horário: "Quando todos estamos livres no sábado?" Só os horários ocupados são compartilhados. Se o calendário de alguém não for conhecido ou estiver incompleto, essa pessoa é identificada; esses horários nunca são considerados livres.
 - Tarefas: peça a alguém da sua família para fazer algo. A pessoa aceita ou recusa.
-- Planos: proponha um. Todos respondem "Vou" ou "Não posso". Ao responder "Vou", o plano é adicionado ao seu Google Calendar, sem convidar ninguém; desfaça para removê-lo. Se a The Machine não puder alterar seu calendário, você recebe um link para adicionar o plano por conta própria.
+- Planos: proponha um. Todos respondem "Vou" ou "Não posso". Ao responder "Vou", o plano é adicionado ao seu Google Agenda, sem convidar ninguém; desfaça para removê-lo. Se a The Machine não puder alterar seu calendário, você recebe um link para adicionar o plano por conta própria.
 
 Nenhuma pergunta de trabalho passa por um Fleet da Família.
 
@@ -60,4 +60,4 @@ Quando você e outra pessoa recebem o mesmo e-mail, conta ou formulário, e uma 
 
 Por padrão, os horários livres e ocupados são compartilhados, e tarefas, planos e perguntas pedem sua confirmação. Altere essa opção no painel Compartilhamento: consulte [Regras de compartilhamento](sharing-rules.md).
 
-O Fleet da Família é gratuito. O custo das Machines hospedadas nele é de {price.family_pair} por mês pelas duas primeiras em conjunto e, depois, {price.family_seat} por cada uma, sem IVA. Consulte [Planos e cobrança](plans-and-billing.md).
+O Fleet da Família é gratuito. O custo das Machines hospedadas nele é de {price.family_pair} por mês pelas duas primeiras em conjunto e, depois, {price.family_seat} por cada uma, sem impostos. Consulte [Planos e cobrança](plans-and-billing.md).

@@ -177,15 +177,15 @@ const add=(o,turns)=>{const at=Date.parse(o.occurred_at),you=o.from==='You',me=y
  turns.at(-1).says.push(html`<div class="convo-say${kind}${marked?quiet?' convo-from':' convo-main':''}${o.note?' convo-note':''}" data-t="${fmtHM(at)}" data-rx-wrap${marked&&!quiet?html` aria-label="${mark||t('The message this to-do is about')}"`:''}${o.pend?html` data-pending-at="${o.occurred_at}"`:''}>${im?html`<div class="convo-said">${say}</div><span class="convo-t">${time}${self.msgTick?.(o)}</span>`:say}${rxBadge(o)}</div>`);prev=o};
 // away: the thread hangs further up, under its message: only its line, to there
 const hang=(ts,away)=>{const list=!away&&replies[ts]||[],root=roots.get(ts),turns=[],info=threads[ts],n=root&&Math.max(info?.n||0,root.slack_count||0,list.length);if(!away)delete replies[ts];if(!n&&!list.length&&!info)return;prev=null;
- const inside=list.filter(o=>!flows(o)),more=(!n||n>list.length)&&slack,link=label=>html`<button type="button" class="convo-open" data-slack-open="${ts}">${label}</button>`,count=n?t(['{} reply','{} replies'],n):t('In thread');
+ const inside=list.filter(o=>!flows(o)),more=(!n||n>list.length)&&slack,link=label=>html`<button type="button" class="convo-open" data-slack-open="${ts}">${label}</button>`,count=n?t(['{} reply','{} replies'],n):t('In thread'),
+  // what was never read here: in Slack
+  read=!away&&(slack?.all?.has(ts)||list.length>=info?.kept),url=safeURL(root?.url||''),out=more&&read&&url?html` · <a href="${url}" target="_blank" rel="noreferrer">${t('Open in {} ↗','Slack')}</a>`:'';
  // none of it here: its line, with when it was last answered
- if(!inside.length){const last=info?.at?' · '+(n===1?when(info.at):t('Last reply {}',when(info.at))):'';if(n||!list.length)days.at(-1).turns.push({ts:!away&&ts,thread:more?link(count+last):count+last,turns});prev=null;return}
+ if(!inside.length){const last=info?.at?' · '+(n===1?when(info.at):t('Last reply {}',when(info.at))):'';if(n||!list.length)days.at(-1).turns.push({ts:!away&&ts,thread:html`${more&&!read?link(count+last):count+last}${out}`,turns});prev=null;return}
  const label=n?t(['{} reply in thread','{} replies in thread'],n):t('In thread'),start=convoDay(inside[0].occurred_at);let on=start;
  for(const o of list){const d=convoDay(o.occurred_at);if(d!==on){on=d;turns.push({line:html`<p class="convo-at">${d}</p>`});prev=null}
   if(flows(o)){turns.push({line:html`<p class="convo-at">${o.from==='You'?t('You'):sender(o.from)} · ${fmtHM(o.occurred_at)} · ${t('Also in the conversation')}</p>`});prev=null}else add(o,turns)}
- // the rest of it: here on a press, and what was never read here in Slack
- const url=safeURL(root?.url||'');
- days.at(-1).turns.push({ts,thread:html`${start===day?label:label+' · '+start}${more&&!slack.all?.has(ts)&&!(list.length>=info?.kept)?html` · ${link(t('Show more'))}`:more&&url?html` · <a href="${url}" target="_blank" rel="noreferrer">${t('Open in {} ↗','Slack')}</a>`:''}`,turns});prev=null};
+ days.at(-1).turns.push({ts,thread:html`${start===day?label:label+' · '+start}${more&&!read?html` · ${link(t('Show more'))}`:out}`,turns});prev=null};
 for(const o of msgs){const ts=o.slack_thread;if(ts&&!flows(o)&&(roots.has(ts)||!replies[ts]))continue;
  day=convoDay(o.occurred_at);if(days.at(-1)?.day!==day){days.push({day,turns:[]});prev=null}
  if(o.old){const p=o.old.parent;if(p)days.at(-1).turns.push({line:html`<p class="convo-at convo-old"><span>${p.slack_gone?t('This message was deleted'):words(p)}</span><time datetime="${p.occurred_at}"> · ${localeDate(new Date(p.occurred_at),DL,{day:'numeric',month:'short'})}</time></p>`});hang(o.old.ts,o.here);prev=null}
@@ -205,13 +205,16 @@ const earlierButton=()=>html`<button type="button" class="link convo-earlier" da
 const chatRelated=(list,all)=>{const covered=new Set(all.flatMap(o=>[o.phone,...o.phone_match||[]]));return list.filter(o=>!isChat(o)&&!covered.has(o.event_id))};
 // what a Slack view says of its threads, by their first message's stamp: a later answer never lowers a number
 const slackMerge=(c,list)=>{let changed=false;for(const x of list||[]){const was=c.threads?.[x.ts],n=Math.max(was?.n||0,x.n||0)||null,at=[was?.at,x.at].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1);
- if(was&&was.n===n&&was.at===at)continue;(c.threads||={})[x.ts]={...x,...was,n,at};changed=true}return changed};
+ if(was&&was.n===n&&was.at===at)continue;(c.threads||={})[x.ts]={...x,...was,n,at};changed=true;
+ if(was&&was.n!==n){delete c.threads[x.ts].kept;c.all?.delete(x.ts)}}return changed};  // answered since: that one can be read here too
 // A thread's replies, or what the channel said after the open thread, in place: read once, drawn with the rest
 async function slackOpen(key,button,draw,box){const c=around.get(key),ts=button.dataset.slackOpen,from=c.slackFrom||0,there=()=>{const e=ts&&box.querySelector(`[data-slack-thread="${ts}"]`);if(e&&e.getBoundingClientRect().top<box.closest('dialog').getBoundingClientRect().top+90)e.previousElementSibling?.scrollIntoView({block:'center'})};
  if(ts&&c.all?.has(ts))return there();button.disabled=true;
  let r;try{r=await request(`api/originals?event=${c.event_id}&${ts?'thread='+ts:'later='+from}`)}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}
  (c.opened||=[]).push(...r.items);if(ts)(c.all||=new Set()).add(ts);else{c.later=r.later;c.slackFrom=r.items[0]?.event_id||from}
- await draw();there()}
+ // what was pressed stays where it is, also in a window that keeps to its end, and the keyboard's place with it
+ self.threadReaders?.get(box.closest('dialog'))?.pause();await draw();there();
+ const at=box.querySelector(ts?`[data-slack-thread="${ts}"]`:'.convo-later')||box.querySelector('.convo');if(at&&document.activeElement===document.body){at.tabIndex=-1;at.focus({preventScroll:true})}}
 const nearOf=(id,list)=>{const c=around.get(id);if(!c)return {before:[],after:[],rest:[]};if(Array.isArray(c.threads)){const l=c.threads;c.threads={};slackMerge(c,l)}const have=new Set(list.map(o=>o.event_id)),mark=o=>o.own?o:{...o,near:true},keep=o=>{const id=o.event_id;if(id==null)return true;if(have.has(id))return false;have.add(id);return true};
  // an email's reactions on their mail
  const a=[...c.after,...(c.opened||[]).map(o=>({...o,opened:true}))].filter(keep).map(mark),b=c.before.filter(keep).map(mark),k=new Set(isChat(list[0])?[...b,...a]:reactsIn([...b,...list,...a]));

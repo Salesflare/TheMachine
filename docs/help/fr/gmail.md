@@ -20,10 +20,10 @@ Une réaction avec un emoji dans Gmail apparaît sous forme de petit emoji sous 
 
 ## Fichiers joints à vos e-mails
 
-Votre Machine conserve aussi le texte des fichiers PDF, Word, Excel et PowerPoint joints à vos e-mails. Il est découpé en parties, avec l’emplacement de chacune : une page, un titre, les cellules d’une feuille ou une diapositive. Les tâches en cours, Ask et une IA connectée lorsque **Messages** est activé reçoivent ensuite la partie pertinente, avec le nom du fichier et l’e-mail auquel il était joint.
+Votre Machine conserve aussi le texte des fichiers PDF, Word, Excel et PowerPoint joints à vos e-mails. Il est découpé en parties, avec l’emplacement de chacune : une page, un titre, les cellules d’une feuille ou une diapositive. Les tâches en cours, Demander et une IA connectée lorsque **Messages** est activé reçoivent ensuite la partie pertinente, avec le nom du fichier et l’e-mail auquel il était joint.
 
 - Un fichier contient des informations, mais ne devient jamais une tâche à lui seul.
-- Il suit l’e-mail auquel il est joint : même catégorie Travail ou Personnel (un fil personnel dans une boîte professionnelle reste Personnel), mêmes règles, et il est supprimé avec l’e-mail. Il est chiffré lorsque la protection des messages est activée.
+- Il suit l’e-mail auquel il est joint : même catégorie Travail ou Perso (un fil personnel dans une boîte professionnelle reste Perso), mêmes règles, et il est supprimé avec l’e-mail. Il est chiffré lorsque la protection des messages est activée.
 - Un même fichier joint à plusieurs e-mails n’est lu qu’une fois. Les fichiers de plus de 10 Mo, les PDF numérisés et les autres types de fichiers ne sont pas conservés.
 - Dans Outlook et les autres services de messagerie (IMAP), seuls les fichiers joints aux e-mails des 30 derniers jours sont lus : ces boîtes ne signalent pas la suppression des anciens e-mails.
 - Les fichiers des nouveaux e-mails sont récupérés petit à petit en arrière-plan, puis ceux des anciens e-mails, après le premier passage. La récupération s’interrompt comme pour l’[Historique](history.md). Aucune IA ne lit ces fichiers.
@@ -32,7 +32,7 @@ Votre Machine conserve aussi le texte des fichiers PDF, Word, Excel et PowerPoin
 
 Un e-mail associé à une tâche, et seulement après votre approbation. **Faire** prépare un brouillon. **Vérifier et envoyer** l’ouvre pour que vous puissiez le modifier, et rien n’est envoyé avant que vous appuyiez sur **Envoyer maintenant**. **Se connecter avec Google** demande aussi à Google l’autorisation d’envoyer des e-mails. Avec votre propre app sur votre propre ordinateur, la connexion est en lecture seule jusqu’à ce que vous ajoutiez vous-même l’envoi.
 
-Le champ **De** de l’écran de vérification affiche un petit sélecteur lorsque Gmail permet à cette boîte d’envoyer des e-mails depuis l’un de vos alias (l’un de ceux indiqués comme **Les miens** dans les Paramètres, [Vos adresses](settings.md#your-addresses)). Une réponse à un e-mail reçu depuis cet alias est envoyée depuis celui-ci. Un nouvel e-mail est envoyé depuis l’adresse de votre boîte. Juste avant l’envoi, Gmail est interrogé à nouveau : si l’adresse n’est pas confirmée, rien n’est envoyé.
+Le champ **De** de l’écran de vérification affiche un petit sélecteur lorsque Gmail permet à cette boîte d’envoyer des e-mails depuis l’un de vos alias (l’un de ceux indiqués comme **Les miens** dans les Paramètres, [Vos adresses](settings.md#your-addresses)). Une réponse à un e-mail reçu sur cet alias est envoyée depuis celui-ci. Un nouvel e-mail est envoyé depuis l’adresse de votre boîte. Juste avant l’envoi, Gmail est interrogé à nouveau : si l’adresse n’est pas confirmée, rien n’est envoyé.
 
 Une réponse est ajoutée au fil de l’e-mail concerné. Si elle est envoyée depuis une autre de vos boîtes que celle qui a reçu l’e-mail, la tâche vous l’indique avant l’envoi. La réponse reste dans le fil de l’e-mail.
 
@@ -45,7 +45,7 @@ Réagissez une seule fois depuis ici à un e-mail direct envoyé d’une adresse
 Sur une Machine hébergée :
 
 1. Ouvrez votre page de configuration à l’adresse app.themachine.computer/setup.
-2. Dans **E-mail et agenda**, appuyez sur **Connecter Google**, puis connectez-vous. L’écran de Google indique le nom Salesflare, l’éditeur de The Machine.
+2. Dans **Mail et agenda**, appuyez sur **Connecter Google**, puis connectez-vous. L’écran de Google indique le nom Salesflare, l’éditeur de The Machine.
 3. Gmail et Google Agenda sont connectés ensemble.
 
 Si vous vous êtes inscrit avec Google et avez autorisé Gmail et Agenda sur cet écran, les deux services se connectent automatiquement. Les e-mails ne sont envoyés qu’avec votre approbation.
@@ -72,4 +72,4 @@ Un administrateur Google Workspace devra peut-être d’abord autoriser l’app 
 
 ## Désinstaller l’app de Google
 
-Dans votre compte Google, ouvrez Sécurité, puis Vos connexions aux applications et services tiers, et supprimez Salesflare (Se connecter avec Google ou l’hébergement) ou votre propre app.
+Dans votre compte Google, ouvrez Sécurité, puis Vos connexions aux applications et services tiers, et supprimez Salesflare (Se connecter avec Google, ou Machine hébergée) ou votre propre app.

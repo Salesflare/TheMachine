@@ -251,13 +251,22 @@ These skills are only read here, never edited. **Read** shows their `SKILL.md`. 
 `skills.entries.<name>.enabled`; the Gateway doesn't need a restart. Your agent already sees every skill that is ready,
 in preparations too.
 
+Without OpenClaw the list stays as last read, with the skills whose file is still on this computer. **Read** opens the
+file itself. A skill that was on stays on. **Turn on/off** is then The Machine's own (`chosen` in `skills-catalog.json`,
+next to the database), and the next to-do goes by it; OpenClaw's settings stay as they are and count again once it is
+back. Installing with scripts and "There's a skill for this" need OpenClaw, so they aren't offered then.
+
 ## From ClawHub
 
-**Search ClawHub** uses `openclaw skills search`. Results are third-party: written by other people, not checked by The
+**Search ClawHub** uses `openclaw skills search`, or ClawHub's public search on a Machine without OpenClaw. Results are third-party: written by other people, not checked by The
 Machine. **Read** shows the `SKILL.md` with notes on any scripts, install steps, keys it asks for and ClawHub's scan.
 **Install** is only there after reading. It runs `openclaw skills install` for exactly that version, and only if it is
 still the `SKILL.md` you read. Such a skill is not limited to instructions like your own: it is OpenClaw's, with
 whatever it brings.
+
+Without OpenClaw, **Install** brings in the same version as an import does: its instructions, with the `.md` files they point
+to, become a skill of your own. Scripts, install steps and header settings stay out, and one that ClawHub flagged can't be
+installed. The files are checked against the release's own list first.
 
 The preview shows the complete `SKILL.md`. If a release's file list can't be fetched, try again: a missing list is never
 shown as "no scripts". Installing uses OpenClaw's normal version-pinned command; there is no extra approval step.
@@ -267,7 +276,7 @@ shown as "no scripts". Installing uses OpenClaw's normal version-pinned command;
 When your agent reviews or prepares a to-do and an installed skill that isn't ready yet, or one on ClawHub, fits what
 the to-do is about, it can add a quiet "There's a skill for this" line to the to-do (`skill_hint` on `suggest` or
 `prepare`). It also shows under Learning > Skills. **Look** opens it; **Not now** dismisses it for good. At most three
-a week, nothing is ever installed or turned on by itself.
+a week, nothing is ever installed or turned on by itself. A Machine without OpenClaw gets no such hints.
 
 ## From the command line
 

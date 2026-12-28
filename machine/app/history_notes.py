@@ -8,12 +8,13 @@ usage budget and the gap between background turns like every other (model_budget
 a review or a preparation runs (it never takes their turns), runs on the background model in its own thread, and never
 makes a to-do, a promise or a reply."""
 import datetime as dt
+import hashlib
 import logging
 import threading
 
 import chat_model
 from machine.todos import check_now
-from machine.help import chat as help_chat
+from machine import model_reply
 import model_service
 from machine.learning import history_notes
 from models import openclaw_model
@@ -69,6 +70,8 @@ class HistoryNotesApp:
                 thinking = chat_model.nearest(thinking, levels) if thinking else None
                 return model_service.run(self.config, prompt, ref, thinking=thinking, timeout=history_notes.TIMEOUT, purpose='history_notes', work=work)
         answered = []
+        # what a pass that had to step aside was told already, in memory: the next try asks the same (the cursor stayed) and pays only for the rest
+        said = self.__dict__.setdefault('history_notes_said', {}).setdefault(tuple(account_ids), {})
 
         def ask(prompt, thinking=None):
             # the gates the step checked hold before every turn too: a review, a preparation or a budget hold that
@@ -77,9 +80,11 @@ class HistoryNotesApp:
                 held = history_notes_busy(db)
             if held or self.background_pause(job='history-notes'):
                 raise Held()
-            reply = given(prompt, thinking=thinking) if thinking else given(prompt)
+            key = hashlib.sha256(f'{thinking}\n{prompt}'.encode()).hexdigest()
+            if key not in said:
+                said[key] = given(prompt, thinking=thinking) if thinking else given(prompt)
             answered.append(True)
-            return reply
+            return said[key]
         today = f'{clock(local_tz()):%B %d, %Y}'
         with self.store.connect() as db:
             cursor = history_notes.since(db, account_ids[0]) if len(account_ids) == 1 else None
@@ -96,11 +101,12 @@ class HistoryNotesApp:
             LOG.info('history notes: held mid-pass, goes on at a later step')
             return {'error': Held.__name__}
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later, TRIES times; nothing depends on it
-            # The model isn't there now: a later step tries again. Once it answered in this pass, a turn it then refused
+            # The model isn't there now: a later step tries again. One that ran out of time counts. Once it answered in this pass, a turn it then refused
             # counts as a try like any failure, so a pass never spends its turns again every step
-            if isinstance(error, help_chat.Unavailable) and not answered:
+            if not model_reply.tried(error) and not answered:
                 LOG.info('history notes: the model is not there, tried again later')
                 return {'error': 'Unavailable'}
+            said.clear()  # asked again from its start: an answer may be why it failed
             tries = self.__dict__.setdefault('history_notes_tries', {})
             key = tuple(account_ids)
             tries[key] = tries.get(key, 0) + 1
@@ -114,6 +120,7 @@ class HistoryNotesApp:
                     else:
                         history_notes.set_since(db, account_ids, after)
             return {'error': type(error).__name__}
+        said.clear()
         LOG.info('history notes later=%s read=%s turns=%s kept=%s waiting=%s dropped=%s', int(after is not None), found['read'], found['turns'],
                  len(found['items']), found.get('waiting', 0), ','.join(f'{k}:{v}' for k, v in sorted(found['dropped'].items())))
         return found

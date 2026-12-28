@@ -1,5 +1,5 @@
 ---
-title: Conversa ao vivo
+title: Falar ao vivo
 area: cards
 summary: Converse por voz com a The Machine sobre uma tarefa usando a voz da OpenAI. A conversa acontece no chat da tarefa, e um rascunho só é enviado depois que você confirma.
 covers: talk-live
@@ -20,11 +20,11 @@ A barra tem **Silenciar** e **Encerrar**. Diga “tchau” e a conversa termina 
 
 ## Conversar sobre todas as suas tarefas
 
-Toque em **Conversa** na barra lateral (no menu, no celular). A The Machine diz quantas tarefas estão esperando e percorre uma por uma as tarefas em **Para você**, na ordem em que aparecem na lista. Ela avisa quando uma tarefa marcada como **Preparando…** está pronta.
+Toque em **Falar** na barra lateral (no menu, no celular). A The Machine diz quantas tarefas estão esperando e percorre uma por uma as tarefas em **Para você**, na ordem em que aparecem na lista. Ela avisa quando uma tarefa marcada como **Preparando…** está pronta.
 
 A conversa tem uma página própria: a tarefa em que ela está aparece no topo, com o rascunho e **Abrir o chat**. Enquanto sua Machine trabalha na tarefa, o robô aparece na parte de baixo, com uma descrição do que está fazendo logo abaixo, como “Escrevendo o rascunho”.
 
-Peça para ela ler um rascunho, alterá-lo, adiá-lo, marcá-lo como feito ou passar para a próxima tarefa. O que você disser sobre uma tarefa vai para o chat dela. Ela menciona novas tarefas quando há uma pausa. Diga “adicione uma tarefa para...” para incluir uma sem perder seu lugar.
+Peça para ela ler ou alterar um rascunho, adiar a tarefa, marcá-la como feita ou passar para a próxima. O que você disser sobre uma tarefa vai para o chat dela. Ela menciona novas tarefas quando há uma pausa. Diga “adicione uma tarefa para...” para incluir uma sem perder seu lugar.
 
 Ao limpar spam ou newsletters, ela resume cada e-mail em poucas palavras e pergunta o que deve fazer. Responda como faria com uma pessoa: “marque tudo como spam”, “mantenha o segundo” ou “pule” para deixar como está. Ela repete suas escolhas e só as salva depois de receber um sim claro, por exemplo, ao tocar em **Salvar escolhas**. Nada na tarefa muda antes disso.
 
@@ -34,13 +34,13 @@ Pergunte sobre uma pessoa, organização, projeto, reunião ou promessa, e ela p
 
 Ela se lembra das conversas anteriores com você. Pergunte “o que decidi sobre o encontro da equipe?” e ela conta, inclusive quando você disse isso. Só a Conversa na barra lateral faz isso.
 
-Você pode usar outras páginas enquanto isso: a barra fica na parte de baixo, e **Conversa** leva você de volta. Esta conversa dura até 30 minutos. Ela continua em segundo plano em computadores e no Android. No iPhone, para quando o app sai da tela.
+Você pode usar outras páginas enquanto isso: a barra fica na parte de baixo, e **Falar** leva você de volta. Esta conversa dura até 30 minutos. Ela continua em segundo plano em computadores e no Android. No iPhone, para quando o app sai da tela.
 
 Recarregar ou fechar a página encerra a Conversa. Se ela ainda estiver aberta em outro dispositivo, escolha **Encerrar e começar aqui**.
 
 ## No relógio
 
-Em um relógio Wear OS pareado, **Conversa** na tela principal, o bloco **Conversa** ou o botão do assistente do relógio, pressionado por alguns instantes (depois das [respostas instantâneas](wear-os.md#instant-answers)), inicia a Conversa completa da barra lateral. Ela percorre as tarefas em **Para você** uma por uma e lida com rascunhos, consultas, conversas anteriores, pedidos para “fazer” e para “relatar um bug”. Ao abrir qualquer tarefa no relógio, você também pode escolher **Conversa** para falar apenas sobre ela.
+Em um relógio Wear OS pareado, **Falar** na tela principal, o bloco **Falar** ou o botão do assistente do relógio, pressionado por alguns instantes (depois das [respostas instantâneas](wear-os.md#instant-answers)), inicia a Conversa completa da barra lateral. Ela percorre as tarefas em **Para você** uma por uma e lida com rascunhos, consultas, conversas anteriores, pedidos para “fazer” e para “relatar um bug”. Ao abrir qualquer tarefa no relógio, você também pode escolher **Falar** para falar apenas sobre ela.
 
 O áudio usa o microfone e o alto-falante do relógio ou, quando conectados, fones Bluetooth. A sessão ao vivo funciona pelo app do celular pareado. Se o celular não estiver conectado, o relógio mostra **Celular não conectado** e não inicia a conversa.
 
@@ -58,13 +58,13 @@ Para enviar um rascunho, diga isso. A The Machine lê o conteúdo em voz alta, i
 
 - Ela envia exatamente o rascunho que leu. Se deixar de fora uma pessoa, alguém em Cc ou Bcc, um arquivo, um valor, um “não” ou o destino de um link, nada é enviado, e ela diz o que faltou. Se isso acontecer duas vezes, o rascunho fica esperando na tela. Se o rascunho mudar, ela o lê e pergunta novamente.
 - Rascunhos longos demais para ler em voz alta, com mais de 4.000 caracteres ou mais de 20 pessoas, ficam esperando na tela. Uma pergunta que você não responder em até 3 minutos expira.
-- Sem um sim claro, nada é enviado. O sim precisa responder à pergunta sobre o envio ou sobre o evento ou problema. Dizer sim a “Quer que eu leia de novo?” não faz nada.
+- Sem um sim claro, nada é enviado. O sim precisa responder à pergunta sobre o envio, o evento ou a issue. Dizer sim a “Quer que eu leia de novo?” não faz nada.
 - Um rascunho que você já viu ou ouviu não é lido novamente. Ela só pergunta algo como “Quer enviar para Pat?”.
-- O mesmo vale para outras etapas de uma tarefa: adicionar eventos, convidar pessoas e alterar um problema no Linear. A Conversa informa o que vai acontecer, e um único sim pode confirmar várias ações.
+- O mesmo vale para outras etapas de uma tarefa: adicionar eventos, convidar pessoas e alterar uma issue do Linear. A Conversa informa o que vai acontecer, e um único sim pode confirmar várias ações.
 - Pergunte “o que eu enviei?” para ouvir a mensagem enviada.
 - Estas ações precisam ser feitas na tela: a última etapa em um site, como enviar um formulário, fazer uma reserva, pagar ou aceitar os termos; entrar em uma conta; ou encaminhar algo para um colega de equipe. A Conversa avisa, e o botão aparece no cartão da tarefa. Pergunte o motivo para saber mais.
-- Eventos e problemas podem ser enviados por voz com a voz mais recente. Um evento em um local com fuso horário próprio fica esperando na tela. Os demais são informados no seu horário.
-- Para um evento ou problema, ela faz uma pergunta completa: o quê, quando, onde, a observação e quem. Se fizer a pergunta com outras palavras, pergunta mais uma vez. Depois, diz “Aprove este item na tela” e abre o item lá.
+- Eventos e issues podem ser confirmados por voz com a voz mais recente. Um evento em um local com fuso horário próprio fica esperando na tela. Os demais são informados no seu horário.
+- Para um evento ou uma issue, ela faz uma pergunta completa: o quê, quando, onde, a observação e quem. Se fizer a pergunta com outras palavras, pergunta mais uma vez. Depois, diz “Aprove este item na tela” e abre o item lá.
 - Diga “envie todos os que estão prontos” e ela menciona todos em uma única pergunta. Um sim envia todos.
 - Depois que você confirma, a Conversa mostra **Desfazer** com uma contagem regressiva. Toque nele ou diga “desfazer” ou “espere”. Ela diz “Cancelado” quando tiver certeza ou avisa que já era tarde demais.
 - Se a ligação terminar antes que a Conversa saiba se algo foi enviado, ela avisa. A tarefa mostra o que aconteceu.
@@ -103,8 +103,8 @@ Em **Configurações**, **Geral**, **Entrada por voz**, você vê se a Conversa 
 - **O microfone está bloqueado**: permita o acesso ao microfone para este site nas configurações do navegador.
 - **O microfone está desativado para a The Machine**: no app para computador, ative-o nas configurações do computador. No Mac: Ajustes do Sistema, Privacidade e Segurança, Microfone.
 - **Não foi possível iniciar o microfone**: outro app pode estar usando o microfone. Feche esse app e tente novamente.
-- **Não foi possível iniciar a Conversa ao vivo**: confira seu login no ChatGPT ou sua chave da OpenAI e tente novamente.
-- **A Conversa demorou demais para iniciar** ou a IA da sua Machine **não está respondendo**: tente novamente em um minuto.
+- **A conversa ao vivo não conseguiu começar**: confira seu login no ChatGPT ou sua chave da OpenAI e tente novamente.
+- **A conversa demorou demais para começar** ou a IA da sua Machine **não está respondendo**: tente novamente em um minuto.
 - **A Conversa terminou sozinha**: o serviço de voz encerrou a ligação. Você ouvirá dois bipes curtos, e a Conversa informará se algo ainda será enviado. Comece outra para continuar.
-- **A Conversa ao vivo perdeu a conexão**: comece outra. O que foi dito continua no chat.
+- **A conversa ao vivo perdeu a conexão**: comece outra. O que foi dito continua no chat.
 - Se ela disser que não entendeu o que você falou, confira o microfone ou digite no chat.

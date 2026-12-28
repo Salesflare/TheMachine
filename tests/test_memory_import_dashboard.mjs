@@ -90,6 +90,10 @@ try{
   await conflict.locator('.mi-side').nth(1).click();
   assert.equal(await d.locator('[data-mi-save]').textContent(),'Import 3 lines');
   await shot('4-picked');
+  // Closed by accident: the review, its ticks and edits are there again
+  await page.keyboard.press('Escape');await d.waitFor({state:'hidden'});
+  await page.evaluate(()=>memoryImportOpen());await d.locator('.mi-list').waitFor();
+  assert.equal(await d.locator('[data-mi-edit="2"]').inputValue(),'Runs sales at Lumenfold.');assert.equal(await d.locator('[data-mi-save]').textContent(),'Import 3 lines');
   await d.locator('[data-mi-save]').click();
   await d.waitFor({state:'hidden'});
   assert.deepEqual(posts.find(p=>p.action==='memory_import_save').args,{from:'chatgpt',token:'t0k3n',picks:[

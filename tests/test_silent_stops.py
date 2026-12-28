@@ -55,8 +55,8 @@ class SilentStops(unittest.TestCase):
                        "VALUES(?,?,'android.notification',?,'a','b','{}','h',?)", (account, account + at.isoformat(), at.isoformat(), at.isoformat()))
 
     def step(self, at):
-        self.app.silent_looked_at = None
-        with pinned(at.isoformat()):
+        self.app.silent_looked_at, self.app.silent_awake_since = at - silent_stops.EVERY, at - DAY  # awake, the day's try made
+        with pinned(at.isoformat()), patch.object(silent_stops, '_tried', return_value=True):
             return silent_stops.step(self.app, at, push=self.push, telegram=Mock(), mail=Mock())
 
     def said(self):
@@ -110,6 +110,40 @@ class SilentStops(unittest.TestCase):
         self.fails(TUESDAY)
         self.checkpoint('li', error='linkedin_signed_out')
         self.assertEqual(self.step(TUESDAY + 3 * DAY), {})
+
+    def test_a_read_that_fails_in_between_makes_no_second_first_message(self):
+        self.fails(TUESDAY)
+        self.message('mac', TUESDAY - HOUR)
+        away = {'reconciliation_error': 'imessage_offline', 'mac_silent_since': (TUESDAY - DAY).isoformat()}
+        self.checkpoint('mac', away)
+        self.assertEqual(len(self.step(TUESDAY + 2 * DAY + HOUR)), 2)
+        for account, state in (('li', None), ('mac', away)):
+            self.checkpoint(account, state, error='timeout')
+        self.assertEqual(self.step(TUESDAY + 2 * DAY + 2 * HOUR), {})
+        self.wake.assert_not_called()  # its notification stays: it isn't solved
+        for account, state in (('li', None), ('mac', away)):
+            self.checkpoint(account, state)
+        self.assertEqual(self.step(TUESDAY + 2 * DAY + 3 * HOUR), {})
+
+    def test_a_laptop_that_just_woke_tries_first(self):
+        self.message('mac', TUESDAY - HOUR)
+        self.checkpoint('mac', {'reconciliation_error': 'imessage_offline', 'mac_silent_since': TUESDAY.isoformat()})
+        with self.store.connect() as db:
+            state = connections.get_state(db, 'li')
+            connections.after(state, TUESDAY, failed='linkedin_odd_page')
+            connections.put_state(db, 'li', state)
+        woke = TUESDAY + 6 * DAY  # asleep since the first failed read
+        self.app.silent_looked_at, look = TUESDAY, lambda at: silent_stops.step(self.app, at, push=self.push, telegram=Mock(), mail=Mock())
+        with pinned(woke.isoformat()):
+            self.assertEqual(look(woke), {})
+            for minutes in range(5, 70, 5):
+                self.assertEqual(look(woke + dt.timedelta(minutes=minutes)), {})
+            self.assertEqual(len(look(woke + dt.timedelta(minutes=70))), 1)  # the Mac, still silent
+            with self.store.connect() as db:
+                state = connections.get_state(db, 'li')
+                connections.after(state, woke + HOUR, failed='linkedin_odd_page')
+                connections.put_state(db, 'li', state)
+            self.assertEqual(len(look(woke + dt.timedelta(minutes=75))), 1)  # LinkedIn, tried again and still off
 
     def test_never_at_night_or_on_a_day_off(self):
         self.fails(TUESDAY)

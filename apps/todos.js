@@ -16,8 +16,8 @@ const shownTitle=x=>codeText(unwrap(x.title));
 const STATE={'needs you':'pending','prepared':'prepared','preparing':'accepted','waiting on others':'accepted','snoozed':'snoozed','looks done':'completed','done':'completed','dismissed':'rejected'};
 const STATE_WORDS={'preparing':'Preparing','waiting on others':'Waiting on others','looks done':'Looks done'};
 const stateChip=s=>{const k=STATE[s]||s;return html`<span class="chip t-${tone(k)}">${t(STATE_WORDS[s]||label(k))}</span>`};
-const fmt=(iso,o)=>{try{return new Intl.DateTimeFormat(I18N.lang,{...o,...(kit.host.timeZone?{timeZone:kit.host.timeZone}:{})}).format(new Date(iso))}catch{return iso}};
-const dueText=d=>{if(!d)return '';const day=String(d).slice(0,10),today=new Date().toISOString().slice(0,10);
+const fmt=(iso,o,l=I18N.lang)=>{try{return new Intl.DateTimeFormat(l,{...o,...(kit.host.timeZone?{timeZone:kit.host.timeZone}:{})}).format(new Date(iso))}catch{return iso}};
+const dueText=d=>{if(!d)return '';const day=String(d).slice(0,10),today=fmt(new Date(),{},'sv');
  return day<today?t('Overdue'):day===today?t('Due today'):t('Due {}',fmt(day+'T12:00:00',{weekday:'short',day:'numeric',month:'short'}))};
 const words=r=>{const m=r?._meta?.['the-machine/app'];if(m?.i18n){I18N.lang=m.i18n.lang||'en';I18N.cat=m.i18n.cat||null;I18N.en=m.i18n.en||{};document.documentElement.lang=I18N.lang}
  if(m?.refresh)S.refresh=true;return m||{}};

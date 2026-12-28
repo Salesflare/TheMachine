@@ -6,6 +6,7 @@ data. A page is given once in short lines (browser_page.js); after an action onl
 from __future__ import annotations
 
 import base64
+import collections
 import difflib
 import json
 import re
@@ -34,6 +35,7 @@ PLACED = 2         # seconds a whole download may take to get its name
 WAIT = 30          # seconds one wait may take
 BEGINS = 3         # seconds a download may take to begin, unless the page still waits for what a step asked
 THEIRS = 80        # seconds a call waits in all while the owner clicks or types in the live view: the engine ends a run it hears nothing of for 120
+LONG = 60          # seconds after which a batch begins no next step, for the same reason: one step and what the page then does take up to 40
 UNSEEN = 2         # seconds between two looks at who has control while that can't be seen
 NAMED = 2.5        # seconds for a control named by its words to come
 TURNS = ('PageDown', 'PageUp', 'Home', 'End')  # keys that only turn the page
@@ -209,7 +211,9 @@ def reworded(before, after):
     now = {}
     for line, said in zip(plain[1], after):
         now.setdefault('+ ' + line, []).append('+ ' + said)
-    return [now[line][0] if len(now[line]) == 1 else line for line in told[0]], told[1]  # a line that is there twice: without a number
+    came = collections.Counter(told[0])
+    new = {line: iter(now[line]) for line in came if len(now[line]) == came[line]}
+    return [next(new[line]) if line in new else line for line in told[0]], told[1]  # one that was there too: without a number
 
 
 def bare(text):
@@ -231,7 +235,7 @@ class Browser:
         self.whole = whole(self.config)
         self.sizes = WHOLE if self.whole else {'most': MOST, 'changed': CHANGED}
         self.code = None  # (site, code) of the sign-in it is in the middle of (tools/lookups.py)
-        self.waits_until = 0  # how long this call may wait for them
+        self.began = self.waits_until = 0  # when this call began, and how long it may wait for them
 
     def call(self, args):
         """One call of the tool: what the model reads. Raises nothing for what a page or a browser does."""
@@ -261,7 +265,8 @@ class Browser:
             does = getattr(self, 'do_' + str(action), None) if action in TOOL['parameters']['properties']['action']['enum'] else None
             if not does:
                 return Said(f'The browser has no action {action}.')
-            self.waits_until = time.monotonic() + THEIRS
+            self.began = time.monotonic()
+            self.waits_until = self.began + THEIRS
             try:
                 self.turn() if action in WATCHES else self.free(True)
                 if self.unread and action not in (*WATCHES, 'open') and (tab := self.pick(args)).target in self.unread:
@@ -516,7 +521,8 @@ class Browser:
             said.append(self.head(tab))
         told, redrawn = changes(before, lines) if before is not None and same else None, False
         if self.whole and same and before is not None and (told is None or len(told[0]) > MANY) and (words := reworded(before, lines)):
-            told, redrawn = words, True
+            if told is None or len(words[0]) < len(told[0]):  # else nothing was drawn again: a long list came
+                told, redrawn = words, True
         if told is None:
             tab.lines = lines
             said.append(self.page(tab, lines) if same else self.opened(tab, query))
@@ -735,6 +741,9 @@ class Browser:
             if at and (why := self.unheard()):
                 notes.append(f'Stopped before step {at + 1} of {len(steps)}. {why}')
                 break
+            if at and time.monotonic() - self.began > LONG:
+                notes.append(f'Stopped before step {at + 1} of {len(steps)}: the steps before it took long. Go on from there.')
+                break
             loads = tab.loads
             try:
                 step = self.placed(tab, step)
@@ -762,6 +771,9 @@ class Browser:
             if at < len(steps) - 1 and (tab.dialog or tab.loads != loads and any(number(s.get('ref') or s.get('startRef')) for s in (steps[at + 1], *(steps[at + 1].get('fields') or ())) if isinstance(s, dict))):
                 notes.append(f'Stopped after step {at + 1} of {len(steps)}: ' + ('a dialog opened.' if tab.dialog else 'the page moved on.'))
                 break
+        else:
+            if len(steps) > STEPS:
+                notes.append(f'Stopped after step {STEPS} of {len(steps)}: that is the most in one batch. Go on with the rest.')
         if done < len(steps):  # it stopped: the page is still to show what the step before did
             tab.sign = sign
         if done == len(steps):

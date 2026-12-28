@@ -47,6 +47,29 @@ def glossary():
     return [n for n in names if n], terms, exceptions
 
 
+SLOT = re.compile(r'\$\{((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\}')
+PICKED = re.compile(r"\?\s*'([^'\n]*)'\s*:\s*'([^'\n]*)'\s*$|\|\|\s*'([^'\n]*)'\s*$")
+
+
+def slot_words(code, en):
+    """English words a template picks for a slot of a sentence, that the catalog doesn't have as a text of their own."""
+    code, out = i18n_extract._uncomment(code), []
+    for literal, start in i18n_extract.literals(code):
+        if code[start] != '`':
+            continue
+        slots = []
+        text = SLOT.sub(lambda m: (slots.append(m[1]), f'\x01{len(slots) - 1}\x02')[1], literal)
+        for part in re.split(r'<[^>]*>|\n', text):
+            if len(re.findall(r'[A-Za-z]{2,}', part)) < 2 or re.search(r'[<>="#]|\dpx|, sans-serif|gradient', part):
+                continue
+            for m in re.finditer('\x01(\\d+)\x02', part):
+                picked = PICKED.search(slots[int(m[1])])
+                words = [w for w in picked.groups() if w and re.fullmatch(r"[a-z][a-z' ]+", w) and w not in en] if picked else []
+                if words:
+                    out.append(f"{'|'.join(words)} in " + re.sub('\x01\\d+\x02', '${}', part).strip())
+    return out
+
+
 class CatalogTest(unittest.TestCase):
     def test_every_translation_keeps_the_placeholders(self):
         # Pull requests change the English only: a key another language doesn't have yet (or has in another shape, or
@@ -230,6 +253,24 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual([lit for lit, _ in i18n_extract.glued(planted)], ['Zz words for ', ' and more'])
         found = i18n_extract.glued()
         self.assertEqual(found, [], '\n'.join(f'{lit!r} in {ctx}' for lit, ctx in found[:30]))
+
+    def test_a_count_in_two_forms_is_a_plural_entry(self):
+        """t(['{} guest','{} guests'], n): with one plain text in the catalog, languages with more forms get none."""
+        self.assertEqual(i18n_extract.pairs("x(t(['{} guest (new)','{} guests (new)'],n))"), [('{} guest (new)', '{} guests (new)')])
+        en, plain = i18n_extract.catalog('en'), []
+        for path in sorted((ROOT / 'dashboard').glob('*.js')):
+            plain += [f'{path.name}: {other}' for _one, other in i18n_extract.pairs(path.read_text(encoding='utf-8')) if not isinstance(en.get(other), dict)]
+        self.assertEqual(plain, [])
+
+    def test_no_english_word_is_put_into_a_sentence(self):
+        """`${who} ${many?'get':'gets'} this thread`: the word stays English inside every translated sentence. Write one
+        whole sentence per case."""
+        self.assertEqual(slot_words("`${who} ${many?'get':'gets'} this thread`", {}), ["get|gets in ${} ${} this thread"])
+        self.assertEqual(slot_words("`${name||'them'} asks this`", {'them': 'them'}), [])
+        en, found = i18n_extract.catalog('en'), []
+        for path in sorted((ROOT / 'dashboard').glob('*.js')):
+            found += [f'{path.name}: {line}' for line in slot_words(path.read_text(encoding='utf-8'), en)]
+        self.assertEqual(found, [])
 
 
     def test_a_connected_ais_read_lines_say_what_it_did(self):

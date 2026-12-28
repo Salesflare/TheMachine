@@ -12,7 +12,7 @@ translated: c280dbcaca274aa8
 
 Decidi cosa comunica la tua Machine alla tua Fleet. Apri la scheda **Fleet** e seleziona **Condivisione**. Per ogni tipo di domanda puoi impostare una regola:
 
-- **Chiedimi prima**: ti mostriamo ogni domanda e decidi tu.
+- **Chiedimi prima**: vedi ogni domanda e decidi tu.
 - **Sempre**: la tua Machine risponde da sola.
 - **Mai**: la tua Machine rifiuta.
 - **Nomi**: decidi se la risposta può indicare chi, per esempio il nome di un ospite, oppure se deve omettere i nomi.

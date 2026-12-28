@@ -1,7 +1,7 @@
 ---
 title: Obsidian
 area: connections
-summary: Accedi alle tue note Obsidian dall’app per desktop, con Obsidian Sync o da una cartella. Se attivi **Modificare note previa approvazione**, l’app per desktop modifica le note solo dopo la tua conferma.
+summary: Accedi alle tue note Obsidian dall’app per desktop, con Obsidian Sync o da una cartella. Se attivi Modificare note previa approvazione, l’app per desktop modifica le note solo dopo la tua conferma.
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
@@ -20,7 +20,7 @@ Esclude:
 
 ## Come usa le note
 
-Le note vengono aggiunte alla ricerca, ad Ask e a Talk e forniscono alla tua Machine informazioni sulle persone e sui progetti di cui parlano. Quando la tua Machine svolge un’attività, legge le note pertinenti solo nell’area dell’attività. Una nota modificata negli ultimi 2 giorni viene letta come un nuovo messaggio: un compito aperto al suo interno può diventare un’attività. L’attività viene classificata come Lavoro o Personale in base al suo contenuto.
+Le note vengono aggiunte alla ricerca, a Chiedi e a Parla e forniscono alla tua Machine informazioni sulle persone e sui progetti di cui parlano. Quando la tua Machine svolge un’attività, legge le note pertinenti solo nell’area dell’attività. Una nota modificata negli ultimi 2 giorni viene letta come un nuovo messaggio: un compito aperto al suo interno può diventare un’attività. L’attività viene classificata come Lavoro o Personale in base al suo contenuto.
 
 Se un’attività riguarda qualcosa che potresti aver annotato, come una decisione, un prezzo o un piano, la tua Machine cerca una volta tra le tue note.
 
@@ -41,7 +41,7 @@ Quando è attiva, un’attività può includere una modifica a una delle sue not
 - Le nuove note vengono salvate in una cartella chiamata **The Machine** nel vault e non sostituiscono mai una nota esistente.
 - Una modifica viene applicata solo se la nota è ancora uguale a quando l’hai approvata. Se nel frattempo l’hai modificata, non viene scritto nulla e l’attività te lo segnala.
 - A scrivere è il componente che legge il vault, la volta successiva che lo controlla: l’app per desktop oppure la tua Machine, se usi una cartella o Obsidian Sync. Non viene mai eliminata una nota.
-- Con Obsidian Sync, la tua Machine invia la modifica al vault. Funziona con una sincronizzazione Obsidian Headless che hai configurato tu e che la tua Machine ha rilevato, anche se è impostata per caricare le modifiche (bidirezionale). Una sincronizzazione configurata dalla tua Machine scarica soltanto, quindi non offre **Modificare note previa approvazione**.
+- Con Obsidian Sync, la tua Machine invia la modifica al vault. Funziona con una sincronizzazione Obsidian Headless che hai configurato tu e che la tua Machine ha rilevato, impostata anche per caricare le modifiche (bidirezionale). Una sincronizzazione configurata dalla tua Machine scarica soltanto, quindi non offre **Modificare note previa approvazione**.
 
 Le note con più di 40.000 caratteri non possono essere modificate in questo modo.
 
@@ -65,7 +65,7 @@ Con un abbonamento Obsidian Sync, la tua Machine può conservare una copia del v
 
 La tua Machine scarica soltanto: nulla di ciò che contiene viene rimandato al vault. Una nota eliminata dal vault può continuare a comparire sulla tua Machine fino alla lettura successiva. Le credenziali di accesso a Obsidian restano sulla tua Machine. Una nuova connessione si sincronizza ogni minuto dall’avvio della tua Machine e riprova automaticamente in caso di errore. Gli eventuali problemi sono indicati nella scheda di Obsidian.
 
-Hai già una sincronizzazione del vault con Obsidian Headless su quel computer? La tua Machine usa quella cartella e subentra nella sincronizzazione esistente, anche se carica le modifiche. Durante la configurazione vengono mostrate le sincronizzazioni che sembrano essere state impostate da te. Devi interromperne una e disattivarla manualmente, così sulla cartella ne rimane attiva una sola.
+Hai già una sincronizzazione del vault con Obsidian Headless su quel computer? La tua Machine usa quella cartella e subentra nella sincronizzazione esistente, anche se carica le modifiche. Durante la configurazione vengono mostrate le sincronizzazioni che sembrano essere state impostate da te. Devi interromperla e disattivarla tu, così sulla cartella ne rimane attiva una sola.
 
 La tua Machine controlla che la vecchia sincronizzazione sia stata interrotta, ma devi anche disattivare tutto ciò che potrebbe riavviarla.
 
@@ -73,7 +73,7 @@ Non subentra mai in una cartella senza note, né in una cartella contenuta in un
 
 ### Una cartella su questo computer
 
-Su una Machine che gestisci in autonomia, puoi leggere una cartella del vault già presente sul suo computer, mantenuta aggiornata da Obsidian o da una tua sincronizzazione. Seleziona **Configura** sotto **Una cartella su questo computer** e inserisci il percorso. La tua Machine legge la cartella nella posizione attuale e la modifica solo se attivi **Modificare note previa approvazione**.
+Su una Machine che gestisci in autonomia, la tua Machine può leggere una cartella del vault già presente sul suo computer, mantenuta aggiornata da Obsidian o da una tua sincronizzazione. Seleziona **Configura** sotto **Una cartella su questo computer** e inserisci il percorso. La tua Machine legge la cartella nella posizione attuale e la modifica solo se attivi **Modificare note previa approvazione**.
 
 Se Obsidian è in esecuzione su quel computer, usa questo metodo anziché Obsidian Sync. Obsidian sconsiglia di usare due sincronizzazioni sullo stesso dispositivo.
 

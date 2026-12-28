@@ -52,7 +52,7 @@ OWN = frozenset('''
     experiments fact_ties first_pass goals graph_describe handled_step help history_notes kept_lessons lasting learned_skills
     meeting_notes meeting_prep memory_import message_reply missed_work model_check notes_people one_turn one_turn_change
     opportunities owed_check own_question page_review person_summary photo plan_look project_about project_split project_stalled promise_check promise_look promise_twins
-    reading_digest recurring reorder result_check routine_claim routine_trigger same_ask same_item search_answer search_plan secondhand
+    reading_digest recurring reorder result_check routine_claim routine_trigger same_ask same_item school_days search_answer search_plan secondhand
     settled shop_rank spam_pass stay_in_touch subscriptions trip_extract unsubscribe_page
     words_only
 '''.split())

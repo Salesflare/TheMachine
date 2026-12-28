@@ -17,7 +17,9 @@ How it treats the account (Telegram's terms, and the owner's account kept safe):
   Signed out, it stops and says so (state `error`), and the owner logs in again from Connections.
 - Reads private chats and small groups only (telegram_store.readable): never channels, bots, Telegram's service
   notifications or Saved Messages, and muted or archived chats only when the owner opts them in.
-- At the first start, the last 7 days of those chats, paged slowly; then only what arrives. No full history pulls.
+- At the first start, the last 7 days of those chats, paged slowly; then what arrives. After a stop or a sleep, the
+  same chats back to where it left off (state `last_ok`): Telegram doesn't send again what came in meanwhile, since the
+  saved session holds no place in its updates. No full history pulls.
 - Never marks anything read, never sends typing, and tells Telegram it is offline: the owner's own apps show their
   read and online status as they are.
 - Telegram's flood waits are kept: short ones inside Telethon, longer ones stop the run until they are over.
@@ -51,6 +53,9 @@ SEND_GAP = 20          # seconds between two sends, at least
 OUTBOX_TICK = 0.25    # local, read-only check when idle
 CHAT_PAUSE = (1.0, 2.5)  # seconds between two chats while reading the last week
 BACKFILL_CHATS = 100   # chats read back at the first start, the most recent first
+CATCH_UP_MARGIN = 600  # seconds: read back this much before the last known moment, and again after a gap this long
+CATCH_UP_DAYS = 90     # the longest stop that is read back
+CATCH_UP_MESSAGES = 3000  # messages of one chat read back after a stop
 REFRESH_CHATS = 6 * 3600  # how often the chat list (muted, archived, names) is read again
 FLOOD_LIMIT = 900      # a longer flood wait stops the run; the service starts again after it
 QR_WAIT = 600          # seconds a login waits for the code to be scanned
@@ -212,18 +217,39 @@ class Mirror:
 
     async def backfill(self, seen, days=ts.BACKFILL_DAYS):
         """The last `days` days of the chats it reads, once, newest chats first, slowly."""
-        since = timeutil.clock() - dt.timedelta(days=days)
+        await self.read_back(seen, timeutil.clock() - dt.timedelta(days=days), BACKFILL_CHATS, 300)
+        ts.set_state(self.db, backfilled_at=ts.now(), backfill_days=days)
+
+    async def catch_up(self, days=ts.BACKFILL_DAYS):
+        """At a start and after a sleep: the chat list, the first read when there was none, and what came in since the
+        mirror last kept up (`last_ok`). That moves only once all of it is in: a catch-up cut short is done again, and
+        a message set for later never goes out before their answer from meanwhile is read (send_later.py)."""
+        started, state = ts.now(), ts.get_state(self.db)
+        seen = await self.refresh_chats()
+        if not state.get('backfilled_at'):
+            await self.backfill(seen, days)
+        if state.get('last_ok'):
+            since = dt.datetime.fromisoformat(state['last_ok']) - dt.timedelta(seconds=CATCH_UP_MARGIN)
+            await self.read_back(seen, max(since, timeutil.clock() - dt.timedelta(days=CATCH_UP_DAYS)), None, CATCH_UP_MESSAGES)
+        ts.set_state(self.db, last_ok=started)
+
+    def behind(self):
+        """The computer slept, or the loop stood still: what came in meanwhile may never have arrived."""
+        last = ts.get_state(self.db).get('last_ok')
+        return not last or timeutil.clock() - dt.datetime.fromisoformat(last) > dt.timedelta(seconds=CATCH_UP_MARGIN)
+
+    async def read_back(self, seen, since, chats, limit):
+        """The first `chats` chats with something since then, `limit` messages of each at most."""
         recent = [(cid, date) for cid, skipped, date in seen if not skipped and isinstance(date, dt.datetime)
                   and (date if date.tzinfo else date.replace(tzinfo=dt.timezone.utc)) >= since]
-        for cid, _ in recent[:BACKFILL_CHATS]:
-            async for message in self.client.iter_messages(int(cid), limit=300):
+        for cid, _ in recent[:chats]:
+            async for message in self.client.iter_messages(int(cid), limit=limit):
                 date = message.date if message.date.tzinfo else message.date.replace(tzinfo=dt.timezone.utc)
                 if date < since:
                     break
                 save_message(self.db, self.seal, cid, message, self.names.get(cid, 'Telegram chat'))
                 self.db.commit()  # outbox writes must not wait for remote history pages
             await self.sleep(random.uniform(*CHAT_PAUSE))
-        ts.set_state(self.db, backfilled_at=ts.now(), backfill_days=days)
 
     async def on_message(self, chat_id, message, chat=None):
         """A new or edited message, kept when its chat is one it reads."""
@@ -557,6 +583,8 @@ async def login(client, store, seal, phone=None, ask=read_answer, wait=QR_WAIT):
                 break
     me = await client.get_me()
     ts.save_session(store, seal, client.session.save())
+    if ts.get_state(db).get('identity') != ts.identity(me.id):
+        ts.set_state(db, last_ok=None)  # another account: nothing to go on from
     ts.set_state(db, identity=ts.identity(me.id), linked_at=ts.now(), error=None, backfilled_at=None)
     name = ' '.join(p for p in (getattr(me, 'first_name', None), getattr(me, 'last_name', None)) if p)
     emit('connected', identity=ts.identity(me.id), name=name[:100])
@@ -597,7 +625,7 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
     client.add_event_handler(deleted, events.MessageDeleted())
     client.add_event_handler(read, events.MessageRead())
     client.add_event_handler(reacted, events.Raw(types=UpdateMessageReactions))
-    ts.set_state(db, error=None, flood_until=None, last_ok=ts.now())
+    ts.set_state(db, error=None, flood_until=None)
 
     async def outbox():
         while client.is_connected():
@@ -621,9 +649,7 @@ async def follow(client, mirror, refresh=REFRESH_CHATS, days=ts.BACKFILL_DAYS):
 
 async def follow_chats(client, mirror, days, refresh):
     db = mirror.db
-    seen = await mirror.refresh_chats()
-    if not ts.get_state(db).get('backfilled_at'):
-        await mirror.backfill(seen, days)
+    await mirror.catch_up(days)
     refreshed, beat = time.monotonic(), time.monotonic()
     while client.is_connected():
         await mirror.photo()
@@ -633,6 +659,8 @@ async def follow_chats(client, mirror, days, refresh):
             refreshed = time.monotonic()
         if time.monotonic() - beat > 60:
             ts.save_session(mirror.store, mirror.seal, client.session.save())  # a moved data center changes it
+            if mirror.behind():
+                await mirror.catch_up(days)
             ts.set_state(db, last_ok=ts.now())
             beat = time.monotonic()
         await asyncio.sleep(2)

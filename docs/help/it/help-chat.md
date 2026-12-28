@@ -7,7 +7,7 @@ code: machine/help/chat.py, dashboard.html
 order: 6
 translated: 8ba93ec7f185498e
 ---
-Tocca **Aiuto** in fondo alla barra laterale, sopra **Impostazioni**, e fai una domanda con parole tue, per esempio «Come faccio a posticipare un’attività?». Invio invia la domanda, Shift+Enter aggiunge una riga. L’assistente risponde nella lingua dell’app o in quella in cui scrivi. I link alle pagine di aiuto si aprono direttamente nel pannello, nella lingua corrispondente. **Aiuto per questa pagina**, sotto la casella del messaggio, apre la pagina di aiuto relativa a ciò che hai sullo schermo.
+Tocca **Aiuto** in fondo alla barra laterale, sopra **Impostazioni**, e fai una domanda con parole tue, per esempio «Come faccio a posticipare un’attività?». Invio invia la domanda, Maiusc+Invio aggiunge una riga. L’assistente risponde nella lingua dell’app o in quella in cui scrivi. I link alle pagine di aiuto si aprono direttamente nel pannello, nella lingua corrispondente. **Aiuto per questa pagina**, sotto la casella del messaggio, apre la pagina di aiuto relativa a ciò che hai sullo schermo.
 
 ## Da dove arrivano le risposte
 
@@ -29,6 +29,6 @@ Per interrompere l’invio, disattiva **Condividi cosa si chiede all’aiuto** i
 
 L’assistente risponde alle domande. Non può vedere i tuoi dati e non modifica nulla: ti dice invece dove toccare.
 
-Se ciò che descrivi sembra un problema anziché una domanda su come fare qualcosa, la risposta termina con **Segnala questo bug**. Si apre **Segnala un bug** con una breve descrizione di cosa hai fatto, cosa ti aspettavi e cosa è successo, e la casella della richiesta di assistenza già selezionata. Puoi modificare tutto quello che vuoi. Non viene inviato nulla finché non premi **Invia**.
+Se ciò che descrivi sembra un problema anziché una domanda su come fare qualcosa, la risposta termina con **Segnala questo bug**. Si apre **Segnala un bug** con una breve descrizione di cosa hai fatto, cosa ti aspettavi e cosa è successo, e la casella del report per il supporto già selezionata. Puoi modificare tutto quello che vuoi. Non viene inviato nulla finché non premi **Invia**.
 
 **Segnala un bug** è anche una scheda a sé nello stesso pannello. Vedi [Contatta l’assistenza](get-support.md#report-a-bug).

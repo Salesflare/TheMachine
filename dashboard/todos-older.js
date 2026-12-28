@@ -9,7 +9,7 @@ function olderRows(l){olderIds=l.map(s=>s.id);
 async function olderAll(){const l=state.suggestions.filter(s=>olderIds.includes(s.id)&&!closed(s)),at=new Date().toISOString();olderAsk=false;if(!l.length){render();return}
  const was=l.map(({status,closed_at})=>({status,closed_at}));for(const s of l)Object.assign(s,{status:'rejected',closed_at:at});localEdits++;render();
  const r=await Promise.allSettled(l.map(s=>decidePost(s.id,{choice:'reject',feedback:'No longer needed',decision_id:crypto.randomUUID()}))),done=l.filter((s,i)=>r[i].status==='fulfilled'),bad=r.find(x=>x.status==='rejected');
- if(bad){l.forEach((s,i)=>r[i].reason&&Object.assign(s,was[i]));localEdits++;render();errCaught(bad.reason);toast(bad.reason.message,true)}else toast(t('Marked not needed'),false,done.map(s=>s.id).join(','));
+ if(bad){l.forEach((s,i)=>r[i].reason&&Object.assign(s,was[i]));localEdits++;render();errCaught(bad.reason);toast(bad.reason.message,true,done.map(s=>s.id).join(','))}else toast(t('Marked not needed'),false,done.map(s=>s.id).join(','));
  refresh().catch(()=>{})}
 // Still needed? on a to-do (todos-rows.js stillLine asks for it): how long nothing touched it, Not needed and Keep
 function stillNeeded(s){const days=Math.round((new Date(localDay(new Date())+'T12:00')-new Date(localDay(new Date(s.still_needed.since))+'T12:00'))/864e5);  // touched since it asked: the question alone

@@ -19,13 +19,13 @@ También se comparte la conversación de Intercom. Si su Machine tiene acceso al
 
 Mientras esperas, la tarea indica qué pediste y cuándo ("Se lo pediste a Pat el mar 3 nov: …"), solo si eso aporta información al título. Aparece en **Vuelve más tarde**, con el estado "Con Pat · esperando" y una fecha de seguimiento. **Hacer seguimiento ahora** prepara un breve recordatorio para que se lo envíes a Pat; **Cambiar hora** cambia la fecha de seguimiento.
 
-Si la Machine de Pat no puede avisarle, la tarea indica "Pat no recibirá un aviso. Díselo en persona". Avísale tú. El mensaje desaparece cuando active las notificaciones.
+Si la Machine de Pat no puede avisarle, la tarea indica "Pat no recibirá ningún aviso. Avísale tú". Díselo tú por otra vía. El mensaje desaparece cuando active las notificaciones.
 
-La tarea vuelve a aparecer arriba solo cuando hay algo que decidir: Pat ha respondido, la ha rechazado o la ha terminado, el traspaso ha fallado o ha llegado una fecha límite. El seguimiento depende de la fecha de vencimiento: unas horas antes si vence hoy, el día laborable anterior si vence pronto, a la mañana siguiente si es urgente y, en los demás casos, en 3 días laborables.
+La tarea vuelve a aparecer arriba solo cuando hay algo que decidir: Pat ha respondido, la ha rechazado o la ha terminado, el traspaso ha fallado o ha llegado una fecha límite. El seguimiento depende de la fecha de vencimiento: al cabo de unas horas si vence hoy, el día laborable anterior si vence pronto, a la mañana siguiente si es urgente y, en los demás casos, en 3 días laborables.
 
 Cuando vuelva para que hagas seguimiento, indicará "Sigue con Pat". **Hacer seguimiento ahora** prepara un breve recordatorio para Pat en el lugar donde se lo pediste (Slack, WhatsApp, Telegram o correo), desde la tarea. No se envía nada hasta que elijas **Enviar**; después, vuelve a quedar a la espera de Pat. Si no tienes conectada ninguna opción para escribirle, se abre el chat y te lo indica. **Recuperar** y **Pasar a otra persona** están en **…**, después de **Pasar…**.
 
-El chat de la tarea muestra cuándo se envió ("Se pasó a la Machine de Pat · 14:02") y qué respuesta llegó: aceptada, rechazada (con su nota) o hecha. Si todavía no hay respuesta, ofrece **Marcar como hecho**, **Posponer** y **No hace falta**. Para recordárselo o recuperarla, díselo en el chat.
+El chat de la tarea muestra cuándo se envió ("Se pasó a la Machine de Pat · 14:02") y qué respuesta llegó: aceptada, rechazada (con su nota) o hecha. Si todavía no hay respuesta, ofrece **Marcar como hecha**, **Posponer** y **No hace falta**. Para recordárselo o recuperarla, díselo en el chat.
 
 Si no se pudo enviar el traspaso, la tarea y su chat lo indican y muestran **Reintentar**.
 
@@ -47,7 +47,7 @@ Una tarea solo se pasa una vez a cada compañero: si Pat ya la tiene, elegirlo o
 
 ## Si la rechaza
 
-Puede explicar por qué: no es suya, ya está hecha o no tiene tiempo esta semana. Después, elige **Lo hago yo**, **Posponer** o **Marcar como hecho**, o **Pasar a otra persona** en **…**. Lo mismo ocurre si no responde a tiempo. **Lo hago yo** hace que la tarea vuelva a ser tuya y aparezca en Para ti.
+Puede explicar por qué: no es suya, ya está hecha o no tiene tiempo esta semana. Después, elige **Lo hago yo**, **Posponer** o **Marcar como hecha**, o **Pasar a otra persona** en **…**. Lo mismo ocurre si no responde a tiempo. **Lo hago yo** hace que la tarea vuelva a ser tuya y aparezca en Para ti.
 
 ## Alguien que no está en la Network
 

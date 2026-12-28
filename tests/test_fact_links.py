@@ -13,6 +13,7 @@ from seams import patch_everywhere
 ROOT = Path(__file__).parent.parent
 from machine.people import fact_links  # noqa: E402
 from machine.learning import memory_use  # noqa: E402
+from machine.app import ask_memory, retained_facts  # noqa: E402
 from machine.app.recall import recall  # noqa: E402
 from machine.search import embeddings
 from machine.graph import core as graph
@@ -318,6 +319,21 @@ class FactLinks(unittest.TestCase):
             db.execute("UPDATE suggestions SET area='personal' WHERE id=?", (self.todo,))
         self.assertNotIn('Ann Example', side('work'))
         self.assertIn('Ann Example wants', side('personal'))
+
+    def test_a_fact_told_on_someones_page_says_whose_it_is_wherever_it_is_read(self):
+        """Without it Ask, the chat, Talk and a review read it as anybody's: "How does Lee want his invoices?" got Ann's wish."""
+        fact = self.store.fact_add(ANN, 'Wants invoices as a PDF')['id']
+        line = 'Wants invoices as a PDF (about Ann Example)'
+        self.assertIn(f'- [{fact}] {line}', recall(self.app, 'review').text('facts'))
+        about = {'question': 'Who wants invoices as a PDF?', 'area': None, 'accounts': ['work'], 'subjects': [], 'best': [], 'hits': [], 'days': None}
+        with patch.object(ask_memory, '_closest', return_value=None):
+            self.assertIn(f'<<<{line}>>>', str(ask_memory.facts(self.app, about, 2000)))
+        with patch.object(ask_memory, '_chat_vector', return_value=None):
+            self.assertIn(line, ask_memory.for_chat(self.app, 'does Ann want her invoices as a PDF?'))
+        self.assertNotIn('about', next(f for f in self.store.facts(full=True) if f['id'] == fact))
+        with self.store.connect() as db:  # one that ended too
+            db.execute("UPDATE facts SET removed_at=?,merged_into='expired:'||id WHERE id=?", (NOW.isoformat(), fact))
+            self.assertTrue(retained_facts.line(retained_facts.candidates(db, [fact])[0]).endswith(line))
 
     def test_the_review_says_which_records_its_facts_are_about(self):
         ann = self.store.remember_fact('Ann Example wants invoices as a PDF.', 'owner-note', quote='we stopped using them')['id']

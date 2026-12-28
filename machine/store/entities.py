@@ -276,27 +276,44 @@ def _first_events(found, signals, links):
     return first
 
 
-def assign(db, nodes, now, joined=None, gone=None, signals=None, links=None):
-    """Give each person and organization of a build's nodes its entity, in the build's write transaction, after its
-    publish. joined: {node id: [(a, b, why)]}, the build's joins (machine/graph/joins.py). gone: graph.forgotten(db).
-    signals: {identifier: the ids of the signals it is on} (machine.graph.join_keys.Keys.signals) and links: the build's links,
-    for each new row's event_id. Writes only what changed: a second run over the same nodes writes nothing. Returns
-    {'entities', 'new', 'joins', 'splits', 'ms'}."""
-    started = time.perf_counter()
-    ensure(db)
+def plan(db, nodes, gone=None, signals=None, links=None):
+    """What assign works out over everyone, reading only: (the groups, their first events, {identifier: node}, the open rows, the groups
+    whose entity stays as it is). A build makes it in its read snapshot, before the write lock: whoever else writes these tables (a
+    person deleted, a Work Fleet removal) moves graph_edits too, and such a build never publishes (machine/graph/core.py)."""
     found = groups(nodes, gone)
     first_event = _first_events(found, signals, links)
     owner = {i: node for node, (_, ids) in found.items() for i in ids}
-    back = _returned(db, found, owner, first_event)
+    return (found, first_event, owner, *_standing(db, found, owner))
+
+
+def _standing(db, found, owner):
     open_of, rows_of = {}, {}  # identifier -> its entity; entity -> its open rows [(row id, identifier, event)], oldest first
-    for row_id, entity, identifier, event in db.execute('SELECT id,entity_id,identifier,event_id FROM entity_identifiers WHERE valid_to IS NULL ORDER BY id'):
-        open_of[identifier] = entity
-        rows_of.setdefault(entity, []).append((row_id, identifier, event))
+    if _has(db, 'entity_identifiers'):
+        for row_id, entity, identifier, event in db.execute('SELECT id,entity_id,identifier,event_id FROM entity_identifiers WHERE valid_to IS NULL ORDER BY id'):
+            open_of[identifier] = entity
+            rows_of.setdefault(entity, []).append((row_id, identifier, event))
     # An entity stays with the node that has its oldest identifier the Graph still has
     anchor = {entity: next((owner[r[1]] for r in rows if r[1] in owner), None) for entity, rows in rows_of.items()}
+    same = {node: open_of[ids[0]] for node, (_, ids) in found.items()  # nothing to write for these: almost everyone, on almost every build
+            if anchor.get(open_of.get(ids[0])) == node and all(open_of.get(i) == open_of[ids[0]] for i in ids)}
+    return open_of, rows_of, anchor, same
+
+
+def assign(db, nodes, now, joined=None, gone=None, signals=None, links=None, planned=None):
+    """Give each person and organization of a build's nodes its entity, in the build's write transaction, after its
+    publish. joined: {node id: [(a, b, why)]}, the build's joins (machine/graph/joins.py). gone: graph.forgotten(db).
+    signals: {identifier: the ids of the signals it is on} (machine.graph.join_keys.Keys.signals) and links: the build's links,
+    for each new row's event_id. planned: plan, made before the write lock. Writes only what changed: a second run over the same nodes writes nothing. Returns
+    {'entities', 'new', 'joins', 'splits', 'ms'}."""
+    started = time.perf_counter()
+    ensure(db)
+    found, first_event, owner, open_of, rows_of, anchor, same = planned or plan(db, nodes, gone, signals, links)
+    back = _returned(db, found, owner, first_event)
+    if back:
+        open_of, rows_of, anchor, same = _standing(db, found, owner)
     age = {entity: rows[0][0] for entity, rows in rows_of.items()}
     counts = {'new': 0, 'joins': 0, 'splits': 0}
-    cache, closes, opens, wanted = {}, [], [], {}
+    cache, closes, opens, wanted = {}, [], [], dict(same)
 
     def assertion(change, entity, other, basis, said_by):
         counts[change + 's'] += 1
@@ -308,6 +325,8 @@ def assign(db, nodes, now, joined=None, gone=None, signals=None, links=None):
         opens.append((entity, row[1], now, basis, by, row[2]))
 
     for node, (kind, ids) in found.items():
+        if node in same:
+            continue
         touching = list(dict.fromkeys(open_of[i] for i in ids if i in open_of))
         mine = sorted((e for e in touching if anchor[e] == node), key=lambda e: age[e])
         edges = (joined or {}).get(node)

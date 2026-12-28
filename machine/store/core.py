@@ -128,7 +128,9 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter', la
     if removed:
         # Keep historical review receipts, but clearly mark evidence that
         # the owner excluded. No source text is retained in these receipts.
-        for review in db.execute('SELECT id,items FROM analyses').fetchall():
+        held = list_refs.keys(db, 'analyses', 'items', removed)  # the reviews that had them, by index: a store has thousands
+        for review in (db.execute('SELECT id,items FROM analyses').fetchall() if held is None else
+                       db.execute('SELECT id,items FROM analyses WHERE id IN (SELECT value FROM json_each(?)) ORDER BY rowid', (json.dumps(sorted(held)),)).fetchall()):
             items = json.loads(review['items'])
             if any(item['id'] in removed for item in items):
                 for item in items:
@@ -621,6 +623,7 @@ class StoreCore:
             thread_snoozes.ensure(db)
             inbox_state.end_todo_snoozes(db)  # a to-do's snooze no longer snoozes its conversation
             inbox_state.end_todo_chats(db)  # nor does a to-do done move its chat to Done
+            inbox_state.end_gone(db)  # a snoozed conversation whose newest message was deleted shows again
             # Promises the owner made and promises made to them, from reviewed messages. Each is
             # checked when due: still open, it becomes a card (status carded, suggestion_id).
             db.execute('CREATE TABLE IF NOT EXISTS promises(id INTEGER PRIMARY KEY,direction TEXT NOT NULL,who TEXT NOT NULL,what TEXT NOT NULL,due TEXT,'

@@ -15,7 +15,7 @@ import time
 import timeutil
 from machine import change_log
 from machine.graph import by_name, core as graph, doubles, lists
-from machine.people import person_summary
+from machine.people import fact_links, person_summary
 from machine.sources import enrichment
 from machine.store import facts
 
@@ -70,7 +70,7 @@ def step(connect, now):
                 if found := graph.resolve(db, r['identifier']):
                     sides[found['id']].add(r['identifier'])
             if len(sides) > 1:
-                done += _do(db, plan(db, was, sides, any(r['why'] == 'name' for r in rows), min(r['at'] for r in rows)), now)
+                done += _do(db, plan(db, was, sides, any(r['why'] == 'name' for r in rows), min(r['at'] for r in rows)), now, _private(db, sides))
                 person_summary.forget(db, sorted({was, *sides, *(r['identifier'] for r in rows)}))  # written about both: again for each
             db.execute('DELETE FROM graph_parted WHERE was=?', (was,))
     return done
@@ -118,10 +118,15 @@ def plan(db, was, sides, by_name, at):
     return out
 
 
-def _do(db, moves, now):
+def _private(db, sides):
+    """Whether one of them is personal: what may be about them stays out of Work."""
+    return any(who['side'] == 'personal' for who in fact_links.records(db, sides).values())
+
+
+def _do(db, moves, now, private):
     for table, r, goes in moves:
         if table == 'fact_about':
-            facts.move_link(db, r['fact_id'], r['node_id'], goes)
+            facts.move_link(db, r['fact_id'], r['node_id'], goes, private)
         elif table == 'person_facts':
             enrichment.drop_facts(db, [r['identifier']], r['field'], r['source'])
         elif table == 'graph_relations':
@@ -166,5 +171,8 @@ def dry_run(db, config, now):
             'come apart': len(parts), 'into': sum(map(len, parts.values())), 'come apart, by what says they are two': dict(why.most_common()),
             'come apart, by what had made them one': dict(made.most_common()),
             'newly one': sum(1 for ids in union.members.values() if len(ids) > 1 and len({was[i] for i in ids if i in was}) > 1),
-            'names that are common here': sum(size == 2 for size in keys.careful.common.values()), 'names looked at': len(keys.careful.common),
+            'names that are common here': sum(keys.careful.common.values()), 'names looked at': len(keys.careful.common),
+            # of who is one person for another reason than a name: how often the employer agrees, which decides about a common name
+            'surely one on mail and LinkedIn, by company': dict(sorted(collections.Counter(
+                keys.careful.company(a, b) for a, b, by in union.edges if by not in by_name.WHY and {a.split(':')[0], b.split(':')[0]} == {'email', 'li'}).items())),
             'kept things that move': dict(sorted(rows.items())), 'seconds': round(time.monotonic() - started, 1)}

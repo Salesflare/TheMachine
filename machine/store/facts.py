@@ -22,7 +22,7 @@ from machine.store.voices import EVENT_CHANNELS, card_channels, voice_channel
 from machine.learning import memory_use
 from machine.runs import run_record
 from machine.runs import run_stamp
-from timeutil import now
+from timeutil import local_day_text, now
 from machine import todo_areas
 from machine.owner_error import OwnerError
 
@@ -239,20 +239,21 @@ def fact_until(value):
         day = dt.date.fromisoformat(str(value).strip()[:10])
     except ValueError:
         raise ValueError('until is the day it stops holding, as YYYY-MM-DD') from None
-    if day.isoformat() < now()[:10]:
+    if day.isoformat() < local_day_text(now()):
         raise ValueError('until is today or later: a fact that already ended is not worth keeping')
     return day.isoformat()
 
 
 def fact_expired(fact, today=None):
-    return bool(fact.get('valid_until')) and fact['valid_until'] < (today or now()[:10])
+    """Past its end day, in the owner's own days: west of UTC the UTC day ends in their afternoon."""
+    return bool(fact.get('valid_until')) and fact['valid_until'] < (today or local_day_text(now()))
 
 
 def fact_weight(fact, at=None):
     """How much a fact still counts, 0-1: nothing past its end day, else exp(-age / its sort's half-life), age from when
     it was last said (GBrain's effectiveConfidence, with every fact starting at 1)."""
     at = at or now()
-    if fact_expired(fact, at[:10]):
+    if fact_expired(fact, local_day_text(at)):
         return 0.0
     since = fact.get('confirmed_at') or fact.get('created_at') or at
     lower = learning_loop.OUTDATED_WEIGHT if fact_outdated(fact) else 1.0
@@ -394,10 +395,17 @@ def linked_since(db, nodes, since):
     return out
 
 
-def move_link(db, fact_id, node, to):
-    """A fact learned while two people were taken for one is about the other of them, or nobody can tell whom (to None):
-    machine/graph/doubles.py and parted.py."""
-    to and db.execute('INSERT OR IGNORE INTO fact_about(fact_id,node_id,by,created_at,removed_at,part) SELECT fact_id,?,by,created_at,removed_at,part FROM fact_about '
+NOBODY = 'person:unknown'  # whom a fact is about when nobody can tell: no page has it, and it is no general one that goes to connected AIs or the team
+
+
+def move_link(db, fact_id, node, to, private=False):
+    """A fact learned while two people were taken for one is about the other of them, or nobody can tell whom (to None; private:
+    one of them is personal, so it stays out of Work): machine/graph/doubles.py and parted.py."""
+    if private and not to:
+        db.execute("UPDATE facts SET side='personal' WHERE id=? AND side IS NULL", (fact_id,))
+    to = to or NOBODY
+    db.execute("UPDATE facts SET scope='with:'||? WHERE id=? AND scope='with:'||?", (to, fact_id, node))  # what holds with them only
+    db.execute('INSERT OR IGNORE INTO fact_about(fact_id,node_id,by,created_at,removed_at,part) SELECT fact_id,?,by,created_at,removed_at,part FROM fact_about '
                'WHERE fact_id=? AND node_id=?', (to, fact_id, node))
     db.execute('DELETE FROM fact_about WHERE fact_id=? AND node_id=?', (fact_id, node))
 
@@ -535,7 +543,7 @@ def sorted_facts(db, moves, texts):
     for fact_id, part, private in moves:
         if part:
             db.execute("UPDATE fact_about SET part=? WHERE fact_id=? AND removed_at IS NULL AND (part IS NULL OR part IN ('them','rule')) "
-                       "AND node_id IN (SELECT id FROM graph_nodes WHERE kind='person')", (part, int(fact_id)))
+                       "AND EXISTS (SELECT 1 FROM graph_nodes n WHERE n.id=fact_about.node_id AND n.kind='person')", (part, int(fact_id)))  # looked up: a list of everyone was made for each fact
         if private is not None:
             read_private(db, {fact_id: private}, texts)
 
@@ -1112,8 +1120,7 @@ class FactsStore:
             db.execute('BEGIN IMMEDIATE')
             if not db.execute('SELECT 1 FROM facts WHERE id=?', (int(fact_id),)).fetchone():
                 raise ValueError('Unknown fact')
-            node = db.execute('SELECT id,info FROM graph_nodes WHERE id=?', (str(node_id),)).fetchone()
-            ids = list(dict.fromkeys([str(node_id), *((json.loads(node['info'] or '{}').get('identifiers') or []) if node else [])]))
+            ids = fact_links.every_id(db, [str(node_id)])
             db.executemany("INSERT INTO fact_about(fact_id,node_id,by,created_at,removed_at) VALUES(?,?,'owner',?,?) "
                            "ON CONFLICT(fact_id,node_id) DO UPDATE SET removed_at=excluded.removed_at,by='owner' WHERE removed_at IS NULL",
                            [(int(fact_id), i, now(), now()) for i in ids])
@@ -1187,8 +1194,7 @@ class FactsStore:
     def person_account(self, node_id, fact_id):
         """The whole account number behind a masked one on this record's page, for Copy."""
         with self.connect() as db:
-            node = db.execute('SELECT info FROM graph_nodes WHERE id=?', (str(node_id),)).fetchone()
-            ids = [str(node_id), *((json.loads(node['info'] or '{}').get('identifiers') or []) if node else [])]
+            ids = fact_links.every_id(db, [str(node_id)])
             row = db.execute("SELECT f.text,a.part FROM facts f JOIN fact_about a ON a.fact_id=f.id AND a.removed_at IS NULL WHERE f.id=? AND f.removed_at IS NULL "
                              'AND a.node_id IN (SELECT value FROM json_each(?))', (int(fact_id), json.dumps(ids))).fetchone()
         found = row and accounts.number(row['text'], row['part'] == accounts.PART)
@@ -1350,14 +1356,20 @@ class FactsStore:
     def facts(self, full=False, paying=False):
         """What is learned now: past their end day they are left out (the condense pass retires them). For a prompt, so
         an account number is masked (machine/people/accounts.py) and a fact one of the owner's contradicts is left out
-        (machine/people/fact_pairs.py); full: neither. paying: the to-do is a bill to pay, so it gets the number whole."""
+        (machine/people/fact_pairs.py), and each says who it is about when its own words don't (who: "Allergic to nuts",
+        told on a page, else read as anybody's); full: none of these. paying: the to-do is a bill to pay, so it gets the number whole."""
         with self.connect() as db:
             rows = [dict(r) for r in db.execute('SELECT id,text,decision_id,suggestion_id,created_at,kind,fact_kind,valid_until,confirmed_at,source,side,not_private,kept_at,scope,'
                                                 + LAST_USE + ' last_use,(SELECT max(o.at) FROM learning_outdated o WHERE o.fact_id=facts.id AND o.undone_at IS NULL) outdated_at '
                                                 'FROM facts WHERE removed_at IS NULL ORDER BY created_at')]
             told = {r[0] for r in db.execute('SELECT fact_id FROM fact_about WHERE part=? AND removed_at IS NULL', (accounts.PART,))}
             elses = {} if full else fact_pairs.pairs(db)
-        today = now()[:10]
+            if not full:
+                with_about(db, rows)
+                who = fact_links.records(db, {n for f in rows for n in f['about']})
+                for f in rows:
+                    f['who'] = fact_links.unnamed(f['text'], f.pop('about'), who)
+        today = local_day_text(now())
         rows = [f for f in rows if not fact_expired(f, today)]
         if full:
             return rows
@@ -1611,8 +1623,10 @@ class FactsStore:
             last = db.execute("SELECT max(offered_at) FROM edits_offered WHERE edit_id LIKE 'condense:%'").fetchone()[0]
             facts = [dict(r) for r in db.execute('SELECT id,kind,fact_kind,valid_until,text,created_at,source,kept_at FROM facts WHERE removed_at IS NULL ORDER BY kind,id')]
             about = {}
-            for r in db.execute('SELECT a.fact_id,coalesce(n.name,a.node_id) name FROM fact_about a LEFT JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL'):
-                about.setdefault(r['fact_id'], []).append(r['name'])
+            tied = db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL').fetchall()
+            who = fact_links.records(db, {r['node_id'] for r in tied})
+            for r in tied:
+                about.setdefault(r['fact_id'], []).append(who[r['node_id']]['name'] if r['node_id'] in who else r['node_id'])
             if len(facts) < least or (last and (max(f['created_at'] for f in facts) <= last or
                                                 dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(last) < dt.timedelta(hours=every_hours))):
                 return ''
@@ -1632,7 +1646,7 @@ class FactsStore:
     def retire_expired(self):
         """Facts past their end day leave what is learned, each as 'expired:<id>' so the owner can bring one back.
         Nothing leaves for not being used."""
-        today = now()[:10]
+        today = local_day_text(now())
         with self.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             rows = db.execute('SELECT id,text FROM facts WHERE removed_at IS NULL AND valid_until IS NOT NULL AND valid_until<?', (today,)).fetchall()

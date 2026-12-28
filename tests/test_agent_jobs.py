@@ -575,6 +575,25 @@ class AgentJobs(unittest.TestCase):
         self.assertTrue(all(a['summary'] and a['at'] for a in answers))
         self.assertEqual([a['turn'] for a in answers], [1, 2])
 
+    def test_a_look_at_the_claude_session_that_fails_once_does_not_end_the_job(self):
+        jobs, looks, agents = self.jobs(), [], agent_jobs.BackgroundClaude.agents
+
+        def sometimes(runner):
+            looks.append(1)
+            if len(looks) == 1:  # a busy computer: `claude agents` took too long
+                raise agent_jobs.subprocess.TimeoutExpired('claude', 30)
+            return [] if len(looks) == 2 else agents(runner)  # then it answered nothing readable
+        with patch.object(agent_jobs.BackgroundClaude, 'agents', sometimes):
+            job = wait(jobs, jobs.start(self.sid, 'claude', 'Summarize the card into summary.md')['id'])
+        self.assertEqual((job['status'], job['error']), ('result', None))
+        self.assertIn('summary.md', job['summary'])
+
+    def test_a_claude_session_that_stays_away_is_gone(self):
+        jobs = self.jobs()
+        with patch.object(agent_jobs.BackgroundClaude, 'agents', lambda runner: []), patch.object(agent_jobs.BackgroundClaude, 'GONE', 0.2):
+            job = wait(jobs, jobs.start(self.sid, 'claude', 'Summarize the card into summary.md')['id'])
+        self.assertEqual((job['status'], job['error']), ('failed', 'The Claude Code session is gone'))
+
     def test_changes_with_bytes_that_are_not_utf8(self):
         # A job can write a Latin-1 file or a file name in another encoding: its changes still come back, the
         # diff with those bytes replaced, the file found on disk by its own name.
@@ -956,6 +975,20 @@ class AgentJobs(unittest.TestCase):
         self.assertIn('+the', jobs.diff(job['id']))
         self.assertEqual((job['url'], job['app']), ('https://chatgpt.com/codex/tasks/task_e_0123456789abcdef0123456789abcdef', 'Open in Codex cloud'))
         self.assertFalse(job['can_follow_up'])
+
+    def test_a_look_at_codex_cloud_that_fails_once_does_not_end_the_job(self):
+        from machine.agents import remote as agent_remote
+        jobs, run, looks = self.jobs(codex={'place': 'cloud', 'env': 'env_123'}), agent_remote._run, []
+
+        def sometimes(argv, *args):
+            if argv[1:3] == ['cloud', 'list']:
+                looks.append(1)
+                if len(looks) == 1:
+                    raise agent_remote.subprocess.TimeoutExpired('codex', 60)
+            return run(argv, *args)
+        with patch.object(agent_remote, 'CODEX_POLL', 0.05), patch.object(agent_remote, '_run', sometimes):
+            job = wait(jobs, jobs.start(self.sid, 'codex', 'Fix the typo in README')['id'])
+        self.assertEqual((job['status'], job['error']), ('result', None))
 
     def test_claude_falls_back_to_print_mode_when_the_folder_is_not_trusted(self):
         with patch.dict(os.environ, {'AJ_UNTRUSTED': '1'}):

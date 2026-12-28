@@ -3,13 +3,15 @@
 A build joins two identities of one full name on one message, in one conversation or on two channels (machine/graph/join_keys.py).
 With the flag on, it first asks here:
 
-- Two people (NO): both addresses write in one conversation, and stand on one mail there. Somebody who copies their other address in,
+- Two people (NO): both addresses write in one conversation, and stand on one mail there, at one company or at two. Somebody who copies their other address in,
   or is written to at both, doesn't answer themself. Or a different birthday or LinkedIn profile on record, or, when the name is
   not a rare one here, a different country.
-- Can't tell (ASK, so it stays a question): a name that is common among the owner's own contacts; or, when it is not a rare one there,
-  another employer or city on each side; a rare one, and another country.
-- Else they are one person. A different employer or city alone says little of a rare name: people change jobs, and companies are
-  called otherwise than their website.
+- Can't tell (ASK, so it stays a question): a name that is common among the owner's own contacts and nothing else that agrees; or a
+  rare one, and another country; or both write in one conversation, but one address is a private one, or both are the same before the @:
+  people go on from their other address, and a company gets another website.
+- Else they are one person: a rare name, or a common one and one thing more on both sides (_agree), like the company their LinkedIn
+  headline names and the other writes from, or a phone number. A different employer or city alone says little: people change jobs, and
+  companies are called otherwise than their website.
 
 How common a name is, is counted in this Machine's own names, never read off a list: how many go by that first name, how many by that
 last name, and so how many others of both are to be expected.
@@ -17,6 +19,7 @@ last name, and so how many others of both are to be expected.
 Who was one person already comes apart only on NO. Such a join is read from the Graph as the last build left it (before)."""
 import collections
 import json
+import re
 
 from machine.birth_dates import birthday_value
 from machine.graph import chat_proof
@@ -28,8 +31,7 @@ BY_NAME = ('leaddelta', 'linkedin')  # sources that find people by name too: wha
 WHY = frozenset({'message', 'thread', 'name', 'profile', 'leaddelta'})  # joins that go by a name, whatever else they need
 NO, ASK = 'no', 'ask'
 COMMON = 0.25   # others of one name to be expected among the owner's contacts: never on the name alone
-RARE = 0.02     # ... and so few that an employer or a city on each side can't outweigh the name
-FIELDS = frozenset({'birthday', 'linkedin_url', 'location', 'company'})
+FIELDS = frozenset({'birthday', 'linkedin_url', 'location', 'company', 'phone'})
 
 
 class ByName:
@@ -51,14 +53,18 @@ class ByName:
         return max(self._first[words[0]] - 1, 0) * max(self._last[words[-1]] - 1, 0) / self._all
 
     def size(self, full):
-        """2: common here, 0: rare here, 1: in between."""
-        found = self.others(full)
-        return 2 if found >= COMMON else 1 if found >= RARE else 0
+        """Whether the name is common here."""
+        return self.others(full) >= COMMON
 
-    def against(self, full, one, other):
-        """NO, ASK or None: these two sets of identities, of one full name."""
+    def against(self, full, one, other, met=False):
+        """NO, ASK or None: these two sets of identities, of one full name. met: they stand on one mail or in one conversation."""
         self.common[full] = self.size(full)
-        return self._told(full, one, other)
+        return self._told(full, one, other, met)
+
+    def joining(self, union, full, one, other, met=False):
+        """against, for everyone each of these is by now: two people never become one through a third address of either."""
+        sides = [union.members[union.find(i)] for i in (one, other)]
+        return self.against(full, *sides, met) if sides[0] is not sides[1] else None
 
     def keep(self, union, one, other, why):
         """These two are one person already by their name: they stay so, unless something says they are two."""
@@ -66,13 +72,13 @@ class ByName:
         if one_side is not other_side and self._told(full, one_side, other_side) != NO and union.join(one, other, why):
             self.common[full] = self.size(full)
 
-    def _told(self, full, one, other):
-        found, why = self._against(full, one, other)
+    def _told(self, full, one, other, met=False):
+        found, why = self._against(full, one, other, met)
         if found == NO:
             self.two.update({frozenset((a, b)): why for a in one for b in other})
         return found
 
-    def _against(self, full, one, other):
+    def _against(self, full, one, other, met):
         here, there = ([self._says(i) for i in sorted(ids)] for ids in (one, other))
         every = lambda side, what: set().union(*(s[what] for s in side))
         differ = lambda what: bool((a := every(here, what)) and (b := every(there, what)) and not a & b)
@@ -80,14 +86,20 @@ class ByName:
             if differ(what):
                 return NO, what
         mails = lambda ids: [i for i in ids if i.startswith('email:')]
-        if any(self.read.talk_together(a, b) for a in mails(one) for b in mails(other)):
+        talks = [self._may_be_ones(a, b) for a in mails(one) for b in mails(other) if self.read.talk_together(a, b)]
+        if not all(talks):
             return NO, 'talk'
-        size = self.size(full)
+        common = self.size(full)
         if differ('country'):  # people move, and an address book is not kept up: not enough against a rare name
-            return (NO if size else ASK), 'country'
-        if size == 2:
-            return ASK, 'common'
-        return (ASK, 'work or city') if size and (self._elsewhere(here, there) or self._elsewhere(there, here) or differ('city')) else (None, None)
+            return (NO if common else ASK), 'country'
+        if talks:
+            return ASK, 'talk'
+        return (ASK, 'common') if common and not (met and self._apart_sites(one, other) or self._agree(here, there, one, other)) else (None, None)
+
+    def _may_be_ones(self, a, b):
+        """Whether these two addresses can well be one person's: a private one and one at work, or the same name at two websites."""
+        (name, site), (other, there) = (i[6:].rsplit('@', 1) for i in (a, b))
+        return (site in self.keys.freemail) != (there in self.keys.freemail) or name == other and site not in self.keys.freemail
 
     def _says(self, i):
         if i not in self.said:
@@ -100,14 +112,43 @@ class ByName:
             works = {value('company'), linkedin_connections.job(headline)[1] if headline else None}
             works |= {r[0] for r in self.db.execute('SELECT org FROM person_orgs WHERE identifier=?', (i,))}
             self.said[i] = {'born': {birthday_value(value('birthday'))} - {None}, 'profile': {url} - {None} if url and not url.startswith('aco') else set(),
-                            'country': {enrichment.place_country(value('location'))} - {None}, 'city': {enrichment.place_name(value('location').split(',')[0])} - {''},
-                            'site': {site} - self.keys.freemail - {''}, 'works': {w for w in works if w}}
+                            'country': {enrichment.place_country(value('location'))} - {None},
+                            'site': {site} - self.keys.freemail - {''}, 'works': {w for w in works if w}, 'headline': {headline} - {None, ''},
+                            'phones': {n[-9:] for n in (re.sub(r'\D', '', v) for v in (value('phone'), i[3:] if i.startswith('wa:') else '')) if len(n) >= 9}}
         return self.said[i]
 
-    def _elsewhere(self, texts, sites):
-        """Whether one side says where they work, and the other writes from another company's website."""
-        said, at = set().union(*(s['works'] for s in texts)), set().union(*(s['site'] for s in sites))
-        return bool(said and at) and not any(chat_proof.names_company(text, site) for text in said for site in at)
+    @staticmethod
+    def _apart_sites(one, other):
+        """Two addresses on one mail that never answer one another (talk) are mostly one person's, at work and at home, or before and after
+        another job. At one website they may as well be two colleagues of one name."""
+        sites = [{i.rsplit('@', 1)[-1] for i in ids if i.startswith('email:')} for ids in (one, other)]
+        return all(sites) and not sites[0] & sites[1]
+
+    @staticmethod
+    def _company(here, there):
+        """Whether one side's company is the one the other writes from, None when that isn't known of both."""
+        every = lambda side, what: set().union(*(s[what] for s in side))
+        known = None
+        for texts, sites in ((here, there), (there, here)):
+            at, said, headlines = every(sites, 'site'), every(texts, 'works'), every(texts, 'headline')
+            if any(chat_proof.names_company(text, site) for text in said for site in at) or any(chat_proof.company_in(text, site) for text in headlines for site in at):
+                return True
+            known = False if at and (said or headlines) else known
+        return known
+
+    def company(self, one, other):
+        """The same of two identities, in words, to count (machine/graph/parted.py)."""
+        return {True: 'the same', False: 'another', None: 'not known'}[self._company([self._says(one)], [self._says(other)])]
+
+    def _agree(self, here, there, one, other):
+        """Whether one thing besides the name is the same on both sides: a birthday, profile or phone number, the company one says and
+        the other writes from, a small project, or who it is to the owner (join_keys.Keys.agree). Not a city: too many live there."""
+        every = lambda side, what: set().union(*(s[what] for s in side))
+        if any(every(here, what) & every(there, what) for what in ('born', 'profile', 'phones')):
+            return True
+        if self._company(here, there):
+            return True
+        return self.keys.small_together(self.db, one, other)
 
 
 def before(db, only=None):

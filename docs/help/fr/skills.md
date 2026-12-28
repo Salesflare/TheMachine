@@ -19,7 +19,7 @@ Chaque tâche préparée par votre Machine reçoit la compétence qui lui corres
 
 ## Lancer une compétence seule
 
-Choisissez **Exécuter quand…** sur une compétence et indiquez ce qui déclenche son exécution, par exemple « un client signale un bug ». Vous pouvez aussi choisir une fréquence, comme « tous les lundis à 9 h ». **Tester** l’ouvre dans [Routines](routines.md) et la teste sur vos anciens messages. Là, **Essayez-la sur la plus récente** applique la compétence à l’un d’eux et affiche le résultat. Rien n’est envoyé ni enregistré. Vous pouvez aussi tester une compétence désactivée.
+Choisissez **Exécuter quand…** sur une compétence et indiquez ce qui déclenche son exécution, par exemple « un client signale un bug ». Vous pouvez aussi choisir une fréquence, comme « tous les lundis à 9 h ». **Tester** l’ouvre dans [Routines](routines.md) et la teste sur vos anciens messages. Là, **Essayer sur le cas le plus récent** applique la compétence à l’un d’eux et affiche le résultat. Rien n’est envoyé ni enregistré. Vous pouvez aussi tester une compétence désactivée.
 
 **Ajouter** la conserve comme routine qui suit toujours cette compétence. Les routines ne font que lire et préparer des brouillons : si une compétence prévoit d’envoyer ou de publier quelque chose, elle s’arrête à un brouillon.
 

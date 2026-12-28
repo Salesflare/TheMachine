@@ -1,7 +1,7 @@
 ---
 title: Heures de travail
 area: settings
-summary: Quand votre Machine peut vous contacter, quand les mises en attente reviennent et quand arrivent les récapitulatifs du matin et du soir.
+summary: Quand votre Machine peut vous contacter, quand les mises en attente reviennent et quand arrivent les récaps du matin et du soir.
 code: dashboard.html, assistant.py
 order: 3
 keywords: quiet hours, weekend, evening, night, do not disturb, time zone

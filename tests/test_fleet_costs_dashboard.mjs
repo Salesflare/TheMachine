@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {navClick} from './nav-click.mjs';
 import {dashboardPage} from './dashboard-page.mjs';
-import {settled} from './page-calls.mjs';
+import {leaveAsks,settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A hosted Machine's What it costs, Start another Fleet and Leave this Fleet (dashboard/fleet-costs.js): the app's own
@@ -17,7 +17,8 @@ const FL='fl_'+'a'.repeat(16),FA='fl_'+'c'.repeat(16),at='2026-10-20T08:00:00+00
 const fleet={on:true,kinds:{},kind_rules:{},no_details:[],scoped:[],scopes:{},intro_offers:[],waiting:[],asked:[],log:[],notices:[],free:[],briefs:{},
  fleets:[{id:FL,kind:'work',label:'Work Fleet',name:'Acme',asks:[],joined_at:at,people:[{member_id:'m',name:'Sam Doe',role:'owner',me:true},{member_id:'m3',name:'Pat Lee',role:'member'}],members:[],rules:{},exceptions:{}},
   {id:FA,kind:'family',label:'Family Fleet',name:'The Does',asks:[],joined_at:at,people:[{member_id:'m2',name:'Sam Doe',role:'member',me:true},{member_id:'m4',name:'Alex Doe',role:'owner'}],members:[],rules:{},exceptions:{}}]};
-const acme=()=>({id:FL,name:'Acme',kind:'work',role:'owner',free:false,until:'',payer:'',yours:{pays:'fleet'},leave:{can:false,admin:false},total:40,
+let yours={pays:'fleet'};
+const acme=()=>({id:FL,name:'Acme',kind:'work',role:'owner',free:false,until:'',payer:'',yours,leave:{can:false,admin:false},total:40,
  lines:[{name:'Sam Doe',amount:20,you:true,what:'seat',plan:'standard',device:false},{name:'Pat Lee',amount:20,you:false,what:'seat',plan:'standard',device:false},{name:'Kim Park',amount:0,you:false,what:'own',plan:'standard'}],
  invoice:{amount:'€40.00',day:'2027-01-01'},confirm:40,
  billing:{email:'',name:'Acme Inc.',vat:'',placeholder:'sam@acme.example',card:'',shared:false,invoices:false,ends:'',cancel:false,card_step:true}});
@@ -85,6 +86,12 @@ try{
   const saved=await posted('billing');await settled(()=>posts.filter(p=>p.do==='billing').length,2,'the second save');
   assert.deepEqual(posts.at(-1),{do:'billing',fleet:FL,bill_email:'billing@acme.example',bill_name:'Acme Inc.',vat:'BE0123456789',origin:url});
   assert.ok(saved);
+  // Billing details typed and not saved yet stay when another button in the window is pressed; closing it asks once
+  yours={pays:'self',first:true,ask:20};await d.evaluate(e=>e.close());await go(page,FL,'What it costs');
+  await d.locator('input[name="vat"]').fill('BE0999');await d.locator('[data-fc-do="ask-pay"]').click();await posted('ask-pay');
+  await page.locator('#toast.show',{hasText:'Asked. Its owner confirms it.'}).waitFor();
+  assert.equal(await d.locator('input[name="vat"]').inputValue(),'BE0999');
+  await leaveAsks(page,d,()=>page.keyboard.press('Escape'));yours={pays:'fleet'};asked=false;await go(page,FL,'What it costs');
   // Confirm and start paying: the account's step, with this Fleet
   hops.length=0;await d.locator('button',{hasText:'Confirm and start paying'}).click();await page.waitForURL(/account-hop/);
   assert.deepEqual(hops,[{to:'fleet_costs',fleet:FL}]);

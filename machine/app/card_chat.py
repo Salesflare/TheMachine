@@ -17,7 +17,7 @@ from machine import ai_access
 from machine.setup import browser_login
 from machine import chat_files
 import chat_model
-from machine.people import contact_facts
+from machine.people import contact_facts, fact_links
 from machine.routines import asked as routine_asks
 from machine.learning import corrections
 from machine.fleet import reviews as fleet_reviews
@@ -635,6 +635,7 @@ class CardChatApp:
         owner.extend(card_chat_handoffs(db, suggestion_id))
         owner.extend({**x, 'at': chat_ms(x['at'])} for x in fleet_reviews.chat_lines(db, suggestion_id))
         owner.extend(self.card_chat_learned(db, suggestion_id))
+        owner.extend({**x, 'at': chat_ms(x['at'])} for x in send_later.chat_items(db, suggestion_id))  # a scheduled message that never went
         recipe = recurring.method_item(db, suggestion_id)  # a repeating to-do's way of doing it, saved from here: Edit and Undo
         if recipe:
             owner.append({**recipe, 'at': chat_ms(recipe['at'])})
@@ -786,9 +787,12 @@ class CardChatApp:
         detail moved onto someone's record (machine/people/contact_facts.py) says whose (`record`, `name`), with that move's Undo."""
         out, about = [], {}
         # CROSS: from the few notes about someone to whom they are about, never through every person in the Graph
-        for r in db.execute('SELECT a.fact_id,a.node_id,n.name FROM fact_about a CROSS JOIN facts f ON f.id=a.fact_id CROSS JOIN decisions d ON d.id=f.decision_id '
-                            'CROSS JOIN graph_nodes n ON n.id=a.node_id WHERE d.suggestion_id=? AND a.removed_at IS NULL ORDER BY a.created_at,a.node_id', (suggestion_id,)):
-            about.setdefault(r['fact_id'], {'id': r['node_id'], 'name': clamp(r['name'], 80)})
+        tied = db.execute('SELECT a.fact_id,a.node_id FROM fact_about a CROSS JOIN facts f ON f.id=a.fact_id CROSS JOIN decisions d ON d.id=f.decision_id '
+                          'WHERE d.suggestion_id=? AND a.removed_at IS NULL ORDER BY a.created_at,a.node_id', (suggestion_id,)).fetchall()
+        who = fact_links.records(db, {r['node_id'] for r in tied})
+        for r in tied:
+            if r['node_id'] in who:
+                about.setdefault(r['fact_id'], {'id': r['node_id'], 'name': clamp(who[r['node_id']]['name'], 80)})
         for r in db.execute("SELECT f.id,f.kind,f.text,f.created_at,f.removed_at,f.merged_into FROM decisions d CROSS JOIN facts f ON d.id=f.decision_id "
                             "WHERE d.suggestion_id=? AND NOT EXISTS (SELECT 1 FROM facts o WHERE o.merged_into='fact:'||f.id) "
                             "ORDER BY f.created_at,f.id", (suggestion_id,)):

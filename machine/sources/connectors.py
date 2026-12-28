@@ -27,7 +27,7 @@ from machine.browser import browser_read_failure, recover_browser
 from machine.config import LOG, ROOT
 from machine import kept_answer, names
 from machine.services import SERVICES as SHIPPED_SERVICES
-from machine.sources import imessage, obsidian
+from machine.sources import imessage, live_arrival, obsidian
 from machine.sources.rows import Skips
 import next_actions
 from machine.shared_accounts import intercom_signin
@@ -689,6 +689,8 @@ def silent_failure(db, account, checkpoint, at=None):
     # A Mac asleep or off feeds no iMessage: its card says so calmly, never a failed read (imessage.sync)
     if (mac := imessage.offline(account, state)):
         return mac
+    if (mirror := live_arrival.mirror_offline(account, state, stamp)):
+        return mirror
     # The Machine app's phones check in every hour, but a night in airplane mode or in Doze misses some: missed
     # check-ins count only past the phone's usual rhythm (its longest quiet in the week before), a day while it has none
     if phone_away and state.get('transport') == 'machine_app':

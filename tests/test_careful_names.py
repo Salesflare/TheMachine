@@ -3,13 +3,15 @@ import datetime as dt
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import graph_equality as g
 import machine.main as machine_main
-from machine.graph import core as graph, fill
+import timeutil
+from machine.graph import core as graph, doubles, fill
 
 ANN, WORK, OTHER = 'email:ann.lee@gmail.com', 'email:ann.lee@globex.example', 'email:a.lee@initech.example'
-CHAT = 'li:ann'
+CHAT, BO = 'li:ann', 'email:bo.berg@acme.example'
 
 
 class CarefulNames(unittest.TestCase):
@@ -20,11 +22,11 @@ class CarefulNames(unittest.TestCase):
         self.config = {**g.CONFIG, 'accounts': [*g.CONFIG['accounts'], {'id': 'linkedin', 'service': 'linkedin', 'email': 'LinkedIn'}]}
         self.n = 0
 
-    def mail(self, sender, to=(), cc=(), thread=None, name='Ann Lee'):
+    def mail(self, sender, to=(), cc=(), thread=None, name='Ann Lee', body='Hello there'):
         self.n += 1
         said = lambda i: g.OWNER if i == 'me' else f'{name} <{i[6:]}>'
-        g.put(self.store, {}, [self.rows.mail(g.NOW - dt.timedelta(days=9, minutes=-self.n), said(sender), ', '.join(map(said, to or ('me',))), ', '.join(map(said, cc)),
-                                              labels=('SENT',) if sender == 'me' else ('INBOX',), thread=thread)])
+        g.put(self.store, {}, [{**self.rows.mail(g.NOW - dt.timedelta(days=9, minutes=-self.n), said(sender), ', '.join(map(said, to or ('me',))), ', '.join(map(said, cc)),
+                                                 labels=('SENT',) if sender == 'me' else ('INBOX',), thread=thread), 'body': body}])
 
     def chat(self, headline=None, name='Ann Lee', chat=CHAT):
         self.n += 1
@@ -79,6 +81,37 @@ class CarefulNames(unittest.TestCase):
         self.assertTrue(self.one(WORK, OTHER, careful=False))
         self.assertFalse(self.one(WORK, OTHER))
 
+    def test_someone_who_goes_on_from_their_private_address_with_the_other_on_it_is_a_question(self):
+        self.mail(WORK, thread='a')
+        self.mail(ANN, cc=[WORK], thread='a')
+        self.assertFalse(self.one(WORK, ANN))
+        self.assertTrue(self.asked(WORK, ANN))
+        self.assertTrue(self.one(WORK, ANN, careful=False))  # and one already stays one
+        for lists in (True, False):
+            self.build(True, lists)
+            self.assertTrue(self.now(WORK, ANN))
+
+    def test_someone_whose_company_got_another_website_is_a_question(self):
+        moved = 'email:ann.lee@northwind.example'
+        self.mail(WORK, thread='a')
+        self.mail(moved, cc=[WORK], thread='a')
+        self.assertFalse(self.one(WORK, moved))
+        self.assertTrue(self.asked(WORK, moved))
+
+    def test_two_people_stay_two_with_a_third_address_of_one_of_them(self):
+        private = 'email:ann.lee@gmail.com'
+        self.mail(WORK, cc=[OTHER], thread='a')
+        self.mail(OTHER, cc=[WORK], thread='a')
+        self.mail(private, cc=[WORK, OTHER], thread='b')
+        self.assertFalse(self.one(WORK, OTHER))
+
+    def test_two_people_stay_two_with_one_number_in_both_signatures(self):
+        g.put(self.store, {}, [self.rows.said('whatsapp.message', g.NOW - dt.timedelta(days=5), 'phone', chat_id='32470123456@s.whatsapp.net', chat_name='Ann Lee', from_me=False)])
+        for sender, other in ((WORK, OTHER), (OTHER, WORK)):
+            self.mail(sender, cc=[other], thread='a', body='Best,\nAnn Lee\n+32 470 12 34 56')
+        self.assertTrue(self.one(WORK, OTHER, careful=False))
+        self.assertFalse(self.one(WORK, OTHER))
+
     def test_someone_who_goes_on_from_another_address(self):
         self.mail(WORK, thread='a')
         self.mail(ANN, thread='a')
@@ -89,27 +122,65 @@ class CarefulNames(unittest.TestCase):
         self.chat('CEO at Initech')
         self.assertTrue(self.one(WORK, CHAT))
 
-    def test_a_name_that_is_not_rare_here_with_another_employer_is_a_question(self):
-        self.crowd(5, 5, 100)
+    def test_a_common_name_here_is_a_question(self):
+        self.crowd(9, 9)
         self.mail(WORK)
         self.chat('CEO at Initech')
         self.assertFalse(self.one(WORK, CHAT))
         self.assertTrue(self.asked(WORK, CHAT))
-        self.chat('CEO at Globex')
-        self.assertTrue(self.one(WORK, CHAT))
 
-    def test_a_common_name_here_is_a_question(self):
+    def test_a_common_name_and_one_thing_more_is_one_person(self):
+        said = {'the company in their headline': lambda: self.chat('CEO at Globex'), 'the company further on in it': lambda: self.chat('Speaker | Globex | ex-Initech'),
+                'a profile in their signature': lambda: (self.fact(WORK, 'linkedin_url', 'https://linkedin.com/in/ann', 'signature'), self.fact(CHAT, 'linkedin_url', 'https://linkedin.com/in/ann', 'linkedin')),
+                'a phone number': lambda: (self.fact(WORK, 'phone', '+1 555 010 0199', 'signature'), self.fact(CHAT, 'phone', '15550100199'))}
+        for what, say in said.items():
+            with self.subTest(what):
+                self.setUp()
+                self.crowd(9, 9)
+                self.mail(WORK)
+                self.chat()
+                self.assertFalse(self.one(WORK, CHAT))
+                say()
+                self.assertTrue(self.one(WORK, CHAT))
+
+    def test_a_job_title_is_no_company(self):
         self.crowd(9, 9)
-        self.mail(WORK)
-        self.chat('CEO at Globex')
-        self.assertFalse(self.one(WORK, CHAT))
-        self.assertTrue(self.asked(WORK, CHAT))
+        self.mail('email:ann.lee@salesworks.example')
+        self.chat('Sales manager')
+        self.assertFalse(self.one('email:ann.lee@salesworks.example', CHAT))
 
-    def test_two_addresses_of_a_common_name_on_one_message_are_a_question_too(self):
+    def test_two_addresses_of_a_common_name_on_one_message(self):
+        colleague = 'email:ann.lee2@globex.example'
         self.crowd(9, 9)
         self.mail(WORK, cc=[OTHER], thread='a')
-        self.assertFalse(self.one(WORK, OTHER))
-        self.assertTrue(self.asked(WORK, OTHER))
+        self.mail(BO, to=['me', WORK, colleague], thread='b')
+        self.assertTrue(self.one(WORK, OTHER))
+        self.assertFalse(self.one(WORK, colleague))  # two of one name at one company
+        with self.store.connect() as db:
+            self.assertTrue(self.asked(graph.resolve(db, WORK)['id'], colleague))
+
+    def test_a_name_alone_is_only_asked_about_with_an_open_to_do(self):
+        self.crowd(9, 9)
+        self.mail(WORK)
+        self.chat()
+        self.assertFalse(self.one(WORK, CHAT))
+        on = {**self.config, 'careful_names': True, 'people_doubles': True}
+        said = lambda db: ([{r['a']['id'], r['b']['id']} for r in doubles.listed(db)], [set(q[:2]) for q in doubles.questions(db, True)])
+        for status, asked in (('pending', [{WORK, CHAT}]), ('completed', [])):
+            with self.store.connect() as db:
+                event = db.execute("SELECT id FROM events WHERE account_id='linkedin'").fetchone()[0]
+                db.execute("INSERT OR REPLACE INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,status,created_at) VALUES('s','s','Answer Ann','',?,'[]',?,?)",
+                           (f'[{event}]', status, g.NOW.isoformat()))
+                self.assertEqual(said(db), (asked, asked))
+                self.assertEqual(doubles.questions(db), [])
+            if asked:
+                with self.store.connect() as db, mock.patch.object(doubles, 'ASKED_MOST', 1):
+                    db.execute("INSERT INTO graph_merges(a,b,same,source,created_at) VALUES('email:x@acme.example','email:y@acme.example',1,'owner',?)", (timeutil.stamp(),))
+                    self.assertEqual(said(db)[1], [])  # as many as it asks in a month were answered
+                    db.execute("DELETE FROM graph_merges")
+            doubles.step(self.store.connect, on, timeutil.stamp())
+            with self.store.connect() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM graph_doubles').fetchone()[0], len(asked))
 
     def test_what_is_on_record_says_they_are_two(self):
         self.mail(WORK)

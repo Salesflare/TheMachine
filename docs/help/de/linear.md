@@ -18,7 +18,7 @@ Dein eigener Linear-Posteingang und die dir zugewiesenen Vorgänge. Erfasst werd
 
 Jeder Eintrag wird nur dann zu einer Aufgabe, wenn der Inhalt zeigt, dass du dich darum kümmern musst. Deine eigenen Änderungen werden nicht übernommen. Der erste Abgleich reicht 7 Tage zurück. Personen werden anhand der E-Mail-Adresse, die Linear für sie anzeigt, mit deinem [Graph](graph.md) verknüpft.
 
-Wenn du Linear nur zum Ausführen von Aktionen verwenden möchtest, deaktiviere unter „**Details**“ die Option **Vorgänge lesen**.
+Wenn du Linear nur zum Ausführen von Aktionen verwenden möchtest, deaktiviere unter „**Details**“ die Option **Issues lesen**.
 
 ## Was es tun kann
 

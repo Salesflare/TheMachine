@@ -12,7 +12,7 @@ Gli esperimenti sono in fase di test su alcune Machine, quindi potresti non vede
 
 ## Attivali
 
-In **Imparato**, apri **Obiettivi**, premi **Modifica** su un obiettivo, seleziona **Avvia esperimenti** e salva. **IA che potrebbe usare** imposta quanta parte del tuo modello IA può usare ogni settimana: **Poco**, **Normale** o **Molto**.
+In **Imparato**, apri **Obiettivi**, premi **Modifica** su un obiettivo, seleziona **Avvia esperimenti** e salva. **IA che può usare** imposta quanta parte del tuo modello IA può usare ogni settimana: **Poco**, **Normale** o **Molto**.
 
 Circa una volta alla settimana, controlla i tuoi dati per trovare gli argomenti in cui vengono citati i concorrenti e tu quasi mai. Quando un test può darti informazioni utili, ricevi un’attività con le pagine che ha scritto, basandosi solo su ciò che dice il tuo sito web.
 

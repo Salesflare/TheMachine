@@ -8,7 +8,7 @@ site: Export everything, Download
 order: 5
 translated: c3f288f04e1779ba
 ---
-Todo lo que aprende tu Machine te pertenece: mensajes, tareas, borradores, Graph, recuerdos y habilidades. Llévatelo todo a otra Machine o guarda una copia.
+Todo lo que aprende tu Machine te pertenece: mensajes, tareas, borradores, el Graph, recuerdos y habilidades. Llévatelo todo a otra Machine o guarda una copia.
 
 ## Exportar
 
@@ -26,8 +26,8 @@ El archivo siempre está cifrado. Después, Ajustes muestra qué contiene y qué
 ## Importar
 
 1. Ve a **Ajustes** › **General** › **Exportar**, pulsa **Elegir archivo** junto a Importar y selecciona la exportación.
-2. Escribe la frase de contraseña o el código de exportación y pulsa **Abrir**. Machine comprueba primero todo el archivo.
-3. En una Machine alojada, pulsa **Importar ahora**. En tu ordenador, pulsa **Reemplazar con esta exportación** y luego **Reemplazar**. Machine se reiniciará con la exportación en unos minutos y Ajustes indicará **Importada**.
+2. Escribe la frase de contraseña o el código de exportación y pulsa **Abrir**. The Machine comprueba primero todo el archivo.
+3. En una Machine alojada, pulsa **Importar ahora**. En tu ordenador, pulsa **Reemplazar con esta exportación** y luego **Reemplazar**. The Machine se reiniciará con la exportación en unos minutos y Ajustes indicará **Importada**.
 
 Las exportaciones antiguas siguen abriéndose con su código o frase de contraseña originales. La importación reemplaza lo que tiene ahora esa Machine, después de guardar una copia. No se envía nada automáticamente: los envíos en cola esperan a que los envíes.
 

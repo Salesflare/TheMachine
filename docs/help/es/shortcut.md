@@ -17,7 +17,7 @@ Nada en Shortcut. Solo lee.
 
 ## Conéctalo
 
-1. En el panel de control: **Conexiones**, **Proyectos y tareas**, Shortcut. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Shortcut. Si usas tu propio ordenador, primero vincúlala a tu cuenta.
+1. En el panel: **Conexiones**, **Proyectos y tareas**, Shortcut. O, en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Shortcut. Si usas tu propio ordenador, primero vincula tu Machine a tu cuenta.
 2. Pulsa **Iniciar sesión con Shortcut** y permite el acceso de lectura. Solo solicita acceso de lectura a Shortcut.
 3. Al volver a The Machine, comprueba el inicio de sesión al momento y muestra con qué cuenta se ha conectado y en qué espacio de trabajo.
 
@@ -29,7 +29,7 @@ En **O pega un token de API**, pulsa **Consigue tu token**. Shortcut abre la pá
 
 ## Quítalo
 
-- En el panel de control: **Conexiones**, abre Shortcut, **Detalles** y, después, **Desconectar**. Lo que ya haya importado se queda.
+- En el panel: **Conexiones**, abre Shortcut, **Detalles** y, después, **Desconectar**. Lo que ya haya importado se queda.
 - Si tienes una Machine alojada, también puedes pulsar **Quitar** a su lado en la página de configuración.
 
 ## Revoca el acceso en Shortcut

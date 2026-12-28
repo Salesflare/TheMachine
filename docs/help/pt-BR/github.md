@@ -21,7 +21,7 @@ As verificações com falha (GitHub Actions) só chegam quando você tem uma [ro
 
 ## O que ela pode fazer
 
-A leitura nunca altera nada no GitHub. Quando uma tarefa termina com uma etapa no GitHub, como abrir uma issue, a tarefa informa isso, e a etapa só é executada depois que você toca em **Confirmar** ou quando você pede exatamente isso no chat. As capturas de tela são feitas pelo navegador da sua Machine. Se o GitHub não estiver conectado, a tarefa informa que vai usar o navegador e mostra **Conectar o GitHub**.
+A leitura nunca altera nada no GitHub. Quando uma tarefa termina com uma etapa no GitHub, como abrir uma issue, a tarefa informa isso, e a etapa só é executada depois que você toca em **Confirmar** ou quando você pede exatamente isso no chat. As capturas de tela são adicionadas pelo navegador da sua Machine. Se o GitHub não estiver conectado, a tarefa informa que vai usar o navegador e mostra **Conectar o GitHub**.
 
 ## Conectar
 

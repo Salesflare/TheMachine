@@ -33,7 +33,7 @@ Stripe에 로그인하면 간편하게 연결할 수 있어요.
 
 1. Stripe에서 Events, Customers, Account에는 Read 권한을, 나머지 항목에는 None 권한을 설정한 제한된 키를 만드세요. 분쟁이 어느 고객과 관련 있는지 확인하려면 Charges에 Read 권한을 추가하세요.
 2. Settings, Business details에서 계정 ID(acct_...)를 찾으세요.
-3. 위와 같이 Stripe 연결 화면을 여세요(또는 `assistant connect stripe`을 실행하세요). **또는 권한이 제한된 키를 붙여 넣어요**를 열고 계정 ID와 키를 붙여 넣은 다음 **연결**을 누르세요.
+3. 위와 같이 Stripe 연결 화면을 여세요(또는 `assistant connect stripe`을 실행하세요). **또는 권한이 제한된 키를 붙여 넣으세요**를 열고 계정 ID와 키를 붙여 넣은 다음 **연결**을 누르세요.
 
 내 컴퓨터에서 아직 Stripe로 로그인을 사용할 수 없는 경우, 연결 화면에 안내가 표시되고 이 양식이 바로 열려요.
 

@@ -14,7 +14,7 @@ Ela segue o mesmo formato da página de uma pessoa: logotipo, nome e o que faz, 
 
 Em **Projetos**, os projetos em andamento aparecem primeiro, cada um com sua etapa. **Documentos** mostra os arquivos e links que você trocou com as pessoas da organização, além de documentos e notas sobre ela ou essas pessoas ([Documentos](docs.md#on-people-and-projects)). A linha do tempo reúne as mensagens dessas pessoas, as conversas no Intercom que usam o domínio da organização e as atualizações dos projetos. Veja [Linha do tempo](people.md#timeline).
 
-**Pergunte ao Fleet quem conhece** encontra uma conexão com a organização na sua Fleet.
+**Pergunte ao Fleet quem conhece** encontra uma conexão com a organização no seu Fleet.
 
 ## Adicionar uma organização
 

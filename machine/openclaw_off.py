@@ -74,13 +74,18 @@ def chooses_ai(config):
 
 
 def offers(config, service):
-    """Whether a source can be connected here: the Gateway's own log can't without a Gateway."""
-    return not (never(config) and service == 'gateway')
+    """Whether a source can be connected here: the Gateway's own log can't without a Gateway that works for The Machine."""
+    return not (on(config) and not lean(config) and service == 'gateway')
 
 
 def note(config, text):
-    """What a source says in a terminal before it asks anything. The browser it signs in with is ours where OpenClaw never was."""
-    return 'Sign in from your dashboard: Connections, + Add.' if never(config) and 'OpenClaw' in text else text
+    """What a source says in a terminal before it asks anything. The browser it signs in with is ours without OpenClaw."""
+    return 'Sign in from your dashboard: Connections, + Add.' if on(config) and 'OpenClaw' in text else text
+
+
+def logs(config):
+    """The command that shows what an AI run did: OpenClaw's own log, or The Machine's."""
+    return 'assistant service logs' if on(config) else 'openclaw logs'
 
 
 def doctor(config, command):

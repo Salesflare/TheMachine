@@ -37,7 +37,7 @@ if(draft.kind==='calendar')return lazyRun('calsteps',()=>calAsk(task,draft,step)
 $('#send-confirm').textContent=draft.kind==='merge'?'Merge now':draft.kind==='finish'?'Confirm':draft.kind==='doc_reply'?'Post now':'Send now';$('#send-preview').classList.toggle('code',draft.kind==='merge');
 // A fix to The Machine itself: what it changes, the files, and the full diff to read before merging.
 if(draft.kind==='merge'){$('#send-preview').hidden=false;$('#send-edit').hidden=true;$('#send-title').textContent='Merge this fix into The Machine?';
-sendHeader=()=>sendRows([['Fix',draft.summary],['Files',draft.files.length+' file'+(draft.files.length>1?'s':'')+', '+draft.commits+' commit'+(draft.commits>1?'s':'')]]);sendHeader();sendBody(draft.diff);$('#send-preview').append(make('p',{},make('a',{class:'full-diff',href:'api/merge-diff?id='+encodeURIComponent(id)+'&revision='+encodeURIComponent(draft.revision),target:'_blank',rel:'noreferrer',download:'the-machine-fix.diff'},'Download complete diff')));
+sendHeader=()=>sendRows([['Fix',draft.summary],['Files',t(['{} file','{} files'],draft.files.length)+', '+t(['{} commit','{} commits'],draft.commits)]]);sendHeader();sendBody(draft.diff);$('#send-preview').append(make('p',{},make('a',{class:'full-diff',href:'api/merge-diff?id='+encodeURIComponent(id)+'&revision='+encodeURIComponent(draft.revision),target:'_blank',rel:'noreferrer',download:'the-machine-fix.diff'},'Download complete diff')));
 sendFine((draft.plugin?'The OpenClaw plugin changes too: it takes effect after openclaw plugins reload personal-assistant-bridge. ':'')+'Merge now runs the tests again, then updates the running code and restarts The Machine.');$('#send-dialog').showModal();return}
 // The last step of a prepared task: what goes out; Confirm runs only that step.
 if(draft.kind==='finish'){$('#send-preview').hidden=false;$('#send-edit').hidden=false;$('#send-subject-label').hidden=true;$('#send-title').textContent=draft.label+'?';
@@ -45,7 +45,7 @@ if(draft.kind==='finish'){$('#send-preview').hidden=false;$('#send-edit').hidden
 // Files it uploads are listed and open from the card; without any, the dialog says nothing gets attached.
 const files=draft.attachments||[];$('#send-files').hidden=!files.length;setHTML($('#send-files'),draftFileLinks(id,files));
 sendHeader=()=>sendRows([...(draft.url?[['Page',draft.url]]:[]),...(githubWay(draft)?[[t('How'),githubWay(draft)]]:[]),...(draft.message&&draft.to_name?[['To',draft.to_name]]:[]),...(draft.message?[['What',draft.preview]]:[]),...(draft.message&&!files.length?[['Files','None']]:[])]);sendHeader();sendBody(draftText(draft));
-sendFine(draft.message?`Confirm types exactly this text on the page (replacing an earlier draft there), ${files.length?`attaches ${files.length>1?'these '+files.length+' files':'this file'}`:'attaches no file'}, submits it, checks that it went through and reports back.`:files.length?`Confirm does only this last step with ${files.length>1?'these files':'this file'}, checks that it went through and reports back.`:'Confirm does only this last step, checks that it went through and reports back.');$('#send-dialog').showModal();if(self.keptMark?.(task,draft))editSend();return}
+sendFine(draft.message?files.length?t(['Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} file, submits it, checks that it went through and reports back.','Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} files, submits it, checks that it went through and reports back.'],files.length):'Confirm types exactly this text on the page (replacing an earlier draft there), attaches no file, submits it, checks that it went through and reports back.':files.length?files.length>1?'Confirm does only this last step with these files, checks that it went through and reports back.':'Confirm does only this last step with this file, checks that it went through and reports back.':'Confirm does only this last step, checks that it went through and reports back.');$('#send-dialog').showModal();if(self.keptMark?.(task,draft))editSend();return}
 $('#send-preview').hidden=false;$('#send-edit').hidden=draft.kind==='email_demo';$('#send-subject-label').hidden=TEXT_SENDS.includes(draft.kind);
 // Handing it to someone: the card then waits for their reply.
 const waits=draft.delegate?`After sending, this to-do waits ${draft.wait_days} day${draft.wait_days>1?'s':''} for ${draft.to_name?draft.to_name+'’s':'a'} reply; it closes when they answer.`:'';
@@ -194,7 +194,8 @@ function replyRestore(box,s){for(const o of s.recent||[]){
  o.thread=s.thread;o.cancelled=()=>replyDrop(o);
  box.pend.push(o);replyTrack(o);lazyRun('replysent',()=>replyGo(o,s,box,true))
 }}
-function replyKeep(k,b,missing){ktWrite(k,x=>missing&&x||(b.trim()?{k,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b},o:[]}:null))}
+// r: an email's To, Cc, Bcc, subject and From, when they were changed (gmBox)
+function replyKeep(k,b,missing,r){ktWrite(k,x=>missing&&x||(b.trim()?{k,id:'reply',rev:'',at:Date.now(),by:ktTab,open:false,v:{b,...r?{r}:{}},o:[]}:null))}
 // A reply kept before 2026-12-22 was kept under the chat's name: it moves to its conversation when no other one has
 // that name; otherwise it stays out, as it could be the other's
 async function replyOld(s){const e=ktGet(s.named);if(!e||ktGet(s.key))return;

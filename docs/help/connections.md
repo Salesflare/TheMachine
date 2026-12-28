@@ -69,7 +69,7 @@ Otherwise it asks once, right after you sign in. **Change** sets it yourself. If
 A source can bring things in (what comes in becomes to-dos), do things for your to-dos (read a doc, or send, reply or change something after your OK), or both. **Details** has a switch for each, in that source's own words:
 
 - Mail: **Read mail** and **Send emails you approve**.
-- Google Calendar: **Read events** and **Add and change events you approve**.
+- Google Calendar: **Read events** and **Add and change events you approve**. The second only works when the [sign-in may write](google-calendar.md#what-it-can-do).
 - Chats: **Send messages you approve**. Intercom: **Send replies you approve**.
 - Docs and Notion: **Read comments and shares** (Notion: **Read pages and comments**) and **Open docs, make edits you approve** (Notion: **Open pages, make edits you approve**).
 - Linear: **Read issues** and **Add and update issues you approve**.

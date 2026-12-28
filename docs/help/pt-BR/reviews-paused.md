@@ -19,13 +19,13 @@ Se a primeira análise não encontrar nada para você, ela informa o que foi lid
 
 ## As verificações estão desativadas
 
-No topo da seção Tarefas, aparece "As verificações estão desativadas, então nenhuma tarefa nova vai aparecer por enquanto." Em uma Machine hospedada, toque em **Ligar as verificações**. No seu computador, execute `./install.sh --activate`.
+No topo da seção Tarefas, aparece "As verificações estão desligadas, então nenhuma tarefa chega ainda." Em uma Machine hospedada, toque em **Ativar as verificações**. No seu computador, execute `./install.sh --activate`.
 
 ## Limite do seu modelo
 
 Para reservar espaço para seus próprios chats, as verificações são pausadas quando chegam a cerca de 65% do limite de 5 horas do seu plano de IA e a 90% do limite semanal. Se você tiver um modelo de backup em outro plano, as verificações não precisam esperar. Consulte [Modelo](model.md).
 
-Enquanto as verificações aguardam, o topo do painel mostra até quando, por exemplo: "As verificações aguardam até 07:15 para poupar seu limite semanal do ChatGPT." **Verificar agora** inicia uma verificação mesmo assim. Em **Configurações**, **Modelo** mostra seus limites.
+Enquanto as verificações aguardam, o topo do painel mostra até quando, por exemplo: "As verificações esperam até 07:15 para poupar sua semana do ChatGPT." **Verificar agora** inicia uma verificação mesmo assim. **Configurações**, **Modelo** mostra seus limites.
 
 Nada se perde: as mensagens recebidas são verificadas assim que possível. Depois de uma longa espera, as mensagens recentes de pessoas são priorizadas, e parte de cada verificação também processa as mais antigas.
 
@@ -33,7 +33,7 @@ Até que tudo esteja em dia, as novas tarefas aparecem sem rascunho, para que se
 
 ## À noite
 
-Da meia-noite até 06:30, as verificações são pausadas e as mensagens novas ficam aguardando. Elas são verificadas juntas às 06:30, antes do resumo da manhã. **Verificações** mostra "Pausadas durante a noite. Em dia às 06:30". Use o app, escreva no chat ou toque em uma tarefa para as verificações voltarem a funcionar. Elas continuam até você ficar uma hora sem usar o app. **Verificar agora** faz uma verificação na hora.
+Da meia-noite às 06:30, as verificações são pausadas e as mensagens novas ficam aguardando. Elas são verificadas juntas às 06:30, antes do resumo da manhã. **Verificações** mostra "Em pausa durante a noite, põe tudo em dia às 06:30". Use o app, escreva no chat ou toque em uma tarefa para as verificações voltarem a funcionar. Elas continuam até você ficar uma hora sem usar o app. **Verificar agora** faz uma verificação na hora.
 
 ## Uma execução falhou
 

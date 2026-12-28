@@ -62,7 +62,7 @@ try{
   assert.equal(calls[1].args.board_id,12);assert.equal(calls[1].args.stage,'','none: the board\'s first stage');assert.equal(calls[1].args.node_id,'project:1');
   // Back to No board: nothing changed, so Save is off again
   await put.click();await d.waitFor();await d.locator('select[name="board"]').selectOption('');assert.ok(await save.isDisabled(),'No board, as it was');
-  await d.locator('[data-pj-close]').first().click();await d.waitFor({state:'detached'});
+  page.once('dialog',x=>x.accept());await d.locator('[data-pj-close]').first().click();await d.waitFor({state:'detached'});
   // With boards: + New board is still there, after them; Put it on a board opens on the picker, Save off
   boards=[sales];await page.reload();await put.waitFor();await put.click();await d.waitFor();
   assert.deepEqual(await d.locator('select[name="board"] option').allTextContents(),['No board','Sales','+ New board']);
@@ -83,7 +83,7 @@ try{
   calls=[];await d.locator('input[name="newboard"]').fill('Partners');await page.evaluate(()=>pjStagesAsk());  // what the typing's timer runs
   assert.deepEqual(calls.map(c=>c.action),[],'no suggestion over the owner\'s own');await shot(page,`board-pick-chips-${tag}`);
   // A stage being typed counts as the owner's; a late reply for a name no longer there never lands
-  await d.locator('[data-pj-close]').first().click();await d.waitFor({state:'detached'});await put.click();await d.waitFor();
+  page.once('dialog',x=>x.accept());await d.locator('[data-pj-close]').first().click();await d.waitFor({state:'detached'});await put.click();await d.waitFor();
   await d.locator('select[name="board"]').selectOption('new');await d.locator('input[name="newboard"]').fill('Slow');
   const slow=page.evaluate(()=>pjStagesAsk());await d.locator('input[name="newboard"]').fill('Partners');await slow;
   assert.deepEqual(await d.locator('[data-pj-stages] li span').allTextContents(),['Started','In progress','Done']);

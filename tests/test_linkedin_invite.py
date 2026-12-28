@@ -88,6 +88,10 @@ class InviteScript(unittest.TestCase):
         for union, expected in ((CONNECTED, 'connected'), (INVITED, 'invited'), (NEITHER, None)):
             self.assertEqual(self.run_js(False, union=union)[0]['preview']['relationship'], expected)
 
+    def test_a_link_with_linkedins_own_id_is_that_member(self):
+        self.assertEqual(self.run_js(False, profile_slug='ADA')[0]['preview']['slug'], 'ada-example')
+        self.assertEqual(self.run_js(False, profile_slug='ada')[0], {'error': 'no-match'})  # its capitals count
+
     def test_an_answer_that_does_not_say_is_no_not_connected(self):
         # taken as "not connected", the message after an accept was left out and the person ended as done
         for union, error in ((None, 'query-failed'), ({}, 'odd-answer'), ({'other': {}}, 'odd-answer')):
@@ -210,6 +214,19 @@ class Relationship(unittest.TestCase):
         self.assertEqual(got, {'Ada-Example': {'connected': True, 'connected_at': 1794400000000},
                                'grace-old': {'connected': True, 'connected_at': 1794300000000}, 'bob-example': {'connected': False}})
 
+    def test_more_connections_than_a_page_since_the_last_look(self):
+        """After a long pause: back to when they were last looked for, never further, and at most a few pages."""
+        page = lambda n: {'connections': [{'name': 'X', 'slug': f'x{n}-{i}', 'member': f'X{n}{i}', 'connected_at': 5000 - 1000 * n - i} for i in range(40)], 'more': True}  # noqa: E731
+        third = page(2)
+        third['connections'][3]['slug'] = 'ada-example'
+        for since, pages, found in ((1500, 3, True), (3970, 2, False), (None, 1, False)):
+            with patch.object(reader, 'run', side_effect=[page(0), page(1), third, page(3), page(4), page(5)]) as run:
+                self.assertEqual(reader.connected(['ada-example'], since)['ada-example']['connected'], found)
+            self.assertEqual([c.kwargs['start'] for c in run.call_args_list], [40 * n for n in range(pages)])
+        with patch.object(reader, 'run', side_effect=[{**page(0), 'connections': page(0)['connections']} for _ in range(9)]) as run:
+            reader.connected(['nobody'], 1)
+        self.assertEqual(run.call_count, reader.CONNECTED_PAGES)
+
     def verify(self, token):
         out = io.StringIO()
         with patch.object(reader, 'run', return_value=self.page) as run, redirect_stdout(out):
@@ -239,7 +256,7 @@ const json = (j) => ({ok: true, status: 200, redirected: false, url: '', headers
 const page = {ok: true, status: 200, redirected: true, url: 'https://www.linkedin.com/checkpoint/challenge/x', headers: new Headers({'content-type': 'text/html'}),
   json: async () => JSON.parse('<html>'), text: async () => '<html>'};
 globalThis.fetch = async (u, o) => {
-  if (o && o.method === 'POST') return A.post === 'checkpoint' ? page : A.post === 'page' ? {...page, redirected: false, url: u} : json(A.post);
+  if (o && o.method === 'POST') return A.refused ? {...json({}), ok: false, status: A.refused} : A.post === 'checkpoint' ? page : A.post === 'page' ? {...page, redirected: false, url: u} : json(A.post);
   if (A.read === 'checkpoint') return page;
   if (u === '/voyager/api/me') return json({data: {'*miniProfile': 'urn:li:fs_miniProfile:ME'}});
   return json({included: [{entityUrn: 'urn:li:fsd_profile:ADA', publicIdentifier: 'ada-example', firstName: 'Ada', lastName: 'Example'}]});
@@ -252,8 +269,8 @@ eval(script)().then(r => console.log(JSON.stringify(r)));
 class MessageScript(unittest.TestCase):
     """A message is sent only when LinkedIn's answer names the message."""
 
-    def run_js(self, **answer):
-        params = {'which': '', 'profile': 'ada-example', 'conversation': '', 'text': 'Hi', 'token': 't', 'send': True, 'ids': {}}
+    def run_js(self, profile='ada-example', **answer):
+        params = {'which': '', 'profile': profile, 'conversation': '', 'text': 'Hi', 'token': 't', 'send': True, 'ids': {}}
         out = subprocess.run(['node', '-e', MESSAGE, '--', json.dumps(answer), reader.SEND_JS.replace('__PARAMS__', json.dumps(params))],
                              capture_output=True, text=True, timeout=60)
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -265,6 +282,17 @@ class MessageScript(unittest.TestCase):
         self.assertEqual(self.run_js(post='page')['sent'], 'uncertain')
         self.assertEqual(self.run_js(post={'value': {}})['sent'], 'uncertain')
         self.assertEqual(self.run_js(post={'value': {'entityUrn': 'urn:li:msg_message:(urn:li:fsd_profile:ME,1)'}})['sent'], 'sent')
+
+    def test_too_many_or_signed_out_is_about_the_account_not_the_person(self):
+        said = {code: self.run_js(refused=code) for code in (429, 401, 403)}
+        self.assertEqual([(s['sent'], s.get('error')) for s in said.values()], [('failed', 'limit'), ('failed', 'signed-out'), ('failed', None)])
+
+    def test_a_profile_link_is_the_same_in_capitals_as_for_an_invite(self):
+        self.assertEqual(self.run_js(profile='Ada-Example', post={'value': {'entityUrn': 'urn:li:msg_message:(urn:li:fsd_profile:ME,1)'}})['sent'], 'sent')
+
+    def test_a_link_with_linkedins_own_id_finds_that_member(self):
+        self.assertEqual(self.run_js(profile='ADA', post={'value': {'entityUrn': 'urn:li:msg_message:(urn:li:fsd_profile:ME,1)'}})['sent'], 'sent')
+        self.assertEqual(self.run_js(profile='ADB'), {'error': 'no-match'})
 
     def test_a_check_before_the_write_is_named(self):
         self.assertEqual(self.run_js(read='checkpoint')['error'], 'security-check')
@@ -288,6 +316,15 @@ class Receipt(unittest.TestCase):
         self.assertEqual(self.receipt('intent', 'failed')['sent'], None)
         got = self.receipt('intent', 'sent')
         self.assertEqual((got['sent'], got['text'], bool(got['at'])), ('sent', 'Hi', True))
+
+    def test_the_owner_sends_an_unclear_one_again_but_never_one_that_went(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(reader, 'SENDS_LOG', Path(tmp, 'sends.jsonl')):
+            for result in ('intent', 'uncertain', 'intent', 'reply-not-written'):
+                reader.log_send({'token': 't', 'result': result})
+            self.assertEqual(reader.prior_send('t')['result'], 'uncertain')
+            self.assertIsNone(reader.prior_send('t', True))
+            reader.log_send({'token': 't', 'result': 'sent'})
+            self.assertEqual(reader.prior_send('t', True)['result'], 'sent')
 
     def test_a_check_after_the_write_is_printed_as_unclear_never_as_a_refused_read(self):
         answers = iter(({'preview': {'name': 'Ada'}}, {'sent': 'uncertain', 'error': 'security-check', 'target': {'name': 'Ada'}}))

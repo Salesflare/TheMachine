@@ -481,6 +481,17 @@ class MeetingPrep(unittest.TestCase):
             self.app.meeting_prep_follow(dt.datetime.fromisoformat('2026-11-09T10:00:00+00:00'))
         self.assertEqual([c['status'] for c in self.cards()], ['completed'])
 
+    def test_a_meeting_declined_after_its_briefing_closes_it(self):
+        self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 4)
+        self.add(meeting('g9', '10:00'))
+        self.run_pass()
+        declined = meeting('g9', '10:00')
+        declined['metadata']['attendees'][0] = {**ME, 'responseStatus': 'declined'}
+        self.add(declined)
+        with patch_everywhere(timeutil, 'now', lambda: '2026-11-09T10:00:00+00:00'):
+            self.app.meeting_prep_follow(dt.datetime.fromisoformat('2026-11-09T10:00:00+00:00'))
+        self.assertEqual([c['status'] for c in self.cards()], ['completed'])
+
     def test_a_meeting_the_review_already_made_a_to_do_for_gets_no_second_one(self):
         self.mail('wmail', 'Sam Rivera <sam@globex.example>', 'Can the pilot start in December?', 4)
         self.add(meeting('g8', '10:00'))

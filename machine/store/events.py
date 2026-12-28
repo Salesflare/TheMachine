@@ -23,7 +23,7 @@ from machine.graph import core as graph
 from machine.config import LOG
 from machine.sources import browser_history, chat_names, doc_shared, whatsapp_hd
 from machine import quotes, table_names, telegram_cache, write_turns
-from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, own_bot_chat, settle_left
+from machine.sources.android import ANDROID_APP_NAMES, android_app_name, android_app_shown, android_text_shown, chat_lines, own_bot_chat, settle_left
 from machine.sources.calendar import (
     all_day_span,
     calendar_edit_times,
@@ -368,6 +368,25 @@ def hashed_with_updated(old, event, digest_event):
     return old['content_hash'] == hashlib.sha256(encoded({**digest_event, 'metadata': metadata}).encode()).hexdigest()
 
 
+def own_answer_added(old, event, digest_event):
+    """Whether a stored calendar event is this same one, kept before the owner's own answer was read from Outlook (ms_graph
+    _own_answer: its organizer has no `self` yet): without that answer, what came in now has the hash it has."""
+    if event['kind'] != 'calendar.event' or event['deleted']:
+        return False
+    now_, before = digest_event['metadata'], json.loads(old['metadata'])
+    if 'self' not in (now_.get('organizer') or {}) or 'self' in (before.get('organizer') or {}):
+        return False
+    was = next((a for a in before.get('attendees') or [] if a.get('self')), None)
+    guests = [{**a, 'responseStatus': was.get('responseStatus')} if a.get('self') else a
+              for a in now_.get('attendees') or [] if was or not a.get('self')]
+    body = event['body']
+    if len(guests) < len(now_['attendees']):  # the owner's own line was added, so also to the last line of the text
+        head, _, _ = body.rpartition('Participants: ')
+        body = head + 'Participants: ' + ', '.join(a.get('email', a.get('displayName', '')) for a in guests) if guests else head.rstrip('\n')
+    metadata = {**now_, 'organizer': {k: v for k, v in now_['organizer'].items() if k != 'self'}, 'attendees': guests}
+    return old['content_hash'] == hashlib.sha256(encoded({**digest_event, 'body': body, 'metadata': metadata}).encode()).hexdigest()
+
+
 def found_news_line(last_success):
     """From when found mail counts as news: the last sync less FOUND_NEWS_SLACK, None when the account never synced."""
     try:
@@ -692,7 +711,11 @@ class EventsStore:
                     package = event['metadata']['package_name']
                     event['title'] = (android_text_shown(raw.get('text'), package) or android_app_shown(package))[:1000]
                     # the app's account line after the text, as the OpenClaw path adds subText (android.py android_event)
-                    event['body'] = '\n'.join(x for x in (raw.get('text', ''), raw.get('sub_text', '')) if x)[:40000]
+                    text = raw.get('text', '')
+                    if raw.get('category') == 'msg':
+                        line = event['metadata'].get('account_line')
+                        text = chat_lines(event['body'].removesuffix('\n' + line) if line else event['body'], text)
+                    event['body'] = '\n'.join(x for x in (text, raw.get('sub_text', '')) if x)[:40000]
                     # the account line on its own too (sealed with the rest of metadata): what the overlap rule matches
                     if raw.get('sub_text'):
                         event['metadata']['account_line'] = raw['sub_text']
@@ -973,8 +996,9 @@ class EventsStore:
                                  + (',occurred_at,deleted' if mail_kind or chat else '')
                                  + (',body' if mail_kind or spacing_reread or chat else '')
                                  + ' FROM events WHERE account_id=? AND source_id=?', (account, event['source_id'])).fetchone()
-                if old and old['content_hash'] != digest and hashed_with_updated(old, event, digest_event):
-                    # not a version: the same event, its hash from before the "updated" stamp was left out of it
+                if old and old['content_hash'] != digest and (hashed_with_updated(old, event, digest_event) or own_answer_added(old, event, digest_event)):
+                    # not a version: the same event, its hash from before the "updated" stamp was left out of it, or before
+                    # the owner's own answer was read
                     db.execute('UPDATE events SET content_hash=? WHERE id=?', (digest, old['id']))
                     old = {**dict(old), 'content_hash': digest}
                 if chat and old and old['content_hash'] != digest and not history:
@@ -1062,6 +1086,9 @@ class EventsStore:
                     passages.write(db, old['id'] if old else new_id, event['title'], passages.blocks_of(event['kind'], event['title'], event['body'], given),
                                    sealer, passages.ready(made, event, given, sealer))
                 said_days.write(db, old['id'] if old else new_id, event)
+                if old and event['deleted']:
+                    from machine.store import inbox_state
+                    inbox_state.gone(db, old['id'], account, event['kind'], {**json.loads(old['metadata']), **event['metadata']})
                 if not history and (not old or facts or claimed_job is not None):
                     from machine.store import inbox_state
                     inbox_state.ingest(self, db, event, old['id'] if old else new_id)

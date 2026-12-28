@@ -28,7 +28,7 @@ L’assistante les maintient à jour : une modification est récupérée lorsque
 
 Elle conserve les documents longs en entier, en plusieurs parties, et sait où se trouve chaque partie : son titre, la page d’un PDF ou les cellules d’une feuille de calcul. Les questions, le travail d’une tâche et une IA connectée avec **Messages** activé récupèrent la partie pertinente, pas seulement le début du document.
 
-La recherche les trouve. Le travail d’une tâche utilise uniquement les documents de son propre espace, Travail ou Personnel. Un document ne devient jamais une tâche à lui seul.
+La recherche les trouve. Le travail d’une tâche utilise uniquement les documents de son propre espace, Travail ou Perso. Un document ne devient jamais une tâche à lui seul.
 
 Quand un document est supprimé, mis à la corbeille, n’est plus partagé avec vous ou est déplacé hors de votre OneDrive, son texte et ses commentaires sont retirés de votre Machine. Un échec de vérification de connexion à Google ne supprime pas une copie déjà enregistrée.
 
@@ -57,10 +57,10 @@ Votre Machine peut créer un document ou modifier un document concerné par une 
 - Elle crée immédiatement un nouveau document si la tâche ou une compétence le demande. Il est privé et se trouve dans votre propre OneDrive ou Google Drive. La tâche affiche **Ouvrir le document**. Le partage du document ou l’envoi de son lien attend votre accord.
 - Pour modifier un document existant, elle prépare les changements. Appuyez sur **Relire les modifications** pour voir chaque paragraphe avant et après, puis sur **Enregistrer**. Elle effectue immédiatement les modifications que vous demandez dans le chat de la tâche.
 - Elle écrit uniquement dans le document tel que vous l’avez vu. Si quelqu’un l’a modifié entre-temps, rien n’est écrit et la tâche vous l’indique. Demandez un nouveau brouillon.
-- Dans Talk, elle lit toute la modification à voix haute et attend un oui clair.
+- Dans Parler, elle lit toute la modification à voix haute et attend un oui clair.
 - Si Microsoft ou Google refuse de créer un document, la tâche en indique la raison et affiche **Relire et créer** pour réessayer.
 
-Elle peut remplacer et ajouter du texte, des paragraphes et des titres. Dans Google Docs, elle peut aussi mettre en forme le texte : gras, italique, souligné, liens, titres, listes à puces ou numérotées, sauts de page et espace après les paragraphes. Un nouvel Google Doc reçoit automatiquement cet espace. **Relire les modifications** affiche chaque changement.
+Elle peut remplacer et ajouter du texte, des paragraphes et des titres. Dans Google Docs, elle peut aussi mettre en forme le texte : gras, italique, souligné, liens, titres, listes à puces ou numérotées, sauts de page et espace après les paragraphes. Un nouveau Google Doc reçoit automatiquement cet espace. **Relire les modifications** affiche chaque changement.
 
 Quand elle écrit du texte pour la page de quelqu’un d’autre, par exemple une entrée dans sa liste ou son article, elle lit d’abord les entrées existantes et en reprend les titres, les sections, la longueur et le ton. Elle ne peut pas créer de tableaux. Les images, les modifications suivies et les champs restent inchangés.
 
@@ -135,7 +135,7 @@ Aucune deuxième connexion n’est nécessaire, et Google ne reçoit aucune nouv
 
 - Elle conserve le texte de vos Docs, Sheets (le premier onglet) et Slides, y compris ceux qui sont partagés avec vous, du plus récent au plus ancien. Pas ceux des Drive partagés.
 - Elle ne fait que les lire. Elle ne récupère pas les commentaires, les mentions ni les partages, qui ne deviennent donc pas des tâches.
-- Ils sont classés dans Travail ou Personnel selon le compte Gmail d’origine. Si vous modifiez l’un, l’autre change aussi.
+- Ils sont classés dans Travail ou Perso selon le compte Gmail d’origine. Si vous modifiez l’un, l’autre change aussi.
 - Pour arrêter, ouvrez Google Docs sur ce compte, puis **Détails** et **Déconnecter**. Gmail reste connecté et les éléments déjà récupérés sont conservés.
 - Si vous déconnectez ce compte Gmail, ses Google Docs sont aussi déconnectés. Vous en êtes averti avant de confirmer.
 - Les fichiers trop volumineux pour être exportés par Google sont ignorés jusqu’à leur prochaine modification.
@@ -150,7 +150,7 @@ Documents issus de vos messages, sans accès supplémentaire :
 
 - Liens vers des fichiers Google Docs, Sheets, Slides et Drive, des fichiers OneDrive et SharePoint et des pages Notion, Figma et Dropbox, dans les e-mails, les chats et les invitations à des réunions.
 - Fichiers joints à un message : PDF, Word, Excel, PowerPoint et autres formats similaires. Les photos et les logos ne sont pas répertoriés.
-- Fichiers partagés avec vous par les e-mails de Google ou Microsoft, sous le nom de la personne qui les a partagés.
+- Fichiers partagés avec vous via les e-mails de Google ou Microsoft, sous le nom de la personne qui les a partagés.
 
 Un document est attribué à une personne si elle vous l’a envoyé ou si vous le lui avez envoyé à elle et à quatre autres personnes au maximum. Les personnes en copie ne comptent pas, pas plus que les newsletters, les e-mails automatiques ou les e-mails envoyés à plus de 20 personnes. Les fichiers d’une réunion sont attribués à son organisateur et à ses participants s’ils sont cinq au maximum.
 
@@ -161,17 +161,17 @@ Documents conservés par votre Machine, comme vos fichiers Word, les Google Docs
 - Sur la page de la personne qui possède le document ou l’a modifié en dernier, et sur la page de son organisation.
 - Sur la page de la personne concernée par le document : son titre ou les noms de ses dossiers la mentionnent, ou son texte revient souvent sur cette personne. Un prénom seul ne suffit pas. Si deux personnes portent le même nom et que le document ne permet pas de savoir laquelle est concernée, il n’apparaît sur aucune des deux pages.
 - Sur la page d’un projet si ses messages renvoient au Google Doc, ou si le document porte le nom du projet ou le concerne.
-- Sur la page d’un projet sans le nommer, si cette option est activée pour votre Machine : un document proche des messages du projet et qui mentionne une personne qui y participe, ou qui est lié à un document déjà répertorié, par exemple parce qu’il se trouve dans le même dossier. L’assistante indique pourquoi il apparaît. **Retirer** le supprime définitivement. Cette fonction ne trouve pas tout : de nombreux documents restent introuvables, en particulier ceux qui ne mentionnent personne du projet.
+- Sur la page d’un projet sans le nommer, si cette option est activée pour votre Machine : un document proche des messages du projet et qui mentionne une personne qui y participe, ou qui est lié à un document déjà répertorié, par exemple parce qu’il se trouve dans le même dossier. L’assistante indique pourquoi il apparaît. **Retirer** le retire définitivement. Cette fonction ne trouve pas tout : de nombreux documents n’y figurent pas, en particulier ceux qui ne mentionnent personne du projet.
 
 Cette fonction n’utilise pas d’IA et ne coûte rien de plus. Après une mise à jour, les anciens messages et les anciennes notes sont lus petit à petit. Une page peut donc se remplir au fil des heures.
 
 La préparation d’une tâche utilise les documents conservés qui appartiennent aux personnes concernées ou qu’elles ont modifiés, ainsi que ceux de son projet.
 
-Seuls les documents que vous pouvez ouvrir vous-même sont répertoriés. Un document ou une note Personnel n’apparaît jamais sur une page Travail, et inversement. Les documents ne sont pas ajoutés au Graph de votre équipe, et une IA connectée n’a pas accès à cette liste.
+Seuls les documents que vous pouvez ouvrir vous-même sont répertoriés. Un document ou une note Perso n’apparaît jamais sur une page Travail, et inversement. Les documents ne sont pas ajoutés au Graph de votre équipe, et une IA connectée n’a pas accès à cette liste.
 
 ## Travail ou personnel
 
-Le classement suit l’étiquette Travail ou Personnel de la connexion, comme pour les e-mails. Les documents Travail peuvent être ajoutés au Graph de votre équipe selon vos [règles de partage](sharing-rules.md). Les documents personnels ne le sont jamais.
+Le classement suit l’étiquette Travail ou Perso de la connexion, comme pour les e-mails. Les documents Travail peuvent être ajoutés au Graph de votre équipe selon vos [règles de partage](sharing-rules.md). Les documents personnels ne le sont jamais.
 
 ## Déconnecter le service
 

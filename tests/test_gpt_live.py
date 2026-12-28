@@ -502,6 +502,13 @@ class Hosted(unittest.TestCase):
                 self.assertEqual(self.act('talk_end', {'id': started['id'], 'closed': True}).get('why'), gpt_live.ENDED.get(word))
                 self.assertEqual([a['do'] for a in self.asked], ['end'])   # told once
 
+    def test_a_page_whose_talk_went_on_elsewhere_hears_that_when_it_closes(self):
+        first = self.act('talk_start', {'main': True})
+        self.act('talk_offer', {'id': first['id'], 'sdp': OFFER})
+        self.act('talk_start', {'main': True, 'replace': True})
+        self.assertEqual(self.act('talk_end', {'id': first['id'], 'closed': True}).get('why'), gpt_live.ENDED['replaced'])
+        self.assertNotIn('why', self.act('talk_end', {'id': 'f' * 16, 'closed': True}))
+
     def test_the_owner_agrees_first_and_once(self):
         self.agreed = False
         with self.assertRaises(ValueError) as no:

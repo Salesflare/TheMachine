@@ -17,14 +17,14 @@ Abre **Ajustes** y **Actividad**. Cada línea muestra algo que ha hecho The Mach
 - un enlace a la tarea, si la hay
 - si conectaste una IA, como ChatGPT o Claude: su nombre seguido de **(IA conectada)**, para distinguirla de The Machine
 
-Aquí aparecen los mensajes y las respuestas, los cambios en documentos y calendarios, los pasos en la web, los arreglos que fusionó, los agentes de programación, las preguntas y respuestas de Fleet, los aprendizajes enviados al equipo de The Machine, las habilidades, las importaciones de Graph, los datos que pediste a tu chat que olvidara (con **Deshacer**), las conexiones añadidas o eliminadas y cada revisión de nuestro equipo en [Acceso de soporte](get-support.md#support-access), incluidas las rechazadas.
+Aquí aparecen los mensajes y las respuestas, los cambios en documentos y calendarios, los pasos en la web, los arreglos que fusionó, los agentes de programación, las preguntas y respuestas de Fleet, los aprendizajes enviados al equipo de The Machine, las habilidades, las importaciones del Graph, los datos que pediste a tu chat que olvidara (con **Deshacer**), las conexiones añadidas o eliminadas y cada revisión de nuestro equipo en [Acceso de soporte](get-support.md#support-access), incluidas las rechazadas.
 
 ## Qué lo permitió
 
 En cada mensaje, cambio en un documento o calendario, paso en la web y arreglo fusionado se indica qué permitió que se hiciera:
 
 - **Aprobado en la tarea** o **Aprobado en Telegram**: tocaste Enviar, Confirmar o Fusionar
-- **Aprobado por voz**: diste tu visto bueno en Talk
+- **Aprobado por voz**: diste tu visto bueno en Hablar
 - Si se trata de una [IA conectada](ai-connections.md#send-when-i-say-so), Actividad indica qué IA pidió el envío y cita las palabras que dijo haber recibido. Puedes deshacer el envío aquí hasta que empiece. Las palabras que dijo haber recibido no se incluyen en la exportación de conocimiento.
 - **Aprobado con Siri**: diste el visto bueno a la propia confirmación de Siri en la app para iPhone
 - **Se tocó «Hazlo»**: tocaste Hazlo en la tarea
@@ -34,7 +34,7 @@ En cada mensaje, cambio en un documento o calendario, paso en la web y arreglo f
 
 En los pasos en la web también aparece la ejecución de una tarea que hizo clic o escribió en una página, junto con qué la permitió. El trabajo que continúa después de posponerlo conserva la autorización que tenía antes.
 
-Las líneas más antiguas, de antes de que empezáramos a registrar esto, conservan el texto anterior, como **Tras tu OK**.
+Las líneas más antiguas, de antes de que empezáramos a registrar esto, conservan el texto anterior, como **Tras tu visto bueno**.
 
 ## Filtrar la lista
 

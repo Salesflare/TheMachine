@@ -30,12 +30,12 @@ Demandez-le dans une tâche, par exemple : « Ajoute ça jeudi à 15 h et invite
 - Les invités sont des personnes mentionnées dans les messages de la tâche, ou des personnes dont vous indiquez le nom ou l’adresse. Si une personne a deux adresses, ou si deux personnes ont le même nom, elle vous demande laquelle choisir.
 - Plusieurs événements à la fois, jusqu’à 12, sont regroupés dans une liste avec un seul bouton, par exemple **Ajouter 9 événements et inviter 2**. La liste indique chaque date. Si une modification échoue, la ligne correspondante en indique la raison et le bouton ne propose de réessayer que pour cet événement.
 - Si certains de ces invités figurent déjà sur l’événement dans votre agenda, elle propose d’ajouter les autres, pour éviter d’inviter quelqu’un deux fois.
-- Dans [Discussion](talk-live.md), la question indique les invités et vous répondez oui. S’il y a plus de cinq invités, la demande reste affichée à l’écran.
+- Dans [Parler](talk-live.md), la question indique les invités et vous répondez oui. S’il y a plus de cinq invités, la demande reste affichée à l’écran.
 - Cette fonction marche sur votre propre agenda si la connexion dispose d’autorisations d’écriture. Sur un agenda partagé avec vous, elle propose l’événement sans invités et le précise. Les événements des agendas Outlook ne peuvent pas être modifiés depuis The Machine.
 
 ## Connecter l’agenda
 
-Sur une Machine hébergée, la connexion se fait en même temps que Gmail : sur votre page de configuration, dans **Mail et Agenda**, appuyez sur **Connecter Google**.
+Sur une Machine hébergée, la connexion se fait en même temps que Gmail : sur votre page de configuration, dans **Mail et agenda**, appuyez sur **Connecter Google**.
 
 Sur votre propre ordinateur, une fois votre Machine [associée à votre compte](friends.md#a-machine-on-your-own-computer), ouvrez **Connexions**, puis **Agenda**, choisissez Google Agenda et appuyez sur **Se connecter avec Google**. La connexion se fait en même temps que Gmail.
 

@@ -11,7 +11,7 @@ Certains sites, comme LinkedIn, refusent les connexions depuis un navigateur hé
 
 ## Activer
 
-Cette fonctionnalité sera bientôt disponible pour les Machine hébergées, mais elle n’est pas encore activée pour elles. Dès que votre Machine en dispose, elle est activée par défaut. Dans les Paramètres de l’application de bureau, le réglage **Autoriser ma Machine à naviguer via cet ordinateur** vous permet de la désactiver. Votre Machine repassera alors immédiatement par sa connexion directe pour accéder aux sites.
+Cette fonctionnalité sera bientôt disponible pour les Machines hébergées, mais elle n’est pas encore activée pour elles. Dès que votre Machine en dispose, elle est activée par défaut. Dans les Paramètres de l’application de bureau, le réglage **Autoriser ma Machine à naviguer via cet ordinateur** vous permet de la désactiver. Votre Machine repassera alors immédiatement par sa connexion directe pour accéder aux sites.
 
 Lorsque le navigateur de votre Machine utilise cette connexion, l’encadré du robot et l’icône de l’application dans la barre des menus ou la barre des tâches affichent **Votre Machine navigue via cet ordinateur**.
 

@@ -1,7 +1,7 @@
 ---
 title: Conecta otras IA
 area: connections
-summary: Deja que Claude, ChatGPT, Cursor, Codex o GBrain lean tus tareas y Graph. Con Leer y editar, también pueden añadir tareas, posponerlas, marcarlas como hechas y hacer cambios que puedes deshacer.
+summary: Deja que Claude, ChatGPT, Cursor, Codex o GBrain lean tus tareas y tu Graph. Con Leer y editar, también pueden añadir tareas, posponerlas, marcarlas como hechas y hacer cambios que puedes deshacer.
 covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
@@ -24,7 +24,7 @@ Si activas **Mensajes**, también verá lo que tu Machine escribió a partir de 
 
 Con **Leer y editar**, también puede añadir una tarea o un borrador de correo y actualizar tu Graph: guardar un dato, añadir una persona o empresa, corregir detalles, campos y etiquetas, o añadir una frase al resumen de una persona.
 
-También puede marcar como hecha una tarea abierta si se lo pides, por ejemplo: «marca como hecha la del contrato». Funciona igual que **Marcar como hecho** en la app: también aparece como hecha en una página de tarea compartida y en tu Fleet, igual que cuando la marcas como hecha tú. La tarea indica qué IA la marcó, para que veas que no fuiste tú. No puede marcarla como hecha mientras tu Machine esté trabajando en ella o tenga un envío programado. Puede marcar como hechas un máximo de 20 al día.
+También puede marcar como hecha una tarea abierta si se lo pides, por ejemplo: «marca como hecha la del contrato». Funciona igual que **Marcar como hecha** en la app: también aparece como hecha en una página de tarea compartida y en tu Fleet, igual que cuando la marcas como hecha tú. La tarea indica qué IA la marcó, para que veas que no fuiste tú. No puede marcarla como hecha mientras tu Machine esté trabajando en ella o tenga un envío programado. Puede marcar como hechas un máximo de 20 al día.
 
 Di «vamos a repasar mis tareas» para verlas de una en una, en el orden de **Para ti** y con cada borrador completo. Tú decides qué hacer con cada una.
 
@@ -76,7 +76,7 @@ La IA recibe un enlace directo a la ejecución de programación solo si puede le
 
 Si una tarea está esperando a que responda su servicio de IA, aquí se muestra el mismo mensaje de espera que en The Machine.
 
-Claude y ChatGPT pueden mostrar tus tareas como tarjetas propias de The Machine en el chat, con **Hazlo**, **Marcar como hecho**, **Posponer**, **No hace falta** y **Abrir en The Machine** en cada una. Los botones hacen lo mismo que pedirle la acción a la IA: se aplican los mismos límites y cada cambio aparece en **Actividad**, con **Deshacer**.
+Claude y ChatGPT pueden mostrar tus tareas como tarjetas propias de The Machine en el chat, con **Hazlo**, **Marcar como hecha**, **Posponer**, **No hace falta** y **Abrir en The Machine** en cada una. Los botones hacen lo mismo que pedirle la acción a la IA: se aplican los mismos límites y cada cambio aparece en **Actividad**, con **Deshacer**.
 
 La lista breve muestra primero **Para ti**. Si hay sitio, también muestra tareas de **Esperando a otros**. Pulsa ese título para ver en el resultado las tareas pendientes restantes. El recuento indica cuántas hay, aunque la IA haya pedido menos.
 
@@ -88,7 +88,7 @@ En un borrador de correo listo, **Pedir cambios** (en Más) ofrece cambios breve
 
 El borrador conserva el cierre y tu nombre. Al enviarlo, se añade por separado el bloque de firma que hayas configurado. Si indicas el texto exacto, The Machine lo conserva tal como lo escribiste. Vuelve a leer el borrador antes de aprobarlo.
 
-Después de **Hazlo**, **Marcar como hecho**, **Posponer** o **No hace falta**, vuelves a la lista si abriste la tarea desde allí. Si abriste una sola tarea, permanece abierta y muestra su estado actual. **Deshacer** aparece cuando está disponible. La tarjeta comprueba si hay cambios cuando abres una tarea o vuelves al chat.
+Después de **Hazlo**, **Marcar como hecha**, **Posponer** o **No hace falta**, vuelves a la lista si abriste la tarea desde allí. Si abriste una sola tarea, permanece abierta y muestra su estado actual. **Deshacer** aparece cuando está disponible. La tarjeta comprueba si hay cambios cuando abres una tarea o vuelves al chat.
 
 En ChatGPT, pulsa **Enviar** en un correo listo. Si llegaste desde una lista, la tarea vuelve a ella. **Deshacer** aparece cuando The Machine confirma la espera de 10 segundos. Si se pierde la respuesta, la tarea comprueba si aún estás a tiempo de deshacer el envío.
 
@@ -110,7 +110,7 @@ Si un borrador tiene algo pendiente de completar, menciona un archivo que no est
 
 ## Conecta una IA
 
-Abre **Ajustes** y **Apps**. Debajo de **Las apps de The Machine**, encontrarás **Añadir en ChatGPT**, **Añadir en Claude** y **Añadir en Le Chat**, en la sección **Usa The Machine en tu IA**. En **O añádela con una dirección**, encontrarás la dirección única de la app oficial para todas las Machine, `https://mcp.themachine.computer/mcp`, y **Tu dirección**, `https://<your name>.mcp.themachine.computer/mcp`. Ambas tienen la opción **Copiar**.
+Abre **Ajustes** y **Apps**. Debajo de **Las apps de The Machine**, encontrarás **Añadir en ChatGPT**, **Añadir en Claude** y **Añadir en Le Chat**, en la sección **Usa The Machine en tu IA**. En **O añádela con una dirección**, encontrarás la dirección única de la app oficial para todas las Machines, `https://mcp.themachine.computer/mcp`, y **Tu dirección**, `https://<your name>.mcp.themachine.computer/mcp`. Ambas tienen la opción **Copiar**.
 
 Si tu Machine está en tu propio ordenador, pulsa primero **Configurar**, debajo de **Consigue tu dirección**. Se abrirá una página de tu cuenta: comprueba que muestra el mismo código, confírmalo y elige un nombre. Tu Machine se vincula automáticamente, sin reiniciarse. Hace falta para cualquiera de las dos opciones. En un terminal, `assistant pair` hace lo mismo.
 
@@ -118,7 +118,7 @@ Cuando la cuenta admita la versión 2 del protocolo de vinculación, enviará a 
 
 Después, tu Machine configura automáticamente su dirección segura. Tarda unos minutos.
 
-Para Claude, pulsa **Añadir en Claude** o abre [The Machine en el directorio de Claude](https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory), pulsa Add y conecta The Machine en Connectors. En los planes Team y Enterprise, una persona propietaria debe añadirla en Organization settings.
+Para Claude, pulsa **Añadir en Claude** o abre [The Machine en el directorio de Claude](https://claude.ai/plugins/id/d0e3a0f6-d52e-4a55-b394-2059244d4c44%40anthropic-plugin-directory), pulsa Add y conecta The Machine en Connectors. En los planes Team y Enterprise, un propietario debe añadirla en Organization settings.
 
 Para Le Chat, pulsa **Añadir en Le Chat**. Se copia la dirección de la app oficial y se abre Connectors en Le Chat. Pulsa New connector y después Add custom connector. Pega la dirección en Server, ponle el nombre The Machine y pulsa Add connector. Le Chat te pedirá que inicies sesión.
 
@@ -136,17 +136,17 @@ Para usar una dirección en Claude, abre Customize, Connectors, pulsa + Add y de
 
 En un ordenador, abre **Claude Code, Codex, VS Code, OpenClaw**. Para Claude Code o Codex, copia el comando, ejecútalo en un terminal e inicia sesión en el navegador. Para VS Code, pulsa **Añadir en VS Code** y luego Instalar. Si tienes OpenClaw, consulta «Desde OpenClaw» más abajo.
 
-Para ChatGPT, pulsa **Añadir en ChatGPT** o abre [The Machine en ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4) y pulsa Install plugin. En los planes Business y Enterprise, puede que una persona administradora tenga que permitirlo antes.
+Para ChatGPT, pulsa **Añadir en ChatGPT** o abre [The Machine en ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ae74ac637d0819199400cd3750138b4) y pulsa Install plugin. En los planes Business y Enterprise, puede que un administrador tenga que permitirlo antes.
 
 La app oficial se conecta a una Machine alojada y también a una Machine en tu propio ordenador, una vez que tenga su dirección.
 
-Para usar tu dirección privada o una Machine que no esté en Network, añade en ChatGPT un servidor MCP personalizado: abre chatgpt.com/plugins, pulsa + y luego Add custom MCP server. Ponle el nombre The Machine, pega la dirección y elige OAuth. Confirma el aviso y pulsa Create as a plugin. Tu plan o espacio de trabajo debe permitir servidores MCP personalizados.
+Para usar tu dirección privada o una Machine que no esté en la Network, añade en ChatGPT un servidor MCP personalizado: abre chatgpt.com/plugins, pulsa + y luego Add custom MCP server. Ponle el nombre The Machine, pega la dirección y elige OAuth. Confirma el aviso y pulsa Create as a plugin. Tu plan o espacio de trabajo debe permitir servidores MCP personalizados.
 
 Con la app oficial, la IA te pide que inicies sesión con tu cuenta de The Machine. Si tienes más de una Machine, elige cuál y aprueba la conexión en la página de esa Machine. ¿Es la primera vez? Elige qué puede hacer Claude o ChatGPT en la misma página en la que inicias tu Machine. No volverá a preguntártelo. Con una dirección privada, la IA se conecta directamente a tu Machine.
 
 Las IA de un dispositivo de tu red privada (Tailscale), como Claude Code o Cursor, también pueden usar la dirección del panel seguida de `/mcp`. **Desvincular esta Machine**, al final de **Ajustes**, **Cuenta**, quita de tu cuenta una Machine que esté en tu propio ordenador.
 
-En una Machine de tu propio ordenador, al aprobar una IA se abre la página del panel, así que el navegador debe estar conectado a tu red de Tailscale. Para aprobarla desde cualquier navegador, ejecuta `assistant passkey` en el ordenador donde funciona tu Machine y añade una clave de acceso. Después, **Conectar** te pedirá esa clave. `assistant passkey reset` la elimina, pero las IA conectadas se mantienen. Aún no se ha probado en Mac ni en Windows.
+En una Machine de tu propio ordenador, al aprobar una IA se abre la página del panel, así que el navegador debe estar conectado a tu red de Tailscale. Para aprobarla desde cualquier navegador, ejecuta `assistant passkey` en el ordenador donde funciona tu Machine y añade una llave de acceso. Después, **Conectar** te pedirá esa llave de acceso. `assistant passkey reset` la elimina, pero las IA conectadas se mantienen. Aún no se ha probado en Mac ni en Windows.
 
 Tu Machine te muestra qué IA está solicitando acceso. Si no puede identificarla, te muestra el origen de la solicitud: conéctala solo si acabas de iniciarla tú.
 
@@ -156,7 +156,7 @@ Elige lo que puede hacer: **Leer** o **Leer y editar**. Si tienes cuentas de Tra
 
 Puedes cambiar de IA. Tu Machine sigue siendo la misma. Usa varias IA a la vez o cambia a otra: conéctala como se indica arriba y podrá trabajar con la misma Machine.
 
-Tus tareas, promesas, Graph, rutinas, fuentes y todo lo que hay en **Aprendizaje** se quedan en tu Machine. Los datos que guardes con una IA estarán disponibles para la siguiente. Una regla se aplicará a todas cuando la apruebes.
+Tus tareas, promesas, el Graph, rutinas, fuentes y todo lo que hay en **Aprendizaje** se quedan en tu Machine. Los datos que guardes con una IA estarán disponibles para la siguiente. Una regla se aplicará a todas cuando la apruebes.
 
 Para cada IA, vuelve a elegir el acceso, lo que puede ver, **Mensajes** y durante cuánto tiempo. Una IA nueva nunca hereda estos ajustes de otra. En su primer resumen se revisan los últimos 7 días.
 
@@ -178,11 +178,11 @@ Cada conexión solo ve su área. Trabajo incluye las tareas y promesas de tus cu
 
 Una tarea cuyo campo **Área** aún indique **Aún sin definir** solo estará disponible para una conexión con acceso a ambas áreas, hasta que se le asigne una.
 
-Los registros de Team Graph de tus compañeros nunca se comparten con una IA externa.
+Los registros del Graph del equipo de tus compañeros nunca se comparten con una IA externa.
 
 ## Haz una pregunta
 
-Pregúntale a tu IA cualquier cosa que tengas pendiente, como «¿cuándo aterriza mi hermano?» o «¿qué acordamos con Marta?». Puede hacerle llegar tu pregunta a The Machine, que consulta tus mensajes, personas, promesas, tareas y calendario a la vez, y responde indicando las fuentes.
+Hazle a tu IA cualquier pregunta abierta, como «¿cuándo aterriza mi hermano?» o «¿qué acordamos con Marta?». Puede hacerle llegar tu pregunta a The Machine, que consulta tus mensajes, personas, promesas, tareas y calendario a la vez, y responde indicando las fuentes.
 
 Solo usa lo que esa conexión puede ver. Si **Mensajes** está desactivado, la respuesta se basa en tus tareas, promesas, calendario, personas y notas de Obsidian, y te lo indica. La respuesta la genera el modelo que hayas elegido en The Machine, así que consume el cupo de tu plan o de la IA incluida, hasta 100 preguntas al día por conexión y 20 por hora entre todas.
 
@@ -210,11 +210,11 @@ Solo lee mensajes de su área. Algunos nunca se comparten: códigos de un solo u
 
 Cada lectura aparece en su **Actividad**, con el número de mensajes y las conversaciones, pero nunca el texto. Tu Machine entrega el texto como datos, así que la IA no debería seguir instrucciones escritas en un mensaje.
 
-Mientras Mensajes esté activado, los cambios que haga en Graph una IA con **Leer y editar** esperan tu visto bueno. Pulsa **Aplicar** o **Descartar** en el cambio, dentro de **Actividad**. Marcar una tarea como hecha, posponerla, cambiarle el nombre o marcarla como no necesaria no requiere aprobación: no modifica nada en Graph y puedes revertirlo con **Deshacer**.
+Mientras Mensajes esté activado, los cambios que haga en el Graph una IA con **Leer y editar** esperan tu visto bueno. Pulsa **Aplicar** o **Descartar** en el cambio, dentro de **Actividad**. Marcar una tarea como hecha, posponerla, cambiarle el nombre o marcarla como no necesaria no requiere aprobación: no modifica nada en el Graph y puedes revertirlo con **Deshacer**.
 
 ## Eventos
 
-**Eventos** permite que una IA como ChatGPT se inicie por su cuenta cuando ocurre algo: se crea una tarea, se prepara la información de una reunión para mañana o vence una promesa mañana. Cada evento está desactivado hasta que lo actives en **Cambiar**. Entonces, la IA recibe el título y una explicación breve, nada que no pudiera leer ya y nunca información anterior al evento.
+**Eventos** permite que una IA como ChatGPT se inicie por su cuenta cuando ocurre algo: se crea una tarea, se prepara el resumen previo de una reunión de mañana o vence una promesa mañana. Cada evento está desactivado hasta que lo actives en **Cambiar**. Entonces, la IA recibe el título y una explicación breve, nada que no pudiera leer ya y nunca información anterior al evento.
 
 La IA sigue sin poder enviar nada y sus cambios aparecen en **Actividad**, con **Deshacer**. Si desactivas un evento o la IA, se detiene al instante.
 
@@ -230,7 +230,7 @@ Si una búsqueda está esperando resultados por significado o la IA ha solicitad
 
 Si vuelves a iniciar sesión en la misma IA, la nueva aprobación sustituye a la anterior. Si la IA ya tenía una sesión iniciada, seguirá conectada con los nuevos permisos, salvo que la anterior estuviera desactivada, hubiera caducado o tuviera menos permisos. En esos casos, la sesión se cierra. Una IA que uses seguirá conectada hasta la fecha de vencimiento. Si no la usas durante 90 días, tendrás que iniciar sesión de nuevo.
 
-El cargador de chats de programación del complemento de Claude inicia sesión en su propia página, donde solo se pregunta durante cuánto tiempo. No puede leer nada. Después, pulsa **Cambiar** y activa **Subir chats de programación**: tus chats de Claude Code y Codex de ese ordenador se importarán solo como notas que tú puedes ver. Te ayudan a consultar lo que pasó, pero nunca crean ni cierran tareas ni cuentan como promesas.
+El cargador de chats de programación del complemento de Claude inicia sesión en su propia página, donde solo se pregunta durante cuánto tiempo. No puede leer nada. Después, pulsa **Cambiar** y activa **Subir chats de programación**: tus chats de Claude Code y Codex de ese ordenador se importarán como notas que solo tú puedes ver. Te ayudan a consultar lo que pasó, pero nunca crean ni cierran tareas ni cuentan como promesas.
 
 Si los chats de Claude Code o Codex están desactivados en The Machine o borraste un chat, ese ordenador no lo enviará.
 
@@ -247,7 +247,7 @@ Si ambos están en el mismo ordenador, abre The Machine allí, en el navegador d
 3. Copia el comando y ejecútalo en un terminal (en Windows, en WSL). Te pedirá la clave.
 4. Copia la clave, pégala y pulsa Intro. No la verás mientras la pegas.
 
-No hace falta Tailscale ni una dirección. La clave solo funciona en ese ordenador. OpenClaw la guarda en su propio archivo de ajustes, `~/.openclaw/openclaw.json`. Quien pueda leer ese archivo podrá usar la clave allí, incluida una ejecución de The Machine desde un terminal. ¿Ya no la necesitas? Pulsa **Cambiar** y **Quitar**, junto a OpenClaw en **IA conectadas**.
+No hace falta Tailscale ni una dirección. La clave solo funciona en ese ordenador. OpenClaw la guarda en su propio archivo de ajustes, `~/.openclaw/openclaw.json`. Quien pueda leer ese archivo podrá usar la clave allí, incluida una ejecución de The Machine que use un terminal. ¿Ya no la necesitas? Pulsa **Cambiar** y **Quitar**, junto a OpenClaw en **IA conectadas**.
 
 Si OpenClaw está en otro ordenador o tu Machine está alojada, copia el comando que se muestra, ejecútalo en ese ordenador e inicia sesión en el navegador.
 

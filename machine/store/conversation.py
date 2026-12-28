@@ -359,7 +359,7 @@ class ConversationStore:
     def slack_replies(self, db, anchor, ids):
         """{event id: its thread's stamp} of the thread replies among `ids` in the anchor's own Slack conversation."""
         found = {}
-        for r in db.execute("SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND account_id=? AND kind='slack.message' "
+        for r in db.execute("SELECT id,metadata FROM events WHERE id IN (SELECT value FROM json_each(?)) AND +account_id=? AND +kind='slack.message' "
                             'AND deleted=0', (json.dumps(sorted(ids)), anchor['account_id'])):
             m = _meta(r)
             if m.get('channel_id') == _meta(anchor)['channel_id'] and slack_reply_to(m):

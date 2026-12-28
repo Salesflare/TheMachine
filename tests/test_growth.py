@@ -25,6 +25,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'tests' / 'growth')]
 import data
+import holds
 import operations
 
 GROWS, FLAT = 3_500, 1_500  # more steps on the larger store: from the first on is growth, under the second is none
@@ -50,7 +51,6 @@ KNOWN = {
     'page: invitees',
     'page: message view, chat',
     'page: message view, mail',
-    'page: message view, slack',
     'page: messages, common word',
     'page: organizations list',
     'page: people list',
@@ -91,6 +91,16 @@ ENDS_EARLY = {
     'page: progress': 'HTTP 404',  # nothing runs for the to-do
     'worker: review_step': 'FileNotFoundError',  # starts OpenClaw after its reading, and there is none
 }
+
+
+# One write at a time: while one holds the lock every other waits, and fails after 20 seconds. Counted the same way, by the function that
+# holds it (tests/growth/holds.py). These write a row for each thing they find when they run first, or once ever; the list only gets shorter
+HELD_KNOWN = {f'{name}, the first time' for name in (
+    'core._build_in',  # the whole Graph
+    'drains.step',  # what the owner did more than once in the last months
+    'facts.contacts_once', 'facts.name_links_once',  # once ever: the facts already saved
+    'signature_details.queue',  # everyone in the Graph, to be read one by one later
+)}
 
 
 class Steps:
@@ -159,10 +169,15 @@ def one_piece(app):
 
 
 def sweep(folder, size):
-    """({operation: steps}, {operation: how it failed}). The steps are the dearer of nothing changed and one new mail, each the least of two (what another thread did
+    """({operation: steps}, {operation: how it failed}, {who writes: the most steps of one write, while everyone else's waits}). The steps are the dearer of nothing changed and one new mail, each the least of two (what another thread did
     meanwhile is left out); a background step's first round too, which is where a look at everything hides."""
-    steps, found, failed = Steps(), {}, {}
-    with steps.on():
+    steps, found, failed, held, state = Steps(), {}, {}, collections.defaultdict(int), 'first'
+
+    def told(hold):
+        if hold.holder != holds.TEST:
+            name = hold.holder + (', the first time' if state == 'first' else '')
+            held[name] = max(held[name], hold.steps)
+    with steps.on(), holds.watched(told, EVERY):
         app = operations.app_profile.app_of(folder)
         found['start'] = steps.total()
         at = operations.ids_of(app)
@@ -184,7 +199,7 @@ def sweep(folder, size):
                         failed[name] = type(error).__name__
                     runs[state].append(steps.total() - before)
                 found[name] = max(min(done) for state, done in runs.items() if state != 'first' or kind == 'worker')
-    return found, failed
+    return found, failed, held
 
 
 if __name__ == '__main__' and len(sys.argv) == 3 and sys.argv[1] in SIZES:  # a store of its own process: HOME, clock and caches
@@ -207,13 +222,14 @@ class GrowthTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             runs = {size: subprocess.Popen([sys.executable, __file__, size, str(Path(tmp, size))], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
                     for size in SIZES}
-            work = {}
+            work, held = {}, {}
             for size, run in runs.items():
                 (Path(tmp, size)).mkdir(exist_ok=True)
                 said = run.communicate(timeout=600)[0]
                 self.assertEqual(run.returncode, 0, said[-3000:])
-                work[size], failed = json.loads(Path(tmp, size, 'steps.json').read_text())
+                work[size], failed, held[size] = json.loads(Path(tmp, size, 'steps.json').read_text())
                 self.assertEqual({k: v for k, v in failed.items() if ENDS_EARLY.get(k) != v}, {}, f'these failed, so their work was not counted ({size})')
+        self.held = held['guard-small'], held['guard-large']
         return work['guard-small'], work['guard-large']
 
     def test_work_does_not_grow_with_what_is_stored(self):
@@ -227,6 +243,9 @@ class GrowthTest(unittest.TestCase):
             small, large = self.measured()
             grown = {name for name in grown if large.get(name, 0) - small.get(name, 0) > GROWS}
         self.assertFalse(grown, 'these do more work because more is stored (see this file\'s first lines):' + say(grown))
+        small, large = self.held
+        longer = {name for name, steps in large.items() if steps - small.get(name, 0) > GROWS} - HELD_KNOWN
+        self.assertFalse(longer, 'these hold the write lock longer because more is stored: read and work out first, then write what was found:' + say(longer))
         better = {name for name in KNOWN if more.get(name, 0) < FLAT}
         self.assertFalse(better, 'these no longer grow, or are gone: take them off KNOWN:' + say(better))
 

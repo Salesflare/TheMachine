@@ -51,7 +51,7 @@ from machine.people import fact_links
 from machine.learning import memory_use
 from machine.app.review_facts import waiting
 from machine.config import LOG
-from machine.store.facts import FACTS_ALL_UNDER, MATCH_WORDS, ai_fact_by, area_facts, fact_line, fact_words, key_words as words, suggestion_scope, word_match
+from machine.store.facts import FACTS_ALL_UNDER, MATCH_WORDS, ai_fact_by, area_facts, fact_line, fact_words, key_words as words, suggestion_scope, with_about, word_match
 
 CHARS = 600           # about 150 tokens, only when something matches
 CHAT_CHARS = 400      # a chat turn's message stays short
@@ -125,13 +125,16 @@ def candidates(db, ids):
                 continue
             f.update(state='history', day=f['removed_at'][:10], now_says=head['text'], next_says=lookup(into[5:])['text'])
         out.append(f)
+    who = fact_links.records(db, {n for f in with_about(db, out) for n in f['about']})
+    for f in out:  # whom it was about, when its words don't say
+        f['who'] = fact_links.unnamed(f['text'], f.pop('about'), who)
     return out
 
 
 def line(f):
     """A retained fact for a prompt: marked as history, with its day and what replaced it."""
     then = f"ended {f['day']}" + (f'; now: {f["now_says"][:160]}' if f['now_says'] else '')
-    return f"- {HISTORY} ({then}): {f['text']}"
+    return f"- {HISTORY} ({then}): {f['text']}" + (f" (about {f['who']})" if f.get('who') else '')
 
 
 def _names(db, nodes):
@@ -329,6 +332,7 @@ def for_review(app, limit=None):
                 return ''
             marks = ','.join('?' for _ in signals)
             nodes = {r[0] for r in db.execute(f'SELECT DISTINCT node_id FROM graph_events WHERE probable=0 AND event_id IN ({marks})', signals)}
+            nodes = set(fact_links.every_id(db, sorted(nodes)))
             text = ' '.join(r[0] or '' for r in db.execute(f'SELECT title FROM events WHERE id IN ({marks})', signals))
             found, names, asked, close = find(db, nodes, text, signals, embeddings.settings(app.config))
             found = matches(db, found, nodes, names, asked, close)

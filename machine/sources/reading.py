@@ -158,7 +158,7 @@ def gog_read(config, account, api, version, method, params, scope):
                 raise SourceError(api + NOT_SET_UP) from None
             if error.category == 'google_signin_expired':
                 raise SourceError(api + ':google_signin_expired', retry_after=error.retry_after) from None
-            raise SourceError(error.category, error.status, getattr(error, 'retry_after', None)) from None
+            raise SourceError(error.category, google_status(error), getattr(error, 'retry_after', None)) from None
     if account['transport'] != 'gog':
         raise SourceError('unsupported_transport')
     if api == 'gmail' and method in google_api.READ:
@@ -168,16 +168,31 @@ def gog_read(config, account, api, version, method, params, scope):
                 data = google_api.read_with(access, method, params)
             except google_api.BrokerError as error:
                 if error.status not in (401, 403) or (error.status == 403 and error.reason not in SCOPE_REFUSALS):
-                    raise SourceError(error.category, error.status, error.retry_after) from None
+                    raise SourceError(error.category, google_status(error), error.retry_after) from None
                 gog_token_refused(account, error.status)  # gog's own call below says what is wrong, or refreshes it
             else:
                 if not isinstance(data, dict):
                     raise SourceError('invalid_response')
                 return data
-    data = gog_call(config, account, api, version, method, params, scope)
+    try:
+        data = gog_call(config, account, api, version, method, params, scope)
+    except SourceError as error:
+        if google_status(error) != error.status:
+            raise SourceError(error.category, google_status(error), error.retry_after) from None
+        raise
     if api == 'gmail':
         gog_token_refreshed(account)
     return data
+
+
+# Gmail and Google Calendar say "slow down" with a 429 or a 403; only Google's label tells that 403 from no access
+RATE_REASONS = {'userRateLimitExceeded', 'rateLimitExceeded', 'dailyLimitExceeded', 'quotaExceeded', 'RATE_LIMIT_EXCEEDED'}
+
+
+def google_status(error):
+    """The status a Google failure is judged by: 429 for a 403 that asks to slow down (rate_limited), so it is waited out
+    instead of shown to the owner as an access they must fix."""
+    return 429 if error.status == 403 and getattr(error, 'reason', None) in RATE_REASONS else error.status
 
 
 # A self-hosted Gmail account's reads without a gog process each (gog_read): gog keeps the account's current access

@@ -13,17 +13,17 @@ Le tue chat e i tuoi gruppi, come dispositivo collegato al tuo telefono, proprio
 
 Nella [Posta in arrivo](inbox.md), accanto all’ora dei messaggi che invii compaiono delle spunte cerchiate. Una spunta indica che il messaggio è stato inviato, due che è stato consegnato e due spunte piene che è stato letto. In un gruppo, queste conferme possono provenire da un solo membro. Signal condivide le conferme di lettura solo se entrambi le hanno attivate.
 
-Le foto, i messaggi vocali e i file vengono indicati per tipo ("Ha inviato una foto"), senza mostrarne mai il contenuto. I contenuti multimediali visualizzabili una sola volta non vengono conservati. Le modifiche e le eliminazioni seguono quelle avvenute sul tuo telefono, mentre i messaggi effimeri scompaiono dalla tua Machine allo scadere del timer.
+Le foto, i messaggi vocali e i file vengono indicati per tipo («Ha inviato una foto»), senza mostrarne mai il contenuto. I contenuti multimediali visualizzabili una sola volta non vengono conservati. Le modifiche e le eliminazioni seguono quelle avvenute sul tuo telefono, mentre i messaggi effimeri scompaiono dalla tua Machine allo scadere del timer.
 
 Le chat vengono identificate con il nome della persona o del gruppo. Se Signal recupera il nome in un secondo momento, questo compare anche nei messaggi precedenti.
 
-Chi viene menzionato in un gruppo appare con "@" e il proprio nome, oppure con il proprio numero se nella chat non è stato assegnato un nome.
+Chi viene menzionato in un gruppo appare con «@» e il proprio nome, oppure con il proprio numero se nella chat non è stato assegnato un nome.
 
 Le Storie, le chiamate e le Note personali vengono ignorate. Nessun messaggio viene contrassegnato come letto.
 
 ## Cosa può inviare
 
-Puoi inviare un testo in una chat esistente. Se scrivi nella conversazione, il messaggio viene inviato senza citazione. Una bozza di attività cita il messaggio originale solo se, nel frattempo, qualcun altro ha scritto nella stessa chat. Gli invii avvengono uno alla volta, con una pausa tra l’uno e l’altro.
+Un testo in una chat esistente. Se scrivi nella conversazione, il messaggio viene inviato senza citazione. Una bozza di attività cita il messaggio originale solo se, nel frattempo, qualcun altro ha scritto nella stessa chat. Gli invii avvengono uno alla volta, con una pausa tra l’uno e l’altro.
 
 Se un’attività arriva via email ma parli con quella persona su Signal, dillo nella chat dell’attività. La tua Machine trova la chat esistente con quella persona e imposta Signal come app per la bozza, così puoi controllarla e inviarla. Non avvia mai una nuova chat.
 

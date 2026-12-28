@@ -233,6 +233,18 @@ class Claims(unittest.TestCase):
         self.assertEqual(self.wrong('Tom is there.', 2, meeting=2, there=['Tom Adler']), 'meeting')
         self.assertEqual(self.wrong('Tom is there.', 2, there=['Tom Adler']), 'meeting')
 
+    def test_who_said_no_is_not_at_the_meeting(self):
+        row = {'id': 1, 'kind': 'calendar.event', 'title': 'Website check-in', 'body': 'Participants: mira@birch.example, omar@birch.example', 'occurred_at': '2026-11-10T09:00:00+00:00',
+               'metadata': {'start': '2026-11-10T09:00:00+00:00', 'attendees': [{'displayName': 'Mira Jansen', 'responseStatus': 'accepted'}, {'displayName': 'Omar Vos', 'responseStatus': 'declined'},
+                                                                              {'email': 'me@example.com', 'self': True, 'responseStatus': 'accepted'}, {'displayName': 'Room 2', 'resource': True}]}}
+        there = lambda name: claims.wrong({'text': f'{name} is there.', 'from': [1], 'meeting': 1, 'there': [name]}, {1: claims.source(row)}, (), ())  # noqa: E731
+        self.assertEqual([there('Mira Jansen'), there('Omar Vos')], [None, 'meeting'])
+        line = looks.Looks(None, None, None).line(row)
+        self.assertIn('; in it: you, Mira Jansen; said no: Omar Vos', line)
+        self.assertIn('Said no: Omar Vos', search_ask.sources([row])[0]['text'])
+        row['metadata']['attendees'][2]['responseStatus'] = 'declined'
+        self.assertIn('; in it: Mira Jansen; said no: Omar Vos, you', looks.Looks(None, None, None).line(row))
+
     def test_names_days_and_numbers(self):
         self.assertIsNone(self.wrong('田中さんは12月3日に来ます。', 2, names=['田中'], days=['2026-12-03']))
         self.assertIsNone(self.wrong('It is 4500 euros.', 2))

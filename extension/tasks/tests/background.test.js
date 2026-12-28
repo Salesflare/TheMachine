@@ -13,7 +13,7 @@ const BASE = 'chrome-extension://abcdefghijklmnopabcdefghijklmnop/';
 const MACHINE = 'https://example.app.themachine.computer/';
 const KEY = 'tmtk1_' + 'a'.repeat(64);
 
-function load() {
+function load(gone = () => null) {  // gone(url): where the account sends that address now
   const stored = {};
   const asked = [];
   let listener;
@@ -26,6 +26,9 @@ function load() {
     tabs: {create: async v => asked.push(['tab', v.url])},
   };
   const fetch = async (url, init) => {
+    const to = gone(url);
+    if (to && init.redirect === 'error') throw new TypeError('Failed to fetch');
+    if (init.method !== 'POST') return {url: to || url, redirected: !!to};
     const body = JSON.parse(init.body);
     asked.push([url, body.op]);
     const data = body.op === 'pair' ? {key: KEY} : {tasks: Object.fromEntries(body.ids.map(id => [id, {card: 'c0ffee0000000001'}]))};
@@ -49,6 +52,19 @@ test('the settings page pairs from its own tab, and only it', async () => {
   assert.deepEqual(await send({op: 'pair', address: 'example.app.themachine.computer'}, settings), {machine: MACHINE});
   assert.deepEqual({...stored}, {machine: MACHINE, key: KEY});
   assert.deepEqual(await send({op: 'status'}, settings), {link: {machine: MACHINE}});
+});
+
+test('a Machine that got another name is followed there, and only a hosted one', async () => {
+  let to = null;
+  const {send, stored, asked} = load(url => url.startsWith(MACHINE) ? to : null);
+  await send({op: 'pair', address: 'example.app.themachine.computer'}, settings);
+  to = 'https://elsewhere.example.com/';
+  assert.deepEqual(await send({op: 'look', ids: ['6Xr7Lp2QmVw9KdTa']}, todoist), {state: 'offline'});
+  assert.equal(stored.machine, MACHINE);
+  to = 'https://renamed.app.themachine.computer/';
+  assert.deepEqual(await send({op: 'look', ids: ['6Xr7Lp2QmVw9KdTa']}, todoist), {tasks: {'6Xr7Lp2QmVw9KdTa': {card: 'c0ffee0000000001'}}});
+  assert.deepEqual(asked.at(-1), [to + 'api/tasks/extension', 'look']);
+  assert.deepEqual({...stored}, {machine: to, key: KEY});
 });
 
 test('a task app page looks and opens, with the app from its own address; other pages get nothing', async () => {

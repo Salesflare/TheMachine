@@ -1,4 +1,4 @@
-"""Search by meaning scores from an in-memory 8-bit copy of the vectors (embeddings.Index) and reads only the close ones
+"""Search by meaning scores from a small in-memory copy of the vectors (embeddings.FineIndex) and reads only the close ones
 exactly: the same results as reading and comparing every stored vector, kept current as vectors change."""
 import array
 import contextlib
@@ -37,59 +37,61 @@ class Fake:
         return unit([x + self.rnd.gauss(0, 1) * noise / 16 for x in centre])
 
 
-class Bounds(unittest.TestCase):
-    def test_every_estimate_is_within_its_error_bound(self):
-        fake, index = Fake(1), emb.Index(None, DIMS)
-        rows = [fake.vector() for _ in range(300)] + [[1.0] + [0.0] * (DIMS - 1), [DIMS ** -0.5] * DIMS, [0.0] * DIMS,
-                                                     unit([(-1) ** i * (i % 7) for i in range(DIMS)])]
+class Scores(unittest.TestCase):
+    def index(self, rows):
+        index = emb.FineIndex(None, DIMS)
         for n, vector in enumerate(rows):
             index.put(n << emb.SHIFT, emb.pack(vector))
-        stored = [array.array('f', emb.pack(v)) for v in rows]
-        probes = [fake.vector() for _ in range(8)]
-        for probe in probes + [rows[0], [1.0] + [0.0] * (DIMS - 1), unit([1.0] * DIMS)]:
-            values, off, step, spread = index.lanes(probe)
-            for slot, vector in enumerate(stored):
-                exact = math.sumprod(probe, vector)
-                scale, size = index.scales[slot], index.sizes[slot]
-                estimate, error = (values[slot] - off) * step * scale, scale * spread + step / 2 * size + emb.SLACK
-                self.assertLessEqual(abs(exact - estimate), error, slot)
-                if probe in probes and slot < 300:
-                    self.assertLess(error, 0.05)  # tight enough to leave out nearly everything
-        self.assertIsNone(index.lanes([0.0] * DIMS))  # a probe of zeros: every cosine is 0
+        return index
+
+    def fine(self, index, probe):
+        """{event id: its closeness by the finer code} of the best."""
+        ranks = index.bounds([(probe, 0)], set())
+        return {key >> emb.SHIFT: c for c, key in ranks.near(ranks.first)[0]}
+
+    def test_the_finer_scores_are_near_the_exact_ones_also_with_a_place_that_is_large_in_every_vector(self):
+        # as in real ones: levels fitted to vectors without such a place were off by .13
+        for large in (0, 3.9 / 16):
+            fake = Fake(1)
+            shaped = lambda vector: unit([large, *vector[1:]]) if large else vector
+            rows = [shaped(fake.vector()) for _ in range(1500)]
+            index = self.index(rows)
+            for probe in [shaped(fake.vector()) for _ in range(6)]:
+                exact, fine = {i: math.sumprod(probe, v) for i, v in enumerate(rows)}, self.fine(index, probe)
+                self.assertEqual(len(fine), 1500)
+                self.assertLess(max(abs(c - exact[i]) for i, c in fine.items()), emb.NEARLY + .02)
+                best = sorted(exact, key=lambda i: -exact[i])[:20]
+                self.assertLessEqual(set(best), set(list(fine)[:90]))  # what a search for 20 reads
+
+    def test_odd_vectors_are_scored_too(self):
+        rows = [[1.0] + [0.0] * (DIMS - 1), [DIMS ** -0.5] * DIMS, [0.0] * DIMS]
+        for probe in (*rows, unit([1.0] * 5 + [0.0] * (DIMS - 5))):
+            self.assertEqual(len(self.fine(self.index(rows), probe)), 3)
 
     def test_a_slot_used_again_and_vectors_added_since_the_last_search_score_as_theirs(self):
-        # Values are kept by dimension and new vectors wait until a search: a freed slot written over, between and after
+        # Values are kept by column and new vectors wait until a search: a freed slot written over, between and after
         # searches, scores as the vector now in it
-        fake, index = Fake(4), emb.Index(None, DIMS)
+        fake = Fake(4)
         rows = [fake.vector() for _ in range(40)]
-        for n, vector in enumerate(rows):
-            index.put(n << emb.SHIFT, emb.pack(vector))
-        probe = fake.vector()
-        index.lanes(probe)
+        index, probe = self.index(rows), fake.vector()
+        before = index.bounds([(probe, 0)], set())
         for slot in (3, 17):
             index.keys[slot] = -1
             index.free.append(slot)
         for n in range(6):
             rows.append(fake.vector())
             index.put((40 + n) << emb.SHIFT, emb.pack(rows[-1]))
-        where = {key >> emb.SHIFT: slot for slot, key in enumerate(index.keys)}
-        self.assertEqual(len(index.keys), 44)
-        values, off, step, spread = index.lanes(probe)
-        for event_id in range(46):
-            if event_id in (3, 17):
-                continue
-            slot = where[event_id]
-            exact = math.sumprod(probe, array.array('f', emb.pack(rows[event_id])))
-            scale, size = index.scales[slot], index.sizes[slot]
-            estimate, error = (values[slot] - off) * step * scale, scale * spread + step / 2 * size + emb.SLACK
-            self.assertLessEqual(abs(exact - estimate), error, event_id)
+        fine = self.fine(index, probe)
+        self.assertEqual((len(index.keys), set(fine)), (44, set(range(46)) - {3, 17}))
+        for i, c in fine.items():
+            self.assertAlmostEqual(c, math.sumprod(probe, rows[i]), delta=emb.NEARLY)
+        # a search under way that needs more rows never takes what has come in a slot since for what was there
+        self.assertEqual({key >> emb.SHIFT for key in before.rows(40)[0][0]}, set(range(40)) - {3, 17})
 
-    def test_memory_is_the_values_at_8_bits_and_a_few_numbers_per_vector(self):
-        index, fake = emb.Index(None, DIMS), Fake(2)
-        for n in range(1000):
-            index.put(n << emb.SHIFT, emb.pack(fake.vector()))
-        held = index.held() + index.keys.itemsize * len(index.keys) + index.scales.itemsize * 2 * len(index.scales)
-        self.assertEqual(held, 1000 * (DIMS + 16))
+    def test_memory_is_two_and_four_bits_a_value_and_a_key(self):
+        fake = Fake(2)
+        index = self.index([fake.vector() for _ in range(1000)])
+        self.assertEqual(index.held() + index.keys.itemsize * len(index.keys), 1000 * (DIMS // 4 + DIMS // 2 + 8))
 
 
 class Search(unittest.TestCase):
@@ -140,23 +142,22 @@ class Search(unittest.TestCase):
     def test_without_history_only_signals_are_scored_with_the_same_results_whatever_changed_since(self):
         """What a to-do's start lists never comes from history, which is most of a large mailbox: scoring it all took over a
         second for every message the to-do rests on."""
-        rnd, scored, lanes = random.Random(8), [], emb.Index.lanes
+        rnd, scored, scores = random.Random(8), [], emb.SmallIndex.scores
 
         def counted(index, probe, part=False):
-            found = lanes(index, probe, part)
-            scored.append(len(found[0]))
+            found = scores(index, probe, part)
+            scored.append(len(found))
             return found
         with self.store.connect() as db:
             db.executemany('UPDATE events SET history=1 WHERE id=?', [(i,) for i in self.events if i % 5])
         for turn in range(8):
             seeds = rnd.sample(self.events, 3)
             for kwargs in ({'floor': 0.2}, {'floor': 0.05, 'limit': 40}, {'floor': 0.2, 'accounts': ['work']}, {'floor': 0.2, 'exclude': rnd.sample(self.events, 90)}):
-                with patch.object(emb.Index, 'lanes', counted):
+                with patch.object(emb.SmallIndex, 'scores', counted):
                     found = self.search(None, '', seeds, signals_only=True, **dict(kwargs))
                 self.assertEqual(found, self.every_vector(None, '', seeds, signals_only=True, **dict(kwargs)), (turn, kwargs))
                 self.assertTrue(found)
-            if not SETTINGS.get('program'):  # the small index (test_embedding_small.py) has a way of its own
-                self.assertLess(max(scored), 1000)  # of 1,860
+            self.assertLess(max(scored), 1000)  # of 1,860
             with self.store.connect() as db:
                 some = rnd.sample(self.events, 12)
                 db.executemany('UPDATE events SET history=1-history WHERE id=?', [(i,) for i in some])  # no vector changed: the index isn't told
@@ -168,11 +169,130 @@ class Search(unittest.TestCase):
             now = emb.signals(db)
         self.assertTrue(any(key >= 0 and key >> emb.SHIFT in now for key in index.keys[index.first:index.whole]))  # the case it is for
 
+    def test_a_filter_that_lets_little_through_finds_all_it_allows_without_reading_the_rest(self):
+        """The best of all are then nearly all others: 42% of what a search among a few named ones should find was missed."""
+        probe, read, once = self.fake.topics[0], [], emb.closeness
+        with self.store.connect() as db:
+            db.executemany("UPDATE events SET kind='zoom.summary',occurred_at='2026-10-0'||(1+id%9)||'T00:00:00+00:00' WHERE id=?", [(i,) for i in self.events[3::60]])
+            plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + emb._IDS, emb._candidates(['work'], 'm', DIMS, False, None, None))]
+        self.assertTrue(any('events_account_time (account_id=? AND occurred_at>? AND occurred_at<?)' in step for step in plan), plan)
+        for kwargs in ({'kinds': ['zoom.summary']}, {'only_ids': self.events[9::70]}, {'days': ('2026-10-01', '2026-10-05')}, {'days': ('2026-09-01', '2026-09-02')}):
+            read.clear()
+            with patch.object(emb, 'closeness', lambda vector, blob: (read.append(1), once(vector, blob))[1]):
+                found = self.search(probe, query='zzz', query_floor=-1.0, **kwargs)
+            self.assertEqual(found, self.every_vector(probe, query='zzz', query_floor=-1.0, **kwargs), kwargs)
+            self.assertEqual(bool(found), '2026-09-01' not in kwargs.get('days', ()))
+            self.assertLess(len(read), 200)  # of 1,860
+
+    def test_the_older_of_two_searches_side_by_side_keeps_the_index_and_an_older_database_does_not(self):
+        """Its view ends before a vector saved since, that the other search already put in the index: it threw the whole
+        index away, and every search read every vector until it was built again."""
+        probe, builds, began, go, found = self.fake.topics[0], [], threading.Event(), threading.Event(), []
+        self.search(probe, 'plan')
+        (key, index), = emb.INDEXES.items()
+        words, read = emb.fts_ids, emb.Index.read
+
+        def slow(*args, **kwargs):
+            if threading.current_thread().name == 'older':
+                began.set(); go.wait(20)
+            return words(*args, **kwargs)
+        counted = lambda index, db, model, changed: (builds.append(1) if changed is None else None, read(index, db, model, changed))[1]
+        look = lambda: emb.related(self.store.connect, SETTINGS, ['work', 'home'], (), 'plan', query_vector=probe)
+        with patch.object(emb, 'fts_ids', slow), patch.object(emb.Index, 'read', counted):
+            expected = look()
+            older = threading.Thread(target=lambda: found.append(look()), name='older')
+            older.start(); self.assertTrue(began.wait(20))
+            before = index.seq
+            with self.store.connect() as db:  # the best one of all is gone, another takes its vector
+                best = max(self.events, key=lambda i: dict(expected).get(i) or 0)
+                db.execute('DELETE FROM event_vectors WHERE event_id=?', (best,))
+                db.execute('UPDATE event_vectors SET vector=? WHERE event_id=?', (emb.pack(probe), self.events[1]))
+            self.assertEqual(look()[0][0], self.events[1])
+            newer = index.seq
+            go.set(); older.join(20)
+            self.assertEqual((builds, emb.INDEXES[key] is index, index.seq), ([], True, newer))
+            self.assertGreater(newer, before)
+            ids = [i for i, _ in found[0]]
+            self.assertGreaterEqual(len(set(ids) & {i for i, _ in expected}), len(expected) - 1)  # its own view, but for the one just gone
+            with self.store.connect() as db:  # put back from before those: its changes counted less far
+                db.execute('DELETE FROM event_vector_changes WHERE seq>?', (before,))
+            look()
+            self.assertEqual((len(builds), emb.INDEXES[key].seq), (1, before))
+
+    def keys_held(self):
+        """What the index holds, each key once, and what is stored."""
+        index, = emb.INDEXES.values()
+        held = sorted(key for key in index.keys if key >= 0)
+        with self.store.connect() as db:
+            stored = [r[0] << emb.SHIFT for r in db.execute('SELECT event_id FROM event_vectors')]
+            stored += [(r[0] << emb.SHIFT) + r[1] + 1 for r in db.execute('SELECT event_id,seq FROM event_passages')]
+        return held, sorted(stored)
+
+    def change(self, some):
+        with self.store.connect() as db:
+            db.executemany('UPDATE event_vectors SET vector=? WHERE event_id=?', [(emb.pack(self.fake.vector()), i) for i in some])
+
+    def test_many_changes_are_taken_in_in_portions_none_lost_and_none_twice(self):
+        self.search(self.fake.vector(), 'plan')
+        index, = emb.INDEXES.values()
+        self.change(self.events[:500])
+        self.change(self.events[300:700])
+        with self.store.connect() as db:
+            db.executemany('DELETE FROM event_vectors WHERE event_id=?', [(i,) for i in self.events[650:680]])
+        with patch.object(emb, 'RELOAD_AT', 100), patch.object(emb.Index, 'read_all', side_effect=AssertionError('read again')):
+            seen, size = [], len(index.keys)
+            while not seen or seen[-1] != index.seq:
+                seen.append(index.seq)
+                self.search(self.fake.vector(), 'plan')
+                self.assertEqual(len(index.keys), size)
+        self.assertIs(emb.INDEXES[next(iter(emb.INDEXES))], index)
+        self.assertGreater(len(seen), 8)
+        self.assertEqual(*self.keys_held())
+        self.assert_same(2)
+
+    def test_while_it_is_read_again_searches_use_the_old_one(self):
+        self.search(self.fake.vector(), 'plan')
+        (key, old), = emb.INDEXES.items()
+        self.change(self.events[:300])
+        with self.store.connect() as db:  # the log no longer reaches back to what the index has
+            db.execute('DELETE FROM event_vector_changes WHERE seq<=(SELECT max(seq)-10 FROM event_vector_changes)')
+        go, build = threading.Event(), emb.build_index
+        with patch.object(emb, 'INLINE', 100), patch.object(emb, 'build_index', lambda *a: (go.wait(20), build(*a))):
+            for _ in range(3):
+                sql = []
+                with patch.object(emb, 'closeness', lambda vector, blob, real=emb.closeness: (sql.append(1), real(vector, blob))[1]):
+                    self.assertTrue(self.search(self.fake.topics[0], 'plan'))
+                self.assertTrue(sql)  # from the index, not every vector
+                self.assertIs(emb.INDEXES[key], old)
+            waiting = emb.BUILDING[key]
+            go.set(); self.assertTrue(waiting.over.wait(20))
+        self.assertIsNot(emb.INDEXES[key], old)
+        self.assertEqual(*self.keys_held())
+        self.assert_same(2)
+
+    def test_a_read_of_changes_that_is_broken_off_leaves_the_index_and_is_done_again(self):
+        self.search(self.fake.vector(), 'plan')
+        (key, index), = emb.INDEXES.items()
+        self.change(self.events[:60])
+        put, times = type(index).put, []
+
+        def broken(*args):
+            times.append(1)
+            if len(times) == 20:
+                raise emb.sqlite3.OperationalError('interrupted')
+            return put(*args)
+        with patch.object(type(index), 'put', broken), self.assertRaises(emb.sqlite3.OperationalError):
+            self.search(self.fake.vector(), 'plan')
+        self.search(self.fake.vector(), 'plan')
+        self.assertIs(emb.INDEXES[key], index)
+        self.assertEqual(*self.keys_held())
+        self.assert_same(2)
+
     def test_read_whole_it_takes_its_exact_room_in_portions_and_loses_nothing(self):
         """A big index that grew was in memory twice at its first search: 170 MB more, for a moment, on a small server."""
         for portion in (1, 7 * DIMS, emb.PORTION):
             with self.subTest(portion), patch.object(emb, 'PORTION', portion), self.store.connect() as db:
-                index = (emb.SmallIndex if SETTINGS.get('program') else emb.Index)(None, DIMS)
+                index = (emb.SmallIndex if SETTINGS.get('program') else emb.FineIndex)(None, DIMS)
                 index.read(db, 'm', None)
                 now, keys = emb.signals(db), {i << emb.SHIFT for i in self.events} | {(i << emb.SHIFT) + s + 1 for i in self.events[:60] for s in range(6)}
                 self.assertEqual((set(index.keys), len(index.keys), len(index.added)), (keys, len(keys), 0))
@@ -302,7 +422,7 @@ class SearchCost(unittest.TestCase):
                 expected = search(only_ids=allowed)
             with store.connect() as db:
                 # Warm the index explicitly. The production large-index cold path builds in the background.
-                index = emb.Index(None, DIMS)
+                index = emb.FineIndex(None, DIMS)
                 index.refresh(db, 'm')
             path = Path(store.path)
             stat = path.stat()
