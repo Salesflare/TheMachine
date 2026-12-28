@@ -6,7 +6,7 @@ const {chromium}=await import('./browser.mjs');
 
 // Connections, Disconnected lately (names.disconnected_rows): rows like the connected ones above, each with its
 // provider's mark, its name and kind and when it was removed, in the page's own font; a pending one says why. It fits a
-// phone. SHOTS=<dir> also saves screenshots at 390 and 1440, light and dark.
+// phone. Delete data's window shows only its own connection's count, and Disconnect's says what goes with it. SHOTS=<dir> also saves screenshots at 390 and 1440, light and dark.
 const dashboard=await dashboardPage();
 const brand={'/brand/avatar.png':'brand/app-icon-192.png','/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/brand/sans.woff2':'brand/fonts/inter-latin.woff2'};
 const at=new Date().toISOString(),earlier=new Date(Date.now()-3*3600e3).toISOString(),week=new Date(Date.now()-7*86400e3).toISOString();
@@ -15,11 +15,15 @@ const connectors=[{id:'g',service:'gmail',group:'mail',display_name:'alex@acme.e
 const row=(card_title,card_subtitle,mark,provider_name,when,state='removed')=>({card_title,card_subtitle,mark,provider_name,at:when,state,group:mark==='slack'?'chat':'mail'});
 const disconnected=[row('alex.long.address@subsidiary.acme-holdings.example','Google account','google','Google',at,'pending'),
  row('robin@contoso.example','Microsoft account','microsoft','Microsoft',earlier),row('old@acme.example','Google account','google','Google',week),row('Slack','','slack','Slack',week)];
+const deletes=[];let answer;const late=new Promise(done=>answer=done);
 const server=createServer(async(req,res)=>{
  const logo=/^\/brand\/(logos\/(?:mono\/)?[a-z_]+\.(?:svg|png))$/.exec(req.url),file=brand[req.url]||(logo?'dashboard/'+logo[1]:'');
  if(file){try{res.setHeader('Content-Type',file.endsWith('.png')?'image/png':file.endsWith('.svg')?'image/svg+xml':'font/woff2');res.end(await readFile(new URL('../'+file,import.meta.url)))}catch{res.statusCode=404;res.end()}return}
  res.setHeader('Content-Type','application/json');
  if(req.url==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
+ if(req.url==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);
+  if(action==='connection_delete_data'){deletes.push(args.account);res.end('{"live":true}');return}
+  if(action==='connection_data'){if(args.account==='slow')await late;res.end(JSON.stringify({messages:args.account==='slow'?111:222,todos:0,kept:2,learned:0}));return}}
  if(req.url.startsWith('/api/status')){res.end(JSON.stringify({suggestions:[],promises:[],connectors,disconnected,suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[]}));return}
  res.end('{}')});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -48,6 +52,28 @@ try{
   if(process.env.SHOTS){await block.scrollIntoViewIfNeeded();await page.waitForTimeout(300);await page.screenshot({path:`${process.env.SHOTS}/connections-disconnected-${width}-${scheme}.png`,fullPage:width<500})}
   await context.close();
  }
+ // One window closed while it still counts, the next opened: the late count stays out of it and Delete waits for its own
+ disconnected.push({...row('slow@acme.example','','google','Google',at),account:'slow'},{...row('quick@acme.example','','google','Google',at),account:'quick'});
+ connectors.push(...[['vault','obsidian'],['tg','telegram'],['mail','gmail'],['docs','docs']].map(([id,service])=>({...connectors[0],id,service,...(id==='docs'?{reconnect_account:'mail'}:{})})));
+ const page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:'+server.address().port+'/#connections=mail');
+ const words=()=>page.locator('#cd-body').innerText();
+ await page.locator('[data-delete-data=slow]').click();await page.locator('#cd-dialog button[aria-label=Close]').click();
+ let hold=true;await page.route('**/api/action',async r=>{const {args}=r.request().postDataJSON();while(hold&&args.account==='quick')await new Promise(d=>setTimeout(d,20));await r.continue()});
+ await page.locator('[data-delete-data=quick]').click();answer();
+ await page.waitForTimeout(400);
+ assert.match(await words(),/Counting/);assert.ok(await page.locator('#cd-ok').isDisabled(),'not enabled by another connection’s count');
+ hold=false;await page.locator('#cd-ok:enabled').waitFor();
+ const look=await page.locator('#cd-ok').evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(document.querySelector('#cd-dialog button[value=""]:not([aria-label])')).backgroundColor]);
+ assert.notEqual(look[0],look[1],'Delete is orange also before the Graph’s styles are loaded');
+ assert.match(await words(),/222 messages/);assert.match(await words(),/2 to-dos also rest on something else\. Their titles and files stay, their text and drafts go\./);
+ assert.match(await words(),/Connect it again and it reads the last days again\./);assert.match(await words(),/Restoring an older backup takes it out again, once tonight’s backup is made\./);
+ await page.locator('#cd-ok').click();await page.waitForFunction(()=>document.querySelector('#toast')?.textContent.includes('Deleting its data'));
+ assert.deepEqual(deletes,['quick']);
+ // Disconnect says what goes with it, by service
+ const says=async id=>{await page.evaluate(id=>{const b=document.createElement('button');b.dataset.disconnect=id;b.dataset.name=id;connDisconnect(b)},id);const said=await words();await page.locator('#cd-dialog button[aria-label=Close]').click();return said};
+ assert.match(await says('vault'),/its notes go from your Machine/);assert.match(await says('tg'),/its copy of your chats goes/);
+ assert.match(await says('mail'),/its Google Docs too\. What it already brought in stays/);assert.match(await says('g'),/^It stops syncing\. What it already brought in stays\.$/);
  assert.deepEqual(errors,[]);
  console.log('disconnected ok');
 }finally{await browser?.close();server.close()}

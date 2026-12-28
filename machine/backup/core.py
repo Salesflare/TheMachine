@@ -710,7 +710,10 @@ def _departed(store, config_path, config, lists, key):
     with store.connect() as db:
         stored = [r[0] for r in db.execute('SELECT DISTINCT account_id FROM events')] if _has(db, 'events') else []
         fleets = _fleet_ids(db) if _has(db, 'fleet_meta') else None
-    data = sorted({i for i in [*(str(a['id']) for a in removed), *stored] if _fp(key, 'account', i) not in there | kept})
+        # a connection whose own data the owner deleted goes by its own rule (_data_gone), which touches nothing of another's; one that
+        # read on under the same id after that, and then left with its Work Fleet, still goes with the Fleet
+        own = {i for i, at in _gone_by(lists, key, stored) if not db.execute('SELECT 1 FROM events WHERE account_id=? AND ingested_at>? LIMIT 1', (i, at)).fetchone()}
+    data = sorted({i for i in [*(str(a['id']) for a in removed), *stored] if _fp(key, 'account', i) not in there | kept} - own)
     left = [f for f in fleets or [] if _fp(key, 'fleet', f) in gone]
     if left:  # out of the directory the snapshot holds, as the Network's next one says too, through the Fleet's own setter
         from machine.fleet import core as fleet_module  # noqa: PLC0415
@@ -729,15 +732,20 @@ def _departed(store, config_path, config, lists, key):
     return len(removed)
 
 
+def _gone_by(lists, key, accounts):
+    """[(account, when)] of these whose data the owner deleted (note_data_gone)."""
+    gone = {g[0]: g[1] for g in (lists or {}).get('gone') or [] if isinstance(g, list) and len(g) == 2 and all(isinstance(v, str) for v in g)}
+    return [(a, gone[_fp(key, 'account', a)]) for a in accounts if gone and _fp(key, 'account', a) in gone]
+
+
 def _data_gone(store, config, lists, key):
     """What a connection brought in until its data was deleted goes again (machine/connection_data.py). Returns how many connections."""
-    gone = {g[0]: g[1] for g in (lists or {}).get('gone') or [] if isinstance(g, list) and len(g) == 2 and all(isinstance(v, str) for v in g)}
-    if not gone:
+    if not (lists or {}).get('gone'):
         return 0
     from machine import connection_data  # noqa: PLC0415
     with store.connect() as db:
         stored = [r[0] for r in db.execute('SELECT DISTINCT account_id FROM events')] if _has(db, 'events') else []
-    found = [(a, gone[_fp(key, 'account', a)]) for a in stored if _fp(key, 'account', a) in gone]
+    found = _gone_by(lists, key, stored)
     for account, at in found:
         connection_data.delete(store, config, [account], before=at)
     return len(found)

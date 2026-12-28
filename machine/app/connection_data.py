@@ -8,7 +8,6 @@ from machine import connection_data
 from machine.config import LOG
 from machine.fleet import left_accounts
 from machine.owner_error import OwnerError
-from machine.sources import gog_docs
 from machine.sources.connectors import reconnect_help
 from machine.store import connections_left
 
@@ -48,7 +47,8 @@ class ConnectionDataApp:
         return out
 
     def connection_data_accounts(self, account_id):
-        """(the accounts to take, whether they are connected): one with its Google Docs, or a disconnected one whose data is here."""
+        """([the account whose data goes], whether it is connected), or a disconnected one whose data is here. Never its Google Docs, which
+        stop with it: what those brought in stays, with a Delete data of its own."""
         account = next((a for a in self.config.get('accounts') or [] if a.get('id') == account_id), None)
         if account:
             help_ = reconnect_help(account, None)
@@ -56,7 +56,7 @@ class ConnectionDataApp:
                 raise OwnerError(f"Shared by {help_['shared_by']}: only its admins can change it")
             if help_.get('shared_with'):
                 raise OwnerError(f"Stop sharing it with {help_['shared_with']} first")
-            return [account, *gog_docs.with_mail(self.config, account)], True
+            return [account], True
         with self.store.connect() as db:
             found = next((a for a in connections_left.left(db, self.config) if a['id'] == account_id), None)
         if not found:

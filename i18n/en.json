@@ -1798,6 +1798,7 @@
  "Connect a mailbox that can send first.": "Connect a mailbox that can send first.",
  "Connect a source first": "Connect a source first",
  "Connect an AI": "Connect an AI",
+ "Connect it again and it reads the last days again.": "Connect it again and it reads the last days again.",
  "Connect it first, so its account is known": "Connect it first, so its account is known",
  "Connect it first, so its workspace is known": "Connect it first, so its workspace is known",
  "Connect it once. Teammates’ Machines read it, read only.": "Connect it once. Teammates’ Machines read it, read only.",
@@ -3797,6 +3798,8 @@
   "one": "It stopped unexpectedly {0} time between {1} and {2} ({3}) and left crash reports.",
   "other": "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports."
  },
+ "It stops syncing, and its copy of your chats goes. Messages your Machine already read stay.": "It stops syncing, and its copy of your chats goes. Messages your Machine already read stay.",
+ "It stops syncing, and its notes go from your Machine. Your vault stays as it is.": "It stops syncing, and its notes go from your Machine. Your vault stays as it is.",
  "It stops syncing, its Google Docs too. What it already brought in stays.": "It stops syncing, its Google Docs too. What it already brought in stays.",
  "It stops syncing. What it already brought in stays.": "It stops syncing. What it already brought in stays.",
  "It syncs again within a minute after.": "It syncs again within a minute after.",
@@ -3832,6 +3835,7 @@
  "Italic (Ctrl I)": "Italic (Ctrl I)",
  "Item": "Item",
  "Items (an order)": "Items",
+ "Its Google Docs stop syncing too. What they brought in stays.": "Its Google Docs stop syncing too. What they brought in stays.",
  "Its LinkedIn account is no longer connected": "Its LinkedIn account is no longer connected",
  "Its Work-only setting changed since the backup.": "Its Work-only setting changed since the backup.",
  "Its card shows your chat history coming in.": "Its card shows your chat history coming in.",
@@ -7127,6 +7131,7 @@
  "Restore": "Restore",
  "Restored from a backup: sends after it aren’t known here": "Restored from a backup: sends after it aren’t known here",
  "Restored.": "Restored.",
+ "Restoring an older backup takes it out again, once tonight’s backup is made.": "Restoring an older backup takes it out again, once tonight’s backup is made.",
  "Restricted Stripe key (rk_…)": "Restricted Stripe key (rk_…)",
  "Restricted: {}. Before: {}.": "Restricted: {}. Before: {}.",
  "Rests while your own connection {} reads the same.": "Rests while your own connection {} reads the same.",
@@ -10379,6 +10384,7 @@
  "What they get. Nothing is sent from here.": "What they get. Nothing is sent from here.",
  "What they wrote": "What they wrote",
  "What they wrote isn’t shared with you. Ask {}": "What they wrote isn’t shared with you. Ask {}",
+ "What this said came from data you deleted.": "What this said came from data you deleted.",
  "What to ask {}": "What to ask {}",
  "What to-do chats and Help use. Each chat can pick its own under its message box.": "What to-do chats and Help use. Each chat can pick its own under its message box.",
  "What was merged isn’t exactly what you approved, so I don’t measure it. Look at the pull request.": "What was merged isn’t exactly what you approved, so I don’t measure it. Look at the pull request.",
@@ -12879,7 +12885,7 @@
  "{} to decide": "{} to decide",
  "{} to {}": "{} to {}",
  "{} to {} (a message)": "{} to {}",
- "{} to-do also rests on something else. It stays, without what came from here.": "{} to-do also rests on something else. It stays, without what came from here.",
+ "{} to-do also rests on something else. Its title and files stay, its text and draft go.": "{} to-do also rests on something else. Its title and files stay, its text and draft go.",
  "{} to-do made only from it, with its drafts and files": "{} to-do made only from it, with its drafts and files",
  "{} to-dos": {
   "one": "{} to-do",
@@ -12889,7 +12895,7 @@
   "one": "{} to-do added",
   "other": "{} to-dos added"
  },
- "{} to-dos also rest on something else. They stay, without what came from here.": "{} to-dos also rest on something else. They stay, without what came from here.",
+ "{} to-dos also rest on something else. Their titles and files stay, their text and drafts go.": "{} to-dos also rest on something else. Their titles and files stay, their text and drafts go.",
  "{} to-dos are being prepared.": {
   "one": "{} to-do is being prepared.",
   "other": "{} to-dos are being prepared."

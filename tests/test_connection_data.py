@@ -11,13 +11,16 @@ from unittest import mock
 
 import onboarding
 import timeutil
-from machine import actions, connection_data, grant_history, names
+from machine import actions, connection_data, grant_history, names, work_removal
 from machine.app.connection_data import LOOK, ConnectionDataApp
 from machine.backup import core as nightly_backup
 from machine.fleet import left_accounts
 import machine.main as machine_main
 from machine.owner_error import OwnerError
-from machine.store import connections_left
+from machine.knowledge import note_pages
+from machine.runs import result_files
+from machine.search import result_search
+from machine.store import cards as card_store, connections_left, facts, graph_history, inbox_areas, inbox_state, proposals, review_delivery
 
 NOW = '2026-12-20T10:00:00+00:00'
 OLD = {'id': 'old-mail', 'service': 'gmail', 'email': 'sam@old.example', 'boundary': 'work:Old', 'transport': 'gog'}
@@ -123,6 +126,131 @@ class WhatGoes(Data):
         self.assertEqual(self.rows("SELECT target_id FROM grant_history WHERE target_kind='fleet'"), [('fl_' + 'a' * 16,)])
 
 
+    def learned(self):
+        return sorted(r[0] for r in self.rows('SELECT text FROM facts WHERE removed_at IS NULL'))
+
+    def test_a_fact_the_owner_said_elsewhere_too_stays_and_rests_there(self):
+        """Said again on a to-do that stays (or in a chat): it goes only with the last place it was said."""
+        text = 'Kim prefers calls in the morning'
+        with self.store.connect() as db:
+            for sid in ('gone', 'home'):
+                db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at) VALUES(?,?,'note',?,'dashboard',?)",
+                           ('n-' + sid, sid, f'Note: {text}.', NOW))
+        with mock.patch.object(self.store, 'forgotten_again', return_value=None):
+            for sid in ('gone', 'home'):
+                fact = self.store.remember_fact(text, 'n-' + sid, quote=text)['id']
+        self.assertEqual(self.rows('SELECT decision_id FROM facts WHERE id=?', fact), [('n-gone',)])
+        with self.store.connect() as db:
+            self.assertEqual(connection_data.counts(db, ['old-mail'])['learned'], 1)  # not this one
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        self.assertEqual(self.rows('SELECT decision_id,suggestion_id,quote,removed_at FROM facts WHERE id=?', fact), [('n-home', 'home', None, None)])
+
+    def test_a_fact_said_again_only_on_what_goes_goes(self):
+        with self.store.connect() as db:
+            fact = db.execute("SELECT id FROM facts WHERE text='learned on gone'").fetchone()[0]
+            facts.said_again(db, fact, 'd-gone', 'gone')
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        self.assertEqual(self.rows('SELECT 1 FROM facts WHERE id=?', fact), [])
+        self.assertEqual(self.rows('SELECT 1 FROM fact_said'), [])
+
+    def test_one_that_stood_for_others_gives_back_the_ones_that_stay(self):
+        with self.store.connect() as db:
+            fact = db.execute("SELECT id FROM facts WHERE text='learned on gone'").fetchone()[0]
+            db.execute("UPDATE facts SET removed_at=?,merged_into=? WHERE text='learned on home'", (NOW, f'fact:{fact}'))
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        self.assertEqual(self.learned(), ['learned on home', 'learned on mixed', 'learned on typed', 'learned on typed-and-mail'])
+
+    def test_a_todo_that_stays_keeps_nothing_written_from_what_goes(self):
+        draft = json.dumps({'kind': 'email', 'body': 'You wrote wordoldmail3', 'revision': 'r1'})
+        with self.store.connect() as db:
+            for sid in ('mixed', 'typed-and-mail', 'home'):
+                db.execute("UPDATE suggestions SET body='They said wordoldmail3',next_action=?,handled_hint='wordoldmail3',status='prepared' WHERE id=?", (draft, sid))
+            db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
+                       "VALUES('e1','typed-and-mail','r0','r1','email','Before wordoldmail3','Mine','dashboard',?)", (NOW,))
+            db.execute(result_files.SCHEMA)
+            result_search.ensure(db)
+            for sid in ('mixed', 'home'):
+                n = db.execute("INSERT INTO result_files(suggestion_id,path,sha,size,mtime,seen_at,how) VALUES(?,?,'s',1,1,?,'saved')", (sid, sid + '.md', NOW)).lastrowid
+                db.execute("INSERT INTO result_passages(file_id,seq,head,spot,text,hwords,words) VALUES(?,0,'','','wordoldmail3','','wordoldmail3')", (n,))
+            proposals.ensure(db)
+            db.execute("INSERT INTO proposal_revisions(id,suggestion_id,revision,state,made_by,said_by,logged_at,title,body) VALUES('p1','mixed',9,'pending','review','machine',?,'t','wordoldmail3')", (NOW,))
+            note_pages.ensure(db)
+            for n, (event, mine) in enumerate((('old-mail-3', None), ('old-mail-3', 'My words'), ('home-mail-1', None))):
+                db.execute("INSERT INTO note_page_lines(note_id,key,pos,text,owner_text,event_id,by,created_at,updated_at) VALUES(1,?,?,'from the mail',?,?,'machine',?,?)",
+                           (str(n), n, mine, self.ids[event], NOW, NOW))
+        self.disconnect()
+        self.ask()
+        self.run_it()
+        rows = {r[0]: r[1:] for r in self.rows('SELECT id,title,body,next_action,handled_hint,status FROM suggestions')}
+        self.assertEqual(rows['mixed'], ('mixed', card_store.GONE, None, None, 'pending'))
+        self.assertEqual(rows['typed-and-mail'], ('typed-and-mail', card_store.GONE, draft, None, 'prepared'))  # the draft is theirs now
+        self.assertEqual(rows['home'], ('home', 'They said wordoldmail3', draft, 'wordoldmail3', 'prepared'))  # untouched
+        self.assertEqual(self.rows('SELECT before_body,after_body FROM draft_edits'), [('Mine', 'Mine')])
+        self.assertEqual(self.rows('SELECT f.suggestion_id FROM result_passages p JOIN result_files f ON f.id=p.file_id'), [('home',)])
+        self.assertEqual(self.rows("SELECT title,body,gap_state FROM proposal_revisions WHERE id='p1'"), [(None, None, 'redacted')])
+        self.assertEqual(self.rows('SELECT text,owner_text FROM note_page_lines ORDER BY pos'), [('', 'My words'), ('from the mail', None)])
+
+    def test_the_sweeps_by_message_read_no_whole_table(self):
+        """These have a row per message or conversation: reading one whole holds every other writer up, however small the step."""
+        with self.store.connect() as db:
+            for module in (review_delivery, graph_history, inbox_state, inbox_areas):
+                module.ensure(db)
+            for table, column in (('review_given', 'event_id'), ('graph_history_events', 'event_id'), ('inbox_areas', 'event_id'),
+                                  *(('inbox_state', c) for c in ('event_id', 'latest_id', 'ended_event'))):
+                plan = ' '.join(r[3] for r in db.execute(f'EXPLAIN QUERY PLAN DELETE FROM {table} WHERE {column} IN (?,?)', (1, 2)))
+                self.assertIn('USING', plan, (table, column))
+                self.assertNotIn('SCAN', plan, (table, column))
+
+
+class Files(Data):
+    """The folder of a to-do's Do it job, with what it downloaded."""
+    def setUp(self):
+        super().setUp()
+        self.config['attachment_root'] = str(self.dir / 'attachments')
+        self.path.write_text(json.dumps(self.config))
+        for sid in ('gone', 'home'):
+            (self.dir / 'attachments' / ('job-' + sid)).mkdir(parents=True)
+            (self.dir / 'attachments' / ('job-' + sid) / 'contract.pdf').write_text('made up')
+            with self.store.connect() as db:
+                db.execute("INSERT INTO preparations(suggestion_id,decision_id,job_id,status,created_at,updated_at) VALUES(?,?,?,'done',?,?)", (sid, 'd-' + sid, 'job-' + sid, NOW, NOW))
+
+    def there(self):
+        return sorted(p.name for p in (self.dir / 'attachments').iterdir())
+
+    def stopped(self, after):
+        """A run that ends after this step's commit, before anything else of it."""
+        self.disconnect()
+        self.ask()
+        real = connection_data._step
+
+        def step(store, stop, work):
+            out = real(store, stop, work)
+            if after(out[0]):
+                raise connection_data.Stopped
+            return out
+        with mock.patch.object(connection_data, '_step', step), self.assertRaises(connection_data.Stopped):
+            self.run_it()
+
+    def test_a_stop_right_after_the_rows_went_still_takes_the_files_at_the_next_start(self):
+        self.stopped(lambda out: isinstance(out, tuple) and 'job-gone' in out[1])
+        self.assertEqual(self.rows("SELECT 1 FROM suggestions WHERE id='gone'"), [])
+        self.assertEqual(self.there(), ['job-gone', 'job-home'])
+        self.run_it()
+        self.assertEqual(self.there(), ['job-home'])
+        self.assertEqual(connections_left.items(self.config), [])
+
+    def test_a_step_that_never_committed_keeps_its_files(self):
+        """Noted, and then the power went: its rows are still there."""
+        connection_data._files_left(self.store, self.config, {'rows': {}, 'jobs': ['job-gone'], 'todos': ['gone']})
+        self.assertEqual(self.there(), ['job-gone', 'job-home'])
+
+
 class Halfway(Data):
     def test_a_stop_at_any_step_leaves_whole_records_and_the_next_start_goes_on(self):
         class Stop:
@@ -217,6 +345,34 @@ class Restored(Data):
             at = [[g[0], '2026-12-02T00:00:00+00:00'] for g in lists['gone']]
             self.assertEqual(nightly_backup._data_gone(self.store, self.config, {**lists, 'gone': at}, key), 1)
         self.assertEqual(sorted(r[0] for r in self.rows("SELECT source_id FROM events WHERE account_id='old-mail'")), ['old-mail-9', 'old-mail-typed'])
+
+
+    def test_a_restore_leaves_other_connections_runs_alone(self):
+        """The connection is not in the journal's settings any more and neither are its messages: that is this deletion, not a Work Fleet left."""
+        nightly_backup.folder(self.dir / 'events.sqlite').mkdir(parents=True)
+        self.disconnect()
+        with self.store.connect() as db:
+            db.execute("DELETE FROM facts WHERE suggestion_id LIKE 'typed%'")
+            work_removal.drop_cards(db, {'typed', 'typed-and-mail'})
+            db.execute("DELETE FROM events WHERE kind='owner.card'")
+        self.ask()
+        self.run_it()
+        with mock.patch.object(nightly_backup, '_journal_key', lambda *a: b'k' * 32):
+            lists, key = nightly_backup._lists(json.loads(json.dumps(self.journal())), self.config)
+            for later in (False, True):  # it read on under the same id after that, and then left with its Work Fleet
+                with self.subTest(later=later):
+                    self.doCleanups()
+                    self.setUp()  # the snapshot from before
+                    with self.store.connect() as db:
+                        db.execute("INSERT INTO profile_runs(run_id,status,started_at,updated_at,evidence) VALUES('r9','ok',?,?,'what it read at home')", (NOW, NOW))
+                        db.execute("UPDATE events SET ingested_at='2026-12-01T00:00:00+00:00'")
+                        db.execute("UPDATE events SET ingested_at='2099-01-01T00:00:00+00:00' WHERE source_id='old-mail-7' AND ?", (later,))
+                    with mock.patch('machine.work_removal.replay') as fleet:
+                        self.assertEqual(nightly_backup._departed(self.store, self.path, self.config, lists, key), 1)
+                    self.assertEqual(fleet.called, later)
+                    self.assertEqual(nightly_backup._data_gone(self.store, self.config, lists, key), 1)
+                    self.assertEqual(self.rows('SELECT evidence FROM profile_runs'), [('what it read at home',)])
+                    self.assertEqual(self.rows("SELECT source_id FROM events WHERE account_id='old-mail' AND kind!='owner.card'"), [('old-mail-7',)] if later else [])
 
 
 class Chats(Data):
@@ -406,6 +562,21 @@ class Press(Data):
             with self.assertRaisesRegex(OwnerError, 'account page'):
                 app.connect_action('connect_remove', {'account': 'old-mail', 'hosted': True, 'account_page': True})
             self.assertEqual(app.connect_action('connect_remove', {'account': 'old-mail'}, account_page=True)['removed'], 'old-mail')
+
+    def test_its_google_docs_stop_with_it_and_keep_their_data(self):
+        """They read with Gmail's sign-in, so they stop too; what they brought in is asked for apart, on their own row."""
+        docs = {'id': 'old-docs', 'service': 'docs', 'provider': 'google', 'email': 'sam@old.example', 'boundary': 'work:Old', 'transport': 'gog'}
+        self.config['accounts'].append(docs)
+        self.path.write_text(json.dumps(self.config))
+        self.store.commit_page('old-docs', {'cursor': 'd'}, [mail('old-docs', 1, kind='docs.page')])
+        with mock.patch('machine.sources.gog_docs.mail_of', lambda config, a: next((m for m in config['accounts'] if m['id'] == 'old-mail'), None) if a['id'] == 'old-docs' else None):
+            self.assertEqual(self.press('connection_data')['messages'], 7)
+            self.press()
+            self.app.connection_data_thread.join(30)
+        self.assertEqual([a['id'] for a in json.loads(self.path.read_text())['accounts']], ['home-mail'])
+        self.assertEqual(self.rows("SELECT account_id,count(*) FROM events WHERE account_id LIKE 'old%' GROUP BY 1"), [('old-docs', 1), ('old-mail', 1)])
+        with self.store.connect() as db:
+            self.assertEqual([r['account'] for r in connections_left.rows(db, self.config, [])], ['old-docs'])
 
     def test_no_room_for_the_copy_changes_nothing(self):
         """Not even the disconnect."""

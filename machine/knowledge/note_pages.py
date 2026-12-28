@@ -74,6 +74,16 @@ def ensure(db):
             db.execute(statement)
 
 
+def messages_gone(db, event_ids):
+    """Lines that came from messages whose data goes (machine/connection_data.py): gone, but for the owner's own words on them."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='note_page_lines'").fetchone():
+        return
+    lines = json.dumps([r[0] for r in db.execute("SELECT id FROM note_page_lines WHERE by!='owner' AND event_id IN (SELECT value FROM json_each(?))", (json.dumps(list(event_ids)),))])
+    db.execute('DELETE FROM note_page_links WHERE line_id IN (SELECT value FROM json_each(?))', (lines,))
+    db.execute("UPDATE note_page_lines SET text='',links=NULL,data=NULL WHERE owner_text IS NOT NULL AND id IN (SELECT value FROM json_each(?))", (lines,))
+    db.execute('DELETE FROM note_page_lines WHERE owner_text IS NULL AND id IN (SELECT value FROM json_each(?))', (lines,))
+
+
 def node_id(note_id):
     return 'note:' + str(int(note_id))
 

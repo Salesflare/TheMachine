@@ -82,11 +82,17 @@ With the first switch off, it doesn't sync. With the second off, your Machine ne
 
 ## Remove one
 
-Open the source, **Details**, then **Disconnect**. It stops reading. What it already brought in stays.
+Open the source, **Details**, then **Disconnect**. It stops reading. What it already brought in stays. Two exceptions, which the window says too: an Obsidian vault's notes go from your Machine, and so does its own copy of your Telegram or Signal chats.
 
-To have that go too, choose **Disconnect and delete its data**, or **Delete data** later under **Disconnected lately**. It first says how many messages and to-dos go. A to-do that also rests on another connection stays, without what came from this one, and so do to-dos you wrote yourself.
+To have that go too, choose **Disconnect and delete its data**, or **Delete data** later under **Disconnected lately**. It first says how many messages and to-dos go. A to-do that also rests on another connection, or that you wrote yourself, keeps its title and files. The text and draft written from this connection go; a draft you changed or approved stays.
 
-Nothing changes in the account itself, or in what you shared with a Work Fleet. A safety copy stays on your Machine for 7 days, then it goes too. With a lot of messages it can take an hour: your Machine keeps working, and carries on after a restart.
+Something learned stays when you also said it on another to-do or in a chat. Google Docs that read with a Gmail account stop with it, but keep what they brought in until you choose **Delete data** for them too.
+
+Nothing changes in the account itself, or in what you shared with a Work Fleet. A safety copy stays on your Machine for 7 days, then it goes too.
+
+Backups from before still have it: restoring one takes it out again, once the next nightly backup is made. If you connect the account again, it reads its last days again.
+
+With a lot of messages it can take an hour: your Machine keeps working, and carries on after a restart.
 
 On a hosted Machine, disconnecting takes a minute or two for Google Meet, Google Tasks, Slack, Zoom, Stripe and Salesforce. A Google or Microsoft account, which several connections can share, shows **Disconnect ↗** there, which opens your setup page. Google Docs, Microsoft OneDrive, Teams and To Do show **Remove ↗**, which opens their own row there.
 

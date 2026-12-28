@@ -28,6 +28,7 @@ SEEN = 20_000  # threads kept in memory before it starts over
 def ensure(db):
     db.execute('CREATE TABLE IF NOT EXISTS inbox_areas(thread TEXT PRIMARY KEY, account_id TEXT NOT NULL, area TEXT NOT NULL, '
                'event_id INTEGER NOT NULL, at TEXT NOT NULL)')
+    db.execute('CREATE INDEX IF NOT EXISTS inbox_areas_event ON inbox_areas(event_id)')  # a deletion goes by the message
 
 
 def moved(db, thread):

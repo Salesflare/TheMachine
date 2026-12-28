@@ -304,7 +304,7 @@ def drafts_follow(db, cards, new, kept):
 
 def off_todos(db, event_ids, account):
     """Messages of a connection whose data goes (machine/connection_data.py) leave the to-dos that rest on something else too, and
-    the connection leaves such a to-do with its last one."""
+    the connection leaves such a to-do with its last one. Returns those to-dos."""
     from machine.store.cards import source_line  # the cards module reads the store's events
     gone = set(event_ids)
     found = list_refs.holding(db, 'suggestions', 'event_ids', [*gone, *map(str, gone)]) or []
@@ -318,6 +318,7 @@ def off_todos(db, event_ids, account):
             accounts = [a for a in accounts if a != account]
         db.execute('UPDATE suggestions SET event_ids=?,account_ids=?,source_line=? WHERE id=?',
                    (json.dumps(kept), json.dumps(accounts), source_line([rows[i] for i in kept if i in rows], db), sid))
+    return [sid for (_, sid) in found]
 
 
 def notice_off_todos(db, event_id, account):

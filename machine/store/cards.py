@@ -10,7 +10,7 @@ import re
 import sqlite3
 import uuid
 
-from machine import chat_files
+from machine import change_log, chat_files
 import deletion_reach
 from machine.fleet import family_done
 from machine.search import new_account
@@ -370,6 +370,29 @@ def pace_legacy_waits(db, rows, stamp):
         count = db.execute("SELECT count(*) FROM todo_moves WHERE reason='legacy_chase_time' AND at>=?", (start,)).fetchone()[0]
         for row in sorted(timed, key=key)[:max(0, 2 - count)]:
             yield row, 'legacy_chase_time'
+
+
+GONE = 'What this said came from data you deleted.'
+
+
+def data_gone(db, suggestion_id):
+    """A to-do that stays and lost messages to Delete data (machine/connection_data.py): what The Machine wrote from them goes (its
+    text, draft and earlier versions). The title stays, and so does a draft the owner changed or approved: that is theirs."""
+    row = db.execute('SELECT body,next_action,owner_words FROM suggestions WHERE id=?', (suggestion_id,)).fetchone()
+    db.execute('UPDATE suggestions SET body=?,outcome=NULL,handled_hint=NULL,expires_what=NULL,done_report=NULL,chat_asks=NULL,done_check=NULL,result_check=NULL,'
+               "bill=NULL,title_suggested=NULL,done_when=CASE WHEN done_when_by='owner' THEN done_when END WHERE id=?",
+               (row['body'] if row['body'] in ('', row['owner_words']) else i18n.t(GONE), suggestion_id))
+    if db.execute("SELECT 1 FROM draft_edits WHERE suggestion_id=? AND source!='agent' UNION SELECT 1 FROM action_jobs WHERE suggestion_id=?",
+                  (suggestion_id, suggestion_id)).fetchone():  # what theirs replaced goes; that they changed it stays known
+        db.execute('UPDATE draft_edits SET before_subject=after_subject,before_body=after_body WHERE suggestion_id=?', (suggestion_id,))
+    else:
+        db.execute('DELETE FROM draft_edits WHERE suggestion_id=?', (suggestion_id,))
+        db.execute('UPDATE suggestions SET next_action=NULL WHERE id=?', (suggestion_id,))
+        if row['next_action']:  # nothing is ready any more: it waits like a new one
+            todo_moves.transition(db, suggestion_id, todo_states.PENDING, 'data_gone', only=todo_states.PREPARED)
+    change_log.forget(db, change_log.nodes('suggestions', [suggestion_id]))  # and what those said before
+    proposals.todo_gone(db, suggestion_id)
+    db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
 
 
 def return_waiting(db, ids=None):

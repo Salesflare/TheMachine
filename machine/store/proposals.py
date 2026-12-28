@@ -406,6 +406,11 @@ def events_gone(db, event_ids):
     return done
 
 
+def todo_gone(db, suggestion_id):
+    """Every earlier version of a to-do whose text goes (cards.data_gone) loses its words."""
+    return _redact(db, [r[0] for r in db.execute('SELECT id FROM proposal_revisions WHERE suggestion_id=? AND gap_state IS NULL', (suggestion_id,))]) if _table(db) else 0
+
+
 def person_gone(db, names):
     """Delete permanently (App.delete_person, after graph.delete_person took their messages and with them the words
     of the revisions that rested on those): revisions that name them or their addresses (names(text) says so, as it
