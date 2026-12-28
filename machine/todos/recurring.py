@@ -324,7 +324,7 @@ def _workday(m):
 def parse(text, today, region=None):
     """A rhythm in the owner's words ("every first Monday of the month do payroll", "Water the plants every 3 days",
     "Board update monthly", "every second workday of the month"), or None. {'rule', 'anchor' (date), 'rest' (the words
-    without the rhythm)}. Only clear rhythms count: "every ..." anywhere, or daily/weekly/monthly/yearly at the end (not
+    without the rhythm), 'day' (whether they named the day: "every Friday", not "every 2 weeks")}. Only clear rhythms count: "every ..." anywhere, or daily/weekly/monthly/yearly at the end (not
     "the weekly report"). Words that only partly read as a rhythm ("every 2nd business day": the 2nd of the month, or
     every other one?) count as none, so the to-do keeps all its words and nothing repeats by a guess. region: the
     owner's country, whose public holidays a workday skips."""
@@ -380,7 +380,7 @@ def parse(text, today, region=None):
     rest = re.sub(r'\s+([,.;:!?])', r'\1', ' '.join(rest.split())).strip(' ,;:-')
     rest = re.sub(r'^(?:and|to|please|remind me to)\s+|^[にはで、，]+', '', rest, flags=re.I)
     rest = rest[:1].upper() + rest[1:]
-    return {'rule': rule, 'anchor': anchor, 'rest': rest}
+    return {'rule': rule, 'anchor': anchor, 'rest': rest, 'day': bool(hints) or by_day(rule)}
 
 
 # --- series ------------------------------------------------------------------------------------------------------------

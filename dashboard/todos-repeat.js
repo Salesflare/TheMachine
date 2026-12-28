@@ -34,16 +34,17 @@ function repeatShort({unit:u,n=1}){return u==='weekday'?t('Weekdays'):n>1&&u!=='
 const repeatChip=s=>{const r=s.repeats;if(!r||closed(s))return '';const text=(dueChip(s)?repeatShort:repeatText)(r.rule,r.anchor)+(r.missed?' · '+t('missed {}',r.missed):'');
  return html`<button type="button" class="chip scope repeat${r.missed?html` missed`:''}" data-repeat="${s.id}" title="${t('Change how it repeats')}">${raw(REPEAT_ICON)}<span>${text}</span></button>`};
 async function repeatPost(action,args){return sharePost(action,args)}
-// Custom…: a rhythm in words ("every 2 weeks", "every last Friday"), read by the Machine; Enter or the line sets it
-function repeatCustom(box,set){const wrap=box.querySelector('.rp-custom'),input=wrap.querySelector('input'),read=wrap.querySelector('.nc-read');let timer,got=null;
+// Custom…: a rhythm in words ("every 2 weeks", "every last Friday"), read by the Machine from the to-do's date (from); Enter or
+// the line sets it: its rule, and a date on the day when the words named one
+function repeatCustom(box,set,from){const wrap=box.querySelector('.rp-custom'),input=wrap.querySelector('input'),read=wrap.querySelector('.nc-read');let timer,got=null;
  wrap.hidden=false;input.focus();
  const look=async()=>{const q=input.value.trim();got=null;if(q.length<3){read.textContent='';return}
-  try{const r=await repeatPost('repeat_read',{text:q});if(input.value.trim()!==q)return;
+  try{const r=await repeatPost('repeat_read',{text:q,from});if(input.value.trim()!==q)return;
    if(r.rule){got=r;const b=document.createElement('button'),k=document.createElement('small');b.type='button';b.className='link';b.dataset.rpSet='';b.textContent=repeatText(r.rule,r.anchor);k.textContent=t('Enter sets it');read.replaceChildren(b,' ',k)}
    else read.textContent=t('I can’t read that yet. Try every 2 weeks or every last Friday.')}catch(e){errCaught(e)}};
  input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(look,250)});
- input.addEventListener('keydown',async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();clearTimeout(timer);if(!got)await look();if(got)set(got.rule,got.anchor)});
- read.addEventListener('click',e=>{if(e.target.closest('[data-rp-set]')&&got)set(got.rule,got.anchor)})}
+ input.addEventListener('keydown',async e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();clearTimeout(timer);if(!got)await look();if(got)set(got.rule,got.day&&got.anchor)});
+ read.addEventListener('click',e=>{if(e.target.closest('[data-rp-set]')&&got)set(got.rule,got.day&&got.anchor)})}
 const rpListHTML=(base,cur)=>html`<div class="rp-list" role="group" aria-label="${t('How often')}">${repeatOptions(base).map(([r,label],i)=>html`<button type="button" data-rp="${i}" aria-pressed="${rpSame(r,cur)}">${label}</button>`)}<button type="button" data-rp="custom">${t('Custom…')}</button></div><div class="rp-custom" hidden><input type="text" autocomplete="off" aria-label="${t('How often?')}" placeholder="${t('Every 2 weeks, every last Friday')}"><p class="nc-read" aria-live="polite"></p></div>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-repeat]');if(b){e.preventDefault();lazyOpen('repeatpick',()=>repeatPick(b.dataset.repeat,b));return}
  const k=e.target.closest('[data-repeat-skip]');if(k){e.preventDefault();lazyRun('repeatpick',()=>repeatSkip(k.dataset.repeatSkip,k))}});  // todos-repeat-pick.js

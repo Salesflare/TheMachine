@@ -149,13 +149,14 @@ function ncAddFiles(list){const problems=[],draft=nc.draft;$('#nc-error').textCo
     item.id=r.id;if(!nc.files.includes(item)){ncForget([item]);return}Object.assign(item,{name:r.name,type:r.type,state:'ok'})}
    catch(err){errCaught(err);nc.files=nc.files.filter(x=>x!==item);$('#nc-error').textContent=`${name}: ${(I18N.cat&&i18nLookup(err.message))||err.message}`}ncTray()})()}
  if(problems.length)$('#nc-error').textContent=problems.join(' ');ncTray();$('#nc-text')?.focus()}
-// New to-do's Repeats chip and its choices (new-todo.js): from the due date when one is set, else today
+// New to-do's Repeats chip and its choices (new-todo.js): from the due date when one is set, else today. A day
+// named in Custom… ("every Friday") is its first due date (first), as those words in the to-do itself make it
 const ncRepeatBase=()=>ncISO(nc.due||new Date());
 const ncRepeatChip=()=>nc.repeat?html`<button type="button" class="set" data-nc="repeat">${repeatText(nc.repeat,ncRepeatBase())}<span class="x" data-nc-drop="repeat:0" aria-label="${t('Doesn’t repeat')}">×</span></button>`:html`<button type="button" data-nc="repeat" aria-expanded="${nc.pick==='repeat'}">${t('Repeats')}</button>`;
 function ncRepeatPick(box){setHTML(box,rpListHTML(ncRepeatBase(),nc.repeat));
- const set=rule=>{nc.repeat=rule;ncPick(null);$('#nc-text').focus()};
+ const set=(rule,first)=>{nc.repeat=rule;if(first&&first!==ncRepeatBase())nc.due=rpDate(first);ncPick(null);$('#nc-text').focus()};
  box.querySelector('[data-rp]')?.focus();
- box.querySelector('.rp-list').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(b.dataset.rp==='custom'){repeatCustom(box,rule=>set(rule));return}set(repeatOptions(ncRepeatBase())[+b.dataset.rp][0])});
+ box.querySelector('.rp-list').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(b.dataset.rp==='custom'){repeatCustom(box,set,ncRepeatBase());return}set(repeatOptions(ncRepeatBase())[+b.dataset.rp][0])});
  box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();ncPick(null);$('#nc-text').focus()}})}
 // A due date moved after "Monthly on the first Monday": the same kind of day from the new date
 function ncRepeatFollow(){if(nc.repeat?.nth!=null&&nc.due)nc.repeat={...nc.repeat,nth:rpNth(nc.due)}}
