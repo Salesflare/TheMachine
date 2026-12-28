@@ -46,7 +46,7 @@ A note over 40,000 characters can't be changed this way.
 
 ## Connect it
 
-In **Connections**, select **+ Add**, then **Obsidian**. The page shows every way in: **Obsidian Sync**, the **Desktop app**, and on a Machine you run yourself, **A folder on this computer**. Each vault is its own connection.
+In **Connections**, open **Docs and files**, then select **Obsidian**. The page shows every way in: **Obsidian Sync**, the **Desktop app**, and on a Machine you run yourself, **A folder on this computer**. Each vault is its own connection.
 
 ### The desktop app
 

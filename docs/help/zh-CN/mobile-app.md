@@ -26,9 +26,9 @@ translated: 8944bde53eb90503
 
 ## 在应用中打开链接
 
-在托管版Machine上，如果手机安装了应用，指向你仪表板的链接会在应用中打开，例如Todoist、Microsoft To Do或Google Tasks中待办里的**在The Machine中打开**或**聊天**。链接会打开对应的待办或聊天。
+在托管版Machine上，如果手机安装了应用，指向你仪表板的链接会在应用中打开，例如Todoist、Microsoft To Do或Google Tasks中待办里的**Open in The Machine**或**聊天**。链接会打开对应的待办或聊天。
 
-TickTick待办正文中的**在The Machine中打开**链接也会在应用中打开对应待办。
+TickTick待办正文中的**Open in The Machine**链接也会在应用中打开对应待办。
 
 其他指向你仪表板的链接、指向他人Machine的链接，以及未安装应用时的任何链接，仍会像以前一样在浏览器中打开。自托管版Machine的链接会继续在浏览器中打开，因为应用只能关联它构建时指定的地址。
 

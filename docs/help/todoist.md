@@ -57,7 +57,7 @@ To stop this, turn off **Add and close tasks** under **Details**. Your tasks sti
 
 ## Connect it
 
-1. In the dashboard: **Connections**, **+ Add**, Todoist. Or on a hosted Machine's setup page at app.themachine.computer/setup: **More sources**, Todoist. On your own computer, pair it with your account first.
+1. In the dashboard: **Connections**, **Projects and tasks**, Todoist. Or on a hosted Machine's setup page at app.themachine.computer/setup: **More sources**, Todoist. On your own computer, pair it with your account first.
 2. Press **Sign in with Todoist** and allow access.
 3. Back in The Machine, it checks the sign-in right away and shows your Todoist account.
 

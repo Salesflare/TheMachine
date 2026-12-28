@@ -244,6 +244,13 @@ class MeetingWritesApp:
                 return
             db.execute('BEGIN IMMEDIATE')
             parts_done.pop(event_id, None)
+            try:
+                more = meeting_writer.source(db, event_id)[1] != text
+            except ValueError:   # it went meanwhile: what was written stays, as before
+                more = False
+            if more:   # a second recording of this meeting (or the rest of its transcript) came in while this was written: from all of it, once
+                meeting_writer.mark(db, event_id, now(), status='queued', done=0)
+                return
             write = meeting_notes.plan_ours(db, event_id, notes, now(), 'transcript' if text else 'notes',
                                             {'checked': [f['name'] for f in files]} if files else None)
             saved = self.store.save_meeting_notes(db, write) if write else {}
@@ -379,7 +386,8 @@ class MeetingWritesApp:
                        (status, result.get('message_id'), error, now(), request_id))
         if status == 'done':
             self.sync_soon(action['account_id'])
-        return {'status': status, 'error': error, 'op': action['op'], 'calendar': action['calendar_name'], 'invited': len(action.get('guests') or ())}
+        return {'status': status, 'error': error, 'op': action['op'], 'calendar': action['calendar_name'], 'invited': len(action.get('guests') or ()),
+                'code': result.get('rejected')}
 
     def calendar_write_undo(self, request_id, transport=None):
         """Undo on an event one tap added (calendar_write, a create without guests): it leaves the calendar, nobody told

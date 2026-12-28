@@ -39,17 +39,26 @@ from machine.owner_error import OwnerError
 PROMPT = ('When the owner\'s note says something The Machine has is wrong ("she\'s not the CEO", "he left the company", "we don\'t use that '
           'template anymore", "that\'s not part of the Acme deal"), fix it where it came from first: assistant_signals correction_sources args '
           'suggestion_id, words=<the wrong claim\'s key words> (node_ids=[...] for someone not on this to-do) lists the people, organizations and '
-          'projects on it with their role, organization, title, place and stage and where each came from, the facts and rules that mention it, '
-          'The Machine\'s GBrain pages and the skills that mention it. Then fix the one it came from: assistant_signals fix_source args '
+          'projects on it with their role, organization, title, place and stage and where each came from, the facts and rules that mention it'
+          '{pages} and the skills that mention it. Then fix the one it came from: assistant_signals fix_source args '
           'suggestion_id, decision_id=<that note\'s id>, kind and target as that item\'s fix says, value=<what is right, from their note; empty '
           'removes a fact or rule, a role, an organization or the to-do\'s project>, came_from=<where the wrong one came from, a few words in '
           'their language, like "her email signature">. The chat shows each fix with Undo by itself: don\'t also save a fact or rule that says '
-          'the same, and the reply says in one line what was wrong and that it is fixed. The Machine\'s part of a GBrain page follows by itself; '
-          'what the owner wrote on a GBrain page stays theirs, so name that page in the reply. A wrong skill gets an update they approve '
+          'the same, and the reply says in one line what was wrong and that it is fixed.{theirs} '
+          'A wrong skill gets an update they approve '
           '(assistant skills-propose --update <skill> --job <job id>). Only when no source says it, save a fact or rule as usual. '
           'Give wrong=<the wrong words as a draft would say them> when that isn\'t just the old value (a rule\'s "Q3 template"). '
           'fix_source also redoes the owner\'s other ready drafts it touches (redoing) and leaves the ones they edited or approved (left): '
           'the reply says both counts in a few words, like "Redoing 3 other drafts with it; 1 you edited stays as it is".')
+
+
+def prompt(brain=False):
+    """PROMPT for this Machine. brain: it keeps a GBrain (gbrain.on), so what its pages do with a fix is said too."""
+    pages, theirs = (', The Machine\'s GBrain pages', ' The Machine\'s part of a GBrain page follows by itself; what the owner wrote on a GBrain page '
+                     'stays theirs, so name that page in the reply.') if brain else ('', '')
+    return PROMPT.replace('{pages}', pages).replace('{theirs}', theirs)
+
+
 KINDS = ('fact', 'role', 'org', 'title', 'location', 'stage', 'project')
 GRAPH_KINDS = ('role', 'org', 'title', 'location', 'stage', 'project')
 FROM_CHARS, VALUE_CHARS = 80, 120

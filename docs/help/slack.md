@@ -44,7 +44,7 @@ Examples and how it answers in a channel: [Ask The Machine in Slack and Telegram
 
 ## What it keeps
 
-What it reads stays on your Machine, until you delete it or the Machine. The hosting service keeps no copy of your messages and no Slack sign-in, and no AI model is trained on your Slack. The Machine uses AI, which can get things wrong, so nothing goes out without your approval.
+What it reads stays on your Machine, until you delete it or the Machine. A message from the last week that is deleted in Slack is deleted here too, usually within a day. The hosting service keeps no copy of your messages and no Slack sign-in, and no AI model is trained on your Slack. The Machine uses AI, which can get things wrong, so nothing goes out without your approval.
 
 When a message arrives, Slack tells the hosting service which conversation has news. It passes on only that to your Machine and stores nothing.
 

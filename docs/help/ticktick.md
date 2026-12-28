@@ -8,7 +8,7 @@ site: Sign in with TickTick
 ---
 ## Connect TickTick
 
-In **Connections**, choose **+ Add**, then **TickTick**. Choose **Sign in with TickTick** if it’s available. Or open TickTick’s **Settings**, then **Account**, then **API Token**. Copy the token and paste it into The Machine. Choose **Add another** for a different account. The Machine refuses a sign-in it recognizes as already connected.
+In **Connections**, open **Projects and tasks**, then **TickTick**. Choose **Sign in with TickTick** if it’s available. Or open TickTick’s **Settings**, then **Account**, then **API Token**. Copy the token and paste it into The Machine. Choose **Add another** for a different account. The Machine refuses a sign-in it recognizes as already connected.
 
 When TickTick gives your sign-in an expiry, its connection asks you to reconnect a week before it runs out. Reconnect with the same TickTick account. If The Machine can’t verify it’s the same account, it keeps the old sign-in and asks you to add another account instead.
 

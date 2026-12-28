@@ -111,7 +111,7 @@ function puOwn(r,kind){const form=puForm.startsWith(r.id+' ')?puForm.slice(r.id.
   <label>${t('Warranty or receipt, a PDF or photo')}<input type="file" name="file" accept="application/pdf,image/*"></label>
   <div class="pu-ask"><button class="primary">${t('Save')}</button>${puButton('',t('Cancel'))}</div></form>`;
  if(form==='near'){const list=puNear[r.id];return html`<div class="pu-near" role="group" aria-label="${t('Which purchase is it from?')}"><p>${!list?t('Loading…'):list.length?t('Which purchase is it from?'):t('No purchase from around that time')}</p>${(list||[]).map(x=>html`<button type="button" class="pu-pick" data-pu-join="${x.id}"><span translate="no">${puName(x,60)}</span><small>${[x.supplier,puDay(x.bought_on),puMoney(x.total,x.currency)].filter(Boolean).join(' · ')}</small></button>`)}<div class="pu-ask">${puButton('',t('Cancel'))}</div></div>`}
- return html`<div class="pu-ask">${r.unconfirmed?html`<button type="button" class="ghost" data-pu-mine>${t('This is mine')}</button>`:''}${puComing(r).length&&kind!=='way'?puButton('arrived',t('It arrived'),'ghost'):''}${r.loose?puButton('near',t('Put with a purchase'),'ghost'):puButton('add',t('Add warranty or serial number'))}${apart?puButton(form==='apart'?'':'apart',form==='apart'?t('Done'):t('Separate an email')):''}${puButton('fix',t('Correct'))}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div>`}
+ return html`<div class="pu-ask">${r.unconfirmed?html`<button type="button" class="ghost" data-pu-mine>${t('This is mine')}</button>`:''}${puComing(r).length&&kind!=='way'?puButton('arrived',t('It arrived'),'ghost'):''}${r.loose?puButton('near',t('Add to a purchase'),'ghost'):puButton('add',t('Add warranty or serial number'))}${apart?puButton(form==='apart'?'':'apart',form==='apart'?t('Done'):t('Separate an email')):''}${puButton('fix',t('Correct'))}<button type="button" class="quiet" data-pu-off>${t('Not right')}</button></div>`}
 // A fact put right, for any kind of line, and the same form for a purchase no email tells of (machine/admin/by_hand.py)
 const puLastMoney=()=>puData.all.rows.find(r=>/^[A-Z]{3}$/.test(r.currency||''))?.currency||'EUR';
 const puIn=(name,label,value='',more='')=>html`<label>${label}<input name="${name}" value="${value||''}" maxlength="${name==='name'?160:80}" autocomplete="off" ${raw(more)}></label>`;
@@ -148,8 +148,8 @@ async function puCame(rows,said){const ids=rows.map(r=>r.id);puStay=puNow();puDa
 async function puDo({id,r},what){if(what==='arrived')return puCame([r],t('{} arrived',puName(r,40)));
  puForm=what?id+' '+what:'';puDraw();if(what==='near'&&!puNear[id])try{puNear[id]=(await puPost({op:'near',id})).rows;puDraw()}catch(e){puForm='';puDraw();puOops(e)}
  puView.querySelector('.pu-form input,.pu-near button')?.focus({preventScroll:true})}
-async function puJoin({id,r},into){try{const got=await puPost({op:'join',id,with:into});puForm=puOpen='';await puLoad(true);puUndo(t('Put with the purchase'),got)}catch(e){puOops(e)}}
-async function puApart({id},event){try{const got=await puPost({op:'apart',id,event});puForm='';await puLoad(true);puUndo(t('It stands on its own now'),got)}catch(e){puOops(e)}}
+async function puJoin({id,r},into){try{const got=await puPost({op:'join',id,with:into});puForm=puOpen='';await puLoad(true);puUndo(t('Added to the purchase'),got)}catch(e){puOops(e)}}
+async function puApart({id},event){try{const got=await puPost({op:'apart',id,event});puForm='';await puLoad(true);puUndo(t('Separated from the purchase'),got)}catch(e){puOops(e)}}
 async function puDetails(form,{id}){const b=form.querySelector('.primary'),v=n=>form.elements[n]?.value||'',f=form.elements.file.files[0],args={op:'details',id,warranty:v('warranty'),serial:v('serial').trim(),n:+v('n')||0};b.disabled=true;
  try{if(f)Object.assign(args,await puUpload(f));
   const got=await puPost(args);puForm='';await puLoad(true);got.undo?puUndo(t('Saved'),got):puDraw()}catch(e){b.disabled=false;puOops(e)}}
@@ -159,8 +159,8 @@ const puWeb=i=>html`<a class="pu-a" href="https://www.google.com/search?q=${enco
 function puManual(r,i,n){const m=i.manual,look=puLooks.get(r.id+n);
  if(m?.url)return html`<a class="pu-a" href="${safeURL(m.url)}" target="_blank" rel="noopener noreferrer">${m.page?t('The maker’s page'):t('Open the manual')} ↗</a> <small translate="no">${new URL(m.url).hostname.replace(/^www\./,'')}</small>`;
  if(look===1)return html`<span role="status">${t('Looking…')}</span>`;
- if(look==='today')return html`${t('Enough looked up for today')} · ${puWeb(i)}`;
- if(look)return html`${t('Couldn’t look it up now')} · ${puWeb(i)}`;
+ if(look==='today')return html`${t('No more lookups today')} · ${puWeb(i)}`;
+ if(look)return html`${t('Couldn’t look it up right now')} · ${puWeb(i)}`;
  if(puFiles[r.id+':manuals']?.includes(n))return html`<button type="button" class="pu-a" data-pu-manual="${n}">${t('Find the manual')}</button>`;
  return m?.none?html`${t('Not found on the maker’s site')} · ${puWeb(i)}`:''}
 async function puFindManual({id,r},n){const key=id+n,item=r.items[n],ask=wait=>puPost({op:'manual',id,n,...(wait?{wait}:{})});puLooks.set(key,1);puDraw();

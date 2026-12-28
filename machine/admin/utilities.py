@@ -98,7 +98,7 @@ def text(found):
     change, yearly = row.get('change'), row.get('yearly')
     why = {'price': lambda: i18n.t('The price goes up to {} on {}.', _money(change), day) if day else i18n.t('The price goes up to {}.', _money(change)),
            'notice': lambda: i18n.t('The last day to cancel is {}.', day), 'ends': lambda: i18n.t('The contract ends on {}.', day),
-           'year': lambda: i18n.t('It has run for a while without a check.')}[found['why']]()
+           'year': lambda: i18n.t('You haven’t compared it in a while.')}[found['why']]()
     cost = i18n.t('It costs about {} a year.', _money({'price': str(round(Decimal(yearly['total']))), 'currency': yearly['currency']})) if yearly else ''
     return i18n.t('Check if {} is still a good deal', row['supplier'][:40]), ' '.join(filter(None, [
         why, cost, i18n.t('Do it compares it on the official site where you live and shows what it finds. It signs up for nothing.')]))

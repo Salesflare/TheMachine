@@ -641,7 +641,7 @@ def label_catalog(lang):
 
 
 # What The Machine writes into a task app, always in English (machine/todos/task_sync.py, connectors/): a page about those
-# may name it as it stands there. "Waiting" only as the category: it is the Inbox's list too
+# may name it as it stands there. "Waiting" only as the category or a section: it is the Inbox's list too
 TASK_APPS = re.compile(r'Todoist|Microsoft To Do|Google Tasks')
 
 
@@ -653,6 +653,8 @@ def app_labels(lang, body, known=None):
     out, left = {}, set()
     if TASK_APPS.search(body):
         left = {'Open in The Machine'} | ({'Waiting'} if 'category **Waiting**' in body else set())
+        if 'your Machine adds three sections' in body:
+            left |= {'Needs you', 'Waiting', 'Later'}
     for label in BOLD.findall(body):
         bare = label.strip().rstrip('.:')
         if bare not in left and isinstance(catalog.get(bare), str) and not HOLE.search(bare) and bare not in ambiguous:

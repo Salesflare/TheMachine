@@ -57,9 +57,7 @@
  ", invited": "、招待済み",
  ", resets at {}": "、{}にリセット",
  ", resets {}": "、{}にリセット",
- ", unchanged": "、変化なし",
  ", with a file from": "、次のファイル付き",
- ", with warnings": "、警告あり",
  ". Do it right the first time: {}%": "。初回の「実行」で成功：{}%",
  "0px 0px 600px 0px": "0px 0px 600px 0px",
  "1 day": "1日",
@@ -313,7 +311,9 @@
  "About you and how you work.": "プロフィールと働き方について。",
  "About {}": "{}について",
  "About {} a year": "年間約{}",
- "About {} messages a week": "週に約{}件のメッセージ",
+ "About {} messages a week": {
+  "other": "週に約{}件のメッセージ"
+ },
  "Accept": "承認",
  "Accept all": "すべて承認",
  "Accept or decline it on The Machine": "The Machineで承認または辞退してください",
@@ -417,6 +417,7 @@
  "Add at the end": "最後に追加",
  "Add birthday": "誕生日を追加",
  "Add both now": "今すぐ2件とも追加",
+ "Add email": "メールアドレスを追加",
  "Add field": "フィールドを追加",
  "Add files": "ファイルを追加",
  "Add in ChatGPT": "ChatGPTに追加",
@@ -437,6 +438,7 @@
  "Add people": "人を追加",
  "Add people from your AI": "AIから人物を追加",
  "Add person": "人物を追加",
+ "Add phone": "電話番号を追加",
  "Add private file": "非公開ファイルを追加",
  "Add project": "プロジェクトを追加",
  "Add routine": "ルーティンを追加",
@@ -506,6 +508,9 @@
  "Added to {} at {}.": "{1}に{0}へ追加しました。",
  "Added to {}, invited {}.": "{0}に追加し、{1}を招待しました。",
  "Added to {}.": "{}に追加しました。",
+ "Added up from {} messages found. There may be more.": {
+  "other": "見つかったメッセージ{}件の合計です。ほかにもある可能性があります。"
+ },
  "Added {}": "追加しました：{}",
  "Added {} emails that look like spam to the open to-do.": {
   "other": "迷惑メールと思われるメールを{}件、進行中のToDoに追加しました。"
@@ -515,14 +520,18 @@
  },
  "Added {} of {}. The others were in it already.": "{1}人中{0}人を追加しました。ほかの人はすでにシーケンスに含まれていました。",
  "Added {} of {}. Without a personal line: {}.": "{1}人中{0}人を追加しました。パーソナライズ文なし：{2}人。",
- "Added {} people.": "{}人を追加しました。",
+ "Added {} people.": {
+  "other": "{}人を追加しました。"
+ },
  "Added {} personal contacts.": {
   "other": "個人の連絡先を{}件追加しました。"
  },
  "Added {} profile pictures.": {
   "other": "プロフィール写真を{}枚追加しました。"
  },
- "Added {} projects.": "{}件のプロジェクトを追加しました。",
+ "Added {} projects.": {
+  "other": "{}件のプロジェクトを追加しました。"
+ },
  "Added {} to {}": "{0}を{1}に追加しました",
  "Added {}.": "{}を追加しました。",
  "Added {}’s task to your to-dos.": "{}のタスクをToDoに追加しました。",
@@ -613,6 +622,7 @@
  "Already handled": "すでに対応済み",
  "Already in your Graph?": "すでにGraphにありますか？",
  "Already in your skills": "すでにスキルに追加済み",
+ "Already in your skills, unchanged": "すでにスキルにあります（変更なし）",
  "Already invited": "招待済み",
  "Already replied {}": "{}に返信済み",
  "Already sent. Nothing was sent twice.": "すでに送信済みです。二重に送信されていません。",
@@ -727,7 +737,9 @@
  "Answered on X": "Xで回答済み",
  "Answered once": "1回だけ回答済み",
  "Answered questions on a to-do": "ToDoに関する質問に回答済み",
- "Answered the same request from {} {} times in a row": "{0}からの同じ依頼に{1}回連続で回答しました",
+ "Answered the same request from {} {} times in a row": {
+  "other": "{0}からの同じ依頼に{1}回連続で回答しました"
+ },
  "Answered without asking you.": "確認せずに回答しました。",
  "Answered, and always from now on": "回答しました。今後は常に自動で対応します",
  "Answered.": "回答しました。",
@@ -779,6 +791,7 @@
  "Approved in Telegram": "Telegramで承認済み",
  "Approved in the to-do": "ToDoで承認済み",
  "Approved it": "承認しました",
+ "Approved on the watch": "ウォッチで承認済み",
  "Approved send": "送信を承認しました",
  "Approved with Siri": "Siriで承認済み",
  "Approved with the Android assistant": "Androidアシスタントで承認済み",
@@ -809,7 +822,9 @@
  "Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.": "SiriにToDoを追加してもらったり、相手との未完了事項を確認したり、確認後に下書きを送信してもらったりできます。",
  "Ask Siri what’s on your list? It works with the app already.": "Siriにリストの内容を聞いてみませんか？アプリではすでに使えます。",
  "Ask The Machine in Slack? {} Slack messages this week.": "SlackでThe Machineに聞いてみませんか？今週のSlackメッセージは{}件です。",
- "Ask The Machine in Slack? {} emails from Slack this week.": "SlackでThe Machineに聞いてみませんか？今週、Slackからのメールは{}件です。",
+ "Ask The Machine in Slack? {} emails from Slack this week.": {
+  "other": "SlackでThe Machineに聞いてみませんか？今週、Slackからのメールは{}件です。"
+ },
  "Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.": "接続済みAIに、非公開メモの追加、ToDoのCodexまたはClaude Codeへの引き継ぎ、実行結果の確認を頼めます。",
  "Ask a connected AI to list or use your active skills. Apps that support MCP prompts can also show them as slash commands.": "接続したAIに、利用中のスキルを一覧表示したり、使ったりするよう頼めます。MCPプロンプトに対応したアプリでは、スラッシュコマンドとして表示することもできます。",
  "Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.": "接続済みのAIにスクリーンショットを保存するよう頼むか、ToDoのチャットで「非公開ファイルを追加」を選んでください。送信メールには添付されません。",
@@ -903,7 +918,9 @@
  "Asked your Fleet. The answers show in the Fleet tab.": "Fleetに質問しました。回答はFleetタブに表示されます。",
  "Asked your friends.": "友達に聞きました。",
  "Asked {} on {}: {}": "{0}に{1}に依頼しました：{2}",
- "Asked {} times in a row": "{}回連続で依頼しました",
+ "Asked {} times in a row": {
+  "other": "{}回連続で依頼しました"
+ },
  "Asked {} to pay for it. Waiting for its owner to confirm.": "{}に支払いを依頼しました。オーナーの確認待ちです。",
  "Asked {} to review": "{}にレビューを依頼しました",
  "Asked {}: {}": "{0}に依頼しました：{1}",
@@ -1526,7 +1543,8 @@
  "ClawHub flagged this skill.": "ClawHubによってこのスキルに問題があると判定されました。",
  "ClawHub release files are unavailable; try again in a minute": "ClawHubのリリースファイルを利用できません。1分後にもう一度お試しください",
  "ClawHub sent a SKILL.md that doesn't match its release; not shown": "ClawHubから届いたSKILL.mdがリリース内容と一致しないため、表示されません",
- "ClawHub’s scan: {}{}.{}": "ClawHubのスキャン：{0}{1}。{2}",
+ "ClawHub’s scan: {}, with warnings.": "ClawHubのスキャン：{}、警告あり。",
+ "ClawHub’s scan: {}.": "ClawHubのスキャン：{}。",
  "Clean slate. Time for a nap.": "まっさらです。ひと眠りします。",
  "Clear": "消去",
  "Clear a conversation or pick when it should come back. Its linked to-dos update too.": "会話を完了にするか、再表示するタイミングを選びます。関連するToDoも更新されます。",
@@ -1643,12 +1661,15 @@
  "Compared with competitors and with the topics that stay as they are: {}.": "競合他社および変化のないトピックとの比較：{}。",
  "Compose email": "メールを作成",
  "Computer": "コンピューター",
- "Condensed {} on {}.": "{1}に{0}を要約しました。",
+ "Condensed {} notes on {}.": {
+  "other": "{1}に{0}件のメモを要約しました。"
+ },
  "Condition": "条件",
  "Configuration": "設定",
  "Confirm": "確認",
  "Confirm and start paying": "確認して支払いを始める",
- "Confirm does only this last step with {}, checks that it went through and reports back.": "確認すると、{}を使って最後の手順だけを実行し、完了したことを確認して結果を報告します。",
+ "Confirm does only this last step with these files, checks that it went through and reports back.": "「確認」を押すと、これらのファイルを使って最後の手順だけを実行し、完了したことを確かめて結果を報告します。",
+ "Confirm does only this last step with this file, checks that it went through and reports back.": "「確認」を押すと、このファイルを使って最後の手順だけを実行し、完了したことを確かめて結果を報告します。",
  "Confirm does only this last step, checks that it went through and reports back.": "確認すると、最後の手順だけを実行し、完了したことを確認して結果を報告します。",
  "Confirm it’s you to export.": "エクスポートするには本人確認をしてください。",
  "Confirm not needed": "「不要」を確定",
@@ -1656,6 +1677,10 @@
  "Confirm the email {} sent you.": "{}から届いたメールを確認してください。",
  "Confirm the warning and press Create as a plugin.": "警告を確認し、「プラグインとして作成」を押してください。",
  "Confirm this change?": "この変更を確定しますか？",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches no file, submits it, checks that it went through and reports back.": "「確認」を押すと、このテキストをそのままページに入力し（以前の下書きは置き換えます）、ファイルは添付せずに送信し、完了したことを確かめて結果を報告します。",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} files, submits it, checks that it went through and reports back.": {
+  "other": "「確認」を押すと、このテキストをそのままページに入力し（以前の下書きは置き換えます）、{}件のファイルを添付して送信し、完了したことを確かめて結果を報告します。"
+ },
  "Confirm types exactly this text on the page, attaches no file, submits it, checks that it went through and reports back.": "確認すると、ページにこのテキストをそのまま入力し、ファイルを添付せずに送信します。完了したことを確認して結果を報告します。",
  "Confirm types exactly this text on the page, attaches the files above, submits it, checks that it went through and reports back.": "確認すると、ページにこのテキストをそのまま入力し、上記のファイルを添付して送信します。完了したことを確認して結果を報告します。",
  "Confirm {} as an admin of {}?": "{0}を{1}の管理者として承認しますか？",
@@ -1960,6 +1985,7 @@
  "Decline": "拒否",
  "Decline it instead": "代わりに拒否",
  "Decline their Machine? Nothing is charged; they can ask again.": "相手のMachineのリクエストを拒否しますか？料金は発生せず、再度リクエストできます。",
+ "Decline? {} asks: {}": "拒否しますか？{0}さんの質問：{1}",
  "Declined": "拒否しました",
  "Declined automatically (your Never rule)": "自動的に拒否しました（「しない」ルール）",
  "Declined to review": "レビューを辞退しました",
@@ -2154,7 +2180,9 @@
  "Download complete diff": "差分全体をダウンロード",
  "Download image": "画像をダウンロード",
  "Download the skill": "スキルをダウンロード",
- "Downloaded {} {}.": "{0} {1}をダウンロードしました。",
+ "Downloaded {} rows.": {
+  "other": "{}行をダウンロードしました。"
+ },
  "Downloaded.": "ダウンロードしました。",
  "Downloaded. Keep the passphrase: without it the file can’t be opened.": "ダウンロードしました。パスフレーズは必ず控えてください。ないとファイルを開けません。",
  "Dozed off. Last look at {}.": "うとうとしていました。最後に確認したのは{}です。",
@@ -2366,12 +2394,16 @@
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "数か月前に話し合ったり決めたりしたことに新着メールで変化があった場合のみ、毎週ToDoを作成します。",
  "Every week, up to four to-dos for work that only shows across separate threads.": "毎週最大4件、別々のスレッドをまたいで初めて見えてくる仕事のToDo。",
  "Every weekday at 8": "平日の8時",
- "Every {} days": "{}日ごと",
+ "Every {} days": {
+  "other": "{}日ごと"
+ },
  "Every {} hours": {
   "other": "{}時間ごと"
  },
  "Every {} months": "{}か月ごと",
- "Every {} weeks": "{}週間ごと",
+ "Every {} weeks": {
+  "other": "{}週間ごと"
+ },
  "Everyone invited gets an email for each event.": "招待された全員に、予定ごとにメールが届きます。",
  "Everyone it invites gets an invitation by email.": "追加される人には招待メールが届きます。",
  "Everyone it takes off gets a cancellation by email.": "外される人にはキャンセルのメールが届きます。",
@@ -2447,7 +2479,7 @@
  "Family Fleet": "家族Fleet",
  "Family invites are no longer suggested.": "家族への招待は提案されなくなりました。",
  "Family invites are suggested.": "家族への招待が提案されます。",
- "Family plans": "家族プラン",
+ "Family plans": "家族の予定",
  "Fast": "高速",
  "Faster": "より高速",
  "Faster answers on GPT-6.2 Sol": "GPT-6.2 Solで回答がさらに速く",
@@ -2682,7 +2714,8 @@
  "Forwarded message: {}": "転送されたメッセージ：{}",
  "Forwarded {} mails to {} in {} weeks": "{0}通のメールを{1}に、{2}週間で転送しました",
  "Found": "見つかりました",
- "Found for {}": "{}について見つかりました",
+ "Found for it": "この組織について見つかった画像",
+ "Found for them": "この人について見つかった画像",
  "Found in your Outlook sent mail": "Outlookの送信済みメールで見つかりました",
  "Found in your mail. Whose is each one?": "メールで見つかりました。どれが誰のものですか？",
  "Found in your own messages.": "自分のメッセージで見つかりました。",
@@ -2694,14 +2727,21 @@
  "Found {} newsletters.": {
   "other": "ニュースレターを{}件見つけました。"
  },
+ "Found {} skills, but couldn’t pick the ones for your work this time.": {
+  "other": "{}個のスキルが見つかりましたが、今回は仕事に合うものを選べませんでした。"
+ },
+ "Found {} skills, none picked for your work.": {
+  "other": "{}個のスキルが見つかりましたが、仕事用に選んだものはありません。"
+ },
+ "Found {} skills, {} picked for your work.": {
+  "other": "{0}個のスキルが見つかり、仕事用に{1}個を選びました。"
+ },
  "Found {} subscriptions to look at.": {
   "other": "確認するサブスクリプションが{}件見つかりました。"
  },
  "Found {} to-dos. Reading on.": {
   "other": "ToDoを{}件見つけました。読み込みを続けています。"
  },
- "Found {}, but couldn’t pick the ones for your work this time.": "{}件見つかりましたが、今回は作業に使うものを選べませんでした。",
- "Found {}, {} picked for your work.": "{0}件見つかり、仕事用に{1}件選びました。",
  "Founded": "設立",
  "Founded is a year, like 2014": "設立年は2014のような年です",
  "Founders and CEOs": "創業者・CEO",
@@ -2775,8 +2815,12 @@
  "From your to-do “{}”": "ToDo「{}」から",
  "From your {}. Your messages say “{}”.": "{0}に基づいています。メッセージには「{1}」とあります。",
  "From {}": "{}から",
- "From {} messages, notes and meetings, {}.": "メッセージ、メモ、会議{0}件から。{1}。",
- "From {} messages, {}.": "メッセージ{0}件中、{1}。",
+ "From {} messages, notes and meetings, {}.": {
+  "other": "メッセージ、メモ、会議{0}件から。{1}。"
+ },
+ "From {} messages, {}.": {
+  "other": "メッセージ{0}件中、{1}。"
+ },
  "From {} of your notes": "メモの{}から",
  "From {}, version {}": "{0}から、バージョン{1}",
  "From {}, version {}. Read it before you install. It can’t change what your Machine may do.": "{0}から、バージョン{1}。インストールする前にお読みください。Machineにできることは変わりません。",
@@ -2809,7 +2853,9 @@
  "Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to add a to-do or ask.": "Windows、Mac、Linux版アプリをダウンロードすると、ダッシュボードを専用ウィンドウで開けます。画面の隅に表示される小さなロボットから、ToDoを追加したり質問したりできます。",
  "Get the desktop app": "デスクトップアプリをダウンロード",
  "Get the phone app": "スマートフォンアプリをダウンロード",
- "Get the phone app? {} chat messages came in this week.": "スマートフォンアプリをダウンロードしますか？今週、チャットメッセージが{}件届きました。",
+ "Get the phone app? {} chat messages came in this week.": {
+  "other": "スマートフォンアプリをダウンロードしますか？今週、チャットメッセージが{}件届きました。"
+ },
  "Get your API key": "APIキーを取得",
  "Get your address": "アドレスを取得",
  "Get your app ID": "アプリIDを確認する",
@@ -3174,7 +3220,8 @@
  "I could not verify Outlook permissions. Nothing was sent.": "Outlookの権限を確認できませんでした。送信されていません。",
  "I couldn’t check that calendar. Nothing was changed.": "そのカレンダーを確認できませんでした。変更はありません。",
  "I couldn’t check the LinkedIn recipient. Nothing was sent.": "LinkedInの宛先を確認できませんでした。送信されていません。",
- "I couldn’t check the X {}. Nothing was sent.": "Xの{}を確認できませんでした。送信されていません。",
+ "I couldn’t check the X conversation. Nothing was sent.": "Xの会話を確認できませんでした。何も送信されていません。",
+ "I couldn’t check the X post. Nothing was sent.": "Xの投稿を確認できませんでした。何も送信されていません。",
  "I couldn’t check which bot you have now. Try again in a minute.": "現在使っているボットを確認できませんでした。1分後にもう一度お試しください。",
  "I couldn’t check your calendar. Nothing was changed.": "カレンダーを確認できませんでした。変更はありません。",
  "I couldn’t confirm the message asking what to change. If it arrived, reply to it; otherwise use Ask for changes here.": "修正内容を尋ねるメッセージを確認できませんでした。届いていれば返信してください。届いていなければ、ここで「修正を依頼」を使ってください。",
@@ -3290,17 +3337,28 @@
  "Import skills": "スキルをインポート",
  "Import undone.": "インポートを取り消しました。",
  "Import what another AI knows": "別のAIが知っていることをインポート",
+ "Import {1} with {0} fixes": {
+  "other": "{0}件の修正を加えて{1}をインポート"
+ },
  "Import {}": "{}をインポート",
- "Import {} lines": "{}行をインポート",
+ "Import {} lines": {
+  "other": "{}行をインポート"
+ },
  "Important to-dos and ones that get worse with waiting now come right after what is due soon, and stay out of Older. Ones losing their point go last.": "重要なToDoや、待つほど状況が悪化するToDoは、期限が近いToDoのすぐ後に表示され、「古い項目」には入りません。意味を失いつつあるToDoは最後に表示されます。",
  "Imported": "インポートしました",
  "Imported from Gmail": "Gmailからインポートしました",
+ "Imported from elsewhere": "ほかの場所からインポート",
  "Imported from {}": "{}からインポートしました",
  "Imported from {}, {}": "{0}からインポート：{1}",
  "Imported into the Graph": "Graphにインポートしました",
  "Imported into the Graph: {}": "Graphにインポートしました：{}",
  "Imported lines are context, never permission. Edit one to make it your own.": "インポートした行はコンテキストであり、許可を意味するものではありません。行を編集して、自分の内容にしてください。",
- "Imported {} lines. They’re in Learning.": "{}行をインポートしました。「学び」にあります。",
+ "Imported {} lines. They’re in Learning.": {
+  "other": "{}行をインポートしました。「学び」にあります。"
+ },
+ "Imported {} skills. Your Machine uses them from now on.": {
+  "other": "{}個のスキルをインポートしました。今後Machineが使用します。"
+ },
  "Imported. Save to use it.": "インポートしました。使用するには保存してください。",
  "Imported: {} new, {} updated{}.": "インポートしました：新規{0}件、更新{1}件{2}。",
  "Importing your mail": "メールをインポートしています",
@@ -3326,7 +3384,7 @@
  "In Safari: Settings, Websites, Notifications.": "Safariで「設定」、「Webサイト」、「通知」の順に開きます。",
  "In Safari’s menu bar: File, then Add to Dock.": "Safariのメニューバーで「ファイル」から「Dockに追加」を選びます。",
  "In Signal on your phone: Settings, Linked devices, Link new device. Then scan this code:": "スマートフォンのSignalで「設定」、「リンク済みデバイス」、「新しいデバイスをリンク」の順に開きます。次に、このコードをスキャンしてください：",
- "In Talk, say \"all spam\" or \"keep the second one\". It reads your picks back and saves them after your yes.": "Talkで「全部迷惑メール」や「2つ目を残して」と話します。選んだ内容を読み上げ、「はい」と答えると保存します。",
+ "In Talk, say \"all spam\" or \"keep the second one\". It reads your picks back and saves them after your yes.": "会話で「全部迷惑メール」や「2つ目を残して」と話します。選んだ内容を読み上げ、「はい」と答えると保存します。",
  "In Telegram on your phone: Settings, Devices, Link Desktop Device. Then scan this code:": "スマートフォンのTelegramで「設定」、「デバイス」、「Link Desktop Device」の順に開きます。次に、このコードをスキャンしてください：",
  "In Telegram, send /newbot to @BotFather and copy the token it gives you.": "Telegramで@BotFatherに/newbotを送信し、発行されたトークンをコピーしてください。",
  "In The Machine’s app you skip steps 2 and 3.": "The Machineのアプリでは、手順2と3を省略できます。",
@@ -3374,6 +3432,7 @@
  "In your work accounts: {}": "仕事用アカウント内：{}",
  "In {}: mention it or write to it, and your own Machine answers.": "{}で：メンションするかメッセージを送ると、自分のMachineが答えます。",
  "In: {}": "参加：{}",
+ "In: {} (a conversation)": "場所：{}",
  "Inbox": "受信トレイ",
  "Inbox actions are available only on the owner dashboard": "受信トレイの操作はオーナーのダッシュボードでのみ利用できます",
  "Inbox zero. I peaked.": "受信トレイが空です。これが人生のピークでした。",
@@ -3514,6 +3573,9 @@
  "It can’t see or change your data.": "データを閲覧したり変更したりできません。",
  "It changed since you read it; look again": "読んでから変更されています。もう一度確認してください",
  "It changed since you read it; read it again first": "読んでから変更されています。まずもう一度読んでください",
+ "It comes with {} script or code files ({}) your agent could run.": {
+  "other": "エージェントが実行できるスクリプトまたはコードファイルが{0}件含まれています（{1}）。"
+ },
  "It could not be opened on this Machine. Pair it again, then sign in again.": "このMachineでは開けませんでした。もう一度ペアリングしてから、再度ログインしてください。",
  "It couldn’t be turned on. Your Machine tries again by itself.": "有効にできませんでした。Machineが自動で再試行します。",
  "It couldn’t start today.": "今日は起動できませんでした。",
@@ -3555,6 +3617,9 @@
  "It may still be on its way.": "まだ送信中の可能性があります。",
  "It needs a message from them": "相手からのメッセージが必要です",
  "It needs a paid plan: Go, Plus, Pro or Business.": "有料プラン（Go、Plus、Pro、Business）が必要です。",
+ "It needs its {} scripts ({}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them.": {
+  "other": "専用のスクリプトが{0}件必要です（{1}）。インポートすると手順だけになり、その旨が表示されます。インストールするとスクリプトも含まれ、エージェントが実行できます。"
+ },
  "It no longer fit the newest version, so the update set it aside and moved on. Redo it on the new version, or close this.": "最新バージョンに合わなくなったため、アップデートで保留され、次に進みました。新しいバージョンでやり直すか、これを閉じてください。",
  "It only reads, never changes anything in Shortcut.": "Shortcutの情報を読み取るだけで、変更は加えません。",
  "It opens with the export code shown when it was made.": "作成時に表示されたエクスポートコードを使って開きます。",
@@ -3571,9 +3636,13 @@
  "It starts once your AI answers a short test.": "AIが短いテストに応答すると始まります。",
  "It starts once your main model can run: sign in for it or add a key.": "メインモデルが実行可能になると開始します。ログインするか、キーを追加してください。",
  "It starts when your mail is in.": "メールの取り込みが終わると開始します。",
- "It stopped and started again {} times within an hour, so something keeps making it fail.": "1時間以内に{}回停止と再起動を繰り返しました。失敗の原因が残っているようです。",
+ "It stopped and started again {} times within an hour, so something keeps making it fail.": {
+  "other": "1時間以内に{}回停止と再起動を繰り返しました。失敗の原因が残っているようです。"
+ },
  "It stopped halfway.": "途中で停止しました。",
- "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": "{1}から{2}（{3}）の間に{0}回、予期せず停止し、クラッシュレポートが残されました。",
+ "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": {
+  "other": "{1}から{2}（{3}）の間に{0}回、予期せず停止し、クラッシュレポートが残されました。"
+ },
  "It syncs again within a minute after.": "その後、1分以内に再び同期します。",
  "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.": "その後はこれまでどおりプランを使い、自動で行うレビュー、ブリーフ、下書きにも適用されます。",
  "It took too long.": "時間がかかりすぎました。",
@@ -3620,6 +3689,9 @@
  "Its subscription ended.": "サブスクリプションが終了しました。",
  "Its to-do has it: reopen the to-do": "関連するToDoに約束が紐づいています。ToDoを再開してください",
  "Its to-do is closed already. Open the to-do to change that.": "このToDoはすでに完了しています。変更するにはToDoを開いてください。",
+ "Its {} scripts stay out; the instructions don’t need them.": {
+  "other": "スクリプト{}件は含まれません。手順には必要ありません。"
+ },
  "It’ll be back here": "ここに戻ります",
  "It’ll be back here on {} at {}.": "{0}の{1}にここに戻ります。",
  "It’ll be back here then.": "その時にここに戻ります。",
@@ -3716,7 +3788,9 @@
  "Keep this page open. This device couldn’t save your waiting changes.": "このページを開いたままにしてください。このデバイスでは、保留中の変更を保存できませんでした。",
  "Keep ticked": "チェックを入れたままにする",
  "Keep what the skill says now: the rewrite is less than half as long": "スキルの現在の内容を維持する：書き直した文は元の半分より短くなっています",
- "Keep {} sign-ins": "ログイン情報を{}件残す",
+ "Keep {} sign-ins": {
+  "other": "ログイン情報を{}件残す"
+ },
  "Keep: {}": "残す：{}",
  "Keeps it as a general fact": "一般的な事実として扱います",
  "Kept": "保持しました",
@@ -3737,7 +3811,9 @@
  "Kept up to date by The Machine": "The Machineが最新の状態に保ちます",
  "Kept your no to a suggestion": "提案を拒否した状態を維持しました",
  "Kept {} private.": "{}を非公開にしました。",
- "Kept {} sign-ins.": "ログイン情報を{}件残しました。",
+ "Kept {} sign-ins.": {
+  "other": "ログイン情報を{}件残しました。"
+ },
  "Kept, not added.": "保持しました。追加していません。",
  "Kept, not sent.": "保存しました。未送信です。",
  "Kept.": "保持しました。",
@@ -3891,14 +3967,17 @@
  "Lighter reviews": "レビューを軽量化",
  "Like customer": "顧客など",
  "Like founder, CEO": "創業者、CEOなど",
+ "Like its board (chosen teammates)": "ボードと同じ（選択したチームメンバー）",
  "Like its board (off)": "ボードに合わせる（オフ）",
  "Like its board (on)": "ボードに合わせる（オン）",
+ "Like its board (only you)": "ボードと同じ（自分だけ）",
+ "Like its board (team)": "ボードと同じ（チーム）",
  "Like your company or your family": "会社名や家族名など",
  "Likely missed": "見逃した可能性が高い",
  "Limits": "上限",
  "Limits, budget or timing": "制限、予算、時期",
  "Line": "行",
- "Line {}{}{}{}": "行 {0}{1}{2}{3}",
+ "Line {}": "{}行目",
  "Linear": "Linear",
  "Linear API key": "Linear APIキー",
  "Linear asks you to sign in again": "Linearに再度ログインしてください",
@@ -3996,8 +4075,12 @@
  "Lookalike address: this came from {}, not {}.": "類似アドレスにご注意ください。これは{0}から届いたもので、{1}からではありません。",
  "Looked at your routines": "ルーティンを確認しました",
  "Looked for related to-dos": "関連するToDoを検索しました",
- "Looked in {} messages, notes and meetings, {}.": "メッセージ、メモ、会議{0}件を検索しました。{1}。",
- "Looked in {} messages, {}.": "メッセージ{0}件を検索しました。{1}。",
+ "Looked in {} messages, notes and meetings, {}.": {
+  "other": "メッセージ、メモ、会議{0}件を検索しました。{1}。"
+ },
+ "Looked in {} messages, {}.": {
+  "other": "メッセージ{0}件を検索しました。{1}。"
+ },
  "Looked things up in The Machine": "The Machineで検索しました",
  "Looked up": "調べた",
  "Looked up for: {}": "{}について検索しました",
@@ -4223,7 +4306,9 @@
  "Merged": "マージ済み",
  "Merged 1 pair.": "1組を統合しました。",
  "Merged by itself and restarted. You can undo it for 24 hours; it undoes itself if the error comes back.": "自動でマージされ、再起動しました。24時間以内なら取り消せます。エラーが再発すると自動で取り消されます。",
- "Merged from {} ·": "{}からマージ済み ·",
+ "Merged from {} notes": {
+  "other": "{}件のメモを統合"
+ },
  "Merged in {}": "{}でマージ済み",
  "Merged into the other to-do": "もう一方のToDoに統合しました",
  "Merged {} pairs.": "{}組を統合しました。",
@@ -4289,8 +4374,12 @@
  "Missing a source? Ask for it.": "必要なソースがありませんか？リクエストしてください。",
  "Missing features": "機能が不足している",
  "Missing file reference": "ファイル参照がありません",
- "Mixes {} separate contacts, {} never answered.": "異なる連絡先{0}件をまとめています。うち{1}件は未返信です。",
- "Mixes {} separate contacts.": "異なる連絡先{}件をまとめています。",
+ "Mixes {} separate contacts, {} never answered.": {
+  "other": "異なる連絡先{0}件をまとめています。うち{1}件は一度も返信がありません。"
+ },
+ "Mixes {} separate contacts.": {
+  "other": "異なる連絡先{}件をまとめています。"
+ },
  "Mmh… five more minutes.": "うーん……あと5分。",
  "Mo": "月",
  "Mobile": "携帯電話",
@@ -4478,7 +4567,9 @@
  "Needs a paid plan.": "有料プランが必要です。",
  "Needs a personal line": "パーソナライズ文が必要",
  "Needs an answer": "回答が必要です",
- "Needs its {}": "専用の{}が必要です",
+ "Needs its {} scripts": {
+  "other": "専用スクリプト{}件が必要"
+ },
  "Needs me": "対応が必要です",
  "Needs setup": "設定が必要です",
  "Needs you": "対応が必要",
@@ -5058,7 +5149,9 @@
  "Nothing goes until an admin confirms your Machine.": "管理者がMachineを確認するまで、何も送信されません。",
  "Nothing goes until then.": "その時まで何も送信されません。",
  "Nothing happens until you start it.": "開始するまで何も起こりません。",
- "Nothing has moved on {} for {} days.": "{0}は{1}日間、動きがありません。",
+ "Nothing has moved on {} for {} days.": {
+  "other": "{0}は{1}日間、動きがありません。"
+ },
  "Nothing held back this week.": "今週、保留されたものはありません。",
  "Nothing here": "何もありません",
  "Nothing here matches {}.": "{}に一致するものはありません。",
@@ -5223,7 +5316,7 @@
  "Obsidian Sync": "Obsidian Sync",
  "Obsidian Sync couldn’t be set to download only": "Obsidian Syncをダウンロード専用に設定できませんでした",
  "Obsidian Sync couldn’t set up that vault here (its encryption password?)": "Obsidian Syncがその保管庫をここで設定できませんでした（暗号化パスワードが原因でしょうか？）",
- "Obsidian Sync needs Node.js 22 or later on this computer": "このコンピューターにはNode.js 22以降が必要です",
+ "Obsidian Sync needs Node.js 22 or later on this computer": "Obsidian Syncを使うには、このコンピューターにNode.js 22以降が必要です",
  "Obsidian connects from The Machine desktop app": "ObsidianはThe Machineのデスクトップアプリから接続できます",
  "Obsidian didn’t take that sign-in": "Obsidianがこのログインを受け付けませんでした",
  "Obsidian isn’t connected on this Machine": "このMachineではObsidianが接続されていません",
@@ -5426,7 +5519,8 @@
  "Only devices in your tailnet reach it.": "tailnet内のデバイスからのみアクセスできます。",
  "Only email drafts, LinkedIn, Slack, X, WhatsApp and Telegram messages, Fleet handoffs, local preparation and original-page links are supported; no payments or arbitrary writes": "メールの下書き、LinkedIn、Slack、X、WhatsApp、Telegramのメッセージ、Fleetの引き継ぎ、ローカルでの準備、元ページへのリンクのみ対応しています。支払いと任意の書き込みには対応していません",
  "Only email, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom and doc reply drafts and final steps can be edited": "メール、LinkedIn、Slack、X、WhatsApp、Telegram、Intercom、文書への返信の下書きと最終ステップのみ編集できます",
- "Only file attachments can be saved; {}": "保存できるのはファイル添付のみです：{}",
+ "Only file attachments can be saved; open this cloud link in the browser": "保存できるのは添付ファイルのみです。このクラウドリンクはブラウザーで開いてください",
+ "Only file attachments can be saved; this is an attached email or event": "保存できるのは添付ファイルのみです。これは添付されたメールまたは予定です",
  "Only for this browser or phone.": "このブラウザーまたはスマートフォンでのみ利用できます。",
  "Only from the past year, and only where you were there too.": "過去1年分のみで、参加していたものに限ります。",
  "Only from your own Machine so far.": "これまでのところ、自分のMachineからのみです。",
@@ -5439,6 +5533,7 @@
  "Only on work days": "平日のみ",
  "Only people from your work accounts": "仕事用アカウントに登録された人のみ",
  "Only people you know outside work can be added": "仕事以外で知っている人だけ追加できます",
+ "Only read here: its files stay as they are.": "ここでは読み取るだけで、ファイルは変わりません。",
  "Only seen in mail you sent": "送信済みメールでのみ確認されています",
  "Only takes it off this page": "このページから外すだけです",
  "Only the Find my skills turn reports skills": "「自分のスキルを検索」の実行時のみ、スキルが報告されます",
@@ -5824,6 +5919,7 @@
  "Overslept a little. Last look at {}.": "少し寝過ごしました。前回の確認は{}です。",
  "Owner": "オーナー",
  "Owner of {}": "{}のオーナー",
+ "Owner set to you": "オーナーを自分に変更",
  "Owner set to {}": "オーナーを{}に設定しました",
  "Owner:": "オーナー：",
  "Owner: you or someone in your Work Fleet": "オーナー：自分またはWork Fleetのメンバー",
@@ -5978,6 +6074,7 @@
  "Personal, sensitive and automated mail still never goes, and anyone can keep a thread private.": "個人用メール、機密メール、自動配信メールは引き続き共有されません。スレッドはいつでも非公開にできます。",
  "Phishing": "フィッシング",
  "Phone": "スマートフォン",
+ "Phone (a device)": "スマートフォン",
  "Phone and desktop, each their own": "スマートフォンとデスクトップは別々に設定できます",
  "Phone disconnected": "スマートフォンの接続が切れています",
  "Phone notification. Full message to follow.": "スマートフォンの通知です。メッセージ全文は後で届きます。",
@@ -6249,7 +6346,7 @@
  "Provide the concrete Teams message, at most {} characters": "具体的なTeamsメッセージを入力してください（{}文字以内）",
  "Provide the concrete Telegram message, at most 4096 characters": "具体的なTelegramメッセージを入力してください（4096文字以内）",
  "Provide the concrete WhatsApp message, at most 4000 characters": "具体的なWhatsAppメッセージを入力してください（4000文字以内）",
- "Provide the concrete X {}, at most {} characters (links count 23)": "具体的なXの{0}を入力してください（{1}文字以内、リンクは23文字としてカウント）",
+ "Provide the concrete X text, at most {} characters (links count 23)": "Xに載せるテキストをそのまま入力してください（{}文字以内、リンクは23文字として数えます）",
  "Provide the concrete demo email": "具体的なデモメールを入力してください",
  "Provide the concrete iMessage text, at most {} characters": "具体的なiMessageの本文を入力してください（{}文字以内）",
  "Provide the concrete next preparation, at most 2000 characters": "具体的な次の準備内容を入力してください（2000文字以内）",
@@ -6698,7 +6795,9 @@
  "Replace": "置き換える",
  "Replace with this export": "このエクスポートで置き換える",
  "Replace yours": "自分のものを置き換える",
- "Replaced": "置き換えました",
+ "Replaced {} skills. Your Machine uses them from now on.": {
+  "other": "{}個のスキルを置き換えました。今後Machineが使用します。"
+ },
  "Replaced. Teammates get the new one.": "置き換えました。チームメンバーには新しいものが表示されます。",
  "Replaces the saved {} sign-in": "保存済みの{}のログイン情報を置き換えます",
  "Replied once, not twice": "返信は1回だけです",
@@ -6755,6 +6854,7 @@
  "Required by {}": "{}が必須に設定しました",
  "Required for everyone in the Fleet.": "Fleetの全員に必須です。",
  "Reset to suggested title": "提案されたタイトルに戻す",
+ "Resets at {}.": "{}にリセットされます。",
  "Resets available: {}": "利用可能なリセット回数：{}",
  "Resets {}.": "{}にリセットされます。",
  "Restart sync": "同期を再開",
@@ -6956,10 +7056,12 @@
  "Saved in {}": "{}に保存しました",
  "Saved its work on this to-do": "このToDoの作業を保存しました",
  "Saved sign-ins": "保存済みのログイン情報",
- "Saved sign-ins are encrypted with the message key, which is not here {}": "保存済みのログイン情報はメッセージキーで暗号化されていますが、そのキーがここにありません（{}）",
+ "Saved sign-ins are encrypted with the message key, which is not here any more": "保存済みのログイン情報はメッセージキーで暗号化されていますが、そのキーはもうここにありません",
+ "Saved sign-ins are encrypted with the message key, which is not here yet": "保存済みのログイン情報はメッセージキーで暗号化されていますが、そのキーはまだここにありません",
  "Saved sign-ins could not be read": "保存済みのログイン情報を読み取れませんでした",
- "Saved sign-ins could not be {}": "保存済みのログイン情報を{}できませんでした",
- "Saved sign-ins wait for the message key {}; try again in a minute": "保存済みのログイン情報はメッセージキー{}を待っています。1分後にもう一度お試しください",
+ "Saved sign-ins could not be saved": "保存済みのログイン情報を保存できませんでした",
+ "Saved sign-ins wait for the message key from your keyring; try again in a minute": "保存済みのログイン情報は、キーリングのメッセージキーを待っています。1分後にもう一度お試しください",
+ "Saved sign-ins wait for the message key your hosting keeps; try again in a minute": "保存済みのログイン情報は、ホスティング側で保管しているメッセージキーを待っています。1分後にもう一度お試しください",
  "Saved to Downloads": "ダウンロードに保存しました",
  "Saved to How you write: {}": "「文章の書き方」に保存しました：{}",
  "Saved to what I’ve learned": "「学んだこと」に保存しました",
@@ -6969,7 +7071,7 @@
  "Saved {} birthdays.": {
   "other": "誕生日を{}件保存しました。"
  },
- "Saved {}.{}{}": "保存しました：{0}。{1}{2}",
+ "Saved {}.": "保存しました：{}。",
  "Saved, but not turned on: {}": "保存しましたが、有効化されていません：{}",
  "Saved.": "保存しました。",
  "Saved. It goes out by itself at {}.": "保存しました。{}に自動送信されます。",
@@ -6988,6 +7090,7 @@
  "Say how long it may take in seconds, like 60": "所要時間の目安を秒数で入力してください（例：60）",
  "Say how you write there.": "そこでの書き方を書いてください。",
  "Say in the chat what to change.": "チャットで変更内容を伝えてください。",
+ "Say it again, a bit shorter.": "もう少し短く、もう一度話してください。",
  "Say it on a detail of their page": "その人のページの情報から指定してください",
  "Say on or off": "オンまたはオフを指定してください。",
  "Say pause or resume": "「一時停止」または「再開」と言ってください",
@@ -7187,7 +7290,9 @@
  "Sending your approved draft…": "承認済みの下書きを送信しています…",
  "Sending your email…": "メールを送信しています…",
  "Sending your reply…": "返信を送信中…",
- "Sending your {} approved drafts…": "承認済みの下書き{}件を送信しています…",
+ "Sending your {} approved drafts…": {
+  "other": "承認済みの下書き{}件を送信しています…"
+ },
  "Sending {} emails in {} s": "{1}秒後に{0}件のメールを送信",
  "Sending {} messages in {} s": "{1}秒後に{0}件のメッセージを送信",
  "Sending {} of {}…": "{1}件中{0}件目を送信しています…",
@@ -7326,6 +7431,7 @@
  "Share now": "今すぐ共有",
  "Share of voice": "シェア・オブ・ボイス",
  "Share once": "一度だけ共有",
+ "Share once? {} asks: {}": "1回だけ共有しますか？{0}さんの質問：{1}",
  "Share the Graph in this Fleet": "このFleetでGraphを共有",
  "Share the Graph in {}?": "{}でGraphを共有しますか？",
  "Share these?": "これらを共有しますか？",
@@ -7339,10 +7445,12 @@
  "Share with the team again": "チームと再度共有",
  "Share with…": "共有相手を選択…",
  "Share {}": "{}を共有",
+ "Share {} learnings with The Machine team?": {
+  "other": "{}件の学びをThe Machineチームと共有しますか？"
+ },
  "Share {} threads with…": {
   "other": "スレッド{}件を共有する相手…"
  },
- "Share {} with The Machine team?": "{}をThe Machineチームと共有しますか？",
  "Share {} with {}'s Machine?": "{0}を{1}のMachineと共有しますか？",
  "Share “{}”": "「{}」を共有",
  "Shared": "共有済み",
@@ -7403,14 +7511,16 @@
  "Sharing is off. Teammates' Machines delete what they got.": "共有がオフです。チームメンバーのMachineは受け取った内容を削除します。",
  "Sharing is on for everyone.": "全員に対して共有がオンです。",
  "Sharing needs The Machine Network. Nothing was sent.": "共有にはThe Machine Networkが必要です。何も送信されませんでした。",
+ "Sharing starts once an admin OKs a teammate's Machine. Personal never.": "管理者がチームメンバーのMachineを承認すると、共有が始まります。「個人」は共有されません。",
+ "Sharing starts once you OK a teammate's Machine. Personal never.": "チームメンバーのMachineを承認すると、共有が始まります。「個人」は共有されません。",
  "Sharing starts once you are in a Work Fleet.": "Work Fleetに参加すると共有が始まります。",
  "Sharing starts once your Machine is confirmed in this Fleet.": "このFleetでMachineが確認されると共有が始まります。",
- "Sharing starts once {} a teammate's Machine. Personal never.": "共有は、チームメンバーのMachineについて{}始まります。「個人」は共有されません。",
  "Sharing with {}…": "{}と共有中…",
  "Sharing…": "共有中…",
  "Shh. I’m defragmenting.": "しーっ。デフラグ中です。",
  "Shipped {}": "発送済み {}",
  "Shop": "Shop",
+ "Shop (a seller)": "ストア",
  "Shop choices must come from this to-do’s own preparation": "Shopの商品は、このToDoの準備で検索した候補から選んでください",
  "Shop didn’t accept that sign-in": "Shopでログインできませんでした",
  "Shop order": "Shopの注文",
@@ -7594,7 +7704,7 @@
  "Signed out here. ChatGPT didn’t confirm: disconnect The Machine in its settings too.": "ここではログアウトしました。ChatGPTから確認がありませんでした。設定からThe Machineも切断してください。",
  "Signed out of": "からログアウトしました",
  "Signed out of {} ({}).": "{0}（{1}）からログアウトしました。",
- "Signed out of {}. {}": "{0}からログアウトしました。{1}",
+ "Signed out of {}.": "{}からログアウトしました。",
  "Signed out. Sign in again to see your Machine.": "ログアウトしました。再度ログインすると、Machineを確認できます。",
  "Signed up through a to-do handed to them by email": "メールで届いたToDoから登録",
  "Signing in…": "ログインしています…",
@@ -7790,7 +7900,7 @@
  "Standard: today’s defaults.": "標準：現在のデフォルト設定です。",
  "Start": "開始",
  "Start (a button)": "開始",
- "Start Talk": "Talkを始める",
+ "Start Talk": "会話を始める",
  "Start a Fleet": "Fleetを始める",
  "Start a Fleet ↗": "Fleetを始める ↗",
  "Start a board": "ボードを作成",
@@ -7910,7 +8020,7 @@
  "Stopped. {} sent, 1 kept as a draft.": "停止しました。{}件を送信し、1件は下書きのままです。",
  "Stopped. {} sent, {} kept as drafts.": "停止しました。{0}件を送信し、{1}件は下書きのままです。",
  "Stops on {}": "{}に停止",
- "Store": "ストア",
+ "Store (a shop)": "ストア",
  "Stories that change state, with their owners and deadlines.": "状態が変わるストーリーと、担当者や期限。",
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "StripeアカウントID（acct_…）",
@@ -8045,7 +8155,7 @@
  "Talk live on your Wear OS watch": "Wear OSのウォッチからライブ会話",
  "Talk monthly": "毎月連絡",
  "Talk now and then": "ときどき連絡",
- "Talk runs on GPT-Live, OpenAI’s live voice model. I listen while I speak, so cut in and I stop. Pause to think and I wait. It sounds far more natural.": "TalkはOpenAIのリアルタイム音声モデルGPT-Liveで動作します。話している間も聞いているので、話しかけると話すのを止めます。考えるために間を置くと、こちらも待ちます。ずっと自然な会話ができます。",
+ "Talk runs on GPT-Live, OpenAI’s live voice model. I listen while I speak, so cut in and I stop. Pause to think and I wait. It sounds far more natural.": "会話はOpenAIのリアルタイム音声モデルGPT-Liveで動作します。話している間も聞いているので、話しかけると話すのを止めます。考えるために間を置くと、こちらも待ちます。ずっと自然な会話ができます。",
  "Talk stopped because it reached its longest time. Start it again to go on.": "音声会話は制限時間に達したため終了しました。続けるには、もう一度開始してください。",
  "Talk stopped while in the background.": "バックグラウンド中に会話が停止しました。",
  "Talk to me": "話しかける",
@@ -8169,7 +8279,7 @@
  "That Docs connection is no longer here": "このDocs接続はもうありません",
  "That Docs connection is no longer here. Nothing was changed.": "このDocs接続はもうありません。何も変更されませんでした。",
  "That Google account is not signed in on this computer": "このコンピューターでは、そのGoogleアカウントにログインしていません",
- "That Google connection is no longer here, or may not do things anymore. Nothing was changed.": "そのGoogle接続は利用できなくなったか、操作できなくなっている可能性があります。何も変更されていません。",
+ "That Google connection is gone or isn’t allowed to do things anymore. Nothing was changed.": "そのGoogle接続はすでにないか、操作の実行が許可されなくなっています。何も変更されていません。",
  "That Intercom account is no longer connected. Nothing was sent.": "このIntercomアカウントは接続されていません。何も送信されませんでした。",
  "That Intercom account is not connected here": "このIntercomアカウントは接続されていません",
  "That Intercom conversation is assigned to {}, not the owner: theirs to answer, so no card for it": "このIntercomの会話はオーナーではなく{}に割り当てられています。返信するのはその人なので、ToDoは作成されません",
@@ -8618,8 +8728,6 @@
  "The code refreshes by itself.": "コードは自動的に更新されます。",
  "The complete diff for this proposal is not available": "この提案の差分全体を表示できません",
  "The contact is gone from Salesforce": "Salesforceから連絡先が削除されています",
- "The control plane does not take this yet. Try again later.": "コントロールプレーンはまだこれに対応していません。後でもう一度お試しください。",
- "The control plane gave no start link. Try again.": "コントロールプレーンから開始リンクが返されませんでした。もう一度お試しください。",
  "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "カウンターと前回のチェックが1行になりました。追加の項目が4つ以上重なると、1行に名前が並びます。タップすると開きます。",
  "The current key stops opening the backup. Backups from before today still need it.": "現在のキーではバックアップを開けなくなります。今日より前のバックアップを開くには、引き続きこのキーが必要です。",
  "The current key stops opening your backup.": "現在のキーではバックアップを開けなくなります。",
@@ -8813,7 +8921,9 @@
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "インポート先のデータベースがまだ開いています（SQLite WALファイルが存在します）。インポートする前に読み取り側を閉じ、personal-assistantを停止してください。WALファイルは削除しないでください。",
  "The task carries on by itself once you are in.": "ログインすると、タスクは自動的に続行されます。",
  "The team didn’t confirm it. Try again.": "チームで確認できませんでした。もう一度お試しください。",
- "The team still has {} threads from before.": "チームには以前の{}件のスレッドがまだ残っています。",
+ "The team still has {} threads from before.": {
+  "other": "チームには以前の{}件のスレッドがまだ残っています。"
+ },
  "The team's records show here then.": "チームの記録はその後ここに表示されます。",
  "The team's records show in your Graph then.": "チームの記録はその後Graphに表示されます。",
  "The team’s": "チーム用",
@@ -8937,6 +9047,7 @@
  "Things I keep in mind about your work.": "仕事について覚えておくこと。",
  "Thinking": "思考",
  "Thinking (a level)": "思考",
+ "Thinking (an emoji)": "考え中",
  "Third-party": "サードパーティ製",
  "Third-party, from ClawHub: by @{}, version {}. Not written or checked by The Machine.": "サードパーティ製（ClawHub）：作成者@{0}、バージョン{1}。The Machineが作成・確認したものではありません。",
  "Third-party, on ClawHub": "ClawHub上のサードパーティ製",
@@ -9144,6 +9255,7 @@
  "This to-do already has {} private notes. Undo an earlier note to add another.": "このToDoにはすでに非公開メモが{}件あります。別のメモを追加するには、以前のメモを取り消してください。",
  "This to-do can’t be reviewed": "このToDoはレビューできません",
  "This to-do changed since you asked. Ask for a review again.": "このToDoは依頼後に変更されました。もう一度レビューを依頼してください。",
+ "This to-do changed. Look at it again.": "このToDoは変わりました。もう一度確認してください。",
  "This to-do changed. Use its current buttons.": "このToDoは変更されました。現在表示されているボタンを使ってください。",
  "This to-do doesn’t repeat": "このToDoは繰り返しません",
  "This to-do has more than one draft. Pick one in The Machine.": "このToDoには複数の下書きがあります。The Machineで選んでください。",
@@ -9444,6 +9556,7 @@
  "Undo last change": "直前の変更を元に戻す",
  "Undo last import": "最後のインポートを元に戻す",
  "Undo merge": "マージを元に戻す",
+ "Undo merge (a fix)": "マージを元に戻す",
  "Undo merge: {}": "マージを元に戻す：{}",
  "Undo must come from the owner’s controls": "元に戻す操作はオーナーの操作画面から行ってください",
  "Undo the last import? What it added goes, and what it changed goes back.": "最後のインポートを元に戻しますか？追加された内容は削除され、変更された内容は元に戻ります。",
@@ -9680,8 +9793,12 @@
  "Use this picture": "この画像を使用",
  "Use voice input for a minute first.": "まず1分間、音声入力を使ってください。",
  "Use your ChatGPT plan": "ChatGPTプランを使う",
- "Use your Machine in {0}? {1} emails from {2} this month.": "{0}でMachineを使ってみませんか？今月、{2}からのメールは{1}件です。",
- "Use your Machine in {0}? {1} visits to {0} this week.": "{0}でMachineを使ってみませんか？今週、{0}へのアクセスは{1}件です。",
+ "Use your Machine in {0}? {1} emails from {2} this month.": {
+  "other": "{0}でMachineを使ってみませんか？今月、{2}からのメールは{1}件です。"
+ },
+ "Use your Machine in {0}? {1} visits to {0} this week.": {
+  "other": "{0}でMachineを使ってみませんか？今週、{0}へのアクセスは{1}件です。"
+ },
  "Use your Machine’s browser": "Machineのブラウザーを使う",
  "Use your own AI": "自分のAIを使う",
  "Use your own app": "自分のアプリを使用",
@@ -9702,6 +9819,7 @@
  "Uses your Claude plan": "Claudeのプランを使用します",
  "Uses your Mistral API key": "MistralのAPIキーを使用します",
  "Using ChatGPT plan": "ChatGPTプランを使用中",
+ "Using Included AI until your {} limit resets at {}.": "{0}の上限がリセットされる{1}まで、付属AIを使用中です。",
  "Using Included AI until your {} limit resets {}.": "{0}の上限がリセットされる{1}まで、付属AIを使用中です。",
  "Using Included AI until your {} limit resets.": "{}の上限がリセットされるまで、付属AIを使用中です。",
  "Using direct checks while the notification bridge is unavailable.": "通知ブリッジが利用できない間は、直接確認しています。",
@@ -9963,7 +10081,7 @@
  "When Included AI is used up, work waits for the new month.": "付属AIの利用枠を使い切ると、新しい月になるまで作業は保留されます。",
  "When Included AI is used up, your own AI takes over until {}.": "付属AIの利用枠を使い切ると、{}まで自分のAIに切り替わります。",
  "When Included AI is used up, your {} takes over until {}.": "付属AIの利用枠を使い切ると、{1}まで自分の{0}に切り替わります。",
- "When Reorders finds the same item, Do it opens the store’s checkout with your usual quantity. Review and pay there.": "リピート注文機能が同じ商品を見つけると、「実行」で通常の数量が指定されたストアの購入手続きが開きます。内容を確認して、その場でお支払いください。",
+ "When Reorders finds the same item, Do it opens the store’s checkout with your usual quantity. Review and pay there.": "再注文が同じ商品を見つけると、「実行」で通常の数量が指定されたストアの購入手続きが開きます。内容を確認して、その場でお支払いください。",
  "When a LinkedIn sequence stops": "LinkedInのシーケンスが停止したとき",
  "When a bill asks you to pay to another bank account than that sender gave before, its to-do says so first. Check with them before you pay.": "請求書に、送信者から以前伝えられたものとは別の銀行口座への支払いが記載されている場合、ToDoで先にお知らせします。支払う前に相手に確認してください。",
  "When a customer asks what something costs": "顧客から価格を聞かれたとき",
@@ -10438,7 +10556,7 @@
  "Your Outlook meetings, so you go in prepared and follow up.": "Outlookの予定。準備を整えて参加し、その後の対応もできます。",
  "Your Proton Calendar, through its share link. Read-only.": "共有リンク経由のProton Calendar。読み取り専用です。",
  "Your Salesforce sign-in address": "Salesforceのログインアドレス",
- "Your Shop orders, for Reorders. You pay at checkout.": "リピート注文用のShop注文です。お支払いは購入手続き時に行います。",
+ "Your Shop orders, for Reorders. You pay at checkout.": "再注文用のShop注文です。お支払いは購入手続き時に行います。",
  "Your Signal chats, as a linked device.": "リンク済みデバイスとしてのSignalのチャット",
  "Your Stripe connection here can’t be shared: its key opens more than Stripe.": "ここにあるStripe接続は共有できません。このキーではStripe以外にもアクセスできるためです。",
  "Your Telegram chats and small groups.": "Telegramのチャットと小規模グループ",
@@ -10446,7 +10564,8 @@
  "Your WhatsApp chats, as a linked device.": "リンク済みデバイスとしてのWhatsAppのチャット",
  "Your WhatsApp chats, as a linked device. Replies only when you press Send on a to-do.": "リンク済みデバイスとしてのWhatsAppのチャット。ToDoで「送信」を押したときだけ返信します。",
  "Your WhatsApp number": "WhatsAppの電話番号",
- "Your Work goes to the team once {} a teammate's Machine.": "「仕事」の内容は、チームメンバーのMachineについて{}チームに共有されます。",
+ "Your Work goes to the team once an admin OKs a teammate's Machine.": "管理者がチームメンバーのMachineを承認すると、「仕事」の内容がチームに共有されます。",
+ "Your Work goes to the team once you OK a teammate's Machine.": "チームメンバーのMachineを承認すると、「仕事」の内容がチームに共有されます。",
  "Your Work goes to the team within the hour. Keep anything private first.": "仕事は1時間以内にチームと共有されます。共有前に、非公開にしたい内容を除外してください。",
  "Your Work goes to {} within the hour. Look it over and keep anything private first.": "仕事は1時間以内に{}と共有されます。内容を確認し、非公開にしたいものは事前に除外してください。",
  "Your Work is shared with the team.": "仕事はチームと共有されています。",
@@ -10457,10 +10576,12 @@
  "Your Zoom sign-in address": "Zoomのログイン用メールアドレス",
  "Your account adds your email address and what it already knows of your server: its status, versions, memory and disk.": "アカウントから、メールアドレスと、サーバーについてすでに把握している情報（状態、バージョン、メモリ、ディスク）が追加されます。",
  "Your account adds your email address, so we can answer.": "返信できるよう、アカウントからメールアドレスが追加されます。",
+ "Your account can’t do this yet. Try again later.": "アカウントはまだこの操作に対応していません。後でもう一度お試しください。",
  "Your account can’t pair this way yet. Try again later.": "アカウントではまだこの方法でペアリングできません。後でもう一度お試しください。",
  "Your account didn’t answer. Try again in a minute.": "アカウントから応答がありませんでした。1分後にもう一度お試しください。",
  "Your account doesn’t know this connection yet. Try again in a few minutes.": "アカウントにこの接続がまだ登録されていません。数分後にもう一度お試しください。",
  "Your account gave no pair page. Try again.": "アカウントからペアリングページが返されませんでした。もう一度お試しください。",
+ "Your account gave no sign-in link. Try again.": "アカウントからログインリンクを取得できませんでした。もう一度お試しください。",
  "Your account has no name yet. Pick one there.": "アカウントにはまだ名前がありません。アカウントページで名前を設定してください。",
  "Your account page signs this one in": "アカウントページからこちらにログインします",
  "Your account page signs this one in and out": "アカウントページからこちらにログイン、ログアウトします",
@@ -10471,6 +10592,7 @@
  "Your answer": "回答",
  "Your answer (only this goes to them)": "回答（相手に送信されるのはこれだけです）",
  "Your answer to The Machine": "The Machineへの回答",
+ "Your answer: {}?": "回答：{}？",
  "Your backup needs a look": "バックアップの確認が必要です",
  "Your backup: it takes over when Included AI is used up.": "予備：付属AIの利用枠を使い切ると、こちらに切り替わります。",
  "Your board, shared with the team": "チームと共有しているボード",
@@ -10486,6 +10608,7 @@
  "Your calendar isn’t known for these days: {}": "これらの日の自分のカレンダー情報は不明です：{}",
  "Your calendar starts {}, a week before you joined.": "カレンダーは{}から始まります。参加日の1週間前です。",
  "Your calendar starts {}.": "カレンダーは{}から始まります。",
+ "Your call: {}?": "決めること：{}？",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Reads only.": "チャットと会議のチャットを利用できます。チャンネルと会議メモの利用には管理者の許可が必要です。読み取り専用です。",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.": "チャットと会議チャット。チャンネルと会議メモには管理者の許可が必要です。返信は「送信」を押した後にのみ送信されます。",
  "Your chats and meeting chats. Read-only.": "チャットと会議のチャットを利用できます。読み取り専用です。",
@@ -10524,6 +10647,7 @@
  "Your iMessage and SMS chats, from Messages on your Mac.": "MacのメッセージアプリからのiMessageとSMSのチャットです。",
  "Your inbox would be proud.": "受信トレイもきっと誇らしいはずです。",
  "Your inbox, but with opinions.": "ひとこと添えてくれる受信トレイ。",
+ "Your input: {}?": "必要な情報：{}？",
  "Your last message: {} days ago by {}; no reply since.": "最後のメッセージは{0}日前に{1}が送信。それ以降、返信はありません。",
  "Your mail is in. Starting now": "メールが届きました。今すぐ開始します",
  "Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.": "メールサーバーが現在{}宛てのメールを受け付けていません。メールは送信されていません。時間をおいて「送信」をもう一度押してください。",
@@ -10618,7 +10742,9 @@
  "Your to-dos come here. You can also ask me anything here, or tell me what to do.": "ToDoはここに届きます。ここで何でも質問したり、してほしいことを頼んだりできます。",
  "Your to-dos inside your task app": "タスクアプリ内のToDo",
  "Your to-dos on your phone and computer, with a ping when something needs you.": "スマートフォンやコンピューターでToDoを管理。対応が必要なときは通知でお知らせします。",
- "Your to-dos on your phone? {} new ones this week.": "スマートフォンでToDoを管理しませんか？今週、新しいToDoが{}件あります。",
+ "Your to-dos on your phone? {} new ones this week.": {
+  "other": "スマートフォンでToDoを管理しませんか？今週、新しいToDoが{}件あります。"
+ },
  "Your turn": "出番です",
  "Your turn: sign in": "出番です：ログインしてください",
  "Your update": "更新内容",
@@ -10641,7 +10767,6 @@
  "Your {} message": "{}のメッセージ",
  "Your {} sign-in didn’t finish.": "{}でのログインが完了しませんでした。",
  "Your {} sign-in ended.": "{}のログインの有効期限が切れました。",
- "Your {}: {}?": "自分の{0}：{1}？",
  "Your “I’ll reply tomorrow” has a reminder now.": "「明日返信する」にリマインダーが設定されました。",
  "Yours": "自分のもの",
  "You’re not a member of this Slack conversation.": "このSlackの会話のメンバーではありません。",
@@ -10650,7 +10775,7 @@
  "You’re signed in to ChatGPT.": "ChatGPTにログインしています。",
  "You’re signed in to {} already.": "{}にはすでにログインしています。",
  "You’re signed in to {}.": "{}にログインしています。",
- "You’re signed in, but The Machine may not use your plan yet.": "ログインしていますが、The Machineではまだプランを使えない場合があります。",
+ "You’re signed in, but The Machine isn’t allowed to use your plan yet.": "ログインしていますが、The Machineによるプランの使用はまだ許可されていません。",
  "You’re signed out of ChatGPT here. Sign in again.": "ここではChatGPTからログアウトしています。もう一度ログインしてください。",
  "You’re welcome.": "どういたしまして。",
  "Zoom": "Zoom",
@@ -10679,7 +10804,6 @@
  "a kept sign-in is for another account": "保存済みのログインが別のアカウント用",
  "a key or token: it comes along only when you include keys": "キーを含めた場合にのみ一緒に送られるキーまたはトークン",
  "a learned update keeps most of the block": "学習済みの更新でブロックの大部分が残る",
- "a learning": "学び",
  "a meeting": "会議",
  "a page": "ページ",
  "a teammate": "チームメンバー",
@@ -10709,7 +10833,6 @@
  "alerts": "アラート",
  "allow the integration to read user information with email addresses": "メールアドレスを含むユーザー情報の読み取りをインテグレーションに許可する",
  "an admin": "管理者",
- "an admin OKs": "管理者が承認すると",
  "an ask without its time": "時刻のない質問",
  "an older ask": "古い質問",
  "an older file": "古いファイル",
@@ -10739,10 +10862,7 @@
  "at is at most {}: the slides number 1 to {} now": "at は最大{0}です。現在、スライド番号は1～{1}です",
  "at is the new slide's number, or left out for the end": "at は新しいスライドの番号です。最後に追加する場合は省略します",
  "at {0}": "場所は{0}",
- "at {}": "{}で",
  "attach is a list of event ids": "attachはイベントIDのリストです",
- "attaches no file": "ファイルを添付しません",
- "attaches {}": "{}を添付します",
  "attachments is a list of one to ten file paths": "attachmentsは1～10個のファイルパスのリストです",
  "auth list failed": "auth listに失敗しました",
  "automatically": "自動で",
@@ -10772,7 +10892,6 @@
  "check that the key can read your brand": "このキーでブランドを読み取れることを確認してください",
  "check that the plan includes API access": "プランにAPIアクセスが含まれているか確認してください",
  "check the plan or that the API is on for this account": "プランを確認するか、このアカウントでAPIが有効になっているか確認してください",
- "chosen teammates": "選択したチームメンバー",
  "closes {}": "{}に成約予定",
  "commented": "コメントしました",
  "connect Search Console again": "Search Consoleをもう一度接続してください",
@@ -10862,6 +10981,9 @@
  "from the Fleet": "Fleetから",
  "from {0} to {1}": "{0}から{1}まで",
  "from {}": "{}から",
+ "from {} messages found, there may be more": {
+  "other": "見つかったメッセージ{}件から（ほかにもある可能性があります）"
+ },
  "git did not finish undoing it. Check The Machine’s code.": "gitが取り消し処理を完了できませんでした。The Machineのコードを確認してください。",
  "git is not available to check the fix": "修正を確認するためのgitが利用できません",
  "git {} failed": "git {}に失敗しました",
@@ -10913,7 +11035,7 @@
  "last yearly bill": "最後の年間請求額",
  "last {}": "前回：{}",
  "less than a day": "1日未満",
- "line is required": "lineはrequiredです",
+ "line is required": "line is required",
  "link is a whole https:// link": "link は https:// から始まるリンク全体です",
  "list is one of {}": "list は{}のいずれかです",
  "mail without a tag": "タグのないメール",
@@ -10999,7 +11121,6 @@
  "on the same project": "同じプロジェクトで",
  "on {}": "{}に",
  "only records, threads and files are passed on": "記録、スレッド、ファイルのみが引き継がれます",
- "only you": "自分だけ",
  "only {}": "{}のみ",
  "op is comment, state, assign or create": "opはcomment、state、assign、createのいずれかです",
  "op is create (a new doc), edit (a doc of this task) or done (a Notion task of this task)": "op は create（新しいドキュメントを作成）、edit（このタスクのドキュメントを編集）、done（このタスクのNotionタスクを完了）のいずれかです",
@@ -11188,15 +11309,11 @@
  "them": "相手",
  "then connect again": "その後、もう一度接続してください",
  "there is no signal-cli build for this computer": "このコンピューター用のsignal-cliビルドはありません",
- "these files": "これらのファイル",
- "these {} projects with their full timelines": "これらの{}件のプロジェクトと全タイムライン",
  "they belong to the hosting and only work there": "ホスティング環境に属し、そこでのみ動作します",
  "they wrote this address in their chat": "チャットでこのアドレスを書いていた",
  "this Fleet": "このFleet",
  "this Machine": "このMachine",
- "this contact": "この連絡先",
  "this number is in their own email": "この番号が本人のメールにある",
- "this project with its full timeline": "このプロジェクトと全タイムライン",
  "this site asks automated readers to stay away from that page": "このサイトは、自動閲覧ツールにこのページを見ないよう求めています",
  "this stage": "このステージ",
  "threads the team has": "チームのスレッド",
@@ -11274,7 +11391,6 @@
  "you": "自分",
  "you (after a word)": "自分",
  "you ({})": "自分（{}）",
- "you OK": "自分が承認すると",
  "you choose": "選択してください",
  "you choose below": "下から選択してください",
  "you don’t know anyone there from your work email": "仕事用メールでは、そこに知り合いは見つかりません",
@@ -11286,6 +11402,7 @@
  "your friends": "友達",
  "your handoff: {}": "引き継ぎ：{}",
  "your intro request ({})": "紹介依頼（{}）",
+ "your model": "使用中のモデル",
  "your team": "チーム",
  "your teammate": "チームメンバー",
  "yourself": "自分",
@@ -11394,7 +11511,9 @@
   "other": "変更が{}件、送信待ちです。"
  },
  "{} channel": "{}のチャンネル",
- "{} characters left for the personal line": "個別メッセージの残り{}文字",
+ "{} characters left for the personal line": {
+  "other": "個別メッセージの残り{}文字"
+ },
  "{} chat": "{}チャット",
  "{} checked": "{}件確認済み",
  "{} client threads": {
@@ -11406,6 +11525,9 @@
  "{} commented": "{}がコメントしました",
  "{} commented on “{}”": "{0}が「{1}」にコメントしました",
  "{} commented on “{}”: “{}”": "{0}が「{1}」にコメントしました：「{2}」",
+ "{} commits": {
+  "other": "{}件のコミット"
+ },
  "{} connected": "{}件接続済み",
  "{} contacts not updated: Salesforce refused the change": {
   "other": "{}件の連絡先を更新できませんでした：Salesforceで変更が拒否されました"
@@ -11507,6 +11629,9 @@
  "{} fixes": {
   "other": "{}件の修正"
  },
+ "{} fixes suggested": {
+  "other": "{}件の修正を提案"
+ },
  "{} follow-ups for {}": {
   "other": "{1}向けのフォローアップ{0}件"
  },
@@ -11544,7 +11669,15 @@
  "{} from {} moved to {}.": "{0}を{1}から{2}に移動しました。",
  "{} from {}: bought about every {} days, last on {} for {}.": "{0}（{1}）：約{2}日ごとに購入。前回は{3}に{4}で購入。",
  "{} from {}: bought about every {} weeks, last on {} for {}.": "{0}（{1}）：約{2}週ごとに購入。前回は{3}に{4}で購入。",
+ "{} get these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "other": "{0}に{1}件のプロジェクトを全タイムラインとともに共有します。商談も含みます。個人的な内容とほかの会社の情報は共有されません。"
+ },
+ "{} get this thread, also if it is sensitive. Personal never goes.": "{}にこのスレッドを共有します。機密性の高い内容でも同じです。個人的な内容は共有されません。",
  "{} gets exactly this:": "{}に届く内容は次のとおりです：",
+ "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "other": "{0}に{1}件のプロジェクトを全タイムラインとともに共有します。商談も含みます。個人的な内容とほかの会社の情報は共有されません。"
+ },
+ "{} gets this thread, also if it is sensitive. Personal never goes.": "{}にこのスレッドを共有します。機密性の高い内容でも同じです。個人的な内容は共有されません。",
  "{} gets “no”.": "{}に「いいえ」と返答します。",
  "{} gets, without asking you: {}.": "{0}には確認なしで次が届きます：{1}。",
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0}には「{1}」の最新の数値しかないため、比較対象となる前の期間がありません。",
@@ -11560,7 +11693,8 @@
  "{} handed you a to-do: {}": "{0}からToDoが届きました：{1}",
  "{} handed you: {}": "{0}から届きました：{1}",
  "{} hands you something": "{}から何かが届きました",
- "{} has a new Machine. It gets the team's Graph {}.": "{0}に新しいMachineがあります。チームのGraph {1}を受け取ります。",
+ "{} has a new Machine. It gets the team's Graph from {}.": "{0}さんに新しいMachineがあります。{1}からチームのGraphを受け取ります。",
+ "{} has a new Machine. It gets the team's Graph soon.": "{}さんに新しいMachineがあります。まもなくチームのGraphを受け取ります。",
  "{} has an update for “{}”": "{0}に「{1}」の更新があります",
  "{} has been quiet for {}": "{0}から{1}連絡がありません",
  "{} has been waiting on your reply for over a week.": "{}は1週間以上、返信を待っています。",
@@ -11614,7 +11748,6 @@
  "{} is not connected. Open {} on it.": "{0}は接続されていません。その端末で{1}を開いてください。",
  "{} is not fully set up yet ({}).": "{0}の設定がまだ完了していません（{1}）。",
  "{} is not valid JSON: {}": "{0}は有効なJSONではありません：{1}",
- "{} is not {}": "{0}は{1}ではありません",
  "{} is now {} at {}, was at {}. LinkedIn says so.": "{0}は現在、{2}で{1}として働いています。以前は{3}に在籍していました。LinkedInの情報です。",
  "{} is on Microsoft 365, so no password is needed.": "{}はMicrosoft 365を利用しているため、パスワードは不要です。",
  "{} is on it · {}": "{0}が対応中・{1}",
@@ -11674,7 +11807,9 @@
  "{} lines": {
   "other": "{}行"
  },
- "{} looked like passwords or numbers": "{}件はパスワードまたは番号のように見えました",
+ "{} looked like passwords or numbers": {
+  "other": "{}件はパスワードまたは番号のように見えました"
+ },
  "{} looks like personal mail. Change it to Personal?": "{}は個人のメールのようです。「個人」に変更しますか？",
  "{} looks like work mail. Change it to Work?": "{}は仕事のメールのようです。「仕事」に変更しますか？",
  "{} mails moved to spam by hand this week.": {
@@ -11777,7 +11912,6 @@
  "{} more like this wait. Always shares them too.": {
   "other": "同様のものがあと{}件待っています。毎回、共有もします。"
  },
- "{} more like this {}. Always shares {} too.": "{0}件の{1}に似たもの。{2}も必ず共有します。",
  "{} more messages": {
   "other": "あと{}件のメッセージ"
  },
@@ -11808,8 +11942,12 @@
  "{} need a look": {
   "other": "確認が必要なものが{}件あります"
  },
- "{} need you": "{}件の対応が必要です",
- "{} need you to pick who gets them: send them on their own.": "{}件は宛先を選ぶ必要があります。1件ずつ送信してください。",
+ "{} need you": {
+  "other": "{}件の対応が必要です"
+ },
+ "{} need you to pick who gets them: send them on their own.": {
+  "other": "{}件は宛先を選ぶ必要があります。1件ずつ送信してください。"
+ },
  "{} needs a program that isn’t on this computer": "{}には、このコンピューターにないプログラムが必要です",
  "{} needs its code updated. Ask The Machine in chat to fix it.": "{}のコードは更新が必要です。チャットでThe Machineに修正を頼んでください。",
  "{} needs its own sign-in": "{}は別途ログインが必要です",
@@ -11938,7 +12076,9 @@
  "{} picked a time on the booking link.": "{}が予約リンクで時刻を選びました。",
  "{} picked this time on your booking link.": "{}が予約リンクでこの時刻を選びました。",
  "{} plan": "{}プラン",
- "{} points": "{}ポイント",
+ "{} points": {
+  "other": "{}ポイント"
+ },
  "{} possible doubles": {
   "other": "重複の可能性がある項目が{}件"
  },
@@ -11979,6 +12119,9 @@
  "{} references": {
   "other": "{}件の参考資料"
  },
+ "{} references included": {
+  "other": "参考資料{}件を含む"
+ },
  "{} refunded": "{}を返金済み",
  "{} refused": {
   "other": "{}件が拒否されました"
@@ -12010,7 +12153,9 @@
   "other": "リセットは残り{}回です。"
  },
  "{} result": "{}の結果",
- "{} routines": "{}件のルーティン",
+ "{} routines": {
+  "other": "{}件のルーティン"
+ },
  "{} rows": {
   "other": "{}行"
  },
@@ -12046,7 +12191,9 @@
  "{} shared this board with you": "{}がこのボードを共有しました",
  "{} shares a team Graph. Your Work contacts and client threads go to your teammates' Machines. Personal, sensitive and automated mail never does.": "{}はチームのGraphを共有しています。仕事の連絡先と顧客とのスレッドはチームメンバーのMachineに共有されます。個人的なメール、機密メール、自動送信メールは共有されません。",
  "{} shows {}": "{0}に{1}が表示されます",
- "{} sign-ins found in {}.": "{0}件のログイン情報が{1}で見つかりました。",
+ "{} sign-ins found in {}.": {
+  "other": "{0}件のログイン情報が{1}で見つかりました。"
+ },
  "{} signal versions saved.{}": "{0}件のシグナルのバージョンを保存しました。{1}",
  "{} signals": {
   "other": "{}件のシグナル"
@@ -12096,7 +12243,8 @@
  "{} suggested {} changes": {
   "other": "{0}が{1}件の変更を提案しました"
  },
- "{} suggests you add {}": "{0}が{1}の追加を提案しています",
+ "{} suggests you add them": "{}さんがこの人の追加を提案しています",
+ "{} suggests you add this contact": "{}さんがこの連絡先の追加を提案しています",
  "{} taken off": "{}をリストから外しました",
  "{} takes this on": "{}が担当します",
  "{} tapped Book it. The invite goes out when you do too.": "{}が「予約する」をタップしました。自分もタップすると招待が送信されます。",
@@ -12144,7 +12292,9 @@
  "{} to-dos": {
   "other": "{}件のToDo"
  },
- "{} to-dos added": "{}件のToDoを追加しました",
+ "{} to-dos added": {
+  "other": "{}件のToDoを追加しました"
+ },
  "{} to-dos are being prepared.": {
   "other": "{}件のToDoを準備しています。"
  },
@@ -12191,7 +12341,9 @@
  },
  "{} today": "今日{}件",
  "{} took this on": "{}が担当しました",
- "{} tried to grant permissions": "{}件が権限を付与しようとしました",
+ "{} tried to grant permissions": {
+  "other": "{}件は権限を付与しようとしていました"
+ },
  "{} trip": "{}の旅行",
  "{} turned down a request": "{}がリクエストを拒否しました",
  "{} unavailable": "{}件が利用できません",
@@ -12228,7 +12380,9 @@
  "{} with no reply in 10+ days": "{}、10日以上返信なし",
  "{} with {}": "{1}と{0}",
  "{} with {} (a chat)": "{0}（{1}と）",
- "{} without a secure web address left out.": "安全なウェブアドレスがない{}件を除外しました。",
+ "{} without a secure web address left out.": {
+  "other": "安全なウェブアドレスがない{}件を除外しました。"
+ },
  "{} without access": "アクセス権なし：{}件",
  "{} won’t get a ping about {}. Let them know.": "{0}には{1}の通知が届きません。知らせてください。",
  "{} won’t get a ping. Let them know.": "{}には通知が届きません。知らせてください。",
@@ -12242,15 +12396,13 @@
  "{} years from the order": {
   "other": "注文から{}年"
  },
- "{} you already told me": "{}件はすでに教えてもらっています",
+ "{} you already told me": {
+  "other": "{}件はすでに教えてもらっています"
+ },
  "{} {} meetings on your calendar": {
   "other": "カレンダーに{1}の会議が{0}件あります"
  },
- "{} {} this thread, also if it is sensitive. Personal never goes.": "{0}はこのスレッドを{1}します。機密情報を含む場合も同様です。個人的な内容は共有されません。",
- "{} {} {}, deals too. Personal and other companies never go.": "{0}は{1}の{2}を共有します。商談も含みます。個人的な内容と他社の情報は共有されません。",
  "{} {}, tap to show or hide": "{0} {1}、タップして表示／非表示",
- "{} {}, without asking you: {}.": "{0} {1}、確認せずに：{2}。",
- "{} {}. Your Machine uses {} from now on.": "{0} {1}。Machineは今後{2}を使用します。",
  "{} · {} ready · {} to decide": "{0} · {1}件準備完了 · {2}件判断待ち",
  "{} · {} today": "{0} · 今日{1}件",
  "{} · {} waiting": "{0} · {1}件待ち",
@@ -12275,7 +12427,6 @@
  "{}-hour limit": "{}時間の上限",
  "{}. Your part: {}": "{0}。担当分：{1}",
  "{}. {}": "{0}。{1}",
- "{}. {} Only read here: its files stay as they are.": "{0}。{1}ここでは読み取り専用です。ファイルはそのままです。",
  "{}: Share my brief facts with the team": "{}：要点をチームと共有する",
  "{}: a bill every month": "{}：毎月の請求",
  "{}: a bill every three months": "{}：3か月ごとの請求",
@@ -12346,7 +12497,6 @@
  "· resets in {}": "· {}後にリセット",
  "· second try": "· 2回目の試行",
  "· their own contact": "· 本人の連絡先",
- "· your model": "· 使用中のモデル",
  "· {} to review": "· 確認する項目：{}件",
  "· {} waiting on a reply": "· 返信待ち：{}件",
  "“Any news about the carpet?”": "「カーペットの件、何か進展ありましたか？」",

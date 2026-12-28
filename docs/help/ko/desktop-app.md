@@ -55,9 +55,9 @@ Linux용 AppImage와 .deb에는 서명 파일도 함께 제공돼요. 파일 이
 
 Machine 페이지의 전용 링크 `computer.themachine.desktop://open`를 사용하면 앱을 앞으로 가져올 수 있어요. 링크를 열면 앱이 실행되거나 앱에서 할 일 중 하나가 열려요.
 
-Todoist, Microsoft To Do 또는 Google Tasks의 작업에서 **The Machine에서 열기** 또는 **채팅**을 눌렀을 때 브라우저에서 열리는 경우, 데스크톱 앱을 사용하는 컴퓨터라면 **이 할 일을 데스크톱 앱에서 열까요?**라는 메시지가 표시돼요. **열기**를 누르면 데스크톱 앱에서 열려요. 브라우저 페이지도 계속 사용할 수 있어요.
+Todoist, Microsoft To Do 또는 Google Tasks의 작업에서 **Open in The Machine** 또는 **채팅**을 눌렀을 때 브라우저에서 열리는 경우, 데스크톱 앱을 사용하는 컴퓨터라면 **이 할 일을 데스크톱 앱에서 열까요?**라는 메시지가 표시돼요. **열기**를 누르면 데스크톱 앱에서 열려요. 브라우저 페이지도 계속 사용할 수 있어요.
 
-TickTick에서 복사한 내용에 있는 **The Machine에서 열기** 링크도 같은 방식으로 작동해요.
+TickTick에서 복사한 내용에 있는 **Open in The Machine** 링크도 같은 방식으로 작동해요.
 
 대신 Chrome이나 Edge에서 대시보드를 앱처럼 사용하려면 [앱 설치하기](phone-app.md)를 참고하세요.
 

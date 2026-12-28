@@ -26,9 +26,9 @@ Androidでは、**設定**の**アカウント**にある**ログアウト**を�
 
 ## リンクからアプリを開く
 
-ホスティング版Machineでは、スマートフォンでダッシュボードへのリンクを開くと、アプリが起動します。たとえば、Todoist、Microsoft To Do、Google TasksのToDoにある**The Machineで開く**や**チャット**から、そのToDoまたはチャットを開けます。
+ホスティング版Machineでは、スマートフォンでダッシュボードへのリンクを開くと、アプリが起動します。たとえば、Todoist、Microsoft To Do、Google TasksのToDoにある**Open in The Machine**や**チャット**から、そのToDoまたはチャットを開けます。
 
-TickTickのコピー本文にある**The Machineで開く**リンクからも、アプリでそのToDoを開けます。
+TickTickのコピー本文にある**Open in The Machine**リンクからも、アプリでそのToDoを開けます。
 
 それ以外のダッシュボードへのリンク、ほかの人のMachineへのリンク、アプリを使わないリンクは、これまでどおりブラウザーで開きます。セルフホスト版Machineへのリンクは、引き続きブラウザーで開きます。アプリが開けるのは、アプリに設定されているアドレスだけです。
 

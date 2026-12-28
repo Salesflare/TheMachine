@@ -1059,6 +1059,14 @@ class SeveralFleets(unittest.TestCase):
         self.assertEqual(self.fleet.view()['notices'][0]['fleet_id'], B)
 
 
+    def test_a_new_owner_hears_it_here_too(self):
+        self.fleet.take_notice({'id': 'fn_' + 'd' * 16, 'kind': 'owner', 'fleet': 'work', 'fleet_id': B, 'fleet_name': 'Beta', 'status': 'info',
+                                'version': 1, 'at': NOW.isoformat(), 'text': 'You are the owner of Beta now.', 'detail': 'The owner pays for the Fleet.',
+                                'url': 'https://cp.example/account#fleet', 'buttons': []})
+        (shown,) = self.fleet.view()['notices']
+        self.assertEqual((shown['kind'], shown['text'], shown['buttons']), ('owner', 'You are the owner of Beta now.', []))
+
+
 class WhoIsWho(unittest.TestCase):
     """Each member with the Machine they answer with and their account email, as the relay gives them; two members
     with one name are told apart."""

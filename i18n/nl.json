@@ -61,9 +61,7 @@
  ", invited": ", uitgenodigd",
  ", resets at {}": ", reset om {}",
  ", resets {}": ", reset {}",
- ", unchanged": ", ongewijzigd",
  ", with a file from": ", met een bestand van",
- ", with warnings": ", met waarschuwingen",
  ". Do it right the first time: {}%": ". “Doe het” in één keer goed: {}%",
  "0px 0px 600px 0px": "0px 0px 600px 0px",
  "1 day": "1 dag",
@@ -319,7 +317,10 @@
  "About you and how you work.": "Over jou en hoe je werkt.",
  "About {}": "Over {}",
  "About {} a year": "Ongeveer {} per jaar",
- "About {} messages a week": "Zo’n {} berichten per week",
+ "About {} messages a week": {
+  "one": "Zo’n {} bericht per week",
+  "other": "Zo’n {} berichten per week"
+ },
  "Accept": "Accepteren",
  "Accept all": "Alles accepteren",
  "Accept or decline it on The Machine": "Accepteer of weiger het in The Machine",
@@ -424,6 +425,7 @@
  "Add at the end": "Toevoegen aan het eind",
  "Add birthday": "Verjaardag toevoegen",
  "Add both now": "ze allebei nu toevoegen",
+ "Add email": "E-mailadres toevoegen",
  "Add field": "Veld toevoegen",
  "Add files": "Bestanden toevoegen",
  "Add in ChatGPT": "Toevoegen in ChatGPT",
@@ -444,6 +446,7 @@
  "Add people": "Mensen toevoegen",
  "Add people from your AI": "Mensen toevoegen vanuit je AI",
  "Add person": "Persoon toevoegen",
+ "Add phone": "Telefoonnummer toevoegen",
  "Add private file": "Privébestand toevoegen",
  "Add project": "Project toevoegen",
  "Add routine": "Routine toevoegen",
@@ -516,6 +519,10 @@
  "Added to {} at {}.": "Toegevoegd aan {0} om {1}.",
  "Added to {}, invited {}.": "Toegevoegd aan {0}, {1} uitgenodigd.",
  "Added to {}.": "Toegevoegd aan {}.",
+ "Added up from {} messages found. There may be more.": {
+  "one": "Opgeteld uit {} gevonden bericht. Er kunnen er meer zijn.",
+  "other": "Opgeteld uit {} gevonden berichten. Er kunnen er meer zijn."
+ },
  "Added {}": "Toegevoegd: {}",
  "Added {} emails that look like spam to the open to-do.": {
   "one": "{} mail die op spam lijkt toegevoegd aan de open to-do.",
@@ -527,7 +534,10 @@
  },
  "Added {} of {}. The others were in it already.": "{0} van de {1} toegevoegd. De rest stond er al in.",
  "Added {} of {}. Without a personal line: {}.": "{0} van {1} toegevoegd. Zonder persoonlijke regel: {2}.",
- "Added {} people.": "{} mensen toegevoegd.",
+ "Added {} people.": {
+  "one": "{} persoon toegevoegd.",
+  "other": "{} personen toegevoegd."
+ },
  "Added {} personal contacts.": {
   "one": "{} persoonlijk contact toegevoegd.",
   "other": "{} persoonlijke contacten toegevoegd."
@@ -536,7 +546,10 @@
   "one": "{} profielfoto toegevoegd.",
   "other": "{} profielfoto’s toegevoegd."
  },
- "Added {} projects.": "{} projecten toegevoegd.",
+ "Added {} projects.": {
+  "one": "{} project toegevoegd.",
+  "other": "{} projecten toegevoegd."
+ },
  "Added {} to {}": "{0} toegevoegd aan {1}",
  "Added {}.": "{} toegevoegd.",
  "Added {}’s task to your to-dos.": "To-do van {} toegevoegd aan je to-do's.",
@@ -629,6 +642,7 @@
  "Already handled": "Al geregeld",
  "Already in your Graph?": "Al in je Graph?",
  "Already in your skills": "Al bij je skills",
+ "Already in your skills, unchanged": "Al bij je skills, ongewijzigd",
  "Already invited": "Al uitgenodigd",
  "Already replied {}": "Al geantwoord {}",
  "Already sent. Nothing was sent twice.": "Al verstuurd. Er is niets twee keer verstuurd.",
@@ -745,7 +759,10 @@
  "Answered on X": "Beantwoord op X",
  "Answered once": "Eén keer beantwoord",
  "Answered questions on a to-do": "Vragen over een to-do beantwoord",
- "Answered the same request from {} {} times in a row": "Dezelfde vraag van {0} {1} keer op rij beantwoord",
+ "Answered the same request from {} {} times in a row": {
+  "one": "Dezelfde vraag van {0} {1} keer op rij beantwoord",
+  "other": "Dezelfde vraag van {0} {1} keer op rij beantwoord"
+ },
  "Answered without asking you.": "Beantwoord zonder het jou te vragen.",
  "Answered, and always from now on": "Beantwoord, en voortaan altijd",
  "Answered.": "Beantwoord.",
@@ -797,6 +814,7 @@
  "Approved in Telegram": "Goedgekeurd in Telegram",
  "Approved in the to-do": "Goedgekeurd in de to-do",
  "Approved it": "Goedgekeurd",
+ "Approved on the watch": "Goedgekeurd op het horloge",
  "Approved send": "Versturen goedgekeurd",
  "Approved with Siri": "Goedgekeurd met Siri",
  "Approved with the Android assistant": "Goedgekeurd met de Android-assistent",
@@ -827,7 +845,10 @@
  "Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.": "Vraag Siri om een to-do toe te voegen, te vertellen wat er met iemand nog openstaat of een concept te versturen zodra je het bevestigt.",
  "Ask Siri what’s on your list? It works with the app already.": "Siri vragen wat er op je lijst staat? Dat werkt al met de app.",
  "Ask The Machine in Slack? {} Slack messages this week.": "The Machine iets vragen in Slack? Deze week {} Slack-berichten.",
- "Ask The Machine in Slack? {} emails from Slack this week.": "The Machine iets vragen in Slack? Deze week {} e-mails van Slack.",
+ "Ask The Machine in Slack? {} emails from Slack this week.": {
+  "one": "The Machine iets vragen in Slack? Deze week {} e-mail van Slack.",
+  "other": "The Machine iets vragen in Slack? Deze week {} e-mails van Slack."
+ },
  "Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.": "Vraag een gekoppelde AI om een privénotitie toe te voegen, een to-do over te dragen aan Codex of Claude Code, of te controleren hoe een uitvoering is verlopen.",
  "Ask a connected AI to list or use your active skills. Apps that support MCP prompts can also show them as slash commands.": "Vraag een gekoppelde AI om je actieve skills op een rij te zetten of te gebruiken. Apps die MCP-prompts ondersteunen, kunnen ze ook als slashopdrachten tonen.",
  "Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.": "Vraag een gekoppelde AI om een screenshot op te slaan, of kies Privébestand toevoegen in de chat van de to-do. Het bestand wordt niet meegestuurd met uitgaande e-mails.",
@@ -921,7 +942,10 @@
  "Asked your Fleet. The answers show in the Fleet tab.": "Je Fleet gevraagd. De antwoorden verschijnen in het Fleet-tabblad.",
  "Asked your friends.": "Je vrienden gevraagd.",
  "Asked {} on {}: {}": "Gevraagd aan {0} op {1}: {2}",
- "Asked {} times in a row": "{} keer op rij gevraagd",
+ "Asked {} times in a row": {
+  "one": "{} keer op rij gevraagd",
+  "other": "{} keer op rij gevraagd"
+ },
  "Asked {} to pay for it. Waiting for its owner to confirm.": "Aan {} gevraagd om hem te betalen. Wacht op de bevestiging van de eigenaar.",
  "Asked {} to review": "{} gevraagd om review",
  "Asked {}: {}": "Gevraagd aan {0}: {1}",
@@ -1551,7 +1575,8 @@
  "ClawHub flagged this skill.": "ClawHub heeft deze skill gemarkeerd.",
  "ClawHub release files are unavailable; try again in a minute": "Releasebestanden van ClawHub zijn niet beschikbaar; probeer het over een minuut opnieuw",
  "ClawHub sent a SKILL.md that doesn't match its release; not shown": "ClawHub stuurde een SKILL.md die niet bij de release past; niet getoond",
- "ClawHub’s scan: {}{}.{}": "Scan van ClawHub: {0}{1}.{2}",
+ "ClawHub’s scan: {}, with warnings.": "Scan van ClawHub: {}, met waarschuwingen.",
+ "ClawHub’s scan: {}.": "Scan van ClawHub: {}.",
  "Clean slate. Time for a nap.": "Schone lei. Tijd voor een dutje.",
  "Clear": "Wissen",
  "Clear a conversation or pick when it should come back. Its linked to-dos update too.": "Markeer een gesprek als gedaan of kies wanneer het terugkomt. De gekoppelde to-do's worden ook bijgewerkt.",
@@ -1668,12 +1693,16 @@
  "Compared with competitors and with the topics that stay as they are: {}.": "Vergeleken met concurrenten en met onderwerpen die gelijk blijven: {}.",
  "Compose email": "E-mail opstellen",
  "Computer": "Computer",
- "Condensed {} on {}.": "{0} samengevat op {1}.",
+ "Condensed {} notes on {}.": {
+  "one": "{0} notitie samengevat op {1}.",
+  "other": "{0} notities samengevat op {1}."
+ },
  "Condition": "Voorwaarde",
  "Configuration": "Configuratie",
  "Confirm": "Bevestigen",
  "Confirm and start paying": "Bevestigen en beginnen met betalen",
- "Confirm does only this last step with {}, checks that it went through and reports back.": "Bevestigen doet alleen deze laatste stap met {}, controleert of hij gelukt is en laat het je weten.",
+ "Confirm does only this last step with these files, checks that it went through and reports back.": "Bevestigen doet alleen deze laatste stap met deze bestanden, controleert of hij gelukt is en laat het je weten.",
+ "Confirm does only this last step with this file, checks that it went through and reports back.": "Bevestigen doet alleen deze laatste stap met dit bestand, controleert of hij gelukt is en laat het je weten.",
  "Confirm does only this last step, checks that it went through and reports back.": "Bevestigen doet alleen deze laatste stap, controleert of hij gelukt is en laat het je weten.",
  "Confirm it’s you to export.": "Bevestig je identiteit om te exporteren.",
  "Confirm not needed": "Bevestig: niet nodig",
@@ -1681,6 +1710,11 @@
  "Confirm the email {} sent you.": "Bevestig de e-mail die {} je heeft gestuurd.",
  "Confirm the warning and press Create as a plugin.": "Bevestig de waarschuwing en druk op Create as a plugin.",
  "Confirm this change?": "Deze wijziging bevestigen?",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches no file, submits it, checks that it went through and reports back.": "Bevestigen typt precies deze tekst op de pagina (een eerder concept daar wordt vervangen), voegt geen bestand toe, verstuurt het, controleert of het gelukt is en laat het je weten.",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} files, submits it, checks that it went through and reports back.": {
+  "one": "Bevestigen typt precies deze tekst op de pagina (een eerder concept daar wordt vervangen), voegt {} bestand toe, verstuurt het, controleert of het gelukt is en laat het je weten.",
+  "other": "Bevestigen typt precies deze tekst op de pagina (een eerder concept daar wordt vervangen), voegt {} bestanden toe, verstuurt het, controleert of het gelukt is en laat het je weten."
+ },
  "Confirm types exactly this text on the page, attaches no file, submits it, checks that it went through and reports back.": "Bevestigen typt precies deze tekst op de pagina, voegt geen bestand toe, verstuurt het, controleert of het gelukt is en meldt het terug.",
  "Confirm types exactly this text on the page, attaches the files above, submits it, checks that it went through and reports back.": "Bevestigen typt precies deze tekst op de pagina, voegt de bestanden hierboven toe, verstuurt het, controleert of het gelukt is en meldt het terug.",
  "Confirm {} as an admin of {}?": "{0} bevestigen als beheerder van {1}?",
@@ -1991,6 +2025,7 @@
  "Decline": "Weigeren",
  "Decline it instead": "Weiger het in plaats daarvan",
  "Decline their Machine? Nothing is charged; they can ask again.": "Hun Machine weigeren? Er wordt niets in rekening gebracht; ze kunnen het opnieuw vragen.",
+ "Decline? {} asks: {}": "Weigeren? {0} vraagt: {1}",
  "Declined": "Geweigerd",
  "Declined automatically (your Never rule)": "Automatisch geweigerd (je regel Nooit)",
  "Declined to review": "Review geweigerd",
@@ -2190,7 +2225,10 @@
  "Download complete diff": "Volledige diff downloaden",
  "Download image": "Afbeelding downloaden",
  "Download the skill": "De skill downloaden",
- "Downloaded {} {}.": "{0} {1} gedownload.",
+ "Downloaded {} rows.": {
+  "one": "{} rij gedownload.",
+  "other": "{} rijen gedownload."
+ },
  "Downloaded.": "Gedownload.",
  "Downloaded. Keep the passphrase: without it the file can’t be opened.": "Gedownload. Bewaar de wachtzin: zonder wachtzin kan het bestand niet worden geopend.",
  "Dozed off. Last look at {}.": "Even ingedut. Laatst gekeken om {}.",
@@ -2404,13 +2442,19 @@
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "Elke week alleen een to-do als nieuwe mail iets verandert dat je maanden geleden hebt besproken of besloten.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Elke week maximaal vier to-do's voor werk dat alleen zichtbaar wordt als je verschillende threads naast elkaar legt.",
  "Every weekday at 8": "Elke werkdag om 8",
- "Every {} days": "Om de {} dagen",
+ "Every {} days": {
+  "one": "Om de {} dag",
+  "other": "Om de {} dagen"
+ },
  "Every {} hours": {
   "one": "Elke {} uur",
   "other": "Elke {} uur"
  },
  "Every {} months": "Om de {} maanden",
- "Every {} weeks": "Om de {} weken",
+ "Every {} weeks": {
+  "one": "Om de {} week",
+  "other": "Om de {} weken"
+ },
  "Everyone invited gets an email for each event.": "Iedereen die je uitnodigt, krijgt voor elke afspraak een e-mail.",
  "Everyone it invites gets an invitation by email.": "Wie erbij komt, krijgt een uitnodiging per e-mail.",
  "Everyone it takes off gets a cancellation by email.": "Wie eraf gaat, krijgt een annulering per e-mail.",
@@ -2486,7 +2530,7 @@
  "Family Fleet": "Familie-Fleet",
  "Family invites are no longer suggested.": "Uitnodigingen voor je familie worden niet meer voorgesteld.",
  "Family invites are suggested.": "Uitnodigingen voor je familie worden voorgesteld.",
- "Family plans": "Familieplannen",
+ "Family plans": "Familieafspraken",
  "Fast": "Snel",
  "Faster": "Sneller",
  "Faster answers on GPT-6.2 Sol": "Snellere antwoorden met GPT-6.2 Sol",
@@ -2724,7 +2768,8 @@
  "Forwarded message: {}": "Doorgestuurd bericht: {}",
  "Forwarded {} mails to {} in {} weeks": "{0} mails doorgestuurd naar {1} in {2} weken",
  "Found": "Gevonden",
- "Found for {}": "Gevonden voor {}",
+ "Found for it": "Gevonden voor deze organisatie",
+ "Found for them": "Gevonden voor deze persoon",
  "Found in your Outlook sent mail": "Gevonden in je verzonden mail in Outlook",
  "Found in your mail. Whose is each one?": "Gevonden in je mail. Van wie is elk adres?",
  "Found in your own messages.": "Gevonden in je eigen berichten.",
@@ -2738,6 +2783,18 @@
   "one": "{} nieuwsbrief gevonden.",
   "other": "{} nieuwsbrieven gevonden."
  },
+ "Found {} skills, but couldn’t pick the ones for your work this time.": {
+  "one": "{} skill gevonden, maar kiezen wat bij je werk past, lukte deze keer niet.",
+  "other": "{} skills gevonden, maar kiezen welke bij je werk passen, lukte deze keer niet."
+ },
+ "Found {} skills, none picked for your work.": {
+  "one": "{} skill gevonden, niet gekozen voor je werk.",
+  "other": "{} skills gevonden, geen gekozen voor je werk."
+ },
+ "Found {} skills, {} picked for your work.": {
+  "one": "{0} skill gevonden, {1} gekozen voor je werk.",
+  "other": "{0} skills gevonden, {1} gekozen voor je werk."
+ },
  "Found {} subscriptions to look at.": {
   "one": "{} abonnement gevonden om naar te kijken.",
   "other": "{} abonnementen gevonden om naar te kijken."
@@ -2746,8 +2803,6 @@
   "one": "{} to-do gevonden. Ik lees verder.",
   "other": "{} to-do's gevonden. Ik lees verder."
  },
- "Found {}, but couldn’t pick the ones for your work this time.": "Gevonden: {}, maar deze keer lukte het niet om te kiezen welke bij je werk horen.",
- "Found {}, {} picked for your work.": "{0} gevonden, {1} gekozen voor je werk.",
  "Founded": "Opgericht",
  "Founded is a year, like 2014": "Opgericht is een jaartal, zoals 2014",
  "Founders and CEOs": "Oprichters en CEO’s",
@@ -2821,8 +2876,14 @@
  "From your to-do “{}”": "Uit je to-do “{}”",
  "From your {}. Your messages say “{}”.": "Uit je {0}. Je berichten zeggen “{1}”.",
  "From {}": "Van {}",
- "From {} messages, notes and meetings, {}.": "Uit {0} berichten, notities en meetings, {1}.",
- "From {} messages, {}.": "Uit {0} berichten, {1}.",
+ "From {} messages, notes and meetings, {}.": {
+  "one": "Uit {0} bericht, notitie of meeting, {1}.",
+  "other": "Uit {0} berichten, notities en meetings, {1}."
+ },
+ "From {} messages, {}.": {
+  "one": "Uit {0} bericht, {1}.",
+  "other": "Uit {0} berichten, {1}."
+ },
  "From {} of your notes": "Uit {} van je notities",
  "From {}, version {}": "Van {0}, versie {1}",
  "From {}, version {}. Read it before you install. It can’t change what your Machine may do.": "Van {0}, versie {1}. Lees hem voor je hem installeert. Hij kan niet veranderen wat je Machine mag doen.",
@@ -2855,7 +2916,10 @@
  "Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to add a to-do or ask.": "Download de app voor Windows, Mac of Linux: je dashboard in een eigen venster en een kleine robot in een hoek om een to-do toe te voegen of een vraag te stellen.",
  "Get the desktop app": "Download de desktopapp",
  "Get the phone app": "Download de app voor je telefoon",
- "Get the phone app? {} chat messages came in this week.": "De app voor je telefoon downloaden? Deze week zijn er {} chatberichten binnengekomen.",
+ "Get the phone app? {} chat messages came in this week.": {
+  "one": "De app voor je telefoon downloaden? Deze week is er {} chatbericht binnengekomen.",
+  "other": "De app voor je telefoon downloaden? Deze week zijn er {} chatberichten binnengekomen."
+ },
  "Get your API key": "Je API-sleutel ophalen",
  "Get your address": "Je adres ophalen",
  "Get your app ID": "Je app-ID vinden",
@@ -3227,7 +3291,8 @@
  "I could not verify Outlook permissions. Nothing was sent.": "Ik kon de Outlook-rechten niet controleren. Er is niets verstuurd.",
  "I couldn’t check that calendar. Nothing was changed.": "Ik kon die agenda niet controleren. Er is niets gewijzigd.",
  "I couldn’t check the LinkedIn recipient. Nothing was sent.": "Ik kon de LinkedIn-ontvanger niet controleren. Er is niets verstuurd.",
- "I couldn’t check the X {}. Nothing was sent.": "Ik kon de X-{} niet controleren. Er is niets verstuurd.",
+ "I couldn’t check the X conversation. Nothing was sent.": "Ik kon het gesprek op X niet controleren. Er is niets verstuurd.",
+ "I couldn’t check the X post. Nothing was sent.": "Ik kon de post op X niet controleren. Er is niets verstuurd.",
  "I couldn’t check which bot you have now. Try again in a minute.": "Ik kon niet controleren welke bot je nu hebt. Probeer het over een minuut opnieuw.",
  "I couldn’t check your calendar. Nothing was changed.": "Ik kon je agenda niet controleren. Er is niets veranderd.",
  "I couldn’t confirm the message asking what to change. If it arrived, reply to it; otherwise use Ask for changes here.": "Ik kon het bericht met de vraag wat er moet veranderen niet bevestigen. Kwam het aan, antwoord er dan op; gebruik anders hier Wijzigingen vragen.",
@@ -3343,17 +3408,32 @@
  "Import skills": "Skills importeren",
  "Import undone.": "Import ongedaan gemaakt.",
  "Import what another AI knows": "Importeer wat een andere AI weet",
+ "Import {1} with {0} fixes": {
+  "one": "{1} importeren met {0} correctie",
+  "other": "{1} importeren met {0} correcties"
+ },
  "Import {}": "{} importeren",
- "Import {} lines": "Importeer {} regels",
+ "Import {} lines": {
+  "one": "{} regel importeren",
+  "other": "{} regels importeren"
+ },
  "Important to-dos and ones that get worse with waiting now come right after what is due soon, and stay out of Older. Ones losing their point go last.": "Belangrijke to-do's en to-do's die erger worden als je wacht, komen nu direct na to-do's met een deadline op korte termijn en blijven buiten Oudere. To-do's die hun nut verliezen, komen als laatste.",
  "Imported": "Geïmporteerd",
  "Imported from Gmail": "Geïmporteerd uit Gmail",
+ "Imported from elsewhere": "Van elders geïmporteerd",
  "Imported from {}": "Geïmporteerd uit {}",
  "Imported from {}, {}": "Geïmporteerd uit {0}, {1}",
  "Imported into the Graph": "In de Graph gezet",
  "Imported into the Graph: {}": "In de Graph gezet: {}",
  "Imported lines are context, never permission. Edit one to make it your own.": "Geïmporteerde regels zijn context, geen toestemming. Bewerk er een om die je eigen te maken.",
- "Imported {} lines. They’re in Learning.": "{} regels geïmporteerd. Je vindt ze bij Leren.",
+ "Imported {} lines. They’re in Learning.": {
+  "one": "{} regel geïmporteerd. Je vindt hem bij Leren.",
+  "other": "{} regels geïmporteerd. Je vindt ze bij Leren."
+ },
+ "Imported {} skills. Your Machine uses them from now on.": {
+  "one": "{} skill geïmporteerd. Je Machine gebruikt hem vanaf nu.",
+  "other": "{} skills geïmporteerd. Je Machine gebruikt ze vanaf nu."
+ },
  "Imported. Save to use it.": "Geïmporteerd. Sla op om het te gebruiken.",
  "Imported: {} new, {} updated{}.": "Geïmporteerd: {0} nieuw, {1} bijgewerkt{2}.",
  "Importing your mail": "Je mail importeren",
@@ -3427,6 +3507,7 @@
  "In your work accounts: {}": "In je werkaccounts: {}",
  "In {}: mention it or write to it, and your own Machine answers.": "In {}: noem hem of stuur hem een bericht, en je eigen Machine antwoordt.",
  "In: {}": "Erbij: {}",
+ "In: {} (a conversation)": "In: {}",
  "Inbox": "Inbox",
  "Inbox actions are available only on the owner dashboard": "Inboxacties zijn alleen beschikbaar op het dashboard van de eigenaar",
  "Inbox zero. I peaked.": "Inbox zero. Hoger wordt het niet.",
@@ -3567,6 +3648,10 @@
  "It can’t see or change your data.": "Help kan je gegevens niet zien of wijzigen.",
  "It changed since you read it; look again": "Hij is gewijzigd sinds je hem las; kijk opnieuw",
  "It changed since you read it; read it again first": "Hij is gewijzigd sinds je hem las; lees hem eerst opnieuw",
+ "It comes with {} script or code files ({}) your agent could run.": {
+  "one": "Er zit {0} script of codebestand bij ({1}) dat je agent kan uitvoeren.",
+  "other": "Er zitten {0} scripts of codebestanden bij ({1}) die je agent kan uitvoeren."
+ },
  "It could not be opened on this Machine. Pair it again, then sign in again.": "Het kon niet geopend worden op deze Machine. Koppel opnieuw en log dan opnieuw in.",
  "It couldn’t be turned on. Your Machine tries again by itself.": "Aanzetten lukte niet. Je Machine probeert het zelf opnieuw.",
  "It couldn’t start today.": "Het kon vandaag niet starten.",
@@ -3608,6 +3693,10 @@
  "It may still be on its way.": "Het kan nog onderweg zijn.",
  "It needs a message from them": "Er is een bericht van hen nodig",
  "It needs a paid plan: Go, Plus, Pro or Business.": "Je hebt hiervoor een betaald abonnement nodig: Go, Plus, Pro of Business.",
+ "It needs its {} scripts ({}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them.": {
+  "one": "Hij heeft zijn {0} script nodig ({1}). Geïmporteerd bevat hij alleen instructies en staat dat erbij; geïnstalleerd komt het script mee en kan je agent het uitvoeren.",
+  "other": "Hij heeft zijn {0} scripts nodig ({1}). Geïmporteerd bevat hij alleen instructies en staat dat erbij; geïnstalleerd komen de scripts mee en kan je agent ze uitvoeren."
+ },
  "It no longer fit the newest version, so the update set it aside and moved on. Redo it on the new version, or close this.": "Hij paste niet meer op de nieuwste versie, dus de update zette hem opzij en ging verder. Doe hem opnieuw op de nieuwe versie, of sluit dit.",
  "It only reads, never changes anything in Shortcut.": "Het leest alleen en verandert niets in Shortcut.",
  "It opens with the export code shown when it was made.": "Hij opent met de exportcode die je bij het maken zag.",
@@ -3624,9 +3713,15 @@
  "It starts once your AI answers a short test.": "Het start zodra je AI een korte test beantwoordt.",
  "It starts once your main model can run: sign in for it or add a key.": "Het start zodra je hoofdmodel kan draaien: log ervoor in of voeg een sleutel toe.",
  "It starts when your mail is in.": "Het start wanneer je mail binnen is.",
- "It stopped and started again {} times within an hour, so something keeps making it fail.": "Het stopte en startte {} keer opnieuw binnen een uur, dus iets laat het steeds mislukken.",
+ "It stopped and started again {} times within an hour, so something keeps making it fail.": {
+  "one": "Het stopte en startte {} keer opnieuw binnen een uur, dus iets laat het steeds mislukken.",
+  "other": "Het stopte en startte {} keer opnieuw binnen een uur, dus iets laat het steeds mislukken."
+ },
  "It stopped halfway.": "Halverwege gestopt.",
- "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": "Het stopte {0} keer onverwacht tussen {1} en {2} ({3}) en liet crashrapporten achter.",
+ "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": {
+  "one": "Het stopte {0} keer onverwacht tussen {1} en {2} ({3}) en liet crashrapporten achter.",
+  "other": "Het stopte {0} keer onverwacht tussen {1} en {2} ({3}) en liet crashrapporten achter."
+ },
  "It syncs again within a minute after.": "Binnen een minuut daarna synct het weer.",
  "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.": "Daarna gebruikt hij je abonnement zoals voorheen, ook voor de reviews, briefings en concepten die hij zelfstandig maakt.",
  "It took too long.": "Het duurde te lang.",
@@ -3673,6 +3768,10 @@
  "Its subscription ended.": "Het abonnement is afgelopen.",
  "Its to-do has it: reopen the to-do": "De to-do is al gedaan: open de to-do opnieuw",
  "Its to-do is closed already. Open the to-do to change that.": "De to-do is al gesloten. Open de to-do om dat te wijzigen.",
+ "Its {} scripts stay out; the instructions don’t need them.": {
+  "one": "Het {} script komt niet mee; de instructies hebben het niet nodig.",
+  "other": "De {} scripts komen niet mee; de instructies hebben ze niet nodig."
+ },
  "It’ll be back here": "Het komt hier terug",
  "It’ll be back here on {} at {}.": "Komt hier {0} om {1} terug.",
  "It’ll be back here then.": "Dan komt het hier terug.",
@@ -3769,7 +3868,10 @@
  "Keep this page open. This device couldn’t save your waiting changes.": "Houd deze pagina open. Dit apparaat kon je wachtende wijzigingen niet opslaan.",
  "Keep ticked": "Aangevinkte houden",
  "Keep what the skill says now: the rewrite is less than half as long": "Behoud wat de skill nu zegt: de herschrijving is minder dan half zo lang",
- "Keep {} sign-ins": "{} logins bewaren",
+ "Keep {} sign-ins": {
+  "one": "{} login bewaren",
+  "other": "{} logins bewaren"
+ },
  "Keep: {}": "Bewaren: {}",
  "Keeps it as a general fact": "Houdt het als algemeen feit",
  "Kept": "Gehouden",
@@ -3790,7 +3892,10 @@
  "Kept up to date by The Machine": "Wordt bijgewerkt door The Machine",
  "Kept your no to a suggestion": "Heeft je nee tegen een voorstel gerespecteerd",
  "Kept {} private.": "{} privé gehouden.",
- "Kept {} sign-ins.": "{} logins bewaard.",
+ "Kept {} sign-ins.": {
+  "one": "{} login bewaard.",
+  "other": "{} logins bewaard."
+ },
  "Kept, not added.": "Bewaard, niet toegevoegd.",
  "Kept, not sent.": "Bewaard, niet verstuurd.",
  "Kept.": "Bewaard.",
@@ -3946,14 +4051,17 @@
  "Lighter reviews": "Minder intensieve controles",
  "Like customer": "Zoals klant",
  "Like founder, CEO": "Zoals oprichter, CEO",
+ "Like its board (chosen teammates)": "Zoals het bord (gekozen teamgenoten)",
  "Like its board (off)": "Zoals het bord (uit)",
  "Like its board (on)": "Zoals het bord (aan)",
+ "Like its board (only you)": "Zoals het bord (alleen jij)",
+ "Like its board (team)": "Zoals het bord (team)",
  "Like your company or your family": "Zoals je bedrijf of je gezin",
  "Likely missed": "Waarschijnlijk gemist",
  "Limits": "Limieten",
  "Limits, budget or timing": "Limieten, budget of timing",
  "Line": "Regel",
- "Line {}{}{}{}": "Regel {0}{1}{2}{3}",
+ "Line {}": "Regel {}",
  "Linear": "Linear",
  "Linear API key": "Linear API-sleutel",
  "Linear asks you to sign in again": "Linear vraagt je om opnieuw in te loggen",
@@ -4051,8 +4159,14 @@
  "Lookalike address: this came from {}, not {}.": "Nagemaakt adres: dit kwam van {0}, niet van {1}.",
  "Looked at your routines": "Je routines bekeken",
  "Looked for related to-dos": "Zocht verwante to-do's",
- "Looked in {} messages, notes and meetings, {}.": "Gezocht in {0} berichten, notities en meetings, {1}.",
- "Looked in {} messages, {}.": "Gezocht in {0} berichten, {1}.",
+ "Looked in {} messages, notes and meetings, {}.": {
+  "one": "Gezocht in {0} bericht, notitie of meeting, {1}.",
+  "other": "Gezocht in {0} berichten, notities en meetings, {1}."
+ },
+ "Looked in {} messages, {}.": {
+  "one": "Gezocht in {0} bericht, {1}.",
+  "other": "Gezocht in {0} berichten, {1}."
+ },
  "Looked things up in The Machine": "Zocht dingen op in The Machine",
  "Looked up": "Opgezocht",
  "Looked up for: {}": "Gezocht voor: {}",
@@ -4280,10 +4394,13 @@
  "Merge this fix into The Machine?": "Deze fix mergen in The Machine?",
  "Merge undone.": "Merge ongedaan gemaakt.",
  "Merge {} pairs?": "{} paren samenvoegen?",
- "Merged": "Samengevoegd",
+ "Merged": "Gemerged",
  "Merged 1 pair.": "1 paar samengevoegd.",
  "Merged by itself and restarted. You can undo it for 24 hours; it undoes itself if the error comes back.": "Vanzelf gemerged en herstart. Je kunt het 24 uur lang ongedaan maken; het draait zichzelf terug als de fout terugkomt.",
- "Merged from {} ·": "Samengevoegd uit {} ·",
+ "Merged from {} notes": {
+  "one": "Samengevoegd uit {} notitie",
+  "other": "Samengevoegd uit {} notities"
+ },
  "Merged in {}": "{} samengevoegd",
  "Merged into the other to-do": "Samengevoegd met de andere to-do",
  "Merged {} pairs.": "{} paren samengevoegd.",
@@ -4349,8 +4466,14 @@
  "Missing a source? Ask for it.": "Mis je een bron? Vraag erom.",
  "Missing features": "Ontbrekende functies",
  "Missing file reference": "Bestandsverwijzing ontbreekt",
- "Mixes {} separate contacts, {} never answered.": "Combineert {0} afzonderlijke contacten, {1} hebben nooit gereageerd.",
- "Mixes {} separate contacts.": "Combineert {} afzonderlijke contacten.",
+ "Mixes {} separate contacts, {} never answered.": {
+  "one": "Combineert {0} afzonderlijk contact; nooit gereageerd: {1}.",
+  "other": "Combineert {0} afzonderlijke contacten; nooit gereageerd: {1}."
+ },
+ "Mixes {} separate contacts.": {
+  "one": "Combineert {} afzonderlijk contact.",
+  "other": "Combineert {} afzonderlijke contacten."
+ },
  "Mmh… five more minutes.": "Mmh… nog vijf minuutjes.",
  "Mo": "Ma",
  "Mobile": "Mobiel",
@@ -4544,7 +4667,10 @@
  "Needs a paid plan.": "Hiervoor heb je een betaald abonnement nodig.",
  "Needs a personal line": "Persoonlijke regel nodig",
  "Needs an answer": "Nog te beantwoorden",
- "Needs its {}": "Heeft zijn {} nodig",
+ "Needs its {} scripts": {
+  "one": "Heeft zijn {} script nodig",
+  "other": "Heeft zijn {} scripts nodig"
+ },
  "Needs me": "Wacht op mij",
  "Needs setup": "Moet ingesteld worden",
  "Needs you": "Wacht op jou",
@@ -5129,7 +5255,10 @@
  "Nothing goes until an admin confirms your Machine.": "Er gaat niets weg tot een beheerder je Machine bevestigt.",
  "Nothing goes until then.": "Tot dan gaat er niets weg.",
  "Nothing happens until you start it.": "Er gebeurt niets totdat je ermee begint.",
- "Nothing has moved on {} for {} days.": "Er is {1} dagen niets gebeurd rond {0}.",
+ "Nothing has moved on {} for {} days.": {
+  "one": "Er is {1} dag niets gebeurd rond {0}.",
+  "other": "Er is {1} dagen niets gebeurd rond {0}."
+ },
  "Nothing held back this week.": "Deze week niets achtergehouden.",
  "Nothing here": "Hier staat niets",
  "Nothing here matches {}.": "Niets hier komt overeen met {}.",
@@ -5506,7 +5635,8 @@
  "Only devices in your tailnet reach it.": "Alleen apparaten in je tailnet bereiken het.",
  "Only email drafts, LinkedIn, Slack, X, WhatsApp and Telegram messages, Fleet handoffs, local preparation and original-page links are supported; no payments or arbitrary writes": "Alleen e-mailconcepten, LinkedIn-, Slack-, X-, WhatsApp- en Telegram-berichten, overdrachten via de Fleet, lokale voorbereiding en links naar de originele pagina worden ondersteund; geen betalingen of willekeurige schrijfacties",
  "Only email, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom and doc reply drafts and final steps can be edited": "Alleen conceptantwoorden en laatste stappen voor e-mail, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom en documenten kunnen bewerkt worden",
- "Only file attachments can be saved; {}": "Alleen bestandsbijlagen kunnen opgeslagen worden; {}",
+ "Only file attachments can be saved; open this cloud link in the browser": "Alleen bestandsbijlagen kunnen opgeslagen worden; open deze cloudlink in de browser",
+ "Only file attachments can be saved; this is an attached email or event": "Alleen bestandsbijlagen kunnen opgeslagen worden; dit is een bijgevoegde e-mail of afspraak",
  "Only for this browser or phone.": "Alleen voor deze browser of telefoon.",
  "Only from the past year, and only where you were there too.": "Alleen van het afgelopen jaar, en alleen als jij er ook bij was.",
  "Only from your own Machine so far.": "Voorlopig alleen van je eigen Machine.",
@@ -5519,6 +5649,7 @@
  "Only on work days": "Alleen op werkdagen",
  "Only people from your work accounts": "Alleen mensen uit je werkaccounts",
  "Only people you know outside work can be added": "Je kunt alleen mensen toevoegen die je buiten je werk kent",
+ "Only read here: its files stay as they are.": "Hier alleen gelezen: de bestanden blijven zoals ze zijn.",
  "Only seen in mail you sent": "Alleen gezien in mail die je stuurde",
  "Only takes it off this page": "Haalt het alleen van deze pagina",
  "Only the Find my skills turn reports skills": "Alleen de Zoek mijn skills-beurt meldt skills",
@@ -5904,6 +6035,7 @@
  "Overslept a little. Last look at {}.": "Iets te lang geslapen. Laatst gekeken om {}.",
  "Owner": "Eigenaar",
  "Owner of {}": "Eigenaar van {}",
+ "Owner set to you": "Eigenaar gewijzigd naar jou",
  "Owner set to {}": "Eigenaar ingesteld op {}",
  "Owner:": "Eigenaar:",
  "Owner: you or someone in your Work Fleet": "Eigenaar: jij of iemand in je Werk-Fleet",
@@ -6059,6 +6191,7 @@
  "Personal, sensitive and automated mail still never goes, and anyone can keep a thread private.": "Privémail, gevoelige en automatische mail wordt nog steeds nooit gedeeld, en iedereen kan een thread privé houden.",
  "Phishing": "Phishing",
  "Phone": "Telefoon",
+ "Phone (a device)": "Telefoon",
  "Phone and desktop, each their own": "Telefoon en computer, elk apart",
  "Phone disconnected": "Telefoon niet verbonden",
  "Phone notification. Full message to follow.": "Telefoonmelding. Volledig bericht volgt.",
@@ -6330,7 +6463,7 @@
  "Provide the concrete Teams message, at most {} characters": "Geef het concrete Teams-bericht op, maximaal {} tekens",
  "Provide the concrete Telegram message, at most 4096 characters": "Geef het concrete Telegram-bericht, hoogstens 4096 tekens",
  "Provide the concrete WhatsApp message, at most 4000 characters": "Geef het concrete WhatsApp-bericht, hoogstens 4000 tekens",
- "Provide the concrete X {}, at most {} characters (links count 23)": "Geef het concrete X-{0}, hoogstens {1} tekens (links tellen voor 23)",
+ "Provide the concrete X text, at most {} characters (links count 23)": "Geef de precieze tekst voor X, hoogstens {} tekens (links tellen voor 23)",
  "Provide the concrete demo email": "Geef de concrete demo-e-mail",
  "Provide the concrete iMessage text, at most {} characters": "Geef de concrete iMessage-tekst op, maximaal {} tekens",
  "Provide the concrete next preparation, at most 2000 characters": "Geef de concrete volgende voorbereiding, hoogstens 2000 tekens",
@@ -6786,7 +6919,10 @@
  "Replace": "Vervangen",
  "Replace with this export": "Vervangen door deze export",
  "Replace yours": "Jouw versie vervangen",
- "Replaced": "Vervangen",
+ "Replaced {} skills. Your Machine uses them from now on.": {
+  "one": "{} skill vervangen. Je Machine gebruikt hem vanaf nu.",
+  "other": "{} skills vervangen. Je Machine gebruikt ze vanaf nu."
+ },
  "Replaced. Teammates get the new one.": "Vervangen. Teamgenoten krijgen het nieuwe.",
  "Replaces the saved {} sign-in": "Vervangt de opgeslagen login voor {}",
  "Replied once, not twice": "Eén keer beantwoord, niet twee keer",
@@ -6843,6 +6979,7 @@
  "Required by {}": "Vereist door {}",
  "Required for everyone in the Fleet.": "Vereist voor iedereen in de Fleet.",
  "Reset to suggested title": "Terug naar voorgestelde titel",
+ "Resets at {}.": "Begint opnieuw om {}.",
  "Resets available: {}": "Beschikbare resets: {}",
  "Resets {}.": "Wordt {} gereset.",
  "Restart sync": "Sync herstarten",
@@ -7051,10 +7188,12 @@
  "Saved in {}": "Opgeslagen in {}",
  "Saved its work on this to-do": "Bewaarde het werk aan deze to-do",
  "Saved sign-ins": "Opgeslagen logins",
- "Saved sign-ins are encrypted with the message key, which is not here {}": "Opgeslagen logins zijn versleuteld met de berichtsleutel, die hier niet is {}",
+ "Saved sign-ins are encrypted with the message key, which is not here any more": "Opgeslagen logins zijn versleuteld met de berichtsleutel, die er hier niet meer is",
+ "Saved sign-ins are encrypted with the message key, which is not here yet": "Opgeslagen logins zijn versleuteld met de berichtsleutel, die er hier nog niet is",
  "Saved sign-ins could not be read": "Opgeslagen logins konden niet gelezen worden",
- "Saved sign-ins could not be {}": "Opgeslagen logins konden niet {}",
- "Saved sign-ins wait for the message key {}; try again in a minute": "Opgeslagen logins wachten op de berichtsleutel {}; probeer het over een minuut opnieuw",
+ "Saved sign-ins could not be saved": "De opgeslagen logins konden niet bewaard worden",
+ "Saved sign-ins wait for the message key from your keyring; try again in a minute": "Opgeslagen logins wachten op de berichtsleutel uit je sleutelhanger; probeer het over een minuut opnieuw",
+ "Saved sign-ins wait for the message key your hosting keeps; try again in a minute": "Opgeslagen logins wachten op de berichtsleutel die je hosting bewaart; probeer het over een minuut opnieuw",
  "Saved to Downloads": "Opgeslagen in Downloads",
  "Saved to How you write: {}": "Bewaard in Hoe je schrijft: {}",
  "Saved to what I’ve learned": "Bewaard bij wat ik geleerd heb",
@@ -7065,7 +7204,7 @@
   "one": "{} verjaardag bewaard.",
   "other": "{} verjaardagen bewaard."
  },
- "Saved {}.{}{}": "{0} opgeslagen.{1}{2}",
+ "Saved {}.": "{} opgeslagen.",
  "Saved, but not turned on: {}": "Opgeslagen, maar niet ingeschakeld: {}",
  "Saved.": "Opgeslagen.",
  "Saved. It goes out by itself at {}.": "Bewaard. Het wordt om {} vanzelf verstuurd.",
@@ -7084,6 +7223,7 @@
  "Say how long it may take in seconds, like 60": "Zeg in seconden hoe lang het mag duren, bijvoorbeeld 60",
  "Say how you write there.": "Zeg hoe je daar schrijft.",
  "Say in the chat what to change.": "Zeg in de chat wat er moet veranderen.",
+ "Say it again, a bit shorter.": "Zeg het nog eens, iets korter.",
  "Say it on a detail of their page": "Geef het aan bij een detail op hun pagina",
  "Say on or off": "Zeg aan of uit",
  "Say pause or resume": "Zeg pauzeren of hervatten",
@@ -7287,7 +7427,10 @@
  "Sending your approved draft…": "Je goedgekeurde concept versturen…",
  "Sending your email…": "Je e-mail wordt verstuurd…",
  "Sending your reply…": "Je antwoord wordt verstuurd…",
- "Sending your {} approved drafts…": "Je {} goedgekeurde concepten versturen…",
+ "Sending your {} approved drafts…": {
+  "one": "Je {} goedgekeurde concept versturen…",
+  "other": "Je {} goedgekeurde concepten versturen…"
+ },
  "Sending {} emails in {} s": "{0} e-mails worden over {1} s verstuurd",
  "Sending {} messages in {} s": "{0} berichten worden over {1} s verstuurd",
  "Sending {} of {}…": "{0} van {1} versturen…",
@@ -7429,6 +7572,7 @@
  "Share now": "Nu delen",
  "Share of voice": "Aandeel in de vermeldingen",
  "Share once": "Eén keer delen",
+ "Share once? {} asks: {}": "Eén keer delen? {0} vraagt: {1}",
  "Share the Graph in this Fleet": "De Graph delen in deze Fleet",
  "Share the Graph in {}?": "De Graph delen in {}?",
  "Share these?": "Deze delen?",
@@ -7442,11 +7586,14 @@
  "Share with the team again": "Opnieuw delen met het team",
  "Share with…": "Delen met…",
  "Share {}": "{} delen",
+ "Share {} learnings with The Machine team?": {
+  "one": "{} inzicht delen met het team van The Machine?",
+  "other": "{} inzichten delen met het team van The Machine?"
+ },
  "Share {} threads with…": {
   "one": "{} gesprek delen met…",
   "other": "{} gesprekken delen met…"
  },
- "Share {} with The Machine team?": "{} delen met het team van The Machine?",
  "Share {} with {}'s Machine?": "{0} delen met de Machine van {1}?",
  "Share “{}”": "“{}” delen",
  "Shared": "Gedeeld",
@@ -7508,14 +7655,16 @@
  "Sharing is off. Teammates' Machines delete what they got.": "Delen staat uit. De Machines van teamgenoten verwijderen wat ze kregen.",
  "Sharing is on for everyone.": "Delen staat aan voor iedereen.",
  "Sharing needs The Machine Network. Nothing was sent.": "Delen vereist The Machine Network. Er is niets verstuurd.",
+ "Sharing starts once an admin OKs a teammate's Machine. Personal never.": "Delen begint zodra een beheerder de Machine van een teamgenoot goedkeurt. Privé nooit.",
+ "Sharing starts once you OK a teammate's Machine. Personal never.": "Delen begint zodra jij de Machine van een teamgenoot goedkeurt. Privé nooit.",
  "Sharing starts once you are in a Work Fleet.": "Delen start zodra je in een Werk-Fleet zit.",
  "Sharing starts once your Machine is confirmed in this Fleet.": "Delen start zodra je Machine bevestigd is in deze Fleet.",
- "Sharing starts once {} a teammate's Machine. Personal never.": "Delen begint zodra {} voor de Machine van een teamgenoot. Privé nooit.",
  "Sharing with {}…": "Delen met {}…",
  "Sharing…": "Delen…",
  "Shh. I’m defragmenting.": "Sst. Ik ben aan het defragmenteren.",
  "Shipped {}": "Verzonden op {}",
  "Shop": "Shop",
+ "Shop (a seller)": "Winkel",
  "Shop choices must come from this to-do’s own preparation": "Shop-keuzes moeten afkomstig zijn uit de voorbereiding van deze to-do zelf",
  "Shop didn’t accept that sign-in": "Shop heeft die login niet geaccepteerd",
  "Shop order": "Shop-bestelling",
@@ -7701,7 +7850,7 @@
  "Signed out here. ChatGPT didn’t confirm: disconnect The Machine in its settings too.": "Je bent hier uitgelogd. ChatGPT heeft dit niet bevestigd: koppel The Machine ook los via de instellingen van ChatGPT.",
  "Signed out of": "Uitgelogd bij",
  "Signed out of {} ({}).": "Uitgelogd bij {0} ({1}).",
- "Signed out of {}. {}": "Uitgelogd bij {0}. {1}",
+ "Signed out of {}.": "Uitgelogd bij {}.",
  "Signed out. Sign in again to see your Machine.": "Uitgelogd. Log opnieuw in om je Machine te zien.",
  "Signed up through a to-do handed to them by email": "Account gemaakt via een to-do die per e-mail is overgedragen",
  "Signing in…": "Inloggen…",
@@ -8021,7 +8170,7 @@
  "Stopped. {} sent, 1 kept as a draft.": "Gestopt. {} verstuurd, 1 bewaard als concept.",
  "Stopped. {} sent, {} kept as drafts.": "Gestopt. {0} verstuurd, {1} bewaard als concepten.",
  "Stops on {}": "Stopt op {}",
- "Store": "Winkel",
+ "Store (a shop)": "Winkel",
  "Stories that change state, with their owners and deadlines.": "Stories die van status veranderen, met hun eigenaars en deadlines.",
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "Stripe-account-ID (acct_…)",
@@ -8157,7 +8306,7 @@
  "Talk live on your Wear OS watch": "Praat live op je Wear OS-horloge",
  "Talk monthly": "Maandelijks contact",
  "Talk now and then": "Af en toe contact",
- "Talk runs on GPT-Live, OpenAI’s live voice model. I listen while I speak, so cut in and I stop. Pause to think and I wait. It sounds far more natural.": "Talk werkt op GPT-Live, het live spraakmodel van OpenAI. Ik luister terwijl ik praat, dus als je me onderbreekt, stop ik. Neem even de tijd om na te denken en ik wacht. Het klinkt een stuk natuurlijker.",
+ "Talk runs on GPT-Live, OpenAI’s live voice model. I listen while I speak, so cut in and I stop. Pause to think and I wait. It sounds far more natural.": "De spraakchat werkt op GPT-Live, het live spraakmodel van OpenAI. Ik luister terwijl ik praat, dus als je me onderbreekt, stop ik. Neem even de tijd om na te denken en ik wacht. Het klinkt een stuk natuurlijker.",
  "Talk stopped because it reached its longest time. Start it again to go on.": "Spraakchat is gestopt omdat de maximale duur is bereikt. Start de chat opnieuw om verder te gaan.",
  "Talk stopped while in the background.": "De spraakchat is gestopt op de achtergrond.",
  "Talk to me": "Praat met me",
@@ -8281,7 +8430,7 @@
  "That Docs connection is no longer here": "Die Docs-koppeling is er niet meer",
  "That Docs connection is no longer here. Nothing was changed.": "Die Docs-koppeling is hier niet meer. Er is niets gewijzigd.",
  "That Google account is not signed in on this computer": "Op deze computer is niet ingelogd bij dat Google-account",
- "That Google connection is no longer here, or may not do things anymore. Nothing was changed.": "Deze Google-koppeling is er niet meer of mag niets meer doen. Er is niets gewijzigd.",
+ "That Google connection is gone or isn’t allowed to do things anymore. Nothing was changed.": "Deze Google-koppeling is er niet meer of mag niets meer doen. Er is niets gewijzigd.",
  "That Intercom account is no longer connected. Nothing was sent.": "Dat Intercom-account is niet meer gekoppeld. Er is niets verstuurd.",
  "That Intercom account is not connected here": "Dat Intercom-account is hier niet gekoppeld",
  "That Intercom conversation is assigned to {}, not the owner: theirs to answer, so no card for it": "Dat Intercom-gesprek is toegewezen aan {}, niet aan de eigenaar: zij beantwoorden het, dus geen to-do",
@@ -8730,8 +8879,6 @@
  "The code refreshes by itself.": "De code vernieuwt zichzelf.",
  "The complete diff for this proposal is not available": "De volledige diff van dit voorstel is niet beschikbaar",
  "The contact is gone from Salesforce": "Het contact staat niet meer in Salesforce",
- "The control plane does not take this yet. Try again later.": "Het control plane neemt dit nog niet aan. Probeer het later opnieuw.",
- "The control plane gave no start link. Try again.": "Het control plane gaf geen startlink. Probeer het opnieuw.",
  "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "De tellers en de laatste controle staan nu op één regel. Komen er meer dan drie extra’s samen, dan noemt één rij ze; tik op een ervan om het te openen.",
  "The current key stops opening the backup. Backups from before today still need it.": "De huidige sleutel opent de back-up niet meer. Voor back-ups van vóór vandaag heb je hem nog nodig.",
  "The current key stops opening your backup.": "De huidige sleutel opent je back-up niet meer.",
@@ -8926,7 +9073,10 @@
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "De doeldatabase is nog open (er zijn SQLite WAL-bestanden). Sluit de lezers en stop personal-assistant voor het importeren; verwijder de WAL-bestanden niet.",
  "The task carries on by itself once you are in.": "De taak gaat vanzelf verder zodra je bent ingelogd.",
  "The team didn’t confirm it. Try again.": "Het team heeft het niet bevestigd. Probeer het opnieuw.",
- "The team still has {} threads from before.": "Het team heeft nog steeds {} eerdere gesprekken.",
+ "The team still has {} threads from before.": {
+  "one": "Het team heeft nog {} gesprek van eerder.",
+  "other": "Het team heeft nog {} gesprekken van eerder."
+ },
  "The team's records show here then.": "De gegevens van het team verschijnen dan hier.",
  "The team's records show in your Graph then.": "De gegevens van het team verschijnen dan in je Graph.",
  "The team’s": "Van het team",
@@ -9050,6 +9200,7 @@
  "Things I keep in mind about your work.": "Dingen die ik onthoud over je werk.",
  "Thinking": "Denkwerk",
  "Thinking (a level)": "Denktijd",
+ "Thinking (an emoji)": "Nadenkend",
  "Third-party": "Van derden",
  "Third-party, from ClawHub: by @{}, version {}. Not written or checked by The Machine.": "Van derden, via ClawHub: door @{0}, versie {1}. Niet geschreven of gecontroleerd door The Machine.",
  "Third-party, on ClawHub": "Van derden, op ClawHub",
@@ -9257,6 +9408,7 @@
  "This to-do already has {} private notes. Undo an earlier note to add another.": "Deze to-do heeft al {} privénotities. Maak een eerdere notitie ongedaan om er nog een toe te voegen.",
  "This to-do can’t be reviewed": "Deze to-do kan niet worden gereviewd",
  "This to-do changed since you asked. Ask for a review again.": "Deze to-do is veranderd sinds je het vroeg. Vraag opnieuw om review.",
+ "This to-do changed. Look at it again.": "Deze to-do is veranderd. Bekijk hem opnieuw.",
  "This to-do changed. Use its current buttons.": "Deze to-do is gewijzigd. Gebruik de huidige knoppen.",
  "This to-do doesn’t repeat": "Deze to-do wordt niet herhaald",
  "This to-do has more than one draft. Pick one in The Machine.": "Deze to-do heeft meer dan één concept. Kies er een in The Machine.",
@@ -9559,6 +9711,7 @@
  "Undo last change": "Laatste wijziging ongedaan maken",
  "Undo last import": "Laatste import ongedaan maken",
  "Undo merge": "Samenvoeging ongedaan maken",
+ "Undo merge (a fix)": "Merge ongedaan maken",
  "Undo merge: {}": "Samenvoeging ongedaan maken: {}",
  "Undo must come from the owner’s controls": "Ongedaan maken moet van de knoppen van de eigenaar komen",
  "Undo the last import? What it added goes, and what it changed goes back.": "De laatste import ongedaan maken? Wat erbij kwam verdwijnt, en wat gewijzigd werd, wordt teruggezet.",
@@ -9799,8 +9952,14 @@
  "Use this picture": "Deze foto gebruiken",
  "Use voice input for a minute first.": "Gebruik eerst een minuut spraakinvoer.",
  "Use your ChatGPT plan": "Je ChatGPT-abonnement gebruiken",
- "Use your Machine in {0}? {1} emails from {2} this month.": "Je Machine in {0} gebruiken? Deze maand {1} e-mails van {2}.",
- "Use your Machine in {0}? {1} visits to {0} this week.": "Je Machine in {0} gebruiken? Deze week {1} bezoeken aan {0}.",
+ "Use your Machine in {0}? {1} emails from {2} this month.": {
+  "one": "Je Machine in {0} gebruiken? Deze maand {1} e-mail van {2}.",
+  "other": "Je Machine in {0} gebruiken? Deze maand {1} e-mails van {2}."
+ },
+ "Use your Machine in {0}? {1} visits to {0} this week.": {
+  "one": "Je Machine in {0} gebruiken? Deze week {1} bezoek aan {0}.",
+  "other": "Je Machine in {0} gebruiken? Deze week {1} bezoeken aan {0}."
+ },
  "Use your Machine’s browser": "Gebruik de browser van je Machine",
  "Use your own AI": "Je eigen AI gebruiken",
  "Use your own app": "Je eigen app gebruiken",
@@ -9821,6 +9980,7 @@
  "Uses your Claude plan": "Gebruikt je Claude-abonnement",
  "Uses your Mistral API key": "Gebruikt je Mistral-API-sleutel",
  "Using ChatGPT plan": "ChatGPT-abonnement in gebruik",
+ "Using Included AI until your {} limit resets at {}.": "Je gebruikt Inbegrepen AI tot je {0}-limiet om {1} wordt gereset.",
  "Using Included AI until your {} limit resets {}.": "Je gebruikt Inbegrepen AI tot je {0}-limiet {1} wordt gereset.",
  "Using Included AI until your {} limit resets.": "Je gebruikt Inbegrepen AI tot je {}-limiet wordt gereset.",
  "Using direct checks while the notification bridge is unavailable.": "Directe checks worden gebruikt zolang de meldingsbrug niet beschikbaar is.",
@@ -10572,7 +10732,8 @@
  "Your WhatsApp chats, as a linked device.": "Je WhatsApp-chats, als gekoppeld apparaat.",
  "Your WhatsApp chats, as a linked device. Replies only when you press Send on a to-do.": "Je WhatsApp-chats, als gekoppeld apparaat. Antwoordt alleen als je bij een to-do op Versturen drukt.",
  "Your WhatsApp number": "Je WhatsApp-nummer",
- "Your Work goes to the team once {} a teammate's Machine.": "Je Werk gaat naar het team zodra {} de Machine van een teamgenoot.",
+ "Your Work goes to the team once an admin OKs a teammate's Machine.": "Je Werk gaat naar het team zodra een beheerder de Machine van een teamgenoot goedkeurt.",
+ "Your Work goes to the team once you OK a teammate's Machine.": "Je Werk gaat naar het team zodra jij de Machine van een teamgenoot goedkeurt.",
  "Your Work goes to the team within the hour. Keep anything private first.": "Je Werk gaat binnen het uur naar het team. Houd eerst privé wat niet mee moet.",
  "Your Work goes to {} within the hour. Look it over and keep anything private first.": "Je Werk gaat binnen het uur naar {}. Bekijk het en houd eerst privé wat niet mee moet.",
  "Your Work is shared with the team.": "Je Werk wordt met het team gedeeld.",
@@ -10583,10 +10744,12 @@
  "Your Zoom sign-in address": "Je Zoom-inlogadres",
  "Your account adds your email address and what it already knows of your server: its status, versions, memory and disk.": "Je account voegt je e-mailadres toe en wat het al weet over je server: status, versies, geheugen en schijf.",
  "Your account adds your email address, so we can answer.": "Je account voegt je e-mailadres toe, zodat we kunnen antwoorden.",
+ "Your account can’t do this yet. Try again later.": "Je account kan dit nog niet. Probeer het later opnieuw.",
  "Your account can’t pair this way yet. Try again later.": "Je account kan nog niet zo koppelen. Probeer het later opnieuw.",
  "Your account didn’t answer. Try again in a minute.": "Je account antwoordde niet. Probeer het over een minuut opnieuw.",
  "Your account doesn’t know this connection yet. Try again in a few minutes.": "Je account herkent deze koppeling nog niet. Probeer het over een paar minuten opnieuw.",
  "Your account gave no pair page. Try again.": "Je account gaf geen koppelpagina. Probeer het opnieuw.",
+ "Your account gave no sign-in link. Try again.": "Je account gaf geen inloglink. Probeer het opnieuw.",
  "Your account has no name yet. Pick one there.": "Je account heeft nog geen naam. Kies er daar een.",
  "Your account page signs this one in": "Je accountpagina logt deze in",
  "Your account page signs this one in and out": "Je accountpagina logt deze in en uit",
@@ -10597,6 +10760,7 @@
  "Your answer": "Je antwoord",
  "Your answer (only this goes to them)": "Je antwoord (alleen dit gaat naar hen)",
  "Your answer to The Machine": "Je antwoord aan The Machine",
+ "Your answer: {}?": "Je antwoord: {}?",
  "Your backup needs a look": "Je back-up moet worden gecontroleerd",
  "Your backup: it takes over when Included AI is used up.": "Je back-up neemt het over zodra Inbegrepen AI op is.",
  "Your board, shared with the team": "Jouw bord, gedeeld met het team",
@@ -10612,6 +10776,7 @@
  "Your calendar isn’t known for these days: {}": "Je agenda is voor deze dagen niet bekend: {}",
  "Your calendar starts {}, a week before you joined.": "Je agenda begint op {}, een week voordat je begon.",
  "Your calendar starts {}.": "Je agenda begint op {}.",
+ "Your call: {}?": "Aan jou: {}?",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Reads only.": "Je chats en meetingchats. Kanalen en meetingnotities hebben het OK van je beheerder nodig. Alleen lezen.",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.": "Je chats en meetingchats. Kanalen en meetingnotities hebben het OK van je beheerder nodig. Antwoorden pas nadat je op Versturen drukt.",
  "Your chats and meeting chats. Read-only.": "Je chats en meetingchats. Alleen lezen.",
@@ -10651,6 +10816,7 @@
  "Your iMessage and SMS chats, from Messages on your Mac.": "Je iMessage- en sms-chats, via Berichten op je Mac.",
  "Your inbox would be proud.": "Je inbox zou trots zijn.",
  "Your inbox, but with opinions.": "Je inbox, maar met een mening.",
+ "Your input: {}?": "Jouw inbreng: {}?",
  "Your last message: {} days ago by {}; no reply since.": "Je laatste bericht: {0} dagen geleden via {1}; nog geen antwoord.",
  "Your mail is in. Starting now": "Je mail is binnen. Start nu",
  "Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.": "Je mailserver accepteert momenteel geen e-mail voor {}. Er is niets verstuurd. Tik later opnieuw op Versturen.",
@@ -10745,7 +10911,10 @@
  "Your to-dos come here. You can also ask me anything here, or tell me what to do.": "Je to-do's komen hier binnen. Je kunt me hier ook alles vragen of zeggen wat ik moet doen.",
  "Your to-dos inside your task app": "Je to-do's in je takenapp",
  "Your to-dos on your phone and computer, with a ping when something needs you.": "Je to-do's op je telefoon en computer, met een melding als iets je nodig heeft.",
- "Your to-dos on your phone? {} new ones this week.": "Je to-do's op je telefoon bekijken? Deze week {} nieuwe to-do's.",
+ "Your to-dos on your phone? {} new ones this week.": {
+  "one": "Je to-do's op je telefoon bekijken? Deze week {} nieuwe to-do.",
+  "other": "Je to-do's op je telefoon bekijken? Deze week {} nieuwe to-do's."
+ },
  "Your turn": "Jouw beurt",
  "Your turn: sign in": "Jouw beurt: inloggen",
  "Your update": "Je update",
@@ -10769,7 +10938,6 @@
  "Your {} message": "Je {}-bericht",
  "Your {} sign-in didn’t finish.": "Je login bij {} is niet afgerond.",
  "Your {} sign-in ended.": "Je login voor {} is verlopen.",
- "Your {}: {}?": "Je {0}: {1}?",
  "Your “I’ll reply tomorrow” has a reminder now.": "Je “ik antwoord morgen” heeft nu een herinnering.",
  "Yours": "Van jou",
  "You’re not a member of this Slack conversation.": "Je bent geen lid van dit Slack-gesprek.",
@@ -10778,7 +10946,7 @@
  "You’re signed in to ChatGPT.": "Je bent ingelogd bij ChatGPT.",
  "You’re signed in to {} already.": "Je bent al ingelogd bij {}.",
  "You’re signed in to {}.": "Je bent ingelogd bij {}.",
- "You’re signed in, but The Machine may not use your plan yet.": "Je bent ingelogd, maar The Machine mag je abonnement nog niet gebruiken.",
+ "You’re signed in, but The Machine isn’t allowed to use your plan yet.": "Je bent ingelogd, maar The Machine mag je abonnement nog niet gebruiken.",
  "You’re signed out of ChatGPT here. Sign in again.": "Je bent hier uitgelogd bij ChatGPT. Log opnieuw in.",
  "You’re welcome.": "Graag gedaan.",
  "Zoom": "Zoom",
@@ -10807,7 +10975,6 @@
  "a kept sign-in is for another account": "een bewaarde login is voor een ander account",
  "a key or token: it comes along only when you include keys": "een sleutel of token: wordt alleen meegestuurd als je sleutels toevoegt",
  "a learned update keeps most of the block": "een geleerde update behoudt het grootste deel van het blok",
- "a learning": "een inzicht",
  "a meeting": "een meeting",
  "a page": "een pagina",
  "a teammate": "een teamgenoot",
@@ -10837,7 +11004,6 @@
  "alerts": "waarschuwingen",
  "allow the integration to read user information with email addresses": "geef de integratie toestemming om gebruikersgegevens met e-mailadressen te lezen",
  "an admin": "een beheerder",
- "an admin OKs": "een beheerder akkoord geeft",
  "an ask without its time": "een vraag zonder tijd",
  "an older ask": "een oudere vraag",
  "an older file": "een ouder bestand",
@@ -10867,10 +11033,7 @@
  "at is at most {}: the slides number 1 to {} now": "at is maximaal {0}: de slides zijn nu genummerd van 1 tot {1}",
  "at is the new slide's number, or left out for the end": "at is het nummer van de nieuwe slide, of laat dit weg om de slide aan het einde toe te voegen",
  "at {0}": "locatie: {0}",
- "at {}": "om {}",
  "attach is a list of event ids": "attach is een lijst met event-id's",
- "attaches no file": "voegt geen bestand toe",
- "attaches {}": "voegt {} toe",
  "attachments is a list of one to ten file paths": "attachments is een lijst met één tot tien bestandspaden",
  "auth list failed": "auth list mislukt",
  "automatically": "automatisch",
@@ -10900,7 +11063,6 @@
  "check that the key can read your brand": "controleer of de sleutel toegang heeft tot je merk",
  "check that the plan includes API access": "controleer of je abonnement API-toegang bevat",
  "check the plan or that the API is on for this account": "controleer je abonnement of de API is ingeschakeld voor dit account",
- "chosen teammates": "gekozen teamgenoten",
  "closes {}": "sluit {}",
  "commented": "gereageerd",
  "connect Search Console again": "koppel Search Console opnieuw",
@@ -10971,7 +11133,7 @@
  "everyone": "iedereen",
  "everyone at {}": "iedereen bij {}",
  "excl. VAT": "excl. btw",
- "family plans": "familieplannen",
+ "family plans": "familieafspraken",
  "file is the id or the link of a file or folder in Drive": "file is de ID of link van een bestand of map in Drive",
  "files is a list of one to ten file paths; name only with one": "files is een lijst met één tot tien bestandspaden; gebruik alleen name als er één is",
  "fits is [{\"project\": \"<its key>\", \"board\", \"fit\": \"maybe\" or \"no\", \"why\"}]": "fits is [{\"project\": \"<de sleutel>\", \"board\", \"fit\": \"maybe\" of \"no\", \"why\"}]",
@@ -10991,6 +11153,10 @@
  "from the Fleet": "vanuit de Fleet",
  "from {0} to {1}": "van {0} tot {1}",
  "from {}": "van {}",
+ "from {} messages found, there may be more": {
+  "one": "uit {} gevonden bericht, er kunnen er meer zijn",
+  "other": "uit {} gevonden berichten, er kunnen er meer zijn"
+ },
  "git did not finish undoing it. Check The Machine’s code.": "git heeft het ongedaan maken niet afgerond. Kijk de code van The Machine na.",
  "git is not available to check the fix": "git is niet beschikbaar om de fix te controleren",
  "git {} failed": "git {} mislukt",
@@ -11129,7 +11295,6 @@
  "on the same project": "op hetzelfde project",
  "on {}": "op {}",
  "only records, threads and files are passed on": "alleen records, threads en bestanden worden doorgegeven",
- "only you": "alleen jij",
  "only {}": "alleen {}",
  "op is comment, state, assign or create": "op is comment, state, assign of create",
  "op is create (a new doc), edit (a doc of this task) or done (a Notion task of this task)": "op is create (een nieuw document), edit (een document van deze taak) of done (een Notion-taak van deze taak)",
@@ -11319,15 +11484,11 @@
  "them": "hen",
  "then connect again": "koppel daarna opnieuw",
  "there is no signal-cli build for this computer": "er is geen signal-cli-versie voor deze computer",
- "these files": "deze bestanden",
- "these {} projects with their full timelines": "deze {} projecten met hun volledige tijdlijn",
  "they belong to the hosting and only work there": "ze horen bij de hosting en werken alleen daar",
  "they wrote this address in their chat": "ze hebben dit adres in hun chat geschreven",
  "this Fleet": "deze Fleet",
  "this Machine": "deze Machine",
- "this contact": "dit contact",
  "this number is in their own email": "dit nummer staat in hun eigen e-mail",
- "this project with its full timeline": "dit project met zijn volledige tijdlijn",
  "this site asks automated readers to stay away from that page": "deze site vraagt automatische lezers om die pagina met rust te laten",
  "this stage": "deze fase",
  "threads the team has": "threads die het team heeft",
@@ -11406,7 +11567,6 @@
  "you": "jij",
  "you (after a word)": "jou",
  "you ({})": "jij ({})",
- "you OK": "je akkoord geeft",
  "you choose": "jij kiest",
  "you choose below": "jij kiest hieronder",
  "you don’t know anyone there from your work email": "je kent daar niemand via je werkmail",
@@ -11418,6 +11578,7 @@
  "your friends": "je vrienden",
  "your handoff: {}": "je overdracht: {}",
  "your intro request ({})": "je intro-aanvraag ({})",
+ "your model": "je model",
  "your team": "je team",
  "your teammate": "je teamgenoot",
  "yourself": "jezelf",
@@ -11534,7 +11695,10 @@
   "other": "{} wijzigingen wachten op verzending."
  },
  "{} channel": "{}-kanaal",
- "{} characters left for the personal line": "{} tekens over voor de persoonlijke regel",
+ "{} characters left for the personal line": {
+  "one": "{} teken over voor de persoonlijke regel",
+  "other": "{} tekens over voor de persoonlijke regel"
+ },
  "{} chat": "{}-chat",
  "{} checked": "{} gecheckt",
  "{} client threads": {
@@ -11548,6 +11712,10 @@
  "{} commented": "{} reageerde",
  "{} commented on “{}”": "{0} reageerde op “{1}”",
  "{} commented on “{}”: “{}”": "{0} reageerde op “{1}”: “{2}”",
+ "{} commits": {
+  "one": "{} commit",
+  "other": "{} commits"
+ },
  "{} connected": "{} gekoppeld",
  "{} contacts not updated: Salesforce refused the change": {
   "one": "{} contact niet bijgewerkt: Salesforce weigerde de wijziging",
@@ -11668,6 +11836,10 @@
   "one": "{} correctie",
   "other": "{} correcties"
  },
+ "{} fixes suggested": {
+  "one": "{} correctie voorgesteld",
+  "other": "{} correcties voorgesteld"
+ },
  "{} follow-ups for {}": {
   "one": "{0} opvolgbericht voor {1}",
   "other": "{0} opvolgberichten voor {1}"
@@ -11714,7 +11886,17 @@
  "{} from {} moved to {}.": "{0} uit {1} verplaatst naar {2}.",
  "{} from {}: bought about every {} days, last on {} for {}.": "{0} van {1}: ongeveer elke {2} dagen gekocht, voor het laatst op {3} voor {4}.",
  "{} from {}: bought about every {} weeks, last on {} for {}.": "{0} van {1}: ongeveer elke {2} weken gekocht, voor het laatst op {3} voor {4}.",
+ "{} get these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "one": "{0} krijgen {1} project met de volledige tijdlijn, ook deals. Privé en andere bedrijven gaan nooit mee.",
+  "other": "{0} krijgen deze {1} projecten met hun volledige tijdlijn, ook deals. Privé en andere bedrijven gaan nooit mee."
+ },
+ "{} get this thread, also if it is sensitive. Personal never goes.": "{} krijgen dit gesprek, ook als het gevoelig is. Privé gaat nooit mee.",
  "{} gets exactly this:": "{} krijgt precies dit:",
+ "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "one": "{0} krijgt {1} project met de volledige tijdlijn, ook deals. Privé en andere bedrijven gaan nooit mee.",
+  "other": "{0} krijgt deze {1} projecten met hun volledige tijdlijn, ook deals. Privé en andere bedrijven gaan nooit mee."
+ },
+ "{} gets this thread, also if it is sensitive. Personal never goes.": "{} krijgt dit gesprek, ook als het gevoelig is. Privé gaat nooit mee.",
  "{} gets “no”.": "{} krijgt “nee”.",
  "{} gets, without asking you: {}.": "{0} krijgt, zonder het jou te vragen: {1}.",
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} toont alleen de meest recente cijfers voor “{1}”, dus er is geen eerdere periode om mee te vergelijken.",
@@ -11731,7 +11913,8 @@
  "{} handed you a to-do: {}": "{0} gaf je een to-do door: {1}",
  "{} handed you: {}": "{0} gaf je door: {1}",
  "{} hands you something": "{} draagt iets aan je over",
- "{} has a new Machine. It gets the team's Graph {}.": "{0} heeft een nieuwe Machine. Hij krijgt de Graph van het team {1}.",
+ "{} has a new Machine. It gets the team's Graph from {}.": "{0} heeft een nieuwe Machine. Die krijgt de Graph van het team vanaf {1}.",
+ "{} has a new Machine. It gets the team's Graph soon.": "{} heeft een nieuwe Machine. Die krijgt binnenkort de Graph van het team.",
  "{} has an update for “{}”": "{0} heeft een update voor “{1}”",
  "{} has been quiet for {}": "{0} is al {1} stil",
  "{} has been waiting on your reply for over a week.": "{} wacht al meer dan een week op je antwoord.",
@@ -11787,7 +11970,6 @@
  "{} is not connected. Open {} on it.": "{0} is niet gekoppeld. Open {1} daarop.",
  "{} is not fully set up yet ({}).": "{0} is nog niet volledig ingesteld ({1}).",
  "{} is not valid JSON: {}": "{0} is geen geldige JSON: {1}",
- "{} is not {}": "{0} is geen {1}",
  "{} is now {} at {}, was at {}. LinkedIn says so.": "{0} werkt nu als {1} bij {2}, werkte eerder bij {3}. Dat meldt LinkedIn.",
  "{} is on Microsoft 365, so no password is needed.": "{} gebruikt Microsoft 365, dus er is geen wachtwoord nodig.",
  "{} is on it · {}": "{0} is ermee bezig · {1}",
@@ -11851,7 +12033,10 @@
   "one": "{} regel",
   "other": "{} regels"
  },
- "{} looked like passwords or numbers": "Leek op een wachtwoord of getal: {}",
+ "{} looked like passwords or numbers": {
+  "one": "{} leek op een wachtwoord of nummer",
+  "other": "{} leken op een wachtwoord of nummer"
+ },
  "{} looks like personal mail. Change it to Personal?": "{} lijkt op privémail. Naar Privé zetten?",
  "{} looks like work mail. Change it to Work?": "{} lijkt op werkmail. Naar Werk zetten?",
  "{} mails moved to spam by hand this week.": {
@@ -11981,7 +12166,6 @@
   "one": "Er wacht nog {} zoals deze. Altijd deelt die ook.",
   "other": "Er wachten nog {} zoals deze. Altijd deelt die ook."
  },
- "{} more like this {}. Always shares {} too.": "Nog {0} zoals deze {1}. Altijd deelt ook {2}.",
  "{} more messages": {
   "one": "Nog {} bericht",
   "other": "Nog {} berichten"
@@ -12020,8 +12204,14 @@
   "one": "{} vraagt aandacht",
   "other": "{} vragen aandacht"
  },
- "{} need you": "{} hebben je nodig",
- "{} need you to pick who gets them: send them on their own.": "Bij {} moet je kiezen wie ze krijgt: verstuur ze apart.",
+ "{} need you": {
+  "one": "{} wacht op jou",
+  "other": "{} wachten op jou"
+ },
+ "{} need you to pick who gets them: send them on their own.": {
+  "one": "Bij {} moet je kiezen wie het krijgt: verstuur het apart.",
+  "other": "Bij {} moet je kiezen wie ze krijgt: verstuur ze apart."
+ },
  "{} needs a program that isn’t on this computer": "{} heeft een programma nodig dat niet op deze computer staat",
  "{} needs its code updated. Ask The Machine in chat to fix it.": "De code van {} moet worden bijgewerkt. Vraag The Machine in de chat om dit op te lossen.",
  "{} needs its own sign-in": "{} moet apart inloggen",
@@ -12179,7 +12369,10 @@
  "{} picked a time on the booking link.": "{} koos een tijd via de boekingslink.",
  "{} picked this time on your booking link.": "{} koos deze tijd via je boekingslink.",
  "{} plan": "{}-abonnement",
- "{} points": "{} punten",
+ "{} points": {
+  "one": "{} punt",
+  "other": "{} punten"
+ },
  "{} possible doubles": {
   "one": "{} mogelijk duplicaat",
   "other": "{} mogelijke duplicaten"
@@ -12230,6 +12423,10 @@
   "one": "{} referentie",
   "other": "{} referenties"
  },
+ "{} references included": {
+  "one": "{} naslagbestand inbegrepen",
+  "other": "{} naslagbestanden inbegrepen"
+ },
  "{} refunded": "Terugbetaald: {}",
  "{} refused": {
   "one": "{} geweigerd",
@@ -12267,7 +12464,10 @@
   "other": "Nog {} resets over."
  },
  "{} result": "Resultaat van {}",
- "{} routines": "{} routines",
+ "{} routines": {
+  "one": "{} routine",
+  "other": "{} routines"
+ },
  "{} rows": {
   "one": "{} rij",
   "other": "{} rijen"
@@ -12309,7 +12509,10 @@
  "{} shared this board with you": "{} heeft dit bord met jou gedeeld",
  "{} shares a team Graph. Your Work contacts and client threads go to your teammates' Machines. Personal, sensitive and automated mail never does.": "{} deelt een Team-Graph. Je werkcontacten en klantthreads gaan naar de Machines van je teamgenoten. Privé, gevoelige en automatische mail nooit.",
  "{} shows {}": "{0} toont {1}",
- "{} sign-ins found in {}.": "{0} logins gevonden in {1}.",
+ "{} sign-ins found in {}.": {
+  "one": "{0} login gevonden in {1}.",
+  "other": "{0} logins gevonden in {1}."
+ },
  "{} signal versions saved.{}": "{0} signaalversies opgeslagen.{1}",
  "{} signals": {
   "one": "{} signaal",
@@ -12367,7 +12570,8 @@
   "one": "{0} stelde {1} wijziging voor",
   "other": "{0} stelde {1} wijzigingen voor"
  },
- "{} suggests you add {}": "{0} stelt voor om {1} toe te voegen",
+ "{} suggests you add them": "{} stelt voor om deze persoon toe te voegen",
+ "{} suggests you add this contact": "{} stelt voor om dit contact toe te voegen",
  "{} taken off": "{} verwijderd",
  "{} takes this on": "{} pakt dit op",
  "{} tapped Book it. The invite goes out when you do too.": "{} tikte op Boek het. De uitnodiging gaat weg zodra jij dat ook doet.",
@@ -12428,7 +12632,10 @@
   "one": "{} to-do",
   "other": "{} to-do's"
  },
- "{} to-dos added": "{} to-do's toegevoegd",
+ "{} to-dos added": {
+  "one": "{} to-do toegevoegd",
+  "other": "{} to-do's toegevoegd"
+ },
  "{} to-dos are being prepared.": {
   "one": "Er wordt {} to-do voorbereid.",
   "other": "Er worden {} to-do's voorbereid."
@@ -12489,7 +12696,10 @@
  },
  "{} today": "{} vandaag",
  "{} took this on": "{} heeft dit opgepakt",
- "{} tried to grant permissions": "{} heeft geprobeerd machtigingen te verlenen",
+ "{} tried to grant permissions": {
+  "one": "{} probeerde een machtiging te verlenen",
+  "other": "{} probeerden machtigingen te verlenen"
+ },
  "{} trip": "{} reis",
  "{} turned down a request": "{} heeft een verzoek afgewezen",
  "{} unavailable": "{} niet beschikbaar",
@@ -12531,7 +12741,10 @@
  "{} with no reply in 10+ days": "{} zonder antwoord in 10+ dagen",
  "{} with {}": "{0} met {1}",
  "{} with {} (a chat)": "{0} met {1}",
- "{} without a secure web address left out.": "{} overgeslagen omdat ze geen beveiligd webadres hebben.",
+ "{} without a secure web address left out.": {
+  "one": "{} zonder beveiligd webadres overgeslagen.",
+  "other": "{} zonder beveiligd webadres overgeslagen."
+ },
  "{} without access": "{} zonder toegang",
  "{} won’t get a ping about {}. Let them know.": "{0} krijgt geen melding over {1}. Laat het even weten.",
  "{} won’t get a ping. Let them know.": "{} krijgt geen melding. Laat het even weten.",
@@ -12547,16 +12760,15 @@
   "one": "{} jaar na de bestelling",
   "other": "{} jaar na de bestelling"
  },
- "{} you already told me": "{} heb je me al verteld",
+ "{} you already told me": {
+  "one": "{} heb je me al verteld",
+  "other": "{} heb je me al verteld"
+ },
  "{} {} meetings on your calendar": {
   "one": "{0} {1}-meeting in je agenda",
   "other": "{0} {1}-meetings in je agenda"
  },
- "{} {} this thread, also if it is sensitive. Personal never goes.": "{0} {1} deze thread, ook als die gevoelig is. Privé gaat nooit mee.",
- "{} {} {}, deals too. Personal and other companies never go.": "{0} {1} {2}, ook de deals. Privé en andere bedrijven gaan nooit mee.",
  "{} {}, tap to show or hide": "{0} {1}, tik om te tonen of te verbergen",
- "{} {}, without asking you: {}.": "{0} {1}, zonder het jou te vragen: {2}.",
- "{} {}. Your Machine uses {} from now on.": "{0} {1}. Je Machine gebruikt {2} vanaf nu.",
  "{} · {} ready · {} to decide": "{0} · {1} klaargezet · {2} te beslissen",
  "{} · {} today": "{0} · {1} vandaag",
  "{} · {} waiting": "{0} · {1} wachtend",
@@ -12581,7 +12793,6 @@
  "{}-hour limit": "Limiet van {} uur",
  "{}. Your part: {}": "{0}. Jouw deel: {1}",
  "{}. {}": "{0}. {1}",
- "{}. {} Only read here: its files stay as they are.": "{0}. {1} Hier alleen gelezen: de bestanden blijven zoals ze zijn.",
  "{}: Share my brief facts with the team": "{}: Mijn briefingfeiten delen met het team",
  "{}: a bill every month": "{}: een maandelijkse factuur",
  "{}: a bill every three months": "{}: een factuur elke drie maanden",
@@ -12653,7 +12864,6 @@
  "· resets in {}": "· reset over {}",
  "· second try": "· tweede poging",
  "· their own contact": "· hun eigen contact",
- "· your model": "· je model",
  "· {} to review": "· {} na te kijken",
  "· {} waiting on a reply": "· {} wachten op antwoord",
  "“Any news about the carpet?”": "“Is er nieuws over het tapijt?”",

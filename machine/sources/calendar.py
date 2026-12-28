@@ -373,7 +373,7 @@ def invite_people(db, query, owner=(), limit=8):
 def calendar_write_ids(value):
     """The event ids that calendar changes in a next action (or a list of them) name."""
     items = value if isinstance(value, list) else [value]
-    return [i.get('event') for i in items if isinstance(i, dict) and i.get('kind') == 'calendar']
+    return [calendar_writes.event_number(i.get('event')) for i in items if isinstance(i, dict) and i.get('kind') == 'calendar']
 
 
 def calendar_keys(metadata, title, start, end):

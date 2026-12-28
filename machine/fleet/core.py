@@ -166,7 +166,7 @@ MEETING_DAYS, APPROVAL_DAYS = 7, 3
 # A waiting question tells the owner once: after it settled for NOTIFY_SETTLE seconds, so questions that
 # arrive together share one phone notification and one Telegram message, and never later than NOTIFY_MAX.
 NOTIFY_SETTLE, NOTIFY_MAX, NOTIFY_ROWS = 15, 60, 5
-NOTICE_KINDS = ('seat_request', 'joined', 'server_started', 'left', 'seat_confirmed', 'seat_declined', 'seat_moved')
+NOTICE_KINDS = ('seat_request', 'joined', 'server_started', 'left', 'seat_confirmed', 'seat_declined', 'seat_moved', 'owner')
 FLEET_ID = re.compile(r'fl_[0-9a-f]{16}')
 NOTICE_DAYS = 30
 DECIDED = {'once': 'Answered once', 'always': 'Answered, and always from now on', 'decline': 'Declined', 'never': 'Declined, and never from now on'}
@@ -1985,8 +1985,7 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
         return self.team_gate(db, fleet) or (lambda event: False)
 
     def team_sharing(self, fleet, db=None):
-        """Whether this Machine shares its Graph with a Work Fleet now (started, not paused by an admin). Read at most
-        every few seconds."""
+        """Whether this Machine shares its Graph with a Work Fleet now (started, not paused by an admin). Kept a few seconds."""
         ref = self.ref(fleet)
         stamp, kept = getattr(self, '_sharing', (0, {}))
         if time.monotonic() - stamp > 2:
@@ -2851,6 +2850,9 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             return (hashlib.sha256((secret + '\n' + message_id).encode()).hexdigest(),
                     [m['member_id'] for m, rule in fits if rule == 'always'], [label(m) for m, rule in fits if rule == 'ask'])
         return None
+
+    def claim_dropped(self, db, card_id):
+        db.execute('DELETE FROM fleet_claims WHERE suggestion_id=?', (card_id,))
 
     def claims_round(self):
         """Claim what the owner took on, and look up who holds the rest, for emails shared with teammates whose

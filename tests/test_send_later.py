@@ -298,6 +298,18 @@ class SendLater(unittest.TestCase):
         self.run_step(plus(LATER, seconds=2))
         self.assertAsked('taken_back', 'Not sent: Sam wrote first.')
 
+    def test_a_mailbox_with_read_mail_off_is_never_read_for_it(self):
+        self.accounts = [GMAIL, {**HOME, 'signals': False}]  # another mailbox
+        self.scheduled()
+        self.run_step(plus(LATER, seconds=2))
+        self.assertEqual((self.reads, len(self.transport.sent)), (['work'], 1))
+
+    def test_from_a_mailbox_with_read_mail_off_it_goes_at_its_time_unread(self):
+        self.accounts = [{**GMAIL, 'signals': False}]
+        self.scheduled()
+        self.run_step(plus(LATER, seconds=2))
+        self.assertEqual((self.reads, len(self.transport.sent)), ([], 1))
+
     def test_someone_else_in_the_thread_counts_and_a_stranger_elsewhere_does_not(self):
         self.scheduled()
         self.sync('2026-10-19T15:00:00+00:00', mail('x1', '2026-10-19T14:59:00+00:00', who='Lee <lee@client.example>', thread='OTHER'))
