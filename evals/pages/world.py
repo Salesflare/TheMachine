@@ -223,6 +223,7 @@ def build(app, folder_clock):
             due = str(day(-due).date()) if due is not None else None
             db.execute('INSERT INTO promises(direction,who,what,due,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)', (direction, who, what, due, now, some[n], 'work', status, day(10 + n).isoformat(), now))
         graph.build(db, app.config, now)
+    from machine.store import decision_rows  # of the app that is measured (run.py --app)
     for n, (back, ended, title) in enumerate(todos()):
         folder_clock.pin(day(back))
         made = store.suggest(f'eval-{n}', title, 'Something to do.', [some[n]])
@@ -231,7 +232,7 @@ def build(app, folder_clock):
             assert card, made
             if ended is not None:
                 at = day(ended).astimezone(dt.timezone.utc).isoformat()
-                db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,source,created_at,actor) VALUES(?,?,'complete','','dashboard',?,'owner')", (f'd{n}', card[0], at))
+                decision_rows.write(db, f'd{n}', card[0], 'complete', '', 'dashboard', at, who=('owner', 'dashboard'))
                 db.execute("UPDATE suggestions SET status='completed',closed_decision_id=? WHERE id=?", (f'd{n}', card[0]))
     folder_clock.pin(NOW)
     with store.connect() as db:
