@@ -180,6 +180,30 @@ def ingest(store, db, event, event_id):
         end(db, previous, stamp, 'incoming', event_id)
 
 
+def gone(db, event_id, account_id, kind, meta):
+    """The newest message of a conversation the owner snoozed or marked done was deleted at its source: the choice holds
+    on the newest one left. It hung on a message no list shows, so the conversation was in none of them, not even
+    once its snooze ran out. With no message left the choice ends."""
+    if kind not in inbox_threads.KINDS:
+        return
+    row = {'id': event_id, 'account_id': account_id, 'kind': kind, 'metadata': meta}
+    saved = get(db, inbox_threads.thread_id(inbox_threads._key(row, meta)))
+    if not saved or saved['latest_id'] != event_id:
+        return
+    left = inbox_threads.check_now.thread_field(kind, meta) and inbox_threads._latest(db, row)
+    if left:
+        db.execute('UPDATE inbox_state SET latest_id=?,latest_at=? WHERE id=?', (left[0]['id'], left[0]['occurred_at'], saved['id']))
+    else:
+        end(db, saved, timeutil.now(), 'gone', event_id)
+
+
+def end_gone(db):
+    """The ones left on a deleted message before gone looked after them."""
+    for r in db.execute('SELECT e.id,e.account_id,e.kind,e.metadata FROM inbox_state s JOIN events e ON e.id=s.latest_id '
+                        'WHERE s.ended_at IS NULL AND e.deleted=1').fetchall():
+        gone(db, r['id'], r['account_id'], r['kind'], inbox_threads._meta(r))
+
+
 def became(db, old, new):
     """A message is part of another one now (an HD photo's second message): a conversation kept by it is kept by that one."""
     db.execute('UPDATE inbox_state SET event_id=CASE WHEN event_id=? THEN ? ELSE event_id END,latest_id=CASE WHEN latest_id=? THEN ? ELSE latest_id END '

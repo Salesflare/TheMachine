@@ -196,6 +196,35 @@ class Inbox(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'conversation has changed'):
                 self.move(asked, 'done')
 
+    def test_a_snoozed_conversation_whose_newest_message_is_deleted_stays_and_comes_back(self):
+        with pinned(NOW) as clock:
+            first, last = self.add(chat('Dinner on Friday?', 'one', 20), chat('Wrong chat, sorry', 'one', 10))
+            alone, = self.add(chat('Oops', 'two', 10))
+            for event in (last, alone):
+                self.move(event, 'snooze', snooze_option='2h')
+            self.delete(last, alone)
+            self.assertEqual((self.kinds('snoozed'), self.page()['counts']['snoozed']), ([first], 1))
+            clock.move(hours=3)
+            self.assertEqual((self.kinds(current=clock.at), self.kinds('snoozed', current=clock.at)), ([first], []))
+
+    def test_conversations_left_on_a_deleted_message_are_put_right_at_the_start(self):
+        with pinned(NOW):
+            first, last = self.add(chat('Dinner on Friday?', 'one', 20), chat('Wrong chat, sorry', 'one', 10))
+            self.move(last, 'snooze', snooze_option='2h')
+            with self.store.connect() as db:
+                db.execute('UPDATE events SET deleted=1 WHERE id=?', (last,))
+            self.assertEqual(self.kinds('snoozed'), [])
+            with self.store.connect() as db:
+                inbox.inbox_state.end_gone(db)
+            self.assertEqual(self.kinds('snoozed'), [first])
+
+    def delete(self, *events):
+        """Deleted at the source, as a connector reports it."""
+        with self.store.connect() as db:
+            rows = [db.execute('SELECT account_id,source_id FROM events WHERE id=?', (e,)).fetchone() for e in events]
+        for r in rows:
+            self.store.commit_page(r['account_id'], {}, [self.store.tombstone(r['account_id'], r['source_id'])])
+
     def test_gmail_archive_finishing_after_undo_is_restored(self):
         with pinned(NOW):
             event, = self.add(mail('Quinn <quinn@example.com>', 'Updated estimate', 'estimate'))
