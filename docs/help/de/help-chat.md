@@ -5,7 +5,7 @@ summary: Frag, wie The Machine funktioniert. Die Antworten stammen aus diesen Hi
 covers: help-chat
 code: machine/help/chat.py, dashboard.html
 order: 6
-translated: 8ba93ec7f185498e
+translated: f22d64a7ecf77db5
 ---
 Klick unten in der Seitenleiste auf **Hilfe**, über **Einstellungen**, und frag mit deinen eigenen Worten, zum Beispiel: „Wie stelle ich eine Aufgabe zurück?“ Mit Enter sendest du deine Frage, mit Shift+Enter fügst du eine Zeile hinzu. Die Hilfe antwortet in der Sprache deiner App oder in der Sprache, in der du schreibst. Links zu Hilfeseiten öffnen sich direkt im Bereich und in der passenden Sprache. **Hilfe zu dieser Seite** unter dem Nachrichtenfeld öffnet die Hilfeseite zum aktuellen Bildschirm.
 
@@ -23,7 +23,7 @@ Die Hilfe verweist zuerst auf Funktionen, die The Machine bereits bietet, und sc
 
 Damit wir die Hilfe verbessern können, zählt deine Machine ein paar Wörter dazu, worum es in jeder Frage geht, zum Beispiel „eine Aufgabe zurückstellen“. Niemals deine Frage oder die Antwort und auch keine Namen, Adressen oder Zahlen, sondern nur Wörter aus diesen Hilfeseiten. Einmal täglich werden die Zählungen ohne dein Konto an **Team von The Machine** gesendet.
 
-Um das zu deaktivieren, schalte **Fragen an die Hilfe teilen** unter **Einstellungen** > **Sicherheit** > **Team von The Machine** aus oder wähle die [Sicherheitsstufe](security-levels.md) **Vorsichtig**. Dafür ist [The Machine Network](/network) erforderlich. Noch nicht gesendete Daten werden gelöscht.
+Um das zu beenden, deaktiviere **The Machine verbessern helfen** unter **Einstellungen** > **Sicherheit** > **Team von The Machine** oder wähle die [Sicherheitsstufe](security-levels.md) **Vorsichtig**. Dafür ist [The Machine Network](/network) erforderlich. Noch nicht gesendete Daten werden gelöscht.
 
 ## Was die Hilfe nicht kann
 

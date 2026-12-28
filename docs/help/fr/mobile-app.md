@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: 8944bde53eb90503
+translated: acfb4f8c81aacf61
 ---
 L’app mobile ouvre votre tableau de bord, avec la même session que sur le Web. Téléchargez-la sur l’[App Store](https://apps.apple.com/app/id6829875215) pour iPhone et iPad, ou sur [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) pour Android.
 
@@ -38,7 +38,7 @@ L’app vous demande l’autorisation d’envoyer des notifications à sa premi�
 
 L’app demande ensuite à votre propre Machine le titre de la tâche et l’étape suivante, par exemple « Répondre à Sam » avec « Envoyer à Sam : mardi à 10 h, ça marche ». Le point du matin indique ce qui vous attend et l’heure de votre première réunion, le brief d’équipe ses premiers éléments, et une mise à jour Fleet ce qui s’est passé. Si l’app n’arrive pas à joindre votre Machine, le message fixe reste affiché. Sur Android, la notification indique le nombre de tâches en attente, par exemple « 2 tâches ont besoin de vous ».
 
-Une notification propose **Mettre en attente** (jusqu’à demain) et **Marquer comme fait**, ainsi que **Faire** pour une tâche qui n’a pas encore commencé. Ces actions fonctionnent après le déverrouillage du téléphone, sans ouvrir l’app. L’envoi et les étapes finales ouvrent toujours l’app. Une seule notification est envoyée par tâche : « En préparation » devient « Prête », et la notification disparaît dès que la tâche est terminée ou mise en attente, ici ou ailleurs.
+Une notification propose **Mettre en attente** (pendant 2 heures, ou jusqu’à demain pour un rappel) et **Marquer comme fait**, ainsi que **Faire** pour une tâche qui n’a pas encore commencé. Ces actions fonctionnent après le déverrouillage du téléphone, sans ouvrir l’app. L’envoi et les dernières étapes ouvrent toujours l’app. Une seule notification par tâche : « En préparation » devient « Prête », puis elle disparaît lorsque la tâche est faite ou mise en attente, ici ou ailleurs.
 
 Lorsqu’une étape que vous avez confirmée est effectuée, sa notification indique **Fait** et ce qui s’est passé, jusqu’à ce que vous touchiez **Compris** dans **Tâches**. Sur iPhone, vous pouvez attendre la prochaine ouverture de l’app.
 

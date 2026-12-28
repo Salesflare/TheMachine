@@ -5,7 +5,7 @@ summary: 연결된 소스를 한곳에서 확인하고, 상태를 살펴보거�
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f6e47ccdc4d87e82
+translated: 08d73323e9a98cd9
 ---
 ## 상태 확인하기
 
@@ -70,7 +70,7 @@ Google과 Microsoft의 메일과 캘린더는 주소에서 용도를 알 수 있
 소스는 항목을 가져올 수 있고(가져온 항목은 할 일이 돼요), 할 일에 필요한 작업을 수행할 수 있으며(문서 읽기, 또는 승인 후 보내기, 답장하기, 변경하기), 두 가지 모두 가능할 수도 있어요. **세부 정보**에는 소스에 맞는 표현으로 각 권한을 켜고 끄는 스위치가 있어요.
 
 - 메일: **메일 읽기**, **승인한 이메일 보내기**.
-- Google Calendar: **일정 읽기**, **승인한 일정 추가 및 수정**.
+- Google Calendar: **일정 읽기**, **승인한 일정 추가 및 수정**. 두 번째 권한은 [로그인에서 쓰기를 허용한 경우](google-calendar.md#what-it-can-do)에만 사용할 수 있어요.
 - 채팅: **승인한 메시지 보내기**. Intercom: **승인한 답장 보내기**.
 - Docs와 Notion: **댓글과 공유 읽기**(Notion: **페이지와 댓글 읽기**), **문서 열기, 승인한 수정 사항 적용**(Notion: **페이지 열기, 승인한 수정 사항 적용**).
 - Linear: **이슈 읽기**, **승인한 이슈 추가 및 수정**.

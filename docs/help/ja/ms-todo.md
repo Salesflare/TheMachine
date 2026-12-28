@@ -5,7 +5,7 @@ summary: Microsoft To Doの未完了タスクをThe Machineに取り込み、ToD
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 59997092f0868d94
+translated: d4f6315d9006ca5e
 ---
 ## タスクを移行する
 
@@ -48,7 +48,7 @@ ToDoをスヌーズすると、コピーは未完了のまま、再開する日�
 
 ## 接続する
 
-**接続**で**+追加**を押し、Microsoft To Doを選んでから、**Sign in with Microsoft**を選び、アクセスを許可します。個人用、職場用、学校用のアカウントを使えます。仕事用か個人用かを選ぶ必要はありません。カードには**仕事用と個人用**と表示されます。ホスティング版 Machineでは、セットアップページの**その他のソース**からも見つけられます。セルフホスト版 Machineを使っている場合は、先にアカウントとペアリングしてください。
+**接続**で**プロジェクトとタスク**を開き、Microsoft To Doを選んで、**Microsoftでログイン**を選択し、アクセスを許可します。個人用、職場用、または学校用のアカウントを使用できます。仕事用か個人用かを選ぶ必要はありません。カードには**仕事用と個人用**と表示されます。ホスティング版Machineでは、セットアップページの**その他のソース**からも見つけられます。セルフホスト版Machineを使っている場合は、先にアカウントとペアリングしてください。
 
 ## 接続を解除する
 

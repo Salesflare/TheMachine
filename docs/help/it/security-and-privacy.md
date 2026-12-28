@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 3d4997d33addc7e1
+translated: 9de80724663bf7ae
 ---
 ## In breve
 
@@ -15,7 +15,7 @@ translated: 3d4997d33addc7e1
 - Non leggiamo le tue email: i messaggi sono archiviati in modo cifrato e i nostri strumenti di assistenza non possono aprirli.
 - Niente viene inviato senza il tuo OK: la tua Machine legge e prepara bozze, ma decidi tu cosa inviare. Vedi [Fallo](do-it.md).
 - I tuoi dati non vengono usati per addestrare l’IA: non addestriamo modelli di IA. Il tuo provider lavora con il tuo account e secondo le sue condizioni. Se scegli l’IA inclusa, funziona su Microsoft Azure OpenAI. Le richieste possono essere elaborate anche al di fuori dell’UE.
-- L’apprendimento per il team, a meno che tu non lo disattivi: ogni tanto vengono condivisi alcuni suggerimenti generali, mai informazioni personali, e tutto viene controllato prima dell’invio. Vedi [Condividere l’apprendimento](share-learnings.md).
+- Apprendimenti per il team, a meno che tu non li disattivi: ogni tanto, alcuni consigli generali e voti sui consigli. Nomi, indirizzi, numeri e date vengono rimossi prima, per quanto possibile. Vedi [Condividi gli apprendimenti](share-learnings.md).
 - Le segnalazioni di errore, a meno che tu non le disattivi: quando qualcosa non funziona, includono il tipo di errore e il punto del codice in cui si è verificato. Mai i tuoi messaggi, nomi o indirizzi. Vedi [Segnalazioni di errore](error-reports.md).
 - Dati sull’utilizzo di una Machine ospitata: conteggi giornalieri delle attività svolte, come le attività aperte o le email inviate, mai il loro contenuto; l’ora dell’ultimo utilizzo di The Machine e dell’ultima attività gestita; il tempo necessario per aprire la dashboard, solo i tempi di caricamento, da telefono o computer e tramite app o browser; e la velocità del lavoro svolto dalla tua Machine, rilevata con pochi dati al giorno: quanto spesso e per quanto tempo, e solo a grandi linee se contiene pochi o molti messaggi. Vengono inviati anche i nomi delle impostazioni diverse da quelle predefinite, mai ciò che hai scritto o selezionato. Per un interruttore, il nome indica se è attivo o disattivato. Conserviamo solo l’elenco più recente.
 - Porta i tuoi dati con te o eliminali: esporta tutto da **Impostazioni** › **Generale** oppure elimina la tua Machine e i suoi backup con un solo pulsante. Vedi [Disdici o elimina](cancel-and-delete.md).
@@ -43,9 +43,9 @@ Le nuove chiavi di recupero hanno 14 gruppi di quattro caratteri. Le chiavi esis
 
 Un ripristino non recupera mai ciò che hai eliminato o disattivato dopo il backup. Se non riesce a capire cosa è cambiato dopo il backup, si interrompe, ti spiega il motivo e non modifica nulla. Se non riesce o si interrompe a metà, annulla tutto ciò che ha ripristinato. Dopo un arresto anomalo o un’interruzione di corrente, il ripristino te lo segnala: sposta la cartella dei dati e poi riprova.
 
-Per ripristinare comunque, aggiungi `--restricted`. Verrà applicato tutto ciò di cui ci si può ancora fidare, ma alcuni elementi che hai eliminato nel frattempo potrebbero tornare. Le IA collegate verranno disattivate, i ricontatti e l’apprendimento resteranno in attesa del tuo intervento e **Sempre** in una Fleet ti chiederà prima di procedere (i fatti del brief passeranno a **Mai**).
+Per procedere comunque con il ripristino, aggiungi `--restricted`. Vengono applicate le modifiche di cui può ancora fidarsi, ma alcune cose che hai eliminato da allora potrebbero ricomparire. Per questo, le IA collegate vengono disattivate, i ricontatti restano in attesa del tuo intervento e, in una Fleet, l’impostazione **Sempre** richiede prima la tua conferma (i fatti del brief vengono impostati su **Mai**).
 
-Anche la condivisione dei tuoi dati viene disattivata: la condivisione del Graph del team, il Network, Lavoro nel secondo cervello, ciò che altre Machine possono chiedere, la ricerca dei contatti di lavoro e la condivisione di cosa si chiede all’aiuto. Non viene eliminato nulla e Fallo resta come l’hai impostato. In **Backup** trovi l’elenco di ciò che è stato mantenuto o disattivato, con il suo nome: scegli **Tieni** o **Rimetti** per ciascuno.
+Anche le funzioni di condivisione per te vengono disattivate: la condivisione del Graph del team, Network, l’area Lavoro nel secondo cervello, ciò che le altre Machine possono chiedere, la ricerca dei contatti di lavoro e tutto quello che include **Aiuta a migliorare The Machine**. Non viene eliminato nulla e Fallo resta come l’hai impostato. In **Backup** trovi, con il nome di ogni elemento, cosa è stato mantenuto o disattivato. Puoi scegliere **Tieni** o **Rimetti** per ciascuno.
 
 Puoi anche usare un’esportazione di **Tutto** con una passphrase: conservala su un altro disco e importala per ripristinare i dati. Vedi [Per iniziare](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 

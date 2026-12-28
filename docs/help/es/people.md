@@ -2,9 +2,9 @@
 title: Personas
 area: graph
 summary: Todas las personas con las que estás en contacto: su página, resumen y cronología, y cómo añadir, editar, fusionar o eliminar a alguien.
-code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 9efa47583899fe85
+translated: d0ae2411e7c6c03c
 ---
 Todas las personas con las que estás en contacto, empezando por las más cercanas, a partir de tus mensajes y reuniones. Los boletines, recibos y otros envíos no añaden a nadie hasta que respondes. Aparecen en Remitentes ocultos, debajo de la lista: **Mostrar como persona** añade a alguien a la lista. Los campos, las etiquetas y la importación funcionan igual en las tres listas, y cada una tiene sus propios filtros: consulta [Graph](graph.md).
 
@@ -69,7 +69,7 @@ Los grupos, canales o correos enviados a varias personas muestran su propio nomb
 
 En la bandeja de entrada, haz clic o toca una fila, o pulsa Intro sobre ella, para abrirla del mismo modo. En una pantalla grande, la lista se queda a la izquierda y la conversación se abre a su lado. Usa las flechas arriba y abajo para moverte entre conversaciones. Si no puedes responder, una línea de la parte inferior explica el motivo.
 
-En un [canal de Slack o mensaje directo en grupo](slack.md#what-it-can-send), escribe en el cuadro para publicar en la conversación o selecciona **Responder en el hilo** en un mensaje. Cierra la respuesta en el hilo con **×** para volver al canal. Tu mensaje aparece abajo al pulsar **Enviar**.
+En un [canal de Slack o un mensaje directo grupal](slack.md#what-it-can-send), escribe en el cuadro para enviar un mensaje a la conversación o selecciona **Responder en el hilo** en un mensaje. Las respuestas a un hilo empiezan en ese mismo hilo. Cierra la respuesta con **×** para volver a la conversación. Al pulsar **Enviar**, tu mensaje aparece abajo o en el hilo correspondiente.
 
 Los mensajes de WhatsApp muestran [marcas de verificación junto a la hora](whatsapp.md#what-it-reads) cuando se conoce su estado. Otras aplicaciones no muestran estas marcas.
 
@@ -91,6 +91,8 @@ En el móvil, un mensaje se abre en una pantalla aparte. Toca la flecha para vol
 
 La respuesta a un correo tiene el aspecto de Gmail. Pulsa **Responder**, **Responder a todos** o **Reenviar** para escribir, con el cursor en el texto. El icono que aparece delante de los nombres cambia entre las tres opciones. Selecciona **De** si tienes más de una dirección. La flecha junto a **Para** muestra Cco y el asunto. Toca un nombre para ver su dirección, o su × para quitarlo. Tu firma y el correo citado, detrás de **•••**, aparecen debajo del texto.
 
+Se conservan todas las personas incluidas en el correo, sean cuantas sean. Un correo puede enviarse a un máximo de 500 personas. Si hay más, The Machine te lo indica al enviarlo y no se envía nada.
+
 En el ordenador, la respuesta se abre en una tarjeta debajo del último mensaje. El hilo sigue encima y tu foto aparece al lado. Los nombres aparecen en una sola línea: haz clic en ella para cambiar Para, Cc y Cco.
 
 El menú del principio permite cambiar entre Responder, Responder a todos y Reenviar, y contiene **Editar asunto** y **Abrir en ventana emergente**, que abre la respuesta en toda la ventana.
@@ -105,7 +107,7 @@ WhatsApp permite enviar un archivo por mensaje y el texto que escribas aparecer�
 
 Pulsa **Reenviar** debajo del hilo de un correo para enviárselo a otra persona. Se envía como un correo nuevo, no en el mismo hilo, con el correo y sus archivos adjuntos debajo de tu texto. Quita un archivo adjunto con su ×.
 
-Pulsa la estrella (**Crea un borrador por mí**) para crear un borrador que puedas modificar. No se envía nada hasta que pulses el botón de envío. El menú **⋮** de la parte superior derecha incluye **Información de la conversación**, **Abrir en** la aplicación (WhatsApp, Gmail y otras) y **Enviar más tarde**. Si no puedes responder a un mensaje, en ese menú también aparecen **Información de la conversación** y **Abrir en**.
+Pulsa la chispa (**Crea un borrador por mí**) para generar un borrador que puedes editar. Sustituye lo que hayas escrito. **Deshacer** lo recupera. No se envía nada hasta que pulses **Enviar**. El menú **⋮**, arriba a la derecha, incluye **Información de la conversación**, **Abrir en** la aplicación correspondiente (WhatsApp, Gmail y otras) y **Enviar más tarde**. Si no puedes responder a un mensaje, el menú también incluye **Información de la conversación** y **Abrir en**.
 
 En la bandeja de entrada y en una ventana de conversación, **Información de la conversación** aparece con el icono de una i dentro de un círculo. Fuera de la bandeja de entrada, el menú **⋮** también ofrece **Abrir en la bandeja de entrada** si la conversación está en ella. Abre el mismo mensaje. El botón Atrás del navegador te lleva a la página desde la que abriste la conversación.
 
@@ -115,7 +117,7 @@ El botón muestra **Enviando…** en cuanto lo pulsas. La conversación permanec
 
 Si abres la conversación desde una [tarea](cards.md), la respuesta enviada cuenta para esa tarea. Un recordatorio la devuelve a **Esperando a otros**. Cuando tu Machine necesita leer qué efecto ha tenido la respuesta, la tarea indica que se ha enviado y que está comprobando qué queda pendiente.
 
-Si cierras la ventana sin enviar el mensaje, tu texto se guarda para la próxima vez. Si no se ha podido guardar una respuesta después de cambiar de conversación, aparece un aviso que indica que no se ha enviado. Abre la conversación original para encontrar de nuevo el borrador.
+Si cierras la ventana sin enviar el mensaje, se guarda para la próxima vez como borrador de correo, con los destinatarios, el asunto y el campo **De** que hayas cambiado. Si no se pudo guardar una respuesta después de cambiar de conversación, aparecerá un aviso que indica que no se ha enviado. Abre la conversación original para encontrar de nuevo el borrador.
 
 Una respuesta enviada aparece en Actividad como cualquier mensaje que envías. Si se guarda una respuesta para **Enviar más tarde** o un reenvío, pero no se puede poner en cola, se guarda en una tarea para que puedas enviarla desde allí.
 
@@ -163,7 +165,7 @@ Nunca se vincula una dirección compartida, como info@ o una lista de correo, co
 
 **Fusionar todo** combina de una vez todas las parejas de la lista, excepto las que marcaste como **No es la misma**. **Deshacer** las separa todas de nuevo si lo haces justo después.
 
-Para unir a dos personas, abre una de ellas y selecciona **⋯**, **Misma persona que…** y la otra. En la página de la persona unida aparece el motivo debajo de **Unido desde**, con la opción **Deshacer** para separarlas de nuevo.
+Para unir a dos personas, abre una de ellas y selecciona **⋯**, **Misma persona que…** y la otra persona. En la página de la persona unida, **Fusionada desde** indica el motivo. Selecciona **Deshacer** para separarlas de nuevo: cada una recupera los números, las notas y los datos que escribiste en su página antes de unirlas.
 
 ## Eliminar a alguien para siempre
 
@@ -182,13 +184,19 @@ Si un filtro oculta un informe de entrega, el correo sigue contando como devuelt
 Si has escrito a la misma persona desde el mismo buzón a dos direcciones y una devuelve el correo, el seguimiento usa la dirección que funciona y su hilo de correo.
 Aunque Personas no vincule esas direcciones, [al reenviar un correo puede aparecer qué dirección usar](follow-ups.md).
 
+## Ha dejado una organización
+
+Estamos probando esta función, así que puede que aún no la veas. Cuando la respuesta automática de alguien indica que ya no trabaja allí, aparece debajo de su nombre en su página: **Ha dejado Oak Ltd, último día: 12 de diciembre**. Pulsa el aviso para ver de dónde procede y leer la respuesta, o para indicar que **No es correcto**. Si la respuesta indica a quién escribir en su lugar, aparece un enlace a esa persona junto al aviso.
+
+Si vas a enviar un correo a esa dirección, aparece el mismo aviso en la tarea, encima del correo en la pantalla de envío y en una respuesta si la persona dejó la organización después de enviar ese mensaje. Aun así, puedes enviarlo. Cuando la persona te escriba desde una dirección nueva, los borradores nuevos se enviarán a esa dirección. Las conversaciones que ya tengas conservarán la dirección anterior.
+
+Las vacaciones y los permisos no cuentan y nunca crean una tarea. El aviso desaparece cuando la persona vuelve a escribir desde esa dirección.
+
 ## Cargo y foto
 
 A las personas con una dirección de empresa se les puede consultar el cargo, la foto, LinkedIn y la ciudad, igual que los [datos de la organización](organization-data.md). En una Machine alojada, solo se consultan su nombre y el dominio de la empresa. Para buscar una foto, Gravatar recibe un hash de su dirección de trabajo, nunca la dirección. Desactiva esta opción en **Ajustes**, en Seguridad: **Buscar contactos de trabajo**.
 
-También se desactiva la [búsqueda web antes de una primera reunión](calendar.md#ready-for-your-meetings).
-
-Este ajuste también impide consultar sitios web antes de una primera reunión y hacer búsquedas web (consulta [Preparación de tus reuniones](calendar.md#ready-for-your-meetings)).
+Ese ajuste también impide consultar el sitio web y buscar en la web antes de una primera reunión (consulta [Prepararte para las reuniones](calendar.md#ready-for-your-meetings)).
 
 Cuando se encuentran esos datos, la página de la persona también muestra su texto de presentación, desde cuándo ocupa su cargo actual y los dos cargos anteriores. La preparación de reuniones también los consulta. El texto de presentación solo se usa si la persona no tiene una biografía propia.
 
@@ -230,7 +238,9 @@ Los datos sobre esa persona aparecen en su página, en **Datos conocidos**. Apre
 - **No es sobre** esa persona lo convierte de nuevo en un dato general, en **Aprendizaje**, **Datos**.
 - **Quitar** lo elimina de todas partes.
 
-La salud y la alimentación aparecen primero. Las instrucciones para escribir a esa persona tienen su propio grupo, **Al escribirle a**. Cuando dos datos no pueden ser ciertos a la vez, el segundo aparece debajo del primero. Pulsa **Conservar el primero**, **Usar este** o **Los dos son correctos**. Lo que corrijas seguirá corregido. Debajo de cada dato aparece su origen. Pulsa **De tus notas** para cambiarlo.
+Los cambios que hagas se mantienen. Debajo de cada dato aparece su origen. Pulsa **De tus notas** para cambiarlo.
+
+Estamos probando esta función, así que puede que aún no la veas. Salud y alimentación aparecen primero. La forma de escribirle a esa persona tiene su propio grupo, **Al escribirle**. Si dos datos no pueden ser ciertos a la vez, el segundo aparece debajo del primero. Pulsa **Conservar el primero**, **Usar este** o **Los dos son correctos**.
 
 El número de cuenta bancaria aparece en **Contacto**, en **Banco**. Solo se muestran los últimos dígitos y **Copiar** copia el número completo. Para quitar uno incorrecto, selecciona **⋯** y **Quitar**.
 

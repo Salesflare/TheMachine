@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 76fc294d3e88819f
+translated: 12aada9c25ebebde
 ---
 ## Ce que contient la boîte de réception
 
@@ -41,7 +41,7 @@ Sur un téléphone, balayez une ligne vers la droite pour la marquer comme termi
 
 Sur un ordinateur, survolez une ligne ou placez le focus dessus, puis choisissez **Marquer comme fait** ou **Mettre en attente**. Dans une conversation ouverte, les deux actions se trouvent dans l’en-tête, à côté du menu **⋮** lorsqu’il est affiché. Utilisez **Annuler** après l’une ou l’autre action, ou **Rouvrir** pour une conversation terminée.
 
-Marquer une conversation comme terminée ou la mettre en attente fait de même pour les [tâches](cards.md) en cours qui y sont associées. La dernière tâche associée terminée clôt également une conversation par e-mail. Un chat, comme WhatsApp, Signal, Telegram ou Slack, reste dans la boîte de réception jusqu’à ce que vous le marquiez lui-même comme terminé.
+Marquer une conversation comme terminée ou la mettre en attente fait de même pour les [tâches](cards.md) ouvertes qui y sont associées. Lorsque vous terminez la dernière tâche associée, une conversation par e-mail est aussi marquée comme terminée, sauf si un message plus récent de la conversation attend encore d’être examiné. Un chat, comme WhatsApp, Signal, Telegram ou Slack, reste dans la boîte de réception tant que vous ne l’avez pas marqué comme terminé.
 
 Mettre une tâche en attente ne concerne que cette tâche, quel que soit l’endroit où vous le faites : Tâches, Telegram, votre application de gestion des tâches ou un chat. La conversation reste à sa place selon ses messages, avec une ligne telle que « Tâche en attente jusqu’à lun. 09:00 · Envoyer la présentation ». Une tâche en attente n’est pas comptabilisée dans **À faire** ou **En attente** avant son retour.
 

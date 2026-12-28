@@ -4,7 +4,7 @@ area: cards
 summary: Test wat ervoor zorgt dat je vaker wordt genoemd in antwoorden van AI. The Machine vindt de onderwerpen en schrijft de pagina’s. Jij start elke test en hij vertelt eerlijk wat die heeft opgeleverd.
 covers: experiments
 code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
-translated: 0f6c19342d037b84
+translated: c2e117f1fb039430
 ---
 Een doel kan experimenten uitvoeren: kleine tests om te zien wat eraan bijdraagt. Dat werkt nu voor één soort doel: vaker genoemd worden in antwoorden van AI-assistenten zoals ChatGPT, met [Rankshift](rankshift.md) of [Trakkr](trakkr.md) gekoppeld.
 
@@ -12,7 +12,7 @@ Experimenten worden eerst op een paar Machines getest, dus misschien zie je ze n
 
 ## Inschakelen
 
-Ga naar **Geleerd**, open **Doelen**, druk bij een doel op **Bewerken**, vink **Experimenten uitvoeren** aan en sla op. Met **AI die hij kan gebruiken** stel je in hoeveel van je AI-model hij elke week mag gebruiken: **Een beetje**, **Normaal** of **Veel**.
+Open in **Leren** **Wat ik geleerd heb**. Druk onder **Doelen** bij een doel op **Bewerken**, vink **Experimenten uitvoeren** aan en sla op. Met **AI die hij kan gebruiken** stel je in hoeveel van je AI-model hij per week mag gebruiken: **Een beetje**, **Normaal** of **Veel**.
 
 Ongeveer één keer per week bekijkt hij je cijfers voor onderwerpen waarbij concurrenten wel en jij nauwelijks wordt genoemd. Als een test iets kan opleveren, krijg je een to-do met de pagina’s die hij heeft geschreven, uitsluitend op basis van wat er op je eigen website staat.
 

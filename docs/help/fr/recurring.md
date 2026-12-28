@@ -6,13 +6,15 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: a6797f44ab5747cc
+translated: 7ba4a3e5713661bd
 ---
 ## Créer une tâche
 
 Dans **Nouvelle tâche**, choisissez **Se répète** et une fréquence : **Quotidienne**, **En semaine**, chaque semaine, chaque mois à une date ou un jour de la semaine, comme le premier lundi, ou chaque année. **Personnalisé…** vous permet de décrire la fréquence avec vos propres mots, dans votre langue, par exemple toutes les 2 semaines ou chaque dernier vendredi.
 
 Vous pouvez aussi simplement écrire « traiter la paie le premier lundi du mois » dans Nouvelle tâche ou dans Parler pour créer une tâche récurrente.
+
+« Le 31 de chaque mois » reste fixé au 31. Les mois qui n’en comptent pas, la tâche est prévue le dernier jour.
 
 Les jours ouvrés sont aussi pris en compte : « envoyer les factures le deuxième jour ouvré du mois » ou « clôturer les comptes le dernier jour ouvré du mois ». Un jour ouvré va du lundi au vendredi, hors jours fériés de votre pays.
 

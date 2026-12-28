@@ -5,7 +5,7 @@ summary: 내 Machine에 로그인된 브라우저에서 LinkedIn 메시지를 �
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 1d56bc7078827fbf
+translated: 766064361250b4c1
 ---
 ## 읽는 항목
 
@@ -29,7 +29,9 @@ LinkedIn에서 파일 이름과 크기를 제공하면 표시돼요. 공유 게�
 
 ## 직장 변경과 생일
 
-하루에 한 번 LinkedIn의 Catch up 페이지도 확인해요. 직장을 옮긴 사람과 생일인 사람을 살펴보고, 이미 Graph에 있는 사람에게 반영해요. 근속 기념일은 포함하지 않아요.
+아직 테스트 중이며 꺼져 있어요. 직접 운영하는 Machine에서는 `config.json`의 `linkedin_catch_up`을 사용하면 켤 수 있어요.
+
+하루에 한 번 LinkedIn의 Catch up 페이지도 확인해요. 누가 이직했고 누구의 생일인지 읽어와서 이미 Graph에 있는 사람에게 반영해요. 근속 기념일은 제외돼요.
 
 실제로 연락을 주고받는 사람이 다른 회사로 옮겼고 그 뒤로 대화하지 않았다면, 직장 변경이 할 일이 돼요. 평소 그 사람에게 연락하던 곳에 짧은 초안이 생기고, 직접 보내야 전송돼요. 하루에 최대 한 건, 일주일에 최대 두 건이며, 대부분의 주에는 할 일이 생기지 않아요.
 
@@ -84,9 +86,8 @@ LinkedIn을 연결하면 LinkedIn 시퀀스를 사용할 수 있어요. 새 시�
 - LinkedIn에서 로그아웃됐어요. **LinkedIn에 로그인**을 누르세요. 로그인한 뒤 몇 시간 안에 자동으로 계속 진행해요.
 - LinkedIn의 자체 한도에 도달했어요. 일주일 뒤 자동으로 계속 진행해요. 먼저 계정의 일일 한도를 절반으로 낮춰요. **한도**에서 다시 높이세요.
 - LinkedIn에서 보안 확인을 요청해요. **LinkedIn 열기**를 누르고 확인을 마친 다음 **재개**를 누르세요. 직접 재개하기 전에는 다시 진행하지 않아요. LinkedIn에서 정상적으로 확인할 수 있을 때까지 해당 계정의 모든 시퀀스와 직장 변경 및 생일 확인이 중지돼요.
-- 자동으로 중지된 시퀀스에서 **일시 중지**를 누르면 **재개**를 누를 때까지 계속 꺼져 있어요.
-
-- LinkedIn의 **작업 수행 가능**이 꺼졌어요. 다시 켜면 계속 진행해요.
+자동으로 다시 실행되는 시퀀스에는 다시 실행되는 시점이 표시돼요. **재개**를 누를 때까지 꺼 두려면 **수정**으로 시퀀스를 열고 **계속 일시 중지**를 누르세요.
+LinkedIn의 **세부 정보**에서 **승인한 메시지 보내기**를 껐어요. 다시 켜면 이 기능도 켜져요.
 - 해당 LinkedIn 계정의 연결이 해제됐어요. LinkedIn을 다시 연결한 다음 **수정**에서 시퀀스를 다시 승인하세요.
 
 직접 일시 중지한 시퀀스는 다시 시작할 때까지 일시 중지된 상태로 유지돼요.

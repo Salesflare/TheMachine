@@ -3,16 +3,16 @@ title: Configura una Machine alojada
 area: getting-started
 summary: Inicia sesión, empieza tus días gratis, conecta tu correo y elige tu IA. Tardarás unos minutos.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 029345ff7382d448
+translated: ce3168b4706dc056
 ---
 Una Machine alojada funciona en la nube, en la UE y solo para ti. Nos encargamos de que siga funcionando y esté actualizada.
 
 ## Regístrate
 
 1. En app.themachine.computer, pulsa **Continuar con Google** o **Continuar con Microsoft**. Así crearás tu cuenta. Si eliges Google, en esa misma pantalla se te pedirán Gmail y Calendar. Dales permiso y tu correo quedará conectado, sin que tengas que volver a la pantalla de Google. ¿Has dejado Gmail sin marcar? En la siguiente pantalla se te volverá a preguntar. **Omitir por ahora** te permite dejarlo para más tarde.
-2. Elige el tamaño y la dirección de tu Machine. Los primeros {trial_days} días son gratis y no se te cobrará nada hasta que terminen. Si durante la configuración no se te pide una tarjeta, añádela en la página de tu cuenta antes de que acaben.
+2. Elige la dirección de tu Machine y su tamaño, si te lo pide la configuración. Los primeros {trial_days} días son gratis y no se te cobrará nada antes de que terminen. Si la configuración no te pide una tarjeta, añade una en la página de tu cuenta antes de que acabe el periodo.
 3. Pulsa **Añade una clave de acceso** y usa tu huella, tu cara o el PIN de tu dispositivo. ¿Tu ordenador no tiene ninguna de esas opciones? Pulsa **Usar el móvil** y escanea el código que muestra el navegador. ¿Prefieres una app de autenticación? Abre **Usar una app de autenticación**, escanea el código, escribe los seis dígitos y pulsa **Activar**. Si cancelas la llave de acceso, en este paso verás las otras opciones.
 
 ¿Has abierto el enlace desde LinkedIn, Instagram u otra app? Google no permite iniciar sesión desde ahí. Pulsa **Copiar enlace** y ábrelo en el navegador.
@@ -21,7 +21,7 @@ Una Machine alojada funciona en la nube, en la UE y solo para ti. Nos encargamos
 
 ## Tu página de configuración
 
-La configuración se hace paso a paso, una pantalla cada vez: tu plan, tu llave de acceso, **Correo y calendario** y, por último, **Tu IA**. En la parte superior verás en qué paso estás. Tu Machine se inicia en segundo plano, así que no tendrás que esperar.
+La configuración muestra un paso por pantalla y, en la parte superior, indica en qué paso estás. Los últimos son **Correo y calendario** y **Tu IA**. Tu Machine se inicia en segundo plano.
 
 1. **Correo y calendario**: pulsa **Conectar Google** o **Conectar Microsoft**. Se usará la cuenta con la que te registraste. ¿Diste permiso a Gmail y Calendar al registrarte con Google? Entonces se omitirá este paso y pasarás a la IA. El tipo de cuenta, profesional o personal, se determina por la dirección; puedes cambiarlo más adelante en tu cuenta. Consulta [Gmail](gmail.md) y [Microsoft](microsoft.md).
 2. **Tu IA**: con **Usar la IA incluida** no hace falta iniciar sesión, así que tu Machine se pondrá en marcha enseguida con modelos más pequeños, adecuados para el uso diario. ¿Tienes un plan de ChatGPT o Claude? Inicia sesión para usar sus modelos más potentes, ahora o más adelante desde **Ajustes**, **Modelo**. Si usas Claude, pega el código de su página. Consulta [ChatGPT](chatgpt.md).
@@ -36,7 +36,11 @@ Cuando tu Machine esté lista, verás **Abrir tu panel** en la parte superior. P
 
 ## Pide una fuente
 
-¿Falta alguna fuente? En **Fuentes**, debajo de **Pedir una fuente**, escribe el nombre del servicio y qué quieres leer. Después, pulsa **Crear**. Tu propia IA la crea y la prueba en tu Machine. Si decides compartirla, The Machine la ofrece en GitHub para que todo el mundo pueda usarla. No necesitas una cuenta de GitHub. Para que se te reconozca como autor, [conecta GitHub](github.md).
+¿Te falta una fuente? Al final de **Más fuentes**, en tu página de configuración, pulsa **Pedir una fuente nueva**. Indica el servicio y qué debe leer, y pulsa **Crear**. Tu propia IA la crea y la prueba en tu Machine.
+
+**Compartir con todo el mundo** está marcado: The Machine ofrecerá la nueva fuente a todo el mundo en GitHub, sin incluir nada tuyo. Desmárcalo para que sea solo para ti. No necesitas una cuenta de GitHub; [conecta GitHub](github.md) para que se te reconozca como autor.
+
+Si tu Machine no puede crear una ahora, te lo indicará en esa página.
 
 ## Vuelve más tarde
 

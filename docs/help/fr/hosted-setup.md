@@ -3,16 +3,16 @@ title: Configurer une Machine hébergée
 area: getting-started
 summary: Connectez-vous, démarrez votre période d’essai gratuite, connectez votre messagerie et choisissez votre IA. Cela ne prend que quelques minutes.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 029345ff7382d448
+translated: ce3168b4706dc056
 ---
 Une Machine hébergée fonctionne dans le cloud, dans l’UE, rien que pour vous. Nous la maintenons en service et à jour.
 
 ## Inscription
 
 1. Sur app.themachine.computer, cliquez sur **Continuer avec Google** ou **Continuer avec Microsoft**. Votre compte est alors créé. Avec Google, le même écran vous demande l’accès à Gmail et à Agenda. Autorisez l’accès pour connecter votre messagerie sans passer par un deuxième écran Google. Vous avez décoché Gmail ? L’écran suivant vous le redemandera. **Ignorer pour l’instant** vous permet de le faire plus tard.
-2. Choisissez la taille et l’adresse de votre Machine. Les {trial_days} premiers jours sont gratuits, et aucun prélèvement n’a lieu avant leur fin. Si aucune carte de paiement ne vous est demandée pendant la configuration, ajoutez-en une sur la page de votre compte avant cette date.
+2. Choisissez l’adresse de votre Machine et sa taille si la configuration vous le demande. Les {trial_days} premiers jours sont gratuits. Rien ne vous sera facturé avant la fin de cette période. Si la configuration ne vous demande pas de carte bancaire, ajoutez-en une depuis la page de votre compte avant la fin de cette période.
 3. Cliquez sur **Ajouter une clé d’accès** et utilisez votre empreinte, votre visage ou le code PIN de votre appareil. Votre ordinateur n’en a pas ? Cliquez sur **Utiliser votre téléphone** et scannez le code affiché par votre navigateur. Vous préférez une application d’authentification ? Ouvrez **Utiliser plutôt une application d’authentification**, scannez le code, saisissez les six chiffres et cliquez sur **Activer**. Si vous avez annulé la création de la clé d’accès, l’étape affiche les autres options.
 
 Vous avez ouvert le lien dans LinkedIn, Instagram ou une autre application ? Google n’autorise pas la connexion depuis ces applications. Cliquez sur **Copier le lien** et ouvrez-le dans votre navigateur.
@@ -21,7 +21,7 @@ Vous arrivez depuis The Machine dans ChatGPT ou Claude ? Après la création de 
 
 ## Page de configuration
 
-La configuration se fait en plusieurs étapes, sur un écran par étape : votre forfait, votre clé d’accès, puis **Messagerie et agenda** et **Votre IA**. L’étape en cours s’affiche en haut. Votre Machine démarre en arrière-plan, vous n’avez donc jamais à attendre.
+La configuration se déroule en une étape par écran. En haut, vous voyez où vous en êtes. Les dernières étapes sont **Messagerie et agenda** et **Votre IA**. Votre Machine démarre en arrière-plan.
 
 1. **Messagerie et agenda** : cliquez sur **Connecter Google** ou **Connecter Microsoft**. La configuration commence avec le compte utilisé pour vous inscrire. Vous avez autorisé Gmail et Agenda en vous inscrivant avec Google ? Cette étape est alors ignorée et la configuration passe à votre IA. L’adresse détermine si le compte est professionnel ou personnel. Vous pourrez modifier ce choix plus tard, sur ce compte. Consultez les articles [Gmail](gmail.md) et [Microsoft](microsoft.md).
 2. **Votre IA** : **Utiliser l’IA incluse** ne nécessite aucune connexion. Votre Machine démarre donc immédiatement avec des modèles plus petits, adaptés aux usages courants. Vous avez un abonnement ChatGPT ou Claude ? Connectez-vous pour utiliser des modèles plus performants, maintenant ou plus tard dans **Paramètres**, **Modèle**. Avec Claude, collez le code affiché sur la page de Claude. Consultez l’article [ChatGPT](chatgpt.md).
@@ -36,7 +36,11 @@ Quand votre Machine est prête, **Ouvrir votre tableau de bord** s’affiche en 
 
 ## Demander une source
 
-Il vous manque une source ? Dans **Sources**, sous **Demander une source**, indiquez le service et les données à lire, puis cliquez sur **Créer**. Votre IA crée et teste la source sur votre Machine. Si vous choisissez de la partager, The Machine la propose pour vous à tout le monde sur GitHub. Aucun compte GitHub n’est nécessaire, mais vous pouvez [connecter GitHub](github.md) pour que votre contribution vous soit attribuée.
+Il vous manque une source ? En bas de **Plus de sources**, sur la page de configuration, cliquez sur **Demander une nouvelle source**. Indiquez le nom du service et ce que vous souhaitez lire, puis cliquez sur **Créer**. Votre propre IA la crée et la teste sur votre Machine.
+
+La case **Partager avec tout le monde** est cochée : The Machine propose alors la nouvelle source à tout le monde sur GitHub, sans rien de ce qui vous appartient. Décochez-la pour la garder pour vous. Aucun compte GitHub n’est nécessaire. [Connectez GitHub](github.md) pour que votre contribution vous soit attribuée.
+
+Si votre Machine ne peut pas en créer une pour le moment, la page vous le dit.
 
 ## Revenir plus tard
 

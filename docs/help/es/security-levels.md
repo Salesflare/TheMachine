@@ -5,7 +5,7 @@ summary: Un solo selector, Estándar o Prudente, configura tus ajustes de seguri
 covers: settings:security
 code: machine/security_levels.py, dashboard.html, machine/fleet/core.py
 order: 2
-translated: ca550d1a400d70ab
+translated: a5ed90dccee60108
 ---
 ## Dos niveles
 
@@ -14,13 +14,13 @@ Abre **Ajustes** y después **Seguridad**.
 - **Estándar**: la configuración predeterminada actual. No cambia nada.
 - **Prudente**: más estricto, para cuando quieres tener menos cosas en el móvil y compartir menos.
 
-El nivel es un punto de partida. Si después cambias cualquier ajuste, el nivel pasa a ser **Personalizado**. Vuelve a elegir un nivel para restablecer los ajustes.
+Un nivel es un punto de partida. Si después cambias algún ajuste, el nivel pasa a mostrar **Personalizado**. Vuelve a elegir un nivel para restablecerlos. Estándar nunca vuelve a activar el aprendizaje ni los temas de la ayuda para el equipo de The Machine: solo tú puedes hacerlo con **Ayudar a mejorar The Machine**.
 
 ## Qué cambia Prudente para ti
 
 - **Texto en las notificaciones**: **Desactivado**. Una notificación dice «Nueva tarea» o «Lista», no lo que dice la tarea.
 - **Ofrecer guardar inicios de sesión**: **Desactivado**. Los inicios de sesión que guardaste se conservan hasta que pulses **Olvidar todos los inicios de sesión guardados**.
-- **Buscar contactos de trabajo**, **Ofrecer compartir aprendizajes** y **Compartir lo que se pregunta a la ayuda**: **Desactivado**.
+- **Buscar contactos de trabajo**: **Desactivado**. No se comparten aprendizajes ni temas de la ayuda con el equipo de The Machine.
 - **Comprobar cuáles de mis contactos tienen una Machine** y **Dejar que me encuentren quienes tienen mi correo**: **Desactivado**.
 - **Qué pueden preguntar otras Machines a la mía**: **Desactivado**. No se pueden programar reuniones con otras Machines. Consulta [Amigos y la Network](friends.md#scheduling-with-other-machines).
 - En una familia, te pregunta antes de compartir tus horas libres y ocupadas. Con amigos, el contexto de las reuniones se rechaza.

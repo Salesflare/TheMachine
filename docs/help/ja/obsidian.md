@@ -5,7 +5,7 @@ summary: デスクトップアプリ、Obsidian Sync、またはフォルダー�
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
-translated: 87e22bec59304b81
+translated: d8efa199f0b3671e
 ---
 ## 読み取る内容
 
@@ -47,7 +47,7 @@ Obsidianは最初は個人用です。カードで仕事用に切り替えられ
 
 ## 接続する
 
-**接続**で**+追加**を選び、**Obsidian**を選択します。表示される接続方法は、**Obsidian Sync**、**デスクトップアプリ**、自分で運用するMachineの場合は**このコンピューター上のフォルダー**です。保管庫ごとに個別の接続になります。
+**接続**で**ドキュメントとファイル**を開き、**Obsidian**を選択します。接続方法として、**Obsidian Sync**、**デスクトップアプリ**、自分で運用するMachineの場合は**このコンピューター上のフォルダー**が表示されます。保管庫ごとに個別の接続になります。
 
 ### デスクトップアプリ
 

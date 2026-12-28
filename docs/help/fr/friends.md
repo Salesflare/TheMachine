@@ -6,7 +6,7 @@ covers: friends
 code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
 order: 5
-translated: 7b8657bd370c869a
+translated: 91652e76e1d13cf1
 ---
 ## Amis
 
@@ -38,6 +38,8 @@ Seules les disponibilités sont transmises, chiffrées de bout en bout, pour une
 Un horaire est considéré comme libre uniquement si votre agenda l’indique. Votre Machine ne propose aucun horaire si aucun agenda n’est connecté, s’il n’a pas pu être lu depuis un jour ou pour une date située à plus de 30 jours. Les événements sur toute la journée sont considérés comme occupés s’ils sont marqués Occupé. Ceux marqués Libre ne le sont jamais. Un événement sur toute la journée ajouté par une tâche est marqué Libre, sauf si vous êtes absent ou avez déjà bloqué ces jours. Dans ce cas, l’événement est indiqué comme « occupé » avant que vous l’ajoutiez.
 
 S’il n’y a pas de Machine en face ou si elle ne répond pas, le brouillon d’e-mail contient un lien qui permet à la personne de choisir l’un de vos horaires libres. Son choix devient une tâche avec l’option **Réserver**. Rien n’est réservé avant que vous ne touchiez cette option.
+
+Une connexion avec Google qui [ne fait que lire votre agenda](google-calendar.md#what-it-can-do) ne peut pas réserver. Votre Machine ne demande alors pas de disponibilités à la sienne : le brouillon de votre e-mail contient ce lien. Quand cette personne choisit un horaire, cliquer sur **Réserver** vous prépare un e-mail avec l’horaire, à vérifier et à envoyer.
 
 Le lien ne montre que les horaires libres, selon les mêmes règles, et aucune autre information vous concernant. Il expire une fois la réunion réservée ou au bout de 14 jours. L’e-mail affiche le texte « Choisir un horaire ». En bas de page, le message « La Machine d’Alex a trouvé ces horaires. Obtenez la vôtre. » apparaît, avec votre prénom. Désactivez-le avec **Pied de page des liens de réservation**. Chaque lien et chaque choix apparaissent dans Activité.
 

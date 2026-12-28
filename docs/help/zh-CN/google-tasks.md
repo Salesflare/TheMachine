@@ -5,7 +5,7 @@ summary: 将未完成的Google Tasks任务同步到The Machine，也能在这里
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: 67d671646ed82eba
+translated: 1c28cc1a53d36d91
 ---
 ## 转移你的任务
 
@@ -46,7 +46,7 @@ Google Tasks只保留日期。你手动将副本移到之后的日期时，对�
 
 ## 连接
 
-在**连接**中点击**+ 添加**，选择Google Tasks，然后点击**使用Google登录**并允许访问你的任务。只有在添加Google Tasks时，Google才会单独请求此权限。首次使用Google登录时不会包含此权限。如果你拒绝，其他内容不会改变：Gmail和Calendar仍会保持现有连接状态。如果你自行运行The Machine，请先将它与你的账号配对。
+在**连接**中打开**项目和任务**，选择Google Tasks，然后点击**使用Google登录**并允许访问你的任务。只有添加Google Tasks时，Google才会单独请求此权限。首次使用Google登录时不会请求此权限。如果你拒绝，其他内容都不会改变，Gmail和Calendar仍会保持连接。如果你自己运行The Machine，请先将你的账号与The Machine配对。
 
 ## 移除
 

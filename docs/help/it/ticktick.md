@@ -5,11 +5,11 @@ summary: Importa le attività di TickTick e sincronizzale con le tue attività.
 covers: connector:ticktick
 code: connectors/ticktick.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with TickTick
-translated: ddb0528a8896bef9
+translated: 09ba3d17b03bb4af
 ---
 ## Collega TickTick
 
-In **Connessioni**, scegli **+ Aggiungi**, poi **TickTick**. Se disponibile, scegli **Accedi con TickTick**. Altrimenti, apri **Impostazioni** in TickTick, poi **Account** e infine **Token API**. Copia il token e incollalo in The Machine. Scegli **Aggiungine un altro** per aggiungere un altro account. The Machine rifiuta gli accessi che riconosce come già collegati.
+In **Connessioni**, apri **Progetti e attività**, poi **TickTick**. Se disponibile, scegli **Accedi con TickTick**. In alternativa, apri **Impostazioni** di TickTick, poi **Account** e **Token API**. Copia il token e incollalo in The Machine. Per usare un altro account, scegli **Aggiungine un altro**. The Machine rifiuta un accesso che riconosce come già connesso.
 
 Quando TickTick assegna una scadenza al tuo accesso, la connessione ti chiede di riconnetterti una settimana prima che scada. Riconnettiti con lo stesso account TickTick. Se The Machine non riesce a verificare che sia lo stesso account, conserva il vecchio accesso e ti chiede di aggiungere un altro account.
 

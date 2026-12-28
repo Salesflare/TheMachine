@@ -4,11 +4,11 @@ area: connections
 summary: Vos chats et petits groupes Telegram, lus depuis un appareil associé à votre compte. Les réponses ne sont envoyées qu’après votre approbation.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: 69df193a07ff8627
+translated: c816861f7d1c3928
 ---
 ## Ce que votre Machine lit
 
-Vos chats privés et vos groupes de 50 personnes maximum, comme sur un appareil connecté à votre compte Telegram, à l’image de Telegram Desktop. À la connexion, elle lit les 7 derniers jours, puis les nouveaux messages. Un nouveau message arrive sur votre Machine en environ 15 secondes.
+Vos chats privés et vos groupes de 50 personnes maximum, depuis une session ouverte sur votre propre compte Telegram, comme avec Telegram Desktop. Une fois connectée, elle lit les messages des 7 derniers jours, puis les nouveaux messages, y compris ceux reçus pendant que votre Machine était éteinte. Un nouveau message arrive sur votre Machine en 15 secondes environ.
 
 Dans la [Boîte de réception](inbox.md), une coche signifie que Telegram a reçu le message. Deux coches signifient qu’une personne l’a lu. Dans un groupe, il peut s’agir de n’importe quel autre membre. Telegram n’affiche pas de confirmation de livraison distincte.
 

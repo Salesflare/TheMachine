@@ -2,9 +2,9 @@
 title: Mensen
 area: graph
 summary: Iedereen met wie je contact hebt: hun pagina, samenvatting en tijdlijn, en hoe je iemand toevoegt, bewerkt, samenvoegt of verwijdert.
-code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 9efa47583899fe85
+translated: d0ae2411e7c6c03c
 ---
 Iedereen met wie je contact hebt, met wie je het meest contact hebt bovenaan. Ze komen uit je berichten en meetings. Nieuwsbrieven, ontvangstbewijzen en andere mailings voegen niemand toe totdat je antwoordt. Ze staan onder Verborgen afzenders, onderaan de lijst. Met Weergeven als persoon voeg je iemand toe. Velden, tags en importeren werken voor alle drie de lijsten hetzelfde. Elke lijst heeft eigen filters: zie [De Graph](graph.md).
 
@@ -69,7 +69,7 @@ Bij een groep, kanaal of e-mail aan meerdere mensen staat bovenaan de eigen naam
 
 Klik of tik in de Inbox op een rij, of druk op Enter, om het gesprek op dezelfde manier te openen. Op een breed scherm blijft de lijst links staan en opent het gesprek ernaast. Met Omhoog en Omlaag ga je naar andere gesprekken. Als je niet kunt antwoorden, staat onderaan waarom.
 
-Typ in een [Slack-kanaal of groeps-DM](slack.md#what-it-can-send) in het invoerveld om iets in het gesprek te plaatsen, of kies **Reageren in thread** bij een bericht. Sluit het antwoord in de thread met **×** om terug te gaan naar het kanaal. Je bericht verschijnt onderaan nadat je op **Versturen** drukt.
+In een [Slack-kanaal of groeps-DM](slack.md#what-it-can-send) typ je in het veld om iets in het gesprek te plaatsen. Of kies **Reageren in thread** bij een bericht. Een antwoord op een reactie in een thread begint in die thread. Sluit de reactie met **×** om terug te gaan naar het gesprek. Nadat je op **Versturen** drukt, verschijnt je bericht onderaan of in de thread.
 
 Bij WhatsApp-berichten zie je [vinkjes naast de tijd](whatsapp.md#what-it-reads) als de status bekend is. Andere apps tonen deze vinkjes niet.
 
@@ -91,6 +91,8 @@ Op een telefoon opent een bericht op een eigen scherm. Tik op de pijl linksboven
 
 Een e-mailantwoord ziet eruit als in Gmail. Druk op **Antwoorden**, **Allen beantwoorden** of **Doorsturen** om te schrijven. De cursor staat dan in je tekst. Met het pictogram vóór de namen wissel je tussen de drie opties. Kies **Van** als je meer dan één adres hebt. Met de pijl naast **Aan** toon je Bcc en het onderwerp. Tik op een naam om het adres te zien, of op de × ernaast om de naam te verwijderen. Je handtekening en de geciteerde e-mail staan onder je tekst, achter **•••**.
 
+Iedereen aan de e-mail blijft erbij staan, hoeveel mensen het ook zijn. Eén e-mail kan naar maximaal 500 mensen. Zijn het er meer, dan meldt The Machine dat wanneer je de e-mail verstuurt. Er wordt niets verstuurd.
+
 Op een computer opent het antwoord als kaart onder het laatste bericht. De thread blijft erboven staan en je foto staat ernaast. De namen staan op één regel. Klik erop om Aan, Cc en Bcc te wijzigen.
 
 Met het menu aan het begin wissel je tussen Antwoorden, Allen beantwoorden en Doorsturen. Het menu bevat ook **Onderwerp bewerken** en **Openen in apart venster**. Daarmee open je het antwoord over het hele venster.
@@ -105,7 +107,7 @@ Via WhatsApp kun je één bestand per bericht versturen. Je tekst komt eronder t
 
 Druk onder een e-mailthread op **Doorsturen** om de e-mail naar iemand anders te sturen. Die wordt verstuurd als een nieuwe e-mail, niet in de thread, met de e-mail en bijlagen onder je tekst. Verwijder een bijlage met de × ernaast.
 
-Druk op de sterretjes (**Maak een concept voor me**) om een concept te laten opstellen dat je kunt aanpassen. Er wordt niets verstuurd totdat je op Versturen drukt. Het menu **⋮** rechtsboven bevat **Gespreksinformatie**, **Openen in** de app (WhatsApp, Gmail en dergelijke) en **Later versturen**. Bij een bericht waarop je niet kunt antwoorden staan daar ook **Gespreksinformatie** en **Openen in**.
+Druk op de sparkle (**Maak een concept voor me**) om een concept te maken dat je kunt aanpassen. Daarmee vervang je wat je al hebt getypt. Met **Ongedaan maken** haal je je tekst terug. Er wordt niets verstuurd totdat je op Versturen drukt. Het menu **⋮** rechtsboven bevat **Gespreksinformatie**, **Openen in** de app (WhatsApp, Gmail en dergelijke) en **Later versturen**. Bij een bericht waarop je niet kunt antwoorden, staan daar ook **Gespreksinformatie** en **Openen in**.
 
 In de Inbox en in een gespreksvenster herken je **Gespreksinformatie** aan een omcirkelde i. Buiten de Inbox bevat het menu **⋮** ook **Openen in Inbox** als het gesprek in je Inbox staat. Daarmee open je daar hetzelfde bericht. Met de terugknop van je browser ga je terug naar de pagina waar het gesprek vandaan kwam.
 
@@ -115,7 +117,7 @@ Zodra je op de knop drukt, staat er **Versturen…**. Het gesprek blijft open en
 
 Als je het gesprek opent vanuit een [to-do](cards.md), telt het verstuurde antwoord mee voor die to-do. Een herinnering zet de to-do terug op **Wacht op anderen**. Wanneer je Machine moet lezen wat het antwoord heeft gedaan, staat bij de to-do dat het antwoord is verstuurd en dat wordt gecontroleerd wat er nog moet gebeuren.
 
-Als je het venster sluit zonder te versturen, blijft je tekst bewaard voor de volgende keer. Als een antwoord niet kon worden opgeslagen nadat je van gesprek wisselde, krijg je een melding dat het niet is verstuurd. Open het oorspronkelijke gesprek om je concept terug te vinden.
+Als je het venster sluit zonder te versturen, wordt je tekst bewaard voor de volgende keer. Bij een e-mail worden ook de mensen, het onderwerp en **Van** bewaard die je hebt aangepast. Als een antwoord niet kon worden opgeslagen nadat je naar een ander gesprek bent gegaan, verschijnt er een melding dat het niet is verstuurd. Open het oorspronkelijke gesprek om je concept terug te vinden.
 
 Een verstuurd antwoord staat in Activiteit, net als elk bericht dat je verstuurt. Als **Later versturen** of een doorgestuurd bericht is opgeslagen maar niet in de wachtrij kon worden gezet, blijft het in een to-do staan zodat je het daar kunt versturen.
 
@@ -163,7 +165,7 @@ Een gedeeld adres, zoals info@ of een mailinglijst, wordt nooit samengevoegd met
 
 Met **Alles samenvoegen** voeg je alle paren in de lijst tegelijk samen, behalve de paren die je op **Niet dezelfde** hebt gezet. Met **Ongedaan maken** maak je ze meteen weer allemaal los.
 
-Wil je zelf twee mensen samenvoegen, open dan een van hun pagina's en kies **⋯**, **Zelfde persoon als…** en de andere persoon. Op de pagina van een samengevoegde persoon staat onder **Samengevoegd vanuit** waarom de personen zijn samengevoegd. Met **Ongedaan maken** maak je ze weer los.
+Wil je zelf twee mensen samenvoegen? Open dan een van hen en kies **⋯**, **Zelfde persoon als…** en de andere persoon. Op de pagina van de samengevoegde persoon staat onder **Samengevoegd van** waarom de personen zijn samengevoegd. Met **Ongedaan maken** maak je ze weer los. Iedereen krijgt dan de nummers, notities en gegevens terug die je eerder op diens pagina had ingevuld.
 
 ## Iemand definitief verwijderen
 
@@ -182,13 +184,19 @@ Ook als een filter een bezorgingsrapport verbergt, wordt de teruggestuurde e-mai
 Als je dezelfde persoon vanaf dezelfde mailbox op twee adressen hebt gemaild en één e-mail wordt teruggestuurd, gebruikt een vervolgbericht het werkende adres en de bijbehorende e-mailthread.
 Ook als Mensen de adressen niet aan elkaar koppelt, [kan bij opnieuw versturen worden aangegeven welk adres je moet gebruiken](follow-ups.md).
 
+## Vertrokken bij een organisatie
+
+Deze functie wordt getest, dus misschien zie je die nog niet. Als iemands automatische antwoord zegt dat diegene er niet meer werkt, staat dat onder diens naam op de pagina: **Vertrokken bij Oak Ltd, laatste werkdag 12 dec**. Druk erop om te zien waar de informatie vandaan komt en het antwoord te lezen, of om aan te geven dat het **Niet juist** is. Als in het antwoord staat aan wie je voortaan kunt schrijven, staat naast het antwoord een link naar die persoon.
+
+Als je op het punt staat een e-mail naar dat adres te versturen, zie je dezelfde regel: bij de to-do, boven de e-mail in het verzendvenster en in een antwoord als diegene sinds dat bericht is vertrokken. Je kunt de e-mail nog steeds versturen. Zodra diegene vanaf het nieuwe adres heeft geschreven, gaat een nieuw concept naar dat adres. Een bestaand gesprek blijft het oude adres gebruiken.
+
+Vakantie of verlof telt niet mee en maakt nooit een to-do aan. De regel verdwijnt zodra diegene weer vanaf dat adres schrijft.
+
 ## Functietitel en foto
 
 Mensen met een bedrijfsadres krijgen een opgezochte functietitel, foto, LinkedIn-profiel en stad, net als [organisatiegegevens](organization-data.md). Op een gehoste Machine worden alleen hun naam en bedrijfsdomein opgezocht. Voor een foto krijgt Gravatar een hash van het werkadres, nooit het adres zelf. Schakel dit uit in **Instellingen**, onder Beveiliging: **Werkcontacten opzoeken**.
 
-Hiermee wordt ook het [webzoeken vóór een eerste meeting](calendar.md#ready-for-your-meetings) uitgeschakeld.
-
-Met deze schakelaar wordt ook het lezen van websites vóór een eerste meeting en het zoeken op het web uitgeschakeld (zie [Klaar voor je meetings](calendar.md#ready-for-your-meetings)).
+Met die schakelaar stop je ook het lezen van de website en het zoeken op internet vóór een eerste meeting. Zie [Klaar voor je meetings](calendar.md#ready-for-your-meetings).
 
 Als de gegevens zijn gevonden, toont de pagina ook de tekst over die persoon, hoelang diegene de huidige functie heeft en de twee functies daarvoor. De voorbereidingen gebruiken deze informatie ook. De tekst over de persoon wordt alleen gebruikt als diegene geen eigen biografie heeft.
 
@@ -230,7 +238,9 @@ Feiten over iemand staan op diens pagina onder **Bekend over**. Bij Leren staan 
 - Met **Niet over deze persoon** maak je er weer een algemeen feit van, onder **Leren**, **Feiten**.
 - Met **Verwijderen** verwijder je het overal.
 
-Gezondheid en eten komen eerst. Informatie over hoe je iemand schrijft, staat apart onder **Wanneer je schrijft naar** die persoon. Als twee feiten niet allebei waar kunnen zijn, staat het tweede onder het eerste. Kies **Het eerste behouden**, **Gebruik deze** of **Beide zijn goed**. Wat je corrigeert, blijft gecorrigeerd. Onder een feit staat waar het vandaan komt. Druk op **Uit je notities** om het te wijzigen.
+Wat je corrigeert, blijft gecorrigeerd. Onder een feit staat waar het vandaan komt. Druk op **Uit je notities** om het aan te passen.
+
+Deze functie wordt getest, dus misschien zie je die nog niet. Gezondheid en voeding staan bovenaan. Informatie over hoe je iemand schrijft, staat in een eigen groepje: **Wanneer je iemand schrijft**. Als twee feiten niet allebei waar kunnen zijn, staat het tweede onder het eerste. Druk op **Het eerste behouden**, **Gebruik deze** of **Beide zijn goed**.
 
 Een bankrekeningnummer staat onder **Contact**, bij **Bank**. Alleen de laatste cijfers zijn zichtbaar. Met **Kopiëren** kopieer je het volledige nummer. Verwijder een verkeerd nummer met **⋯** en **Verwijderen**.
 

@@ -5,7 +5,7 @@ summary: Vos chats iMessage et SMS de l’app Messages sur votre Mac. Les répon
 covers: connector:imessage
 code: machine/sources/imessage.py, machine/app/imessage.py, machine/sending/imessage_send.py, desktop/src/imessage.rs
 keywords: iMessage, Messages, SMS, Mac, Full Disk Access, Apple
-translated: 1d22eee6bb1ec0bf
+translated: 052aa10ada899f8e
 ---
 ## Ce que l’intégration lit
 
@@ -27,7 +27,7 @@ iMessage est classé Perso jusqu’à ce que vous le changiez en Travail sur sa 
 
 ## Connecter iMessage
 
-Dans **Connexions**, sélectionnez **+ Ajouter**, puis **iMessage (Mac)**.
+Dans **Connexions**, ouvrez **Chat**, puis sélectionnez **iMessage (Mac)**.
 
 ### L’app de bureau
 
@@ -41,7 +41,7 @@ L’app lit les nouveaux messages toutes les 30 secondes lorsque votre Mac est a
 
 ### Une Machine sur ce Mac
 
-Si votre Machine fonctionne sur votre Mac, **+ Ajouter** affiche **Ce Mac**. Accordez l’accès complet au disque au programme utilisé par votre Machine, puis sélectionnez **Configurer**. Vous pouvez aussi exécuter `assistant connect imessage` dans un terminal.
+Si votre Machine fonctionne sur votre Mac, **iMessage (Mac)** y affiche **Ce Mac**. Accordez l’accès complet au disque au programme qui exécute votre Machine, puis sélectionnez **Configurer**. Vous pouvez aussi exécuter `assistant connect imessage` dans un terminal.
 
 ## Accès complet au disque
 

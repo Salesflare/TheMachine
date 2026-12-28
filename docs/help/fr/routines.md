@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 82a52eff6d442e4a
+translated: dc59f092f3dd9506
 ---
 ## En créer une
 
@@ -58,9 +58,9 @@ Même si vous choisissez aucune limite, le quota quotidien de messages vérifié
 
 Dans **Modèles**, en bas de la page Routines, **Ajouter** active une routine prête à l’emploi. Elle s’exécute immédiatement, puis chaque matin à 7 h 30 (Tri du spam toutes les heures, Trouvailles d’occasion toutes les 3 heures, Relier les points, Qu’est-ce qui a changé ? et Découvertes une fois par semaine, Abonnements et essais une fois par mois). Sa fiche affiche son texte, comme pour toute routine. **Modifier** permet de le changer ou de renommer la routine.
 
-Sur une nouvelle Machine, certains modèles peuvent déjà être activés : Anniversaires, Abonnements et essais, et Découvertes. Chacun s’active de lui-même dès qu’il a de quoi fonctionner : un anniversaire connu, des frais dans vos anciens e-mails, ou un élément à rechercher et une IA capable de faire des recherches sur le Web.
+En cours de test, cette fonctionnalité n’est peut-être pas encore disponible pour vous : sur une nouvelle Machine, **Anniversaires**, **Abonnements et essais** et **Découvertes** peuvent déjà être activés. Chacun s’active automatiquement dès qu’il y a quelque chose à traiter : un anniversaire connu, des prélèvements repérés dans vos anciens e-mails, ou une information à rechercher avec une IA capable d’effectuer des recherches sur le Web.
 
-Sa fiche indique **The Machine l’a activée pour vous** et sa première tâche propose **Désactiver**. Une routine que vous avez déjà eue, mise en pause ou arrêtée ne se réactive jamais toute seule.
+La fiche d’une routine activée automatiquement indique **The Machine l’a activée pour vous**, et sa première tâche propose **Désactiver**. Une routine que vous avez déjà eue, mise en pause ou arrêtée ne se réactive jamais automatiquement.
 
 Si GitHub ou Stripe est connecté, la liste commence par un exemple de routine déclenchée par un événement :
 
@@ -109,7 +109,7 @@ La routine apprend ce qui vous intéresse en fonction des messages que vous ouvr
 
 Elle ne lit que l’expéditeur, l’objet et le début de chaque nouvelle newsletter, puis pose à votre IA une seule question courte à leur sujet, dans la limite quotidienne prévue, pour réduire les coûts. **Changer le moment** permet de définir l’heure. Si vous modifiez son texte, elle fonctionne comme toute routine et suit vos instructions.
 
-**Anniversaires** crée une tâche pour chaque personne proche dont c’est l’anniversaire aujourd’hui : les personnes à qui vous écrivez vous-même, comme vos amis, votre famille et vos contacts réguliers. Chaque tâche contient un court message de vœux rédigé dans le canal que vous utilisez habituellement avec cette personne, comme son chat WhatsApp ou votre fil d’e-mails, et dans sa langue. Le message est envoyé uniquement si vous l’envoyez. Si personne ne fête son anniversaire ce jour-là, aucune tâche n’est créée.
+**Anniversaires** crée une tâche pour chaque proche dont c’est l’anniversaire aujourd’hui : les personnes à qui vous écrivez vous-même, comme vos amis, votre famille et vos contacts habituels. Chaque tâche contient un court message de vœux rédigé dans le canal que vous utilisez habituellement avec cette personne, par exemple son chat WhatsApp ou votre fil d’e-mails, dans sa langue. Le message est envoyé uniquement si vous l’envoyez. Aucune tâche n’est créée pour une personne à qui vous avez déjà souhaité son anniversaire ce jour-là.
 
 Les anniversaires proviennent de vos agendas (les événements d’anniversaire Google et l’agenda Anniversaires, consultés chaque matin même s’ils ne sont pas synchronisés, ainsi que l’agenda Anniversaires d’Outlook), de vos contacts Google sur une Machine auto-hébergée et d’un champ de date nommé Birthday sur une personne du Graph. Si aucune de ces sources ne contient encore d’anniversaire, le résultat indique **Aucune information sur les anniversaires pour le moment** et explique comment en ajouter.
 
@@ -180,6 +180,8 @@ Rien n’est envoyé automatiquement. Les prises de nouvelles, anniversaires, ne
 Les espaces professionnel et personnel sont examinés séparément. Chaque trouvaille crée une tâche discrète dans l’espace correspondant, avec une courte explication et des liens vers ses sources. La routine ne recherche jamais deux fois la même chose en une semaine et ne vous montre jamais deux fois la même page. **Pas nécessaire**, accompagné d’une raison, lui permet d’affiner ses recherches. Deux éléments sur un même sujet suffisent à les arrêter. **Faire** sur une trouvaille permet uniquement de lire et de rédiger. Une inscription ou un envoi attend votre accord.
 
 Les recherches n’envoient que des mots simples en anglais, des mots tirés des sujets de votre récap et l’année en cours ou la suivante, par exemple « small software firm innovation grant ». Tous les autres mots sont exclus : noms de personnes, d’entreprises, de projets et de lieux, domaines d’e-mail, nombres et adresses. Les mots modifiés orientent les recherches, mais la routine continue de fonctionner avec son propre code. Ils ne changent jamais ce qu’une recherche peut envoyer.
+
+Si elle ne peut pas effectuer de recherche, sa fiche l’indique et précise quoi activer : une IA capable d’effectuer des recherches sur le Web, ou **Rechercher les contacts pro** dans **Paramètres**, sous Sécurité. Cette option est désactivée avec [Prudent](security-levels.md).
 
 Les recherches utilisent le moteur de recherche Web déjà configuré sur votre Machine : votre propre compte ChatGPT ou Claude, ou un fournisseur de recherche que vous avez configuré dans OpenClaw, si vous en avez un. Chaque exécution est limitée en nombre de recherches et en utilisation de l’IA, et s’arrête dès que cette limite est atteinte.
 

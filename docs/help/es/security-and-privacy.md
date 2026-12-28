@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 3d4997d33addc7e1
+translated: 9de80724663bf7ae
 ---
 ## En resumen
 
@@ -15,7 +15,7 @@ translated: 3d4997d33addc7e1
 - No leemos tu correo: los mensajes se almacenan cifrados y nuestras herramientas de asistencia no pueden abrirlos.
 - Nada se envía sin tu visto bueno: lee y prepara borradores, pero tú decides qué se envía. Consulta [Hazlo](do-it.md).
 - No se usa para entrenar IA: no entrenamos modelos de IA. Tu proveedor trabaja con tu cuenta y según sus condiciones. Si eliges la IA incluida, funciona en Microsoft Azure OpenAI. Las solicitudes también pueden procesarse fuera de la UE.
-- Aprendizajes para el equipo, salvo que los desactives: de vez en cuando, se envían unos pocos consejos generales, nada personal, tras revisarlos. Consulta [Compartir aprendizajes](share-learnings.md).
+- Aprendizajes para el equipo, a menos que los desactives: de vez en cuando, se comparten algunos consejos generales y votos sobre consejos. Antes se eliminan los nombres, las direcciones, los números y las fechas, lo mejor posible. Consulta [Compartir aprendizajes](share-learnings.md).
 - Informes de errores, salvo que los desactives: cuando algo falla, se envía el tipo de error y el lugar del código donde se produjo. Nunca tus mensajes, nombres ni direcciones. Consulta [Informes de errores](error-reports.md).
 - Una Machine alojada envía cifras de uso diarias: qué has hecho (por ejemplo, tareas abiertas o correos enviados), nunca su contenido; la hora de tu último uso de The Machine y de la última vez que gestionaste una tarea; cuánto tarda en abrirse el panel (solo los tiempos de carga, desde un móvil o un ordenador, en la app o el navegador); y cuánto tarda el trabajo que hace tu Machine (unas pocas cifras al día: con qué frecuencia y cuánto tarda, y solo una estimación aproximada de si contiene pocos o muchos mensajes). También envía los nombres de los ajustes que no tienen el valor predeterminado, nunca lo que hayas escrito o elegido. En los interruptores, el nombre indica si están activados o desactivados. Solo conservamos la lista más reciente.
 - Llévatelo o bórralo: exporta todo desde **Ajustes** › **General** o elimina tu Machine y sus copias de seguridad con un solo botón. Consulta [Cancelar o eliminar](cancel-and-delete.md).
@@ -43,9 +43,9 @@ Las nuevas claves de recuperación tienen 14 grupos de cuatro caracteres. Las cl
 
 Al restaurar, nunca se recupera lo que eliminaste o desactivaste después de la copia de seguridad. Si no se puede determinar qué cambió después, la restauración se detiene, explica el motivo y no cambia nada. Si falla o se interrumpe a mitad, revierte todo lo que había aplicado. Después de un cierre inesperado o un corte de electricidad, la restauración te lo indica: mueve la carpeta de datos a otro lugar y vuelve a restaurar.
 
-Para restaurar de todos modos, añade `--restricted`. Se aplicará lo que aún se pueda verificar, pero es posible que vuelvan algunas cosas que eliminaste. Por eso, las IA conectadas quedan desactivadas, los seguimientos y aprendizajes te esperan, y lo que un Fleet tenga en **Siempre** te pregunta antes (los datos breves pasan a **Nunca**).
+Para restaurar de todos modos, añade `--restricted`. Se aplicará lo que aún se pueda conservar, pero podrían volver algunos elementos que eliminaste desde entonces. Por eso, las IA conectadas estarán desactivadas, los seguimientos quedarán pendientes y el **Siempre** de un Fleet te preguntará primero (los datos breves irán a **Nunca**).
 
-También se desactiva lo que se comparte en tu nombre: compartir en el Graph del equipo, la Network, el trabajo en el segundo cerebro, lo que pueden preguntar otras Machines, la búsqueda de contactos de trabajo y el uso compartido de las preguntas a Ayuda. No se elimina nada y **Hazlo** sigue tal como lo configuraste. Lo que se ha mantenido o desactivado aparece en **Copia de seguridad**, con su nombre y la opción **Mantener** o **Devolver**.
+También se desactiva todo lo que comparte información por ti: compartir en Graph del equipo, la Network, Trabajo en el segundo cerebro, lo que pueden pedir otras Machines, buscar contactos de trabajo y todo lo que incluye **Ayudar a mejorar The Machine**. No se elimina nada y Hazlo se mantiene como lo configuraste. En **Copia de seguridad** se indica qué hacer con cada elemento, por su nombre: **Mantener** o **Devolver**.
 
 También puedes restaurar importando una exportación de **Todo** protegida con una frase de contraseña. Guárdala en otro disco. Consulta [Primeros pasos](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 

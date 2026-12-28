@@ -5,7 +5,7 @@ summary: Deine Todoist-Aufgaben, die gerade wichtig sind, werden zu Aufgaben. De
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## Was gelesen wird
 
@@ -58,7 +58,7 @@ Deaktiviere **Aufgaben hinzufügen und abschließen** unter **Details**, um das 
 
 ## Verbinden
 
-1. Öffne im Dashboard **Verbindungen**, wähle **+ Hinzufügen** und dann Todoist. Auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup wählst du **Weitere Quellen** und dann Todoist. Auf deinem eigenen Computer musst du zuerst dein Konto damit verbinden.
+1. Im Dashboard: **Verbindungen**, **Projekte und Aufgaben**, Todoist. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Todoist. Auf deinem eigenen Computer musst du sie zuerst mit deinem Konto koppeln.
 2. Wähle **Mit Todoist anmelden** und erlaube den Zugriff.
 3. The Machine prüft die Anmeldung sofort und zeigt dein Todoist-Konto an.
 

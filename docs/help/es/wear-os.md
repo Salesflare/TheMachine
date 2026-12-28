@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5a5114887bf3f15e
+translated: 5fd382a3d217b725
 ---
 La app complementaria para Wear OS viene incluida con [The Machine para Android](mobile-app.md) en Google Play (Wear OS 4 y versiones posteriores). Funciona con la sesión iniciada que ya tienes en tu teléfono Android emparejado. No hace falta emparejar ni iniciar sesión por separado en el reloj.
 
@@ -95,7 +95,7 @@ Mientras graba, el reloj muestra un temporizador en directo, los botones **Pausa
 
 El audio se transmite al teléfono en clips de 30 segundos. Tu Machine lo transcribe como se describe en [Entrada de voz](voice-input.md), lo relaciona con la reunión del calendario con la que coincide y redacta las notas de la reunión y las tareas de seguimiento. Si coinciden varias reuniones, va primero una con otras personas y después una a solas. Si una incluye un enlace de Zoom, Meet o Teams, va antes que una que no lo tenga. Si no hay una reunión clara, las notas se guardan como propias.
 
-Cuando las notas están listas, el teléfono y el reloj muestran **Notas listas**. También se añade una tarea llamada **Notas de tu grabación de las 14:02** (o **Notas de** seguida del nombre de la reunión) con el resumen completo. Pulsa **Leer notas** para abrirlas. Si hay un siguiente paso del que nadie más se ha encargado, te corresponde a ti.
+Cuando las notas estén listas, tu móvil y tu reloj muestran **Notas listas**. Una tarea llamada **Notas de tu grabación de las 14:02** (o **Notas de** seguido del nombre de la reunión) incluye el resumen completo. **Leer notas** las abre. Si nadie más se ha encargado de un siguiente paso, te corresponde a ti. Si alcanzas el límite de uso de tu IA, recibirás las notas cuando termine el periodo del límite, en un plazo de 3 días.
 
 El audio se elimina del reloj y del teléfono en cuanto tu Machine confirma que ha recibido cada clip. No se envía nada a terceros, salvo al proveedor de IA configurado en tu Machine.
 

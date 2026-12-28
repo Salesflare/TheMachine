@@ -5,7 +5,7 @@ summary: Hazlo prepara el trabajo. No se envía, paga ni cambia nada hasta que a
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 63a8917a541a9b41
+translated: fa2786de63a48b92
 ---
 ## Qué hace Hazlo
 
@@ -77,6 +77,6 @@ Puede enviar un correo, un mensaje directo de Slack o un mensaje de WhatsApp, Te
 - Cuando redacta un mensaje, verás cómo crece el borrador, tanto en la tarea como en su chat. Los botones para enviarlo aparecen cuando lo ha revisado y guardado. El texto final puede diferir un poco de lo que viste.
 - Una tarea marcada como **Preparando…** empieza en unos segundos. Si tiene que esperar, explica el motivo y más o menos cuándo empezará, por ejemplo, «Empezará cuando termine la tarea actual».
 - Tu Machine mantiene listas las tareas que pueden empezar y tienen mayor prioridad en **Para ti**, siempre que el uso lo permita. Cuando abres el panel, prepara más borradores siguiendo el orden de la lista. Los borradores esperan mientras usas **Hazlo** o pides algo en el chat de una tarea. No se envía nada sin tu aprobación.
-- **Hazlo** tiene prioridad sobre los borradores que se preparan en segundo plano. Si alcanzas el límite de uso de tu plan de IA, **Hazlo** te lo indica y empieza cuando se restablezca el límite o en cuanto otra IA pueda hacerse cargo.
+- **Hazlo** tiene prioridad sobre los borradores en segundo plano. Si alcanzas el límite de uso de tu plan de IA, **Hazlo** te lo indica y empieza cuando se restablezca el límite o en cuanto otra IA pueda hacerse cargo. Pulsa **Hazlo** en una tarea o escribe en su chat, y The Machine vuelve a intentarlo al momento, como máximo una vez por minuto.
 - Si un sitio te pide iniciar sesión, pulsa **Iniciar sesión** o **Abrir el navegador** e inicia sesión allí. Después, la tarea continúa por su cuenta. Si no continúa, pulsa **Continuar**: tu Machine vuelve a mirar el navegador y, si el sitio sigue mostrando la pantalla de inicio de sesión, te lo indica en vez de empezar de nuevo.
 - Si se detiene porque falta un código que te han enviado al móvil o un permiso, la tarea te indica qué necesita. Después, pulsa **Continuar** o **Reintentar**. Si falta una conexión, como Slack, aparece **Conectar Slack** en la tarea. Cuando conectes Slack, continúa por su cuenta.

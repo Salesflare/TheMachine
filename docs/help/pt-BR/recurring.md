@@ -6,13 +6,15 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: a6797f44ab5747cc
+translated: 7ba4a3e5713661bd
 ---
 ## Criar uma
 
 Em **Nova tarefa**, escolha **Repete** e uma frequência: **Diário**, **Dias úteis**, semanalmente, mensalmente em uma data ou dia da semana, como na primeira segunda-feira, ou anualmente. **Personalizado…** permite usar suas próprias palavras, no seu idioma, como a cada 2 semanas ou em toda última sexta-feira.
 
 Ou simplesmente diga: "faça a folha de pagamento na primeira segunda-feira do mês" em Nova tarefa ou em Falar para criar uma tarefa recorrente.
+
+“Todo mês no dia 31” continua no dia 31. Nos meses sem dia 31, usa-se o último dia do mês.
 
 Dias úteis também são considerados: "envie as faturas no segundo dia útil do mês" ou "feche os livros no último dia útil do mês". Um dia útil é de segunda a sexta, sem contar os feriados nacionais do seu país.
 

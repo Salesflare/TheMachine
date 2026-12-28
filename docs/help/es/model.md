@@ -5,7 +5,7 @@ summary: Qué modelo de IA responde por ti, cuánto razonamiento aplica y qué p
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ee239ef165f9916d
+translated: 920b5dbb7a92a697
 ---
 **Ajustes**, **Modelo** muestra qué modelos de IA hacen tu trabajo y cómo has iniciado sesión, por ejemplo, con ChatGPT. La línea de cada modelo indica para qué se usa: **Lectura y tareas**, **Borradores** o **Lectura, tareas y borradores** si un mismo modelo se encarga de todo. Si tu plan de ChatGPT o Claude no incluye el modelo elegido, el siguiente modelo más pequeño de tu plan hace el trabajo y la línea indica cuál es.
 
@@ -45,7 +45,7 @@ Es posible que, de forma predeterminada, un plan personal de ChatGPT o Claude us
 
 ## Cuando OpenClaw hace parte del trabajo
 
-En una Machine que ejecutas por tu cuenta, con OpenClaw activado, The Machine hace su propio trabajo y OpenClaw le echa una mano. Si falla dos veces seguidas una clase de trabajo, como las rutinas o la lectura de mensajes nuevos, OpenClaw se encarga durante un día. **Ajustes**, **Modelo** indica qué trabajo es y cuándo lo volverá a intentar The Machine por su cuenta: al cabo de un día o con la siguiente actualización.
+Se está probando en algunas Machine que la gente gestiona por su cuenta, así que puede que la tuya aún no lo haga. Con OpenClaw activado, The Machine hace su propio trabajo y OpenClaw le ayuda. Si un tipo de trabajo, como las rutinas o la lectura de mensajes nuevos, falla dos veces seguidas, OpenClaw se encarga durante un día. **Ajustes**, **Modelo** indica de qué trabajo se encarga y cuándo The Machine vuelve a intentarlo por su cuenta: al cabo de un día o con su próxima actualización.
 
 Alcanzar un límite de uso, que caduque una sesión, quedarse sin internet o pulsar **Detener** no cuenta como un fallo. Si activaste o desactivaste `own_loop` por tu cuenta en `config.json`, se mantiene como lo configuraste. Consulta [Trabajar sin OpenClaw](without-openclaw.md).
 
@@ -59,9 +59,7 @@ Después de iniciar sesión, tu Machine cambia automáticamente. Si tu plan no i
 
 Si ChatGPT cierra la sesión, tu Machine vuelve a funcionar como antes y te pide que vuelvas a iniciar sesión.
 
-En **También para el trabajo que hace por su cuenta**, eliges si las revisiones, los informes y los borradores también usan esta sesión.
-
-Tu pregunta y los mensajes necesarios para responderla se envían a OpenAI. Si activas la opción, también se envía lo que lee para preparar revisiones, informes y borradores. Las preguntas que haga alguien de tu familia nunca usan esta sesión.
+Tu pregunta y los mensajes necesarios para responderla se envían a OpenAI. También se envía lo que lee para las revisiones, los resúmenes y los borradores cuando está activada la opción **También para el trabajo que hace por su cuenta**. Las preguntas que haga alguien de tu familia nunca usan esta sesión.
 
 El inicio de sesión se hace en la página de ChatGPT. En la app de The Machine, en tu móvil o en tu ordenador, y en el ordenador donde se ejecuta tu Machine, volverás a tener la sesión iniciada automáticamente. En otro navegador, tendrás que copiar una dirección al final: después de que aceptes, aparecerá una página que no se abre. Copia su dirección y pégala en la ventana que está esperando. ¿La has cerrado? **Mostrar**, en **Ajustes**, **Modelo**, vuelve a abrirla.
 
@@ -134,6 +132,8 @@ Cuando se agota la IA incluida del mes y también has iniciado sesión en ChatGP
 Si no tienes una IA propia o también has alcanzado su límite, el trabajo queda en espera. En la parte superior del panel se indica, por ejemplo: «Se ha alcanzado el límite de uso de la IA incluida. Se reinicia el 1 de enero». La línea puede tardar uno o dos minutos en aparecer.
 
 ChatGPT no avisa a tu Machine cuando tu plan vuelve a tener margen, así que la línea no indica una hora. Lo que pediste sigue pendiente: la tarea muestra «Tu IA ha llegado al límite. Seguiré cuando haya espacio». Tu Machine vuelve a comprobarlo aproximadamente cada media hora y continúa automáticamente.
+
+¿Necesitas recuperar margen antes? Pulsa **Hazlo** en una tarea o escribe en su chat: se intentará de inmediato, como máximo una vez por minuto, y, si funciona, el resto también continuará.
 
 Cuando termina tu sesión de ChatGPT o Claude, una tarea queda en espera del mismo modo y muestra, por ejemplo: «ChatGPT ha cerrado sesión. Vuelve a iniciar sesión y seguiré». No se descarta nada de lo que hayas pedido.
 

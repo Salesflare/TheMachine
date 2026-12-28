@@ -5,7 +5,7 @@ summary: As tarefas do Todoist que importam agora viram tarefas, e suas tarefas 
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## O que ele lê
 
@@ -58,7 +58,7 @@ Para interromper isso, desative **Adicionar e concluir tarefas** em **Detalhes**
 
 ## Conectar
 
-1. No painel: **Conexões**, **+ Adicionar**, Todoist. Ou, na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Todoist. No seu próprio computador, primeiro pareie a Machine com sua conta.
+1. No painel: **Conexões**, **Projetos e tarefas**, Todoist. Ou na página de configuração de uma Machine hospedada em app.themachine.computer/setup: **Mais fontes**, Todoist. No seu próprio computador, primeiro pareie a Machine com sua conta.
 2. Pressione **Entrar com Todoist** e autorize o acesso.
 3. Ao voltar para a The Machine, ela verifica o acesso na hora e mostra sua conta do Todoist.
 

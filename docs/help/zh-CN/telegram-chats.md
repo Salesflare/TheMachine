@@ -4,11 +4,11 @@ area: connections
 summary: 以你账号的设备身份读取Telegram聊天和小群组。只有经你批准后才会回复。
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: 69df193a07ff8627
+translated: c816861f7d1c3928
 ---
 ## 读取的内容
 
-以你Telegram账号的已登录设备身份读取私人聊天和最多50人的群组，和Telegram Desktop一样。连接后会读取最近7天的消息，之后读取新消息。新消息通常会在约15秒内到达你的Machine。
+它会像Telegram Desktop一样，作为你自己的Telegram账号中已登录的设备，读取私人聊天和最多50人的群组。连接后，它会读取最近7天的消息，以及之后收到的新消息，包括你的Machine关闭期间收到的消息。新消息通常会在约15秒内到达你的Machine。
 
 在[收件箱](inbox.md)中，一个勾表示Telegram已收到消息。两个勾表示有人已读。在群组中，读消息的人可能是任何其他成员。Telegram不会显示单独的送达勾。
 

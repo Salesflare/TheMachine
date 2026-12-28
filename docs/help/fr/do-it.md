@@ -5,7 +5,7 @@ summary: Faire prépare le travail. Rien n’est envoyé, payé ni modifié avan
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 63a8917a541a9b41
+translated: fa2786de63a48b92
 ---
 ## Ce que fait Faire
 
@@ -77,6 +77,6 @@ Selon la source, votre Machine peut envoyer un e-mail, un message privé Slack o
 - Lorsqu’elle rédige un message, le brouillon s’affiche au fur et à mesure dans la tâche et dans son chat. Les boutons d’envoi apparaissent une fois le brouillon vérifié et enregistré. Le texte final peut légèrement différer de ce que vous avez vu.
 - Une tâche marquée **En préparation…** démarre en quelques secondes. Si elle doit attendre, elle en indique la raison et donne une estimation, par exemple « Démarre après la tâche en cours ».
 - Votre Machine garde les tâches éligibles prioritaires dans **Pour vous**, prêtes lorsque les limites d’utilisation le permettent. Lorsque vous ouvrez le tableau de bord, elle prépare d’autres brouillons dans l’ordre de la liste. Les brouillons attendent pendant que vous utilisez **Faire** ou demandez quelque chose dans le chat d’une tâche. Rien n’est envoyé sans votre accord.
-- **Faire** passe avant les brouillons préparés en arrière-plan. Si vous avez atteint la limite d’utilisation de votre forfait d’IA, **Faire** vous l’indique et démarre lorsque la limite est réinitialisée, ou dès qu’une autre IA peut prendre le relais.
+- **Faire** est prioritaire sur les brouillons préparés en arrière-plan. Si vous atteignez la limite d’utilisation de votre forfait d’IA, **Faire** vous l’indique et démarre lorsque la limite est réinitialisée, ou dès qu’une autre IA peut prendre le relais. Appuyez sur **Faire** pour une tâche, ou écrivez dans son chat, et The Machine réessaie immédiatement, au maximum une fois par minute.
 - Un site vous demande de vous connecter : appuyez sur **Se connecter**, ou sur **Ouvrir le navigateur** pour vous connecter dans le navigateur. La tâche reprend ensuite automatiquement. Si ce n’est pas le cas, appuyez sur **Continuer** : votre Machine consulte d’abord à nouveau le navigateur et, si le site affiche toujours l’écran de connexion, elle vous le signale au lieu de recommencer.
 - Un code envoyé sur votre téléphone ou une autorisation manquante interrompt la tâche. Celle-ci vous indique ce dont elle a besoin, puis propose **Continuer** ou **Réessayer**. Si une source n’est pas connectée, comme Slack, le bouton **Connecter Slack** apparaît dans la tâche. Elle reprend automatiquement une fois Slack connecté.

@@ -5,7 +5,7 @@ summary: Una volta alla settimana, un breve riepilogo della tua settimana: cosa 
 covers: weekly-recap
 code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 0cea36885c678524
+translated: ef5cc184e6ef7bd7
 ---
 ## Cosa include
 
@@ -30,7 +30,7 @@ Se smetti di controllare il mittente di un sistema di posta, le sue notifiche di
 
 ## Quando e dove
 
-Una volta alla settimana, per impostazione predefinita il venerdì dopo le 16:00 nel tuo fuso orario. La ricevi su [Telegram](telegram.md) o come notifica intitolata «La tua settimana» dall’[app per telefono](phone-app.md) e dall’app della dashboard. Se hai disattivato il testo delle notifiche, la notifica ti avvisa solo che la tua settimana è disponibile.
+Una volta alla settimana, di venerdì dopo le 16:00 nel tuo fuso orario, per impostazione predefinita, e mai il giorno in cui configuri The Machine. La ricevi su [Telegram](telegram.md) oppure come notifica intitolata “La tua settimana” dall’[app per telefono](phone-app.md) e dall’app dashboard. Se hai disattivato il testo delle notifiche, la notifica ti avvisa soltanto che la tua settimana è disponibile.
 
 La tua Machine registra quali tipi di righe apri per quattro settimane, per mettere in cima quelle più utili. I conteggi restano sulla tua Machine e non indicano di quale riga si trattava.
 

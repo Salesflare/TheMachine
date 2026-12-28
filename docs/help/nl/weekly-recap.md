@@ -5,7 +5,7 @@ summary: Eén keer per week een kort bericht over hoe je week is gegaan, wat op 
 covers: weekly-recap
 code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 0cea36885c678524
+translated: ef5cc184e6ef7bd7
 ---
 ## Wat staat erin
 
@@ -30,7 +30,7 @@ Als je stopt met het controleren van een afzender in een mailsysteem, blijven de
 
 ## Wanneer en waar
 
-Standaard één keer per week, op vrijdag na 16:00 in je tijdzone. Je krijgt het via [Telegram](telegram.md), of als melding met de titel "Je week" van de [telefoonapp](phone-app.md) en de dashboardapp. Als meldingen geen tekst tonen, staat er alleen dat je week klaarstaat.
+Standaard één keer per week, op vrijdag na 16.00 uur in je tijdzone, maar niet op de dag waarop je The Machine instelt. Je ontvangt het via [Telegram](telegram.md) of als melding met de titel “Je week” in de [telefoonapp](phone-app.md) en de dashboardapp. Als tekst in meldingen uitstaat, laat de melding alleen weten dat je week klaarstaat.
 
 Je Machine houdt vier weken bij welke soorten regels je opent, zodat de nuttigste bovenaan staan. Die tellingen blijven op je Machine en vermelden niet om welke regel het ging.
 

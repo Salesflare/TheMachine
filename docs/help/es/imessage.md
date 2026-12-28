@@ -5,7 +5,7 @@ summary: Tus chats de iMessage y SMS de Mensajes en el Mac. Solo responde cuando
 covers: connector:imessage
 code: machine/sources/imessage.py, machine/app/imessage.py, machine/sending/imessage_send.py, desktop/src/imessage.rs
 keywords: iMessage, Messages, SMS, Mac, Full Disk Access, Apple
-translated: 1d22eee6bb1ec0bf
+translated: 052aa10ada899f8e
 ---
 ## Qué lee
 
@@ -27,7 +27,7 @@ iMessage es Personal hasta que lo cambias a Trabajo en su tarjeta. Un chat sobre
 
 ## Conéctalo
 
-En **Conexiones**, selecciona **+ Añadir** y, después, **iMessage (Mac)**.
+En **Conexiones**, abre **Chat** y selecciona **iMessage (Mac)**.
 
 ### La app de escritorio
 
@@ -41,7 +41,7 @@ La app lee los mensajes nuevos cada 30 segundos mientras el Mac está encendido.
 
 ### Una Machine en este Mac
 
-Si tu Machine se ejecuta en el propio Mac, **+ Añadir** muestra **Este Mac**. Dale Acceso total al disco al programa con el que se ejecuta tu Machine y, después, selecciona **Configurar**. También puedes ejecutar `assistant connect imessage` en un terminal.
+Cuando tu Machine se ejecuta en el propio Mac, **iMessage (Mac)** muestra **Este Mac**. Dale Acceso total al disco al programa con el que se ejecuta tu Machine y selecciona **Configurar**. También puedes ejecutar `assistant connect imessage` en un terminal.
 
 ## Acceso total al disco
 

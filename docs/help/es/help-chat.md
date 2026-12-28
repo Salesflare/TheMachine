@@ -5,7 +5,7 @@ summary: Pregunta cómo funciona The Machine. Las respuestas se basan en estas p
 covers: help-chat
 code: machine/help/chat.py, dashboard.html
 order: 6
-translated: 8ba93ec7f185498e
+translated: f22d64a7ecf77db5
 ---
 Toca **Ayuda** en la parte inferior de la barra lateral, encima de **Ajustes**, y pregunta con tus propias palabras, por ejemplo: «¿Cómo pospongo una tarea?». Al pulsar Intro se envía la pregunta; con Mayús+Intro añades una línea. Ayuda responde en el idioma de la app o en el idioma en que escribas. Los enlaces a las páginas de ayuda se abren directamente en el panel y en ese idioma. **Ayuda para esta página**, debajo del cuadro de mensaje, abre la página de ayuda sobre lo que aparece en pantalla.
 
@@ -23,7 +23,7 @@ Primero te indica lo que The Machine ya puede hacer y solo sugiere una habilidad
 
 Para mejorar la ayuda, tu Machine cuenta algunas palabras que indican de qué trata cada pregunta, como «posponer una tarea». Nunca cuenta tu pregunta ni la respuesta, ni nombres, direcciones o números: solo palabras de estas páginas de ayuda. Una vez al día, envía los recuentos al equipo de The Machine, sin asociarlos a tu cuenta.
 
-Para que no se envíen, desactiva **Compartir lo que se pregunta a la ayuda** en **Ajustes**, **Seguridad**, dentro de **El equipo de The Machine**, o elige el nivel de seguridad **Prudente** ([nivel de seguridad](security-levels.md)). Necesita [The Machine Network](/network). Se elimina todo lo que aún no se haya enviado.
+Para dejar de enviar estos recuentos, desactiva **Ayudar a mejorar The Machine** en **Ajustes**, en la sección **Seguridad**, dentro de **El equipo de The Machine**, o elige el [nivel de seguridad](security-levels.md) **Prudente**. Hace falta [The Machine Network](/network). Lo que aún no se haya enviado se elimina.
 
 ## Lo que no puede hacer
 

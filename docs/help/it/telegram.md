@@ -5,7 +5,7 @@ summary: Ricevi le tue attività su Telegram, con gli stessi pulsanti della dash
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 332d423d11382689
+translated: 2d385d0461f784bd
 ---
 ## Cosa fa
 
@@ -27,6 +27,15 @@ Su una Machine ospitata:
 Puoi aggiungerlo quando vuoi.
 
 Sul tuo computer, te lo chiede il programma di installazione oppure esegui `assistant telegram on` con il tuo ID utente Telegram.
+
+## Cosa cambia in OpenClaw
+
+Solo sul tuo computer e solo finché le tue attività passano dal bot di OpenClaw. Il programma di installazione imposta una volta due cose in OpenClaw, solo se non le avevi già configurate, e te lo dice:
+
+- Anteprime dei link disattivate (`channels.telegram.linkPreview`). Altrimenti Telegram apre da solo il primo link di un messaggio, prima che tu lo tocchi.
+- Una nota che indica a quale messaggio è stata data risposta (`logging.audit.messages`), se hai collegato [Salute della tua Machine](gateway-log.md). Resta sul tuo computer, senza il testo dei messaggi. Così puoi sapere se un messaggio è rimasto senza risposta.
+
+Puoi ripristinare le impostazioni precedenti quando vuoi: The Machine non le imposterà di nuovo. Con un bot usato solo da The Machine (vedi sotto), non ne ha bisogno e non imposta nessuna delle due.
 
 ## Dai alle tue attività un bot tutto loro
 

@@ -5,7 +5,7 @@ summary: Leia as conversas do Slack das quais você participa e envie mensagens 
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 8953d0e8d7467a75
+translated: 40ed036c004c3546
 ---
 ## O que ela lê
 
@@ -13,15 +13,23 @@ As conversas das quais você participa: canais, canais privados, mensagens diret
 
 As mensagens antigas, de cerca de um ano, chegam depois como [histórico](history.md), aos poucos.
 
+O Slack não avisa quando alguém responde a uma mensagem antiga. The Machine continua acompanhando por 30 dias as conversas que já conhece e procura a primeira resposta às mensagens da última semana. Uma resposta posterior só aparece se também tiver sido enviada ao canal.
+
 Uma mensagem encaminhada chega com o nome de quem a escreveu, uma publicação de um app chega com o texto, e um arquivo compartilhado chega com o nome. O arquivo em si não é lido.
 
 As pessoas aparecem pelo nome e os apps, pelo nome deles, nunca pelo ID do Slack. Se a conta do Slack de alguém foi removida, essa pessoa aparece como ex-usuário do Slack.
 
 ## O que ela pode enviar
 
-Na [Caixa de entrada](people.md#reply-from-the-timeline), abra um canal do Slack ou uma mensagem direta em grupo e escreva no campo na parte de baixo. Para responder a uma mensagem específica, passe o cursor sobre ela e escolha **Responder na thread** ou toque na mensagem pelo celular. A mensagem respondida fica contornada. Uma resposta a uma mensagem que já está em uma thread continua nela. Selecione **×** para voltar ao canal.
+Na [Caixa de entrada](people.md#reply-from-the-timeline) ou em uma tarefa, abra uma conversa do Slack e digite na caixa na parte inferior. A caixa indica se você está escrevendo em uma conversa (**Responder na thread**) ou para todas as pessoas (**Mensagem** e o nome da pessoa ou do canal).
 
-Nada é enviado até você pressionar **Enviar**. Enter adiciona uma nova linha. Digitar `@name` não notifica ninguém. Digitar `@channel`, `@here` ou `@everyone` mostra um aviso antes do envio. Se a conexão não tiver permissão para publicar ou você não fizer mais parte da conversa, ela será somente para leitura.
+As respostas em uma conversa aparecem abaixo da mensagem correspondente, ligadas por uma linha. Em um canal, você vê quantas respostas há, por exemplo, **3 respostas**. Selecione esse texto para ler as respostas ali. Uma mensagem antiga que recebeu uma nova resposta aparece no lugar em que essa resposta chegou. Uma resposta que também foi enviada ao canal aparece uma só vez, junto da conversa a que responde.
+
+Ao abrir uma resposta em uma conversa, sua resposta vai para essa conversa. Em uma tarefa, uma resposta em um canal ou em uma mensagem direta em grupo sempre começa na conversa da mensagem correspondente. Selecione **×** para escrever na conversa inteira.
+
+Para responder a outra mensagem na conversa dela, passe o cursor sobre ela e selecione **Responder na thread**. No celular, toque na mensagem. A mensagem a que você está respondendo fica contornada, e o texto que você digitou é mantido.
+
+Nada é enviado até você selecionar **Enviar**. Em um canal ou em uma mensagem direta em grupo, Enter adiciona uma nova linha. Digitar `@name` não notifica ninguém. Ao digitar `@channel`, `@here` ou `@everyone`, um aviso aparece antes do envio. Se sua conexão não puder publicar ou você não fizer mais parte da conversa, ela será somente leitura.
 
 Uma tarefa ainda pode criar um rascunho de mensagem direta para uma pessoa. A resposta à mensagem do Slack que originou uma tarefa vai para a thread dessa mensagem. O rascunho mostra **Na conversa** e aguarda sua aprovação.
 
@@ -37,7 +45,7 @@ Veja exemplos e como ela responde em um canal: [Pergunte à The Machine no Slack
 
 ## O que ela guarda
 
-O que ela lê fica na sua Machine até você apagar o conteúdo ou a Machine. O serviço de hospedagem não guarda cópias das suas mensagens nem os dados de acesso ao Slack, e nenhum modelo de IA é treinado com o seu Slack. The Machine usa IA, que pode cometer erros, então nada é enviado sem sua aprovação.
+O que ela lê fica na sua Machine até você apagar o conteúdo ou a Machine. Uma mensagem da última semana que for apagada no Slack também será apagada aqui, geralmente em até um dia. O serviço de hospedagem não guarda cópias das suas mensagens nem dados de login do Slack, e nenhum modelo de IA é treinado com suas conversas do Slack. The Machine usa IA, que pode cometer erros, por isso nada é enviado sem sua aprovação.
 
 Quando chega uma mensagem, o Slack informa ao serviço de hospedagem em qual conversa há novidades. O serviço repassa somente essa informação para sua Machine e não armazena nada.
 

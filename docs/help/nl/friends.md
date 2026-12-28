@@ -6,7 +6,7 @@ covers: friends
 code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
 order: 5
-translated: 7b8657bd370c869a
+translated: 91652e76e1d13cf1
 ---
 ## Vrienden
 
@@ -38,6 +38,8 @@ Alleen vrij of bezet wordt end-to-end versleuteld gedeeld, voor maximaal 14 dage
 Een tijd geldt alleen als vrij wanneer je agenda dat aangeeft. Je Machine stelt geen tijden voor als er geen agenda is gekoppeld, als de agenda een dag lang niet kon worden gelezen of voor meer dan 30 dagen vooruit. Gebeurtenissen die de hele dag duren tellen als bezet wanneer ze als Bezet zijn gemarkeerd. Gebeurtenissen die als Vrij zijn gemarkeerd tellen nooit als bezet. Een gebeurtenis die de hele dag duurt en door een to-do wordt toegevoegd, is Vrij, tenzij je die dagen afwezig bent of al iets hebt gepland. In dat geval staat er ‘bezet’ voordat je de gebeurtenis toevoegt.
 
 Heeft de ander geen Machine of komt er geen antwoord? Dan bevat het e-mailconcept een link waarmee die persoon een van je vrije tijden kan kiezen. De gekozen tijd verschijnt als to-do met **Boek het**. Er wordt niets geboekt voordat je daarop tikt.
+
+Een Google-login die [alleen je agenda kan lezen](google-calendar.md#what-it-can-do), kan geen afspraken boeken. Je Machine vraagt het dan niet aan de Machine van de ander: de link staat in je e-mailconcept. Als de ander bij een gekozen tijd op **Boek het** tikt, krijg je een e-mail met die tijd, die je kunt controleren en versturen.
 
 De link toont alleen vrije tijden volgens dezelfde regels en verder niets over jou. De link verloopt zodra de meeting is geboekt of na 14 dagen. In de e-mail staat ‘Kies een tijd’. Onderaan de pagina staat ‘De Machine van Alex heeft deze tijden gevonden. Ontdek die van jou.’, met je voornaam. Schakel dit uit met **Voettekst bij boekingslinks**. Elke link en gekozen tijd verschijnt in Activiteit.
 

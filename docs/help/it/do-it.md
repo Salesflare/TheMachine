@@ -5,7 +5,7 @@ summary: Fallo prepara il lavoro. Non viene inviato, pagato o modificato nulla f
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 63a8917a541a9b41
+translated: fa2786de63a48b92
 ---
 ## Cosa fa Fallo
 
@@ -77,6 +77,6 @@ A seconda della fonte, può inviare un’email, un messaggio diretto su Slack o 
 - Mentre scrive un messaggio, puoi vedere la bozza prendere forma nell’attività e nella relativa chat. I pulsanti per inviarla compaiono dopo che è stata controllata e salvata. Il testo finale può differire leggermente da quello che hai visto.
 - Un’attività con stato **In preparazione…** inizia entro pochi secondi. Se deve attendere, spiega il motivo e indica all’incirca quando inizierà, per esempio «Inizia al termine dell’attività in corso».
 - Quando l’uso lo consente, la tua Machine tiene pronte le attività idonee più in alto nell’elenco **Per te**. Quando apri la dashboard, prepara altre bozze seguendo l’ordine dell’elenco. Le bozze restano in attesa mentre usi **Fallo** o chiedi qualcosa nella chat di un’attività. Non viene inviato nulla senza il tuo consenso.
-- **Fallo** ha la priorità sulle bozze preparate in background. Se raggiungi il limite di utilizzo del tuo piano IA, **Fallo** te lo segnala e l’attività inizia quando il limite si azzera oppure quando un’altra IA può subentrare.
+- **Fallo** ha la precedenza sulle bozze preparate in background. Se raggiungi il limite di utilizzo del tuo piano IA, **Fallo** te lo segnala e avvia l’attività quando il limite si azzera o non appena può subentrare un’altra IA. Premi **Fallo** su un’attività oppure scrivi nella relativa chat: la tua Machine riprova subito, al massimo una volta al minuto.
 - Se un sito ti chiede di accedere, premi **Accedi** oppure **Apri il browser** ed effettua l’accesso lì. La tua Machine riprenderà da sola. Se non lo fa, premi **Continua**: prima la tua Machine ricontrolla il browser e, se il sito mostra ancora la schermata di accesso, te lo segnala invece di ricominciare.
 - Se si ferma perché è stato inviato un codice al telefono o manca un’autorizzazione, l’attività indica cosa serve e mostra **Continua** o **Riprova**. Se manca una connessione, per esempio a Slack, nell’attività trovi **Connetti Slack**. Una volta collegato Slack, il lavoro continua da solo.

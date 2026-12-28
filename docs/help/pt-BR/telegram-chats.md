@@ -4,11 +4,11 @@ area: connections
 summary: Suas conversas e pequenos grupos do Telegram, lidos como um dispositivo da sua própria conta. As respostas só são enviadas depois da sua aprovação.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: 69df193a07ff8627
+translated: c816861f7d1c3928
 ---
 ## O que ela lê
 
-Suas conversas privadas e grupos de até 50 pessoas, como um dispositivo conectado à sua própria conta do Telegram, assim como o Telegram Desktop. Ao conectar, ela lê as mensagens dos últimos 7 dias e, depois, as que chegarem. Uma mensagem nova chega à sua Machine em cerca de 15 segundos.
+Seus chats privados e grupos com até 50 pessoas, como um dispositivo conectado à sua própria conta do Telegram, assim como o Telegram Desktop. Ao conectar, ela lê as mensagens dos últimos 7 dias e, depois, as que chegam, inclusive enquanto sua Machine está desligada. Uma nova mensagem chega à sua Machine em cerca de 15 segundos.
 
 Na [Caixa de entrada](inbox.md), uma marca significa que o Telegram recebeu a mensagem. Duas marcas significam que alguém leu. Em um grupo, pode ser qualquer outro participante. O Telegram não mostra uma marca de entrega separada.
 

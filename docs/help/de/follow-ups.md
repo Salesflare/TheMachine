@@ -5,7 +5,7 @@ summary: Lass automatisch nachfassen, wenn jemand nicht antwortet, für ein ganz
 covers: follow-ups
 code: machine/people/follow_ups.py, assistant.py, dashboard.html
 order: 7
-translated: 98599e22372b6e9e
+translated: 2f0fc5eea5c48263
 ---
 Wenn jemand auf einem Board nicht mehr antwortet, verfasst deine Machine einen Entwurf für eine Nachfassnachricht in deinem Stil und im selben Gespräch. Die Funktion ist ausgeschaltet, bis du sie aktivierst. Wenn ein Skill zu dem Board passt, hält sich der Entwurf daran, auch bei der Reihenfolge der Inhalte in der E-Mail.
 
@@ -18,7 +18,7 @@ Für ein einzelnes Projekt findest du **Nachfassen…** im Menü **⋯** auf dem
 ## Einstellungen
 
 - Standardmäßig wird 3 bis 7 Tage auf eine Antwort gewartet. Nach Ablauf der kürzesten Wartezeit wird ein Entwurf erstellt. Spätestens nach der längsten Wartezeit wird er gesendet, auch wenn dein Nutzungslimit knapp ist.
-- **Nur an Arbeitstagen**: An deinen freien Tagen wird nichts entworfen oder gesendet. Deine Arbeitstage findest du unter **Einstellungen** > **Benachrichtigungen** > **Arbeitszeiten**. Was an einem freien Tag fällig wäre, wartet bis zum nächsten Arbeitsmorgen. Für Work ist die Option aktiviert, für Personal deaktiviert.
+- **Nur an Arbeitstagen**: An deinen freien Tagen (unter **Einstellungen** > **Benachrichtigungen** > **Arbeitszeiten**), an Neujahr und an Feiertagen aus einem Feiertagskalender, dem du in Google Calendar folgst, werden keine Entwürfe erstellt oder gesendet. Was dann fällig wäre, wartet bis zu deinem nächsten Arbeitsmorgen. Für Arbeit aktiviert, für Privat deaktiviert.
 - Standardmäßig wird 1 bis 3 Mal nachgefasst. Mindestens einmal wird immer nachgefasst, der Rest wird als Entwurf erstellt. Wenn The Machine meint, dass du besser aufhören solltest, steht der Grund im Entwurf ("The Machine würde hier aufhören: 9 unbeantwortete E-Mails seit August"). Der Entwurf ist nicht ausgewählt: Du kannst ihn senden, überspringen oder **Nachfassen hier beenden** auswählen. Das Maximum wird nie überschritten.
 - **Phasen**: Standardmäßig sind **Alle offenen Phasen** ausgewählt. Die letzte Phase des Boards sowie „Ins Stocken geraten oder abgelehnt“ sind ausgeschlossen. Unter **Anpassen** kannst du Phasen aktivieren oder deaktivieren und für jede Phase eine eigene Wartezeit festlegen.
 - **Kanäle**: Es werden die verbundenen Kanäle angezeigt, über die Nachrichten gesendet werden können. Nachgefasst wird über denselben Kanal wie bei der letzten Nachricht. Mit **Kanal wechseln, wenn keine Antwort kommt** wird der nächste zulässige Kanal ausprobiert.

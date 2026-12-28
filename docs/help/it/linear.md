@@ -5,7 +5,7 @@ summary: I tuoi ticket, le menzioni, i commenti, le revisioni e le scadenze su L
 covers: connector:linear
 code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: f8c3218a0db69def
+translated: 33a2c095fd584e8e
 ---
 ## Cosa legge
 
@@ -33,7 +33,7 @@ Non elimina, archivia né sposta mai un ticket in un altro team.
 
 ## Collega Linear
 
-1. Nella dashboard: **Connessioni**, **+ Aggiungi**, Linear. Oppure, nella pagina di configurazione di una Machine ospitata, all’indirizzo app.themachine.computer/setup: **Altre fonti**, Linear. Se usi il tuo computer, prima abbinalo al tuo account.
+1. Nella dashboard: **Connessioni**, **Codice**, Linear. Oppure, nella pagina di configurazione di una Machine ospitata su app.themachine.computer/setup: **Altre fonti**, Linear. Sul tuo computer, abbina prima la Machine al tuo account.
 2. Premi **Accedi con Linear**, scegli il workspace e consenti l’accesso.
 3. Tornando a The Machine, la connessione verifica subito l’accesso e mostra il nome del workspace.
 

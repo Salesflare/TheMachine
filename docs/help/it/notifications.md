@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: a6080798b9fa0f34
+translated: 2b85241c53681e1c
 ---
 Vuoi ricevere meno notifiche o notifiche diverse? In **Impostazioni**, **Notifiche**, scegli dove ricevere ogni tipo:
 
@@ -47,8 +47,12 @@ Il sistema controlla se stai usando davvero la dashboard, non solo se è aperta:
 - Se termina l’accesso alla tua IA, ricevi un avviso durante l’orario di lavoro sui canali scelti per **Risultati e domande**. La notifica push indica cosa viene sospeso. Se la tua Machine ha una pagina di configurazione o un link alla dashboard, l’email include il pulsante **Accedi di nuovo**. Se è nota la data di scadenza del tuo accesso a Claude, l’unica email può arrivare fino a 3 giorni prima.
 - Se una fonte si interrompe finché non accedi di nuovo, o se viene revocato il suo accesso, ricevi un avviso un’ora dopo sugli stessi canali, con l’indicazione di quando hanno smesso di arrivare nuovi contenuti. Dopo tre giorni, ricevi un promemoria. Vedi [Connessioni](connections.md).
 - Una sequenza LinkedIn si interrompe automaticamente: ricevi una notifica che apre l’attività corrispondente e un promemoria tre giorni lavorativi dopo. Vedi [LinkedIn](linkedin.md).
-- Fuori dall’orario di lavoro non ricevi notifiche. L’avviso compare nel riepilogo del mattino.
-- Una nuova attività di lavoro in un giorno di riposo aspetta l’orario del riepilogo del prossimo giorno lavorativo. L’attività indica quando ti verrà notificata, per esempio: Notifica lunedì 2 nov · 08:30.
+- Altro che si interrompe da solo: connessioni LinkedIn o messaggi vecchi non letti da più di due giorni, una skill appresa che si disattiva da sola oppure un telefono o un Mac che riceveva messaggi e non ne riceve da tre giorni. Una notifica in un giorno lavorativo e un promemoria tre giorni lavorativi dopo.
+- Una routine il cui ultimo giorno è passato compare su una riga nel riepilogo del mattino successivo.
+
+Se le notifiche di un telefono si interrompono da sole, **Impostazioni**, **Notifiche** lo mantiene nell’elenco e indica da quando sono interrotte e come riattivarle.
+- Fuori dall’orario di lavoro: nessuna notifica. Le trovi nel riepilogo del mattino.
+- Una nuova attività di lavoro in un giorno di riposo aspetta l’ora del riepilogo del prossimo giorno lavorativo. L’attività indica quando ti verrà inviata, per esempio: Notifica lun 2 nov · 08:30.
 
 Gli aggiornamenti sullo stato di avanzamento e le modifiche non generano notifiche. Se arriva un nuovo risultato per un’attività che non hai ancora visto, la notifica esistente si aggiorna senza crearne una nuova. Una serie di notifiche ravvicinate genera un solo avviso. L’icona dell’app mostra quante attività richiedono la tua attenzione.
 

@@ -6,7 +6,7 @@ covers: friends
 code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
 order: 5
-translated: 7b8657bd370c869a
+translated: 91652e76e1d13cf1
 ---
 ## Freunde
 
@@ -38,6 +38,8 @@ Es werden höchstens 14 Tage lang nur freie oder belegte Zeiten übertragen, End
 Eine Zeit gilt nur dann als frei, wenn dein Kalender sie als frei markiert. Deine Machine schlägt keine Zeiten vor, wenn kein Kalender verbunden ist, der Kalender einen Tag lang nicht ausgelesen werden konnte oder der Termin mehr als 30 Tage in der Zukunft liegt. Ganztägige Termine gelten als belegt, wenn sie als „Belegt“ markiert sind. Termine mit der Markierung „Frei“ gelten nie als belegt. Ein ganztägiger Termin, den eine Aufgabe hinzufügt, ist „Frei“, außer du bist abwesend oder hast dir diese Tage freigehalten. In dem Fall steht vor dem Hinzufügen „belegt“ dabei.
 
 Wenn dort keine Machine ist oder keine Antwort kommt, enthält der E-Mail-Entwurf einen Link, über den die andere Person eine deiner freien Zeiten auswählen kann. Ihre Auswahl erscheint als Aufgabe mit **Buchen**. Gebucht ist der Termin erst, wenn du darauf tippst.
+
+Eine Google-Anmeldung, die [nur deinen Kalender ausliest](google-calendar.md#what-it-can-do), kann keine Termine buchen. Dann fragt deine Machine die andere nicht, sondern fügt den Link in deinen E-Mail-Entwurf ein. Wenn du bei ihrer Auswahl auf **Buchen** tippst, erhältst du einen E-Mail-Entwurf mit der Uhrzeit, den du prüfen und senden kannst.
 
 Der Link zeigt nach denselben Regeln nur freie Zeiten und keine weiteren Informationen über dich. Er läuft ab, sobald der Termin gebucht ist, spätestens aber nach 14 Tagen. In der E-Mail steht „Zeit auswählen“. Unten auf der Seite steht „Alex' Machine hat diese Zeiten gefunden. Hol dir deine.“ mit deinem Vornamen. Deaktiviere das mit **Fußzeile bei Buchungslinks**. Jeder Link und jede Auswahl erscheint in der Aktivität.
 

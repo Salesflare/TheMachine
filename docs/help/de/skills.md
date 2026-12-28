@@ -5,7 +5,7 @@ summary: Anleitungen, an die sich deine Machine hält. Schreib eigene, importier
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 77cf63f1c20c80ba
+translated: abcea988767e59ea
 ---
 Ein Skill bringt deiner Machine bei, eine bestimmte Aufgabe zu erledigen, zum Beispiel „Fragen zu Preisen beantworten“. Er enthält nur Anweisungen und ändert nie, was deine Machine tun darf.
 
@@ -44,7 +44,7 @@ Wähle die gewünschten Skills aus und tippe auf „**Auswahl importieren**“. 
 
 ## ClawHub durchsuchen
 
-Finde Skills, die andere veröffentlicht haben. Lies einen Skill, bevor du ihn installierst. Er stammt von anderen, nicht von The Machine.
+Finde Skills, die andere veröffentlichen. Lies einen Skill, bevor du ihn installierst: Er stammt von anderen, nicht von The Machine. Ohne OpenClaw werden nur die Anweisungen eines Skills übernommen, keine Skripte. Er wird deinen eigenen Skills hinzugefügt und lässt sich dort bearbeiten.
 
 ## Wenn ein Skill auf deine Freigabe wartet
 

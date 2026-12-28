@@ -2,9 +2,9 @@
 title: Personnes
 area: graph
 summary: Toutes les personnes avec qui vous êtes en contact : leur page, leur résumé et leur chronologie, ainsi que les façons d’ajouter, de modifier, de fusionner ou de supprimer une personne.
-code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 9efa47583899fe85
+translated: d0ae2411e7c6c03c
 ---
 Toutes les personnes avec qui vous êtes en contact, en commençant par les plus proches, à partir de vos messages et réunions. Les newsletters, reçus et autres envois ne créent aucune fiche tant que vous n’avez pas répondu. Ils se trouvent sous Expéditeurs masqués, sous la liste : **Afficher comme une personne** ajoute l’expéditeur. Les champs, tags et options d’import sont identiques dans les trois listes, mais chacune a ses propres filtres : voir [Le Graph](graph.md).
 
@@ -69,7 +69,7 @@ Un groupe, un canal ou un e-mail envoyé à plusieurs personnes affiche son nom 
 
 Dans la boîte de réception, cliquez ou touchez une ligne, ou appuyez sur Entrée, pour l’ouvrir de la même manière. Sur grand écran, la liste reste à gauche et la conversation s’ouvre à côté. Les flèches Haut et Bas permettent de passer d’une conversation à l’autre. Si vous ne pouvez pas répondre, la raison s’affiche en bas.
 
-Dans un [canal Slack ou un message privé de groupe](slack.md#what-it-can-send), saisissez votre message dans le champ pour l’envoyer dans la conversation, ou sélectionnez **Répondre dans le fil** sur un message. Fermez la réponse dans le fil avec **×** pour revenir au canal. Votre message s’affiche en bas après avoir appuyé sur **Envoyer**.
+Dans un [canal Slack ou un message privé de groupe](slack.md#what-it-can-send), écrivez dans le champ pour envoyer un message dans la conversation, ou choisissez **Répondre dans le fil** sous un message. Une réponse à un message dans un fil s’ouvre dans ce fil. Fermez la réponse dans le fil avec **×** pour revenir à la conversation. Après avoir appuyé sur **Envoyer**, votre message s’affiche en bas de la conversation ou dans son fil.
 
 Les messages WhatsApp affichent des [coches à côté de l’heure](whatsapp.md#what-it-reads) quand leur statut est connu. Les autres applications n’affichent pas ces coches.
 
@@ -91,6 +91,8 @@ Sur téléphone, un message s’ouvre sur un écran séparé. Touchez la flèche
 
 La réponse à un e-mail ressemble à celle de Gmail. Appuyez sur **Répondre**, **Répondre à tous** ou **Transférer** pour rédiger votre message. Le curseur se trouve dans le champ de saisie. L’icône devant les noms permet de passer d’une option à l’autre. Choisissez **De** si vous avez plusieurs adresses. La flèche à côté de **À** affiche les champs Cci et Objet. Touchez un nom pour voir son adresse, ou son × pour le retirer. Votre signature et l’e-mail cité, derrière **•••**, apparaissent sous votre message.
 
+Tous les destinataires de l’e-mail sont conservés, quel que soit leur nombre. Un e-mail peut être envoyé à 500 personnes maximum. Au-delà, The Machine vous l’indique au moment de l’envoi, et rien n’est envoyé.
+
 Sur ordinateur, la réponse s’ouvre sous forme de carte sous le dernier message, avec le fil au-dessus et votre photo à côté. Les noms s’affichent sur une ligne : cliquez dessus pour modifier les champs À, Cc et Cci.
 
 Le menu au début permet de choisir entre Répondre, Répondre à tous et Transférer. Il propose aussi **Modifier l’objet** et **Ouvrir dans une fenêtre**, qui ouvre la réponse dans toute la fenêtre.
@@ -105,7 +107,7 @@ WhatsApp accepte un seul fichier par message, et votre texte s’affiche en dess
 
 Appuyez sur **Transférer** sous un fil d’e-mails pour l’envoyer à quelqu’un d’autre. Il est envoyé dans un nouvel e-mail, pas dans le fil, avec l’e-mail et ses pièces jointes sous votre texte. Retirez une pièce jointe en appuyant sur son ×.
 
-Appuyez sur l’icône scintillante (**Rédiger un brouillon pour moi**) pour obtenir un brouillon que vous pouvez modifier. Rien n’est envoyé tant que vous n’avez pas appuyé sur Envoyer. Le menu **⋮** en haut à droite propose **Infos sur la conversation**, **Ouvrir dans** l’application (WhatsApp, Gmail et autres) et **Envoyer plus tard**. Pour les messages auxquels vous ne pouvez pas répondre, il propose aussi **Infos sur la conversation** et **Ouvrir dans**.
+Appuyez sur l’icône scintillante (**Rédiger un brouillon pour moi**) pour obtenir un brouillon que vous pourrez modifier. Il remplace le texte saisi. **Annuler** rétablit votre texte. Rien n’est envoyé tant que vous n’appuyez pas sur Envoyer. Le menu **⋮** en haut à droite propose **Infos sur la conversation**, **Ouvrir dans** l’application (WhatsApp, Gmail, etc.) et **Envoyer plus tard**. Pour un message auquel vous ne pouvez pas répondre, il propose aussi **Infos sur la conversation** et **Ouvrir dans**.
 
 Dans la boîte de réception et dans une fenêtre de conversation, **Infos sur la conversation** est signalé par un i entouré. En dehors de la boîte de réception, le menu **⋮** propose aussi **Ouvrir dans la boîte de réception** si la conversation s’y trouve. Il ouvre le même message à cet endroit. Le bouton Retour de votre navigateur vous ramène à la page d’où venait la conversation.
 
@@ -115,7 +117,7 @@ Le bouton affiche **Envoi…** dès que vous appuyez dessus. La conversation res
 
 Si vous ouvrez la conversation depuis une [tâche](cards.md), la réponse envoyée compte pour cette tâche. Une relance la renvoie à **En attente des autres**. Lorsque votre Machine doit vérifier l’effet de la réponse, la tâche indique que la réponse a été envoyée et que la vérification des éléments restants est en cours.
 
-Si vous fermez la fenêtre sans envoyer votre message, votre texte est conservé pour la prochaine fois. Si une réponse n’a pas pu être enregistrée après que vous avez changé de conversation, un avis indique qu’elle n’a pas été envoyée. Rouvrez la conversation d’origine pour retrouver votre brouillon.
+Si vous fermez la fenêtre sans envoyer votre message, votre texte est conservé pour la prochaine fois, dans un e-mail avec les destinataires, l’objet et le champ **De** que vous avez modifiés. Si une réponse n’a pas pu être enregistrée après que vous avez changé de conversation, un avis vous indique qu’elle n’a pas été envoyée. Rouvrez la conversation d’origine pour retrouver votre brouillon.
 
 Une réponse envoyée apparaît dans Activité comme tous les messages que vous envoyez. Si **Envoyer plus tard** ou un transfert a été enregistré, mais n’a pas pu être mis en file d’attente, il reste dans une tâche pour que vous puissiez l’envoyer depuis celle-ci.
 
@@ -163,7 +165,7 @@ Une adresse partagée, comme info@ ou une liste de diffusion, n’est jamais ass
 
 **Tout fusionner** regroupe toutes les paires de la liste à la fois, sauf celles que vous avez marquées **Pas la même**. **Annuler** juste après les sépare de nouveau.
 
-Pour regrouper vous-même deux personnes, ouvrez l’une de leurs pages, puis choisissez **⋯**, **Même personne que…** et sélectionnez l’autre. La page d’une personne fusionnée indique la raison sous **Fusionnée depuis**, avec **Annuler** pour les séparer de nouveau.
+Pour fusionner vous-même deux personnes, ouvrez la page de l’une d’elles, puis choisissez **⋯**, **Même personne que…** et sélectionnez l’autre. Sur la page de la personne fusionnée, la section **Fusionnée à partir de** indique les profils réunis. **Annuler** les sépare de nouveau et chacune récupère les numéros, les notes et les informations que vous aviez ajoutés sur sa page.
 
 ## Supprimer définitivement une personne
 
@@ -181,13 +183,19 @@ Même si un filtre masque un rapport de non-distribution, l’échec est pris en
 
 Si vous avez écrit à la même personne depuis la même boîte aux lettres à deux adresses différentes et que l’une d’elles n’est pas valide, votre suivi utilise son adresse fonctionnelle et le fil d’e-mails correspondant. Même si Personnes ne relie pas ces adresses, [un nouvel envoi peut indiquer l’adresse à utiliser](follow-ups.md).
 
+## A quitté une organisation
+
+Cette fonctionnalité est en cours de test. Vous ne la verrez peut-être pas encore. Lorsqu’une réponse automatique indique qu’une personne ne travaille plus dans une organisation, sa page l’indique sous son nom : **A quitté Oak Ltd, dernier jour le 12 Dec**. Appuyez sur cette mention pour voir sa source et lire la réponse, ou pour indiquer **Incorrect**. Si la réponse précise qui contacter à la place, cette personne apparaît sous forme de lien à côté.
+
+Un e-mail que vous vous apprêtez à envoyer à cette adresse affiche la même mention : sur la tâche, au-dessus de l’e-mail dans le panneau d’envoi et dans une réponse si la personne a quitté l’organisation depuis la réception du message. Vous pouvez tout de même l’envoyer. Un nouveau brouillon sera adressé à sa nouvelle adresse dès qu’elle vous aura écrit depuis celle-ci. Une conversation déjà ouverte conserve son adresse.
+
+Un congé ou des vacances ne sont pas pris en compte et ne créent jamais de tâche. La mention disparaît quand la personne vous écrit de nouveau depuis cette adresse.
+
 ## Poste et photo
 
 Pour les personnes qui ont une adresse professionnelle, le poste, la photo, le profil LinkedIn et la ville sont recherchés comme les [informations sur une organisation](organization-data.md). Sur une Machine hébergée, la recherche utilise uniquement son nom et le domaine de son entreprise. Pour la photo, Gravatar reçoit une empreinte de son adresse professionnelle, jamais l’adresse elle-même. Désactivez cette option dans **Paramètres**, sous Sécurité : **Rechercher les contacts pro**.
 
-Cela désactive également la [recherche sur le Web avant une première réunion](calendar.md#ready-for-your-meetings).
-
-Ce réglage désactive aussi la consultation de sites Web avant une première réunion et la recherche sur le Web (voir [Prêt pour vos réunions](calendar.md#ready-for-your-meetings)).
+Cette option désactive aussi la consultation de sites Web et la recherche sur le Web avant une première réunion (voir [Prêt pour vos réunions](calendar.md#ready-for-your-meetings)).
 
 Quand les informations sont trouvées, sa page affiche aussi sa présentation, la date à laquelle elle a commencé son poste actuel et ses deux postes précédents. Les préparations les utilisent aussi, mais n’utilisent la présentation que si la personne n’a pas de biographie.
 
@@ -229,7 +237,9 @@ Les informations sur cette personne se trouvent sur sa page, sous **Informations
 - **Ne concerne pas cette personne** la remet parmi les informations générales, sous **Apprentissage**, **Faits**.
 - **Retirer** la supprime partout.
 
-La santé et l’alimentation sont affichées en premier. Les conseils pour lui écrire se trouvent dans leur propre section, **Quand vous lui écrivez**. Si deux informations sont incompatibles, la seconde s’affiche sous la première. Choisissez **Garder la première**, **Utiliser celle-ci** ou **Les deux sont correctes**. Vos corrections sont conservées. La source figure sous chaque information : appuyez sur **De vos notes** pour la modifier.
+Les corrections que vous apportez sont conservées. Sous chaque information, vous pouvez voir sa source. Appuyez sur **De vos notes** pour la modifier.
+
+Le tri de ces informations est en cours de test. Vous ne le verrez peut-être pas encore. La Santé et l’alimentation s’affichent en premier. Les préférences de communication ont leur propre petit groupe, **Quand vous écrivez à**. Lorsque deux informations sont incompatibles, la seconde apparaît sous la première. Appuyez sur **Garder la première**, **Utiliser celle-ci** ou **Les deux sont correctes**.
 
 Un numéro de compte bancaire figure sous **Contact**, dans la section **Banque** : seuls ses derniers chiffres s’affichent et **Copier** permet de copier le numéro complet. Pour supprimer un numéro incorrect, choisissez **⋯**, puis **Retirer**.
 

@@ -5,11 +5,11 @@ summary: Haal je taken uit TickTick binnen en houd ze synchroon met je to-do's.
 covers: connector:ticktick
 code: connectors/ticktick.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with TickTick
-translated: ddb0528a8896bef9
+translated: 09ba3d17b03bb4af
 ---
 ## TickTick koppelen
 
-Kies **+ Toevoegen** bij **Koppelingen** en daarna **TickTick**. Kies **Inloggen met TickTick** als die optie beschikbaar is. Of open in TickTick **Instellingen**, kies **Account** en daarna **API-token**. Kopieer het token en plak het in The Machine. Kies **Nog een toevoegen** voor een ander account. The Machine weigert een login waarvan hij herkent dat die al gekoppeld is.
+Open **Koppelingen** en daarna **Projecten en taken** en **TickTick**. Kies **Inloggen met TickTick** als die optie beschikbaar is. Je kunt ook **Instellingen** openen in TickTick en daarna **Account** en **API-token**. Kopieer het token en plak het in The Machine. Kies **Nog een toevoegen** om een ander account toe te voegen. The Machine weigert een login die hij herkent als al gekoppeld.
 
 Als TickTick een vervaldatum instelt voor je login, vraagt de koppeling je een week voordat die verloopt om opnieuw te koppelen. Koppel opnieuw met hetzelfde TickTick-account. Als The Machine niet kan controleren of het om hetzelfde account gaat, houdt hij de oude login en vraagt hij je in plaats daarvan een ander account toe te voegen.
 

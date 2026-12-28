@@ -5,7 +5,7 @@ summary: Einmal pro Woche erhältst du in einer kurzen Nachricht einen Überblic
 covers: weekly-recap
 code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 0cea36885c678524
+translated: ef5cc184e6ef7bd7
 ---
 ## Das steckt drin
 
@@ -30,7 +30,7 @@ Wenn du den Absender eines Mail-Systems nicht mehr prüfst, bleiben dessen Zuste
 
 ## Wann und wo
 
-Einmal pro Woche, standardmäßig freitags nach 16:00 Uhr in deiner Zeitzone. Du erhältst den Rückblick über [Telegram](telegram.md) oder als Benachrichtigung mit dem Titel „Deine Woche“ aus der [Handy-App](phone-app.md) und der Dashboard-App. Wenn Benachrichtigungstexte deaktiviert sind, weist die Benachrichtigung nur darauf hin, dass dein Wochenrückblick da ist.
+Einmal pro Woche, standardmäßig Freitag nach 16:00 in deiner Zeitzone und nicht am Tag, an dem du The Machine eingerichtet hast. Du bekommst ihn über [Telegram](telegram.md) oder als Benachrichtigung mit dem Titel „Deine Woche“ von der [Handy-App](phone-app.md) und der Dashboard-App. Wenn Benachrichtigungstexte ausgeschaltet sind, sagt die Benachrichtigung nur, dass dein Wochenrückblick da ist.
 
 Deine Machine zählt vier Wochen lang, welche Arten von Zeilen du öffnest, damit nützliche Zeilen zuerst erscheinen. Die Zählwerte bleiben auf deiner Machine und verraten nicht, um welche Zeile es ging.
 

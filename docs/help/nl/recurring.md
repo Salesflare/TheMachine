@@ -6,13 +6,15 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: a6797f44ab5747cc
+translated: 7ba4a3e5713661bd
 ---
 ## Een terugkerende to-do maken
 
 Kies bij **Nieuwe to-do** **Herhaalt** en een ritme: **Dagelijks**, **Werkdagen**, wekelijks, maandelijks op een bepaalde datum of weekdag, zoals de eerste maandag, of jaarlijks. Met **Aangepast…** kun je je eigen woorden gebruiken, in je eigen taal, zoals elke 2 weken of elke laatste vrijdag.
 
 Je kunt het ook gewoon zeggen: ‘doe elke eerste maandag van de maand de salarisadministratie’ in Nieuwe to-do of in Talk. Dan wordt het een terugkerende to-do.
+
+Elke 31e van de maand blijft op de 31e staan. In maanden zonder 31 dagen wordt de laatste dag gebruikt.
 
 Werkdagen tellen ook: ‘verstuur facturen op elke tweede werkdag van de maand’ of ‘sluit de boekhouding op de laatste werkdag van de maand’. Een werkdag is maandag tot en met vrijdag, zonder de officiële feestdagen in je land.
 

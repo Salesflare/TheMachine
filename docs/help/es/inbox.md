@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 76fc294d3e88819f
+translated: 12aada9c25ebebde
 ---
 ## Qué muestra la bandeja de entrada
 
@@ -41,7 +41,7 @@ En el móvil, desliza una fila hacia la derecha para marcarla como hecha o hacia
 
 En un ordenador, pasa el cursor por una fila o selecciónala con el teclado y elige **Marcar como hecha** o **Posponer**. En una conversación abierta, ambas acciones están en el encabezado, junto al menú **⋮** cuando aparece. Usa **Deshacer** después de cualquiera de las acciones o **Reabrir** en una conversación marcada como hecha.
 
-Al marcar una conversación como hecha o posponerla, también se hace lo mismo con sus [tareas](cards.md) abiertas vinculadas. Al completar la última tarea vinculada, también se marca como hecha la conversación de correo. Los chats, como los de WhatsApp, Signal, Telegram o Slack, permanecen en la bandeja de entrada hasta que marques el chat como hecho.
+Al marcar una conversación como hecha o posponerla, también marcas como hechas o pospones sus [tareas abiertas](cards.md) vinculadas. Completar la última tarea vinculada también marca como hecha una conversación de correo, salvo que haya un mensaje más reciente pendiente de revisar. Un chat, como los de WhatsApp, Signal, Telegram o Slack, permanece en la bandeja de entrada hasta que marques el chat como hecho.
 
 Al posponer una tarea, solo se pospone esa tarea, independientemente de dónde lo hagas: en Tareas, Telegram, tu app de tareas o un chat. La conversación permanece donde la sitúan sus mensajes, con una línea como «Tarea pospuesta hasta el lun, 09:00 · Envía la presentación». Una tarea pospuesta no cuenta para **Por hacer** ni **En espera** hasta que vuelva.
 

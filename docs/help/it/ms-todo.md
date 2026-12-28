@@ -5,7 +5,7 @@ summary: Importa in The Machine le attività aperte di Microsoft To Do e visuali
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 59997092f0868d94
+translated: d4f6315d9006ca5e
 ---
 ## Sposta le tue attività
 
@@ -48,7 +48,7 @@ Per interrompere la sincronizzazione, disattiva **Aggiungere e chiudere compiti*
 
 ## Collega Microsoft To Do
 
-In **Connessioni**, premi **+ Aggiungi**, scegli Microsoft To Do, poi **Accedi con Microsoft** e autorizza l’accesso. Puoi usare un account personale, di lavoro o scolastico. Non ti viene chiesto di scegliere Lavoro o Personale: sulla scheda compare **Lavoro e personale**. Se usi una Machine ospitata, puoi trovarlo anche in **Altre fonti** nella pagina di configurazione. Se gestisci The Machine in autonomia, prima abbinala al tuo account.
+In **Connessioni**, apri **Progetti e attività**, seleziona Microsoft To Do, poi **Accedi con Microsoft** e consenti l’accesso. Puoi usare un account personale, di lavoro o scolastico. Non ti chiede se usare Lavoro o Personale: la sua scheda mostra **Lavoro e personale**. Su una Machine ospitata, puoi trovarlo anche in **Altre fonti** nella pagina di configurazione. Se gestisci The Machine autonomamente, abbinala prima al tuo account.
 
 ## Rimuovi Microsoft To Do
 

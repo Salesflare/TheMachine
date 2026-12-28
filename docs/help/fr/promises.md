@@ -5,7 +5,7 @@ summary: Ce que vous avez dit que vous feriez et ce que les autres vous ont prom
 covers: promises
 code: dashboard.html, assistant.py, machine/todos/refunds.py
 order: 6
-translated: 147278d0ace3cd80
+translated: 3985ea228eb4bb4d
 ---
 Suivez ce que vous avez promis et ce que les autres vous ont promis. Votre Machine repère automatiquement les promesses dans vos messages.
 
@@ -46,6 +46,6 @@ Quand un magasin, une compagnie aérienne, un propriétaire ou un assureur vous 
 
 Si le remboursement arrive d’abord, par exemple avec un e-mail indiquant que le « remboursement a été traité », une notification d’un service de paiement ou une notification de votre application bancaire sur votre téléphone, la promesse est clôturée automatiquement, sans créer de tâche.
 
-Le remboursement n’est pas arrivé à cette date ? Une tâche discrète apparaît : « Réclamer le remboursement de 42 € auprès de … », avec un court e-mail qui mentionne le numéro de commande ou de dossier. Rien n’est envoyé avant que vous ne l’envoyiez. Si le remboursement arrive finalement, la tâche est clôturée automatiquement. **Annuler** la réactive pendant une journée.
+Toujours pas reçu à cette date ? Une tâche discrète apparaît : « Relancer le remboursement de 42 € auprès de… », avec un court e-mail qui mentionne le numéro de commande ou de dossier. Rien n’est envoyé avant que vous ne l’envoyiez. Si le remboursement concerne une réservation pour l’un de vos [voyages](calendar.md#your-next-trip-above-your-to-dos), le message peut mentionner le voyage. Si l’argent arrive finalement, la tâche se clôture automatiquement. Vous pouvez la rétablir pendant une journée avec **Annuler**.
 
 Le [Récap hebdo](weekly-recap.md) compte les promesses tenues et encore ouvertes. Sur votre propre ordinateur, `assistant promises` les affiche dans un terminal.

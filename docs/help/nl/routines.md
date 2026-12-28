@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 82a52eff6d442e4a
+translated: dc59f092f3dd9506
 ---
 ## Een routine maken
 
@@ -58,9 +58,9 @@ Met **Moment wijzigen** wissel je tussen een schema en de instructie "telkens wa
 
 Onderaan Routines kun je onder **Sjablonen** met **Toevoegen** een kant-en-klare routine inschakelen. Hij wordt meteen één keer uitgevoerd en daarna elke ochtend om 7:30 (Spam opruimen elk uur, Tweedehandsvondsten elke 3 uur, Verbanden leggen, Wat is er veranderd? en Ontdekkingen één keer per week, Abonnementen en proefperiodes één keer per maand). Op de kaart staat de instructie, net als bij elke routine. Met **Bewerken** kun je de instructie of naam aanpassen.
 
-Sommige routines zijn mogelijk al ingeschakeld op een nieuwe Machine: Verjaardagen, Abonnementen en proefperiodes en Ontdekkingen. Ze worden automatisch ingeschakeld zodra er iets voor is: een verjaardag die bekend is, afschrijvingen in oudere mail of iets om op te zoeken en een AI die op het web kan zoeken.
+Wordt getest, dus misschien zie je dit nog niet: op een nieuwe Machine kunnen Verjaardagen, Abonnementen en proefperiodes en Ontdekkingen al aanstaan. Elk sjabloon wordt vanzelf ingeschakeld zodra er iets voor is: een verjaardag die The Machine kent, afschrijvingen in oudere mail of iets om op te zoeken en een AI die op internet kan zoeken.
 
-Op de kaart staat **The Machine heeft dit voor je ingeschakeld**. Op de eerste to-do staat **Uitzetten**. Een routine die je ooit hebt gehad, gepauzeerd of gestopt, wordt nooit vanzelf opnieuw ingeschakeld.
+Op de kaart van een sjabloon dat vanzelf is ingeschakeld, staat **The Machine heeft dit voor je aangezet**. Op de eerste to-do staat **Uitzetten**. Een sjabloon dat je ooit hebt gehad, gepauzeerd of gestopt, wordt nooit vanzelf opnieuw ingeschakeld.
 
 Als GitHub of Stripe is gekoppeld, begint de lijst met een voorbeeld van een routine die wordt uitgevoerd als er iets gebeurt:
 
@@ -109,7 +109,7 @@ De routine leert waar je om geeft aan de hand van wat je opent, met een ster mar
 
 De routine leest alleen de afzender, het onderwerp en het begin van elke nieuwe nieuwsbrief. Daarna stelt hij je AI één korte vraag over de nieuwsbrief. Er geldt een daglimiet, zodat het goedkoop blijft. Met **Moment wijzigen** stel je het tijdstip in. Zodra je de instructie verandert, wordt de routine net als elke andere routine met jouw instructie uitgevoerd.
 
-Met **Verjaardagen** wordt er een to-do gemaakt voor elke goede bekende die vandaag jarig is: mensen aan wie je zelf schrijft, zoals vrienden, familie en vaste contacten. Bij elke persoon staat een korte begroeting als concept, op de plek waar je meestal met diegene praat, zoals diens WhatsApp-chat of je e-mailthread, en in diens taal. De begroeting wordt alleen verstuurd als jij dat doet. Op dagen zonder verjaardagen wordt er geen to-do gemaakt.
+**Verjaardagen** maakt een to-do voor elke dierbare van wie je verjaardag vandaag is: mensen met wie je zelf contact hebt, zoals vrienden, familie en vaste contacten. Bij elke to-do staat een korte felicitatie als concept op de plek waar je meestal met die persoon praat, zoals diens WhatsApp-chat of je e-mailgesprek, in diens taal. Het bericht wordt alleen verstuurd als jij dat doet. Voor iemand die je die dag al hebt gefeliciteerd, wordt geen to-do gemaakt.
 
 Verjaardagen komen uit je agenda's (verjaardagen in Google Agenda en de agenda Verjaardagen, die elke ochtend wordt gelezen, ook als ze niet zijn gesynchroniseerd, en de agenda Verjaardagen in Outlook), je Google-contacten op een zelfgehoste Machine en een datumveld met de naam Birthday bij een persoon in de Graph. Als er nog nergens een verjaardag staat, vertelt het resultaat **Nog geen verjaardagsgegevens** en hoe je die kunt toevoegen.
 
@@ -180,6 +180,8 @@ Er wordt nooit automatisch iets verstuurd. Check-ins, jubilea, nieuwsbrieven en 
 Werk en Persoonlijk worden apart bekeken. Elke vondst komt als een stille to-do in het betreffende gebied, met een korte uitleg en links naar de bronnen. De routine zoekt niet twee keer in één week naar hetzelfde en toont je een pagina nooit twee keer. Met **Niet nodig** en een reden stuur je de routine bij. Twee vondsten over hetzelfde onderwerp stoppen hem. Met **Doe het** bij een vondst wordt alleen informatie gelezen en een concept gemaakt. Aanmelden of versturen gebeurt pas als jij toestemming geeft.
 
 De zoekopdracht bevat alleen gewone Engelse woorden, woorden uit de onderwerpen van je overzicht en dit of volgend jaar, zoals “small software firm innovation grant”. Alle andere woorden worden weggelaten: namen van mensen, bedrijven, projecten en plaatsen, e-maildomeinen, nummers en adressen. Als je woorden wijzigt, wordt de zoekopdracht aangepast. De routine blijft wel op zijn eigen code draaien. Je wijzigingen veranderen nooit wat een zoekopdracht mag versturen.
+
+Als er niet kan worden gezocht, staat dat op de kaart, met wat je moet aanzetten: een AI die op internet kan zoeken, of **Werkcontacten opzoeken** in **Instellingen**, onder Beveiliging. Die optie staat uit bij [Voorzichtig](security-levels.md).
 
 De zoekopdrachten lopen via de zoekfunctie die je Machine al heeft: je eigen login bij ChatGPT of Claude, of een zoekprovider die je in OpenClaw hebt ingesteld, als je dat gebruikt. Voor elke uitvoering geldt een limiet voor zoekopdrachten en AI-gebruik. De routine stopt zodra die limiet is bereikt.
 

@@ -6,13 +6,15 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: a6797f44ab5747cc
+translated: 7ba4a3e5713661bd
 ---
 ## 创建重复待办
 
 在**新建待办**中，选择**重复频率**和重复节奏：**每天**、**工作日**、每周、每月的某一天或某个星期几（例如第一个星期一），或每年。选择**自定义…**，用自己的语言描述节奏，例如每2周一次或每月最后一个星期五。
 
 也可以直接说：“每月第一个星期一发工资”，在新建待办或聊天中说这句话，就会创建一个重复待办。
+
+“每月31日”会保持为31日。没有31日的月份则使用当月最后一天。
 
 也支持工作日：“每月第二个工作日发送发票”或“在每月最后一个工作日结账”。工作日指周一到周五，不包括你所在国家的公共假日。
 

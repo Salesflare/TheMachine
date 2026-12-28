@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 82a52eff6d442e4a
+translated: dc59f092f3dd9506
 ---
 ## Crear una rutina
 
@@ -58,9 +58,9 @@ Aunque elijas Sin límite, siguen aplicándose el límite diario de mensajes que
 
 En **Plantillas**, al final de Rutinas, **Añadir** activa una rutina lista para usar. Se ejecuta una vez enseguida y, después, cada mañana a las 7:30 (Limpieza de spam cada hora, Hallazgos de segunda mano cada 3 horas, Atar cabos, ¿Qué cambió? y Descubrimientos una vez por semana, y Suscripciones y pruebas una vez al mes). Su tarjeta muestra las indicaciones, como en cualquier rutina, y **Editar** permite cambiarlas o cambiar el nombre.
 
-En una Machine nueva, puede que algunas ya estén activadas: Cumpleaños, Suscripciones y pruebas y Descubrimientos. Cada una se activa automáticamente cuando hay algo que pueda hacer: una fecha de cumpleaños que conozca, cargos en correos antiguos o algo que buscar y una IA que pueda buscar en la web.
+Está en fase de prueba, así que puede que aún no la tengas: en una Machine nueva, Cumpleaños, Suscripciones y pruebas y Descubrimientos pueden estar activadas desde el principio. Cada una se activa por su cuenta cuando hay algo que hacer: un cumpleaños que conoce, cargos en tus correos antiguos o algo que buscar y una IA que pueda buscar en la web.
 
-La tarjeta muestra **The Machine la ha activado por ti** y la primera tarea incluye **Desactivar**. Una rutina que hayas tenido alguna vez, pausado o detenido no vuelve a activarse por su cuenta.
+La tarjeta de una rutina que se haya activado por su cuenta indica **The Machine ha activado esto por ti**, y su primera tarea incluye **Desactivar**. Una rutina que hayas tenido alguna vez, pausada o detenida, nunca vuelve a activarse por su cuenta.
 
 Si has conectado GitHub o Stripe, la lista empieza con un ejemplo de rutina que se ejecuta cuando ocurre algo:
 
@@ -109,7 +109,7 @@ Aprende qué te interesa a partir de lo que abres, destacas o archivas sin leer,
 
 Solo lee el remitente, el asunto y el principio de cada newsletter nuevo, y hace una pregunta breve a tu IA sobre ellos, con un límite diario, para que no cueste mucho. **Cambiar cuándo** permite elegir la hora. Si cambias las indicaciones, se ejecutará como cualquier rutina y las seguirá.
 
-**Cumpleaños** crea una tarea por cada persona cercana que cumpla años hoy: personas a las que escribes tú, como amistades, familiares y contactos habituales. Cada tarea incluye un saludo breve, redactado en el lugar donde sueles hablar con esa persona, como su chat de WhatsApp o tu hilo de correo, y en su idioma. Solo se envía cuando tú lo haces. Si hoy nadie cumple años, no se crea ninguna tarea.
+**Cumpleaños** crea una tarea por cada contacto cercano que cumpla años hoy: personas a las que escribes personalmente, como amistades, familiares y contactos habituales. Cada tarea incluye una felicitación breve, redactada donde sueles hablar con esa persona, como en su chat de WhatsApp o en el hilo de correo, y en su idioma. Solo se envía cuando tú lo haces. No se crea ninguna tarea para quien ya hayas felicitado ese día.
 
 Los cumpleaños pueden venir de tus calendarios (los eventos de cumpleaños de Google y el calendario Cumpleaños, que se leen cada mañana aunque no estén sincronizados, y el calendario Cumpleaños de Outlook), de tus contactos de Google en una Machine alojada por ti y de un campo de fecha llamado Birthday en una persona de Graph. Si todavía no hay ningún cumpleaños, el resultado muestra **Aún no hay información sobre cumpleaños** y explica cómo añadirla.
 
@@ -180,6 +180,8 @@ No se envía nada automáticamente. Los mensajes para ponerse al día, aniversar
 Revisa por separado Trabajo y Personal, y crea una tarea discreta en cada área por cada hallazgo, con una breve explicación y enlaces a las fuentes. Nunca busca lo mismo dos veces en una semana ni te muestra dos veces la misma página. Si pulsas **No hace falta** y explicas el motivo, le ayudas a afinar la búsqueda. Si hay dos hallazgos sobre un tema, los detiene. **Hazlo** en un hallazgo solo lee y redacta. Para registrarte o enviar algo, necesita tu visto bueno.
 
 Las búsquedas solo envían palabras en inglés sencillo, palabras de los temas de tu resumen y el año actual o el siguiente, como «subvención de innovación para pequeña empresa de software». Se excluyen todas las demás palabras: nombres de personas, empresas, proyectos y lugares, dominios de correo, números y direcciones. Cambiar las palabras afina lo que busca, pero sigue usando su propio código y no cambia lo que puede enviar una búsqueda.
+
+Si no puede buscar, la tarjeta lo indica y explica qué tienes que activar: una IA que pueda buscar en la web o **Buscar contactos de trabajo** en **Ajustes**, dentro de Seguridad. Esta opción está desactivada con [Prudente](security-levels.md).
 
 Las búsquedas usan el servicio de búsqueda web que ya tenga tu Machine: tu propia sesión de ChatGPT o Claude, o un proveedor de búsquedas que hayas configurado en OpenClaw, si tienes uno. Cada ejecución tiene un límite de búsquedas y de uso de IA, y se detiene al alcanzarlo.
 

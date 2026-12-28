@@ -5,7 +5,7 @@ summary: Welk AI-model je antwoorden geeft, hoeveel denktijd het gebruikt en hoe
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ee239ef165f9916d
+translated: 920b5dbb7a92a697
 ---
 **Instellingen**, **Model** laat zien welke AI-modellen je werk doen en hoe je bent ingelogd, bijvoorbeeld met ChatGPT. Bij elk model staat waarvoor het wordt gebruikt: **Lezen en to-do's**, **Concepten** of **Lezen, to-do's en concepten** als één model alles doet. Als je ChatGPT- of Claude-abonnement het gekozen model niet bevat, doet het eerstvolgende kleinere model van je abonnement het werk. Daarbij staat welk model dat is.
 
@@ -45,7 +45,7 @@ Een persoonlijk ChatGPT- of Claude-abonnement kan standaard je chats gebruiken o
 
 ## Als OpenClaw een deel van het werk doet
 
-Op een Machine die je zelf beheert, met OpenClaw ingeschakeld, doet The Machine zijn eigen werk en helpt OpenClaw mee. Als een soort werk, zoals routines of het lezen van nieuwe berichten, twee keer achter elkaar mislukt, neemt OpenClaw dat werk één dag over. Bij **Instellingen**, **Model** staat dan om welk werk het gaat en wanneer The Machine het zelf weer probeert: na een dag of bij de volgende update.
+Dit wordt getest op sommige Machines die mensen zelf beheren. Het werkt dus misschien nog niet op die van jou. Als OpenClaw aanstaat, doet The Machine zijn eigen werk en helpt OpenClaw mee. Als een soort werk, zoals routines of nieuwe berichten lezen, twee keer achter elkaar mislukt, neemt OpenClaw dat een dag over. Bij **Instellingen**, **Model** zie je dan om welk werk het gaat en wanneer The Machine het weer zelf probeert: na een dag of bij de volgende update.
 
 Een gebruikslimiet, een verlopen login, geen internetverbinding of je eigen **Stoppen** telt niet als mislukking. Als je `own_loop` zelf hebt in- of uitgeschakeld in `config.json`, blijft dat zo ingesteld. Lees [Werken zonder OpenClaw](without-openclaw.md).
 
@@ -59,9 +59,7 @@ Na het inloggen schakelt je Machine vanzelf over. Als je abonnement een gekozen 
 
 Als je ChatGPT-login ooit verloopt, gaat je Machine terug naar de manier waarop hij eerder werkte en vraagt hij je opnieuw in te loggen.
 
-Bij **Ook voor werk dat hij zelf doet** kies je of beoordelingen, briefings en concepten ook deze login gebruiken.
-
-Je vraag en de berichten die nodig zijn om die te beantwoorden, gaan naar OpenAI. Als je deze optie inschakelt, gaan ook de berichten die worden gelezen voor beoordelingen, briefings en concepten naar OpenAI. Een vraag van iemand in je Family gebruikt deze login nooit.
+Je vraag en de berichten die nodig zijn om die te beantwoorden, gaan naar OpenAI. Als **Ook voor werk dat hij zelf doet** aanstaat, gaan ook de berichten die The Machine leest voor controles, briefings en concepten naar OpenAI. Een vraag van iemand in je gezin gebruikt deze login nooit.
 
 Je logt in op de website van ChatGPT. In de app van The Machine op je telefoon of computer, en op de computer waarop je Machine draait, word je daarna vanzelf weer ingelogd. In een andere browser moet je aan het einde één adres kopiëren: nadat je akkoord bent gegaan, verschijnt er een pagina die niet wordt geopend. Kopieer het adres en plak het in het venster dat erop wacht. Heb je dat venster gesloten? Met **Tonen** bij **Instellingen**, **Model** open je het weer.
 
@@ -134,6 +132,8 @@ Met **ChatGPT niet meer gebruiken** beëindig je dit. Dat blijft ook in de volge
 Als je geen eigen AI hebt, of die ook de limiet heeft bereikt, wacht het werk. Bovenaan het dashboard staat bijvoorbeeld: "De gebruikslimiet van Inbegrepen AI is bereikt. Wordt gereset op 1 jan." De melding kan een minuut of twee later verschijnen.
 
 ChatGPT laat je Machine niet weten wanneer je abonnement weer ruimte heeft. Daarom staat er dan geen tijd bij de melding. Je verzoek blijft staan. Bij de to-do staat: "Je AI heeft de limiet bereikt. Ik ga verder zodra er weer ruimte is." Je Machine controleert dit ongeveer elk halfuur en gaat vanzelf verder.
+
+Wil je eerder weer ruimte? Tik op **Doe het** bij een to-do of schrijf in de chat ervan. Die to-do wordt meteen opnieuw geprobeerd, hooguit één keer per minuut. Zodra dat lukt, gaat de rest ook weer verder.
 
 Als je ChatGPT- of Claude-login verloopt, wacht een to-do op dezelfde manier en staat er bijvoorbeeld: "ChatGPT is uitgelogd. Log opnieuw in, dan ga ik verder." Er wordt niets van je verzoek verwijderd.
 

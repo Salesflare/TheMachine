@@ -6,7 +6,7 @@ covers: moving
 code: machine/export/moving.py, cli.py, machine/app/export.py
 site: Export everything, Download
 order: 5
-translated: c3f288f04e1779ba
+translated: 9881819b47fd63c2
 ---
 Tutto ciò che la tua Machine impara è tuo: messaggi, attività, bozze, Graph, ricordi e skill. Trasferisci tutto su un’altra Machine o conserva una copia.
 
@@ -29,7 +29,9 @@ Il file è sempre crittografato. In Impostazioni trovi l’elenco dei contenuti 
 2. Inserisci la passphrase o il codice di esportazione e premi **Apri**. La Machine controlla prima tutto il file.
 3. Su una Machine ospitata, premi **Importa ora**. Sul tuo computer, premi **Sostituisci con questa esportazione**, poi **Sostituisci**. La Machine si riavvia con i dati importati nel giro di qualche minuto e in Impostazioni compare **Importata**.
 
-Puoi aprire anche le esportazioni più vecchie usando il codice o la passphrase originali. L’importazione sostituisce i dati attuali della Machine, dopo averne salvato una copia. Non viene inviato nulla automaticamente: gli invii in coda aspettano il tuo intervento.
+Senza chiavi e token, accedi di nuovo alla tua IA. L’importazione indica quale modello hai usato e quali server degli strumenti avevi. Su una Machine senza OpenClaw, dopo l’accesso viene usato lo stesso modello, se è incluso nel tuo piano o disponibile con la tua chiave.
+
+Le esportazioni meno recenti si aprono ancora con il codice o la passphrase originale. L’importazione sostituisce i dati presenti su quella Machine dopo averne salvato una copia. Non parte nulla da solo: gli invii in coda aspettano il tuo intervento e i ricontatti automatici e le sequenze LinkedIn restano in pausa finché non li riattivi.
 
 Se Impostazioni non riesce a riavviare The Machine sul tuo computer, mostra i comandi da eseguire.
 

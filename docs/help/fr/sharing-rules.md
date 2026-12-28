@@ -23,7 +23,7 @@ Les règles ne peuvent être modifiées que depuis le tableau de bord, jamais de
 
 ## Dans une Fleet Travail
 
-Dans une Fleet Travail standard, les règles sur qui connaît une personne, le contexte des réunions et qui gère les e-mails partagés proposent uniquement **Toujours** et **Jamais**. **Toujours** signifie que la réponse utilise uniquement les informations que le [Graph de l’équipe](team-graph.md) partage déjà avec votre équipe, et ne nomme que les personnes qu’il partage. Une règle enregistrée sur **Me demander d’abord** fonctionne comme **Toujours**.
+Dans une Fleet Travail standard, les règles sur qui connaît une personne, le contexte des réunions et qui gère les e-mails partagés proposent uniquement **Toujours** et **Jamais**. **Toujours** signifie que la réponse utilise uniquement les informations que le [Graph d’équipe](team-graph.md) partage déjà avec votre équipe, et ne nomme que les personnes qu’il partage. Une règle enregistrée sur **Me demander d’abord** fonctionne comme **Toujours**.
 
 Tant que le Graph de l’équipe ne partage pas d’informations, les règles sur qui connaît une personne et le contexte des réunions restent aussi sur **Me demander d’abord**. C’est également le cas dans une Fleet prudente. Consultez [Fleets](fleet.md#answered-by-itself-in-a-work-fleet).
 

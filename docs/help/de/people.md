@@ -2,9 +2,9 @@
 title: Personen
 area: graph
 summary: Alle, mit denen du Kontakt hast: ihre Seite, Zusammenfassung und ihr Verlauf sowie das Hinzufügen, Bearbeiten, Zusammenführen und Löschen von Personen.
-code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 9efa47583899fe85
+translated: d0ae2411e7c6c03c
 ---
 Alle, mit denen du Kontakt hast, nach Nähe sortiert, aus deinen Nachrichten und Besprechungen. Newsletter, Belege und andere Mailings fügen niemanden hinzu, bis du antwortest. Sie stehen unter „Ausgeblendete Absender“ unter der Liste: Über **Als Person anzeigen** kannst du jemanden hinzufügen. Felder, Tags und Import funktionieren in allen drei Listen gleich. Jede Liste hat eigene Filter: siehe [Der Graph](graph.md).
 
@@ -69,7 +69,7 @@ Bei einer Gruppe, einem Kanal oder einer E-Mail an mehrere Personen steht oben d
 
 Klicke oder tippe im Posteingang auf eine Zeile oder drücke die Eingabetaste, um die Unterhaltung auf dieselbe Weise zu öffnen. Auf einem breiten Bildschirm bleibt die Liste links und die Unterhaltung öffnet sich daneben. Mit den Pfeiltasten nach oben und unten wechselst du zwischen Unterhaltungen. Wenn du nicht antworten kannst, steht unten der Grund.
 
-Schreibe in einem [Slack-Kanal oder einer Gruppen-DM](slack.md#what-it-can-send) im Eingabefeld, um in der Unterhaltung zu posten, oder wähle bei einer Nachricht **Im Thread antworten**. Schließe die Thread-Antwort mit **×**, um zum Kanal zurückzukehren. Nachdem du auf **Senden** geklickt hast, erscheint deine Nachricht unten.
+In einem [Slack-Kanal oder einer Gruppen-DM](slack.md#what-it-can-send) schreibst du ins Feld, um etwas in der Unterhaltung zu posten, oder wählst bei einer Nachricht **Im Thread antworten**. Eine Antwort auf eine Thread-Antwort beginnt im selben Thread. Schließe die Thread-Antwort mit **×**, um zur Unterhaltung zurückzukehren. Nachdem du auf **Senden** geklickt hast, erscheint deine Nachricht unten oder im Thread.
 
 Bei deinen WhatsApp-Nachrichten werden [Häkchen neben der Uhrzeit](whatsapp.md#what-it-reads) angezeigt, wenn ihr Status bekannt ist. Andere Apps zeigen diese Häkchen nicht.
 
@@ -91,6 +91,8 @@ Auf dem Handy wird eine Nachricht als eigener Bildschirm geöffnet. Tippe auf de
 
 Eine E-Mail-Antwort sieht aus wie in Gmail. Klicke auf **Antworten**, **Allen antworten** oder **Weiterleiten**, um zu schreiben. Der Cursor steht dann im Textfeld. Über das Symbol vor den Namen wechselst du zwischen den drei Optionen. Wähle **Von**, wenn du mehrere Adressen hast. Über den Pfeil neben **An** kannst du Bcc und den Betreff anzeigen. Tippe auf einen Namen, um die Adresse zu sehen, oder auf das × daneben, um ihn zu entfernen. Deine Signatur und die zitierte E-Mail stehen unter deinem Text, hinter **•••**.
 
+Alle Empfänger der E-Mail bleiben erhalten, egal wie viele es sind. Eine E-Mail kann an höchstens 500 Personen gehen. Bei mehr Empfängern weist The Machine dich beim Senden darauf hin, und die E-Mail wird nicht versendet.
+
 Auf dem Computer wird die Antwort als Karte unter der letzten Nachricht geöffnet. Der Thread bleibt darüber sichtbar und daneben erscheint dein Foto. Die Namen werden in einer Zeile angezeigt. Klicke darauf, um An, Cc und Bcc zu ändern.
 
 Über das Menü am Anfang wechselst du zwischen Antworten, Allen antworten und Weiterleiten. Außerdem findest du dort **Betreff bearbeiten** und **In eigenem Fenster öffnen**. Damit wird die Antwort im ganzen Fenster geöffnet.
@@ -105,7 +107,7 @@ WhatsApp unterstützt eine Datei pro Nachricht. Dein Text wird darunter eingefü
 
 Klicke unter dem Thread einer E-Mail auf **Weiterleiten**, um sie an jemand anderen zu senden. Sie wird als neue E-Mail versendet, nicht im Thread. Die E-Mail und ihre Anhänge stehen unter deinem Text. Über × kannst du einen Anhang entfernen.
 
-Klicke auf das Funkel-Symbol (**Entwurf für mich erstellen**), um einen Entwurf zu erstellen, den du bearbeiten kannst. Gesendet wird erst, wenn du auf „Senden“ klickst. Über das Menü **⋮** oben rechts findest du **Infos zur Unterhaltung**, **In** der jeweiligen App öffnen (WhatsApp, Gmail und andere) und **Später senden**. Bei einer Nachricht, auf die du nicht antworten kannst, findest du dort ebenfalls **Infos zur Unterhaltung** und **Öffnen in**.
+Klicke auf das Funkeln (**Entwurf für mich erstellen**), um einen Entwurf zu erstellen, den du ändern kannst. Er ersetzt deinen Text. Über **Rückgängig** stellst du den ursprünglichen Text wieder her. Gesendet wird erst, wenn du auf **Senden** klickst. Im Menü **⋮** oben rechts findest du **Infos zur Unterhaltung**, **In App öffnen** (WhatsApp, Gmail und ähnliche Apps) und **Später senden**. Wenn du auf eine Nachricht nicht antworten kannst, findest du dort ebenfalls **Infos zur Unterhaltung** und **In App öffnen**.
 
 Im Posteingang und in einem Unterhaltungsfenster sind **Infos zur Unterhaltung** mit einem i in einem Kreis gekennzeichnet. Außerhalb des Posteingangs findest du im Menü **⋮** außerdem **Im Posteingang öffnen**, wenn die Unterhaltung dort liegt. Damit wird dieselbe Nachricht im Posteingang geöffnet. Über die Zurück-Schaltfläche deines Browsers kehrst du zur Seite zurück, von der aus du die Unterhaltung geöffnet hast.
 
@@ -115,7 +117,7 @@ Sobald du auf die Schaltfläche klickst, steht dort **Wird gesendet…**. Die Un
 
 Wenn du die Unterhaltung über eine [Aufgabe](cards.md) öffnest, wird die gesendete Antwort dieser Aufgabe zugeordnet. Eine Erinnerungsnachricht verschiebt die Aufgabe zurück zu **Wartet auf andere**. Muss deine Machine erst lesen, was die Antwort bewirkt hat, steht in der Aufgabe, dass die Antwort gesendet wurde und geprüft wird, was noch offen ist.
 
-Wenn du das Fenster schließt, ohne die Nachricht zu senden, bleibt dein Text für das nächste Mal erhalten. Konnte eine Antwort nach dem Wechsel zu einer anderen Unterhaltung nicht gespeichert werden, erscheint ein Hinweis, dass sie nicht gesendet wurde. Öffne die ursprüngliche Unterhaltung, um den Entwurf wiederzufinden.
+Wenn du das Fenster schließt, ohne die Nachricht zu senden, bleibt dein Text für später erhalten. Bei einer E-Mail werden auch die Personen, der Betreff und **Von** gespeichert, die du geändert hast. Konnte eine Antwort nach dem Wechsel zu einer anderen Unterhaltung nicht gespeichert werden, weist dich eine Meldung darauf hin, dass sie nicht gesendet wurde. Öffne die ursprüngliche Unterhaltung, um deinen Entwurf wiederzufinden.
 
 Eine gesendete Antwort erscheint in der Aktivität wie jede andere Nachricht, die du sendest. Wurde **Später senden** oder eine Weiterleitung gespeichert, konnte aber nicht zur Warteschlange hinzugefügt werden, wartet sie in einer Aufgabe darauf, dass du sie von dort sendest.
 
@@ -163,7 +165,7 @@ Eine gemeinsame Adresse wie info@ oder eine Mailingliste wird nie mit den Person
 
 Über **Alle zusammenführen** werden alle Paare in der Liste auf einmal zusammengeführt, außer denjenigen, die du mit **Nicht dieselbe** markiert hast. Über **Rückgängig** kannst du sie gleich danach wieder trennen.
 
-Um zwei Personen selbst zusammenzuführen, öffne eine der Seiten und wähle **⋯**, **Gleiche Person wie…** und dann die andere Person. Auf der Seite einer zusammengeführten Person steht unter **Zusammengeführt aus**, warum die Personen zusammengeführt wurden. Über **Rückgängig** kannst du sie wieder trennen.
+Um zwei Personen selbst zusammenzuführen, öffne eine von ihnen und wähle dann **⋯** > **Gleiche Person wie…**. Wähle anschließend die andere Person aus. Auf der Seite der zusammengeführten Person steht unter **Zusammengeführt aus**, warum die Personen zusammengeführt wurden. Über **Rückgängig** kannst du sie wieder trennen. Beide erhalten dann die Telefonnummern, Notizen und Details zurück, die du zuvor auf ihren Seiten eingetragen hattest.
 
 ## Person endgültig löschen
 
@@ -182,13 +184,19 @@ Auch wenn ein Filter einen Zustellbericht ausblendet, wird die Adresse weiterhin
 Wenn du derselben Person über dasselbe Postfach an zwei Adressen geschrieben hast und eine davon unzustellbar ist, wird bei einer Nachfassnachricht die funktionierende Adresse und der zugehörige E-Mail-Thread verwendet.
 Auch wenn Personen diese Adressen nicht verknüpft, [kann eine erneute E-Mail zeigen, welche Adresse du verwenden solltest](follow-ups.md).
 
+## Organisation verlassen
+
+Diese Funktion wird gerade getestet. Vielleicht ist sie bei dir noch nicht verfügbar. Wenn die automatische Antwort einer Person besagt, dass sie nicht mehr dort arbeitet, steht es auf ihrer Seite unter dem Namen: **Oak Ltd verlassen, letzter Arbeitstag 12. Dez.** Klicke darauf, um die Quelle zu sehen und die Antwort zu lesen oder **Nicht richtig** auszuwählen. Nennt die Antwort eine Person, an die du dich stattdessen wenden sollst, ist ihr Name daneben verlinkt.
+
+Wenn du gerade eine E-Mail an diese Adresse senden möchtest, erscheint derselbe Hinweis: bei der Aufgabe, im Versandfenster über der E-Mail und in einer Antwort, wenn die Person seit dieser Nachricht dort aufgehört hat. Du kannst die E-Mail trotzdem senden. Ein neuer Entwurf geht an die neuere Adresse, sobald die Person von dort geschrieben hat. In einer bestehenden Unterhaltung bleibt die bisherige Adresse erhalten.
+
+Ein Urlaub oder eine Abwesenheit zählt nicht und erstellt nie eine Aufgabe. Der Hinweis verschwindet, sobald die Person wieder von dieser Adresse schreibt.
+
 ## Jobtitel und Foto
 
 Bei Personen mit einer geschäftlichen Adresse werden Jobtitel, Foto, LinkedIn-Profil und Ort nachgeschlagen, ähnlich wie [Organisationsdetails](organization-data.md). Bei einer gehosteten Machine werden dafür nur Name und Unternehmensdomain abgerufen. Für ein Foto erhält Gravatar einen Hash der geschäftlichen Adresse, niemals die Adresse selbst. Du kannst die Suche unter **Einstellungen** im Bereich Sicherheit über **Arbeitskontakte nachschlagen** ausschalten.
 
-Damit wird auch die [Websuche vor einem ersten Treffen](calendar.md#ready-for-your-meetings) ausgeschaltet.
-
-Diese Einstellung schaltet außerdem das Lesen der Website vor einem ersten Treffen und die Websuche aus (siehe [Bereit für deine Besprechungen](calendar.md#ready-for-your-meetings)).
+Mit dieser Einstellung werden außerdem das Auslesen der Website und die Websuche vor dem ersten Meeting deaktiviert (siehe [Bereit für deine Meetings](calendar.md#ready-for-your-meetings)).
 
 Wenn die Suche die Person findet, zeigt ihre Seite außerdem den Infotext, seit wann sie in ihrer aktuellen Rolle ist und ihre beiden vorherigen Rollen. Die Vorbereitung liest diese Angaben ebenfalls. Den Infotext verwendet sie nur, wenn die Person keine eigene Biografie hat.
 
@@ -230,7 +238,9 @@ Fakten über eine Person stehen auf ihrer Seite unter **Bekannt über**. Unter *
 - Über **Nicht über die Person** wird daraus wieder ein allgemeiner Fakt unter **Lernen**, **Fakten**.
 - Über **Entfernen** wird er überall gelöscht.
 
-Gesundheit und Ernährung stehen zuerst. Für Hinweise zum Schreiben an die Person gibt es einen eigenen kleinen Abschnitt: **Wenn du der Person schreibst**. Können zwei Fakten nicht beide stimmen, steht der zweite unter dem ersten. Wähle **Den ersten behalten**, **Diesen verwenden** oder **Beides stimmt**. Was du korrigierst, bleibt korrigiert. Unter einem Fakt steht seine Quelle. Tippe auf **Aus deinen Notizen**, um ihn zu ändern.
+Was du korrigierst, bleibt korrigiert. Unter jedem Fakt steht, woher er stammt. Klicke auf **Aus deinen Notizen**, um ihn zu ändern.
+
+Diese Sortierung wird gerade getestet. Vielleicht ist sie bei dir noch nicht verfügbar. Gesundheit und Ernährung stehen an erster Stelle. Für Hinweise dazu, wie du die Person anschreibst, gibt es eine eigene kleine Gruppe: **Wenn du ihnen schreibst**. Wenn zwei Fakten nicht gleichzeitig stimmen können, steht der zweite unter dem ersten. Wähle **Den ersten behalten**, **Diesen verwenden** oder **Beides stimmt**.
 
 Eine Bankkontonummer steht unter **Kontakt** als **Bank**. Angezeigt werden nur die letzten Ziffern. Über **Kopieren** kopierst du die vollständige Nummer. Eine falsche Nummer kannst du über **⋯** und **Entfernen** löschen.
 

@@ -4,11 +4,11 @@ area: connections
 summary: 내 Telegram 계정의 기기처럼 Telegram 채팅과 소규모 그룹을 읽어요. 답장은 승인한 뒤에만 보내요.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: 69df193a07ff8627
+translated: c816861f7d1c3928
 ---
 ## 읽는 내용
 
-Telegram Desktop처럼 내 Telegram 계정에 로그인된 기기로서 비공개 채팅과 최대 50명까지의 그룹을 읽어요. 연결하면 지난 7일간의 메시지를 읽고, 이후에는 새로 들어오는 메시지를 읽어요. 새 메시지는 약 15초 안에 내 Machine에 도착해요.
+Telegram Desktop처럼 내 Telegram 계정에 로그인한 기기로 비공개 채팅과 최대 50명이 참여하는 그룹을 읽어요. 연결하면 지난 7일간의 메시지를 읽고, 그다음부터는 새로 들어오는 메시지를 읽어요. 내 Machine이 꺼져 있는 동안 들어온 메시지도 포함돼요. 새 메시지는 약 15초 안에 내 Machine에 도착해요.
 
 [받은편지함](inbox.md)에서 체크 표시 하나는 Telegram이 메시지를 받았다는 뜻이에요. 두 개는 누군가 메시지를 읽었다는 뜻이에요. 그룹에서는 다른 멤버 중 누구나 읽었을 수 있어요. Telegram에는 별도의 전송 확인 표시가 없어요.
 

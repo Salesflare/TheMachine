@@ -5,7 +5,7 @@ summary: Instrucciones que sigue tu Machine. Escribe las tuyas, impórtalas desd
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 77cf63f1c20c80ba
+translated: abcea988767e59ea
 ---
 Una habilidad enseña a tu Machine a hacer un tipo de tarea, como «responder preguntas sobre precios». Solo contiene instrucciones: nunca cambia lo que tu Machine tiene permitido hacer.
 
@@ -44,7 +44,7 @@ Elige las que quieras y pulsa **Importar seleccionadas**. Solo se importan las i
 
 ## Busca en ClawHub
 
-Encuentra habilidades publicadas por otras personas. Lee una antes de instalarla: las han creado otras personas, no The Machine.
+Busca habilidades publicadas por otras personas. Lee una antes de instalarla: las crean otras personas, no The Machine. Si no usas OpenClaw, solo se importan las instrucciones de una habilidad, nunca sus scripts, y se añade a tus propias habilidades, donde puedes editarla.
 
 ## Cuando una habilidad espera tu visto bueno
 

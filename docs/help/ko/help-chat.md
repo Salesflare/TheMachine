@@ -5,7 +5,7 @@ summary: The Machine의 사용 방법을 물어보세요. 도움말 문서에서
 covers: help-chat
 code: machine/help/chat.py, dashboard.html
 order: 6
-translated: 8ba93ec7f185498e
+translated: f22d64a7ecf77db5
 ---
 사이드바 아래쪽에서 **설정** 위에 있는 **도움말**을 누르고, "할 일을 어떻게 미루나요?"처럼 편하게 질문하세요. Enter 키를 누르면 질문을 보내고, Shift+Enter를 누르면 줄을 바꿔요. 도움말은 앱 언어 또는 입력한 언어로 답변해요. 도움말 문서 링크를 누르면 같은 패널에서 해당 언어로 문서를 열어요. 메시지 입력란 아래의 **이 페이지 도움말**을 누르면 현재 화면에 관한 도움말 문서를 열어요.
 
@@ -23,7 +23,7 @@ translated: 8ba93ec7f185498e
 
 도움말을 개선하기 위해 내 Machine은 "할 일 미루기"처럼 각 질문의 주제를 나타내는 몇 개의 단어를 집계해요. 질문이나 답변, 이름, 주소, 숫자는 보내지 않아요. 도움말 문서에 있는 단어만 집계해요. 하루에 한 번 계정 정보 없이 집계 결과를 The Machine 팀에 보내요.
 
-집계를 중단하려면 **설정**의 **보안**에서 **The Machine 팀** 아래에 있는 **요청된 도움 내용 공유**를 끄거나, [보안 수준](security-levels.md)을 **신중**으로 설정하세요. [The Machine Network](/network)가 필요해요. 아직 전송되지 않은 집계 결과는 삭제돼요.
+중지하려면 **설정**의 **보안**에서 **The Machine 팀** 아래에 있는 **The Machine 개선 돕기**를 끄거나, **신중** [보안 수준](security-levels.md)을 선택하세요. 이 기능에는 [The Machine Network](/network)가 필요해요. 아직 전송되지 않은 내용은 삭제돼요.
 
 ## 도움말에서 할 수 없는 일
 

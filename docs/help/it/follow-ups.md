@@ -5,7 +5,7 @@ summary: Ricontatta in automatico chi non risponde, per tutta una bacheca o per 
 covers: follow-ups
 code: machine/people/follow_ups.py, assistant.py, dashboard.html
 order: 7
-translated: 98599e22372b6e9e
+translated: 2f0fc5eea5c48263
 ---
 Quando una persona in una bacheca smette di rispondere, la tua Machine prepara una bozza di ricontatto con il tuo tono, nella stessa conversazione. La funzione è disattivata finché non la attivi. Se una delle tue skill è adatta alla bacheca, le bozze la seguono, compreso l’ordine dei contenuti nell’email.
 
@@ -18,7 +18,7 @@ Per un singolo progetto, apri **Ricontatti…** dal menu **⋯** del progetto ne
 ## Impostazioni
 
 - Per impostazione predefinita, aspetta da 3 a 7 giorni senza risposta. La bozza viene preparata dopo l’attesa più breve e inviata al termine di quella più lunga, anche quando il tuo utilizzo è quasi al limite.
-- **Solo nei giorni lavorativi**: nei giorni di riposo non vengono preparate né inviate bozze (in **Impostazioni** > **Notifiche** > **Orario di lavoro**). I ricontatti in scadenza in quei giorni aspettano la mattina del prossimo giorno lavorativo. Attivo per Lavoro, disattivato per Personale.
+- **Solo nei giorni lavorativi**: nei giorni di riposo non vengono preparate né inviate bozze (in **Impostazioni** > **Notifiche** > **Orario di lavoro**), il 1° gennaio o nei giorni festivi indicati in un calendario delle festività che segui in Google Calendar. Le attività previste per quei giorni restano in attesa fino al mattino del prossimo giorno lavorativo. Attivo per **Lavoro**, disattivato per **Personale**.
 - Per impostazione predefinita, ricontatta da 1 a 3 volte. Invia sempre il numero minimo di ricontatti e prepara le bozze per gli altri. Se pensa che sia meglio fermarsi, la bozza spiega perché («The Machine si fermerebbe qui: 9 email senza risposta da agosto») e non è selezionata. Puoi inviarla, saltarla o scegliere **Ferma i ricontatti qui**. Non supera mai il numero massimo.
 - **Fasi**: per impostazione predefinita, **Tutte le fasi aperte**, esclusi quindi l’ultima fase della bacheca e Fermi o rifiutati. Con **Personalizza** puoi attivare o disattivare le fasi e impostare un tempo di attesa diverso per ciascuna.
 - **Canali**: quelli collegati da cui è possibile inviare. Il ricontatto viene inviato sullo stesso canale dell’ultimo messaggio. **Cambia canale se non c’è risposta** prova il canale consentito successivo.

@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: b566098d4e37bad7
+translated: 84c45b5ef229ae4a
 ---
 Fleet에서는 내 Machine이 The Machine Network를 통해 팀, 가족 또는 친구의 Machine과 함께 일할 수 있어요. Machine끼리 주고받는 내용은 종단 간 암호화되며, 내 Machine은 설정한 규칙에 따라서만 답해요.
 
@@ -20,7 +20,7 @@ Network 메시지 형식 버전 2에서는 Machine이 하이브리드 양자내�
 
 ## Fleet 탭
 
-Fleet에 참여하면 Fleet 탭이 표시돼요. Fleet마다 패널이 하나씩 있고, 그 뒤에 친구, Network, 공유, 활동이 표시돼요. 소유자와 관리자에게는 **관리**도 표시되고, Graph를 공유하는 업무 Fleet에는 **공유 항목**도 표시돼요.
+Fleet에 들어가면 Fleet별 패널과 친구, Network, 공유, 활동이 표시돼요. 소유자와 관리자에게는 **관리**도 표시되고, Graph를 공유하는 업무 Fleet에는 **공유 항목**도 표시돼요.
 
 ## 요금, Fleet 나가기, 새 Fleet 시작
 
@@ -58,7 +58,7 @@ Fleet 탭에서 "Acme에 아는 사람이 있어?"라고 물어보거나 [Graph]
 
 내 Machine은 이 회사의 업무 할 일을 준비할 때 관련 있는 배운 점을 사용해요. 내 사실, 규칙, 스킬이 우선이며 개인 할 일에는 배운 점을 사용하지 않아요. 배운 점을 사용한 할 일에는 "팀에서 배운 점 사용: 환불은 지원 받은편지함에서 처리해요."처럼 표시돼요. 해당 항목에서 **삭제**를 누르면 Fleet 전체에서 삭제돼요.
 
-Fleet에 있는 누구나 배운 점을 **삭제**할 수 있어요. 삭제하면 모든 사람에게서 사라지고 다시 만들어지지 않아요. 이 기능을 중지하려면 설정의 보안에서 **배운 점 공유 제안**을 끄세요. 신중 보안이 설정된 업무 Fleet에는 배운 점이 제공되지 않아요.
+Fleet에 있는 누구나 배운 점을 **삭제**할 수 있어요. 삭제하면 모든 사람에게서 사라지고 다시 생성되지 않아요. 배운 점 생성을 중지하려면 설정의 보안에서 **The Machine 개선 돕기**를 꺼요. 신중 보안이 설정된 업무 Fleet에는 배운 점이 없어요.
 
 ## 팀 브리프
 

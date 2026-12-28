@@ -3,9 +3,9 @@ title: ページ
 area: graph
 summary: 自分で作る非公開のページです。知り合い、ボード、ToDo、連携サービスの数値、メッセージから作った表、自分の言葉を表示できます。
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 02eb3786e8234f4e
+translated: db9c5473a5be494a
 ---
 **ページ**は実験的な機能です。自分のMachineで有効にすると、サイドバーに表示されます。ページは非公開です。
 
@@ -47,6 +47,22 @@ translated: 02eb3786e8234f4e
 各表の下には、その表の作成時に読み取ったメッセージの数と、対象期間が表示されます。一部の内容が未完成のまま処理が止まった場合、見つかった情報はそのまま残り、**続ける**を選ぶと残りの処理が再開します。AIプランの上限に達すると待機し、あとで自動的に再開します。調査が不要な変更は引き続き行えます。
 
 フィールドで変更できるのはページの内容だけです。アドバイスや、「毎週月曜日にこれをメールする」のような作業を頼むと、**チャットで開く**が表示されます。入力した文が入った新しいToDoが作られますが、追加するまでは何も実行されません。
+
+## メインAIが作るページ
+
+一部のMachineで先行して試しています。対象のMachineでは、メインAIが新しいページに必要な情報を順番に調べます。自分のデータを数えたり、合計したり、比較したりして、必要に応じてメッセージも読み取ります。「Oak Joineryに関するすべてと、未完了のToDo、最近のメール」のように、複数の要素を含む質問にも対応します。
+
+ページの作成には通常1分ほど、大きなページでは最大3分ほどかかります。フィールドの上に処理状況が表示され、10秒ほどで最初の行がページに表示されます。ページを離れても大丈夫です。ページを見ていない間に準備ができると、通知が届きます。
+
+数値は自分のデータから計算し、AIが入力することはありません。週や月の一部だけが集計されている場合や、一覧にメッセージが不足している可能性がある場合は、ページにその旨が表示されます。見つからなかった情報はページの下部に表示されます。
+
+フィールドに変更したい内容を入力すると、その内容でページが作り直されます。新しいページができるまでは現在の内容が残り、変更に失敗した場合や**停止**を選んだ場合もそのままです。ページに自分で書いた内容は残り、削除したパーツも削除されたままです。**元に戻す**を選ぶと、直前のページに戻せます。うまくいかなかった場合は、ページにその旨と**再試行**が表示されます。
+
+1日以上前に作成されたページを開くと、前のページを表示したまま、新しいページが作成されます。手動で変更したページは、依頼した場合にのみ作り直されます。
+
+以前のページは、上記のとおり更新されます。上部の**⋯**から**もう一度作る**を選ぶと、依頼した内容に基づいて新しく作成されます。自分で書いた内容は残り、**元に戻す**を選ぶと直前のページに戻せます。
+
+ChatGPTのプランとGPT-6.2 Solで利用できます。それ以外のAIでは、上記のとおりページが作成、変更されます。
 
 ## ページを変更する
 

@@ -5,7 +5,7 @@ summary: I controlli sono disattivati, in attesa o bloccati dal limite di utiliz
 covers:
 code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.py, machine/models/budget.py, machine/app/ahead_hold.py
 order: 3
-translated: 5108bb6f1f49b405
+translated: 87489cb67197e181
 ---
 Le attività arrivano dai controlli: la tua Machine esamina ciò che arriva entro circa 15 minuti.
 
@@ -15,7 +15,9 @@ Su una nuova Machine ospitata, i controlli si avviano da soli una volta collegat
 
 Durante la lettura, Attività mostra a che punto è arrivata («Letti 20 messaggi su 132. Lettura dei prossimi 40…»), alcune delle persone e organizzazioni che ha trovato e la prima attività non appena è pronta. Il numero indica quanti messaggi ha finito di leggere; la barra continua ad avanzare mentre legge i successivi. I nomi provengono dalla tua posta e li vedi solo tu.
 
-Se la prima occhiata non trova nulla per te, indica cosa ha letto e suggerisce i passaggi successivi, come collegare un servizio da cui ricevi spesso email o chiedere cosa è cambiato questa settimana.
+Quando la prima occhiata non trova nulla per te, indica cosa ha letto e suggerisce i prossimi passi, ad esempio collegare un servizio da cui ricevi spesso email o chiedere cosa è cambiato questa settimana. Questo messaggio resta visibile fino alla prima attività, per un massimo di una settimana, e indica quanti messaggi ha letto finora.
+
+Se nell’ultima settimana non trova nulla per te, la tua Machine legge una sola volta fino a 40 messaggi meno recenti dell’ultimo mese: domande a cui non hai mai risposto e fatture e prenotazioni con una data futura. Un’attività che ne deriva indica quanto tempo fa è stato scritto il messaggio.
 
 ## I controlli sono disattivati
 

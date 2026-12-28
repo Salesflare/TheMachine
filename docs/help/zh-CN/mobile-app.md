@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: 8944bde53eb90503
+translated: acfb4f8c81aacf61
 ---
 手机应用会打开你自己的仪表板，登录状态与网页版相同。在iPhone和iPad上，从[App Store](https://apps.apple.com/app/id6829875215)下载，在Android上从[Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app)下载。
 
@@ -38,7 +38,7 @@ TickTick待办正文中的**Open in The Machine**链接也会在应用中打开�
 
 随后，应用会向你自己的Machine请求待办标题和下一步，例如“回复Sam”和“发给Sam：周二10:00可以”。早间简报会显示待处理事项和首场会议的时间，团队简报会显示首批事项，Fleet更新会显示发生的情况。无法连接到你的Machine时，会保留固定文案。在Android上，通知会显示待办数量，例如“有2项待办需要你处理”。
 
-通知中会提供**稍后处理**（推迟到明天）和**标记为已完成**，对于尚未开始的待办，还会提供**执行**。解锁手机后即可使用这些操作，无需打开应用。发送内容和最后步骤始终会在应用中打开。每项待办只会有一条通知：“正在准备”会变成“已备好”，待办完成或稍后处理后，无论是在这里还是其他地方操作，通知都会消失。
+一条待办只会有一条通知。通知中有**稍后处理**（推迟2小时；提醒类待办可推迟到明天）和**标记为已完成**，尚未开始的待办还会显示**执行**。解锁手机后，无需打开应用即可使用这些操作。发送操作和最后步骤始终会打开应用。“准备中”会变为“已备好”；待办在此处或其他任何地方完成或推迟后，通知就会消失。
 
 你确认的步骤完成后，通知会显示**已完成**和操作结果，直到你在“待办”中点击**知道了**。在iPhone上，可以等到下次打开应用时再处理。
 

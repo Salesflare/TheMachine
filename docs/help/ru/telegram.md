@@ -5,7 +5,7 @@ summary: Получайте задачи в Telegram через собствен
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 332d423d11382689
+translated: 2d385d0461f784bd
 ---
 ## Что это
 
@@ -27,6 +27,15 @@ translated: 332d423d11382689
 Подключить бота можно в любое время.
 
 На собственном компьютере установщик запросит токен. Также можно выполнить `assistant telegram on`, указав свой ID пользователя в Telegram.
+
+## Что меняется в OpenClaw
+
+Только на собственном компьютере и только пока задачи приходят через бота OpenClaw. Установщик один раз меняет две настройки OpenClaw, если вы их ещё не меняли, и сообщает об этом:
+
+- Предпросмотр ссылок выключен (`channels.telegram.linkPreview`). Иначе Telegram сам открывает первую ссылку в сообщении, ещё до того, как вы на неё нажмёте.
+- Запись о том, на какое сообщение ответили (`logging.audit.messages`), если вы подключили [Здоровье Machine](gateway-log.md). Она остаётся на компьютере, без текста сообщений. Так вы узнаете, если на сообщение так и не ответили.
+
+Изменить эти настройки обратно можно когда угодно: The Machine больше не будет их менять. Боту, которым пользуется только The Machine (см. ниже), не нужны ни эти настройки, ни изменения.
 
 ## Создайте отдельного бота для задач
 

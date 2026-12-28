@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: a6080798b9fa0f34
+translated: 2b85241c53681e1c
 ---
 Quer receber menos notificações ou de outro jeito? Em **Configurações**, **Notificações**, escolha por onde cada tipo chega até você:
 
@@ -47,8 +47,12 @@ O sistema verifica se você está usando o painel de verdade, não apenas se ele
 - Quando o login da sua IA expirar: um aviso será enviado durante o horário de trabalho, pelos canais escolhidos em **Resultados e perguntas**. A notificação push informa o que será pausado. Quando sua Machine tiver uma página de configuração ou um link para o painel, o e-mail incluirá o botão **Entrar de novo**. Se a data de expiração do seu login no Claude for conhecida, o e-mail pode chegar até 3 dias antes.
 - Se uma fonte parar até você fazer login de novo ou perder o acesso: um aviso será enviado uma hora depois, pelos mesmos canais, informando desde quando não chegam novidades. Três dias depois, chega um lembrete. Veja [Conexões](connections.md).
 - Uma sequência do LinkedIn é encerrada automaticamente: um aviso que abre a tarefa correspondente e um lembrete três dias úteis depois. Veja [LinkedIn](linkedin.md).
-- Fora do seu horário de trabalho: nada chega. O resumo da manhã inclui essas informações.
-- Uma nova tarefa de trabalho em um dia de folga fica para o horário do resumo do próximo dia útil. A tarefa mostra quando você vai receber a notificação, por exemplo, Notificação seg. 2 nov. · 08:30.
+- Outra coisa parou de funcionar sozinha: conexões do LinkedIn ou mensagens antigas que não foram lidas por mais de dois dias, uma habilidade aprendida que se desativou sozinha ou um celular ou Mac que recebeu mensagens e ficou em silêncio por três dias. Um aviso em um dia útil e um lembrete três dias úteis depois.
+- Uma rotina cujo último dia já passou aparece em uma linha no resumo da manhã seguinte.
+
+Se as notificações de um celular pararem sozinhas, **Configurações**, **Notificações** mantém o aparelho na lista e mostra desde quando isso aconteceu e como reativá-las.
+- Fora do seu horário de trabalho: nada. O resumo da manhã inclui essas informações.
+- Uma nova tarefa de trabalho em um dia de folga espera até o horário do resumo no próximo dia útil. A tarefa mostra quando você vai recebê-la, como em Notificação seg., 2 nov. · 08:30.
 
 Atualizações de progresso e edições nunca geram notificações. Se aparecer um resultado mais recente em uma tarefa que você ainda não viu, ele será atualizado sem uma nova notificação. Vários avisos de uma vez geram uma única notificação. O ícone do app mostra quantas tarefas precisam da sua atenção.
 

@@ -5,7 +5,7 @@ summary: Was du tun wolltest und was andere dir versprochen haben. Wird automati
 covers: promises
 code: dashboard.html, assistant.py, machine/todos/refunds.py
 order: 6
-translated: 147278d0ace3cd80
+translated: 3985ea228eb4bb4d
 ---
 Behalte im Blick, was du versprochen hast und was andere dir versprochen haben. Deine Machine erkennt Versprechen in deinen Nachrichten automatisch.
 
@@ -46,6 +46,6 @@ Verspricht dir ein Geschäft, eine Fluggesellschaft, ein Vermieter oder ein Vers
 
 Geht das Geld zuerst ein, etwa laut einer E-Mail mit „Rückerstattung bearbeitet“, einer Mitteilung des Zahlungsdienstes oder einer Benachrichtigung deiner Banking-App auf deinem Handy, wird der Eintrag automatisch geschlossen, ohne eine Aufgabe zu erstellen.
 
-Ist das Geld bis zu diesem Tag nicht eingegangen? Dann wird unauffällig eine Aufgabe erstellt: „Die Rückerstattung über 42 € von … nachverfolgen“. Dazu gehört eine kurze E-Mail an den Anbieter, in der die Bestell- oder Fallnummer genannt wird. Gesendet wird erst, wenn du sie abschickst. Geht das Geld doch noch ein, wird die Aufgabe automatisch geschlossen. Mit **Rückgängig** kannst du sie innerhalb eines Tages wiederherstellen.
+Bis zu diesem Tag nicht eingegangen? Dann wird unauffällig eine Aufgabe erstellt: „Bei … wegen der Rückerstattung über 42 € nachhaken“, mit einer kurzen E-Mail, die die Bestell- oder Vorgangsnummer nennt. Gesendet wird nichts, bis du es abschickst. Geht es um eine Buchung für eine deiner [Reisen](calendar.md#your-next-trip-above-your-to-dos), kann die Aufgabe die Reise nennen. Geht das Geld doch noch ein, wird die Aufgabe automatisch geschlossen. Mit **Rückgängig** wird sie für einen Tag wieder geöffnet.
 
 Der [Wochenrückblick](weekly-recap.md) zählt eingehaltene und offene Versprechen. Auf deinem eigenen Computer listet `assistant promises` sie in einem Terminal auf.

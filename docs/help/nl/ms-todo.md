@@ -5,7 +5,7 @@ summary: Haal je openstaande Microsoft To Do-taken op in The Machine en bekijk j
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 59997092f0868d94
+translated: d4f6315d9006ca5e
 ---
 ## Je taken verplaatsen
 
@@ -48,7 +48,7 @@ Wil je dit stoppen, schakel dan **Taken toevoegen en afronden** uit onder **Deta
 
 ## Koppelen
 
-Ga naar **Koppelingen**, druk op **+ Toevoegen** en kies Microsoft To Do. Kies daarna **Inloggen met Microsoft** en geef toegang. Je kunt een persoonlijk, werk- of schoolaccount gebruiken. Je hoeft niet te kiezen tussen Werk en Privé: op de kaart staat **Werk en privé**. Op een gehoste Machine vind je Microsoft To Do ook onder **Meer bronnen** op je installatiepagina. Als je The Machine zelf beheert, koppel die dan eerst aan je account.
+Ga naar **Koppelingen**, open **Projecten en taken**, kies Microsoft To Do en selecteer **Inloggen met Microsoft**. Geef daarna toegang. Je kunt een persoonlijk, werk- of schoolaccount gebruiken. Er wordt niet gevraagd of het om Werk of Privé gaat: op de kaart staat **Werk en privé**. Op een gehoste Machine vind je Microsoft To Do ook onder **Meer bronnen** op je installatiepagina. Als je The Machine zelf beheert, koppel hem dan eerst aan je account.
 
 ## Verwijderen
 

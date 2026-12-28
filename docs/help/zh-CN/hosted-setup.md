@@ -3,16 +3,16 @@ title: 设置托管版Machine
 area: getting-started
 summary: 登录，开启免费试用期，连接邮箱并选择AI。几分钟就能完成。
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 029345ff7382d448
+translated: ce3168b4706dc056
 ---
 托管版Machine在欧盟的云端运行，仅供你使用。我们会负责运行和更新。
 
 ## 注册
 
 1. 前往app.themachine.computer，点击**使用Google继续**或**使用Microsoft继续**来创建账号。使用Google时，同一页面会请求访问Gmail和日历。允许访问后，邮箱就连接好了，无需再次进入Google页面。如果没有勾选Gmail，下一页会再次询问。点击**暂时跳过**，之后再连接。
-2. 选择Machine的规格和地址。前{trial_days}天免费，试用期结束前不会扣费。如果设置时没有要求添加银行卡，请在试用期结束前前往账号页面添加。
+2. 选择你的Machine的网址；如果设置过程中询问，还要选择规格。前{trial_days}天免费，试用期结束前不会收费。如果设置过程中没有要求填写银行卡，请在试用期结束前前往账号页面添加银行卡。
 3. 点击**添加通行密钥**，然后使用指纹、面容或设备PIN。如果电脑没有这些验证方式，点击**使用手机**，然后扫描浏览器显示的二维码。想用身份验证器应用？打开**改用身份验证器应用**，扫描二维码，输入六位数字，然后点击**开启**。如果取消了通行密钥设置，当前步骤会显示其他设置方式。
 
 如果你是在LinkedIn、Instagram或其他应用内打开链接，Google不允许在这些应用中登录。点击**复制链接**，然后在浏览器中打开。
@@ -21,7 +21,7 @@ translated: 029345ff7382d448
 
 ## 设置页面
 
-设置过程按步骤逐屏进行：套餐、通行密钥，然后是**邮件和日历**和**你的AI**。页面顶部会显示当前步骤。你的Machine会在后台启动，无需等待。
+设置分为多个步骤，每个页面显示一个步骤，顶部会显示当前进度。最后两步是**邮件和日历**和**你的AI**。你的Machine会在后台启动。
 
 1. **邮件和日历**：点击**连接Google**或**连接Microsoft**。系统会先使用你注册时的账号。如果注册时已允许访问Google中的Gmail和日历，设置过程会跳过此步骤，直接进入AI设置。系统会根据邮箱地址判断账号用于工作还是个人用途，你之后可以在账号设置中更改。请参阅[Gmail](gmail.md)和[Microsoft](microsoft.md)。
 2. **你的AI**：选择**使用内置AI**无需登录，Machine会立即启动，并使用适合日常使用的小型模型。如果你有ChatGPT或Claude套餐，可以登录使用更强大的模型，也可以之后随时在**设置**>**模型**中登录。使用Claude时，请粘贴Claude页面上的代码。请参阅[ChatGPT](chatgpt.md)。
@@ -36,7 +36,11 @@ Machine准备好后，页面顶部会显示**打开你的控制面板**。要接
 
 ## 请求添加来源
 
-缺少某个来源？前往**来源**，在**请求添加来源**下填写服务名称和要读取的内容，然后点击**开始构建**。你的AI会在Machine上构建并测试该来源。如果你选择分享，The Machine会代你将其发布到GitHub，供所有人使用。无需GitHub账号；[连接GitHub](github.md)后即可获得署名。
+找不到需要的来源？在设置页面的**更多来源**底部，点击**申请添加新来源**。填写服务名称和要读取的内容，然后点击**开始构建**。你自己的AI会在你的Machine上构建并测试这个来源。
+
+默认勾选**与所有人分享**：The Machine会将新来源提供给GitHub上的所有人，其中不包含你的任何内容。取消勾选即可仅供自己使用。无需GitHub账号；[连接GitHub](github.md)后即可获得署名。
+
+如果你的Machine暂时无法构建来源，该页面会说明情况。
 
 ## 稍后返回
 

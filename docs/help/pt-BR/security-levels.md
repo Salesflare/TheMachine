@@ -5,7 +5,7 @@ summary: Um único seletor, Padrão ou Cuidadoso, define suas configurações de
 covers: settings:security
 code: machine/security_levels.py, dashboard.html, machine/fleet/core.py
 order: 2
-translated: ca550d1a400d70ab
+translated: a5ed90dccee60108
 ---
 ## Dois níveis
 
@@ -14,13 +14,13 @@ Abra **Configurações** e toque em **Segurança**.
 - **Padrão**: as configurações padrão de hoje. Nada muda.
 - **Cuidadoso**: mais restrito, para quando você quer menos informações no celular e menos compartilhamento.
 
-Um nível é um ponto de partida. Se você mudar qualquer configuração depois, o nível passa a ser **Personalizada**. Escolha um nível novamente para redefinir as configurações.
+Um nível é um ponto de partida. Se você alterar alguma configuração depois, o nível passa a mostrar **Personalizada**. Escolha um nível novamente para redefinir as configurações. O nível Padrão nunca volta a ativar o compartilhamento de aprendizados ou assuntos da ajuda com a equipe da The Machine. Só você pode fazer isso, em **Ajudar a melhorar a The Machine**.
 
 ## O que o modo Cuidadoso muda para você
 
 - **Texto nas notificações** desativado: a notificação diz “Nova tarefa” ou “Pronta”, sem mostrar o conteúdo da tarefa.
 - **Oferecer para salvar logins** desativado. Os logins de sites que você salvou continuam salvos até você tocar em **Esquecer todos os logins salvos**.
-- **Buscar contatos de trabalho**, **Oferecer para compartilhar aprendizados** e **Compartilhar o que se pergunta à ajuda** desativados.
+- **Buscar contatos de trabalho** desativado, e nenhum aprendizado ou assunto da ajuda é compartilhado com a equipe da The Machine.
 - **Verificar quais dos meus contatos têm uma Machine** e **Deixar quem tem meu e-mail me encontrar** desativados.
 - **O que outras Machines podem perguntar à minha** definido como **Desativado**: não há agendamentos com outras Machines. Veja [Amigos e a Network](friends.md#scheduling-with-other-machines).
 - Em uma Família, os horários livres e ocupados só são compartilhados depois que você autoriza. Com Amigos, o contexto da reunião é recusado.

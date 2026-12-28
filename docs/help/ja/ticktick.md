@@ -5,11 +5,11 @@ summary: TickTickのタスクを取り込み、ToDoと同期できます。
 covers: connector:ticktick
 code: connectors/ticktick.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with TickTick
-translated: ddb0528a8896bef9
+translated: 09ba3d17b03bb4af
 ---
 ## TickTickを接続する
 
-**接続**で**+追加**を選び、**TickTick**を選択します。利用できる場合は**TickTickでログイン**を選びます。またはTickTickの**設定**から**アカウント**、**APIトークン**の順に開きます。トークンをコピーしてThe Machineに貼り付けます。別のアカウントを追加するには**さらに追加**を選びます。すでに接続済みと認識したログインは受け付けません。
+**接続**で**プロジェクトとタスク**を開き、**TickTick**を選びます。利用できる場合は、**TickTickでログイン**を選びます。または、TickTickの**設定**から**アカウント**、**APIトークン**の順に開きます。トークンをコピーしてThe Machineに貼り付けます。別のアカウントを追加するには、**さらに追加**を選びます。すでに接続済みと認識したログインは、The Machineで拒否されます。
 
 TickTickでログインに有効期限が設定されている場合、期限が切れる1週間前に再接続を求められます。同じTickTickアカウントで再接続してください。同じアカウントだと確認できない場合、以前のログイン情報を保持し、代わりに別のアカウントを追加するよう求めます。
 

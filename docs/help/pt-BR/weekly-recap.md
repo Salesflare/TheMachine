@@ -5,7 +5,7 @@ summary: Uma vez por semana, um resumo de como foi sua semana, do que precisa de
 covers: weekly-recap
 code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 0cea36885c678524
+translated: ef5cc184e6ef7bd7
 ---
 ## O que inclui
 
@@ -30,7 +30,7 @@ Se você parar de verificar um remetente de um sistema de e-mail, os relatórios
 
 ## Quando e onde
 
-Uma vez por semana, por padrão, às sextas-feiras depois das 16:00 no seu fuso horário. Você recebe o resumo no [Telegram](telegram.md) ou como uma notificação com o título "Sua semana", enviada pelo [app para celular](phone-app.md) e pelo app do painel. Se o texto das notificações estiver desativado, a notificação apenas informa que sua semana está disponível.
+Uma vez por semana, por padrão às sextas-feiras depois das 16h no seu fuso horário, exceto no dia em que você configurou sua Machine. O resumo chega pelo [Telegram](telegram.md) ou como uma notificação com o título “Sua semana”, pelo [app para celular](phone-app.md) e pelo app do painel. Se o texto das notificações estiver desativado, a notificação apenas informa que sua semana está disponível.
 
 Sua Machine conta quais tipos de linha você abre durante quatro semanas para mostrar primeiro as mais úteis. As contagens ficam na sua Machine e não revelam de qual linha se trata.
 

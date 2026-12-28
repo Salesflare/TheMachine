@@ -5,7 +5,7 @@ summary: 在你的Machine已登录的浏览器中读取LinkedIn消息。只有�
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 1d56bc7078827fbf
+translated: 766064361250b4c1
 ---
 ## 读取内容
 
@@ -29,7 +29,9 @@ translated: 1d56bc7078827fbf
 
 ## 职位变动和生日
 
-它每天还会读取一次LinkedIn的“动态回顾”页面，查看哪些人换了工作、哪些人过生日。这些信息会添加到Graph中已有的联系人里，不包括工作周年纪念日。
+目前仍在测试中，默认关闭。对于你自己运行的Machine，在`config.json`中启用`linkedin_catch_up`即可开启。
+
+之后，它每天还会读取一次LinkedIn的Catch up页面，查看哪些人换了工作、哪些人过生日。这些信息会添加到Graph中已有的联系人资料里，不包括工作周年纪念日。
 
 只有当你确实有联系的人跳槽到另一家公司，而且你们之后一直没有联系时，职位变动才会生成待办。待办会附上一段简短草稿，放在你通常联系对方的地方。只有你发送后，消息才会发出。每天最多一条，每周最多两条，而且大多数星期都不会生成待办。
 
@@ -84,9 +86,8 @@ LinkedIn序列中的**欢迎新注册用户**预设会欢迎由你的连接添�
 - LinkedIn已退出登录：点击**登录LinkedIn**。登录后几小时内，序列会自动继续运行。
 - 已达到LinkedIn自身的限额：一周后会自动继续运行。账号的每日限额会先减半。之后可在**限制**中重新调高限额。
 - LinkedIn要求进行安全检查：点击**打开LinkedIn**，完成检查后再点击**恢复**。未经你操作，序列绝不会继续运行。该LinkedIn账号下的所有序列，以及职位变动和生日的读取，都会暂停，直到LinkedIn恢复正常。
-- 如果序列自动暂停后你点击了**暂停**，它就会保持关闭，直到你点击**恢复**。
-
-- 如果关闭了LinkedIn的**可以执行操作**，重新开启后序列就会继续运行。
+- 自动运行的序列会显示运行时间。若要让序列保持关闭，直到你点击**恢复**，请点击**编辑**打开序列，然后点击**保持暂停**。
+- LinkedIn的**详情**中，**发送经你批准的消息**已关闭；重新开启此选项后，序列也会开启。
 - 如果LinkedIn账号已断开连接：重新连接LinkedIn，然后在**编辑**中再次批准序列。
 
 你手动暂停的序列会一直保持暂停，直到你恢复运行。

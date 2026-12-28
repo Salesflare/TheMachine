@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 82a52eff6d442e4a
+translated: dc59f092f3dd9506
 ---
 ## 创建例行程序
 
@@ -58,9 +58,9 @@ translated: 82a52eff6d442e4a
 
 在“例行程序”页面底部的**模板**中，点击**添加**即可启用现成的例行程序。它会立即运行一次，之后每天早上7:30运行一次（清理垃圾邮件每小时运行一次，二手好物每3小时运行一次，串联线索、有什么变化？和发现每周运行一次，订阅和试用期每月运行一次）。它的卡片会像其他例行程序一样显示描述，点击**编辑**可以修改描述或名称。
 
-在新Machine上，其中一些模板可能已经启用：生日、订阅和试用期，以及发现。只要有可处理的内容，它们就会自动启用：已知的生日、旧邮件中的扣费记录，或需要查询的内容以及能够搜索网页的AI。
+目前仍在测试中，你可能还看不到：新Machine上可能已经开启了**生日**、**订阅和试用期**和**发现**。一旦有相关内容，每项功能就会自动开启，例如它知道的生日、较早邮件中的扣费记录，或需要查询的内容以及能够搜索网页的AI。
 
-卡片会显示**The Machine已为你开启此功能**，第一个待办上会有**关闭**按钮。你曾经启用过的例行程序，无论是暂停还是停止，都不会自动重新开启。
+自动开启的例行程序卡片会显示**The Machine已为你开启**，第一个待办上会有**关闭**。你曾经使用过、暂停或停止的例行程序，都不会自动重新出现。
 
 连接GitHub或Stripe后，列表会先显示一个事件触发型例行程序示例：
 
@@ -109,7 +109,7 @@ translated: 82a52eff6d442e4a
 
 它只会读取每封新新闻邮件的发件人、主题和开头内容，并每天向你的AI提出一个简短问题，以控制费用。点击**更改时间**可以设置运行时间。修改描述后，它就会像其他例行程序一样，按照你的描述运行。
 
-**生日**会为每位今天过生日的亲密联系人创建一个待办：这些是你亲自联系的人，例如朋友、家人和经常联系的人。每个待办都会附上一条简短的生日祝福草稿，放在你通常与对方聊天的地方，例如WhatsApp对话或邮件对话中，并使用对方的语言。只有你点击发送后才会发出。当天没有人过生日时，不会创建待办。
+**生日**会为当天过生日的每位亲近联系人创建一个待办：例如你亲自联系的朋友、家人和经常联系的人。每个待办都会附上一条简短的生日祝福草稿，放在你通常联系对方的地方，例如对方的WhatsApp聊天或你的邮件对话中，并使用对方的语言。只有你发送后才会发出。当天已经祝过生日的人不会再收到待办。
 
 生日信息来自你的日历（Google的生日活动和“生日”日历会在每天早上读取，即使尚未同步；以及Outlook的“生日”日历）、自托管Machine上的Google联系人，以及Graph中联系人名为Birthday的日期字段。如果这些来源中都没有生日信息，结果会显示**暂时没有生日信息**，并告诉你如何添加。
 
@@ -180,6 +180,8 @@ LinkedIn显示某人换了公司，而且对方之前亲自说过的话表明现
 工作和个人内容会分开查看，每条发现都会作为一条安静的待办，附上简短原因和来源链接。同一周内不会重复查询同一内容，也不会重复显示同一页面。选择**不需要**并说明原因，可以帮助它调整；同一主题出现两次后，系统就会停止继续查找。对某条发现点击**执行**只会读取并起草内容；注册或发送仍需你同意。
 
 搜索时只会发送普通英文词语、摘要主题中的词语，以及今年或明年的时间范围，例如“small software firm innovation grant”。其他词语都会省略，包括姓名、公司名、项目名、地点、邮箱域名、数字和地址。修改描述会影响搜索内容，但它仍会使用自己的代码运行，而且不会改变搜索可能发送的内容。
+
+如果无法搜索，卡片会说明原因以及需要开启的功能：能够搜索网页的AI，或“设置”>“安全”中的**查找工作联系人**。在[谨慎](security-levels.md)级别下，此选项默认关闭。
 
 搜索会通过你的Machine已有的网页搜索功能进行：使用你自己的ChatGPT或Claude登录信息，或者使用你在OpenClaw中设置的搜索服务（如果有）。每次运行的搜索次数和AI使用量都有上限，达到上限后就会停止。
 

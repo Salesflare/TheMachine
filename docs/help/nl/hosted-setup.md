@@ -3,16 +3,16 @@ title: Een gehoste Machine instellen
 area: getting-started
 summary: Log in, start je gratis proefperiode, koppel je mail en kies je AI. Het duurt maar een paar minuten.
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 029345ff7382d448
+translated: ce3168b4706dc056
 ---
 Een gehoste Machine draait speciaal voor jou in de cloud, in de EU. Wij zorgen dat hij blijft draaien en up-to-date blijft.
 
 ## Een account maken
 
 1. Klik op app.themachine.computer op **Doorgaan met Google** of **Doorgaan met Microsoft**. Zo maak je je account aan. Bij Google vraagt hetzelfde scherm om toegang tot je Gmail en Agenda. Geef toestemming en je mail wordt meteen gekoppeld, zonder een tweede Google-scherm. Heb je het vinkje bij Gmail weggehaald? Dan wordt het op het volgende scherm nog een keer gevraagd. Met **Voor nu overslaan** kun je dit later doen.
-2. Kies het formaat en adres van je Machine. De eerste {trial_days} dagen zijn gratis. Er wordt niets in rekening gebracht voordat die periode voorbij is. Als er tijdens de installatie niet om een betaalkaart wordt gevraagd, voeg die dan voor die tijd toe via je accountpagina.
+2. Kies het adres voor je Machine en, als daarom wordt gevraagd, de grootte. De eerste {trial_days} dagen zijn gratis. Er worden pas kosten in rekening gebracht als die periode voorbij is. Vraagt de installatie niet om een betaalkaart? Voeg die dan vóór die tijd toe op je accountpagina.
 3. Klik op **Toegangssleutel toevoegen** en gebruik je vingerafdruk, gezicht of pincode van je apparaat. Heeft je computer dat niet? Klik op **Je telefoon gebruiken** en scan de code die je browser laat zien. Gebruik je liever een authenticator-app? Open dan **In plaats daarvan een authenticator-app gebruiken**, scan de code, voer de zes cijfers in en klik op **Aanzetten**. Heb je het toevoegen van de toegangssleutel geannuleerd? Dan zie je andere opties.
 
 Heb je de link geopend in LinkedIn, Instagram of een andere app? Google staat inloggen daar niet toe. Klik op **Link kopiëren** en open de link in je browser.
@@ -21,7 +21,7 @@ Kom je vanuit The Machine in ChatGPT of Claude? Na het toevoegen van de toegangs
 
 ## Je installatiepagina
 
-Je doorloopt de installatie stap voor stap, met één stap per scherm: je abonnement, je toegangssleutel, daarna **Mail en agenda** en **Je AI**. Bovenaan zie je bij welke stap je bent. Je Machine start op de achtergrond, dus je hoeft nooit op hem te wachten.
+De installatie bestaat uit één stap per scherm. Bovenaan zie je bij welke stap je bent. De laatste stappen zijn **Mail en agenda** en **Je AI**. Je Machine start op de achtergrond.
 
 1. **Mail en agenda**: klik op **Google koppelen** of **Microsoft koppelen**. Je begint met het account waarmee je je hebt aangemeld. Heb je bij het aanmelden toestemming gegeven voor Gmail en Agenda? Dan slaat de installatie deze stap over en ga je meteen door naar je AI. Of het om een werk- of privéaccount gaat, wordt bepaald door het adres. Je kunt dit later in je account wijzigen. Zie [Gmail](gmail.md) en [Microsoft](microsoft.md).
 2. **Je AI**: voor **Inbegrepen AI gebruiken** hoef je niet in te loggen. Je Machine start meteen met kleinere modellen die geschikt zijn voor dagelijks gebruik. Heb je een ChatGPT- of Claude-abonnement? Log dan in om de krachtigere modellen te gebruiken, nu of later via **Instellingen** en **Model**. Gebruik je Claude, plak dan de code van de Claude-pagina. Zie [ChatGPT](chatgpt.md).
@@ -36,7 +36,11 @@ Zodra je Machine klaar is, zie je bovenaan **Open je dashboard**. Wil je melding
 
 ## Een bron aanvragen
 
-Mis je een bron? Ga naar **Bronnen** en beschrijf onder **Een bron aanvragen** welke dienst je wilt koppelen en wat er gelezen moet worden. Klik daarna op **Bouwen**. Je eigen AI bouwt en test de bron op je Machine. Als je ervoor kiest om de bron te delen, biedt The Machine die namens jou aan iedereen op GitHub aan. Je hebt geen GitHub-account nodig. [Koppel GitHub](github.md) om als maker te worden vermeld.
+Ontbreekt er een bron? Klik onderaan **Meer bronnen** op je installatiepagina op **Een nieuwe bron aanvragen**. Geef de naam van de dienst op en wat je wilt lezen, en klik daarna op **Bouwen**. Je eigen AI bouwt en test de bron op je Machine.
+
+**Met iedereen delen** is aangevinkt. The Machine biedt de nieuwe bron dan aan iedereen op GitHub aan, zonder dat er iets van jou in staat. Haal het vinkje weg om de bron alleen voor jezelf te houden. Je hebt geen GitHub-account nodig. [Koppel GitHub](github.md) om als maker te worden vermeld.
+
+Als je Machine er nu geen kan bouwen, staat dat op die pagina.
 
 ## Later verdergaan
 

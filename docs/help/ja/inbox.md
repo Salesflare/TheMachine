@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 76fc294d3e88819f
+translated: 12aada9c25ebebde
 ---
 ## 受信トレイに表示される内容
 
@@ -41,7 +41,7 @@ Salesflareのメールは顧客名の下に表示され、件名はGmailと同�
 
 パソコンでは、行にカーソルを合わせるかフォーカスして、**完了にする**または**スヌーズ**を選びます。会話を開いている場合は、ヘッダーの**⋮**メニューが表示されていれば、その横に両方の操作があります。どちらの操作の後でも**元に戻す**を使えます。完了した会話では**再開**を選べます。
 
-会話を完了またはスヌーズにすると、リンクされた未完了の[ToDo](cards.md)にも同じ操作が適用されます。最後に残ったリンク済みToDoを完了すると、メールの会話も完了になります。WhatsApp、Signal、Telegram、Slackなどのチャットは、チャット自体を完了にするまで受信トレイに残ります。
+会話を完了にするかスヌーズすると、リンクされている未完了の[ToDo](cards.md)にも同じ操作が適用されます。最後に残ったリンク済みToDoを完了にすると、新しいメッセージがまだ**確認待ち**の場合を除き、メールの会話も完了になります。WhatsApp、Signal、Telegram、Slackなどのチャットは、チャット自体を完了にするまで**受信トレイ**に残ります。
 
 ToDoをスヌーズすると、どこで操作してもスヌーズになるのはそのToDoだけです。ToDo、Telegram、タスクアプリ、チャットのどこで操作しても同じです。会話はメッセージの内容に応じた場所に残り、「ToDoを月曜 09:00までスヌーズ · 資料を送信」のような行がその下に表示されます。スヌーズ中のToDoは、再表示されるまで**ToDo**や**待機中**にはカウントされません。
 

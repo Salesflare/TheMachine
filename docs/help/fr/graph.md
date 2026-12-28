@@ -84,6 +84,6 @@ Dans une Fleet Travail, chaque personne, organisation et projet a un propriétai
 
 **Équipe**, à côté de Les miens, affiche ce que vos collègues partagent, avec les mêmes onglets et le même menu de tri. **Filtrer** permet de réduire la liste selon la personne qui a partagé l’élément, une organisation (Personnes) ou un état (Projets). Ce que vous y ajoutez vous appartient.
 
-Les informations sur les clients sont partagées avec les Machines de vos collègues, avec leur propriétaire, leurs champs et leurs tags. Les informations de vos collègues s’affichent aussi sur votre Machine. Chaque conversation indique **Équipe** ou **Vous seul**. Consultez [Graph de l’équipe](team-graph.md).
+Les informations sur les clients sont partagées avec les Machines de vos collègues, avec leur propriétaire, leurs champs et leurs tags. Les informations de vos collègues s’affichent aussi sur votre Machine. Chaque conversation indique **Équipe** ou **Vous seul**. Consultez [Graph d’équipe](team-graph.md).
 
 Dans la **Chronologie** d’une fiche, **Équipe** ajoute les messages partagés à vos propres messages. Lorsque plusieurs Machines ont le même message, la chronologie et ses filtres ne le comptent qu’une fois. Survolez ou appuyez sur la liste **via** abrégée pour voir toutes les personnes qui l’ont partagé.

@@ -5,7 +5,7 @@ summary: 지금 중요한 Todoist 할 일은 할 일로 표시되고, 할 일은
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## 읽어 오는 내용
 
@@ -58,7 +58,7 @@ Todoist와 Microsoft To Do를 함께 연결하거나 Todoist 계정 두 개를 �
 
 ## 연결하기
 
-1. 대시보드에서 **연결**, **+ 추가**, Todoist를 선택하세요. 또는 호스팅된 Machine의 설정 페이지 app.themachine.computer/setup에서 **소스 더 보기**, Todoist를 선택하세요. 내 컴퓨터에서 사용한다면 먼저 계정과 페어링하세요.
+1. 대시보드에서 **연결**, **프로젝트와 할 일**, Todoist를 선택하세요. 호스팅된 Machine에서는 app.themachine.computer/setup의 설정 페이지에서 **더 많은 소스**, Todoist를 선택하세요. 내 컴퓨터에서는 먼저 계정과 페어링하세요.
 2. **Todoist로 로그인**을 누르고 액세스를 허용하세요.
 3. The Machine으로 돌아오면 로그인 여부를 바로 확인하고 Todoist 계정을 표시해요.
 

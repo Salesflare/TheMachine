@@ -5,7 +5,7 @@ summary: Un’attività per ogni cosa che richiede il tuo intervento, pronta per
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: a6cecbc5f0db2f5f
+translated: c3db7dee043662af
 ---
 La tua Machine legge tutto ciò che arriva e crea un’attività solo quando qualcosa richiede il tuo intervento. Una sola attività per ogni questione, anche se coinvolge molti messaggi.
 
@@ -111,7 +111,7 @@ Anche un’attività che ti fa una domanda compare nella procedura: **Rispondi**
 
 ## Controlla ora
 
-La tua Machine controlla ogni fonte ogni pochi minuti, giorno e notte. I nuovi messaggi di WhatsApp, Telegram e Signal arrivano in circa 15 secondi. Il controllo dei nuovi messaggi parte quando ne sono in attesa 40 oppure quando il messaggio più vecchio di una persona è in attesa da 15 minuti. Newsletter, notifiche e ricevute vengono incluse nel controllo successivo, entro un’ora.
+La tua Machine controlla ogni fonte ogni pochi minuti, di giorno e di notte. I nuovi messaggi su WhatsApp, Telegram e Signal arrivano in circa 15 secondi. Controlla i nuovi messaggi quando ce ne sono 40 in attesa oppure quando il messaggio più vecchio di una persona è in attesa da 15 minuti. Newsletter, notifiche e ricevute vengono incluse al controllo successivo, entro un’ora. Il primo giorno, fino alla tua prima attività, le soglie sono 3 messaggi e 15 minuti.
 
 Di notte, da 00:00 a 06:30, i controlli si fermano. I nuovi messaggi vengono comunque letti e conservati, poi controllati tutti insieme alle 06:30, così le attività sono pronte prima del riepilogo del mattino. In Connessioni, la voce Controlli indica «In pausa per la notte. Recupero alle 06:30». Se di notte fai clic, scrivi o scorri nell’app, scrivi in chat o tocchi un’attività, i controlli riprendono normalmente finché non rimani inattivo per un’ora. **Controlla ora** avvia sempre un controllo immediato.
 

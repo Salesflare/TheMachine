@@ -5,11 +5,11 @@ summary: TickTick의 할 일을 가져와 할 일과 동기화해요.
 covers: connector:ticktick
 code: connectors/ticktick.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with TickTick
-translated: ddb0528a8896bef9
+translated: 09ba3d17b03bb4af
 ---
 ## TickTick 연결하기
 
-**연결**에서 **+ 추가**를 선택한 다음 **TickTick**을 선택해요. 사용할 수 있으면 **TickTick으로 로그인**을 선택해요. 또는 TickTick에서 **설정**을 연 다음 **계정**, **API 토큰**을 차례로 선택해요. 토큰을 복사해 The Machine에 붙여 넣어요. 다른 계정을 추가하려면 **하나 더 추가**를 선택해요. 이미 연결된 로그인으로 확인되면 The Machine에서 추가를 거부해요.
+**연결**에서 **프로젝트와 할 일**을 연 다음 **TickTick**을 선택해요. 옵션이 있으면 **TickTick으로 로그인**을 선택해요. 또는 TickTick에서 **설정**을 연 다음 **계정**과 **API 토큰**을 차례로 열어요. 토큰을 복사해 The Machine에 붙여 넣어요. 다른 계정을 연결하려면 **하나 더 추가**를 선택해요. 이미 연결된 계정으로 인식되는 로그인은 The Machine에서 거부해요.
 
 TickTick에서 로그인 만료일을 설정하면, 연결이 만료 일주일 전에 다시 연결하라고 안내해요. 같은 TickTick 계정으로 다시 연결해요. 같은 계정인지 확인할 수 없으면 이전 로그인을 유지하고 다른 계정을 추가하라고 안내해요.
 

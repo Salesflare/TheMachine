@@ -6,7 +6,7 @@ covers: send-later
 code: machine/store/send_later.py, machine/app/send_later.py, dashboard/todos-send-later.js
 order: 13
 keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorrow morning, unsend, take back
-translated: ff9d89389a6a2a1d
+translated: 3e17c1f6bcb517e7
 ---
 ## Programmare un messaggio
 
@@ -14,7 +14,7 @@ Nella finestra in cui controlli un messaggio, premi **Invia più tardi** accanto
 
 Una risposta programmata dalla [conversazione di un’attività](cards.md) viene conteggiata per quell’attività solo quando viene inviata.
 
-La funzione è disponibile per email, Slack, WhatsApp, Telegram, Signal, Teams e Intercom. Non è disponibile per LinkedIn e X, perché la tua Machine non può controllare se è arrivato un nuovo messaggio subito prima dell’invio, né per le risposte in un documento.
+Funziona con email, Slack, WhatsApp, Telegram, Signal, iMessage, Teams e Intercom. Non funziona con LinkedIn e X, perché la tua Machine non può controllare se è arrivato un nuovo messaggio subito prima dell’invio, né con le risposte nei documenti.
 
 La trovi anche in **Nuova email**. Se controlli più messaggi insieme, vengono inviati tutti all’orario scelto.
 
@@ -22,7 +22,9 @@ La trovi anche in **Nuova email**. Se controlli più messaggi insieme, vengono i
 
 L’attività compare in **Torna più tardi** e nel [Calendario](calendar.md) del giorno scelto, con il messaggio e l’orario di invio: «Invio gio 26 nov, 09:30». **Invia ora** lo invia subito, **Cambia orario** ti permette di sceglierne un altro e **Annulla** lo salva di nuovo come bozza. La stessa informazione compare nella chat.
 
-Se modifichi la bozza, completi o scarti l’attività, oppure la ripristini, il messaggio non viene inviato: serve di nuovo la tua approvazione.
+Se modifichi la bozza, completi l’attività, la scarti o la ripristini, il messaggio non parte: serve di nuovo la tua approvazione. Se invece l’attività viene completata prima in un altro modo, per esempio perché un collega la prende in carico in Intercom o la contrassegni come completata in un’app di attività, la chat dell’attività indica che il messaggio non è stato inviato.
+
+Se un’attività ha due bozze, la tua Machine può inviarne una e tenere l’altra per dopo. Se la tua Machine sta ancora controllando se un tentativo precedente è andato a buon fine, **Invia più tardi** te lo segnala e non programma nulla.
 
 ## Se ti scrivono prima
 
@@ -32,7 +34,7 @@ Una risposta automatica, per esempio un messaggio di assenza, non blocca l’inv
 
 Subito prima dell’invio, la tua Machine controlla di nuovo la conversazione. Se non ci riesce, l’attività mostra «Non è ancora stato possibile controllare se è arrivato un nuovo messaggio» e la Machine riprova per un’ora. Poi ti chiede cosa fare invece di inviare il messaggio.
 
-Su WhatsApp, controlla i messaggi ricevuti fino a quel momento dal tuo account WhatsApp collegato.
+Su WhatsApp, la tua Machine controlla i messaggi ricevuti finora sul tuo account WhatsApp collegato. Le caselle email con **Leggere le email** disattivato non vengono controllate: i messaggi che programmi da lì vengono inviati all’orario scelto.
 
 ## Se la Machine è spenta
 

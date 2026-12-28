@@ -5,19 +5,19 @@ summary: Experimenteel. Deel klantwerk met je Werk-Fleet, zoals in een CRM. Wat 
 covers: team-graph
 code: machine/shared_graph/core.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
 order: 2
-translated: 0f3c3db0b92c960f
+translated: 578b076d925bf7b5
 ---
 In een Werk-Fleet kan je Machine klantwerk delen met de Machines van je teamgenoten, net als in een gedeeld CRM. Dit is **Experimenteel** en staat standaard uit.
 
 ## Inschakelen
 
-Een beheerder schakelt **De Graph delen in deze Fleet** in bij **Wat gedeeld wordt** en bevestigt dat het bedrijf deze mail mag delen en de medewerkers hierover heeft geïnformeerd. Iedereen kan zien of delen aanstaat.
+Een beheerder schakelt **De Graph delen in deze Fleet** in bij **Wat gedeeld wordt** en bevestigt dat het bedrijf deze mail mag delen en medewerkers hierover heeft geïnformeerd. Iedereen ziet of delen is ingeschakeld.
 
 Als iedereen een werkmail of werkagenda moet gebruiken, wordt delen ook ingeschakeld. Iedereen kiest daarna bij **Je koppelingen** wat er nog meer wordt gedeeld. De eerste keer dat een nieuwe teamgenoot iets deelt, gebeurt dat pas na een uur. Zo heeft diegene eerst de tijd om iets privé te houden.
 
 ## Je koppelingen
 
-Bij **Je koppelingen** onder **Wat gedeeld wordt** staat elke koppeling met een schakelaar. Werkaccounts op het domein van je Fleet staan standaard aan. Accounts op het domein van een ander bedrijf staan uit en hebben de melding ‘Ander bedrijf, niet gedeeld’. Dat geldt ook voor je eigen bedrijf als de Fleet van een klant is. Persoonlijke koppelingen worden nooit gedeeld. Als je een koppeling uitzet, wordt ook teruggenomen wat ermee is gedeeld.
+Bij **Wat gedeeld wordt** zie je onder **Je koppelingen** elke koppeling met een schakelaar. Werkaccounts op het domein van je Fleet staan standaard aan. Koppelingen op het domein van een ander bedrijf staan standaard uit en hebben het label ‘Ander bedrijf, niet gedeeld’. Dat geldt ook voor koppelingen van je eigen bedrijf als de Fleet van een klant is. Persoonlijke koppelingen worden nooit gedeeld. Als je een koppeling uitzet, wordt wat ermee gedeeld is teruggenomen.
 
 Een agenda van iemand anders die je via je eigen login leest, staat onder de eigen naam als persoonlijk.
 
@@ -82,11 +82,11 @@ Gesprekken over het kopen, verkopen of financieren van een bedrijf en bestuursza
 
 ## Voor de eerste keer delen
 
-Je Machine deelt je eerste items automatisch een uur nadat hij je hierover heeft geïnformeerd. Open in dat uur **Fleet** en daarna **Wat gedeeld wordt** om per organisatie te zien welke klantthreads gedeeld zouden worden. Tik bij een thread op **Privé houden**, of tik op **Nu delen** om meteen te delen. Beheerders zien wie nog niets heeft gedeeld.
+Je eerste keer delen gebeurt automatisch, een uur nadat je Machine je dat heeft laten weten. In dat uur kun je **Fleet** openen en daarna **Wat gedeeld wordt** om per organisatie te zien welke klantthreads worden gedeeld. Tik bij een thread op **Privé houden** of tik op **Nu delen** om die meteen te delen. Beheerders zien wie nog niets heeft gedeeld.
 
 ## Wat gedeeld wordt
 
-Zolang delen aanstaat, laat **Fleet** › **Wat gedeeld wordt** alles zien: aantallen per soort, elke gedeelde thread met de reden waarom die is gedeeld, de threads onder **Deze delen?** en wat je privé houdt. Tik op een onderwerp om het te lezen. Ook **Instellingen** en het label van elke thread linken hiernaartoe.
+Zolang delen is ingeschakeld, zie je bij **Fleet** › **Wat gedeeld wordt** alles: aantallen per soort, elke gedeelde thread met de reden waarom die is gedeeld, de threads onder **Deze delen?** en wat je privé houdt. Tik op een onderwerp om de thread te lezen. Ook **Instellingen** en het label van elke thread linken hiernaartoe.
 
 Een nieuwe klantthread wacht een uur voordat hij wordt gedeeld, zodat je van gedachten kunt veranderen. Daarna wordt hij binnen een halfuur gedeeld. Het delen ongedaan maken en **Privé houden** instellen, is binnen 5 minuten bij je team verwerkt.
 
@@ -116,7 +116,7 @@ Vanaf dat moment ontvangt diegene niets nieuws meer. Wat diegene heeft gedeeld, 
 
 ## Delen voor iedereen uitzetten
 
-Een beheerder zet **De Graph delen in deze Fleet** uit bij **Wat gedeeld wordt**. Er wordt niets nieuws meer gedeeld en dat staat ook op de pagina.
+Een beheerder schakelt **De Graph delen in deze Fleet** uit bij **Wat gedeeld wordt**. Er wordt niets nieuws gedeeld en op de pagina staat dat delen is uitgeschakeld.
 
 **Uitzetten** laat staan wat teamgenoten al hebben. Met **Uitzetten en gedeelde gegevens verwijderen** verwijdert elke Machine de gedeelde gegevens. Als delen weer wordt ingeschakeld, controleert iedereen eerst opnieuw wat er wordt gedeeld.
 

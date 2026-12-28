@@ -5,7 +5,7 @@ summary: Traga suas tarefas em aberto do Google Tasks para a The Machine e veja 
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: 67d671646ed82eba
+translated: 1c28cc1a53d36d91
 ---
 ## Mova suas tarefas
 
@@ -46,7 +46,7 @@ Para impedir isso, desative **Adicionar e concluir tarefas** em **Detalhes**. Su
 
 ## Conecte o Google Tasks
 
-Em **Conexões**, toque em **+ Adicionar**, escolha Google Tasks, toque em **Entrar com o Google** e permita o acesso às suas tarefas. O Google pede essa permissão separadamente, somente quando você adiciona o Google Tasks. No seu primeiro login do Google, essa permissão nunca é incluída. Se você não permitir, nada mais muda: o Gmail e o Google Agenda continuam conectados como antes. Se você mesmo executa a The Machine, primeiro pareie-a com sua conta.
+Em **Conexões**, abra **Projetos e tarefas**, selecione Google Tasks, toque em **Entrar com o Google** e permita o acesso às suas tarefas. O Google só solicita essa autorização quando você adiciona o Google Tasks. Ela nunca é solicitada no primeiro acesso à sua conta do Google. Se você disser não, nada mais muda: o Gmail e o Google Agenda continuam conectados como antes. Se você roda a The Machine por conta própria, faça primeiro o pareamento dela com sua conta.
 
 ## Remova o Google Tasks
 

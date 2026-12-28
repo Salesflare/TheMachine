@@ -5,7 +5,7 @@ summary: Teile eine Aufgabe mit einem Teammitglied oder übergib sie an dessen M
 covers: handoffs
 code: machine/fleet/requests.py, dashboard.html
 order: 3
-translated: 4777207349051060
+translated: efc4d69a7602820e
 ---
 ## Eine Aufgabe übergeben
 
@@ -48,6 +48,8 @@ Eine Aufgabe wird jedem Teammitglied nur einmal übergeben. Solange Pat sie hat,
 ## Wenn die andere Person ablehnt
 
 Die Person kann einen Grund angeben: Die Aufgabe gehört nicht ihr, sie ist bereits erledigt oder diese Woche ist keine Zeit dafür. Wähle dann **Selbst machen**, **Zurückstellen** oder **Als erledigt markieren** oder gehe unter **…** auf **An jemand anderen übergeben**. Dasselbe gilt, wenn die Person nicht rechtzeitig antwortet. Mit **Selbst machen** wird die Aufgabe wieder zu deiner eigenen Aufgabe unter **Für dich**.
+
+Die Aufgabe kommt auch zu dir zurück, wenn die Person sie angenommen hat und später **Nicht nötig** auswählt. Nachrichten, die nachts eingehen, werden dir zu Beginn deines Tages angezeigt.
 
 ## Jemand außerhalb des Network
 

@@ -5,7 +5,7 @@ summary: Les scores quotidiens de Trakkr indiquent comment les réponses de l’
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove, API and MCP
-translated: d7453e9a607e5249
+translated: 67eae9f38603ee96
 ---
 ## Données consultées
 
@@ -27,13 +27,13 @@ Si votre formule n’inclut pas les concurrents ou les sites cités, ils ne sero
 
 ## Connecter l’intégration
 
-1. Dans le tableau de bord : **Connexions**, **Statistiques**, Trakkr. Vous pouvez aussi utiliser `assistant connect trakkr` sur votre propre ordinateur.
+1. Dans le tableau de bord : **Connexions**, **Statistiques**, Trakkr. Avec une clé API, `assistant connect trakkr` fonctionne aussi.
 2. Laissez **Travail** sélectionné (ou choisissez **Perso**), puis appuyez sur **Se connecter avec Trakkr**.
-3. Appuyez sur **Ouvrir Trakkr** et autorisez l’accès dans Trakkr. La suite se fait automatiquement. Si votre navigateur affiche une page qui ne s’ouvre pas, copiez son adresse et collez-la ici.
+3. Appuyez sur **Ouvrir Trakkr** et autorisez l’accès dans Trakkr. La suite se fait automatiquement.
 
 Pour utiliser une clé, appuyez sur **Utiliser une clé API**. Créez-en une dans Trakkr, sous **Exports**, **Clés API**, collez-la, puis appuyez sur **Connecter**.
 
-L’intégration lit immédiatement vos marques et nomme la connexion d’après celles-ci. Si Trakkr met fin à la connexion ou refuse la clé, Trakkr vous demandera de vous reconnecter dans **Connexions**. Chaque espace de travail Trakkr supplémentaire nécessite sa propre connexion. Ajoutez-le avec **+ Ajouter**.
+L’intégration lit immédiatement vos marques et nomme la connexion d’après celles-ci. Si Trakkr met fin à la connexion ou refuse la clé, Trakkr dans **Connexions** vous invite à vous reconnecter. Chaque espace de travail Trakkr correspond à une connexion distincte : sélectionnez de nouveau Trakkr sous **En ajouter un autre**.
 
 Déjà connecté avec une clé ? Connectez-vous de la même façon. La connexion conserve son historique et aucun élément n’est importé deux fois.
 

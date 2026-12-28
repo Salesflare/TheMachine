@@ -5,7 +5,7 @@ summary: Traga suas tarefas em aberto do Microsoft To Do para a The Machine e ve
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 59997092f0868d94
+translated: d4f6315d9006ca5e
 ---
 ## Transfira suas tarefas
 
@@ -48,7 +48,7 @@ Para interromper isso, desative **Adicionar e concluir tarefas** em **Detalhes**
 
 ## Conecte o app
 
-Em **Conexões**, toque em **+ Adicionar**, escolha Microsoft To Do, toque em **Entrar com a Microsoft** e autorize o acesso. Você pode usar uma conta pessoal, de trabalho ou escolar. Não é necessário escolher Trabalho ou Pessoal: o cartão mostra **Trabalho e pessoal**. Em uma Machine hospedada, você também encontra essa opção em **Mais fontes**, na página de configuração. Se você hospeda a The Machine por conta própria, primeiro pareie-a com sua conta.
+Em **Conexões**, abra **Projetos e tarefas**, selecione Microsoft To Do, toque em **Entrar com a Microsoft** e autorize o acesso. Você pode usar uma conta pessoal, profissional ou escolar. Não é necessário escolher Trabalho ou Pessoal: o cartão mostra **Trabalho e pessoal**. Em uma Machine hospedada, você também encontra o app em **Mais fontes**, na página de configuração. Se você mantém a The Machine por conta própria, pareie-a primeiro com sua conta.
 
 ## Remova o app
 

@@ -5,7 +5,7 @@ summary: 열려 있는 Microsoft To Do 할 일을 The Machine으로 가져와 �
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 59997092f0868d94
+translated: d4f6315d9006ca5e
 ---
 ## 할 일 옮기기
 
@@ -48,7 +48,7 @@ Microsoft To Do는 다른 앱에서 받은 명령을 처리할 수 없어요. �
 
 ## 연결하기
 
-**연결**에서 **+ 추가**를 누르고 Microsoft To Do를 선택한 다음, **Sign in with Microsoft**를 누르고 액세스를 허용하세요. 개인용, 회사 또는 학교 계정을 사용할 수 있어요. 업무용인지 개인용인지는 묻지 않아요. 카드에는 **업무용 및 개인용**이라고 표시돼요. 호스팅된 Machine에서는 설정 페이지의 **More sources**에서도 찾을 수 있어요. The Machine을 직접 운영한다면 먼저 계정과 연결하세요.
+**연결**에서 **프로젝트와 할 일**을 열고 Microsoft To Do를 선택한 다음, **Microsoft로 로그인**을 누르고 액세스를 허용하세요. 개인, 업무 또는 학교 계정을 사용할 수 있어요. 업무용인지 개인용인지는 묻지 않아요. 카드에는 **업무용 및 개인용**이라고 표시돼요. 호스팅된 Machine에서는 설정 페이지의 **더 많은 소스**에서도 찾을 수 있어요. 직접 The Machine을 운영한다면 먼저 계정과 페어링하세요.
 
 ## 연결 해제하기
 

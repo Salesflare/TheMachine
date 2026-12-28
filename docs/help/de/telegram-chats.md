@@ -4,11 +4,11 @@ area: connections
 summary: Deine Telegram-Chats und kleinen Gruppen, gelesen über ein Gerät deines eigenen Kontos. Antworten werden erst nach deiner Freigabe gesendet.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: 69df193a07ff8627
+translated: c816861f7d1c3928
 ---
 ## Was gelesen wird
 
-Deine privaten Chats und Gruppen mit bis zu 50 Personen, über ein angemeldetes Gerät deines eigenen Telegram-Kontos, wie bei Telegram Desktop. Beim Verbinden liest The Machine die letzten 7 Tage und danach neue Nachrichten. Eine neue Nachricht erreicht deine Machine innerhalb von etwa 15 Sekunden.
+Deine Machine liest deine privaten Chats und Gruppen mit bis zu 50 Personen. Dabei ist sie wie Telegram Desktop als Gerät bei deinem eigenen Telegram-Konto angemeldet. Beim Verbinden liest sie die letzten 7 Tage und danach neue Nachrichten, auch solche, die eingegangen sind, während deine Machine ausgeschaltet war. Eine neue Nachricht erreicht deine Machine innerhalb von etwa 15 Sekunden.
 
 Im [Posteingang](inbox.md) bedeutet ein Häkchen, dass Telegram die Nachricht zugestellt hat. Zwei Häkchen bedeuten, dass jemand sie gelesen hat. In einer Gruppe kann das jedes andere Mitglied sein. Telegram zeigt keine separate Zustellbestätigung an.
 

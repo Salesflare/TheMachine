@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: a6080798b9fa0f34
+translated: 2b85241c53681e1c
 ---
 ¿Quieres recibir menos notificaciones o cambiar cuáles recibes? En **Ajustes**, **Notificaciones**, elige dónde recibes cada tipo:
 
@@ -47,8 +47,12 @@ La app comprueba si estás usando el panel, no solo si está abierto:
 - Si caduca tu inicio de sesión de IA, recibirás un aviso durante el horario laboral en los canales que hayas elegido para **Resultados y preguntas**. La notificación push te dirá qué se pausa. Si tu Machine tiene una página de configuración o un enlace al panel, el correo incluirá un botón **Volver a iniciar sesión**. Si se conoce la fecha de caducidad de tu inicio de sesión de Claude, el correo puede llegar hasta 3 días antes.
 - Si una fuente se detiene hasta que vuelvas a iniciar sesión o se revoca su acceso, recibirás un aviso una hora después, en los mismos canales, con información sobre desde cuándo no llegan novedades. Tres días después recibirás un recordatorio. Consulta [Conexiones](connections.md).
 - Una secuencia de LinkedIn se detiene automáticamente: recibirás un aviso que abre su tarea y un recordatorio tres días laborables después. Consulta [LinkedIn](linkedin.md).
-- Fuera de tu horario laboral, no recibirás nada. Se incluirá en el resumen matutino.
-- Si recibes una tarea de trabajo nueva en un día libre, esperará hasta la hora del resumen del siguiente día laborable. La tarea te indicará cuándo recibirás el aviso, por ejemplo: «Notificación: lun, 2 nov · 08:30».
+- Otra cosa que se detiene por sí sola: conexiones de LinkedIn o mensajes antiguos sin leer durante más de dos días, una habilidad aprendida que se desactiva sola, o un móvil o Mac que recibía mensajes y lleva tres días sin actividad. Recibirás un aviso un día laborable y un recordatorio tres días laborables después.
+- Una rutina cuyo último día ya ha pasado aparece en una línea del siguiente resumen matutino.
+
+Si las notificaciones de un móvil dejan de funcionar solas, **Ajustes**, **Notificaciones** lo mantiene en la lista e indica desde cuándo no funcionan y cómo volver a activarlas.
+- Fuera de tu horario laboral: no recibirás nada. Se incluirá en el resumen matutino.
+- Una tarea nueva de Trabajo en un día libre esperará hasta la hora del resumen del siguiente día laborable. La tarea indica cuándo te llegará, por ejemplo: Notificación lun, 2 nov · 08:30.
 
 Los avances y las modificaciones no generan notificaciones. Si aparece un resultado más reciente en una tarea que aún no has visto, se actualizará sin enviarte otra notificación. Si llegan varias notificaciones de golpe, recibirás un solo aviso. El icono de la app muestra cuántas tareas necesitan tu atención.
 

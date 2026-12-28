@@ -5,7 +5,7 @@ summary: 내 Machine이 따르는 사용법이에요. 직접 만들거나 Claude
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 77cf63f1c20c80ba
+translated: abcea988767e59ea
 ---
 스킬은 내 Machine이 "요금 문의에 답하기"처럼 특정 작업을 하는 방법을 알려줘요. 안내만 제공하며, 내 Machine이 할 수 있는 일의 범위는 바꾸지 않아요.
 
@@ -44,7 +44,7 @@ translated: 77cf63f1c20c80ba
 
 ## ClawHub에서 검색하기
 
-다른 사람들이 공개한 스킬을 찾아보세요. 다른 사람들이 만든 스킬이지 The Machine이 만든 스킬은 아니므로 설치하기 전에 내용을 읽어 보세요.
+다른 사람이 공개한 스킬을 찾아봐요. 설치하기 전에 내용을 읽어 보세요. The Machine이 아니라 다른 사람이 만든 스킬이에요. OpenClaw가 없으면 스크립트는 가져오지 않고 안내만 가져와요. 가져온 스킬은 내 스킬에 추가되며, 직접 수정할 수 있어요.
 
 ## 승인을 기다리는 스킬
 

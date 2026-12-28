@@ -6,7 +6,7 @@ covers: send-later
 code: machine/store/send_later.py, machine/app/send_later.py, dashboard/todos-send-later.js
 order: 13
 keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorrow morning, unsend, take back
-translated: ff9d89389a6a2a1d
+translated: 3e17c1f6bcb517e7
 ---
 ## Nachricht planen
 
@@ -14,7 +14,7 @@ Tippe im Fenster, in dem du eine Nachricht prüfst, neben **Jetzt senden** auf *
 
 Eine geplante Antwort aus der [Unterhaltung einer Aufgabe](cards.md) zählt erst für diese Aufgabe, wenn sie gesendet wird.
 
-Das funktioniert mit E-Mail, Slack, WhatsApp, Telegram, Signal, Teams und Intercom. Nicht mit LinkedIn und X, weil deine Machine dort nicht direkt vor dem Senden nach neuen Nachrichten suchen kann. Auch Antworten in einem Dokument werden nicht unterstützt.
+Das funktioniert mit E-Mails, Slack, WhatsApp, Telegram, Signal, iMessage, Teams und Intercom. Nicht mit LinkedIn und X, weil deine Machine dort nicht direkt vor dem Senden prüfen kann, ob eine neue Nachricht eingegangen ist. Auch Antworten in einem Dokument werden nicht unterstützt.
 
 Auch unter **Neue E-Mail** kannst du die Funktion nutzen. Mehrere Nachrichten, die du gemeinsam prüfst, werden alle zum gewählten Zeitpunkt gesendet.
 
@@ -22,7 +22,9 @@ Auch unter **Neue E-Mail** kannst du die Funktion nutzen. Mehrere Nachrichten, d
 
 Die Aufgabe findest du unter **Kommt später zurück** und am entsprechenden Tag im [Kalender](calendar.md). Dort siehst du auch die Nachricht und den Sendezeitpunkt: „Wird am Do., 26. Nov., 09:30 gesendet“. Mit **Jetzt senden** wird die Nachricht sofort gesendet. Über **Uhrzeit ändern** wählst du einen anderen Zeitpunkt. **Abbrechen** macht sie wieder zu einem Entwurf. In ihrem Chat wird dasselbe angezeigt.
 
-Wenn du den Entwurf bearbeitest, die Aufgabe abschließt, sie als nicht nötig markierst oder zurückholst, wird die Nachricht nicht gesendet. Dafür brauchst du erneut deine Zustimmung.
+Änderst du den Entwurf, schließt die Aufgabe ab, verwirfst oder reaktivierst sie, wird die Nachricht nicht gesendet. Dafür brauchst du erneut deine Zustimmung. Wird die Aufgabe vorher auf andere Weise geschlossen, etwa wenn ein Teammitglied sie in Intercom übernimmt oder du sie in einer Aufgaben-App als erledigt markierst, steht in ihrem Chat, dass die Nachricht nicht gesendet wurde.
+
+Bei einer Aufgabe mit zwei Entwürfen kann einer gesendet und der andere für später aufbewahrt werden. Prüft deine Machine noch, ob ein früherer Sendeversuch erfolgreich war, zeigt **Später senden** das an und plant nichts.
 
 ## Wenn die andere Person zuerst schreibt
 
@@ -32,7 +34,7 @@ Eine automatische Antwort, etwa eine Abwesenheitsnotiz, verhindert das Senden ni
 
 Direkt vor dem Senden liest deine Machine die Unterhaltung erneut. Wenn das nicht möglich ist, steht in der Aufgabe „Neue Nachricht konnte noch nicht geprüft werden.“ Deine Machine versucht es eine Stunde lang erneut. Danach fragt sie dich, statt die Nachricht zu senden.
 
-Bei WhatsApp prüft deine Machine die Nachrichten, die dein eigenes verknüpftes WhatsApp bis dahin empfangen hat.
+Bei WhatsApp prüft deine Machine die Nachrichten, die dein eigenes verknüpftes WhatsApp bis dahin empfangen hat. Ein Postfach, in dem **E-Mails lesen** deaktiviert ist, wird nicht geprüft. Nachrichten, die du daraus planst, werden zum gewählten Zeitpunkt gesendet.
 
 ## Wenn The Machine ausgeschaltet ist
 

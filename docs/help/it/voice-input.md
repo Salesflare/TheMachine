@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 13080df627d31aed
+translated: a612db8196aee4b7
 ---
 ## Parla invece di digitare
 
@@ -21,7 +21,7 @@ Il testo compare nella casella, nel punto in cui si trovava il cursore. Non vien
 Scegli l’opzione in **Impostazioni**, **Generale**, sotto **Input vocale**. Una breve indicazione mostra quale opzione è attiva.
 
 - **Automatico** (impostazione predefinita): OpenAI trascrive la registrazione quando la tua Machine usa OpenAI (con una chiave OpenAI o un piano ChatGPT che supporta l’audio). Altrimenti se ne occupa la tua Machine e la registrazione non la lascia.
-- **Su questa Machine**: la registrazione viene sempre elaborata sulla tua Machine, anche se OpenAI è configurato.
+- **Su questa Machine**: sempre sulla tua Machine, anche se hai configurato OpenAI. Anche i messaggi vocali inviati al [tuo bot Telegram](telegram.md).
 - **Con OpenAI**: la registrazione viene sempre elaborata da OpenAI.
 
 Senza OpenClaw, viene usato prima un modello di riconoscimento vocale che hai indicato per il tuo indirizzo IA, una volta che ha trascritto una breve registrazione di prova. In questo caso, un piano ChatGPT da solo non basta, quindi se ne occupa la tua Machine.

@@ -5,7 +5,7 @@ summary: Tus mensajes de LinkedIn, leídos en el navegador de tu Machine con tu 
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 1d56bc7078827fbf
+translated: 766064361250b4c1
 ---
 ## Qué lee
 
@@ -29,7 +29,9 @@ La lectura es muy lenta: una página cada vez, con minutos de diferencia, unas c
 
 ## Cambios de empleo y cumpleaños
 
-Una vez al día también lee la página «Ponte al día» de LinkedIn: quién ha cambiado de trabajo y quién cumple años. Añade esa información a las personas que ya están en tu Graph. No incluye los aniversarios laborales.
+Esta función sigue en pruebas y está desactivada. En una Machine que ejecutas tú, `linkedin_catch_up` en `config.json` la activa.
+
+Una vez al día, también lee la página Catch up de LinkedIn: quién ha cambiado de empleo y quién cumple años. Esa información se añade a las personas que ya están en tu Graph. No incluye aniversarios laborales.
 
 Un cambio de empleo solo crea una tarea si alguien con quien tienes trato de verdad se ha ido a otra empresa y no habéis hablado desde entonces. Incluye un borrador breve en el lugar donde sueles escribirle, y solo se envía cuando lo envías tú. Como máximo, crea una al día y dos a la semana; la mayoría de las semanas, ninguna.
 
@@ -84,9 +86,8 @@ Te avisa una sola vez, con una tarea y una notificación en un día laborable: q
 - Has cerrado la sesión de LinkedIn: pulsa **Inicia sesión en LinkedIn**. La secuencia se reanuda automáticamente unas horas después de iniciar sesión.
 - Se ha alcanzado el límite de LinkedIn: la secuencia se reanuda automáticamente al cabo de una semana. Primero, reduce a la mitad el límite diario de la cuenta. Vuelve a subirlo en **Límites**.
 - LinkedIn te pide una comprobación de seguridad: pulsa **Abrir LinkedIn**, completa la comprobación y, después, pulsa **Reanudar**. La secuencia no se reanuda sin que intervengas. Todas las secuencias de esa cuenta de LinkedIn esperan, y también la lectura de cambios de empleo y cumpleaños, hasta que LinkedIn vuelva a funcionar con normalidad.
-- Si pulsas **Pausar** en una secuencia que se ha detenido sola, seguirá pausada hasta que pulses **Reanudar**.
-
-- **Puede hacer cosas** está desactivado para LinkedIn: la secuencia se reanuda cuando vuelvas a activarlo.
+- Una secuencia que se reanuda automáticamente indica cuándo. Para mantenerla desactivada hasta que pulses **Reanudar**, ábrela con **Editar** y pulsa **Déjala en pausa**.
+- **Enviar mensajes que apruebes** estaba desactivado para LinkedIn, en **Detalles**. Se activa cuando vuelvas a activar la opción.
 - La cuenta de LinkedIn ya no está conectada: conecta LinkedIn y vuelve a aprobar la secuencia en **Editar**.
 
 Las secuencias que pauses tú seguirán pausadas hasta que las reanudes.

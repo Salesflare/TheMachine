@@ -5,7 +5,7 @@ summary: Machine専用のログイン済みブラウザーでLinkedInのメッ�
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 1d56bc7078827fbf
+translated: 766064361250b4c1
 ---
 ## 読み取る内容
 
@@ -29,7 +29,9 @@ Connectionsリストをもとに、Graphに登録済みのLinkedInの接続相�
 
 ## 役職の変更と誕生日
 
-LinkedInの「近況を確認」ページも1日1回読み取り、役職が変わった人や誕生日の人を確認します。情報は、すでにGraphに登録されている人に追加されます。勤続記念日は対象外です。
+まだテスト中のため、オフになっています。セルフホスト版Machineでは、`config.json`の`linkedin_catch_up`でオンにできます。
+
+その後は1日1回、LinkedInの「近況を確認」ページも読み取り、転職した人や誕生日を迎える人を確認します。情報は、すでにGraphに登録されている人物に追加されます。勤続記念日は対象外です。
 
 実際に親しくやり取りしている人が別の会社に移り、その後まだ話していない場合に限り、役職の変更がToDoになります。普段その人に連絡する場所に、短い下書きが用意されます。送信するのは、自分で送信したときだけです。ToDoになるのは1日1件、週に2件までで、ほとんどの週は1件もありません。
 
@@ -84,9 +86,8 @@ Machineのブラウザーが使用中の場合やLinkedInに接続できない�
 - LinkedInからログアウトしている場合：**LinkedInにログイン**を押します。ログイン後、数時間以内に自動で再開します。
 - LinkedInの上限に達した場合：1週間後に自動で再開します。まず、アカウント全体の日次上限が半分になります。**上限**から再度引き上げてください。
 - LinkedInからセキュリティチェックを求められた場合：**LinkedInを開く**を押してチェックを完了し、**再開**を押します。自分で操作するまで再開しません。そのLinkedInアカウントのすべてのシーケンスが停止し、役職の変更と誕生日の読み取りも、LinkedInを通常どおり読み取れるようになるまで停止します。
-- 自動停止したシーケンスで**一時停止**を押すと、**再開**を押すまで停止したままになります。
-
-- LinkedInの**操作を実行できる**がオフになっていた場合：再びオンにすると自動で再開します。
+- 自動で有効になるシーケンスには、有効になる日時が表示されます。**編集**で開き、**一時停止のままにする**を押すと、**再開**を押すまで一時停止したままになります。
+- LinkedInでは、**詳細**の**承認したメッセージを送信する**がオフになっています。この設定を再びオンにすると、この機能もオンになります。
 - LinkedInアカウントの接続が解除された場合：LinkedInに接続し、**編集**からシーケンスを再度承認します。
 
 自分で一時停止したシーケンスは、再開するまで停止したままです。

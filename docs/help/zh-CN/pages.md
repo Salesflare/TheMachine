@@ -3,9 +3,9 @@ title: 页面
 area: graph
 summary: 你可以亲自打造私密页面，展示你认识的人、看板和待办、已连接服务的数据、消息中的表格，以及你自己的文字。
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 02eb3786e8234f4e
+translated: db9c5473a5be494a
 ---
 **页面**目前仍在试验中。为你的Machine启用后，页面会显示在侧边栏中。页面仅你可见。
 
@@ -47,6 +47,22 @@ translated: 02eb3786e8234f4e
 每个表格下方都会注明读取了多少条消息，以及这些消息的起止时间。如果处理停止时还有部分内容尚未填充，已找到的内容会保留，点击**继续**即可处理剩余部分。达到AI套餐上限时，页面会暂停，之后自动继续；不需要查找信息的修改仍然有效。
 
 输入框只会修改页面。如果你想获取建议，或安排“每周一发送这封邮件”之类的操作，它会提供**在聊天中打开**。这会创建一个已填入你这句话的新待办，但在你添加它之前不会执行任何操作。
+
+## 由你的主AI创建的页面
+
+这项功能目前先在少数Machine上试用。在这些Machine上，你的主AI会逐步查找创建新页面所需的信息：在你的数据中进行计数、求和和比较，并在需要时读取消息。你可以提出包含多个部分的问题，例如“关于Oak Joinery的所有信息，包括未完成的待办和最近的邮件”。
+
+创建页面通常需要一分钟左右，大型页面最多需要三分钟。输入框上方会显示正在进行的操作，大约十秒后，页面就会显示首批数据行。你可以离开页面，准备好后会收到通知，只要你当时没有在查看页面。
+
+数字都根据你的数据计算，不会由AI填写。如果某周或某月只统计了部分时间，或者列表中可能有遗漏的消息，页面会说明。未能找到的内容会显示在底部。
+
+在输入框中说明要修改什么，页面就会据此重新生成。新页面准备好之前，原有内容会保留。如果修改失败或你点击**停止**，原有内容也会保留。你自己写的内容会保留，删除的区块也不会恢复。点击**撤销**可恢复上一个版本。如果修改失败，页面会说明原因，并提供**重试**。
+
+打开超过一天的页面时，页面会重新生成，你可以同时查看上一个版本。手动修改过的页面只有在你提出要求时才会重新生成。
+
+之前的页面会按上述方式更新，直到你在顶部的**⋯**菜单中选择**重新生成**。之后，页面会根据你的要求重新生成。你自己写的内容会保留，点击**撤销**可恢复上一个版本。
+
+此功能适用于ChatGPT套餐和GPT-6.2 Sol。使用其他AI时，页面会按上述方式创建和修改。
 
 ## 修改页面
 

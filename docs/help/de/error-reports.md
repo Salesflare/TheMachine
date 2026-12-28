@@ -5,7 +5,7 @@ summary: Wenn etwas schiefläuft, meldet deine Machine dem Team von The Machine,
 covers: error-reports
 code: machine/error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
 order: 4
-translated: 33824d0d79dff8dd
+translated: 8b0d806689c08c28
 ---
 ## Was gesendet wird
 
@@ -47,10 +47,10 @@ Wiederholungen desselben Fehlers werden gezählt, aber nicht erneut gesendet. Es
 
 Hintergrundaufgaben werden angehalten, wenn die Limits deines KI-Tarifs knapp werden, damit genug Kapazität für deine Chats bleibt (siehe [Dein KI-Modell](model.md)).
 
-Wenn Fehlerberichte aktiviert sind, meldet deine Machine uns außerdem einmal täglich, wie oft das passiert ist: für jede Pause die Stunde, das jeweilige Limit, die Dauer und wie viele Jobs gewartet haben. Es werden keine Angaben zu den Jobs gesendet.
+Während Fehlermeldungen gesendet werden, teilt uns deine Machine außerdem einmal täglich mit, wie oft das vorkam. Für jede Pause werden die Stunde, das betroffene Limit, die Dauer und die Anzahl der wartenden Jobs erfasst. Nicht, worum es bei den Jobs ging.
 
 ## Funktion deaktivieren
 
-Deaktiviere unter **Einstellungen** > **Sicherheit** die Option **Fehlerberichte senden**. Es werden keine weiteren Daten erfasst oder gesendet, und wartende Daten werden gelöscht. Fehler werden weiterhin auf deiner eigenen Machine angezeigt, wo du möglicherweise eine Lösung findest.
+Deaktiviere unter **Einstellungen**, **Sicherheit** die Option **The Machine verbessern helfen**. Dadurch werden auch keine [Erkenntnisse und Stimmen](share-learnings.md) oder Hilfe-Themen mehr erfasst. Nichts Weiteres wird gespeichert oder gesendet, und bereits wartende Daten werden gelöscht. Fehler werden weiterhin auf deiner Machine angezeigt. Sie kann dir eine Lösung vorschlagen.
 
 Weitere Informationen findest du unter [Sicherheit und Datenschutz](security-and-privacy.md).

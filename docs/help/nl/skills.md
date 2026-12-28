@@ -5,7 +5,7 @@ summary: Praktische instructies die je Machine volgt. Schrijf ze zelf, importeer
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 77cf63f1c20c80ba
+translated: abcea988767e59ea
 ---
 Een skill leert je Machine hoe hij een bepaald soort taak uitvoert, zoals ‘vragen over prijzen beantwoorden’. Een skill bevat alleen instructies: hij verandert nooit wat je Machine mag doen.
 
@@ -44,7 +44,7 @@ Selecteer de skills die je wilt en klik op **Selectie importeren**. Alleen instr
 
 ## Zoeken op ClawHub
 
-Zoek skills die door anderen zijn gepubliceerd. Lees een skill voordat je die installeert: ze zijn gemaakt door anderen, niet door The Machine.
+Zoek naar skills die anderen publiceren. Lees een skill voordat je hem installeert: skills zijn gemaakt door anderen, niet door The Machine. Zonder OpenClaw worden alleen de instructies van een skill geïmporteerd, nooit de scripts. De skill wordt toegevoegd aan je eigen skills, waar je hem kunt bewerken.
 
 ## Als een skill op je goedkeuring wacht
 

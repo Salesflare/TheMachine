@@ -5,7 +5,7 @@ summary: Partagez une tâche avec un collègue ou transmettez-la à sa Machine �
 covers: handoffs
 code: machine/fleet/requests.py, dashboard.html
 order: 3
-translated: 4777207349051060
+translated: efc4d69a7602820e
 ---
 ## Transférer une tâche
 
@@ -48,6 +48,8 @@ Une tâche ne peut être transférée qu’une fois à chaque collègue. Tant qu
 ## En cas de refus
 
 La personne peut préciser pourquoi : la tâche ne lui revient pas, elle est déjà terminée ou elle n’a pas le temps cette semaine. Choisissez alors **Le faire moi-même**, **Mettre en attente** ou **Marquer comme fait**, ou l’option **Transférer à quelqu’un d’autre** dans **…**. Les mêmes options s’appliquent si la personne ne répond pas à temps. **Le faire moi-même** vous rend la tâche, qui apparaît sous Pour vous.
+
+La tâche revient aussi vers vous si la personne l’a acceptée, puis choisit plus tard **Pas nécessaire**. Les nouvelles qui arrivent pendant la nuit vous sont communiquées au début de votre journée.
 
 ## Une personne en dehors du Network
 

@@ -5,7 +5,7 @@ summary: Porta le attività aperte di Google Tasks in The Machine e visualizza l
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: 67d671646ed82eba
+translated: 1c28cc1a53d36d91
 ---
 ## Sposta le tue attività
 
@@ -46,7 +46,7 @@ Per interrompere questa sincronizzazione, disattiva **Aggiungere e chiudere comp
 
 ## Collega Google Tasks
 
-In **Connessioni**, premi **+ Aggiungi**, scegli Google Tasks, poi seleziona **Accedi con Google** e consenti l’accesso alle tue attività. Google lo chiede separatamente, solo quando aggiungi Google Tasks. Al primo accesso a Google non viene mai richiesto. Se rifiuti, non cambia nient’altro: Gmail e Calendar restano collegati come prima. Se usi The Machine in autonomia, abbinala prima al tuo account.
+In **Connessioni**, apri **Progetti e attività**, scegli Google Tasks, poi **Accedi con Google** e consenti l’accesso alle tue attività. Google te lo chiede separatamente, solo quando aggiungi Google Tasks. Il tuo primo accesso a Google non lo include mai. Se rifiuti, non cambia nient’altro: Gmail e Calendar restano collegati. Se gestisci The Machine in autonomia, abbinala prima al tuo account.
 
 ## Rimuovi Google Tasks
 

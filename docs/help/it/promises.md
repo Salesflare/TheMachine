@@ -5,7 +5,7 @@ summary: Quello che hai detto che avresti fatto e quello che gli altri hanno pro
 covers: promises
 code: dashboard.html, assistant.py, machine/todos/refunds.py
 order: 6
-translated: 147278d0ace3cd80
+translated: 3985ea228eb4bb4d
 ---
 Tieni traccia di quello che hai promesso e di quello che gli altri hanno promesso a te. La tua Machine individua automaticamente le promesse nei tuoi messaggi.
 
@@ -46,6 +46,6 @@ Quando un negozio, una compagnia aerea, un proprietario di casa o una compagnia 
 
 Se il denaro arriva prima, per esempio con un'email che dice «rimborso elaborato», una notifica di un servizio di pagamento o una notifica dell'app della tua banca sul telefono, la promessa si chiude automaticamente, senza creare un'attività.
 
-Il denaro non è arrivato entro quella data? Compare una sola attività discreta: «Sollecita il rimborso di €42 da …», con una breve email che indica il numero dell'ordine o della pratica. Non viene inviato nulla finché non lo invii tu. Se il denaro arriva comunque in seguito, l'attività si chiude automaticamente. **Annulla** la riapre per un giorno.
+Se entro quel giorno i soldi non sono arrivati, compare una discreta attività: «Sollecita il rimborso di 42 € da …», con una breve email che indica il numero dell’ordine o della pratica. Non viene inviato nulla finché non lo invii tu. Se riguarda una prenotazione in uno dei tuoi [Viaggi](calendar.md#your-next-trip-above-your-to-dos), l’attività può indicare il viaggio. Se poi i soldi arrivano, l’attività si chiude da sola. **Annulla** la ripristina per un giorno.
 
 Il [riepilogo settimanale](weekly-recap.md) conta le promesse mantenute e quelle ancora aperte. Sul tuo computer, `assistant promises` le elenca in un terminale.

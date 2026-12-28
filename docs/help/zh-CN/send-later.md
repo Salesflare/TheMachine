@@ -6,7 +6,7 @@ covers: send-later
 code: machine/store/send_later.py, machine/app/send_later.py, dashboard/todos-send-later.js
 order: 13
 keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorrow morning, unsend, take back
-translated: ff9d89389a6a2a1d
+translated: 3e17c1f6bcb517e7
 ---
 ## 安排发送消息
 
@@ -14,7 +14,7 @@ translated: ff9d89389a6a2a1d
 
 来自[待办的对话](cards.md)的定时回复，只有在实际发送后才会计入该待办。
 
-此功能适用于电子邮件、Slack、WhatsApp、Telegram、Signal、Teams和Intercom。不适用于LinkedIn和X，因为你的Machine无法在发送前立即检查是否有新消息；也不适用于文档中的回复。
+此功能适用于电子邮件、Slack、WhatsApp、Telegram、Signal、iMessage、Teams和Intercom。不适用于LinkedIn和X，因为你的Machine无法在发送前检查是否有新消息；也不适用于文档中的回复。
 
 在**新邮件**中也可以使用此功能。你一次查看的多封消息都会在你选择的时间发送。
 
@@ -22,7 +22,9 @@ translated: ff9d89389a6a2a1d
 
 待办会显示在**稍后回来**下方，并显示在[日历](calendar.md)对应的日期中，同时列出消息内容和发送时间，例如：“发送时间：11月26日周四09:30”。点击**立即发送**可立即发送，点击**更改时间**可选择其他时间，点击**取消**可将消息恢复为草稿。对应的聊天中也会显示相同信息。
 
-如果你编辑草稿、完成待办、忽略待办或将其恢复，消息就不会发送：你需要再次确认。
+如果你编辑草稿、完成待办、忽略待办或将待办恢复，消息都不会发送，你需要再次确认。如果待办先以其他方式关闭，例如队友在Intercom中接手，或你在待办应用中将其勾选完成，对话中会显示消息未发送。
+
+一个待办有两份草稿时，可以发送其中一份，另一份留待稍后发送。如果你的Machine仍在检查之前的发送尝试是否成功，**稍后发送**会显示这一状态，并且不会安排发送。
 
 ## 如果对方先发来消息
 
@@ -32,7 +34,7 @@ translated: ff9d89389a6a2a1d
 
 发送前，你的Machine会再次读取对话。如果无法读取，待办会显示“暂时无法检查是否有新消息。”并在接下来的一小时内重试。之后会改为询问你，而不是发送消息。
 
-在WhatsApp中，它会检查你的已关联WhatsApp目前收到的消息。
+在WhatsApp中，你的Machine会检查你自己已关联的WhatsApp目前收到的消息。关闭了**读取邮件**的邮箱不会被检查：从该邮箱安排的消息会在指定时间发送。
 
 ## 如果The Machine处于关闭状态
 
