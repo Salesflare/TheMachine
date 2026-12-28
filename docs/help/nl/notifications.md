@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: ff7703fa78d69b88
+translated: a6080798b9fa0f34
 ---
 Wil je minder meldingen of andere meldingen ontvangen? Kies in **Instellingen** bij **Meldingen** waar je elke soort wilt ontvangen:
 
@@ -46,6 +46,7 @@ Er wordt gecontroleerd of je het dashboard echt gebruikt, niet alleen of het ope
 - Stuurt een teamgenoot je een to-do en kan je Machine je niet bereiken via je telefoon of Telegram? Dan krijg je na 15 minuten één e-mail met de titel en een link, als je de to-do dan nog niet hebt gezien. Zet **E-mail** voor **Resultaten en vragen** uit om dit uit te schakelen.
 - Verloopt je AI-login? Dan krijg je tijdens je werkuren één melding via de kanalen die je hebt gekozen voor **Resultaten en vragen**. De pushmelding vertelt wat er wordt gepauzeerd. Heeft je Machine een installatiepagina of dashboardlink, dan bevat de e-mail een knop **Opnieuw inloggen**. Als er een bekende verloopdatum voor je Claude-login is, kan de e-mail tot 3 dagen eerder komen.
 - Is een bron niet meer beschikbaar totdat je opnieuw inlogt, of is de toegang ingetrokken? Dan krijg je een uur later één melding via dezelfde kanalen, met de datum waarop er voor het laatst iets is binnengekomen. Drie dagen later krijg je één herinnering. Zie [Koppelingen](connections.md).
+- Een LinkedIn-reeks stopt vanzelf: één melding die de bijbehorende to-do opent en drie werkdagen later één herinnering. Zie [LinkedIn](linkedin.md).
 - Buiten je werkuren krijg je geen meldingen. Het ochtendoverzicht bevat de informatie.
 - Een nieuwe werkto-do op een vrije dag wacht tot het tijdstip van het overzicht op je volgende werkdag. Bij de to-do staat wanneer je de melding krijgt, bijvoorbeeld Melding ma 2 nov · 08:30.
 

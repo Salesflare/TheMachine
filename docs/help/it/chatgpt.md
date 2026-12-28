@@ -5,7 +5,7 @@ summary: Accedi con ChatGPT per usare la tua Machine con il tuo piano ChatGPT e 
 covers: chatgpt
 code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2dbc9b8f65470855
+translated: f2f2781293fd906b
 ---
 ## A cosa serve
 
@@ -16,6 +16,8 @@ Accedi con ChatGPT e la tua Machine lo userà per leggere e redigere testi, con 
 Su una Machine ospitata, premi **Accedi con ChatGPT** nella pagina di configurazione.
 
 Se esci in un secondo momento, premi **Accedi di nuovo** in cima ad Attività o nel messaggio email o Telegram che ne parla. Si fa tutto in un’unica finestra: premi **Copia il codice e apri OpenAI**, incolla il codice e torna qui. La tua Machine farà una breve domanda a ChatGPT e ti dirà se funziona. Se il codice scade, premi **Richiedi un nuovo codice**. L’accesso precedente resta attivo finché non approvi quello nuovo.
+
+Vedi una scheda in cima ad Attività che ti chiede di premere **Accedi con ChatGPT**? Questa modalità non richiede un codice. Nell’app di The Machine, autorizza l’accesso nella pagina di ChatGPT e torna qui. Nel browser, la pagina termina su un’altra pagina che non si apre: copia l’indirizzo, torna qui e premi **Incolla l’indirizzo**. Serve un piano a pagamento.
 
 Se hai scelto l’IA inclusa, continuerà a occuparsi del lavoro. Premi **Usa il tuo ChatGPT** per passare a ChatGPT.
 

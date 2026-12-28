@@ -4,7 +4,7 @@ area: graph
 summary: Todas as pessoas com quem você tem contato: páginas, resumos e linha do tempo, além de como adicionar, editar, mesclar ou excluir alguém.
 code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 07712e3833b5a915
+translated: 9efa47583899fe85
 ---
 Todas as pessoas com quem você tem contato, começando pelas mais próximas, com base nas suas mensagens e reuniões. Newsletters, recibos e outros e-mails enviados em massa não adicionam ninguém até você responder. Eles ficam em Remetentes ocultos, abaixo da lista: **Mostrar como pessoa** adiciona alguém à lista. Os campos, as tags e a importação funcionam da mesma forma nas três listas, e cada lista tem seus próprios filtros: veja [O Graph](graph.md).
 
@@ -200,6 +200,8 @@ Esse recurso está em fase de testes, então talvez você ainda não o veja. Pre
 **Todas as fontes** lista cada valor uma vez e mostra quem o informa. **Ler** abre a mensagem em que o valor foi encontrado. Quando duas fontes discordam e não há como resolver a diferença, ambas aparecem com suas fontes. Pressione o valor correto.
 
 **Não está certo** remove um valor permanentemente, mesmo que outra fonte o repita. Ainda pode aparecer um valor novo, mas não um cargo, uma organização ou uma localização anterior. Pressione **Editar** e depois **Todas as fontes** para ver esses dados. **Desfazer** ou digitar o valor em **Editar** faz com que ele volte. Isso também funciona na página de uma organização.
+
+A assinatura dos e-mails da própria pessoa preenche o cargo, os telefones, o site, o LinkedIn e o endereço. Esse recurso também está em fase de testes. Vale a assinatura mais recente, e o que você digitou por conta própria sempre prevalece. O que os colegas têm em comum, como o endereço do escritório e o telefone principal, aparece na página da organização.
 
 O Outlook adiciona fotos de colegas da sua organização e dos seus contatos do Outlook, além dos cargos e das empresas dos seus contatos ([Microsoft](microsoft.md#photos-of-colleagues-and-contacts)).
 

@@ -3,9 +3,9 @@ title: LinkedIn
 area: connections
 summary: Vos messages LinkedIn, lus dans le navigateur connecté de votre Machine. Les réponses sont envoyées uniquement après votre approbation.
 covers: connector:linkedin
-code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
+code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 7e2284cf2bd6f888
+translated: 1d56bc7078827fbf
 ---
 ## Ce que la connexion lit
 
@@ -26,6 +26,18 @@ Votre Machine tient également à jour les titres et les entreprises de vos conn
 Le titre provient de son accroche, par exemple « Responsable des ventes chez Acme » ou « VP Sales and Strategy », jamais d’un slogan. Votre Machine identifie la personne à partir du lien de son profil, ou de son nom et de son entreprise. Sans entreprise à comparer, un nom complet suffit si une seule personne de votre Graph le porte. Sa page indique également depuis quand vous êtes en contact.
 
 La lecture est très lente : une page à la fois, à quelques minutes d’intervalle, quelques dizaines de pages par jour, uniquement pendant la journée. Il faut environ quatre jours pour traiter 3 000 connexions. Si LinkedIn bloque l’accès, votre Machine s’arrête jusqu’au lendemain.
+
+## Changements de poste et anniversaires
+
+Une fois par jour, elle consulte aussi la page de rattrapage de LinkedIn : les personnes qui ont changé de poste et celles dont c’est l’anniversaire. Ces informations concernent les personnes déjà présentes dans votre Graph. Les anniversaires professionnels sont exclus.
+
+Un changement de poste crée une tâche uniquement si une personne avec qui vous êtes réellement en contact a changé d’entreprise et que vous n’avez pas échangé depuis. La tâche comprend un court brouillon à l’endroit où vous lui écrivez habituellement. Le message n’est envoyé que lorsque vous l’envoyez. Il y en a au maximum un par jour et deux par semaine, mais la plupart des semaines, aucun.
+
+Le nouvel employeur est indiqué dans l’accroche de la personne : la tâche peut donc arriver jusqu’à une semaine plus tard. La première fois que votre Machine consulte cette page, rien ne crée de tâche.
+
+Si LinkedIn refuse l’accès trois jours de suite, votre Machine cesse de consulter cette page. La carte LinkedIn, dans **Connexions**, l’indique alors avec **Réactiver**. Si LinkedIn vous demande de vous connecter, elle attend que vous le fassiez.
+
+Un anniversaire compte pour la routine **Anniversaires** dans [Routines](routines.md), comme un anniversaire de votre agenda. Il ne remplace jamais un anniversaire que vous avez ajouté vous-même.
 
 ## Ce que la connexion peut envoyer
 
@@ -62,7 +74,24 @@ Les séquences LinkedIn sont disponibles lorsque vous connectez LinkedIn. Chaque
 
 Sur la carte LinkedIn, dans **Connexions**, ouvrez **Séquences LinkedIn**. Lorsqu’elle est fermée, la section indique le nombre de séquences actives ou en pause, ainsi que l’heure du prochain envoi. Elle s’ouvre automatiquement lorsqu’une séquence nécessite votre intervention. Sinon, elle reste dans l’état où vous l’avez laissée.
 
-Si le navigateur de votre Machine est occupé ou redémarre, une séquence attend et réessaie automatiquement. Elle se met en pause uniquement lorsqu’une action de votre part est nécessaire. Ouvrez-la avec **Modifier** pour voir pourquoi, puis appuyez sur **Reprendre** une fois le problème résolu.
+Si le navigateur de votre Machine est occupé ou si LinkedIn est inaccessible, une séquence réessaie automatiquement après une demi-heure, deux heures, puis le jour ouvré suivant. Elle ne se met en pause qu’après ces tentatives. Aucun message n’est jamais envoyé deux fois : en cas de doute sur l’envoi, le message n’est pas renvoyé.
+
+### Quand une séquence s’arrête automatiquement
+
+Un jour ouvré, elle vous prévient une seule fois avec une tâche et une notification. Vous y trouverez la séquence concernée, la raison de l’arrêt, le nombre de personnes en attente et le bouton pour résoudre le problème. Un rappel est envoyé après trois jours ouvrés. La tâche se ferme automatiquement lorsque la séquence reprend. La ligne LinkedIn dans **Connexions** l’indique aussi, par exemple : « 2 séquences en pause ».
+
+- LinkedIn est inaccessible depuis un jour ouvré : votre Machine réessaie une fois par jour et reprend dès que l’accès est rétabli. **Reprendre** relance la séquence immédiatement.
+- Votre session LinkedIn est déconnectée : appuyez sur **Se connecter à LinkedIn**. La séquence reprend automatiquement dans les quelques heures qui suivent votre connexion.
+- La limite imposée par LinkedIn est atteinte : la séquence reprend automatiquement après une semaine. La limite quotidienne du compte est d’abord réduite de moitié. Augmentez-la de nouveau avec **Limites**.
+- LinkedIn demande une vérification de sécurité : appuyez sur **Ouvrir LinkedIn**, effectuez la vérification, puis appuyez sur **Reprendre**. La séquence ne reprend jamais sans vous. Toutes les séquences de ce compte LinkedIn sont en attente, tout comme la lecture des changements de poste et des anniversaires, jusqu’à ce que LinkedIn fonctionne à nouveau normalement.
+- Si vous appuyez sur **Mettre en pause** pour une séquence arrêtée automatiquement, elle reste en pause jusqu’à ce que vous appuyiez sur **Reprendre**.
+
+- **Peut agir** a été désactivé pour LinkedIn : la séquence reprend dès que l’option est réactivée.
+- Le compte LinkedIn associé n’est plus connecté : reconnectez LinkedIn, puis approuvez de nouveau la séquence avec **Modifier**.
+
+Une séquence que vous avez mise en pause vous-même reste en pause jusqu’à ce que vous la repreniez.
+
+Si le profil d’une seule personne reste inaccessible, la séquence reprend sans cette personne. Dans **Personnes**, son statut indique « Inaccessible, 2 tentatives ». Ajoutez de nouveau le lien de son profil pour réessayer une fois.
 
 Appuyez sur **Nouvelle séquence** et choisissez l’un des trois modèles :
 

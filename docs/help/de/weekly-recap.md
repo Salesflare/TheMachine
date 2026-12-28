@@ -1,27 +1,38 @@
 ---
 title: Wochenrückblick
 area: weekly
-summary: Einmal pro Woche erfährst du, wie sich deine Machine geschlagen hat: Aufgaben, Versprechen, Personen und Projekte sowie ihre Erkenntnisse. Standardmäßig aktiviert.
+summary: Einmal pro Woche erhältst du in einer kurzen Nachricht einen Überblick darüber, wie deine Woche lief, was deine Aufmerksamkeit braucht und was als Nächstes ansteht. Standardmäßig aktiviert.
 covers: weekly-recap
-code: assistant.py, machine/app/recap_settings.py, config.example.json
+code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 557e58fdf70c3a2e
+translated: 0cea36885c678524
 ---
 ## Das steckt drin
 
-- Braucht deine Aufmerksamkeit: überfällige Versprechen an dich und deine eigenen Versprechen, die überfällig sind oder in den nächsten zwei Wochen fällig werden. Wenn Ziele aktiviert sind, außerdem ein besonders wichtiges Ziel ohne Aufgaben in drei Wochen, höchstens alle zwei Wochen und dasselbe Ziel höchstens alle sechs Wochen.
-- Nächste Woche: deine Termine (mit Link, sobald die Vorbereitung bereit ist), fällige Aufgaben und Versprechen, die andere für diesen Zeitraum abgegeben haben.
-- Was sich geändert hat: wie viele Aufgaben sich im Vergleich zur Vorwoche gelohnt haben, wie oft **Ausführen** gleich beim ersten Mal richtig war, was sie an deinem Schreibstil und ihren Filtern angepasst hat und wie viele Entwürfe unverändert versendet wurden.
+Eine kurze Nachricht, in 20 Sekunden gelesen:
+
+- Ein Satz dazu, wie die Woche lief: wie viele Aufgaben erledigt wurden oder ob es ruhig, geschäftig oder deine erste Woche war. Nach einer Woche Abwesenheit steht darin, wie viele Aufgaben warten können und wie viele nicht. Wenn eine Quelle nicht mehr aktiv ist, steht darin, seit wann nichts Neues mehr eingegangen ist.
+- **Braucht dich**: höchstens drei Dinge. Zuerst eine Quelle, bei der du dich wieder anmelden musst, dann deine Versprechen und was fällig ist, danach, was andere dir schulden und was auf dein OK wartet. Wenn Ziele aktiviert sind, manchmal auch ein besonders wichtiges Ziel, für das es seit 3 Wochen keine Aufgaben gab.
+- **Nächste Woche**: höchstens drei Dinge. Zuerst, was eine Aufgabe oder einen Termin hat, dann deine Besprechungen mit anderen.
+
+Eine ruhige Woche besteht aus zwei Zeilen.
+
+## Die ganze Woche
+
+Tippe auf **Ganze Woche ansehen** oder auf die Benachrichtigung, um „Deine Woche“ im Dashboard zu öffnen. Zusätzlich zu den Inhalten der Nachricht siehst du dort:
+
+- Was dich sonst noch braucht und was für nächste Woche ansteht.
+- Projekte, bei denen mehr los war, und neue Personen, deren Namen du kennst.
+- **Noch hilfreich?**: eine aktive Quelle, aus der keine Aufgaben entstanden sind (**Nicht mehr prüfen** oder **Weiter prüfen**), und eine Aufgabe, die du mehr als einmal zurückgestellt hast (**Nicht nötig**, **Ausführen** oder **Behalten**). Erst wenn du etwas auswählst, ändert sich etwas. Mit **Rückgängig** wird eine Quelle wieder geprüft.
 - Für das Team von The Machine: Erkenntnisse zum Teilen, falls welche auf dich warten. Siehe [Erkenntnisse mit dem Team teilen](share-learnings.md).
-- Personen und Projekte: Projekte, die gerade an Fahrt gewinnen oder verlieren, wer neu ist und wer sich nicht mehr meldet.
-- Hinter den Kulissen: wie viele Signale sie diese Woche geprüft hat und wie viele noch ausstehen.
-- Auf [Telegram](telegram.md) folgen Auswahlmöglichkeiten, jeweils in einer eigenen Nachricht: eine stark frequentierte Quelle ohne Ergebnisse (**Nicht mehr prüfen** oder **Weiter prüfen**) und eine Aufgabe, die mehr als einmal zurückgestellt wurde (**Nicht nötig**, **Ausführen** oder **Behalten**). Es ändert sich nichts, bis du tippst.
 
 Wenn du den Absender eines Mail-Systems nicht mehr prüfst, bleiben dessen Zustellberichte aus deinem Posteingang und deinen Aufgaben heraus. Deine Machine erkennt weiterhin [unzustellbare Adressen](people.md#bounced), damit Nachfassnachrichten eine funktionierende Adresse verwenden können.
 
 ## Wann und wo
 
-Standardmäßig einmal pro Woche, freitags nach 16:00 Uhr in deiner Zeitzone. Du bekommst den Rückblick auf [Telegram](telegram.md) oder als Benachrichtigung mit dem Titel „Deine Woche“ von der [Handy-App](phone-app.md) und der Dashboard-App.
+Einmal pro Woche, standardmäßig freitags nach 16:00 Uhr in deiner Zeitzone. Du erhältst den Rückblick über [Telegram](telegram.md) oder als Benachrichtigung mit dem Titel „Deine Woche“ aus der [Handy-App](phone-app.md) und der Dashboard-App. Wenn Benachrichtigungstexte deaktiviert sind, weist die Benachrichtigung nur darauf hin, dass dein Wochenrückblick da ist.
+
+Deine Machine zählt vier Wochen lang, welche Arten von Zeilen du öffnest, damit nützliche Zeilen zuerst erscheinen. Die Zählwerte bleiben auf deiner Machine und verraten nicht, um welche Zeile es ging.
 
 ## Ausschalten
 

@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 7c9c264c4fbcf1fd
+translated: 3d4997d33addc7e1
 ---
 ## In breve
 
@@ -17,7 +17,7 @@ translated: 7c9c264c4fbcf1fd
 - I tuoi dati non vengono usati per addestrare l’IA: non addestriamo modelli di IA. Il tuo provider lavora con il tuo account e secondo le sue condizioni. Se scegli l’IA inclusa, funziona su Microsoft Azure OpenAI. Le richieste possono essere elaborate anche al di fuori dell’UE.
 - L’apprendimento per il team, a meno che tu non lo disattivi: ogni tanto vengono condivisi alcuni suggerimenti generali, mai informazioni personali, e tutto viene controllato prima dell’invio. Vedi [Condividere l’apprendimento](share-learnings.md).
 - Le segnalazioni di errore, a meno che tu non le disattivi: quando qualcosa non funziona, includono il tipo di errore e il punto del codice in cui si è verificato. Mai i tuoi messaggi, nomi o indirizzi. Vedi [Segnalazioni di errore](error-reports.md).
-- Conteggi di utilizzo su una Machine ospitata: conteggi giornalieri delle tue attività, per esempio le attività aperte o le email inviate, mai il loro contenuto; l’ora dell’ultimo utilizzo di The Machine e dell’ultima attività gestita; la velocità di apertura della dashboard (solo i tempi di caricamento, da telefono o computer, app o browser); e la velocità del lavoro svolto dalla tua Machine (pochi numeri al giorno: quante volte e per quanto tempo, e solo una stima approssimativa del numero di messaggi).
+- Dati sull’utilizzo di una Machine ospitata: conteggi giornalieri delle attività svolte, come le attività aperte o le email inviate, mai il loro contenuto; l’ora dell’ultimo utilizzo di The Machine e dell’ultima attività gestita; il tempo necessario per aprire la dashboard, solo i tempi di caricamento, da telefono o computer e tramite app o browser; e la velocità del lavoro svolto dalla tua Machine, rilevata con pochi dati al giorno: quanto spesso e per quanto tempo, e solo a grandi linee se contiene pochi o molti messaggi. Vengono inviati anche i nomi delle impostazioni diverse da quelle predefinite, mai ciò che hai scritto o selezionato. Per un interruttore, il nome indica se è attivo o disattivato. Conserviamo solo l’elenco più recente.
 - Porta i tuoi dati con te o eliminali: esporta tutto da **Impostazioni** › **Generale** oppure elimina la tua Machine e i suoi backup con un solo pulsante. Vedi [Annulla o elimina](cancel-and-delete.md).
 - I nostri accessi vengono registrati: ogni volta che il nostro team legge il report o i log della tua Machine ospitata. Chi possiede una Fleet e gli amministratori possono consultare il registro in **Movimenti**. Vedi [Fleet](fleet.md).
 

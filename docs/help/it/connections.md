@@ -5,7 +5,7 @@ summary: Tutte le tue fonti in un unico posto: controlla come funzionano, aggiun
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 45417cf128af02e6
+translated: f6e47ccdc4d87e82
 ---
 ## Come funzionano
 
@@ -45,7 +45,11 @@ Se l’accesso a LinkedIn si blocca, scegli **Usa il browser della tua Machine**
 
 Su una Machine ospitata, le fonti con un proprio accesso lo effettuano direttamente qui: Google, Microsoft (Outlook, OneDrive e Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce e Trello.
 
-Seleziona **Lavoro** o **Personale** e premi il pulsante di accesso, per esempio **Accedi con Google**. Tornerai al modulo, che mostra l’esito. Anche qui trovi i codici per GitHub, WhatsApp, Codex, le chat di Telegram e il tuo telefono Android.
+Premi il pulsante di accesso, per esempio **Accedi con Google**. L’indirizzo o l’area di lavoro con cui accedi determina se si tratta di **Lavoro** o **Personale**. Il modulo ti indica quale hai scelto, con **Cambia** accanto.
+
+Se l’accesso non indica a chi appartiene, come per WhatsApp o GitHub, scegli **Lavoro**, con il nome della tua azienda, oppure **Personale**. WhatsApp parte da **Personale**. Se l’accesso non va a buon fine, **Riprova** mantiene la tua scelta e accede allo stesso account.
+
+Dopo l’accesso, questo modulo ne mostra l’esito. Qui trovi anche il codice di GitHub, WhatsApp, Codex, delle chat di Telegram e del tuo telefono Android.
 
 Se LinkedIn o X è ancora in attesa che tu acceda, l’altra connessione continua a mostrare il proprio codice o esito. Premi **Indietro** nel modulo per riprendere l’accesso in attesa. Se provi ad aggiungere un’altra fonte che esegue la configurazione sulla tua Machine, ti verrà chiesto di completare o interrompere quella in attesa.
 
@@ -55,7 +59,7 @@ Sul tuo computer, le stesse fonti consentono di accedere una volta associata la 
 
 ## Lavoro o personale
 
-Ogni fonte è classificata come lavorativa, per un’azienda che indichi, oppure personale. Puoi modificarla da **Dettagli**: il menu elenca le tue aziende, **Personale** e **Lavoro, un’altra azienda…**. **Dedotto** significa che la tua Machine ha scelto la categoria in base all’indirizzo. Le attività di lavoro aspettano i tuoi giorni lavorativi.
+Ogni fonte è classificata come lavoro (per un’azienda che indichi) o personale. Puoi cambiare la categoria in **Dettagli**: il menu elenca le tue aziende, **Personale** e **Lavoro, un’altra azienda…**. **Indovinato** significa che la tua Machine ha scelto la categoria in base all’indirizzo. Le attività di lavoro aspettano i tuoi giorni lavorativi. In una Fleet di lavoro, il tuo team vede il [lavoro sui clienti che condividi](team-graph.md). Le attività personali restano tue.
 
 Per le email e i calendari Google e Microsoft, la categoria viene ricavata dall’indirizzo quando è chiaro: un provider di posta come Gmail o Outlook.com indica **Personale**, il dominio del tuo team indica **Lavoro**. Un indirizzo che include il nome di un’azienda che hai già collegato per lavoro, come acme.io accanto ad acme.com, viene associato a quell’azienda.
 

@@ -3,7 +3,7 @@ title: Fai domande a The Machine su Slack e Telegram
 area: connections
 summary: Fai domande su messaggi, riunioni e persone, oppure delega un’attività da una chat su Slack o dal tuo bot Telegram.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: fa3878c5cf3077cd
+translated: 4a9e870c20fe99b0
 ---
 ## Cosa puoi chiedere
 
@@ -41,5 +41,5 @@ Per rimuovere il bot da uno spazio di lavoro Slack, il proprietario o un amminis
 ## Da sapere
 
 - Se una risposta richiede tempo, ti avvisa che sta ancora cercando. Se la tua Machine si riavvia, riceverai la risposta al termine del riavvio.
-- Per ora, su Slack non può leggere i file. Ti propone di creare un’attività e, se hai collegato il tuo account Slack, include un link al tuo messaggio.
+- Aggiungi al messaggio un’immagine, un PDF, una scansione, un file Office o un file di testo: li legge anche. Se la tabella è lunga, controlla tutte le righe e fa i totali per te. Su Slack funziona solo se il tuo spazio di lavoro consente al bot di leggere i file. Altrimenti, se hai collegato il tuo Slack, ti propone un’attività con un link al messaggio.
 - Se il risultato è lungo, ne mostra la prima parte e include un link all’attività con il resto.

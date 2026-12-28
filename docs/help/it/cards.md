@@ -5,7 +5,7 @@ summary: Un’attività per ogni cosa che richiede il tuo intervento, pronta per
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 9245ee530fac7257
+translated: a6cecbc5f0db2f5f
 ---
 La tua Machine legge tutto ciò che arriva e crea un’attività solo quando qualcosa richiede il tuo intervento. Una sola attività per ogni questione, anche se coinvolge molti messaggi.
 
@@ -89,7 +89,7 @@ Un’attività di un progetto mostra il nome del progetto sotto il titolo. Tocca
 
 Se per proseguire un’attività serve l’altra area e tutti i messaggi da cui proviene si trovano lì, l’attività si sposta automaticamente e procede. Altrimenti mostra **Sposta in Lavoro** e non si sposta finché non lo tocchi.
 
-Se hai creato un’attività senza scegliere Lavoro o Personale, viene spostata automaticamente nell’area giusta non appena la tua Machine la individua. Fino ad allora **Area** mostra **Non ancora chiaro** e l’attività resta privata. Toccala per scegliere. Indicare persone che conosci bene, come tuo fratello o tua sorella, spesso basta per assegnare subito l’area.
+Un’attività che hai aggiunto senza scegliere Lavoro o Personale viene assegnata automaticamente all’area giusta appena la tua Machine capisce dove appartiene. Fino ad allora, **Area** indica **Non ancora definita** e l’attività resta privata. Tocca l’attività per scegliere tu. Indicare persone che conosci bene, come tuo fratello, spesso permette di assegnarla subito.
 
 Un’attività può sempre leggere i messaggi da cui proviene. Se ha bisogno di altri messaggi nell’altra area, te lo chiede con **Usa questa email per questa attività**. Una casella di lavoro etichettata Personale conta come Personale. La posta di un’altra tua azienda viene associata alle attività di quell’azienda. Un’attività sulla tua vita privata, per esempio un messaggio della tua famiglia arrivato all’indirizzo di lavoro, è Personale fin dall’inizio.
 

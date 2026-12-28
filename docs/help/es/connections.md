@@ -5,7 +5,7 @@ summary: Tus fuentes en un mismo sitio: cómo funciona cada una, cómo añadir o
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 45417cf128af02e6
+translated: f6e47ccdc4d87e82
 ---
 ## Cómo funcionan
 
@@ -45,7 +45,11 @@ Si se atasca el inicio de sesión de LinkedIn, elige **Usa el navegador de tu Ma
 
 En una Machine alojada, las fuentes con inicio de sesión propio te permiten iniciar sesión aquí mismo: Google, Microsoft (Outlook, OneDrive y Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce y Trello.
 
-Elige **Trabajo** o **Personal** y pulsa el botón de inicio de sesión, como **Iniciar sesión con Google**. Volverás a este formulario, donde se mostrará el resultado. GitHub, WhatsApp, Codex, los chats de Telegram y tu móvil Android también muestran aquí sus códigos.
+Pulsa el botón para iniciar sesión, como **Iniciar sesión con Google**. La dirección o el espacio de trabajo con el que inicies sesión determina si es **Trabajo** o **Personal**. El formulario indica cuál es y muestra **Cambiar** al lado.
+
+Si el inicio de sesión no indica de quién es la cuenta, como en WhatsApp o GitHub, elige **Trabajo**, con el nombre de tu empresa, o **Personal**. WhatsApp empieza en **Personal**. Si no se completa el inicio de sesión, **Reintentar** conserva tu elección e inicia sesión en la misma cuenta.
+
+Después de iniciar sesión, este formulario muestra el resultado. GitHub, WhatsApp, Codex, los chats de Telegram y tu móvil Android también muestran aquí su código.
 
 Si LinkedIn o X todavía está esperando a que inicies sesión, la otra conexión seguirá mostrando su propio código o resultado. Pulsa **Atrás** en ese formulario para continuar con el inicio de sesión pendiente. Si intentas añadir otra fuente cuyo proceso de configuración también se ejecuta en tu Machine, te pedirá que termines o canceles la que está pendiente.
 
@@ -55,7 +59,7 @@ En tu propio ordenador, las mismas fuentes permiten iniciar sesión cuando tu Ma
 
 ## Trabajo o personal
 
-Cada fuente se clasifica como de trabajo (para una empresa que indiques) o personal. Puedes cambiarlo en **Detalles**: el menú muestra cada una de tus empresas, **Personal** y **Trabajo, otra empresa…**. **Estimado** significa que tu Machine lo ha deducido a partir de la dirección. Las tareas de trabajo esperan a tus días laborables.
+Cada fuente se clasifica como de trabajo (para una empresa que indiques) o personal. Cámbialo en **Detalles**: el menú incluye cada una de tus empresas, **Personal** y **Trabajo, otra empresa…**. **Deducido** significa que tu Machine lo ha determinado a partir de la dirección. Las tareas de trabajo esperan a que llegue un día laborable. En un Fleet de trabajo, tu equipo ve el [trabajo de clientes que compartes](team-graph.md). Lo personal se queda contigo.
 
 El correo y los calendarios de Google y Microsoft lo deducen de la dirección cuando está claro: un proveedor de correo como Gmail o Outlook.com indica que es personal, mientras que el dominio de tu equipo indica que es de trabajo. Si la dirección incluye el nombre de una empresa que ya has conectado para trabajar, como acme.io junto a acme.com, se asigna a esa empresa.
 

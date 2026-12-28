@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: ff7703fa78d69b88
+translated: a6080798b9fa0f34
 ---
 ¿Quieres recibir menos notificaciones o cambiar cuáles recibes? En **Ajustes**, **Notificaciones**, elige dónde recibes cada tipo:
 
@@ -46,6 +46,7 @@ La app comprueba si estás usando el panel, no solo si está abierto:
 - Si un compañero te asigna una tarea y tu Machine no puede avisarte por móvil ni por Telegram, recibirás un correo con el título y un enlace 15 minutos después, si aún no la has visto. Desactiva **Correo** en **Resultados y preguntas** para dejar de recibirlo.
 - Si caduca tu inicio de sesión de IA, recibirás un aviso durante el horario laboral en los canales que hayas elegido para **Resultados y preguntas**. La notificación push te dirá qué se pausa. Si tu Machine tiene una página de configuración o un enlace al panel, el correo incluirá un botón **Volver a iniciar sesión**. Si se conoce la fecha de caducidad de tu inicio de sesión de Claude, el correo puede llegar hasta 3 días antes.
 - Si una fuente se detiene hasta que vuelvas a iniciar sesión o se revoca su acceso, recibirás un aviso una hora después, en los mismos canales, con información sobre desde cuándo no llegan novedades. Tres días después recibirás un recordatorio. Consulta [Conexiones](connections.md).
+- Una secuencia de LinkedIn se detiene automáticamente: recibirás un aviso que abre su tarea y un recordatorio tres días laborables después. Consulta [LinkedIn](linkedin.md).
 - Fuera de tu horario laboral, no recibirás nada. Se incluirá en el resumen matutino.
 - Si recibes una tarea de trabajo nueva en un día libre, esperará hasta la hora del resumen del siguiente día laborable. La tarea te indicará cuándo recibirás el aviso, por ejemplo: «Notificación: lun, 2 nov · 08:30».
 
