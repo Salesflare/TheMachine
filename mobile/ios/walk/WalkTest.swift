@@ -69,8 +69,9 @@ final class WalkTest: XCTestCase {
 
         // To-dos
         see(todos, "the to-dos")
-        // Notifications: our own question first, then iOS's
-        if named("Not now").waitForExistence(timeout: 15) {
+        // Notifications: our own question or its line above the list first, then iOS's
+        if !named("Not now").waitForExistence(timeout: 15) && named("Notifications").exists { named("Notifications").tap() }
+        if named("Turn on").waitForExistence(timeout: 10) {
             shot("03-notifications")
             tap(named("Turn on"), "Turn on")
             tap(phone.buttons["Allow"], "iOS: allow notifications")
@@ -96,8 +97,14 @@ final class WalkTest: XCTestCase {
         see(named("Continue as Robin"), "ChatGPT's page", 40)
         shot("07-chatgpt")
         tap(named("Continue as Robin"), "ChatGPT's button")
-        XCTAssertTrue((said("sign-in answer")?["detail"] as? String ?? "").hasPrefix("code=walk&state="), "the answer reached the dashboard")
+        let tapped = Date()
+        for n in 1...3 where said("sign-in answer", 4) == nil { shot("07-waiting-\(n)") }
+        let answer = said("sign-in answer", 60)?["detail"] as? String ?? ""
+        let took = Date().timeIntervalSince(tapped)
+        print("WALK the answer took \(Int(took)) s")
+        XCTAssertTrue(answer.hasPrefix("code=walk&state="), "the answer reached the dashboard")
         Thread.sleep(forTimeInterval: 2)
+        shot("07-back")
 
         // Talk: started from the menu, live, and ended
         app.terminate()
@@ -130,5 +137,6 @@ final class WalkTest: XCTestCase {
         Thread.sleep(forTimeInterval: 5)
         shot("12-opened")
         XCTAssertTrue(app.textViews["Message"].firstMatch.exists || todos.exists)
+        XCTAssertLessThan(took, 10, "the sign-in's answer comes at once")
     }
 }
