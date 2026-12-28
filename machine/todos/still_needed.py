@@ -4,7 +4,7 @@ To-dos pile up when nobody says no to them: a draft is ready, the moment passed,
 needs a sign it was handled and a time-bound to-do closes by itself (Store.expire_passed); the rest waits for the owner.
 So once a to-do has sat untouched for DAYS, the to-do asks "Still needed?" with the weekly recap's own Not needed and Keep:
 
-- touched: opened (its chat read on the dashboard or by Talk: the 'opened' marks machine/runs/activity.py keeps a few days), a decision by the owner (a chat message, a
+- touched: back from a snooze, opened (its chat read on the dashboard or by Talk: the 'opened' marks machine/runs/activity.py keeps a few days), a decision by the owner (a chat message, a
   change, a snooze, a rename...), an edit of its draft, or a new message on it (an event it is about);
 - asked once: the question is a row in the weekly recap's choices table (recap_items, kind KIND), never added twice
   for a to-do, so Keep (status 'kept') means never again. Not needed is the dashboard's own (a reject decision),
@@ -45,9 +45,9 @@ def _tables(db):
 
 def last_touch(db, cards, tz=dt.timezone.utc, news=False):
     """{card id: when it was last touched (datetime)}: made, opened, decided on by the owner, its draft edited, or a new
-    message on it. cards are rows with id, created_at and event_ids. An open is marked by its local day (tz), so it
+    message on it, a snooze that ended. cards are rows with id, created_at and event_ids. An open is marked by its local day (tz), so it
     counts as the end of that day. news: only what changed it counts (older), so no opens, and a close and its Undo
-    (CLOSE_UNDONE) leave it as old as it was."""
+    (CLOSE_UNDONE) leave it as old as it was; older adds a snooze's end itself."""
     ids = [c['id'] for c in cards]
     out = {c['id']: _at(c['created_at']) for c in cards}
     opens = not news and 'activity_seen' in _tables(db)
@@ -71,6 +71,9 @@ def last_touch(db, cards, tz=dt.timezone.utc, news=False):
             later(r[0], r[1])
         for r in db.execute(f"SELECT suggestion_id,max(created_at) FROM draft_edits WHERE suggestion_id IN ({marks}) AND source!='agent' "
                             'GROUP BY suggestion_id', chunk):
+            later(r[0], r[1])
+        for r in () if news else db.execute("SELECT suggestion_id,max(at) FROM todo_moves WHERE reason='snooze_over' AND suggestion_id IN "
+                                            '(SELECT value FROM json_each(?)) GROUP BY suggestion_id', (json.dumps(chunk),)):
             later(r[0], r[1])
     on_event = {}
     for c in cards:

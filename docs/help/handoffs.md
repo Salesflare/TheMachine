@@ -48,6 +48,8 @@ A to-do goes to each teammate once: while Pat has it, picking Pat again in the h
 
 They can say why: not theirs, already done, or no time this week. Then pick **Do it myself**, **Snooze** or **Mark done**, or **Hand off to someone else** under **…**. The same goes when they don't answer in time. **Do it myself** makes it your own to-do again, under For you.
 
+It also comes back to you when they accepted and later pick **Not needed**. News that comes at night is told when your day starts.
+
 ## Someone outside the Network
 
 Pick **By email**: your Machine drafts an email for you to send. As you type, it suggests your Fleet first, then people at your company. Add a task page so they can answer in one tap: see [Task pages](task-pages.md).

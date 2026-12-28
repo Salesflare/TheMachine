@@ -492,6 +492,9 @@ class NotificationsApp:
                 return None
             pushes, lines = notify.take_due(db, self.notify_open)
             handoffs = notify.take_handoffs(db)
+            news = notify.take_fleet(db)
+        for text, anchor in news:  # it came at night
+            self.fleet_tell(text, anchor)
         subscriptions, phones = push_reach(self.store, self.config) if pushes else ([], 0)
         went = []
         if pushes and not subscriptions and not phones and not desk.up():

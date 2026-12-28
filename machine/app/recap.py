@@ -28,9 +28,11 @@ from machine.sources.exclusions import default_exclusions
 from machine.app.recap_settings import recap_settings
 from machine.store.first_look import FirstLookStore
 from machine.text import encoded
+from machine import night_pause
 from machine import notify
 from machine import security_levels
 from machine.todos import still_needed
+import timeutil
 from timeutil import local_tz, now
 from machine import todo_states
 from machine.owner_error import OwnerError
@@ -265,8 +267,14 @@ class RecapApp:
         local = current.astimezone(local_tz())
         if local.isoweekday() != settings.get('weekday', 5) or local.strftime('%H:%M') < settings.get('at', '16:00'):
             return None
+        hour, minute = timeutil.hour_minute(settings.get('at', '16:00'))
+        if not timeutil.in_hours(local) and timeutil.in_hours(local.replace(hour=hour, minute=minute)):
+            return None  # late (a Machine that was off) and night by now
         week = local.strftime('%G-W%V')
         with self.store.connect() as db:
+            since = (db.execute("SELECT at FROM milestones WHERE name='tracking_since'").fetchone() or [''])[0]
+            if (current - dt.timedelta(hours=night_pause.NEW_INSTALL_HOURS)).isoformat() < since <= current.isoformat():
+                return None  # set up today, still reading: "No to-dos done this week" says nothing true yet
             db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT 1 FROM recaps WHERE week=?', (week,)).fetchone():
                 return None

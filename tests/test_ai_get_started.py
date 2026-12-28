@@ -125,6 +125,17 @@ class GetStarted(Base):
         self.assertTrue(out['text'].startswith('First look done: read 40 messages from the last 7 days. 2 to-dos open.'), out['text'])
         self.assertEqual(out['next'], 'Call list_todos to show them.')
 
+    def test_a_mailbox_with_nothing_from_the_week_is_done_not_starting(self):
+        self.no_todos()
+        with self.store.connect() as db:
+            db.execute('DELETE FROM events')
+            db.execute('DELETE FROM review_runs')
+        for account in self.app.config['accounts']:
+            self.store.commit_page(account['id'], {'mode': 'incremental'}, [])
+        out = self.started()
+        self.assertEqual((out['phase'], out['read']), ('done', 0))
+        self.assertTrue(out['text'].startswith('Nothing came in over the last 7 days.'), out['text'])
+
     def test_done_and_empty_says_what_it_looked_at(self):
         self.no_todos()
         self.signals(38)

@@ -117,6 +117,27 @@ class Schedule(unittest.TestCase):
         mon = follow_ups.schedule(sunday_latest, self.rule(), '2026-10-26T07:00:00+00:00', work=week)
         self.assertEqual((mon['state'], mon['late'], mon['latest_at']), ('due', True, '2026-10-26T07:00:00+00:00'))
 
+    def test_only_on_workdays_skips_january_1_and_the_public_holidays_they_follow(self):
+        week = follow_ups.work_week(None, '08:00', ZoneInfo('Europe/Brussels'))
+        self.assertEqual(follow_ups.next_workday('2027-01-01T10:00:00+00:00', week).isoformat(), '2027-01-04T07:00:00+00:00')  # a Friday: Monday
+        self.assertFalse(follow_ups.is_workday('2027-01-01T10:00:00+00:00', week))
+        self.assertTrue(follow_ups.is_workday('2027-01-01T10:00:00+00:00', {**week, 'zone': ZoneInfo('Pacific/Pago_Pago')}))  # still December 31 there
+        week = follow_ups.work_week(None, '08:00', ZoneInfo('Europe/Brussels'), off={'2026-12-25', '2026-12-28'})
+        self.assertEqual(follow_ups.next_workday('2026-12-25T10:00:00+00:00', week).isoformat(), '2026-12-29T07:00:00+00:00')
+
+    def test_a_holidays_calendar_says_which_days_are_public_holidays(self):
+        end = '#holiday@group.v.calendar.google.com'
+        self.assertEqual(follow_ups.holidays_calendar('nl.be' + end), ('en.be' + end, False))
+        self.assertEqual(follow_ups.holidays_calendar('en-gb.uk' + end), ('en.uk' + end, False))
+        self.assertEqual(follow_ups.holidays_calendar('nl.be.official' + end), ('nl.be.official' + end, True))
+        for other in ('sam@client.example', 'c_1234@group.calendar.google.com', None):
+            self.assertIsNone(follow_ups.holidays_calendar(other))
+        event = lambda day, end, words, **more: {'start': {'date': day}, 'end': {'date': end}, 'description': words, **more}
+        items = [event('2026-12-25', '2026-12-26', 'Public holiday'), event('2027-02-14', '2027-02-15', 'Observance\nTo hide observances, go to Settings'),
+                 event('2027-02-16', '2027-02-18', 'Public holiday'), event('2027-03-01', '2027-03-02', 'Public holiday', status='cancelled')]
+        self.assertEqual(follow_ups.holidays_in(items), {'2026-12-25', '2027-02-16', '2027-02-17'})
+        self.assertIn('2027-02-14', follow_ups.holidays_in(items, official=True))
+
     def test_only_on_workdays_follows_the_owners_own_work_days(self):
         week = follow_ups.work_week([7, 1, 2, 3, 4], '09:30', ZoneInfo('Europe/Brussels'))  # Sunday to Thursday
         msgs = [m(1, 15, mine=False), m(2, 20)]  # Tuesday the 20th: 3 days is Friday the 23rd, a day off
@@ -1952,6 +1973,35 @@ class FollowUps(unittest.TestCase):
             self.assertIsNone(follow_ups.off_day_send(db, jobs['dashboard'], timeutil.now(), work))
             self.at('2026-11-02T07:00:00+00:00')
             self.assertIsNone(follow_ups.off_day_send(db, jobs['auto_follow_up'], timeutil.now(), work))
+
+    def test_a_public_holiday_on_a_calendar_they_follow_waits_for_the_next_work_day(self):
+        self.turn_on(auto=True)
+        calendar = {'id': 'cal', 'email': 'owner@example.com', 'service': 'calendar', 'transport': 'gog', 'boundary': 'work:Example'}
+        asked, down = [], []
+
+        def read(config, account, api, version, method, params, scope):
+            asked.append(params.get('calendarId') or method)
+            if down:
+                raise sources.SourceError('offline')
+            if method == 'calendar.calendarList.list':
+                return {'items': [{'id': 'owner@example.com', 'primary': True}, {'id': 'team@group.calendar.google.com'},
+                                  {'id': 'nl.be#holiday@group.v.calendar.google.com'}]}
+            return {'items': [{'start': {'date': '2026-10-26'}, 'end': {'date': '2026-10-27'}, 'description': 'Public holiday'}]}
+
+        app = lambda: self.app(accounts=[GMAIL, calendar])  # noqa: E731 - each one as after a restart: it reads again
+        with patch('machine.app.follow_ups.gog_read', side_effect=read):
+            self.at('2026-10-23T09:00:00+00:00')
+            app().follow_up_step()
+            self.assertEqual(asked, ['calendar.calendarList.list', 'en.be#holiday@group.v.calendar.google.com'])
+            for card in self.cards():
+                self.prepared(card['suggestion_id'])
+            down.append(True)  # Google can't be read on the day itself: what was known stays
+            self.at('2026-10-26T09:00:00+00:00')  # Monday, the holiday
+            app().follow_up_step()
+            self.assertEqual(self.jobs(), [])
+            self.at('2026-10-27T09:00:00+00:00')
+            app().follow_up_step()
+            self.assertTrue(self.jobs())
 
     def test_the_owners_work_days_decide(self):
         self.turn_on()

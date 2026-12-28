@@ -329,7 +329,8 @@ def rhythm(schedule, today, tz=None, own=False):
             return rule, recurring.anchor_for(rule, today, weekday=min(days)), at
         if dow == '*' and dom.isdigit() and 1 <= int(dom) <= 31:
             rule = {'unit': 'month', 'n': 1}
-            return rule, recurring.anchor_for(rule, today, monthday=int(dom)), at
+            anchor = recurring.anchor_for(rule, today, monthday=int(dom))
+            return recurring.on_day(rule, anchor, int(dom)), anchor, at
         return None
     if schedule.get('kind') == 'every':
         every, anchor_ms = schedule.get('everyMs'), schedule.get('anchorMs') or 0

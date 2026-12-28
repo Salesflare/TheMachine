@@ -53,6 +53,16 @@ class FirstLook(unittest.TestCase):
         with self.later(minutes), self.store.connect() as db:
             return self.app.first_look(db)
 
+    def test_a_mailbox_with_nothing_from_the_week_says_so_once_it_is_read(self):
+        self.app.config['review_worker']['enabled'] = True
+        self.assertEqual(self.state(10)['why'], 'sources')  # nothing read yet
+        self.store.commit_page('work', {'mode': 'bootstrap'}, [])
+        self.assertEqual(self.state(10)['why'], 'mail')
+        self.store.commit_page('work', {'mode': 'incremental', 'backfilled_at': a.now()}, [])
+        self.assertEqual(self.state(10)['why'], 'quiet')
+        self.store.commit_page('work', {'mode': 'incremental', 'backfilled_at': a.now()}, [signal('m1')])
+        self.assertEqual(self.state(10)['state'], 'due')  # the first new one gets its first look
+
     def runs(self):
         with self.store.connect() as db: return [dict(r) for r in db.execute('SELECT * FROM review_runs ORDER BY started_at')]
 

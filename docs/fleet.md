@@ -126,7 +126,8 @@ title is the task, it leads with your ask in your words ("<you> asks you to take
 - The contact is the person who wrote (or the Intercom customer), by Reply-To if there is one, never a Google Group's
   own address on a "via" email.
 - If they already have an open to-do on it (the same email, by a key of its Message-ID, or else the one open to-do on
-  email from the same contact), your handoff joins that to-do instead of making a second one.
+  email from the same contact), your handoff joins that to-do instead of making a second one. One they snoozed
+  comes back to their list. It never joins a Personal to-do.
 
 **While it waits.** Your to-do says "Handed off to <teammate>". It leaves Ready and sits under Later ("With <teammate> ·
 waiting"), saying when it comes back if they haven't answered ("Check in with <teammate> Mon 09:00 if no answer"), with
@@ -176,7 +177,8 @@ both have it ("With <other> and <teammate> · waiting").
   mine**, which undoes it and tells your teammate.
 - They see "<you> is on it · talked to Sam on Slack, Fri 10:12", and their to-do is done. Only where (email, Slack, a
   call), when, and the first name of who you talked to travel; never their address or what was said.
-- Dismissing that to-do later tells your teammate you declined, so it comes back to them.
+- **Not needed** on that to-do later tells your teammate you declined, so it comes back to them. The same goes for a
+  handoff you accepted, once its **Undo** is over.
 - Your own Accept or Decline always wins. An older Machine on the other side reads it as a plain accept.
 
 **Offered by the review.** When a task is a teammate's to do, the review offers to hand it to their Machine. **Hand off
