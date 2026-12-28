@@ -133,18 +133,23 @@ class AdminApp:
 
     def admin_late(self, today):
         """The to-do for a parcel that is late, quiet, and closing it by itself."""
+        self.admin_late_over(today)
         with self.store.connect() as db:
-            over, found = late.over(db, today), late.due(db, today)
+            found = late.due(db, today)
+        if found:
+            title, body = late.text(found)
+            work = found['row']['side'] == 'work'
+            self.store.suggest(f"{late.KEY}{found['event']}", title, body, [found['event']], 'now', work=work, personal=not work, quiet=True)
+
+    def admin_late_over(self, today):
+        with self.store.connect() as db:
+            over = late.over(db, today)
         if over:
             with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 for row, why in over:
                     if db.execute('SELECT status FROM suggestions WHERE id=?', (row['id'],)).fetchone()[0] == row['status']:
                         outcomes.close_replaced(db, row, 'admin-late:' + row['id'], why, now())
-        if found:
-            title, body = late.text(found)
-            work = found['row']['side'] == 'work'
-            self.store.suggest(f"{late.KEY}{found['event']}", title, body, [found['event']], 'now', work=work, personal=not work, quiet=True)
 
     def admin_look(self, stamp, limit, held=True):
         """New mail that may hold a paper is noted, and when there is none a stretch of the mail from before; whether there is more."""

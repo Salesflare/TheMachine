@@ -152,6 +152,22 @@ def change(app, row_id, said, stamp, kind='set'):
     return {'undo': kept} if kept else {}
 
 
+def arrived(app, ids, stamp, today):
+    """The owner says these came: on the day they were expected, else today. {'undo'}. A to-do about one of them closes with it."""
+    kept, refs = [], []
+    with app.store.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        for row_id in ids:
+            row = next(iter(_read(db, [row_id])), None)
+            day = max((i['expected'] for i in lines.coming(row or {}) if i.get('expected') and i['expected'] <= today), default=today)
+            if row and (n := rows.correct(db, row_id, 'set', {'arrived': day}, stamp)):
+                kept.append(n)
+                refs += rows.refs(db, n)
+    again(app, refs, today)
+    app.admin_late_over(today)
+    return {'undo': 'all:' + ','.join(map(str, kept))} if kept else {}
+
+
 def new(app, args, stamp):
     """A purchase the owner adds by hand (by_hand.py), with the file of its receipt. {'undo'}: takes it out again."""
     accounts = app.config.get('accounts') or []
@@ -257,13 +273,19 @@ def act(app, args, stamp):
             return {'undo': f'same:{a}:{b}'}
         return change(app, row_id, lambda db: rows.correct(db, row_id, 'with', {'event': b if db.execute('SELECT 1 FROM admin_uses WHERE event_id=? AND row_id=?', (a, row_id)).fetchone() else a}, stamp), stamp)
     if op == 'arrived':
-        return change(app, row_id, {'arrived': today}, stamp)
+        return arrived(app, [str(i)[:80] for i in args.get('ids') or [row_id]][:SECTION], stamp, today)
     if op == 'unfile':
         return change(app, row_id, lambda db: own.unfile(db, row_id, str(args.get('file')), stamp), stamp)
     if op == 'mine':
         return change(app, row_id, {'mine': True}, stamp)
     if op == 'until' and args.get('field') in (RETURN, WARRANTY):
         return change(app, row_id, {args['field']: _day(args.get('day'))}, stamp)
+    if op == 'undo' and str(args.get('undo')).startswith('all:'):
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            refs = [ref for n in args['undo'][4:].split(',') for ref in rows.take_back(db, int(n)) or ()]
+        again(app, refs, today)
+        return {'done': bool(refs)}
     if op == 'undo' and str(args.get('undo')).startswith('own:'):
         return {'done': take_out(app, -int(args['undo'][4:]), stamp)}
     if op == 'undo' and str(args.get('undo')).startswith('same:'):

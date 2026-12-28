@@ -265,5 +265,50 @@ class Page(unittest.TestCase):
 
 
 assert late.DAYS == 3
+
+class Arrived(unittest.TestCase):
+    setUp, small, mail, step, ask, names = (getattr(Page, k) for k in ('setUp', 'small', 'mail', 'step', 'ask', 'names'))
+    model = test_admin.Admin.model
+
+    def ship(self, number, expected):
+        return self.mail(f'Shipped {number}', f'Lamp shop {number} is on its way, expected {expected}. 14 days to return it.',
+                         {'role': 'parcel', 'supplier': 'Lamp shop', 'order': number, 'items': [{'name': 'Desk lamp ' + number}], 'parcels': [{'state': 'shipped', 'expected': expected}],
+                          'return_days': 14, 'return_from': 'delivery'}, sender='Lamp shop <orders@lamp-shop.example>')
+
+    def way(self):
+        return {r['number']: r for r in self.ask()['way']['rows']}
+
+    def test_one_tap_says_it_came_on_the_day_it_was_expected(self):
+        today = self.ask()['today']
+        early = (dt.date.fromisoformat(today) - dt.timedelta(days=3)).isoformat()
+        self.ship('LS-10001', early)
+        self.step()
+        row = self.way()['LS-10001']
+        got = self.ask('arrived', id=row['id'])
+        self.assertEqual(self.way(), {})
+        (back,) = self.ask()['back']['rows']
+        self.assertEqual(back['parcels'][0]['delivered_on'], early)
+        self.assertEqual(back['return']['day'], (dt.date.fromisoformat(early) + dt.timedelta(days=14)).isoformat())
+        self.ask('undo', undo=got['undo'])
+        self.assertIn('LS-10001', self.way())
+
+    def test_one_still_to_come_that_is_there_already_came_today(self):
+        today = self.ask()['today']
+        self.ship('LS-10002', (dt.date.fromisoformat(today) + dt.timedelta(days=4)).isoformat())
+        self.step()
+        self.ask('arrived', ids=[self.way()['LS-10002']['id']])
+        self.assertEqual(self.ask()['back']['rows'][0]['parcels'][0]['delivered_on'], today)
+
+    def test_several_at_once_and_one_undo_for_all(self):
+        today = self.ask()['today']
+        for n in ('LS-10003', 'LS-10004', 'LS-10005'):
+            self.ship(n, today)
+        self.step()
+        got = self.ask('arrived', ids=[r['id'] for n, r in self.way().items() if n != 'LS-10005'])
+        self.assertEqual(list(self.way()), ['LS-10005'])
+        self.ask('undo', undo=got['undo'])
+        self.assertEqual(len(self.way()), 3)
+        self.assertEqual(self.ask('arrived', ids=['b:no-more']), {})
+
 if __name__ == '__main__':
     unittest.main()
