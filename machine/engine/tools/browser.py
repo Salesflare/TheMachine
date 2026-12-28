@@ -766,6 +766,9 @@ class Browser:
             if at < len(steps) - 1 and (tab.dialog or tab.loads != loads and any(number(s.get('ref') or s.get('startRef')) for s in (steps[at + 1], *(steps[at + 1].get('fields') or ())) if isinstance(s, dict))):
                 notes.append(f'Stopped after step {at + 1} of {len(steps)}: ' + ('a dialog opened.' if tab.dialog else 'the page moved on.'))
                 break
+        else:
+            if len(steps) > STEPS:
+                notes.append(f'Stopped after step {STEPS} of {len(steps)}: that is the most in one batch. Go on with the rest.')
         if done < len(steps):  # it stopped: the page is still to show what the step before did
             tab.sign = sign
         if done == len(steps):
