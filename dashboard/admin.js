@@ -101,7 +101,12 @@ const puMoreRow=(text,attr,arg)=>html`<li><button type="button" class="pu-more" 
 const PU_FEW={way:5,back:3,kept:3,subs:5},puWhole=new Set();
 function puSection(kind,name){const s=puData[kind];if(!s.rows.length)return '';const few=puWhole.has(kind)||s.n===PU_FEW[kind]+1&&!s.more?s.rows:s.rows.slice(0,PU_FEW[kind]);  /* one more is shown, not offered */
  return html`<section><h3>${name} <span>${s.n}${s.more?'+':''}</span>${s.yearly?.length?html`<small>${t('About {} a year',andList(s.yearly.map(([c,v])=>puMoney(Math.round(v),c).replace(/[.,]00(?=\D*$)/,''))))}</small>`:''}</h3><ul class="pu-list">${few.map(r=>puRow(r,kind))}${s.n>few.length?puMoreRow(t('Show all {}',s.more?'':s.n).trim(),'section',kind):''}</ul></section>`}
-const puReading=()=>puData.reading?html`<div class="pu-box" role="status"><strong>${t('Reading your mail')}</strong><p>${puData.reading.to?t('Back to {} so far. The rest of the past year follows over the next weeks.',puDay(puData.reading.to)):t('The past year comes in over the next weeks.')}</p></div>`:'';
+// When the rest is in, by the pace so far (machine/admin/pace.py)
+function puRest({by,waits}){if(waits)return t('It goes on when your AI plan has room again.');const at=new Date(by||NaN),day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()),n=Math.round((day(at)-day(new Date()))/864e5);
+ return at-Date.now()<36e5?t('The rest of the past year follows within the hour.'):n<1?t('The rest of the past year follows today.'):n===1?t('The rest of the past year follows tomorrow.'):n<15?t(['The rest of the past year follows in about {} day.','The rest of the past year follows in about {} days.'],n):t('The rest of the past year follows over the next weeks.')}
+// While it reads, what it found shows up by itself; not under someone who fills something in
+setInterval(()=>{if(puData?.reading&&!document.hidden&&!$('#admin').hidden&&!$('#pu-top')?.contains(document.activeElement?.closest('input,textarea,select')))puLoad()},15e3);
+const puReading=()=>puData.reading?html`<div class="pu-box" role="status"><strong>${t('Reading your mail')}</strong><p>${puData.reading.to?t('Back to {} so far.',puDay(puData.reading.to))+' ':''}${puRest(puData.reading)}</p></div>`:'';
 function puLists(){const rows=(puFound||puData.all).rows;if(puFound&&!rows.length)return html`<div class="pu-box"><p>${t('Nothing found')}</p></div>`;
  if(puFound)return html`<ul class="pu-list">${rows.map(r=>puRow(r,'all'))}</ul>`;
  const months=[];for(const r of rows){const m=r.bought_on.slice(0,7);if(months.at(-1)?.[0]!==m)months.push([m,[]]);months.at(-1)[1].push(r)}

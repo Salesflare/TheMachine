@@ -151,10 +151,10 @@ def _rank(r, near):
     return OLD_PARCEL if _parcel(r) else HELD  # where a parcel was last year matters least
 
 
-def look(db, since, limit=BATCH, near='', accounts=()):
+def look(db, since, limit=BATCH, near='', accounts=(), held=True):
     """(the new cursors, [(id, its day, `sure`, what seen() says)]): new ones up from the newest seen; when there are none,
     the held ones of these accounts since `near`, the newest first; then all others down by id, which is not by day after an
-    import. The slow part, outside a write."""
+    import (held: whether those are looked at now). The slow part, outside a write."""
     state = papers.state
     top, bottom = state(db, 'top'), state(db, 'bottom')
     want = json.dumps([*papers.MAIL_KINDS, *papers.NOTICE_KINDS])
@@ -170,7 +170,7 @@ def look(db, since, limit=BATCH, near='', accounts=()):
                          'ORDER BY occurred_at DESC,id DESC LIMIT ?', (json.dumps(list(accounts)), near, day or '9999', int(event or 0), limit)).fetchall()
         rows = db.execute(_ROWS + 'id IN (SELECT value FROM json_each(?)) AND ' + _OF, (json.dumps([r['id'] for r in ids]), want)).fetchall()
         reached = f"{ids[-1]['occurred_at']} {ids[-1]['id']}" if len(ids) == limit else 'done'
-    elif bottom > 1:
+    elif bottom > 1 and held:
         rows = db.execute(_ROWS + 'id<? AND ' + _OF + ' DESC LIMIT ?', (bottom, want, limit)).fetchall()
         bottom = rows[-1]['id'] if len(rows) == limit else 1
     recent = [r for r in rows if r['occurred_at'] >= since]
@@ -311,8 +311,8 @@ def count(db, since, limit=BATCH):
 
 # ------------------------------------------------------------------------------------------------- the first question
 
-def unsure(db, limit=ASK_LINES, a_call=A_CALL):
-    """The lines to ask about, together by sender, the senders with the newest mail first: [{id, from, line, sender, title, head, files}]."""
+def _open(db, a_call):
+    """[(its newest day, the sender, [(weigh, day, event, line)])] of the senders that are asked about now, `a_call` lines of each at most."""
     groups, over, began, out = {}, _all_looked_at(db), papers.state(db, 'began') or '9999', []
     for r in db.execute('SELECT sender,line,max(occurred_at) AS at,weigh,event_id FROM admin_queue WHERE done_at IS NULL AND sure=0 AND tries<? AND sender IS NOT NULL '
                         'GROUP BY sender,line', (papers.TRIES,)):
@@ -326,8 +326,26 @@ def unsure(db, limit=ASK_LINES, a_call=A_CALL):
             lines = strong[:MOST - shown] if len(strong) > most and shown < MOST else lines[:max(0, most)]
         if lines := lines[:a_call]:
             out.append((max(x[1] for x in lines), sender, lines))
+    return out
+
+
+def open_lines(db):
+    """(the day of the newest mail that still waits for its turn, how many lines are still to ask about). A mail that waits for its
+    file, and a sender whose answers so far were all no, hold nothing up."""
+    found, began = _open(db, 10 ** 6), papers.state(db, 'began') or '9999'
+    day = max((x[0] for x in found), default='')
+    for r in db.execute('SELECT q.since,q.occurred_at,e.id,e.metadata FROM admin_queue q CROSS JOIN events e ON e.id=q.event_id WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? '
+                        'AND q.occurred_at<? ORDER BY q.occurred_at DESC LIMIT 60', (papers.TRIES, began)):
+        if not papers.file_waits(db, r['id'], first_pass.meta(r)):
+            day = max(day, r['occurred_at'])
+            break
+    return day, sum(len(x[2]) for x in found)
+
+
+def unsure(db, limit=ASK_LINES, a_call=A_CALL):
+    """The lines to ask about, together by sender, the senders with the newest mail first: [{id, from, line, sender, title, head, files}]."""
     picked = []
-    for _, sender, lines in sorted(out, reverse=True):
+    for _, sender, lines in sorted(_open(db, a_call), reverse=True):
         picked += [(sender, line, event_id) for _, _, event_id, line in lines]
         if len(picked) >= limit:
             break

@@ -97,11 +97,14 @@ def search(db, text):
 
 
 def reading(db, stamp):
-    """How far the first reading came, or None when there is nothing left of it: {'to': the day everything after is read}."""
+    """How far the first reading came, or None when there is nothing left of it: {'to': the day everything after is
+    read, 'by': when the rest will be, 'waits': whether the plan has no room now}."""
     if not papers.state(db, 'top'):
         return {}
     if not papers._held_left(db) or papers.spent_all(db):
         return None
+    if held := papers.state(db, 'reading'):
+        return json.loads(held)  # pace.note
     began = papers.state(db, 'began') or stamp
     days = [r[0] for sure in range(sieve.NEAR_PARCEL, -1, -1) for r in db.execute('SELECT occurred_at FROM admin_queue WHERE done_at IS NULL AND sure=? AND occurred_at<? ORDER BY occurred_at DESC LIMIT 1', (sure, began))]
     return {'to': max(days)[:10]} if days else {}

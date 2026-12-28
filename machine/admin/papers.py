@@ -86,12 +86,15 @@ MAILS = 6           # mails one call reads
 CALLS_DAY = 12      # calls a day at most, once the held mail is read
 HELD_CALLS_DAY = 60    # and while it is read, within
 HELD_TOKENS_DAY = 250_000  # tokens a day, new and held mail together: the approved total lasts two weeks, never a burst
+PLAN_TOKENS_DAY = 2_000_000  # and on the owner's own plan (pace.py), where the calls have no number a day: a day or two
 CALLS_ALL = 1500    # and for the held mail of those thirteen months together, the first questions about it too
 TOKENS_ALL = 3_500_000  # what the owner approved for it, by the provider's own count: a hard stop
-ANSWER = 3000       # tokens an answer takes, counted before a call until the provider says
+ANSWER = 8000       # tokens kept free for an answer until the provider says: more than one takes, so calls side by side stay within the total
+ANSWERED = 3000     # and what stays counted for one when no provider says
 TRIES = 12          # a mail tried this often is passed; a reply that can't be read counts for BAD of them
 BAD = 4
-REST_HOURS = 6      # after no answer at all
+REST_HOURS = 6      # after no answer at all; on the owner's own plan
+PLAN_REST_HOURS = 1 / 6
 FILE_WAIT = 24      # hours a mail waits for its file to be read (machine/search/attachment_passages.py)
 HEAD, MORE, FILE = 3000, 700, 2600  # characters of a mail's start, of its later lines with an amount or number, of its files
 PAPERS = 4          # papers in one mail at most
@@ -178,15 +181,16 @@ def _held_left(db):
                                                                 (TRIES, state(db, 'began'))).fetchone()[0])
 
 
-def room(db, stamp, tokens=0, name='calls', most=None):
-    """Whether another call may go: the day's calls and tokens, the rest after no answer, and the approved total."""
+def room(db, stamp, tokens=0, name='calls', most=None, fast=False):
+    """Whether another call may go: the day's calls and tokens, the rest after no answer, and the approved total.
+    fast: on the owner's own plan (pace.py)."""
     rest = state(db, 'rest')
     if stamp < rest <= later(stamp, REST_HOURS):
         return False
     if not _held_left(db):
         return _calls(db, stamp[:10], name) < (most or CALLS_DAY)
     calls, used = map(int, (state(db, 'all') or '0 0').split())
-    return (_calls(db, stamp[:10], name) < HELD_CALLS_DAY and _calls(db, stamp[:10], 'tokens') + tokens <= HELD_TOKENS_DAY
+    return ((fast or _calls(db, stamp[:10], name) < HELD_CALLS_DAY) and _calls(db, stamp[:10], 'tokens') + tokens <= (PLAN_TOKENS_DAY if fast else HELD_TOKENS_DAY)
             and calls < CALLS_ALL and used + tokens <= TOKENS_ALL)
 
 
@@ -200,28 +204,33 @@ def later(stamp, hours):
     return (dt.datetime.fromisoformat(stamp) + dt.timedelta(hours=hours)).isoformat()
 
 
-def reserve(db, stamp, mails, copies, tokens, name='calls', most=None):
-    """In a write transaction, before a call: its tries and its share of the budget. False: it may not go."""
+def tokens_of(text):
+    """How many tokens a text takes at most: letters of other scripts are often one each."""
+    plain_ones = sum(map(str.isascii, text))
+    return plain_ones // 3 + (len(text) - plain_ones)
+
+
+def reserve(db, stamp, mails, copies, tokens, name='calls', most=None, fast=False):
+    """In a write transaction, before a call: its tries and its share of the budget. '': it may not go; 'held' when it counts for the
+    approved total, which spent() is told; else 'new'."""
     for event_id, first in copies:
         db.execute('UPDATE admin_queue SET done_at=?,copy_of=? WHERE event_id=?', (stamp, first, event_id))
-    if not mails or not room(db, stamp, tokens, name, most):
-        return False
+    if not mails or not room(db, stamp, tokens, name, most, fast):
+        return ''
+    of = 'held' if _held_left(db) else 'new'
     state(db, name, f"{stamp[:10]} {_calls(db, stamp[:10], name) + 1}")
-    if _held_left(db):
+    if of == 'held':
         calls, used = map(int, (state(db, 'all') or '0 0').split())
         state(db, 'all', f'{calls + 1} {used + tokens}')
         state(db, 'tokens', f"{stamp[:10]} {_calls(db, stamp[:10], 'tokens') + tokens}")
-        state(db, 'counted', '1')
-    else:
-        state(db, 'counted', '0')
     db.execute('UPDATE admin_queue SET tries=tries+1 WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps([m['id'] for m in mails]),))
-    return True
+    return of
 
 
-def spent(db, tokens, used):
-    """The provider's own count of a call in place of what was reserved for it; without one the reserved count stays."""
-    took = sum(u.get(k, 0) for u in used for k in ('input', 'cached', 'output'))
-    if took and state(db, 'counted') == '1':
+def spent(db, tokens, used, of, least=0):
+    """The provider's own count of a call in place of what was reserved for it (of: reserve's own word); without one `least` of it stays."""
+    took = sum(u.get(k, 0) for u in used for k in ('input', 'cached', 'output')) or least or tokens
+    if of == 'held':
         calls, all_used = map(int, state(db, 'all').split())
         state(db, 'all', f'{calls} {max(0, all_used - tokens) + took}')
         day, _, today = state(db, 'tokens').partition(' ')
@@ -259,13 +268,20 @@ def _files(db, event_id):
     return '\n'.join(out)[:FILE]
 
 
-def pending(db, stamp, of, limit=MAILS):
+def file_waits(db, event_id, meta):
+    """Whether a mail has a file whose text isn't kept yet."""
+    return attachment_passages.listed(meta) and not db.execute('SELECT 1 FROM doc_passages WHERE event_id=? LIMIT 1', (event_id,)).fetchone()
+
+
+def pending(db, stamp, of, limit=MAILS, taken=()):
     """(the mails for the next call, by `sure` and then the newest: [{id, account, kind, at, title, sender, site, text, file}]; the copies
     among the newest: [(id, the message read before)]). One whose file is still to be read waits for it a day at most. A
-    copy is passed only once the first was read; the first of two that both wait goes alone. of: areas()."""
-    out, copies, seen, hour = [], [], set(), later(stamp, -FILE_WAIT)
+    copy is passed only once the first was read; the first of two that both wait goes alone. of: areas(). taken: mails a call has now: neither they nor their copies."""
+    out, copies, seen, hour, held = [], [], set(), later(stamp, -FILE_WAIT), json.dumps(list(taken))
+    for r in db.execute('SELECT id,account_id,title,body,occurred_at,metadata FROM events WHERE id IN (SELECT value FROM json_each(?))', (held,)).fetchall():
+        seen |= {(of.get(r['account_id'], r['account_id']), k) for k in _copy_keys(db, r, first_pass.meta(r))}
     for r in db.execute('SELECT q.since,e.id,e.account_id,e.kind,e.occurred_at,e.title,e.body,e.metadata FROM admin_queue q CROSS JOIN events e ON e.id=q.event_id '
-                        'WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? ORDER BY q.sure DESC,q.occurred_at DESC LIMIT ?', (TRIES, limit * 5)).fetchall():
+                        'WHERE q.done_at IS NULL AND q.sure>0 AND q.tries<? AND q.event_id NOT IN (SELECT value FROM json_each(?)) ORDER BY q.sure DESC,q.occurred_at DESC LIMIT ?', (TRIES, held, limit * 5)).fetchall():
         meta = first_pass.meta(r)
         file = _files(db, r['id'])
         if not file and attachment_passages.listed(meta) and r['since'] > hour:
