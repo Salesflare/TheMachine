@@ -26,7 +26,6 @@ from machine.sources import enrichment
 from machine.graph import core as graph
 from machine import stamps
 from machine.owner_error import OwnerError
-from machine.people import edits_apart
 import timeutil
 
 SCHEMA = '''
@@ -402,7 +401,7 @@ def split_org(db, alias, now=None):
             db.execute('INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)', (target, undo['name'], now))
         else:
             db.execute('DELETE FROM graph_names WHERE node_id=?', (target,))
-    edits_apart.values_back(db, [alias], target, row['created_at'])
+    __import__('machine.people.crm_fields', fromlist=['x']).values_back(db, [alias], target, row['created_at'])
     db.execute('DELETE FROM org_aliases WHERE alias=?', (alias,))
     db.execute('INSERT OR IGNORE INTO org_apart(a,b,created_at) VALUES(?,?,?)', (*sorted((alias, target)), now))
     change(db, target, 'split', None, json.dumps({'id': alias, 'name': alias_domain or alias}), now)

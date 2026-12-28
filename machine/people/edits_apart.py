@@ -11,6 +11,7 @@ import json
 from machine import change_log
 from machine.graph import core as graph
 from machine.learning import loop as learning_loop
+from machine.people import crm_fields
 from machine.sources import detail_rules
 
 ONCE = 'edits_given_back'  # learning_state: the one-time pass ran
@@ -93,22 +94,9 @@ def apart(db, sides, since, now):
                     kept['not_right'] = {**(kept.get('not_right') or {}), **{f: {**((kept.get('not_right') or {}).get(f) or {}), **said} for f, said in more.items()}}
             if kept != now_rows.get(i, {}):
                 changed[i] = kept
-        values_back(db, ids, here, since)
+        crm_fields.values_back(db, ids, here, since)
     if changed or page != _rows(db, [here]).get(here, {}):
         graph._write_person_edits(db, {**changed, here: page}, here, now, 'owner', 'split')
-
-
-def values_back(db, ids, here, since):
-    """The custom fields' values a save on the joined page replaced, unless it emptied the field."""
-    back = {}
-    for r in db.execute("SELECT old_row FROM changes WHERE node_id IN (SELECT value FROM json_each(?)) AND tbl='crm_values' "
-                        'AND datetime(at)>=datetime(?) ORDER BY id DESC', (_ids(ids), since)):
-        value = json.loads(r['old_row'])
-        back[value['node_id'], value['field_id']] = value
-    for value in back.values():
-        if db.execute('SELECT 1 FROM crm_values WHERE node_id=? AND field_id=?', (here, value['field_id'])).fetchone():
-            db.execute('INSERT OR IGNORE INTO crm_values(node_id,field_id,value,set_at) VALUES(?,?,?,?)',
-                       (value['node_id'], value['field_id'], value['value'], value['set_at']))
 
 
 def give_back_once(db, now):
