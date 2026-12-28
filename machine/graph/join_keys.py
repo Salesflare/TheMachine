@@ -155,6 +155,17 @@ class Keys:
                 {'work'} if space in WORK_SPACES or space == 'email' and value.rsplit('@', 1)[-1] not in self.freemail else set())
         return sides.pop() if len(sides) == 1 else None
 
+    careful = None  # by_name.ByName, with the flag on
+
+    def every_name(self):
+        """The full names there are."""
+        return set().union(*self.carried.values())
+
+    def name_of(self, one, other):
+        """The full name two identities have in common, else the first one's."""
+        names = [self.carried.get(i) or set() for i in (one, other)]
+        return min(names[0] & names[1] or names[0] or names[1] or {'?'})
+
     only = None  # the identifiers a build of only some people asks about (machine/graph/part.py)
 
     def known(self, db):
@@ -230,10 +241,11 @@ class Keys:
         small = any(known['weights'].get(pid, 1.0) >= PROJECT_EVIDENCE for pid in self.on_projects(work, known) & self.on_projects(chat, known))
         return bool(small or orgs(work) & orgs(chat))
 
-    def join_names(self, db, union, known, best):
+    def join_names(self, db, union, known, best, held=None):
         """The same full name on different channels is one person, unless two people carry it on one channel (two
         addresses or two chats not shown to be one), someone said they differ, or it is all a work contact and a
-        personal chat have in common (agree): then it is only a question. best: identifier -> the name it mostly goes by."""
+        personal chat have in common (agree): then it is only a question. best: identifier -> the name it mostly goes by. held: what
+        speaks against it (machine/graph/by_name.py), with that flag on."""
         by_name = collections.defaultdict(set)
         for identifier in known:
             full = self.plain_name(best(identifier))
@@ -256,7 +268,7 @@ class Keys:
                 if other.startswith('app:') and len({union.find(i) for i in group if not i.startswith('app:')}) > 1:
                     break  # the Graph knows two people by that name: which one the chat is with, only the owner can say
                 first = next((i for i in group if sides[i] and sides[i] == sides[other]), None) if both else group[0]
-                if first and first != other:
+                if first and first != other and not (held and held.against(full, union.members[union.find(first)], union.members[union.find(other)])):
                     union.join(first, other, 'name')
 
 

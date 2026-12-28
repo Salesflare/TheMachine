@@ -466,6 +466,7 @@ OTHER_WRITERS = {
     # Undo of a merge the Machine made puts each side's own rows back as they were (core.py is at its line budget)
     **{t: {'machine/graph/doubles.py'} for t in ('graph_doubles', 'graph_relations', 'person_roles')},
     'graph_role_asks': {'assistant.py'},
+    'graph_parted': {'machine/graph/parted.py'},  # its own table; made and forgotten with the Graph's in core.py
     'graph_probable': {'machine/graph/kept.py'},  # what a build keeps for the next one, in its publish (machine/graph/core.py is at its line budget)
     'graph_state': {'machine/graph/resume.py'},  # its kept column only: the record of the published build for the next start (machine/graph/core.py is at its line budget)
     'graph_same': {'machine/graph/publish.py'},
