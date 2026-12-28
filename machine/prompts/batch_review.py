@@ -119,6 +119,9 @@ MADE_RULE = ('To-dos this review made or changed in the messages before these (n
              'its own, also with the same person: ')
 
 
+CLAIM_PARTS = ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_todos_here', 'senders')  # of a claim, what a prompt gets as its context
+
+
 def batch_prompt(accounts, views, status, claim, preferences='', facts='', promises='', batch_facts='', sources='', notes='',
                  handoffs='', teammates='', first_look=False, list_rule=True, owner='', handled_next=True, unread=(), made=None, plans=()):
     """One call's prompt: the fixed rules, what changes slowly (the owner's USER.md, accounts, language, sources, facts,
@@ -146,7 +149,7 @@ def batch_prompt(accounts, views, status, claim, preferences='', facts='', promi
                      'event_id; when unsure, leave it:\n' + handoffs)
     if teammates:
         rules.append(teammates)
-    context = {k: claim[k] for k in ('projects', 'boards', 'done_when', 'team', 'share_groups', 'open_todos_here', 'senders') if claim.get(k)}
+    context = {k: claim[k] for k in CLAIM_PARTS if claim.get(k)}
     batch = ('\n\n' + batch_facts if batch_facts else '') + ('\n\n' + '\n\n'.join(rules) if rules else '') + ('\n\nContext for this batch: ' + encoded(context) if context else '') \
         + '\n\nStatus (the owner\'s to-dos): ' + encoded(status) + ('\n\n' + MEETING_RULE if meeting else '') \
         + (f'\n\nApart from the messages, facts nobody read for this yet. Add "private": {{"<id>": true or false}} for each: {PRIVATE_RULE}: {encoded(list(unread))}' if unread else '') \

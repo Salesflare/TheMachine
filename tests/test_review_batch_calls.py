@@ -604,6 +604,11 @@ class BatchedReview(unittest.TestCase):
         self.assertIn(prompts.MEETING_RULE, prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message', 'meeting': {'id': 'x'}}], {}, {}))
         self.assertNotIn(prompts.MEETING_RULE, prompts.batch_prompt(['work'], [{'id': 1, 'kind': 'gmail.message'}], {}, {}))
 
+    def test_the_log_says_how_long_each_part_is_and_nothing_of_it(self):
+        said = batch_review.part_sizes([{'id': 1, 'body': 'Dear Kim'}], {'open': 1}, {'senders': ['Kim'], 'analysis_id': 'x'},
+                                       {'handled_next': True, 'plans': (), 'owner': 'About me', 'facts': '', 'first_look': False, 'unread': ()})
+        self.assertEqual(said, f"instructions={len(prompts.instructions())} owner=8 status=10 senders=7 messages=28")
+
     def test_a_claims_calls_share_the_prefix_through_status_with_the_same_parts(self):
         """The meeting notes rule, the one rule that changes between a claim's calls, comes after the claim's context and
         status, so calls with and without it share the cached prefix up to there. The same parts as before, only that
