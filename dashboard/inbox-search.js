@@ -68,8 +68,8 @@ async function ibRunSearch(seq,query){
  }
  if(seq!==ibSeq)return;clearTimeout(ibLooking);
  const {names=[],messages=[],elsewhere}=answer||{};
- ibSearchDraw(names,messages,names.length||messages.length?html``:html`<p class="ib-search-note" role="status">${t(failed?'Couldn’t load. Try again':elsewhere?'Matches outside these filters.':'Nothing matches.')}
-  ${elsewhere?html`<a href="#" data-ib-everywhere>${t('Search everywhere')}</a>`:''}</p>`,off);
+ ibSearchDraw(names,messages,names.length||messages.length?html``:html`<p class="ib-search-note" role="status">${failed?html`<button class="quiet">${t('Couldn’t load. Try again')}</button>`:t(elsewhere?'Matches outside these filters.':'Nothing matches.')} ${elsewhere?html`<a href="#" data-ib-everywhere>${t('Search everywhere')}</a>`:''}</p>`,off);
+ ibSearchList().querySelector('.ib-search-note .quiet')?.addEventListener('click',ibQueueSearch);
  ibSearchList().querySelector('[data-ib-everywhere]')?.addEventListener('click',e=>{
   e.preventDefault();scopeSet('all');ib.channel='';ibBar();self.ibSearchFilter();ibSearchField().focus()
  });

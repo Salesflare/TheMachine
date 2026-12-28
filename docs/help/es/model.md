@@ -15,13 +15,13 @@ Las IA con las que chateas, como Claude o ChatGPT conectadas a tu Machine, son i
 
 ## IA incluida o tuya
 
-Si tu cuenta alojada lo permite, **IA** te deja elegir **Incluida** o **Tuya**, y cambiar de opción cuando quieras. La IA incluida no requiere iniciar sesión y usa modelos más pequeños, suficientes para el uso diario: los borradores usan GPT-6.1 Terra y todo lo demás, GPT-6 Luna. La tuya usa los modelos más potentes de tu plan. **IA** indica cuál está haciendo el trabajo. Mientras se usa la incluida, una barra muestra cuánto has consumido este mes y cuándo se reinicia.
+Si tu cuenta alojada lo permite, **IA** te deja elegir **Incluida** o **La tuya**, y cambiar de opción cuando quieras. La IA incluida no requiere iniciar sesión y usa modelos más pequeños, suficientes para el uso diario: los borradores usan GPT-6.1 Terra y todo lo demás, GPT-6 Luna. La tuya usa los modelos más potentes de tu plan. **IA** indica cuál está haciendo el trabajo. Mientras se usa la incluida, una barra muestra cuánto has consumido este mes y cuándo se reinicia.
 
 La barra aparece llena cuando lo que queda del mes no alcanza para la siguiente solicitud.
 
 Con la IA incluida se preparan menos tareas por adelantado, a un ritmo que evita agotar el uso del mes.
 
-**Tuya** usa la sesión de ChatGPT, Claude u otra IA. **Conecta tu propio modelo** abre la sección Tu IA de tu cuenta, donde puedes iniciar sesión. Hasta que conectes una IA propia, **IA** lo indica y la IA incluida sigue funcionando. Cuando se agota el uso mensual incluido y aún no tienes una IA propia, también aparece **Conecta tu propio modelo**.
+**La tuya** usa la sesión de ChatGPT, Claude u otra IA. **Conecta tu propio modelo** abre la sección Tu IA de tu cuenta, donde puedes iniciar sesión. Hasta que conectes una IA propia, **IA** lo indica y la IA incluida sigue funcionando. Cuando se agota el uso mensual incluido y aún no tienes una IA propia, también aparece **Conecta tu propio modelo**.
 
 Si cambias a la IA incluida después de alcanzar el límite de tu plan, el trabajo puede continuar enseguida: los límites de tu plan no afectan a la IA incluida.
 
@@ -67,7 +67,7 @@ El inicio de sesión se hace en la página de ChatGPT. En la app de The Machine,
 
 La sesión se guarda solo en el ordenador o servidor donde se ejecuta tu Machine. No se guarda en ningún otro sitio. Una vez iniciada la sesión, puedes verla y cerrarla desde cualquier dispositivo.
 
-Para usar un plan de ChatGPT Business, un administrador global debe cambiar antes un ajuste: tiene que abrir [esta página](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) y seleccionar **Permitido** en **Usar el plan de ChatGPT**. Hasta entonces, ChatGPT indica que tu organización restringe el acceso. ¿No eres administrador? **Copia una nota para ellos** incluye el texto que puedes enviar. Después, vuelve a iniciar sesión.
+Para usar un plan de ChatGPT Business, un administrador global debe cambiar antes un ajuste: tiene que abrir [esta página](https://admin.openai.com/external-access?app=dynamic_agent&view=scopes) y seleccionar **Permitido** en **Usar el plan de ChatGPT**. Hasta entonces, ChatGPT indica que tu organización restringe el acceso. ¿No eres administrador? **Copiar una nota para esa persona** incluye el texto que puedes enviar. Después, vuelve a iniciar sesión.
 
 Una vez iniciada la sesión, **También para el trabajo que hace por su cuenta** aparece como segunda opción y está desactivada hasta que la actives. Se aplica a las revisiones, los informes y los borradores que prepara. Estos mensajes también se envían a OpenAI.
 

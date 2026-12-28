@@ -42,6 +42,9 @@ try{
   assert.equal(shown.draws,1,'drawn once on showing');
   assert.deepEqual(shown.names,['a','b']);
   assert.equal(shown.visible,2,'both under Email');
+  // Drawn again under the keyboard: the focus stays on the same row
+  assert.equal(await page.evaluate(()=>{const row=()=>document.querySelector('#connectors article[data-conn="b"] .conn-row');row().focus();drawConnectors();return document.activeElement===row()}),true);
+  await page.evaluate(()=>{draws=1});
   await page.evaluate(()=>{document.querySelector('nav [data-tab="inbox"]').click();document.querySelector('nav [data-tab="health"]').click()});
   assert.equal(await page.evaluate(()=>draws),1,'nothing new: not drawn again');
 

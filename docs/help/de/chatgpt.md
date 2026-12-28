@@ -29,7 +29,7 @@ Bei der ersten Anmeldung:
 
 Wartest du nach etwa einer Minute immer noch? Überprüfe die Option noch einmal in den [Sicherheitseinstellungen von ChatGPT](https://chatgpt.com/settings/security). Läuft der Code ab, drücke auf „**Neuen Code holen**“.
 
-Wenn auf der Seite „**Included AI verwenden**“ angezeigt wird, kannst du damit ohne Anmeldung loslegen. Included AI läuft über Microsoft Azure OpenAI. Anfragen können auch außerhalb der EU verarbeitet werden. Der Code bleibt unter „**Auch ChatGPT verbinden**“ verfügbar: Bestätige ihn, und ChatGPT übernimmt. Läuft der Code ab, wird Included AI weiter ausgeführt und du kannst einen neuen Code holen.
+Wenn auf der Seite „**Enthaltene KI verwenden**“ angezeigt wird, kannst du damit ohne Anmeldung loslegen. Included AI läuft über Microsoft Azure OpenAI. Anfragen können auch außerhalb der EU verarbeitet werden. Der Code bleibt unter „**Auch ChatGPT verbinden**“ verfügbar: Bestätige ihn, und ChatGPT übernimmt. Läuft der Code ab, wird Included AI weiter ausgeführt und du kannst einen neuen Code holen.
 
 Auf deinem eigenen Computer drückst du unter „**Einstellungen**“ und „**Modell**“ auf „**Mit ChatGPT fortfahren**“. Wenn deine Machine dort mit OpenClaw läuft, führe `openclaw models auth login` in einem Terminal aus.
 
@@ -43,7 +43,7 @@ In ChatGPT können Inhaber oder Admins des Workspace die Anmeldung aktivieren:
 2. Suche nach „Codex Local“ (in manchen Workspaces „Codex and Work Local“).
 3. Aktiviere „Mitgliedern die lokale Nutzung von Codex erlauben“ (oder „Mitgliedern die lokale Nutzung von Codex und Work erlauben“) und „Gerätecode-Authentifizierung für Codex CLI aktivieren“.
 
-Gib dann den Code ein oder drücke auf „**Neuen Code holen**“, falls er abgelaufen ist. Bist du kein Admin? Schick den Admins diese Schritte. In der Zwischenzeit kannst du mit „**Included AI verwenden**“ ohne Anmeldung loslegen, sofern es auf deiner Einrichtungsseite angeboten wird.
+Gib dann den Code ein oder drücke auf „**Neuen Code holen**“, falls er abgelaufen ist. Bist du kein Admin? Schick den Admins diese Schritte. In der Zwischenzeit kannst du mit „**Enthaltene KI verwenden**“ ohne Anmeldung loslegen, sofern es auf deiner Einrichtungsseite angeboten wird.
 
 ## Nutzungslimits
 

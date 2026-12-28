@@ -20,6 +20,7 @@ nav button{flex:1;display:inline-flex;align-items:center;justify-content:center;
 button,input,textarea,select{font:inherit;padding:8px 14px;background:var(--surface-2)}
 button{cursor:pointer}
 button:disabled{opacity:.5;cursor:default}
+:is(button,summary)[aria-busy=true]:not(:disabled){opacity:.6;cursor:progress}
 /* Touch screens: pills, small buttons and switches keep their look and take a tap over 44px of height (never wider, so a
    neighbor keeps its own). Another small button joins by its selector here; one with a ::before of its own can't. --tap:
    the room a scrolling row of pills keeps for it, taken back from its margin. */

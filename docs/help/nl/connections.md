@@ -29,7 +29,7 @@ Elke bron vermeldt ook in één regel wat hij binnenhaalt en, als je er acties m
 
 Open een soort (**E-mail**, **Agenda**, **Chat**, **Meetings**, **Documenten en bestanden**, **Klanten**, **Projecten en taken**, **Code**, **Statistieken**, **Andere**) en kies een bron onder **Nog een toevoegen**, of onder de lijst als er nog geen bron is gekoppeld. Onderaan staan de opties voor overige bronnen: **Andere e-mail** onder E-mail, **Agendalink (ICS)** en **Andere agenda** onder Agenda. Exchange Server haalt meetings op en staat daarom onder Agenda.
 
-Elke soort toont alleen de bijbehorende bronnen. Op een gehoste Machine staan onder **E-mail** ook **Google koppelen**, **Microsoft koppelen** en **Andere e-mail koppelen**. Elke soort eindigt met **Een bron missen? Vraag ernaar.** Als het formulier van een bron openstaat, zie je alleen het formulier en **Terug**.
+Elke soort toont alleen de bijbehorende bronnen. Op een gehoste Machine staan onder **E-mail** ook **Google koppelen**, **Microsoft koppelen** en **Ander e-mailaccount koppelen**. Elke soort eindigt met **Een bron missen? Vraag ernaar.** Als het formulier van een bron openstaat, zie je alleen het formulier en **Terug**.
 
 **Voorgesteld voor jou** staat bovenaan **Koppelingen** als je Machine een reden ziet om een bron toe te voegen. Die reden staat er in één regel bij: mail van Stripe, Zoom-meetings in je agenda, berichten met links naar Google Docs of een installatie die niet is afgerond. De bron blijft ook in de eigen groep staan, met het label **Voorgesteld**. Deze gegevens worden op je Machine geteld en verlaten die niet. Een gekoppelde bron wordt nooit voorgesteld.
 
@@ -70,9 +70,9 @@ Als dit niet duidelijk is, wordt het één keer gevraagd, meteen nadat je inlogt
 Een bron kan gegevens binnenhalen (die worden to-do's), acties uitvoeren voor je to-do's (een document lezen of iets versturen, beantwoorden of wijzigen nadat je het hebt goedgekeurd), of allebei. Onder **Details** staat voor elke mogelijkheid een schakelaar, met de eigen benaming van de bron:
 
 - Mail: **Mail lezen** en **E-mails versturen die je goedkeurt**.
-- Google Calendar: **Gebeurtenissen lezen** en **Afspraken toevoegen en wijzigen die je goedkeurt**.
+- Google Calendar: **Afspraken lezen** en **Afspraken toevoegen en wijzigen die je goedkeurt**.
 - Chats: **Berichten versturen die je goedkeurt**. Intercom: **Antwoorden versturen die je goedkeurt**.
-- Docs en Notion: **Reacties en gedeelde berichten lezen** (Notion: **Pagina's en opmerkingen lezen**) en **Documenten openen en bewerken die je goedkeurt** (Notion: **Pagina’s openen en bewerken die je goedkeurt**).
+- Docs en Notion: **Opmerkingen en gedeelde documenten lezen** (Notion: **Pagina's en opmerkingen lezen**) en **Documenten openen en bewerken die je goedkeurt** (Notion: **Pagina’s openen en bewerken die je goedkeurt**).
 - Linear: **Issues lezen** en **Issues toevoegen en bijwerken die je goedkeurt**.
 - Todoist, TickTick, Microsoft To Do en Google Tasks: **Taken toevoegen en afronden**.
 - Obsidian: **Notities bewerken die je goedkeurt**.

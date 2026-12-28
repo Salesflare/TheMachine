@@ -50,6 +50,17 @@ class AskLabels(unittest.TestCase):
         self.assertNotIn('Shop News', self.prompts[-1])  # a newsletter with the words is not from them
         self.assertEqual([s['from'] for s in found['sources']], ['Noor Lind'])
 
+    def test_someones_own_name_is_no_relation(self):
+        """The first turn may call a customer asked about by name what they are: that never asks which of all customers is meant."""
+        for address in ('noor@lind.example', 'ira@moss.example', 'bo@ek.example', 'kim@initech.example'):
+            self.label('email:' + address, 'Customer')
+        for name in ('Noor Lind', 'Noor'):
+            self.plan = {**RELATION, 'person': name, 'means': 'customer', 'labels': {'Customer': 'customer'}}
+            found = self.ask(f'what is still open with {name}?')
+            self.assertNotIn('Ask again with the name.', found['answer'])
+            self.assertIn('boiler check is on Thursday', self.prompts[-1])
+            self.assertNotIn('tax papers', self.prompts[-1])
+
     def test_unknown_never_says_nothing_is_from_them(self):
         self.plan = {**RELATION, 'labels': []}
         self.ask('when does my landlord check the boiler')

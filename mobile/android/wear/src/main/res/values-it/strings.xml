@@ -207,4 +207,20 @@
     <string name="listen_row_off_wrist">Non al polso</string>
     <string name="listen_row_bedtime">Ora di dormire</string>
     <string name="listen_row_mic_off">microfono spento</string>
+    <string name="todo_open_phone">Apri sul telefono</string>
+    <string name="todo_chat">Chat</string>
+    <string name="todo_read_all">Leggi tutto</string>
+    <string name="todo_voice">Di\' qualcosa</string>
+    <string name="todo_voice_stop">Ferma</string>
+    <string name="todo_no_reach">La tua Machine non è raggiungibile.</string>
+    <string name="todo_old_machine">Fallo e la chat funzionano qui quando la tua Machine e l\'app del telefono sono aggiornate.</string>
+    <string name="todo_more_phone">I messaggi precedenti sono sul telefono.</string>
+    <string name="action_not_needed">Non serve</string>
+    <string name="draft_send">Invia</string>
+    <string name="draft_to">A</string>
+    <string name="draft_file">Allegato</string>
+    <string name="draft_too_long">È troppo lungo da leggere qui.</string>
+    <string name="draft_changed">È cambiata. Rileggila.</string>
+    <string name="draft_unsure">Invio incerto. Controlla sul telefono.</string>
+    <string name="todo_more">Altro</string>
 </resources>

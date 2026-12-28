@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {leaveAsks} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Adding people, organizations and projects by hand: "+ New person/organization/project" in the Graph page heads and in
@@ -51,6 +52,8 @@ try{
    return {row:m&&m.height?Math.abs((m.top+m.height/2)-(t.top+t.height/2)):0,sub:c?c.getBoundingClientRect().height:0,line:c?parseFloat(getComputedStyle(c).lineHeight)||20:20}});
    assert.ok(h.row<24,'switches beside the title '+JSON.stringify(h));assert.ok(h.sub<=h.line*1.5,'the count on one line '+JSON.stringify(h))}
   if(mobile)await plus('person');else await click(head);await page.locator('#record-dialog[open]').waitFor();assert.equal(await page.locator('#record-dialog-title').textContent(),'New person');
+  await page.locator('#record-form [name="name"]').fill('Al');await leaveAsks(page,page.locator('#record-dialog'),()=>page.keyboard.press('Escape'));
+  await page.evaluate(()=>recOpen('person'));await page.locator('#record-dialog[open]').waitFor();
   await page.locator('#record-form [name="name"]').fill('Ada');await page.locator('#record-form [data-rec-open="person:a"]').waitFor();
   assert.equal(await page.locator('#record-form [data-rec-dupes] p').textContent(),'Already in your Graph?');await fits(page,'new person '+tag);await shot(page,`new-person-dupe-${tag}`);
   await click('#record-form [data-rec-open="person:a"]');await page.locator('#record-dialog[open]').waitFor({state:'detached'});
@@ -98,7 +101,7 @@ try{
   // People as CSV
   await page.evaluate(()=>document.querySelector('[data-graph-sub="people"]').click());await click('#people-view .graph-sort summary');
   const [dl]=await Promise.all([page.waitForEvent('download'),click('#people-view [data-graph-csv]')]);
-  const csv=await readFile(await dl.path(),'utf8');assert.ok(csv.startsWith('﻿Name,Email,Phone,Title,Organization,To you,Type,Last contact,Tags\r\nAda Lovelace,ada@umicore.example,'),csv);
+  const csv=await readFile(await dl.path(),'utf8');assert.ok(csv.startsWith('﻿Name,Email,Phone,Job title,Organization,To you,Type,Last contact,Tags\r\nAda Lovelace,ada@umicore.example,'),csv);
   await context.close()}
  assert.deepEqual(errors,[]);
  console.log('graph new dashboard ok');

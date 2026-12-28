@@ -344,14 +344,54 @@ class OpenClawSkills(unittest.TestCase):
         file.write_text('---\nname: crm-notes\ndescription: Notes\n---\nWrite it down.')
         calls = len(self.oc.calls)
         with mock.patch.object(skills.openclaw_cli, 'closed', True), \
-                mock.patch.object(self.keeper.catalog, '_folders', lambda: [self.workspace / 'skills']):
+                mock.patch.dict(self.keeper.catalog.config, openclaw_workspace=str(self.workspace)):
             self.assertEqual(self.keeper.view()['hints'], [])
-            self.assertEqual([i['name'] for i in self.keeper.installed()['installed'] if i['toggle']], [])
+            self.assertEqual([i['name'] for i in self.keeper.installed()['installed'] if i['group'] != 'yours'], ['crm-notes'])  # the only one whose file is there
             self.assertIn('Write it down.', self.keeper.installed_get('crm-notes')['body'])
-            self.assertEqual(self.keeper.installed_get('trello')['body'], 'Manage Trello boards')
+            with self.assertRaisesRegex(ValueError, 'No skill by that name'):
+                self.keeper.installed_get('trello')
             self.assertEqual(self.keeper.hint_prompt(clawhub=True), '')
         self.assertEqual(len(self.oc.calls), calls)
         self.assertEqual(len(self.keeper.view()['hints']), 1)
+
+    def test_without_openclaw_on_and_off_is_ours_and_the_next_run_goes_by_it(self):
+        from machine import openclaw_off
+        from machine.engine.tools import skill_list
+        home = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        rows = [{'name': n, 'description': 'x', 'eligible': on, 'disabled': not on, 'modelVisible': on, 'source': 'openclaw-workspace', 'missing': missing}
+                for n, on, missing in (('was-on', True, {}), ('was-off', False, {'bins': []}), ('no-key', False, {'env': ['A_KEY']}), ('named-only', False, {}), ('gone', True, {}))]
+        for row in rows[:4]:
+            file = home / 'workspace/skills' / row['name'] / 'SKILL.md'
+            file.parent.mkdir(parents=True)
+            file.write_text(f"---\nname: {row['name']}\ndescription: x\n{'disable-model-invocation: true' if row['name'] == 'named-only' else 'a: b'}\n---\nThe steps.")
+        (home / 'skills-catalog.json').write_text(json.dumps({'at': 1, 'skills': rows}))
+        theirs = home / 'openclaw.json'
+        theirs.write_text('{}')
+        config = {'database': str(home / 'events.sqlite'), 'openclaw_workspace': str(home / 'workspace'), 'openclaw_config': str(theirs), 'openclaw_off': True}
+        offered = lambda: [n for n in ('was-on', 'was-off', 'no-key', 'named-only', 'gone') if n in skill_list.of(config, json.loads(theirs.read_text()), home).text]
+        keeper = lambda: skills.Skills(self.store.connect, home / 'workspace', self.fleet, catalog=skills.Catalog(config, run=self.oc.run))
+        self.assertTrue(openclaw_off.on(config))
+        with mock.patch.object(skills.openclaw_cli, 'closed', True):
+            own = keeper()
+            self.assertEqual({i['name']: (i['state'], i['on'], i['toggle']) for i in own.installed()['installed']},
+                             {'was-on': ('ready', True, True), 'was-off': ('off', False, True), 'no-key': ('off', False, True), 'named-only': ('off', False, True)})
+            self.assertEqual(offered(), ['was-on'])  # which were on came along
+            for name in ('was-off', 'no-key', 'named-only'):
+                own.installed_toggle(name, True)
+            own.installed_toggle('was-on', False)
+            self.assertEqual({i['name']: i['state'] for i in keeper().installed()['installed']},  # also after a restart
+                             {'was-on': 'off', 'was-off': 'ready', 'no-key': 'setup', 'named-only': 'ready'})
+            self.assertEqual(offered(), ['was-off'])
+            own.installed_toggle('was-on', True)
+            self.assertEqual(offered(), ['was-on', 'was-off'])
+            theirs.write_text(json.dumps({'skills': {'entries': {'was-on': {'enabled': False}, 'was-off': {'enabled': False}}}}))
+            self.assertEqual(offered(), ['was-on', 'was-off'])  # what the owner chose here goes first
+            with mock.patch.object(own.catalog, '_save', return_value=None), self.assertRaisesRegex(ValueError, 'could not be saved'):
+                own.installed_toggle('was-on', False)
+            self.assertTrue(next(i for i in own.installed()['installed'] if i['name'] == 'was-on')['on'])
+        self.assertEqual(self.oc.calls, [])
+        config['openclaw_off'] = False
+        self.assertEqual(offered(), [])  # with OpenClaw back its own settings count
 
     def test_the_dashboard_never_waits_on_openclaw_for_the_list(self):
         # Right after a restart nothing is read yet, and OpenClaw took 15 s to answer (2026-11-10): the dashboard's

@@ -28,7 +28,7 @@ Deine offenen Aufgaben erscheinen auch in Google Tasks, einschließlich zurückg
 
 Die Kopien haben dieselbe Reihenfolge wie deine Aufgaben in The Machine: zuerst die, um die du dich kümmern musst, dann die wartenden und schließlich die zurückgestellten, jeweils mit dem Datum, an dem sie wieder anstehen. Ziehst du eine Kopie an eine andere Stelle, bleibt sie dort, bis sich die Reihenfolge in The Machine ändert.
 
-Wenn du eine Aufgabe zurückstellst, bleibt ihre Kopie offen und wird auf den Tag verschoben, an dem sie wieder ansteht. Wartet sie auf andere, wird ihre Kopie auf den Zeitpunkt verschoben, an dem du nachfassen solltest. Die ursprüngliche Frist bleibt bei der Aufgabe in The Machine erhalten. In den Notizen der Kopie steht neben deinen eigenen Notizen eine Zeile „**In The Machine öffnen**“.
+Wenn du eine Aufgabe zurückstellst, bleibt ihre Kopie offen und wird auf den Tag verschoben, an dem sie wieder ansteht. Wartet sie auf andere, wird ihre Kopie auf den Zeitpunkt verschoben, an dem du nachfassen solltest. Die ursprüngliche Frist bleibt bei der Aufgabe in The Machine erhalten. In den Notizen der Kopie steht neben deinen eigenen Notizen eine Zeile „**Open in The Machine**“.
 
 Google Tasks speichert nur den Tag. Verschiebst du eine Kopie selbst auf einen späteren Tag, wird die Aufgabe samt ihren anderen Kopien mitverschoben. Ein Datum, das The Machine festgelegt hat, gilt nicht als neue Zurückstellung.
 

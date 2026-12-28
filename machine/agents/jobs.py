@@ -644,6 +644,7 @@ class BackgroundClaude:
     Claude apps, where they can watch it and carry on. The Machine follows it with `claude agents --json --all`, the
     supported way to read session state, and reads the result from the session's transcript."""
     POLL = 3
+    GONE = 120  # seconds the session may stay out of the list (a busy computer, Claude Code updating itself) before it counts as gone
 
     def __init__(self, command, config_dir=None, deny=()):
         self.command = command
@@ -688,7 +689,7 @@ class BackgroundClaude:
         handle = Handle(lambda: subprocess.run([self.command, 'stop', short], capture_output=True, timeout=60, stdin=subprocess.DEVNULL,
                                                      env=run_env(self.config_dir)))
         procs[job['id']] = handle
-        session, seen_working, last = None, False, None
+        session, seen_working, last, listed = None, False, None, time.monotonic()
         try:
             while True:
                 if handle.cancelled:
@@ -697,9 +698,17 @@ class BackgroundClaude:
                     handle.timed_out = True
                     stop_proc(handle)
                     raise Stopped('timeout', f'It ran longer than its {round(timeout / 60)}-minute limit, so it was stopped')
-                e = self.entry(short=short)
+                try:
+                    e = self.entry(short=short)
+                except (OSError, subprocess.SubprocessError) as error:
+                    LOG.info('agent job claude agents error=%s', type(error).__name__)
+                    e = None
                 if e is None:
-                    raise Stopped('failed', 'The Claude Code session is gone')
+                    if time.monotonic() - listed > self.GONE:
+                        raise Stopped('failed', 'The Claude Code session is gone')
+                    time.sleep(self.POLL)
+                    continue
+                listed = time.monotonic()
                 if e.get('sessionId') and e['sessionId'] != session:
                     session = str(e['sessionId'])[:120]
                     on_session(session)

@@ -6,8 +6,12 @@ whose change lists never name a deleted message, find them in a bounded hourly c
 alone. Made-up data only."""
 import datetime as dt
 import json
+import pathlib
 import sqlite3
 import subprocess
+import tempfile
+import time
+import unittest
 from unittest import mock
 
 import experience_fixtures as fx
@@ -18,11 +22,15 @@ import test_ms_graph as tg
 from connectors import granola, teams
 from machine import steps_apart
 from machine.runs import experience as experience_store
+from machine.store import event_versions
 from machine.export import experience_inspector as experience
 from machine.sources.signal_chats import signal_event
 from machine.sources.telegram import telegram_event
 from machine.sources.whatsapp import whatsapp_event
 import machine.sources.gmail as gmail_source
+import machine.app.sync as slack_sync
+import machine.main as machine_main
+from machine.sources.reading import SourceError
 import timeutil
 
 CANARY = tev.CANARY
@@ -86,6 +94,8 @@ class Shapes(tev.Base):
             ('granola', notes, lambda: granola.gone(HOME, 'note-01', timeutil.clock())[0], 'deleted'),
             ('teams', teams.message_event(HOME, TEAMS_CHAT, teams_raw(), {}, 'u-me'),
              lambda: teams.message_event(HOME, TEAMS_CHAT, teams_raw(deletedDateTime='2026-11-02T09:00:00Z'), {}, 'u-me'), 'deleted'),
+            ('teams, no longer saying who wrote it', teams.message_event(HOME, TEAMS_CHAT, teams_raw(id='1700000000002'), {}, 'u-me'),
+             lambda: teams.message_event(HOME, TEAMS_CHAT, teams_raw(id='1700000000002', deletedDateTime='2026-11-02T09:00:00Z', **{'from': None}), {}, 'u-me'), 'deleted'),
             ('whatsapp', whatsapp_event(HOME, whatsapp_raw()), lambda: whatsapp_event(HOME, whatsapp_raw(Revoked=True)), 'revoked'),
             ('telegram', telegram_event(HOME, telegram_raw()), lambda: telegram_event(HOME, telegram_raw(deleted=True)), 'revoked'),
             ('signal', signal_event(HOME, signal_raw()), lambda: signal_event(HOME, signal_raw(deleted=True)), 'revoked'),
@@ -106,6 +116,22 @@ class Shapes(tev.Base):
                 self.pin.move(hours=1)
                 self.commit(went())  # told again: the first time stays
                 self.assertEqual(self.gone(first['source_id'])['deleted_at'], tomb['deleted_at'])
+
+    def test_what_the_details_said_goes_too(self):
+        first = slack('1700000000.000200')
+        first['metadata'].update({k: [{'title': CANARY, 'name': CANARY}] for k in event_versions.WORDS})
+        self.commit(first)
+        self.assertIn(CANARY, self.everything())
+        self.commit(self.store.tombstone('home', first['source_id']))
+        self.assertNotIn(CANARY, self.everything())
+        self.assertEqual(json.loads(self.stored(first['source_id'])['metadata'])['message_ts'], '1700000000.000200')
+
+    def test_teams_reads_a_deletion_without_its_writer_but_no_notice_or_bot(self):
+        gone = {'deletedDateTime': '2026-11-02T09:00:00Z'}
+        self.assertTrue(teams.to_read(teams_raw(**gone, **{'from': None})))
+        self.assertFalse(teams.to_read(teams_raw(**{'from': None})))
+        self.assertFalse(teams.to_read(teams_raw(**gone, **{'from': {'application': {'id': 'a-bot'}}})))
+        self.assertFalse(teams.to_read({**teams_raw(**gone, **{'from': None}), 'messageType': 'systemEventMessage'}))
 
     def test_a_canceled_meeting_is_a_change_of_status_and_a_meeting_gone_from_a_full_window_is_deleted(self):
         def meeting(source):
@@ -195,6 +221,185 @@ class Shapes(tev.Base):
         with self.store.connect() as db:
             db.execute("DELETE FROM events WHERE source_id='msg-0002'")
             self.assertEqual(db.execute('SELECT COUNT(*) FROM source_deletions').fetchone()[0], 0)
+
+
+class FakeSlack:
+    """A channel as Slack's history and replies give it: what it has now, never what went."""
+
+    def __init__(self):
+        self.said, self.calls, self.page = {}, [], 100
+
+    def profile(self):
+        pass
+
+    def say(self, ts, text, thread=None, **more):
+        self.said[ts] = {'ts': ts, 'text': text, 'user': 'U2', **({'thread_ts': thread} if thread else {}), **more}
+
+    def get(self, method, params):
+        self.calls.append((method, dict(params)))
+        if method == 'users.conversations':
+            return {'channels': [{'id': 'C0001', 'name': 'sales'}]}
+        if method == 'conversations.info':
+            return {'channel': {'last_read': f'{time.time():.6f}'}}
+        if method == 'users.info':
+            return {'user': {'name': 'sam'}}
+        rows = sorted(self.said.values(), key=lambda m: float(m['ts']))
+        if method == 'conversations.replies':
+            rows = [m for m in rows if params['ts'] in (m['ts'], m.get('thread_ts'))]
+            if not rows:
+                raise SourceError('slack_thread_not_found:conversations.replies')
+        else:
+            rows = [m for m in reversed(rows) if m.get('thread_ts', m['ts']) == m['ts']]
+        rows = [m for m in rows if m['ts'] == params.get('ts') or float(params.get('oldest') or 0) <= float(m['ts']) <= float(params.get('latest') or 9e9)]
+        at, size = int(params.get('cursor') or 0), min(self.page, int(params.get('limit') or 100))
+        return {'messages': [dict(m) for m in rows[at:at + size]], **({'response_metadata': {'next_cursor': str(at + size)}} if len(rows) > at + size else {})}
+
+
+class SlackSaysItInFourWays(unittest.TestCase):
+    """However Slack reports a deletion, the message ends the same."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.account = {'id': 'home', 'user_id': 'U1', 'service': 'slack', 'boundary': 'work:Example', 'email': 'me@example.com', 'slack_host': 'example.slack.com'}
+        self.store = machine_main.Store(pathlib.Path(temp.name) / 'events.sqlite')
+        self.slack, start = FakeSlack(), time.time()
+        self.ts = lambda minutes: f'{start - minutes * 60:.6f}'
+        self.start = start
+
+    def read(self, full=True):
+        """A round of reads, the daily one over the whole week when full."""
+        state = self.store.checkpoint('home')
+        if state and state.get('channels'):
+            for channel in state['channels']:
+                channel.update(due=0, **({'next_full': 0} if full else {}))
+            self.store.commit_page('home', state, [], record_sync=False)
+        rest = 3  # a round after it ended too: what seemed gone is asked for then
+        for _ in range(60):
+            rest -= not slack_sync.sync_slack(self.store, {}, self.account, self.slack)['more']
+            if not rest:
+                return
+        self.fail('the read did not end')
+
+    def everywhere(self):
+        """The tables with its words. The index's own pages hold a removed word until SQLite merges them: what counts is that no search finds it."""
+        with self.store.connect() as db:
+            tables = [r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND sql NOT LIKE 'CREATE VIRTUAL%'")]
+            return [t for t in tables if CANARY in json.dumps([list(map(str, r)) for r in db.execute(f'SELECT * FROM "{t}"')]) and (
+                t != 'event_search_data' or db.execute('SELECT 1 FROM event_search WHERE event_search MATCH ?', (CANARY,)).fetchone())]
+
+    def row(self, ts):
+        with self.store.connect() as db:
+            return dict(db.execute('SELECT e.*,d.deletion_kind,(SELECT count(*) FROM event_vectors v WHERE v.event_id=e.id) vectors FROM events e '
+                                   'LEFT JOIN source_deletions d ON d.event_id=e.id WHERE e.source_id=?', ('C0001:' + ts,)).fetchone())
+
+    def kept(self, *stamps):
+        """Read twice, edited in between, so an earlier reading holds the words too, and each has its meaning."""
+        self.read()
+        for ts in stamps:
+            self.slack.said[ts]['text'] += ' Edited.'
+        self.read()
+        with self.store.connect() as db:
+            for ts in stamps:
+                db.execute("INSERT INTO event_vectors(event_id,version,model,dims,vector) SELECT id,version,'m',1,x'00' FROM events WHERE source_id=?", ('C0001:' + ts,))
+            self.assertEqual(db.execute("SELECT count(*) FROM event_versions WHERE state='kept'").fetchone()[0], len(stamps))
+        self.assertIn('event_versions', self.everywhere())
+
+    def went(self, ts):
+        row = self.row(ts)
+        self.assertEqual((row['deleted'], row['title'], row['body'], row['deletion_kind'], row['vectors']), (1, '', '', 'deleted', 0))
+        self.assertEqual(self.everywhere(), [])
+
+    def test_a_tombstone_where_its_thread_stays(self):
+        ts = self.ts(50)
+        self.slack.say(ts, CANARY, ts, reply_count=1, latest_reply=self.ts(40), files=[{'name': CANARY + '.pdf'}])
+        self.slack.say(self.ts(40), 'Noted.', ts)
+        self.kept(ts)
+        self.slack.said[ts] = {'ts': ts, 'thread_ts': ts, 'subtype': 'tombstone', 'user': 'USLACKBOT', 'text': 'This message was deleted.', 'hidden': True,
+                               'reply_count': 1, 'latest_reply': self.ts(40)}
+        self.read()
+        self.went(ts)
+        self.assertEqual(self.row(self.ts(40))['body'], 'Noted.')
+
+    def test_a_change_into_a_tombstone_and_a_deletion_by_name(self):
+        for at, said in ((50, lambda ts: {'subtype': 'message_changed', 'ts': self.ts(1), 'message': {'ts': ts, 'subtype': 'tombstone', 'text': 'This message was deleted.'}}),
+                         (45, lambda ts: {'subtype': 'message_deleted', 'ts': self.ts(1), 'deleted_ts': ts})):
+            with self.subTest(at):
+                ts = self.ts(at)
+                self.slack.say(ts, CANARY)
+                self.read()
+                self.slack.said = {self.ts(1): said(ts)}
+                self.read()
+                self.went(ts)
+
+    def test_gone_from_the_history(self):
+        first, ts = self.ts(60), self.ts(50)
+        self.slack.say(first, 'Good morning.')
+        self.slack.say(ts, CANARY)
+        self.slack.say(self.ts(30), 'See you at noon.')
+        self.kept(ts)
+        del self.slack.said[ts]
+        self.read()
+        self.went(ts)
+        self.assertEqual([self.row(t)['deleted'] for t in (first, self.ts(30))], [0, 0])
+        asked = [p for m, p in self.slack.calls if m == 'conversations.replies']
+        self.assertEqual([p['ts'] for p in asked], [ts])  # that one alone, once
+
+    def test_a_reply_and_a_whole_thread_gone(self):
+        root, reply = self.ts(50), self.ts(40)
+        self.slack.say(root, 'Who can go?', root, reply_count=2, latest_reply=self.ts(35))
+        self.slack.say(reply, CANARY, root)
+        self.slack.say(self.ts(35), 'I can.', root)
+        self.kept(reply)
+        del self.slack.said[reply]
+        self.slack.said[root].update(reply_count=1)
+        self.read()
+        self.went(reply)
+        self.assertEqual([self.row(t)['deleted'] for t in (root, self.ts(35))], [0, 0])
+        self.slack.said = {}
+        self.read()
+        self.read()
+        self.assertEqual([self.row(t)['deleted'] for t in (root, self.ts(35))], [1, 1])
+
+    def test_absence_alone_proves_nothing(self):
+        ts = self.ts(50)
+        self.slack.say(ts, CANARY)
+        self.read()
+        real = self.slack.get
+        # left out of the page, still there when asked for; and Slack's trouble on that question
+        for answer in (lambda m, p: {'messages': []} if m == 'conversations.history' else real(m, p),
+                       lambda m, p: {'messages': []} if m == 'conversations.history' else (_ for _ in ()).throw(SourceError('slack_not_in_channel:' + m))):
+            with mock.patch.object(self.slack, 'get', answer):
+                self.read()
+            self.assertEqual((self.row(ts)['deleted'], self.row(ts)['body']), (0, CANARY))
+
+    def test_a_page_says_nothing_about_what_is_beyond_it(self):
+        self.slack.page = 2
+        for n in range(7):
+            self.slack.say(self.ts(60 - n), f'Line {n}')
+        self.read()
+        self.read()
+        self.assertFalse([p for m, p in self.slack.calls if m == 'conversations.replies'])
+        del self.slack.said[self.ts(60)]  # the oldest, on the last page
+        del self.slack.said[self.ts(57)]
+        self.read()
+        self.assertEqual([self.row(self.ts(60 - n))['deleted'] for n in range(7)], [1, 0, 0, 1, 0, 0, 0])
+
+    def test_one_kept_as_an_edit_before_goes_once(self):
+        ts = self.ts(50)
+        self.slack.say(ts, CANARY, ts)
+        self.kept(ts)
+        with mock.patch('machine.sources.slack.slack_deleted', return_value=None):  # as it was read before 2026-12-28
+            self.slack.said[ts] = {'ts': ts, 'thread_ts': ts, 'subtype': 'tombstone', 'user': 'USLACKBOT', 'text': 'This message was deleted.'}
+            self.read()
+        self.assertIn('event_versions', self.everywhere())
+        self.slack.said = {}
+        state = self.store.checkpoint('home')
+        state.pop('deleted_cleared')
+        self.store.commit_page('home', state, [], record_sync=False)
+        with mock.patch.object(slack_sync, 'slack_note_absent'):
+            self.read()
+        self.went(ts)
 
 
 class TextGoesEverywhere(tx.Case):

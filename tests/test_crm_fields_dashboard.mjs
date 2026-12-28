@@ -82,6 +82,9 @@ try{
   assert.deepEqual(await text(page.locator('#people-view .crm-fields .kv .k')),['plan','seats','tags']);
   assert.deepEqual(await text(page.locator('#people-view .crm-fields .kv .v')).then(v=>v.slice(0,2)),['pro','not set']);
   await page.locator('#people-view .crm-fields').scrollIntoViewIfNeeded();await fits(page,'org fields '+tag);await shot(page,`org-fields-${tag}`);
+  // A field's Edit, then Cancel with the Machine away: its value is there again at once
+  await page.route('**/api/graph?*',route=>route.abort());await click('#people-view .crm-fields [data-field-edit]');await click('#people-view .field-inline [data-field-cancel]');
+  assert.equal(await page.locator('#people-view .field-inline').count(),0);assert.equal(await page.locator('#people-view .crm-fields [data-field-edit]').count(),2);await page.unroute('**/api/graph?*');
   // Tags: add one (Enter), remove one
   await page.locator('#people-view .tag-add input').fill('renewal 2027');await page.locator('#people-view .tag-add input').press('Enter');
   await until(()=>calls.some(c=>c.action==='graph_tag'&&c.args.add),'tag added');assert.deepEqual(calls.find(c=>c.action==='graph_tag').args,{node_id:'org:globex.example',tag:'renewal 2027',add:true});

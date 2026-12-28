@@ -30,7 +30,7 @@ I messaggi dell’attività da fare restano qui. Una lista già chiamata **The M
 
 Microsoft To Do non permette ad altre app di impostare l’ordine. Perciò le copie che richiedono il tuo intervento vengono contrassegnate come importanti, mentre quelle in attesa e posticipate no. Ordina una lista per importanza per vederle in cima. Se modifichi l’importanza, la modifica resta finché l’attività da fare non si sposta.
 
-Quando posticipi un’attività da fare, la relativa copia resta aperta e viene spostata al giorno in cui torna. Quando è in attesa di altre persone, la copia riceve la categoria **In attesa** e viene spostata al momento del controllo. La scadenza originale resta sull’attività da fare in The Machine. Le tue note restano come le hai scritte.
+Quando posticipi un’attività da fare, la relativa copia resta aperta e viene spostata al giorno in cui torna. Quando è in attesa di altre persone, la copia riceve la categoria **Waiting** (in attesa) e viene spostata al momento del controllo. La scadenza originale resta sull’attività da fare in The Machine. Le tue note restano come le hai scritte.
 
 Se sposti manualmente una copia a un giorno successivo, si sposta anche l’attività da fare, insieme alle altre copie. Una data impostata da The Machine non viene mai considerata un nuovo posticipo.
 

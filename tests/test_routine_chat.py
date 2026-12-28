@@ -360,6 +360,10 @@ class Asked(unittest.TestCase):
         with self.assertRaisesRegex(OwnerError, 'old job'):
             self.app.action('routine_accept', {'id': row['id']}, owner_dashboard=True)
         self.assertEqual(self.rows('SELECT state FROM routines')[0]['state'], 'suggested')  # nothing added while the old one runs
+        self.app.config['openclaw_off'] = 'unused'  # it runs on for the owner alone
+        with self.assertRaisesRegex(OwnerError, 'Turn it off there first'):
+            self.app.action('routine_accept', {'id': row['id']}, owner_dashboard=True)
+        self.app.config['openclaw_off'] = False
         self.off = True
         self.app.action('routine_accept', {'id': row['id']}, owner_dashboard=True)
         row, = self.rows('SELECT * FROM routines')
@@ -367,6 +371,15 @@ class Asked(unittest.TestCase):
         with closing(sqlite3.connect(self.app.config['openclaw_state'])) as db:
             self.assertEqual(db.execute('SELECT enabled FROM cron_jobs').fetchone()[0], 0)
         self.assertEqual(self.app.routines_view()['routines'][0]['old_job'], False)
+
+    def test_with_openclaw_off_a_job_that_rests_there_is_added_at_once(self):
+        self.own_job()
+        self.step()
+        row, = self.rows('SELECT * FROM routines')
+        self.off, self.app.config['openclaw_off'] = False, True
+        self.app.action('routine_accept', {'id': row['id']}, owner_dashboard=True)
+        row, = self.rows('SELECT * FROM routines')
+        self.assertEqual((row['state'], row['old_job']), ('on', None))  # not said to be off: asked once OpenClaw is back
 
     def test_one_left_out_before_is_offered_after_all_and_someones_own_job_never(self):
         self.own_job(made=False)

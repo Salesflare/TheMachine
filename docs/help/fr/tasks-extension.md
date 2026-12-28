@@ -18,7 +18,7 @@ Lisez le brouillon jusqu’au bout, en faisant défiler la page si nécessaire, 
 
 Sélectionnez **Mettre en attente** pour choisir quand la tâche réapparaîtra, ou **Pas nécessaire** pour l’écarter, avec **Annuler**. Appuyez sur Échap ou cliquez à l’extérieur pour fermer la fenêtre contextuelle.
 
-Lorsque l’extension est connectée, le statut remplace la ligne **Ouvrir dans The Machine** dans les notes de la tâche. Sans l’extension, le lien ouvre toujours la tâche. Les anciennes copies sont nettoyées lors de la synchronisation. Vos notes personnelles restent intactes.
+Lorsque l’extension est connectée, le statut remplace la ligne **Open in The Machine** dans les notes de la tâche. Sans l’extension, le lien ouvre toujours la tâche. Les anciennes copies sont nettoyées lors de la synchronisation. Vos notes personnelles restent intactes.
 
 L’extension fonctionne avec les applications de tâches auxquelles vous vous êtes connecté : [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) ou [Google Tasks](google-tasks.md). Une tâche que votre Machine n’a pas encore importée n’a pas de bouton. Réessayez quelques minutes après l’avoir ajoutée.
 

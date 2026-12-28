@@ -78,14 +78,14 @@ document.addEventListener('change',e=>{const c=e.target.closest?.('[data-fit-pic
  fitsBulkSync(box)});
 // Add and Leave out answer at once: the rows leave the fold (fitsGoing) and the save goes behind them, then the overview
 // reloads quietly. A refusal brings the rows back with the error.
-async function fitsDecide(t,board,ids,add){fitsOpen.add(board);const b=graphBoards.find(x=>x.id===board),bulk=!!t.dataset.fitBulk;
+async function fitsDecide(pressed,board,ids,add){fitsOpen.add(board);const b=graphBoards.find(x=>x.id===board),bulk=!!pressed.dataset.fitBulk;
  const redraw=()=>{const cur=document.querySelector(`#people-view .board-fits[data-fits-board="${board}"]`);if(!cur||!b)return;const h=fitsReview(b);if(!h){cur.hidden=true;return}const [next]=htmlNodes(h).children;cur.replaceWith(next);fitsBulkSync(next)};
  const picked=fitsPicked.get(board);if(picked)for(const i of ids)picked.delete(i);
  for(const i of ids)fitsGoing.add(i);redraw();
  let r;try{r=await graphPost('board_fit',ids.length===1&&!bulk?{board_id:board,node_id:ids[0],add}:{board_id:board,node_ids:ids,add})}
  catch(err){for(const i of ids)fitsGoing.delete(i);const cur=document.querySelector(`#people-view .board-fits[data-fits-board="${board}"]`);if(cur)cur.hidden=false;redraw();throw err}
  const n=r.projects||0,done=r.decided??1;
- toastFitUndo((add?(n>1?`Added ${n} projects.`:n===1?'Added to the board.':'Nothing new to add.'):done>1?`Left out ${done}.`:'Left out.')+(r.skipped?` ${r.skipped} could not be decided.`:''),r.undo,board);
+ toastFitUndo((add?(n>1?t('Added {} projects.',n):t(n===1?'Added to the board.':'Nothing new to add.')):done>1?t('Left out {}.',done):t('Left out.'))+(r.skipped?' '+t('{} could not be decided.',r.skipped):''),r.undo,board);
  graphMineBoards=null;const y=scrollY;people('',true).then(()=>scrollTo({top:y})).catch(errCaught).finally(()=>{for(const i of ids)fitsGoing.delete(i)})}
 function toastFitUndo(text,token,board){toast(text);if(token){$('#toast').append(htmlNodes(html` <button type="button" data-fit-undo="${token}" data-fit-board="${board}">Undo</button>`));toastFor(10000)}}
 // Share board… and Share with… on a thread: chosen teammates of the Work Fleet get it, sealed to their Machines only.
@@ -96,10 +96,10 @@ function spDraw(){const f=$('#share-people-form'),key=p=>p.fleet+'|'+p.member,te
 function spOpen(o){sp={...o,on:new Set(o.chosen.map(p=>p.fleet+'|'+p.member)),was:o.chosen.length>0};spDraw();const d=$('#share-people');if(!d.open)d.showModal();d.querySelector('.sp-people input')?.focus()}
 function boardShareOpen(b){if(!b)return;const n=b.projects.filter(p=>p.visibility!=='only_you').length;
  spOpen({title:'Share '+b.name,action:'graph_board_share',args:{board_id:b.id},chosen:b.visibility==='people'?b.shared_with||[]:[],
-  line:(who,many)=>`${who} ${many?'get':'gets'} ${n===1?'this project with its full timeline':`these ${n} projects with their full timelines`}, deals too. Personal and other companies never go.`,
+  line:(who,many)=>many?t(['{} get {} project with its full timeline, deals too. Personal and other companies never go.','{} get these {} projects with their full timelines, deals too. Personal and other companies never go.'],who,n):t(['{} gets {} project with its full timeline, deals too. Personal and other companies never go.','{} gets these {} projects with their full timelines, deals too. Personal and other companies never go.'],who,n),
   done:(who)=>who?`Shared with ${who}.`:'Back to Only you. Taken back from their Machines.'})}
 function threadShareOpen(eventId,people){spOpen({title:'Share this thread',action:'graph_thread_share',args:{event_id:Number(eventId)},
- chosen:graphTeammates.filter(p=>(people||[]).includes(p.name)),line:(who,many)=>`${who} ${many?'get':'gets'} this thread, also if it is sensitive. Personal never goes.`,
+ chosen:graphTeammates.filter(p=>(people||[]).includes(p.name)),line:(who,many)=>many?t('{} get this thread, also if it is sensitive. Personal never goes.',who):t('{} gets this thread, also if it is sensitive. Personal never goes.',who),
  done:(who)=>who?`Shared with ${who}.`:'Taken back from their Machines.'})}
 $('#share-people-form').addEventListener('change',e=>{const i=e.target;if(!sp||i.type!=='checkbox')return;i.checked?sp.on.add(i.value):sp.on.delete(i.value);spDraw();$('#share-people-form').querySelector(`input[value="${CSS.escape(i.value)}"]`)?.focus()});
 $('#share-people-form').addEventListener('click',e=>{if(e.target.closest('[data-sp-close]'))$('#share-people').close()});
@@ -152,9 +152,9 @@ const projectsPane=g=>{graphBoards=g.boards||[];boardShown=sideStore.get(boardKe
  return html`${suggestBox()}<div class="proj-list"${v==='list'?'':html` hidden`}>${graphTabs('projects')}</div><div class="proj-board"${v==='board'?'':html` hidden`}>${boardView()}</div>`};
 function boardRedraw(){const el=$('#people-view .proj-board');if(el){const x=el.querySelector('.pboard')?.scrollLeft||0;setHTML(el,boardView());const nb=el.querySelector('.pboard');if(nb)nb.scrollLeft=x;tabsShow(el.querySelector('.stage-tabs'))}}
 function projectsViewSet(v){sideStore.set('projects-view',v);const view=$('#people-view');view.querySelector('.proj-list')?.toggleAttribute('hidden',v!=='list');view.querySelector('.proj-board')?.toggleAttribute('hidden',v!=='board');pageHead();tabsShow(view.querySelector('.stage-tabs'))}
-async function boardMove(node,stage){const b=boardNow(),p=b?.projects.find(x=>x.id===node);if(!p||p.stage===stage)return;const was=p.stage;
+async function boardMove(node,stage){const b=boardNow(),p=b?.projects.find(x=>x.id===node);if(!p||p.stage===stage)return;const was={...p};
  Object.assign(p,{stage,by:'owner',at:new Date().toISOString(),event_id:null,days:0});boardRedraw();
- try{await graphPost('graph_stage',{node_id:node,stage});toast('Moved to '+stage+'.');if(!graphNode)await people('',true)}  /* a page opened meanwhile stays open */catch(err){errCaught(err);Object.assign(p,{stage:was});boardRedraw();toast(err.message,true)}}
+ try{await graphPost('graph_stage',{node_id:node,stage});toast('Moved to '+stage+'.');if(!graphNode)await people('',true)}  /* a page opened meanwhile stays open */catch(err){errCaught(err);Object.assign(p,was);boardRedraw();toast(err.message,true)}}
 $('#page-head').addEventListener('click',e=>{const b=e.target.closest('[data-proj-view]');if(b)projectsViewSet(b.dataset.projView)});
 // Mine, Needs me or All: one choice for the team's List and Board
 function teamPickSet(v){boardTeamPick=v;sideStore.set('board-team-pick',v);graphTabsPaint('projects');boardRedraw()}
@@ -177,8 +177,8 @@ $('#people-view').addEventListener('keydown',e=>{const t=e.target.closest?.('.ti
 let graphSuggest=[],graphProjNames=[],ed=null;
 const suggestBox=()=>html`${graphSuggest.slice(0,3).map(s=>
  html`<article class="board-suggest" data-suggest="${s.id}"><div class="board-suggest-text"><p class="board-suggest-title">Start a board for ${s.name}?</p><p class="board-suggest-sub">${seenBy(s.visibility)} · ${s.projects.length} projects${s.reason?' · '+s.reason:''}</p><ol class="stage-flow" aria-label="Stages">${s.stages.map((x,i)=>html`${i?' ':''}<li>${x.name}</li>`)}</ol></div><div class="board-suggest-actions"><button type="button" class="primary" data-suggest-save>Save</button><button type="button" class="ghost" data-suggest-edit>Edit</button><button type="button" class="ghost" data-suggest-dismiss>Not now</button></div></article>`)}`;
-const boardSavedToast=(r,name)=>{const moved=(r.moved||[]).map(m=>m.to?`${m.count} from ${m.from} moved to ${m.to}.`:`${m.count} stalled left the board.`).join(' ');
- toast(`Saved ${name}.${r.added?' A check sorts its projects in a few minutes.':''}${moved?' '+moved:''}`)};
+const boardSavedToast=(r,name)=>{const moved=(r.moved||[]).map(m=>m.to?t('{} from {} moved to {}.',m.count,m.from,m.to):t('{} stalled left the board.',m.count)).join(' ');
+ toast([t('Saved {}.',name),r.added&&t('A check sorts its projects in a few minutes.'),moved].filter(Boolean).join(' '))};
 /* the stage filter on this device follows a renamed board and its renamed stages; a removed stage leaves it */
 function boardStagesRename(args){const old=graphBoards.find(x=>x.id===args.board_id)?.name,all=boardStagesAll(),p=old&&all[old];if(!Array.isArray(p))return;
  delete all[old];const list=p.map(n=>n===STALLED_ROW?n:args.stages.find(x=>x.was===n)?.name).filter(Boolean);if(list.length)all[args.name]=list;sideStore.set('board-stages',JSON.stringify(all))}
@@ -189,8 +189,8 @@ function edOpen(from){const b=from?.board,s=from?.suggestion;
   :{name:'',stages:BOARD_STAGES.map(name=>({name})),side:true,about:'',visibility:'team',projects:[],counts:{}};
  edDraw();const d=$('#board-dialog');if(!d.open)d.showModal();d.querySelector('[name="name"]')?.focus()}
 function edGone(){if(!ed?.id)return '';const names=ed.stages.map(x=>x.was).filter(Boolean),old=Object.keys(ed.counts).filter(n=>n!==STALLED_ROW);
- const notes=old.filter(n=>!names.includes(n)&&ed.counts[n]).map(n=>{const i=old.indexOf(n),earlier=old.slice(0,i).filter(x=>names.includes(x)),to=earlier.length?ed.stages.find(x=>x.was===earlier.at(-1)).name:ed.stages[0]?.name;return `${ed.counts[n]} in ${n} go to ${to||'the first stage'}.`});
- if(!ed.side&&ed.counts[STALLED_ROW])notes.push(`${ed.counts[STALLED_ROW]} stalled leave the board.`);return notes.length?html`<p class="ed-note warn" role="status">${notes.join(' ')}</p>`:''}
+ const notes=old.filter(n=>!names.includes(n)&&ed.counts[n]).map(n=>{const i=old.indexOf(n),earlier=old.slice(0,i).filter(x=>names.includes(x)),to=earlier.length?ed.stages.find(x=>x.was===earlier.at(-1)).name:ed.stages[0]?.name;return t('{} in {} go to {}.',ed.counts[n],n,to||t('the first stage'))});
+ if(!ed.side&&ed.counts[STALLED_ROW])notes.push(t('{} stalled leave the board.',ed.counts[STALLED_ROW]));return notes.length?html`<p class="ed-note warn" role="status">${notes.join(' ')}</p>`:''}
 const STALLED_ROW='Stalled or declined';
 function edDraw(){const e=ed,f=$('#board-form'),last=e.stages.length-1,pick=graphProjNames.filter(p=>!e.projects.some(x=>x.id===p.id));
  setHTML(f,html`<div class="snooze-heading"><h2 id="board-dialog-title">${e.id?'Edit board':e.suggestion?'Start a board':'New board'}</h2><button type="button" data-ed-close aria-label="Close">×</button></div><label class="ed-field">Name<input name="name" maxlength="60" value="${e.name}" placeholder="e.g. Partner listings" autocomplete="off"></label><fieldset class="ed-stages"><legend>Stages, in order</legend><ol>${e.stages.map((x,i)=>html`<li><input data-ed-stage="${i}" maxlength="30" value="${x.name}" aria-label="Stage ${i+1}" autocomplete="off"><button type="button" class="icon" data-ed-up="${i}" aria-label="Move ${x.name||'this stage'} up"${i?'':html` disabled`}>↑</button><button type="button" class="icon" data-ed-down="${i}" aria-label="Move ${x.name||'this stage'} down"${i<last?'':html` disabled`}>↓</button><button type="button" class="icon" data-ed-del="${i}" aria-label="Remove ${x.name||'this stage'}"${last?'':html` disabled`}>×</button></li>`)}</ol>${e.stages.length<8?html`<button type="button" class="ghost" data-ed-add>Add stage</button>`:''}<label class="ed-check"><input type="checkbox" name="side"${e.side?html` checked`:''}> A “Stalled or declined” row</label></fieldset><label class="ed-field">Which projects belong<textarea name="about" rows="2" maxlength="200" placeholder="e.g. Partners we list our app with, one per partner">${e.about}</textarea></label>${edSeen(e)}<fieldset class="ed-projects"><legend>Projects<span class="count">${e.projects.length}</span></legend><ul>${orEmpty(html`${e.projects.map(p=>html`<li><span title="${p.name}">${p.name}</span><button type="button" class="icon" data-ed-drop="${p.id}" aria-label="Take ${p.name} off">×</button></li>`)}`)||html`<li class="muted">None yet. Checks add the ones that fit.</li>`}</ul><input name="add" list="board-dialog-names" placeholder="Add a project" aria-label="Add a project" autocomplete="off"><datalist id="board-dialog-names">${pick.slice(0,500).map(p=>html`<option value="${p.name}"></option>`)}</datalist></fieldset>${edGone()}<p class="ed-note">After you save, The Machine sorts its projects into stages from your messages.</p><p class="ed-note warn" data-ed-error role="alert" hidden></p><div class="ed-actions">${e.id?html`<button type="button" class="ghost danger" data-ed-delete>${e.sure?'Delete? Its projects stay':'Delete board'}</button>`:''}<span class="grow"></span><button type="button" class="ghost" data-ed-close>Cancel</button><button class="primary">Save</button></div>`)}
@@ -232,7 +232,7 @@ $('#people-view').addEventListener('click',async e=>{const t=e.target.closest('[
   else if(t.dataset.boardShare)boardShareOpen(graphBoards.find(b=>String(b.id)===t.dataset.boardShare));
   else if(t.hasAttribute('data-suggest-edit'))edOpen({suggestion:s});
   else if(t.hasAttribute('data-suggest-save')){t.disabled=true;await boardSave({suggestion_id:s.id,name:s.name,stages:s.stages,side:true,about:s.about||'',projects:s.projects.map(p=>p.id),visibility:s.visibility||'team'})}
-  else if(t.hasAttribute('data-suggest-dismiss')){await graphPost('board_dismiss',{suggestion_id:s.id});toast('Not now. It won’t be suggested again.');await people('',true)}}catch(err){errCaught(err);t.disabled=false;toast(err.message,true)}},true);
+  else if(t.hasAttribute('data-suggest-dismiss')){t.disabled=true;await graphPost('board_dismiss',{suggestion_id:s.id});toast('Not now. It won’t be suggested again.');await people('',true)}}catch(err){errCaught(err);t.disabled=false;toast(err.message,true)}},true);
 document.addEventListener('click',e=>{for(const m of document.querySelectorAll('.tile-menu[open],.board-menu[open]'))if(!m.contains(e.target))m.open=false});
 // A column takes a drop over its whole height and in the gaps beside it (the lane under the pointer's x); near the edge
 // of a board that scrolls sideways, a held tile scrolls it (snapping is off while a tile is held, graph-pages.css)

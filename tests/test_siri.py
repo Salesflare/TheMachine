@@ -157,6 +157,13 @@ class Siri(unittest.TestCase):
         self.assertIn('Cc: sam@client.example. Bcc: me@acme.example. Subject: Re: Offsite.', draft['say'])
         self.assertIn('Attachments: offsite.pdf. Send this email to Dana?', draft['say'])
 
+    def test_everyone_is_named_or_counted(self):
+        crowd = [f'person{n}@club.example' for n in range(30)]
+        self.ready(cc=crowd)
+        draft = self.act('siri_draft', {'id': 'a' * 16})
+        self.assertEqual(draft['cc'], crowd)
+        self.assertIn('person4@club.example and 25 more', draft['say'])
+
     def test_snooze_and_done_are_the_apps_decide_recorded_as_siri(self):
         self.act('decide', {'suggestion_id': OTHER, 'choice': 'snooze', 'snooze_option': 'tomorrow', 'feedback': '', 'decision_id': 'siri-1'})
         with self.store.connect() as db:

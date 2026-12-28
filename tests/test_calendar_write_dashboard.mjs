@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {leaveAsks} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Changing a calendar from The Machine: New event (with a calendar picker) on the owner's own calendars and shared ones
@@ -168,6 +169,9 @@ try{
   await page.locator('#cal-f-cal').selectOption('kid');assert.ok(await page.locator('#cal-f-invite-wrap').isHidden(),'no invites from a shared calendar');
   await page.locator('#cal-f-cal').selectOption('cal');assert.ok(await page.locator('#cal-f-invite-wrap').isVisible());
   assert.equal(await page.locator('#cal-f-fine').textContent(),'Nobody is invited.');assert.equal(await page.locator('#cal-f-save').textContent(),'Add');
+  // What was typed isn't lost by a stray Escape: it asks once
+  await page.locator('#cal-f-title').fill('Coffee');await leaveAsks(page,page.locator('#cal-dialog'),()=>page.keyboard.press('Escape'));
+  await page.evaluate(()=>calEditor());await page.locator('#cal-dialog[open]').waitFor();await page.locator('#cal-f-cal').selectOption('cal');
   await page.locator('#cal-f-title').fill('Coffee with Sam');
   await page.locator('#cal-f-where').pressSequentially('labath',{delay:40});await page.locator('#cal-f-where-sug button').first().waitFor();
   assert.ok(lookups.length<=2&&lookups.at(-1)[1]==='labath','debounced: not a lookup per key, '+JSON.stringify(lookups));
@@ -244,6 +248,10 @@ try{
   await page.locator('#new-menu [data-new-what="event"]').click();await page.locator('#cal-dialog').waitFor({state:'visible'});
   assert.deepEqual(await page.locator('#cal-f-cal option').allTextContents(),['owner@example.com','Kid’s calendar']);
   assert.deepEqual([await page.locator('#cal-f-date').inputValue(),await page.locator('#cal-f-start').inputValue()],[day(1),'09:00'],'a late-night new event starts tomorrow morning');
+  // Saved with the Calendar out of view: its weeks are asked again when it opens, so the event is there
+  await page.waitForFunction(()=>calWeeks.size&&![...calWeeks.values()].some(w=>w.loading));await page.evaluate(()=>{for(const w of calWeeks.values())w.at=Date.now()});
+  await page.locator('#cal-f-title').fill('Dentist');await page.locator('#cal-dialog [type="submit"]').click();await page.locator('#cal-dialog').waitFor({state:'hidden'});
+  assert.ok(await page.locator('#calendar').isHidden());await page.waitForFunction(()=>calWeeks.size&&[...calWeeks.values()].every(w=>!w.at));
   await context.close()}
  // A load still on its way when an event is deleted: the page asks again, and the older answer, landing last, doesn't
  // bring the event back

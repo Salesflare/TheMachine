@@ -26,9 +26,9 @@ Quando l’app non riesce a raggiungere la tua Machine, te lo segnala e riprova 
 
 ## I link si aprono nell’app
 
-Su una Machine ospitata, se apri dal telefono un link alla tua dashboard, questo si apre nell’app. Per esempio, **Apri in The Machine** o **Chat** su un’attività in Todoist, Microsoft To Do o Google Tasks. Si apre l’attività o la relativa chat.
+Su una Machine ospitata, se apri dal telefono un link alla tua dashboard, questo si apre nell’app. Per esempio, **Open in The Machine** o **Chat** su un’attività in Todoist, Microsoft To Do o Google Tasks. Si apre l’attività o la relativa chat.
 
-Anche il link **Apri in The Machine** nel testo di una copia di TickTick apre l’attività nell’app.
+Anche il link **Open in The Machine** nel testo di una copia di TickTick apre l’attività nell’app.
 
 Gli altri link alla tua dashboard, quelli alla Machine di un’altra persona e qualsiasi link aperto senza l’app continuano ad aprirsi nel browser. I link di una Machine ospitata autonomamente continuano ad aprirsi nel browser: un’app può gestire solo gli indirizzi con cui è stata creata.
 

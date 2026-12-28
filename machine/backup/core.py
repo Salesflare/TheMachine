@@ -60,7 +60,7 @@ import threading
 from machine.backup import apart
 from machine.export import chat_mirrors
 from machine import message_seal
-from machine.store import seal_all
+from machine.store import schema_version, seal_all
 import portable
 import timeutil
 
@@ -72,6 +72,7 @@ KEEP_JOURNALS = 3
 CHECK_DAYS = 28       # a restore check about once a month
 PRUNE_DAYS = 7        # what no snapshot needs any more goes about once a week
 REPACK = '2G'         # at most this much written again by one prune, which takes that much room first
+UNFINISHED = 'restore-unfinished'  # in a data folder whose restore isn't over
 RUNS = 60             # runs remembered in state.json
 ROOM, SPARE = 1.1, 1 << 30  # free space a run needs: what it writes and a tenth, and 1 GB that always stays free
 PIECE, CUT_FROM = 32 << 10, 64 << 20  # a database from CUT_FROM bytes goes into a snapshot in files of PIECE bytes
@@ -844,6 +845,16 @@ def _snapshot_salt(tree, meta):
     return _salt_in(tree / 'copies' / 'data' / Path(meta.get('database') or 'events.sqlite').name)
 
 
+def _version_in(tree, meta):
+    """The schema version of the snapshot's main database (0 when it can't be told)."""
+    path = tree / 'copies' / 'data' / Path(meta.get('database') or 'events.sqlite').name
+    try:
+        with contextlib.closing(sqlite3.connect(f'file:{path}?mode=ro', uri=True)) as db:
+            return schema_version.version(db)
+    except sqlite3.Error:
+        return 0
+
+
 def _salt_in(path):
     """The forgotten-people key in the database at `path`, read only, or None."""
     from machine import forgotten_people  # noqa: PLC0415
@@ -1576,6 +1587,31 @@ def _take_back(data, before, placed, place=None):
     moving.take_back(data, before, placed, place)
 
 
+def unfinished(config_path):
+    """What the service says instead of starting on an install a crash or power cut left half restored, else None. What was
+    deleted or taken back after the snapshot is still in it, and what waited to go out isn't held yet."""
+    data = Path(config_path).expanduser().parent
+    return (f'A restore into {data} was stopped half way (a crash or a power cut), so The Machine does not start on it. Move that folder '
+            'aside, then run assistant backup restore again.') if (data / UNFINISHED).exists() else None
+
+
+def _clear_restores(data):
+    """What a restore that was killed left next to the data folder goes: the messages it had opened, the snapshot, the
+    repository's password. Its copies of files that were here before (`before`, `aside`) stay, for the owner. Not one that runs."""
+    for work in [p for p in data.parent.iterdir() if p.name.startswith(f'.{data.name}.restore-') and p.is_dir()]:
+        with open(work / LOCK_NAME, 'a') as handle:
+            try:
+                portable.lock(handle, blocking=False)
+            except BlockingIOError:
+                continue
+            for path in list(work.iterdir()):
+                if path.name not in ('before', 'aside', LOCK_NAME):
+                    portable.shred_tree(path)
+            portable.unlock(handle)
+        if not any(p.is_file() for name in ('before', 'aside') for p in (work / name).rglob('*')):
+            portable.shred_tree(work)
+
+
 def restore(recovery_key, repository, config_path, snapshot=None, workspace=None, openclaw_home=None, binary='restic',
             now=None, home=None, cache_dir=None, env_file=None, earlier_key=None, restricted=False):
     """Put a snapshot back on a clean install with the recovery key only (its password and the message key both come
@@ -1597,6 +1633,8 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
     config_path = Path(config_path).expanduser()
     password = message_seal.repository_password(recovery_key)  # a typo is caught here, before anything is read
     data = config_path.parent
+    data.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _clear_restores(data)
     if moving.occupied(config_path):
         with contextlib.suppress(OSError, ValueError, AttributeError):  # one a stopped restore left: never imported without its journal
             if json.loads((moving._staged_dir(config_path) / 'staged.json').read_text()).get('source') == 'backup':
@@ -1604,10 +1642,10 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         raise BackupError(f'{data} already has connected sources, maybe from a restore a crash or power cut stopped half '
                           'way. A restore only goes onto a clean install: with the service stopped, move that folder '
                           'aside (keep it until the restore works), then restore again.')
-    data.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     work = Path(portable.private_dir(data.parent, f'.{data.name}.restore-'))
-    keep_work = False
+    keep_work, busy = False, open(work / LOCK_NAME, 'a')
     try:
+        portable.lock(busy, blocking=False)
         _write_private(work / 'password', password + '\n')
         restic = Restic(str(repository), work / 'password', binary, env_file, cache_dir)
         with contextlib.suppress(BackupError):  # a lock the lost computer left; the next line says what else is wrong
@@ -1621,6 +1659,9 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         restic.restore(f'{picked["id"]}:{picked["paths"][0]}', tree)
         meta = json.loads((tree / 'meta' / 'backup.json').read_text())
         _join(tree / 'copies', meta.get('cut') or {})
+        if _version_in(tree, meta) > schema_version.SCHEMA_VERSION:  # a text it seals and this version doesn't know would never open again
+            raise BackupError('This backup was made by a newer version of The Machine: update The Machine first, then restore again. '
+                              'Nothing was changed.')
         found, why = _read_journal((tree / 'meta' / 'journal.json').read_text)
         # a newer journal than the snapshot's own (a later night's, or one sent since): deletions and revocations made since
         later = sorted([(s, '/journal.json') for s in restic.snapshots(JOURNAL)] + [(s, '/meta/journal.json') for s in snaps],
@@ -1678,6 +1719,8 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                                                             'staged_at': now.isoformat(timespec='seconds')}))
             if data.is_dir():  # a clean install's few files (checked above), put back if it fails half way
                 shutil.copytree(data, before / 'data', symlinks=True)
+            data.mkdir(mode=0o700, exist_ok=True)
+            (data / UNFINISHED).touch()
             done = moving.apply_staged(config_path, workspace=workspace, openclaw_home=openclaw_home, now=now, home=home, placed=placed,
                                        mirror_keys=mirror_keys)
             stage = 'journal'
@@ -1691,6 +1734,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         except BaseException as error:  # Ctrl+C too: nothing half applied stays
             moving.discard_staged(config_path)  # the export, opened
             if 'created' not in placed:  # stopped before anything was put in place (the service still runs, say)
+                (data / UNFINISHED).unlink(missing_ok=True)
                 raise
             try:
                 _take_back(data, before / 'data', placed, place)
@@ -1699,7 +1743,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                 raise BackupError(f'The restore stopped half way and could not take back all it had put in place. What was '
                                   f'there before is kept in {work}: put it back from there before you try again. That folder '
                                   'also holds the backup repository\'s password: delete it once you are done.') from None
-            if isinstance(error, BackupError) or not isinstance(error, Exception):
+            if isinstance(error, (BackupError, moving.MoveError)) or not isinstance(error, Exception):  # these say what to do
                 raise
             if stage == 'journal' and not isinstance(error, (OSError, sqlite3.OperationalError)):  # not the disk: an entry
                 raise BackupError(f'The restore stopped while applying its journal ({type(error).__name__}) and took out '
@@ -1707,6 +1751,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                                   'way: please report it.') from None
             raise BackupError(f'The restore stopped half way ({type(error).__name__}) and everything it had put back was '
                               'taken out again, so nothing of it is left. The backup itself is unchanged: try again.') from None
+        (data / UNFINISHED).unlink()
         place = folder(database)
         _write_private(place / PASSWORD_NAME, password + '\n')
         if env_file and Path(env_file).is_file() and Path(env_file).resolve() != (place / ENV_NAME).resolve():
@@ -1721,5 +1766,6 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                 'applied': applied, 'restricted': limited, 'held': done.get('held') or {}, 'notes': done.get('notes') or [],
                 'reconnect': done.get('reconnect') or []}
     finally:
+        busy.close()
         if not keep_work:
             portable.shred_tree(work)

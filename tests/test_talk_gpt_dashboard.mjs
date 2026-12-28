@@ -14,7 +14,7 @@ const cards=[{id:A,title:'Reply to Lotte about the paint order',body:'Lotte aske
  {id:B,title:'Decide on the offsite venue',body:'Two venues offered.',status:'pending',scope:'personal',created_at:now,event_ids:[2]}];
 const QUESTION='Send this reply to Lotte by email?',READOUT=[`Say who this goes to. Then read its text exactly: <say>${DRAFT.body}</say>`,`Ask this: <say>${QUESTION}</say>`];
 const CONSENT='Your voice goes to Microsoft Azure, with what’s needed to answer you, such as to-dos and messages. We don’t keep the sound.',USED_UP='Talk’s minutes for this month are used up. There are new ones on the 1st. Until then you can use the microphone in a chat.';
-const actions=[];let focus=null,fallback=false,again=false,answer='queued',early=false,elsewhere=false,moved=false,consent=false,gone=false,few=0,ended='',step=false,heard=[];
+const actions=[];let focus=null,fallback=false,again=false,answer='queued',early=false,elsewhere=false,moved=false,forgot=false,consent=false,gone=false,few=0,ended='',step=false,heard=[];
 const STEP='Shall I add “Dinner” to the “Work” calendar?',ASK=[`Ask this: <say>${STEP}</say>`],WRONG={status:'asked_wrong',question:STEP,readout:ASK,told:'Asked now.'},SCREEN={status:'approve_on_screen',on_screen:true,open:A,tell:'Say it is on the screen.',told:'Told.'};
 const server=createServer(async(req,res)=>{let body='';for await(const c of req)body+=c;const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -29,7 +29,7 @@ const server=createServer(async(req,res)=>{let body='';for await(const c of req)
     :{id:'feedfeedfeedfeed',via:'live',gpt:true,voice:'marin',per_use:false,languages:['en','nl'],limit:1800,warn:1740,main:true,ask_note:'On it.',notes:{done:'About "{title}": {answer}',new:'New: "{title}"',over:'They spoke meanwhile.',failed:'Ask again in a minute.',again:'Ask again.'}},
    talk_offer:()=>fallback&&a.id==='feedfeedfeedfeed'?{fallback:true,...(gone?{why:USED_UP}:{}),...(again?(again=fallback=false,{again:true}):{})}:{sdp:'v=0\r\nanswer\r\n',...(few?{seconds:few,last:true}:{})},
    talk_focus:()=>{focus=a.suggestion_id;return {ok:true}},
-   talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved}),
+   talk_line:()=>({ok:true}),talk_end:()=>({ok:true,...(a.closed&&ended?{why:ended}:{})}),talk_alive:()=>({moved,...(forgot?{gone:true}:{})}),
    talk_tool:()=>({output:{title:cards.find(c=>c.id===focus)?.title,drafts:[]}}),
    talk_heard:()=>heard.shift()||{ok:true},
    talk_ask_send:()=>step?{question:STEP,revision:'c1',does:true,readout:ASK}:({question:QUESTION,revision:'r1',readout:READOUT,note:'The app asks it.'}),
@@ -109,9 +109,10 @@ try{
   const asked=await work('ask_to_send');assert.ok(!('readout' in asked));await done();
   await until(async()=>(await sent('session.instructions.append')).length===1);
   await speak('assistant','It’s for Lotte. Hi Lotte, Thursday after ',clock+500);await page.waitForFunction(()=>Date.now()-talk.voiceAt>450);
-  assert.equal((await sent('session.instructions.append')).length,1);
+  assert.equal((await sent('session.instructions.append')).length,1);await page.evaluate(()=>{talk.askedAt-=170000});  // a long draft: the time for a yes counts from its question
   await speak('assistant','two works. See you then.');await until(async()=>(await sent('session.instructions.append')).length===2);
   assert.match((await sent('session.instructions.append'))[1].content,/Send this reply to Lotte by email\?/);
+  assert.ok(await page.evaluate(()=>talkAsking(talk)&&Date.now()-talk.askedAt<60000));
   const at=clock;await speak('assistant',QUESTION,clock+600);await shot('g2-asking');
   await speak('user','Yes, send it.',clock+400);const given=await work('send_answer');await done();
   // A clear yes is judged once, as soon as it is spoken, and told by the page: nothing is left for the backend to say
@@ -257,6 +258,17 @@ try{
   // Started somewhere else meanwhile: this one stops and says so
   moved=true;await page.evaluate(()=>{if(talk)talk.aliveAt=0});  // its own next look can be sooner
   await page.waitForFunction(()=>!talk&&/somewhere else/.test($('#toast').textContent));moved=false;
+
+  // The app restarted meanwhile and doesn't know it anymore: it doesn't go on talking with nothing behind it
+  await open();await begun();forgot=true;await page.evaluate(()=>{talk.aliveAt=0});
+  await page.waitForFunction(()=>/lost its connection/.test(document.querySelector('#talk-view .talk-err .grow')?.textContent||''));assert.ok(await page.evaluate(()=>!talk.dc));
+  forgot=false;await page.locator('#talk-view [data-talk-close]').click();
+
+  // The watch's Talk runs in this page too, in the phone app: the watch hears both reasons
+  for(const [why,set] of [[/somewhere else/,on=>{moved=on}],[/lost its connection/,on=>{forgot=on}]]){
+   await open();await begun();await page.evaluate(()=>{window.__told=[];talk.wear={sync:v=>__told.push([v.state,v.error||''])}});set(true);
+   await page.evaluate(()=>{talk.aliveAt=0});await page.waitForFunction(why=>__told.some(([s,e])=>s==='error'&&new RegExp(why).test(e)),why.source);
+   set(false);await page.evaluate(()=>{talk.wear=null});await page.locator('#talk-view [data-talk-close]').click()}
 
   // A hosted Machine whose owner hasn't agreed yet: one sentence and a button, before anything starts
   consent=true;await tap();const ok=page.locator('#talk-view [data-talk-ok]');await ok.waitFor();await page.evaluate(()=>$('#toast')?.classList.remove('show'));await shot('consent');

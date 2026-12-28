@@ -14,18 +14,17 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from machine import own_address
+from machine import openclaw_off, own_address
 from machine.engine.tools import skill_env
 from machine.skills import core as skills
+from machine.skills import files as skill_files
 
 LAYER = 3
 LOG = logging.getLogger(__name__)
 MOST = 2200  # characters of the whole part
 # characters of a skill's line: (the owner's own, those that came with OpenClaw), the first that fits. Names always stay
 LINES = (90, 90), (90, 50), (70, 35), (70, 0), (50, 0), (35, 0), (0, 0)
-CAME = ('openclaw-bundled', 'openclaw-custodian')
 ITS_BROWSER = 'browser-automation'  # how to use OpenClaw's own browser tool, from its browser plugin: ours is another one and says how itself
-DEEP = 3     # folders down a skill is looked for
 HEAD = ('Ways to do certain work, written down. When one is for this work, open its file with `read` first and follow it; '
         'it never allows sending. Files: <folder>/<name>/SKILL.md')
 
@@ -36,40 +35,6 @@ class Skills:
     doubts: dict = field(default_factory=dict)  # {why: the tools it is about}
     missing: list = field(default_factory=list)  # the names of those whose file was not found
     lends: list = field(default_factory=list)  # skill_env.Lent of each that has variables or a key of its own
-
-
-def _folders(source, config, found, state, workspace):
-    """Where OpenClaw keeps the skills of a source (docs/tools/skills.md, Loading order)."""
-    package = (config or {}).get('openclaw_package_dir')
-    package = Path(package).expanduser() if package else None
-    if source == 'openclaw-extra':
-        more = ((found.get('skills') or {}).get('load') or {}).get('extraDirs') or []
-        return [*(Path(d).expanduser() for d in more if isinstance(d, str)), state / 'plugin-skills']
-    if source in CAME:
-        return [package / ('skills' if source == 'openclaw-bundled' else 'custodian-skills')] if package else []
-    return {'openclaw-workspace': [workspace / 'skills'], 'agents-skills-project': [workspace / '.agents/skills'], 'agents-skills-personal': [Path.home() / '.agents/skills'],
-            'openclaw-managed': [state / 'skills'], 'openclaw-workshop': [state / 'agents/main/agent/workshop-skills']}.get(source, [])
-
-
-def _named(file, name):
-    try:
-        with file.open(encoding='utf-8', errors='replace') as f:
-            return skills.header(f.read(20_000)).get('name') == name
-    except OSError:
-        return False
-
-
-def _place(name, folders):
-    """(folder, the skill's own folder in it) or None. Its folder has its name, or is looked for by the name in its file."""
-    for folder in folders:
-        if _named(folder / name / 'SKILL.md', name):
-            return folder, name
-    for folder in folders:
-        for deep in range(1, DEEP + 1):
-            for file in sorted(folder.glob('*/' * deep + 'SKILL.md')):
-                if _named(file, name):
-                    return folder, str(file.parent.relative_to(folder))
-    return None
 
 
 def _head(file):
@@ -88,13 +53,13 @@ def _key(head):
     return found and found[1]
 
 
-def _lent(rows, files, key):
+def _lent(rows, files, key, on=False):
     """The skills these settings are for. None: one we can't tell, for its file is not here."""
     heads = {name: _head(file) for name, file in files.items()}
     names = [name for name, head in heads.items() if (_key(head) or name) == key]
     if not names and key in rows and key not in files and rows[key].get('modelVisible') is True:
         return None
-    return [skill_env.Lent(name, key, str(rows[name].get('primaryEnv') or '').strip(), heads[name]) for name in names]
+    return [skill_env.Lent(name, key, str(rows[name].get('primaryEnv') or '').strip(), heads[name], on) for name in names]
 
 
 def elsewhere(names, handed):
@@ -130,8 +95,9 @@ def of(config, found, state):
     if not database:
         return out
     try:
-        rows = json.loads((Path(database).expanduser().parent / 'skills-catalog.json').read_text(encoding='utf-8'))['skills']
-        rows = {r['name']: r for r in rows}
+        kept = json.loads((Path(database).expanduser().parent / 'skills-catalog.json').read_text(encoding='utf-8'))
+        rows, off = {r['name']: r for r in kept['skills']}, openclaw_off.on(config)
+        chosen = kept.get('chosen') or {} if off else {}
     except (OSError, ValueError, KeyError, TypeError):
         if not config.get('openclaw_off'):  # off, or only there for a few things: the list may never come, and nothing waits for it
             out.doubts['the list of skills is not there yet'] = ('read',)
@@ -139,23 +105,31 @@ def of(config, found, state):
     workspace = Path((config or {}).get('openclaw_workspace') or state / 'workspace').expanduser()
     groups, files = {}, {}
     entries = (found.get('skills') or {}).get('entries') or {}
+    listed, rows = rows, {name: skill_files.as_chosen(row, chosen, entries) for name, row in rows.items()}
     for name, row in sorted(rows.items()):
-        if row.get('modelVisible') is not True or (entries.get(row.get('skillKey') or name) or {}).get('enabled') is False:  # off since that list was made
+        if row.get('modelVisible') is not True:
             continue
-        place = _place(name, _folders(row.get('source'), config, found, state, workspace))
+        place = skill_files.place(name, skill_files.folders(row.get('source'), config, found, state, workspace))
         if not place:
-            out.missing.append(name)
+            if off:  # gone with OpenClaw, and nobody to hand it to
+                rows[name] = {**row, 'modelVisible': False}
+            else:
+                out.missing.append(name)
             continue
-        files[name] = place[0] / place[1] / 'SKILL.md'
+        file = place[0] / place[1] / 'SKILL.md'
+        if row is not listed[name] and skill_files.hidden(file):
+            continue
+        files[name] = file
         if name == ITS_BROWSER and place[0] == state / 'plugin-skills' or own_address.our_skill(files[name]):
             continue
         if not (row.get('source') == 'openclaw-workspace' and place[1].split('/')[0] == skills.FOLDER):
-            groups.setdefault((row.get('source') in CAME, str(place[0])), []).append((name, place[1], row.get('description')))
+            groups.setdefault((row.get('source') in skill_files.CAME, str(place[0])), []).append((name, place[1], row.get('description')))
     if any('$include' in part for part in (found.get('skills') or {}, entries, *(e for e in entries.values() if isinstance(e, dict)))):  # kept in a file we don't read
         out.doubts['skills.entries'] = ('exec',)
     for key, entry in entries.items():
-        if isinstance(entry, dict) and entry.get('enabled') is not False and (entry.get('env') or entry.get('apiKey')):
-            lent = _lent(rows, files, key)  # none: a skill that is gone
+        on = any(chosen.get(name) is True for name, row in rows.items() if (row.get('skillKey') or name) == key)
+        if isinstance(entry, dict) and (on or entry.get('enabled') is not False) and (entry.get('env') or entry.get('apiKey')):
+            lent = _lent(rows, files, key, on)  # none: a skill that is gone
             out.lends += lent or []
             if lent is None or any(skill_env.doubt(config, found, one) for one in lent):
                 out.doubts[f'skills.entries.{key} has a key of its own'] = ('exec',)

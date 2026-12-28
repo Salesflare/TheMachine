@@ -32,7 +32,7 @@ Je kunt een routine ook laten uitvoeren als er een bericht binnenkomt. Begin met
 
 De test is **Testen op basis van geschiedenis**. Je ziet welke berichten van de afgelopen 14 dagen de routine zouden hebben gestart. Er wordt niets uitgevoerd. In een drukke inbox controleert de routine de meest recente paar honderd berichten en vertelt hij hoe ver terug dat gaat. Als je berichten later beginnen, bijvoorbeeld omdat je net een mailbox hebt gekoppeld, zie je vanaf welk punt de controle begint. Met **Testen op basis van geschiedenis** op de kaart kun je dit opnieuw doen. Op de kaart staat **Wanneer** en wat er gebeurt, in plaats van een schema.
 
-Met **Probeer het met het nieuwste bericht** wordt de routine echt uitgevoerd voor het nieuwste gevonden bericht. Je ziet het resultaat en wat de routine heeft gelezen en weggelaten. Er wordt niets verstuurd of opgeslagen. Met **Probeer het bij de volgende** wordt een ander bericht gebruikt.
+Met **Probeer het bij de laatste** wordt de routine echt uitgevoerd voor het nieuwste gevonden bericht. Je ziet het resultaat en wat de routine heeft gelezen en weggelaten. Er wordt niets verstuurd of opgeslagen. Met **Probeer het bij de volgende** wordt een ander bericht gebruikt.
 
 Wil je een skill op deze manier uitvoeren, kies dan **Uitvoeren wanneer…** bij de skill onder Leren > Skills. Op de kaart staat de naam van de skill.
 
@@ -48,11 +48,11 @@ Berichten in één gesprek starten één uitvoering. Een gesprek dat al een uitv
 
 Als een uitvoering nog bezig is, neemt hij nieuwe berichten in hetzelfde gesprek mee. Komen er tegelijk berichten binnen in meerdere gesprekken, dan krijgt elk gesprek een eigen uitvoering, de een na de ander.
 
-Op de kaart staat hoeveel uitvoeringen de routine per dag start: maximaal 50, tenzij je een ander aantal kiest. Bij **Wanneer wijzigen** kun je het aantal uitvoeringen per dag instellen op 20, 50, 100 of Geen limiet. Als de uitvoeringen voor die dag op zijn, staat er op de kaart Gepauzeerd voor vandaag en zie je hoeveel berichten zijn overgeslagen. Verhoog de limiet om de routine meteen weer te starten.
+Op de kaart staat hoeveel uitvoeringen de routine per dag start: maximaal 50, tenzij je een ander aantal kiest. Bij **Moment wijzigen** kun je het aantal uitvoeringen per dag instellen op 20, 50, 100 of Geen limiet. Als de uitvoeringen voor die dag op zijn, staat er op de kaart Gepauzeerd voor vandaag en zie je hoeveel berichten zijn overgeslagen. Verhoog de limiet om de routine meteen weer te starten.
 
 Ook met Geen limiet gelden de daglimiet voor berichten die het kleine model controleert en je gebruiksbudget. Daarnaast geldt het dagelijkse gebruiksbudget van elke routine. Als dat op is, wordt de routine tot morgen gepauzeerd.
 
-Met **Wanneer wijzigen** wissel je tussen een schema en de instructie "telkens wanneer ...". Met **Pauzeren** stop je het controleren. Na **Hervatten** begint de routine weer bij wat er daarna binnenkomt.
+Met **Moment wijzigen** wissel je tussen een schema en de instructie "telkens wanneer ...". Met **Pauzeren** stop je het controleren. Na **Hervatten** begint de routine weer bij wat er daarna binnenkomt.
 
 ## Sjablonen
 
@@ -107,7 +107,7 @@ Met **Dagelijks overzicht** worden één keer per dag de paar artikelen uit nieu
 
 De routine leert waar je om geeft aan de hand van wat je opent, met een ster markeert of ongelezen archiveert, en van **Meer zoals dit** en **Minder zoals dit** bij elk gekozen artikel. De onderwerpen waarop de routine selecteert, staan op de kaart onder **Meer over** en **Minder over**. Verwijder een onderwerp met × of voeg er zelf een toe. Onderwerpen met een stippellijn heeft de routine zelf geleerd. Een nieuw overzicht vervangt het openstaande overzicht en er wordt nooit een melding verstuurd.
 
-De routine leest alleen de afzender, het onderwerp en het begin van elke nieuwe nieuwsbrief. Daarna stelt hij je AI één korte vraag over de nieuwsbrief. Er geldt een daglimiet, zodat het goedkoop blijft. Met **Wanneer wijzigen** stel je het tijdstip in. Zodra je de instructie verandert, wordt de routine net als elke andere routine met jouw instructie uitgevoerd.
+De routine leest alleen de afzender, het onderwerp en het begin van elke nieuwe nieuwsbrief. Daarna stelt hij je AI één korte vraag over de nieuwsbrief. Er geldt een daglimiet, zodat het goedkoop blijft. Met **Moment wijzigen** stel je het tijdstip in. Zodra je de instructie verandert, wordt de routine net als elke andere routine met jouw instructie uitgevoerd.
 
 Met **Verjaardagen** wordt er een to-do gemaakt voor elke goede bekende die vandaag jarig is: mensen aan wie je zelf schrijft, zoals vrienden, familie en vaste contacten. Bij elke persoon staat een korte begroeting als concept, op de plek waar je meestal met diegene praat, zoals diens WhatsApp-chat of je e-mailthread, en in diens taal. De begroeting wordt alleen verstuurd als jij dat doet. Op dagen zonder verjaardagen wordt er geen to-do gemaakt.
 
@@ -151,7 +151,7 @@ De routine is zorgvuldig en goedkoop: één keer per uitvoering wordt de zoekopd
 
 Als de site je vraagt om in te loggen, een robotcontrole toont of het lezen blokkeert, staat dat op een to-do, met **Openen** om de site in de browser van The Machine te bekijken. Log zelf in of voltooi daar de controle. Bij de volgende uitvoering wordt de site opnieuw gelezen. The Machine logt nooit voor je in en lost nooit een controle voor je op. Hij neemt nooit contact op met een verkoper, biedt niet en koopt niets.
 
-Met **Zoekopdracht wijzigen** op de kaart van de routine kun je een nieuw adres of andere filters instellen. Met **Wanneer wijzigen** kies je een ander schema, zoals "elke 6 uur".
+Met **Zoekopdracht wijzigen** op de kaart van de routine kun je een nieuw adres of andere filters instellen. Met **Moment wijzigen** kies je een ander schema, zoals "elke 6 uur".
 
 **Nabestellingen** leest orderbevestigingen van webwinkels in je mail en merkt op wat je steeds opnieuw koopt, zoals koffie, dierenvoer of vitamines. Als je iets waarschijnlijk weer nodig hebt, maakt de routine een to-do met het artikel, de winkel, de laatste prijs en wanneer je het voor het laatst hebt gekocht.
 
@@ -225,7 +225,7 @@ Lukt het nog steeds niet, of is de dag voorbij, dan staat de reden op de kaart. 
 
 ## Wijzigen of stoppen
 
-Deze opties staan in het ⋯-menu van de routine. Met **Bewerken** wijzig je de naam en wat de routine doet. Wanneer hij wordt uitgevoerd en de resultaten tot nu toe blijven hetzelfde. Met **Wanneer wijzigen** stel je een nieuw schema in gewone woorden in, zoals "elke werkdag om 8 uur". Beide opties hebben **Opslaan** en **Annuleren**. Op een computer kun je ook op Esc drukken of buiten het venster klikken om te annuleren.
+Deze opties staan in het ⋯-menu van de routine. Met **Bewerken** wijzig je de naam en wat de routine doet. Wanneer hij wordt uitgevoerd en de resultaten tot nu toe blijven hetzelfde. Met **Moment wijzigen** stel je een nieuw schema in gewone woorden in, zoals "elke werkdag om 8 uur". Beide opties hebben **Opslaan** en **Annuleren**. Op een computer kun je ook op Esc drukken of buiten het venster klikken om te annuleren.
 
 Met **Probeer het** in **Bewerken** voer je de nieuwe instructie één keer uit en zie je het resultaat daar. De routine blijft zoals hij was totdat je op **Opslaan** tikt.
 
@@ -255,7 +255,7 @@ Als je eerder geplande opdrachten in OpenClaw hebt gemaakt, leest je Machine die
 
 Je Machine neemt je aanpassingen aan de opdracht mee en laat weg wat die heeft verstuurd of geplaatst. Een opdracht die een script heeft uitgevoerd of heeft gelezen wat een scriptopdracht heeft verzameld, wordt als Gegevens ophalen meegenomen. Met **Toevoegen** maak je er een routine van. Met **Nee, bedankt** wordt er nooit meer naar die opdracht gevraagd. Een opdracht die je aan iets moest herinneren, wordt op To-do's aangeboden als terugkerende to-do.
 
-Voordat je een suggestie toevoegt, kun je hem net als elke routine aanpassen met **Bewerken** en **Wanneer wijzigen** in het ⋯-menu. Met **Opnieuw uitvoeren** wordt de routine nu uitgevoerd met de huidige instructie, zodat je nieuwere resultaten kunt bekijken, bijvoorbeeld na een rustig weekend. De routine leest alleen, wordt één keer per tik uitgevoerd en het nieuwe resultaat vervangt het oude.
+Voordat je een suggestie toevoegt, kun je hem net als elke routine aanpassen met **Bewerken** en **Moment wijzigen** in het ⋯-menu. Met **Opnieuw uitvoeren** wordt de routine nu uitgevoerd met de huidige instructie, zodat je nieuwere resultaten kunt bekijken, bijvoorbeeld na een rustig weekend. De routine leest alleen, wordt één keer per tik uitgevoerd en het nieuwe resultaat vervangt het oude.
 
 Als de chat van een to-do eerder zo'n opdracht voor je heeft gemaakt, wordt die ook onder **Voorgesteld** aangeboden, met een link naar de to-do. Met **Toevoegen** wordt de oude opdracht meteen uitgezet, zodat er niets twee keer wordt uitgevoerd.
 

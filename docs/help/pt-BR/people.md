@@ -69,7 +69,7 @@ Um grupo, canal ou e-mail enviado para várias pessoas mostra o próprio nome no
 
 Na Caixa de entrada, clique ou toque em uma linha, ou pressione Enter sobre ela, para abri-la do mesmo jeito. Em uma tela larga, a lista fica à esquerda e a conversa abre ao lado. Use as setas para cima e para baixo para alternar entre conversas. Se não for possível responder, uma linha na parte inferior explica o motivo.
 
-Em um [canal do Slack ou DM em grupo](slack.md#what-it-can-send), digite no campo para publicar na conversa ou escolha **Responder na conversa** em uma mensagem. Feche a resposta na conversa com **×** para voltar ao canal. Sua mensagem aparece na parte inferior depois que você pressiona **Enviar**.
+Em um [canal do Slack ou DM em grupo](slack.md#what-it-can-send), digite no campo para publicar na conversa ou escolha **Responder na thread** em uma mensagem. Feche a resposta na conversa com **×** para voltar ao canal. Sua mensagem aparece na parte inferior depois que você pressiona **Enviar**.
 
 As mensagens do WhatsApp mostram [marcas de seleção ao lado do horário](whatsapp.md#what-it-reads) quando o status é conhecido. Outros apps não mostram essas marcas.
 

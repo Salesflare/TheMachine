@@ -139,7 +139,7 @@ En el ordenador, si el nombre es demasiado largo para la cabecera de edición, a
 
 Los campos de edición ocupan todo el ancho del contenido de la página. Las filas de teléfono y correo dejan espacio para el botón de eliminar.
 
-En **Contacto**, el enlace de LinkedIn muestra su identificador público, si está disponible. Si no, aparece **perfil de LinkedIn**. Ambos abren el perfil guardado.
+En **Contacto**, el enlace de LinkedIn muestra su identificador público, si está disponible. Si no, aparece **Perfil de LinkedIn**. Ambos abren el perfil guardado.
 
 Tus cambios se conservan aunque se vuelvan a consultar sus datos, y también al usar **Fusionar** y **Deshacer**. Vacía un campo para volver a usar el valor consultado. Si puedes pulsar un dato para ver de dónde procede, el valor encontrado que borres no volverá a aparecer. Si vacías el nombre, se recuperará el que aparece en sus mensajes.
 

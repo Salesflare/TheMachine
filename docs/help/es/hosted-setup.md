@@ -13,7 +13,7 @@ Una Machine alojada funciona en la nube, en la UE y solo para ti. Nos encargamos
 
 1. En app.themachine.computer, pulsa **Continuar con Google** o **Continuar con Microsoft**. Así crearás tu cuenta. Si eliges Google, en esa misma pantalla se te pedirán Gmail y Calendar. Dales permiso y tu correo quedará conectado, sin que tengas que volver a la pantalla de Google. ¿Has dejado Gmail sin marcar? En la siguiente pantalla se te volverá a preguntar. **Omitir por ahora** te permite dejarlo para más tarde.
 2. Elige el tamaño y la dirección de tu Machine. Los primeros {trial_days} días son gratis y no se te cobrará nada hasta que terminen. Si durante la configuración no se te pide una tarjeta, añádela en la página de tu cuenta antes de que acaben.
-3. Pulsa **Añadir una llave de acceso** y usa tu huella, tu cara o el PIN de tu dispositivo. ¿Tu ordenador no tiene ninguna de esas opciones? Pulsa **Usar el móvil** y escanea el código que muestra el navegador. ¿Prefieres una app de autenticación? Abre **Usar una app de autenticación**, escanea el código, escribe los seis dígitos y pulsa **Activar**. Si cancelas la llave de acceso, en este paso verás las otras opciones.
+3. Pulsa **Añade una clave de acceso** y usa tu huella, tu cara o el PIN de tu dispositivo. ¿Tu ordenador no tiene ninguna de esas opciones? Pulsa **Usar el móvil** y escanea el código que muestra el navegador. ¿Prefieres una app de autenticación? Abre **Usar una app de autenticación**, escanea el código, escribe los seis dígitos y pulsa **Activar**. Si cancelas la llave de acceso, en este paso verás las otras opciones.
 
 ¿Has abierto el enlace desde LinkedIn, Instagram u otra app? Google no permite iniciar sesión desde ahí. Pulsa **Copiar enlace** y ábrelo en el navegador.
 

@@ -515,7 +515,11 @@ class CloudCodex:
         return self.follow(job, task.group(0), time.time(), timeout, on_progress, procs)
 
     def task(self, task_id):
-        code, said = _run([self.command, 'cloud', 'list', '--json', '--env', self.env, '--limit', '20'], None, aj.run_env(), 60)
+        try:
+            _, said = _run([self.command, 'cloud', 'list', '--json', '--env', self.env, '--limit', '20'], None, aj.run_env(), 60)
+        except (OSError, subprocess.SubprocessError) as error:  # asked again on the next look; the task itself goes on
+            LOG.info('agent job codex cloud list error=%s', type(error).__name__)
+            return None
         try:
             tasks = json.loads(said.strip().splitlines()[0] if said.strip() else '{}').get('tasks') or []
         except (ValueError, AttributeError, IndexError):

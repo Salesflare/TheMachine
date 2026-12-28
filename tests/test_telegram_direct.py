@@ -1,13 +1,15 @@
 """The owner's Telegram bot without OpenClaw: a stand-in for Telegram's API on this computer, made-up ids, token and to-do."""
 import http.server
 import json
+import re
 import sqlite3
 import threading
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import test_ux as ux
-from machine import main as machine_main
+from machine import kinds, main as machine_main
 from machine.app import telegram_taps as taps
 from machine.delivery import deliver, telegram, telegram_bot as bot, telegram_review
 
@@ -250,6 +252,12 @@ class Direct(unittest.TestCase):
             deliver.reconcile_uncertain(self.store, self.app.config)
         with self.store.connect() as db:
             self.assertEqual(db.execute('SELECT status FROM deliveries').fetchone()[0], 'uncertain')
+
+    def test_the_plugin_sends_what_the_machine_sends(self):
+        source = (Path(__file__).resolve().parent.parent / 'openclaw-plugin' / 'index.ts').read_text()
+        here = lambda name: re.findall(r"'(\w+)'", re.search(rf'^const {name}=\[(.*)\];', source, re.M)[1])  # noqa: E731
+        self.assertEqual(tuple(here('REVIEWED')), kinds.IN_TELEGRAM)
+        self.assertEqual({*here('REVIEWED'), *here('MESSAGES')}, set(kinds.SEND))
 
     def test_confirm_goes_out_only_for_a_draft_the_message_shows_whole(self):
         draft = {'kind': 'email', 'revision': 'a' * 12, 'label': 'Send', 'body': 'Friday works.', 'to': ['sam@example.com'], 'subject': 'Friday'}

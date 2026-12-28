@@ -208,4 +208,20 @@
     <string name="listen_row_off_wrist">Fora do pulso</string>
     <string name="listen_row_bedtime">Hora de dormir</string>
     <string name="listen_row_mic_off">mic. desligado</string>
+    <string name="todo_open_phone">Abrir no celular</string>
+    <string name="todo_chat">Chat</string>
+    <string name="todo_read_all">Ler tudo</string>
+    <string name="todo_voice">Dizer algo</string>
+    <string name="todo_voice_stop">Parar</string>
+    <string name="todo_no_reach">Não foi possível acessar sua Machine.</string>
+    <string name="todo_old_machine">Fazer e o chat funcionam aqui quando sua Machine e o app do celular estiverem atualizados.</string>
+    <string name="todo_more_phone">As mensagens anteriores estão no celular.</string>
+    <string name="action_not_needed">Não precisa</string>
+    <string name="draft_send">Enviar</string>
+    <string name="draft_to">Para</string>
+    <string name="draft_file">Anexo</string>
+    <string name="draft_too_long">É longo demais para ler aqui.</string>
+    <string name="draft_changed">Mudou. Leia de novo.</string>
+    <string name="draft_unsure">Não há certeza do envio. Veja no celular.</string>
+    <string name="todo_more">Mais</string>
 </resources>

@@ -969,6 +969,25 @@ class Sending(unittest.TestCase):
         self.assertEqual(away.react(action, {'id': 'reaction', 'approval_id': 'tap'}, '👍', ''), {'rejected': 'offline'})
         self.assertEqual(len(self.outbox()), 1)
 
+    def test_a_restart_during_the_wait_takes_it_back_and_it_goes_after(self):
+        self.ready()
+        self.confirm()
+        def killed(_):
+            raise KeyboardInterrupt
+        with self.assertRaises(KeyboardInterrupt):
+            self.app().action_step(n.TelegramTransport(self.config, sleep=killed))
+        self.assertEqual([r['status'] for r in self.outbox()], ['queued'])  # it would go whenever the mirror is back
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM action_jobs').fetchone()[0], 'sending')
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        self.assertEqual((self.app().action_step(n.TelegramTransport(self.config)), self.outbox()), ('waiting', []))
+        with self.store.connect() as db:
+            db.execute('UPDATE action_jobs SET retry_at=NULL')
+        ticks = iter(range(0, 100000, 5))
+        back = n.TelegramTransport(self.config, sleep=lambda _: self.mirror_sends(), clock=lambda: next(ticks))
+        self.assertEqual(self.app().action_step(back), 'sent')
+        self.assertEqual([r['status'] for r in self.outbox()], ['sent'])
+
     def test_send_again_after_an_unclear_outcome_goes_out(self):
         self.ready()
         self.confirm()

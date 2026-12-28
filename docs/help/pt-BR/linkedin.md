@@ -60,7 +60,7 @@ Use **Dar boas-vindas a novos cadastros** em **Sequências do LinkedIn** para co
 1. No cartão do LinkedIn em **Conexões**, abra **Boas-vindas do LinkedIn** e toque em **Configurar**.
 2. Escreva a nota e as duas mensagens. Coloque `first_name` entre chaves em qualquer um dos três campos para inserir o primeiro nome da pessoa. O contador da nota estima o tamanho usando um primeiro nome longo.
 3. Defina o limite diário de convites. Em **Adiciona pessoas**, escolha a chave que adiciona pessoas. Se você não tiver uma chave de leitura e edição, siga as instruções em **Adicionar uma chave**, em **Configurações**, **Apps**.
-4. Toque em **Aprove e ative**.
+4. Toque em **Aprovar e ativar**.
 
 A partir daí, ela envia as mensagens automaticamente, durante seu horário de trabalho. Ela ignora pessoas com quem você já está conectado ou para quem já enviou um convite, e para de enviar mensagens para alguém quando essa pessoa escreve para você ou quando o perfil tem outro nome. Cada convite e mensagem aparece em Atividade.
 
@@ -105,7 +105,7 @@ Uma etapa após a aceitação acontece naturalmente depois que a pessoa aceita. 
 
 Coloque `first_name`, `name`, `company` ou `personal_line` entre chaves para preencher os campos. Se não houver um valor conhecido para algum deles, a pessoa será ignorada e o motivo aparecerá na lista.
 
-Toque em **Aprove e ative**. A sequência é salva primeiro. Se algo impedir que ela seja ativada, a janela mostrará o que corrigir, no campo correspondente, e suas mensagens continuarão salvas. Os espaços reservados precisam estar entre chaves: `first_name` sem as chaves seria enviado como essa palavra, então não é aceito. Se fechar a janela com alterações não salvas, você precisará confirmar primeiro.
+Toque em **Aprovar e ativar**. A sequência é salva primeiro. Se algo impedir que ela seja ativada, a janela mostrará o que corrigir, no campo correspondente, e suas mensagens continuarão salvas. Os espaços reservados precisam estar entre chaves: `first_name` sem as chaves seria enviado como essa palavra, então não é aceito. Se fechar a janela com alterações não salvas, você precisará confirmar primeiro.
 
 Alterar uma mensagem ou uma etapa pausa a sequência até você aprová-la de novo.
 

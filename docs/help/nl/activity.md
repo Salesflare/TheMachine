@@ -27,7 +27,7 @@ Bij elk bericht, elke wijziging in een document of afspraak, elke stap op het we
 - **Goedgekeurd met je stem**: je zei ja in Talk
 - Bij een [gekoppelde AI](ai-connections.md#send-when-i-say-so) vermeldt Activiteit welke AI om verzending vroeg en citeert hij de woorden die de AI heeft opgegeven. Je kunt de verzending hier ongedaan maken totdat die begint. De opgegeven woorden staan niet in de kennisexport.
 - **Goedgekeurd met Siri**: je gaf Siri toestemming via haar eigen bevestiging in de iPhone-app
-- **‘Doe het’ getikt**: je tikte op Doe het in de to-do
+- **“Doe het” getikt**: je tikte op Doe het in de to-do
 - **Gevraagd in de chat**: je vroeg er in een bericht om. Het begin van je bericht staat tussen aanhalingstekens. Het citaat wordt alleen getoond zolang die woorden nog in je eigen bericht staan.
 - **Opvolging, vanzelf verstuurd**, **Kleine fix, vanzelf gemerged**, **Nieuw privédocument, vanzelf gemaakt** of **Vooraf voorbereid, vanzelf**: een instelling van jou of een van de eigen regels van The Machine
 - **Geen goedkeuring vastgelegd**: er is niets over vastgelegd. Het komt ook in onze [foutrapporten](error-reports.md) terecht, zodat we kunnen achterhalen welke route dit heeft gemist.

@@ -16,7 +16,7 @@ function resetAction(m){if(!m)return '';if(m.can_reset)return html`<button type=
 const pauseWhen=until=>{const r=+until>Date.now()/1000?new Date(until*1000):null;return r?(r.toDateString()===new Date().toDateString()?fmtHM(r):(r-Date.now()>8*864e5||r.getDay()===new Date().getDay())?localeDate(r,DL,{month:'short',day:'numeric'}):localeDate(r,DL,{weekday:'short'})+' '+fmtHM(r)):''};
 function limitBanner(p){if(!p)return [];if(p.fallback)return [make('span',{},t('{} limit reached, using your fallback.',p.name||'AI'))];const when=pauseWhen(p.until),
  what={'5h':'{} 5-hour limit reached.',week:'{} weekly limit reached.'}[p.window]||'{} usage limit reached.';
- return [make('span',{},make('strong',{},t(what,p.name||'AI')),(when?' '+t('Resets {}.',/^\d+[:.]\d/.test(when)?t('at {}',when):when):'')+' '+t('Nothing is lost: The Machine picks up where it left off.'))]}
+ return [make('span',{},make('strong',{},t(what,p.name||'AI')),(when?' '+t(/^\d+[:.]\d/.test(when)?'Resets at {}.':'Resets {}.',when):'')+' '+t('Nothing is lost: The Machine picks up where it left off.'))]}
 // Reviews of new signals waiting for the budget (state.review_pause: window '5h' or 'week', until, name), with Review now
 function reviewBanner(p){if(!p)return [];const when=pauseWhen(p.until),name=p.name||'AI',week=p.window==='week';
  const line=when?t(week?'Checks wait until {} to save your {} week.':'Checks wait until {} to save your {} 5-hour limit.',when,name):t(week?'Checks wait to save your {} week.':'Checks wait to save your {} 5-hour limit.',name);

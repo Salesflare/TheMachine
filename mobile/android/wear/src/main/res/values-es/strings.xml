@@ -209,4 +209,20 @@
     <string name="listen_row_off_wrist">Reloj quitado</string>
     <string name="listen_row_bedtime">Hora de dormir</string>
     <string name="listen_row_mic_off">micro apagado</string>
+    <string name="todo_open_phone">Abrir en el móvil</string>
+    <string name="todo_chat">Chat</string>
+    <string name="todo_read_all">Leer todo</string>
+    <string name="todo_voice">Decir algo</string>
+    <string name="todo_voice_stop">Parar</string>
+    <string name="todo_no_reach">No se pudo conectar con tu Machine.</string>
+    <string name="todo_old_machine">Hazlo y el chat funcionarán aquí cuando tu Machine y la app del móvil estén al día.</string>
+    <string name="todo_more_phone">Los mensajes anteriores están en tu móvil.</string>
+    <string name="action_not_needed">No hace falta</string>
+    <string name="draft_send">Enviar</string>
+    <string name="draft_to">Para</string>
+    <string name="draft_file">Adjunto</string>
+    <string name="draft_too_long">Es demasiado largo para leerlo aquí.</string>
+    <string name="draft_changed">Ha cambiado. Léelo de nuevo.</string>
+    <string name="draft_unsure">No es seguro que saliera. Míralo en el móvil.</string>
+    <string name="todo_more">Más</string>
 </resources>

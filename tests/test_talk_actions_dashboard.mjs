@@ -169,6 +169,9 @@ try{
    const odd=await call('create_todo',{title:'Re-ask the question'},'ra');assert.match(odd.error,/wasn’t clear/);assert.match(odd.note,/say that again/);
    await page.evaluate(()=>__say({type:'response.done',response:{id:'ra',status:'completed'}}));
    assert.equal(actions.filter(x=>x.action==='card_new').length,0);
+   // One word that answers the voice's own question is what they meant, and so is a sentence written without spaces
+   assert.deepEqual(await page.evaluate(()=>[['Until when?','Tomorrow.'],['Until when?','Azk.'],['Snoozed.','Tomorrow.'],['Snoozed.','これを完了にして'],['Snoozed.','把这个标记为完成'],['Snoozed.','음력']]
+    .map(([said,lastUser])=>talkUnclear({dropped:new Set(),respFor:{},recent:['Owner: Hi','Talk: '+said,'Owner: '+lastUser],lastUser},{}))),[false,false,true,false,false,true]);
    await heard('u2','Add a to-do to call the plumber.');
    assert.equal((await call('create_todo',{title:'Call the plumber'})).ok,true);assert.equal(actions.filter(x=>x.action==='card_new').length,1);
    // A short "yes" the transcription was unsure of is kept; a few German words are dropped with "say that again"

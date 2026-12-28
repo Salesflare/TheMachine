@@ -86,7 +86,9 @@ EMPHASIS = re.compile(r'\*\*|__|(?<!\w)[*_](?=\S)|(?<=\S)[*_](?!\w)|`')
 LABELLED = re.compile(r'(?i)\b(?:password|passwd|passcode|passphrase|pin(?:\s*code)?|cvv|cvc|recovery\s+code|backup\s+codes?|'
                       r'seed\s+phrase|security\s+(?:code|answer)|2fa\s+code|one[- ]time\s+code|(?:door|gate|alarm|lock|safe|access|entry)\s+code)\s*(?:is|was|=|:|-)\s*\S{3,}')
 NUMBERED = re.compile(r'(?i)\b(?:account|acct|routing|sort\s*code|iban|bic|swift|social\s+security|ssn|passport|tax\s+id|'
-                      r'national\s+id|licen[cs]e)\b(?:\s*(?:number|no\.?|#))?\s*(?:is|=|:|-)?\s*[A-Z0-9][A-Z0-9 -]{5,}\d')
+                      r'national\s+id|licen[cs]e)\b(?:\s*(?:number|no\.?|#))?\s*(?:is|=|:|-)?\s*'
+                      # the number itself, in capitals, in one piece, or in groups of digits: 'account manager since 2019' has none
+                      r'(?:(?-i:[A-Z0-9][A-Z0-9 -]{5,}\d)|(?=\S*\d)[A-Z0-9][A-Z0-9-]{5,}\d|(?:[A-Z]{1,3}[ -]?)?\d[\d -]{4,}\d)')
 CARD = re.compile(r'(?<![\d-])(?:\d[ -]?){12,18}\d(?![\d-])')
 SSN = re.compile(r'\b\d{3}-\d{2}-\d{4}\b')
 PIN = re.compile(r'(?i)\bpin\b\D{0,12}\b\d{4,8}\b')

@@ -34,7 +34,7 @@ translated: 4a9e870c20fe99b0
 
 ## 停止处理
 
-在Slack中，点击**马上处理**下方的**停止**；也可以在应用中打开待办并在那里停止处理。在Telegram中，发送/new即可重新开始。
+在Slack中，点击**正在处理**下方的**停止**；也可以在应用中打开待办并在那里停止处理。在Telegram中，发送/new即可重新开始。
 
 如需从Slack工作区移除机器人，Fleet的所有者或管理员可以在你账号页面的Fleet设置中将其移除。Telegram请参阅[移除机器人](telegram.md#remove-it)。
 

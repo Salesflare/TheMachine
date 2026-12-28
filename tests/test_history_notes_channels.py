@@ -993,6 +993,30 @@ class Channels(unittest.TestCase):
             self.assertEqual(self.facts(), [])
             self.assertFalse(getattr(app, 'history_notes_tries', {}))  # never counted as a failure
 
+    def test_a_pass_that_stepped_aside_asks_only_the_rest(self):
+        from machine.app import history_notes as app_notes
+        app = type('A', (app_notes.HistoryNotesApp,), {})()
+        app.store, app.config = self.store, CONFIG
+        app.owner_emails = lambda: {ME}
+        paused, calls = [], []
+        app.background_pause = lambda job=None, **k: {'window': '5h'} if paused else None
+
+        def ask(prompt, thinking=None):
+            calls.append(prompt)
+            if len(calls) == 2:
+                paused.append(True)  # a review begins while the second answer is on its way
+            return '{"items": []}'
+        for n in range(3 * history_notes.PER_BATCH):
+            self.chat('wa', 'whatsapp.message', n % 28 + 1, f'I never take calls before {n + 5}, mornings of kind {n} are for deep work.')
+        self.in_('wa')
+        self.assertEqual(app.history_notes_run(['wa'], ask=ask), {'error': 'Held'})
+        self.assertEqual(len(calls), 2)
+        paused.clear()
+        found = app.history_notes_run(['wa'], ask=ask)
+        self.assertEqual((found['turns'], len(calls)), (3, 3))  # the whole pass, and only the third batch was asked
+        self.assertEqual(len(set(calls)), 3)
+        self.assertEqual(app.history_notes_said, {('wa',): {}})  # nothing kept once it is done
+
     def test_without_the_flag_only_gmail_is_read_once_as_before(self):
         accounts = ACCOUNTS + [{'id': 'work', 'service': 'gmail', 'boundary': 'work:acme'}, {'id': 'ol', 'service': 'outlook', 'boundary': 'work:acme'}]
         self.in_('slack', 'wa', 'work', 'ol')

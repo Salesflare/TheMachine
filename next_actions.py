@@ -766,13 +766,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         result = {'kind': 'email', 'account_id': account['id'], 'from': account['email']}
         if value.get('label'):
             result['label']=value['label']
-        for field in ('to', 'cc', 'bcc'):
-            addresses = value.get(field, [])
-            if not isinstance(addresses, list) or len(addresses) > 20 or any(
-                    not isinstance(a, str) or len(a)>254 or not re.fullmatch(r'[^\s<>@,;\r\n]+@[^\s<>@,;\r\n]+\.[^\s<>@,;\r\n]+', a)
-                    for a in addresses):
-                raise OwnerError('Recipients must be explicit email addresses')
-            result[field] = addresses
+        result.update(mail_senders.draft_people(value))
         if not result['to']:
             # No verified recipient: the owner picks from the thread's own addresses, which the
             # service supplies. The model cannot add options. Never the customer of an Intercom conversation it can
@@ -898,7 +892,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
             to_shown(result, chat)
         body = value.get('body')
         if not isinstance(body, str) or not body.strip() or '\x00' in body or text_length(result, body.strip()) > result['max_length']:
-            raise OwnerError(f"Provide the concrete X {'reply' if value.get('reply_to') else 'message'}, at most {result['max_length']} characters (links count 23)")
+            raise OwnerError(f"Provide the concrete X text, at most {result['max_length']} characters (links count 23)")
         result['body'] = body.strip()
     elif value.get('kind') == 'slack':
         # A Slack direct message from the owner's own Slack account, mostly to hand a task to a
@@ -1842,7 +1836,7 @@ class XTransport:
         except (ValueError, KeyError, TypeError):
             ok = False
         if not ok:
-            raise OwnerError('I couldn’t check the X ' + ('post' if action.get('reply_to') else 'conversation') + '. Nothing was sent.')
+            raise OwnerError('I couldn’t check the X post. Nothing was sent.' if action.get('reply_to') else 'I couldn’t check the X conversation. Nothing was sent.')
 
     def send(self, action, job, immediate=False):
         try:
@@ -1939,7 +1933,7 @@ class TelegramTransport:
             result = self.outcome(action, job)
         except ValueError:
             return {}
-        return result if result.get('message_id') else {}
+        return signal_send.checked(self, action, job, result)
 
 
 # Fixes to The Machine itself. A Do it run never edits the running code: it clones it into its own

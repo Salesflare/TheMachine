@@ -453,9 +453,15 @@ restore opens them. A restore that fails or is stopped with Ctrl+C after it bega
 all out again: the data folder is as it was, the opened export goes, files and folders it added elsewhere go, and
 files it wrote over get their earlier copy back (`backup._take_back`). If that take-back fails too, what was there
 before stays in the restore's own folder next to the data folder, and the error says where. A crash or power cut
-can't take anything back: the install then has connected sources, and the next restore refuses it. Stop the service,
-move the data folder aside (keep it until the restore works), then restore again. Ids or digests in a journal the
+can't take anything back: the next restore first removes what it had opened next to the data folder (not its copies of
+files that were here before), and refuses an install that has connected sources by then. The service doesn't start on
+one either (`backup.unfinished`): what was deleted since could be back in it, and what waited could go out. Stop the service,
+move the data folder aside (keep it until the restore works), then restore again. If it stops at a Telegram or Signal
+store the first try left in the workspace, it names the folder: move that aside too. Ids or digests in a journal the
 snapshot doesn't hold are skipped.
+
+**A snapshot of a newer version** (its database's schema version) is refused before anything is put in place: the older
+version wouldn't know which of its texts are sealed, and those could never be opened again. Update, then restore.
 
 **`--restricted`:** the owner can still restore without such a journal. What of it can be trusted is still applied
 (an incomplete journal's whole lists, an older one's deletions and permissions taken back), but the rest of what was

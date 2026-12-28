@@ -1031,8 +1031,8 @@ def doubles(desk, block):
     if not half:
         return None
     if len(half) > 2:
-        return t('{} of these names are there twice; they may be one person or two', len(half))
-    return '; '.join(t('{} is there more than once', n) + ': ' + ', '.join(f'{who or "?"} ({last or t("not known")})' for who, last in twice[n][:4]) for n in half)
+        return t('{} of these names appear twice; they may be the same person', len(half))
+    return '; '.join(t('{} appears more than once', n) + ': ' + ', '.join(f'{who or "?"} ({last or t("not known")})' for who, last in twice[n][:4]) for n in half)
 
 
 def named_in(text):
@@ -1069,7 +1069,7 @@ def block_of(desk, one, used, n):
             raise Off(f'answer “{str(a.get("name"))[:40]}”: its value comes from a result, like {{q1.total:money}}')
         mine = [r for r in used if r in named_in(a.get('value')) and summed(desk, r) and re.search(r'\d', re.sub(r'\d{4}-\d\d(?:-\d\d)?', '', value))]
         out['answers'].append(dict(name=put(desk, shape.line(a.get('name'), 90, need=False), used=used)[0], value=value,
-                                   rests=t('from {} messages that were found, others may be missing', len(notes_of(desk, mine))) if mine else ''))
+                                   rests=t('from {} messages found, there may be more', len(notes_of(desk, mine))) if mine else ''))
     for where in ('title', 'text'):
         if off := next((r for r in named_in(one.get(where)) if r in desk.results and summed(desk, r)), None):
             raise Off(f'{where}: {off} adds up or counts what was read from messages. It goes in answer, where the page says from how many messages')
@@ -1138,9 +1138,9 @@ def sourced(desk, block, used):
     said = ' '.join([block['title'], block['text'], *(a['name'] for a in block['answers'])])
     block['small'] = [t('{} to {}', a, b) for a, b in over if a not in said or b not in said][:3] + [t('The calendar has nothing before {}', day) for day in sorted({day for day in (begins(desk, r) for r in block['results']) if day})][:1] + [t('The calendar goes until {}', day) for day in sorted({day for day in (goes_on(desk, r) for r in block['results']) if day})][:1]
     if day := next((d for d in (first_todo(desk, r) for r in block['results']) if d), None):
-        block['small'].append(t('There are to-dos since {}', day))
+        block['small'].append(t('To-dos go back to {}', day))
     if day := next((d for d in (moves_since(desk, r) for r in block['results']) if d), None):
-        block['small'].append(t('Moves on the boards are known since {}', day))
+        block['small'].append(t('Moves on the boards go back to {}', day))
     if day := next((d for d in (messages_since(desk, r) for r in block['results']) if d), None):
         block['small'].append(t('Messages go back to {}', day))
     block['small'] += list(dict.fromkeys(x for r in block['results'] for x in cut(desk, r)))[:4]
@@ -1150,7 +1150,7 @@ def sourced(desk, block, used):
         ids = notes_of(desk, [r for r in block['results'] if 'note' in desk.results[r]['views']])
         through = {r[0] for r in desk.db.execute('SELECT message FROM found WHERE search IN (SELECT value FROM json_each(?))', (json.dumps([k for k, f in desk.finds.items() if f['whole']]),))}
         if added := [r for r in block['results'] if summed(desk, r)]:
-            block['small'].append(t('Added up from {} messages that were found, others may be missing', len(notes_of(desk, added))))
+            block['small'].append(t('Added up from {} messages found. There may be more.', len(notes_of(desk, added))))
         elif set(ids) - through:
             block['small'].append(t('Found by searching messages: some may be missing'))
     if 'note' in views:
@@ -1412,7 +1412,7 @@ def first_look(desk, given):
 
 def closest(desk, rows):
     """The messages closest to the first search, on screen while all of them are read."""
-    return dict(title=desk.request[:80], blocks=[dict(key='b1', type='table', handed=True, title=t('Reading your messages, these first'), columns=[t('Day'), t('Who'), t('Message')], answers=[], names=[], sources=[-1], more=0, total=len(rows), results=[], text='', small=[],
+    return dict(title=desk.request[:80], blocks=[dict(key='b1', type='table', handed=True, title=t('Reading your messages, starting with these'), columns=[t('Day'), t('Who'), t('Message')], answers=[], names=[], sources=[-1], more=0, total=len(rows), results=[], text='', small=[],
                                                       rows=[[page_work.local(r).date().isoformat(), living_pages.sender(r).split('<')[0].strip(' "'), r['title'] or ' '.join(r['body'].split())[:70]] for r in rows])], not_found=[], making=True)
 
 

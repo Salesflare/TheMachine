@@ -29,7 +29,7 @@ from machine.sources.gmail import sync_gmail
 from machine.sources.rows import Skips
 from machine.sources import read_gaps
 from machine.sources.salesflare import salesflare_progress, sync_salesflare
-from machine.sources.slack import (Slack, slack_error, slack_event, slack_first_import_plan,
+from machine.sources.slack import (Slack, slack_deleted, slack_error, slack_event, slack_first_import_plan,
                                    slack_asked_turn, slack_interval, slack_next_due, slack_order, slack_page_names, slack_prune,
                                    slack_evidence_threads, slack_read_asked, slack_read_threads, slack_thread_read, slack_limits, slack_read_drop, slack_read_now, slack_read_wait, slack_refused,
                                    slack_set_aside, slack_turn_done, slack_hiccup, READ_NOW_MAX)
@@ -46,6 +46,7 @@ from machine.owner_error import OwnerError
 from machine import peak_work, todo_states
 
 
+SLACK_ABSENT_MAX = 5  # messages a page no longer had, asked for one by one in a conversation's turn: the rest is found again
 SALESFLARE_RESTART_SPREAD = 180  # seconds: team Machines restarted together start their Salesflare rounds apart
 RUN_READ_WAIT = 900  # seconds a to-do's run waits for the Slack reads it asked for before a blocker may stand (slack_blocker_check)
 RESUME_SLACK_MAX = 7200  # seconds a run waits for those reads to land, asked for all along: then a blocker waits for Try again, an ended run carries on without them
@@ -299,6 +300,8 @@ def sync_slack(store, config, account, source=None):
             scan['threads'] = []
         state['scan'] = scan
         store.commit_page(account['id'], state, [], record_sync=False)
+    if channel.get('absent') and not scan.get('asked'):  # what a run waits for is read first
+        return slack_absent_turn(store, account, source, state, channel)
     params = {'channel': channel['id'], 'oldest': scan['oldest'], 'latest': scan['latest'],
               'inclusive': 'true', 'limit': slack_limits(account)['page']}
     if scan['phase'] == 'threads':
@@ -327,12 +330,14 @@ def sync_slack(store, config, account, source=None):
         else:
             raise
     scan.pop('failed', None)
+    if state['mode'] == 'incremental':
+        slack_note_absent(store, account, channel, scan, params, page)
     names = slack_page_names(store, channel, page.get('messages', []))
     left_out = bot_collector.skipped(store, config, source, account, state, channel, page.get('messages', []))
     skipped = Skips('slack_invalid_message')  # a message it can't take is counted, never failing the channel's page
     def one(raw):
         if raw.get('subtype') == 'message_deleted':
-            return store.tombstone(account['id'], channel['id'] + ':' + raw['deleted_ts'])
+            return store.tombstone(account['id'], channel['id'] + ':' + slack_deleted(raw))
         e = slack_event(account, channel, raw, names)
         ts = e['metadata']['message_ts']
         channel['last_activity'] = max(float(channel.get('last_activity') or 0), float(ts))
@@ -410,9 +415,9 @@ def sync_slack(store, config, account, source=None):
                 channel['next_thread_index'] = scan['thread_start'] + 1
             channel.pop('error', None)
             channel.pop('refused', None)
-            # Thread replies held back on the first pass are read on the very next round.
+            # Thread replies held back on the first pass are read on the very next round, and what seems gone is asked for.
             if not scan.get('owed'):  # a quick read that left the replay or threads: its own turn comes when it did
-                channel['due'] = time.time() + (0 if scan.get('waiting') else slack_interval(config, channel))
+                channel['due'] = time.time() + (0 if scan.get('waiting') or channel.get('absent') else slack_interval(config, channel))
             if scan['full']:
                 channel['next_full'] = time.time() + 86400
             slack_turn_done(state)
@@ -420,12 +425,52 @@ def sync_slack(store, config, account, source=None):
         store.name_slack_titles(account['id'])
         state['titles_named'] = True
     skipped.check().note(state)
+    if not state.get('deleted_cleared'):  # once: deleted messages kept as an edit (Store.slack_deleted)
+        events += store.slack_deleted(account['id'])
+        state['deleted_cleared'] = True
     store.commit_page(account['id'], state, events)
     if isinstance(source, Slack):
         remember_slack_names(store, source, events, state.get('channels') or ())
     more = state['mode'] != 'incremental' or state['index'] != 0 or bool(state.get('scan') or state.get('set_aside')) \
         or any(slack_read_asked(account['id'], c) is not None for c in state.get('channels') or ())  # an ask (a wake) still waits
     return {'mode': state['mode'], 'events': len(events), 'more': more, 'skipped': sum(skipped.values())}
+
+
+def slack_note_absent(store, account, channel, scan, params, page):
+    """Slack never says that a message without replies was deleted: it is just no longer on the page. The stored ones of
+    the stretch this page covers that it lacks are asked for one by one (slack_absent_turn) before they count as gone."""
+    thread = params.get('ts', '')
+    stamps = {str(m.get('ts')) for m in page.get('messages', []) if isinstance(m, dict)}
+    of_page = sorted((ts for ts in stamps - {thread} if re.fullmatch(r'\d+\.\d+', ts)), key=float)
+    first, last = not params.get('cursor'), not (page.get('response_metadata') or {}).get('next_cursor')
+    if not of_page and not (first and last):
+        return
+    # a conversation comes newest first, a thread oldest first
+    down, up = (first, last) if thread else (last, first)
+    since, until = params['oldest'] if down else of_page[0], params['latest'] if up else of_page[-1]
+    known = channel.get('absent', []) + channel.get('there', [])
+    found = [ts for ts in store.slack_absent(account['id'], channel['id'], since, until, stamps, thread) if ts not in known]
+    if found:
+        channel['absent'] = (channel.get('absent', []) + found)[:SLACK_ABSENT_MAX]
+
+
+def slack_absent_turn(store, account, source, state, channel):
+    """One message a page no longer had, asked for by itself: deleted only when Slack says it isn't there either."""
+    ts, events = channel['absent'][0], []
+    try:
+        source.get('conversations.replies', {'channel': channel['id'], 'ts': ts, 'limit': 1})
+    except SourceError as error:
+        if slack_error(error) == 'slack_thread_not_found':
+            events = [e for e in [store.tombstone(account['id'], channel['id'] + ':' + ts)] if e]
+        elif not slack_refused(error):
+            raise
+    channel['absent'].pop(0)
+    if not channel['absent']:
+        channel.pop('absent')
+    if not events:  # there all the same: not asked again
+        channel['there'] = [*channel.get('there', []), ts][-20:]
+    store.commit_page(account['id'], state, events, record_sync=False)
+    return {'mode': state['mode'], 'events': len(events), 'more': True}
 
 
 def remember_slack_names(store, source, events, channels=(), per_page=3):

@@ -78,7 +78,7 @@ $('#quality').addEventListener('click',async e=>{const o=e.target.closest('[data
    u.onclick=async()=>{u.disabled=true;tt.classList.remove('show');try{mwDone(await mwPost(id,''))}catch(err){errCaught(err);toast(err.message,true)}};
    tt.append(' ',u);toastFor(15000);refresh()}}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 // Long history lists show the latest few; Show more adds ten at a time and survives the refresh.
-const notesN=n=>`${n} note${n===1?'':'s'}`;
+const notesN=n=>t(['{} note','{} notes'],n);
 let learnLit=null;  // the row lit by learnedShow (learning-facts.js)
 const learnDay=d=>localeDate(d,DL,{weekday:'short',day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})});  // Tue, Oct 20, as elsewhere
 const VOICE_ICON={linkedin:'linkedin',whatsapp:'whatsapp',telegram:'telegram',signal:'signal',imessage:'imessage',slack:'slack',email:'mail',gmail:'gmail',outlook:'outlook',teams:'teams',intercom:'intercom',x:'x','x dm':'x',twitter:'x',github:'github'};
@@ -107,7 +107,7 @@ const learnChanges=()=>clipHTML('learn-changes',(state.learning_changes||[]).map
 const learnFacts=()=>state.facts||(lazyIn('learnfacts')?factsNow():(lazyRun('learnfacts',()=>factsDraw()),[]));
 function learnedList(){
  const facts=learnFacts(),at=x=>x.updated_at||x.created_at||'',newest=(a,b)=>at(b).localeCompare(at(a));
- const mergedUndo=(n,attr,label)=>n?html`<small>Merged from ${notesN(n)} · <button type="button" class="learn-link" ${attr} aria-label="Undo merge: ${label}">Undo merge</button></small>`:'';
+ const mergedUndo=(n,attr,label)=>n?html`<small>${t(['Merged from {} note','Merged from {} notes'],n)} · <button type="button" class="learn-link" ${attr} aria-label="Undo merge: ${label}">Undo merge</button></small>`:'';
  // Facts about a person, organization or project live on its Graph page: one quiet line under Facts says how many,
  // and opens to the records, each a link with its count
  const onPages=new Map();for(const f of facts)if(f.kind!=='draft')for(const a of f.about||[]){const r=onPages.get(a.id)||{...a,n:0};r.n++;onPages.set(a.id,r)}
@@ -127,7 +127,7 @@ function learnedList(){
  const imp=html`<div class="learn-import"><span class="grow"><strong>${t('Import from another AI')}</strong><small>${t('ChatGPT, Claude or Gemini. You pick what stays.')}</small></span><button type="button" data-memory-import>${t('Import')}</button></div>`;
  if(!learnedAny())return html`${imp}<div class="muted">Nothing yet. When a note on a to-do holds beyond it, I keep it here.</div>`;
  const c=state.condensed;
- return html`${imp}${state.facts_count&&!facts.length?html`<p class="muted">${t('Loading…')}</p>`:''}${goalsBox()}${bringSection()}${c&&c.notes?html`<div class="muted learn-note">Condensed ${notesN(c.notes)} on ${learnDay(new Date(c.at))}.</div>`:''}${
+ return html`${imp}${state.facts_count&&!facts.length?html`<p class="muted">${t('Loading…')}</p>`:''}${goalsBox()}${bringSection()}${c&&c.notes?html`<div class="muted learn-note">${t(['Condensed {} note on {}.','Condensed {} notes on {}.'],c.notes,learnDay(new Date(c.at)))}</div>`:''}${
   groups.map(([k,title,blurb,rows,foot])=>{const all=learnAll.has(k)||rows.length<=6;
    return html`<section class="learn-group" data-group="${k}" aria-labelledby="learn-${k}"><div class="learn-head"><h3 id="learn-${k}">${title} <span class="count">${rows.length}</span></h3><p>${blurb}</p></div>${rows.length?html`<div class="list">${all?rows:rows.slice(0,5)}${rows.length>6?html`<button type="button" class="quiet learn-all" data-learn-all="${k}" aria-expanded="${all}">${all?'Show fewer':'Show all '+rows.length}</button>`:''}</div>`:''}${foot||''}</section>`})}`;
 }
@@ -138,9 +138,9 @@ const factPost=(id,text)=>{const p=state.profile?.[~id];
  const ad=e.target.closest('[data-ai-decide]');if(ad){ad.disabled=true;try{await sharePost(ad.dataset.aiDecide,{id:+ad.dataset.id});refresh()}catch(err){errCaught(err);ad.disabled=false;toast(err.message,true)}return}
  const fb=e.target.closest('[data-fact-back]');if(fb){fb.disabled=true;try{await sharePost('unmerge_fact',{expired:Number(fb.dataset.factBack)});toast(t('Brought back.'));refresh()}catch(err){errCaught(err);fb.disabled=false;toast(err.message,true)}return}
  const u=e.target.closest('[data-unmerge-fact],[data-unmerge-voice],[data-unmerge-skill]');if(u){u.disabled=true;try{await sharePost('unmerge_fact',u.dataset.unmergeSkill?{skill:u.dataset.unmergeSkill}:u.dataset.unmergeVoice?{channel:u.dataset.unmergeVoice}:{id:Number(u.dataset.unmergeFact)});toast('Notes restored.');refresh()}catch(err){errCaught(err);u.disabled=false;toast(err.message,true)}return}
- const ed=e.target.closest('[data-edit-fact]');if(ed){learnEdit=Number(ed.dataset.editFact);learnEditText=null;setHTML($('#facts'),learnedList());const t=$(`#learned-${learnEdit} textarea`);t?.focus();t?.setSelectionRange(t.value.length,t.value.length);return}
+ const ed=e.target.closest('[data-edit-fact]');if(ed){if(!leaveOK({typed:learnEditText!=null}))return;learnEdit=Number(ed.dataset.editFact);learnEditText=null;setHTML($('#facts'),learnedList());const t=$(`#learned-${learnEdit} textarea`);t?.focus();t?.setSelectionRange(t.value.length,t.value.length);return}
  if(e.target.closest('[data-edit-cancel]')){const id=learnEdit;learnEdit=learnEditText=null;setHTML($('#facts'),learnedList());$(`#facts [data-edit-fact="${id}"]`)?.focus();return}
- const b=e.target.closest('[data-forget]');if(!b)return;b.disabled=true;try{await factPost(Number(b.dataset.forget));if(learnEdit===Number(b.dataset.forget))learnEdit=learnEditText=null;toast('Removed.');refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
+ const b=e.target.closest('[data-forget]');if(!b)return;b.disabled=true;try{await factPost(Number(b.dataset.forget));if(learnEdit===Number(b.dataset.forget)){learnEdit=learnEditText=null;setHTML($('#facts'),learnedList())}toast('Removed.');refresh()}catch(err){errCaught(err);b.disabled=false;toast(err.message,true)}});
 $('#learn-changes').addEventListener('click',async e=>{const le=e.target.closest('[data-learn-event]');if(le){openEvent(le.dataset.learnEvent,'');return}const lu=e.target.closest('[data-learn-undo]');if(!lu)return;lu.disabled=true;
  try{await sharePost('learning_undo',{id:Number(lu.dataset.learnUndo)});toast('Undone.');refresh()}catch(err){errCaught(err);lu.disabled=false;toast(err.message,true)}});
 $('#facts').addEventListener('input',e=>{if(e.target.closest('[data-fact-edit]'))learnEditText=e.target.value});
@@ -154,6 +154,6 @@ let skillTyped;$('#skill-editor').oninput=()=>{skillTyped=1};
 $('#learn-skills').addEventListener('click',e=>{if(!e.target.closest('#skill-new,#skill-example,#skill-import-open,[data-skill-edit],[data-skill-share]'))return;
  if(skillTyped&&!$('#skill-editor').hidden&&!confirm(t('Close without saving your changes?')))e.stopImmediatePropagation();else skillTyped=0},true);
 // A goal's open form too, and an answer typed under its question (learning-goals.js)
-const learnHeld=()=>learnEdit!=null||!!$('#facts .fact-edit textarea')||!!$('#facts [data-goal-success] input')?.value;
+const learnHeld=()=>learnEdit!=null||!!$('#facts .fact-edit:not([data-fact-edit]) textarea')||!!$('#facts [data-goal-success] input')?.value;
 function learnDraw(){renderQuality();if(!learnHeld())setHTML($('#facts'),learnedList());setHTML($('#learn-changes'),learnChanges());renderShare();renderVotes();learnTabs()}
 if(drawnWhole)try{tabDraw('feedback','learn',learnDraw)}catch(e){errCaught(e);console.error(e)}
