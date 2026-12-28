@@ -93,6 +93,10 @@ PER_HOUR, PER_DAY = 1000, 18000  # blobs this Machine puts, under the Network's 
 # Taking a thread or file back (an empty blob): its own count, so it never waits behind new shares (the Network counts
 # them on their own too, at 1200 and 20000)
 GONE_HOUR, GONE_DAY = 1000, 18000
+# The records' own room on top of PER_HOUR and PER_DAY (still under the Network's), so someone kept private leaves the
+# team's records within minutes, also while a first history fills every hour with threads
+RECORDS_HOUR, RECORDS_DAY = 100, 1000
+CHOICES_EVERY = 15          # seconds: while threads go, look this often whether the owner chose something since
 MAX_FILE = 2560 * 1024     # bytes of one attachment that goes with a shared thread; bigger ones say "too large to share"
 MAX_MESSAGES = 30           # per thread
 MAX_BODY = 20000            # characters of one message
@@ -958,7 +962,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=()):
 
     def project_story(row, limit=TIMELINE_PROJECT):
         """A project's timeline: its signals' lines, and its moves and cards. A move or card goes only when every signal
-        it came from went (what came from mail that stays never shows through them)."""
+        it came from went (what came from mail that stays never shows through them), and never a Personal to-do."""
         found = timeline(row['id'], limit)
         ok = lambda ids: all(deep.get(i) == 'team' for i in ids)  # never from a meeting that goes as its line only
         for m in db.execute('SELECT stage,reason,event_id,source,at FROM project_moves WHERE project_id=? ORDER BY at DESC,id DESC LIMIT 40', (row['pid'],)):
@@ -967,8 +971,8 @@ def collect(db, scope, key, secret, today=None, held=None, kept=()):
         events = sorted(graph.project_event_ids(db, {row['pid']}))
         if events:
             for c in db.execute("SELECT DISTINCT s.title,s.status,s.created_at,s.event_ids FROM suggestions s, json_each(s.event_ids) j "
-                                "WHERE j.value IN (SELECT value FROM json_each(?)) AND s.status IN (SELECT value FROM json_each(?))",
-                                (json.dumps(events), json.dumps(graph.TIMELINE_CARDS))):
+                                "WHERE j.value IN (SELECT value FROM json_each(?)) AND s.status IN (SELECT value FROM json_each(?)) "
+                                "AND coalesce(s.area,'')<>'personal'", (json.dumps(events), json.dumps(graph.TIMELINE_CARDS))):
                 ids = [int(i) for i in json.loads(c['event_ids'] or '[]') if str(i).isdigit()]
                 if ids and ok(ids):
                     found.append({'at': c['created_at'], 'line': _line(('To-do done: ' if c['status'] == 'completed' else 'To-do: ') + str(c['title'] or ''))})
@@ -1550,12 +1554,13 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         puts[int(time.time() // 60)] += 1
         self.set_meta('graph_gone_puts' if gone else 'graph_puts', sorted([m, n] for m, n in puts.items()))
 
-    def _budget(self, gone=False):
+    def _budget(self, gone=False, records=False):
         """How many more blobs may go now: PER_HOUR and PER_DAY over this Machine's own puts. A long history goes over a
-        day or two. gone: what's left for taking things back (GONE_HOUR and GONE_DAY), counted on its own."""
+        day or two. gone: what's left for taking things back (GONE_HOUR and GONE_DAY), counted on its own. records: for
+        a snapshot or delta, which may use RECORDS_HOUR and RECORDS_DAY more."""
         hour = (time.time() - 3600) // 60
         puts = self._puts(gone)
-        per_hour, per_day = (GONE_HOUR, GONE_DAY) if gone else (PER_HOUR, PER_DAY)
+        per_hour, per_day = (GONE_HOUR, GONE_DAY) if gone else (PER_HOUR + RECORDS_HOUR, PER_DAY + RECORDS_DAY) if records else (PER_HOUR, PER_DAY)
         return max(0, min(per_hour - sum(n for m, n in puts.items() if m > hour), per_day - sum(puts.values())))
 
     # -- every round
@@ -2217,6 +2222,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         if not to or not self._started(fleet):
             return  # nobody to share with yet, or the owner's first look-over (the hour after they were told)
         secret = self.graph_secret()
+        chose, looked = incremental.chosen(self, fleet), time.monotonic()
         with self.connect() as db:
             ensure(db)
             scope_args = (self.graph_accounts(fleet), self.internal(fleet), self.my_emails(), self._personal_people(db),
@@ -2276,7 +2282,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
         except Exception as error:  # noqa: BLE001 - the Network's own limit, or away: the rest next round
             complete = False
             LOG.info('shared graph take-backs paused fleet=%s error=%s', fleet, type(error).__name__)
-        if self._budget() <= 0:
+        if self._budget(records=True) <= 0:
             return
         hashes = {rid: hashlib.sha256(canon(r)).hexdigest() for rid, r in records.items()}
         cut = incremental.removed_at_source(self, state, before, hashes, chains, kept)  # a source deletion: a snapshot ends the old chain
@@ -2333,6 +2339,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             for tag in sorted(bodies, key=lambda t: bodies[t]['at'], reverse=True):  # the newest first
                 if before.get(('thread', tag)) == thread_hashes[tag] or behind.waits(tag, thread_hashes[tag]):
                     continue
+                if time.monotonic() - looked >= CHOICES_EVERY:
+                    looked = time.monotonic()
+                    if chose and incremental.chosen(self, fleet) != chose:
+                        budget = 0  # the next round reads the new choice first: what is kept private goes back before older threads go on
                 if budget <= 0:
                     complete = False
                     break
@@ -2494,6 +2504,10 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
             threads = json.dumps(tags)
             listed = set()
             mail_scope = threads if kind == 'snapshot' and tags else None
+            if kind == 'delta':  # the threads this one takes off the list: their files go with them
+                gone = [r[0] for r in db.execute('SELECT tag FROM team_mail WHERE fleet=? AND member=? AND tag NOT IN (SELECT value FROM json_each(?))',
+                                                 (fleet, sender, threads))]
+                mail_scope = json.dumps(gone) if gone else None
             check_mail = mail_scope is not None or kind == 'file' and bool(body) and seq < before_seq
             if check_mail:
                 version = mail_version(db, fleet, sender, mail_scope)
@@ -2503,7 +2517,7 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 if len(data) > MAX_FILE:
                     raise ValueError('a file over the limit')
                 file = (seal(_clean_text(body.get('name'), 120) or 'attachment'), _mime(body.get('mime')), len(data), seal(nc.b64(data)))
-            if kind == 'snapshot':
+            if kind in ('snapshot', 'delta'):
                 files = json.dumps(sorted(listed))
             if kind == 'mail' and body:
                 mail = seal(json.dumps(_clean_mail(body, tag)))
@@ -2579,6 +2593,13 @@ class SharedGraph(shared_graph_takeback.TakeBack, shared_graph_boards.TeamBoards
                 db.execute('UPDATE team_sources SET seq=?,threads=?,at=? WHERE fleet=? AND member=?', (seq, threads, now(), fleet, sender))
                 db.execute('DELETE FROM team_mail WHERE fleet=? AND member=? AND tag NOT IN (SELECT value FROM json_each(?))',
                            (fleet, sender, threads))
+                # and what was kept of them to pass on, now rather than at the next snapshot: a thread narrowed to other
+                # teammates by name comes with no removal of its own
+                db.execute("DELETE FROM team_blobs WHERE fleet=? AND member=? AND kind='mail' AND tag IN (SELECT value FROM json_each(?))",
+                           (fleet, sender, mail_scope or '[]'))
+                db.execute("DELETE FROM team_blobs WHERE fleet=? AND member=? AND kind='file' AND tag IN (SELECT value FROM json_each(?))",
+                           (fleet, sender, files))
+                db.execute('DELETE FROM team_files WHERE fleet=? AND member=? AND tag IN (SELECT value FROM json_each(?))', (fleet, sender, files))
             elif kind == 'mail':
                 old = db.execute('SELECT seq FROM team_mail WHERE fleet=? AND member=? AND tag=?', (fleet, sender, tag)).fetchone()
                 if old and old['seq'] >= seq:

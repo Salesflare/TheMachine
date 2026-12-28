@@ -410,13 +410,86 @@ def personal_cards(db, ids, accounts):
 
 def _fact_card(db, ref):
     """The to-do a fact came from: a fact id, or 'fact:<id>' (a condense), else None (a rule the learning loop drew
-    from many to-dos, a voice, a filter)."""
+    from many to-dos, a filter). A voice saved from one edit or note carries that one's id."""
     ref = str(ref or '')
+    if ref.startswith('edit:'):
+        row = db.execute('SELECT suggestion_id FROM draft_edits WHERE id=?', (ref[5:],)).fetchone()
+        return row[0] if row else None
+    if ref.startswith('decision:'):
+        row = db.execute('SELECT suggestion_id FROM decisions WHERE id=?', (ref[9:],)).fetchone()
+        return row[0] if row else None
     ref = ref[5:] if ref.startswith('fact:') else ref
     if not ref.isdigit():
         return None
     row = db.execute('SELECT suggestion_id FROM facts WHERE id=?', (int(ref),)).fetchone()
     return row[0] if row else None
+
+
+_LEARNED_FROM = ("SELECT c.id change,s.basis,coalesce(e.suggestion_id,d.suggestion_id) card FROM learning_changes c "
+                 "JOIN learning_change_signals s ON s.change_id=c.id LEFT JOIN draft_edits e ON s.kind='edit' AND e.id=s.ref "
+                 "LEFT JOIN decisions d ON s.kind='decision' AND d.id=s.ref WHERE "
+                 "(c.kind IN ('fact','draft') AND c.target IN (SELECT value FROM json_each(?))) "
+                 "OR (c.kind='voice' AND 'tune:'||c.run_id IN (SELECT value FROM json_each(?)))")
+
+
+def _learned_on_personal(db, refs, accounts):
+    """Whether the learning loop drew one of these rules, facts or voices (a fact id, or 'tune:<run>' for a voice) from
+    a to-do in the Personal area: one it cites, or a pass that read no other."""
+    changes, refs = {}, json.dumps([str(x) for x in refs if x])
+    for r in _rows(db, _LEARNED_FROM, (refs, refs)):
+        if r['card']:
+            changes.setdefault((r['change'], r['basis']), set()).add(r['card'])
+    personal = personal_cards(db, set().union(*changes.values()), accounts) if changes else set()
+    return any(cards & personal if basis == 'cited' else cards <= personal for (_, basis), cards in changes.items())
+
+
+def _voice_refs(db, voice):
+    """What a channel's voice was learned from: its own ref, and those of the learned voices it was built on, back to one the
+    owner wrote or that was read from their sent mail. However long ago: the voice itself is read by every run."""
+    out, at = [], dict(voice)
+    changes = _rows(db, "SELECT run_id,before FROM learning_changes WHERE kind='voice' AND status='applied' AND lower(target)=lower(?) ORDER BY id DESC", (voice['channel'],))
+    for change in [None, *changes]:
+        if change:
+            if at.get('ref') != 'tune:' + str(change['run_id']):
+                continue
+            try:
+                at = json.loads(change['before'] or 'null')
+            except ValueError:
+                at = None
+        if not isinstance(at, dict) or at.get('source') not in ('learned', 'assistant'):
+            break
+        if at.get('ref'):
+            out.append(at['ref'])
+    return out
+
+
+def _from_personal(db, read, accounts):
+    """Whether any of what a run read (evidence's `read`: the to-dos, facts and rule changes) is in the Personal area now."""
+    facts = _rows(db, 'SELECT * FROM facts WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(read['facts']),))
+    return bool(personal_cards(db, read['cards'], accounts)) or _personal_facts(db, facts, accounts) \
+        or _learned_on_personal(db, [*read['facts'], *read['refs']], accounts)
+
+
+def _batch_personal(db, batch_id, accounts, seen=()):
+    """Whether a batch, or one it carried over, rests on something that is Personal now, also when it became so after the run."""
+    row = db.execute('SELECT t.personal,p.evidence FROM team_learnings t LEFT JOIN profile_runs p ON p.run_id=t.run_id WHERE t.id=?', (str(batch_id),)).fetchone()
+    if not row or batch_id in seen:
+        return False
+    try:
+        found = json.loads(row[1] or '{}')
+    except ValueError:
+        found = {}
+    return bool(row[0]) or bool(found.get('read') and _from_personal(db, found['read'], accounts)) \
+        or any(_batch_personal(db, c, accounts, (*seen, batch_id)) for c in found.get('carried') or [])
+
+
+def _now_personal(db, batch_id, accounts):
+    """Right before a batch goes by itself: whether it became Personal since it was made (a to-do moved to Personal). Then it
+    waits for the owner's OK like any other from there, unless their own earlier choice sends those too."""
+    if personal_auto(db) or not _batch_personal(db, batch_id, accounts):
+        return False
+    db.execute('UPDATE team_learnings SET auto=0,personal=1 WHERE id=?', (batch_id,))
+    return True
 
 
 def evidence(db, quality=None, current=None, accounts=None):
@@ -438,9 +511,12 @@ def evidence(db, quality=None, current=None, accounts=None):
     facts = [r['text'][:300] for r in _not_private(fact_rows)]
     rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
-    cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
-    personal = bool(personal_cards(db, cards, accounts)) or _personal_facts(db, fact_rows, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,)))
-    voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in _rows(db, 'SELECT channel,text FROM voices LIMIT 8')]
+    voice_rows = _rows(db, 'SELECT channel,text,source,ref FROM voices LIMIT 8')
+    refs = list(dict.fromkeys([r['ref'] for r in rule_rows if r['ref']] + [ref for v in voice_rows for ref in _voice_refs(db, v)]))
+    cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, ref) for ref in refs]
+    read = {'cards': sorted({c for c in cards if c}), 'facts': [r['id'] for r in fact_rows], 'refs': refs}
+    personal = _from_personal(db, read, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,)))
+    voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in voice_rows]
     edits = _rows(db, "SELECT kind,count(*) n FROM draft_edits WHERE created_at>=? AND source!='agent' GROUP BY kind", (start,))
     faults = _rows(db, 'SELECT fingerprint,kind,location,max(version) version,sum(count) n,max(message) message FROM faults WHERE day>=? '
                        'GROUP BY fingerprint ORDER BY n DESC LIMIT 15', (week[:10],))
@@ -450,8 +526,8 @@ def evidence(db, quality=None, current=None, accounts=None):
     # (unless the owner's own earlier choice sends Personal batches too: personal_auto).
     alone = not personal and auto_on(db) and not personal_auto(db)
     held = [r for r in _rows(db, "SELECT id,items,personal FROM team_learnings WHERE status IN ('ready','later') ORDER BY created_at DESC LIMIT 4")
-            if not (alone and r['personal'])][:2]
-    personal = personal or any(r['personal'] for r in held)
+            if not (alone and _batch_personal(db, r['id'], accounts))][:2]
+    personal = personal or any(_batch_personal(db, r['id'], accounts) for r in held)
     waiting = [i['text'] for r in held for i in json.loads(r['items'] or '[]')][:10]
     q = {}
     if quality:
@@ -465,7 +541,7 @@ def evidence(db, quality=None, current=None, accounts=None):
             'faults': [{'fingerprint': f['fingerprint'], 'kind': f['kind'], 'where': f['location'], 'count': f['n'],
                         'message': str(f.get('message') or '')[:200]} for f in faults],
             'shared_before': before['shared'][:30], 'removed_before': before['removed'][:30], 'not_shared_yet': waiting,
-            'personal': personal, 'carried': [r['id'] for r in held]}
+            'personal': personal, 'read': read, 'carried': [r['id'] for r in held]}
 
 
 def evidence_page(evidence, page):
@@ -749,7 +825,8 @@ def team_keys(call, connect):
 def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=False):
     """Keep the exact approved request before sending. An uncertain outcome retries that same envelope and batch id;
     it never records edited items as delivered under a batch the relay may already have accepted. With auto (the
-    owner chose Send automatically), it goes only while that still holds, and never with the owner's email."""
+    owner chose Send automatically), it goes only while that still holds, and never with the owner's email; one that became
+    Personal since it was made doesn't go (None) and waits for the owner."""
     if auto and named:
         raise OwnerError('Your email is never added automatically')
     with db_connect() as db:
@@ -759,6 +836,7 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
             raise OwnerError('These learnings are no longer waiting')
         items = final_items(json.loads(row[0]), chosen, known_names(db, config))
         previous = json.loads(row[2] or '{}')
+    accounts, moved = config.get('accounts') or [], False
     def same(record):
         if record['items'] != items or record['named'] != bool(named):
             raise OwnerError('Delivery is not confirmed yet. Retry the same items before changing them.')
@@ -769,6 +847,7 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
             with db_connect() as db:
                 if not auto_on(db):
                     raise OwnerError('Sending automatically is off')
+                moved = _now_personal(db, batch_id, accounts)
     else:
         keys, team_fp = team_keys(call, db_connect)
         mine = nc.load_or_make(keys_path(config))
@@ -787,10 +866,15 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
             if auto and not auto_on(db):
                 raise OwnerError('Sending automatically is off')
             held = json.loads(current[2] or '{}')
-            if current[1] == 'sending' and held.get('request'):
+            moved = auto and _now_personal(db, batch_id, accounts)
+            if moved:
+                pass
+            elif current[1] == 'sending' and held.get('request'):
                 record = same(held)
             else:
                 db.execute("UPDATE team_learnings SET status='sending',sent=?,error=NULL WHERE id=?", (json.dumps(record), batch_id))
+    if moved:
+        return None
     try:
         receipt = call('POST', '/learnings', record['request'])
         if not isinstance(receipt, dict) or receipt.get('ok') is not True:
