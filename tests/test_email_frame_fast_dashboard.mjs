@@ -68,12 +68,15 @@ try{
    assert.equal(loaded.hero,early.hero,'the dimensioned hero does not shift the layout');
    if(shots)await page.screenshot({path:`${shots}/loaded-${width}x${height}-${colorScheme}.png`});
 
-   // Even if an email goes past the cap or has an oversized element, the outer dialog owns the scroll.
+   // An email past the cap: the wheel reaches its end inside the frame, and then moves the dialog around it.
    await frame.locator('article').evaluate(e=>e.insertAdjacentHTML('beforeend','<div style="width:2000px;height:21000px"></div>'));
    await page.waitForFunction(s=>document.querySelector(s).clientHeight===20000,selector);
    await frame.locator('h1').hover();
-   await page.mouse.wheel(0,500);
-   await page.waitForFunction(()=>document.querySelector('#email-dialog').scrollTop>0);
+   const turn=async(done,arg)=>{for(let n=0;n<60&&!await page.evaluate(done,arg);n++){await page.mouse.wheel(0,500);
+     await page.evaluate(()=>new Promise(r=>{let n=20;const next=()=>--n?requestAnimationFrame(next):r();next()}))}
+    assert.ok(await page.evaluate(done,arg))};
+   await turn(s=>{const r=document.querySelector(s).contentDocument.documentElement;return r.scrollTop>0&&r.scrollTop+r.clientHeight>=r.scrollHeight-1},selector);
+   await turn(()=>document.querySelector('#email-dialog').scrollTop>0);
    assert.equal(await frame.locator('html').evaluate(e=>getComputedStyle(e).overflow),'hidden','no iframe viewport scrollbars on either axis');
    assert.equal(await frame.locator('html').evaluate(e=>e.ownerDocument.defaultView.scrollY),0);
    await frame.locator('body').evaluate(e=>e.replaceChildren());
