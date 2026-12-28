@@ -789,6 +789,10 @@ def figures_of(text):
 
 TECHNICAL = re.compile(r'(?:^|_)(?:ids?|uid|version|index|offset|hash|etag|ts|at)$|Id$', re.I)  # what a service keeps with a message that says nothing in it
 SLASHED = re.compile(r'(?<![\d./-])(\d{1,2})([./-])(\d{1,2})(?:\2(\d{4}|\d{2}))?(?![\d/-])')
+FROM_DAY = re.compile(r'(?<![\d:.,/€$£%-])(\d{1,2})(?:st|nd|rd|th|er|e|º|\.)?(?:\s*[-–—/&+,~〜]\s*|(?:\s+[^\W\d_]{1,5}(?:/[^\W\d_]{1,2})?){1,3}\s+)$', re.I)  # "from 14 to" 18 February, in any language
+TO_DAY = re.compile(r'\s*(?:[-–—/&+,~〜]\s*|[^\W\d_]{1,5}\s+)(\d{1,2})(?:st|nd|rd|th)?\b(?!\s*(?:[:.,h]\d|[ap]\.?m\b|uur\b|uhr\b|h\b|%))', re.I)  # February 14 "to 18"
+DASHED = re.compile(rf'(?<![\d:.,/€$£%-])(\d{{1,2}})\.?\s*[-–—]\s*(\d{{1,2}})(?:\.?\s+(?P<name>{said_dates._M})\b|[./](?P<month>\d{{1,2}})(?![\d]))', re.I)  # 14-18 Feb, 14.-18.02.2027
+TO_DAY_CJK = re.compile(r'\s*(?:[-–—~〜～至到]|から|부터|에서)\s*(\d{1,2})\s*[日号일]')
 CLOCK = re.compile(r'(?<![\d:.,])([01]?\d|2[0-3]):([0-5]\d)(?::\d\d)?(?![\d:])')
 
 
@@ -826,12 +830,33 @@ def dates_in(text):
     return out + [(m[0].strip(), int(m['y']) if m['y'] else None, int(m['m']), int(m['d'])) for m in said_dates.CJK.finditer(text)]
 
 
+def ranges_in(text):
+    """The other days of what is written as one with a date: "14 to 18 February", "February 14-18", "14, 15 and 18 February", "2月14日から18日"."""
+    out = []
+    for m in said_dates.DATE.finditer(text):
+        year, month = int(m['y']) if m['y'] else None, said_dates.MONTHS[(m['m1'] or m['m2']).lower()]
+        if m['d1']:
+            start = m.start()
+            while before := FROM_DAY.search(text[max(0, start - 40):start]):
+                out.append((before[1], year, month, int(before[1])))
+                start -= len(before[0])
+        elif not m['y'] and (after := TO_DAY.match(text, m.end())):
+            out.append((after[1], None, month, int(after[1])))
+    for m in DASHED.finditer(text):
+        month = said_dates.MONTHS[m['name'].lower()] if m['name'] else int(m['month'])
+        out += [(d, None, month, int(d)) for d in m.groups()[:2]]
+    for m in said_dates.CJK.finditer(text):
+        if after := TO_DAY_CJK.match(text, m.end()):
+            out.append((after[1], int(m['y']) if m['y'] else None, int(m['m']), int(after[1])))
+    return out
+
+
 def on_day(year, month, day, body, at, mine):
     """Whether a message from `at` has this day in it. mine: its own day counts."""
     years = {year} if year else {at.year, at.year + 1}
     if mine and (at.month, at.day) == (month, day) and at.year in years:
         return True
-    for _, y, m, d in dates_in(body):
+    for _, y, m, d in dates_in(body) + ranges_in(body):
         if (m, d) == (month, day) and (y in years if y and year else not y and years & {at.year - 1, at.year, at.year + 1} or not year):
             return True
     for m in SLASHED.finditer(body):  # 14/11 is written both ways round

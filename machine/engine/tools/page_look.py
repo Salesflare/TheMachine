@@ -25,12 +25,13 @@ TOOLS = [
          'how': {'type': 'string', 'enum': ['total', 'count', 'average', 'highest', 'lowest', 'difference', 'times', 'days']}, 'by': {'type': 'integer'}, 'table': {'type': 'string', 'description': 't2'}, 'column': {'type': 'string'}, 'where': {'type': 'string'},
          'items': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'properties': {'from': {'type': 'string', 'description': 't2.5, m123 or c1'}, 'value': {'type': 'string', 'description': 'as it stands there: €24'}}}}}}}}}},
     {'name': HAND_IN, 'description': 'The whole page, when all is found. This ends the run.',
-     'parameters': {'type': 'object', 'additionalProperties': False, 'required': ['title', 'blocks'], 'properties': {'title': {'type': 'string'}, 'blocks': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'properties': {
+     'parameters': {'type': 'object', 'additionalProperties': False, 'required': ['title', 'blocks', 'parts'], 'properties': {'title': {'type': 'string'}, 'blocks': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'properties': {
          'title': {'type': 'string'}, 'live': {'type': 'object', 'additionalProperties': False, 'description': 'a table or metric of DATA as it is, nothing else in this block', 'properties': {**TABLE, 'answer': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': True}}}},
          'large': {'type': 'array', 'description': 'the answer itself, when it is one or a few values', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['name', 'value'], 'properties': {'name': {'type': 'string'}, 'value': {'type': 'string'}, 'from': REFS}}},
          'columns': {'type': 'array', 'items': {'type': 'string'}, 'description': '2 or 3 short plain names'},
          'rows': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['cells', 'from'], 'properties': {'cells': {'type': 'array', 'items': {'type': 'string'}}, 'from': REFS}}}}}},
-         'not_found': {'type': 'array', 'items': {'type': 'string'}, 'description': 'each part of the request that nothing says, in a few words'}}}}]
+         'parts': {'type': 'array', 'description': 'each thing REQUEST wants to know, for each thing it is about', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['asked', 'missing'], 'properties': {
+             'asked': {'type': 'string', 'description': 'in a few words'}, 'missing': {'type': 'string', 'description': 'what of it nothing says, and of which ones; "" when all of it is on the page'}}}}}}}]
 
 
 def has(name):
@@ -47,6 +48,6 @@ def looks(name, params):
 
 def do(run, name, params):
     if name != HAND_IN and run.spent:
-        raise ValueError('You have read enough: hand the page in now, and say in not_found what you could not find.')
+        raise ValueError('You have read enough: hand the page in now, and say in parts what is missing.')
     answer = run.act({LOOK: 'page_look', WORK_OUT: 'page_work_out', HAND_IN: 'page_hand_in'}[name], {**{k: v for k, v in params.items() if not k.startswith('_')}, '_page_run': run.job})
     return answer if isinstance(answer, str) else json.dumps(answer, ensure_ascii=False, separators=(',', ':'), default=str)

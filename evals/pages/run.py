@@ -120,13 +120,14 @@ def words(page, cannot, spoken):
             out.append('**Not filled yet**' if b.get('wait') else f'**Nothing was found about “{b["missing"]}”.**' if b.get('missing') else '' if b.get('handed') else '**None in this period**')
         out += [f'**Not found: {b["missing"]}**' if b.get('rows') and b.get('missing') else f'**{b["beside"]} more messages may belong here.**' if b.get('beside') else '**There may be more than this.**' if b.get('unsure') and b.get('rows') else '', f'**{b["note"]}**' if b.get('note') else '',
                 f'**From {b["read"]["n"]} messages**' if b.get('read') and b.get('rows') else '']
-    out += [f'**Not found: {x}**' for x in page.get('not_found') or ()]
+    out += [f'**Not found: {x}**' for x in page.get('not_found') or ()] + [f'**{x}**' for x in page.get('notes') or ()]
     if page.get('wants'):
         out.append(f'**The page is empty and says: {page["wants"]}**')
     if cannot:
         what = cannot.get('what')  # as dashboard/pages-change.js says it (pgCannot)
         out.append('Under the page: ' + {'page': f'A page can’t do this: {what}.' if what else 'A page can’t do that.', 'unsaid': 'It wasn’t clear what to change.', 'chat': 'This field only changes the page. Open in chat', 'unclear': what or ''}.get(
             cannot['why'], f'Nothing was found about “{what}”.' if what else 'Nothing was found about that.'))
+    out[2] = 'FROM ' + ', '.join(dict.fromkeys(out[2].removeprefix('FROM ').split(', ')))
     return '\n'.join(x for x in out if x)
 
 

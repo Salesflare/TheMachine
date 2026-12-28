@@ -131,7 +131,7 @@ def inside(row, by, group, today, kinds=None):
 
 def only(rows, wanted, today, kinds=None):
     """The rows that fit all of wanted: position (keys), title, organization, country (codes), industry, tag, connection,
-    quiet and recent (days since the last contact)."""
+    from and until (the day of the last contact), quiet and recent (days since it)."""
     def fits(row):
         for key, value in wanted.items():
             if key in ('position', 'tag', 'connection', 'country'):
@@ -143,6 +143,8 @@ def only(rows, wanted, today, kinds=None):
             elif key in ('organization', 'industry'):
                 has = describe.folded(row.get('company', row['name']) if key == 'organization' else row['industry'])
                 ok = describe.folded(value) in has or describe.said(has, value)  # or one of more
+            elif key in ('from', 'until'):
+                ok = bool(row['last']) and (row['last'][:10] >= value if key == 'from' else row['last'][:10] <= value)
             elif key in ('quiet', 'recent'):
                 days = days_since(row, today)
                 ok = days is not None and (days > value if key == 'quiet' else days <= value)

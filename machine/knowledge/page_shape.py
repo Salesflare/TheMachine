@@ -586,7 +586,7 @@ def view(page, data, there=lambda ids: {}):
     services = [{k: s.get(k) for k in ('id', 'service', 'name', 'state', 'updated', 'since', 'first', 'last')} for s in used.values()]
     return dict(id=page['id'], title=page['title'], days=page['days'], blocks=out, services=services, boards=data.get('boards', []), lost=lost, gone=[dict(id=k, name=v) for k, v in gone.items()],
                 messages=sorted(messages.values(), key=lambda m: m['occurred_at'], reverse=True), read_at=max([b['at'] for b in out if b.get('find') and b['at']], default=None),
-                timed=timed, undo=bool(page.get('past')), wants=page.get('wants'), **{k: page[k] for k in ('not_found', 'made') if page.get(k)})
+                timed=timed, undo=bool(page.get('past')), wants=page.get('wants'), **{k: page[k] for k in ('not_found', 'notes', 'made') if page.get(k)})
 
 
 def app_of(message):

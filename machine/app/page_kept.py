@@ -21,10 +21,11 @@ from machine.people import crm_fields, person_birthday
 from machine.phone_numbers import calling_code
 from machine.sources import enrichment
 
-LIST = ('connection', 'position', 'title', 'organization', 'country', 'industry', 'tag', 'quiet', 'recent')
+LIST = ('connection', 'position', 'title', 'organization', 'country', 'industry', 'tag', 'when', 'from', 'until', 'quiet', 'recent')  # when, from and until: of the last contact
 WHEN = ('today', 'tomorrow', 'this_week', 'next_week', 'this_month', 'next_month')
+PERIOD = ('when', 'from', 'until')
 MEETING = ('with', 'title', 'when', 'from', 'until')
-WHO = tuple(k for k in LIST if k not in ('industry', 'quiet', 'recent'))  # of people, where a table is about something else of them
+WHO = tuple(k for k in LIST if k not in ('industry', 'when', 'from', 'until', 'quiet', 'recent'))  # of people, where a table is about something else of them
 NUMBER = re.compile(r'(>=|<=)?\s?(\d{1,5})')
 OWN_YEAR = 365  # days back and ahead that a question about somebody's meetings goes
 SOON = 60       # days ahead of the birthdays, when they name no time
@@ -115,6 +116,14 @@ def span(only, first, last):
     return first, last
 
 
+def in_days(only):
+    """A filter on people with its period as two days; without a first one, from the beginning."""
+    if not any(only.get(k) for k in PERIOD):
+        return only
+    first, last = span(only, None, today())
+    return dict({k: v for k, v in only.items() if k not in PERIOD}, **({'from': first.isoformat()} if first else {}), until=last.isoformat())
+
+
 def as_many(n, wanted):
     """Whether a number is the one asked for: "3", ">=3" or "<=3"."""
     way, number = NUMBER.fullmatch(wanted).groups()
@@ -160,7 +169,10 @@ def part(only):
     """The part of the whole a filter keeps, in words, so a page never shows some as if it were all."""
     say = dict(organization=lambda v: t('at an organization') if v == '*' else v, position=lambda v: ', '.join(positions.groups()[k] for k in v), connection=lambda v: ', '.join(map(names.service_name, v)), country=lambda v: ', '.join(COUNTRY.get(c, c.upper()) for c in v),
                tag=', '.join, number=so_many, quiet=lambda v: t('no contact for more than {} days', v), recent=lambda v: t('contact in the last {} days', v))
-    return ' · '.join(say[k](v) if k in say else str(v) for k, v in only.items())
+    said, days = [say[k](v) if k in say else str(v) for k, v in only.items() if k not in PERIOD], in_days(only)
+    if any(k in only for k in PERIOD):
+        said.append(t('last contact from {} to {}', days['from'], days['until']) if 'from' in days else t('last contact until {}', days['until']))
+    return ' · '.join(said)
 
 
 def lead(what, only):
@@ -195,7 +207,7 @@ def graph_sources(app, db):
     kept, everyone, firms = once(app, positions.kept), once(app, lambda db: tally.people(db, services)), once(app, tally.organizations)
     there = in_use(app, db)
     tags = there['tag']
-    pick = lambda rows, only: tally.only(rows, only, today(), kept())  # noqa: E731
+    pick = lambda rows, only: tally.only(rows, in_days(only or {}), today(), kept())  # noqa: E731
     about = dict(zip(('connections', 'tags'), (there['connection'], tags[:20])))
 
     def persons(days, by, only):
@@ -386,7 +398,7 @@ def fitting(found, only):
     """Those with the person or organization, and with one of the words in the title, they ask for."""
     def fits(f):
         wide = ', '.join([f['title'], *(n for _, n in f['people']), *f['firms']])
-        return (not only.get('with') or describe.said(wide, only['with'])) and (not only.get('title') or titled(f['title'], only['title']))
+        return (not only.get('with') or (f['people'] if only['with'] == '*' else describe.said(wide, only['with']))) and (not only.get('title') or titled(f['title'], only['title']))
     return [f for f in found if fits(f)]
 
 
@@ -420,12 +432,13 @@ def meetings(app, db):
     def ahead(days, by, only):
         now = today()
         first, last = span(only, *((now - dt.timedelta(days=OWN_YEAR), now + dt.timedelta(days=OWN_YEAR)) if about(only) else (now, now + dt.timedelta(days=min(days, OWN_YEAR)))))
-        found = [f for f in fitting(read(first, last), only) if f['people'] or only.get('title')]
+        found = fitting(read(first, last), only)  # what they do alone is in their week too
+        alone = sum(not f['people'] for f in fitting(read(first, last), {k: v for k, v in only.items() if k != 'with'})) if only.get('with') == '*' else 0
         coming = first >= now or not about(only)
         found = found if coming else list(reversed(found))
         at = lambda f: f['start'].date().isoformat() + ('' if f['whole'] else f['start'].strftime(' %H:%M'))  # noqa: E731
-        return dict(columns=[t('Meeting'), t('When'), t('With')], rows=[[dict(event=f['id'], kind='calendar.event', text=f['title']), at(f), with_whom(f['people'])] for f in found], total=len(found), timed=not (about(only) or dated(only)),
-                    note=t('Hours each time: {}', f'{found[0]["hours"]:g}') if about(only) and found and found[0]['hours'] and len({f['hours'] for f in found}) == 1 else '')
+        return dict(columns=[t('What'), t('When'), t('With')], rows=[[dict(event=f['id'], kind='calendar.event', text=f['title']), at(f), with_whom(f['people'])] for f in found], total=len(found), timed=not (about(only) or dated(only)),
+                    note=t('Not here: {} that you do alone.', alone) if alone else t('Hours each time: {}', f'{found[0]["hours"]:g}') if about(only) and found and found[0]['hours'] and len({f['hours'] for f in found}) == 1 else '')
 
     def weeks(days, by, only):
         now = today()
@@ -445,7 +458,7 @@ def meetings(app, db):
                         what=t('{} of {} weeks', len(some), len(rows)) + ' · ' + so_many(only['number']), timed=not dated(only))
         return dict(columns=[t('Week of'), t('Times') if only.get('title') else t('Meetings'), t('Hours')], rows=rows, total=len(rows), empty=not found, partial=last >= now > last - dt.timedelta(days=7) and now.weekday() < 6, timed=not dated(only),
                     note=t('{} times in these weeks, {} hours.', len(found), f'{hours:g}') if only.get('title') else t('{} meetings with others in these weeks, {} hours.', len(found), f'{hours:g}'))
-    return dict(name=t('Your calendar'), tables={'meetings': dict(name=t('Meetings'), shows='meeting, day and time, with whom, and below it how long it lasts', called=called, only=MEETING, read=ahead), 'weeks': dict(name=t('Meetings per week'), shows='how often and how many hours, per week', called=called, only=(*MEETING, 'number'), read=weeks)})
+    return dict(name=t('Your calendar'), tables={'meetings': dict(name=t('Meetings'), shows='everything in it, alone or with others: what, day and time, with whom (with "*": only what has others in it)', called=called, only=MEETING, read=ahead), 'weeks': dict(name=t('Meetings per week'), shows='how often and how many hours, per week', called=called, only=(*MEETING, 'number'), read=weeks)})
 
 
 def _happening(app, first, last):

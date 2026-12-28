@@ -2,7 +2,7 @@
 
 It reads what The Machine keeps itself and the messages (`look`), lets code do every sum (`work_out`), and hands the page in (`hand_in`). Everything it was
 given has a ref: t2.5 is row 5 of the second table it read, m123 a message, c1 something code worked out. Every row it hands in names the refs it comes from, and
-code looks there for each number, day, time and known name in it. What isn't there goes back once; after that it is left out, and the page says so.
+code looks there for each number, day, time and known name in it. What isn't there goes back once; after that the page names it under "Couldn't confirm", with where to look: nothing is dropped in silence.
 A request that is just one ready table is handed in as that table, without looking (`quick`). What a run read is kept in memory only: a run cut off begins again."""
 import concurrent.futures
 import json
@@ -30,6 +30,7 @@ class Read:
     def __init__(self):
         self.tables, self.sums, self.messages, self.looks, self.refused = {}, {}, set(), 0, 0
         self.words, self.other, self.calls = [], None, []  # searched with; words the small model gives meanwhile; what it asked for
+        self.checked, self.turned = 0, []  # values looked up in what they come from, and each it didn't find there: how often the check is wrong
 
 
 def of(app, job):
@@ -54,11 +55,25 @@ def is_one(page):
 def start(app, page):
     with app.store.connect() as db:
         data, _ = living_pages.sources(app, db)
+    for source in data['services'].values():  # a period is asked for as days
+        source['tables'] = {k: dict(v, only=tuple(x for x in v['only'] if x not in ('quiet', 'recent'))) if v.get('only') else v for k, v in source['tables'].items()}
     told = dict(data, mail=living_pages.subjects(app), messages=living_pages.talks(app))
     return '\n'.join([shape.outline(dict(page, title='', blocks=[]), told).partition('\n')[2], f'TODAY {timeutil.clock(timeutil.local_tz()):%A %Y-%m-%d}', 'REQUEST ' + json.dumps(page['work']['say'], ensure_ascii=False)])
 
 
 # --- reading ----------------------------------------------------------------------------------------------------------------
+
+def dated(given):
+    """A filter on the last contact as days: a number of days back means another day tomorrow."""
+    only = given.get('only')
+    if isinstance(only, dict) and str(given.get('table')).startswith(('own/people/', 'own/organizations/')):
+        only, now = dict(only), page_kept.today()
+        for key, side, more in (('quiet', 'until', 1), ('recent', 'from', 0)):
+            if str(back := only.pop(key, '')).isdigit():
+                only.setdefault(side, (now - page_kept.dt.timedelta(days=min(int(back), 3650) + more)).isoformat())
+        return dict(given, only=only)
+    return given
+
 
 def text(cell, app=None):
     if isinstance(cell, dict) and cell.get('money') is not None:
@@ -112,6 +127,7 @@ def table_of(app, data, given):
         days = sorted({d for b in brands for d, _ in series.get(b, ())})[-(block.get('days') or 30):]
         by = [dict(series.get(b, ())) for b in brands]
         return block, ['Day', *brands], [[d, *(f'{v[d]:g}' if d in v else '' for v in by)] for d in days], ''
+    given = dated(given)
     op = {k: given[k] for k in ('table', 'by', 'only', 'where', 'days') if given.get(k)}
     page, _ = shape.apply(dict(title='', days=PAST, blocks=[]), [dict(op, op='add', type='table')], data)
     block = page['blocks'][0]
@@ -137,11 +153,11 @@ def table_of(app, data, given):
     return block, columns, rows, ' '.join(x for x in (got.get('note'), f'Not there: {got["missing"]}' if got.get('missing') else '') if x)
 
 
-def keep(app, read, name, columns, rows, note='', most=ROWS):
+def keep(app, read, name, columns, rows, note='', most=ROWS, period=False):
     """A table kept under its ref, and as the model reads it: each row with its own."""
     ref = f't{len(read.tables) + 1}'
     rows = [[text(c, app) for c in r] for r in rows]
-    read.tables[ref] = dict(name=name, columns=columns, rows=rows)
+    read.tables[ref] = dict(name=name, columns=columns, rows=rows, period=period)
     return '\n'.join([f'{ref} {name}: {len(rows)} rows' + (f', the first {most}; pick or count for the rest' if len(rows) > most else '') + (f'. {note}' if note else ''),
                       'ref | ' + ' | '.join(columns), *(f'{ref}.{n} | ' + ' | '.join(c[:120] for c in r) for n, r in enumerate(rows[:most], 1))])
 
@@ -231,7 +247,7 @@ def look(app, args):
                 out.append(lines_of(app, read, ids[:12], 'whole messages', 4000))
             elif one.get('table') or one.get('metric'):
                 block, columns, rows, note = table_of(app, data, one)
-                out.append(keep(app, read, str(one.get('table') or one.get('metric')) + (f' {json.dumps(block["only"], ensure_ascii=False)}' if block.get('only') else ''), columns, rows, note))
+                out.append(keep(app, read, str(one.get('table') or one.get('metric')) + (f' {json.dumps(block["only"], ensure_ascii=False)}' if block.get('only') else ''), columns, rows, note, period=block['table'] == 'own/calendar/meetings' and not (block.get('only') or {}).keys() & {'with', 'title'} and bool(block.get('only')) and not block.get('where') if one.get('table') else False))
             elif what:
                 out.append(messages(app, job, read, one))
             else:
@@ -278,7 +294,9 @@ def one_value(app, read, item):
         raise ValueError(f'{ref or "from"} is no ref you were given')
     if not value:
         raise ValueError(f'say which value of {ref}')
+    read.checked += 1
     if lost := page_work.not_said(value, rows, own=True):
+        read.turned.append(dict(value=value, lost=lost[:3], where='work_out', said=[f'{r["title"]} {r["body"]}'[:600] for r in rows]))
         raise ValueError(f'{lost[0]} isn’t in {ref}')
     return value, ref
 
@@ -334,6 +352,29 @@ def sum_of(app, read, asked):
     return page_answer.written(value, like), t('{} added up', len(numbers)) if how == 'total' else t('Of {}', len(numbers))
 
 
+def refs_of(asked):
+    items = asked.get('items') if isinstance(asked.get('items'), list) else []
+    return [x for x in (str(asked.get('table') or ''), *(str(i.get('from') if isinstance(i, dict) else i).strip('{} ') for i in items)) if x and x != 'None']
+
+
+def sources_of(read, refs):
+    """(the tables' names, the messages) that refs come from, also through what was worked out."""
+    named, ids, todo, seen = [], set(), list(refs), set()
+    while todo:
+        ref = todo.pop(0)
+        if ref in seen:
+            continue
+        seen.add(ref)
+        table = read.tables.get(ref.partition('.')[0])
+        if ref in read.sums:
+            todo += read.sums[ref]['refs']
+        elif table:
+            named.append(table['name'].partition(' (')[0].partition(' {')[0])
+        elif ref.lstrip('m').isdigit() and int(ref.lstrip('m')) in read.messages:
+            ids.add(int(ref.lstrip('m')))
+    return list(dict.fromkeys(named)), sorted(ids)
+
+
 def work_out(app, args):
     read, out = of(app, str(args.get('_page_run') or '')), []
     given = args.get('sums')
@@ -343,7 +384,7 @@ def work_out(app, args):
         try:
             value, rests = sum_of(app, read, asked if isinstance(asked, dict) else {})
             ref = f'c{len(read.sums) + 1}'
-            read.sums[ref] = dict(value=value, rests=rests)
+            read.sums[ref] = dict(value=value, rests=rests, refs=refs_of(asked))
             out.append(f'{{{ref}}} = {value}' + (f' ({rests})' if rests else ''))
         except (ValueError, KeyError, TypeError, ArithmeticError) as error:
             out.append(f'not worked out: {str(error)[:300]}')
@@ -362,9 +403,19 @@ def known_names(app):
 def off(read, text_, rows, known, own=''):
     """What stands in a piece of text and not in what it comes from: numbers, days, times, and names The Machine knows."""
     worked = {n for s in read.sums.values() for n in page_work.figures_of(s['value'])}
+    read.checked += 1
     lost = [w for w in page_work.not_said(text_, rows, own=True) if not (page_work.figures_of(w) and page_work.figures_of(w) <= worked and not re.search(r'\d[-/:]\d', w))]
-    there, here = describe.folded(' '.join(f'{r["title"]} {r["body"]} {living_pages.sender(r) if r.get("kind") != "kept" else ""}' for r in rows) + ' ' + own), describe.folded(text_)
-    return lost + [n for n in known if n in here and n not in there]
+    there, here = describe.folded(' '.join(f'{r["title"]} {r["body"]} {living_pages.sender(r) + " " + page_work.values_of(r["metadata"] or {}) if r.get("kind") != "kept" else ""}' for r in rows) + ' ' + own), describe.folded(text_)
+    lost += [n for n in known if n in here and n not in there and re.search(rf'\b{re.escape(n)}\b', here)]
+    if lost:
+        read.turned.append(dict(value=text_, lost=lost[:3], where='page', said=[f'{r["title"]} {r["body"]}'[:600] for r in rows]))
+    return lost
+
+
+def unsure(value, what, rows):
+    """A value nothing seems to say, for the line under the page: what it is of, itself, and where to look."""
+    seen = next((page_answer.text(r['title']) if r.get('kind') != 'kept' else r['body'].partition(' | ')[0] for r in rows if r.get('ref', '')[:1] != 'c'), '')
+    return (f'{what}: ' if what and what != value else '') + value[:80] + (f' ({t("see {}", seen[:60])})' if seen else '')
 
 
 def hand_in(app, args):
@@ -376,8 +427,9 @@ def hand_in(app, args):
         data, _ = living_pages.sources(app, db)
     if not page:
         raise ValueError(page_work.GONE)
-    if not isinstance(given, list) or not given and not args.get('not_found'):
-        raise ValueError('blocks: a list; or say in not_found what could not be found')
+    parts = [p for p in args.get('parts') or () if isinstance(p, dict)]
+    if not isinstance(given, list) or not given and not any(p.get('missing') for p in parts):
+        raise ValueError('blocks: a list; or say in parts what is missing')
     request, known, wrong, left_out = page['work']['say'], known_names(app), [], []
     made = dict(title='', days=30, blocks=[], last=0)
     for n, one in enumerate(given[:8], 1):
@@ -386,30 +438,68 @@ def hand_in(app, args):
             made = live(app, made, one, data) if isinstance(one.get('live'), dict) else handed(app, read, made, one, request, known, wrong, left_out, n)
         except (ValueError, KeyError, TypeError) as error:
             wrong.append(f'block {n}: {str(error)[:500]}')
-    lines = []
-    for x in shape.strings(args.get('not_found'), 8, 160):
-        if page_work.figures_of(x) <= page_work.figures_of(request) | {float(page_kept.today().year), float(page_kept.today().year + 1)}:
-            lines.append(x)
-        else:
-            wrong.append(f'not_found {x[:60]!r}: only what is missing, without numbers')
+    lines, shown = [], ' '.join([request, *(c for b in made['blocks'] if b.get('handed') for r in b['rows'] for c in r), *(c for b in made['blocks'] if b.get('handed') for c in (b['title'], *(a['value'] for a in b['large'])))])
+    if not parts:
+        wrong.append('parts: name each thing REQUEST wants to know, with what of it is missing or ""')
+    for part in parts[:8]:
+        if x := shape.line(part.get('missing'), 160, need=False):
+            if page_work.figures_of(x) <= page_work.figures_of(shown) | {float(page_kept.today().year), float(page_kept.today().year + 1)}:
+                lines.append(x)
+            else:
+                wrong.append(f'missing {x[:60]!r}: only what is missing, without numbers that are not on the page')
+                lines.append(shape.line(part.get('asked'), 160, need=False) or request[:160])
+    lines += blanks(made)
+    if beside := not_shown(read, made):
+        wrong.append(f'the calendar has more then, alone or with others, that is not on the page: {beside}')
     more = '' if read.refused else left(app, read, made, request)
     if (wrong or more) and not read.refused:
         read.refused = 1
         return dict(saved=False, **({'fix': wrong[:20]} if wrong else {}), **({'not_on_the_page': more} if more else {}), now='Put these right and hand in the whole page again: name the ref that has it, let work_out do a sum, or leave it out.' + (' Of not_on_the_page: each that REQUEST asks for too belongs on it.' if more else ''))
     if not made['blocks'] and not lines:
         lines = [request[:160]]
+    notes = []
     if left_out:
-        lines.append(t('Left out, as nothing says it: {}', '; '.join(dict.fromkeys(left_out))[:200]))
+        notes.append(t('Couldn’t confirm: {}', '; '.join(dict.fromkeys(left_out))[:600]))
+    if beside:
+        notes.append(t('Also in the calendar then: {}', beside))
+
+    called = {k: v['name'] for k, v in shape.names(data)[1].items()}
+    for b in made['blocks']:
+        if b.get('handed'):
+            b['names'] = list(dict.fromkeys(called.get(x, x) for x in b['names']))
 
     def fill(kept):
         if (kept.get('work') or {}).get('job') != job:
             raise ValueError(page_work.GONE)
         kept.update(blocks=[dict(b, key=f'b{i}') for i, b in enumerate(made['blocks'], 1)], last=len(made['blocks']), title=kept['title'] or shape.line(args.get('title'), 80, need=False) or request[:80],
-                    not_found=lines, made=dict(quick=not read.looks, looks=read.looks, refused=read.refused, wrong=wrong[:20], calls=read.calls))
+                    not_found=list(dict.fromkeys(lines)), notes=notes, made=dict(checked=read.checked, turned=read.turned, quick=not read.looks, looks=read.looks, refused=read.refused, wrong=wrong[:20], calls=read.calls))
         return True
     page_work.update(app, page['id'], fill, stamp=True)
     app.__dict__['_page_looked'].pop(job, None)
     return dict(saved=True, left=[])
+
+
+def blanks(made):
+    """What a table says of some of its rows and not of others, as lines: an empty cell looks like nothing."""
+    out = []
+    for b in made['blocks']:
+        for i, column in enumerate(b['columns'] if b.get('handed') else ()):
+            empty = [r[0] for r, asked in zip(b['rows'], b['blank']) if i and i in asked]
+            if empty:
+                out.append(column if len(empty) == len(b['rows']) > 1 else f'{column}: {", ".join(empty[:6])}' + (f' +{len(empty) - 6}' if len(empty) > 6 else ''))
+        b.pop('blank', None)
+    return out
+
+
+def not_shown(read, made):
+    """What is in the calendar in a period the page is about and on no row of it. About it: at least half of what was in it is there."""
+    used = {r for b in made['blocks'] if b.get('handed') for ids in b['rests'] for r in ids}
+    for ref, table in read.tables.items():
+        rows = [f'{ref}.{n}' for n in range(1, len(table['rows']) + 1)]
+        gone = [r for r in rows if r not in used]
+        if table['period'] and gone and len(gone) * 2 <= len(rows):
+            return ', '.join(dict.fromkeys(f'{r[0]} {r[1]}' for r in (table['rows'][int(x.partition('.')[2]) - 1] for x in gone)))[:300]
+    return ''
 
 
 def left(app, read, made, request):
@@ -440,7 +530,7 @@ def left(app, read, made, request):
 
 def live(app, made, one, data):
     """A ready table, live: read again each time the page is shown."""
-    given = one['live']
+    given = dated(one['live'])
     op = {k: given[k] for k in ('table', 'metric', 'by', 'only', 'where', 'answer', 'with', 'as') if given.get(k)}
     after, _ = shape.apply(made, [dict(op, op='add', type='chart' if given.get('metric') else 'table', title=str(one.get('title') or ''))], data)
     if str(given.get('days') or '').isdigit():
@@ -457,11 +547,12 @@ def handed(app, read, made, one, request, known, wrong, left_out, n):
     title = shape.line(one.get('title'), 100, need=False)
     if given and len(columns) < 2:
         raise ValueError('columns: 2 or 3 short names')
-    rows, rests, large, fell = [], [], [], lambda what: left_out.append(what[:60])
+    rows, rests, blank, large = [], [], [], []
+    also = lambda words, refs: [*refs, *(r for r in REF.findall(str(words)) if r in read.sums and r not in refs)]  # noqa: E731 - what it worked out names itself
     put = lambda words: REF.sub(lambda m: read.sums[m[1]]['value'] if m[1] in read.sums else m[0], ' '.join(str(words if words is not None else '').split())[:300])  # noqa: E731
     everything = []
     for at, row in enumerate(given, 1):
-        cells, (sources, none) = row.get('cells'), rows_of(app, read, row.get('from') or [])
+        cells, (sources, none) = row.get('cells'), rows_of(app, read, also(row.get('cells'), [str(r) for r in (row.get('from') if isinstance(row.get('from'), list) else [])]))
         if not isinstance(cells, list) or len(cells) != len(columns):
             wrong.append(f'block {n} row {at}: {len(columns)} cells, one for each column')
             continue
@@ -469,22 +560,32 @@ def handed(app, read, made, one, request, known, wrong, left_out, n):
         if none or not sources:
             wrong.append(f'block {n} row {at}: from needs refs you were given{": " + ", ".join(none[:4]) + " is none" if none else ""}')
             if not sources:
-                fell(cells[0])
+                left_out.append(' · '.join(c for c in cells if c)[:120])
                 continue
         everything += sources
+        empty = {i for i, c in enumerate(cells) if not c and not any('calendar' in s['title'].casefold() for s in sources if s.get('kind') == 'kept')}  # nobody else there is nothing missing
         for i, cell in enumerate(cells):
             if lost := off(read, cell, sources, known):
                 wrong.append(f'block {n} row {at}, {columns[i]}: {lost[0]!r} isn’t in {", ".join(s["ref"] for s in sources[:5])}')
-                fell(f'{columns[i]}, {cells[0]}' if i else cell)
-                cells[i] = ''
-        if cells[0] and any(cells[1:]):
+                left_out.append(unsure(cell, f'{columns[i]}, {cells[0]}' if i else columns[0], sources))
+                kept = next((s for s in sources if s['ref'][0] != 'c'), None)
+                cells[i] = '' if i or not kept else (kept['body'].partition(' | ')[0] if kept.get('kind') == 'kept' else kept['title'])[:120]  # the row stays, by the name its source has
+        if cells[0]:
             rows.append(cells)
+            blank.append(empty)
             rests.append([s['ref'] for s in sources])
     for one_ in (one.get('large') or [])[:4]:
-        value, sources = put(one_.get('value')), rows_of(app, read, one_.get('from') or [])[0] if isinstance(one_, dict) else []
+        one_ = one_ if isinstance(one_, dict) else {}
+        value, sources = put(one_.get('value')), rows_of(app, read, also(one_.get('value'), [str(r) for r in (one_.get('from') if isinstance(one_.get('from'), list) else [])]))[0]
+        if not value:
+            continue
+        if not sources:
+            wrong.append(f'block {n} large {str(one_.get("name"))[:40]!r}: from needs refs you were given; what nothing says goes in parts')
+            left_out.append(unsure(value, str(one_.get('name') or ''), []))
+            continue
         if lost := off(read, value, sources, known):
             wrong.append(f'block {n} large: {lost[0]!r} isn’t in what it comes from; a sum is work_out’s, given as {{c1}}')
-            fell(str(one_.get('name') or value))
+            left_out.append(unsure(value, str(one_.get('name') or ''), sources))
             continue
         large.append(dict(name=shape.line(one_.get('name'), 60, need=False), value=value, rests=''))
         everything += sources
@@ -494,7 +595,7 @@ def handed(app, read, made, one, request, known, wrong, left_out, n):
     if given and not rows and not large:
         raise ValueError('no row is left of it')
     made['last'] += 1
-    block = dict(key=f'b{made["last"]}', type='table', title=title, handed=True, columns=columns, rows=rows, large=large, rests=rests, at=timeutil.now(), names=sorted({read.tables[r.partition('.')[0]]['name'].partition(' (')[0] for ids in rests for r in ids if r[0] == 't'}),
-                 sources=sorted({int(r[1:]) for ids in rests for r in ids if r[0] == 'm'}))
+    named, ids = sources_of(read, [s['ref'] for s in everything])
+    block = dict(key=f'b{made["last"]}', type='table', title=title, handed=True, columns=columns, rows=rows, large=large, rests=rests, blank=blank, at=timeutil.now(), names=named, sources=ids)
     return dict(made, blocks=[*made['blocks'], block])
 
