@@ -19,7 +19,7 @@ from machine.owner_error import OwnerError
 from machine.store import outcomes
 from models import background_model, small_model
 import portable
-from timeutil import now
+from timeutil import local_day_text, now
 
 FLAG = 'admin'
 EVERY = 600              # seconds between two looks for mail to read
@@ -54,8 +54,11 @@ class AdminApp:
         if looks.get(key) == 'looking':
             return {'looking': True}
         if key in looks:
-            said = looks.pop(key)
-            return {'missing': said} if said else {'done': True, 'manual': item.get('manual')}
+            if said := looks.pop(key):
+                return {'missing': said}
+            with self.store.connect() as db:  # again: it may have been kept just after the look above
+                item = manuals.item_of(db, row_id, n) or item
+            return {'done': True, 'manual': item.get('manual')}
         if wait or not manuals.asks(item, stamp):
             return {'done': True, 'manual': item.get('manual')}
         if self.template('discover').discover_missing():  # no web search on this Machine, or Look up work contacts is off
@@ -79,7 +82,7 @@ class AdminApp:
                     db.execute('BEGIN IMMEDIATE')
                     refs = manuals.keep(db, row_id, item, found, stamp)
                 if refs:
-                    page.again(self, refs, stamp[:10])
+                    page.again(self, refs, local_day_text(stamp))
                 said = ''
         except openclaw_cli.SlotBusy:
             said = 'busy'
@@ -91,7 +94,7 @@ class AdminApp:
     def admin_near(self, stamp):
         """The quiet lines over the to-dos (near.py)."""
         with self.store.connect() as db:
-            return near.view(db, stamp[:10])
+            return near.view(db, local_day_text(stamp))
 
     def admin_receipt(self, draft, file, stamp, wait=False):
         """A photo or file of a receipt, uploaded for the page's Add a purchase, read in a thread of its own: {'looking'}, then {'form': what it is
@@ -169,7 +172,7 @@ class AdminApp:
         if thread and thread.is_alive():
             return False
         stamp = now()
-        today = stamp[:10]
+        today = local_day_text(stamp)  # the owner's own day; the budget counts by the day of the stamps
         try:
             fast = self.admin_fast()
             waits = fast and bool(self.admin_waits())
@@ -277,7 +280,7 @@ class AdminApp:
         if papers.state(db, 'day') == today:
             return
         papers.state(db, 'day', today)
-        papers.new_day(db, today)
+        papers.new_day(db, now()[:10])
         subs.seed(db)
         rows.passed(db, today)
         own.sweep(db, self.config)
@@ -361,7 +364,7 @@ class AdminApp:
             mails, copies = papers.pending(db, stamp, papers.areas(self.config.get('accounts') or []))
         kept = self.admin_read_mails(mails, copies) if mails or copies else 0
         if kept:
-            self.admin_settle(stamp[:10], TURN_SECONDS)
+            self.admin_settle(local_day_text(stamp), TURN_SECONDS)
         return kept or 0
 
 

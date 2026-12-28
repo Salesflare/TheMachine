@@ -20,7 +20,7 @@ import i18n
 from machine.sending import drive_writes
 from machine.sending import linear_writes
 from machine.cards import ACTION_WORKING, deadline_of, hide_until, PREPARATION_WORKING, wait_return
-from machine.app import ai_send, ai_signin, sequence_stops, source_stopped
+from machine.app import ai_send, ai_signin, sequence_stops, silent_stops, source_stopped
 from machine.config import LOG
 from machine.delivery.deliver import deliver
 from machine.delivery.push import app_clear_step
@@ -192,6 +192,7 @@ class ActionRunsApp:
                 ai_signin.step(self)  # a model sign-in that needs the owner: told once (phone, Telegram, email)
                 source_stopped.step(self)  # a source only the owner can start again: told once, and once more after 3 days
                 sequence_stops.step(self)  # LinkedIn sequences that stopped by themselves: the same, from their to-do
+                silent_stops.step(self)  # reads that are off for days, a learned skill that went off, a phone or Mac not heard from
                 self.digest_step()
                 self.evening_step()
                 app_clear_step(self.store, self.config)  # notifications on phones for what no longer waits

@@ -11,6 +11,7 @@ import re
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
@@ -26,6 +27,7 @@ from machine import own_addresses
 from machine import reply_target
 from machine.app import message_reply
 from machine.kinds import KINDS, SENDS
+from machine.people import departures
 from machine.owner_error import OwnerError
 from machine.sources.gmail import message_event
 from machine.store import message_view
@@ -435,6 +437,16 @@ class MessageReply(unittest.TestCase):
             for sql in read:
                 plan = [r[3] for r in db.execute('EXPLAIN QUERY PLAN ' + sql) if r[3].startswith(('SEARCH e', 'SCAN e'))]
                 self.assertEqual(plan, ['SEARCH e USING INDEX events_channel (<expr>=?)'], sql)
+
+    def test_an_email_says_who_left_since_that_message(self):
+        """machine/people/departures.py: only when their automatic reply came after it."""
+        with self.store.connect() as db:
+            day = db.execute('SELECT occurred_at FROM events WHERE id=?', (self.ids['m1'],)).fetchone()[0][:10]
+        ask = lambda said_on: self.app.message_reply_action('message_reply', {'event': self.ids['m1']}, True)  # noqa: E731
+        for said_on, shown in ((day, True), ('2020-01-01', False)):
+            with mock.patch.object(departures, 'left', lambda db, addresses, on=said_on: {a: {'address': a, 'said_on': on} for a in addresses}):
+                self.assertEqual(bool(ask(said_on).get('left')), shown)
+        self.assertNotIn('left', ask(None))
 
     def test_an_emails_people_each_open_their_graph_page(self):
         # by address, as the Graph has them; someone it doesn't know, or an address two people share, opens no page

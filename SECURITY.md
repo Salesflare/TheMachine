@@ -105,9 +105,9 @@ invalid receipt or timeout blocks it as well. The token is never included in rel
   `gh` and `assistant` stay open. Typing and scripts on a page, and a script file a command runs, are not checked
   ([openclaw-plugin/outbound-urls.ts](openclaw-plugin/outbound-urls.ts)).
 - Text a model wrote never loads anything by itself. The dashboard shows it escaped, with links only to tap (no
-  pictures, frames or previews from it), and the installer turns off Telegram's link previews
-  (`channels.telegram.linkPreview`), which Telegram's servers would otherwise fetch as a message arrives. An HTML email
-  you open shows its remote images, in a sandboxed frame with no referrer.
+  pictures, frames or previews from it), and Telegram's link previews are off: in every message The Machine
+  sends itself, and through `channels.telegram.linkPreview` while they go through OpenClaw's bot (Telegram's servers
+  would otherwise fetch the first link as a message arrives). An HTML email you open shows its remote images, in a sandboxed frame with no referrer.
 - Fresh installs collect configured sources with recurring reviews and delivery off. One read-only first-look preview
   may run after setup; it sends no to-dos and takes no outside actions. `./install.sh --activate` turns both on.
 - Credentials a tool prints (provider tokens, JWTs, private keys, `password=` and `Authorization:` values, cookie

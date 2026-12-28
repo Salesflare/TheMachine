@@ -62,7 +62,8 @@ QUEUE_INDEXES = (  # after the columns a later version added
 GONE = ("DELETE FROM admin_buys WHERE id IN (SELECT row_id FROM admin_uses WHERE event_id={who}.id); "
         "DELETE FROM admin_contracts WHERE id IN (SELECT row_id FROM admin_uses WHERE event_id={who}.id); "
         "INSERT OR IGNORE INTO admin_state(name,value) SELECT 'again:'||r.ref_key,'' FROM admin_papers p JOIN admin_refs r ON r.paper_id=p.id "
-        "WHERE p.event_id={who}.id AND r.ref_key GLOB '[st]:*'; "
+        "WHERE (p.event_id={who}.id OR p.event_id IN (SELECT o.event_id FROM admin_uses u JOIN admin_uses o ON o.row_id=u.row_id WHERE u.event_id={who}.id)) "
+        "AND r.ref_key GLOB '[st]:*'; "  # also of what the owner put with it, from another supplier
         # a correction holds on to another message of its row, and goes with the last one
         "UPDATE admin_said SET event_id=(SELECT min(u.event_id) FROM admin_uses u WHERE u.row_id=admin_said.row_id AND u.event_id<>{who}.id) "
         "WHERE event_id={who}.id AND what_kind<>'apart'; DELETE FROM admin_said WHERE event_id={who}.id OR event_id IS NULL; "
@@ -117,6 +118,9 @@ PERIODS = ('week', 'month', 'quarter', 'halfyear', 'year')
 
 def ensure(db):
     from machine.admin import lines  # it reads this module's state
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='admin_event_gone' AND instr(sql,'admin_uses o')=0").fetchone():  # as version 31 made them
+        db.execute('DROP TRIGGER IF EXISTS admin_event_deleted')
+        db.execute('DROP TRIGGER IF EXISTS admin_event_gone')
     for sql in SCHEMA + TRIGGERS + lines.SCHEMA:
         db.execute(sql)
     held = {r[1] for r in db.execute('PRAGMA table_info(admin_queue)')}
@@ -198,7 +202,7 @@ def room(db, stamp, tokens=0, name='calls', most=None, fast=False):
 def spent_all(db):
     """Whether the approved total for the held mail is used up: the rest of it isn't read (sieve.stop)."""
     calls, used = map(int, (state(db, 'all') or '0 0').split())
-    return calls >= CALLS_ALL or used + 2 * ANSWER >= TOKENS_ALL  # no room for one more call
+    return calls >= CALLS_ALL or used + 2 * ANSWER >= TOKENS_ALL or bool(state(db, 'full'))  # no room for one more call
 
 
 def later(stamp, hours):
@@ -217,6 +221,8 @@ def reserve(db, stamp, mails, copies, tokens, name='calls', most=None, fast=Fals
     for event_id, first in copies:
         db.execute('UPDATE admin_queue SET done_at=?,copy_of=? WHERE event_id=?', (stamp, first, event_id))
     if not mails or not room(db, stamp, tokens, name, most, fast):
+        if mails and _held_left(db) and int((state(db, 'all') or '0 0').split()[1]) + tokens > TOKENS_ALL:
+            state(db, 'full', '1')  # what is left of the total is less than this call takes: it would wait for good, and new mail behind it
         return ''
     of = 'held' if _held_left(db) else 'new'
     state(db, name, f"{stamp[:10]} {_calls(db, stamp[:10], name) + 1}")
@@ -415,6 +421,8 @@ def checked(x, m, said, owner=''):
         found = said.named(behind[1] if behind else total, x.get('currency') or code or behind and behind[2], refs)
         if found and currency in (None, found[1]):
             p['total'], currency = found
+    if p['total'] and role in ('invoice', 'receipt') and re.match(r'\D{0,4}[-\u2212]', str(x.get('total')).strip()):
+        role = p['role'] = 'refund'  # a credit note: an invoice below zero gives money back
     p['currency'] = currency
     p['items'] = _items(x.get('items'), said, currency)
     p['parcels'] = _parcels(x, m, said, sent)

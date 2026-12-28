@@ -156,7 +156,7 @@ class MeetingWritesApp:
             words = ' '.join([prep['title'], *dict.fromkeys(p['organization'] for p in people if p.get('organization'))])
             docs = meeting_writer.documents(db, event, nodes, accounts, words)
             names = meeting_writer.known_names(db, nodes)
-            owner = self.owner_full_name()
+            owner = owner_name.written(self.owner_full_name())
         rows = {r['id']: r for r in self.store.events(accounts, event_ids=[*mails, *docs], kinds=[*attachment_passages.KINDS, *passages.KINDS])} if accounts and (mails or docs) else {}
         with self.store.connect() as db:
             if mails:  # an email's files under the email's own rules (an exclusion, a private thread, the other side's thread)
@@ -188,7 +188,7 @@ class MeetingWritesApp:
             total = len(pieces) + 1 if len(pieces) > 1 else 1
             own = meeting.get('via') in meeting_notes.OWN_RECORDINGS
             if own:  # the owner recorded it: a step nobody took is theirs
-                meeting['recorded_by'] = owner_name.full_name(self.config, db)
+                meeting['recorded_by'] = owner_name.told(self.config, db)
             meeting_writer.mark(db, event_id, now(), status='running', total=total, until=None, error=None)
         try:
             context = self.meeting_write_context(event_id)

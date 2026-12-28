@@ -14,7 +14,7 @@ from unittest import mock
 
 import cli
 import machine.main as machine_main
-from machine.admin import carriers, checks, find, papers, rows, sieve
+from machine.admin import carriers, checks, find, lines, papers, rows, sieve
 from machine.app import admin as app_admin
 from machine.search import ask as search_ask
 
@@ -394,12 +394,44 @@ class Admin(unittest.TestCase):
         row, = self.buys()
         self.assertEqual((row['total'], [r['total'] for r in row['refunds']]), ('20.00', ['8.00']))
 
+    def test_a_refund_said_twice_is_one_and_all_of_it_back_means_nothing_comes(self):
+        self.buy('5001', '20.00', '2026-06-01')
+        self.mail('Sent', 'Brightshop order 5001 has shipped', {'role': 'parcel', 'supplier': 'Brightshop', 'order': '5001', 'parcels': [{'state': 'shipped'}]}, on='2026-06-02')
+        said = {'role': 'refund', 'supplier': 'Brightshop', 'order': '5001', 'currency': 'EUR'}
+        for n, title in enumerate(('We got your return', 'Your refund')):
+            self.mail(title, 'Brightshop refunds €10.00 for order 5001', {**said, 'total': '10.00'}, on=f'2026-06-1{n}')
+        self.read()
+        row, = self.buys()
+        self.assertEqual([r['total'] for r in row['refunds']], ['10.00'])
+        self.assertTrue(lines.coming(row))
+        self.mail('Your refund', 'Brightshop refunds the other €10.00, €20.00 in all, for order 5001', {**said, 'total': '20.00'}, on='2026-06-12')
+        self.read()
+        self.assertEqual(lines.coming(self.buys()[0]), [])
+
+    def test_a_credit_note_is_money_back(self):
+        self.buy('5001', '20.00', '2026-06-01')
+        self.mail('Credit note 77', 'Credit note 2026-77 for order 5001. Total -8.00 EUR', {'role': 'invoice', 'supplier': 'Brightshop', 'order': '5001', 'invoice': '2026-77', 'total': '-8.00', 'currency': 'EUR'}, on='2026-06-10')
+        self.read()
+        row, = self.buys()
+        self.assertEqual((row['total'], [r['total'] for r in row['refunds']]), ('20.00', ['8.00']))
+
     def test_an_invoice_is_not_a_payment_and_one_from_nowhere_is_not_confirmed(self):
         self.mail('Invoice 9', 'Invoice 9009 €950.00', {'role': 'invoice', 'supplier': 'Domain Desk', 'invoice': '9009', 'total': '950.00', 'currency': 'EUR'}, sender='Domain Desk <x@domains.example>')
         self.read()
         row, = self.buys()
         self.assertTrue(row['unconfirmed'])
         self.assertNotIn('paid', row)
+
+    def test_an_invoice_from_a_supplier_that_wrote_before_is_no_new_sender(self):
+        def invoice(n, on):
+            self.mail(f'Invoice {n}', f'Invoice {n} €950.00', {'role': 'invoice', 'supplier': 'Ledger Office', 'invoice': n, 'total': '950.00', 'currency': 'EUR'}, sender='Ledger Office <x@ledger.example>', on=on)
+        invoice('9009', '2026-04-03')
+        invoice('9010', '2026-04-08')  # as close as a reminder
+        self.read()
+        self.assertEqual([r.get('unconfirmed') for r in self.buys()], [True, True])
+        invoice('9041', '2026-05-03')
+        self.read()
+        self.assertEqual([r.get('unconfirmed') for r in self.buys()], [None, None, None])
 
     def test_a_parcel_over_several_messages_and_languages(self):
         number = 'JJD000390007812345678'
@@ -926,6 +958,20 @@ class Admin(unittest.TestCase):
             self.read(3)
         self.assertEqual(len(self.asked), 1)
         self.assertIn(f'<<<MAIL {new}\n', self.asked[0])
+
+    def test_a_rest_of_the_total_too_small_for_a_call_holds_nothing_up(self):
+        real = sieve.seen
+        known = mock.patch.object(sieve, 'seen', lambda *a: {**real(*a), 'way': 'read'})  # no first question here
+        known.start()
+        self.addCleanup(known.stop)
+        for n in range(3):
+            self.mail(f'Order 555{n}', f'Total €2{n}.00 ' + 'я' * 2500, on='2026-03-20')
+        with mock.patch.object(papers, 'TOKENS_ALL', 2 * papers.ANSWER + 10):  # room for one, by the least a call takes
+            self.read(4)
+            self.assertFalse(papers_waiting(self.store))
+            new = self.mail('Order 9001', 'Total €9.00', on='2026-06-21')
+            self.read(3)
+        self.assertIn(f'<<<MAIL {new}\n', self.asked[-1])
 
     # --- Shop ---------------------------------------------------------------------------------------------------------------
 

@@ -5,7 +5,7 @@ summary: Veja todas as suas fontes em um só lugar: como estão, como adicionar 
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: 45417cf128af02e6
+translated: f6e47ccdc4d87e82
 ---
 ## Como estão
 
@@ -45,7 +45,11 @@ Se o login do LinkedIn travar, escolha **Use o navegador da sua Machine** para c
 
 Em uma Machine hospedada, as fontes com login próprio permitem entrar aqui mesmo: Google, Microsoft (Outlook, OneDrive e Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce e Trello.
 
-Escolha **Trabalho** ou **Pessoal** e toque no botão de login, como **Sign in with Google**. Você volta ao formulário, que mostra o resultado. GitHub, WhatsApp, Codex, os chats do Telegram e seu celular Android também mostram o código aqui.
+Clique no botão de login, como **Fazer login com o Google**. O endereço ou workspace usado no login define se a classificação é Trabalho ou Pessoal. O formulário informa qual é, com **Mudar** ao lado.
+
+Quando o login não indica de quem é a conta, como no WhatsApp ou no GitHub, escolha **Trabalho**, com o nome da sua empresa, ou **Pessoal**. O WhatsApp começa em **Pessoal**. Se o login não for concluído, **Tentar de novo** mantém sua escolha e faz login na mesma conta.
+
+Depois do login, o formulário mostra o resultado. Os códigos do GitHub, WhatsApp, Codex, dos chats do Telegram e do seu celular Android também aparecem aqui.
 
 Se o LinkedIn ou o X ainda estiver aguardando seu login, a outra conexão continua mostrando o próprio código ou resultado. Toque em **Voltar** nesse formulário para retomar o login que está aguardando. Se você tentar adicionar outra fonte que também executa a configuração na sua Machine, ela vai pedir que você conclua ou interrompa a configuração pendente.
 
@@ -55,7 +59,7 @@ No seu próprio computador, essas mesmas fontes permitem fazer login depois que 
 
 ## Trabalho ou pessoal
 
-Cada fonte é classificada como de trabalho, para uma empresa que você informar, ou pessoal. Altere essa classificação em **Detalhes**. O menu lista cada uma das suas empresas, **Pessoal** e **Trabalho, outra empresa…**. **Estimado** significa que sua Machine identificou a classificação pelo endereço. As tarefas de trabalho aguardam seus dias de trabalho.
+Cada fonte é classificada como de trabalho, para uma empresa que você informa, ou pessoal. Para mudar a classificação, acesse **Detalhes**: o menu lista cada uma das suas empresas, **Pessoal** e **Trabalho, outra empresa…**. **Inferido** significa que sua Machine identificou a classificação pelo endereço. As tarefas de trabalho aguardam seus dias de trabalho. Em um Fleet de Trabalho, sua equipe vê o [trabalho de clientes que você compartilha](team-graph.md). O conteúdo pessoal continua só com você.
 
 O Gmail e o Microsoft Mail e Calendar identificam a classificação pelo endereço quando isso é possível: um provedor de e-mail, como Gmail ou Outlook.com, é pessoal; o domínio da sua equipe é de trabalho. Um endereço que tenha o nome de uma empresa que você já conectou para o trabalho, como acme.io ao lado de acme.com, fica associado a essa empresa.
 

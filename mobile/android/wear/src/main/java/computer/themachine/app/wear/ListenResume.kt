@@ -29,6 +29,7 @@ object ListenResume {
 
     private const val PREFS = "listen_choice"
     private const val KEY = "choice"
+    private const val SINCE = "since"
     private const val CHANNEL_ID = "wear_listen_resume"
     private const val NOTIFICATION_ID = 7403
 
@@ -38,6 +39,13 @@ object ListenResume {
 
     fun setChoice(context: Context, choice: Choice) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, choice.name).apply()
+    }
+
+    /** Since when it listens, for its row on the main screen; 0: not known. */
+    fun since(context: Context): Long = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong(SINCE, 0L)
+
+    fun setSince(context: Context, ms: Long) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(SINCE, ms).apply()
     }
 
     /** Pure: listening comes back only when the owner left it on, the Machine still offers it, and it isn't on now. */

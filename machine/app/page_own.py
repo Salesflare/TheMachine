@@ -12,7 +12,7 @@ import json
 import timeutil
 from i18n import t
 from machine import todo_states
-from machine.app import page_kept
+from machine.knowledge import page_kept
 from machine.graph import core as graph
 from machine.routines import core as routines
 from machine.routines import goals

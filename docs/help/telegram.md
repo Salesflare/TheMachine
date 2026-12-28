@@ -27,6 +27,15 @@ Add it whenever you like.
 
 On your own computer, the installer asks for it, or run `assistant telegram on` with your Telegram user ID.
 
+## What it changes in your OpenClaw
+
+Only on your own computer, and only while your to-dos come through OpenClaw's bot. The installer sets two things in OpenClaw, once, where you had set nothing, and says so:
+
+- Link previews off (`channels.telegram.linkPreview`). Otherwise Telegram opens the first link in a message by itself, before you tap it.
+- A note of which message got a reply (`logging.audit.messages`), if you connected [Machine health](gateway-log.md). It stays on your computer, without the text of the messages. That's how you hear about a message that never got an answer.
+
+Change them back whenever you like: The Machine won't set them again. With a bot that only The Machine uses (below), it needs neither and sets neither.
+
 ## Give your to-dos a bot of their own
 
 Once Telegram is on, The Machine can have a bot that only it uses. Its buttons then always work, and you can answer **Ask for changes** with a voice message too.

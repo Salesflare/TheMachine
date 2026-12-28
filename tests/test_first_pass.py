@@ -131,6 +131,23 @@ class FirstPass(unittest.TestCase):
         self.assertTrue({'m8', 'm9'} <= self.pending())
         self.assertEqual(self.verdicts()[self.ids['m10']][0], 'skip')  # another domain that only looks like it
 
+    def test_with_the_trip_line_on_it_names_booking_mail_too(self):
+        prompts = []
+
+        def waiting(on):
+            self.app.config['trip_line'] = on
+            with self.store.connect() as db:
+                ids = {r['source_id']: r['id'] for r in db.execute('SELECT id,source_id FROM events')}
+                rows = [dict(r) for r in db.execute("SELECT * FROM events WHERE source_id IN ('m1','m2','n1')")]
+            self.app.first_pass_model = lambda text: prompts.append(text) or json.dumps({'aside': [], 'booked': [str(ids['m2']), ids['n1'], 9999]})
+            self.app.first_pass_run(rows, ('openai/gpt-6-luna', 'low'))
+            with self.store.connect() as db:
+                return [r[0] for r in db.execute('SELECT e.source_id FROM trip_pending p JOIN events e ON e.id=p.event_id')]
+        self.assertEqual(waiting(False), [])
+        self.assertEqual(waiting(True), ['m2'])  # a mail, not the phone's notification nor an id from elsewhere
+        self.assertEqual(['"booked"' in p for p in prompts], [False, True])
+        self.assertEqual(first_pass.named('no answer', 'booked', [1]), [])
+
     def test_a_changed_signal_is_sorted_again(self):
         self.model({'m1': 'newsletter'})
         self.run_step()
@@ -170,7 +187,7 @@ class FirstPass(unittest.TestCase):
                 self.assertIsNone(self.run_step())
         self.assertEqual(len(calls), 1)
         self.assertEqual(len(said.records), 1)
-        self.assertIn('thinking=low', said.output[0])
+        self.assertIn('thinking=low', '\n'.join(said.output))
         # Another level (or model) for the small model: asked again
         with patch.object(first_pass_app, 'small_model', lambda config: ('openai/gpt-6-luna', 'off')):
             self.model({'m1': 'newsletter'})

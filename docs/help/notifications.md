@@ -46,6 +46,10 @@ It checks whether you're actually using the dashboard, not just whether it's ope
 - Your AI sign-in ends: one notice during work hours on the channels you picked for **Results and questions**. The push says what pauses. When your Machine has a setup page or dashboard link, the email gives you one **Sign in again** button. If your Claude sign-in has a known end date, its one email can come up to 3 days early.
 - A source stops until you sign in again, or its access was taken away: one notice an hour later, on the same channels, with since when nothing new came in. Three days later, one reminder. See [Connections](connections.md).
 - A LinkedIn sequence stops by itself: one notice that opens its to-do, and one reminder three working days later. See [LinkedIn](linkedin.md).
+- Something else stopped by itself: LinkedIn connections or older messages not read for more than two days, a learned skill that switched itself off, or a phone or Mac that brought messages in and has been silent for three days. One notice on a work day, and one reminder three working days later.
+- A routine whose last day passed is one line in the next morning summary.
+
+If a phone's notifications stop by themselves, **Settings**, **Notifications** keeps it in the list with since when and how to get them back.
 - Outside your work hours: nothing. The morning digest has it.
 - A new work to-do on a day off waits for your next work day's digest time. The to-do shows when it will reach you, like Notification Mon 2 Nov · 08:30.
 

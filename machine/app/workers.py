@@ -15,7 +15,7 @@ from machine import chat_files
 from machine.search import embeddings
 from machine.sources import enrichment
 from machine import error_feed
-from machine.people import fact_sort, fact_ties, signature_details
+from machine.people import departures, fact_sort, fact_ties, signature_details
 from machine.sources import google_api
 from machine.learning import facts_once
 from machine.learning import history_untie
@@ -138,8 +138,9 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 # Which engine a new run goes to: also taken when it goes from config.json (a pilot switched off from the account page). The hosting agent
 # writes these without a restart, and a run already going ends where it began. review_who_next and review_handled_next are every review's, on unless it says false.
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
-               'own_loop_browser', 'do_it_quicker', 'prompt_cut', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want', 'talk_live_hosted',
-               'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto', 'linkedin_catch_up')
+               'own_loop_browser', 'do_it_quicker', 'prompt_cut', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want',
+               'talk_live_hosted', 'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto',
+               'linkedin_catch_up', 'browser_whole_answers', 'promise_look', 'school_days')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -920,6 +921,14 @@ class WorkersApp:
                 return False
         return not backup.RUNNING.locked() and self.fact_ties_step(signature_details, 'signatures')
 
+    def departures_step(self):
+        """Reads what automatic replies say (machine/people/departures.py), or, switched off, takes away what they gave."""
+        with self.store.connect() as db:
+            if not departures.on(db, self.config):
+                departures.clear(db)
+                return False
+        return not backup.RUNNING.locked() and self.fact_ties_step(departures, 'departures')
+
     def openclaw_records_step(self):
         """OpenClaw's own skills and the jobs routine_imports does not take, kept read-only as records, at most once a
         day (machine/routines/openclaw_records.py). Plain code, no model turn. A pass that fails is tried again the next day."""
@@ -965,6 +974,7 @@ class WorkersApp:
             if feature_flags.on(self.config, fact_sort.FLAG):
                 self.fact_ties_step(fact_sort, 'facts-sorted')  # the facts on people's pages: all once, then the new ones, once a day at most
             self.signatures_step()  # contact details from the signatures under people's mails (machine/people/signature_details.py)
+            self.departures_step()  # who left their organization, by their automatic reply (machine/people/departures.py)
             self.learned_step()  # what Do it runs handed in, checked by meaning before it becomes a skill (machine/skills/learned.py)
             self.fact_ties_step(learned_renames, 'learned-renames')  # one time: learned skills named before the naming rules get a plain name
             self.bring_in_step({'model': background_model})  # once a day at most: new lines in the owner's OpenClaw notes worth keeping (machine/learning/bring_in.py)
@@ -1001,6 +1011,8 @@ class WorkersApp:
         self.meeting_prep_late_step()  # briefings in an older format, written again (machine/briefings/prep.py)
         self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (machine/briefings/writer.py)
         self.trip_extract_step()  # booking mail without structured data, read by a small model call (machine/app/trips.py)
+        self.school_read_step()  # mail from a school, daycare, club or camp that names a day, read in one call (machine/app/school_days.py)
+        self.school_todo_step()
         self.admin_step()  # purchases, subscriptions and utilities read from mail, with `admin` on (machine/app/admin.py)
         self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py)
         if seeded or learned:

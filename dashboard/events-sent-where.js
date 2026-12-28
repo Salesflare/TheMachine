@@ -24,3 +24,19 @@ function replyCopy(box,p,r){const id=r.message?.event_id;
  if(p.copy&&p.copy!==id){(box.replaced||=new Set()).add(p.copy);box.echoes?.delete(p.copy)}
  (box.echoes||=new Map()).set(p.copy=id,r.message);return true
 }
+// A calendar, Linear or Drive step approved from the list (sendConfirmed, todos-list.js): once it went through, its to-do stays
+// where it stood for WENT_MS with what happened and a link, then leaves. wentIn gives render the list with that row in it
+const WENT_MS=8000,wentOn=new Map();
+function wentWatch(id,revision,card){wentOn.set(id,{revision,card,at:Date.now()});render()}
+function wentIn(list){for(const[id,w]of wentOn){if(w.text)continue;
+  const s=list.find(x=>x.id===id),a=s&&taskActions(s).find(x=>x.revision===w.revision),st=a?.state||s?.action_status;
+  if(s&&!closed(s)&&Date.now()-w.at<6e5&&!['failed','blocked','uncertain'].includes(st?.status)){w.card=s;continue}
+  // closed another way, or the list isn't in view: nothing to say here
+  if(!a||!closed(s)||st?.status!=='sent'||chatOpen()||!$('#suggestions').getClientRects().length){wentOn.delete(id);continue}
+  const cal=a.kind==='calendar',one=cal&&!calMany(s);
+  w.text=one&&a.op==='create'?t('Added to your calendar, {}',a.when):one?t(CAL_DID_DOT[a.op],a.calendar_name):cal?t(['Made {} calendar change.','Made {} calendar changes.'],calSteps(s).length):actionNote(st,a.kind,a);
+  w.href=cal&&a.op!=='delete'&&a.start?'#calendar?view=week&date='+a.start.slice(0,10):'#card='+id;
+  setTimeout(()=>{wentOn.delete(id);leaveFlip(()=>focusKept(render),true,['task-'+id])},WENT_MS)}
+ return wentOn.size?list.map(s=>{const w=wentOn.get(s.id);return w?.text?{...w.card,went:w}:s}):list}
+function wentHas(id){return !!wentOn.get(id)?.text}  // not in Done yet as well (doneRows)
+const wentRow=s=>html`<article id="task-${s.id}" class="card todo t-mint"><h3><a class="title-link" href="#chat=${s.id}"><span translate="no">${codeText(s.title)}</span></a></h3><p class="note sent-ok" role="status">${s.went.text} <a class="link" href="${s.went.href}">${t('Open')}</a></p></article>`;

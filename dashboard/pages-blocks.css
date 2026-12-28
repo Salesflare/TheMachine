@@ -41,3 +41,4 @@
 .pg-text{padding-right:7px}.pg-card{padding:12px 14px 14px}.pg-tiles{grid-template-columns:1fr 1fr}.pg-line button{height:36px}.pg-legend{display:grid;gap:0}.pg-line b{margin-left:auto}.pg-line b:last-child{margin-right:22px}.pg-with{justify-self:start}}
 /* The board's own Pipeline box in a block that has the frame and the name already */
 .pg-card .pipeline{margin:0;border:0;background:none}.pg-card .pipeline>summary{padding:0 0 10px}.pg-card .pipeline>summary b{display:none}.pg-card .pipe-grid{padding:0}
+.pg-answer+.pg-wait{margin-bottom:10px}

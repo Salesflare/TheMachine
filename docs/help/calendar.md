@@ -59,7 +59,6 @@ For a trip still ahead, your Machine says what is missing, like **No place to st
 - Each line says who the booking came from, like **From Example Tickets**, and opens that mail.
 - If a to-do came from the mail, like paying for the tickets, **Open the to-do** shows it.
 - A changed booking updates its line, and a canceled one goes. When every booking is canceled, the trip or event goes too.
-- A refund that is late has its own to-do. When it names the booking code of something on the trip, **Open the to-do** is on that line.
 - A booking for someone else, like a colleague's flight sent on to you, stays off your trips.
 
 ### Your next trip above your to-dos
@@ -67,6 +66,11 @@ For a trip still ahead, your Machine says what is missing, like **No place to st
 From a week before a trip until it ends, one line above your to-dos shows it: its dates, then tomorrow's or today's flight, train, bus or ferry with its time and seat. When a mail changes a time, the line says the new and the old one for two days.
 
 If some nights have a stay and others don't, the line comes two weeks ahead and counts them, like **1 night without a stay**. The Calendar's band shows that count too.
+
+With this line on, a trip's page also keeps up with what was canceled:
+
+- A canceled booking stays on the page, muted, as **Canceled: …**, while the rest of the trip goes on.
+- A [refund](promises.md#refunds) promised for a booking is on that booking's line: when it is expected, that it is late, or that it came in. A late one has one to-do, which names the trip. **Open the to-do** opens it.
 
 Tap the line to open the trip. **×** hides it for that trip, on all your devices. It isn't a to-do and never sends a notification. On a Machine you run yourself, `trip_line` in `config.json` turns it on.
 
@@ -117,6 +121,18 @@ With a self-hosted Machine you can also pick your own Photon address lookup, or 
 A to-do can offer a change too, like a pick-up to add. It shows exactly what changes, and only your **Add**, **Save** or **Delete** makes it. On your own Google calendar it can also [invite people](google-calendar.md#invite-people-from-a-to-do).
 
 No meetings yet? Without a calendar, **Connect your calendar** opens Connections: connect [Google Calendar](google-calendar.md), [Outlook Calendar](microsoft.md) or [another calendar](other-calendars.md).
+
+## School days
+
+When mail from a school, daycare, club or camp says there is no school, that it closes early, or that your child has a trip, a match or a performance, your Machine can note the day. It also reads such mail when your partner sends it on. From a week before, one line above your to-dos says it, like "School closed Fri, Jan 15". Your morning summary has the ones of today and tomorrow.
+
+One to-do comes when a closed day falls on one of your work days, or when the day needs something: pick them up earlier, bring, sign or pay. It comes two weeks before, never twice, and not when another to-do already came from that mail. For a closed day, **Add to calendar** adds it to your personal calendar. Nothing is added until you tap it.
+
+The same day in several mails is one line. When a later mail moves it or calls it off, the line follows, and a to-do you did nothing on closes by itself. If your Machine knows your child's class, from what you told it, it leaves out other classes. If it doesn't, the line names the class the mail names. It never guesses which child.
+
+Tap the line to read the mail. **×** hides it. It's always Personal: never on a Work page, and never shared with your team.
+
+This is still being tested and is off. On a Machine you run yourself, `school_days` in `config.json` turns it on. At most five mails a day are read, by the [model](model.md) you use for your work, or on Included AI by its larger one, until 80% of the month is used. On a small model it doesn't run.
 
 ## Plans from your chats
 

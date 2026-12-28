@@ -2086,11 +2086,12 @@ def drop_facts(db, identifiers, field, source, keep=None):
 
 
 def people_facts(db, fields=None, ids=None):
-    """{identifier: {field: (value, rank, source, seen_at)}}; ids: only these identifiers (a person's page), by the key."""
+    """{identifier: {field: (value, rank, source, seen_at)}}; ids: only these identifiers (a person's page), by the key. In one
+    order either way: a build of only some people writes what one over everyone does."""
     try:
-        rows = (db.execute('SELECT identifier,field,value,rank,source,seen_at FROM person_facts WHERE identifier IN (SELECT value FROM json_each(?))',
+        rows = (db.execute('SELECT identifier,field,value,rank,source,seen_at FROM person_facts WHERE identifier IN (SELECT value FROM json_each(?)) ORDER BY rowid',
                            (json.dumps(sorted({str(i) for i in ids})),)).fetchall() if ids is not None else
-                db.execute('SELECT identifier,field,value,rank,source,seen_at FROM person_facts').fetchall())
+                db.execute('SELECT identifier,field,value,rank,source,seen_at FROM person_facts ORDER BY rowid').fetchall())
     except Exception:
         return {}
     out = {}

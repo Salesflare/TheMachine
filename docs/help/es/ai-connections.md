@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## Qué puede hacer otra IA
 
@@ -176,9 +176,15 @@ En ambos casos, quien decide es tu Machine. Solo puede acceder una IA que hayas 
 
 Cada conexión solo ve su área. Trabajo incluye las tareas y promesas de tus cuentas de trabajo, las personas, empresas y proyectos de trabajo y el resumen del equipo de tu Fleet de trabajo. Personal incluye todo lo demás. El texto de los mensajes se queda en tu Machine a menos que actives **Mensajes**. Si no lo activas, la IA solo verá las fuentes de una tarea por remitente, asunto y fecha.
 
-Una tarea cuyo **Área** siga en **Aún no lo sé** solo estará disponible para una conexión que tenga acceso a ambas áreas, hasta que se asigne.
+Una tarea cuyo campo **Área** aún indique **Aún sin definir** solo estará disponible para una conexión con acceso a ambas áreas, hasta que se le asigne una.
 
 Los registros de Team Graph de tus compañeros nunca se comparten con una IA externa.
+
+## Haz una pregunta
+
+Pregúntale a tu IA cualquier cosa que tengas pendiente, como «¿cuándo aterriza mi hermano?» o «¿qué acordamos con Marta?». Puede hacerle llegar tu pregunta a The Machine, que consulta tus mensajes, personas, promesas, tareas y calendario a la vez, y responde indicando las fuentes.
+
+Solo usa lo que esa conexión puede ver. Si **Mensajes** está desactivado, la respuesta se basa en tus tareas, promesas, calendario, personas y notas de Obsidian, y te lo indica. La respuesta la genera el modelo que hayas elegido en The Machine, así que consume el cupo de tu plan o de la IA incluida, hasta 100 preguntas al día por conexión y 20 por hora entre todas.
 
 ## Mensajes
 

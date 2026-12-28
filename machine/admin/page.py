@@ -6,6 +6,7 @@ section only ('hide_way', 'hide_back', 'hide_kept'), or the whole purchase ('not
 import datetime as dt
 import json
 
+import timeutil
 from machine import chat_files, owner_name
 from machine.admin import by_hand, documents, find, lines, manuals, near, own, papers, rows, same, sieve, subs
 from machine.routines import subscriptions
@@ -114,8 +115,8 @@ def reading(db, stamp):
 
 
 def shown(db, stamp):
-    """The page as it opens."""
-    today = stamp[:10]
+    """The page as it opens. Today is the owner's own day, not UTC's: the last day to return something lasts until their midnight."""
+    today = timeutil.local_day_text(stamp)
     return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': subs.section(db, today, FIRST), 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
 
 
@@ -147,7 +148,7 @@ def change(app, row_id, said, stamp, kind='set'):
         kept = said(db) if callable(said) else rows.correct(db, row_id, kind, said, stamp)
         refs = rows.refs(db, kept) if kept else []
     if kept:
-        again(app, refs, stamp[:10])
+        again(app, refs, timeutil.local_day_text(stamp))
     return {'undo': kept} if kept else {}
 
 
@@ -157,7 +158,7 @@ def new(app, args, stamp):
     with app.store.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         refs, event = by_hand.add(db, args, app.admin_receipt_read(args.get('draft')), accounts, stamp)
-    again(app, refs, stamp[:10])
+    again(app, refs, timeutil.local_day_text(stamp))
     with app.store.connect() as db:
         held = db.execute('SELECT row_id FROM admin_uses WHERE event_id=?', (event,)).fetchone()
     if held and args.get('file'):
@@ -176,7 +177,7 @@ def take_out(app, event, stamp):
         db.execute('DELETE FROM admin_uses WHERE event_id=?', (event,))
         db.execute('DELETE FROM admin_said WHERE event_id=?', (event,))
         papers.changed(db)
-    again(app, refs, stamp[:10])
+    again(app, refs, timeutil.local_day_text(stamp))
     return bool(refs)
 
 
@@ -186,14 +187,16 @@ def choose(app, row_id, choice, stamp):
         db.execute('BEGIN IMMEDIATE')
         refs, way = subs.choose(db, row_id, choice, stamp)
     if refs:
-        again(app, refs, stamp[:10])
+        again(app, refs, timeutil.local_day_text(stamp))
     signature = graph.person_name(owner_name.full_name(app.config)).strip()[:80]
     return {'choice': choice, **({'draft': subscriptions.draft(way, signature)} if choice == 'cancel' else {})}
 
 
 def act(app, args, stamp):
     """What the page asks (AdminApp.admin_action): op and its values. Reading and the owner's own corrections, nothing else."""
-    op, row_id = args.get('op'), str(args.get('id') or '')[:80]
+    op, row_id, today = args.get('op'), str(args.get('id') or '')[:80], timeutil.local_day_text(stamp)
+    if op == 'undo' and str(args.get('undo')).startswith('r:'):  # the page sends back only what 'off' gave it
+        row_id = str(args['undo'])[:80]
     if op in ('page', 'list', 'section', 'search', 'files'):
         with app.store.connect() as db:
             if op == 'page':
@@ -202,11 +205,11 @@ def act(app, args, stamp):
                 after = args.get('after')
                 return listed(db, (_day(after[0]), str(after[1])[:80]) if isinstance(after, list) and len(after) == 2 else None)
             if op == 'section' and args.get('kind') in lines.KINDS:
-                return section(db, args['kind'], stamp[:10])
+                return section(db, args['kind'], today)
             if op == 'section' and args.get('kind') == 'subs':
-                return subs.section(db, stamp[:10], SECTION)
+                return subs.section(db, today, SECTION)
             if op == 'section' and args.get('kind') == 'docs':
-                return documents.section(db, stamp[:10], SECTION)
+                return documents.section(db, today, SECTION)
             if op == 'search':
                 return search(db, str(args.get('text') or '')[:200])
             if op == 'files':
@@ -225,12 +228,12 @@ def act(app, args, stamp):
     if op == 'details':
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            said = own.details(db, row_id, args, stamp[:10])
+            said = own.details(db, row_id, args, today)
         return change(app, row_id, said, stamp) if said else {}
     if op in ('shown', 'close'):
         with app.store.connect() as db:
             db.execute('BEGIN IMMEDIATE')
-            near.seen(db, stamp[:10]) if op == 'shown' else near.hide(db, args.get('kind'), row_id)
+            near.seen(db, today) if op == 'shown' else near.hide(db, args.get('kind'), row_id)
         return {'near': app.admin_near(stamp)}
     if op == 'receipt':
         return app.admin_receipt(args.get('draft'), args.get('file'), stamp, bool(args.get('wait')))
@@ -254,7 +257,7 @@ def act(app, args, stamp):
             return {'undo': f'same:{a}:{b}'}
         return change(app, row_id, lambda db: rows.correct(db, row_id, 'with', {'event': b if db.execute('SELECT 1 FROM admin_uses WHERE event_id=? AND row_id=?', (a, row_id)).fetchone() else a}, stamp), stamp)
     if op == 'arrived':
-        return change(app, row_id, {'arrived': stamp[:10]}, stamp)
+        return change(app, row_id, {'arrived': today}, stamp)
     if op == 'unfile':
         return change(app, row_id, lambda db: own.unfile(db, row_id, str(args.get('file')), stamp), stamp)
     if op == 'mine':
@@ -271,6 +274,6 @@ def act(app, args, stamp):
             db.execute('BEGIN IMMEDIATE')
             refs = rows.take_back(db, args['undo'])
         if refs:
-            again(app, refs, stamp[:10])
+            again(app, refs, today)
         return {'done': bool(refs)}
     raise ValueError(op)

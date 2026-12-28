@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">The Machine</string>
     <string name="talk_button">说话</string>
-    <string name="talk_live_subtitle">实时对话</string>
     <string name="talk_live_label">实时</string>
     <string name="talk_connecting">正在连接…</string>
     <string name="talk_mute">静音</string>
@@ -172,4 +171,33 @@
     <string name="talk_reconnecting">正在重新连接…</string>
     <string name="talk_open_elsewhere">Talk 已在另一台设备上打开。</string>
     <string name="talk_take_over">结束并在这里开始</string>
+    <string name="todos_all">全部待办 · %1$d</string>
+    <string name="listen_since">自 %1$s 开启</string>
+    <string name="talk_type">输入</string>
+    <string name="talk_type_prompt">输入消息</string>
+    <string name="talk_typed">已输入</string>
+    <string name="talk_say_aloud">请大声说“是”来发送。</string>
+    <string name="talk_not_passed_on">未传达，请重试。</string>
+    <string name="talk_on_phone">在手机上继续</string>
+    <string name="talk_on_phone_done">已在手机上打开</string>
+    <string name="talk_step_look">正在查找</string>
+    <string name="talk_step_calendar">正在查看日历</string>
+    <string name="talk_step_messages">正在查找你的消息</string>
+    <string name="talk_step_todos">正在查看你的待办</string>
+    <string name="talk_step_ask">正在询问你的 Machine</string>
+    <string name="talk_did_read">已朗读草稿</string>
+    <string name="talk_did_read_step">已朗读将要执行的操作</string>
+    <string name="talk_did_draft">有一份草稿在等待</string>
+    <string name="talk_did_draft_to">给 %1$s 的草稿在等待</string>
+    <string name="talk_did_dismiss">已标记为不需要</string>
+    <string name="talk_did_snooze_until">已延后到 %1$s</string>
+    <string name="talk_did_rename">已重命名</string>
+    <string name="talk_did_back">已回到列表</string>
+    <string name="talk_did_started">已开始处理</string>
+    <string name="talk_did_added">已添加：%1$s</string>
+    <string name="listen_short">聆听中</string>
+    <string name="listen_from">自 %1$s</string>
+    <string name="listen_row_off_wrist">未佩戴</string>
+    <string name="listen_row_bedtime">就寝时间</string>
+    <string name="listen_row_mic_off">麦克风已关闭</string>
 </resources>

@@ -5,7 +5,7 @@ summary: Log in met ChatGPT om je Machine met je ChatGPT-abonnement te gebruiken
 covers: chatgpt
 code: dashboard/shell-ai-signin.js, docs/models.md, docs/skills.md, machine/skills/core.py
 site: Sign in with ChatGPT, Copy code and open OpenAI, New code, Use Included AI, Use something else, Connect ChatGPT too
-translated: 2dbc9b8f65470855
+translated: f2f2781293fd906b
 ---
 ## Waarvoor je het gebruikt
 
@@ -16,6 +16,8 @@ Log in met ChatGPT. Je Machine leest en schrijft dan concepten met ChatGPT, via 
 Druk op je gehoste Machine op **Inloggen met ChatGPT** op je installatiepagina.
 
 Later uitgelogd? Druk bovenaan bij To-do's of in de e-mail of het Telegram-bericht daarover op **Opnieuw inloggen**. Alles gebeurt in één venster: druk op **Code kopiëren en OpenAI openen**, plak de code daar en ga terug. Je Machine stelt ChatGPT dan een korte vraag en laat weten of het werkt. Is de code verlopen? Druk op **Nieuwe code aanvragen**. Je oude login blijft actief totdat de nieuwe is goedgekeurd.
+
+Vraagt een kaart bovenaan bij To-do's je om op **Inloggen met ChatGPT** te drukken? Voor deze manier heb je geen code nodig. In de app van The Machine bevestig je dit op de ChatGPT-pagina en keer je terug. In een browser kom je op een pagina terecht die niet opent. Kopieer het adres, keer terug en druk op **Plak het adres**. Hiervoor heb je een betaald abonnement nodig.
 
 Als je Inbegrepen AI hebt gekozen, blijft die het werk doen. Druk op **ChatGPT gebruiken** om over te schakelen.
 

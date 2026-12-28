@@ -72,6 +72,45 @@ class Subs(unittest.TestCase):
         self.assertGreater(row['next']['day'], TODAY.isoformat())
         self.assertEqual(len(row['charges']), 3)
 
+    def test_a_dollar_sign_is_the_dollar_its_other_mail_names(self):
+        """The invoice says "$", the receipt "USD": one payment, one currency."""
+        for days in (40, 10):
+            for role, sign, currency in (('invoice', '$12.00', '$'), ('receipt', 'USD 12.00', 'USD')):
+                self.mail('Betaling', f'Nimbus Pro {sign}', {'role': role, 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'total': '12.00', 'currency': currency, 'period': 'month'},
+                          sender='Nimbus <billing@nimbus.example>', on=on(-days))
+        self.read()
+        got = self.subs()
+        row, = got['rows']
+        self.assertEqual((len(row['charges']), row['currency'], got['yearly']), (2, 'USD', [['USD', '144.00']]))
+
+    def test_a_payment_the_payment_service_confirms_too_is_one(self):
+        for days in (40, 10):
+            self.paid(days, period='month', invoice=f'N-88{days}')
+            self.mail('Ontvangstbewijs', f'Nimbus Pro € 9,00 transactie 77120{days}', {'role': 'receipt', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'total': '9.00', 'currency': 'EUR', 'invoice': f'77120{days}'},
+                      sender='PayPal <service@paypal.com>', on=on(1 - days))
+        self.read()
+        row, = self.subs()['rows']
+        self.assertEqual(len(row['charges']), 2)
+
+    def test_a_trial_that_was_paid_for_is_a_plan(self):
+        self.mail('Proef', f'Nimbus Pro proef tot {on(-40)}', {'role': 'contract', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'trial': True, 'ends': on(-40)},
+                  sender='Nimbus <billing@nimbus.example>', on=on(-54))
+        self.paid(40, period='month'); self.paid(10, period='month')
+        self.read()
+        got = self.subs()
+        row, = got['rows']
+        self.assertEqual((row.get('trial'), row.get('ends'), got['yearly']), (None, None, [['EUR', '108.00']]))
+
+    def test_a_contract_that_goes_on_after_its_end_stays_on_the_list(self):
+        self.mail('Contract', f'Nimbus Pro contract tot {on(-100)}', {'role': 'contract', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'ends': on(-100)},
+                  sender='Nimbus <billing@nimbus.example>', on=on(-120))
+        self.paid(80, period='month')  # the last bill
+        self.read()
+        self.assertEqual(self.subs()['n'], 0)
+        self.paid(40, period='month'); self.paid(10, period='month')
+        self.read()
+        self.assertEqual([r['name'] for r in self.subs()['rows']], ['Nimbus Pro'])
+
     def test_what_the_routine_confirms_is_on_the_list_and_steps_aside_for_the_contract(self):
         self.receipts()
         self.add()
@@ -82,6 +121,16 @@ class Subs(unittest.TestCase):
         self.read()
         row, = self.subs()['rows']
         self.assertEqual((row['id'][:2], row['name']), ('c:', 'Notely Team'))
+
+    def test_a_receipt_read_as_a_purchase_leaves_the_routines_row(self):
+        mails = self.receipts()
+        for event in mails:
+            self.says[event] = [{'role': 'receipt', 'about': 'purchase', 'supplier': 'Notely', 'total': '12.00', 'currency': '$'}]
+        self.add()
+        self.read()
+        with self.store.connect() as db:
+            self.assertTrue(db.execute('SELECT count(*) FROM admin_buys').fetchone()[0])
+        self.assertEqual([r['name'] for r in self.subs()['rows']], ['Notely Billing'])
 
     def test_what_the_routine_found_before_admin_was_there_is_on_it_too(self):
         self.app.config['admin'] = False
@@ -144,7 +193,7 @@ class Subs(unittest.TestCase):
         self.read()
         self.assertEqual(self.subs()['n'], 0)
         for k, i in mine.items():
-            self.ask('undo', id=i, undo=undo[k])
+            self.ask('undo', undo=undo[k])  # all the page sends (puOff in dashboard/admin.js)
         self.assertEqual(self.subs()['n'], 2)
 
     def test_keep_on_the_page_is_kept_for_the_routine_and_its_open_to_do(self):

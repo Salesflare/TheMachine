@@ -5,7 +5,7 @@ summary: Une tâche par élément qui nécessite votre attention, prête à êtr
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: 9245ee530fac7257
+translated: a6cecbc5f0db2f5f
 ---
 Votre Machine lit tous les nouveaux messages et crée une tâche uniquement quand quelque chose nécessite votre attention. Une tâche par sujet, quel que soit le nombre de messages concernés.
 
@@ -89,7 +89,7 @@ Une tâche associée à un projet affiche le nom du projet sous son titre. Touch
 
 Lorsqu’une tâche doit passer dans votre autre domaine pour continuer et que tous les messages dont elle provient s’y trouvent, elle s’y déplace automatiquement et poursuit son traitement. Sinon, elle propose **Déplacer vers Travail** et rien ne change tant que vous ne touchez pas ce bouton.
 
-Une tâche créée sans choisir Travail ou Perso se déplace automatiquement une fois que son domaine a été déterminé. D’ici là, **Domaine** indique **Je ne sais pas encore** et la tâche reste privée. Touchez cette option pour choisir vous-même. Mentionner des personnes que vous connaissez bien, comme votre frère, permet souvent de déterminer le domaine immédiatement.
+Une tâche ajoutée sans choisir Travail ou Perso se classe automatiquement dès qu’elle trouve sa place. En attendant, **Domaine** indique **Pas encore défini**, et elle reste privée. Touchez-la pour choisir vous-même. Mentionner des personnes que vous connaissez bien, comme votre frère, permet souvent de la classer immédiatement.
 
 Une tâche peut toujours lire les messages dont elle provient. Si elle a besoin d’autres messages de votre autre domaine, elle vous le demande avec **Utiliser cet e-mail pour cette tâche**. Une boîte mail professionnelle que vous avez classée dans Perso compte comme personnelle. Les e-mails concernant une autre de vos entreprises sont associés aux tâches de cette entreprise. Une tâche concernant votre vie personnelle, comme un membre de votre famille qui écrit à votre adresse professionnelle, est classée dans Perso dès le départ.
 

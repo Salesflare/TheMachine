@@ -261,6 +261,12 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   the review alone, once asked, also merged asks that differ, which hid the older one (`evals/same-ask`). Without a clear
   answer the review is asked, as before. With `same_ask` (off by default) people with the sender's name count too, so the
   same ask on another channel finds its to-do. Both kinds of review save this way.
+- **A second look at each recorded promise** (`promise_look`, off by default). Many recorded promises wait on the other
+  person first ("I'll book once you choose") or were never promised. Once a minute the small model reads the new ones,
+  and where it says drop the better model reads it too (`machine/app/promise_look.py`, `machine/prompts/promise_look.py`,
+  `evals/promise-look`). Only when both say drop is it set aside, with the reason, under To-dos, Promises, where Put back
+  is for good. Without a better model, room or a clear answer it stays. The log counts them (`promise look`), also for
+  the day so far.
 - **Batched calls instead of an agent turn.** A review run with nothing to look up claims its batch itself
   (begin_analysis, every page, the light status, the rest of clipped bodies, and the signals a long first page left
   out) and asks the model once per 40 messages or about 90,000 characters with a lean prompt
@@ -407,7 +413,8 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   changes (rewritten in place, in one transaction with the check that nobody took it in hand) or is done already (it
   looks done, never closed under them). A draft they edited, have open to send or sent stays, with a short line in the
   chat. For a draft made ahead, or with `draft_before_slack: false`, the save is held on the Machine
-  (`preparation_runs.held`, sealed) and the run ends its turn. It lands by itself once those reads are in, at most 15
+  (`preparation_runs.held`, sealed) and the run ends its turn, in our own engine without asking the model anything more
+  (`machine/engine/finish.py`). It lands by itself once those reads are in, at most 15
   minutes later, through the same checks as the run's own save. If the people wrote since, one short background turn
   judges it: done already closes it by itself; otherwise the run's session carries on with those messages to read
   (sealed with the run, `preparation_runs.held_note`), since its draft may be stale. That happens once per save, with

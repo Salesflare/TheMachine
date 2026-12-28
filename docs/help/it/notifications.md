@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: ff7703fa78d69b88
+translated: a6080798b9fa0f34
 ---
 Vuoi ricevere meno notifiche o notifiche diverse? In **Impostazioni**, **Notifiche**, scegli dove ricevere ogni tipo:
 
@@ -46,6 +46,7 @@ Il sistema controlla se stai usando davvero la dashboard, non solo se è aperta:
 - Se un membro del team ti assegna un’attività e la tua Machine non può raggiungerti sul telefono o su Telegram, ricevi un’email con il titolo e un link dopo 15 minuti, se non l’hai ancora vista. Disattiva **Email** per **Risultati e domande** per non riceverla.
 - Se termina l’accesso alla tua IA, ricevi un avviso durante l’orario di lavoro sui canali scelti per **Risultati e domande**. La notifica push indica cosa viene sospeso. Se la tua Machine ha una pagina di configurazione o un link alla dashboard, l’email include il pulsante **Accedi di nuovo**. Se è nota la data di scadenza del tuo accesso a Claude, l’unica email può arrivare fino a 3 giorni prima.
 - Se una fonte si interrompe finché non accedi di nuovo, o se viene revocato il suo accesso, ricevi un avviso un’ora dopo sugli stessi canali, con l’indicazione di quando hanno smesso di arrivare nuovi contenuti. Dopo tre giorni, ricevi un promemoria. Vedi [Connessioni](connections.md).
+- Una sequenza LinkedIn si interrompe automaticamente: ricevi una notifica che apre l’attività corrispondente e un promemoria tre giorni lavorativi dopo. Vedi [LinkedIn](linkedin.md).
 - Fuori dall’orario di lavoro non ricevi notifiche. L’avviso compare nel riepilogo del mattino.
 - Una nuova attività di lavoro in un giorno di riposo aspetta l’orario del riepilogo del prossimo giorno lavorativo. L’attività indica quando ti verrà notificata, per esempio: Notifica lunedì 2 nov · 08:30.
 

@@ -308,7 +308,7 @@ class RetryBudget(unittest.TestCase):
         with self.assertLogs('personal-assistant', 'WARNING') as logs:
             self.app.preparation_step(fail)
             self.app.preparation_step(fail)
-        self.assertIn('reason=auth_failed', logs.output[0])
+        self.assertTrue(any('reason=auth_failed' in line for line in logs.output), logs.output)
         self.assertEqual(self.counted(), [])
 
     def counted(self):

@@ -5,7 +5,7 @@ summary: 了解网站在Google搜索中的表现，数据来自Google Search Con
 covers: connector:search_console
 code: connectors/search_console.py, machine/sources/search_console_setup.py, machine/sources/google_step.py
 site: Connect, Remove
-translated: a7ca5d96adecf19f
+translated: 07f0357171e8d56a
 ---
 ## 它会读取哪些数据
 
@@ -30,13 +30,17 @@ translated: a7ca5d96adecf19f
 1. 在控制面板中依次点击**连接**、**分析**、Google Search Console。在自己的电脑上，`assistant connect search_console`也能完成相同操作。
 2. 保留**工作**（或选择**个人**），然后点击**连接**。
 3. 选择你用来打开Search Console的Google账号，点击**打开Google**，然后在Google页面中允许访问。
-4. 选择你的网站。如果Search Console中有整个网域，其下的独立网址会包含在其中，不会单独列出。
+4. 勾选要关注的网站，数量不限，然后点击**关注**。最近28天内有点击的网站已默认勾选。
+
+**网域资源**包含整个网域及其所有地址。**URL前缀**只包含以该确切地址开头的网址。列表中某个网域下的网址会缩进显示，且默认不勾选：网域的统计数据已经包含了它的访问量。也可以勾选它，单独查看。每项都有自己的统计数据，不要把它们相加。
 
 如果在Machine所在电脑的浏览器中操作，允许访问后会自动继续。如果在手机或另一台电脑上操作，浏览器会停在一个无法打开的页面。这是正常的：复制该页面的网址，返回控制面板，然后点击**粘贴**。如果关闭了Google页面，或回来得太晚，设置仍然有效：点击**再次打开 Google**。
 
 如果提示Google Cloud项目中的Search Console API已关闭，请在那里点击**打开Google Cloud**。使用创建Google应用的账号登录，点击启用，等待一分钟，然后点击**重试**。如果之后Google结束了登录授权，**连接**中的Search Console会提示你重新登录。
 
-要关注其他网站，请在**连接**中打开Search Console，点击**详情**，然后点击**重新连接**。
+## 更改网站
+
+在**连接**中打开Search Console，点击**详情**，然后点击**网站**旁边的**更改**。无需重新登录。取消勾选的网站不会再有新数据，已有数据会保留。只有需要重新登录时才点击**重新连接**。
 
 ## 移除
 

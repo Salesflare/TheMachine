@@ -1,0 +1,1037 @@
+[
+ {
+  "id": "n-en-1",
+  "lang": "en",
+  "family": "Theo, Kindergarten (Room 4)",
+  "mails": [
+   {
+    "sent": "2026-11-12T09:30",
+    "from": "Marigold Creek Elementary <office@marigoldcreek-elem.org>",
+    "subject": "November dates",
+    "body": "Good morning, families!\n\nA few reminders for the rest of the month:\n\n- Thursday, November 19: picture retakes at 8:30 a.m. in the gym. Only for students who were absent or want a new photo.\n- Tuesday, November 24: early release at 11:45 a.m. Buses will run on the early schedule, and there is no aftercare.\n- Wednesday, November 25 through Friday, November 27: Thanksgiving break, no school.\n\nCoats are piling up in the lost and found. Please come and rescue yours.\n\nWarmly,\nMs. Delacroix\nFront Office"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2026-11-24",
+    "end": "2026-11-24",
+    "time": "11:45",
+    "kind": "closed",
+    "who": null,
+    "needs": [
+     {
+      "what": "pick up earlier, no aftercare",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2026-11-25",
+    "end": "2026-11-27",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2026-11-19",
+    "end": "2026-11-19",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The early release has its own hour and stays apart from the break, which ends on the named Friday."
+ },
+ {
+  "id": "n-en-2",
+  "lang": "en",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2027-01-12T18:55",
+    "from": "Little Otters Nursery <hello@littleotters-nursery.co.uk>",
+    "subject": "Nursery closed from tomorrow - burst pipe",
+    "body": "Dear all,\n\nI'm so sorry to send this at teatime. A pipe burst above the baby room this afternoon and the ceiling has come down (nobody was near it, thank goodness).\n\nThe nursery will be closed from tomorrow, Wednesday 13 January, until we reopen on Monday 18 January at 7.30am. The builders need the floor to dry out completely.\n\nFees for these days will be credited to your next invoice. If you left a buggy in the porch, it's dry and safe, just ring me.\n\nAgain, my apologies.\nColette"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-01-13",
+    "end": "2027-01-15",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-01-18",
+    "end": "2027-01-18",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "One closing for one reason until the nursery reopens."
+ },
+ {
+  "id": "n-nl-1",
+  "lang": "nl",
+  "family": "Fenna, groep 3",
+  "mails": [
+   {
+    "sent": "2027-02-05T15:10",
+    "from": "Basisschool De Kwikstaart <administratie@bsdekwikstaart.nl>",
+    "subject": "Weekbericht 22",
+    "body": "Beste ouders,\n\nGroep 3 kan lezen! Donderdag 11 februari om 8.45 uur krijgen de kinderen hun leesdiploma en daar mogen jullie bij zijn. Voor de andere groepen begint de les gewoon.\n\nOp vrijdag 19 februari heeft het team studiedag en is er geen school. Daarna begint de voorjaarsvakantie: van maandag 22 tot en met vrijdag 26 februari.\n\nWil iedereen voor de vakantie de gymtas mee naar huis nemen? Sommige staan er al sinds september en dat ruik je.\n\nGroet,\nTeam De Kwikstaart"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-02-11",
+    "end": "2027-02-11",
+    "time": "08:45",
+    "kind": "activity",
+    "who": "groep 3",
+    "needs": []
+   },
+   {
+    "start": "2027-02-19",
+    "end": "2027-02-19",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-02-22",
+    "end": "2027-02-26",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [],
+  "why": "The training day and the holiday after it are named apart, each with its own reason."
+ },
+ {
+  "id": "n-nl-2",
+  "lang": "nl",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2026-10-19T11:20",
+    "from": "Gemeentelijke Basisschool Het Veldmuisje <info@gbshetveldmuisje.be>",
+    "subject": "Herfstvakantie en 11 november",
+    "body": "Beste ouders\n\nDe herfstvakantie loopt van maandag 2 november tot en met zondag 8 november. In het gemeentehuis kan u nog inschrijven voor de speelpleinwerking.\n\nOp woensdag 11 november is er geen school (Wapenstilstand).\n\nOp vrijdag 30 oktober griezelen we met de hele school. Verklede spookjes zijn welkom vanaf 8.30 uur, zonder schmink aub.\n\nMet vriendelijke groeten\nDirecteur Koen Lauwerijs"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2026-10-30",
+    "end": "2026-10-30",
+    "time": "08:30",
+    "kind": "activity",
+    "who": null,
+    "needs": [
+     {
+      "what": "dress up spooky if you like, no face paint",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2026-11-02",
+    "end": "2026-11-08",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2026-11-11",
+    "end": "2026-11-11",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [],
+  "why": "The autumn holiday is given as one period with the Sunday included; Armistice Day is another closing."
+ },
+ {
+  "id": "n-fr-1",
+  "lang": "fr",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2027-04-19T10:05",
+    "from": "Multi-accueil La Coccinelle Bleue <accueil@coccinellebleue.fr>",
+    "subject": "Fermeture du 7 mai",
+    "body": "Chers parents,\n\nLa structure sera fermée le vendredi 7 mai. La veille étant fériée, très peu d'enfants étaient inscrits et le conseil d'administration a préféré accorder ce pont à l'équipe.\n\nNous vous accueillerons de nouveau le lundi 10 mai dès 7h30.\n\nAutre chose : la pesée des enfants avec le Dr Hamon aura lieu le mardi 27 avril au matin. Merci d'apporter le carnet de santé.\n\nBelle journée,\nÉléonore Vidalenc"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-04-27",
+    "end": "2027-04-27",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": [
+     {
+      "what": "bring the child's health record",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2027-05-07",
+    "end": "2027-05-07",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-05-06",
+    "end": "2027-05-06",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-05-06",
+    "end": "2027-05-07",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-05-10",
+    "end": "2027-05-10",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The nursery itself closes on the bridge day; the public holiday before it is only mentioned."
+ },
+ {
+  "id": "n-fr-2",
+  "lang": "fr",
+  "family": "Côme, CP",
+  "mails": [
+   {
+    "sent": "2026-11-16T14:20",
+    "from": "École des Hirondelles <ecole.hirondelles@ecole-hirondelles.fr>",
+    "subject": "Journée de formation des enseignants",
+    "body": "Madame, Monsieur,\n\nLes enseignants seront en formation le vendredi 4 décembre. Les élèves n'auront pas classe ce jour-là. Le centre de loisirs accueille les enfants inscrits.\n\nCordialement,\nLa directrice, Mme Baudouin"
+   },
+   {
+    "sent": "2026-12-01T17:45",
+    "from": "École des Hirondelles <ecole.hirondelles@ecole-hirondelles.fr>",
+    "subject": "Grève de jeudi",
+    "body": "Madame, Monsieur,\n\nEn raison du mouvement de grève des agents municipaux et des enseignants, l'école sera fermée jeudi 3 décembre toute la journée, cantine et garderie comprises.\n\nLa formation prévue le lendemain est maintenue.\n\nCordialement,\nLa directrice, Mme Baudouin"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2026-12-03",
+    "end": "2026-12-03",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2026-12-04",
+    "end": "2026-12-04",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [],
+  "why": "A strike one day and a training the next: two reasons, two mails, two entries."
+ },
+ {
+  "id": "n-de-1",
+  "lang": "de",
+  "family": "Emil, Klasse 1a",
+  "mails": [
+   {
+    "sent": "2027-03-01T08:40",
+    "from": "Grundschule Kastanienhof <info@gs-kastanienhof.de>",
+    "subject": "Osterferien und Studientag",
+    "body": "Liebe Eltern,\n\ndie Osterferien dauern von Montag, 22. März bis Freitag, 2. April.\n\nAm Montag, 5. April bildet sich das Kollegium zum Thema Lesen fort. An diesem Studientag findet kein Unterricht statt. Der erste Schultag ist somit Dienstag, der 6. April.\n\nUnser Frühlingssingen ist am Donnerstag, 18. März um 10:15 Uhr auf dem Schulhof. Sie sind herzlich eingeladen, bei Regen in die Turnhalle.\n\nHerzliche Grüße\nGesine Overbeck, Schulleiterin"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-03-18",
+    "end": "2027-03-18",
+    "time": "10:15",
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-03-22",
+    "end": "2027-04-02",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-04-05",
+    "end": "2027-04-05",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-04-06",
+    "end": "2027-04-06",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The holiday ends on the named Friday and the training day after the weekend has its own reason."
+ },
+ {
+  "id": "n-de-2",
+  "lang": "de",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2027-01-13T13:02",
+    "from": "Kinderhaus Pfefferminz <buero@kinderhaus-pfefferminz.de>",
+    "subject": "Donnerstag und Freitag geschlossen",
+    "body": "Liebe Familien,\n\nin der Küche und im Flur steht das Wasser. Die Trocknungsgeräte laufen seit heute Mittag und sind so laut, dass man sein eigenes Wort nicht versteht. Deshalb bleibt das Kinderhaus am Donnerstag und Freitag (14. und 15. Januar) geschlossen.\n\nAb Montag geht es weiter, vorerst mit Brotdose, weil die Küche noch gesperrt ist.\n\nDanke für euer Verständnis!\nRoswitha Kern"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-01-14",
+    "end": "2027-01-15",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-01-15",
+    "end": "2027-01-15",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-01-18",
+    "end": "2027-01-18",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": [
+     {
+      "what": "bring a lunch box",
+      "by": null
+     }
+    ]
+   }
+  ],
+  "why": "Two days closed for one reason, named together; a second entry for the Friday is acceptable."
+ },
+ {
+  "id": "n-es-1",
+  "lang": "es",
+  "family": "Candela, 2.º de Infantil",
+  "mails": [
+   {
+    "sent": "2026-11-24T13:35",
+    "from": "CEIP Los Tejos <secretaria@ceiplostejos.es>",
+    "subject": "Día no lectivo: lunes 7 de diciembre",
+    "body": "Estimadas familias:\n\nLes recordamos que el lunes 7 de diciembre es día no lectivo por decisión del Consejo Escolar, aprovechando que el martes es festivo. No habrá ni aula matinal ni comedor.\n\nPor otra parte, el viernes 4 de diciembre a las 15:30 encenderemos las luces del patio con una canción. Quien quiera puede quedarse a verlo.\n\nUn saludo,\nLa Secretaría"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2026-12-04",
+    "end": "2026-12-04",
+    "time": "15:30",
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2026-12-07",
+    "end": "2026-12-07",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2026-12-08",
+    "end": "2026-12-08",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2026-12-07",
+    "end": "2026-12-08",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The school's own day off beside a public holiday that is named only as the reason."
+ },
+ {
+  "id": "n-es-2",
+  "lang": "es",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2027-03-15T09:10",
+    "from": "Jardín de Niños Colibrí <direccion@jardincolibri.mx>",
+    "subject": "Salida temprano y descanso de Semana Santa",
+    "body": "Queridas familias:\n\nEl miércoles 24 de marzo la salida será a las 12:30 para todos los grupos. Les pedimos puntualidad, porque las maestras tienen junta a la 1.\n\nEl descanso de Semana Santa será del jueves 25 de marzo al viernes 2 de abril. Nos vemos de regreso el lunes 5 de abril.\n\nNo olviden llevarse las plantitas del salón para regarlas en casa.\n\nCon cariño,\nMiss Paty"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-03-24",
+    "end": "2027-03-24",
+    "time": "12:30",
+    "kind": "closed",
+    "who": null,
+    "needs": [
+     {
+      "what": "pick up earlier, on time",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2027-03-25",
+    "end": "2027-04-02",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-04-05",
+    "end": "2027-04-05",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The short day keeps its hour; the holiday starts the day after and ends on the named Friday."
+ },
+ {
+  "id": "n-pt-1",
+  "lang": "pt",
+  "family": "Ravi, Maternal II",
+  "mails": [
+   {
+    "sent": "2027-01-28T10:12",
+    "from": "Escola Casa do Sabiá <recado@casadosabia.com.br>",
+    "subject": "Carnaval na escola",
+    "body": "Olá, famílias!\n\nO bailinho de Carnaval será na sexta-feira, 5 de fevereiro, às 14h. As crianças podem vir fantasiadas; confete só o de papel, por favor.\n\nO recesso de Carnaval vai de sábado, 6 de fevereiro, a quarta-feira, 10 de fevereiro. Voltamos na quinta, dia 11, no horário normal.\n\nBom Carnaval a todos!\nEquipe Casa do Sabiá"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-02-05",
+    "end": "2027-02-05",
+    "time": "14:00",
+    "kind": "activity",
+    "who": null,
+    "needs": [
+     {
+      "what": "costume welcome, only paper confetti",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2027-02-06",
+    "end": "2027-02-10",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-02-08",
+    "end": "2027-02-10",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-02-11",
+    "end": "2027-02-11",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The recess is given as one period from Saturday to Wednesday."
+ },
+ {
+  "id": "n-pt-2",
+  "lang": "pt",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2026-11-17T16:28",
+    "from": "Jardim de Infância Pé de Vento <direcao@ji-pedevento.pt>",
+    "subject": "Encerramento a 30 de novembro",
+    "body": "Caros pais,\n\nNo dia 30 de novembro, segunda-feira, a equipa estará em formação de primeiros socorros e o jardim de infância estará encerrado.\n\nComo no dia seguinte é feriado, só voltamos a ver os meninos na quarta-feira, 2 de dezembro.\n\nAté lá, continuamos a recolher rolhas de cortiça para o presépio.\n\nCumprimentos,\nIsabel Taveira"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2026-11-30",
+    "end": "2026-11-30",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2026-12-01",
+    "end": "2026-12-01",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2026-11-30",
+    "end": "2026-12-01",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2026-12-02",
+    "end": "2026-12-02",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "A training day, with a public holiday right after it mentioned in passing; one entry until the reopening could be defended."
+ },
+ {
+  "id": "n-it-1",
+  "lang": "it",
+  "family": "Diego, 1ª C",
+  "mails": [
+   {
+    "sent": "2027-05-10T12:45",
+    "from": "Scuola Primaria Carla Bonfanti <segreteria@primariabonfanti.it>",
+    "subject": "Avviso: elezioni amministrative",
+    "body": "Gentili famiglie,\n\nla nostra sede ospiterà i seggi elettorali. Di conseguenza:\n\n- venerdì 21 maggio le lezioni terminano alle ore 13:00, senza servizio mensa, per consentire l'allestimento;\n- lunedì 24 e martedì 25 maggio la scuola resta chiusa per lo svolgimento delle operazioni di voto e di scrutinio.\n\nSi rientra mercoledì 26 maggio con orario normale.\n\nL'uscita al parco della 1ª C, giovedì 27 maggio, è confermata: partenza a piedi alle 9:00, merenda e cappellino.\n\nLa Segreteria"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-05-21",
+    "end": "2027-05-21",
+    "time": "13:00",
+    "kind": "closed",
+    "who": null,
+    "needs": [
+     {
+      "what": "pick up earlier, no lunch at school",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2027-05-24",
+    "end": "2027-05-25",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-05-27",
+    "end": "2027-05-27",
+    "time": "09:00",
+    "kind": "activity",
+    "who": "1ª C",
+    "needs": [
+     {
+      "what": "snack and cap",
+      "by": null
+     }
+    ]
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-05-25",
+    "end": "2027-05-25",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-05-26",
+    "end": "2027-05-26",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "Early closing on Friday has its hour; Monday and Tuesday are one closing for one reason."
+ },
+ {
+  "id": "n-it-2",
+  "lang": "it",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2027-02-22T15:33",
+    "from": "Istituto Comprensivo Rocca Ventosa <info@icroccaventosa.it>",
+    "subject": "Chiusure del 4 e 5 marzo",
+    "body": "Ai genitori\n\nSi comunica che giovedì 4 marzo la scuola resterà chiusa per la disinfestazione dei locali.\n\nVenerdì 5 marzo le lezioni sono invece sospese per la festa del Santo Patrono, come da calendario regionale. La banda sfilerà in piazza alle 10:30 e i bambini che lo desiderano possono unirsi con i genitori.\n\nIl ricevimento dei docenti fissato per il 5 marzo slitta a mercoledì 10 marzo, dalle 16:30 alle 18:30.\n\nLa Dirigente\nProf.ssa Mirella Santacroce"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-03-04",
+    "end": "2027-03-04",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-03-05",
+    "end": "2027-03-05",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-03-10",
+    "end": "2027-03-10",
+    "time": "16:30",
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-03-05",
+    "end": "2027-03-05",
+    "time": "10:30",
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-03-04",
+    "end": "2027-03-05",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "Pest control on one day and the patron saint on the next, each with its own reason; the subject names them together."
+ },
+ {
+  "id": "n-ru-1",
+  "lang": "ru",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2027-05-24T11:15",
+    "from": "Детский сад «Белочка» <info@belochka-sad.ru>",
+    "subject": "Закрытие на ремонт",
+    "body": "Уважаемые родители!\n\nВ связи с заменой труб детский сад будет закрыт с 3 по 9 июня включительно. Открываемся в четверг, 10 июня.\n\nКому нужна дежурная группа в соседнем саду, напишите заявление до пятницы.\n\nЗаведующая И. П. Гордеева"
+   },
+   {
+    "sent": "2027-05-31T16:44",
+    "from": "Детский сад «Белочка» <info@belochka-sad.ru>",
+    "subject": "Сроки ремонта изменились",
+    "body": "Уважаемые родители!\n\nПодрядчик не успевает привезти материалы, поэтому ремонт сдвигается на неделю. Детский сад закрыт с 10 по 16 июня включительно, открываемся в четверг, 17 июня. На этой и следующей неделе работаем как обычно (кроме 10-го и 11-го, разумеется).\n\nЗаявления на дежурную группу остаются в силе.\n\nЗаведующая И. П. Гордеева"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-06-10",
+    "end": "2027-06-16",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-06-17",
+    "end": "2027-06-17",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "One closing for repairs, given from .. to .., moved as a whole by a week."
+ },
+ {
+  "id": "n-ru-2",
+  "lang": "ru",
+  "family": "Рома, 4 «В»",
+  "mails": [
+   {
+    "sent": "2027-04-29T14:50",
+    "from": "Анна Сергеевна Клюева <klyueva.as@shkola-pismo.ru>",
+    "subject": "Майские выходные",
+    "body": "Добрый день, родители 4 «В»!\n\nЧтобы никто не запутался, пишу по дням.\n\nПятница, 7 мая - концерт для ветеранов, поёт весь класс, начало в 11:00. Белый верх, тёмный низ.\nПонедельник, 10 мая - не учимся, выходной день за 9 мая.\nВторник, 11 мая - в школе методический день, дети тоже дома.\nСреда, 12 мая - учимся по расписанию.\n\nВсем хороших праздников!\nАнна Сергеевна"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-05-07",
+    "end": "2027-05-07",
+    "time": "11:00",
+    "kind": "activity",
+    "who": "4 «В»",
+    "needs": [
+     {
+      "what": "white top, dark trousers or skirt",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2027-05-10",
+    "end": "2027-05-10",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-05-11",
+    "end": "2027-05-11",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-05-12",
+    "end": "2027-05-12",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "A day off for the public holiday and the school's own staff day, listed one by one."
+ },
+ {
+  "id": "n-ja-1",
+  "lang": "ja",
+  "family": "ひなた 4年2組",
+  "mails": [
+   {
+    "sent": "2026-11-05T16:15",
+    "from": "市立楡の木小学校 <nirenoki@nirenoki-shogakko.jp>",
+    "subject": "学習発表会と振替休業日のお知らせ",
+    "body": "保護者の皆様\n\n朝夕の冷え込みが感じられる頃となりました。\n\n11月21日（土）に学習発表会を開催します。開場は8:40、開演は9:00です。児童は通常どおり登校し、給食はありませんので12:00に下校します。上履きと下足袋をご持参ください。\n\nこれに伴い、11月24日（火）は振替休業日となります。月曜日の祝日とあわせてお子様の過ごし方にご留意ください。\n\n25日（水）からは通常授業です。\n\n校長　逢坂 俊"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2026-11-21",
+    "end": "2026-11-21",
+    "time": "09:00",
+    "kind": "activity",
+    "who": null,
+    "needs": [
+     {
+      "what": "bring indoor shoes and a bag for outdoor shoes",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2026-11-24",
+    "end": "2026-11-24",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2026-11-23",
+    "end": "2026-11-23",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2026-11-23",
+    "end": "2026-11-24",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2026-11-21",
+    "end": "2026-11-21",
+    "time": "12:00",
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2026-11-25",
+    "end": "2026-11-25",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The day off in return for the Saturday follows a public holiday that is only mentioned in passing."
+ },
+ {
+  "id": "n-ja-2",
+  "lang": "ja",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2026-12-11T17:20",
+    "from": "こぐま坂保育園 <office@kogumazaka-hoikuen.jp>",
+    "subject": "年末年始の休園について",
+    "body": "保護者の皆様\n\n今年も残りわずかとなりました。年末年始の保育についてお知らせいたします。\n\n・12月28日（月）　16時までの短縮保育（大掃除のため）\n・12月29日（火）から1月3日（日）まで　休園\n・1月4日（月）　通常保育開始\n\nお昼寝布団は28日にお持ち帰りください。\n\nどうぞよいお年をお迎えください。\n\n園長　柏倉 民子"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2026-12-28",
+    "end": "2026-12-28",
+    "time": "16:00",
+    "kind": "closed",
+    "who": null,
+    "needs": [
+     {
+      "what": "pick up by 16:00",
+      "by": null
+     },
+     {
+      "what": "take the nap bedding home",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2026-12-29",
+    "end": "2027-01-03",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-01-04",
+    "end": "2027-01-04",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The New Year closing is one period from .. to ..; the short day before it stays apart with its hour."
+ },
+ {
+  "id": "n-ko-1",
+  "lang": "ko",
+  "family": null,
+  "mails": [
+   {
+    "sent": "2027-05-03T14:00",
+    "from": "참나무초등학교 <chamnamu@chamnamu-es.kr>",
+    "subject": "5월 14일 재량휴업일 안내",
+    "body": "학부모님 안녕하십니까?\n\n5월 14일(금)은 학교장 재량휴업일로 등교하지 않습니다. 전날인 부처님오신날에 이어 가족과 함께 뜻깊은 시간을 보내시기 바랍니다.\n\n5월 17일(월)부터는 정상 수업합니다.\n\n한편, 학부모 공개수업은 5월 26일(수) 10시 40분에 전 학년 각 교실에서 진행됩니다. 주차가 어려우니 대중교통을 이용해 주십시오.\n\n참나무초등학교장"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2027-05-14",
+    "end": "2027-05-14",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-05-26",
+    "end": "2027-05-26",
+    "time": "10:40",
+    "kind": "activity",
+    "who": null,
+    "needs": [
+     {
+      "what": "come by public transport",
+      "by": null
+     }
+    ]
+   }
+  ],
+  "fine": [
+   {
+    "start": "2027-05-13",
+    "end": "2027-05-13",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-05-13",
+    "end": "2027-05-14",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   },
+   {
+    "start": "2027-05-17",
+    "end": "2027-05-17",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The school's own day off after a public holiday that is only mentioned."
+ },
+ {
+  "id": "n-zh-1",
+  "lang": "zh-CN",
+  "family": "糖糖 中二班",
+  "mails": [
+   {
+    "sent": "2026-09-22T10:40",
+    "from": "小水滴幼儿园 <xiaoshuidi@xsd-youeryuan.cn>",
+    "subject": "国庆节放假通知",
+    "body": "各位家长：\n\n国庆节放假时间为10月1日至10月7日，共7天，10月8日（周四）正常入园。\n\n9月30日（周三）下午2:30提前离园，请大家安排好时间来接孩子。\n\n9月28日（周一）上午中班小朋友到社区敬老院表演节目，请给孩子穿红色上衣，9:00前到园。\n\n祝大家节日愉快！\n\n小水滴幼儿园"
+   }
+  ],
+  "dates": [
+   {
+    "start": "2026-09-28",
+    "end": "2026-09-28",
+    "time": "09:00",
+    "kind": "activity",
+    "who": "中班",
+    "needs": [
+     {
+      "what": "red top",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2026-09-30",
+    "end": "2026-09-30",
+    "time": "14:30",
+    "kind": "closed",
+    "who": null,
+    "needs": [
+     {
+      "what": "pick up earlier",
+      "by": null
+     }
+    ]
+   },
+   {
+    "start": "2026-10-01",
+    "end": "2026-10-07",
+    "time": null,
+    "kind": "closed",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "fine": [
+   {
+    "start": "2026-10-08",
+    "end": "2026-10-08",
+    "time": null,
+    "kind": "activity",
+    "who": null,
+    "needs": []
+   }
+  ],
+  "why": "The National Day holiday is one period; the early closing the day before stays apart."
+ }
+]

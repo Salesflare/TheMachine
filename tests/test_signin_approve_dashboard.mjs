@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,mkdir} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // A hosted setup page sends the owner here (#signin-site=linkedin) to sign in to LinkedIn on their Machine: a dialog
@@ -50,6 +51,9 @@ try{
  await page.locator('#signin-status-text').filter({hasText:'Not approved yet'}).waitFor({timeout:5000});
  assert.ok(await dialog.isVisible());
  const before=watched;await page.waitForTimeout(3500);assert.ok(watched>before,'keeps checking by itself');
+ // The phone is in the site's app while a check runs, and that call breaks: it keeps checking, no error
+ let cutAt=0;await page.route('**/api/action',route=>{if(cutAt||!route.request().postDataJSON().args?.watch)return route.fallback();cutAt=watched;return route.abort()});
+ await settled(()=>cutAt>0&&watched>cutAt,true,'checks again after a broken call');assert.equal(await page.locator('#signin-error').textContent(),'');
  approved=true;
  await page.locator('#signin-title').filter({hasText:'Signed in to LinkedIn'}).waitFor({timeout:6000});
  assert.match(await page.locator('#signin-status-text').textContent(),/connects LinkedIn by itself/);

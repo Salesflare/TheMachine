@@ -361,13 +361,13 @@ the Machine directly and never holding Machine credentials.
   none of these needs the phone app open. `WearSyncJob` only retries waiting meeting audio. The count is the dashboard's
   **For you** count (`wear_todos`).
 - **Watch app** (`android/wear/src/main/java/computer/themachine/app/wear/`): Kotlin + Compose Material 3 for Wear OS +
-  Horologist (`WearScreens.kt`), `WearTalkService` + `TalkLink` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
+  Horologist (`WearScreens.kt`; Talk as a chat in `TalkChat.kt`, its words in `TalkWords.kt`), `WearTalkService` + `TalkLink` + `LiveTalkState` + `WatchTalkProtocol` (full sidebar Talk from
   `TalkTileService`, `HomeScreen`, or the Wear OS long-press `ASSIST` / `VOICE_COMMAND` option, plus per-to-do Talk from
   `TodoDetailScreen`; foreground `microphone` service + `OngoingActivity` with Mute/End and stopwatch; 16 kHz mono PCM16
   20 ms streaming over `ChannelClient`; `VOICE_COMMUNICATION` + hardware AEC + instant `AudioTrack` flush on barge-in;
   automatic routing to connected Bluetooth earbuds or watch speaker; mic open strictly while Live and unmuted; zero audio
   stored; refuses plainly with **Phone not connected** when phone is away), `TodosTileService` (top 3 "For you" to-dos),
-  `TodoCountComplicationService` (count of "For you" to-dos; a tap opens Home), **Add a to-do** (Home's first button and
+  `TodoCountComplicationService` (count of "For you" to-dos; a tap opens Home), **Add a to-do** (beside the robot on Home and
   `AddTodoTileService`: the system speech input, then `/machine/wear/add` queued on the watch under its `wear-add-` id;
   the phone calls `wear_add`, whose to-do id comes from that id, and `/machine/wear/add/undo` calls `wear_undo_add`), `MeetingRecorderService` (explicit press after the
   consent line `"Tell the people in the meeting you're recording."`, foreground `microphone` service + `OngoingActivity`,
@@ -418,6 +418,9 @@ The workflow **iOS app build** (Actions, Run workflow) checks the native code co
 never runs on its own, since macOS minutes cost 10x. With **upload** ticked it archives a signed build and uploads it
 to TestFlight instead, signed through the App Store Connect API key in the repo secrets (`ASC_KEY_ID`,
 `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`); the build number is the run number.
+With **walk** ticked it builds the app for a simulator and walks it on made-up data (`ios/walk/walk.sh`): signing in, the
+to-dos, a chat, ChatGPT's sign-in sheet, Talk with a stand-in voice and a notification. The Machine is the sandbox, the account and the voice are
+stand-ins (`ios/walk/front.mjs`), and the pictures are kept with the run for 7 days.
 With a **review_version** (`1.0.9`) and its **review_build** it builds nothing and shows that version in App Store
 Connect; with **submit** ticked too it makes the version, writes **whats_new**, attaches the build and sends it to App
 Review. Apple releases it once approved.

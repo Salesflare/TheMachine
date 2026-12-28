@@ -18,7 +18,7 @@ One order is one line, whoever writes: the marketplace, the shop that sells ther
 - **Can be returned**: until which day a purchase can be returned, the first to end on top. When an email only says "30 days from delivery", the day is worked out, and the line says so.
 - **Under warranty**: until when, with the warranty and the invoice one press away.
 - **Subscriptions and contracts**: what you pay for again and again, with the next charge, the price and what it all costs a year. What needs you soonest is on top: a trial that ends, a last day to cancel, a price going up.
-- **Vouchers, inspections and certificates**: gift cards and store credit with what they are worth, the next car or boiler check, permits and certificates, the first to end on top. Press **I used it** once a voucher is spent. Discount codes from ads aren't in it.
+- **Vouchers, inspections and certificates**: gift cards and store credit with what they are worth, the next car or boiler check, permits and certificates, the first to end on top. Press **I used it** once a voucher is spent. Codes from ads aren’t in it.
 - **All purchases**: the newest first. Search by thing, shop, order number or serial number.
 
 Press a line to see what is known about it and which email says it. Its files open from there too.

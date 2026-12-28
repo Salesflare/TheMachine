@@ -30,6 +30,7 @@ SHIP_DAYS = 45       # a shipping notice without a number: this long after its o
 REFUND_DAYS = 180    # a refund without a number
 TOUCHED = 40         # suppliers and parcels worked out in one round
 CLOSE = 4000         # papers worked out together at most, the newest
+FINAL_DAYS = 45      # a contract's last bill comes this long after its end at most
 CHARGES = 160        # payments a contract's row keeps: three years of weekly ones
 PUBLISH = 200        # rows one write puts down
 MONTHS = {'month': 1, 'quarter': 3, 'halfyear': 6, 'year': 12}
@@ -305,6 +306,13 @@ def _which(sign, g, clear):
     return _only(sorted(named or codes & {SITES.get(p['site'].rpartition('.')[2]) for p in g.papers if p.get('site')}))
 
 
+def _told(g, clear):
+    """A row's papers, oldest first, a shared sign as the currency this shop means by it (`currency_by`), so one message's "$" and
+    another's "USD" are the same money."""
+    codes = {sign: _which(sign, g, clear) for sign in {p.get('currency') for p in g.papers} & SHARED.keys()}
+    return [{**p, 'currency': codes[p['currency']], 'currency_by': 'shop'} if codes.get(p.get('currency')) else p for p in sorted(g.papers, key=lambda p: (p['at'], p['id']))]
+
+
 def _row_id(db, prefix, g, number, area):
     first = g.papers[0]
     who = admin_papers.supplier_key(_first(g.papers, 'supplier') or '')
@@ -404,8 +412,38 @@ def _evidence(papers):
     return [{'event': p['event'], 'role': p['role'], 'at': p['at'][:10], **({'number': p['invoice']} if p.get('invoice') else {})} for p in papers]
 
 
-def _buy(db, g, area, shops, clear, called):
-    papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
+def _refunds(papers):
+    """What came back, each once: the shop says it when it takes the thing back and again when it pays, and the payment service says it too."""
+    out = []
+    for p in papers:
+        if p['role'] != 'refund' or not p.get('total'):
+            continue
+        on = p.get('date') or p['at'][:10]
+        if not any(x['total'] == p['total'] and x['currency'] == p['currency'] and x['event'] != p['event'] and abs((_day(x['on']) - _day(on)).days) <= SAME_DAYS for x in out):
+            out.append({'total': p['total'], 'currency': p['currency'], 'on': on, 'event': p['event'], **({} if p.get('date') else {'by': 'mail'})})
+    return out
+
+
+def _wrote(papers):
+    """{a sender's own site: [(message, kind of paper, day)]}."""
+    out = {}
+    for p in papers:
+        if p.get('site') and p['site'] not in admin_papers.SHARED_SITES:
+            out.setdefault(p['site'], []).append((p['event'], p['role'], _day(p['at'])))
+    return out
+
+
+def _new_sender(g, wrote):
+    """An invoice alone, from someone who never sent another paper: it may not be the owner's, or not even real. A second one within
+    SAME_DAYS says nothing: it may be its reminder."""
+    if g.roles != {'invoice'}:
+        return False
+    mine = {p['event'] for p in g.papers}
+    return not any(event not in mine and (role != 'invoice' or abs((day - g.day).days) > SAME_DAYS) for site in {p.get('site') for p in g.papers} for event, role, day in wrote.get(site, ()))
+
+
+def _buy(db, g, area, shops, clear, called, wrote):
+    papers = _told(g, clear)
     number = _first(papers, 'order') or _first(papers, 'invoice')
     main = next((p for role in ('order', 'invoice', 'receipt') for p in papers if p['role'] == role and p.get('total')), None)
     if main and main['role'] == 'invoice' and len({p['invoice'] for p in papers if p['role'] == 'invoice' and p.get('invoice')}) > 1 and len({p['total'] for p in papers if p['role'] == 'invoice' and p.get('total')}) > 1:
@@ -421,18 +459,13 @@ def _buy(db, g, area, shops, clear, called):
     terms = sorted(papers, key=lambda p: p['event'] in g.markets) if g.markets else papers
     numbers = [n for n in dict.fromkeys(p['order'] for p in papers if p.get('order')) if bare(n) != bare(number)] if g.several else []
     row = {'supplier': ' · '.join(senders) or supplier or '', 'senders': senders if len(senders) > 1 else None, 'number': number, 'numbers': numbers, 'bought_on': bought, 'bought_by': None if stated else 'mail', 'items': _items(papers, g.several), 'parcels': parts,
-           'total': main and main['total'], 'currency': main and main['currency'],
+           'total': main and main['total'], 'currency': main and main['currency'], 'currency_by': main and main.get('currency_by'),
            'paid': proof and {'on': proof.get('date') or proof['at'][:10], 'event': proof['event'], **({} if proof.get('date') else {'by': 'mail'})},
            'invoices': [{'event': p['event'], 'number': p.get('invoice')} for p in papers if p.get('invoice') or p['role'] == 'invoice'],
-           'refunds': [{'total': p['total'], 'currency': p['currency'], 'on': p.get('date') or p['at'][:10], 'event': p['event'], **({} if p.get('date') else {'by': 'mail'})}
-                       for p in papers if p['role'] == 'refund' and p.get('total')],
+           'refunds': _refunds(papers),
            'canceled': any(p['role'] == 'canceled' for p in papers), 'return': _until(terms, 'return', 'return_days', bought, delivered),
            'warranty': _until(terms, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
-           # an invoice alone, from someone who never sent another paper: it may not be the owner's, or not even real
-           'unconfirmed': g.roles == {'invoice'}, 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
-    if row['currency'] in SHARED and (code := _which(row['currency'], g, clear)):
-        row['refunds'] = [{**x, 'currency': code} if x['currency'] == row['currency'] else x for x in row['refunds']]
-        row.update(currency=code, currency_by='shop')
+           'unconfirmed': _new_sender(g, wrote), 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
     return _row_id(db, 'b', g, number and bare(number), area), {k: v for k, v in row.items() if v not in (None, [], False)}
 
 
@@ -450,6 +483,10 @@ def _after(day, period):
     return _day(day) + dt.timedelta(days=7) if period == 'week' else months_on(_day(day), MONTHS[period])
 
 
+def _after_end(day, days):
+    return (_day(day) + dt.timedelta(days=days)).isoformat()
+
+
 def _yearly(papers, charges, period):
     """What a year costs: a yearly settlement when there is one, else what the last payment comes to over a year."""
     bill = next((p for p in reversed(papers) if p.get('settlement') and p.get('total') and p.get('usage_from') and p.get('usage_to')
@@ -462,24 +499,34 @@ def _yearly(papers, charges, period):
     return {'total': format(Decimal(last['total']) * A_YEAR[period], 'f'), 'currency': last['currency'], 'how': 'worked out', 'event': last['event']}
 
 
-def _contract(db, g, area, shops, today):
+def _contract(db, g, area, shops, clear, today):
     # what the second look found (second.py) only adds: what another message says stays first, whatever its day
-    papers = sorted(g.papers, key=lambda p: (p.get('by') != 'second', p['at'], p['id']))
-    by_day = sorted(papers, key=lambda p: (p['at'], p['id']))
+    by_day = _told(g, clear)
+    papers = sorted(by_day, key=lambda p: p.get('by') != 'second')
     proves = _proof(papers, shops)
     kind = 'utility' if any(p['about'] == 'utility' for p in papers) else 'subscription'
     charges = {}
-    for p in papers:  # an invoice and its receipt are one payment
+
+    def one(c, p):
+        """Whether a paper is about this payment: an invoice and its receipt are, and so are the supplier's receipt and the payment service's."""
+        if (c['site'] in admin_papers.PAYERS) != (p.get('site') in admin_papers.PAYERS):
+            return True  # each has a number of its own
+        return c['number'] == p['invoice'] if c['number'] and p.get('invoice') else c['role'] != p['role']
+    for p in papers:
         if p.get('total') and p['role'] in ('receipt', 'invoice', 'order') and not p.get('settlement'):
             on = p.get('date') or p['at'][:10]
             key = next((k for k, c in charges.items() if c['total'] == p['total'] and c['currency'] == p['currency'] and abs((_day(c['on']) - _day(on)).days) <= 5
-                        and (c['number'] == p['invoice'] if c['number'] and p.get('invoice') else c['role'] != p['role'])), p['id'])
-            charges[key] = {'on': on, 'total': p['total'], 'currency': p['currency'], 'event': p['event'], 'role': p['role'], 'number': p.get('invoice') or charges.get(key, {}).get('number'),
+                        and one(c, p)), p['id'])
+            charges[key] = {'on': on, 'total': p['total'], 'currency': p['currency'], 'event': p['event'], 'role': p['role'], 'site': p.get('site'), 'number': p.get('invoice') or charges.get(key, {}).get('number'),
                             'paid': proves(p) or charges.get(key, {}).get('paid', False)}
     charges = sorted(charges.values(), key=lambda c: c['on'])
-    charges = [{k: v for k, v in c.items() if k not in ('role', 'number') and v} for c in charges]
+    charges = [{k: v for k, v in c.items() if k not in ('role', 'site', 'number') and v} for c in charges]
     period, how = _period(papers, charges)
     until = _runs(papers, period, today)
+    if until['ends'] and charges and papers[-1]['role'] != 'canceled':  # paid for after that day: the trial became a plan, or the contract went on
+        tried = any(p.get('trial') and p.get('ends') == until['ends'] for p in papers)
+        if charges[-1]['on'] >= _after_end(until['ends'], 0 if tried else FINAL_DAYS):
+            until = {**until, 'ends': None, 'worked': [w for w in until['worked'] if w != 'ends']}
     stated = _last(papers, 'next')
     following = {'day': stated, 'how': 'stated'} if stated and stated >= today else None
     if not following and period and charges:
@@ -725,15 +772,15 @@ def _worked_out(db, refs, areas, today):
     for p in every:
         parts.setdefault(areas.get(p['account'], p['account']), []).append(p)
     for area, papers in sorted(parts.items()):  # Personal and a company's, or two companies', never meet
-        shops, clear = _shops(papers), _clear(papers)
+        shops, clear, wrote = _shops(papers), _clear(papers), _wrote(papers)
         for g in _group_buys([p for p in papers if p['about'] == 'purchase'], apart, along, links):
-            row_id, row = _buy(db, g, area, shops, clear, called)
+            row_id, row = _buy(db, g, area, shops, clear, called, wrote)
             rows.append({'id': row_id, 'kind': 'purchase', 'row': row, 'events': {p['event'] for p in g.papers}})
         for g in _group_documents([p for p in papers if p['about'] == 'document'], apart, along):
             row_id, row = _document(db, g, area)
             rows.append({'id': row_id, 'kind': 'document', 'row': row, 'events': {p['event'] for p in g.papers}})
         for g in _group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along):
-            row_id, kind, row = _contract(db, g, area, shops, today)
+            row_id, kind, row = _contract(db, g, area, shops, clear, today)
             rows.append({'id': row_id, 'kind': kind, 'row': row, 'events': {p['event'] for p in g.papers}})
     seen = set()
     for r in rows:  # two rows never share an id (one number on two contracts of a supplier)
@@ -746,8 +793,8 @@ def _worked_out(db, refs, areas, today):
 
 def _differences(db, rows, events):
     """(the rows to write, the ids of those that are no more), against what is there."""
-    old = {}
-    for r in db.execute('SELECT row_id,event_id FROM admin_uses WHERE row_id IN (SELECT row_id FROM admin_uses WHERE event_id IN (SELECT value FROM json_each(?)))', (json.dumps(sorted(events)),)):
+    old = {}  # but those the Subscriptions routine brought ('r:', subs.py): no paper makes them again
+    for r in db.execute("SELECT row_id,event_id FROM admin_uses WHERE row_id NOT GLOB 'r:*' AND row_id IN (SELECT row_id FROM admin_uses WHERE event_id IN (SELECT value FROM json_each(?)))", (json.dumps(sorted(events)),)):
         old.setdefault(r['row_id'], set()).add(r['event_id'])
     ids = json.dumps(sorted(old))
     held = {r['id']: r['said'] for r in db.execute('SELECT id,said FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))', (ids,))}

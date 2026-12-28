@@ -81,14 +81,14 @@ _BY_PART = {
         pacing_prefs pacing_starts security_prefs enrich_prefs notify_prefs error_feed_prefs handoff_mail_prefs
         whatsapp_photo_prefs team_learning_prefs digest_interests subs_kept touch_people secondhand_searches'''),
     'graph': _names('''graph_nodes graph_identifiers graph_edits graph_events graph_doubles graph_history graph_history_events graph_imports graph_links graph_merges graph_names graph_offers
-        graph_org_asks graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
-        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups signature_reads owner_numbers person_edits person_facts detail_sources person_orgs
+        graph_org_asks graph_parted graph_probable graph_relations graph_resources graph_role_asks graph_same graph_state graph_unnamed manual_nodes
+        hidden_domains identity_names leaddelta_people forgotten_people forgotten_salt title_groups signature_reads departure_reads owner_numbers person_edits person_facts detail_sources person_orgs
         person_photo_tries person_photos person_profiles person_roles role_corrections org_aliases org_apart org_edits
         org_profiles org_logo_retries org_logo_tries projects project_moves project_org_backfill project_org_checks project_org_fills
         project_splits project_spread_kept project_people event_projects doc_mentions doc_mention_mark doc_about doc_about_state doc_about_names doc_meaning doc_meaning_state doc_meaning_projects doc_off boards board_backfill_asks board_backfills board_backfills_queued board_fit_undo
         board_fits board_offers board_suggestions side_changes side_rule self_record_backups crm_fields crm_tags crm_values
         record_changes changes record_owners contact_photo_links contact_photo_runs reconnect_asks ms_photo_asks ms_photo_accounts telegram_photo_asks whatsapp_photo_asks mail_hidden
-        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending admin_queue admin_state admin_papers admin_refs admin_buys admin_contracts admin_uses admin_said admin_lines section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
+        mail_shown note_pages note_page_lines note_page_links trip_bookings trip_state trip_pending school_mail admin_queue admin_state admin_papers admin_refs admin_buys admin_contracts admin_uses admin_said admin_lines section_topics section_state topic_routes topic_state topic_aliases note_writeups folder_overviews
         memory_seed_pages memory_seed_state
         entities entity_identifiers entity_assertions entity_returns ref_board_backfill_ask_events ref_graph_unnamed_events'''),
     'skills': _names('skills skill_hints skill_task_decided skill_clusters learned_drafts help_topics'),
@@ -117,7 +117,7 @@ TABLES = {table: part for part, names in _BY_PART.items() for table in names}
 # needs for a while. `ephemeral`: phone notification lines, with a bound. Only the last two go by a clock, and a
 # regenerable cache; a kept table only after a period its owner set (OWNER_LIMIT, kept by default).
 # tests/test_export_complete.py checks each time prune in the code against these lists.
-REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable title_groups signature_reads') + list(list_refs.MIRRORS)
+REGENERABLE = _names('time_drain_times time_drain_mark meeting_prep_web opportunity_facts fleet_briefs graph_probable title_groups signature_reads departure_reads') + list(list_refs.MIRRORS)
 OPERATIONAL = _names('''activity_seen search_order_counts tool_servers ai_activity ai_asks ai_clients ai_codes ai_draft_reads ai_event_outbox ai_event_seen ai_event_verified ai_tokens
     ai_writes android_receipts board_fit_undo bot_conversations bot_jobs bot_outbox telegram_said digest_spend email_bounce_backfill error_feed
     fault_versions faults fleet_notices gateway_starts
@@ -275,6 +275,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     graph_identifiers person:identifier person:node_id
     graph_links person:a person:b
     graph_doubles person:a person:b
+    graph_parted person:identifier person:was
     graph_merges person:a person:b
     graph_names person:node_id
     graph_nodes person:id
@@ -322,6 +323,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     person_edits person:identifier
     person_facts person:identifier message:event_id* account:account_id
     signature_reads person:identifier message:event_id*
+    departure_reads person:identifier message:event_id*
     detail_sources person:identifier person:ref message:event_id* account:account_id
     person_orgs person:identifier message:event_id- account:account_id
     person_photo_tries person:identifier
@@ -414,6 +416,7 @@ LINKS = {line.split()[0]: tuple(line.split()[1:]) for line in '''
     admin_uses message:event_id
     trip_bookings message:event_id account:account_id
     trip_pending message:event_id account:account_id
+    school_mail message:event_id account:account_id
     whatsapp_photo_asks person:identifier
     whatsapp_media_left_out account:account_id
     whatsapp_pairs account:account_id

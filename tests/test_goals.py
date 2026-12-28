@@ -318,7 +318,7 @@ class Goals(unittest.TestCase):
             status = self.store.snapshot(ACCOUNTS)
         [shown] = [s for s in status['suggestions'] if s['id'] == card['id']]
         self.assertNotIn('goal', shown)
-        self.assertIn('goals to-do view error=OperationalError', log.output[0])
+        self.assertIn('goals to-do view error=OperationalError', '\n'.join(log.output))
 
     def test_a_goal_started_now_needs_one_message_and_a_photos_words_are_never_quoted(self):
         from machine.sources import whatsapp_images

@@ -20,7 +20,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * Security & privacy invariants:
  * - Watch never receives Machine URLs, cookies, tokens, or OpenAI secrets.
  * - Audio frames are streamed in memory only and never written to disk.
- * - No user speech, titles, or transcripts are logged.
+ * - No user speech, titles, or transcripts are logged. The words the watch shows are kept in memory for a reconnect
+ *   ([Words]) and go with the session.
  */
 class WearTalkSessionLogic(
     private val signedIn: () -> Boolean,
@@ -35,6 +36,12 @@ class WearTalkSessionLogic(
         fun onAudio(pcm16: ByteArray)
         fun onStateJson(json: String)
         fun onClearAudio()
+
+        /** Lines for the watch's Talk screen, each with its key and JSON, and what the voice is looking up ("": nothing). */
+        fun onWords(items: List<Pair<String, String>>, doing: String) {}
+
+        /** Typed words the voice didn't get: "aloud" (a question waits for a spoken yes) or "gone". */
+        fun onTyped(how: String) {}
         fun onEnded(reason: String, message: String)
         fun onError(message: String)
     }
@@ -45,6 +52,12 @@ class WearTalkSessionLogic(
         fun sendAudio(pcm16: ByteArray)
         fun setMuted(muted: Boolean)
         fun undoSend()
+
+        /** Said before [start]: the watch shows both sides' words. */
+        fun wantWords() {}
+
+        /** What the owner typed on the watch, for the voice to answer. */
+        fun typed(text: String) {}
         fun end()
         fun close()
 
@@ -76,6 +89,8 @@ class WearTalkSessionLogic(
     @Volatile
     private var lastState: String? = null
 
+    private val words = Words()
+
     @Volatile
     var lastRttMs: Int = -1
         private set
@@ -97,6 +112,10 @@ class WearTalkSessionLogic(
         write { WearTalkProtocol.writeJsonFrame(it, seqOut.getAndIncrement(), nowTs(), json) }
     }
 
+    private fun writeWords(frames: List<String>) {
+        for (json in frames) write { WearTalkProtocol.writeJsonFrame(it, seqOut.getAndIncrement(), nowTs(), json) }
+    }
+
     private fun finish() {
         closed.set(true)
         link?.let { runCatching { it.output.close() }; runCatching { it.input.close() } }
@@ -115,6 +134,14 @@ class WearTalkSessionLogic(
             if (json.isEmpty()) return
             lastState = json // said again to a watch that comes back, so it leaves Reconnecting at once
             write { WearTalkProtocol.writeJsonFrame(it, seqOut.getAndIncrement(), nowTs(), json) }
+        }
+
+        override fun onWords(items: List<Pair<String, String>>, doing: String) {
+            writeWords(words.add(items, doing))
+        }
+
+        override fun onTyped(how: String) {
+            sendJson(mapOf("op" to "typed", "how" to how))
         }
 
         override fun onClearAudio() {
@@ -171,6 +198,7 @@ class WearTalkSessionLogic(
                 ?.take(8)
                 .orEmpty()
 
+            if (startMsg["words"] == true) host.wantWords()
             host.start(main, todoId, todoTitle, languages, callbacks, startMsg["replace"] == true)
 
             while (!closed.get()) {
@@ -186,12 +214,14 @@ class WearTalkSessionLogic(
                 synchronized(writeLock) { link = next }
                 if (closed.get()) break
                 lastState?.let { state -> write { WearTalkProtocol.writeJsonFrame(it, seqOut.getAndIncrement(), nowTs(), state) } }
+                writeWords(words.all())
             }
         } catch (_: Exception) {
             // Channel closed, interrupted or malformed frame: clean up below without logging user data
         } finally {
             closed.set(true)
             synchronized(writeLock) { link = null }
+            words.clear()
             current.done.countDown()
             handover.poll()?.done?.countDown()
             handStats()
@@ -223,6 +253,7 @@ class WearTalkSessionLogic(
                             }
                             "mute" -> host.setMuted(msg["muted"] == true)
                             "undo" -> host.undoSend()
+                            "typed" -> (msg["text"] as? String)?.trim()?.take(TYPED_MOST)?.takeIf { it.isNotEmpty() }?.let { host.typed(it) }
                             "end" -> {
                                 host.end()
                                 return true
@@ -276,6 +307,57 @@ class WearTalkSessionLogic(
     companion object {
         /** How long a dropped channel's Talk waits for the watch to come back (the watch tries for less than this). */
         const val RESUME_GRACE_MS = 20_000L
+
+        /** The most letters of one typed line (the page cuts at the same). */
+        const val TYPED_MOST = 300
+    }
+
+    /** The last lines the watch shows, in memory, so one that comes back on a new channel gets them again. */
+    internal class Words {
+        private val kept = LinkedHashMap<String, String>()
+        private var doing = ""
+
+        /** The frames for what is new. */
+        @Synchronized
+        fun add(items: List<Pair<String, String>>, doing: String): List<String> {
+            this.doing = if (DOING.matches(doing)) doing else ""
+            for ((key, json) in items) kept[key] = json
+            while (kept.size > KEEP) kept.remove(kept.keys.first())
+            return frames(items.map { it.second })
+        }
+
+        @Synchronized
+        fun all(): List<String> = if (kept.isEmpty() && doing.isEmpty()) emptyList() else frames(kept.values.toList())
+
+        @Synchronized
+        fun clear() = kept.clear()
+
+        private fun frames(items: List<String>): List<String> {
+            val out = mutableListOf<String>()
+            var part = mutableListOf<String>()
+            var size = 0
+            for (json in items) {
+                val bytes = json.toByteArray(Charsets.UTF_8).size + 1
+                if (bytes > FRAME) continue
+                if (size + bytes > FRAME) {
+                    out.add(frame(part))
+                    part = mutableListOf()
+                    size = 0
+                }
+                part.add(json)
+                size += bytes
+            }
+            out.add(frame(part))
+            return out
+        }
+
+        private fun frame(items: List<String>) = "{\"op\":\"words\",\"doing\":\"$doing\",\"items\":[${items.joinToString(",")}]}"
+
+        private companion object {
+            const val KEEP = 40
+            const val FRAME = WearTalkProtocol.MAX_CONTROL_PAYLOAD_BYTES - 100
+            val DOING = Regex("[a-z]{0,12}")
+        }
     }
 }
 

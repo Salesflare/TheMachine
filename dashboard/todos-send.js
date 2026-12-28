@@ -61,7 +61,7 @@ const demo=draft.kind==='email_demo';$('#send-title').textContent=demo?'Demo ema
 const options=draft.to_options||[];$('#send-recipients').hidden=!options.length;
 // a working address is preselected
 const pre=Math.max(0,options.findIndex(x=>!draft.bounced?.[x.toLowerCase()]));
-setHTML($('#send-recipients div'),html`${options.map((x,i)=>html`<label><input type="checkbox" value="${x}" ${i===pre?html`checked`:''}>${x}${bounceNote(draft.bounced?.[x.toLowerCase()])}</label>`)}`);
+setHTML($('#send-recipients div'),html`${options.map((x,i)=>html`<label><input type="checkbox" value="${x}" ${i===pre?html`checked`:''}>${x}${bounceNote(draft.bounced?.[x.toLowerCase()])}${draft.left?.[x.toLowerCase()]?html` <small class="muted">${leftLine(draft.left[x.toLowerCase()])}</small>`:''}</label>`)}`);
 // Like the site's send preview: From/To/Subject rows, then the message in its own box.
 // From: a small picker when this mailbox may also send as an alias of theirs (only ones Gmail confirms; own_addresses.senders);
 // it opens the app's own menu (cmMenu), never the browser's list.

@@ -137,6 +137,9 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 
 | Key | Meaning |
 |---|---|
+| `{} group` | The placeholder is always an app's name, like WhatsApp or Slack, never a number: a group in that app (German "WhatsApp-Gruppe", French "Groupe WhatsApp"). |
+| `{} channel` | The placeholder is always an app's name, like WhatsApp or Slack, never a number: a channel in that app (German "Slack-Kanal", French "Canal Slack"). |
+| `{} chat` | The placeholder is always an app's name, like WhatsApp or Slack, never a number: a chat in that app (German "WhatsApp-Chat", French "Discussion WhatsApp"). |
 | `by {} (a day)` | The placeholder is a day, like "3 Jan": pick the parcel up no later than that day (German "bis {}", Japanese "{}まで"). Never who did it: that is the key `by {}`. |
 | `Order number` | The number a shop gave an order. |
 | `Number (a reference)` | A customer or contract number, as it stands on a bill (German "Nummer"). Never a numeral or how many. |

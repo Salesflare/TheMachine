@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">The Machine</string>
     <string name="talk_button">Talk</string>
-    <string name="talk_live_subtitle">Talk live</string>
     <string name="talk_live_label">Live</string>
     <string name="talk_connecting">Connecting…</string>
     <string name="talk_mute">Mute</string>
@@ -183,4 +182,33 @@
     <string name="talk_reconnecting">Reconnecting…</string>
     <string name="talk_open_elsewhere">Talk is open on another device.</string>
     <string name="talk_take_over">End it and start here</string>
+    <string name="todos_all">All to-dos · %1$d</string>
+    <string name="listen_since">On since %1$s</string>
+    <string name="talk_type">Type</string>
+    <string name="talk_type_prompt">Type your message</string>
+    <string name="talk_typed">Typed</string>
+    <string name="talk_say_aloud">Say yes aloud to send it.</string>
+    <string name="talk_not_passed_on">Not passed on. Try again.</string>
+    <string name="talk_on_phone">Continue on phone</string>
+    <string name="talk_on_phone_done">Opened on your phone</string>
+    <string name="talk_step_look">Looking it up</string>
+    <string name="talk_step_calendar">Checking the calendar</string>
+    <string name="talk_step_messages">Looking in your messages</string>
+    <string name="talk_step_todos">Looking at your to-dos</string>
+    <string name="talk_step_ask">Asking your Machine</string>
+    <string name="talk_did_read">Read you the draft</string>
+    <string name="talk_did_read_step">Read you what it will do</string>
+    <string name="talk_did_draft">A draft is waiting</string>
+    <string name="talk_did_draft_to">Draft to %1$s is waiting</string>
+    <string name="talk_did_dismiss">Marked not needed</string>
+    <string name="talk_did_snooze_until">Snoozed until %1$s</string>
+    <string name="talk_did_rename">Renamed</string>
+    <string name="talk_did_back">Back on the list</string>
+    <string name="talk_did_started">Started on it</string>
+    <string name="talk_did_added">Added: %1$s</string>
+    <string name="listen_short">Listening</string>
+    <string name="listen_from">since %1$s</string>
+    <string name="listen_row_off_wrist">Off the wrist</string>
+    <string name="listen_row_bedtime">Bedtime</string>
+    <string name="listen_row_mic_off">mic off</string>
 </resources>

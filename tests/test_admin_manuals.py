@@ -79,6 +79,13 @@ class Find(unittest.TestCase):
             got = self.ask('manual', n=0, wait=True)
         return got
 
+    def test_one_kept_while_the_page_asks_is_shown(self):
+        with self.store.connect() as db:
+            stale = manuals.item_of(db, self.id, 0)
+        self.app.admin_looks = {(self.id, stale['name']): ''}
+        with mock.patch.object(manuals, 'item_of', side_effect=[stale, {**stale, 'manual': {'url': GOOD['url']}}]):
+            self.assertEqual(self.ask('manual', n=0, wait=True)['manual'], {'url': GOOD['url']})
+
     def test_nothing_is_looked_up_until_asked_then_once_and_kept(self):
         self.assertEqual((self.ask('files')['manuals'], self.searched), ([0], []))
         self.assertEqual(self.find()['manual'], {'url': GOOD['url'], 'title': GOOD['title']})

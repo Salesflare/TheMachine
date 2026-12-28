@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 5350db37eae6dfba
+translated: 82a52eff6d442e4a
 ---
 ## 루틴 만들기
 
@@ -79,9 +79,11 @@ GitHub나 Stripe를 연결하면 목록 맨 위에 특정 일이 생겼을 때 �
 
 영수증, 주문 내역, 결제 알림은 제외돼요. Google Group처럼 그룹 주소를 거쳐 도착한 메일은 작성자 기준으로 표시하고, 그룹 구독은 취소하지 않아요. 발신자에게 구독 취소 기능이 없으면 해당 행에 **직접 구독 취소**가 표시돼요.
 
-**스팸 정리**는 매시간 스팸 필터를 통과한 알 수 없는 발신자의 메일을 확인해요. 명백한 스팸은 자동으로 스팸함으로 옮겨요. Outlook에서는 정크 메일함으로 옮겨요. 모두에게 보낸 홍보 메일, 사기, 피싱, 가짜 청구서, 해당 메일함에서 전에 스팸으로 표시한 발신자의 메일이 여기에 포함돼요. 삭제되는 메일은 없어요.
+**스팸 정리**는 스팸 필터를 통과한 알 수 없는 발신자의 메일을 매시간 확인해요. 스팸으로 보이는 메일은 하나의 할 일에 모아 둬요. 할 일에서 **스팸** 또는 **스팸 아님**을 선택해요. Outlook은 스팸을 정크 메일함으로 옮기고, Gmail은 스팸으로 표시해요. 할 일이 열려 있는 동안 새 메일도 같은 할 일에 추가돼요. 이전에 스팸으로 표시한 발신자는 **스팸**이 미리 선택돼 있어요.
 
-살펴볼 만한 메일은 이유를 한 줄씩 덧붙여 하나의 할 일에 모아 둬요. 내 분야의 내용, 언론 보도, 행사, 또는 나를 위해 직접 작성한 실제 인물의 메일 등이 여기에 포함돼요. **스팸** 또는 **스팸 아님**을 선택해요. 할 일이 열려 있는 동안 새 메일이 오면 같은 할 일에 추가돼요. 아는 사람의 메일이나 목록 또는 그룹을 거친 메일은 옮기지 않아요.
+자동 스팸 이동 기능은 현재 시험 중이라 아직 사용할 수 없을 수도 있어요. 사용할 수 있으면, 모두에게 보낸 홍보 메일, 사기 메일, 피싱 메일, 가짜 청구서와 해당 메일함에서 이전에 스팸으로 표시한 발신자 등 명백한 스팸을 묻지 않고 스팸함으로 옮겨요. Outlook에서는 정크 메일함으로 옮겨요. 메일은 삭제하지 않아요. 아는 사람에게서 온 메일이나 메일링 목록 또는 그룹을 통해 온 메일은 절대 옮기지 않아요.
+
+확인해 볼 만한 메일은 할 일에 남겨 두고, 각각 왜 눈여겨볼 만한지 짧게 알려 줘요. 내 분야와 관련된 내용, 보도 자료, 행사 소식 또는 직접 나를 위해 작성한 실제 사람의 메일 등이 있어요.
 
 옮긴 메일은 루틴 카드의 **스팸함으로 이동됨** 아래에서 최신순으로 30일 동안 확인할 수 있어요. 발신자, 제목, 이동한 이유가 표시돼요. **스팸 아님**을 누르면 받은 편지함으로 돌려놓고, 해당 발신자의 메일은 다시 옮기지 않아요. 메일함에서 직접 스팸함 밖으로 옮겨도 같은 방식으로 처리돼요. **스팸 아님**을 선택한 뒤에는 일주일 동안 해당 종류의 메일을 다시 물어봐요.
 
@@ -95,7 +97,7 @@ Gmail을 읽기 전용으로 연결한 경우, 호스팅된 Machine처럼 메일
 
 **스팸**을 선택하면 해당 메일만 옮기고, 대화의 나머지 메일은 옮기지 않아요. 그룹이나 메일링 목록을 거친 메일은 매번 새로 확인해요.
 
-확인하거나 [대화](talk-live.md)에서 예라고 말하기 전까지 정리 할 일의 내용은 바뀌지 않아요. 발신자를 탭하면 먼저 이메일을 읽을 수 있어요. 메일은 읽지 않음 상태로 유지되고 아무것도 바뀌지 않아요. 뉴스레터의 이미지가 로드되는 동안에도 메일을 읽을 수 있어요. 스팸 정리에서는 웹 이미지가 로드되지 않으므로 발신자는 메일이 열렸는지 알 수 없어요.
+정리 할 일의 메일은 할 일에서 확인하거나 [대화](talk-live.md)에서 동의하기 전까지 바뀌지 않아요. 발신자를 탭해 메일을 먼저 읽어도 돼요. 메일은 읽지 않은 상태로 유지되고 아무것도 바뀌지 않아요. 뉴스레터를 열면 이미지가 불러와져요. 스팸 정리에서는 웹 이미지를 불러오지 않으므로 발신자는 메일을 열었는지 알 수 없어요.
 
 결정을 내린 발신자에 대해서는 다시 묻지 않아요. 뉴스레터나 스팸이 없는 날에는 할 일이 생기지 않고, 이 할 일들은 알림을 보내지 않아요.
 
@@ -121,7 +123,7 @@ Graph에 등록되지 않은 친구도 몇 명의 이름과 함께 수에 포함
 
 할 일에서 **실행 취소**를 누르면 **다시 가져오기**를 한 뒤에도 추가한 사람만 정확히 삭제돼요.
 
-**구독 및 체험**은 매달 영수증, 청구서, 갱신 알림을 읽고 구독 내용을 하나의 할 일로 모아요. 각 항목에 요금, 다음 결제일, 체험 기간이 끝나거나 가격이 오를 때 표시되는 안내가 포함돼요. 확실한 구독만 표시해요. 찾은 항목이 없으면 할 일이 생기지 않아요.
+**구독 및 체험**은 한 달에 한 번 영수증, 청구서, 갱신 안내를 확인하고 구독을 하나의 할 일에 모아 보여 줘요. 각 구독의 비용과 다음 결제일, 체험 기간 종료 또는 가격 인상 표시도 확인할 수 있어요. 확실한 구독만 목록에 표시해요. 구독을 찾지 못하면 할 일이 생기지 않아요. [구매 관리](admin.md)가 켜져 있으면 모든 구독이 구매 관리 목록에도 표시돼요.
 
 각 항목에서 **유지** 또는 **취소하기**를 선택해요. 유지한 항목은 가격이 바뀌지 않는 한 다시 묻지 않아요. **취소하기**를 누르면 구독 취소 페이지 또는 취소 요청 초안이 제공돼요. 직접 보내기를 눌러야 전송돼요. 실행 사이에는 매일 확인하고, 체험 기간이나 갱신 결제가 7일 이내로 다가오면 할 일을 만들어요.
 
@@ -169,6 +171,8 @@ Graph에 등록되지 않은 친구도 몇 명의 이름과 함께 수에 포함
 
 할 일에는 무엇이 무엇과 달라졌는지 쉬운 말로 표시돼요. 예: "Acme에서 이제 내보내기가 가능하다고 해요. 3월 이메일에서는 안 된다고 했어요" 또는 "3월의 WhatsApp 메시지". 관련 메시지 두 개와 초안 또는 비교 내용도 함께 표시돼요.
 
+LinkedIn에서 다른 회사로 옮겼다고 알리고, 이전에 직접 쓴 내용에 지금 연락할 이유가 있는 경우에는 새 직장도 포함돼요. 예를 들어 “매니저가 예산을 승인하지 않았어요”라고 쓴 경우예요. 일주일에 최대 한 건만 표시하고, 짧은 메시지 초안도 준비해 둬요. 직장을 옮겼다는 사실만으로는 할 일이 생기지 않아요. [LinkedIn](linkedin.md#job-changes-and-birthdays)의 연락 유지 기능을 읽는 곳에서만 작동해요.
+
 아무것도 자동으로 전송되지 않아요. 안부 인사, 기념일, 뉴스레터, 변경 사항이 없는 소식은 할 일로 만들지 않아요. **필요 없음**을 누르면 업데이트가 새로 와도 앞서 제외한 대화를 다시 다루지 않아요. 일부만 확인하고 일주일에 할 일을 최대 네 개까지만 만들기 때문에 관련 내용을 놓칠 수도 있어요. **중지**를 누르면 확인을 끝내요.
 
 **발견**은 매주 웹을 검색해 내가 하는 일을 바꿀 수 있는 내용을 찾아요. 업무에 맞는 보조금이나 마감일, 프로젝트에 영향을 주는 규정, 할 일에 있는 문제를 해결할 더 나은 도구 등이 여기에 포함돼요. 진행 중인 프로젝트, 며칠 동안 열려 있는 할 일, 나에 대해 배운 내용, 요약 관심사를 바탕으로 검색해요. 아무것도 찾지 못하는 경우가 흔하며, 그때는 할 일이 생기지 않아요.
@@ -189,7 +193,7 @@ Graph에 등록되지 않은 친구도 몇 명의 이름과 함께 수에 포함
 
 정해진 시간에 내 Machine이 메시지, 회의, Graph 등 필요한 내용을 읽고 결과를 루틴 페이지에 표시해요. 각 결과에는 **준비 완료**, **새로운 항목이 없어요**(이유 포함) 또는 **작동하지 않았어요**(이유 포함)가 표시돼요. 결과 없이 끝난 실행은 완료가 아니라 실패로 계산돼요.
 
-루틴은 읽기만 해요. 메시지, 웹페이지, GitHub, 브라우저에서 보는 X 같은 사이트를 확인해요. 전송, 답장, 게시, 변경은 하지 않아요. 읽은 내용이나 검색에서 찾은 페이지, 일반 페이지 주소, 잘 알려진 사이트만 열어요. 읽은 내용을 담아 보내도록 만든 주소는 열지 않아요. 메일을 변경하는 템플릿은 확인한 할 일의 내용과 명백한 스팸뿐이에요.
+루틴은 읽기만 해요. 메시지, 웹페이지, GitHub, 브라우저에서 여는 X 같은 사이트를 읽어요. 메시지를 보내거나 답장하거나 게시하지 않고, 아무것도 변경하지 않아요. 읽은 내용이나 검색에서 찾은 페이지, 일반적인 웹 주소와 잘 알려진 사이트만 열어요. 읽은 내용을 담도록 만든 주소는 열지 않아요. 메일을 변경하는 건 템플릿 루틴뿐이에요. 할 일에서 직접 확인한 내용과 자동으로 옮기는 명백한 스팸만 변경해요.
 
 루틴이 게시물이나 메시지를 작성해야 하면 해당 단계까지 진행하고 초안을 보여 줘요. 예: **X에 게시할 내용:** 실제 실행이 끝나면 승인할 수 있도록 할 일을 만들고, 테스트 실행에서는 결과만 보여 줘요.
 
@@ -197,7 +201,7 @@ Graph에 등록되지 않은 친구도 몇 명의 이름과 함께 수에 포함
 
 할 일은 메시지가 전송될 계정의 영역에서 시작돼요. 예를 들어 회사 X 계정으로 게시한다면 업무 영역에서 시작하므로, 영역을 옮기라는 안내가 표시되지 않아요.
 
-켜져 있는 [스킬](skills.md) 중 루틴 작업에 맞는 스킬을 실행에 사용할 수 있어요. 적합한 스킬만 전체 내용을 읽어요. 결과의 **사용한 항목:** 아래에 스킬 이름이 표시돼요. 스킬이 루틴을 대신해 메시지를 보내거나 내용을 변경하지는 않아요.
+켜져 있는 [스킬](skills.md) 중 루틴 작업에 맞는 스킬을 실행에 사용할 수 있어요. 적합한 스킬만 전체 내용을 읽어요. 결과의 **사용량:** 아래에 스킬 이름이 표시돼요. 스킬이 루틴을 대신해 메시지를 보내거나 내용을 변경하지는 않아요.
 
 내 루틴은 제안 아래의 **루틴**에서 확인할 수 있어요. 긴 결과는 짧은 미리보기로 접혀요. **더 보기**를 누르거나 결과를 탭하면 전체 내용을 볼 수 있어요.
 

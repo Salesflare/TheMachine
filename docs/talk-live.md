@@ -251,6 +251,17 @@ seconds in the one talk measured. So for a spoken yes the page counts the voice 
 sound (`gptAgo`): a yes that began before the watch had finished the question doesn't count, and the question is asked again.
 The phone app can give the delay as it is now (`wear.lag`); without that it is 1.8 seconds.
 
+**Talk's words on the watch.** The page tells the bridge the lines it shows (`v.wear.say`), what Talk did and which kind of
+lookup runs (`v.wear.step`). The bridge gathers them for 0.4 seconds and the phone app sends them on (`words`, `WearTalkSessionLogic.Words`),
+only to a watch whose start asked for them. A kind of lookup is one of five fixed names, never what is looked for. The words of a draft that is read
+out stay on the page: the watch only gets that it was read. The watch keeps the lines in memory (`TalkWords`) and drops them when
+Talk is closed; the phone keeps the last 40 to send again after a lost link, until Talk ends. They show only while the screen is really on, unlocked and on
+the wrist (`rememberWordsVisible`).
+
+What the owner types on the watch reaches the voice as a note from them, and is kept as a line with the role `typed`. Only `user`
+lines, which are speech, are judged for a yes, so a typed one never sends. While a question waits, the watch, and the page too,
+keep typed words away from the voice, which could otherwise say that it sends.
+
 In the log, `talk live start` and `talk live end` name the surface (`wear` or `page`). The end of one on the watch brings
 `talk wear audio` too: how the sound reached the watch (`w_`), the phone (`p_`) and its page (`j_`). The phone
 app sends them itself (`WearTalkReport`), every 15 seconds and with the end, so they don't depend on its hidden page and are
@@ -262,7 +273,7 @@ in `wear-talk-audio.js` for the microphone). It follows how late the packets com
 grows in the pauses between words, and it comes down 5 ms a second. It begins where the last talk's ended.
 
 What a good minute looks like in that line, stretch by stretch. The names say the direction: `dn` is the voice on its way to
-the watch, `up` the microphone on its way to the voice.
+the watch, `up` the microphone on its way to the voice. `w_app` is the watch app's build.
 
 | Stretch | Good | Otherwise |
 |---|---|---|

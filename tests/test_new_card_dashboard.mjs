@@ -57,6 +57,9 @@ try{
  {const {context,page}=await open(1440,900);
   const due=await page.evaluate(()=>{const t=new Date(2026,9,22),f=x=>{const d=ncDue(x,t);return d?ncISO(d):null};return ['friday','Thursday','in 2 weeks','tomorrow','24 Oct','oct 2','24/10','2026-11-03','next week','in a month','by friday','soonish','next Fri','3 Nov','fri next week','next week monday'].map(f)});
   assert.deepEqual(due,['2026-10-23','2026-10-29','2026-11-05','2026-10-23','2026-10-24','2027-10-02','2026-10-24','2026-11-03','2026-10-26','2026-11-22','2026-10-23',null,'2026-10-23','2026-11-03','2026-10-30','2026-10-26']);
+  // A month on from a day the next month doesn't have: that month's last day, not the start of the one after
+  assert.deepEqual(await page.evaluate(()=>[[2027,0,31,'in 1 month'],[2027,0,29,'in a month'],[2026,11,31,'in 2 months'],[2026,11,31,'in 1 month'],[2028,0,31,'in 1 month']].map(([y,m,d,x])=>ncISO(ncDue(x,new Date(y,m,d))))),
+   ['2027-02-28','2027-02-28','2027-02-28','2027-01-31','2028-02-29']);
   // Times too, from Thursday 10:30, and the same in the app's other languages; a bare "9" needs a day
   const timed=await page.evaluate(()=>{const t=new Date(2026,9,22,10,30),p=n=>String(n).padStart(2,'0'),f=x=>{const d=ncDue(x,t);return d?ncISO(d)+(d.timed?' '+p(d.getHours())+':'+p(d.getMinutes()):''):null};
    return ['in 2 hours','15:00','2pm','now','tomorrow 9','fri at 3pm','9am','in 30 min','tonight','9','over 2 uur','morgen 9u','nu','vrijdag','morgen om 15:30','demain 14h','dans 2 heures','morgen um 9 Uhr','mañana a las 9','en 2 horas','domani alle 15',"tra un'ora",'amanhã às 9','24 oktober'].map(f)});

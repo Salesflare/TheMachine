@@ -128,7 +128,7 @@ class OnboardingTest(unittest.TestCase):
              mock.patch.dict(onboarding.STEPS, android=lambda config, account, ui: None), \
              self.assertRaises(onboarding.SetupError) as raised, self.assertLogs('personal-assistant', 'INFO') as logged:
             onboarding.connect(self.path, 'android', FakeUI(), 'phone-android', restart=False)
-        self.assertIn('connect source=android failed code=android_offline', logged.output[-1])  # the screen has words only
+        self.assertIn('connect source=android failed code=android_offline', '\n'.join(logged.output))  # the screen has words only
         error = raised.exception
         self.assertEqual((error.message, error.fix, error.learn, error.code), (
             'Your phone isn’t connected', 'open the OpenClaw app on it. New phone? Pair it first', 'android#phone-not-connected',

@@ -9,6 +9,7 @@ empty in the form."""
 import datetime as dt
 import json
 
+import timeutil
 from machine.admin import papers, rows
 from machine.admin.checks import SHARED, flat
 
@@ -78,7 +79,7 @@ def _account(accounts, side):
 
 def add(db, args, read, accounts, stamp):
     """In a write transaction: the paper of what the form holds, over what was read. (the refs to work out, its event id)."""
-    today, side = stamp[:10], 'work' if args.get('side') == 'work' else 'personal'
+    today, side = timeutil.local_day_text(stamp), 'work' if args.get('side') == 'work' else 'personal'
     name, shop = flat(str(args.get('name') or ''), 160), flat(str(args.get('supplier') or ''), 80)
     if not name and not shop:
         raise ValueError('name')
@@ -149,7 +150,7 @@ def found_by(db, row_id, said):
 
 def corrected(db, row_id, args, stamp):
     """Kept as one correction, which wins however the row is worked out again. Its id, or 0 when nothing differs."""
-    said = facts(db, row_id, args, stamp[:10])
+    said = facts(db, row_id, args, timeutil.local_day_text(stamp))
     if not said:
         return 0
     found_by(db, row_id, said)
