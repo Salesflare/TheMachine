@@ -209,13 +209,14 @@ class StoreConnection(Connection):
 
 
 _REQUEST_TIMING = threading.local()  # this thread's request, while one is answered (Store.connect adds to it)
+_BESIDE = threading.local()  # the parts of work a request has done on this other thread (beside)
 _ROUND = threading.local()  # this thread's worker round (round_connections)
 
 
 @contextlib.contextmanager
 def phase(name):
     """Wall time of a named part of a request, including any database time in that part."""
-    timing = getattr(_REQUEST_TIMING, 'value', None)
+    timing = getattr(_REQUEST_TIMING, 'value', None) or getattr(_BESIDE, 'value', None)
     if timing is None:
         yield
         return
@@ -229,10 +230,30 @@ def phase(name):
 
 def spent(name, seconds):
     """The same for a part timed by the caller."""
-    timing = getattr(_REQUEST_TIMING, 'value', None)
+    timing = getattr(_REQUEST_TIMING, 'value', None) or getattr(_BESIDE, 'value', None)
     if timing is not None:
         parts = timing.setdefault('phases', {})
         parts[name] = parts.get(name, 0) + seconds
+
+
+@contextlib.contextmanager
+def beside(into):
+    """Work a request has done on another thread: its named parts, its CPU and its whole time go into `into`, which who waits
+    for it adds to the request (besides). Its line then says what a wait was, not only how long."""
+    start, cpu = time.monotonic(), time.thread_time()
+    _BESIDE.value = {'phases': into}
+    try:
+        yield
+    finally:
+        _BESIDE.value = None
+        into.update(cpu=time.thread_time() - cpu, all=time.monotonic() - start)
+
+
+def besides(name, parts):
+    """The parts of one such work that took time, on the line of the request that waited for it."""
+    for part, seconds in list(parts.items()):
+        if seconds >= 0.05:
+            spent(f'{name}.{part}', seconds)
 
 
 def made_again(what, seconds):

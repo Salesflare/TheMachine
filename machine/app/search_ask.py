@@ -307,8 +307,14 @@ class SearchAskApp:
 
     def search_ask_beside(self, search, *args, **more):
         """A search of its own beside this thread: its Future. What it raises shows only to who asks for the result."""
+        parts = {}
+
+        def timed():
+            with timing.beside(parts):
+                return search(*args, **more)
         pool = concurrent.futures.ThreadPoolExecutor(1, thread_name_prefix='ask-search')
-        running = pool.submit(search, *args, **more)
+        running = pool.submit(timed)
+        running.parts = parts
         pool.shutdown(wait=False)
         return running
 
@@ -339,7 +345,10 @@ class SearchAskApp:
         rows = self.search_ask_rows(about, area, hits=hits)
         with timing.phase('ask_typed'):  # what is left of their time
             ahead = (early.result() or [self.search_ask_rows(question, area, pages=False)])[0] if early else typed.result()
-            return rows, (ahead, beside.result() if beside else rows)
+            more = beside.result() if beside else rows
+        for name, side in (('typed', early or typed), ('words', beside)):  # what each of them was, for the line about a slow one
+            timing.besides(name, side.parts if side else {})
+        return rows, (ahead, more)
 
     def search_ask_typed(self, question, plan, area, rows, days=None, only=None, more=None):
         """The rows the search found for the question's subject and, in at most TYPED places of their own after them, what it finds only for the
