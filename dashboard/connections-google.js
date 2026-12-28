@@ -1,7 +1,7 @@
 // A lazy part (dashboard_parts.LAZY 'googlestep'): Google's page in a setup with the owner's own Google app (Gmail, Google
 // Calendar, Search Console; machine/sources/google_step.py). connections-cards.js draws it only once this part is in.
 // Google comes back only to 127.0.0.1 of the device with the browser. The Machine listens there on its own computer
-// (google.here), The Machine's app on its own device (googleSignIn; it says `machinegoogle` with what came back, '' when
+// (google.here), another service's page (google.name) may come back to the dashboard itself (google.home), The Machine's app on its own device (googleSignIn; it says `machinegoogle` with what came back, '' when
 // the page was closed, null once it doesn't listen: they open Google again, or paste). Any other browser shows a page that doesn't open: they copy its address and paste it.
 // Its style comes with it
 document.head.append(Object.assign(document.createElement('style'),{textContent:`
@@ -11,15 +11,15 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 .connect-google .link{min-height:0;padding:4px 0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:2px}.alert+div.connect-google{margin-top:16px}`}));
 let gStep={};
 const gApp=()=>!!(window.machinePhone?.googleSignIn||window.machineDesktop?.googleSignIn),gLocal=['127.0.0.1','localhost'].includes(location.hostname);
-const G_WHY={address:()=>t('That isn’t the address of that page. It starts with http://127.0.0.1.'),failed:()=>t('That sign-in didn’t go through. Open Google again.'),
- denied:()=>t('Access wasn’t allowed on Google’s page. Open it again to allow it.'),other:g=>t('That was another Google account. Sign in as {}.',g.email),closed:()=>t('Google’s page was closed. Open it again to go on.')};
+const G_WHY={address:()=>t('That isn’t the address of that page. It starts with http://127.0.0.1.'),failed:g=>g.name?t('That sign-in didn’t go through. Open {} again.',g.name):t('That sign-in didn’t go through. Open Google again.'),
+ denied:g=>g.name?t('Access wasn’t allowed on {}’s page. Open it again to allow it.',g.name):t('Access wasn’t allowed on Google’s page. Open it again to allow it.'),other:g=>t('That was another Google account. Sign in as {}.',g.email),closed:()=>t('Google’s page was closed. Open it again to go on.')};
 const gPaste=()=>!!navigator.clipboard?.readText&&!gStep.noPaste;
 function googleStep(r){const g=r.question.google,key=r.session+'/'+r.question.id;if(gStep.key!==key)gStep={key,why:g.why,open:g.why==='address'};
- const app=gApp(),self=(app||g.here&&gLocal)&&!gStep.paste,open=gStep.open,gone=gStep.gone,why=G_WHY[gStep.why]?.(g),clip=gPaste();
- const who=t(g.again?'Sign in as {} and allow access again.':'Sign in as {} and allow read-only access.',g.email);
- const go=html`<a class="btn-link${open&&!gone?'':' primary'}" href="${safeHref(g.url)}" target="_blank" rel="noopener" data-google="open">${t(open||why?'Open Google again':'Open Google')} ↗</a>`;
+ const app=!g.name&&gApp(),self=(app||g.home||g.here&&gLocal)&&!gStep.paste,open=gStep.open,gone=gStep.gone,why=G_WHY[gStep.why]?.(g),clip=gPaste();
+ const who=g.name?t('Allow read-only access on {}’s page.',g.name):t(g.again?'Sign in as {} and allow access again.':'Sign in as {} and allow read-only access.',g.email);
+ const go=html`<a class="btn-link${open&&!gone?'':' primary'}" href="${safeHref(g.url)}" target="_blank" rel="noopener" data-google="open">${g.name?t(open||why?'Open {} again':'Open {}',g.name):t(open||why?'Open Google again':'Open Google')} ↗</a>`;
  const said=why?html`<p class="alert" role="status">${why}</p>`:'';
- if(self)return html`${said}<div class="connect-google"><p>${who} ${t('This goes on by itself once you’re in.')}</p><div class="connect-row">${go}${open&&!gone?html`<span class="muted" role="status">${t('Waiting for Google…')}</span>`:''}</div>${gone||open&&!app?html`<p class="muted">${t('Nothing comes back?')} <button type="button" class="link" data-google="field">${t('Paste the address')}</button></p>`:''}</div>`;
+ if(self)return html`${said}<div class="connect-google"><p>${who} ${t('This goes on by itself once you’re in.')}</p><div class="connect-row">${go}${open&&!gone?html`<span class="muted" role="status">${g.name?t('Waiting for {}…',g.name):t('Waiting for Google…')}</span>`:''}</div>${gone||open&&!app?html`<p class="muted">${t('Nothing comes back?')} <button type="button" class="link" data-google="field">${t('Paste the address')}</button></p>`:''}</div>`;
  return html`${said}<form class="connect-form connect-google" data-google-form><ol class="connect-steps"><li><span>${who} ${t('Your browser then shows a page that doesn’t open. That’s right.')}</span>${go}</li><li><label for="connect-answer">${t('Copy that page’s address, come back here and paste it.')}</label><div class="connect-row"><input id="connect-answer" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1…">${clip?html`<button type="button"${open?html` class="primary"`:''} data-google="paste">${t('Paste')}</button>`:html`<button${open?html` class="primary"`:''}>${t('Continue')}</button>`}</div></li></ol></form>`}
 // The field has the cursor once Google's page has opened; not on a phone, where the keyboard would cover the steps
 function googleDraw(){$('#connect-add').dataset.sig='';renderConnectRun();if(gStep.open&&!matchMedia('(pointer:coarse)').matches)$('#connect-answer')?.focus()}
@@ -27,7 +27,7 @@ function googleSend(text){text=text.trim();if(text&&connectRun?.question?.google
 // Cancel: the app stops listening too
 document.addEventListener('click',e=>{if(gStep.open&&gApp()&&e.target.closest('[data-connect-stop]')){gStep={};location.assign('computer.themachine.app://sign-in-stopped')}});
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-google]'),does=b?.dataset.google,g=connectRun?.question?.google;if(!g)return;
- if(does==='open'){gStep.gone=false;if(gApp()){gStep.paste=false;e.preventDefault();location.assign(g.url)} // as the ChatGPT sign-in: the app sees the address leave
+ if(does==='open'){gStep.gone=false;if(!g.name&&gApp()){gStep.paste=false;e.preventDefault();location.assign(g.url)} // as the ChatGPT sign-in: the app sees the address leave
   gStep.open=true;gStep.why='';setTimeout(googleDraw)} // once the link itself has opened
  else if(does==='field'){gStep.paste=true;googleDraw()}
  else if(does==='paste'){let text='';try{text=await navigator.clipboard.readText()}catch{gStep.noPaste=true;googleDraw();$('#connect-answer')?.focus();toast(t('Paste it in the field yourself.'));return}
