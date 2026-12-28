@@ -2355,11 +2355,11 @@ def rename(db, node_id, name, now):
         raise OwnerError('Rename a person, organization or project from graph results')
     if len(name) > 100:
         raise OwnerError('A name is up to 100 characters')
-    change_log.replace(db, 'graph_names', (node_id,), name or None, now, 'owner')
+    for i in [node_id] if name or node_id.startswith('org:') else person_summary.identifiers(db, node_id):  # given back: also a name from before a merge
+        change_log.replace(db, 'graph_names', (i,), name or None, now, 'owner')
+        db.execute('DELETE FROM graph_names WHERE node_id=?', (i,))
     if name:
         db.execute('INSERT OR REPLACE INTO graph_names(node_id,name,created_at) VALUES(?,?,?)', (node_id, name, now))
-    else:
-        db.execute('DELETE FROM graph_names WHERE node_id=?', (node_id,))
     return {'node_id': node_id, 'name': name or None}
 
 

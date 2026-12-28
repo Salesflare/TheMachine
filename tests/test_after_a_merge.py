@@ -109,6 +109,21 @@ class AfterAMerge(unittest.TestCase):
         self.assertEqual([p['value'] for p in shown()['phones']], ['+32 9 000 00 02'])
         self.assertEqual(shown()['notes'], 'Likes calls')
 
+    def test_the_last_name_the_owner_gave_stays_and_an_empty_one_gives_theirs_back(self):
+        for last in (HOME, WORK):  # whichever of the two it was given on
+            self.fresh()
+            self.two()
+            self.build()
+            with self.store.connect() as db:
+                graph.rename(db, ({HOME, WORK} - {last}).pop(), 'Annie', '2026-12-01T10:00:00+00:00')
+                graph.rename(db, last, 'Ann L. of Globex', '2026-12-02T10:00:00+00:00')
+            left = self.merge()[0]
+            self.assertEqual(self.row(left)['name'], 'Ann L. of Globex')
+        with self.store.connect() as db:
+            graph.rename(db, left, '', '2026-12-03T10:00:00+00:00')
+        self.build()
+        self.assertEqual(self.row(left)['name'], 'Ann Lee')
+
     def row(self, node):
         with self.store.connect() as db:
             return db.execute('SELECT * FROM graph_nodes WHERE id=?', (node,)).fetchone()
