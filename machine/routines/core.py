@@ -116,8 +116,9 @@ def ensure(db):
     have = {r[1] for r in db.execute('PRAGMA table_info(routine_runs)')}
     # trial: Try it's words; used: skills it followed; steps it ran with, data: Get data's output; recipe: what the recipe
     # did; events: the messages that started a trigger's run; tries: how often it was started again, retry_at: from when it
-    # may start again (the owner's time; empty: the owner pressed, at once), None once it runs (again())
-    for column in ('trial', 'used', 'steps', 'data', 'recipe', 'events', 'tries', 'retry_at'):
+    # may start again (the owner's time; empty: the owner pressed, at once), None once it runs (again()); draft: what it drafted
+    # (its report's own fields), until its to-do is made (keep_draft)
+    for column in ('trial', 'used', 'steps', 'data', 'recipe', 'events', 'tries', 'retry_at', 'draft'):
         if column not in have:
             db.execute(f'ALTER TABLE routine_runs ADD COLUMN {column} TEXT')
     routine_changes.ensure(db)  # a lasting change learned from a note on one of its to-dos
@@ -829,6 +830,18 @@ def finish(db, run_id, state, stamp, result=None, why=None, error=None, used=Non
         db.execute('DELETE FROM routine_runs WHERE routine_id=? AND id NOT IN (SELECT id FROM routine_runs WHERE routine_id=? '
                    'ORDER BY started_at DESC LIMIT ?)', (rid, rid, KEEP_RUNS))
     return bool(done)
+
+
+def keep_draft(db, run_id, args):
+    """What a run drafted (args: its report), kept on the run until its to-do is made (args None): a run or an app that is killed in
+    between loses nothing."""
+    kept = args and json.dumps({k: args[k] for k in ('text', 'title', 'draft', 'drafts') if args.get(k)})
+    db.execute('UPDATE routine_runs SET draft=? WHERE id=?', (kept, str(run_id)))
+
+
+def kept_drafts(db):
+    """The runs that ended well and whose to-do was not made yet."""
+    return [r[0] for r in db.execute("SELECT id FROM routine_runs WHERE draft IS NOT NULL AND state='ready'")]
 
 
 def report(db, run_id, text=None, nothing=False, why=None, stamp=None, used=None):
