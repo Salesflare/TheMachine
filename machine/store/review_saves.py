@@ -39,6 +39,7 @@ STEPS = (GUIDANCE, AUTOMATED_GUIDANCE, GATEWAY_GUIDANCE, OTHERS_GUIDANCE)
 # What a to-do can do without: a refusal of one of these starts with its name (due must be, card_id must be). A wrong one costs
 # itself, never the to-do: told back once to be put right, then left out. One about the hand-over is left out at once.
 EXTRAS = ('handoff_to', 'due', 'when', 'waiting_on', 'awaiting_event_id', 'card_id', 'based_on', 'done_check', 'done_when', 'expires_at', 'expires_what')
+PAIR = ('expires_at', 'expires_what')
 TITLE, BODY = 90, 700  # as Store.suggest takes them
 
 
@@ -105,7 +106,8 @@ def without(db, args, error):
         if not db.execute('SELECT 1 FROM review_save_failures WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(args['event_ids']),)).fetchone():
             return None
     if name in EXTRAS:
-        return ({k: v for k, v in args.items() if k != name}, name) if name in args else None
+        gone = PAIR if name in PAIR else (name,)  # either one alone would be refused again, and the to-do with it
+        return ({k: v for k, v in args.items() if k not in gone}, name) if any(k in args for k in gone) else None
     short = {**args, 'title': shorter(args['title'], TITLE), 'body': shorter(args['body'], BODY)}
     return (short, 'length') if short != args else None
 

@@ -17,6 +17,7 @@ from seams import patch_everywhere  # noqa: E402
 import machine.cards as machine_cards
 import machine.main as machine_main
 import machine.prompts.review as machine_prompts_review
+from machine.sources.calendar import expiry_moment
 from machine.store import action_outcomes
 import zoneinfo
 
@@ -186,7 +187,15 @@ class Store(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'passed already'):
             self.suggest(expires_at='2026-10-27T13:30:00+01:00', expires_what='the meeting')
         with self.assertRaisesRegex(ValueError, 'ISO time'):
+            expiry_moment('Wednesday', 'the meeting')
+
+    def test_told_back_once_a_wrong_moment_costs_itself_never_the_to_do(self):
+        with self.assertRaisesRegex(ValueError, 'ISO time'):
             self.suggest(expires_at='Wednesday', expires_what='the meeting')
+        saved = self.suggest(expires_at='Wednesday', expires_what='the meeting')
+        self.assertIn('expires_at', saved['left_out'])
+        card = self.card(saved['id'])
+        self.assertEqual((card['status'], card['expires_at'], card['expires_what']), ('pending', None, None))
 
     def test_a_send_on_its_way_settles_before_the_moment_closes_it(self):
         sid = self.suggest(expires_at='2026-10-28T13:30:00+01:00', expires_what='the meeting')['id']
