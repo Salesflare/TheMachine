@@ -66,6 +66,7 @@ const server=createServer((req,res)=>{const url=new URL(req.url,'http://fixture.
   // a forward's quote and files (message_reply with forward)
   if(b.action==='message_reply'&&b.args?.forward){res.end(JSON.stringify({...data.reply[b.args.event],files:[],
    quote:{wrote:'---------- Forwarded message ---------',forward:['From: Mila Under <mila@north.example>','Subject: Re: Booth quote'],text:'Sent it this morning, see the attachment.'}}));return}
+  if(b.action==='message_reply'&&b.args?.draft){res.end('{"body":"Nine is fine, see you there."}');return}
   const a=b.action==='message_reply'&&!b.args?.draft&&data.reply[b.args?.event];
   if(!a){res.statusCode=400;res.end('{"error":"Not in this test"}');return}res.end(JSON.stringify(a))});return}
  const brand={'/brand/avatar.png':'app-icon-192.png','/brand/sans.woff2':'fonts/inter-latin.woff2','/brand/serif.woff2':'fonts/source-serif-4-latin.woff2'}[url.pathname];
@@ -244,6 +245,16 @@ try{
    await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-dialog').textContent));
    assert.deepEqual([sent.length,sent.at(-1).cc.length],[n+1,30],`${why}: everyone goes with it`);
    await win.locator('.mg-trash').click();R.people=was;await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await open()}
+
+  // Draft it for me over words already typed: Undo brings them back, also once the window closed
+  {await win.locator('#send-thread .reply-acts [data-reply=""]').click();await card.waitFor();await page.keyboard.type('My own words.');
+   const ask=async()=>{await win.locator('#send-draft').click();await page.waitForFunction(()=>/Nine is fine/.test(document.querySelector('#send-rich-body').innerText));await page.locator('#toast.show button',{hasText:'Undo'}).waitFor()};
+   await ask();await shot('drafted');await page.locator('#toast.show button',{hasText:'Undo'}).click();
+   assert.equal((await rich.innerText()).trim(),'My own words.',`${why}: Undo, the typed words again`);
+   await ask();await win.evaluate(d=>d.close());await page.waitForFunction(()=>!document.querySelector('#send-dialog').open);
+   await page.locator('#toast.show button',{hasText:'Undo'}).click();await open();
+   assert.match(await win.locator('.mg-draft').innerText(),/My own words\./,`${why}: kept after closing`);
+   await win.locator('.mg-draft').click();await card.waitFor();await win.locator('.mg-trash').click();await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await open()}
 
   // Forward: the subject, To empty and open for typing
   await win.locator('#send-thread .reply-acts [data-fwd]').click();await card.waitFor();

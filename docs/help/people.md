@@ -106,7 +106,7 @@ WhatsApp takes one file a message, and what you type goes under it. An email or 
 
 Press **Forward** under an email's thread to send it to someone else. It goes as a new email, not in the thread, with the email and its attachments under your text. Remove an attachment with its ×.
 
-Press the sparkle (**Draft it for me**) for a draft you can change. Nothing goes out until you press send. The **⋮** menu at the top right has **Conversation info**, **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Conversation info** and **Open in** there too.
+Press the sparkle (**Draft it for me**) for a draft you can change. It replaces what you typed; **Undo** brings that back. Nothing goes out until you press send. The **⋮** menu at the top right has **Conversation info**, **Open in** the app (WhatsApp, Gmail and the like) and **Send later**; a message you can't answer has **Conversation info** and **Open in** there too.
 
 In the Inbox and in a conversation window, **Conversation info** is marked with a circled i. Outside the Inbox, the **⋮** menu also offers **Open in Inbox** if the conversation is in your Inbox. It opens the same message there. Your browser's Back button returns to the page the conversation came from.
 
