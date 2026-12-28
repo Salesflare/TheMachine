@@ -24,6 +24,7 @@ from machine.app import plan_todos
 from machine.config import LOG
 from machine.graph import core as graph
 from machine.knowledge import school_days
+from machine.mail_senders import header_address
 from machine.meetings import calendar_busy
 from machine.meetings.chat_plans import short
 from machine.prompts.school_days import school_days_prompt
@@ -63,18 +64,29 @@ def reader(app):
     return main if main and name not in models.SMALL_MODELS.values() and not (small and small[0] == main) and 'haiku' not in name else None
 
 
+def own_people(db):
+    """The addresses of the people in the owner's own life by the Graph (work_or_personal.own_life): family, friends, who they marked so."""
+    out = set()
+    for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person' AND json_extract(info,'$.side')='personal'"):
+        info = json.loads(r['info'] or '{}')
+        if graph.own_life(info):
+            out |= {str(i)[6:].lower() for i in (r['id'], *(info.get('identifiers') or ())) if str(i).startswith('email:')}
+    return out
+
+
 def riders(app, own=()):
-    """Mail from people not asked about yet, to be named along with the next first pass: a personal mailbox's first, then the newest. The
-    owner's own mailboxes only."""
+    """Mail from people not asked about yet, to be named along with the next first pass: first from someone in the owner's own life, then to a
+    personal mailbox, then the newest. The owner's own mailboxes only."""
     shared = {a['id'] for a in app.config.get('accounts', []) if a.get('shared')}
     since = (clock() - dt.timedelta(days=RIDER_DAYS)).astimezone(dt.timezone.utc).isoformat()
     with app.store.connect() as db:
+        close = own_people(db)
         rows = [r for r in db.execute("SELECT e.id,e.account_id,e.occurred_at,e.kind,e.title,e.body,e.metadata FROM first_pass f JOIN events e ON e.id=f.event_id AND e.version=f.version "
                                       "WHERE f.at>=? AND f.verdict='review' AND f.by='rules' AND e.kind='gmail.message' AND e.deleted=0 AND e.history=0 "
                                       'AND NOT EXISTS (SELECT 1 FROM school_mail m WHERE m.event_id=e.id) ORDER BY f.at DESC,e.id DESC LIMIT 200', (since,))
                 if r['account_id'] not in shared and not own_message(r, app.store.owner_user_ids, own)]
     work = {a['id'] for a in app.config.get('accounts', []) if graph.account_side(a) == 'work'}
-    return [dict(r) for r in sorted(rows, key=lambda r: r['account_id'] in work)[:RIDERS]]
+    return [dict(r) for r in sorted(rows, key=lambda r: (header_address(json.loads(r['metadata'] or '{}').get('from')) not in close, r['account_id'] in work))[:RIDERS]]
 
 
 def named(app, rows, along, ids):
