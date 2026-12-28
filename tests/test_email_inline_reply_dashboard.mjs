@@ -217,6 +217,15 @@ try{
   await win.locator('#send-thread .mg-draft').click();await card.waitFor();assert.ok(await seen('#send-thread'),`${why}: the next one inline`);
   await win.locator('.mg-trash').click();await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));
 
+  // words kept on an older message of the thread: their Draft card, which opens that message's reply with them
+  {const older=data.originals[`event=${ID}`].around.before.findLast(o=>o.event_id).event_id;
+   data.reply[older]??={...R,people:{to:['Mila Under <mila@north.example>'],cc:[],all:false}};data.originals[`event=${older}`]??={...data.originals[`event=${ID}`],originals:[data.originals[`event=${ID}`].around.before.findLast(o=>o.event_id)]};
+   await page.evaluate(id=>replyKeep('event='+id,'Half a reply from before.'),older);await open();
+   assert.equal(await win.locator('.mg-draft').innerText().then(x=>x.replace(/\s+/g,' ')),'Draft Half a reply from before.',`${why}: the older message's draft shows`);
+   await win.locator('.mg-draft').click();await page.waitForFunction(id=>sendDraft?.event===id,older);await card.waitFor();
+   await page.waitForFunction(()=>document.querySelector('#send-rich-body').innerText.trim()==='Half a reply from before.');
+   await page.evaluate(id=>replyKeep('event='+id,''),older);await open()}
+
   // Forward: the subject, To empty and open for typing
   await win.locator('#send-thread .reply-acts [data-fwd]').click();await card.waitFor();
   await page.waitForFunction(()=>document.activeElement?.matches('[data-f=to] [data-add]'));
