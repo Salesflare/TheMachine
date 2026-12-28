@@ -1,0 +1,142 @@
+[
+ {
+  "n": 201,
+  "lang": "en",
+  "about": "messages",
+  "say": "who still owes me a reply or something?",
+  "right": "Open promises to Robin: Casa Kitchens will send the drawings, due 17 December; Olga Dale will review the text, due 10 December and late."
+ },
+ {
+  "n": 202,
+  "lang": "en",
+  "about": "projects",
+  "say": "stuff stuck on a board over 30 days, not finished",
+  "right": "Tidewater intake: Demo, 52 days; Garden wall: Planned, 35 days. Mossworks and Roof insulation are finished and should be left out."
+ },
+ {
+  "n": 203,
+  "lang": "en",
+  "about": "travel",
+  "say": "where did i go this year?",
+  "right": "Lisbon, 12–16 March 2026, by flight; Paris, 8–10 July, by train; Copenhagen, 6–8 October, by flight. Berlin and Rome are in 2027 and should be left out. Booking details may also be shown."
+ },
+ {
+  "n": 204,
+  "lang": "en",
+  "about": "to-dos",
+  "say": "my open todos pls",
+  "right": "Pay the window cleaner; send Quarry Bank the workshop notes; pick a kitchen; renew the passport. None has a due date. This week's promises or meetings may also be shown."
+ },
+ {
+  "n": 205,
+  "lang": "en",
+  "about": "messages",
+  "say": "bday wishes, where did they come in and did i thank them?",
+  "right": "On 3 December, 26 wishes arrived: 14 by WhatsApp, 9 by LinkedIn and 3 by email. Robin thanked 7 on WhatsApp and 2 by email; 17 remain unthanked: 7 on WhatsApp, 9 on LinkedIn and 1 by email."
+ },
+ {
+  "n": 206,
+  "lang": "en",
+  "about": "habits",
+  "say": "how much did i sleep last night?",
+  "right": "The available data cannot tell how much Robin slept last night."
+ },
+ {
+  "n": 207,
+  "lang": "nl",
+  "about": "people",
+  "say": "hoeveel linkedin mensen noemen zichzelf oprichter?",
+  "right": "47 LinkedIn-contacten noemen zich oprichter, inclusief benamingen in andere talen. De bredere groep oprichters en CEO's telt 75; die mag ook worden getoond als het onderscheid duidelijk is."
+ },
+ {
+  "n": 208,
+  "lang": "nl",
+  "about": "projects",
+  "say": "welke sales deal is gewonnen en voor hoeveel",
+  "right": "Mossworks renewal: Won sinds 5 december 2026, €12.000."
+ },
+ {
+  "n": 209,
+  "lang": "de",
+  "about": "time",
+  "say": "alle harbor checkins mit datum bitte",
+  "right": "Harbor Foods check-in: 20. Oktober, 3. November, 17. November, 1. Dezember und 15. Dezember 2026, jeweils um 11:00 Uhr und für eine Stunde."
+ },
+ {
+  "n": 210,
+  "lang": "de",
+  "about": "organizations",
+  "say": "welche branchen haben die organisationen?",
+  "right": "Lebensmittelproduktion 1, Finanzdienstleistungen 1, Design 2, Gesundheitswesen 1, Logistik 1, Rechtsdienstleistungen 1, Bildung 1, Energie 1, Gastgewerbe 1, Einzelhandel 1, Maschinenbau 1."
+ },
+ {
+  "n": 211,
+  "lang": "fr",
+  "about": "visibility",
+  "say": "dernier chiffre rankshift pour lantern ?",
+  "right": "La dernière mesure est de 19,4 % le 8 décembre 2026. Les chiffres répétés du 9 au 13 décembre ne doivent pas être présentés comme de nouvelles mesures."
+ },
+ {
+  "n": 212,
+  "lang": "fr",
+  "about": "time",
+  "say": "combien d'heures de réunions par semaine en général",
+  "right": "De 1,5 à 4 heures : équipe 1 h plus 0,5 h chaque semaine, Harbor Foods 1 h toutes les deux semaines et Quarry Bank 1,5 h toutes les trois semaines. Les courses ne sont pas des réunions. Pour la semaine du 14 décembre, 0 heure jusqu'à présent est aussi correct."
+ },
+ {
+  "n": 213,
+  "lang": "es",
+  "about": "money",
+  "say": "mes mas caro y mas barato de energia este año",
+  "right": "De enero a noviembre de 2026, el más caro fue enero, €182, y el más barato julio, €78. Diciembre aún no está disponible."
+ },
+ {
+  "n": 214,
+  "lang": "es",
+  "about": "goals",
+  "say": "meta de estudios de diseño para marzo?",
+  "right": "Diez estudios de diseño de pago para marzo. También se puede mostrar la meta de correr una media maratón en primavera."
+ },
+ {
+  "n": 215,
+  "lang": "it",
+  "about": "projects",
+  "say": "a che punto siamo con la casa",
+  "right": "Kitchen: Quotes dal 29 novembre; Bathroom: Being done dal 4 dicembre; Roof insulation: Done dal 26 novembre; Garden wall: Planned dal 9 novembre 2026."
+ },
+ {
+  "n": 216,
+  "lang": "it",
+  "about": "to-dos",
+  "say": "quante cose ho finito ogni settimana di recente?",
+  "right": "Settimane dal lunedì: 9 novembre 4, 16 novembre 3, 23 novembre 4, 30 novembre 3, 7 dicembre 4. Totale 18; altre 4 sono aperte."
+ },
+ {
+  "n": 217,
+  "lang": "pt-BR",
+  "about": "organizations",
+  "say": "último contato com harbor, quarry e mossworks?",
+  "right": "Harbor Foods: 11 de dezembro; Quarry Bank: 2 de dezembro; Mossworks: 24 de novembro de 2026. Uma diferença de um dia pode ser de fuso horário."
+ },
+ {
+  "n": 218,
+  "lang": "pt-BR",
+  "about": "habits",
+  "say": "minhas rotinas quais eram mesmo",
+  "right": "Números semanais e regar as plantas."
+ },
+ {
+  "n": 219,
+  "lang": "ja",
+  "about": "time",
+  "say": "この8週間、週ごとの会議数",
+  "right": "月曜始まりの週別、他の人との会議数：10月19日 3、10月26日 2、11月2日 4、11月9日 2、11月16日 3、11月23日 3、11月30日 3、12月7日 2。ランニングを含める場合は、会議ではなく予定枠の数と明記する必要がある。"
+ },
+ {
+  "n": 220,
+  "lang": "ja",
+  "about": "organizations",
+  "say": "lanternの社員って今何人？",
+  "right": "利用できるデータから社員数は分からない。"
+ }
+]

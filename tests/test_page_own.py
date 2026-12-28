@@ -165,6 +165,8 @@ class Own(Boards):
             db.execute("UPDATE projects SET value=1200,close_date='2026-12-01' WHERE name='Fern Works'")
         _, page = self.page(dict(op='add', type='table', table=self.board + '/value'))
         box = page['blocks'][0]['pipeline']
+        _, page = self.page(dict(op='add', type='table', table=self.board + '/worth'))
+        self.assertEqual([page_shape.said(c) for c in page['blocks'][0]['rows'][0]], ['Fern Works', 'Invited', '1,200'])
         self.assertEqual(([s['name'] for s in box['stages']][:4], sum(p['value'] or 0 for p in box['projects'])), (STAGES, 1200))
 
     def test_to_dos_projects_and_the_rest(self):

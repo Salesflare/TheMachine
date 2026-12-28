@@ -1,5 +1,5 @@
 """New requests over the same made-up company and household, by a model that knows what a page is for and the facts, and nothing of the code or of
-the requests there are: python3 evals/pages/fresh.py <relay> <file>. Read the answers it gives before using them (run.py --requests)."""
+the requests there are: python3 evals/pages/fresh.py <relay> <file> [files of earlier requests]. Read the answers it gives before using them (run.py --requests)."""
 import json
 import re
 import sys
@@ -24,11 +24,13 @@ FACTS
 def main():
     facts = json.dumps(dict(truth=world.truth(), mail=[dict(days_ago=m[1], sender=m[2], title=m[3], body=m[4]) for m in world.MAIL], goals=['Run a half marathon in spring', 'Ten paying design studios by March'],
                             routines=['Weekly numbers', 'Water the plants']), ensure_ascii=False)
-    body = dict(model='gpt-6.1-terra', input=ASK + facts, reasoning=dict(effort='medium'), max_output_tokens=8000)
+    before = [x['say'] for name in sys.argv[3:] for x in json.loads(Path(name).read_text())]
+    ask = ASK.replace('FACTS\n', 'Somebody else wrote these before; write other ones: ' + json.dumps(before, ensure_ascii=False) + '\nFACTS\n') if before else ASK
+    body = dict(model='gpt-6.1-terra', input=ask + facts, reasoning=dict(effort='medium'), max_output_tokens=8000)
     with urllib.request.urlopen(urllib.request.Request(sys.argv[1] + '/responses', json.dumps(body).encode(), {'Content-Type': 'application/json'}), timeout=170) as answer:
         text = ''.join(c.get('text', '') for x in json.load(answer).get('output', []) for c in x.get('content') or [])
     found = json.loads(re.search(r'\[.*\]', text, re.S)[0])
-    Path(sys.argv[2]).write_text(json.dumps([dict(n=101 + n, **x) for n, x in enumerate(found)], ensure_ascii=False, indent=1) + '\n')
+    Path(sys.argv[2]).write_text(json.dumps([dict(n=(201 if before else 101) + n, **x) for n, x in enumerate(found)], ensure_ascii=False, indent=1) + '\n')
     print(len(found))
 
 

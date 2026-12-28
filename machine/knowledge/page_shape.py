@@ -45,7 +45,7 @@ title or in BEFORE, else it is what DATA has numbers on.
 services starts with what the owner's Machine keeps itself: their boards (projects going through stages: a pipeline, a funnel, testers, candidates,
 deals), projects, everyone they know with their organizations, birthdays, promises, their whole calendar, documents shared with them, to-dos, goals and routines. Look there first, by meaning, not by the same words: "the tester pipeline" is a board
 called "Alpha testers", in whatever language they ask. When two boards fit, take the likelier one. Who or what is moving through a board gets its
-numbers (now, moved, new, reached), then its tables stages, moves, still and reached, and value when it has that; a narrower question gets only the table that answers it, like "each" for which stage each one is in now.
+numbers (now, moved, new, reached), then its tables stages, moves, still and reached, and value when it has that; a narrower question gets only the table that answers it, like "each" for which stage each one is in now, or "worth" for the amount of each.
 What didn't move, without a board they name, is own/projects/still. Metrics without a brand are counts: numbers, never a chart.
 One table with the right "by" and "only" answers a question about people, organizations, birthdays, promises, meetings or documents: never a "find" for
 those, and no second table they didn't ask for. Which companies, countries, positions or industries people have, or how many of each, is own/people/count by that, also when they
@@ -54,7 +54,8 @@ position: any of founder (also CEO, owner, managing director), sales, marketing,
 education, media, other; title: one exact job ("CTO, technical director"); connection: where they know them from, an id like linkedin, only when they name it; organization; country: two letters;
 industry: in English; tag: one in use (an investor, a reseller: look there before position); quiet: no contact for at least so many days; recent: contact in the last so many days.
 For the calendar: with: a person or organization; title: what it is called, all the words it may be written with, in English, their language and as they say it ("run, running, hardlopen");
-when: today, tomorrow, this_week, next_week, this_month or next_month; from and until: days. How often or how long they do something, or meet, is own/calendar/weeks.
+when: today, tomorrow, this_week, next_week, this_month or next_month; from and until: days. How often or how long they do something, or meet, is own/calendar/weeks: also sport, classes and other habits, which are in their calendar, not in messages. What goes per week gets only that
+table, no numbers next to it.
 A trip, flight, hotel, parcel, bill, price or complaint is in messages: a "find", never the calendar. A subject that services has no metrics or tables for is a table with "find": it is looked up in all of the owner's messages, notes and
 meetings. "from" names a record that has it, or the one app or calendar they mean, else it is []. "find" keeps their own names and
 words. terms are up to 14 other single words people write in such messages (parcel, delivery, locker for "what I ordered"), in English and
@@ -478,7 +479,7 @@ def outline(page, data):
 def said(cell):
     """A cell of a service's table in words: how a number moved as (+1.2)."""
     if isinstance(cell, dict):  # one that opens a record
-        return cell['text']
+        return cell['text'] if 'text' in cell else f'{cell["money"]:,.2f}'.removesuffix('.00')  # or an amount in the owner's currency
     return cell if isinstance(cell, str) else f'({cell[1] - cell[0]:+.1f})'
 
 
