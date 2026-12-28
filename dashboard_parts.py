@@ -241,7 +241,7 @@ LAZY_EARLY = ('mailcheck', 'milestone', 'tally', 'extras')
 LAZY_WITH = {
     # the main script: only once its part set or opened what it acts on (talk, mic, fr, aiView, Help's own model box)
     # (a to-do's kind box isn't here: todos-cards.js reads it as self[box+'Box'] once lazyIn(box))
-    '': ('talk', 'voice', 'followups', 'settings', 'help'),
+    '': ('talk', 'voice', 'followups', 'settings', 'help', 'sentwhere'),  # sentwhere: only a to-do it marked itself (went)
     'settings': ('support',), 'help': ('support',),  # both come with it (lazyPeer)
     # drawn or opened only by that part
     'aiedit': ('settings',), 'aitools': ('settings',), 'acctbill': ('settings',), 'acctsec': ('settings',), 'hostexport': ('settings',), 'digest': ('routines',), 'routinetodos': ('routines',), 'rtmore': ('routines',), 'docwrite': ('compose',), 'fbpeople': ('routinetodos',), 'fleetask': ('fleet',), 'fleetedit': ('fleet',),
