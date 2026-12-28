@@ -83,6 +83,16 @@ class Subs(unittest.TestCase):
         row, = self.subs()['rows']
         self.assertEqual((row['id'][:2], row['name']), ('c:', 'Notely Team'))
 
+    def test_a_receipt_read_as_a_purchase_leaves_the_routines_row(self):
+        mails = self.receipts()
+        for event in mails:
+            self.says[event] = [{'role': 'receipt', 'about': 'purchase', 'supplier': 'Notely', 'total': '12.00', 'currency': '$'}]
+        self.add()
+        self.read()
+        with self.store.connect() as db:
+            self.assertTrue(db.execute('SELECT count(*) FROM admin_buys').fetchone()[0])
+        self.assertEqual([r['name'] for r in self.subs()['rows']], ['Notely Billing'])
+
     def test_what_the_routine_found_before_admin_was_there_is_on_it_too(self):
         self.app.config['admin'] = False
         self.receipts()

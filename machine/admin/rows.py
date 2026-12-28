@@ -668,8 +668,8 @@ def _worked_out(db, refs, areas, today):
 
 def _differences(db, rows, events):
     """(the rows to write, the ids of those that are no more), against what is there."""
-    old = {}
-    for r in db.execute('SELECT row_id,event_id FROM admin_uses WHERE row_id IN (SELECT row_id FROM admin_uses WHERE event_id IN (SELECT value FROM json_each(?)))', (json.dumps(sorted(events)),)):
+    old = {}  # but those the Subscriptions routine brought ('r:', subs.py): no paper makes them again
+    for r in db.execute("SELECT row_id,event_id FROM admin_uses WHERE row_id NOT GLOB 'r:*' AND row_id IN (SELECT row_id FROM admin_uses WHERE event_id IN (SELECT value FROM json_each(?)))", (json.dumps(sorted(events)),)):
         old.setdefault(r['row_id'], set()).add(r['event_id'])
     ids = json.dumps(sorted(old))
     held = {r['id']: r['said'] for r in db.execute('SELECT id,said FROM admin_buys WHERE id IN (SELECT value FROM json_each(?))', (ids,))}
