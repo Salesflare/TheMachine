@@ -12,6 +12,7 @@ from machine.sending import doc_writes
 from machine.sending import linear_writes
 import next_actions as n
 import test_doc_writes
+from machine.runs import preparation_state
 from machine import kinds
 from machine.app import graph_actions, preparation
 
@@ -201,6 +202,10 @@ class CallShapes(unittest.TestCase):
     def test_the_rules_say_how_often_the_graph_is_rebuilt(self):
         said = re.search(r'from every account, rebuilt every (\d+) minutes', (ROOT / 'AGENTS.md').read_text())
         self.assertEqual(int(said[1]) * 60, graph_actions.GRAPH_EVERY_SECONDS)
+
+    def test_the_rules_say_when_a_run_without_a_result_goes_on(self):
+        said = re.search(r'continues once by itself after (\d+) minutes? \((\d+) minutes', (ROOT / 'AGENTS.md').read_text())
+        self.assertEqual(tuple(int(x) * 60 for x in said.groups()), preparation_state.AUTO_RETRY_BACKOFF)
 
 
 if __name__ == '__main__':
