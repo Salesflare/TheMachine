@@ -157,6 +157,9 @@ try{
   // An overnight event keeps both dates; a title-only edit must not turn it into an invalid same-day event.
   calls=[];await page.locator('#calendar-view [data-cal-edit="206"]').first().click();
   assert.deepEqual([await page.locator('#cal-f-date').inputValue(),await page.locator('#cal-f-until').inputValue()],[day(1),day(2)]);
+  // Its end is the next day, so a new start leaves it alone
+  await page.locator('#cal-f-start').fill('22:30');await page.locator('#cal-f-start').dispatchEvent('change');assert.equal(await page.locator('#cal-f-end').inputValue(),'01:00');
+  await page.locator('#cal-f-start').fill('23:00');await page.locator('#cal-f-start').dispatchEvent('change');
   await page.locator('#cal-f-title').fill('Overnight visit confirmed');
   await page.locator('#cal-dialog [type="submit"]').click();await page.locator('#cal-dialog').waitFor({state:'hidden'});
   assert.deepEqual({...writes()[0].args,request_id:0},{request_id:0,op:'update',event:206,title:'Overnight visit confirmed'});
