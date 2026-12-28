@@ -262,13 +262,14 @@ class Series(unittest.TestCase):
 
     def test_the_31st_said_in_a_shorter_month_stays_the_31st(self):
         """Today is Monday November 2: November has no 31st, so its last day, and then the 31st again."""
-        rule, anchor = r.parse('every month on the 31st', Today.day)[:2]
+        found = r.parse('every month on the 31st', Today.day)
+        rule, anchor = found['rule'], found['anchor']
         self.assertEqual((rule, anchor.isoformat()), ({'unit': 'month', 'n': 1, 'day': 31}, '2026-11-30'))
         dates = [r.occurrence(rule, anchor, k).isoformat() for k in range(5)]
         self.assertEqual(dates, ['2026-11-30', '2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31'])
         self.assertEqual(r.clean_rule(rule), rule)
         self.assertIn('day 31', r.describe(rule, anchor))
-        self.assertEqual(r.parse('every month on the 15th', Today.day)[0], {'unit': 'month', 'n': 1})
+        self.assertEqual(r.parse('every month on the 15th', Today.day)['rule'], {'unit': 'month', 'n': 1})
         for day in (0, 28, 32, '31', True):
             with self.assertRaises(ValueError):
                 r.clean_rule({'unit': 'month', 'n': 1, 'day': day})
