@@ -106,6 +106,8 @@ Tap **Record meeting** on the watch (or on the **Talk** tile). The screen shows 
 
 While recording, the watch shows a live timer, **Pause** and **Stop** buttons, and an ongoing indicator on the watch face, up to 2 hours of recording. **Pause** turns the mic off and stops the timer. **Resume** goes on in the same recording.
 
+Talk doesn't start while you record: stop the recording first. A recording you start during Talk shows at the top of Talk, with its time and a stop button.
+
 Did the watch run out of battery, restart or update in the middle? The notes come from what was recorded until then (up to the last half minute), once the watch is on again and near your phone. Open The Machine on the watch to send it right away.
 
 Audio streams to your phone in 30-second clips, your Machine transcribes it the way [voice input](voice-input.md) does, matches it to the calendar meeting it overlaps, and writes meeting notes and follow-up to-dos. When several overlap, a meeting with other people goes before one you have alone, and one with a Zoom, Meet or Teams link before one without. Without one clear meeting, the notes are saved as your own.
@@ -118,7 +120,7 @@ Audio is deleted from both the watch and the phone as soon as your Machine confi
 
 An experiment, off unless you turn it on yourself with `"wear_listen_all_day": true` in your Machine's `config.json`. It isn't offered anywhere else. Then the watch's main screen shows **Listen all day**.
 
-While it listens, **Listening all day** has a row at the top of the main screen, with a red dot, and the watch face shows its ongoing icon. One tap pauses it and turns the mic off. The stop button beside it ends it, as does **Stop listening** further down, which also says since when it's on. During **Talk** it shows at the top too.
+While it listens, **Listening** has a row at the top of the main screen, with a red dot and since when it's on, and the watch face shows its ongoing icon. One tap pauses it and turns the mic off, and the row says **Paused**. The stop button beside it ends it, as does **Stop listening** further down. During **Talk** it shows at the top too.
 
 The watch keeps only voice: sound with the pitch of someone talking, a pitch that moves as a voice's does. Each piece of talk, ending after a minute of quiet or at 10 minutes, goes to your Machine. A piece during a calendar meeting joins that meeting's notes.
 
