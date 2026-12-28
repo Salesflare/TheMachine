@@ -436,6 +436,35 @@ def _learned_on_personal(db, refs, accounts):
     return any(cards & personal if basis == 'cited' else cards <= personal for (_, basis), cards in changes.items())
 
 
+def _from_personal(db, read, accounts):
+    """Whether any of what a run read (evidence's `read`: the to-dos, facts and rule changes) is in the Personal area now."""
+    facts = _rows(db, 'SELECT * FROM facts WHERE id IN (SELECT value FROM json_each(?))', (json.dumps(read['facts']),))
+    return bool(personal_cards(db, read['cards'], accounts)) or _personal_facts(db, facts, accounts) \
+        or _learned_on_personal(db, [*read['facts'], *read['refs']], accounts)
+
+
+def _batch_personal(db, batch_id, accounts, seen=()):
+    """Whether a batch, or one it carried over, rests on something that is Personal now, also when it became so after the run."""
+    row = db.execute('SELECT t.personal,p.evidence FROM team_learnings t LEFT JOIN profile_runs p ON p.run_id=t.run_id WHERE t.id=?', (str(batch_id),)).fetchone()
+    if not row or batch_id in seen:
+        return False
+    try:
+        found = json.loads(row[1] or '{}')
+    except ValueError:
+        found = {}
+    return bool(row[0]) or bool(found.get('read') and _from_personal(db, found['read'], accounts)) \
+        or any(_batch_personal(db, c, accounts, (*seen, batch_id)) for c in found.get('carried') or [])
+
+
+def _now_personal(db, batch_id, accounts):
+    """Right before a batch goes by itself: whether it became Personal since it was made (a to-do moved to Personal). Then it
+    waits for the owner's OK like any other from there, unless their own earlier choice sends those too."""
+    if personal_auto(db) or not _batch_personal(db, batch_id, accounts):
+        return False
+    db.execute('UPDATE team_learnings SET auto=0,personal=1 WHERE id=?', (batch_id,))
+    return True
+
+
 def evidence(db, quality=None, current=None, accounts=None):
     """What the turn reads: private, so it stays in the sealed evidence of its run and goes only to the owner's own
     agent. Only the general patterns it writes from it come back. `personal` says whether any of it came from a to-do in
@@ -456,8 +485,8 @@ def evidence(db, quality=None, current=None, accounts=None):
     rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
     cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
-    personal = bool(personal_cards(db, cards, accounts)) or _personal_facts(db, fact_rows, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,))) \
-        or _learned_on_personal(db, [r['id'] for r in fact_rows] + [r['ref'] for r in rule_rows], accounts)
+    read = {'cards': sorted({c for c in cards if c}), 'facts': [r['id'] for r in fact_rows], 'refs': [r['ref'] for r in rule_rows if r['ref']]}
+    personal = _from_personal(db, read, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,)))
     voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in _rows(db, 'SELECT channel,text FROM voices LIMIT 8')]
     edits = _rows(db, "SELECT kind,count(*) n FROM draft_edits WHERE created_at>=? AND source!='agent' GROUP BY kind", (start,))
     faults = _rows(db, 'SELECT fingerprint,kind,location,max(version) version,sum(count) n,max(message) message FROM faults WHERE day>=? '
@@ -468,8 +497,8 @@ def evidence(db, quality=None, current=None, accounts=None):
     # (unless the owner's own earlier choice sends Personal batches too: personal_auto).
     alone = not personal and auto_on(db) and not personal_auto(db)
     held = [r for r in _rows(db, "SELECT id,items,personal FROM team_learnings WHERE status IN ('ready','later') ORDER BY created_at DESC LIMIT 4")
-            if not (alone and r['personal'])][:2]
-    personal = personal or any(r['personal'] for r in held)
+            if not (alone and _batch_personal(db, r['id'], accounts))][:2]
+    personal = personal or any(_batch_personal(db, r['id'], accounts) for r in held)
     waiting = [i['text'] for r in held for i in json.loads(r['items'] or '[]')][:10]
     q = {}
     if quality:
@@ -483,7 +512,7 @@ def evidence(db, quality=None, current=None, accounts=None):
             'faults': [{'fingerprint': f['fingerprint'], 'kind': f['kind'], 'where': f['location'], 'count': f['n'],
                         'message': str(f.get('message') or '')[:200]} for f in faults],
             'shared_before': before['shared'][:30], 'removed_before': before['removed'][:30], 'not_shared_yet': waiting,
-            'personal': personal, 'carried': [r['id'] for r in held]}
+            'personal': personal, 'read': read, 'carried': [r['id'] for r in held]}
 
 
 def evidence_page(evidence, page):
@@ -767,7 +796,8 @@ def team_keys(call, connect):
 def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=False):
     """Keep the exact approved request before sending. An uncertain outcome retries that same envelope and batch id;
     it never records edited items as delivered under a batch the relay may already have accepted. With auto (the
-    owner chose Send automatically), it goes only while that still holds, and never with the owner's email."""
+    owner chose Send automatically), it goes only while that still holds, and never with the owner's email; one that became
+    Personal since it was made doesn't go (None) and waits for the owner."""
     if auto and named:
         raise OwnerError('Your email is never added automatically')
     with db_connect() as db:
@@ -777,6 +807,7 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
             raise OwnerError('These learnings are no longer waiting')
         items = final_items(json.loads(row[0]), chosen, known_names(db, config))
         previous = json.loads(row[2] or '{}')
+    accounts, moved = config.get('accounts') or [], False
     def same(record):
         if record['items'] != items or record['named'] != bool(named):
             raise OwnerError('Delivery is not confirmed yet. Retry the same items before changing them.')
@@ -787,6 +818,7 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
             with db_connect() as db:
                 if not auto_on(db):
                     raise OwnerError('Sending automatically is off')
+                moved = _now_personal(db, batch_id, accounts)
     else:
         keys, team_fp = team_keys(call, db_connect)
         mine = nc.load_or_make(keys_path(config))
@@ -805,10 +837,15 @@ def share(db_connect, config, batch_id, chosen, named, call, version=None, auto=
             if auto and not auto_on(db):
                 raise OwnerError('Sending automatically is off')
             held = json.loads(current[2] or '{}')
-            if current[1] == 'sending' and held.get('request'):
+            moved = auto and _now_personal(db, batch_id, accounts)
+            if moved:
+                pass
+            elif current[1] == 'sending' and held.get('request'):
                 record = same(held)
             else:
                 db.execute("UPDATE team_learnings SET status='sending',sent=?,error=NULL WHERE id=?", (json.dumps(record), batch_id))
+    if moved:
+        return None
     try:
         receipt = call('POST', '/learnings', record['request'])
         if not isinstance(receipt, dict) or receipt.get('ok') is not True:

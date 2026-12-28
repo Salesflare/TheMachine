@@ -484,6 +484,39 @@ class TeamLearnings(unittest.TestCase):
             self.assertTrue(tl.evidence(db, None, None, self.store.accounts)['personal'])
         self.assertEqual(len(self.sends()), 1)
 
+    def test_a_todo_moved_to_personal_before_the_sending_holds_its_learnings_back(self):
+        """Between the run and the sending the owner moves the to-do its note was on to Personal: looked at again right at
+        sending, also when that is while the team's key is asked for, and the owner is asked. Moved on, nothing changes."""
+        def made(text):
+            with patch.object(self.app, 'learnings_auto_send'):  # the minutes in between
+                self.assertIsNone(self.distil([{'text': text}]))  # it would go by itself: nobody is asked
+        self.by_default()
+        made('Drafts for new contacts should introduce the context first.')
+        call = self.app.fleet.relay.call
+
+        def meanwhile(method, path, body=None, **more):
+            answer = call(method, path, body, **more)
+            if (body or {}).get('action') == 'key':
+                self.personal()
+            return answer
+        with patch.object(self.app.fleet.relay, 'call', meanwhile):
+            self.app.learnings_auto_send()
+        self.assertEqual(self.sends(), [])
+        self.app.learnings_auto_send()
+        self.assertEqual(self.sends(), [])
+        ask = self.app.learnings_view()['ask']
+        self.assertTrue(ask['personal'])
+        self.app.action('learnings_share', {'id': ask['id'], 'items': [{'n': 1}]}, owner_dashboard=True)  # their own OK sends it
+        self.assertEqual(len(self.sends()), 1)
+        with self.later(hours=25):
+            self.fresh = False
+            self.material('Prefers short replies')
+            with self.store.connect() as db:
+                db.execute("UPDATE facts SET suggestion_id='s1' WHERE text='Prefers short replies'")
+            made('Suggested call times should avoid the afternoon for this kind of owner.')
+            self.app.learnings_auto_send()
+        self.assertEqual(len(self.sends()), 2)  # the to-do it came from is still Work
+
     def test_a_fact_the_learning_loop_placed_in_personal_counts_as_personal(self):
         """A fact with no to-do that the learning loop placed in Personal (facts.side) makes its run Personal, by the one
         rule for a fact's side (facts.in_area): learnings from it wait for the owner's OK."""
