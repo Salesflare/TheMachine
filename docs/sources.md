@@ -70,7 +70,7 @@ A sign-in page comes back by itself, to an https address ([the rule](submitting-
 | Trakkr, and your AI's tools (`tool_sign_in.py`) | The dashboard's own https address | By itself, or it doesn't start and says so |
 | GitHub, Codex, Outlook with your own app, Shop | Nowhere: a code is entered on the service's page | No address |
 | LinkedIn, X | Nowhere: signed in in the Machine's browser | No address |
-| **Exception:** The Machine's own ChatGPT sign-in | `127.0.0.1`, the only address OpenAI gives such apps | By itself in The Machine's app, else the address is pasted |
+| **Exception:** The Machine's own ChatGPT sign-in | `127.0.0.1`, the only address OpenAI gives such apps | By itself in The Machine's app, which another browser offers first; behind a link, the address is pasted |
 | **Exception:** Gmail, Calendar and Search Console with your own Google app | `127.0.0.1`, the only address Google gives a "Desktop app" | The same |
 
 On the Machine's own computer all of them come back by themselves. A self-hosted Machine paired with an account needs no Google app of its own for Gmail and Calendar.

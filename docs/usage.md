@@ -179,7 +179,7 @@ Each kind of Connections lists every source of that kind this Machine can add, u
 
 How each kind signs in:
 
-- **Google with your own app:** gog's read-only sign-in. It comes back by itself in The Machine's app and on the Machine's own computer. In another browser you paste the address Google sends you to.
+- **Google with your own app:** gog's read-only sign-in. It comes back by itself in The Machine's app and on the Machine's own computer. Another browser offers to go on in the app, or you paste the address Google sends you to.
 - **Outlook:** a device code.
 - **WhatsApp** and other steps that need a terminal (a QR code) say which command to run.
 - **Hosted Machine:** Google and Microsoft link to your account page, which signs them in. The dashboard never shows terminal commands.

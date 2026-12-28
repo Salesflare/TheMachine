@@ -111,7 +111,7 @@ function asTestPoll(s){clearTimeout(s.timer);if(aiSi!==s)return;const r=state.ai
  if(!s.say&&r&&!['starting','testing'].includes(r.state))s.say=r.state==='failed'?r.why||'timeout':r.state;asDraw();
  if(s.say){asKept(null);needsYouPlace();return}
  s.timer=setTimeout(()=>asSoon(refresh()).catch(()=>{}).then(()=>{if(aiSi!==s)return;state.ai_test?.at===s.test||Date.now()-s.asked<8000?asTestPoll(s):asTest(s)}),3000)}
-function asOwnPoll(s){clearTimeout(s.timer);if(aiSi!==s)return;asDraw();if(state.chatgpt_own?.waiting)s.timer=setTimeout(()=>asSoon(refresh()).catch(()=>{}).then(()=>asOwnPoll(s)),3000)}
+function asOwnPoll(s){clearTimeout(s.timer);if(aiSi!==s)return;asDraw();if(state.chatgpt_own?.waiting||s.sent&&!state.chatgpt_own?.signed_in)s.timer=setTimeout(()=>asSoon(refresh()).catch(()=>{}).then(()=>asOwnPoll(s)),3000)}
 function asClosed(){const s=aiSi,d=$('#ai-sheet');aiSi=null;asKept(null);clearTimeout(s?.timer);d.replaceChildren();delete d.dataset.shown;  // no code stays in the page
  if(s?.from?.isConnected)s.from.focus()}
 const asWait=text=>html`<p class="as-wait" role="status"><i class="spin" aria-hidden="true"></i><span>${text}</span></p>`;
@@ -158,8 +158,9 @@ async function asClick(e){const s=aiSi,b=e.target.closest('[data-as]');if(!s||!b
  if(act==='test')return asTest(s,true);
  if(act==='use')return s.use();
  if(act==='clip')return asClip();
- if(act==='paste'){s.paste=true;asDraw();$('#ai-sheet input')?.focus();return}
+ if(act==='app'){s.sent=state.chatgpt_own?.problem||true;s.steps=null;handOpen('chatgpt');return asOwnPoll(s)}
+ if(act==='paste'){s.paste=true;s.steps=!state.chatgpt_own?.waiting;asDraw();$('#ai-sheet input')?.focus();return}
  if(b.disabled)return;b.disabled=true;
- try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});$('#ai-sheet').close()}else{cgTried=true;s.steps=s.bad=null;await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;asDraw();chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}
+ try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});$('#ai-sheet').close()}else{cgTried=true;s.steps=s.bad=null;s.sent=false;s.paste=cgPastes();await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;asDraw();chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}
 async function asSubmit(e){const f=e.target.closest('[data-as-code]'),s=aiSi;if(!f)asKept(null);if(!f||!s)return;e.preventDefault();const code=f.elements.code.value.trim();if(!code)return f.elements.code.focus();
  f.elements.code.value='';const link=s.v;s.v={...s.v,state:'checking'};asDraw();if(!await asAsk(s,{do:'code',code,mark:link.mark})&&aiSi===s){s.v=link;asDraw();toast(s.off?t('Offline. Paste the code again once you’re back.'):t('Can’t reach your account right now. Try again.'),true)}asPoll(s)}
