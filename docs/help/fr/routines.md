@@ -32,7 +32,7 @@ Une routine peut aussi se lancer à la réception d’un message. Commencez par 
 
 L’essai s’appelle **Tester sur l’historique** : il liste les messages des 14 derniers jours qui auraient déclenché la routine, sans rien exécuter. Dans une boîte de réception très active, la routine vérifie les quelques centaines de messages les plus récents et indique jusqu’où elle a pu remonter. Si vos messages commencent plus tard, par exemple parce qu’une boîte aux lettres vient d’être connectée, elle indique où ils commencent. **Tester sur l’historique** sur sa fiche relance cette vérification. Sa fiche affiche **Quand** et l’événement déclencheur, à la place d’un rythme.
 
-**Essayez-la sur la plus récente** lance ensuite la routine pour de vrai sur le message le plus récent trouvé et affiche le résultat, ainsi que ce qu’elle a lu et ce qu’elle a ignoré. Rien n’est envoyé ni enregistré. **Essayez avec le prochain** passe au message suivant.
+**Essayer sur le cas le plus récent** lance ensuite la routine pour de vrai sur le message le plus récent trouvé et affiche le résultat, ainsi que ce qu’elle a lu et ce qu’elle a ignoré. Rien n’est envoyé ni enregistré. **Essayer sur le cas suivant** passe au message suivant.
 
 Pour lancer une compétence de cette manière, choisissez **Exécuter quand…** sur sa fiche dans Apprentissage > Compétences. La fiche de la routine indique le nom de la compétence.
 
@@ -155,7 +155,7 @@ Si le site vous demande de vous connecter, affiche une vérification anti-robot 
 
 **Réachats** lit les confirmations de commande des boutiques en ligne dans vos e-mails et repère les achats que vous faites régulièrement, comme du café, de la nourriture pour animaux ou des vitamines. Lorsqu’un réachat semble bientôt nécessaire, la routine crée une tâche indiquant l’article, la boutique, le dernier prix payé et la date du dernier achat.
 
-**Finaliser l’achat en magasin** ouvre [la page de paiement de la boutique](shop.md) avec le même article et la même quantité, si The Machine peut vérifier qu’il s’agit bien du même produit. Sinon, elle ouvre la page de l’article. Vérifiez votre commande et payez sur le site de la boutique. The Machine n’achète jamais rien à votre place.
+**Payer sur le site** ouvre [la page de paiement de la boutique](shop.md) avec le même article et la même quantité, si The Machine peut vérifier qu’il s’agit bien du même produit. Sinon, elle ouvre la page de l’article. Vérifiez votre commande et payez sur le site de la boutique. The Machine n’achète jamais rien à votre place.
 
 La routine nécessite au moins trois commandes du même article à intervalles réguliers. Un achat unique ou un délai inhabituel ne crée donc aucune tâche. Pour l’instant, elle lit les boutiques qui utilisent Shopify. À chaque exécution, votre IA lit les nouveaux e-mails de commande provenant de ces boutiques et leur pose une courte question. Ces tâches n’envoient jamais de notification. Une nouvelle commande du même article clôt la tâche en cours.
 

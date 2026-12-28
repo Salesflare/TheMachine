@@ -25,7 +25,7 @@ Du hast mehr als einen Shortcut-Workspace? Wechsle zuerst in Shortcut zu diesem 
 
 ## Stattdessen einen Token einfügen
 
-Drücke unter **Oder füge einen API-Token ein** auf **Token holen**. Shortcut öffnet die Seite „API Tokens“ in einem neuen Tab. Erstelle einen Token, kopiere ihn, füge ihn ein und drücke **Verbinden**. Auf deinem eigenen Computer fragt `assistant connect shortcut` ebenfalls danach. Ein Token hat vollen Zugriff auf dein Konto, aber The Machine liest damit nur Daten.
+Drücke unter **Oder füge ein API-Token ein** auf **Token holen**. Shortcut öffnet die Seite „API Tokens“ in einem neuen Tab. Erstelle einen Token, kopiere ihn, füge ihn ein und drücke **Verbinden**. Auf deinem eigenen Computer fragt `assistant connect shortcut` ebenfalls danach. Ein Token hat vollen Zugriff auf dein Konto, aber The Machine liest damit nur Daten.
 
 ## Verbindung entfernen
 

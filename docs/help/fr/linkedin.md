@@ -53,9 +53,9 @@ Les réactions apparaissent sur le message concerné. Survolez un message ou mai
 
 ## Message de bienvenue LinkedIn
 
-Le modèle **Bienvenue aux nouveaux inscrits** des **Séquences LinkedIn** accueille les personnes ajoutées par l’une de vos connexions, comme une étape d’inscription dans Zapier : une demande de connexion avec une note, puis un message deux heures après son acceptation et un autre trois jours plus tard.
+Le modèle **Accueillir les nouveaux inscrits** des **Séquences LinkedIn** accueille les personnes ajoutées par l’une de vos connexions, comme une étape d’inscription dans Zapier : une demande de connexion avec une note, puis un message deux heures après son acceptation et un autre trois jours plus tard.
 
-Utilisez **Bienvenue aux nouveaux inscrits** dans **Séquences LinkedIn** pour le configurer. Si les séquences sont désactivées, utilisez le message de bienvenue autonome :
+Utilisez **Accueillir les nouveaux inscrits** dans **Séquences LinkedIn** pour le configurer. Si les séquences sont désactivées, utilisez le message de bienvenue autonome :
 
 1. Sur la carte LinkedIn, dans **Connexions**, ouvrez **Message de bienvenue LinkedIn** et appuyez sur **Configurer**.
 2. Rédigez la note et les deux messages. Insérez `first_name` entre accolades dans l’un des trois champs pour ajouter le prénom de la personne. Le compteur de la note estime sa longueur en tenant compte d’un prénom long.
@@ -97,7 +97,7 @@ Appuyez sur **Nouvelle séquence** et choisissez l’un des trois modèles :
 
 - **Envoyer un message aux connexions existantes (2 messages)** : un message, puis un deuxième plus tard.
 - **Se connecter ou envoyer un message, remercier après acceptation** : une étape **Message ou invitation**, puis un remerciement dans l’heure qui suit l’acceptation.
-- **Bienvenue aux nouveaux inscrits** : le message de bienvenue LinkedIn.
+- **Accueillir les nouveaux inscrits** : le message de bienvenue LinkedIn.
 
 Chaque étape consiste à envoyer une invitation, une demande de connexion avec une note facultative, ou un message. Une étape **Message ou invitation** comporte un seul texte : il est envoyé comme message aux personnes avec lesquelles vous êtes en contact, et comme note de demande de connexion aux autres. Le compteur en dessous indique donc la place disponible pour la note. Le choix se fait au moment de l’envoi : si une personne est entrée en contact avec vous entre-temps, elle reçoit le message.
 

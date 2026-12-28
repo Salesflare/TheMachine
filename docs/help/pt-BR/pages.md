@@ -42,7 +42,7 @@ Você pode sair da página, fechar o app ou continuar editando enquanto isso. Se
 
 Ela pesquisa com as palavras que você usou, com outras palavras para a mesma coisa e nos outros idiomas em que as pessoas escrevem para você. Peça algo como mensagens de aniversário, e ela também conta quantas chegaram por cada app e para quem você ainda não respondeu: ela verifica se você respondeu na mesma conversa.
 
-Antes de a página avisar que não encontrou algo, sua Machine verifica mais uma vez o que mantém. Se houver a possibilidade de existir mais informações, a página avisa. **Ver novamente** faz uma busca mais ampla, que leva mais tempo.
+Antes de a página avisar que não encontrou algo, sua Machine verifica mais uma vez o que mantém. Se houver a possibilidade de existir mais informações, a página avisa. **Procurar de novo** faz uma busca mais ampla, que leva mais tempo.
 
 Abaixo de cada tabela, aparece quantas mensagens foram lidas e de quando até quando. Se a criação parar antes de preencher tudo, o que ela encontrou é mantido, e **Continuar** conclui o restante. Quando você atinge o limite do seu plano de IA, ela espera e continua sozinha depois. Mudanças que não exigem pesquisa continuam funcionando.
 
@@ -55,7 +55,7 @@ Diga no mesmo campo o que quer mudar: "últimos 90 dias", "coloque a tabela prim
 - **Período**: escolha abaixo do nome da página. Um gráfico pode ter o próprio período, no menu ⋯.
 - **Comparar**: adicione até três concorrentes a um gráfico. Toque em × para remover uma.
 - **⋯** em um bloco: arraste o bloco para movê-lo ou toque nele para mover, renomear ou remover. Você também pode mostrar um gráfico como tabela.
-- **Suas próprias palavras**: digite abaixo do último bloco. Linhas que começam com um traço viram uma lista. **Adicionar as tarefas em aberto às tarefas**, no menu ⋯ da lista, cria tarefas com base nela.
+- **Suas próprias palavras**: digite abaixo do último bloco. Linhas que começam com um traço viram uma lista. **Adicionar os itens em aberto a Tarefas**, no menu ⋯ da lista, cria tarefas com base nela.
 - **Tabelas**: toque em uma célula de uma tabela feita com suas mensagens para corrigi-la. Sua versão é mantida.
 - **Pedido**: diga "ordene por data". O mais recente aparece primeiro, ou o que está mais próximo quando tudo ainda vai acontecer. Diga "mais antigo primeiro" para inverter a ordem.
 

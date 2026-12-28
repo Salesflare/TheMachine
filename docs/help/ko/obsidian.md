@@ -1,7 +1,7 @@
 ---
 title: Obsidian
 area: connections
-summary: 데스크톱 앱, Obsidian Sync 또는 폴더를 통해 Obsidian 메모를 연결해요. **승인한 메모 수정**을 켜면 데스크톱 앱이 승인 후 메모를 수정해요.
+summary: 데스크톱 앱, Obsidian Sync 또는 폴더를 통해 Obsidian 메모를 연결해요. **승인한 노트 수정**을 켜면 데스크톱 앱이 승인 후 메모를 수정해요.
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
@@ -34,14 +34,14 @@ Obsidian은 기본적으로 개인용이에요. 카드에서 업무용으로 바
 
 ## 할 수 있는 작업
 
-**연결**에서 Obsidian의 **세부 정보** 아래에 있는 **승인한 메모 수정**을 켜기 전까지는 볼트의 어떤 내용도 변경하지 않아요. 이 설정은 기본적으로 꺼져 있어요.
+**연결**에서 Obsidian의 **세부 정보** 아래에 있는 **승인한 노트 수정**을 켜기 전까지는 볼트의 어떤 내용도 변경하지 않아요. 이 설정은 기본적으로 꺼져 있어요.
 
 이 설정을 켜면 할 일에 메모 수정이 포함될 수 있어요. 예를 들어 메모에 있는 작업을 완료로 표시하거나 새 메모를 만들 수 있어요. 모든 변경 사항은 승인할 때까지 대기해요. 새 메모는 전체 내용을 확인할 수 있고, 수정된 메모는 변경 전후의 각 줄을 확인할 수 있어요.
 
 - 새 메모는 볼트의 **The Machine** 폴더에 저장돼요. 기존 메모를 덮어쓰지 않아요.
 - 승인한 시점과 메모 내용이 같을 때만 수정 사항을 저장해요. 그 후에 메모를 변경했다면 아무것도 저장되지 않고, 할 일에 그 이유가 표시돼요.
 - 볼트를 읽는 곳에서 다음에 확인할 때 변경 사항을 저장해요. 데스크톱 앱이나 폴더 또는 Obsidian Sync를 사용하는 내 Machine이 여기에 해당해요. 메모를 삭제하지는 않아요.
-- Obsidian Sync를 사용하면 내 Machine이 변경 사항을 볼트에 업로드해요. 직접 설정한 Obsidian Headless 동기화를 내 Machine이 이어받은 경우에도 사용할 수 있어요. 이 경우 업로드도 켜져 있어야 해요(양방향 동기화). 내 Machine이 설정한 동기화는 다운로드만 하므로 **승인한 메모 수정**을 사용할 수 없어요.
+- Obsidian Sync를 사용하면 내 Machine이 변경 사항을 볼트에 업로드해요. 직접 설정한 Obsidian Headless 동기화를 내 Machine이 이어받은 경우에도 사용할 수 있어요. 이 경우 업로드도 켜져 있어야 해요(양방향 동기화). 내 Machine이 설정한 동기화는 다운로드만 하므로 **승인한 노트 수정**을 사용할 수 없어요.
 
 40,000자가 넘는 메모는 이 방법으로 수정할 수 없어요.
 
@@ -73,7 +73,7 @@ Obsidian Sync 구독이 있으면 데스크톱 앱 없이 내 Machine에 볼트 
 
 ### 이 컴퓨터에 있는 폴더
 
-직접 운영하는 Machine에서는 이미 컴퓨터에 있고 Obsidian 또는 직접 설정한 동기화로 최신 상태를 유지하는 볼트 폴더를 읽을 수 있어요. **이 컴퓨터에 있는 폴더** 아래에서 **설정하기**를 선택하고 경로를 입력해요. 폴더가 있는 위치에서 내용을 읽으며, **승인한 메모 수정**을 켠 경우에만 내용을 변경해요.
+직접 운영하는 Machine에서는 이미 컴퓨터에 있고 Obsidian 또는 직접 설정한 동기화로 최신 상태를 유지하는 볼트 폴더를 읽을 수 있어요. **이 컴퓨터에 있는 폴더** 아래에서 **설정하기**를 선택하고 경로를 입력해요. 폴더가 있는 위치에서 내용을 읽으며, **승인한 노트 수정**을 켠 경우에만 내용을 변경해요.
 
 Obsidian이 같은 컴퓨터에서 실행 중이라면 Obsidian Sync가 아닌 이 방법을 사용해요. Obsidian은 한 기기에서 두 가지 동기화를 함께 사용하는 것을 권장하지 않아요.
 

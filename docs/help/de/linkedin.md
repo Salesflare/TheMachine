@@ -96,7 +96,7 @@ Wenn das Profil nur bei einer Person wiederholt nicht erreichbar ist, läuft die
 Drücke **Neue Sequenz** und wähle eine der drei Vorlagen:
 
 - **Bestehende Verbindungen anschreiben (2 Nachrichten)**: eine Nachricht und später eine zweite.
-- **Verbindungsanfrage oder Nachricht senden, bei Annahme bedanken**: ein Schritt **Nachricht oder Einladung** und eine Dankesnachricht innerhalb einer Stunde nach der Annahme.
+- **Kontaktanfrage oder Nachricht senden, bei Annahme bedanken**: ein Schritt **Nachricht oder Einladung** und eine Dankesnachricht innerhalb einer Stunde nach der Annahme.
 - **Neue Anmeldungen begrüßen**: die LinkedIn-Begrüßung.
 
 Jeder Schritt ist eine Einladung, eine Verbindungsanfrage mit optionaler Notiz oder eine Nachricht. Ein Schritt **Nachricht oder Einladung** enthält einen Text: An Personen, mit denen du verbunden bist, wird er als Nachricht gesendet. An alle anderen wird er als Notiz zur Verbindungsanfrage gesendet. Der Zähler darunter zeigt deshalb den verfügbaren Platz für die Notiz an. Welche Variante verwendet wird, entscheidet sich beim Senden. Wer sich während des Wartens mit dir verbunden hat, erhält die Nachricht.
