@@ -1253,11 +1253,13 @@ there, the Machine counts where the messages it cites stood in each.
   300 MB more without it. A first `openclaw memory index` (below) took another 940 MB. Next to OpenClaw and a browser
   that is tight on 4 GB of RAM; 8 GB is comfortable. Give the unit its own `MemoryMax` and `MemorySwapMax=0`, so the
   kernel ends it alone when it grows too big and systemd restarts it.
-- Vectors are about 1 KB each at 256 dimensions (5 MB for 5,000 signals). Search keeps an 8-bit copy of them in memory
-  (about 27 MB per 100,000 vectors), scores them all in one pass of plain Python and reads exactly only the ones that
-  could still rank, so results are the same as comparing every stored vector: about 0.3 s over 80,000 vectors, where
-  reading each took 0.7 to 0.9 s. The copy follows added, removed and re-embedded vectors through a change log; past
-  20,000 vectors a background thread reads it first, while searches compare every vector as before.
+- Vectors are about 1 KB each at 256 dimensions (5 MB for 5,000 signals). Search keeps a small copy of them in memory
+  (about 20 MB per 100,000 vectors): two bits a value to score them all, in one pass of plain Python, and four bits a
+  value to put the best 2,000 in order. Only the few that lead are read from the database and compared exactly. With
+  600,000 vectors that takes about 0.15 s, and at least 99% of the best 20 are the ones that comparing every stored
+  vector finds. When a filter (an account, a kind, some days) leaves too few of them, the best among what it allows are
+  looked at. The copy follows added, removed and re-embedded vectors through a change log; past 20,000 vectors a
+  background thread reads it first, while searches compare every vector.
   A search that never lists history (the messages a to-do's start may name) scores only the signals and what came since,
   which stand first in that copy.
 
