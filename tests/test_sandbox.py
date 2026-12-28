@@ -198,6 +198,14 @@ print(json.dumps({**out, "lead": week["lead"], "needs": len(week["needs"]), "nex
 
 
 class MeetingsTest(unittest.TestCase):
+    def test_a_family_request_is_about_a_day_still_to_come(self):
+        import run  # sandbox/run.py
+        today = dt.date(2026, 12, 28)
+        self.assertEqual(run.coming({'title': 'Football', 'due': '2026-10-23'}, today)['due'], '2027-01-01')
+        self.assertEqual(run.coming({'start': '2026-10-25T12:30'}, today)['start'], '2027-01-03T12:30')
+        self.assertEqual(run.coming({'due': '2026-10-26'}, today)['due'], '2027-01-04')  # never today
+        self.assertEqual(run.coming({'text': 'Any news about the carpet?'}, today), {'text': 'Any news about the carpet?'})
+
     def test_moving_off_a_weekend_keeps_a_meeting_on_its_side_of_now(self):
         # Loaded early on a Monday, yesterday's meeting moved from Sunday to later that Monday: it had not happened yet,
         # so a person with few other signals fell out of the Graph's active people and the demo recorded then lost them.

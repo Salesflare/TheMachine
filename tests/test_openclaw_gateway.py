@@ -1,11 +1,13 @@
 """machine/openclaw_gateway.py: the Gateway's port (its unit first), whether it is starting, and the app's own
 `openclaw` commands that wait for a starting Gateway instead of ending it (models.py, machine/help/chat.py, model_fallback.py).
 No systemd and no OpenClaw: a fake `systemctl`."""
+import http.server
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -38,6 +40,45 @@ def systemctl(state='active', since=None, execstart='', environment='', units=('
         return SimpleNamespace(stdout=''.join(f'{k}={v}\n' for k, v in props.items()), returncode=0)
     run.calls = calls
     return run
+
+
+class Up(unittest.TestCase):
+    """What a real Gateway (2026.11.33) says while it starts, and after."""
+
+    def test_the_port_alone_is_not_enough(self):
+        said = {}
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                status, body = said['now']
+                self.send_response(status)
+                self.end_headers()
+                self.wfile.write(body.encode())
+
+            def log_message(self, *_):
+                pass
+        with http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            for status, body, up in ((503, '{"ready":false,"coreReady":false,"failing":["startup-sidecars"]}', False), (200, '{"ready":true,"coreReady":true}', True),
+                                     (503, '{"ready":false,"coreReady":true,"failing":["telegram"]}', True), (404, 'Not Found', True), (503, '{"ready":false}', True), (200, '[]', True)):
+                with self.subTest(body):
+                    said['now'] = status, body
+                    self.assertEqual(gw.up(server.server_port), up)
+            server.shutdown()
+        self.assertFalse(gw.up(server.server_port))
+
+
+class OnAMac(unittest.TestCase):
+    """launchd doesn't say since when it runs; the age of its process does. launchctl and ps are stand-ins here."""
+
+    def test_it_is_starting_while_its_process_is_young_and_not_done(self):
+        def run(args, **_):
+            return SimpleNamespace(returncode=0, stdout=age if args[0] == 'ps' else f'\tstate = {state}\n\tpid = 4711\n')
+        with patch.object(gw, 'launchd', return_value=True), patch.object(gw, '_agents', return_value=[gw.AGENT]), patch.object(gw, '_agent', return_value={}):
+            for age, state, done, expected in (('   00:12\n', 'running', False, True), ('00:12', 'running', True, False), ('05:12', 'running', False, False), ('01:00:12', 'running', False, False),
+                                               ('2-01:00:12', 'running', False, False), ('', 'running', False, False), ('00:12', 'spawn scheduled', False, False)):
+                with self.subTest(age=age, state=state, done=done):
+                    self.assertEqual(gw.starting({}, run, lambda: done), expected)  # noqa: B023 - asked at once
 
 
 class Port(unittest.TestCase):

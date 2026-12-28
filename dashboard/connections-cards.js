@@ -610,7 +610,7 @@ function syncPlain(c){let st={};try{st=JSON.parse(c.state||'{}')||{}}catch{}cons
  if(!c.last_success&&!c.state)return ['Waiting for the first sync. It starts within a few minutes.'];
  if(st.resync_reason||st.mode==='resync')out.push('Reading the last days again to fill a gap.');
  else if(st.mode==='bootstrap')out.push('First read: catching up on the last days.');
- else if(c.last_success&&!c.salesflare?.round&&!c.salesflare?.no_access_all&&!c.salesflare?.feed_off&&!syncFlaky(c))out.push('Caught up. Checks for new items every few minutes.');
+ else if(c.last_success&&!c.error&&!c.salesflare?.round&&!c.salesflare?.no_access_all&&!c.salesflare?.feed_off&&!syncFlaky(c))out.push('Caught up. Checks for new items every few minutes.');
  const until=c.salesflare?.synced_until||(/^\d{4}-\d\d-\d\dT/.test(st.watermark||'')?st.watermark:'');if(until)out.push(t('Read up to {}',date(until)));
  if(c.service==='slack'&&c.conversations)out.push(t('{} of {} conversations read at least once',c.conversations_collected||0,c.conversations));
  return out}

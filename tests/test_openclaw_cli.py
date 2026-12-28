@@ -140,6 +140,37 @@ class Slots(unittest.TestCase):
                 openclaw_cli.run_any(['openclaw', 'plugins', 'list', '--json'], timeout=0.05)
 
 
+class WhileTheGatewayStarts(unittest.TestCase):
+    """2026-12-28, after a computer started: a command of ours for the newer Opus ended the starting Gateway, twice."""
+
+    def setUp(self):
+        self.ran = []
+        self.enterContext(patch.object(openclaw_cli, 'gateway', {}))
+        self.enterContext(patch.object(openclaw_cli.subprocess, 'run', lambda args, **kw: self.ran.append(kw['timeout']) or subprocess.CompletedProcess(args, 0, '', '')))
+
+    def test_background_work_starts_nothing(self):
+        with patch.object(openclaw_cli.openclaw_gateway, 'starting', return_value=True), self.assertRaises(openclaw_cli.SlotBusy):
+            openclaw_cli.try_run(['openclaw', 'models', 'list'], timeout=90)
+        self.assertEqual(self.ran, [])
+        with patch.object(openclaw_cli.openclaw_gateway, 'starting', return_value=False):
+            openclaw_cli.try_run(['openclaw', 'models', 'list'], timeout=90)
+        self.assertEqual(self.ran, [90])
+
+    def test_the_owner_s_work_waits_for_it(self):
+        with patch.object(openclaw_cli.openclaw_gateway, 'wait', return_value=20) as wait:
+            openclaw_cli.run(['openclaw', 'skills', 'list'], timeout=60)
+        self.assertEqual((self.ran, wait.call_args.args), ([40], ({}, 60)))
+        with patch.object(openclaw_cli.openclaw_gateway, 'wait', return_value=None), self.assertRaises(openclaw_cli.SlotBusy):
+            openclaw_cli.run(['openclaw', 'skills', 'list'], timeout=60)
+        self.assertEqual(self.ran, [40])
+
+    def test_only_its_own_commands_and_only_where_it_is_in_use(self):
+        with patch.object(openclaw_cli.openclaw_gateway, 'starting', side_effect=AssertionError), patch.object(openclaw_cli.openclaw_gateway, 'wait', side_effect=AssertionError):
+            openclaw_cli.run(['node', 'x.mjs'], timeout=60)
+            with patch.object(openclaw_cli, 'closed', True), self.assertRaises(openclaw_cli.openclaw_off.Off):
+                openclaw_cli.run(['openclaw', 'skills', 'list'], timeout=60)
+
+
 class Defaults(unittest.TestCase):
     def test_the_defaults_are_the_gate(self):
         """The app places that take a run argument for their openclaw command default to the gate: run where the owner

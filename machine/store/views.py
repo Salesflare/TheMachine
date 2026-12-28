@@ -118,9 +118,10 @@ CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'd
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
 CARD_KEEP_S = 120
-# Of those, what nearly every message changes: when nothing else did, the to-dos' own reads of it are made again and
-# compared (stamps.Reads), and their views stay when none found anything new.
-CARD_READS = ('events', 'graph_events')
+# Of those, what changes all day, with nearly every message or round of the Fleet (fleet_meta: when it last asked, what it
+# sent): when nothing else did, the to-dos' own reads of it are made again and compared (stamps.Reads), and their views
+# stay when none found anything new.
+CARD_READS = ('events', 'graph_events', 'fleet_meta')
 CARDS = stamps.Kept(4, word='cards')
 
 
