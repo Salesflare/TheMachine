@@ -28,7 +28,7 @@ FIRST = 2500       # of a longer page, when it is opened: then its headings
 HEADINGS = 40      # of those
 CHANGED = 4000     # and of what changed on it
 VALUE = 6000       # and of a script's answer
-WHOLE = {'most': 16000, 'first': 10000, 'changed': 8000}  # the same three with `browser_whole_answers`: one more turn costs a run far more than a longer answer
+WHOLE = {'most': 16000, 'changed': 8000}  # MOST and CHANGED with `browser_whole_answers`: one more turn costs a run far more than a longer answer
 STEPS = 25         # in one batch
 PLACED = 2         # seconds a whole download may take to get its name
 WAIT = 30          # seconds one wait may take
@@ -79,10 +79,14 @@ TOOL = {'name': NAME, 'description': (
         'colorScheme': STRING, 'timezoneId': STRING, 'locale': STRING, 'accept': {'type': 'boolean'}, 'promptText': STRING}}}
 
 FLAG = 'browser_whole_answers'
+MANY = 20  # changed lines from here on may be a page that was only drawn again (reworded)
+REDRAWN = ([], ['drawn again'])
+NEW_REFS = '\n(The page was drawn again. The refs you have still work for every control whose name is on the page once.)'  # browser_page.js, again()
 SAID = (('After act you get what changed, so no snapshot is needed then. ',
          'Every answer waits until the page has come to rest and then has it, or after act what changed on it: a snapshot right after it says nothing new. '
          'act takes query too: then also the parts of the page with those words, so press and read what you need in one step. '),
         ('Put all steps you are sure of in one act,', 'Each call costs seconds, so put all steps you are sure of in one act,'),
+        ('fill in a whole form and click Next.', 'fill in a whole form and click Next or Save. Where a field gives suggestions: type, then click the one you mean by its name.'),
         ('query with open, navigate or snapshot gives', 'query with open, navigate, act or snapshot gives'))
 
 _LOOKING = {name: TOOL['parameters']['properties'][name] for name in ('url', 'targetId', 'query', 'from', 'urls', 'ref', 'key', 'textGone', 'timeMs', 'width', 'height', 'fullPage')}
@@ -193,6 +197,21 @@ def changes(before, after):
     return ['+ ' + line for line in came], ['- ' + (line if len(line) < 80 else line[:80] + '…') for line in went[:6]] + ([f'- (and {len(went) - 6} lines more)'] if len(went) > 6 else [])
 
 
+def reworded(before, after):
+    """changes() of a page that was drawn again, so all its controls have new numbers: only the lines that read otherwise, with the
+    numbers they have now. None when that says it no shorter."""
+    plain = [[re.sub(r'\[e\d+ ', '[', line) for line in lines] for lines in (before, after)]
+    told = changes(*plain)
+    if told is None:
+        return None
+    if not told[0] and not told[1]:
+        return REDRAWN
+    now = {}
+    for line, said in zip(plain[1], after):
+        now.setdefault('+ ' + line, []).append('+ ' + said)
+    return [now[line][0] if len(now[line]) == 1 else line for line in told[0]], told[1]  # a line that is there twice: without a number
+
+
 def bare(text):
     """A field's words without spaces and signs, which a site may add or drop."""
     return re.sub(r'[\W_]', '', str(text)).casefold()
@@ -210,7 +229,7 @@ class Browser:
         self.unread = set()  # tabs, by target, not read since the owner had control
         self.busy = False  # in the middle of an action
         self.whole = whole(self.config)
-        self.sizes = WHOLE if self.whole else {'most': MOST, 'first': FIRST, 'changed': CHANGED}
+        self.sizes = WHOLE if self.whole else {'most': MOST, 'changed': CHANGED}
         self.code = None  # (site, code) of the sign-in it is in the middle of (tools/lookups.py)
         self.waits_until = 0  # how long this call may wait for them
 
@@ -441,7 +460,7 @@ class Browser:
         """A page just opened: the parts with the words asked for; else all of it, or of a long one its beginning and what
         else is on it."""
         lines, said = tab.lines, ''
-        if query and sum(map(len, lines)) > self.sizes['first']:
+        if query and sum(map(len, lines)) > FIRST:
             found, hits = around(lines, str(query))
             if hits:
                 kept, on = window(found, most=self.sizes['changed'])
@@ -449,7 +468,7 @@ class Browser:
             said = f'The page has no {json.dumps(str(query)[:100], ensure_ascii=False)}.\n'
         if window(lines, most=self.sizes['most'])[1] is None:
             return said + self.page(tab, lines)
-        kept, on = window(lines, most=self.sizes['first'])
+        kept, on = window(lines, most=FIRST)
         heads = [(at, line) for at, line in enumerate(lines) if at >= on and line.startswith('#')]
         for level in (3, 2):  # too many: the higher ones only
             if len(heads) > HEADINGS:
@@ -495,15 +514,19 @@ class Browser:
         same = before is not None and tab.shown == moved
         if tab.url != was or not same:
             said.append(self.head(tab))
-        told = changes(before, lines) if before is not None and same else None
+        told, redrawn = changes(before, lines) if before is not None and same else None, False
+        if self.whole and same and before is not None and (told is None or len(told[0]) > MANY) and (words := reworded(before, lines)):
+            told, redrawn = words, True
         if told is None:
             tab.lines = lines
             said.append(self.page(tab, lines) if same else self.opened(tab, query))
+        elif told == REDRAWN:
+            said.append('The page was drawn again and reads as before.' + NEW_REFS)
         elif not told[0] and not told[1]:
             said.append('Nothing changed on the page.' + (f' And no click was seen to arrive on e{tab.unseen}.' if tab.unseen else ''))
         else:
             kept, on = window(told[1] + told[0], most=self.sizes['changed'])
-            said.append('Changed on the page:\n' + marked(kept) + ('\n(more changed: use snapshot)' if on else ''))
+            said.append('Changed on the page:\n' + marked(kept) + ('\n(more changed: use snapshot)' if on else '') + (NEW_REFS if redrawn else ''))
         if query and same and self.whole:
             said.append(self.asked(lines, str(query)))
         tab.lines, tab.shown, tab.unseen = lines, tab.loads, None
@@ -721,6 +744,9 @@ class Browser:
                 sign = self.mark(tab, step)
                 tab.sign = sign if at == len(steps) - 1 else None  # the steps in between only wait as before
                 said = self.step(tab, step, last=at == len(steps) - 1)
+                if sign and at < len(steps) - 1 and step.get('kind') in ('fill', 'type') and steps[at + 1].get('kind') == 'click':  # what typing brings up comes before the click
+                    tab.sign = sign
+                    self.chrome.settle(tab)
             except DialogOpen:
                 said = None  # what the step itself did: it counts as done
             except Trouble as problem:

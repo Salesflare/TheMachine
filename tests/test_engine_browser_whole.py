@@ -1,5 +1,6 @@
 """`browser_whole_answers` (machine/engine/tools/browser*.py): an answer waits until the page has shown what the step did, and has more of it.
 What may be pressed stays as it is without it."""
+import re
 import time
 import types
 import unittest
@@ -29,7 +30,7 @@ class Whole(unittest.TestCase):
         self.b = self.browser({}, stopped=lambda: self.ended)
         self.open('/late')
         self.assertIn('Nothing changed on the page.', self.act('click', ref=self.ref('"Open the panel"')))
-        self.assertEqual((self.b.sizes['most'], self.b.sizes['first'], self.b.sizes['changed']), (browser.MOST, browser.FIRST, browser.CHANGED))
+        self.assertEqual((self.b.sizes['most'], self.b.sizes['changed']), (browser.MOST, browser.CHANGED))
 
     def test_a_press_that_does_nothing_and_a_gray_block_that_was_there_cost_no_more_than_the_wait(self):
         self.open('/late')
@@ -48,10 +49,31 @@ class Whole(unittest.TestCase):
         self.assertIn('The page has no "zebra".', self.act('hover', ref=self.ref('"Pay now"'), query='zebra'))
 
     def test_a_longer_part_of_a_long_page_at_once_and_still_not_all(self):
-        said = self.open('/big')
-        self.assertGreater(len(said), browser.WHOLE['first'])
-        self.assertLess(len(said), browser.WHOLE['first'] + 4000)
-        self.assertIn('snapshot from', said)
+        said = self.open('/big')  # longer than one answer takes: its beginning and headings, as without the switch
+        self.assertLess(len(said), browser.FIRST + 3500)
+        start = int(re.search(r'snapshot from (\d+)', said)[1])
+        self.assertGreater(len(self.do('snapshot', **{'from': start})), browser.MOST + 2000)
+
+    def test_a_page_that_was_only_drawn_again_is_not_sent_again(self):
+        self.open('/redrawn')
+        said = self.act('click', ref=self.ref('"Change one"'))
+        self.assertIn('count 1', said)
+        self.assertNotIn('Row 8"', said)
+        self.assertIn(browser.NEW_REFS.strip(), said)
+        old = re.search(r'\[(e\d+) link "Row 9"', '\n'.join(self.b.tab.lines))[1]
+        said = self.act('click', ref=self.ref('"Draw again"'))
+        self.assertIn('reads as before', said)
+        self.act('click', ref=old)  # its name is there once, so the note is true
+        self.assertTrue(self.b.tab.url.endswith('#r9'), self.b.tab.url)
+        twice = self.ref('button "Open"')
+        self.act('click', ref=self.ref('"Draw again"'))
+        self.assertIn('no longer on the page', self.act('click', ref=twice))  # sixty have that name: none is pressed
+
+    def test_what_typing_brings_up_comes_before_the_click_after_it(self):
+        self.open('/late')
+        said = self.act('batch', actions=[{'kind': 'fill', 'fields': [{'ref': self.ref('"Town"'), 'text': 'Gh'}]}, {'kind': 'click', 'ref': self.ref('"Open the panel"')}])
+        self.assertIn('option "Ghent"', said)
+        self.assertIn('Phone: 123', said)  # the list isn't taken for what the click did
 
     def test_a_last_step_still_goes_alone_on_a_page_that_was_read(self):
         self.open('/late')

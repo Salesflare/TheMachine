@@ -32,6 +32,8 @@ CHECKS = {'form': "() => { const f = document.forms[0]; return !!f && f.name.val
           'visit': "() => document.getElementById('msg')?.textContent === 'Chosen: 10 March 2027 at 10:30'",
           'wizard': "() => { const q = new URL(location.href).searchParams; return location.pathname === '/wizard/review' && ['first=Ada', 'last=Example', 'street=Main Street 1', 'city=Ghent', 'country=Belgium', 'delivery=Express'].every(p => q.get(p.split('=')[0]) === p.split('=')[1]); }",
           'customer': "() => document.title === 'Saved Cedar Works 83|+32 9 555 01 02|Ben'",
+          'ticket': "() => document.title === '4117|Waiting|Asked for a screenshot'",
+          'profile': "() => document.title === '9050|billing@example.com'",
           'settings': "() => document.getElementById('msg')?.textContent === 'Settings saved: Dutch, weekly summary on'"}
 
 

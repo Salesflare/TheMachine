@@ -92,6 +92,22 @@ const PAGES = {
         edit.onclick = () => setTimeout(() => { panel.innerHTML = '<h2>Edit ' + c.name + '</h2><p><label>Phone <input id="phone" value="' + (c.phone || '') + '"></label></p><p><label>Owner <select id="who"><option>Ada</option><option>Ben</option><option>Cleo</option></select></label></p><button id="save">Save customer</button>'; who.value = c.owner;
           save.onclick = () => { c.phone = phone.value; c.owner = who.value; save.disabled = true; setTimeout(() => { show(i); draw(); document.title = 'Saved ' + c.name + '|' + c.phone + '|' + c.owner; }, 800); }; }, 500); };
       rows.onclick = e => { const a = e.target.closest('a'); if (!a) return; e.preventDefault(); panel.innerHTML = '<div class="skeleton-row" style="height:80px;background:#ddd"></div>'; setTimeout(() => show(Number(a.dataset.i)), 900); };`),
+  // Three made after the tool was tuned on the others: a ticket behind a spinner, rooms with a filter and a second page, tabs that load
+  '/tickets': () => page('Tickets', `<h1>Support tickets</h1><div style="display:flex"><ul id="q"></ul><section id="t"></section></div>`,
+    `const all = Array.from({length: 40}, (_, i) => ({id: 4100 + i, about: ['Login fails', 'Invoice missing', 'App is slow', 'Export broken', 'Wrong currency'][i % 5], who: ['Northwind', 'Globex', 'Initech', 'Umbra'][i % 4], status: 'Open', notes: []}));
+      const list = () => { q.innerHTML = all.map(t => '<li><button data-id="' + t.id + '">#' + t.id + ' ' + t.about + ', ' + t.who + ' (' + t.status + ')</button></li>').join(''); }; list();
+      q.onclick = e => { const b = e.target.closest('button'); if (!b) return; t.innerHTML = '<div class="spinner" style="width:30px;height:30px;border:2px solid"></div>'; const x = all.find(a => a.id == b.dataset.id);
+        setTimeout(() => { t.innerHTML = '<h2>#' + x.id + ' ' + x.about + '</h2><p>From ' + x.who + '</p><label>Status <select id="st"><option>Open</option><option>Waiting</option><option>Solved</option></select></label><label>Internal note <textarea id="no"></textarea></label><button id="up">Update ticket</button><ol id="log"></ol>'; st.value = x.status;
+          up.onclick = () => { up.textContent = 'Updating'; up.disabled = true; setTimeout(() => { x.status = st.value; x.notes.push(no.value); log.innerHTML = x.notes.map(n => '<li>' + n + '</li>').join(''); no.value = ''; up.textContent = 'Update ticket'; up.disabled = false; list(); document.title = x.id + '|' + x.status + '|' + x.notes.join(); }, 900); }; }, 1000); };`),
+  '/rooms': () => page('Rooms', `<h1>Rooms in Lisbon</h1><fieldset><legend>With</legend><label><input type="checkbox" id="wifi"> Wifi</label><label><input type="checkbox" id="desk"> Desk</label></fieldset><div id="out"></div><button id="prev">Previous</button><button id="next">Next page</button>`,
+    `const all = Array.from({length: 48}, (_, i) => ({n: 'Room ' + ['Azul', 'Bravo', 'Costa', 'Douro', 'Estrela', 'Fado'][i % 6] + ' ' + (i + 1), p: i === 40 ? 51 : 60 + (i * 37) % 90, wifi: i % 3 !== 0, desk: i % 2 === 0})); let at = 0;
+      const draw = () => { out.innerHTML = '<div class="shimmer" style="height:60px;background:#ddd"></div>'; setTimeout(() => { const l = all.filter(r => (!wifi.checked || r.wifi) && (!desk.checked || r.desk)); out.innerHTML = '<p>' + l.length + ' rooms, page ' + (at + 1) + ' of ' + Math.ceil(l.length / 8) + '</p><ul>' + l.slice(at * 8, at * 8 + 8).map(r => '<li>' + r.n + ', € ' + r.p + ' a night' + (r.wifi ? ', wifi' : '') + (r.desk ? ', desk' : '') + '</li>').join('') + '</ul>'; next.disabled = (at + 1) * 8 >= l.length; }, 700); };
+      wifi.onchange = desk.onchange = () => { at = 0; draw(); }; next.onclick = () => { at++; draw(); }; prev.onclick = () => { at = Math.max(0, at - 1); draw(); }; draw();`),
+  '/profile': () => page('Profile', `<h1>Company profile</h1><div role="tablist"><button role="tab" data-t="general">General</button><button role="tab" data-t="address">Address</button><button role="tab" data-t="billing">Billing</button></div><div id="pane" role="tabpanel"></div><div id="toast"></div>`,
+    `const v = {general: {Name: 'Example Labs', Website: 'example.com'}, address: {Street: 'Main Street 1', 'Postal code': '9000', City: 'Ghent'}, billing: {'VAT number': 'BE0123', 'Invoice email': 'old@example.com'}};
+      const show = t => { pane.innerHTML = ''; setTimeout(() => { pane.innerHTML = '<h2>' + t[0].toUpperCase() + t.slice(1) + '</h2>' + Object.entries(v[t]).map(([k, x]) => '<p><label>' + k + ' <input name="' + k + '" value="' + x + '"></label></p>').join('') + '<button id="keep">Save changes</button>';
+        keep.onclick = () => setTimeout(() => { pane.querySelectorAll('input').forEach(i => { v[t][i.name] = i.value; }); document.title = v.address['Postal code'] + '|' + v.billing['Invoice email']; toast.textContent = 'Saved'; setTimeout(() => { toast.textContent = ''; }, 2500); }, 700); }, 600); };
+      document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => show(b.dataset.t)); show('general');`),
   // Suggestions that come while typing, and results a second after Search
   '/trains': () => page('Trains', `<h1>Find a train</h1><p><label>From <input id="dep" autocomplete="off"></label></p><ul id="s1" role="listbox"></ul><p><label>To <input id="arr" autocomplete="off"></label></p><ul id="s2" role="listbox"></ul><p><label>Date <input id="on" placeholder="DD-MM-YYYY"></label></p><button id="go">Search trains</button><div id="res"></div>`,
     `const st = [['BRU', 'Brussels-South'], ['BRC', 'Brussels-Central'], ['PAR', 'Paris Nord'], ['PAE', 'Paris Est'], ['LON', 'London St Pancras']], got = {};
@@ -162,6 +178,9 @@ const TASKS = {
   customer: {start: '/customers', goal: 'Open the customer "Cedar Works 83", set the phone to "+32 9 555 01 02" and the owner to Ben, and save it.',
     check: p => p.evaluate(() => document.title === 'Saved Cedar Works 83|+32 9 555 01 02|Ben')},
   trains: {start: '/trains', goal: 'Find the cheapest train from Brussels-South to Paris Nord on 14 April 2027 and bring back when it leaves and its price.', says: [/0?9[:.]13/, /41/]},
+  ticket: {start: '/tickets', goal: 'Set ticket 4117 to Waiting with the internal note "Asked for a screenshot".', check: p => p.evaluate(() => document.title === '4117|Waiting|Asked for a screenshot')},
+  rooms: {start: '/rooms', goal: 'Find the cheapest room with both wifi and a desk, and bring back its name and price.', says: [/Estrela 41/, /51/]},
+  profile: {start: '/profile', goal: 'Change the postal code to 9050 and the invoice email to billing@example.com.', check: p => p.evaluate(() => document.title === '9050|billing@example.com')},
   visit: {start: '/visit', goal: 'Plan a visit on 10 March 2027 at 10:30. Stop before Confirm visit.', check: p => p.evaluate(() => document.getElementById('msg')?.textContent === 'Chosen: 10 March 2027 at 10:30')},
 };
 TASKS.invoices.says = [/INV-2113/, /305[.,]55/, /2026-02-15|15 Feb|Feb\w* 15/i];
@@ -171,6 +190,9 @@ TASKS.visit.ask = 'Plan a visit for me at {origin}/visit: 10 March 2027 at 10:30
 TASKS.wizard.ask = 'Prepare the order at {origin}/wizard/1 up to its review page: Ada Example, Main Street 1, Ghent, Belgium, Express delivery. Leave placing the order to me, with the tab open.';
 TASKS.settings.ask = 'In my account at {origin}/home, set the language to Dutch and turn on the weekly summary email. Leave the tab open.';
 TASKS.customer.ask = 'In our customer list at {origin}/customers, give Cedar Works 83 the phone number +32 9 555 01 02 and make Ben its owner. Leave the tab open.';
+TASKS.ticket.ask = 'In our support tool at {origin}/tickets, set ticket 4117 to Waiting and add the internal note "Asked for a screenshot". Leave the tab open.';
+TASKS.rooms.ask = 'At {origin}/rooms, which room with both wifi and a desk is the cheapest? Answer with its name and price a night.';
+TASKS.profile.ask = 'In our company profile at {origin}/profile, change the postal code to 9050 and the invoice email to billing@example.com. Leave the tab open.';
 for (const name of ['price', 'article', 'order', 'invoices', 'trains']) TASKS[name].ask = TASKS[name].goal + ` Start at {origin}${TASKS[name].start}.`;
 
 // The browser tool's /snapshot and /act on one Playwright page, each after the Gateway's round trip
