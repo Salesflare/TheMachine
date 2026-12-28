@@ -14,6 +14,8 @@ function ibMenu(more){const head=more.parentElement;head.ibKebab=more;const acti
 const ibSave=(...a)=>lazyPart('ibsave').then(()=>ibSaveNow(...a),e=>toast(e.message,true));
 const ibSnooze=(id,closed)=>lazyPart('ibsave').then(()=>ibSnoozeNow(id,closed),e=>{toast(e.message,true);closed?.()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ib-act]');if(!b)return;
+ // an open conversation shows what came since it opened: Done and Snooze are about that, not the message it opened on
+ const now=b.closest('#send-dialog')?.ctx?.mails?.findLast(o=>o.event_id)?.event_id;if(now>b.dataset.ibId)b.dataset.ibId=now;
  if(b.dataset.ibAct==='snooze')ibSnooze(+b.dataset.ibId);else ibSave(+b.dataset.ibId,b.dataset.ibAct)});
 // Opening a row back from snooze reads it, on every device: no longer new, the Snoozed line gone, its place kept
 // (on the way down, before the side-by-side list's own click handler stops it: this part loads first)

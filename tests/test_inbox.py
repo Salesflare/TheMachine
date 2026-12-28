@@ -56,6 +56,7 @@ class Inbox(unittest.TestCase):
         app.config = self.store.config
         app.store = self.store
         app.after_decision = lambda *_: None
+        app.owner_emails = lambda: [OWNER]
         return app.inbox_change('inbox_change', dict(event=event, choice=choice, **kwargs), True)
 
     def kinds(self, show='inbox', **kwargs):
@@ -180,6 +181,20 @@ class Inbox(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'conversation has changed'):
                 self.move(first, 'done')
             self.assertEqual(self.kinds('me', current=clock.at), [reply])
+
+    def test_done_and_snooze_after_the_owners_own_reply(self):
+        """An open conversation keeps the message it was opened on: a reply sent from it is newer, and no reason to refuse."""
+        with pinned(NOW):
+            for n, choice in enumerate(({'choice': 'done'}, {'choice': 'snooze', 'snooze_option': 'tomorrow'})):
+                asked, = self.add(chat('Can you come?', f'c{n}', 9))
+                said, = self.add(chat('Yes', f'c{n}', 5, from_me=True))
+                self.assertTrue(self.move(asked, 'times')['choices'])
+                self.move(asked, **choice)
+                self.assertNotIn(said, self.kinds())
+            asked, = self.add(chat('And Sam?', 'c3', 9))
+            self.add(chat('Also', 'c3', 5, from_me=True), chat('Wait, not today', 'c3', 4))
+            with self.assertRaisesRegex(ValueError, 'conversation has changed'):
+                self.move(asked, 'done')
 
     def test_gmail_archive_finishing_after_undo_is_restored(self):
         with pinned(NOW):
