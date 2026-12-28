@@ -520,7 +520,7 @@ class BatchReviewApp:
         context = dict(handled_next=self.handled_next_on(), plans=self.__dict__.get('_batch_plans') or (), preferences=parts.get('preferences') or '', facts=parts.get('facts') or '', promises=parts.get('promises') or '',
                        batch_facts=parts.get('batch_facts') or '', sources=parts.get('sources') or '', notes=parts.get('notes') or '',
                        handoffs=parts.get('handoffs') or '', teammates=extras, first_look=first_look, owner=self.batch_owner_md(),
-                       unread=() if first_look or not views else self.batch_unread_facts())
+                       unread=() if first_look or not views else self.batch_unread_facts(), look_back=self.look_back_ids())
         room = message_room(accounts, status, claim, context)
         if room < MIN_ROOM:
             raise HandOver('no_room')  # too little room for messages

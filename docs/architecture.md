@@ -299,6 +299,10 @@ oldest signal from a person has waited `max_wait_minutes` (15), it starts a revi
   up to 20 signals already saved, without waiting for the rest of the import or for hosted reviews to turn on.
   The worker claims the run in SQLite before starting it; live sync keeps writing and history still waits.
   The dashboard keeps the first look visible when the live view sees the end before the full status has the summary.
+  A first look that read the week and found nothing is followed once by the look back (`machine/store/look_back.py`): at most
+  40 mails of the past 30 days, chosen without a model (unanswered questions from people, bills and bookings with a day
+  still ahead), become signals for the next review. It waits for the mailbox's history, at most a day. On the first day,
+  until the first to-do and for at most 12 reviews, new mail waits 3 and 15 minutes (`first_day_waits`).
 
   What a check tells back goes to the model in at most two short calls more, and so does an answer entry in the
   wrong shape. A to-do still refused after them leaves its messages deferred for a later review (a save that failed
