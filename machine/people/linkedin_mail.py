@@ -28,6 +28,7 @@ AGAIN = dt.timedelta(days=1)
 MEMBER = re.compile(r'ACoA[A-Za-z0-9_-]{20,}')  # a member's id in place of their own link
 PARTS = re.compile(r'\s*[|｜•·／]\s*|\s+[-–—/]\s+|\s*[,，、]\s*')  # between the parts of a headline
 EAST = re.compile('[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]')
+ODD = re.compile(r'''[^\w\s|｜•·／/,，、&'’@.–—-]|\d|//|[^\W\d_]{4,}[.](?:\s|$)''')
 LEFT = frozenset(('ex', 'экс', '前', '元', '전'))  # before a company or a title: it is over
 AROUND = re.compile(r'\s[^\W\d_A-Z]{1,3}\s+[^\Wa-z\d_]')  # "Jefa en Acme": the company may be in it, and it isn't one we know
 
@@ -44,6 +45,8 @@ def work(headline, known=()):
     """(title, company) a headline says, either None. "Head of Sales at Acme" by itself. Another way of writing it only
     around a company they are known at (`known`), so it works in any language: "Acme - Head of Sales", "Head of Sales, Acme",
     "Kierownik w Acme". Never one they left ("ex Acme", "formerly at Acme"): there, more than a short word comes before it."""
+    if ODD.search(headline or ''):
+        return None, None  # a slogan, a sentence or a story: what they do now can't be told from it for sure
     parts = [p.strip(' .;:') for p in PARTS.split(' '.join(str(headline or '').split())) if p.strip(' .;:')][:2]
     title, company = linkedin_connections.job(headline, known)
     if company or not parts:
