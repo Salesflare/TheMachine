@@ -19,9 +19,16 @@ import { t, useLanguage } from './i18n.ts';
 
 const button = (id: string, text: string, choice: string) => ({ text,
   callback_data: buildCallback(`assistant:${id}:${choice}`) });
+// What the owner sends: SEND in machine/kinds.py (tests/test_telegram_direct.py holds the two together). The first ones have a review
+// here (IN_TELEGRAM there); the others are read on the dashboard when the message doesn't show them whole.
+const REVIEWED=['email','linkedin','slack','x','whatsapp'];
+const MESSAGES=[...REVIEWED,'telegram','signal','imessage','intercom','teams','doc_reply'];
+const PRESSED=[...MESSAGES,'email_demo','merge','prepare','finish'];  // the drafts with a button of their own
+// Its send is under way or done. Same rule as action_busy() in machine/cards.py: one the owner may send again isn't.
+const busy=(state:any)=>['queued','sending','sent','uncertain','local_preparation','paused','undoing','undone'].includes(state?.status)&&!state.retry_ok;
 const taskActions=(item:any)=>{
  const choices=item.next_actions||(item.next_action?.kind==='menu'?item.next_action.actions:item.next_action?[item.next_action]:[]);
- const emailReady=choices.some((a:any)=>['email','email_demo','linkedin','slack','x','whatsapp','merge','finish'].includes(a.kind));
+ const emailReady=choices.some((a:any)=>a.kind!=='prepare'&&PRESSED.includes(a.kind));
  return choices.filter((a:any)=>a.kind!=='prepare'||(!emailReady&&!/^Draft (shorter|longer|another|alternative|follow-up)\b/i.test(a.label||'')));
 };
 const OWNER_ACTIONS = new Set(['decide', 'feedback_reply', 'request_feedback', 'bind_feedback_prompt', 'confirm_action', 'undo_merge', 'fleet_decide', 'fleet_notice_decide', 'recap_decide', 'web_chat_said', 'forget_learned', 'page_watch', 'routines_chat']);
@@ -82,7 +89,7 @@ function cardButtons(item: any) {
   if(item.status==='prepared')for(const action of taskActions(item)){
     if(action.kind==='finish'&&(action.state||item.action_status)?.status==='done')continue;
     if(action.kind==='open')buttons.push({text:action.label,url:action.url});
-    else if(['email','email_demo','linkedin','slack','x','whatsapp','merge','prepare','finish'].includes(action.kind)&&!['queued','sending','sent','uncertain','local_preparation','undoing','undone'].includes((action.state||item.action_status)?.status)){
+    else if(PRESSED.includes(action.kind)&&!busy(action.state||item.action_status)){
       // Never a Send that confirms at once: these buttons go under a text that may show an older draft. This one shows the
       // draft first; the app's own edit brings text and one-tap Send together (controls() in machine/cards.py).
       buttons.push(button(item.id,action.label||(action.kind==='prepare'?t('Prepare next step'):t('Send')),(action.kind==='prepare'?'next_':'send_')+action.revision));
@@ -137,7 +144,9 @@ function sendReview(item:any,draft:any,dashboardBase=''){
    buttons:[[button(item.id,t('Send now'),'confirm_'+draft.revision+'_r'),...edit,button(item.id,t('Cancel'),'back')]]};
  if(draft.kind==='whatsapp')return {text:[t('Send this WhatsApp message?'),t('To: {}',draft.to_name),...(draft.attachments?.length?[t('Attachments: {}',fileList(draft.attachments))]:[]),...(draft.body?['',draft.body]:[])].join('\n'),
    buttons:[[button(item.id,t('Send now'),'confirm_'+draft.revision+'_r'),...edit,button(item.id,t('Cancel'),'back')]]};
- if(draft.kind==='slack')return {text:[t('Send this Slack message?'),t('To: {}',draft.to_name)+`${draft.to_email?` (${draft.to_email})`:''}`,'',draft.body,...(waits.length?['',...waits]:[])].join('\n'),
+ // Where it lands, as machine/delivery/telegram_review.py says it: a reply in a channel's thread is read by everyone there.
+ const thread=draft.thread?[draft.thread.dm?t('In thread'):t('In thread in #{}',draft.thread.channel_name||'')]:[];
+ if(draft.kind==='slack')return {text:[t('Send this Slack message?'),t('To: {}',draft.to_name)+`${draft.to_email?` (${draft.to_email})`:''}`,...thread,'',draft.body,...(waits.length?['',...waits]:[])].join('\n'),
    buttons:[[button(item.id,t('Send now'),'confirm_'+draft.revision+'_r'),...edit,button(item.id,t('Cancel'),'back')]]};
  // No verified recipient: one Send button per address the service found in the thread.
  const options:string[]=draft.to_options||[];
@@ -570,18 +579,19 @@ export default definePluginEntry({
         if(choice.startsWith('send_')||choice.startsWith('confirm_')||choice.startsWith('next_')){
           const [,revision,pick]=choice.split('_'),draft=taskActions(item).find((a:any)=>a.revision===revision);
           if(draft?.kind==='finish'&&(draft.state||item.action_status)?.status==='done'){await ctx.respond.editButtons({buttons:cardButtons(item)});return {handled:true};}
-          if(item.status!=='prepared'||!draft||!['email','email_demo','linkedin','slack','x','whatsapp','merge','prepare','finish'].includes(draft.kind)||['queued','sending','sent','uncertain','local_preparation','undoing','undone'].includes((draft.state||item.action_status)?.status)){
+          if(item.status!=='prepared'||!draft||!PRESSED.includes(draft.kind)||busy(draft.state||item.action_status)){
             await ctx.respond.editButtons({buttons:cardButtons(item)});
             await call('refresh_card',{suggestion_id:id});
             // A Send on an older version of the card: nothing goes out, and the tap says why.
             if(choice.startsWith('confirm_'))await ctx.respond.reply({text:['sending','sent','queued'].includes((draft?.state||item.action_status)?.status)?t('Already sent. Nothing was sent twice.'):t('That draft changed or is no longer ready, so nothing was sent. Check the updated to-do.')});
             return {handled:true};
           }
-          if((choice.startsWith('next_')&&draft.kind!=='prepare')||(choice.startsWith('confirm_')&&!['email','linkedin','slack','x','whatsapp','merge','finish'].includes(draft.kind))||(choice.startsWith('send_')&&!['email','email_demo','linkedin','slack','x','whatsapp','merge','finish'].includes(draft.kind)))return {handled:true};
-          // The whole draft with its own Send, on the message that was tapped. Too long for Telegram: on the dashboard.
+          if(choice.startsWith('next_')!==(draft.kind==='prepare')||(choice.startsWith('confirm_')&&draft.kind==='email_demo'))return {handled:true};
+          // The whole draft with its own Send, on the message that was tapped. Too long for Telegram, or a channel without a review here: on the dashboard.
           const review=()=>{
-            const shown=sendReview(item,draft,dashboardRoot);
-            return shown.text.length>3200&&dashboardRoot?
+            const shown=[...REVIEWED,'email_demo','merge','finish'].includes(draft.kind)?sendReview(item,draft,dashboardRoot):null;
+            if(!shown&&!dashboardRoot)return ctx.respond.reply({text:t('That button did nothing: it is not one this Machine knows. Please use the dashboard.')});
+            return !shown||shown.text.length>3200&&dashboardRoot?
               ctx.respond.editButtons({buttons:[[{text:draft.kind==='merge'?t('Review and merge'):draft.kind==='finish'?t('Review'):t('Review and send'),url:`${dashboardRoot}#send=${id}&revision=${revision}`},button(id,t('Cancel'),'back')]]}):
               ctx.respond.editMessage(shown);
           };
