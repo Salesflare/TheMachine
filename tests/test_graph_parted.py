@@ -11,7 +11,7 @@ import graph_equality
 import test_doubles
 import test_people_around
 import timeutil
-from machine.graph import core as graph, fill, parted
+from machine.graph import core as graph, fill, lists, parted
 from machine.store import facts
 
 ONE, TWO, BO = 'email:ann.lee@globex.example', 'email:a.lee@globex.example', 'email:bo@initech.example'
@@ -147,6 +147,8 @@ class Parted(unittest.TestCase):
         self.fused()
         self.role('lawyer', 'two30')
         with self.store.connect() as db:
+            lists.set_state(db, {**lists.state(db), 'with': 'an earlier version'})  # asked before the update: lists the version before filled
+            db.commit()
             before = list(db.iterdump())
             db.execute('PRAGMA query_only=ON')
             said = parted.dry_run(db, self.config, timeutil.stamp())

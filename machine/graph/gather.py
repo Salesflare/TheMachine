@@ -45,7 +45,8 @@ class Earliest:
 class Gathered:
     """One build's reader of the lists: core._build_in asks it what it asks of the messages otherwise."""
 
-    def __init__(self, db, every=False):
+    def __init__(self, db, every=False, earlier=False):
+        self.earlier = earlier  # lists an earlier version filled will do: only for counting (parted.dry_run), never for a build
         self.every = every  # everyone's rows, not only those of what changed since the last build from the lists (unless it is a part's)
         self.db, self._on, self._written = db, {}, {}
         self._due, self._days, self._made, self.booked = None, {}, {}, {}  # booked: chat -> the first name of a pair a meeting speaks for (chat_proof)
@@ -67,7 +68,7 @@ class Gathered:
         self.it = it = lists.Lists(db, owner, self.rules, config, current)
         self.who, self.current, self.tz, self.owner = it.who, current, it.tz, owner
         self.read_at = lists.state(db).get('read')
-        if lists.state(db).get('with') != fill.made_with(db, it):
+        if not self.earlier and lists.state(db).get('with') != fill.made_with(db, it):
             raise graph.Outdated()  # an address of the owner's was found just now (setup.prepare): their messages count another way
         self.cap = units(graph.DAY_CAP)
         self.names, self.raw, self.config = None, {}, config

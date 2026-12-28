@@ -139,14 +139,15 @@ def _do(db, moves, now):
 # Counts only
 
 def dry_run(db, config, now):
-    """What the next build over everyone would tell apart, and what `step` would do then: {what: how many}. Nothing is written."""
+    """What the next build over everyone would tell apart, and what `step` would do then: {what: how many}. Nothing is written.
+    Also from the lists an earlier version filled, so it can be asked before an update; those may read a name another way."""
     from machine.graph import fill, gather, setup
     from machine.graph.joins import join_identities
     started = time.monotonic()
     if not doubles.ready(db):
         return {'lists': 'not filled yet'}
     owner = fill.owner_of(db, config, gather.Gathered(db).evidence(db, config))
-    found = gather.Gathered(db, every=True)
+    found = gather.Gathered(db, every=True, earlier=True)
     *_, gone, _, names, _, _, _, _, _, _, _, keys, senders, _, _ = found.identities(db, owner, config, graph.parse_time(now))
     union, *_ = join_identities(db, found, gone, names, keys, senders, (config.get('booking_links') or {}).values())
     groups = _groups(db)
