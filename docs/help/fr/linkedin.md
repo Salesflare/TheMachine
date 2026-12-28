@@ -21,7 +21,7 @@ Dans la [Boîte de réception](inbox.md), **Vu** indique le dernier message que 
 
 ## Titres et entreprises
 
-Votre Machine tient également à jour les titres et les entreprises de vos connexions LinkedIn déjà présentes dans votre Graph, à partir de votre liste de connexions. Elle n’ouvre pas leurs profils et n’ajoute personne. Quand le titre ou l’entreprise d’une personne change, sa chronologie l’indique, par exemple « Est maintenant responsable des ventes chez Acme, était responsable des ventes chez Acme ». La première fois qu’elle lit les informations d’une personne, elle se contente de compléter son profil.
+Votre Machine tient également à jour les titres et les entreprises de vos connexions LinkedIn déjà présentes dans votre Graph, à partir de votre liste de connexions. Elle n’ouvre pas leurs profils et n’ajoute personne. Quand le titre ou l’entreprise d’une personne change, sa chronologie l’indique, par exemple « Maintenant Head of Sales chez Acme, auparavant Sales Lead chez Acme ». La première fois qu’elle lit les informations d’une personne, elle se contente de compléter son profil.
 
 Le titre provient de son accroche, par exemple « Responsable des ventes chez Acme » ou « VP Sales and Strategy », jamais d’un slogan. Votre Machine identifie la personne à partir du lien de son profil, ou de son nom et de son entreprise. Sans entreprise à comparer, un nom complet suffit si une seule personne de votre Graph le porte. Sa page indique également depuis quand vous êtes en contact.
 

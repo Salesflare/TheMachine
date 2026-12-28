@@ -1,0 +1,45 @@
+---
+title: Pergunte à The Machine no Slack e no Telegram
+area: connections
+summary: Pergunte sobre suas mensagens, reuniões e pessoas ou passe tarefas para ela pelo chat no Slack ou pelo seu próprio bot do Telegram.
+code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
+translated: fa3878c5cf3077cd
+---
+## O que você pode perguntar
+
+Escreva como se estivesse falando com uma assistente que conhece suas mensagens, reuniões, notas e pessoas:
+
+- "O que está na minha lista?" informa quantas tarefas estão em **Para você** e mostra as cinco mais importantes.
+- "O que minha irmã me pediu da última vez?" ou "Quem é Kim?" recebe uma resposta com base nas suas próprias mensagens.
+- "Crie uma tarefa com isso", "adie até sexta-feira" ou "marque a segunda como feita" são ações realizadas na hora.
+- "Escreva para Sam que sexta-feira está ótimo" vira uma tarefa, e a The Machine começa a trabalhar nela. O rascunho aparece no chat.
+
+Ela se lembra das últimas mensagens, então você pode simplesmente continuar: "e quando é isso?"
+
+## Onde escrever
+
+No Slack, escreva diretamente para a The Machine ou mencione a assistente em um canal. Enquanto só vocês dois escrevem em uma thread, não é preciso mencioná-la de novo. Ela está disponível para algumas equipes enquanto está em fase de testes: [Slack](slack.md#the-machine-in-slack) explica como adicioná-la.
+
+No Telegram, escreva para [seu próprio bot](telegram.md#ask-it-anything). Só você pode usá-lo.
+
+## Quem lê a resposta
+
+Em um canal do Slack, a resposta aparece onde você fez a pergunta, com base em tudo a que você tem acesso, e todos no canal podem lê-la. Acrescente "me responda em particular" para receber a resposta em uma mensagem direta.
+
+Cada pessoa recebe respostas apenas da própria Machine.
+
+## O que ela faz sem perguntar
+
+Ela responde e altera suas tarefas quando você pede. Nada é enviado a ninguém sem sua autorização: ela mostra o rascunho completo primeiro, e você aprova cada envio.
+
+## Como parar
+
+No Slack, pressione **Parar** abaixo de **Pode deixar**, ou abra a tarefa no app e pare por lá. No Telegram, envie /new para começar de novo.
+
+Para remover o bot de um espaço de trabalho do Slack, o proprietário ou um admin do Fleet deve removê-lo nas Configurações do Fleet, na página da sua conta. No Telegram, consulte [Remover o bot](telegram.md#remove-it).
+
+## Bom saber
+
+- Se uma resposta demorar, a The Machine avisa que ainda está procurando. Se sua Machine reiniciar, a resposta chega depois.
+- No Slack, ela ainda não consegue ler arquivos. Se sua conta do Slack estiver conectada, ela oferece criar uma tarefa com um link para sua mensagem.
+- Se o resultado for longo, ela mostra o início e um link para a tarefa com o restante.

@@ -28,7 +28,7 @@ Vraag erom in een to-do, bijvoorbeeld: "zet dit donderdag om 3 uur in mijn agend
 
 - Je Machine kan ook gasten toevoegen aan een afspraak die je organiseert, of ze verwijderen. Als er al gasten bij een afspraak staan, verandert een to-do verder niets aan die afspraak.
 - Gasten zijn mensen uit de berichten bij de to-do, of iemand die je noemt of van wie je het adres invoert. Als iemand twee adressen heeft, of twee mensen dezelfde naam hebben, vraagt je Machine welke je bedoelt.
-- Meerdere afspraken tegelijk, maximaal 12, staan in één lijst met één knop, bijvoorbeeld **9 afspraken toevoegen en 2 mensen uitnodigen**. In de lijst staan alle datums. Als iets niet lukt, staat de reden bij die afspraak en biedt de knop alleen die afspraak opnieuw aan.
+- Meerdere afspraken tegelijk, maximaal 12, staan in één lijst met één knop, bijvoorbeeld **9 afspraken toevoegen en 2 uitnodigen**. In de lijst staan alle datums. Als iets niet lukt, staat de reden bij die afspraak en biedt de knop alleen die afspraak opnieuw aan.
 - Als de afspraak al in je agenda staat met een deel van die gasten, biedt je Machine aan de anderen eraan toe te voegen, zodat niemand twee keer wordt uitgenodigd.
 - In [Gesprek](talk-live.md) noemt de vraag de gasten en antwoord je met ja. Bij meer dan vijf gasten wacht de vraag op het scherm.
 - Dit werkt in je eigen agenda, als de login wijzigingen mag maken. In een agenda die iemand met je deelt, biedt je Machine de afspraak zonder gasten aan en vermeldt hij dat. Outlook-agenda's kunnen niet vanuit The Machine worden gewijzigd.

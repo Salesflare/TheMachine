@@ -1,64 +1,74 @@
 ---
 title: Páginas
 area: graph
-summary: Páginas privadas que configuras a tu manera, con tus tableros, tareas y calendario, los datos de tus servicios conectados, tablas creadas a partir de tus mensajes y tus propias palabras.
+summary: Páginas privadas que puedes crear a tu gusto con gente que conoces, tus tableros y tareas, datos de servicios conectados, tablas de tus mensajes y tus propias palabras.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: c1d0540d73075552
+translated: 96831a6622b42ea3
 ---
-**Páginas** es un experimento. Cuando está activada en tu Machine, aparece en la barra lateral. Las páginas son privadas.
+**Páginas** es una función experimental. Cuando está activada en tu Machine, aparece en la barra lateral. Las páginas son privadas.
 
-## Crea una página
+## Crear una página
 
-Elige **Nueva página**. Escribe en el campo de abajo qué quieres que muestre, en cualquier idioma, como «nuestra visibilidad en IA frente a dos competidores» o «una tabla con los presupuestos para el jardín». También puedes empezar a escribir. Puedes pedir una página en el chat de una tarea.
+Elige **Nueva página**. Escribe en el campo de abajo qué quieres que muestre, en cualquier idioma, por ejemplo, «nuestra visibilidad en IA frente a dos competidores» o «una tabla de presupuestos para el jardín». También puedes empezar a escribir directamente. Puedes pedir una página en el chat de una tarea.
 
-Tu Machine crea la mejor página que puede a partir de lo que le digas, y luego puedes ajustarla. Busca «nuestros dos mayores competidores» en los datos. Si te hace alguna pregunta, respóndela en el mismo campo.
+Tu Machine crea la mejor página posible a partir de lo que escribas y luego puedes corregirla. «Nuestros dos mayores competidores» se busca en los datos. Si te pregunta algo, responde en el mismo campo.
 
-La página consulta primero lo que tu Machine guarda por su cuenta: tus tableros, proyectos, personas, tareas, objetivos, rutinas y calendario. Di «quién avanza por el proceso de pruebas» y encontrará el tablero adecuado, aunque su nombre diga lo mismo con otras palabras. La página mostrará:
+La página consulta primero lo que tu Machine guarda por su cuenta: tus tableros, proyectos, personas, organizaciones, cumpleaños, promesas, documentos compartidos, tareas, objetivos, rutinas y calendario. Solo busca en tus mensajes lo que no guarda por su cuenta.
 
-- cuántos proyectos hay en cada etapa y cuánto tiempo llevan ahí de media
-- quién ha avanzado, desde qué etapa hasta cuál y cuándo
-- quién no ha avanzado en todo el periodo
-- quién ha llegado a la última etapa y cuántos días ha tardado
+Pregunta por personas u organizaciones y contará o enumerará a todas las que conoces: «mis contactos de LinkedIn por puesto», «empresas por sector», «con quién no he hablado en tres meses». Puede filtrar por puesto, organización, país, sector, etiqueta, aplicación, último contacto o el año en que conectaste.
 
-Si tienes más tableros, elige otro junto al periodo y toda la página se centrará en ese tablero. Si la página le puso nombre, este cambiará; si se lo pusiste tú, se mantendrá. Al abrir el nombre de un proyecto, se abre el proyecto.
+Pulsa un número para ver quién está incluido. También cuenta a quienes no conoce, así que los totales cuadran. Las listas muestran los primeros 30 resultados e indican cuántos hay en total, con **Mostrar todo**.
 
-La información que ya conoce aparece enseguida en la página. Lo que tiene que buscar en tus mensajes, notas y reuniones puede tardar unos minutos. El nombre y las secciones de la página aparecen enseguida, y cada sección se completa en cuanto está lista. Encima del campo puedes ver qué está haciendo y **Detener**.
+Di «quién avanza por el proceso de selección de testers» y encontrará el tablero adecuado, aunque tenga otro nombre. La página mostrará:
 
-Puedes salir de la página, cerrar la app o seguir modificándola mientras tanto. Si escribes otra cosa en el campo, también la tendrá en cuenta. En la lista, la página indica **Se está creando** y, cuando esté lista, recibirás una notificación si no la estás viendo. Solo se crea una página a la vez.
+- cuántos proyectos hay en cada etapa y cuánto tiempo llevan ahí, de media
+- quién cambió de etapa, de cuál a cuál y cuándo
+- quién no cambió de etapa durante todo el periodo
+- quién llegó a la última etapa y cuántos días tardó
 
-Si no encuentra algo, la página te indica qué falta. También te avisa si puede haber más información de la que ha encontrado. Debajo de cada tabla indica cuántos mensajes ha leído y de qué fechas. Si se detiene antes de completar todas las secciones, conserva lo que ha encontrado y **Continuar** completa el resto. Al alcanzar el límite de tu plan de IA, espera y continúa automáticamente más tarde. Los cambios que no requieren búsquedas siguen funcionando.
+Si tienes más tableros, elige otro junto al periodo y toda la página se actualizará para mostrarlo. Si la página eligió su propio nombre, este cambiará también; el que le hayas puesto tú se mantendrá. El nombre de un proyecto abre el proyecto.
 
-El campo solo sirve para cambiar la página. Si pides consejo o algo que hacer, como «envía esto por correo todos los lunes», te ofrece **Abrir en el chat**: crea una tarea nueva con tu frase ya escrita, que no se pone en marcha hasta que la añades.
+La página muestra de inmediato lo que ya sabe. Buscar en tus mensajes, notas y reuniones puede tardar hasta unos minutos. La página muestra enseguida su nombre y sus secciones, y cada sección se completa en cuanto está lista. Encima del campo puedes ver qué está haciendo, con **Detener**.
 
-## Cámbiala
+Puedes salir de la página, cerrar la aplicación o seguir editándola mientras tanto. Escribe otra cosa en el campo y también la tendrá en cuenta. En la lista, la página aparecerá como **Se está creando**. Recibirás una notificación cuando esté lista si no la estás viendo. Solo se crea una página a la vez.
+
+Antes de decir que no encuentra algo, tu Machine vuelve a comprobar lo que guarda por su cuenta. Si puede haber más resultados de los que encontró, la página te lo dirá.
+
+Debajo de cada tabla se indica cuántos mensajes ha leído y de qué fechas. Si se detiene antes de completar todas las secciones, conservará lo que haya encontrado y **Continuar** completará el resto. Si alcanzas el límite de tu plan de IA, esperará y continuará automáticamente más tarde. Los cambios que no requieren búsquedas seguirán funcionando.
+
+El campo solo modifica la página. Si pides consejo o algo que hacer, como «envía esto por correo todos los lunes», te ofrecerá **Abrir en el chat**: creará una tarea nueva con tu frase, que no se ejecutará hasta que la añadas.
+
+## Modificar la página
 
 Escribe en el mismo campo qué quieres cambiar: «últimos 90 días», «pon la tabla primero», «quita las fuentes». También puedes hacerlo a mano:
 
-- **Periodo**: selecciónalo debajo del nombre de la página. Los gráficos pueden tener su propio periodo, en el menú ⋯.
-- **Comparar**: añade hasta tres competidores a un gráfico. × quita uno.
-- **⋯** en un bloque: arrástralo para moverlo o tócalo para moverlo, cambiarle el nombre o quitarlo, o para mostrar un gráfico como tabla.
-- **Tus propias palabras**: escribe debajo del último bloque. Las líneas que empiezan con un guion se convierten en una lista. **Añadir las pendientes a Tareas**, en el menú ⋯ de la lista, crea tareas a partir de ella.
-- **Tablas**: toca una celda de una tabla creada a partir de tus mensajes para corregirla. Tu versión se mantiene.
-- **Orden**: di «ordenar por fecha». Primero aparecen las fechas más recientes o, si todo está por venir, las más próximas. Di «primero las más antiguas» para invertir el orden.
+- **Periodo**: elígelo debajo del nombre de la página. Un gráfico puede tener su propio periodo en el menú ⋯.
+- **Comparar**: añade hasta tres competidores a un gráfico. Pulsa × para quitar uno.
+- **⋯** en un bloque: arrástralo para moverlo o púlsalo para moverlo, cambiarle el nombre o quitarlo, o para mostrar un gráfico como tabla.
+- **Tus propias palabras**: escribe debajo del último bloque. Las líneas que empiezan con un guion se convierten en una lista. **Añadir las pendientes a Tareas** en el menú ⋯ de la lista las convierte en tareas.
+- **Tablas**: pulsa una celda de una tabla creada a partir de tus mensajes para corregirla. Tu versión se mantendrá.
+- **Pedido**: di «ordenar por fecha». Primero aparecerán los elementos más recientes, o los más próximos si aún no ha llegado la fecha de todos. Di «primero los más antiguos» para invertir el orden.
 
-**Marcas en respuestas de IA** y **Por modelo de IA** muestran la media del periodo que has elegido y si ha subido o bajado respecto al periodo anterior. Si no hay suficientes días para comparar de forma fiable, la celda lo indica. Si un servicio solo da el dato más reciente de cada modelo de IA, solo muestra ese dato.
+**Marcas en respuestas de IA** y **Por modelo de IA** muestran el promedio del periodo que has elegido y si ha subido o bajado respecto al periodo anterior. Si no hay suficientes días para comparar de forma fiable, la celda lo indica. Si un servicio solo ofrece el dato más reciente por modelo de IA, solo se muestra ese.
 
-Si no cambia nada, el campo te explica por qué: la página ya muestra esa información, no puede hacerlo (y te dice qué sí puede hacer) o no ha encontrado información al respecto.
+Si no se puede hacer ningún cambio, el campo explica por qué: la página ya lo muestra, la página no puede hacerlo (e indica qué sí puede hacer) o no ha encontrado nada al respecto.
 
-Todos los cambios tienen la opción **Deshacer**. Si no entiende tu frase en ese momento, no cambia nada y la frase se queda en el campo para que puedas probar de nuevo.
+Puedes **Deshacer** cada cambio. Si en ese momento no puede interpretar lo que escribiste, no cambiará nada y el texto seguirá en el campo para que puedas intentarlo de nuevo.
 
 ## De dónde salen los datos
 
-Los datos que tu Machine guarda por su cuenta se calculan cada vez que abres la página, sin IA. Los cambios en un tablero se conocen desde el primero que se guardó: la línea debajo del nombre de la página indica desde cuándo. Si el periodo se remonta más atrás, no hay datos con los que comparar, así que solo se muestra lo que se guardó.
+Tu Machine calcula lo que guarda por su cuenta a partir de tus datos cada vez que abres la página, sin IA. La IA solo ordena los puestos de trabajo, una vez por puesto y sin nombres, porque «Founder» y «Oprichter» son el mismo trabajo.
 
-Los datos vienen de los servicios que has conectado, como Rankshift, Trakkr, Stripe o Salesforce, y se consultan cada vez que abres la página. Las tablas se crean a partir de tus mensajes, notas y reuniones, mediante búsquedas por palabras y por significado.
+Los cambios en un tablero se conocen desde el primer movimiento que se guardó. La línea debajo del nombre de la página indica desde cuándo. Si el periodo empieza antes, no hay nada con qué comparar y solo se muestra lo que se guardó.
 
-Cada fila se basa en mensajes que tu Machine puede volver a encontrar. Si una cifra no aparece en ellos, se omite. Al abrir una página, se vuelve a consultar una tabla de más de un día si sus mensajes han cambiado. Al crear una página, solo se leen datos: no se envía, se cambia ni se abre nada más.
+Los datos numéricos proceden de los servicios que has conectado, como Rankshift, Trakkr, Stripe o Salesforce, y se consultan cada vez que abres la página. Si un servicio solo repite los últimos datos, el gráfico termina en el último día en que hubo un cambio y lo indica. Las tablas se crean a partir de tus mensajes, notas y reuniones, y se encuentran por sus palabras y su significado.
 
-Toca la línea debajo del nombre de la página para ver las fuentes y cuándo se actualizaron. El historial de navegación nunca se usa.
+Cada fila procede de mensajes que tu Machine puede volver a encontrar. Si un dato no aparece en ellos, no se incluye. Al abrir una página, se vuelve a consultar cualquier tabla de más de un día si sus mensajes han cambiado. Crear una página solo consulta datos: nunca envía, modifica ni abre nada más.
 
-Mientras hay [experimentos](experiments.md) en curso para un objetivo, una página también puede mostrar las preguntas que hace tu servicio de visibilidad en IA, empezando por las que menos te mencionan.
+Pulsa la línea debajo del nombre de la página para ver las fuentes y cuándo se actualizaron por última vez. Nunca se usa el historial del navegador.
 
-Si una página necesita un servicio que no has conectado, te indica cuál. Conéctalo desde ahí y la página se completará automáticamente cuando termine la primera consulta.
+Mientras esté en marcha un [experimento](experiments.md) de un objetivo, la página también puede mostrar las preguntas que hace tu servicio de visibilidad en IA, empezando por las que menos te mencionan.
+
+Si una página necesita un servicio que no has conectado, te dirá cuál. Conéctalo ahí y la página se completará automáticamente cuando termine la primera consulta.

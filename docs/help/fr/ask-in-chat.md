@@ -1,0 +1,45 @@
+---
+title: Demander à The Machine dans Slack et Telegram
+area: connections
+summary: Posez des questions sur vos messages, vos réunions et vos contacts, ou confiez-lui du travail, depuis un chat dans Slack ou votre propre bot Telegram.
+code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
+translated: fa3878c5cf3077cd
+---
+## Ce que vous pouvez lui demander
+
+Écrivez comme vous le feriez à une assistante qui connaît vos messages, vos réunions, vos notes et vos contacts :
+
+- « Qu’est-ce que j’ai sur ma liste ? » vous indique combien de tâches figurent dans **Pour vous**, et les cinq plus importantes.
+- « Qu’est-ce que ma sœur m’a demandé en dernier ? » ou « Qui est Kim ? » : la réponse s’appuie sur vos propres messages.
+- « Crée une tâche pour ça », « mets-la en attente jusqu’à vendredi » ou « marque la deuxième comme faite » : c’est fait immédiatement.
+- « Écris à Sam pour lui dire que vendredi me va » devient une tâche, et The Machine s’en charge. Le brouillon s’affiche dans le chat.
+
+The Machine se souvient des derniers messages, vous pouvez donc simplement continuer : « et c’est pour quand ? »
+
+## Où écrire
+
+Dans Slack, écrivez directement à The Machine ou mentionnez-la dans un canal. Tant que vous êtes seulement deux à écrire dans un fil, vous n’avez pas besoin de la mentionner à nouveau. Elle est accessible à certaines équipes pendant la période d’essai : [Slack](slack.md#the-machine-in-slack) explique comment l’ajouter.
+
+Dans Telegram, écrivez à [votre propre bot](telegram.md#ask-it-anything). Vous seul pouvez l’utiliser.
+
+## Qui peut lire la réponse
+
+Dans un canal Slack, la réponse apparaît là où vous avez posé votre question. Elle s’appuie sur tout ce à quoi vous avez accès, et tous les membres du canal peuvent la lire. Ajoutez « réponds-moi en privé » pour recevoir la réponse par message privé.
+
+Chaque personne reçoit des réponses uniquement de sa propre Machine.
+
+## Ce qu’elle fait sans demander
+
+Elle répond et modifie vos tâches quand vous le lui demandez. Rien n’est envoyé à qui que ce soit sans votre accord : elle vous montre d’abord le brouillon complet, et vous validez l’envoi.
+
+## L’arrêter
+
+Dans Slack, appuyez sur **Arrêter** sous **Je m’en occupe**, ou ouvrez la tâche dans l’application et arrêtez-la là. Dans Telegram, envoyez /new pour recommencer.
+
+Pour retirer le bot d’un espace de travail Slack, le propriétaire ou un administrateur de la Fleet le supprime dans les paramètres de la Fleet, sur la page de votre compte. Pour Telegram, consultez [Le supprimer](telegram.md#remove-it).
+
+## Bon à savoir
+
+- Si une réponse prend du temps, The Machine vous indique qu’elle cherche encore. Si votre Machine redémarre, la réponse arrive ensuite.
+- Dans Slack, elle ne peut pas encore lire les fichiers. Elle propose de créer une tâche pour s’en occuper, avec un lien vers votre message si votre propre Slack est connecté.
+- Pour un résultat long, elle affiche le début et un lien vers la tâche contenant la suite.

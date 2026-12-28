@@ -28,7 +28,7 @@ Bitte in einer Aufgabe darum, zum Beispiel: „Trag das für Donnerstag um 15 Uh
 
 - Du kannst auch Gäste zu einem Termin hinzufügen, den du organisierst, oder sie daraus entfernen. Hat ein Termin bereits Gäste, ändert eine Aufgabe sonst nichts daran.
 - Gäste können Personen aus den Nachrichten der Aufgabe sein oder Personen, die du nennst oder deren Adresse du eingibst. Wenn jemand zwei Adressen hat oder zwei Personen denselben Namen haben, wirst du gefragt, welche gemeint ist.
-- Mehrere Termine auf einmal, bis zu 12, erscheinen in einer Liste mit einem Button, zum Beispiel **9 Termine hinzufügen und 2 Personen einladen**. Die Liste nennt alle Termine. Wenn etwas nicht möglich ist, steht der Grund in der entsprechenden Zeile. Der Button bietet dann nur diesen Termin erneut an.
+- Mehrere Termine auf einmal, bis zu 12, erscheinen in einer Liste mit einem Button, zum Beispiel **9 Termine hinzufügen und 2 einladen**. Die Liste nennt alle Termine. Wenn etwas nicht möglich ist, steht der Grund in der entsprechenden Zeile. Der Button bietet dann nur diesen Termin erneut an.
 - Wenn der Termin bereits mit einigen dieser Gäste in deinem Kalender steht, kannst du die anderen hinzufügen lassen, damit niemand doppelt eingeladen wird.
 - In [Talk](talk-live.md) nennt die Frage die Gäste, und du antwortest mit Ja. Bei mehr als fünf Gästen bleibt die Frage auf dem Bildschirm.
 - Das funktioniert in deinem eigenen Kalender, wenn die Anmeldung Schreibzugriff hat. Bei einem Kalender, den jemand mit dir geteilt hat, wird der Termin ohne Gäste angeboten, und du wirst darauf hingewiesen. Outlook-Kalender lassen sich nicht über The Machine ändern.

@@ -89,7 +89,7 @@ Un’attività di un progetto mostra il nome del progetto sotto il titolo. Tocca
 
 Se per proseguire un’attività serve l’altra area e tutti i messaggi da cui proviene si trovano lì, l’attività si sposta automaticamente e procede. Altrimenti mostra **Sposta in Lavoro** e non si sposta finché non lo tocchi.
 
-Se hai creato un’attività senza scegliere Lavoro o Personale, viene spostata automaticamente nell’area giusta non appena la tua Machine la individua. Fino ad allora **Area** mostra **Non hai ancora deciso** e l’attività resta privata. Toccala per scegliere. Indicare persone che conosci bene, come tuo fratello o tua sorella, spesso basta per assegnare subito l’area.
+Se hai creato un’attività senza scegliere Lavoro o Personale, viene spostata automaticamente nell’area giusta non appena la tua Machine la individua. Fino ad allora **Area** mostra **Non ancora chiaro** e l’attività resta privata. Toccala per scegliere. Indicare persone che conosci bene, come tuo fratello o tua sorella, spesso basta per assegnare subito l’area.
 
 Un’attività può sempre leggere i messaggi da cui proviene. Se ha bisogno di altri messaggi nell’altra area, te lo chiede con **Usa questa email per questa attività**. Una casella di lavoro etichettata Personale conta come Personale. La posta di un’altra tua azienda viene associata alle attività di quell’azienda. Un’attività sulla tua vita privata, per esempio un messaggio della tua famiglia arrivato all’indirizzo di lavoro, è Personale fin dall’inizio.
 

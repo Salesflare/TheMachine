@@ -1,273 +1,279 @@
 ---
 title: Routine
 area: cards
-summary: Attività che la tua Machine svolge da sola, a intervalli regolari, come un riepilogo del lunedì sulle trattative aperte. Si limita a leggere.
+summary: Attività che la tua Machine svolge da sola, con una certa frequenza, come un riepilogo del lunedì delle trattative aperte. Si limita a leggere.
 covers: tab:routines
-code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
+code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: e1300bc2603b37e8
+translated: 5350db37eae6dfba
 ---
 ## Creare una routine
 
 Apri **Routine** nella barra laterale e scrivi in una riga cosa deve fare e quando: «ogni lunedì alle 9, riepiloga le trattative aperte» oppure «ogni mattina nei giorni feriali, elenca le email a cui devo ancora rispondere». Poi tocca **Aggiungi**.
 
-Se non specifichi un orario, la routine parte alle 8:00. Fa fede l’orologio della tua Machine. Alla prima esecuzione viene assegnato un nome breve.
+Se non indichi un orario, la routine viene eseguita alle 8:00. L’orario è quello impostato sulla tua Machine. Alla prima esecuzione viene assegnato un nome breve.
 
-Con **Aggiungi** viene prima eseguita una prova, così puoi vedere il risultato prima di salvarla. Non viene inviato né salvato nulla. Poi **Aggiungi** la attiva perché segua la pianificazione, **Cambia** prova altre parole o un nuovo nome e **Annulla** la elimina.
+Con **Aggiungi** viene prima eseguito un test, così puoi vedere il risultato prima di tenerla. Non viene inviato né salvato nulla. Poi, con **Aggiungi**, la routine viene attivata e si ripete secondo la frequenza scelta; con **Cambia** puoi provare altre parole o un nome nuovo, mentre con **Annulla** la elimini.
 
 ## Chiederne una in una chat
 
-Nella chat di un’attività, nella chat con The Machine o in [Parla](talk-live.md), basta chiedere: «possiamo ripeterlo ogni settimana?», «tienilo d’occhio», «fallo ogni primo lunedì fino al 15 giugno». La routine si attiva subito, senza una prova, e nella chat trovi il suo nome, la pianificazione e il prossimo orario, con **Apri** e **Cambia**.
+Nella chat di un’attività, nella chat con The Machine o in [Talk](talk-live.md), basta chiedere: «possiamo ripeterlo ogni settimana?», «tieni d’occhio questa cosa», «fallo ogni primo lunedì fino al 15 giugno». La routine viene attivata subito, senza un’esecuzione di prova, e la chat ne mostra il nome, la frequenza e la prossima esecuzione, con **Apri** e **Cambia**.
 
-Una routine che chiedi nella chat di un’attività si basa su quell’attività: ogni esecuzione legge il risultato dell’attività e a chi hai già scritto, così nessuno riceve due volte lo stesso messaggio. Nell’attività compare «Si ripete ogni mercoledì», anche dopo averla completata. Tocca la dicitura per aprire la routine.
+Una routine richiesta per un’attività si basa su quell’attività: a ogni esecuzione legge il risultato dell’attività e a chi hai già scritto, così nessuno riceve due volte lo stesso messaggio. L’attività mostra «Si ripete ogni mercoledì», anche quando è completata. Tocca la frase per aprire la routine.
 
-Se un’esecuzione deve preparare dei messaggi, te ne propone fino a tre in un’unica attività, pronti da leggere e **Invia**. Non parte nulla da solo. Se il risultato non contiene messaggi, ricevi una notifica. Se non trova nulla di nuovo, non ti avvisa.
+Quando un’esecuzione deve preparare dei messaggi, fino a tre vengono raccolti in un’attività, pronti da leggere e **Invia**. Non parte niente da solo. Se il risultato non include un messaggio, ricevi una notifica; se non ci sono novità, la routine non ti disturba.
 
-Puoi chiedere informazioni sulle routine allo stesso modo: «cosa fai per me ogni settimana?», «spostala alle 9», «mettila in pausa», «eseguila ora», «smetti di ripeterla». Quando una risposta dice che qualcosa è stato pianificato, è così: prima di mostrarti la risposta, The Machine la verifica con le tue routine.
+Puoi chiedere informazioni sulle routine allo stesso modo: «cosa fai per me ogni settimana?», «spostala alle 9», «mettila in pausa», «eseguila ora», «smetti di ripeterla». Quando una risposta dice che qualcosa è programmato, è così: The Machine controlla la risposta rispetto alle tue routine prima di mostrartela.
 
 ## Quando succede qualcosa
 
-Una routine può anche partire quando arriva un messaggio. Inizia con «ogni volta che», poi descrivi cosa succede, aggiungi una virgola e spiega cosa fare: «ogni volta che un cliente segnala un bug, controlla su GitHub se ci sono già segnalazioni e prepara un messaggio di follow-up». Puoi aggiungere una condizione con «solo se»: «ogni volta che arriva una fattura, solo se supera i 1.000, aggiungila al mio foglio».
+Una routine può anche essere eseguita quando arriva un messaggio. Inizia con «ogni volta che», poi indica cosa succede, una virgola e cosa fare: «ogni volta che un cliente segnala un bug, controlla se ci sono già segnalazioni su GitHub e prepara un messaggio di risposta». Puoi aggiungere una condizione con «solo se»: «ogni volta che arriva una fattura, solo se supera 1.000, aggiungila al mio foglio».
 
-La prova è una **Verifica con la cronologia**: elenca i messaggi degli ultimi 14 giorni che l’avrebbero attivata, senza eseguire nulla. Se la posta in arrivo è molto attiva, controlla gli ultimi messaggi, fino a qualche centinaio, e indica fin dove è arrivata. Se i messaggi iniziano più avanti, per esempio perché hai appena collegato una casella, indica da dove partono. Con **Verifica con la cronologia** sulla scheda puoi ripetere il controllo. Sulla scheda trovi **Quando** e la descrizione dell’evento, al posto della pianificazione.
+L’esecuzione di prova è una **Verifica con la cronologia**: elenca i messaggi degli ultimi 14 giorni che l’avrebbero attivata, senza eseguire nulla. Se la posta in arrivo è molto attiva, controlla gli ultimi alcune centinaia di messaggi e indica fino a quando è riuscita a risalire; se i messaggi iniziano più tardi, per esempio perché hai appena collegato una casella, indica da quando. Con **Verifica con la cronologia** sulla scheda puoi ripetere il controllo. Sulla scheda compaiono **Quando** e la descrizione di cosa succede, al posto della frequenza.
 
-Con **Provala sull’ultima** la routine viene eseguita davvero sul messaggio più recente trovato. Il risultato mostra cosa ha letto e cosa ha escluso. Non invia né salva nulla. **Provalo sul prossimo** usa un altro messaggio.
+Con **Provala sull’ultima** la routine viene eseguita davvero sul messaggio più recente trovato e mostra il risultato, compreso cosa ha letto e cosa ha ignorato. Non invia né salva nulla. **Provalo sul prossimo** usa un altro messaggio.
 
-Per eseguire una skill in questo modo, seleziona **Esegui quando…** in Learning > Skills. Sulla scheda viene indicata la skill.
+Per eseguire una skill in questo modo, seleziona **Esegui quando…** sulla skill in Apprendimento > Skill. Sulla scheda compare il nome della skill.
 
-La routine controlla email e chat, a meno che tu non specifichi un servizio («su Slack», «via email») o una riunione («un invito a una riunione»). Per monitorare solo alcuni mittenti, indica un indirizzo o un dominio («chiunque abbia un indirizzo acme.com»). Per limitarla a un ambito, specifica un’azienda, Work o Personal.
+La routine controlla email e chat, a meno che tu non indichi un servizio («su Slack», «via email») o una riunione («un invito a una riunione»). Indica un indirizzo o un dominio («chiunque abbia un indirizzo acme.com») per controllare solo quei mittenti. Indica un’azienda, Lavoro o Personale per limitare la ricerca a quell’ambito.
 
-Controlla solo i messaggi arrivati dopo che l’hai aggiunta o ripresa. Non viene mai eseguita sulla cronologia importata, sui dati caricati al primo collegamento di un account, sui tuoi messaggi o su ciò che ha creato The Machine, come una bozza di una routine.
+Controlla solo i messaggi arrivati dopo che l’hai aggiunta o ripresa. Non viene mai eseguita sulla cronologia importata, sui messaggi che arrivano inizialmente quando colleghi un account, sui tuoi messaggi o su contenuti creati da The Machine, come le bozze di una routine.
 
-Ogni esecuzione rimane nell’ambito dei messaggi che l’hanno avviata: legge solo i messaggi di quell’ambito e usa solo ciò che The Machine ha imparato lì. Le bozze aspettano in un’attività, come per qualsiasi routine.
+Ogni esecuzione resta nell’ambito dei messaggi che l’hanno attivata: legge solo i messaggi di quell’ambito e usa solo ciò che The Machine ha appreso lì. Le bozze vengono messe in un’attività, come per qualsiasi altra routine.
 
-Prima vengono applicati i controlli semplici: tipo di messaggio, mittente e ambito. Solo se le tue istruzioni richiedono una valutazione, per esempio «segnala un bug», un piccolo modello di IA legge i nuovi messaggi, a gruppi e con un limite giornaliero, per contenere i costi.
+Prima vengono applicati i controlli più semplici: tipo di messaggio, mittente e ambito. Solo quando le tue parole richiedono una valutazione, per esempio «segnala un bug», un piccolo modello di IA legge i nuovi messaggi, a gruppi e con un limite giornaliero, per contenere i costi.
 
-I messaggi in una conversazione avviano una sola esecuzione. Una conversazione che ne ha già avviata una non ne avvia un’altra per 12 ore. Un messaggio diretto di Slack conta come una conversazione; un canale viene suddiviso in thread. Una nuova risposta di un cliente in una conversazione Intercom conta come un nuovo messaggio e viene letta dal piccolo modello.
+I messaggi di una stessa conversazione avviano una sola esecuzione. Una conversazione che ne ha già avviata una non ne avvia un’altra per 12 ore. Un messaggio diretto su Slack vale come una conversazione; un canale viene suddiviso in thread. Una nuova risposta del cliente in una conversazione su Intercom vale come un nuovo messaggio, che viene letto dal modello più piccolo.
 
-Se un’esecuzione è ancora in attesa, vengono aggiunti i nuovi messaggi della stessa conversazione. Se arrivano messaggi in più conversazioni contemporaneamente, ciascuna avvia la propria esecuzione, una dopo l’altra.
+Se un’esecuzione è ancora in attesa, include i nuovi messaggi arrivati nella stessa conversazione. Se arrivano messaggi in più conversazioni contemporaneamente, ognuna avvia una propria esecuzione, una dopo l’altra.
 
-La scheda indica quante esecuzioni può avviare al giorno: fino a 50, a meno che tu non scelga un altro numero. In **Cambia quando** trovi Esecuzioni al giorno: 20, 50, 100 o Nessun limite. Quando esaurisce le esecuzioni giornaliere, la scheda indica In pausa per oggi e conta i messaggi esclusi. Aumentando il limite, la routine riparte subito.
+La scheda indica quante esecuzioni al giorno può avviare: fino a 50, a meno che tu non scelga un altro numero. In **Cambia quando** trovi Esecuzioni al giorno: 20, 50, 100 o Nessun limite. Quando ha esaurito le esecuzioni della giornata, la scheda mostra «In pausa per oggi» e conta i messaggi esclusi. Aumentando il limite, la routine riparte subito.
 
-Anche con Nessun limite restano validi il limite giornaliero di messaggi che il piccolo modello può controllare e il tuo budget di utilizzo. Vale anche il budget di utilizzo giornaliero della singola routine: quando si esaurisce, la routine viene messa in pausa fino al giorno successivo.
+Anche con Nessun limite, restano validi il limite giornaliero di messaggi controllati dal modello più piccolo e il tuo budget di utilizzo. Si applica anche il budget giornaliero di utilizzo della singola routine: quando si esaurisce, la routine viene messa in pausa fino al giorno dopo.
 
-**Cambia quando** permette di passare da una pianificazione a istruzioni del tipo «ogni volta che…» e viceversa. **Metti in pausa** interrompe i controlli. Con **Riprendi**, la routine riparte dai messaggi che arriveranno da quel momento.
+Con **Cambia quando** puoi passare da una frequenza a una regola del tipo «ogni volta che…». **Metti in pausa** interrompe i controlli. Dopo **Riprendi**, la routine riparte dai messaggi che arrivano da quel momento in poi.
 
 ## Modelli
 
-In fondo a Routine, nella sezione **Modelli**, **Aggiungi** attiva una routine già pronta. Viene eseguita subito una volta, poi ogni mattina alle 7:30 (Pulizia spam ogni ora, Occasioni di seconda mano ogni 3 ore, Unire i puntini, Cos’è cambiato? e Scoperte una volta a settimana, Abbonamenti e prove una volta al mese). La scheda mostra le istruzioni, come per qualsiasi routine. Con **Modifica** puoi cambiarle o modificare il nome.
+In fondo a Routine, nella sezione **Modelli**, con **Aggiungi** attivi una routine già pronta. Viene eseguita subito una volta, poi ogni mattina alle 7:30 (Pulizia spam ogni ora, Occasioni di seconda mano ogni 3 ore, Unire i puntini, Cos’è cambiato? e Scoperte una volta a settimana, Abbonamenti e prove una volta al mese). La scheda mostra le istruzioni come per qualsiasi routine; con **Modifica** puoi cambiarle o modificarne il nome.
 
-Su una nuova Machine, alcune routine potrebbero essere già attive: Compleanni, Abbonamenti e prove e Scoperte. Ognuna si attiva da sola quando ci sono dati utili: un compleanno conosciuto, addebiti nelle email più vecchie o qualcosa da cercare e un’IA in grado di navigare sul web.
+Su una nuova Machine, alcuni modelli potrebbero essere già attivi: Compleanni, Abbonamenti e prove e Scoperte. Ognuno si attiva da solo quando ci sono dati utili: un compleanno che conosce, addebiti nelle email più vecchie oppure qualcosa da cercare e un’IA in grado di navigare sul web.
 
-Sulla scheda compare **The Machine l’ha attivata per te** e la prima attività include **Disattiva**. Una routine che hai già avuto, messo in pausa o interrotto non si riattiva mai da sola.
+La scheda mostra **The Machine l’ha attivata per te** e la prima attività include **Disattiva**. Una routine che hai già avuto, messo in pausa o interrotto non si riattiva mai da sola.
 
-Se hai collegato GitHub o Stripe, l’elenco inizia con un esempio di routine che si attiva quando succede qualcosa:
+Se hai collegato GitHub o Stripe, l’elenco inizia con un esempio di routine attivata da un evento:
 
 - «Ogni volta che un controllo non riesce su main in GitHub, dimmi cosa si è rotto e perché»
-- «Ogni volta che un pagamento Stripe non va a buon fine, prepara un’email cordiale per il cliente»
+- «Ogni volta che un pagamento Stripe non riesce, prepara una email cordiale per il cliente»
 
-Con **Aggiungi** viene prima mostrata la verifica con la cronologia. Tocca **Aggiungi** anche lì per salvare la routine. Le informazioni che ti fornisce sono sulla scheda e in una notifica. Le bozze aspettano in un’attività. L’esempio scompare quando una tua routine viene eseguita su quel servizio.
+Con **Aggiungi** viene prima mostrato il risultato della verifica con la cronologia. Tocca **Aggiungi** anche lì per salvare la routine. Le informazioni che ti fornisce sono sulla scheda e in una notifica; le bozze vengono messe in un’attività. L’esempio scompare quando una tua routine viene eseguita su quel servizio.
 
-Quando arrivano molte newsletter e Pulizia newsletter è disattivata (almeno 25 in una settimana, da almeno 5 mittenti), sopra le attività compare una riga che indica quante ne sono arrivate e cosa farebbe la routine, con **Attiva** e **No, grazie**.
+Quando arrivano molte newsletter e Pulizia newsletter è disattivata (25 o più in una settimana, da almeno 5 mittenti), sopra le attività compare una riga con il numero di newsletter e cosa farebbe la routine, con **Attiva** e **No, grazie**.
 
-Pulizia spam viene proposta allo stesso modo quando in una settimana hai spostato manualmente almeno 5 email nello spam. **Attiva** la aggiunge proprio come **Aggiungi** in questa schermata. Con **No, grazie** non viene più proposta. Lo stesso vale per un modello che avevi già usato.
+Pulizia spam viene proposta allo stesso modo quando in una settimana hai spostato manualmente almeno 5 email nello spam. **Attiva** la aggiunge come farebbe **Aggiungi** qui. Con **No, grazie** non verrà più proposta; non verrà riproposto neanche un modello che avevi già.
 
-**Pulizia newsletter** crea un’attività per ogni ambito, lavoro e personale, con le newsletter dell’ultimo giorno. Per ciascuna puoi scegliere **Tieni** o **Disiscriviti**. La disiscrizione usa il link per annullarla con un clic, se disponibile, oppure invia un’email di disiscrizione dal tuo indirizzo se l’invio è attivo. Altrimenti, The Machine si disiscrive dalla pagina della lista usando il proprio browser. Se serve accedere, risolvere un captcha o fare una scelta, dovrai farlo tu. La riga spiega il motivo e mostra **Apri la pagina di disiscrizione**.
+**Pulizia newsletter** crea un’attività per ogni ambito (lavoro e personale) con le newsletter dell’ultimo giorno. Per ciascuna puoi scegliere **Tieni** o **Disiscriviti**. Per disiscriverti, usa il link diretto nell’email oppure, se l’invio è attivo, invia un’email di disiscrizione dal tuo indirizzo. Altrimenti The Machine si disiscrive dalla pagina della lista usando il proprio browser. Dovrai occuparti tu di eventuali accessi, captcha o scelte sulla pagina: la riga spiega il motivo e include **Apri la pagina di disiscrizione**.
 
-Vuoi evitare che una lista generi attività, senza smettere di ricevere le sue email? Nella chat di una delle newsletter, scrivi «Questa lista non deve mai creare attività».
+Vuoi evitare che una lista crei attività, ma continuare a riceverne le email? Nella chat di una newsletter della lista, scrivi «Non serve creare un’attività per nulla di questa lista».
 
-Le ricevute, gli ordini e le notifiche di pagamento vengono esclusi. Le email arrivate tramite un indirizzo di gruppo, come Google Group, sono elencate sotto il nome di chi le ha scritte e non ti disiscrivono mai dal gruppo. Se il mittente non ha un sistema di disiscrizione, sulla riga compare **Disiscriviti a mano**.
+Le ricevute, gli ordini e le notifiche di pagamento vengono ignorati. Le email ricevute tramite un indirizzo di gruppo, come un Google Group, sono attribuite a chi le ha scritte e non ti disiscrivono mai dal gruppo. Se il mittente non ha una propria opzione di disiscrizione, la riga mostra **Disiscriviti a mano**.
 
-**Pulizia spam** crea un’attività per ogni ambito con le email di mittenti sconosciuti che sembrano spam. Per ciascuna puoi scegliere **Spam** o **Non è spam**. Outlook sposta le email nello spam in Posta indesiderata, mentre Gmail le contrassegna come spam. Il controllo avviene ogni ora, quindi di solito lo spam viene individuato prima che tu lo veda. Se l’attività è ancora aperta, le nuove email di spam vengono aggiunte alla stessa.
+**Pulizia spam** controlla ogni ora le email di mittenti sconosciuti che hanno superato il filtro antispam. Lo spam evidente viene spostato da solo nella cartella spam (Posta indesiderata in Outlook): promozioni inviate a tutti, truffe, phishing, fatture false e qualsiasi mittente che avevi già contrassegnato come spam in quella casella. Non viene eliminato nulla.
 
-Se Gmail è collegato in sola lettura, come su una Machine ospitata, non è possibile spostare le email nello spam. In quel caso, **Spam** apre un link per contrassegnare l’email in Gmail e The Machine ricorda che il mittente è spam. Se non hai collegato un account email, al posto di **Aggiungi** il modello mostra **Collega la posta**.
+Le email che potrebbero meritare attenzione vengono raccolte in un’attività, ognuna con una breve spiegazione: qualcosa che riguarda il tuo settore, una notizia, un evento o una persona reale che ti ha scritto. Scegli **Spam** o **Non è spam**. Le nuove email si aggiungono alla stessa attività mentre è aperta. Le email di persone che conosci non vengono mai spostate, né quelle ricevute tramite una lista o un gruppo.
 
-Un mittente è sconosciuto se non gli hai mai scritto. Un «Re:» conta come conversazione solo in un thread a cui hai già scritto. Le email arrivate tramite un indirizzo di gruppo, come Google Group, vengono attribuite a chi le ha scritte, mai al gruppo.
+La scheda della routine mostra, in **Spostato nello spam**, le email spostate negli ultimi 30 giorni, dalla più recente: mittente, oggetto e motivo. Con **Non è spam** l’email torna nella posta in arrivo e il mittente non verrà più spostato. Lo stesso succede se la sposti fuori dallo spam nella tua casella. Dopo aver selezionato **Non è spam**, la routine ti chiede di nuovo informazioni su quel tipo di email per una settimana.
 
-Se scegli **Non è spam** per un mittente, non ti verrà chiesto di nuovo in quella casella. Se un mittente che hai contrassegnato come spam, nell’attività o nella posta, riesce a scriverti di nuovo, apparirà nell’attività successiva come **Già segnato come spam**, con **Spam** già selezionato. Ti basta confermare con un tocco.
+Vengono spostate al massimo 25 email al giorno; le altre finiscono nell’attività. Non ricevi notifiche: il riepilogo del mattino indica in una riga quante email sono state spostate.
 
-**Spam** sposta solo quell’email, mai il resto della conversazione. Le email arrivate tramite un gruppo o una mailing list vengono controllate ogni volta da zero. Anche le email che sposti manualmente nello spam aiutano a riconoscere quelle simili.
+Se Gmail è collegato in sola lettura, come su una Machine ospitata, le email non possono essere spostate nello spam. In quel caso, l’attività mostra le email: **Spam** apre un link per contrassegnarle in Gmail e The Machine non ti chiede più di quel mittente. Se non hai collegato un account di posta, al posto di **Aggiungi** il modello mostra **Collega la posta**.
 
-Non cambia nulla finché non confermi nell’attività o dici di sì in [Parla](talk-live.md). Tocca il mittente per leggere prima l’email: resterà non letta e non cambierà nulla. Puoi leggere una newsletter mentre le immagini vengono caricate. Da Pulizia spam, le immagini dal web non vengono caricate, così il mittente non può sapere che l’hai aperta.
+Un mittente è sconosciuto se non gli hai mai scritto. Un «Re:» viene considerato una conversazione solo se hai scritto in quel thread. Le email ricevute tramite un indirizzo di gruppo, come un Google Group, vengono attribuite a chi le ha scritte, mai al gruppo.
 
-Non ti verrà chiesto di nuovo per i mittenti per cui hai già deciso. Se in un giorno non arrivano newsletter o spam, non viene creata un’attività. Queste attività non inviano mai notifiche.
+Non ti verrà più chiesto né verranno spostate altre email nella stessa casella dei mittenti per cui hai selezionato **Non è spam**. Anche le email che hai spostato manualmente nello spam aiutano la routine a riconoscere messaggi simili.
 
-Quando hai deciso per tutti i mittenti, l’attività indica che è terminata e mostra **Segna come completata**.
+**Spam** sposta solo quell’email, mai il resto della conversazione. Le email ricevute tramite gruppi o liste di distribuzione vengono valutate da zero ogni volta.
 
-**Riepilogo giornaliero** raccoglie in un’unica attività, una volta al giorno, le poche newsletter che vale la pena leggere. Per ciascuna spiega in una riga perché è utile. Tocca una newsletter per leggere l’email oppure usa **Apri nella tua posta**. Include solo newsletter: mai email di persone, ricevute o mittenti da cui ti sei disiscritto, né messaggi che hai già letto. Se non trova nulla di interessante, non crea un’attività.
+Le scelte fatte nell’attività di pulizia non vengono applicate finché non le confermi lì o non rispondi di sì in [Talk](talk-live.md). Tocca un mittente per leggere prima l’email: resta non letta e non cambia nulla. Puoi leggere una newsletter mentre si caricano le immagini. In Pulizia spam le immagini dal web non vengono caricate, così il mittente non può sapere che l’hai aperta.
 
-Impara cosa ti interessa da ciò che apri, aggiungi ai preferiti o archivi senza leggere, e dalle opzioni **Altri così** e **Meno così** su ogni elemento. Nella scheda della routine trovi gli argomenti selezionati, sotto **Più su** e **Meno su**. Puoi rimuovere un argomento con × o aggiungerne uno. Gli argomenti tratteggiati sono stati individuati automaticamente. Un nuovo riepilogo sostituisce quello ancora aperto e non invia mai notifiche.
+Non ti verrà più chiesto cosa fare dei mittenti per cui hai già deciso. Se in un giorno non arrivano newsletter o spam, non viene creata un’attività. Queste attività non inviano mai notifiche.
 
-Per ogni nuova newsletter legge solo il mittente, l’oggetto e l’inizio del messaggio, poi pone all’IA una breve domanda al giorno, entro un limite, per contenere i costi. **Cambia quando** permette di impostare l’orario. Se modifichi le istruzioni, la routine si comporta come qualsiasi altra e segue le tue indicazioni.
+Quando hai deciso cosa fare per tutti i mittenti, l’attività risulta completata e mostra **Segna come completata**.
 
-**Compleanni** crea un’attività per ogni persona cara che compie gli anni oggi: persone a cui scrivi personalmente, come amici, familiari e contatti abituali. Per ciascuna prepara un breve messaggio di auguri nel canale che usi di solito, come la chat WhatsApp o il thread email, nella sua lingua. Il messaggio viene inviato solo quando lo invii tu. Se non ci sono compleanni, non viene creata un’attività.
+**Riepilogo giornaliero** raccoglie in un’unica attività, una volta al giorno, le poche parti delle newsletter che vale la pena leggere. Per ognuna spiega in una riga perché è importante per te. Tocca una notizia per leggere l’email o usa **Apri nella tua posta**. Solo newsletter: mai email di persone, ricevute o mittenti da cui ti sei disiscritto, e mai contenuti che hai già letto. Se non c’è nulla di interessante, non viene creata un’attività.
 
-I compleanni vengono recuperati dai tuoi calendari (gli eventi compleanno di Google e il calendario Compleanni, letto ogni mattina anche se non è sincronizzato, e il calendario Compleanni di Outlook), dai tuoi contatti Google su una Machine autogestita e da un campo data chiamato Birthday su una persona nel Graph. Se non trova compleanni, il risultato mostra **Nessuna informazione sui compleanni** e spiega come aggiungerne.
+La routine impara cosa ti interessa da ciò che apri, contrassegni con una stella o archivi senza leggere, e dalle opzioni **Altri così** e **Meno così** su ogni suggerimento. Gli argomenti che seleziona si trovano sulla scheda della routine, in **Più su** e **Meno su**. Rimuovi un argomento con × o aggiungine uno tu. Quelli tratteggiati sono stati individuati dalla routine. Un nuovo riepilogo sostituisce quello ancora aperto e non invia mai notifiche.
 
-**Importa i compleanni da Facebook**: quando Compleanni è attivo, un’attività ti propone di leggere la pagina dei compleanni di Facebook. Tocca **Importa** e The Machine la apre nel proprio browser, scorre la pagina finché non vengono caricati tutti i mesi e legge il nome e il compleanno di ogni amico. Indica quanti ne ha trovati e quali corrispondono a persone nel tuo Graph, in base a nome e cognome. Se più persone hanno lo stesso nome, vengono saltate e indicate nell’elenco.
+Legge solo il mittente, l’oggetto e l’inizio di ogni nuova newsletter, poi pone alla tua IA una breve domanda su quei contenuti, entro un limite giornaliero per contenere i costi. Con **Cambia quando** imposti l’orario. Quando modifichi le istruzioni, la routine viene eseguita come qualsiasi altra, seguendo le tue indicazioni.
 
-Solo **Salva** li aggiunge alla pagina di ogni persona: il compleanno e, se non ha ancora una foto, l’immagine del profilo Facebook. Un compleanno o una foto già impostati restano invariati. Una foto già presente non viene mai sostituita. Non viene scritto nulla su Facebook.
+**Compleanni** crea un’attività per ogni contatto stretto che compie gli anni oggi: persone a cui scrivi tu, come amici, familiari e contatti abituali. Per ognuno prepara un breve messaggio di auguri nel canale in cui parli di solito, per esempio la chat WhatsApp o il thread email, nella sua lingua. Il messaggio parte solo quando lo invii. Se non ci sono compleanni, non viene creata un’attività.
 
-La pagina non viene riletta automaticamente: per farlo, usa **Importa di nuovo** nell’attività. Nel browser devi aver effettuato l’accesso a Facebook. Se non hai effettuato l’accesso, tocca **Accedi a Facebook** nell’attività e accedi da lì. Una volta effettuato l’accesso, la pagina viene letta automaticamente. The Machine non accede mai al tuo posto.
+I compleanni vengono recuperati dai tuoi calendari (gli eventi compleanno di Google e il calendario Compleanni, che viene letto ogni mattina anche se non è sincronizzato, e il calendario Compleanni di Outlook), dai tuoi contatti Google su una Machine ospitata in autonomia e da un campo data chiamato Birthday per una persona nel Graph. Se non è ancora stato trovato alcun compleanno, il risultato mostra **Non ci sono ancora informazioni sui compleanni** e spiega come aggiungerle.
 
-Le persone che non sono nel tuo Graph vengono conteggiate e vengono mostrati alcuni nomi. **Aggiungi … come contatti personali** le aggiunge tutte insieme, anche dopo aver toccato Salva: ciascuna con nome e compleanno, senza condividerle mai con un Fleet di lavoro. Vengono saltate le persone che hanno già un nome nel tuo Graph o che avevi eliminato definitivamente. I promemoria dei compleanni arrivano solo per le persone a cui scrivi.
+**Importa i compleanni da Facebook**: dopo aver attivato Compleanni, un’attività ti propone di leggere la pagina dei compleanni di Facebook. Tocca **Importa**: The Machine apre Facebook nel proprio browser, scorre la pagina finché non vengono caricati tutti i mesi e legge il nome e la data di nascita di ogni amico. Mostra quanti ne ha trovati e chi corrisponde a persone nel tuo Graph, confrontando nome e cognome. I nomi associati a più di una persona vengono ignorati e indicati nell’elenco.
 
-Con **Annulla** nell’attività vengono rimosse esattamente le persone importate, anche dopo aver usato **Importa di nuovo**.
+Solo con **Salva** i compleanni vengono aggiunti alla pagina di ogni persona, insieme alla foto profilo Facebook se la persona non ne ha già una. I compleanni e le foto che aggiungi tu restano invariati e una foto già presente non viene mai sostituita. Non viene scritto nulla su Facebook.
 
-**Abbonamenti e prove** controlla una volta al mese ricevute, fatture e avvisi di rinnovo e raccoglie gli abbonamenti in un’unica attività: il costo, la data del prossimo addebito e un avviso se termina una prova o aumenta il prezzo. Elenca solo gli abbonamenti di cui è certa. Se non trova nulla, non crea un’attività.
+La pagina non viene riletta automaticamente: per farlo, tocca **Importa di nuovo** nell’attività. Il browser deve aver effettuato l’accesso a Facebook. Se non lo ha fatto, tocca **Accedi a Facebook** nell’attività e accedi; una volta effettuato l’accesso, la pagina viene letta automaticamente. The Machine non accede mai al tuo posto.
 
-Per ciascuno, scegli **Tieni** o **Disdici**. Non ti verrà chiesto di nuovo per un abbonamento che tieni, a meno che il prezzo non cambi. **Disdici** apre la pagina per annullarlo o prepara un messaggio per chiedere la disdetta, che parte solo quando lo invii tu. Tra un controllo e l’altro, verifica ogni giorno e crea un’attività se una prova o un rinnovo avverrà entro 7 giorni.
+Gli amici che non sono presenti nel tuo Graph vengono conteggiati e ne vengono mostrati alcuni nomi. Con **Aggiungi … come contatti personali** puoi aggiungerli tutti insieme, anche dopo aver toccato Salva: ognuno avrà nome e compleanno e non verrà mai condiviso con una Fleet di lavoro. I nomi già presenti nel tuo Graph, o di persone che avevi eliminato in modo permanente, vengono ignorati. I promemoria dei compleanni arrivano solo per le persone a cui scrivi.
 
-Per completare l’operazione sul sito, per esempio per passare a un piano gratuito, chiedi nella chat dell’attività. La richiesta vale come autorizzazione: The Machine procede nel proprio browser. Per qualsiasi operazione che non hai chiesto, aspetta la tua conferma. Vedi [Fallo](do-it.md).
+Con **Annulla** nell’attività vengono rimosse proprio quelle persone, anche dopo aver toccato **Importa di nuovo**.
 
-**Restare in contatto** ti ricorda ogni tanto di scrivere a una persona cara, solo se c’è un motivo concreto. Nella scheda, scegli chi includere da un breve elenco di persone con cui hai scambiato messaggi per mesi, in entrambe le direzioni. Oppure tocca **Qualcun altro** per cercare nel Graph per nome o indirizzo. Premi Invio per aggiungere il primo risultato e Esc per chiudere. I contatti di lavoro e i colleghi non compaiono. Rimuovi una persona con ×.
+**Abbonamenti e prove** controlla una volta al mese ricevute, fatture e avvisi di rinnovo e raccoglie gli abbonamenti in un’unica attività: costo, data del prossimo addebito e un avviso se una prova sta per terminare o il prezzo aumenta. Vengono elencati solo quelli di cui la routine è sicura. Se non trova nulla, non viene creata un’attività.
 
-Ricevi un promemoria solo quando non vi sentite da molto più del solito e c’è qualcosa di preciso da dire: una novità che ha condiviso, anche nel riepilogo sulla sua pagina, una promessa ancora in sospeso o un messaggio a cui non hai risposto.
+Per ogni abbonamento, scegli **Tieni** o **Disdici**. Gli abbonamenti che tieni non verranno più mostrati, a meno che il prezzo non cambi. Con **Disdici** trovi la pagina di disdetta o una bozza per chiedere la cancellazione, che verrà inviata solo quando la invii tu. Tra un controllo e l’altro, la routine verifica ogni giorno e crea un’attività quando un periodo di prova o un rinnovo viene addebitato entro 7 giorni.
 
-Le novità con una data futura, come un trasloco il mese prossimo, vengono ricontrollate subito dopo quella data, insieme ai messaggi più recenti. Viene creata un’unica attività con il motivo e un breve messaggio preparato nel canale che usi di solito, nella sua lingua. Il messaggio parte solo quando lo invii tu. Se non c’è nulla da dire, non viene creata un’attività.
+Per gestire l’abbonamento sul sito, per esempio passando a un piano gratuito, chiedilo nella chat dell’attività. La richiesta vale come autorizzazione: The Machine esegue la procedura nel proprio browser e aspetta la tua conferma per qualsiasi cosa non inclusa nella richiesta (vedi [Fallo](do-it.md)).
 
-Invia al massimo due promemoria a settimana e uno al mese per persona, mai a qualcuno con cui hai parlato di recente. Con **Non serve**, il promemoria per quella persona aspetta più a lungo, e ogni volta ancora un po’ di più.
+**Restare in contatto** ti invita ogni tanto a scrivere a una persona cara, ma solo quando c’è un motivo concreto. Sulla scheda, scegli le persone da una breve lista di contatti con cui scambi messaggi da mesi, in entrambe le direzioni. Oppure tocca **Qualcun altro** per cercare nel Graph un’altra persona per nome o indirizzo. Premi Invio per aggiungere il primo risultato e Esc per chiudere. I contatti di lavoro e i colleghi non compaiono. Rimuovi una persona con ×.
 
-Non invia mai notifiche e resta nell’ambito personale: non viene mai condivisa con un Fleet di lavoro, non si basa mai sul lavoro (ciò che è arrivato agli account di lavoro, o una promessa o un fatto relativo al lavoro) e, se possibile, prepara il messaggio in una conversazione fuori dal lavoro.
+L’invito compare solo quando è passato molto più tempo del solito dall’ultima conversazione e c’è qualcosa di specifico da dire: una novità che la persona ha condiviso, anche nel riepilogo sulla sua pagina, una promessa ancora da mantenere o un messaggio a cui non hai risposto.
 
-**Occasioni di seconda mano** controlla una ricerca su un sito di articoli usati, come Marktplaats, Vinted, eBay o Facebook Marketplace. Imposta la ricerca sul sito con i filtri che vuoi, copia l’indirizzo dei risultati e incollalo dopo aver toccato **Aggiungi**. Se vuoi, aggiungi filtri con parole tue, per esempio «meno di 300, entro 30 km, niente “da riparare”». Ogni ricerca crea una routine a sé, quindi aggiungila di nuovo per la successiva.
+Le novità con una data futura, come un trasloco il mese prossimo, vengono ricontrollate subito dopo quella data insieme agli ultimi messaggi. L’attività include il motivo e un breve messaggio nella lingua della persona, preparato nel canale in cui parlate di solito. Il messaggio parte solo quando lo invii. Se non c’è nulla da dire, non viene creata un’attività.
 
-Ogni 3 ore, la routine apre la ricerca nel browser di The Machine e cerca annunci che non ha ancora visto. Prima controlla prezzo, distanza e parole escluse con semplici istruzioni di codice.
+Vengono inviati al massimo due inviti a settimana, uno per persona al mese, e nessuno a una persona con cui hai parlato di recente. Se selezioni **Non serve** su un invito, la routine aspetta più a lungo prima di proporti quella persona, e ogni volta aspetta ancora di più.
 
-Ogni nuovo annuncio che supera i filtri viene aperto e l’IA valuta le condizioni in base alla foto e alla descrizione, e il venditore in base alle recensioni, alla valutazione e all’età dell’account. Quelli interessanti vengono raccolti in un’unica attività, ciascuno con foto, titolo, prezzo e un breve giudizio. Tocca un annuncio per aprirlo nel browser di The Machine.
+La routine non invia notifiche e resta nell’ambito personale: non viene mai condivisa con una Fleet di lavoro, non si basa mai sul lavoro (ciò che è arrivato sui tuoi account di lavoro o una promessa o un fatto legati al lavoro) e, se puoi, prepara il messaggio in una conversazione personale.
 
-Finché l’attività è aperta, le nuove occasioni vengono aggiunte in cima, il conteggio aumenta e ricevi un’altra notifica, perché le buone occasioni durano poco. Quando segni l’attività come completata, la prossima occasione ne crea una nuova. Se un’esecuzione non trova nulla di interessante, non cambia nulla.
+**Occasioni di seconda mano** controlla una ricerca su un sito di annunci di seconda mano, come Marktplaats, Vinted, eBay o Facebook Marketplace. Cerca sul sito con i filtri che preferisci, copia l’indirizzo dei risultati e incollalo dopo aver toccato **Aggiungi**. Se vuoi, aggiungi filtri con parole tue, come «sotto i 300, entro 30 km, niente “da riparare”». Ogni ricerca è una routine a sé, quindi aggiungila di nuovo per la successiva.
 
-La routine è pensata per essere prudente e contenere i costi: legge la ricerca una volta per esecuzione, apre al massimo 6 annunci per esecuzione con una pausa tra uno e l’altro e controlla al massimo 40 annunci al giorno per tutte le ricerche. Per ogni controllo, l’IA riceve una domanda breve e una foto. La prima esecuzione controlla gli annunci più recenti e considera già visti gli altri, così le esecuzioni successive mostrano solo le novità.
+Ogni 3 ore, la routine apre la ricerca nel browser di The Machine e cerca annunci che non ha ancora visto. Il prezzo, la distanza e le parole da escludere vengono controllati prima, con codice semplice.
 
-Se il sito chiede di accedere, mostra una verifica anti-robot o interrompe la lettura, un’attività te lo segnala e mostra **Apri** per visualizzare la pagina nel browser di The Machine. Accedi o supera la verifica tu. La prossima esecuzione riproverà a leggere la pagina. The Machine non accede mai al tuo posto né risolve le verifiche, e non contatta i venditori, non fa offerte e non acquista.
+Ogni nuovo annuncio che supera i filtri viene aperto. La tua IA ne valuta le condizioni in base alla foto e alla descrizione, e valuta il venditore in base alle recensioni, alla valutazione e all’età dell’account. Gli annunci interessanti vengono raccolti in un’unica attività, ognuno con foto, titolo, prezzo e un giudizio in una riga. Tocca un annuncio per aprirlo nel browser di The Machine.
 
-Con **Modifica ricerca** sulla scheda della routine puoi inserire un nuovo indirizzo o cambiare i filtri. **Cambia quando** permette di scegliere un’altra pianificazione, per esempio «ogni 6 ore».
+Finché l’attività è aperta, i nuovi annunci si aggiungono in cima, il conteggio aumenta e ricevi un’altra notifica, perché le occasioni interessanti durano poco. Quando la segni come completata, il prossimo annuncio crea una nuova attività. Se un’esecuzione non trova nulla di interessante, non cambia niente.
 
-**Riordini** legge le conferme d’ordine dei negozi online nella tua posta e individua gli acquisti che ripeti, come caffè, cibo per animali o vitamine. Quando pensa che sia ora di riordinare, crea un’attività con il prodotto, il negozio, l’ultimo prezzo e la data dell’ultimo acquisto.
+La routine rispetta i limiti per contenere i costi: legge la ricerca una volta per esecuzione, apre al massimo 6 annunci per volta con una pausa tra uno e l’altro e controlla al massimo 40 annunci al giorno, considerando tutte le tue ricerche. Per ogni controllo pone alla tua IA una sola domanda breve e allega una foto. La prima esecuzione controlla gli annunci più recenti e considera già visti tutti gli altri, così le esecuzioni successive mostrano solo le novità.
 
-**Completa l’acquisto in negozio** apre [la pagina di pagamento del negozio](shop.md) con lo stesso prodotto e la stessa quantità, quando The Machine riesce a verificare che corrispondano. Altrimenti, apre la pagina del prodotto. Controlla l’ordine e paga sul sito del negozio. The Machine non acquista mai al posto tuo.
+Se il sito chiede di accedere, mostra un controllo antispam o impedisce la lettura, l’attività te lo segnala con **Apri**, per visualizzarlo nel browser di The Machine. Accedi o supera il controllo tu, nel browser; la prossima esecuzione riproverà a leggere la pagina. The Machine non accede né supera i controlli al posto tuo e non contatta mai i venditori, non fa offerte e non acquista.
 
-Servono almeno tre ordini dello stesso prodotto a intervalli regolari. Un acquisto isolato o un intervallo insolito non genera un’attività. Per ora la routine legge le email dei negozi che usano Shopify. Per ogni esecuzione, l’IA legge le nuove email d’ordine di quei negozi con una sola domanda breve. Queste attività non inviano notifiche e un nuovo ordine dello stesso prodotto chiude l’attività aperta.
+Con **Modifica ricerca** sulla scheda della routine puoi inserire un nuovo indirizzo o modificare i filtri; con **Cambia quando** puoi scegliere un’altra frequenza, per esempio «ogni 6 ore».
 
-**Unire i puntini** confronta ogni settimana i thread recenti per individuare attività che emergono solo mettendoli insieme. Per esempio, tre clienti segnalano lo stesso bug e un altro thread contiene la soluzione, oppure una data importante per la famiglia coincide con una prenotazione.
+**Riordini** legge le conferme d’ordine dei negozi online nella tua posta e individua gli acquisti che fai regolarmente, come caffè, cibo per animali o vitamine. Quando è probabile che un articolo serva di nuovo, crea un’attività con l’articolo, il negozio, l’ultimo prezzo e la data dell’ultimo acquisto.
 
-Crea al massimo quattro attività a settimana. Ognuna cita i messaggi collegati e include una bozza o un piano pronto. Lavoro e personale non vengono mai mescolati. Se il collegamento è debole, la data è già passata o un’attività già copre l’argomento, non viene creata un’attività. I thread già collegati una volta non vengono collegati di nuovo. Se in una settimana non trova nulla di significativo, mostra **Niente di nuovo**.
+Con **Completa l’acquisto in negozio** si apre [la pagina di pagamento del negozio](shop.md) con lo stesso articolo e la stessa quantità, quando The Machine può verificare che corrispondano. Altrimenti si apre la pagina dell’articolo. Controlla l’ordine e paga sul sito del negozio. The Machine non acquista mai nulla al posto tuo.
 
-Legge ogni thread una volta e lo rilegge solo quando arriva un nuovo messaggio, quindi in una settimana pone all’IA solo alcune brevi domande. **Esegui ora** avvia subito il controllo. Con **Provalo** in **Modifica** puoi vedere cosa verrebbe creato, senza generare attività.
+Servono almeno tre ordini dello stesso articolo a intervalli regolari, quindi un acquisto singolo o un intervallo insolito non crea un’attività. Per ora la routine legge gli ordini dei negozi che usano Shopify. La tua IA legge solo le nuove email degli ordini di quei negozi, con una breve domanda per esecuzione. Queste attività non inviano mai notifiche e un nuovo ordine dello stesso articolo chiude l’attività aperta.
 
-**Cos’è cambiato?** confronta ogni settimana i nuovi messaggi con quelli più vecchi, nelle email e nelle chat (Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X, Intercom e altri servizi), anche tra servizi diversi: un messaggio WhatsApp può modificare ciò che diceva un’email di mesi prima. Lavoro e personale non vengono mai confrontati. Non è ancora disponibile per tutti: compare in Modelli solo sulle Machine su cui è stata attivata.
+**Unire i puntini** mette a confronto i thread recenti una volta a settimana, per individuare attività che emergono solo collegando thread diversi. Per esempio, tre clienti segnalano lo stesso bug e un altro thread contiene la soluzione, oppure una data di famiglia coincide con una prenotazione.
 
-Una funzionalità che hai lanciato potrebbe risolvere un dubbio di un acquirente, una raccomandazione potrebbe rispondere a una nuova esigenza oppure una decisione che hai spiegato potrebbe basarsi su un presupposto non più valido.
+Crea al massimo quattro attività a settimana, ognuna con le citazioni dei messaggi che collega e una bozza o un piano pronto. Lavoro e Personale non vengono mai mescolati. Se il collegamento è debole, la data è già passata o un’attività riguarda già l’argomento, non viene creata un’attività. I thread già collegati non vengono collegati di nuovo. Se non trova nulla di chiaro, la routine mostra **Niente di nuovo**.
 
-Un’attività spiega chiaramente cosa è cambiato e rispetto a cosa, per esempio «Acme dice ora che l’esportazione è disponibile; nell’email di marzo diceva che mancava» oppure «il tuo messaggio WhatsApp di marzo», mostrando entrambi i messaggi e una bozza o un confronto.
+Legge ogni thread una volta e lo rilegge solo quando arriva un nuovo messaggio, quindi in una settimana pone alla tua IA solo alcune brevi domande. **Esegui ora** avvia subito la routine. Con **Provalo** in **Modifica** puoi vedere cosa creerebbe senza creare attività.
 
-Non viene inviato nulla automaticamente. I messaggi di routine, gli anniversari, le newsletter e le notizie senza cambiamenti non generano attività. Con **Non serve** escludi il thread precedente, anche se arriva un altro aggiornamento. La routine controlla solo un campione e crea al massimo quattro attività a settimana, quindi potrebbe non trovare tutte le corrispondenze. **Ferma** interrompe i controlli.
+**Cos’è cambiato?** confronta ogni settimana i nuovi messaggi con quelli più vecchi, nelle email e nelle chat (Slack, Teams, WhatsApp, Telegram, Signal, LinkedIn, X, Intercom e altri), anche tra servizi diversi: un messaggio WhatsApp può cambiare il senso di un’email di qualche mese prima. Lavoro e Personale non vengono mai confrontati. La funzione non è ancora disponibile per tutti: compare in Modelli solo sulle Machine su cui è stata attivata.
 
-**Scoperte** cerca sul web una volta a settimana elementi che potrebbero cambiare il tuo modo di lavorare: un finanziamento o una scadenza adatti alla tua attività, una norma che riguarda un progetto o uno strumento migliore per un problema nelle tue attività. Si basa sui tuoi progetti, sulle attività rimaste aperte per giorni, su ciò che ha imparato su di te e sui tuoi interessi nel riepilogo. Spesso non trova nulla e, in quel caso, non crea un’attività.
+Una funzione che hai lanciato potrebbe aver superato un’obiezione di un potenziale cliente, una raccomandazione potrebbe rispondere a una nuova esigenza oppure una decisione che avevi spiegato potrebbe basarsi su un presupposto ormai superato.
 
-Gli ambiti di lavoro e personale vengono controllati separatamente. Ogni scoperta crea un’attività discreta nell’ambito corrispondente, con una breve spiegazione e link alle fonti. Non cerca mai due volte la stessa cosa in una settimana e non ti mostra mai due volte la stessa pagina. Con **Non serve** e un motivo puoi indirizzare la ricerca. Se ne hai già ricevute due sullo stesso argomento, non ne vengono mostrate altre. **Fallo** su una scoperta serve solo a leggere e preparare una bozza. Per iscriversi o inviare qualcosa, la routine aspetta la tua autorizzazione.
+L’attività spiega chiaramente cosa è cambiato e rispetto a cosa, per esempio «Ora Acme dice che l’esportazione è disponibile; nell’email di marzo diceva che mancava» oppure «il tuo messaggio WhatsApp di marzo», e include entrambi i messaggi e una bozza o un confronto.
 
-Le ricerche inviano solo parole in inglese semplice, parole tratte dagli argomenti del riepilogo e l’anno corrente o quello successivo, per esempio «small software firm innovation grant». Tutte le altre parole vengono escluse: nomi di persone, aziende, progetti e luoghi, domini email, numeri e indirizzi. Le istruzioni aggiornate orientano la ricerca, ma la routine continua a usare il proprio codice e non modificano mai i dati che una ricerca può inviare.
+Non viene inviato nulla automaticamente. I messaggi di aggiornamento, gli anniversari, le newsletter e le notizie senza cambiamenti non creano attività. Se selezioni **Non serve**, la routine esclude quel thread precedente, anche se arriva un altro aggiornamento. Controlla un campione, al massimo quattro attività a settimana, quindi potrebbe non trovare tutte le corrispondenze. Con **Ferma** interrompi i controlli.
 
-Le ricerche vengono effettuate tramite il servizio di ricerca web già configurato sulla tua Machine: il tuo account ChatGPT o Claude, oppure un provider di ricerca configurato in OpenClaw, se disponibile. Ogni esecuzione ha un limite di ricerche e di utilizzo dell’IA, e si interrompe quando lo raggiunge.
+**Scoperte** cerca sul web, una volta a settimana, informazioni che potrebbero cambiare il tuo modo di agire: un finanziamento o una scadenza utile per il tuo lavoro, una norma che riguarda un progetto, uno strumento migliore per un problema segnalato nelle tue attività. La ricerca si basa sui tuoi progetti, sulle attività che lasci aperte per giorni, su ciò che la routine ha imparato su di te e sugli interessi del tuo riepilogo. Spesso non trova nulla, e in quel caso non viene creata un’attività.
 
-L’IA inclusa e una chiave API non permettono di effettuare questa ricerca. In quel caso non viene cercato nulla e non viene usata l’IA. Il risultato spiega come attivare la funzione.
+Lavoro e Personale vengono controllati separatamente. Ogni risultato è un’attività discreta nell’ambito corrispondente, con una breve spiegazione e i link alle fonti. Non cerca due volte la stessa cosa in una settimana e non ti mostra due volte la stessa pagina. Con **Non serve** e una motivazione puoi indirizzare la ricerca; due attività sullo stesso argomento la interrompono. Con **Fallo** su un risultato, la routine si limita a leggere e preparare bozze: per registrarsi o inviare qualcosa aspetta il tuo consenso.
 
-Finché la routine di un modello mantiene le istruzioni originali, usa il proprio codice senza il tuo piano IA (Pulizia spam elenca prima in codice le nuove email di mittenti sconosciuti e pone all’IA una breve domanda solo se ne trova; Restare in contatto chiede informazioni solo su una o due persone selezionate). Se cambi il nome, le istruzioni restano invariate. Se modifichi le istruzioni, la routine si comporta come qualsiasi altra e segue le tue indicazioni.
+Le ricerche contengono solo parole semplici in inglese, parole tratte dagli argomenti del tuo riepilogo e l’anno corrente o quello successivo, per esempio «small software firm innovation grant». Tutte le altre parole vengono escluse: nomi di persone, aziende, progetti e luoghi, domini email, numeri e indirizzi. Le parole che modifichi indirizzano la ricerca, ma la routine continua a usare il proprio codice e non modificano mai cosa può includere una ricerca.
 
-Pulizia newsletter e Pulizia spam continuano a creare un’unica attività con una scelta per ogni email. Se modifichi Compleanni, il risultato include al massimo una bozza e non crea un’attività per ogni persona. Con **Torna al modello** in **Modifica** puoi ripristinare le istruzioni originali.
+Le ricerche passano dal servizio di ricerca web già disponibile sulla tua Machine: il tuo account ChatGPT o Claude oppure un provider di ricerca che hai configurato in OpenClaw, se disponibile. Ogni esecuzione ha un limite di ricerche e di utilizzo dell’IA e si interrompe quando lo raggiunge.
+
+L’IA inclusa e una chiave API non possono eseguire ricerche. In quel caso non viene cercato nulla, non viene usata l’IA e il risultato spiega cosa serve per attivare la funzione.
+
+Finché una routine di un modello conserva le istruzioni del modello, viene eseguita con il proprio codice, senza usare il tuo piano IA (Pulizia spam elenca prima in codice le nuove email di mittenti sconosciuti e pone alla tua IA una breve domanda solo se ce ne sono; Restare in contatto chiede informazioni solo su una o due persone selezionate). Se cambi il nome, le istruzioni restano invariate. Quando modifichi le istruzioni, la routine viene eseguita come qualsiasi altra, seguendo le tue indicazioni.
+
+Pulizia newsletter e Pulizia spam continuano a creare la stessa attività, con una scelta per ogni email; una Pulizia spam modificata non sposta nulla da sola. Compleanni, se modificata, mostra il risultato e al massimo una bozza, non un’attività per persona. Con **Torna al modello** in **Modifica** ripristini le istruzioni originali.
 
 ## Cosa fa una routine
 
-All’orario impostato, la tua Machine legge ciò che serve, per esempio messaggi, riunioni e Graph, e mostra il risultato nella pagina Routine. Ogni risultato indica **Pronta**, **Niente di nuovo** con una spiegazione oppure **Non ha funzionato** con una spiegazione. Un’esecuzione che termina senza risultati conta come non riuscita, mai come completata.
+All’orario stabilito, la tua Machine legge le informazioni necessarie, come messaggi, riunioni e Graph, e mostra il risultato nella pagina Routine. Ogni risultato è indicato come **Pronta**, **Niente di nuovo** (con una spiegazione) o **Non ha funzionato** (con una spiegazione). Un’esecuzione che termina senza un risultato è considerata non riuscita, mai completata.
 
-Le routine si limitano a leggere: i tuoi messaggi, le pagine web, GitHub e i siti aperti nel browser, come X. Non inviano messaggi, non rispondono, non pubblicano e non modificano nulla. Aprono le pagine trovate in ciò che leggono o nei risultati di ricerca, gli indirizzi di pagine normali e i siti conosciuti. Non aprono mai un indirizzo inventato per trasmettere ciò che hanno letto. Solo un modello può modificare la posta, e solo dopo la tua conferma nell’attività.
+Le routine si limitano a leggere: i tuoi messaggi, pagine web, GitHub e siti come X nel browser. Non inviano messaggi, non rispondono, non pubblicano e non modificano nulla. Aprono le pagine trovate nei contenuti letti o in una ricerca, indirizzi di pagine semplici e siti noti, mai indirizzi inventati per trasferire ciò che hanno letto. Solo i modelli modificano la posta: ciò che confermi nell’attività e lo spam evidente.
 
-Quando una routine deve concludersi con un post o un messaggio, esegue tutti i passaggi precedenti e mostra la bozza, per esempio **Pubblicheresti su X:**. Dopo un’esecuzione reale, la bozza diventa un’attività da approvare. Una prova la mostra soltanto.
+Quando il compito di una routine prevede di pubblicare o inviare un messaggio, la routine arriva fino a quel passaggio e mostra la bozza, per esempio **Pubblicheresti su X:**. Dopo un’esecuzione reale, la bozza viene aggiunta a un’attività da approvare; un’esecuzione di prova la mostra soltanto.
 
-Il nome indica l’argomento e la destinazione della routine. Con **Dalla tua routine** puoi aprirla. Il pulsante descrive il passaggio da eseguire, per esempio **Prepara il post**: prepara il contenuto, ma non pubblica nulla. Puoi pubblicarlo dal risultato. Se The Machine non può farlo per te, il pulsante apre la pagina da cui puoi procedere.
+Il nome indica l’argomento e la destinazione. **Dalla tua routine**, sotto il nome, apre la routine. Il pulsante indica il passaggio da eseguire, per esempio **Prepara il post**: prepara il contenuto ma non lo pubblica. Puoi pubblicarlo dal risultato; se The Machine non può farlo al posto tuo, il pulsante apre la pagina giusta.
 
-L’attività viene creata nell’ambito dell’account da cui partirà l’azione, per esempio Lavoro per l’account X della tua azienda, così non dovrai mai spostarla.
+L’attività viene assegnata all’ambito dell’account da cui partirà, per esempio Lavoro per l’account X della tua azienda, quindi non ti chiede mai di spostarla.
 
-Un’esecuzione può seguire le [skill](skills.md) attive, selezionate in base a ciò che fa la routine: legge per intero solo quelle pertinenti. Nel risultato sono indicate sotto **Usate:**. Una skill non invia messaggi e non modifica nulla per conto di una routine.
+Un’esecuzione può seguire le tue [skill](skills.md) attive, selezionate in base al compito della routine: vengono lette per intero solo quelle pertinenti. Il risultato le elenca sotto **Usate:**. Una skill non può mai far inviare messaggi o modificare contenuti a una routine.
 
-Le routine si trovano sotto **Le tue routine**, dopo gli eventuali suggerimenti. I risultati lunghi vengono ridotti a un’anteprima breve. Con **Mostra altro** o toccando il risultato puoi aprirlo.
+Le tue routine si trovano sotto **Le tue routine**, dopo eventuali suggerimenti. I risultati lunghi vengono compressi in un’anteprima breve. Con **Mostra altro**, o toccando l’anteprima, puoi aprirli.
 
-Ogni esecuzione conosce il risultato precedente e può indicare cosa è cambiato da allora.
+Ogni esecuzione conosce il risultato precedente, così può indicare cosa è cambiato da allora.
 
-Dopo un’esecuzione riuscita, la tua Machine potrebbe creare una ricetta per automatizzare i passaggi di lettura che si ripetono, come quali email o modifiche di GitHub controllare. Le esecuzioni successive li leggono prima con semplici istruzioni di codice. L’IA seleziona solo ciò che conta e lo elabora, usando meno token. Una ricetta si limita a leggere. Se smette di funzionare, la routine legge da sola e la corregge. La ricetta è disponibile in **Avanzate: passaggi di script** nel menu ⋯.
+Dopo un’esecuzione riuscita, la tua Machine può preparare una ricetta per le letture che si ripetono, per esempio quali email o modifiche di GitHub controllare. Le esecuzioni successive le leggono prima usando codice semplice; poi l’IA seleziona ciò che conta e lo riassume, usando meno token. La ricetta si limita a leggere; se smette di funzionare, la routine legge da sola e la corregge. La ricetta compare sotto **Avanzate: passaggi di script** nel menu ⋯.
 
 ## Giorni saltati
 
-Se la tua Machine era spenta o occupata, le esecuzioni saltate non si accumulano: viene eseguita una sola volta, quella più recente. Ogni data viene eseguita una sola volta, anche dopo un riavvio.
+Se la tua Machine era spenta o occupata, le esecuzioni perse non si accumulano: ne viene eseguita una sola, la più recente. Ogni data viene eseguita una volta sola, anche dopo un riavvio.
 
-La routine parte circa un minuto dopo l’orario previsto. Se due routine sono pianificate per lo stesso momento, partono una dopo l’altra. Come tutti i processi in background, aspettano quando il credito del tuo piano IA è basso.
+La routine inizia entro circa un minuto dall’orario impostato. Se due routine devono essere eseguite alla stessa ora, partono una dopo l’altra. Come per tutti i processi in background, aspettano se l’utilizzo del tuo piano IA è basso.
 
-Su un computer piccolo con OpenClaw, una routine può aspettare che termini il controllo dei tuoi messaggi, fino a mezz’ora.
+Su un computer di piccole dimensioni con OpenClaw, una routine può attendere fino a mezz’ora che finisca un controllo dei tuoi messaggi.
 
-**Esegui ora** avvia subito la routine, prima delle esecuzioni pianificate. Quando il risultato è pronto, compare sulla scheda. Se un’esecuzione si blocca o non può partire quel giorno, viene segnalata come non riuscita e la prossima esecuzione ci riprova.
+Con **Esegui ora** la routine parte subito, prima delle esecuzioni programmate; il risultato appare sulla scheda quando è pronto. Se si blocca o non può partire quel giorno, viene segnalata come non riuscita e la prossima esecuzione riprova.
 
-Se un’esecuzione viene interrotta, per esempio da un riavvio, da una connessione persa o da un servizio di IA troppo occupato, la tua Machine riprova lo stesso giorno: dopo 1, 10, 30 e 120 minuti e, se il piano IA ha raggiunto il limite, appena si libera spazio. La scheda indica quando riproverà. Conta comunque come l’unica esecuzione del giorno, quindi non riceverai mai due risultati. Non vuoi aspettare? Tocca **Esegui ora**.
+Se un’esecuzione viene interrotta, per un riavvio, una perdita di connessione o un servizio IA troppo occupato, la tua Machine prova a ripeterla nella stessa giornata: dopo 1, 10, 30 e 120 minuti, e al raggiungimento del limite del tuo piano IA, quando si libera spazio. La scheda indica quando. Rimane comunque l’unica esecuzione della giornata, quindi non ricevi mai due risultati. Non vuoi aspettare? Premi **Esegui ora**.
 
-Se continua a non funzionare o il giorno è finito, la scheda ne indica il motivo. Con **Esegui ora** puoi riprovare. Per una routine che si attiva quando succede qualcosa, scegli **Esegui di nuovo**.
+Se continua a non funzionare o il giorno è finito, la scheda spiega il motivo. Con **Esegui ora** puoi riprovare; per una routine attivata da un evento, tocca **Esegui di nuovo**.
 
 ## Modificare o interrompere una routine
 
-Queste opzioni si trovano nel menu ⋯ della routine. **Modifica** cambia il nome e le istruzioni, senza modificare la pianificazione o i risultati ottenuti. **Cambia quando** permette di impostare una nuova pianificazione con parole tue, per esempio «ogni giorno feriale alle 8». Entrambe le opzioni includono **Salva** e **Annulla**. Su computer puoi annullare anche premendo Esc o facendo clic fuori dalla finestra.
+Trovi queste opzioni nel menu ⋯ della routine. Con **Modifica** cambi il nome e le istruzioni; la frequenza e i risultati ottenuti restano invariati. Con **Cambia quando** imposti una nuova frequenza con parole tue, per esempio «ogni giorno feriale alle 8». Entrambe le opzioni includono **Salva** e **Annulla**; su un computer, anche Esc o un clic all’esterno annullano le modifiche.
 
-In **Modifica**, **Provalo** esegue una volta la routine con le nuove istruzioni e ne mostra il risultato. La routine resta invariata finché non tocchi **Salva**.
+In **Modifica**, **Provalo** esegue una volta le nuove istruzioni e ne mostra il risultato. La routine resta invariata finché non tocchi **Salva**.
 
-**Metti in pausa** interrompe le esecuzioni fino a quando non tocchi **Riprendi** sulla scheda. Le routine in pausa si trovano sotto **In pausa**, dopo le tue routine. Le esecuzioni saltate durante la pausa non vengono recuperate. **Ferma** interrompe definitivamente una routine.
+**Metti in pausa** interrompe le esecuzioni fino a quando non tocchi **Riprendi** sulla scheda. Le routine in pausa si trovano sotto **In pausa**, dopo le tue routine; le esecuzioni saltate durante la pausa non vengono recuperate. Con **Ferma** interrompi una routine definitivamente.
 
 Puoi avere fino a 20 routine, comprese quelle in pausa. Fermane una per aggiungerne un’altra.
 
-Se scegli **Chiedi modifiche** nell’attività di una routine, o scrivi nella chat, e la richiesta riguarda tutte le esecuzioni, per esempio «non usare mai emoji», l’attività propone **Cambia anche la routine**. L’opzione compare nell’attività e nella chat, sotto la risposta. Ti mostra come cambieranno le istruzioni della routine, che verranno aggiornate solo quando tocchi **Cambiala**. Con **Lasciala così** non cambia nulla. Se la modifica riguarda solo quella bozza, l’opzione non viene proposta.
+Se in un’attività della routine tocchi **Chiedi modifiche** o scrivi nella chat, e la tua richiesta vale per tutte le esecuzioni, per esempio «non usare mai emoji», l’attività propone **Cambia anche la routine**, sia nell’attività sia nella chat, sotto la risposta. Vengono mostrate le modifiche alle istruzioni della routine, che cambierà solo quando tocchi **Cambiala**. Con **Lasciala così** non viene modificata. Se la modifica riguarda solo quella bozza, non viene mostrata alcuna opzione.
 
 ## Avanzate: passaggi di script
 
-Non serve scrivere script: descrivi con parole tue cosa deve fare la routine e la tua Machine si occupa del resto.
+Non serve scrivere script: spiega con parole tue cosa deve fare una routine e la tua Machine penserà al resto.
 
-Per chi ha più esperienza, una routine può anche eseguire i propri comandi sulla tua Machine. Nel menu ⋯, scegli **Avanzate: passaggi di script**. **Modifica** mostra i passaggi solo se la routine ne ha già. **Recupera dati** esegue prima un comando, nella sua cartella (o nella cartella home se non ne specifichi una) e per non più dei secondi indicati. L’output viene passato all’esecuzione. Se non ci sono altre istruzioni, l’output è il risultato.
+Per chi ha più esperienza, una routine può anche eseguire comandi personalizzati sulla tua Machine. Nel menu ⋯, seleziona **Avanzate: passaggi di script**. **Modifica** mostra i passaggi solo quando la routine ne contiene. **Recupera dati** esegue prima un comando nella cartella specificata (la cartella iniziale se non ne indichi una), per il numero di secondi indicato. Il risultato del comando viene fornito alla routine. Se non specifichi altre istruzioni, il risultato del comando diventa il risultato dell’esecuzione.
 
-Dopo due esecuzioni fallite allo stesso modo, la tua Machine controlla se una skill è disattivata, se manca un comando o una cartella o se non è accessibile, oppure se manca una pagina di ricerca. Se trova un problema, te lo segnala una volta e aspetta. Apri la routine per correggerlo. Le esecuzioni automatiche ripartono quando la configurazione funziona di nuovo. Una routine che hai messo in pausa resta in pausa.
+Dopo due esecuzioni fallite allo stesso modo, la tua Machine controlla se una skill è disattivata, se manca un comando o una cartella o non è accessibile, oppure se manca una pagina di ricerca. Se è così, te lo segnala una volta e aspetta. Apri la routine per correggere il problema. Le esecuzioni automatiche riprendono quando la configurazione torna a funzionare. Una routine che hai messo in pausa resta in pausa.
 
-Interruzioni temporanee, limiti di utilizzo, timeout del browser e **Niente di nuovo** non sospendono una routine. **Provalo** non conta tra i due tentativi non riusciti.
+Interruzioni temporanee, limiti di utilizzo, timeout del browser e **Niente di nuovo** non sospendono una routine. **Provalo** non conta tra le due esecuzioni fallite.
 
-**Verifica** riceve il risultato dell’esecuzione come input. Se restituisce un errore, il risultato indica **Non ha funzionato** e mostra il messaggio del controllo. Anche un comando Recupera dati non riuscito mostra lo stesso messaggio.
+**Verifica** riceve il risultato dell’esecuzione come input. Se restituisce un errore, l’esecuzione mostra **Non ha funzionato** con il messaggio della verifica. Lo stesso vale se non riesce il comando Recupera dati.
 
-Ogni comando deve essere scritto su una sola riga ed eseguito senza shell: niente pipe o variabili. I passaggi di script sono definiti da te e si impostano solo dal dashboard. Una prova e **Provalo** eseguono anche Recupera dati e te lo segnalano, ma non inviano né salvano nulla. Una routine non invia mai nulla, quindi un passaggio di script dovrebbe limitarsi a leggere.
+Ogni comando deve stare su una sola riga e viene eseguito senza shell: non usare pipe o variabili. Gli script sono tuoi e vengono impostati solo sulla tua dashboard. Anche un’esecuzione di prova e **Provalo** eseguono Recupera dati e lo indicano; non inviano né salvano comunque nulla. Una routine non invia mai nulla, quindi i passaggi di script devono limitarsi a leggere.
 
-## Dalle tue attività OpenClaw
+## Dai job di OpenClaw
 
-Se in passato hai creato attività pianificate in OpenClaw, la tua Machine le legge, senza modificarle, e propone come routine quelle pertinenti sotto **Suggerito**. Ognuna è stata eseguita una volta, quindi puoi vedere un risultato reale.
+Se in passato hai creato job programmati in OpenClaw, la tua Machine li legge (non li modifica mai) e propone quelli adatti come routine, sotto **Suggerito**. Ognuno è già stato eseguito una volta, quindi puoi vedere un risultato reale.
 
-Mantiene le modifiche che hai apportato all’attività ed esclude ciò che ha inviato o pubblicato. Se un’attività eseguiva uno script, o leggeva i dati raccolti da uno script, lo script viene mantenuto in Recupera dati. **Aggiungi** la trasforma in una routine. Con **No, grazie** non ti verrà più proposta quell’attività. Un’attività che ti ricordava di fare qualcosa viene invece proposta come attività ricorrente nella sezione Attività.
+Le correzioni che hai apportato al job vengono mantenute, mentre ciò che il job ha inviato o pubblicato viene escluso. Se il job ha eseguito uno script o ha letto dati raccolti da uno script, lo script viene incluso come Recupera dati. Con **Aggiungi** lo trasformi in una routine; con **No, grazie** la routine non ti chiederà più di quel job. Se il job ti ricordava di fare qualcosa, in To-do viene proposta invece un’attività ricorrente.
 
-Prima di aggiungere un suggerimento, puoi modificarlo come faresti con qualsiasi routine usando **Modifica** e **Cambia quando** nel menu ⋯. **Esegui di nuovo** lo avvia subito con le istruzioni attuali, così puoi vedere risultati più recenti, per esempio dopo un fine settimana tranquillo. Si limita a leggere, viene eseguito una volta per tocco e il nuovo risultato sostituisce il precedente.
+Prima di aggiungere un suggerimento, puoi modificarlo come qualsiasi altra routine con **Modifica** e **Cambia quando** nel menu ⋯. Con **Esegui di nuovo** lo esegui subito con le istruzioni attuali per vedere risultati più recenti, per esempio dopo un weekend tranquillo. La routine si limita a leggere, viene eseguita una volta per tocco e il nuovo risultato sostituisce quello precedente.
 
-Se in passato una chat di un’attività ha creato un’attività di questo tipo, viene proposta anche sotto **Suggerito**, con un link all’attività. Con **Aggiungi** la vecchia attività viene disattivata con lo stesso tocco, così non viene eseguita due volte.
+Se in passato la chat di un’attività ha creato un job di questo tipo, viene proposto anche sotto **Suggerito**, con un link all’attività. In questo caso, con **Aggiungi** il vecchio job viene disattivato nello stesso momento, così non viene eseguito due volte.
 
-Puoi avere al massimo tre altri suggerimenti in attesa. Dopo una settimana di esecuzioni riuscite, la routine chiede **Disattivare il vecchio job di OpenClaw?**. Il job viene disattivato solo se tocchi **Disattiva**. Puoi riattivarlo in OpenClaw. Con **Tienilo** restano attivi entrambi.
+Puoi avere al massimo tre altri suggerimenti in attesa. Dopo una settimana di esecuzioni riuscite, la routine chiede **Disattivare il vecchio job di OpenClaw?**. Il job viene disattivato solo se tocchi **Disattiva**; puoi riattivarlo in OpenClaw. Con **Tienilo** entrambi continuano a essere eseguiti.
 
-## Dalle tue abitudini
+## In base alle tue attività
 
-La tua Machine individua anche le attività che svolgi a intervalli regolari e le propone come routine sotto **Suggerito**, anche senza OpenClaw. Cerca:
+La tua Machine rileva anche le attività che svolgi regolarmente e le propone come routine sotto **Suggerito**, anche senza OpenClaw. Cerca:
 
 - la stessa richiesta almeno tre volte di seguito, per esempio «riepiloga i ticket di assistenza aperti» ogni lunedì;
 - un’email che invii regolarmente, come un rapporto settimanale al tuo team;
-- newsletter e aggiornamenti che arrivano ogni settimana;
+- newsletter ed email di aggiornamento che arrivano ogni settimana;
 - un canale Slack attivo in cui altre persone scrivono ogni settimana;
-- email che inoltri una alla volta sempre alla stessa persona, per esempio email della scuola e del club al tuo partner: un riepilogo settimanale evita di doverle inoltrare;
-- la stessa richiesta a cui rispondi regolarmente, per esempio un’approvazione mensile per la stessa persona.
+- email che inoltri una per volta alla stessa persona, come le email della scuola e delle attività extrascolastiche che inoltri al partner: un riepilogo settimanale evita di doverle inoltrare;
+- la stessa richiesta a cui rispondi regolarmente, come un’approvazione mensile per la stessa persona.
 
-Ogni suggerimento spiega cosa ha rilevato, per esempio «Richiesta 4 volte di seguito» o «6 email inoltrate a Sam in 3 settimane». È stato eseguito una volta, quindi puoi vedere un risultato reale. Potrebbe trattarsi di un riepilogo del team, di un breve aggiornamento prima di una chiamata settimanale, di un riepilogo dell’assistenza o dello sviluppo, di un controllo dei tuoi numeri o di un riepilogo delle newsletter che ricevi.
+Ogni suggerimento spiega cosa ha rilevato, per esempio «Richiesta 4 volte di seguito» o «6 email inoltrate a Sam in 3 settimane», ed è già stato eseguito una volta, così puoi vedere un risultato reale. Potrebbe trattarsi di un riepilogo del team, un promemoria prima di una riunione settimanale, un riepilogo dell’assistenza o dello sviluppo, un aggiornamento sui tuoi numeri o un riepilogo delle newsletter che ricevi.
 
-Vengono suggerite solo attività personali e chiaramente utili: un riepilogo delle notizie può basarsi solo sulle newsletter che ricevi, mai essere generico. Se non trova nulla di adatto, non propone suggerimenti.
+La routine propone solo attività specifiche per te e chiaramente utili: un riepilogo di notizie basato solo sulle tue newsletter, mai uno generico. Se non trova nulla di adatto, non mostra suggerimenti.
 
-La ricerca avviene al massimo una volta al giorno e viene aggiunto al massimo un nuovo suggerimento a settimana, senza notifiche. Con **No, grazie** quel suggerimento non viene più mostrato. Gli inoltri e le risposte restano associati all’account da cui sono stati inviati, così gli ambiti di lavoro e personale non vengono mescolati. Tutto resta sulla tua Machine. Se completi regolarmente un’attività, viene invece proposta come attività ricorrente.
+Controlla le tue attività al massimo una volta al giorno e propone al massimo una nuova routine a settimana, senza notifiche. Con **No, grazie** non te la ripropone. Gli inoltri e le risposte restano nell’account da cui sono stati inviati, quindi Lavoro e Personale non vengono mescolati. Tutto resta sulla tua Machine. Se chiudi un’attività regolarmente, viene proposta invece come attività ricorrente.
 
 ## Routine e attività ricorrenti
 
-Dipende da chi svolge il lavoro ogni volta. Se lo fai tu, un’[attività ricorrente](recurring.md) te la ripropone. Se lo fa la tua Machine, serve una routine, anche quando vuoi comunque approvare la bozza. Se lo chiedi in chat, viene scelta l’opzione giusta. Usa un’attività ricorrente per «paga l’affitto il primo del mese» e una routine per «ogni venerdì, dimmi quali trattative sono ferme».
+Dipende da chi svolge il lavoro ogni volta. Se lo fai tu, un’[attività ricorrente](recurring.md) viene riproposta. Se lo fa la tua Machine, si tratta di una routine, anche quando devi ancora approvare ciò che ha preparato. Se la richiesta arriva in chat, la routine sceglie l’opzione giusta. Usa un’attività ricorrente per «paga l’affitto il primo del mese» e una routine per «ogni venerdì, dimmi quali trattative si sono arenate».
