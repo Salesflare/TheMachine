@@ -294,7 +294,8 @@ to-do of a message, routines' steps and what they collected, the meeting a to-do
 questions and answers, promises, the line a role was read from, and the messages a profile or roles run reads) and the sign-ins saved with **Save for next time**. The key is
 `message-content.key`, next to the
 database, readable only by the service user. The dashboard, search, embeddings and reviews work as before: search
-uses a keyed hash of each word.
+uses a keyed hash of each word, and in Japanese, Chinese, Thai and other text written without spaces also of each pair of neighboring
+signs, so a word inside a sentence is found (`machine/unspaced.py`; not with protection off).
 
 What the database needs to find a message stays unencrypted: its source, kind and time, its thread or chat id,
 sender, recipients and labels, and four routing values: when a calendar event or meeting ends, a calendar event's
