@@ -126,6 +126,11 @@ class Requests(unittest.TestCase):
             action = json.loads(self.card_row(self.fleet.decide(ask, 'once')['card_id'])['next_action'])
         return action['subject'], action['body'].split('\n')[0]
 
+    def test_an_intro_goes_to_a_person_before_a_shared_mailbox(self):
+        with self.store.connect() as db:  # the one they hear from most there is an address several people answer
+            db.execute("UPDATE graph_nodes SET strength=99,info=replace(info,'kim@eu.client.example','billing@eu.client.example') WHERE id='email:kim@eu.client.example'")
+            self.assertEqual([a for _, a in fleet_requests.contacts(db, 'client.example', ['work'])], ['sam@client.example', 'billing@eu.client.example'])
+
     def test_an_intro_to_someone_without_a_name_greets_no_address(self):
         with self.store.connect() as db:
             db.execute("UPDATE graph_nodes SET name='sam@client.example' WHERE id='email:sam@client.example'")

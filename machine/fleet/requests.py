@@ -30,7 +30,7 @@ import sqlite3
 from machine.fleet import family
 from machine import grant_history
 from machine.graph import core as graph
-from machine import locale_prefs
+from machine import locale_prefs, own_addresses
 from machine.briefings import prep as meeting_prep
 import i18n
 from i18n import t
@@ -329,7 +329,8 @@ def written_to(db, node_id, accounts):
 
 
 def contacts(db, about, accounts):
-    """The people this owner knows at `about` (an address, a domain or a name) from a work account, closest first:
+    """The people this owner knows at `about` (an address, a domain or a name) from a work account, closest first, an
+    address several people answer (billing@) after them:
     [(row, address)]. The same reading as "who knows someone", on this Machine's own graph only."""
     about = fleet.clean(about, 120).lower()
     rows = []
@@ -356,7 +357,7 @@ def contacts(db, about, accounts):
                 if found:
                     rows.append((person, found[0]))
     seen, out = set(), []
-    for row, address in sorted(rows, key=lambda r: -r[0]['strength']):
+    for row, address in sorted(rows, key=lambda r: (own_addresses.role_like(r[1]), -r[0]['strength'])):
         if row['id'] not in seen and fleet._work_last(db, row['id'], accounts):
             seen.add(row['id'])
             out.append((row, address))
