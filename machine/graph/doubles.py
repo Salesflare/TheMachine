@@ -243,7 +243,11 @@ def forget(db, ids=()):
     was read in a message that is gone."""
     ids = set(ids)
     for r in db.execute('SELECT a,b,undo FROM graph_doubles WHERE merged_at IS NOT NULL').fetchall():
-        undo = json.loads(r['undo'] or '{}')
+        try:
+            undo = json.loads(r['undo'] or '{}')
+        except ValueError:  # nobody can say whom it names, so none of it stays
+            db.execute("UPDATE graph_doubles SET undo='{}' WHERE a=? AND b=?", (r['a'], r['b']))
+            continue
         rows = undo.get('rows') or {}
         kept = {table: [k for k in had if not ids & {k.get('a'), k.get('b')}
                         and (not k.get('event_id') or db.execute('SELECT 1 FROM events WHERE id=?', (k['event_id'],)).fetchone())] for table, had in rows.items()}
