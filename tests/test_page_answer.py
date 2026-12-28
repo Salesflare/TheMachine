@@ -61,6 +61,27 @@ class Answers(unittest.TestCase):
             page_shape.answered(dict(answer=[dict(how='yes')]), table)
         self.assertEqual(page_shape.answered(dict(answer=[dict(how='yes')], where=['kitchen']), table)[0]['value'], 'Yes')
 
+    def test_messages_are_never_added_up_or_counted(self):
+        table = dict(columns=['Bill', 'Amount', 'Due'], rows=[['Gym', '€39.00', '2027-01-02'], ['Phone', '€24.00', '2027-01-09']])
+        for how in ('total', 'average', 'highest', 'lowest', 'count'):
+            with self.assertRaises(page_answer.Unclear, msg=how):  # one it missed would make it wrong
+                page_shape.answered(dict(find='bills', answer=[dict(how=how, of='Amount')]), table)
+        self.assertEqual(page_shape.answered(dict(find='bills', answer=[dict(how='value', of='Amount')]), dict(table, rows=table['rows'][:1]))[0]['value'], '€39.00')
+        self.assertEqual(page_shape.answered(dict(find='bills', answer=[dict(how='next', of='Due')]), table)[0]['rests'], 'Gym')
+
+    def test_what_is_not_known_is_never_the_most(self):
+        groups = dict(total=34, counts=[dict(key='sales', name='Sales', n=5), dict(key='legal', name='Legal', n=2), dict(key='other', name='Other work', n=8), dict(key='', name='Not known', n=19)])
+        say = lambda *how: [(a['value'], a['rests']) for a in page_shape.answered(dict(by='position', answer=[dict(how=h) for h in how]), groups)]  # noqa: E731
+        self.assertEqual(say('highest', 'lowest'), [('5', 'Sales'), ('2', 'Legal')])
+        self.assertEqual(say('average'), [('3.5', 'Of 2')])
+
+    def test_another_column_is_no_answer(self):
+        rows = [['Demo', '2026-12-20', 'Ada Elm']]
+        with self.assertRaises(page_answer.Unclear):
+            worked('value', rows, columns=('Meeting', 'When', 'With'), of='Location', whole=True)
+        [got] = worked('value', rows, columns=('Meeting', 'When', 'With'), of='with', whole=True)
+        self.assertEqual(got['value'], 'Ada Elm')
+
     def test_what_a_chart_says(self):
         lines = [('Lantern', {'2026-12-07': 18, '2026-12-08': 19.4}), ('Beacon', {'2026-12-08': 30})]
         say = lambda how, lines=lines: [(a['name'], a['value'], a['rests']) for a in page_answer.drawn([dict(how=how)], lines, '%')]  # noqa: E731
@@ -124,7 +145,8 @@ class Filled(unittest.TestCase):
             self.wish(n, f'Friend {n:02d}', 'Happy birthday!' if n % 2 else 'Joyeux anniversaire', 'wa' if n % 4 else 'work', answered=n % 5 == 0)
         block = self.page(per='channel', terms=['birthday', 'anniversaire'])
         self.assertEqual((block['total'], len(block['rows']), block['more'], block['unsure']), (40, page_shape.ROWS, 10, False))
-        self.assertEqual({a['name']: a['value'] for a in block['answers']}, {'Thanked: not yet': '32', 'WhatsApp': '30', 'Gmail': '10'})
+        self.assertEqual([r[1] for r in block['rows']].count('Yes'), 6)
+        self.assertIsNone(block.get('answers'))  # one wish it missed would make a count wrong
         self.assertGreater(len(self.parts), 1)  # side by side
 
     def test_paid_is_what_the_messages_say_never_whether_they_were_answered(self):
@@ -138,7 +160,7 @@ class Filled(unittest.TestCase):
             self.wish(n, f'Friend {n}', 'Happy birthday!')
         self.called = 'WhatsApp'  # a model that gives the apps, until it is told to give the people
         block = self.page(per='channel', columns=['Channel', 'Wishes'], replied=None)
-        self.assertEqual(({a['name']: a['value'] for a in block['answers']}, block['total']), ({'WhatsApp': '3'}, 3))
+        self.assertEqual((block.get('answers'), block['total'], {r[0] for r in block['rows']}), (None, 3, {f'Friend {n}' for n in range(3)}))
 
     def test_a_whole_column_of_the_days_messages_were_sent_is_that_one_such_day_is_not(self):
         self.wish(1, 'Friend 1', 'Happy birthday!')

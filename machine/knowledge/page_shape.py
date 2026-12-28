@@ -15,8 +15,7 @@ import re
 
 import timeutil
 from i18n import t
-from machine import names as names_of
-from machine.graph import describe
+from machine.graph import describe, tally
 from machine.knowledge import page_answer
 
 COMPARED = 3  # lines next to the owner's own: more can't be told apart
@@ -487,13 +486,19 @@ def answered(block, got, days=0):
         if [a['how'] for a in block['answer']] in (['count'], ['total']) and not block.get('where'):
             unknown = sum(g['n'] for g in groups if not g['key'])  # they are in the bars, never in the number of what is known
             return [dict(name=t('How many'), value=str(got['total'] - unknown), rests=t('{} not known', unknown) if unknown else '')]
-        wants = [dict(a, how='value' if a['how'] == 'count' else a['how']) for a in block['answer']]
-        return page_answer.worked_out([{k: v for k, v in a.items() if k != 'of'} for a in wants], ['', t('How many')], [[g['name'], str(g['n'])] for g in groups], True, today)
+        out = []
+        for how in (a['how'] for a in block['answer']):  # what isn't known, and what fits nowhere, is never the most or the least, nor part of an average
+            ranked = how in ('highest', 'lowest', 'average')
+            real = [g for g in groups if not ranked or g['key'] not in (tally.UNKNOWN, tally.WAIT) and not (g['key'] == 'other' and block.get('by') == 'position')]
+            out += page_answer.worked_out([dict(how='value' if how == 'count' else how)], ['', t('How many')], [[g['name'], str(g['n'])] for g in real], True, today)
+        return out
     if any(a['how'] == 'yes' for a in block['answer']) and not (block.get('where') or block.get('only') or block.get('find')):
         raise page_answer.Unclear('yes only goes with "where" or "only": that there are rows at all says nothing of what they ask')
     rows = got['rows']
     if got.get('partial') and len(rows) > 1 and any(a['how'] in ('average', 'lowest') for a in block['answer']):
         rows = rows[1:]  # a week that isn't over yet has no say in what a week is like
+    if block.get('find') and any(a['how'] not in (*page_answer.ROW, 'yes') for a in block['answer']):
+        raise page_answer.Unclear('nothing is added up or counted from messages')
     if block.get('find'):  # yes or no can't be told from messages: the rows say it themselves
         block = dict(block, answer=[a for a in block['answer'] if a['how'] != 'yes' and (a['how'] != 'value' or len(rows) <= page_answer.MOST)])
     elif not block.get('where') and not block.get('only') and len(rows) > 1 and any(a['how'] == 'value' for a in block['answer']):
@@ -517,17 +522,8 @@ def view(page, data, there=lambda ids: {}):
             if block.get('rests'):
                 block = dict(block, rows=[r for r, ids in zip(block['rows'], block['rests']) if any(i in found for i in ids)])
             b['beside'], b['total'] = len(block.get('beside') or ()), len(block['rows'])
-            if block.get('replied') and block.get('answer'):  # how many are left is counted below; the rows themselves may leave out who is done
-                block = dict(block, answer=[a for a in block['answer'] if a['how'] != 'count'])
             if block.get('answer') and block['rows']:
                 b.update(replied(block, lambda: answered(block, dict(columns=block['columns'], rows=[r for _, r in rows_of(block)]))))
-            if block.get('replied'):  # what is still to do is what they asked for: how many
-                at = block['replied'][0]
-                b['answers'] = [*(b.get('answers') or ()), dict(name=t('{}: not yet', block['columns'][at]), value=str(sum(r[at] == t('Not yet') for r in b['rows'])), rests='')]
-            apps = {app_of(m) for m in found.values()}
-            if not (b['rows'] and all(r[0] in apps for r in b['rows'])) and (block.get('per') or any(all(r[c] in apps for r in b['rows']) for c in range(1, len(block['columns'])) if b['rows'])) and block.get('rests'):
-                came = collections.Counter(app_of(found[next(i for i in ids if i in found)]) for ids in block['rests'] if any(i in found for i in ids))
-                b['answers'] = [*(b.get('answers') or ()), *(dict(name=k, value=str(n), rests='') for k, n in came.most_common())]
             b.update(name=block['title'], rows=[r for _, r in rows_of(block)], keys=[k for k, _ in rows_of(block)], find=True, at=block['at'])
             b.update(rows=b['rows'][:ROWS], more=len(b['rows'][ROWS:]) + (block.get('more') or 0))
             for k in ('sources', 'terms', 'mark', 'from', 'fixed', 'language', 'sort', 'order', 'near', 'looked', 'instead', 'was', 'called', 'rests', 'given', 'told', 'should', 'want', 'replied', 'replied_in', 'deep'):
@@ -564,11 +560,6 @@ def view(page, data, there=lambda ids: {}):
     return dict(id=page['id'], title=page['title'], days=page['days'], blocks=out, services=services, boards=data.get('boards', []), lost=lost, gone=[dict(id=k, name=v) for k, v in gone.items()],
                 messages=sorted(messages.values(), key=lambda m: m['occurred_at'], reverse=True), read_at=max([b['at'] for b in out if b.get('find') and b['at']], default=None),
                 timed=timed, undo=bool(page.get('past')), wants=page.get('wants'))
-
-
-def app_of(message):
-    """The app a message came in by, as it is called."""
-    return names_of.service_name(message['service'])
 
 
 def replied(block, work):

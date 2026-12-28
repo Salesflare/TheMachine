@@ -10,6 +10,7 @@ from machine.graph import describe
 HOW = ('count', 'total', 'average', 'highest', 'lowest', 'next', 'last', 'yes', 'value', 'gap')
 MOST = 4  # answers over one block, and rows one value is shown of
 NAMED = 3  # that share a first place, by name
+ROW = ('value', 'next', 'last')  # what one row says. Over a table read from messages only these: a bill it missed or has twice makes a sum or a count wrong, and nobody sees it
 AMOUNT = re.compile(r'([^\d\s.,+-]{0,4})\s?(-?\d{1,3}(?:[.,\u00a0\u202f’\' ]\d{3})+(?:[.,]\d{1,2})?|-?\d{1,12}(?:[.,]\d{1,4})?)\s?([^\d.,]{0,16})')
 DAY = re.compile(r'\d{4}-\d\d-\d\d(?:[ T]\d\d:\d\d)?')
 
@@ -62,14 +63,16 @@ def written(number, like):
     return ' '.join(x for x in ((first[1] if len(first[1]) != 3 else first[1] + ' ') + whole, first[2]) if x)
 
 
-def column(how, of, columns, rows):
+def column(how, of, columns, rows, whole=False):
     """The place of the column an answer is about: the one named, else the only one that fits."""
     if how in ('next', 'last'):
         fits = [i for i in range(1, len(columns)) if any(DAY.match(text(r[i])) for r in rows)]
     elif how == 'value':
-        fits = list(range(1, len(columns)))
         said = set(re.findall(r'\w{3,}', describe.folded(of or '')))
-        return next((i for i in fits if said & set(re.findall(r'\w{3,}', describe.folded(columns[i])))), 1)  # what a table says first of a thing is what it is about
+        found = next((i for i in range(len(columns)) if said & set(re.findall(r'\w{3,}', describe.folded(columns[i])))), None)
+        if found is None and said and whole and len(columns) > 2:  # another column than they asked for is a wrong answer
+            raise Unclear(f'"of" is one of these columns, as it is written here: {", ".join(columns)}. When none of them says it, leave "answer" out')
+        return 1 if found is None else found  # what a table says first of a thing is what it is about
     else:
         cells = [[r[i] for r in rows if r[i] not in ('', None)] for i in range(len(columns))]
         fits = [i for i in range(1, len(columns)) if cells[i] and all(amount(c) for c in cells[i])]
@@ -91,12 +94,12 @@ def one(want, columns, rows, whole, today):
         return [dict(name='', value=t('Yes') if rows else t('No'), rests='')]
     if not rows:
         raise Unclear('there are no rows')
-    at = column(how, of, columns, rows)
+    at = column(how, of, columns, rows, whole)
     if how == 'value':
         there = [r for r in rows if r[at] not in ('', None)]
         if not there or len(rows) > MOST:
             raise Unclear('value is for a few rows: name them in "where"')
-        return [dict(name=columns[at], value=r[at], rests=r[0]) for r in there]
+        return [dict(name=columns[at], value=r[at], rests=r[0] if at else '') for r in there]
     if how in ('next', 'last'):
         days = sorted((DAY.match(text(r[at]))[0], n) for n, r in enumerate(rows) if DAY.match(text(r[at])) and (text(r[at])[:10] >= today) == (how == 'next'))
         if not days:

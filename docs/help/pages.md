@@ -18,7 +18,7 @@ A page looks first at what your Machine keeps itself: your boards, projects, peo
 
 Ask about people or organizations and it counts or lists everyone you know: "my LinkedIn contacts by position", "companies by industry", "who haven't I spoken to in three months". It can go by position, organization, country, industry, tag, app, last contact or the year you connected.
 
-Ask for one answer and it stands large on top, with the rows it comes from below: "total of my energy bills this year", "how many birthdays do I know", "which month was the most expensive", "when is my next flight", "how far are we behind our biggest competitor". Your Machine works it out from those rows, never by guessing. When it can't, because two currencies are mixed for example, the page says so.
+Ask for one answer and it stands large on top, with the rows it comes from below: "how many birthdays do I know", "which week had the most meetings", "when is my next flight", "how far are we behind our biggest competitor". Your Machine works it out from those rows, never by guessing. Bills and other things it finds in your messages it lists, each with its message, but doesn’t add up or count: one it missed would make the total wrong. When something can’t be worked out, the page says so.
 
 Name one project, stage or person and only that is shown, with how many there are in all.
 
