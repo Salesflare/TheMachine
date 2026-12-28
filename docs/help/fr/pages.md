@@ -3,11 +3,7 @@ title: Pages
 area: graph
 summary: Des pages privées que vous créez avec les personnes que vous connaissez, vos tableaux et vos tâches, les chiffres de services connectés, des tableaux tirés de vos messages et vos propres mots.
 covers: tab:pages
-<<<<<<< HEAD
 code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
-=======
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
->>>>>>> origin/main
 order: 8
 translated: 02eb3786e8234f4e
 ---

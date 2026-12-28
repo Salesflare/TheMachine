@@ -3,11 +3,7 @@ title: 页面
 area: graph
 summary: 你可以亲自打造私密页面，展示你认识的人、看板和待办、已连接服务的数据、消息中的表格，以及你自己的文字。
 covers: tab:pages
-<<<<<<< HEAD
 code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
-=======
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/app/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
->>>>>>> origin/main
 order: 8
 translated: 02eb3786e8234f4e
 ---
