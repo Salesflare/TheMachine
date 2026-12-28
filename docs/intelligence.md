@@ -314,11 +314,13 @@ prints what the pages would say (50 pairs, and the roles that name an organizati
 With `careful_names` on (off by default), a build looks at what speaks against it before one full name makes two addresses or chats one
 person (`machine/graph/by_name.py`): plain code, worked out again each build.
 
-- **Two people**: both addresses write in one conversation and stand on one mail there. Someone who copies their other address in, or is
-  written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
-  not a rare one among your contacts. They are not asked about either.
+- **Two people**: both addresses write in one conversation and stand on one mail there, at one company or at two. Someone who copies their
+  other address in, or is written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
+  not a rare one among your contacts. They are not asked about either. Nor does a third address, or a phone number both write under
+  their mail, make them one.
 - **Can't tell**, so they stay two: a name that is common among your own contacts, with nothing else that agrees; or a rare one in two
-  countries. How common a name is, is counted in your own contacts: how many share the first name and how many the last. No list of names is used.
+  countries. Also when both write in one conversation, but one of the two is a private address, or both are the same before the @: people go
+  on from their other address, and a company gets another website. How common a name is, is counted in your own contacts: how many share the first name and how many the last. No list of names is used.
 - **One person**: a rare name, as without the setting, or a common one and one thing more on both sides: the company their LinkedIn headline
   names and the other writes from, a phone number, LinkedIn profile or birthday (their email signature says some of these), or a small project.
   Another employer alone says little: people change jobs, and a company's website is often called otherwise than the company.
