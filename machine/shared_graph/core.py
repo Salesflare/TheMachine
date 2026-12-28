@@ -958,7 +958,7 @@ def collect(db, scope, key, secret, today=None, held=None, kept=()):
 
     def project_story(row, limit=TIMELINE_PROJECT):
         """A project's timeline: its signals' lines, and its moves and cards. A move or card goes only when every signal
-        it came from went (what came from mail that stays never shows through them)."""
+        it came from went (what came from mail that stays never shows through them), and never a Personal to-do."""
         found = timeline(row['id'], limit)
         ok = lambda ids: all(deep.get(i) == 'team' for i in ids)  # never from a meeting that goes as its line only
         for m in db.execute('SELECT stage,reason,event_id,source,at FROM project_moves WHERE project_id=? ORDER BY at DESC,id DESC LIMIT 40', (row['pid'],)):
@@ -967,8 +967,8 @@ def collect(db, scope, key, secret, today=None, held=None, kept=()):
         events = sorted(graph.project_event_ids(db, {row['pid']}))
         if events:
             for c in db.execute("SELECT DISTINCT s.title,s.status,s.created_at,s.event_ids FROM suggestions s, json_each(s.event_ids) j "
-                                "WHERE j.value IN (SELECT value FROM json_each(?)) AND s.status IN (SELECT value FROM json_each(?))",
-                                (json.dumps(events), json.dumps(graph.TIMELINE_CARDS))):
+                                "WHERE j.value IN (SELECT value FROM json_each(?)) AND s.status IN (SELECT value FROM json_each(?)) "
+                                "AND coalesce(s.area,'')<>'personal'", (json.dumps(events), json.dumps(graph.TIMELINE_CARDS))):
                 ids = [int(i) for i in json.loads(c['event_ids'] or '[]') if str(i).isdigit()]
                 if ids and ok(ids):
                     found.append({'at': c['created_at'], 'line': _line(('To-do done: ' if c['status'] == 'completed' else 'To-do: ') + str(c['title'] or ''))})
