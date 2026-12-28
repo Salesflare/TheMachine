@@ -333,6 +333,14 @@ class GitHub(Base):
         self.assertEqual((row['source_id'], row['kind'], row['title']), ('ci:55', 'github.ci', '[app] Tests failed on main'))
         self.assertIn('status=failure', next(c for c in source.calls if 'actions/runs' in c))
 
+    def test_a_run_that_fails_on_the_day_of_the_newest_notification_is_asked_for(self):
+        # `since` is the newest notification's time: created:>that day left out every run of the day itself
+        github.sync(self.store, {}, {**GITHUB, 'ci_repos': ['org/app']}, H, FakeGitHub(self.NOTES))
+        source = FakeGitHub([])
+        github.sync(self.store, {}, {**GITHUB, 'ci_repos': ['org/app']}, H, source)
+        [asked] = [c for c in source.calls if 'actions/runs' in c]
+        self.assertTrue(asked.endswith('&created=%3E%3D2026-10-14'), asked)  # the newest notification: 2026-10-15
+
     def test_wrong_login_and_unsafe_paths_are_refused(self):
         with self.assertRaises(a.SourceError) as caught:
             wrong = {**GITHUB, 'login': 'someone-else'}
