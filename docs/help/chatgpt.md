@@ -16,6 +16,8 @@ On a hosted Machine, press **Sign in with ChatGPT** on your setup page.
 
 Signed out later? Press **Sign in again** at the top of To-dos, or in the email or Telegram message about it. It all happens in one window: press **Copy code and open OpenAI**, paste the code there and come back. Your Machine then asks ChatGPT a short question and says whether it works. If the code runs out, press **Get a new code**. Your old sign-in stays until the new one is approved.
 
+Does a card at the top of To-dos ask you to press **Sign in with ChatGPT**? That way has no code. In The Machine's app you say yes on ChatGPT's page and come back. In a browser, that page ends on one that doesn't open: copy its address, come back and press **Paste the address**. It needs a paid plan.
+
 If you chose Included AI, it keeps doing the work. Press **Use your ChatGPT** to switch.
 
 The first time:

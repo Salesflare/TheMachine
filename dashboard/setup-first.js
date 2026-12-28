@@ -9,7 +9,7 @@ const SETUP_FIRST_STEPS={both:'mail,calendar',mail:'mail',calendar:'calendar'};
 // AI was picked, their own a link beside it; with an AI that failed it is the other way around.
 const setupStepHTML=()=>{const s=setupStep(),a=s.url.endsWith('#model')&&self.aiOffered?.v,offer=a?.offered&&a.source!=='included'&&!a.used_up,late=offer&&a.lapsed,first=offer&&s.action==='Pick your AI'&&state.review_live.first_look.why==='model';
  if(offer&&a.want==='included')return html`<div class="setup-head"><strong>${t('Setting up Included AI…')}</strong></div>`;
- const own=html`<a class="${first?'setup-more':'btn-link primary'}" href="${safeHref(s.url)}">${late?t('Sign in again'):t(s.action)}</a>`,
+ const own=html`<a class="${first?'setup-more':'btn-link primary'}" href="${safeHref(s.url)}"${late?html` data-ai-sheet="${a.lapsed.toLowerCase()}"`:''}>${late?t('Sign in again'):t(s.action)}</a>`,
   included=offer?html`<button type="button" class="${first?'primary':'setup-more'}" data-ai-offer>${t('Use Included AI')}</button>`:'';
  return html`<div class="setup-head"><strong>${late?t('Your {} sign-in didn’t finish.',a.lapsed):t(s.text)}</strong></div><div class="setup-mail actions">${first?[included,own]:[own,included]}</div>`};
 const setupFirstHTML=k=>{if(k==='step')return setupStepHTML();const x=html`<button type="button" class="setup-x setup-main" data-setup-dismiss="${SETUP_FIRST_STEPS[k]}" aria-label="${t('Dismiss')}" title="${t('Dismiss')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`;
