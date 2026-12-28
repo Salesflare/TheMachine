@@ -57,9 +57,9 @@ With No limit, the daily cap on messages the small model checks and your usage b
 
 Under **Templates** at the bottom of Routines, **Add** turns on a ready-made routine. It runs once right away, then every morning at 7:30 (Spam cleanup every hour, Second-hand finds every 3 hours, Connect the dots, What changed? and Discoveries once a week, Subscriptions and trials once a month). Its card shows its words like any routine, and **Edit** changes them or its name.
 
-On a new Machine, some of these may already be on: Birthdays, Subscriptions and trials, and Discoveries. Each comes on by itself once there is something for it: a birthday it knows, charges in your older mail, or something to look up and an AI that can search the web.
+Being tried out, so you may not see it yet: on a new Machine, Birthdays, Subscriptions and trials, and Discoveries can already be on. Each comes on by itself once there is something for it: a birthday it knows, charges in your older mail, or something to look up and an AI that can search the web.
 
-Its card says **The Machine turned this on for you**, and its first to-do has **Turn off**. One you ever had, paused or stopped never comes back by itself.
+The card of one that came on by itself says **The Machine turned this on for you**, and its first to-do has **Turn off**. One you ever had, paused or stopped never comes back by itself.
 
 With GitHub or Stripe connected, the list starts with an example of a routine that runs when something happens:
 
@@ -179,6 +179,8 @@ Nothing goes out automatically. Check-ins, anniversaries, newsletters and news w
 Work and Personal are looked at apart, and each find is a quiet to-do there, with a short why and links to its sources. It never looks up the same thing twice in a week or shows you a page twice. **Not needed** with a reason steers it, and two on one topic stop it. **Do it** on a find only reads and drafts; signing up or sending waits for your OK.
 
 What a search sends is only plain English words, words from your digest topics and this year or next, like “small software firm innovation grant”. Every other word is left out: names of people, companies, projects and places, email domains, numbers and addresses. Changed words steer what it looks for, but it still runs on its own code, and they never change what a search may send.
+
+When it can’t search, its card says so and what to turn on: an AI that can search the web, or **Look up work contacts** in **Settings**, under Security. That one is off with [Careful](security-levels.md).
 
 Searches go through the web search your Machine already has: your own ChatGPT or Claude sign-in, or a search provider you set up in OpenClaw if you have it. Each run has a cap on searches and AI use, and stops when it reaches it.
 

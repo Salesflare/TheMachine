@@ -13,7 +13,7 @@ In the window where you check a message, press **Send later** next to **Send now
 
 A scheduled reply from a [to-do's conversation](cards.md) counts toward that to-do only when the reply goes out.
 
-It works for email, Slack, WhatsApp, Telegram, Signal, Teams and Intercom. Not for LinkedIn and X, where your Machine can't check for a new message right before it sends, and not for a reply in a doc.
+It works for email, Slack, WhatsApp, Telegram, Signal, iMessage, Teams and Intercom. Not for LinkedIn and X, where your Machine can't check for a new message right before it sends, and not for a reply in a doc.
 
 In **New email** it's there too. Several messages you check together all go at the time you pick.
 
