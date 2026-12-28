@@ -475,8 +475,8 @@ at both levels. A Machine's own level (Settings, Security) is the same idea for 
 ## What happens in your Fleet
 
 If you own a Fleet, your Machine tells you what happens in it: someone asks for a server, someone joined, a member's
-server started, someone left or was removed, a member's server is now paid by another Fleet. They show in Fleet,
-Activity, as a phone notification and in Telegram.
+server started, someone left or was removed, a member's server is now paid by another Fleet. It also tells you when a
+Fleet becomes yours. They show in Fleet, Activity, as a phone notification and in Telegram.
 
 **A server request** waits for you as a to-do. It says what it costs, for example "Ann wants a Standard server in Acme:
 €15/month, new total €30/month." (prices exclude VAT) with **Confirm · €15/month** and **Decline**. In a Fleet that is
