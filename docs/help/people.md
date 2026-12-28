@@ -2,7 +2,7 @@
 title: People
 area: graph
 summary: Everyone you're in touch with: their page, summary and timeline, and how to add, edit, merge or delete someone.
-code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
 ---
 Everyone you're in touch with, closest first, from your messages and meetings. Newsletters, receipts and other mailings don't add anyone until you write back. They are under Hidden senders, below the list: Show as a person brings one in. Fields, tags and import work the same on all three lists, and each list has its own filters: see [The Graph](graph.md).
@@ -180,6 +180,14 @@ If a filter hides a delivery report, the bounce still counts. The report stays o
 
 When you've written to the same person at two addresses from the same mailbox and one bounces, a follow-up uses their working address and its email thread.
 Even if People doesn't link those addresses, [a resend can show which address to use](follow-ups.md).
+
+## Left an organization
+
+This is being tried out, so you may not see it yet. When someone's automatic reply says they no longer work there, their page says so under their name: **Left Oak Ltd, last day 12 Dec**. Press it to see where it comes from and to read the reply, or to say **Not right**. When the reply names who to write to instead, that person is a link next to it.
+
+An email you're about to send to that address shows the same line, on the to-do and above the email in the send sheet. You can still send it. A new draft goes to their newer address once they've written from it, and a conversation you already have keeps its address.
+
+A holiday or a leave doesn't count, and it never makes a to-do. The line goes when they write from that address again.
 
 ## Job title and photo
 

@@ -7,8 +7,10 @@ from unittest import mock
 
 import deletion_reach
 import test_graph as tg
-from machine.people import departures
+from machine.graph import core as graph
+from machine.people import bounces, departures, detail_page
 from machine.sources import detail_sources, enrichment
+from machine.store import mail_met
 
 ON = {'departures': True, 'detail_sources': True}
 KIM = 'email:kim@globex.example'
@@ -144,6 +146,64 @@ class Departures(unittest.TestCase):
         got = departures.counts(self.store.connect, {**tg.CONFIG, **ON}, current=tg.NOW)
         self.assertEqual(got['read'], {'left': 1, 'away': 0, 'other': 0, 'wait': 0, 'people_who_left': 1, 'name_who_to_write_to': 1, 'give_a_last_day': 0, 'still_stands': 1, 'looking_back': False})
         self.assertNotIn('kim', json.dumps(got).lower())
+
+
+class Said(unittest.TestCase):
+    """What a page and a draft say of it, and where a new email goes."""
+    add, build, setUp, auto, run_once = Departures.add, Departures.build, Departures.setUp, Departures.auto, Departures.run_once
+    LEE, NEW = 'lee@globex.example', 'kim@initech.example'
+    DRAFT = {'kind': 'email', 'account_id': 'work', 'to': ['kim@globex.example'], 'subject': 'Hello', 'body': 'Hi Kim'}
+
+    def gone(self, *more):
+        self.auto(5)
+        self.add(tg.mail(4, 'Sam <sam@acme.com>', self.LEE, labels=['SENT']), tg.mail(3, f'Lee Bos <{self.LEE}>', 'sam@acme.com'), *more)
+        self.run_once({**LEFT, 'last_day': ''})
+
+    def test_the_page_says_it_with_its_source_until_not_right(self):
+        self.gone()
+        with self.store.connect() as db:
+            view = {'kind': 'person', 'id': KIM, 'emails': [{'value': 'kim@globex.example', 'by': 'messages'}]}
+            said, = graph.with_bounces(db, view)['left']
+            self.assertEqual((said['organization'], said['last_day'], said['write_to_instead']), ('Globex', None, [{'name': 'Lee Bos', 'email': self.LEE, 'id': 'email:' + self.LEE}]))
+            answer = detail_page.answer(db, KIM, 'left', value='kim@globex.example')
+            self.assertEqual((answer['can_say_not_right'], answer['values'][0]['said']), (True, [{'source': 'automatic_reply', 'at': said['said_on'], 'event_id': said['event_id']}]))
+            self.assertEqual(detail_page.answer(db, KIM, 'left', value=self.LEE)['values'], [])
+            graph.not_right(db, KIM, 'left', 'kim@globex.example', tg.NOW.isoformat())
+            self.assertEqual((departures.left(db, ['kim@globex.example']), detail_page.answer(db, KIM, 'left', value='kim@globex.example')['values']), ({}, []))
+            graph.not_right(db, KIM, 'left', 'kim@globex.example', tg.NOW.isoformat(), undo=True)
+            self.assertEqual(list(departures.left(db, ['KIM@globex.example', None])), ['kim@globex.example'])
+
+    def test_a_draft_says_it_and_keeps_its_address_without_a_newer_one(self):
+        self.gone()
+        with self.store.connect() as db:
+            self.assertEqual(bounces.mark_draft(db, self.DRAFT)['left']['kim@globex.example']['write_to_instead'][0]['name'], 'Lee Bos')
+            self.assertEqual(bounces.steer(db, self.DRAFT, [])[0], self.DRAFT, 'the text is for Kim: never sent to Lee by itself')
+            self.assertEqual(bounces.steer(db, None, ['kim@globex.example', self.LEE])[1], [self.LEE, 'kim@globex.example'])
+            self.assertNotIn('left', bounces.mark_draft(db, {**self.DRAFT, 'to': [self.LEE]}))
+
+    def test_a_new_email_goes_to_the_address_they_write_from_now(self):
+        self.gone()
+        with self.store.connect() as db:
+            graph.person_edit(db, KIM, {'emails': ['kim@globex.example', self.NEW]}, tg.NOW.isoformat())
+        self.build()
+        with self.store.connect() as db:
+            self.assertEqual(departures.newer(db, ['kim@globex.example']), {}, 'an address they never wrote from says nothing')
+        self.add(tg.mail(1, f'Kim Peeters <{self.NEW}>', 'sam@acme.com'))
+        self.build()
+        with self.store.connect() as db:
+            while mail_met.step(db):
+                pass
+            self.assertEqual(bounces.steer(db, self.DRAFT, [])[0]['to'], [self.NEW])
+            for key in ('thread_id', 'in_reply_to'):
+                self.assertEqual(bounces.steer(db, {**self.DRAFT, key: 'x'}, [])[0]['to'], self.DRAFT['to'], 'a thread stays as it is')
+
+    def test_a_mailbox_at_a_mail_provider_is_no_organization(self):
+        who = 'Pat Low <pat.low@gmail.com>'
+        self.add(tg.mail(30, 'Sam <sam@acme.com>', 'pat.low@gmail.com', labels=['SENT']), tg.mail(29, who, 'sam@acme.com'))
+        self.auto(5, who=who)
+        self.run_once(LEFT)
+        with self.store.connect() as db:
+            self.assertEqual(departures.left(db, ['pat.low@gmail.com']), {})
 
 
 if __name__ == '__main__':

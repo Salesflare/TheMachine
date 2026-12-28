@@ -6,7 +6,7 @@
 - **What it says** is read by the background model, each different reply of someone once: left, away, or something else. "Left" counts
   only with the words that say so, which code finds back in the reply. Who to write to instead and a last day count only where they stand in it.
 - **What is kept:** one row under `left` in detail_sources, with the message as its proof. Codes and a fingerprint in departure_reads.
-  Never a to-do.
+  Never a to-do. `left` is what a page and a draft to that address say of it, `newer` where a new email goes instead.
 - **It goes again** when they write from that address themselves after it (after their last day, when one is given), when a newer
   automatic reply says they are only away, and with the message.
 - `counts` says how many there are, numbers only (`assistant raw departure_counts`)."""
@@ -21,6 +21,7 @@ import re
 import timeutil
 from machine import bounce_reports, feature_flags, forgotten_people, mail_senders, owner_identity
 from machine.ai_text import untrusted
+from machine.graph import core as graph
 from machine.people import signature_shared
 from machine.sources import detail_sources, enrichment
 from machine.text import said_in, unquoted
@@ -284,6 +285,45 @@ def clear(db):
     db.execute('DELETE FROM departure_reads')
     enrichment.set_pref(db, STATE, '')
     return True
+
+
+# --- what the pages and drafts say ---------------------------------------------------------------------------------------
+
+def left(db, addresses):
+    """{address: {'address', 'organization', 'organization_id', 'last_day', 'said_on', 'event_id', 'write_to_instead': [{'name', 'email', 'id'}]}} of
+    the ones whose automatic reply says that they left. Not after the owner's "Not right", nor for a mailbox at a mail provider."""
+    ids = ['email:' + a for a in {str(a).lower() for a in addresses if a}]
+    out, told = {}, detail_sources.by_person(db, json.dumps(ids), SOURCE) if ids and detail_sources.kept(db) else {}
+    for identifier, fields in told.items():
+        row = max(fields.get(FIELD) or [None], key=lambda r: r and r['seen_at'])
+        address, domain = identifier[6:], enrichment.domains([identifier])[0]
+        if not row or enrichment.shared_host(domain):
+            continue
+        person = graph.resolve(db, identifier)
+        theirs = {identifier, *(json.loads(person['info'] or '{}').get('identifiers') or () if person else ())}
+        if address in (enrichment.not_right(db, sorted(theirs)).get(FIELD) or ()):
+            continue
+        org, said, instead = graph.resolve(db, 'org:' + domain), json.loads(row['value']), []
+        for who in said.get('instead') or ():
+            found = graph.resolve(db, 'email:' + who['email']) if who.get('email') else None
+            if 'email:' + who.get('email', '') not in theirs and not (found and person and found['id'] == person['id']):
+                instead.append({'name': who.get('name') or (found['name'] if found else ''), 'email': who.get('email') or '', 'id': found['id'] if found and found['kind'] == 'person' else None})
+        out[address] = {'address': address, 'organization': org['name'] if org else domain, 'organization_id': org['id'] if org else None, 'last_day': said.get('on'),
+                        'said_on': row['seen_at'][:10], 'event_id': row['event_id'], 'write_to_instead': instead}
+    return out
+
+
+def newer(db, addresses):
+    """{address someone left: another one of theirs, that they wrote from since}: where a new email to them goes."""
+    from machine.people import bounces  # noqa: PLC0415 - it asks this module
+    out = {}
+    for address, found in left(db, addresses).items():
+        others = [a for a in bounces.person_emails(db, address) if a != address]
+        gone = {*left(db, others), *bounces.flags(db, others)}
+        wrote = {a: at for a in others if a not in gone and (at := db.execute('SELECT max(at) FROM mail_met WHERE who=? AND sent=0', (a,)).fetchone()[0]) and at[:10] > found['said_on']}
+        if wrote:
+            out[address] = max(wrote, key=wrote.get)
+    return out
 
 
 # --- how many there are -------------------------------------------------------------------------------------------------

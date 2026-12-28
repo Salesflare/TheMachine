@@ -1828,8 +1828,9 @@ def network_marks(db, marks, fleets=None, people=None):
 def with_bounces(db, result):
     """Marks a person's email addresses that bounced (machine/people/bounces.py) in a graph view: each email row gets bounced_at,
     bounce_kind and bounce_event, and 'bounced' {address: when} says it for the list's addresses. A working address
-    goes first, so it is the one shown and used; the bounced one stays, readable, after it."""
-    from machine.people import bounces
+    goes first, so it is the one shown and used; the bounced one stays, readable, after it. The same for an address of an
+    organization they left ('left', machine/people/departures.py)."""
+    from machine.people import bounces, departures
     people = []
 
     def walk(value):
@@ -1848,12 +1849,17 @@ def with_bounces(db, result):
         return v[6:].lower() if v.startswith('email:') else v.lower()
     wanted = {address(e) for p in people for e in list(p.get('emails') or ()) + list(p.get('ids') or ()) if '@' in address(e)}
     try:
-        found = bounces.flags(db, wanted)
+        found, gone = bounces.flags(db, wanted), departures.left(db, wanted)
     except sqlite3.Error:
         return result
-    if not found:
+    if not found and not gone:
         return result
     for p in people:
+        if said := {a: gone[a] for a in (address(e) for e in list(p.get('emails') or ()) + list(p.get('ids') or ())) if a in gone}:
+            p['left'] = list(said.values())
+            for k in ('emails', 'ids'):
+                if p.get(k):
+                    p[k] = sorted(p[k], key=lambda e: address(e) in said)
         mine = {a: found[a] for a in (address(e) for e in list(p.get('emails') or ()) + list(p.get('ids') or ())) if a in found}
         if not mine:
             continue
@@ -2859,7 +2865,7 @@ def not_right(db, node_id, field, value, now, undo=False, actor='owner'):
         db.execute('BEGIN IMMEDIATE')
     node_id, value = str(node_id or ''), str(value or '').strip()
     row = db.execute("SELECT kind,info FROM graph_nodes WHERE id=? AND kind IN ('person','org')", (node_id,)).fetchone()
-    if not row or not value or len(value) > 4000 or field not in (DETAIL_FIELDS if row['kind'] == 'person' else {*ORG_FIELDS, 'phone', 'address'}):
+    if not row or not value or len(value) > 4000 or field not in ({*DETAIL_FIELDS, 'left'} if row['kind'] == 'person' else {*ORG_FIELDS, 'phone', 'address'}):
         raise OwnerError('Say it on a detail of their page')
     if row['kind'] == 'org':
         domain = org_domain(db, node_id)

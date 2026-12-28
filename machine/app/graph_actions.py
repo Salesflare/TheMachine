@@ -403,7 +403,7 @@ class GraphActionsApp:
                'graph_warmup': 'graph_warmup_action', 'graph_same': 'graph_same_action',
                'graph_same_all': 'graph_same_all_action', 'graph_show_person': 'graph_show_person_action', 'person_invite_draft': 'person_invite_draft_action', 'graph_person_delete': 'graph_person_delete_action',
                'graph_person_org': 'graph_person_org_action', 'graph_relation': 'graph_relation_action',
-               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'graph_people_check': 'graph_people_check', 'doc_meaning_counts': 'doc_meaning_counts', 'departure_counts': 'departure_counts', 'board_save': 'board_action',
+               'forget_fact': 'forget_fact_action', 'edit_fact': 'edit_fact_action', 'graph_people_check': 'graph_people_check', 'doc_meaning_counts': 'doc_meaning_counts', 'departure_counts': 'departure_counts', 'first_through_counts': 'first_through_counts', 'board_save': 'board_action',
                'board_delete': 'board_action', 'board_dismiss': 'board_action',
                'project_visibility': 'project_visibility_action', 'project_save': 'project_action',
                'project_outcome': 'project_action', 'project_archive': 'project_action',
@@ -599,6 +599,10 @@ class GraphActionsApp:
     def departure_counts(self, name, args, owner_dashboard=False):
         """How many automatic replies the last year has and what those that were read say: numbers only (machine/people/departures.py)."""
         return departures.counts(self.store.connect, self.config)
+
+    def first_through_counts(self, name, args, owner_dashboard=False):
+        """How many people somebody's mail put the owner in touch with: numbers only (who_knows.first_counts)."""
+        return who_knows.first_counts(self.store.connect)
 
     def graph_find(self, query, cursor=0, limit=30, kind=''):
         """The Graph's search, a page at a time: every person, organization and project that matches, strongest first;

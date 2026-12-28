@@ -8,7 +8,7 @@ function crKind(s){if(!s||!state.suggestions.includes(s)||closed(s)||s.status===
  if(ownerStep(s)||needsAsk(s)||s.skill_proposal?.update)return 'look';
  if(s.status==='pending')return 'do';
  const a=s.status==='prepared'&&crDraft(s);if(!a)return 'look';
- return SENDS.includes(a.kind)&&!self.keptMark?.(s,a)&&!a.to_options?.length&&(a.from_options||[]).length<2&&!movedLine(a)&&!(a.to||[]).some(x=>a.bounced?.[String(x).toLowerCase()])?'send':'dialog'}
+ return SENDS.includes(a.kind)&&!self.keptMark?.(s,a)&&!a.to_options?.length&&(a.from_options||[]).length<2&&!movedLine(a)&&!(a.to||[]).some(x=>a.bounced?.[String(x).toLowerCase()])&&!leftNote(a)?'send':'dialog'}
 const crList=(v,key)=>(v[key]||[]).filter(s=>plainTodo(s)&&crKind(s));
 let crFuv=null;
 function clearHead(key,v){if(key!=='foryou')return '';crFuv=v;const n=crList(v,key).length,min=Math.max(1,Math.ceil(n*(+state?.clear_pace||30)/60));
