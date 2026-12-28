@@ -184,6 +184,110 @@ class Search(unittest.TestCase):
             self.assertEqual(bool(found), '2026-09-01' not in kwargs.get('days', ()))
             self.assertLess(len(read), 200)  # of 1,860
 
+    def test_the_older_of_two_searches_side_by_side_keeps_the_index_and_an_older_database_does_not(self):
+        """Its view ends before a vector saved since, that the other search already put in the index: it threw the whole
+        index away, and every search read every vector until it was built again."""
+        probe, builds, began, go, found = self.fake.topics[0], [], threading.Event(), threading.Event(), []
+        self.search(probe, 'plan')
+        (key, index), = emb.INDEXES.items()
+        words, read = emb.fts_ids, emb.Index.read
+
+        def slow(*args, **kwargs):
+            if threading.current_thread().name == 'older':
+                began.set(); go.wait(20)
+            return words(*args, **kwargs)
+        counted = lambda index, db, model, changed: (builds.append(1) if changed is None else None, read(index, db, model, changed))[1]
+        look = lambda: emb.related(self.store.connect, SETTINGS, ['work', 'home'], (), 'plan', query_vector=probe)
+        with patch.object(emb, 'fts_ids', slow), patch.object(emb.Index, 'read', counted):
+            expected = look()
+            older = threading.Thread(target=lambda: found.append(look()), name='older')
+            older.start(); self.assertTrue(began.wait(20))
+            before = index.seq
+            with self.store.connect() as db:  # the best one of all is gone, another takes its vector
+                best = max(self.events, key=lambda i: dict(expected).get(i) or 0)
+                db.execute('DELETE FROM event_vectors WHERE event_id=?', (best,))
+                db.execute('UPDATE event_vectors SET vector=? WHERE event_id=?', (emb.pack(probe), self.events[1]))
+            self.assertEqual(look()[0][0], self.events[1])
+            newer = index.seq
+            go.set(); older.join(20)
+            self.assertEqual((builds, emb.INDEXES[key] is index, index.seq), ([], True, newer))
+            self.assertGreater(newer, before)
+            ids = [i for i, _ in found[0]]
+            self.assertGreaterEqual(len(set(ids) & {i for i, _ in expected}), len(expected) - 1)  # its own view, but for the one just gone
+            with self.store.connect() as db:  # put back from before those: its changes counted less far
+                db.execute('DELETE FROM event_vector_changes WHERE seq>?', (before,))
+            look()
+            self.assertEqual((len(builds), emb.INDEXES[key].seq), (1, before))
+
+    def keys_held(self):
+        """What the index holds, each key once, and what is stored."""
+        index, = emb.INDEXES.values()
+        held = sorted(key for key in index.keys if key >= 0)
+        with self.store.connect() as db:
+            stored = [r[0] << emb.SHIFT for r in db.execute('SELECT event_id FROM event_vectors')]
+            stored += [(r[0] << emb.SHIFT) + r[1] + 1 for r in db.execute('SELECT event_id,seq FROM event_passages')]
+        return held, sorted(stored)
+
+    def change(self, some):
+        with self.store.connect() as db:
+            db.executemany('UPDATE event_vectors SET vector=? WHERE event_id=?', [(emb.pack(self.fake.vector()), i) for i in some])
+
+    def test_many_changes_are_taken_in_in_portions_none_lost_and_none_twice(self):
+        self.search(self.fake.vector(), 'plan')
+        index, = emb.INDEXES.values()
+        self.change(self.events[:500])
+        self.change(self.events[300:700])
+        with self.store.connect() as db:
+            db.executemany('DELETE FROM event_vectors WHERE event_id=?', [(i,) for i in self.events[650:680]])
+        with patch.object(emb, 'RELOAD_AT', 100), patch.object(emb.Index, 'read_all', side_effect=AssertionError('read again')):
+            seen, size = [], len(index.keys)
+            while not seen or seen[-1] != index.seq:
+                seen.append(index.seq)
+                self.search(self.fake.vector(), 'plan')
+                self.assertEqual(len(index.keys), size)
+        self.assertIs(emb.INDEXES[next(iter(emb.INDEXES))], index)
+        self.assertGreater(len(seen), 8)
+        self.assertEqual(*self.keys_held())
+        self.assert_same(2)
+
+    def test_while_it_is_read_again_searches_use_the_old_one(self):
+        self.search(self.fake.vector(), 'plan')
+        (key, old), = emb.INDEXES.items()
+        self.change(self.events[:300])
+        with self.store.connect() as db:  # the log no longer reaches back to what the index has
+            db.execute('DELETE FROM event_vector_changes WHERE seq<=(SELECT max(seq)-10 FROM event_vector_changes)')
+        go, build = threading.Event(), emb.build_index
+        with patch.object(emb, 'INLINE', 100), patch.object(emb, 'build_index', lambda *a: (go.wait(20), build(*a))):
+            for _ in range(3):
+                sql = []
+                with patch.object(emb, 'closeness', lambda vector, blob, real=emb.closeness: (sql.append(1), real(vector, blob))[1]):
+                    self.assertTrue(self.search(self.fake.topics[0], 'plan'))
+                self.assertTrue(sql)  # from the index, not every vector
+                self.assertIs(emb.INDEXES[key], old)
+            waiting = emb.BUILDING[key]
+            go.set(); self.assertTrue(waiting.over.wait(20))
+        self.assertIsNot(emb.INDEXES[key], old)
+        self.assertEqual(*self.keys_held())
+        self.assert_same(2)
+
+    def test_a_read_of_changes_that_is_broken_off_leaves_the_index_and_is_done_again(self):
+        self.search(self.fake.vector(), 'plan')
+        (key, index), = emb.INDEXES.items()
+        self.change(self.events[:60])
+        put, times = type(index).put, []
+
+        def broken(*args):
+            times.append(1)
+            if len(times) == 20:
+                raise emb.sqlite3.OperationalError('interrupted')
+            return put(*args)
+        with patch.object(type(index), 'put', broken), self.assertRaises(emb.sqlite3.OperationalError):
+            self.search(self.fake.vector(), 'plan')
+        self.search(self.fake.vector(), 'plan')
+        self.assertIs(emb.INDEXES[key], index)
+        self.assertEqual(*self.keys_held())
+        self.assert_same(2)
+
     def test_read_whole_it_takes_its_exact_room_in_portions_and_loses_nothing(self):
         """A big index that grew was in memory twice at its first search: 170 MB more, for a moment, on a small server."""
         for portion in (1, 7 * DIMS, emb.PORTION):

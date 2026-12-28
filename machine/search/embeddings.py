@@ -67,7 +67,7 @@ PASSAGE_SCHEMA = '''CREATE TABLE IF NOT EXISTS event_passages(event_id INTEGER N
   vector BLOB NOT NULL,PRIMARY KEY(event_id,seq))'''
 SCHEMAS = (SCHEMA, SKIP_SCHEMA, PASSAGE_SCHEMA)
 # Which signals' vectors or passages changed (written by triggers, whoever writes them), so the in-memory index (Index)
-# reads only those again. Ids only; the oldest rows go once CHANGES_KEPT are newer (an index that far behind reloads).
+# reads only those again. Ids only; the oldest rows go once CHANGES_KEPT are newer (an index that far behind is read anew).
 CHANGES_SCHEMA = 'CREATE TABLE IF NOT EXISTS event_vector_changes(seq INTEGER PRIMARY KEY AUTOINCREMENT,event_id INTEGER NOT NULL)'
 CHANGE_TRIGGERS = tuple(
     f'CREATE TRIGGER IF NOT EXISTS {table}_changed_{op} AFTER {op.upper()}{columns} ON {table} BEGIN '
@@ -954,7 +954,8 @@ class Unindexed(Exception):
 SHIFT = 12  # Index keys: event_id << SHIFT, plus seq + 1 for a passage
 INDEXES, INDEX_LOCK, INDEXES_KEPT = {}, threading.Lock(), 2  # (database file, model, dims) -> Index, the newest used last
 KEEP_UP = 1000  # so many changes since the last search are read between two passes of the vectors' worker (keep_up)
-RELOAD_AT = 5000  # more changed signals than this (or a quarter of the index) since the last search: read it all again
+RELOAD_AT = 5000  # so many changes since the last search are read at a time (Index.refresh)
+LAST_CHANGE = 'SELECT coalesce(max(seq),0) FROM event_vector_changes'
 # Reading every vector into the index takes some 40 us each in plain Python: up to INLINE vectors a search does it on
 # the spot, more are read by a thread of their own while searches read every vector, as before, until it is done.
 INLINE, BUILDING, FAILED, RETRY_S = 20000, {}, {}, 600  # BUILDING: key -> the Build at work; FAILED: key -> when an index couldn't be read (Unindexed)
@@ -999,17 +1000,26 @@ class Index:
         """Bytes of stored values kept."""
         return sum(map(len, self.columns)) + len(self.added)
 
+    def ahead(self, db, connect):
+        """Whether a search that began after this one was here first, so the index is newer than this one's view. It serves
+        as it is: its scores only choose what is then read and compared in that view. An older database put back isn't that:
+        there even a new look finds less than the index has seen."""
+        if self.seq <= db.execute(LAST_CHANGE).fetchone()[0]:
+            return False
+        with connect() as now:
+            return self.seq <= now.execute(LAST_CHANGE).fetchone()[0]
+
     def refresh(self, db, model, whole=True):
-        """Up to date with the database as this transaction sees it: the changed signals read again, or all of it
-        (False instead when not `whole`)."""
+        """Up to date with the database as this transaction sees it: the changed signals read again, the oldest RELOAD_AT
+        changes at a time (the rest with the next search or keep_up), or all of it when the change log doesn't reach back
+        to what this has (False instead when not `whole`)."""
         low, top = db.execute('SELECT min(seq),max(seq) FROM event_vector_changes').fetchone()
         top = top or 0
         if 0 <= self.seq <= top and (low is None or low <= self.seq + 1):
-            changed = [r[0] for r in db.execute('SELECT DISTINCT event_id FROM event_vector_changes WHERE seq>?', (self.seq,))]
-            if len(changed) <= max(RELOAD_AT, len(self.keys) // 4):
-                self.read(db, model, changed)
-                self.seq = top
-                return True
+            changes = db.execute('SELECT seq,event_id FROM event_vector_changes WHERE seq>? ORDER BY seq LIMIT ?', (self.seq, RELOAD_AT)).fetchall()
+            self.read(db, model, list({r[1] for r in changes}))
+            self.seq = changes[-1][0] if len(changes) == RELOAD_AT else top
+            return True
         if not whole:
             return False
         self.__init__(self.ident, self.dims, self.gentle)
@@ -1393,6 +1403,7 @@ def build_index(connect, key, ident, model, dims, gentle=False, kind=Index):
             if not db.in_transaction:
                 db.execute('BEGIN')
             index.refresh(db, model)
+        index.gentle = False  # what comes later is little, and a search may be waiting for it
     except Exception:  # Unindexed, or the database busy or gone: searches go on reading every vector, and try later
         index = None
     with INDEX_LOCK:
@@ -1450,13 +1461,15 @@ def held_index(db, connect, model, dims, gentle=False, small=False):
         if began:
             db.execute('BEGIN')
         try:
-            index = INDEXES.pop(key, None)
+            index = INDEXES.get(key)  # it stays there when what follows is broken off: the same changes are read again
             try:
-                if index is not None and (index.ident != ident or not index.refresh(db, model, whole=False)):
-                    index = None
+                later = index is not None and index.ident == ident and index.ahead(db, connect)
+                if index is not None and (index.ident != ident or not later and index.seq > (db.execute(LAST_CHANGE).fetchone()[0])):
+                    index = None  # of another database than what is here now
+                old = index is not None and not later and not index.refresh(db, model, whole=False)  # it serves until the new one is there
                 if key in BUILDING and not gentle:
                     HURRY.set()  # a search came while it was read quietly
-                if index is None and key not in BUILDING and time.monotonic() - FAILED.get(key, -RETRY_S) >= RETRY_S:
+                if (index is None or old) and key not in BUILDING and time.monotonic() - FAILED.get(key, -RETRY_S) >= RETRY_S:
                     # only whether there are more than INLINE: counting them all read the whole table, in this search's own time
                     size = db.execute('SELECT count(*) FROM (SELECT 1 FROM event_vectors WHERE model=?1 AND dims=?2 UNION ALL '
                                       'SELECT 1 FROM event_passages WHERE model=?1 AND dims=?2 LIMIT ?3)', (model, dims, INLINE + 1)).fetchone()[0]
@@ -1471,6 +1484,8 @@ def held_index(db, connect, model, dims, gentle=False, small=False):
                 FAILED[key], index = time.monotonic(), None
             if index is not None:
                 keep_index(key, index)
+            else:
+                INDEXES.pop(key, None)
             yield index
         finally:
             if began and db.in_transaction:
