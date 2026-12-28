@@ -1,7 +1,7 @@
 const slotIn=group=>(lazyRun(group,render),'');
 const mailCheckSlot=()=>state?.reset_nudge?lazyIn('mailcheck')?mailCheckTop():slotIn('mailcheck'):'';
 const milestoneSlot=()=>state?.done_milestone?lazyIn('milestone')?milestoneCard():slotIn('milestone'):'';
-const tripSlot=()=>html`${state?.trips?.length||state?.school?.length?lazyIn('trips')?tripLines():slotIn('trips'):''}${state?.near?.length?lazyIn('near')?nearLines():slotIn('near'):''}`;
+const tripSlot=()=>html`${state?.trips?.length||state?.school?.length?lazyIn('trips')?tripLines():slotIn('trips'):''}${state?.near?.length?!lazyIn('trips')?slotIn('trips'):lazyIn('near')?nearLines():slotIn('near'):''}`;
 const tallySlot=()=>{if(state?.done_tally)lazyIn('tally')?tallySync():lazyRun('tally',render)};  // the counters over the list (todos-tally.js)
 const SKELETON=nodeHTML($('#suggestions .skeleton'));  // the page's own loading outline
 // The kind of screen a kept outline shape is for (skeleton-head, skeleton-setup): shell-main.html reads it the same way

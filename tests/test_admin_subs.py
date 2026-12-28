@@ -68,7 +68,7 @@ class Subs(unittest.TestCase):
         self.read()
         got = self.subs()
         row, = got['rows']
-        self.assertEqual((row['name'], row['price'], row['period'], got['n'], got['yearly']), ('Nimbus Pro', '9.00', 'month', 1, [['EUR', '108.00']]))
+        self.assertEqual((row['name'], row['price'], row['period'], got['n'], [y for g in got['groups'] for y in g['yearly']]), ('Nimbus Pro', '9.00', 'month', 1, [['EUR', '108.00']]))
         self.assertGreater(row['next']['day'], TODAY.isoformat())
         self.assertEqual(len(row['charges']), 3)
 
@@ -81,7 +81,7 @@ class Subs(unittest.TestCase):
         self.read()
         got = self.subs()
         row, = got['rows']
-        self.assertEqual((len(row['charges']), row['currency'], got['yearly']), (2, 'USD', [['USD', '144.00']]))
+        self.assertEqual((len(row['charges']), row['currency'], [y for g in got['groups'] for y in g['yearly']]), (2, 'USD', [['USD', '144.00']]))
 
     def test_a_payment_the_payment_service_confirms_too_is_one(self):
         for days in (40, 10):
@@ -99,7 +99,7 @@ class Subs(unittest.TestCase):
         self.read()
         got = self.subs()
         row, = got['rows']
-        self.assertEqual((row.get('trial'), row.get('ends'), got['yearly']), (None, None, [['EUR', '108.00']]))
+        self.assertEqual((row.get('trial'), row.get('ends'), [y for g in got['groups'] for y in g['yearly']]), (None, None, [['EUR', '108.00']]))
 
     def test_a_contract_that_goes_on_after_its_end_stays_on_the_list(self):
         self.mail('Contract', f'Nimbus Pro contract tot {on(-100)}', {'role': 'contract', 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'ends': on(-100)},

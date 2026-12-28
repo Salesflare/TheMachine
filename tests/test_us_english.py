@@ -42,6 +42,8 @@ ALLOWED = [
     ('evals/same-ask/cases.json', 'catalogue'), ('evals/same-ask/cases.json', 'organiser'), ('evals/same-ask/cases.json', 'Organiser'),
     ('evals/own-loop/cases.json', 'colour'), ('evals/own-loop/cases.json', 'grey'),  # as British senders write it; frozen before its first run
     ('evals/own-loop/cases2.json', 'grey'), ('evals/own-loop/make_cases.py', 'colour'), ('evals/own-loop/make_cases2.py', 'grey'),  # what makes them
+    ('evals/admin-papers/cases-same.json', 'grey'), ('evals/admin-papers/cases-same.json', 'Grey'), ('evals/admin-papers/cases-same-written.json', 'grey'),
+    ('evals/admin-papers/cases-same-written.json', 'Grey'), ('evals/admin-papers/cases-same-last.json', 'grey'),  # British shops' mail; frozen (evals/admin-papers/FROZEN)
     ('evals/admin-papers/cases.json', 'Wool scarf, grey'),  # a British shop's mail; frozen before its first run
     # French, in a made-up French mail
     ('evals/finish-left/cases.json', 'pour le programme'), ('evals/finish-left/make_cases.py', 'pour le programme'),
