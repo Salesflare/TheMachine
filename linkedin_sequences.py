@@ -226,14 +226,20 @@ def get(db, sid):
     return _row(r) if r else None
 
 
+def _new_id(db):
+    """Never the number of a deleted sequence: its people stay as the record of what went out, and would be the new one's."""
+    return db.execute('SELECT 1+MAX((SELECT COALESCE(MAX(id),0) FROM linkedin_sequences),'
+                      '(SELECT COALESCE(MAX(sequence),0) FROM linkedin_welcome_people))').fetchone()[0]
+
+
 def _put(db, s, at, by):
+    if s.get('id') is None:
+        s['id'] = _new_id(db)
     db.execute('INSERT OR REPLACE INTO linkedin_sequences(id,name,area,preset,steps,cap,hourly,hours,sources,account,revision,approved,state,'
                'why,trouble,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,COALESCE((SELECT created_at FROM linkedin_sequences WHERE id=?),?),?)',
                (s.get('id'), s['name'], s['area'], s.get('preset'), json.dumps(s['steps'], ensure_ascii=False, sort_keys=True), s['cap'],
                 s['hourly'], json.dumps(s['hours']) if s.get('hours') else None, json.dumps(s['sources']), s.get('account'), s['revision'],
                 s.get('approved'), s['state'], s.get('why'), json.dumps(s['trouble']) if s.get('trouble') else None, s.get('id'), at, at))
-    if s.get('id') is None:
-        s['id'] = db.execute('SELECT last_insert_rowid()').fetchone()[0]
     grant_history.note(db, 'linkedin_sequences', by, s.get('why') or '')  # a standing approval: on or off, and the hash of what was approved
     return s
 
@@ -664,9 +670,10 @@ _INBOX_SENDS = ("FROM action_jobs WHERE json_extract(payload,'$.kind')='linkedin
 
 
 def _sends(db, account, kind, since):
-    """Sends of this kind on this account since then, newest first: (count, latest time)."""
+    """Sends of this kind on this account since then, newest first: (count, latest time). A deleted sequence's count too:
+    LinkedIn counts them."""
     r = db.execute(f'SELECT COUNT(*),MAX(s.at) {_SEND_ROWS} AND s.kind=? AND s.at>=? '
-                   'AND p.sequence IN (SELECT id FROM linkedin_sequences WHERE account IS ?)',
+                   'AND p.sequence NOT IN (SELECT id FROM linkedin_sequences WHERE account IS NOT ?)',
                    (kind, since, account)).fetchone()
     count = r[0]
     if kind == 'message' and _has(db, 'action_jobs'):  # the owner's own Inbox sends count too (never held for it)
@@ -1700,7 +1707,7 @@ def _scheduled(db, target, at, config):
     sent = {'invite': [], 'message': []}
     started = {sid: [] for sid in live}
     history = db.execute(f"SELECT s.kind,s.at {_SEND_ROWS} AND s.kind IN ('invite','message') AND s.at>=? "
-                         'AND p.sequence IN (SELECT id FROM linkedin_sequences WHERE account=?) ORDER BY s.at LIMIT ?',
+                         'AND p.sequence NOT IN (SELECT id FROM linkedin_sequences WHERE account IS NOT ?) ORDER BY s.at LIMIT ?',
                          (since, account_id, PREVIEW_HISTORY + 1)).fetchall()
     begins = db.execute(_BEGUN, (ids, since, PREVIEW_HISTORY + 1)).fetchall()
     inbox = db.execute(f'SELECT updated_at {_INBOX_SENDS} ORDER BY updated_at LIMIT ?',

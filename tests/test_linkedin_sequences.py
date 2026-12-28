@@ -138,6 +138,19 @@ CREATE TABLE linkedin_welcome_steps(id INTEGER PRIMARY KEY,person_id INTEGER NOT
         self.assertEqual(len(self.sends()), 1)
         self.assertEqual({p['state'] for p in self.people(sid).values()}, {'waiting'})
 
+    def test_a_new_sequence_after_delete_starts_empty_and_todays_sends_still_count(self):
+        people = {'ada-example': ('Ada Example', 'connected')}
+        old = self.make('existing', ['Hi {first_name}', 'Two'], **people)
+        self.assertIn('sent', self.step(TUESDAY))
+        with self.store.connect() as db:
+            seq.delete(db, old)
+            seq.save_limits(db, 'li', {**seq.LIMITS, 'messages_day': 1, 'messages_hour': 1})
+        new = self.make('existing', ['Hello {first_name}', 'Two'], cap=1, hourly=1, **people)  # 'added', not 'exists'
+        self.assertNotEqual(new, old)
+        self.assertEqual({p['state'] for p in self.people(new).values()}, {'waiting'})
+        with self.store.connect() as db:
+            self.assertEqual(seq.gate(db, seq.get(db, new), 'message', True, (TUESDAY + dt.timedelta(hours=2)).isoformat())[0], 'day')
+
     # ---- A: two messages to existing connections
 
     def test_a_two_messages_in_order(self):
