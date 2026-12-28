@@ -170,7 +170,7 @@ def _look(r, today):
 
 
 def section(db, today, limit, accounts=(), owner=''):
-    """{rows, n, more, groups}: the list, what matters soonest on top. groups: [{id, name, n, yearly, out}] by who pays
+    """{rows, n, more, groups}: the list, what matters soonest on top. groups: [{id, name, n, yearly, vary, out}] by who pays
     (payers.py), each with its own [[currency, total]] a year and how many lines are left out of it; there is no total over
     them. A row has its group in `payer`, `look` when it needs one, `varies` when no two bills are the same."""
     subscriptions.ensure(db)
@@ -189,8 +189,8 @@ def section(db, today, limit, accounts=(), owner=''):
     out.sort(key=lambda r: (not r.get('look'), _when(r, today), r['name'].casefold()))
     groups = []
     for area, name in [*who.all, *((g, '') for g in held if g not in who.ids)]:
-        sums, left = payers.totals(held.get(area, ()), rows.A_YEAR)
-        groups.append({'id': area, 'name': name, 'n': len(held.get(area, ())), 'yearly': sums, 'out': left})
+        sums, vary, left = payers.totals(held.get(area, ()), rows.A_YEAR)
+        groups.append({'id': area, 'name': name, 'n': len(held.get(area, ())), 'yearly': sums, 'vary': vary, 'out': left})
     return {'rows': out[:limit], 'n': len(out), 'more': len(out) > limit, 'groups': groups}
 
 

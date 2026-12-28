@@ -120,16 +120,20 @@ try{
   await tab('way');const came=line('way','Coffee grinder').getByRole('button',{name:'It arrived: Coffee grinder'});assert.ok(await came.isVisible());assert.ok(await came.evaluate(b=>{const r=b.getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y-6);return e===b}),'a finger’s size');
   await press(came);await page.locator('#toast',{hasText:'Coffee grinder arrived'}).waitFor();assert.deepEqual(posts.findLast(p=>p.op==='arrived').ids,[data.all.rows.find(r=>r.items[0].name==='Coffee grinder').id]);await press(page.locator('#toast button'));await quiet(page);assert.equal(posts.findLast(p=>p.op==='undo').undo,7);
   data=household();data.way.rows.push(...['Garden hose','Desk mat'].map((name,n)=>({id:'b:late'+n,bought_on:'2026-12-01',supplier:'Tern Tools',items:[{name}],parcels:[{state:'shipped',at:'2026-12-04T10:00:00+00:00',event:4100+n,expected:'2026-12-0'+(7+n)}],papers:[{event:4100+n,role:'parcel',at:'2026-12-04'}]})));data.way.n=6;await open();await tab('way');
-  assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 3','Should be here by now 3 All arrived']);await shot('late',true);
-  await press(page.getByText('All arrived'));await page.locator('#toast',{hasText:'3 arrived'}).waitFor();assert.equal(posts.findLast(p=>p.op==='arrived').ids.length,3);
+  assert.deepEqual(await page.locator('.pu h3').evaluateAll(l=>l.map(x=>x.innerText.replace(/\s+/g,' ').trim())),['On its way 3','Should be here by now 3 Mark all arrived']);await shot('late',true);
+  await press(page.getByText('Mark all arrived'));await page.locator('#toast',{hasText:'3 arrived'}).waitFor();assert.equal(posts.findLast(p=>p.op==='arrived').ids.length,3);
   // the last one gone: the tab stays, and says so
   data=household();data.way.rows=data.way.rows.slice(0,1);data.way.n=1;await open();await tab('way');data=household();data.way={rows:[],n:0};await press(page.getByRole('button',{name:/^It arrived/}));await page.getByText('Nothing here now').waitFor();await tab('subs');
   data=household();await open();
   // by who pays: each its own total and no other, long ones folded, and one choice moves a line
   data=companies();await open();await tab('subs');const heads=()=>page.locator('#pu-list h3').evaluateAll(l=>l.map(h=>h.innerText.replace(/\s+/g,' ').trim())),sums=()=>page.locator('.pu-sum').allInnerTexts();
-  assert.deepEqual(await heads(),['Bluebird 4','Northwind 13','Personal 5']);assert.deepEqual(await sums(),['About €1,068 a year · 1 not counted','About €7,860 and $144 a year · 1 not counted','About €1,403 a year']);
+  assert.deepEqual(await heads(),['Bluebird 4','Northwind 13','Personal 5']);assert.deepEqual(await sums(),['About €1,068 a year · 1 varies','About €7,860 and $144 a year · 1 varies · 2 unclear','About €1,403 a year']);
   const inNorth=page.locator('#pu-list section',{hasText:'Northwind'}).locator('[data-pu]');assert.equal(await inNorth.count(),5);assert.match((await inNorth.first().innerText()).replace(/\s+/g,' '),/^Notely/);assert.match(await says('subs','Adreach'),/varies$/);
-  await page.evaluate(()=>scrollTo(0,0));await shot('payers',true);await press(page.getByText('Show all 13'));assert.equal(await inNorth.count(),13);
+  await page.evaluate(()=>scrollTo(0,0));await shot('payers',true);
+  // longer words than English: still two rows on a phone, and none cut off
+  if(phone)for(const [lang,words] of Object.entries({de:['Unterwegs','Rückgabe und Garantie','Abonnements','Gutscheine','Alle'],fr:['En route','Retours et garantie','Abonnements','Bons d’achat','Tout']})){const fits=await page.locator('#pu-tabs .sub-tabs').evaluate((box,words)=>{const tabs=[...box.children];tabs.forEach((b,i)=>{b.firstChild.data=words[i]+' '});
+    return {rows:new Set(tabs.map(b=>Math.round(b.getBoundingClientRect().top))).size,cut:tabs.filter(b=>b.scrollWidth>b.clientWidth+1||b.getBoundingClientRect().right>innerWidth-15).length,wide:document.documentElement.scrollWidth>innerWidth}},words);await shot('tabs-'+lang);assert.deepEqual(fits,{rows:2,cut:0,wide:false},lang)}
+  await page.evaluate(()=>puDraw());await press(page.getByText('Show all 13'));assert.equal(await inNorth.count(),13);
   await press(line('subs','Morning Paper').locator('.pu-t'));const pays=line('subs','Morning Paper').getByLabel('Paid by');assert.deepEqual(await pays.locator('option').allInnerTexts(),['Bluebird','Northwind','Personal']);await toView(pays);await shot('payer');
   await pays.selectOption('work:Bluebird');await page.locator('#toast',{hasText:'Moved to Bluebird'}).waitFor();assert.deepEqual([posts.findLast(p=>p.op==='payer').to],['work:Bluebird']);data=household();await open();
   // a subscription: what it costs and when, Keep or Cancel, and a cancel that only shows the way out

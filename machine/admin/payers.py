@@ -141,20 +141,21 @@ def twice(rows):
 
 
 def totals(rows, a_year):
-    """([[currency, total]], how many are left out): a sign that several currencies share is the one dollar the other lines
+    """([[currency, total]], how many are left out because no two bills are the same, how many because their price or period
+    isn't sure): a sign that several currencies share is the one dollar the other lines
     name, when there is just one."""
     held = [r['row'] for r in rows]
     named = {r.get('currency') for r in held} - set(SHARED) - {None, ''}
-    sums, out = {}, 0
+    sums, vary, out = {}, 0, 0
     for row in held:
         if row.get('trial') or row.get('canceled'):
             continue
         if not counted(row, a_year):
-            out += 1
+            vary, out = (vary + 1, out) if varies(row) else (vary, out + 1)
             continue
         code = row['yearly']['currency']
         if code in SHARED:
             meant = named & set(SHARED[code])
             code = meant.pop() if len(meant) == 1 else code
         sums[code] = sums.get(code, Decimal(0)) + Decimal(row['yearly']['total'])
-    return [[c, format(t, '.2f')] for c, t in sorted(sums.items(), key=lambda x: -x[1])], out
+    return [[c, format(t, '.2f')] for c, t in sorted(sums.items(), key=lambda x: -x[1])], vary, out

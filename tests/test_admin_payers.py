@@ -32,7 +32,7 @@ class Payers(unittest.TestCase):
 
     def groups(self):
         got = self.subs()
-        return {g['id'].removeprefix('work:'): (g['n'], g['yearly'], g['out']) for g in got['groups'] if g['n']}, {r['supplier']: r for r in got['rows']}
+        return {g['id'].removeprefix('work:'): (g['n'], g['yearly'], g['vary'], g['out']) for g in got['groups'] if g['n']}, {r['supplier']: r for r in got['rows']}
 
     def test_the_company_on_the_invoice_comes_before_the_mailbox(self):
         self.paid(5, 'Nimbus', period='month')
@@ -42,7 +42,7 @@ class Payers(unittest.TestCase):
         self.read()
         groups, rows = self.groups()
         self.assertEqual({k: r['payer'] for k, r in rows.items()}, {'Nimbus': 'personal', 'Deskly': 'work:Northwind', 'Cloudo': 'work:Bluebird', 'Papero': 'work:Northwind'})
-        self.assertEqual(groups, {'Northwind': (2, [['EUR', '168.00']], 0), 'Bluebird': (1, [['EUR', '108.00']], 0), 'personal': (1, [['EUR', '108.00']], 0)})
+        self.assertEqual(groups, {'Northwind': (2, [['EUR', '168.00']], 0, 0), 'Bluebird': (1, [['EUR', '108.00']], 0, 0), 'personal': (1, [['EUR', '108.00']], 0, 0)})
 
     def test_one_side_only_is_one_group(self):
         self.app.config['accounts'] = self.store.accounts = [dict(ACCOUNTS[0])]
@@ -87,26 +87,26 @@ class Payers(unittest.TestCase):
             self.paid(days, 'Startly', total, 'north', period='month')
         self.read()
         groups, rows = self.groups()
-        self.assertEqual(groups['Northwind'], (3, [['EUR', '384.00']], 1))
+        self.assertEqual(groups['Northwind'], (3, [['EUR', '384.00']], 1, 0))
         self.assertEqual({k for k, r in rows.items() if r.get('varies')}, {'Adreach'})
 
     def test_a_yearly_amount_read_as_monthly_is_left_out(self):
         for days in (370, 5):
             self.paid(days, 'Domainly', '1200.00', period='month')
         self.read()
-        self.assertEqual(self.groups()[0]['personal'], (1, [], 1))
+        self.assertEqual(self.groups()[0]['personal'], (1, [], 0, 1))
 
     def test_an_invoice_the_owner_sent_is_no_cost_but_one_between_their_companies_is(self):
         self.paid(5, 'Northwind', '4000.00', 'north', role='invoice', period='month', billed='Some Customer Ltd', company=True)
         self.paid(5, 'Bluebird', '500.00', 'north', role='invoice', period='month', billed='Northwind', company=True)
         self.read()
-        self.assertEqual(self.groups()[0], {'Northwind': (1, [['EUR', '6000.00']], 0)})
+        self.assertEqual(self.groups()[0], {'Northwind': (1, [['EUR', '6000.00']], 0, 0)})
 
     def test_one_dollar_for_the_sign_and_its_code(self):
         self.paid(5, 'Nimbus', '10.00', sign='USD', period='month')
         self.paid(5, 'Deskly', '5.00', sign='$', period='month')
         self.read()
-        self.assertEqual(self.groups()[0]['personal'], (2, [['USD', '180.00']], 0))
+        self.assertEqual(self.groups()[0]['personal'], (2, [['USD', '180.00']], 0, 0))
 
     def row(self, n, supplier='Nimbus', days=(35, 5), price='9.00', **said):
         return {'id': f'c:{n}', 'row': {'supplier': supplier, 'price': price, 'currency': 'EUR', 'period': 'month', 'charges': [{'on': on(-d), 'total': price, 'currency': 'EUR'} for d in days],

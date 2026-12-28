@@ -595,7 +595,6 @@
  "All": "All",
  "All accounts": "All accounts",
  "All activity": "All activity",
- "All arrived": "All arrived",
  "All caught up.": "All caught up.",
  "All changes": "All changes",
  "All channels": "All channels",
@@ -4222,6 +4221,7 @@
  "Many providers need an app password for mail apps. Server settings are filled in for most.": "Many providers need an app password for mail apps. Server settings are filled in for most.",
  "Many providers need an app password. Server settings are filled in for most.": "Many providers need an app password. Server settings are filled in for most.",
  "Mar": "Mar",
+ "Mark all arrived": "Mark all arrived",
  "Mark all as spam": "Mark all as spam",
  "Mark as spam in Gmail": "Mark as spam in Gmail",
  "Mark as spam yourself": "Mark as spam yourself",
@@ -12221,7 +12221,6 @@
  "{} no longer follows a brand of yours.": "{} no longer follows a brand of yours.",
  "{} no longer follows a brand of yours. Choose one there, or connect again.": "{} no longer follows a brand of yours. Choose one there, or connect again.",
  "{} no longer works at {}": "{} no longer works at {}",
- "{} not counted": "{} not counted",
  "{} not known": "{} not known",
  "{} not updated": "{} not updated",
  "{} notes": {
@@ -12655,11 +12654,13 @@
  "{} trip": "{} trip",
  "{} turned down a request": "{} turned down a request",
  "{} unavailable": "{} unavailable",
+ "{} unclear": "{} unclear",
  "{} unsent emails": {
   "one": "{} unsent email",
   "other": "{} unsent emails"
  },
  "{} usage limit reached.": "{} usage limit reached.",
+ "{} vary": "{} vary",
  "{} votes wait for you": {
   "one": "{} vote waits for you",
   "other": "{} votes wait for you"

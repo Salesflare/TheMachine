@@ -220,6 +220,14 @@ class Page(unittest.TestCase):
         self.read()
         self.assertEqual([t['status'] for t in self.todos()], ['completed'])
 
+    def test_the_owners_word_that_it_came_closes_it_too(self):
+        self.order(), self.way()
+        self.at('2026-06-16')
+        self.read()
+        self.assertEqual([t['status'] for t in self.todos()], ['pending'])
+        self.ask('arrived', id=self.ask()['way']['rows'][0]['id'])
+        self.assertEqual([t['status'] for t in self.todos()], ['completed'])
+
     # --- however many there are
 
     def test_five_thousand_purchases_open_within_300_ms(self):
