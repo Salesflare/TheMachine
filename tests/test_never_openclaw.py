@@ -453,6 +453,10 @@ class Moving(Home):
         self.assertEqual(own_place.stays(ours, there), {'database': ours['database']})
         there.write_text(json.dumps(ours))
         self.assertEqual(own_place.stays({**theirs}, there), {'timezone': 'UTC', **own_place.config(self.home)})
+        for off in ({'openclaw_off': True, 'openclaw_want': 'off', 'own_loop': True}, {'openclaw_off': 'unused', 'ai_settings': '/d/ai/settings.json', 'own_loop': True}):
+            there.write_text(json.dumps({'timezone': 'CET', **off}))  # it works without the OpenClaw it has: an export from before that doesn't start it
+            self.assertEqual(own_place.stays({**theirs, 'own_loop': False}, there), {**theirs, **off})
+            self.assertEqual(own_place.stays(ours, there), {'database': ours['database'], **off})
 
 
 class Installer(Home):
