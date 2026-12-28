@@ -67,24 +67,28 @@ The weekly recap (`weekly_recap`, on by default) arrives once a week, Fridays fr
 as a push to the dashboard app and the phone app, and also by email when email is on for the morning digest (not with
 Careful). Turn it off in Settings, Notifications.
 
-It leads with what needs you:
+It is one short message, made by plain code (`machine/app/recap_week.py`, no model):
 
-- promises made to you that are late (who, what, since when);
-- your own promises with a date in the next two weeks, each linked to its to-do when there is one.
+- **One line on how the week went.** Promises count as kept only when a message or you showed it. "You were away" needs a
+  week without a visit, a choice or a chat.
+- **Needs you**, at most three: a source that stopped (the same state as Connections), your own late promises, what is
+  due, what others owe you, what is ready for your OK.
+- **Next week**, at most three, Saturday to Friday: what has work on it first, then your meetings with other people that
+  aren't routine (from a shared calendar only those you're invited to; a meeting on two calendars once).
 
-Then:
+A quiet week is two lines. Never a cost, since the recap may go to anyone with a Machine.
 
-- **The week ahead**, Saturday to Friday: your meetings with other people that aren't routine or have a to-do on them (from a shared calendar only those you're invited to; a meeting on two calendars once), plus to-dos and promised dates due. A promise to you that is due today is still on time and isn't listed.
-- **What changed:** the share of to-dos worth it, the writing rules, voices and filters adjusted, and how many drafts went out as written since.
-- **New people**, by name.
-- **Behind the scenes**, in one short line: signals reviewed this week and how many still wait. Never a cost, since the recap may go to anyone with a Machine.
+**See the whole week** opens Your week in the dashboard (`#recap`): the rest of both lists, projects that got busier, new
+people by name, and **Still useful?** with its choices:
 
-In Telegram, each choice then comes as its own short message with its own buttons:
+- A busy automated source without results (never a group chat you write in, or one with only a few people): **Stop checking** adds an `exclude` rule for that chat, app, channel or sender, **Undo** takes it out again, **Keep checking** stops asking.
+- A to-do snoozed more than once: **Not needed**, **Do it**, **Keep**.
 
-- A busy automated source without results (never a group chat you write in, or one with only a few people): **Stop reviewing** adds an `exclude` rule for that chat, app, channel or sender, **Undo** takes it out again, **Keep reviewing** stops asking.
-- A to-do snoozed more than once: **Drop**, **Do it now**, **Keep**.
+Nothing changes until you choose. A choice only changes your own filters or to-dos and never sends anything. The buttons
+under recaps sent to Telegram before keep working.
 
-Nothing changes until you tap. A tap only changes your own filters or to-dos and never sends anything. That choice's message updates to show what was done. Without Telegram the recap arrives as a phone notification, without buttons.
+The dashboard counts which kinds of lines are opened (`recap_taps` in `milestones`): counts per week for four weeks, on
+this Machine only, and in the log as `recap line opened kind=`.
 
 ## The dashboard
 

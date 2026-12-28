@@ -24,7 +24,7 @@ from machine.shared_graph import kept as sg_kept
 from machine.shared_graph import logos as sgl
 from kept_connections import kept_connections
 from machine.sources import enrichment
-import machine.app.recap as machine_app_recap
+from machine.app import recap_week
 import machine.main as machine_main
 import machine.store.profile as machine_store_profile
 import timeutil
@@ -2270,9 +2270,7 @@ class SharedGraph(unittest.TestCase):
     def test_weekly_report_line(self):
         self.olive_mail()
         self.rounds()
-        lines = machine_app_recap.recap_share_lines(self.own.store, {'dashboard_host': 'box.example', 'dashboard_path': '/'})
-        self.assertEqual(len(lines), 1)
-        self.assertEqual(lines[0], f"• Shared 1 thread with Acme this week, 1 held back. [What's shared](https://box.example/#shared={FLEET})")
+        self.assertEqual(recap_week.shared_week(self.own.store), [(FLEET, 1, 1, 'Acme')])
 
 
     def test_empty_removal_blobs_remove_threads_files_and_catchup_requests(self):

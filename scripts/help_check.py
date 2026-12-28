@@ -76,7 +76,7 @@ FEATURES = {
     'mistral': ('dashboard/settings-notify.js', "m.provider==='mistral'"),
     'phone-app': ('manifest.webmanifest', '"name"'),
     'mobile-app': ('machine/notify.py', 'def app_push'),
-    'weekly-recap': ('machine/app/recap.py', 'def weekly_recap'),
+    'weekly-recap': ('machine/app/recap_week.py', 'def compose'),
     'milestones': ('machine/store/done_milestones.py', 'LEVELS'),
     'enrichment': ('machine/sources/enrichment.py', 'def '),
     'network': ('machine/fleet/network.py', 'def '),

@@ -9,7 +9,7 @@ function showTab(tab,pane){if(tab==='people'&&pane){graphPane=pane;localStorage.
   else if(was&&!graphKept){view.dataset.mode='loading';lateShow(()=>{if(view.dataset.mode!=='loading')return;view.innerHTML='<p class="pager-loading" role="status">Loading…</p>';$('#people').classList.remove('graph-on-node')})}}  /* the page stays up for a fast answer */
  if(tab==='health'&&pane){healthPane=pane==='phone'?'other':pane;healthPicked=true}if(tab==='feedback'&&pane==='team')pane='shared';if(tab==='feedback'&&LEARN_PANES.some(([id])=>id===pane)){learnPane=pane;try{localStorage.setItem('learn-pane',pane)}catch{}}
  document.querySelector(`nav [data-tab="${tab}"]`)?.click();if(tab==='health')lazyRun('connections',()=>{if(pane&&pane!=='add')connLeave();renderHealthTabs()});if(tab==='feedback')lazyRun('learning',()=>learnTabs())}
-function openTabLink(){if(openRoutineLink())return;const hash=location.hash;if(hash.startsWith('#ai='))return lazyRun('settings',()=>aiOpenConnection(hash.slice(4)));const st=/^#settings(?:[/=]([a-z]+))?$/.exec(hash);if(st){if($('#settings').hidden||st[1]&&st[1]!==settingsNow)showSettings(st[1]);return}const m=/^#([a-z]+)(?:=([a-z]+)|\/\d+)?$/.exec(hash);if(!m||!TAB_LINKS[m[1]])return;
+function openTabLink(){if(openRoutineLink())return;const hash=location.hash;if(/^#recap$/.test(hash))return lazyRun('recap',()=>recapOpen());if(hash.startsWith('#ai='))return lazyRun('settings',()=>aiOpenConnection(hash.slice(4)));const st=/^#settings(?:[/=]([a-z]+))?$/.exec(hash);if(st){if($('#settings').hidden||st[1]&&st[1]!==settingsNow)showSettings(st[1]);return}const m=/^#([a-z]+)(?:=([a-z]+)|\/\d+)?$/.exec(hash);if(!m||!TAB_LINKS[m[1]])return;
  const tab=TAB_LINKS[m[1]];if(tab==='pages'&&!state?.living_pages||tab==='admin'&&!state?.admin_page)return;if(tab==='people'&&graphPaneOk(m[2])){if(!$('#people').hidden&&!graphNode&&graphShown===m[2])return;showTab(tab,m[2]);return}
  // a tab's own link stays in the address, so a reload lands there again; a refresh with the tab on screen leaves it be.
  // A link that does something there (#connections=add) goes once handled, so the same link works again.
@@ -25,8 +25,15 @@ function pushRoute(tag){let m;if((m=/^(?:ai-send-)?([a-f0-9]{16})$/.exec(tag)))r
  if((m=/^fleet-((?:q|fn)_[a-f0-9]{16})$/.exec(tag)))return '#fleet='+m[1];
  if(tag.startsWith('ai-signin'))return '#signin-ai='+(tag.slice(10)||'claude');
  if((m=/^source-([a-f0-9]{12})$/.exec(tag)))return '#reconnect='+m[1];
+ if(tag.startsWith('recap-'))return '#recap';
  if(tag==='fleet'||tag.startsWith('fleet-'))return '#fleet';
- return '#todos'}  // the week's recap, a test, new to-dos, results and reminders together
+ return '#todos'}  // a test, new to-dos, results and reminders together
+// The weekly recap's links say which kind of line they are (#recap:<kind>:<where>, machine/app/recap_week.py): counted on
+// this Machine only, then on to where it goes
+const recapTap=kind=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'recap_tap',args:{kind}})}).catch(()=>{});
+function openRecapLine(e){const m=/^#recap:([a-z]{2,10}):([\w=/-]+)$/.exec(location.hash);if(!m)return;recapTap(m[1]);const to=location.pathname+location.search+'#'+m[2];
+ if(e)location.replace(to);else history.replaceState(null,'',to)}  // as the page loads its own route functions read it
+addEventListener('hashchange',openRecapLine);openRecapLine();
 function openPushLink(changed){const m=/^#chat=([A-Za-z0-9_-]{1,64})$/.exec(location.hash);if(!m||/^[a-f0-9]{16}$/.test(m[1]))return false;
  history.replaceState(null,'',location.pathname+location.search+pushRoute(m[1]));if(!changed&&location.hash.startsWith('#calendar?'))lazyRun('calendar',()=>calRoute());return true}  // a hash change reaches calRoute itself
 window.addEventListener('hashchange',()=>{openPushLink(true);openDigestLink();openChatLink();openSnoozeLink();openQuickLink();openResultLink();openCardLink();openFleetLink();openSharedLink();openTabLink();openConnectLink()});

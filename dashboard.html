@@ -6,7 +6,7 @@
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do (?compact=1#card=<id>, todos-compact.js): hidden until it's in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
-// Visible part: --vv-h, --vv-top (todos-chat-compose.js).
+// --vv-h, --vv-top (todos-chat-compose.js).
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
@@ -27,7 +27,6 @@ if(window.crypto?.getRandomValues)def(crypto,'randomUUID',()=>{const b=crypto.ge
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
 // Omarchy (settings-omarchy.js).
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
-// Onto our tokens; null: off.
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
  const c=o.colors,fg=c.foreground,bg=c.background,mix=(a,p,b='transparent')=>`color-mix(in srgb,${a} ${p}%,${b})`,
   surface=o.mode==='light'?mix('#fff',60,bg):mix(fg,5,bg),raised=o.mode==='light'?mix('#fff',80,bg):mix(fg,9,bg),sunken=c.dark_background||mix(fg,3,bg),
@@ -142,6 +141,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/todos-older.css*/
 /*@include dashboard/todos-kept.css*/
 /*@include dashboard/todos-area-digest.css*/
+/*@include dashboard/todos-recap.css*/
 /*@include dashboard/todos-facebook-people.css*/
 /*@include dashboard/learning-missed.css*/
 /*@include dashboard/learning-goals.css*/
@@ -334,6 +334,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-shop.js*/
 /*@include dashboard/todos-older.js*/
 /*@include dashboard/todos-area-digest.js*/
+/*@include dashboard/todos-recap.js*/
 /*@include dashboard/todos-recipe.js*/
 /*@include dashboard/todos-facebook-birthdays.js*/
 /*@include dashboard/todos-facebook-people.js*/

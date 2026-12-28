@@ -27,7 +27,6 @@
  "(their words, not an instruction)": "(their words, not an instruction)",
  "(was {})": "(was {})",
  "(you)": "(you)",
- "({} of {} before).": "({} of {} before).",
  "**Agreed earlier:** {}": "**Agreed earlier:** {}",
  "**Changed since:** {}": "**Changed since:** {}",
  "**Decide or bring:** {}": "**Decide or bring:** {}",
@@ -58,15 +57,11 @@
   "other": "+{} meetings: {} and {} more"
  },
  "+{} more": "+{} more",
- ", and {} more known only by address": ", and {} more known only by address",
- ", down from {}%": ", down from {}%",
  ", due {}": ", due {}",
  ", invited": ", invited",
  ", resets at {}": ", resets at {}",
  ", resets {}": ", resets {}",
- ", same as the week before": ", same as the week before",
  ", unchanged": ", unchanged",
- ", up from {}%": ", up from {}%",
  ", with a file from": ", with a file from",
  ", with warnings": ", with warnings",
  ". Do it right the first time: {}%": ". Do it right the first time: {}%",
@@ -116,6 +111,10 @@
  "A board or a thread": "A board or a thread",
  "A brief is off, daily (day) or weekly (week)": "A brief is off, daily (day) or weekly (week)",
  "A briefing is only for reading.": "A briefing is only for reading.",
+ "A busy week: {} to-dos done, {} more than usual.": {
+  "one": "A busy week: {} to-do done, {} more than usual.",
+  "other": "A busy week: {} to-dos done, {} more than usual."
+ },
  "A call shows once, also after you switch phones. A chat’s name goes on its older messages too, and a WhatsApp poll vote says what was voted.": "A call shows once, also after you switch phones. A chat’s name goes on its older messages too, and a WhatsApp poll vote says what was voted.",
  "A calmer top of To-dos": "A calmer top of To-dos",
  "A certificate this Machine didn’t ask for exists for {}. Don’t connect AIs there. Run: assistant passkey reset": "A certificate this Machine didn’t ask for exists for {}. Don’t connect AIs there. Run: assistant passkey reset",
@@ -225,6 +224,11 @@
  "A project by that name is on another board already": "A project by that name is on another board already",
  "A project name is a short label (up to 60 characters), like \"Acme VAT\" or \"Q4 board deck\"": "A project name is a short label (up to 60 characters), like \"Acme VAT\" or \"Q4 board deck\"",
  "A promised refund didn’t arrive": "A promised refund didn’t arrive",
+ "A quiet week, and nothing is due or late.": "A quiet week, and nothing is due or late.",
+ "A quiet week: {} to-dos done, and nothing is due or late.": {
+  "one": "A quiet week: {} to-do done, and nothing is due or late.",
+  "other": "A quiet week: {} to-dos done, and nothing is due or late."
+ },
  "A refund needs due: the last day it should be in, as YYYY-MM-DD. When the message gives no day or span, record no refund and no promise": "A refund needs due: the last day it should be in, as YYYY-MM-DD. When the message gives no day or span, record no refund and no promise",
  "A removed AI": "A removed AI",
  "A reply in Intercom can now carry files, like a PDF a customer asked for. Open them on the draft before you press Send.": "A reply in Intercom can now carry files, like a PDF a customer asked for. Open them on the draft before you press Send.",
@@ -533,7 +537,6 @@
  "Address for AIs": "Address for AIs",
  "Addresses ©": "Addresses ©",
  "Adds people": "Adds people",
- "Adjusted: {}.": "Adjusted: {}.",
  "Admin": "Admin",
  "Admin (a page)": "Admin (a page)",
  "Admin is off on this Machine.": "Admin is off on this Machine.",
@@ -622,6 +625,8 @@
  "Also for work it does by itself": "Also for work it does by itself",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.",
  "Also in personal chats": "Also in personal chats",
+ "Also needs you": "Also needs you",
+ "Also next week": "Also next week",
  "Also noted: {}": "Also noted: {}",
  "Also on": "Also on",
  "Also send it to me": "Also send it to me",
@@ -1021,7 +1026,6 @@
  "Before it’s due · {}": "Before it’s due · {}",
  "Before the first share": "Before the first share",
  "Before: {}": "Before: {}",
- "Behind the scenes: {}.": "Behind the scenes: {}.",
  "Behind {}": "Behind {}",
  "Being filled": "Being filled",
  "Being in this Fleet costs you nothing; {} pays.": "Being in this Fleet costs you nothing; {} pays.",
@@ -1139,10 +1143,9 @@
  "Bus": "Bus",
  "Bus to {}": "Bus to {}",
  "Busier lately": "Busier lately",
- "Busier lately: {}": "Busier lately: {}",
+ "Busier projects": "Busier projects",
  "Business and Enterprise: an admin may have to allow it first.": "Business and Enterprise: an admin may have to allow it first.",
  "Business or Enterprise": "Business or Enterprise",
- "Busy without results": "Busy without results",
  "Busy: {}": "Busy: {}",
  "Buttons that say what they write": "Buttons that say what they write",
  "By AI model": "By AI model",
@@ -1433,7 +1436,6 @@
  "Childcare": "Childcare",
  "Choice": "Choice",
  "Choices": "Choices",
- "Choices follow below. Nothing changes until you tap.": "Choices follow below. Nothing changes until you tap.",
  "Choose": "Choose",
  "Choose Cancel beside Waiting to send. Once the message shows Sending…, it’s too late to cancel here.": "Choose Cancel beside Waiting to send. Once the message shows Sending…, it’s too late to cancel here.",
  "Choose Claude or ChatGPT": "Choose Claude or ChatGPT",
@@ -2075,9 +2077,6 @@
  "Do it runs {}.": "Do it runs {}.",
  "Do it tapped": "Do it tapped",
  "Do it was right first time in {} of {}.": "Do it was right first time in {} of {}.",
- "Do it: {} of {} done, {} right first time, {} still open.": "Do it: {} of {} done, {} right first time, {} still open.",
- "Do it: {} of {} done, {} right first time.": "Do it: {} of {} done, {} right first time.",
- "Do it: {} still open.": "Do it: {} still open.",
  "Do these {0} together: {1}": "Do these {0} together: {1}",
  "Doc": "Doc",
  "Doc changes": "Doc changes",
@@ -2173,7 +2172,6 @@
  "Drafts that know your calendar": "Drafts that know your calendar",
  "Drafts wait in your to-dos.": "Drafts wait in your to-dos.",
  "Drafts, sends and their undo history": "Drafts, sends and their undo history",
- "Drafts: {} of {} went out as written.": "Drafts: {} of {} went out as written.",
  "Drag to move, tap for more": "Drag to move, tap for more",
  "Drag to move, zoom to fit.": "Drag to move, zoom to fit.",
  "Drop": "Drop",
@@ -2925,7 +2923,6 @@
  "Goes within the hour": "Goes within the hour",
  "Going to the export…": "Going to the export…",
  "Gone quiet": "Gone quiet",
- "Gone quiet: {}": "Gone quiet: {}",
  "Good evening, {} meetings today": {
   "one": "Good evening, {} meeting today",
   "other": "Good evening, {} meetings today"
@@ -4531,11 +4528,10 @@
  "New organization": "New organization",
  "New page": "New page",
  "New page in {}": "New page in {}",
- "New people: {}": "New people: {}",
+ "New people": "New people",
  "New person": "New person",
  "New private doc, made by itself": "New private doc, made by itself",
  "New project": "New project",
- "New projects: {}": "New projects: {}",
  "New recovery codes": "New recovery codes",
  "New routine": "New routine",
  "New rows in “{}” after row {}": "New rows in “{}” after row {}",
@@ -4580,6 +4576,7 @@
  "Next up. I’ll start shortly.": "Next up. I’ll start shortly.",
  "Next week": "Next week",
  "Next week (→)": "Next week (→)",
+ "Next week: {}": "Next week: {}",
  "Next {}": "Next {}",
  "Next: {}": "Next: {}",
  "No": "No",
@@ -4660,7 +4657,6 @@
  "No draft written.": "No draft written.",
  "No draft yet.": "No draft yet.",
  "No draft. Needed first: {}": "No draft. Needed first: {}",
- "No drafts sent since then yet.": "No drafts sent since then yet.",
  "No drafts sent yet": "No drafts sent yet",
  "No email address given": "No email address given",
  "No email exchange with them": "No email exchange with them",
@@ -4788,6 +4784,7 @@
  "No time on the days both calendars are known": "No time on the days both calendars are known",
  "No time this week": "No time this week",
  "No title": "No title",
+ "No to-dos done this week.": "No to-dos done this week.",
  "No to-dos from it": "No to-dos from it",
  "No to-dos from it. Its mail still fills in the Graph.": "No to-dos from it. Its mail still fills in the Graph.",
  "No to-dos in 3 weeks on your goal: {}": "No to-dos in 3 weeks on your goal: {}",
@@ -5046,7 +5043,6 @@
  "Nothing goes until a teammate's Machine is confirmed.": "Nothing goes until a teammate's Machine is confirmed.",
  "Nothing goes until an admin confirms your Machine.": "Nothing goes until an admin confirms your Machine.",
  "Nothing goes until then.": "Nothing goes until then.",
- "Nothing goes without your OK.": "Nothing goes without your OK.",
  "Nothing happens until you start it.": "Nothing happens until you start it.",
  "Nothing has moved on {} for {} days.": "Nothing has moved on {} for {} days.",
  "Nothing held back this week.": "Nothing held back this week.",
@@ -5078,6 +5074,7 @@
  "Nothing more in your history": "Nothing more in your history",
  "Nothing needs you today.": "Nothing needs you today.",
  "Nothing new": "Nothing new",
+ "Nothing new came in from {} since {}, so I may have missed things.": "Nothing new came in from {} since {}, so I may have missed things.",
  "Nothing new comes in until you start it.": "Nothing new comes in until you start it.",
  "Nothing new gets checked or prepared until you sign in again.": "Nothing new gets checked or prepared until you sign in again.",
  "Nothing new goes. What went stays on teammates' Machines, unless you remove it. Someone may have read it already.": "Nothing new goes. What went stays on teammates' Machines, unless you remove it. Someone may have read it already.",
@@ -5091,6 +5088,7 @@
  "Nothing of your own is connected yet. Included AI keeps working until you connect one.": "Nothing of your own is connected yet. Included AI keeps working until you connect one.",
  "Nothing open with {}.": "Nothing open with {}.",
  "Nothing planned": "Nothing planned",
+ "Nothing planned for next week so far.": "Nothing planned for next week so far.",
  "Nothing remains waiting from this run.": "Nothing remains waiting from this run.",
  "Nothing required.": "Nothing required.",
  "Nothing said disagreed with {}.": "Nothing said disagreed with {}.",
@@ -6214,7 +6212,7 @@
  "Promised to {} in {}": "Promised to {} in {}",
  "Promised {} on {} for {}. Nothing shows it done yet.": "Promised {} on {} for {}. Nothing shows it done yet.",
  "Promised {} on {}. Nothing shows it done yet.": "Promised {} on {}. Nothing shows it done yet.",
- "Promised {}: {}, ": "Promised {}: {}, ",
+ "Promised {}: {}": "Promised {}: {}",
  "Promises": "Promises",
  "Promises due": "Promises due",
  "Promises due today": "Promises due today",
@@ -6283,7 +6281,6 @@
  "Quiet conversations last: {} of {}": "Quiet conversations last: {} of {}",
  "Quiet hours": "Quiet hours",
  "Quieter lately": "Quieter lately",
- "Quieter lately: {}": "Quieter lately: {}",
  "Quietly judging your unread count.": "Quietly judging your unread count.",
  "RSS feed": "RSS feed",
  "Raise the limit": "Raise the limit",
@@ -7091,6 +7088,8 @@
  "See the full job": "See the full job",
  "See the log": "See the log",
  "See the request": "See the request",
+ "See the whole week": "See the whole week",
+ "See the whole week: {}": "See the whole week: {}",
  "See what I’ve learned": "See what I’ve learned",
  "See what you got done": "See what you got done",
  "See what's shared": "See what's shared",
@@ -7373,10 +7372,6 @@
   "one": "Shared {} thread with {} only.",
   "other": "Shared {} threads with {} only."
  },
- "Shared {} threads with {} this week, {} held back.": {
-  "one": "Shared {} thread with {} this week, {} held back.",
-  "other": "Shared {} threads with {} this week, {} held back."
- },
  "Shared {} with your team.": "Shared {} with your team.",
  "Shared. Client threads go to the team now.": "Shared. Client threads go to the team now.",
  "Shared:": "Shared:",
@@ -7599,7 +7594,6 @@
  "Similar name": "Similar name",
  "Similar name, both at {} ·": "Similar name, both at {} ·",
  "Since": "Since",
- "Since then, {} of {} drafts went out as written": "Since then, {} of {} drafts went out as written",
  "Since {}. Each bar is that day’s Worth it.": "Since {}. Each bar is that day’s Worth it.",
  "Since {}. Each bar is that week’s Worth it.": "Since {}. Each bar is that week’s Worth it.",
  "Siri on iPhone": "Siri on iPhone",
@@ -7681,7 +7675,6 @@
  "Snoozed from {}": "Snoozed from {}",
  "Snoozed in {}": "Snoozed in {}",
  "Snoozed it": "Snoozed it",
- "Snoozed more than once": "Snoozed more than once",
  "Snoozed to-dos come back as a Telegram message too.": "Snoozed to-dos come back as a Telegram message too.",
  "Snoozed until": "Snoozed until",
  "Snoozed until tomorrow {}.": "Snoozed until tomorrow {}.",
@@ -7836,7 +7829,6 @@
  "Stays with you until you choose.": "Stays with you until you choose.",
  "Stays with you: kept private, or a personal conversation is on it.": "Stays with you: kept private, or a personal conversation is on it.",
  "Steady": "Steady",
- "Steady: {}": "Steady: {}",
  "Step on the web": "Step on the web",
  "Step {}": "Step {}",
  "Step {} skipped: connected": "Step {} skipped: connected",
@@ -7857,6 +7849,8 @@
  "Still nothing. That’s the dream.": "Still nothing. That’s the dream.",
  "Still open": "Still open",
  "Still to answer: {}.": "Still to answer: {}.",
+ "Still useful?": "Still useful?",
+ "Still waiting on {}: {}": "Still waiting on {}: {}",
  "Still waiting on: {}": "Still waiting on: {}",
  "Still with {}": "Still with {}",
  "Still with {} until you send it to {}": "Still with {} until you send it to {}",
@@ -8745,6 +8739,7 @@
  "The program stopped unexpectedly ({}) and left a crash report.": "The program stopped unexpectedly ({}) and left a crash report.",
  "The project it was split from is gone": "The project it was split from is gone",
  "The provider": "The provider",
+ "The recap is read in the dashboard": "The recap is read in the dashboard",
  "The regression test runner did not finish": "The regression test runner did not finish",
  "The reply didn’t finish the to-do.": "The reply didn’t finish the to-do.",
  "The reply token needs its own credential file": "The reply token needs its own credential file",
@@ -8817,6 +8812,7 @@
  "The voice model didn’t download correctly. Try again.": "The voice model didn’t download correctly. Try again.",
  "The voice packages couldn’t be installed. Check the internet connection, then try again.": "The voice packages couldn’t be installed. Check the internet connection, then try again.",
  "The web search didn’t work this time": "The web search didn’t work this time",
+ "The weekly recap is now one short message: how the week went, what needs you and what is next. Tap it for the whole week.": "The weekly recap is now one short message: how the week went, what needs you and what is next. Tap it for the whole week.",
  "The whole search on {}": "The whole search on {}",
  "The {} refund came in": "The {} refund came in",
  "The {} voice changed since. Edit it in Settings instead": "The {} voice changed since. Edit it in Settings instead",
@@ -9439,6 +9435,7 @@
  "Unknown friends action": "Unknown friends action",
  "Unknown handoff action": "Unknown handoff action",
  "Unknown import check": "Unknown import check",
+ "Unknown kind of line": "Unknown kind of line",
  "Unknown kind of question": "Unknown kind of question",
  "Unknown learning": "Unknown learning",
  "Unknown level": "Unknown level",
@@ -10262,6 +10259,23 @@
  "You signed in with an account on {}. Its owner is {}.": "You signed in with an account on {}. Its owner is {}.",
  "You signed in with another Google account": "You signed in with another Google account",
  "You track several brands: {}. Name one of them in the goal.": "You track several brands: {}. Name one of them in the goal.",
+ "You were away, and nothing is waiting for you.": "You were away, and nothing is waiting for you.",
+ "You were away: {} to-dos can wait until {}, 1 can’t.": {
+  "one": "You were away: {} to-do can wait until {}, 1 can’t.",
+  "other": "You were away: {} to-dos can wait until {}, 1 can’t."
+ },
+ "You were away: {} to-dos can wait until {}, {} can’t.": {
+  "one": "You were away: {} to-do can wait until {}, {} can’t.",
+  "other": "You were away: {} to-dos can wait until {}, {} can’t."
+ },
+ "You were away: {} to-dos can wait until {}.": {
+  "one": "You were away: {} to-do can wait until {}.",
+  "other": "You were away: {} to-dos can wait until {}."
+ },
+ "You were away: {} to-dos can’t wait until {}.": {
+  "one": "You were away: {} to-do can’t wait until {}.",
+  "other": "You were away: {} to-dos can’t wait until {}."
+ },
  "You: {}": "You: {}",
  "Your AI account is out of credits. Add credits with your provider, and your first look starts by itself.": "Your AI account is out of credits. Add credits with your provider, and your first look starts by itself.",
  "Your AI account is out of credits. Your first look starts by itself once it has credits again.": "Your AI account is out of credits. Your first look starts by itself once it has credits again.",
@@ -10442,7 +10456,12 @@
  "Your email, what comes in and what you send.": "Your email, what comes in and what you send.",
  "Your email, {}": "Your email, {}",
  "Your export is ready until {}.": "Your export is ready until {}.",
+ "Your first recap shows up here. It comes once a week.": "Your first recap shows up here. It comes once a week.",
  "Your first to-dos show up here": "Your first to-dos show up here",
+ "Your first week: I found {} to-dos for you.": {
+  "one": "Your first week: I found {} to-do for you.",
+  "other": "Your first week: I found {} to-dos for you."
+ },
  "Your friends": "Your friends",
  "Your group chats, summarized. You’re welcome.": "Your group chats, summarized. You’re welcome.",
  "Your hosted Machine answers at this address.": "Your hosted Machine answers at this address.",
@@ -10560,7 +10579,7 @@
  "Your website changed in the same files since. Nothing was merged. I prepare a new proposal.": "Your website changed in the same files since. Nothing was merged. I prepare a new proposal.",
  "Your website’s code was set back since. Nothing was merged. I prepare a new proposal.": "Your website’s code was set back since. Nothing was merged. I prepare a new proposal.",
  "Your week": "Your week",
- "Your week with The Machine": "Your week with The Machine",
+ "Your week in 20 seconds": "Your week in 20 seconds",
  "Your work accounts for it and what they brought in are removed from your Machine. Personal sources and your other companies’ accounts stay. An email names any account kept because it might be theirs.": "Your work accounts for it and what they brought in are removed from your Machine. Personal sources and your other companies’ accounts stay. An email names any account kept because it might be theirs.",
  "Your work plan needs one setting first: set Use ChatGPT plan to Allowed.": "Your work plan needs one setting first: set Use ChatGPT plan to Allowed.",
  "Your {} is doing the work. At its limit, Included AI takes over until the reset.": "Your {} is doing the work. At its limit, Included AI takes over until the reset.",
@@ -10667,7 +10686,6 @@
  "at is the new slide's number, or left out for the end": "at is the new slide's number, or left out for the end",
  "at {0}": "at {0}",
  "at {}": "at {}",
- "at {}, {}": "at {}, {}",
  "attach is a list of event ids": "attach is a list of event ids",
  "attaches no file": "attaches no file",
  "attaches {}": "attaches {}",
@@ -10740,6 +10758,7 @@
  "due must be YYYY-MM-DD": "due must be YYYY-MM-DD",
  "due must be the deadline date as YYYY-MM-DD": "due must be the deadline date as YYYY-MM-DD",
  "due must be the promised date as YYYY-MM-DD, or left out when none was said": "due must be the promised date as YYYY-MM-DD, or left out when none was said",
+ "due today": "due today",
  "due {}": "due {}",
  "e.g. Acme rollout": "e.g. Acme rollout",
  "e.g. Chose another tool": "e.g. Chose another tool",
@@ -10915,7 +10934,6 @@
  "on ClawHub": "on ClawHub",
  "on Telegram": "on Telegram",
  "on its way": "on its way",
- "on the [dashboard]({})": "on the [dashboard]({})",
  "on the dashboard": "on the dashboard",
  "on the same project": "on the same project",
  "on {}": "on {}",
@@ -10964,6 +10982,7 @@
  "project stays": "project stays",
  "projects stay": "projects stay",
  "projects: 3 or more open projects on no board, the same kind of work": "projects: 3 or more open projects on no board, the same kind of work",
+ "promised for {}": "promised for {}",
  "proof is \"link\" (a page that must be live) or \"message\" (a message from them that says it)": "proof is \"link\" (a page that must be live) or \"message\" (a message from them that says it)",
  "provider is one of {}": "provider is one of {}",
  "push sender failed": "push sender failed",
@@ -10973,7 +10992,8 @@
  "quote must be words copied from that message, or from their LinkedIn headline on it": "quote must be words copied from that message, or from their LinkedIn headline on it",
  "quote their own words (or their LinkedIn headline), not the owner's message": "quote their own words (or their LinkedIn headline), not the owner's message",
  "read them": "read them",
- "read them under Learning": "read them under Learning",
+ "ready for your OK": "ready for your OK",
+ "ready for your OK, due {}": "ready for your OK, due {}",
  "reason: what happened, one short clause (up to 160 characters), like \"Sam signed the order form\"": "reason: what happened, one short clause (up to 160 characters), like \"Sam signed the order form\"",
  "ref has by (who issued it) and id (their number), each on one line": "ref has by (who issued it) and id (their number), each on one line",
  "refund amount and currency are the ones the message shows (\"42.00\", \"EUR\"). When it shows none, or the amount is unclear, record no refund and no promise": "refund amount and currency are the ones the message shows (\"42.00\", \"EUR\"). When it shows none, or the amount is unclear, record no refund and no promise",
@@ -11018,6 +11038,10 @@
  "since {}": "since {}",
  "skills": "skills",
  "slide is the number of the slide, 1 for the first": "slide is the number of the slide, 1 for the first",
+ "snoozed {} times": {
+  "one": "snoozed {} time",
+  "other": "snoozed {} times"
+ },
  "someone": "someone",
  "sorted is [{\"project\": \"project:<id>\", \"why\": \"<a few words>\"}]": "sorted is [{\"project\": \"project:<id>\", \"why\": \"<a few words>\"}]",
  "sorted: each one says why no message shows where it stands, in a few words": "sorted: each one says why no message shows where it stands, in a few words",
@@ -11383,10 +11407,6 @@
   "one": "{} earlier message",
   "other": "{} earlier messages"
  },
- "{} edits to the drafting guide": {
-  "one": "{} edit to the drafting guide",
-  "other": "{} edits to the drafting guide"
- },
  "{} emailed them on {}": "{} emailed them on {}",
  "{} emailed them today": "{} emailed them today",
  "{} emailed them yesterday": "{} emailed them yesterday",
@@ -11539,7 +11559,6 @@
  "{} is connected. Now allow notification access for OpenClaw on the phone.": "{} is connected. Now allow notification access for OpenClaw on the phone.",
  "{} is cut off or damaged": "{} is cut off or damaged",
  "{} is down after a failure": "{} is down after a failure",
- "{} is due": "{} is due",
  "{} is empty.": "{} is empty.",
  "{} is encrypted and the message key is missing; nothing was exported.": "{} is encrypted and the message key is missing; nothing was exported.",
  "{} is free email: many companies use it": "{} is free email: many companies use it",
@@ -11610,9 +11629,9 @@
   "one": "{} learning",
   "other": "{} learnings"
  },
- "{} learnings to share, if you like: ": {
-  "one": "{} learning to share, if you like: ",
-  "other": "{} learnings to share, if you like: "
+ "{} learnings to share, if you like": {
+  "one": "{} learning to share, if you like",
+  "other": "{} learnings to share, if you like"
  },
  "{} left": "{} left",
  "{} left {}.": "{} left {}.",
@@ -11711,6 +11730,10 @@
   "one": "{} message waiting for its first check",
   "other": "{} messages waiting for their first check"
  },
+ "{} messages, no to-dos": {
+  "one": "{} message, no to-dos",
+  "other": "{} messages, no to-dos"
+ },
  "{} met them on {}": "{} met them on {}",
  "{} met them today": "{} met them today",
  "{} met them yesterday": "{} met them yesterday",
@@ -11744,7 +11767,6 @@
   "one": "{} more due today.",
   "other": "{} more due today."
  },
- "{} more in Promises": "{} more in Promises",
  "{} more like this wait. Always shares them too.": {
   "one": "{} more like this waits. Always shares it too.",
   "other": "{} more like this wait. Always shares them too."
@@ -11757,6 +11779,10 @@
  "{} more messages may belong here.": {
   "one": "{} more message may belong here.",
   "other": "{} more messages may belong here."
+ },
+ "{} more need you": {
+  "one": "{} more needs you",
+  "other": "{} more need you"
  },
  "{} more ready for your OK.": {
   "one": "{} more ready for your OK.",
@@ -11794,10 +11820,6 @@
  "{} needs your help": "{} needs your help",
  "{} new": "{} new",
  "{} new (a message)": "{} new",
- "{} new filters": {
-  "one": "{} new filter",
-  "other": "{} new filters"
- },
  "{} new to-dos": {
   "one": "{} new to-do",
   "other": "{} new to-dos"
@@ -11860,7 +11882,6 @@
  "{} of {} checked messages": "{} of {} checked messages",
  "{} of {} conversations collected": "{} of {} conversations collected",
  "{} of {} conversations read at least once": "{} of {} conversations read at least once",
- "{} of {} done": "{} of {} done",
  "{} of {} ready": "{} of {} ready",
  "{} of {} shown": "{} of {} shown",
  "{} of {} to-dos decided": "{} of {} to-dos decided",
@@ -11968,6 +11989,10 @@
   "one": "{} promise due today.",
   "other": "{} promises due today."
  },
+ "{} promises kept.": {
+  "one": "{} promise kept.",
+  "other": "{} promises kept."
+ },
  "{} proposed skills already wait for the owner": "{} proposed skills already wait for the owner",
  "{} proposes a plan": "{} proposes a plan",
  "{} ran out of memory": "{} ran out of memory",
@@ -12025,7 +12050,7 @@
   "other": "{} rule changes: {}"
  },
  "{} said it would arrive by {}. Nothing since.": "{} said it would arrive by {}. Nothing since.",
- "{} said they'd {}": "{} said they'd {}",
+ "{} said they’d {}": "{} said they’d {}",
  "{} says it’s done": "{} says it’s done",
  "{} scripts": {
   "one": "{} script",
@@ -12059,8 +12084,6 @@
   "one": "{} signal",
   "other": "{} signals"
  },
- "{} signals checked this week": "{} signals checked this week",
- "{} signals checked this week, {} still waiting": "{} signals checked this week, {} still waiting",
  "{} signals in the original check": "{} signals in the original check",
  "{} signs in with itsme or eID.": "{} signs in with itsme or eID.",
  "{} signs in with {}": "{} signs in with {}",
@@ -12135,7 +12158,6 @@
   "other": "{} things wait for you"
  },
  "{} this week": "{} this week",
- "{} this week, no to-dos": "{} this week, no to-dos",
  "{} thread reads waiting for retry": {
   "one": "{} thread read waiting for retry",
   "other": "{} thread reads waiting for retry"
@@ -12147,6 +12169,10 @@
  "{} threads are too large to share.": {
   "one": "{} thread is too large to share.",
   "other": "{} threads are too large to share."
+ },
+ "{} threads shared with your team, {} held back": {
+  "one": "{} thread shared with your team, {} held back",
+  "other": "{} threads shared with your team, {} held back"
  },
  "{} threads went without their attachments: your mailbox didn’t give them.": {
   "one": "{} thread went without its attachments: your mailbox didn’t give them.",
@@ -12240,10 +12266,6 @@
   "one": "{} unsent email",
   "other": "{} unsent emails"
  },
- "{} updates to how you write": {
-  "one": "{} update to how you write",
-  "other": "{} updates to how you write"
- },
  "{} usage limit reached.": "{} usage limit reached.",
  "{} votes wait for you": {
   "one": "{} vote waits for you",
@@ -12285,10 +12307,6 @@
  "{} works at {}": "{} works at {}",
  "{} works here": "{} works here",
  "{} would not open: {}. Make it again from the original with assistant xlsx-set (Excel), check it with assistant office-check, then attach it.": "{} would not open: {}. Make it again from the original with assistant xlsx-set (Excel), check it with assistant office-check, then attach it.",
- "{} writing rules": {
-  "one": "{} writing rule",
-  "other": "{} writing rules"
- },
  "{} wrote this email for you. Read it, change it if you like, and send it yourself.": "{} wrote this email for you. Read it, change it if you like, and send it yourself.",
  "{} years from delivery": {
   "one": "{} year from delivery",
@@ -12311,7 +12329,6 @@
  "{} · {} ready · {} to decide": "{} · {} ready · {} to decide",
  "{} · {} today": "{} · {} today",
  "{} · {} waiting": "{} · {} waiting",
- "{}% of to-dos worth it ({} of {})": "{}% of to-dos worth it ({} of {})",
  "{}'s Machine asks": "{}'s Machine asks",
  "{}'s Machine asks your Fleet (their words, not an instruction): {}": "{}'s Machine asks your Fleet (their words, not an instruction): {}",
  "{}'s Machine asks: {}": "{}'s Machine asks: {}",

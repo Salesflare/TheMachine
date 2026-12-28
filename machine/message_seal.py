@@ -111,7 +111,7 @@ DERIVED = {'telegram_said': ('owner_wrote', 'machine_wrote'),  # a chat with the
            'analyses': ('summary', 'whys'),
            'fleet_questions': ('draft', 'answer'),  # a family member's question: its draft and the exact answer that went
            'fleet_in': ('question', 'draft'),'fleet_out': ('question', 'answer'), 'network_replies': ('body',),
-           'task_pages': ('record',), 'meet_links': ('record',), 'handoff_mails': ('record',), 'recaps': ('text',), 'chat_stops': ('text',),  # a stopped chat reply's partial text
+           'task_pages': ('record',), 'meet_links': ('record',), 'handoff_mails': ('record',), 'recaps': ('text', 'page'), 'chat_stops': ('text',),  # a stopped chat reply's partial text
            'chat_files': ('name',),
            'whatsapp_photos': ('description', 'text'),  # what the Machine read in a WhatsApp photo (machine/sources/whatsapp_images.py)  # a file's name the owner added to a chat message (machine/chat_files.py)
            'whatsapp_voice_notes': ('text',),  # what was said in a WhatsApp voice note, written down (machine/sources/whatsapp_voice.py)

@@ -51,6 +51,8 @@ ENTRIES = [
     {'id': 'spam-by-itself', 'date': '2026-12-28', 'weight': 2, 'flag': 'spam_auto', 'service': 'messages', 'title': 'Obvious spam goes by itself',
      'text': 'Spam cleanup moves obvious spam to your spam folder and only asks about the rest. Its card in Routines lists each one, with Not spam to bring it back.',
      'action': {'label': 'Open Routines', 'run': 'go-routines'}, 'art': 'mail'},
+    {'id': 'recap-short', 'date': '2026-12-28', 'weight': 1, 'service': 'messages', 'title': 'Your week in 20 seconds',
+     'text': 'The weekly recap is now one short message: how the week went, what needs you and what is next. Tap it for the whole week.', 'art': 'meeting'},
     {'id': 'source-stopped', 'date': '2026-12-28', 'weight': 2, 'service': 'messages', 'title': 'A source that stops tells you',
      'text': 'When Gmail or another source needs you to sign in again, you get one message that says since when nothing new came in. It opens the right Reconnect.',
      'action': {'label': 'Open Connections', 'run': 'go-connections'}, 'art': 'mail'},

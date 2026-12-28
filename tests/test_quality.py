@@ -97,7 +97,7 @@ class HitRate(Base):
             self.store.decide(sid, choice, 'Shorter' if choice == 'other' else '', f'{key}-{i}', 'dashboard')
         return sid
 
-    def test_hit_rate_first_time_and_sources_reach_dashboard_reviews_and_recap(self):
+    def test_hit_rate_first_time_and_sources_reach_dashboard_and_reviews(self):
         self.card('a', 'gmail.message', 'accept')
         self.card('b', 'gmail.message', 'accept', 'other')
         self.card('c', 'gmail.message', 'complete')
@@ -116,8 +116,6 @@ class HitRate(Base):
         self.assertIn('- WhatsApp: 0 of 3 worth it', summary)
         self.assertIn('- Email: 3 of 3 worth it', summary)
         self.assertEqual(self.store.snapshot(self.app.config['accounts'])['quality']['previous']['hit_rate'], None)
-        recap = a.weekly_recap(self.store, self.app.config)
-        self.assertIn('**What changed**\n• 50% of to-dos worth it (3 of 6). Do it: 2 still open.', recap)
 
     def test_each_row_says_where_the_to_dos_came_from_in_plain_words(self):
         """Feedback's rows: no internal kinds ("note", "phone", "OpenClaw"), every email in one row, The Machine's own
@@ -261,13 +259,6 @@ class DoItOutcomes(HitRate):
         report = self.store.quality_report()
         self.assertEqual(set(report['previous']), {'hit_rate', 'done_rate', 'first_time_rate', 'cards'})
         self.assertTrue({'done_rate', 'first_time_rate'} <= set(report['trend']['weekly'][-1]))
-
-    def test_the_recap_names_what_is_done_and_what_is_still_open(self):
-        for key in ('a', 'b', 'c'):
-            self.card(key, 'gmail.message', 'accept', 'complete')
-        self.card('d', 'gmail.message', 'accept')
-        recap = a.weekly_recap(self.store, self.app.config)
-        self.assertIn('Do it: 3 of 3 done, 3 right first time, 1 still open.', recap)
 
 
 class CheckBeforeSaving(Base):

@@ -200,6 +200,7 @@ LAZY = {
     'goal': ('todos-experiment.css', 'todos-goal.js', 'todos-experiment.js'),
     'buy': ('todos-shop.css', 'todos-shop.js'),
     'older': ('todos-older.css', 'todos-older.js'),
+    'recap': ('todos-recap.css', 'todos-recap.js'),
     'areadigest': ('todos-area-digest.css', 'todos-area-digest.js'),
     'talk': ('todos-chat-talk-view.js', 'todos-chat-talk-live.js', 'todos-chat-talk-gpt.js'),
     'during': ('todos-chat-during.css', 'todos-chat-during.js'),  # a message sent while The Machine works on the to-do (steering)

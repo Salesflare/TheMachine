@@ -558,7 +558,7 @@ Sources don't set one: being in the CRM, paying through Stripe or sharing a surn
   direct messages. `assistant roles` runs only that step, for example after connecting more sources.
 - Stripe events add their customer as a faint contact and name the organization when the CRM doesn't.
 
-Roles show on people in the Graph tab, in preparation context, `graph` results and the recap's gone-quiet line.
+Roles show on people in the Graph tab, in preparation context and in `graph` results.
 
 **Kept honest:**
 
@@ -583,8 +583,7 @@ Roles show on people in the Graph tab, in preparation context, `graph` results a
   up. Organizations' **Warm up** tab lists them with Undo.
 
 **Used.** Preparations write to each person as you would to who they are. Open to-dos made at the same moment sort by who
-they're about (closeness, +2 when their organization pays through Stripe). The recap's gone-quiet line falls back to
-the organization's role.
+they're about (closeness, +2 when their organization pays through Stripe).
 
 **Names in every script.** Names compare without case or accents, with the letters of every script
 (`machine/folding.py`): two organizations named in Cyrillic, Japanese, Korean or Chinese are two, and "To you" words for
@@ -2544,7 +2543,7 @@ them.
 ### Asking
 
 When it asks (Send automatically off, or learnings from Personal to-dos): a quiet offer under Learning, Shared and a
-line in the weekly recap: "Share 3 learnings with The Machine team?"
+line on the weekly recap's page: "3 learnings to share, if you like".
 
 - **Review** shows exactly what would be sent, item by item, to edit or remove. An edit that adds a name back is
   refused.
