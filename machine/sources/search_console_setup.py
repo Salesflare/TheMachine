@@ -10,21 +10,29 @@ An address whose sign-in holds Search Console already is asked for nothing.
 Kept apart from onboarding.py, which it uses for the shared setup helpers (loaded when a step runs)."""
 import base64
 import json
+import logging
 import re
 import shutil
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from machine.sources import google_step
 
 # What the dashboard shows of this setup besides its errors; a text with {} is matched around the names in it
 ASKS = {'account': 'Which Google account do you use for Search Console?', 'other': 'Another Google account', 'sites': 'Which sites do you want to follow?',
-        'same': 'The same as now: {}', 'all': 'All: {}', 'most': 'The 5 most visited: {}',
+        'follow': ('Follow {} site', 'Follow {} sites'), 'clicks': 'Clicks, last 28 days', 'domain': 'Domain property, all its addresses', 'address': 'URL prefix',
+        'less': 'Untick one and nothing new comes in. What’s here stays.',
         'first': 'Search Console signs in with the same Google app', 'older': 'update the Google sign-in tool (`gogcli`), then try again', 'again': 'start again'}
+LOG = logging.getLogger('personal-assistant')
 API_OFF = 'search_console_api_disabled'
 # Where the API is turned on: the page Google's own error names, and the one gog names when the project isn't known
 API_PAGE = 'https://console.developers.google.com/apis/api/searchconsole.googleapis.com/overview?project={}'
 API_LIBRARY = 'https://console.cloud.google.com/apis/library/searchconsole.googleapis.com'
-ALL, OFFER = 5, 7  # more sites than ALL are not all offered at once; how many are listed one by one
+READERS = 4                       # sites asked about at once
+FIRST_WAIT, LAST_WAIT = 6, 120    # seconds before the list shows, and until the last clicks
+CALL_WAIT = 20                    # and for one site
 
 
 def step(config, account, ui):
@@ -37,9 +45,11 @@ def step(config, account, ui):
     known = ob.gog_accounts(gog) if gog else []
     clients = ob.gog_clients(gog) if gog else []
     password = Path((config.get('credentials') or {}).get('gog-password') or '/nonexistent').expanduser()
+    new = not any(a.get('id') == account['id'] for a in config.get('accounts') or [])
+    if getattr(ui, 'changing', False) and not new:
+        return change_sites(ob, sc, config, account, gog, ui, helpers)
     if not known or not clients or not password.is_file():
         raise ob.SetupError('Connect Gmail or Google Calendar first', ASKS['first'])
-    new = not any(a.get('id') == account['id'] for a in config.get('accounts') or [])
     if new:  # it starts from one that is here already (new_account): never its sign-in or its sites
         account.pop('sites', None)
         account.pop('own_signin', None)
@@ -54,7 +64,8 @@ def step(config, account, ui):
             sites = sign_in(ob, sc, helpers, config, account, gog, ui, staged)
         if not sites:
             raise ob.setup_problem('search_console', 'search_console_no_site')
-        account['sites'] = pick_sites(sc, helpers, config, account, ui, sites, staged if signed else None)
+        if not (getattr(ui, 'reconnect', False) and set(account.get('sites') or []) & set(sites)):  # Reconnect: only the sign-in
+            account['sites'] = pick_sites(sc, helpers, config, account, ui, sites, staged if signed else None)
         if getattr(ui, 'cancelled', False):  # Cancel while Google was still answering
             raise ob.SetupError('Stopped')
         if signed:
@@ -64,6 +75,20 @@ def step(config, account, ui):
             shutil.rmtree(place, ignore_errors=True)  # the address's own sign-in reads it now: an ended one of ours goes
     finally:
         shutil.rmtree(staged, ignore_errors=True)  # stopped or refused: the new sign-in goes, one it had stays
+
+
+def change_sites(ob, sc, config, account, gog, ui, helpers):
+    """Other sites on the sign-in it has (Change on its card): nothing is signed in again."""
+    try:
+        sites = sc.Source(config, account, helpers).sites()
+    except helpers.SourceError as error:
+        raise problem(ob, config, account, gog, ui, error) from None
+    picked = pick_sites(sc, helpers, config, account, ui, sites) if sites else []
+    if not picked:
+        raise ob.setup_problem('search_console', 'search_console_no_site')
+    if getattr(ui, 'cancelled', False):
+        raise ob.SetupError('Stopped')
+    account['sites'] = picked
 
 
 def put(staged, place):
@@ -195,34 +220,75 @@ def alone(ob, gog, env, client, new):
 
 
 def pick_sites(sc, helpers, config, account, ui, sites, home=None):
-    """The sites to follow: all of them, the most visited, or one. An address on a domain that is there as a whole is part of
-    it, so it isn't asked about: following both would count the same visits twice. One left: no question. home: where the new
-    sign-in is, when it isn't in its place yet."""
-    main = [s for s in sites if not sc.covered(s, sites)]
-    kept = [s for s in account.get('sites') or [] if s in sites]
-    if len(main) == 1 and not set(kept) - set(main):
-        return main
-    names, source = sc.labels(sites), sc.Source(config, account, helpers, home)
-    today = helpers.now()[:10]
-    clicks = {}
-    for site in main[:20]:
+    """The sites to follow, any number of them: a list with each site's clicks, the most visited first (ui.choose_many). An
+    account's only site isn't asked about, unless the owner came to change them. home: where the new sign-in is, when it
+    isn't in its place yet.
+
+    The clicks are read a few sites at a time (READERS). The list shows after FIRST_WAIT with what is in by then; the rest
+    fills in while it is on the screen, and what isn't in after LAST_WAIT stays unknown."""
+    if len(sites) == 1 and not getattr(ui, 'changing', False):
+        return list(sites)
+    kept, rows, lock = {s for s in account.get('sites') or [] if s in sites}, site_rows(sc, sites), threading.Lock()
+    source, today, stop, done = sc.Source(config, account, helpers, home), helpers.now()[:10], threading.Event(), threading.Event()
+    source.timeout, until = CALL_WAIT, time.monotonic() + LAST_WAIT
+
+    def read(row):
+        clicks = False  # couldn't be read
         try:
-            clicks[site] = sum(r[1] for r in source.query(site, sc.back(today, sc.WINDOW), today, 'DATE'))
+            if not stop.is_set() and time.monotonic() < until:
+                clicks = sc.recent_clicks(source, row['value'], today)
         except helpers.SourceError as error:
-            if 'network' in str(error):
-                break  # Google doesn't answer now: the list as it is, not a wait for each site
-    main.sort(key=lambda s: (-clicks.get(s, 0), names[s]))
-    options = [(tuple(kept), ASKS['same'].format(listed(names, kept)))] if kept else []
-    if len(main) > 1:
-        options.append((tuple(main[:ALL]), ASKS['all' if len(main) <= ALL else 'most'].format(listed(names, main))))
-    options += [((s,), names[s]) for s in main[:OFFER]]
-    seen, offered = set(), []
-    for value, text in options:
-        if value not in seen:
-            seen.add(value)
-            offered.append((value, text))
-    return list(ui.choose(ASKS['sites'], offered))
+            LOG.info('search_console clicks error=%s route=%s', error, error.route)
+            if error.category == 'search_console_no_site':
+                clicks = None  # listed, but not theirs to read: it leaves the list
+            elif error.status in (None, 429):
+                stop.set()  # no answer, or too many questions: the list as it is, not a wait for each site
+        with lock:
+            row['n'] = clicks
+            if clicks is None:
+                rows.remove(row)
+                for part in rows:
+                    part['part_of'] = '' if part['part_of'] == row['name'] else part['part_of']
+            tick(rows, kept)
+            if all(r['n'] is not None for r in rows):
+                rows[:] = ordered(rows)
+                done.set()
+    web = getattr(ui, 'web', False)
+    with ThreadPoolExecutor(READERS) as pool:
+        for row in sorted(rows, key=lambda r: bool(r['part_of'])):
+            pool.submit(read, row)
+        try:
+            done.wait(FIRST_WAIT if web else LAST_WAIT)
+            with lock:
+                tick(rows, kept)
+                rows[:] = ordered(rows)  # in one step: the page reads the list as it fills
+            if not rows:
+                return []
+            return ui.choose_many(ASKS['sites'], rows, button=ASKS['follow'], count=ASKS['clicks'], note=ASKS['less'] if kept else '')
+        finally:
+            stop.set()
 
 
-def listed(names, sites):
-    return ', '.join(names[s] for s in sites[:3]) + ('…' if len(sites) > 3 else '')
+def site_rows(sc, sites):
+    """A row of the list for each site: what Google calls it, and the domain it is part of."""
+    names = sc.labels(sites)
+    return [{'value': s, 'name': names[s], 'about': ASKS['domain'] if sc.domain_of(s) else ASKS['address'], 'at': '' if sc.domain_of(s) else s,
+             'part_of': names.get(sc.part_of(s, sites), ''), 'n': None, 'on': False} for s in sites]
+
+
+def ordered(rows):
+    """The most visited first, and what is part of a domain right below it."""
+    found = sorted(rows, key=lambda r: (-(r['n'] or 0), r['name']))
+    return [r for main in found if not main['part_of'] for r in [main, *(p for p in found if p['part_of'] == main['name'])]]
+
+
+def tick(rows, kept):
+    """What is ticked at first: the sites followed now. Before there are any: each one with clicks that isn't part of a
+    ticked domain, whose own clicks hold them already. One whose clicks aren't known (yet) counts as visited, and when no
+    site has any, all of them are ticked."""
+    seen = lambda r: type(r['n']) is not int or r['n'] > 0
+    none, domains = not any(map(seen, rows)), set()
+    for row in sorted(rows, key=lambda r: bool(r['part_of'])):
+        row['on'] = row['value'] in kept if kept else row['part_of'] not in domains and (seen(row) or none)
+        if row['on']:
+            domains.add(row['name'])

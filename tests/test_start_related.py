@@ -92,11 +92,61 @@ class StartRelated(unittest.TestCase):
         self.app.config['do_it_quicker'] = True
         self.assertIn(start_related.ROLES, self.app.graph_lines(self.sid))
         role = {'node_id': who, 'role': 'customer', 'event_id': 1, 'quote': 'Which color did we agree on'}
-        for wrong in ('customer', [None, {'node_id': who}], [{**role, 'quote': 'words nobody wrote'}], [{**role, 'node_id': 'email:else@client.example'}]):
-            self.app.roles_with_save({'suggestion_id': self.sid, 'roles': wrong})
-            self.assertEqual([p['node_id'] for p in self.store.no_role_yet([1])], [who])
-        self.app.roles_with_save({'suggestion_id': self.sid, 'roles': [role]})
-        self.assertEqual(self.store.no_role_yet([1]), [])
+
+        def kept(*roles):
+            self.app.roles_with_save({'suggestion_id': self.sid, 'roles': list(roles)})
+            return not self.store.no_role_yet([1])
+        self.assertFalse(kept(role))  # no run read it
+        run = self.start(found=())['job_id']  # its start holds message 1
+        for wrong in (None, {'node_id': who}, {**role, 'quote': 'words nobody wrote'}, {**role, 'node_id': 'email:else@client.example'}, {**role, 'quote': ' '}, {**role, 'event_id': None},
+                      {k: v for k, v in role.items() if k != 'event_id'}, {k: v for k, v in role.items() if k != 'quote'}, {**role, 'event_id': 2, 'quote': 'We settled on green shelves.'},
+                      {**role, 'event_id': 'x'}):
+            with self.subTest(wrong):
+                self.assertFalse(kept(wrong))
+        self.app.roles_with_save({'suggestion_id': self.sid, 'roles': 'customer'})
+        self.assertTrue(self.app.run_reads.has(run, 1))
+        with patch.object(self.app, 'read_rows', return_value=[]):  # read, and not allowed any more since
+            self.assertFalse(kept(role))
+        self.assertTrue(kept(role))
+
+    def test_a_start_that_waits_for_the_gateway_goes_again_only_while_its_messages_are_the_same(self):
+        self.app.config['do_it_quicker'] = True
+        sent, answer = [], {'status': 'unavailable', 'reason': 'offline'}
+
+        def node(command, input=None, **kw):
+            sent.append(json.loads(input))
+            return type('R', (), {'returncode': 0, 'stdout': json.dumps(answer)})()
+
+        def step(times=1):
+            for _ in range(times):
+                with self.store.connect() as db:
+                    db.execute('UPDATE preparations SET retry_at=NULL')
+                self.app.preparation_step(self.app.preparation_gateway)
+            return [r for r in sent if r.get('message')][-1]
+        change = lambda words, **more: self.store.commit_page('work-mail', {}, [{**mail('work-mail', *words), **more}])  # noqa: E731
+        self.store.decide(self.sid, 'accept', '', 'click', 'dashboard')
+        with patch.object(machine_main.App, 'own_tools', lambda *a: {'assistant_signals'}), patch.object(machine_main.App, 'related_by_words', lambda *a, **k: [(2, None)]), \
+                patch.object(machine_main.App, 'related', lambda *a, **k: ([], False)), patch.object(subprocess, 'run', side_effect=node):
+            first = step()
+            self.assertIn('We settled on green shelves.', first['message'])
+            self.assertEqual({k: step()[k] for k in ('job_id', 'message')}, {k: first[k] for k in ('job_id', 'message')})  # nothing changed
+            change((2, 'Shelf colors', 'Blue shelves after all.'))  # a related one
+            second = step(2)
+            self.assertNotEqual(second['job_id'], first['job_id'])
+            self.assertIn('Blue shelves after all.', second['message'])
+            self.assertNotIn('green shelves', second['message'])
+            change((1, 'Shelf order', 'Which size did we agree on?'))  # its own
+            third = step(2)
+            self.assertIn('Which size did we agree on?', third['message'])
+            self.assertNotIn('Which color', third['message'])
+            with self.store.connect() as db:
+                db.execute('UPDATE events SET deleted=1 WHERE id=2')
+            answer['status'] = 'admitted'
+            fourth = step(2)
+            self.assertNotIn('Blue shelves', fourth['message'])
+        with self.store.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM gateway_starts').fetchone()[0], 0)
+            self.assertEqual([r[0] for r in db.execute('SELECT job_id FROM preparation_runs WHERE finished_at IS NULL')], [fourth['job_id']])
 
 
 if __name__ == '__main__':

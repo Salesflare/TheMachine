@@ -153,6 +153,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/connections-browser-pair.css*/
 /*@include dashboard/connections-obsidian.css*/
 /*@include dashboard/connections-imessage.css*/
+/*@include dashboard/connections-picks.css*/
 /*@include dashboard/connections-login-import.css*/
 /*@include dashboard/connections-li-welcome.css*/
 /*@include dashboard/shell-palette-help.css*/
@@ -191,7 +192,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 </main>
 <!--@include dashboard/shell-dialogs.html-->
 <!--@include dashboard/connections-dialogs.html-->
-<div id="load-failed" class="load-failed" role="alert" hidden><img src="brand/sleepy.webp" alt="" width="112" height="112" onerror="this.hidden=true"><p>The page didn’t load</p><button type="button" class="primary">Try again</button></div>
+<!--@include dashboard/shell-load-failed.html-->
 <script>// Inline: recovers when the main script fails.
 (()=>{const box=document.getElementById('load-failed');let at=0;
 const again=()=>{if(self.appStarted||Date.now()-at<5e3||navigator.onLine===false)return;at=Date.now();location.reload()};
@@ -261,6 +262,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/connections-google.js*/
 /*@include dashboard/connections-obsidian.js*/
 /*@include dashboard/connections-imessage.js*/
+/*@include dashboard/connections-picks.js*/
 /*@include dashboard/connections-li-welcome.js*/
 /*@include dashboard/connections-li-welcome-form.js*/
 /*@include dashboard/connections-crm-sync.js*/

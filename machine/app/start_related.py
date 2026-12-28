@@ -71,16 +71,26 @@ class StartRelatedApp:
             start.add('related_whole', text, start_message.RELATED, lambda: request.pop('_related_reads', None))
 
     def roles_with_save(self, args):
-        """The roles a run's save names, stored as its own graph call would, only for people on this to-do that have none yet. One that
-        doesn't hold (graph.set_role checks the quote) is left out: the result is saved either way."""
+        """The roles a run's save names, stored as its own graph call would, only for people on this to-do that have none yet, and only
+        with words from a message this run read whole and may still read (graph.set_role checks that they are in it and that it is theirs).
+        One that doesn't hold is left out: the result is saved either way."""
         given = args.get('roles')
         if not on(self.config) or not isinstance(given, list):
             return
         with self.store.connect() as db:
-            row = db.execute('SELECT event_ids FROM suggestions WHERE id=?', (args.get('suggestion_id'),)).fetchone()
-        unknown = {p['node_id'] for p in self.store.no_role_yet(json.loads(row['event_ids'] or '[]') if row else [])}
+            row = db.execute('SELECT * FROM suggestions WHERE id=?', (args.get('suggestion_id'),)).fetchone()
+            run = db.execute('SELECT job_id FROM preparations WHERE suggestion_id=?', (args.get('suggestion_id'),)).fetchone()
+        where, reads = inline_accounts(self.config, dict(row)) if row else None, getattr(self, 'run_reads', None)
+        if not (run and where and reads):
+            return
+        unknown = {p['node_id'] for p in self.store.no_role_yet(json.loads(row['event_ids'] or '[]'))}
         for one in given[:MOST_ROLES]:
             if not isinstance(one, dict) or one.get('node_id') not in unknown or not str(one.get('role') or '').strip():
+                continue
+            event, quote = str(one.get('event_id') or ''), one.get('quote')
+            if not (event.isdigit() and isinstance(quote, str) and quote.strip() and reads.has(run['job_id'], int(event))
+                    and self.read_rows(where[0], where[1], [int(event)], sources=True)):
+                LOG.info('role with a save not kept error=no_message')
                 continue
             try:
                 self.graph_action({k: one.get(k) for k in ('node_id', 'role', 'event_id', 'quote')})

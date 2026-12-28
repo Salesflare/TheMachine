@@ -1,0 +1,3171 @@
+[
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Tamsin Oakeshott",
+    "Hey you! Chalet update: two people dropped out, so it's now £310 each, and the dates are 6 to 13 March, Saturday to Saturday. The owner wants the names by Tuesday 24 November. Are you and Hugo still up for it? No hard feelings if not xx"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether you and Hugo are joining Tamsin’s chalet trip",
+   "body": "Tamsin needs the names by **Tuesday, November 24**; the dates are March 6–13 and the price is now £310 each. I can draft your reply once you decide."
+  },
+  "open": {
+   "title": "Dire à Tamsin si Hugo et moi venons au chalet en mars",
+   "body": "Première semaine de mars, environ 260 £ par personne."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Ottilie Brandstetter",
+    "Lieber Desmond, die Hütte hat geantwortet! Frei sind nur noch die Wochen ab 10. Juli und ab 24. Juli, und wir müssen diesmal 120 € pro Person anzahlen. Welche Woche passt dir besser? Die Hütte hält beide nur bis Mittwoch, 25. November, frei."
+   ]
+  ],
+  "new": {
+   "title": "Choose a week for the 2027 hiking trip with Ottilie",
+   "body": "Ottilie found openings from **10 July** and **24 July**, with a €120 deposit per person. Tell her which week works before the hut releases both on Wednesday, 25 November."
+  },
+  "open": {
+   "title": "Settle the week for the 2027 hiking trip with Ottilie",
+   "body": "She is asking the mountain hut which weeks in July are free."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Stijn Vandercruysse",
+    "Dag Baptiste, Stijn hier. De tripel is uitverkocht tot februari, dus die valt af. Voor de tweede kraan kan je nu kiezen tussen de blonde en onze winterbock. We plaatsen de installatie op donderdag 26 november, dus laat me voor dinsdag iets weten. En zorg dat de kelder die dag vanaf 8 uur open is!"
+   ]
+  ],
+  "new": {
+   "title": "Choose the beer for the second tap",
+   "body": "Stijn says the tripel is unavailable until February; choose between the blonde and winter bock before **Tuesday, November 24**. The installation is scheduled for Thursday, November 26, and the cellar must be open from 8:00 a.m."
+  },
+  "open": {
+   "title": "Dire à Stijn quelle bière mettre sur le deuxième robinet",
+   "body": "Choix entre la blonde et la triple pour la nouvelle installation."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Marcus Ainsley-Troup",
+    "Hi Eneko, Marcus from Bladecare. Along with the photos of turbine 12 I also need the serial number of the damaged blade, it's on the plate at the root. My repair team has a gap in early December, so I need everything by Tuesday 24 November. Otherwise it's January."
+   ]
+  ],
+  "new": {
+   "title": "Send Marcus the blade photos and serial number",
+   "body": "Marcus needs close-up photos and the damaged blade’s serial number for the turbine 12 repair estimate. I can gather what he needs by **November 24** to preserve the repair slot for early December."
+  },
+  "open": {
+   "title": "Enviar a Marcus fotos de cerca de la pala dañada",
+   "body": "Daños por un rayo en el aerogenerador 12; las necesita para calcular la reparación."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Yvon Guillerm",
+    "Bonjour Madame Jacquard, Guillerm plombier. Pour le chauffe-eau il me reste le jeudi 26 au matin ou le lundi 30 après-midi, après je suis sur un gros chantier jusqu'à mi-janvier. Vous me dites avant dimanche ?"
+   ]
+  ],
+  "new": {
+   "title": "Choose a date for the water-heater installation",
+   "body": "Yvon can come **Thursday, November 26 in the morning** or Monday, November 30 in the afternoon, and needs your answer by Sunday, November 22. The earlier date also means making room for the half-day and parking space."
+  },
+  "open": {
+   "title": "Donner un jour à Yvon Guillerm pour poser le chauffe-eau",
+   "body": "Il faut une demi-journée et la place de parking devant la maison."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Colm Twomey Trees",
+    "Morning Dervla, a big limb came off that ash in the wind last night, it's not safe now. I've had a cancellation and could take it down on Tuesday 1 December at 9. I'd need €150 deposit, and your car out of the drive that morning. Will I put you down for it? I have two others looking for the day."
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to book Colm to remove the ash limb",
+   "body": "The fallen limb has made the tree unsafe; Colm can remove it Tuesday, December 1 at 9, for a €150 deposit. I can draft your reply, but your car needs to be out of the drive that morning."
+  },
+  "open": {
+   "title": "Tell Colm Twomey whether to take down the ash tree",
+   "body": "It has ash dieback; €700 to fell it before the winter."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Rob Slingerland schilder",
+    "Goedemorgen Annemiek, er is een klus uitgevallen dus ik kan maandag 30 november bij jullie beginnen. Dan moet ik dinsdag de verf bestellen. Welke kleur wordt het? En lukt het om de kamer dat weekend leeg te maken? Alleen de piano mag blijven staan."
+   ]
+  ],
+  "new": {
+   "title": "Confirm the paint color and clear the room for Rob",
+   "body": "Rob can start **Monday, November 30** and needs the paint color by Tuesday, November 24; he also asks you to clear the room that weekend, leaving only the piano. I can draft a reply once you choose the color and confirm the room plan."
+  },
+  "open": {
+   "title": "Kleur voor de woonkamer kiezen voor Rob Slingerland",
+   "body": "Rob schildert dit jaar nog en laat weten wanneer hij kan beginnen."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Padraic Folan Motors",
+    "Hi Sorcha, Padraic at the garage. When we had the wheel off we saw the front brake pads are nearly gone too. Belt and pads together would be €610. I need to order the parts Monday to have you on the road before December. Will I go ahead with both?"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to approve the belt and brake repair",
+   "body": "Padraic found worn front brake pads and quoted **€610** for the belt and pads together. He needs your approval before ordering parts Monday; I can draft your reply."
+  },
+  "open": {
+   "title": "Tell Padraic Folan whether to replace the timing belt",
+   "body": "Yaris, €480 all in at Folan Motors."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Ingrid Kofler",
+    "Guten Morgen Herr Strohmaier, Kofler hier wegen der Küche. Mein Mann hätte gern auch Nuss gesehen, also bitte ein Muster in Eiche und eines in Nuss. Und schicken Sie es bitte an die Elisabethstraße 14, wir wohnen während des Umbaus bei meiner Schwester. Vielen Dank!"
+   ]
+  ],
+  "new": {
+   "title": "Send Ingrid Kofler both kitchen samples",
+   "body": "Ingrid wants oak and walnut samples sent to Elisabethstraße 14 while the kitchen is being renovated. I can prepare both samples for delivery."
+  },
+  "open": {
+   "title": "Frau Kofler ein Holzmuster in geölter Eiche schicken",
+   "body": "Sie möchte es sehen, bevor sie sich für die Küchenfronten entscheidet."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Carola Gebhardt",
+    "Hallo Silke, bist du beim Chorwochenende Ende Januar dabei? Bis zum 4. Dezember bräuchte ich noch ein Ja oder Nein, und ob Einzelzimmer. Bis Dienstag beim Proben! 🎶"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Carola about the choir weekend",
+   "body": "Carola needs your yes or no, plus whether you want a single room, by **December 4**. I can draft a reply once you decide."
+  },
+  "open": {
+   "title": "Carola wegen des Chorwochenendes Bescheid geben",
+   "body": "Grimma, 29. bis 31. Januar, 85 € mit Verpflegung; bis 4. Dezember sagen, ob ja und ob Einzelzimmer."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Tineke Hoogland (Zorgpunt)",
+    "Dag meneer Heemskerk, met Tineke van Zorgpunt Duinstreek. Ik krijg net de bezetting door voor de dagopvang van uw vader: er is alleen nog plek op maandag en op donderdag. Kunt u mij uiterlijk woensdag 25 november zeggen welke dag het wordt? Daarna gaan de plekken naar de wachtlijst."
+   ]
+  ],
+  "new": {
+   "title": "Choose Dad’s day for daycare",
+   "body": "Tineke says only Monday or Thursday is available, and needs your choice by **Wednesday, November 25** before the places go to the waitlist. I can draft the reply once you choose."
+  },
+  "open": {
+   "title": "Dag kiezen voor de dagopvang van pa",
+   "body": "Eén dag per week vanaf december; doorgeven aan Tineke Hoogland."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Notburga Egger-Danzl",
+    "Korbinian, die Schneiderin ist nur noch am Dienstag, 24.11., zwischen 17 und 19 Uhr im Probelokal, danach erst wieder im Jänner. Schreib mir bitte bis Sonntag, zu welcher Uhrzeit du kommst, und nimm die schwarzen Schuhe mit."
+   ]
+  ],
+  "new": {
+   "title": "Tell Notburga when you’ll come for the fitting",
+   "body": "The seamstress will be at the rehearsal room **Tuesday, November 24, from 5–7 p.m.** Tell Notburga your arrival time by Sunday, November 22, and bring your black shoes."
+  },
+  "open": {
+   "title": "Zur Anprobe der neuen Weste anmelden",
+   "body": "Bei der Schneiderei melden, damit die Tracht zum Neujahrskonzert fertig ist."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Ingeborg Dideriksen",
+    "Hej Thorvald, Ingeborg dyrlæge her. Jeg er på jeres egn tirsdag den 1. december om formiddagen og kan tage begge heste for 900 kr. i alt. Passer det? Ellers bliver det først i januar. Sig til senest på mandag."
+   ]
+  ],
+  "new": {
+   "title": "Confirm the horses’ vaccination visit",
+   "body": "Ingeborg can vaccinate both horses for **DKK 900** on Tuesday, December 1, in the morning; otherwise it will be January. Please let her know by Monday, November 23. I can draft your reply."
+  },
+  "open": {
+   "title": "Giv Ingeborg Dideriksen en dag til vaccination af hestene",
+   "body": "Skal ske inden jul."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Florbela Quaresma",
+    "Casimiro, os outros três já responderam e só há dois dias em que todos podem: terça 1 ou quinta 3 de dezembro, às 10h, na cooperativa. Qual te serve? Tenho de avisar o engenheiro até segunda 23. E traz as leituras do teu contador deste verão, ele pediu"
+   ]
+  ],
+  "new": {
+   "title": "Choose the irrigation meeting date and send your meter readings",
+   "body": "Florbela can do **Tuesday, December 1** or **Thursday, December 3**, both at 10:00 at the cooperative, and needs to tell the engineer by Monday, November 23. I can draft your reply with the date you choose and include the summer meter readings she asked for."
+  },
+  "open": {
+   "title": "Dizer à Florbela Quaresma que dias podes para a reunião da rega",
+   "body": "Primeira semana de dezembro, com os quatro produtores."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Godelieve (scouts)",
+    "Dag Floris! Voor het winterkamp zijn er nog maar drie plaatsen en ik zie Warre nog niet op de lijst. Wil je hem mee, stort dan zeker deze week nog die €75. En stuur je me ook door of hij iets niet mag eten? De kok maakt zondag haar boodschappenlijst."
+   ]
+  ],
+  "new": {
+   "title": "Finish Warre’s winter camp registration",
+   "body": "Only three places remain, and Godelieve needs Warre’s food restrictions before Sunday’s shopping list. The €75 registration is due this week; the earlier notice gave **December 5** as the payment deadline."
+  },
+  "open": {
+   "title": "Warre inschrijven voor het winterkamp van de scouts",
+   "body": "28 tot 30 december in Brakel; €75 op BE12 3456 7890 1234 met zijn naam, vóór 5 december."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Wieńczysław Jabłoński",
+    "Pani Bogusiu, dzień dobry. Przyszła oferta na studnię i niestety drożej, po 520 zł od działki. Wiercą 5 grudnia, ale tylko jeśli wszyscy zapłacą do 28 listopada. Wchodzą Państwo czy nie?"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to join the shared-well project",
+   "body": "The contribution has risen from 400 zł to **520 zł per plot**; everyone must pay by Saturday, November 28, for drilling on December 5. Jabłoński is waiting for your decision."
+  },
+  "open": {
+   "title": "Dać znać panu Jabłońskiemu, czy dokładacie się do studni",
+   "body": "400 zł od działki."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Seraina Inderbitzin",
+    "Hoi Flu! Die Vermieterin will jetzt Nägel mit Köpfen: Scuol, 13. bis 20. Februar, 380 Franken für dich und Ladina. Kommt ihr mit? Muss ihr am Donnerstag 26. sagen, wie viele wir sind"
+   ]
+  ],
+  "new": {
+   "title": "Tell Seraina whether you and Ladina are joining the Scuol week",
+   "body": "Seraina needs the headcount by **Thursday, November 26** for the February 13–20 trip, costing 380 francs for you and Ladina. I can draft your reply once you decide."
+  },
+  "open": {
+   "title": "Seraina sagen, ob ihr mit in die Skiwoche kommt",
+   "body": "Im Februar in Scuol, die Wohnung hat Platz für euch zwei."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Przemysław Wolański (wspólnota)",
+    "Dzień dobry pani Leokadio, piszę w sprawie 640 zł na klatkę schodową. Kilka osób prosiło o raty, więc zarząd się zgodził: można wpłacić 320 zł do 30 listopada i drugie 320 zł do 31 stycznia. Proszę mi tylko napisać do poniedziałku, czy woli pani całość, czy raty."
+   ]
+  ],
+  "new": {
+   "title": "Choose a payment plan for the stair repairs",
+   "body": "The building association will accept either 640 zł by **November 30** or two installments of 320 zł by November 30 and January 31. Przemysław needs your choice by **Monday, November 23**."
+  },
+  "open": {
+   "title": "Wpłacić 640 zł na remont klatki schodowej",
+   "body": "Przelew na konto wspólnoty do 30 listopada, w tytule numer mieszkania."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Tijl Ongena",
+    "Hey Liesbet, Tijl van de ouderraad. We beginnen met opruimen om 17u stipt, want de zaal moet om 18.30u leeg zijn voor de judoclub. Kom je nog helpen? Ik wil zondag de lijst afsluiten"
+   ]
+  ],
+  "new": {
+   "title": "Let Tijl know if you’ll help clean up after the school party",
+   "body": "Tijl plans to close the cleanup list Sunday and says setup starts at 17:00; the hall must be clear by 18:30. Reply whether you can help and which time works."
+  },
+  "open": {
+   "title": "Tijl Ongena laten weten of je helpt opruimen na het schoolfeest",
+   "body": "Zondag 29 november, een uurtje in de turnzaal; hij wil ook weten welk uur past."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Casimiro Hurtado",
+    "Buenos días vecina, soy Casimiro del 2ºB. Mi fontanero puede pasar este sábado 21 a las 10 o el lunes 23 por la tarde. Dime cuál te va bien, que con las lluvias de la semana que viene se me moja el coche"
+   ]
+  ],
+  "new": {
+   "title": "Choose a time for Casimiro’s plumber",
+   "body": "Casimiro’s plumber can visit **Saturday, November 21 at 10:00** or Monday, November 23 afternoon to check the leak affecting his garage. Which time works for you?"
+  },
+  "open": {
+   "title": "Decir a Casimiro cuándo pueden revisar el sumidero de la terraza",
+   "body": "La humedad de su garaje parece venir de tu terraza."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Ekkehard Ullmann",
+    "Zählerablesung jetzt durch Firma Sehr geehrte Frau Zeidler,\n\nanders als angekündigt müssen Sie Ihre Zählerstände nicht selbst melden. Die Ablesefirma kommt am Mittwoch, 25. November, zwischen 8 und 10 Uhr ins Haus. Bitte sorgen Sie dafür, dass an diesem Vormittag jemand in Ihrer Wohnung ist, oder hinterlegen Sie den Schlüssel bei uns im Büro.\n\nMit freundlichen Grüßen\nEkkehard Ullmann"
+   ]
+  ],
+  "new": {
+   "title": "Arrange access for the meter reader on November 25",
+   "body": "The reading company will visit **Wednesday, November 25, 8–10 a.m.** Someone must be home or the key left at the management office. I can help draft a note to arrange access."
+  },
+  "open": {
+   "title": "Zählerstände Gas und Wasser an Herrn Ullmann melden",
+   "body": "Für die Jahresabrechnung, bis 30. November."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Garbiñe Armendáriz",
+    "Hola Itziar, soy Garbiñe, del Colegio Notarial del Arga. Cerramos el programa de la jornada el miércoles 25 y me falta saber si das la charla de herencias digitales. Ha cambiado la hora: sería a las 16:30 en vez de por la mañana."
+   ]
+  ],
+  "new": {
+   "title": "Confirm whether you’ll give the January talk",
+   "body": "Garbiñe needs your answer by **Wednesday, November 25**; the talk is now at 16:30. I can draft your reply confirming or declining."
+  },
+  "open": {
+   "title": "Contestar si das la charla del 21 de enero",
+   "body": "Herencias digitales, cuarenta minutos, jornada del Colegio Notarial del Arga."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Hiltrud Ehlers",
+    "Hallo mein Schatz, warst du nun schon bei der Botschaft wegen dem Reisepass? Frau Janssen von nebenan hat auf ihren acht Wochen gewartet. Kuss Mama"
+   ]
+  ],
+  "new": {
+   "title": "Apply for a new passport before January",
+   "body": "Your passport expires in January, and you travel to Morocco with your mother in March. Your mother’s neighbor waited eight weeks, so apply well ahead of the trip."
+  },
+  "open": {
+   "title": "Neuen Reisepass beantragen",
+   "body": "Meiner läuft im Januar ab; im März geht es mit Mama nach Marokko. Bei der Botschaft dauert es lange."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Solgunn Aasprang",
+    "Hei, Solgunn i svømmeklubben her. Har du fått fylt ut helseskjemaet til Eskil?"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Solgunn about Eskil’s health form",
+   "body": "Solgunn asks whether you have completed Eskil’s health form. I can draft a quick reply."
+  },
+  "open": {
+   "title": "Fylle ut helseskjemaet til Eskils svømmekurs",
+   "body": "Solgunn i svømmeklubben trenger det før kurset starter i januar."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Obdulia Zurera",
+    "Casilda, lo de Nochebuena: mi vecina me presta las sillas, pero me las tiene que apartar este domingo porque otra familia también se las ha pedido. ¿En tu casa o en la mía? Necesito saberlo el sábado como muy tarde"
+   ]
+  ],
+  "new": {
+   "title": "Choose where to host Christmas Eve",
+   "body": "Obdulia needs to know by **Saturday, November 21** whether to host, so her neighbor can reserve the chairs. I can draft your reply once you choose whose home."
+  },
+  "open": {
+   "title": "Decirle a Obdulia dónde se celebra la Nochebuena",
+   "body": "Son catorce; en casa de Casilda o en la de Obdulia, que tendría que buscar sillas."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Peregrine Aldercott",
+    "Zita, if you haven't rung the hut yet: we've had to shuffle. It'd be Saturday 23 January now, and there are six of us, because my sister and her bloke are flying in. She's vegan, poor hut. Same place, still one night. You're an angel"
+   ]
+  ],
+  "new": {
+   "title": "Rebook the Malga Stablasolo hut for Peregrine’s group",
+   "body": "The plan changed to six people for **January 23**, including a vegan guest. I can contact the hut to arrange six beds and ask about vegan food."
+  },
+  "open": {
+   "title": "Prenotare il rifugio per Peregrine e gli altri",
+   "body": "Rifugio Malga Stablasolo, 4 posti per la notte di sabato 9 gennaio; Peregrine non parla italiano e ha chiesto a Zita di telefonare."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Leopold Haverstock",
+    "Your 90 euros landed, cheers. Still can't send the warden his list though, yours is the only passport number I haven't got! It's minus nine up there at the moment, by the way."
+   ]
+  ],
+  "new": {
+   "title": "Send Leopold your passport number",
+   "body": "Leopold has your €90 and still needs your passport number to submit the warden’s list. I can draft a reply with the number for you to review."
+  },
+  "open": {
+   "title": "Envoyer à Leopold 90 € et le numéro de passeport",
+   "body": "Pour le refuge du Nouvel An en Valgaudemar ; le gardien demande une liste."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Roelef Buiskool",
+    "Gerlof! Denk je aan m'n aanhanger? Zaterdag 28 november moet ik verhuizen, dus graag voor die tijd terug."
+   ]
+  ],
+  "new": {
+   "title": "Return Roelef’s trailer",
+   "body": "Roelef needs the trailer back before his move on **Saturday, November 28**. I can help plan when to return it."
+  },
+  "open": {
+   "title": "Aanhanger terugbrengen naar Roelef",
+   "body": "Vóór zaterdag 28 november, dan heeft hij hem nodig voor een verhuizing."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Adalbert Fröschl",
+    "AW: Abholung der Schiffsglocke Sehr geehrte Frau Geerssen,\n\nunser Spezialwagen muss kurzfristig in die Werkstatt. Wir kommen daher erst am Dienstag, 8. Dezember, und zwar um 13 Uhr. Die Glocke bitte wie besprochen verpackt an die Laderampe stellen.\n\nAdalbert Fröschl"
+   ]
+  ],
+  "new": {
+   "title": "Pack the ship’s bell for pickup on December 8",
+   "body": "The carrier rescheduled pickup to **Tuesday, December 8 at 1:00 p.m.** Pack the bell at the loading ramp for the new time."
+  },
+  "open": {
+   "title": "Scheepsbel verpakt klaarzetten voor de ophaling op 3 december",
+   "body": "Kunsttransporte Fröschl komt om 9 uur naar de laadkade."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Ferdinand Tolcarne",
+    "Shed again Drove past mum's. The scrap man's had the mower, and the timber's gone too, next door took it for his stove. That leaves your forty tins of paint, which nobody wants. They'll have to go to the tip before the 11th.\n\nF."
+   ]
+  ],
+  "new": {
+   "title": "Take the remaining paint tins to the tip",
+   "body": "The mower and timber are gone, but about 40 tins of paint still need disposal before the sale completes on **December 11**. I can find a suitable disposal option and plan a tip run."
+  },
+  "open": {
+   "title": "Clear the mower, the timber and the paint tins out of mum's shed",
+   "body": "Has to be empty before the sale completes on 11 December; Ferdinand asked."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Leovigilda Euán",
+    "Primos, les recuerdo los $1,500 por familia para los 90 de la abuela 🎂 Efectivo o transferencia, antes del 5 de diciembre. ¡No se hagan!"
+   ]
+  ],
+  "new": {
+   "title": "Send Leovigilda $1,500 for Grandma’s 90th birthday",
+   "body": "Leovigilda asks each family to contribute **$1,500**, in cash or by transfer, before **December 5** for Grandma’s 90th birthday."
+  },
+  "open": {
+   "title": "Dar $1,500 a Leovigilda para la fiesta de la abuela",
+   "body": "En efectivo o por transferencia, antes del 5 de diciembre."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Crispin Ellingworth",
+    "Re: Survey of the ketch \"Marigold\" Dear Isaure,\n\nMy ferry has been cancelled, so Thursday is off. I can now be with you on Tuesday 1 December at 14:00 instead. She'll still have to be ashore when I arrive, please.\n\nRegards,\nCrispin"
+   ]
+  ],
+  "new": {
+   "title": "Prepare the Marigold for the December 1 survey",
+   "body": "Crispin rescheduled the survey to **Tuesday, December 1 at 14:00**; the boat still needs to be ashore. I can coordinate getting her hauled out in time."
+  },
+  "open": {
+   "title": "Sortir le « Marigold » de l'eau pour l'expertise du 26 novembre",
+   "body": "L'expert Crispin Ellingworth passe au chantier le jeudi 26 à 10 h ; le bateau doit être à terre."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Eufrasia Palomeque",
+    "Primo hermoso, me faltas tú con lo de Mompox. Los $420.000, por transferencia, antes del 30. Y no me digas que los franceses no pagan jajaja"
+   ]
+  ],
+  "new": {
+   "title": "Transfer Eufrasia $420,000 for Mompox",
+   "body": "Eufrasia is still waiting for the transfer; she asked for **$420,000 by November 30**. I can help prepare the transfer details, but no account information was included."
+  },
+  "open": {
+   "title": "Transferir a Eufrasia $420.000 para la casa de Mompox",
+   "body": "Paseo familiar; antes del 30 de noviembre, ella le paga al dueño."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Gerlinde Boomgaarden",
+    "Tomma, dein alter Hallenschlüssel fehlt mir noch in der Sammlung 😉 Denkst du dran? Spätestens Freitag nächster Woche muss ich alle abgeben."
+   ]
+  ],
+  "new": {
+   "title": "Return Gerlinde’s hall key by November 27",
+   "body": "Gerlinde still needs your old hall key for the lock change. Please return it by **Friday, November 27** to avoid the club being charged €80."
+  },
+  "open": {
+   "title": "Alten Hallenschlüssel bei Gerlinde abgeben",
+   "body": "Bis Freitag, 27. November, sonst berechnet die Stadt dem Verein 80 Euro."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Gudmund Hvilsted",
+    "SV: Oplæg om sokker og hylstre Kære Ragna,\n\nSognegården har lavet rod i kalenderen, så vi må flytte aftenen. Den nye dato er mandag den 14. december, stadig kl. 19, men nu på biblioteket i Dalum. Medlemmerne har fået besked. Jeg håber, det kan passe med dit oplæg.\n\nMange hilsner\nGudmund"
+   ]
+  ],
+  "new": {
+   "title": "Prepare the socks and sleeves talk for December 14",
+   "body": "Gudmund moved the talk to **December 14 at 7 p.m.** at Dalum library. Please update your preparation for the new date and venue; it is still a 30-minute talk."
+  },
+  "open": {
+   "title": "Gør oplægget om sokker og hylstre klar til den 30. november",
+   "body": "En halv time for Gudmund Hvilsteds forening, kl. 19 i sognegården i Dalum."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Hyacinthe Lequette",
+    "Odilon, espèce de tête en l'air 😄 je n'ai toujours pas vu passer tes 45 € pour le week-end de pêche de Barnabé. Tu y penses ?"
+   ]
+  ],
+  "new": {
+   "title": "Send Hyacinthe the €45 for Barnabé’s birthday",
+   "body": "Hyacinthe says the **€45** for the fishing weekend has not arrived. I can help prepare the transfer, but you’ll need to approve it."
+  },
+  "open": {
+   "title": "45 € overschrijven naar Hyacinthe voor het cadeau van Barnabé",
+   "body": "Vissersweekend voor zijn vijftigste verjaardag, te betalen op de gewone rekening vóór 28 november."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Roselinde Achterfeld",
+    "AW: Pfingstlager bei euch Hallo Gerlof,\n\nder Nachbarstamm will mit, damit sind wir jetzt 55 statt 40. Und wir würden gern einen Tag früher anreisen, also vom 13. bis 17. Mai. Passt das auf die Waldwiese, und was würdest du dafür nehmen? Unser Elternabend ist am 2. Dezember, bis dahin bräuchte ich den Preis. Den Lagerplan schicke ich dir am Sonntag.\n\nGut Pfad\nRoselinde"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Roselinde with availability and the updated group price",
+   "body": "The Pfadfinder group has grown to **55** and wants to arrive May 13–17, 2027. Roselinde needs your availability for the forest meadow and the total price by December 2; I can draft your reply in German."
+  },
+  "open": {
+   "title": "Roselinde Achterfeld laten weten of de bosweide met Pinksteren vrij is",
+   "body": "Pfadfinderstamm Silberdachs, 40 personen, 14 tot en met 17 mei 2027; ook de prijs voor de hele groep."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Fleurette Tranchemontagne",
+    "Clo, y me manque encore ton formulaire médical signé. Sans ça tu regardes le match du 5 depuis les estrades, pis on a besoin de toi en pivot!"
+   ],
+   [
+    "Clothilde Barrabé",
+    "Jamais de la vie dans les estrades. Je m'en occupe, promis."
+   ]
+  ],
+  "new": {
+   "title": "Submit the signed roller derby medical form",
+   "body": "Fleurette is still waiting for your signed form before the **December 5** first match. I can get the form ready for you to sign."
+  },
+  "open": {
+   "title": "Faire remplir le formulaire médical du roller derby",
+   "body": "La ligue l'exige avant le premier match, le 5 décembre ; à remettre à Fleurette Tranchemontagne."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Ngaio Pemberthy",
+    "Morning Wubbo. Weather's packing up so Kittiwake comes in early. She'll be at the fuel wharf Wednesday 25th, not C pier, and I need to be out again Friday 27th first thing. So the sonar has to go in on the Wednesday and Thursday."
+   ]
+  ],
+  "new": {
+   "title": "Install the Kittiwake’s sonar on November 25–26",
+   "body": "Ngaio has moved the boat to the **fuel wharf on Wednesday, November 25**, and needs it back out Friday morning. The revised plan is to install the sonar Wednesday and Thursday."
+  },
+  "open": {
+   "title": "Sonar inbouwen op de Kittiwake van Ngaio Pemberthy",
+   "body": "Boot ligt vanaf maandag 30 november aan steiger C; sonar en bekabeling staan klaar, reken op twee dagen."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Harmannus",
+    "Hé broer, ik zat vandaag bij de notaris. Mijn volmacht heeft ze, die van jou niet. Zonder jouw handtekening gaat het op 18 december niet door met het huis. Verder alles goed hier, de goot lekt weer, maar dat is straks andermans goot"
+   ]
+  ],
+  "new": {
+   "title": "Get your signed power of attorney to the notary",
+   "body": "Harmannus says the notary has his power of attorney but still needs yours for the **December 18** house transfer. I can help prepare the existing document; signing it requires you."
+  },
+  "open": {
+   "title": "Volmacht tekenen voor de verkoop van het ouderlijk huis",
+   "body": "Notaris Tjaarda in Appingedam heeft de getekende volmacht van Wubbo nodig vóór de overdracht op 18 december."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Clínica Sorriso do Mar",
+    "Boa tarde! Ainda não temos a confirmação da consulta do Tomé, na quinta-feira, 26 de novembro, às 16h00. Pode confirmar-nos se ele vem? Obrigada."
+   ]
+  ],
+  "new": {
+   "title": "Confirm Tomé’s dental appointment",
+   "body": "Sorriso do Mar is still waiting for confirmation for **Thursday, November 26 at 16:00**. I can draft a reply confirming whether he’ll attend."
+  },
+  "open": {
+   "title": "Confirmar a consulta do Tomé no dentista",
+   "body": "Quinta-feira, 26 de novembro, às 16h00, na Sorriso do Mar."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Personalstelle",
+    "Erinnerung Überstundennachweis Lieber Herr Uhlenbrock,\n\nIhr Überstundennachweis für Oktober liegt uns noch nicht vor. Bitte geben Sie ihn unterschrieben bis Freitag, 27. November, bei uns ab.\n\nPersonalstelle"
+   ]
+  ],
+  "new": {
+   "title": "Submit the signed October overtime record",
+   "body": "The personnel office still needs your signed October overtime record by **Friday, November 27**. I can prepare it for submission."
+  },
+  "open": {
+   "title": "Überstundennachweis Oktober unterschrieben bei der Personalstelle abgeben",
+   "body": "Frist Freitag, 27. November."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Bartholomew Inglis",
+    "Change of plan, the jackets are out of stock till spring, so it's hoodies now. They run small! Send me your hoodie size and a nickname for the sleeve, ten letters max, no back print this time. The order has to go in on Sunday the 22nd."
+   ]
+  ],
+  "new": {
+   "title": "Send Bart your hoodie size and sleeve nickname",
+   "body": "The team jacket order changed to hoodies, and Bart needs your size and a nickname of **10 letters or fewer by Sunday, November 22**. No back print is needed."
+  },
+  "open": {
+   "title": "Give Bart my size and back print for the curling jacket",
+   "body": "He is placing the team order."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Rüdiger Osterkamp",
+    "Moin! Kleiner Stups vom großen Bruder: Denkst du an die 150 € für die Ballonfahrt? Bis Montag, 30. November, wäre super."
+   ]
+  ],
+  "new": {
+   "title": "Transfer €150 to Rüdiger for the balloon flight",
+   "body": "Rüdiger’s reminder says the €150 for the balloon flight is due by Monday, November 30."
+  },
+  "open": {
+   "title": "Rüdiger bis Montag, 30. November, 150 € für die Ballonfahrt überweisen",
+   "body": "Geschenk zur Goldenen Hochzeit der Eltern."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Club de Remo Itsasgain",
+    "Kaixo! Os escribimos a las familias que aún no nos habéis hecho llegar el certificado médico deportivo. En vuestro caso es el de Maddi. Hace falta para la licencia y tiene que estar antes del lunes 30 de noviembre, en mano o por correo. Eskerrik asko!"
+   ]
+  ],
+  "new": {
+   "title": "Get Maddi’s sports medical certificate to the rowing club",
+   "body": "The club needs Maddi’s certificate for her license by **Monday, November 30**; it can be delivered in person or by mail. I can help prepare the mailing, but the certificate itself needs to be provided."
+  },
+  "open": {
+   "title": "Llevar o enviar al club de remo el certificado médico de Maddi",
+   "body": "Para tramitar su licencia, antes del lunes 30 de noviembre."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Jacomijn Terpstra-Vos",
+    "Hé Rishano, denk je nog aan je kilometers van oktober? Uiterlijk vrijdag 27 november bij mij, dan gaan ze mee met je salaris 🚲"
+   ]
+  ],
+  "new": {
+   "title": "Submit your October mileage claim",
+   "body": "Jacomijn still needs your October mileage claim by **Friday, November 27** for it to be included with your salary. I can prepare the claim."
+  },
+  "open": {
+   "title": "Kilometerdeclaratie van oktober inleveren bij Jacomijn",
+   "body": "Uiterlijk vrijdag 27 november, dan gaat hij mee met het salaris."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Doutzen Hoogterp",
+    "Wiets, het gesprek over mem is verzet, de arts kan niet op de 25e. Het wordt maandag 30 november om 19.30 uur. En ze willen ons lijstje met vragen graag al op vrijdag 27 november hebben, dan kan de arts zich inlezen. Lukt dat?"
+   ]
+  ],
+  "new": {
+   "title": "Prepare questions for Mem’s care meeting",
+   "body": "Doutzen moved the meeting to **Monday, November 30 at 19:30** and asks for the question list by **Friday, November 27**. I can draft the questions for you to review."
+  },
+  "open": {
+   "title": "Vragenlijstje maken voor het zorggesprek over mem en inbellen op woensdag 25 november",
+   "body": "Om 16.00 uur met het verzorgingshuis; Doutzen is erbij."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Akela De Zilverreiger",
+    "Dag Yasmina! De € 45 voor Ilyas is goed aangekomen, merci. Enkel zijn medische fiche hebben we nog niet. Zonder fiche mag hij jammer genoeg niet mee, dus graag tegen zondag 29 november 🐺"
+   ]
+  ],
+  "new": {
+   "title": "Complete Ilyas’s medical form",
+   "body": "The €45 fee is paid, but Ilyas cannot attend the winter weekend without his medical form. Please complete it by **Sunday, November 29**."
+  },
+  "open": {
+   "title": "€ 45 betalen en medische fiche invullen voor het winterweekend van Ilyas",
+   "body": "Scouts De Zilverreiger, tegen zondag 29 november."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Hylke Boersma-Wind",
+    "Hoi Siebren, met Hylke van de ijsclub. Zou je de contributie van € 17,50 nog willen overmaken? Graag vóór 1 december. Nu nog vorst!"
+   ]
+  ],
+  "new": {
+   "title": "Pay the ice-club contribution",
+   "body": "Hylke asks for the **€17.50** contribution before December 1. Transfer it to NL44 SWET 0987 6543 21 for IJsclub De Swetten."
+  },
+  "open": {
+   "title": "Contributie ijsclub De Swetten betalen (€ 17,50)",
+   "body": "Vóór 1 december naar NL44 SWET 0987 6543 21, penningmeester Hylke."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Colegio Itzamná",
+    "Aviso automático: pago de reinscripción pendiente Estimada familia de Nicté:\n\nNuestro sistema registra como pendiente el pago de reinscripción por $3,200. Le recordamos que se realiza en la caja del colegio y que la fecha límite es el lunes 30 de noviembre.\n\nEste es un mensaje automático, favor de no responder."
+   ]
+  ],
+  "new": {
+   "title": "Pay Nicté’s school re-enrollment fee",
+   "body": "The **$3,200** fee is still due at the Colegio Itzamná cashier by Monday, November 30. Pay it in person at the school."
+  },
+  "open": {
+   "title": "Pagar la reinscripción de Nicté ($3,200)",
+   "body": "En la caja del Colegio Itzamná, con fecha límite el lunes 30 de noviembre."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Studio Tańca Wirówka",
+    "Re: Strój na pokaz: Mirka Dzień dobry,\n\ndziękujemy za wpłatę 160 zł. Brakuje nam jeszcze rozmiaru butów Mirki. Zamówienie składamy w piątek 27 listopada, więc prosimy o informację do tego dnia.\n\nStudio Tańca Wirówka"
+   ]
+  ],
+  "new": {
+   "title": "Send Mirka’s shoe size",
+   "body": "The studio confirmed the 160 zł payment but still needs Mirka’s shoe size by **Friday, November 27** to order her costume. I can draft a quick reply."
+  },
+  "open": {
+   "title": "Zapłacić 160 zł za strój Mirki i podać rozmiar butów",
+   "body": "Studio Tańca Wirówka, na grudniowy pokaz, do piątku 27 listopada."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Jorrit Dijkgraaf",
+    "Hoi Ottavia, even over de brander. Er heeft zich nog iemand gemeld, maar jij was eerst. Ik doe hem voor jou voor € 8.750 in plaats van 9.500, dan ben ik er snel vanaf. Wel graag uiterlijk dinsdag 24 november een ja of nee, daarna gaat hij naar die ander."
+   ]
+  ],
+  "new": {
+   "title": "Decide on Jorrit’s 15 kg roaster",
+   "body": "Jorrit lowered the price to **€8,750** and needs your yes or no by Tuesday, November 24. I can prepare your reply."
+  },
+  "open": {
+   "title": "Dire a Jorrit se prendiamo la sua tostatrice da 15 kg",
+   "body": "Costa 9.500 €; se ci interessa la tiene da parte."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Hartl Gschwandlinger",
+    "Servus, deine Jackengröße hat mir die Schneiderin gegeben, 52, die hat dich ja letztes Jahr vermessen. Aber mit wie vielen kommst jetzt am 28.? Der Wirt sitzt mir im Nacken."
+   ]
+  ],
+  "new": {
+   "title": "Tell Hartl how many are coming to the Cäcilia celebration",
+   "body": "Hartl has your jacket size but still needs the number of people coming on **November 28** for the restaurant booking. I can draft your reply once you decide the count."
+  },
+  "open": {
+   "title": "Hartl die Jackengröße und die Personenzahl für die Cäciliafeier sagen",
+   "body": "Neue Tracht der Musikkapelle; Feier am 28. November, der Wirt braucht die Zahl."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Vicenta Benimeli",
+    "Buenos días, Tjitske. La bomba de Algarrobo sigue apartada en el almacén esperando tu visto bueno, los 640 montada. El agua ya parece caldo de acelgas"
+   ]
+  ],
+  "new": {
+   "title": "Approve the replacement pump for Villa Algarrobo",
+   "body": "Vicenta is still holding the replacement pump for **€640 installed**, and the pool water is turning green. I can draft your approval or a response with questions."
+  },
+  "open": {
+   "title": "Akkoord geven op de nieuwe zwembadpomp voor Villa Algarrobo",
+   "body": "Offerte van Piscinas Benimaquia: 640 euro inclusief montage; het water wordt groen zolang de pomp stilstaat."
+  }
+ },
+ {
+  "want": "same",
+  "messages": [
+   [
+    "Remigio Castañares",
+    "¿Se ha dejado sonsacar el abuelo la receta del pan negro, o es secreto de Estado? 😄 El club de lectura pregunta por él más que por la novela."
+   ]
+  ],
+  "new": {
+   "title": "Reply to Remigio about the black bread recipe",
+   "body": "Remigio is asking again for your grandfather’s cumin black bread recipe for the reading club. I can draft a warm reply once you have the recipe."
+  },
+  "open": {
+   "title": "Remigio Opas Rezept für das Schwarzbrot aufschreiben",
+   "body": "Das dunkle Brot mit Kümmel, für den Abend in seinem Lesekreis."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Meenakshi Sundaresan",
+    "Engagement party, Saturday 23 January Hi Shalini!\n\nIt's official, and there will be a party: Saturday 23 January at 6 pm, at my parents' place in Markham. Can you and Arjun make it? The caterer wants numbers by Friday 27 November, and I need to know whether you two want the veg or the non-veg thali. Bring dancing shoes!\n\nHugs,\nMeenakshi (from the food bank, in case you know ten of us)"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Meenakshi about the engagement party",
+   "body": "Meenakshi needs your and Arjun’s RSVP and meal choice by **Friday, November 27** for the January 23 party. I can draft a reply; please choose veg or non-veg."
+  },
+  "open": {
+   "title": "Buy Meenakshi an engagement gift",
+   "body": "Pick up a photo frame for Meenakshi's engagement."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Leandro Salvatierra",
+    "Alquiler de tres violines en enero Estimado Sylvain:\n\nSoy el gerente de la Orquesta del Maestrazgo. Del viernes 15 al viernes 22 de enero de 2027 estaremos de gira por el lago Lemán, y la compañía aérea nos complica mucho llevar todos los instrumentos. Un colega de Lausana me habló muy bien de su taller.\n\nNecesitaríamos alquilar tres violines de buen nivel, con arco y estuche, para esa semana. ¿Los tendría disponibles y a qué precio? El seguro corre de nuestra cuenta. Cierro el presupuesto de la gira el viernes 27 de noviembre y me haría falta su respuesta antes.\n\nUn cordial saludo,\nLeandro Salvatierra"
+   ]
+  ],
+  "new": {
+   "title": "Quote three violins for the January tour",
+   "body": "Leandro needs availability and a price for three high-quality violins with bows and cases, January 15–22, by **Friday, November 27**. I can draft a Spanish reply with your rental offer."
+  },
+  "open": {
+   "title": "Reparar el arco del violonchelo de la orquesta",
+   "body": "Reparar el arco del violonchelo de Leandro antes de la gira de enero."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Willemijn Kuipers",
+    "Medicijnen voor mijn moeder in januari Geachte mevrouw Benavent,\n\nMijn moeder (84) logeert van 11 januari tot 5 februari bij ons in Ruzafa. Zij gebruikt een schildkliermedicijn dat gekoeld moet blijven en waarvan de verpakking in Spanje anders is. Kunt u nagaan of u het in januari in huis kunt hebben, en of een Nederlands recept bij u volstaat? Ik hoor het graag voor 1 december, dan kan haar huisarts het recept nog aanpassen. De naam en de sterkte staan op de foto in de bijlage.\n\nMet vriendelijke groet,\nWillemijn Kuipers"
+   ]
+  ],
+  "new": {
+   "title": "Check whether you can supply Willemijn’s medicine",
+   "body": "Willemijn needs a refrigerated thyroid medicine for her mother from **January 11 to February 5**, and asks whether a Dutch prescription is enough. The package details are in an inaccessible attachment; I can draft a reply asking for the medicine name and strength and checking availability and prescription requirements."
+  },
+  "open": {
+   "title": "Griepvaccinatie voor Wille mij ns moeder plannen",
+   "body": "Plan voor Wille mij ns moeder een griepvaccinatie op 20 januari."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Notburga Eschenlohr",
+    "Titelbild für das Seidenbuch Liebe Frau Roosemont,\n\ndas Seidenbuch geht bald in den Druck, und ich muss sagen: So viel Freude hatten wir im Verlag lange nicht. Die Texte sind gesetzt, die Fußnoten geprüft, und unsere Lektorin hat beim Kapitel über die Seidenraupen tatsächlich gelacht. Für den Umschlag schwanken wir zwischen Ihrem Pfauenmuster und dem Rosenband. Welches der beiden dürfen wir verwenden, und wie soll der Bildnachweis lauten? Ich brauche Ihre Antwort bis Freitag, 27. November, danach ist die Druckerei am Zug. Um alles andere kümmern wir uns hier: Papier, Bindung und Farbprobe sind längst bestellt, und das Register ist auch fertig. Die Buchpremiere ist für den Frühling geplant, einen Ort suchen wir noch in aller Ruhe. Der Innenteil ist wunderschön geworden, Ihre drei Belegexemplare schicke ich Ihnen im Januar.\n\nHerzlich\nNotburga Eschenlohr"
+   ]
+  ],
+  "new": {
+   "title": "Choose the cover image for the silk book",
+   "body": "The publisher needs to know whether to use the peacock pattern or rose band, and the image credit, by **Friday, November 27**. I can draft your reply."
+  },
+  "open": {
+   "title": "Kurzbiografie für die Buchpremiere schicken",
+   "body": "Notburga bis zum 10. März eine Kurzbiografie für das Programm der Seidenbuch-Premiere senden."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Gesche Oltmanns",
+    "Silvester auf Langeoog Liebe Tamsin,\n\nwir haben wieder das alte Kapitänshaus auf der Insel, vom 29. Dezember bis zum 2. Januar. Es gibt Grünkohl, schlechte Spiele und jede Menge Wind, also alles, was du magst.\n\nBist du dabei? Für dich wäre noch das kleine Zimmer unterm Dach frei, die Vermieterin will es bis zum 1. Dezember wissen. Und bringst du deine Geige mit?\n\nDeine Gesche"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Gesche about New Year on Langeoog",
+   "body": "Gesche invited you for **December 29–January 2** and needs to know by December 1 whether you’re coming and bringing your violin. I can draft a reply once you decide."
+  },
+  "open": {
+   "title": "Gesche die Adresse des Kapitänshauses schicken",
+   "body": "Schick Gesche die genaue Adresse des Kapitänshauses auf Langeoog."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Eamonn Quigley",
+    "We have a weekend! Aurélien,\n\nIt's settled, the lads voted: the weekend of 19 to 21 March. Eighteen of us, two of whom can still run. Flights go on sale on the 27th, so tell me before then that it suits and that we're sorted your end, and I'll book the lot. You'll have the list of names from me next week.\n\nEamonn"
+   ]
+  ],
+  "new": {
+   "title": "Confirm the March rugby weekend with Eamonn",
+   "body": "Eamonn needs your confirmation before flights go on sale **November 27** for March 19–21. Tell him whether the dates work and whether your side is sorted; I can draft your reply."
+  },
+  "open": {
+   "title": "Arrange a rugby pitch for the March weekend",
+   "body": "Ask Eamonn to reserve a pitch for the group on 20 March."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Anne-Sophie Grandjean",
+    "Après la première Cher Thibaut,\n\nJe voulais te dire un grand merci pour samedi. La première a été magnifique, et trois programmateurs m'ont parlé de la lumière du deuxième acte avant même de me parler des comédiens. Le Ministère était dans la salle aussi, ce qui ne gâche rien.\n\nLa suite se prépare déjà. Je présente le budget 2027 au conseil d'administration le mercredi 25 novembre et je voudrais y inscrire du renfort pour ton équipe. Peux-tu me chiffrer d'ici mardi ce que coûteraient deux techniciens supplémentaires pour les douze semaines du printemps, charges comprises ? Un montant global et une ligne d'explication me suffisent.\n\nPour le reste, le dossier de la billetterie est bouclé, et la question des loges est réglée avec la Ville : les travaux commenceront en juillet, quand la salle sera vide.\n\nRepose-toi un peu ce week-end,\nAnne-Sophie"
+   ]
+  ],
+  "new": {
+   "title": "Prepare the spring technician cost estimate",
+   "body": "Anne-Sophie needs a budget figure for **two extra technicians over 12 weeks in spring**, including charges, for the board meeting on November 25. I can prepare the total and a one-line breakdown by Tuesday, November 24."
+  },
+  "open": {
+   "title": "Préparer le planning des représentations de printemps",
+   "body": "Envoyer à Anne-Sophie le planning des représentations de printemps au Théâtre du Perron pour validation avant le 15 décembre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Encarnación Fajardo",
+    "Intercambio de voluntarios Estimado Thelonious:\n\nNos gustaría enviar a dos voluntarios nuestros a Ottawa durante dos semanas en mayo, y recibir a dos de los suyos en otoño. ¿Le interesa al museo? Si es así, le ruego que me mande antes del 4 de diciembre una carta de apoyo de una página, porque la subvención se pide ese día.\n\nCordialmente,\nEncarnación Fajardo"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to support the volunteer exchange",
+   "body": "Encarnación proposes sending two volunteers to Ottawa for two weeks in May and hosting two museum volunteers in autumn. She needs a one-page support letter by **December 4** for the grant application; I can draft it if you want to proceed."
+  },
+  "open": {
+   "title": "Enviar el catálogo de fotografías ferroviarias a Encarnación",
+   "body": "Enviar a Encarnación el catálogo de fotografías ferroviarias antes del 20 de noviembre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Nicolás Berruezo",
+    "¿Despedida de soltero en Málaga? ¡Murat!\n\nTus padrinos ya estamos conspirando. Hemos pensado en Málaga y tenemos dos fines de semana posibles: del 12 al 14 de febrero o del 26 al 28 de febrero. ¿Cuál te viene bien a ti? Los vuelos están baratos solo hasta este domingo, así que contesta ya, que del resto no te vamos a contar nada.\n\nUn abrazo,\nNico"
+   ]
+  ],
+  "new": {
+   "title": "Choose a bachelor-party weekend in Málaga",
+   "body": "Nico offered February 12–14 or February 26–28, and says flight prices are low only through **Sunday, November 22**. I can draft your reply once you choose a weekend."
+  },
+  "open": {
+   "title": "Enviar una foto a Nico para la despedida",
+   "body": "Envíale a Nicolás una foto para la presentación de la despedida en Málaga."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Hylke Wassenaar",
+    "Vertaling etiketten voor Canada Goedendag,\n\nWij brengen volgend jaar vier kazen op de Canadese markt en zoeken iemand die de etiketten in het Frans en het Engels vertaalt. Het gaat om ongeveer 900 woorden. Kunt u ons vóór donderdag 26 november een prijs en een levertijd geven? De teksten zitten in de bijlage.\n\nMet vriendelijke groet,\nHylke Wassenaar\nZuivelwerk Dokkum"
+   ]
+  ],
+  "new": {
+   "title": "Quote the cheese label translation",
+   "body": "Zuivelwerk Dokkum needs French and English labels for four cheeses. I can prepare a price and delivery estimate by **Thursday, November 26**."
+  },
+  "open": {
+   "title": "Factuur voor Canadese marktanalyse sturen",
+   "body": "Stuur Hylke de factuur van €450 voor de afgeronde marktanalyse van de Canadese zuivelmarkt."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Fergal Drumgoole",
+    "Space problem on Saturday's flight Hi Evaristo,\n\nThe airline has cut our space on Saturday's Miami flight, so 12 of your 80 boxes don't fit. I can put those 12 on Monday's flight at no extra cost, or squeeze them in on Saturday with another carrier for $310. The cold room is fine for two days either way. Which do you want? I need to tell the airline by noon on Friday 20 November.\n\nFergal"
+   ]
+  ],
+  "new": {
+   "title": "Choose how to ship the 12 remaining boxes",
+   "body": "Fergal needs your choice by **Friday, November 20 at noon**: move the 12 boxes to Monday at no extra cost, or keep Saturday delivery with another carrier for $310. Which option should I reply with?"
+  },
+  "open": {
+   "title": "Correct the Miami shipment invoice",
+   "body": "Ask Fergal to update the billing address on the invoice for the 80-box Miami shipment."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Havenbeheer De Oude Sluis",
+    "Ligplaats 14 – verlengen voor 2027? Beste meneer Vossberg,\n\nUw contract voor ligplaats 14 in Terherne loopt op 31 december af en wordt niet automatisch verlengd. Wilt u de plaats in 2027 houden? Het tarief blijft 940 euro.\n\nLaat het ons weten vóór maandag 30 november. Horen we niets, dan geven we de plaats aan de eerste op de wachtlijst.\n\nMet vriendelijke groet,\nHavenbeheer De Oude Sluis"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to keep berth 14 for 2027",
+   "body": "Your berth 14 contract ends December 31, and renewal is **€940** for 2027. Tell the harbor office by November 30 or it will offer the berth to someone on the waiting list."
+  },
+  "open": {
+   "title": "Meld de defecte stroomaansluiting bij ligplaats 14",
+   "body": "Vraag Havenbeheer De Oude Sluis om de stroomaansluiting bij ligplaats 14 in Terherne te repareren."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Remedios Nebreda",
+    "La cuna de los niños Hola, guapa:\n\n¡Me convierto en abuela en enero! Mi hija me ha preguntado si todavía tienes la cuna de madera que te di cuando nació Elia. Si la conservas y no la necesitas, nos haría muchísima ilusión que volviera a la familia.\n\nMi cuñado pasa por Padua con la furgoneta el domingo 29 de noviembre. ¿La tienes aún y puede recogerla ese día? Dímelo esta semana o la próxima, para que él organice la ruta.\n\nBesos,\nRemedios"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to give Remedios the cradle",
+   "body": "Remedios asks if her wooden cradle can return to her family, with pickup in Padua on **Sunday, November 29**. Let her know this week or next so her brother-in-law can plan his route."
+  },
+  "open": {
+   "title": "Enviar a Remedios la receta de la tarta",
+   "body": "Enviar a Remedios la receta de la tarta de almendras para la fiesta de bienvenida del bebé en Padua."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Garazi Urrutia",
+    "Zule, ya tienen fecha para lo del ojo de ama: martes 1 de diciembre a las 8:15, en ayunas. Alguien tiene que llevarla y quedarse con ella hasta mediodía. Yo tengo juicio ese día y no lo puedo mover. ¿Puedes tú? Dímelo antes del domingo, que si no se lo pido a la tía."
+   ]
+  ],
+  "new": {
+   "title": "Arrange someone to accompany your mother to her appointment",
+   "body": "Garazi says your mother’s eye appointment is **Tuesday, December 1 at 8:15**, and she cannot take her. Tell Garazi whether you can take your mother and stay with her until noon, or ask her to arrange for your aunt."
+  },
+  "open": {
+   "title": "Revisar la calefacción de casa de ama",
+   "body": "Queda con Garazi para revisar el radiador del salón de ama."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Eufrasio Bengoa",
+    "Carga para Zaragoza, martes 24 Buenas tardes:\n\nEl camión que carga malta para Zaragoza llega a Bamberg el martes 24 de noviembre. El chófer termina otra descarga en Núremberg a mediodía, así que por la mañana es imposible. ¿Qué hora de muelle nos dan por la tarde? Y dígame si necesita chaleco y botas para entrar, que es nuevo y luego me llama a mí.\n\nGracias,\nEufrasio Bengoa\nTransportes Bengoa"
+   ]
+  ],
+  "new": {
+   "title": "Confirm the Zaragoza truck’s afternoon loading time",
+   "body": "Eufrasio says the truck arrives in Bamberg on **Tuesday, November 24**, and asks for an afternoon loading slot and any required safety gear. I can check the schedule and draft the reply."
+  },
+  "open": {
+   "title": "Revisar la factura del transporte de malta",
+   "body": "Consultar con Eufrasio el recargo de 75 € en la factura del transporte a Zaragoza."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Friedemann Neururer",
+    "Unser Besuch bei euch Lieber Dash,\n\ndie Kinder zählen schon die Tage. Wir landen am Sonntag, 27. Dezember um 15:20 Uhr in Halifax und haben einen Mietwagen.\n\nEine Frage hätte ich noch: Habt ihr zwei Kindersitze für uns, oder soll ich sie beim Autoverleih dazubuchen? Dort kosten sie 90 Dollar, und ich kann sie nur bis Dienstag, 1. Dezember bestellen.\n\nLiebe Grüße, auch an Rosalind\nFriedemann"
+   ]
+  ],
+  "new": {
+   "title": "Tell Friedemann whether you have two child seats",
+   "body": "Friedemann needs to know by **Tuesday, December 1** whether you have two child seats or whether he should book them for $90. I can draft the reply once you decide."
+  },
+  "open": {
+   "title": "Friedemann die Anfahrt schicken",
+   "body": "Schick Friedemann die Wegbeschreibung vom Flughafen Halifax zu eurem Haus."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Swantje Brüggenkamp",
+    "Casa Mirto ab 5. Dezember Hallo Frau Roorderkerk,\n\nwir haben Casa Mirto ab Samstag, 5. Dezember, gemietet und landen schon um 8:20 Uhr in Alicante. Mit einem sieben Monate alten Kind bis 16 Uhr im Auto zu warten, macht uns ein bisschen Angst. Dürften wir ausnahmsweise um 11 Uhr ins Haus? Und gibt es ein Gitterbett und einen Hochstuhl, oder sollen wir beides mitbringen? Wir geben nächsten Freitag das Sperrgepäck auf, bis dahin müssten wir es wissen.\n\nViele Grüße\nSwantje Brüggenkamp"
+   ]
+  ],
+  "new": {
+   "title": "Confirm early check-in and baby equipment for Casa Mirto",
+   "body": "The guests arriving **December 5** ask to check in at 11:00 instead of 16:00 and whether a crib and high chair are available. Please confirm the arrangements before they check in for oversized baggage next Friday."
+  },
+  "open": {
+   "title": "Poolheizung für Swantje organisieren",
+   "body": "Für Swantje Brüggenkamp die Poolheizung in Casa Mirto ab dem 5. Dezember einschalten."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Rowan Applegarth",
+    "Letters from Cornelia Terpstra Dear Marjolein,\n\nWhile clearing my grandmother's attic in Norfolk I found eleven letters from a Cornelia Terpstra, written between 1946 and 1951. From your family tree online I believe she was your great-aunt.\n\nWould you like to have them? If so, please give me your postal address and I'll send them to you by registered mail. I won't charge you anything, I'm just glad they have a home. I'm moving on 5 December, so it would have to be before then.\n\nWarm wishes,\nRowan Applegarth"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to accept Cornelia’s letters",
+   "body": "Rowan is offering eleven letters believed to be from your great-aunt, but needs your postal address before moving on **December 5**. I can draft your reply with your decision and address."
+  },
+  "open": {
+   "title": "Identify the person in Rowan’s photograph",
+   "body": "Help Rowan identify the woman in a photograph found in her grandmother’s Norfolk attic."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Cressida Falkingham",
+    "Eight rental bikes in August? Hi Ladina,\n\nI run small cycling holidays and we're crossing the Alps from 9 to 14 August. I'd like to rent eight gravel bikes from you, with a mechanic we can call if something breaks. Do you do that, and what would the week cost? I'm choosing between you and a shop in Davos on Friday 4 December, so a price before then would keep you in the running.\n\nCressida Falkingham"
+   ]
+  ],
+  "new": {
+   "title": "Price the August bike rental for Cressida",
+   "body": "Cressida needs eight gravel bikes and a call-out mechanic for **August 9–14**. I can draft a quote before she chooses a shop on Friday, December 4."
+  },
+  "open": {
+   "title": "Recommend a lunch stop to Cressida",
+   "body": "Send Cressida a lunch-stop recommendation in Davos."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Nanna Bjerregaard",
+    "Åbningstider i julen Hej Sidsel\n\nTrykkeriet skal have skiltet med julens åbningstider senest tirsdag den 24. november. Holder vi lukket mellem jul og nytår som sidste år, eller åbner vi formiddagene 28.-30. december? Asger siger, at han er ligeglad, så det er dig, der bestemmer.\n\nNanna"
+   ]
+  ],
+  "new": {
+   "title": "Choose the clinic’s holiday opening hours",
+   "body": "Nanna needs your decision for the printed sign by **Tuesday, November 24**: stay closed between Christmas and New Year, or open mornings December 28–30. I can prepare the reply to her and the printer."
+  },
+  "open": {
+   "title": "Bestil ekstra hundefoder til klinikken",
+   "body": "Aftal med Nanna, at der bestilles ekstra hundefoder til klinikken inden 15. december."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Aristide Colinet",
+    "Votre toiture arrière : quel matériau ? Bonsoir Madame,\n\nJe suis monté voir votre toiture arrière hier. La charpente est saine, c'est la bonne nouvelle ; il faut juste changer deux voliges. Pour la couverture, vous avez le choix : ardoise naturelle à 4 150 € ou fibrociment à 2 900 €, pose comprise dans les deux cas. L'ardoise tiendra quatre-vingts ans, le fibrociment une trentaine. Dites-moi ce que vous préférez d'ici au vendredi 27 novembre, après quoi mon fournisseur ferme ses commandes de l'année. Pour le reste, ne vous tracassez pas pour la pluie : j'ai mis une bâche là où ça gouttait et vos chats m'ont surveillé tout du long.\n\nAristide Colinet"
+   ]
+  ],
+  "new": {
+   "title": "Choose the roofing material",
+   "body": "Aristide quoted **€4,150 for natural slate** or **€2,900 for fiber cement**, installation included. Choose by Friday, November 27, before his supplier closes annual orders; I can draft your reply."
+  },
+  "open": {
+   "title": "Faire réparer la gouttière avant",
+   "body": "Demander à Aristide de réparer la gouttière qui fuit au-dessus de l’entrée."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Hamish",
+    "Dad's birthday present. My brother found a refurbished hearing loop for his telly, £140 split two ways. Are you OK with £70 from us? He wants to order it on Sunday, so let me know before then"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Hamish about Dad’s gift",
+   "body": "Hamish asks whether you’re happy to contribute **£70** toward Dad’s hearing loop, before he orders on Sunday. I can draft your reply."
+  },
+  "open": {
+   "title": "Confirm Dad’s birthday dinner transport with Hamish",
+   "body": "Ask Hamish if he can collect Dad for his birthday dinner on Saturday."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Ignatia Pomfret",
+    "Twenty minutes on smoked porter? Hello Léocadie,\n\nI'm writing a piece on smoked beers for The Slow Pint, and three brewers independently told me to talk to you. Would you have twenty minutes on the phone? I'm free on Monday 23 November at 15:00 or Thursday 26 November at 9:30, your time. Let me know which one works.\n\nIgnatia Pomfret"
+   ]
+  ],
+  "new": {
+   "title": "Choose a time for Ignatia's smoked-beer interview",
+   "body": "Ignatia invited you to a 20-minute phone interview for her smoked-beer article. I can draft your reply with the time you choose."
+  },
+  "open": {
+   "title": "Send Ignatia a brewery photo",
+   "body": "Send Ignatia a high-resolution brewery photo for her smoked-beer article by 30 November."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Eulalie Chambaudet",
+    "Demande de devis – cour de l'école Bonjour,\n\nNotre commune rénove la cour de l'école primaire de Valcreuse. Nous cherchons une structure en bois pour des enfants de 6 à 11 ans, avec un mur d'escalade et deux toboggans, sur une surface de 90 m². Le sol souple est déjà prévu par une autre entreprise.\n\nPourriez-vous nous adresser un devis, pose comprise, avant le vendredi 11 décembre ? Le conseil municipal se réunit la semaine suivante. Le plan de la cour est joint.\n\nCordialement,\nEulalie Chambaudet\nMairie de Valcreuse"
+   ]
+  ],
+  "new": {
+   "title": "Prepare the Valcreuse school playground quote",
+   "body": "Valcreuse needs a timber play structure with climbing wall and two slides, including installation, by **Friday, December 11**. I can prepare the quote for the council meeting next week."
+  },
+  "open": {
+   "title": "Envoyer la notice d’entretien des balançoires de Valcreuse",
+   "body": "Transmettre à Eulalie la notice d’entretien des balançoires existantes de l’école primaire de Valcreuse."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Callum Fairbairn",
+    "Wim! Lads are doing the North Coast 500 by bike, 15 to 23 May. I'm holding a bunk for you but the hostel wants £90 a head by Sunday night. In or out? If you're in, send it to me and I'll pay the lot in one go"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to join Callum’s May cycling trip",
+   "body": "Callum is holding a bunk for the North Coast 500, May 15–23, and needs **£90 by Sunday, November 22** if you’re joining. I can help you decide and draft a reply."
+  },
+  "open": {
+   "title": "Send Callum the route map photo",
+   "body": "Send Callum the North Coast 500 route map photo for his cycling club newsletter."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Fenno Kloosterhuis",
+    "Ha Maëlle, we komen zaterdag 5 december met z'n vieren naar Lille! Heb je om 20u nog een tafeltje voor ons? En kun je iets zonder gluten maken voor Tjitske? Laat maar weten, anders zoek ik iets anders in de buurt"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Fenno’s table and gluten-free request",
+   "body": "Fenno is asking about a table for four at **20:00 on December 5** and a gluten-free meal for Tjitske. Confirm availability and whether the kitchen can accommodate her."
+  },
+  "open": {
+   "title": "Geef Fenno zijn kookboek terug",
+   "body": "Geef Fenno zijn kookboek terug dat nog in de keuken ligt."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Inmaculada Cordero",
+    "Vuelo de Martín Hola, Aoife:\n\nMartín está contando los días para pasar el trimestre con vosotros. Estoy mirando el vuelo del sábado 9 de enero y hay dos opciones: a Dublín, que llega a las 12:10, o a Shannon, que llega a las 21:45. Desde Shannon estáis más cerca, pero es tarde para vosotros. ¿Cuál os viene mejor para recogerlo? Me guardan el precio hasta el lunes. En cuanto lo compre te mando el billete.\n\nUn abrazo,\nInma"
+   ]
+  ],
+  "new": {
+   "title": "Choose Martín’s arrival airport",
+   "body": "Inma is holding the fare until Monday for Martín’s flight on **Saturday, January 9**: Dublin arrives at 12:10, while Shannon arrives at 21:45. Which airport should Inma book so you can plan the pickup?"
+  },
+  "open": {
+   "title": "Enviar a Inma la lista de material escolar de Martín",
+   "body": "Manda a Inma la lista de material que Martín necesitará para el trimestre en Irlanda."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Primitivo Belloch",
+    "Almendra marcona: precio para 2027 Estimada Radegonde:\n\nLe escribo a usted porque su director me dice que en esto manda quien lleva las cuentas. La cosecha ha sido corta y el precio de la marcona va a subir en enero. Puedo mantenerles el de este año, 9,80 € el kilo, si me adelantan el 30 % del pedido anual antes de que acabe diciembre. Son 1.500 kilos, haga usted el cálculo. Si prefieren pagar como siempre, a treinta días, el kilo se queda en 11,20 €. ¿Cuál de las dos opciones prefieren? Necesito saberlo el 1 de diciembre, porque ese día reparto lo que queda entre los clientes.\n\nAtentamente,\nPrimitivo Belloch"
+   ]
+  ],
+  "new": {
+   "title": "Choose the 2027 almond order terms",
+   "body": "Primitivo offers 1,500 kg of marcona almonds at €9.80/kg with 30% paid in advance, or €11.20/kg on the usual 30-day terms. Decide which option to take and reply by **December 1**; I can prepare the response."
+  },
+  "open": {
+   "title": "Confirmar el lugar de entrega de las almendras",
+   "body": "Confirmar a Primitivo si la entrega del pedido anual debe hacerse en el almacén de Valencia."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Hippolyte Vauquelin",
+    "Invitation au jury – mai 2027 Madame,\n\nLe Concours de la Roseraie réunit chaque année à Angers une cinquantaine de jeunes pianistes. Votre collègue Unto Peltosalmi, qui nous a accompagnés en 2025, nous a chaleureusement parlé de vous.\n\nAccepteriez-vous de siéger au jury du 5 au 8 mai 2027 ? Le voyage et l'hôtel sont à notre charge, et l'indemnité est de 600 €. Nous imprimons le programme début décembre et aurions besoin de votre réponse d'ici le 1er décembre.\n\nJe vous enverrai le règlement et la liste des œuvres dès que j'aurai votre accord.\n\nVeuillez agréer, Madame, mes salutations distinguées.\nHippolyte Vauquelin"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Hippolyte about the jury invitation",
+   "body": "Hippolyte invited you to judge the Concours de la Roseraie in Angers, May 5–8, 2027, for €600 plus travel and hotel. Please decide whether to accept and reply by **December 1**; I can prepare your answer."
+  },
+  "open": {
+   "title": "Relire l’affiche du Concours de la Roseraie",
+   "body": "Envoyer à Hippolyte les corrections de l’affiche avant le 20 novembre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Heidrun Quandt",
+    "Pflegetage 2027: Ihr Vortrag Liebe Frau Verstuyft,\n\ndie nächsten Pflegetage sind am 9. und 10. Juni 2027, und Sie stehen auf unserer Wunschliste ganz oben. Können Sie mir bis Montag, 30. November, schreiben, an welchem der beiden Tage Sie kommen, und dazu einen Titel und drei Sätze für das Programmheft? Das Hotel buche ich dann für Sie.\n\nHerzliche Grüße\nHeidrun Quandt"
+   ]
+  ],
+  "new": {
+   "title": "Confirm your Pflegetage date and talk details",
+   "body": "Heidrun needs your choice of **June 9 or 10, 2027**, plus a talk title and three sentences for the program by November 30. I can draft the reply and suggest a title and blurb."
+  },
+  "open": {
+   "title": "Kontakt für Gebärdensprachdolmetschen weitergeben",
+   "body": "Heidrun Quandt die Kontaktdaten einer Gebärdensprachdolmetscherin für die Pflegetage 2027 schicken."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Noreen Lally",
+    "Hiya Bridget, Mam's 80th. The function room above Tigh Ruairí is free Sunday the 6th or Sunday the 13th of December, not the Saturday unfortunately"
+   ],
+   [
+    "Noreen Lally",
+    "Which one suits yourself and Fergal? He says ask you, you've the calendar. I have to tell them by Sunday night or they'll give it to a christening"
+   ]
+  ],
+  "new": {
+   "title": "Choose the date for Mam’s 80th",
+   "body": "Noreen needs your and Fergal’s choice between Sunday, December 6 and Sunday, December 13 by Sunday night, November 22, or the room may go. Check your calendar and tell her which date works."
+  },
+  "open": {
+   "title": "Order Mam’s 80th birthday cake",
+   "body": "Order a birthday cake for Mam’s party at Tigh Ruairí."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Hildebrand Dornseif",
+    "Wandfarbe für die Leihgabe Liebe Frau Chevrolat,\n\nwir bereiten den Raum für Ihre beiden Gemälde vor. Unser Gestalter möchte ein dunkles Graublau, im Leihvertrag steht aber, dass die Wandfarbe mit Ihnen abgestimmt wird. Sind Sie mit dem Farbton im Anhang einverstanden, oder sollen wir bei Weiß bleiben? Die Maler kommen am Donnerstag, 3. Dezember.\n\nHerzliche Grüße\nHildebrand Dornseif"
+   ]
+  ],
+  "new": {
+   "title": "Choose the wall color for the loan",
+   "body": "Hildebrand needs your approval for the dark gray-blue or white before the painters start on December 3. I can draft a reply with your choice."
+  },
+  "open": {
+   "title": "Künstlerbiografie für die Ausstellung senden",
+   "body": "Hildebrand Dornseif die Künstlerbiografie für den Ausstellungskatalog bis zum 30. November schicken."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Roswin Tiedge",
+    "Das Boot deines Vaters Hallo Wincenty,\n\ndein Vater hat mir damals sein altes Segelboot überlassen. Ich segle nicht mehr und möchte es verkaufen. Ein Mann aus Rostock bietet 1.800 Euro. Bevor ich zusage, frage ich dich: Möchtest du es zurückhaben? Dann bekommst du es geschenkt, du müsstest es nur bis Ende März abholen. Sag mir bitte bis Dienstag, 24. November, Bescheid.\n\nGruß\nRoswin"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to take your father’s sailboat",
+   "body": "Roswin is offering you your father’s old boat for free, but you would need to collect it by the end of March. Please let Roswin know by **November 24**; I can draft your reply."
+  },
+  "open": {
+   "title": "Roswin das Foto vom Segeltörn schicken",
+   "body": "Schicke Roswin das Foto vom gemeinsamen Segeltörn aus dem Jahr 2018."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Hepzibah Wainscott",
+    "Missing model release, portrait 7 Hi Jorinde,\n\nThe hospital loves the portrait series and wants to put number 7, the gentleman with the accordion, on the side of a bus. We have signed model releases for all the others but not for him. Could you get his signature and send me the form by Friday 27 November? If he'd rather not, let me know by then and we'll go with number 4.\n\nThe blank form is attached.\n\nBest,\nHepzibah Wainscott"
+   ]
+  ],
+  "new": {
+   "title": "Get the portrait 7 model release signed by Friday",
+   "body": "The hospital wants portrait 7 on a bus, but its model release is missing. Please get the subject’s signature and send the form by **Friday, November 27**; if he declines, tell Hepzibah so they can use portrait 4."
+  },
+  "open": {
+   "title": "Confirm the exhibition credit line with Hepzibah",
+   "body": "Ask Hepzibah to confirm the photographer credit for the hospital's lobby exhibition of portrait 2."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Thibald Ferrandon",
+    "Lot 22-B : bouteilles couleuses Bonjour Madame Quaresma,\n\nSix bouteilles sur les cent premières ont coulé avec les bouchons du lot 22-B. J'ai arrêté l'embouteillage et repris votre ancien lot, donc rien n'est perdu de notre côté. Il me reste 3 000 bouchons du 22-B : dois-je vous les renvoyer pour analyse ou les détruire ? Ils occupent la place de ma prochaine palette.\n\nCordialement,\nThibald Ferrandon"
+   ]
+  ],
+  "new": {
+   "title": "Decide what to do with the remaining 22-B corks",
+   "body": "Thibald stopped bottling after six leaks but says nothing was lost; 3,000 corks remain and are taking up space. I can draft instructions to return them for analysis or destroy them."
+  },
+  "open": {
+   "title": "Envoyer la facture à Thibald Ferrandon",
+   "body": "Envoyer à Thibald la facture de sa commande de capsules du 12 mars."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Jaume Peris",
+    "Mi horario a partir de enero Hola, Rocío:\n\nTe lo escribo porque en el mostrador nunca hay manera de hablar cinco minutos. Lo primero, que estoy muy contento aquí y que la vacunación de este otoño ha ido mejor que ninguna. También quería decirte que el pedido de guantes ya está colocado en el almacén y que he tirado las cajas viejas.\n\nA lo que iba: me han admitido en el máster de dermofarmacia y las clases son los viernes por la tarde, desde el 8 de enero hasta junio. ¿Podría librar los viernes por la tarde y recuperar las horas los sábados por la mañana? Tengo que confirmar la matrícula el viernes 4 de diciembre, así que me vendría bien saber tu respuesta unos días antes. Si no puede ser, lo entenderé y lo dejaré para otro año.\n\nAh, y la señora del segundo pregunta siempre por ti cuando no estás.\n\nGracias por leerme,\nJaume"
+   ]
+  ],
+  "new": {
+   "title": "Decide on Jaume’s Friday study schedule",
+   "body": "Jaume asks to take Friday afternoons off for his dermopharmacy master’s from **January 8 through June**, making up the hours Saturday mornings. He needs your answer before December 4 to confirm enrollment; I can draft a reply once you decide."
+  },
+  "open": {
+   "title": "Revisar con Jaume el inventario de protectores solares",
+   "body": "Revisar con Jaume las existencias de protectores solares en el almacén de la farmacia."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Lorcan Abercairn",
+    "Lachlan's subject choices for next year Dear Ms Auchterlonie,\n\nLachlan is doing well this term, particularly in woodwork, which won't surprise you. He tells me he wants to drop physics and take graphic communication instead. That is perfectly possible, but it closes off a few engineering courses later on, so I'd like the three of us to talk it through before he fills in his form. I could do Tuesday 1 December at 16:30 or Wednesday 2 December at 08:15. Which would suit you better? In the meantime there's no need to worry: his place is safe either way, and the forms aren't collected until January.\n\nYours sincerely,\nLorcan Abercairn\nGuidance teacher"
+   ]
+  ],
+  "new": {
+   "title": "Choose a time to discuss Lachlan’s subject choices",
+   "body": "Lorcan would like you, him, and Lachlan to talk before Lachlan fills in his subject form. Which works: **Tuesday, December 1 at 16:30** or Wednesday, December 2 at 08:15? I can draft your reply."
+  },
+  "open": {
+   "title": "Send Lorcan Lachlan’s woodwork portfolio",
+   "body": "Send Lorcan photos of Lachlan’s woodwork portfolio by 4 December."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Friederun Zieglowski",
+    "Kleine Bitte, großes Zittern Liebe Casilda,\n\ndu glaubst es nicht: In Granada suchen sie jemanden für das Archiv der Tanzschule, und ich bewerbe mich! Das Anschreiben ist fertig, eine Seite, auf Spanisch, und klingt vermutlich wie eine Waschmaschinenanleitung. Könntest du es durchsehen und mir die schlimmsten Stellen anstreichen? Das Portal schließt am Sonntag, 22. November, um Mitternacht. Text hängt an.\n\nDrück den Hund von mir!\nFriederun"
+   ]
+  ],
+  "new": {
+   "title": "Review Friederun’s application letter",
+   "body": "Friederun asked you to mark up her Spanish cover letter before the portal closes **Sunday, November 22**. I can review it and draft clear edits for her."
+  },
+  "open": {
+   "title": "Öffnungszeiten des Tanzmuseums prüfen",
+   "body": "Für Friederun die Öffnungszeiten des Tanzmuseums in Granada herausfinden."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Dankwart Hilgenfeld",
+    "Ihr Photometer Sehr geehrte Frau Fuentealba,\n\nwir haben Ihr Photometer geprüft. Die Lampe ist defekt, und auch die Elektronik ist angegriffen. Die Reparatur würde 1.340 Euro kosten und drei Wochen dauern. Sollen wir reparieren, oder möchten Sie das Gerät unrepariert zurück? Bitte antworten Sie bis Freitag, 27. November.\n\nMit freundlichen Grüßen\nDankwart Hilgenfeld"
+   ],
+   [
+    "Dankwart Hilgenfeld",
+    "AW: Ihr Photometer Nachtrag: Auf die Reparatur geben wir zwölf Monate Garantie.\n\nDankwart Hilgenfeld"
+   ]
+  ],
+  "new": {
+   "title": "Choose repair or return for the photometer",
+   "body": "Hilgenfeld quoted **€1,340** and three weeks, with a 12-month repair warranty. I can prepare your reply with your choice by Friday, November 27."
+  },
+  "open": {
+   "title": "Kalibrierzertifikat für die Laborwaage anfordern",
+   "body": "Herrn Hilgenfeld um das Kalibrierzertifikat für die Laborwaage im Raum 204 bitten."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Birgit Haslinger",
+    "Liebe Leni, ich bin nächsten Donnerstag, den 26. November, auf Dienstreise und kann die Mädels nicht vom Turnen abholen. Könntest du für mich einspringen? Aus ist es um 17 Uhr, die Emma müsste dann bis sieben bei euch bleiben. Gib mir bitte bis Montag Bescheid, sonst frag ich meine Mutter."
+   ]
+  ],
+  "new": {
+   "title": "Cover Birgit’s pickup on Thursday",
+   "body": "Birgit is away on **Thursday, November 26** and asks you to pick up the girls at 5 p.m.; Emma would stay with you until 7. Please let her know by Monday, November 23. I can draft your reply."
+  },
+  "open": {
+   "title": "Birgit die Kuchenform zurückgeben",
+   "body": "Bring Birgit ihre ausgeliehene Kuchenform zum Schulfest mit."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Ouma Rosie Kammies",
+    "Evening my dear, choir wants to sing at the hospital on Sat 12 Dec. We have no one to drive the minibus. You still have your licence for it, can you drive us? 9 o'clock, back by one. I must tell the hospital by Wednesday."
+   ],
+   [
+    "Ouma Rosie Kammies",
+    "And ask your mother if she will sing the solo!!"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to drive the choir on December 12",
+   "body": "Rosie needs to tell the hospital by Wednesday whether you can drive the minibus on **Saturday, December 12**. I can draft a reply once you decide; I can also ask your mother about the solo."
+  },
+  "open": {
+   "title": "Send Ouma Rosie the choir’s hospital song list",
+   "body": "Send Ouma Rosie the song list for the hospital performance by Friday."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Siobhan Kavanagh",
+    "Your lines for the catalogue Hi Wessel,\n\nThe 2027 catalogue goes to the printer on 4 December and your page is the only one still blank. Could you let me have your few lines by Friday 27 November? A photo of you using it would be the cherry on top, muddy is fine. I'll email you the proof before anything goes to print.\n\nAll the best,\nSiobhan\nKavanagh Tools, Kilkenny"
+   ]
+  ],
+  "new": {
+   "title": "Send Kavanagh Tools your catalogue copy",
+   "body": "Siobhan needs your short copy and an optional photo for the 2027 catalogue by **Friday, November 27**. She’ll send you the proof before printing."
+  },
+  "open": {
+   "title": "Confirm catalogue order with Siobhan",
+   "body": "Tell Siobhan how many copies of the 2027 Kavanagh Tools catalogue you want for your shop."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Abena Frimpong-Hale",
+    "Payment run 47 needs your release Hi Desmond,\n\nI've entered payment run 47 in the bank portal: 14 payments, CHF 86,240 in total, including the well drillers in Tamale. As always it needs the second release from you, I can't do both.\n\nThe bank's cut-off is Monday 23 November at noon. If we miss it, the drillers stop work.\n\nThanks,\nAbena"
+   ]
+  ],
+  "new": {
+   "title": "Release payment run 47",
+   "body": "Abena needs your second release for 14 payments totaling **CHF 86,240** by Monday, November 23 at noon; the well drillers may stop work if it misses the cutoff. I can help prepare the release for your approval."
+  },
+  "open": {
+   "title": "Send Abena the Tamale drilling schedule",
+   "body": "Send Abena the updated drilling schedule for the Tamale borehole project by Friday."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Fiduciaire Morattel",
+    "Clôture 2026 et salaires 2027 Bonjour Mélanie,\n\nL'année touche à sa fin, voici donc où nous en sommes. Les comptes du troisième trimestre sont bouclés et le résultat est meilleur que prévu, bravo à toute l'équipe. La TVA ne te concerne toujours pas, et j'ai déjà demandé le délai habituel pour les impôts, tu ne dois rien faire de ce côté.\n\nPour les salaires, en revanche, j'attends ta décision : veux-tu accorder le renchérissement de 1,2 % à toute l'équipe dès janvier, ou une prime unique de 600 francs par personne ? Sur l'année, la différence est faible pour le cabinet, mais le renchérissement reste acquis. Je dois saisir les nouveaux salaires le jeudi 10 décembre, dis-moi donc ton choix avant cette date.\n\nPour le reste, garde les quittances du nouveau tapis de course, on les amortira sur cinq ans.\n\nBonne semaine,\nSébastien Morattel"
+   ]
+  ],
+  "new": {
+   "title": "Choose the 2027 salary adjustment",
+   "body": "Your accountant needs your choice for all staff: a 1.2% permanent increase from January or a one-time CHF 600 bonus per person. Please decide before **Thursday, December 10** so the new salaries can be entered."
+  },
+  "open": {
+   "title": "Envoyer le relevé bancaire du cabinet à Sébastien",
+   "body": "Transmettre à Sébastien le relevé bancaire du cabinet pour octobre 2026."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Jantine Oosterveen",
+    "Hoi Mel! Ik sta voor de keuze: Mathis een week mee op zeilkamp in Friesland, van 17 tot 24 juli, samen met onze Tijn. Het kost € 385. Wil je dat? De inschrijving gaat maandag open en is meestal binnen een uur vol, dus ik wil het graag zondagavond van je weten."
+   ]
+  ],
+  "new": {
+   "title": "Decide whether Mathis should join the sailing camp",
+   "body": "Jantine needs your decision by Sunday evening about Mathis joining Tijn in Friesland **July 17–24** for €385; registration opens Monday and fills quickly. I can draft your reply once you decide."
+  },
+  "open": {
+   "title": "Geef Jantine haar regenjas terug",
+   "body": "Geef Jantine haar gele regenjas terug bij de schoolpoort."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Lourdes Zamorano",
+    "¡Hola, Regula! Por fin tengo días libres y me voy a Berna a veros. Puedo del 5 al 8 de febrero o del 26 de febrero al 1 de marzo. ¿Qué fin de semana os viene mejor? Quiero comprar los vuelos este domingo, que luego se ponen por las nubes. ¡Un abrazo fuerte!"
+   ]
+  ],
+  "new": {
+   "title": "Choose a weekend for Lourdes’s visit",
+   "body": "Lourdes can visit **February 5–8** or **February 26–March 1** and plans to book flights on Sunday. I can help you reply with your preferred weekend."
+  },
+  "open": {
+   "title": "Devolver el libro de recetas a Lourdes",
+   "body": "Devolverle a Lourdes el libro de recetas que dejó en Berna."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Liutgard Austermann",
+    "Busse für unsere Reisegruppe Sehr geehrter Herr Cifuentes,\n\nim Februar kommen wir mit 88 Gästen nach Guadalajara und brauchen am 16. und 17. Februar zwei Busse mit Klimaanlage für Ausflüge nach Tequila und Chapala. Unser bisheriger Partner hat aufgehört. Können Sie die Fahrten übernehmen, und zu welchem Preis pro Tag? Unser Katalog geht am 2. Dezember in Druck, daher bräuchte ich Ihr Angebot bis Montag, 30. November.\n\nMit freundlichen Grüßen\nLiutgard Austermann"
+   ]
+  ],
+  "new": {
+   "title": "Prepare a quote for Austermann Reisen",
+   "body": "Liutgard needs two air-conditioned buses for 88 guests on February 16–17, with the offer by **November 30**. I can prepare the daily prices and trip quote for Tequila and Chapala."
+  },
+  "open": {
+   "title": "Restaurant für Austermann-Reise reservieren",
+   "body": "Für Frau Austermann am 15. Februar einen Gruppenraum in einem Restaurant in Guadalajara reservieren."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Falko Reuter",
+    "Ankerstangen: Variante A oder B? Sehr geehrter Herr MacIsaac,\n\nfür die 48 Ankerstangen können wir Ihnen zwei Varianten anbieten: A feuerverzinkt, lieferbar in drei Wochen, oder B aus nichtrostendem Stahl, lieferbar in sechs Wochen und rund 30 % teurer. Bitte teilen Sie mir bis Dienstag, 24. November, mit, welche Variante wir fertigen sollen. Nur bis dahin ist der Platz in der Fertigung noch frei.\n\nMit freundlichen Grüßen\nFalko Reuter"
+   ]
+  ],
+  "new": {
+   "title": "Choose an anchor-rod option for Falko",
+   "body": "Falko needs your choice for the 48 anchor rods by **November 24**: galvanized steel arrives in three weeks; stainless steel takes six weeks and costs about 30% more. I can draft your reply once you choose."
+  },
+  "open": {
+   "title": "Rechnungsadresse bei Falko korrigieren lassen",
+   "body": "Falko bitten, die Rechnungsadresse auf Rechnung AR-217 für die bereits gelieferte Ankerplatte zu korrigieren."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Wendelin Ackerknecht",
+    "Ihr altes Harmonium Guten Tag Herr Dalsgaard,\n\nich habe Ihr Harmonium geöffnet: Der Balg ist gerissen und elf Zungen fehlen. Eine volle Reparatur kostet 1.150 Euro, nur der Balg 480 Euro, dann bleiben die elf Töne stumm. Was soll ich machen? Ich brauche Ihre Entscheidung bis Ende November, weil ich im Dezember das Material für den Winter bestelle.\n\nWendelin Ackerknecht"
+   ]
+  ],
+  "new": {
+   "title": "Choose a repair for your harmonium",
+   "body": "Wendelin found a torn bellows and eleven missing reeds. Choose the full repair for €1,150 or the bellows-only repair for €480, which leaves eleven notes silent; he needs your decision by **November 30**."
+  },
+  "open": {
+   "title": "Abdeckhaube des Harmoniums zurückholen",
+   "body": "Wendelin bitten, die separat eingelagerte Abdeckhaube bis zum 15. Dezember zurückzugeben."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Perrine Vauquelin",
+    "Votre séjour de Pâques Bonjour Madame,\n\nVous m'aviez demandé le gîte pour la semaine du 27 mars au 3 avril 2027. Il est libre, mais une autre famille s'y intéresse. Le voulez-vous toujours ? Le prix est de 540 € la semaine. Merci de me répondre avant mercredi 25 novembre, ensuite je le proposerai à l'autre famille.\n\nCordialement,\nPerrine Vauquelin"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to book the Easter gîte",
+   "body": "Perrine is holding the gîte for **€540** for March 27–April 3, 2027, but needs your answer by November 25. I can prepare a reply confirming or declining."
+  },
+  "open": {
+   "title": "Demander une copie de facture à Perrine",
+   "body": "Demander à Perrine la facture du séjour au gîte de septembre 2026."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Hennie Oldenziel",
+    "Zaterdagploeg 28 november Hoi Sietske,\n\nRuben is geopereerd en valt zeker drie weken uit. Kun jij op zaterdag 28 november de ochtendploeg leiden, van 5 tot 11 uur? Jij bent de enige andere met een sleutel van de koelcel.\n\nLaat het me maandag weten, dan kan ik het rooster vastzetten.\n\nHennie"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Hennie about leading the November 28 shift",
+   "body": "Hennie asked you to lead the **5–11 a.m.** morning crew on Saturday, November 28, while Ruben is out. Let Hennie know by Monday, November 23 so the schedule can be set."
+  },
+  "open": {
+   "title": "Inventarisatie bloemenemmers voor Hennie",
+   "body": "Stuur Hennie de telling van de lege bloemenemmers in het magazijn."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Teunis Karelse",
+    "Hoi Jacomina, Teunis van de muziekvereniging. Wij zoeken voor het kerstconcert iemand die het programmaboekje opmaakt, en jij deed dat vorig jaar zo mooi. Wil je het weer doen? De drukker moet het 4 december hebben. Laat het me dit weekend even weten, dan kan ik anders nog iemand anders vragen."
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to make the Christmas concert booklet",
+   "body": "Teunis needs the programme booklet ready for the printer by **December 4** and asked you to let him know this weekend. I can draft your reply in Dutch."
+  },
+  "open": {
+   "title": "Muziekstandaard terugbrengen naar Teunis",
+   "body": "Breng de geleende muziekstandaard naar Teunis bij de repetitie op 2 december."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Liesbet Daelemans",
+    "Papa, we krijgen de sleutel van het appartement op zaterdag 28 november! Mogen we die dag de camionette lenen, en kan jij rijden? Senne durft niet goed met dat ding. Als het niet gaat huren we iets, maar dan moet ik dat zondag wel vastleggen."
+   ]
+  ],
+  "new": {
+   "title": "Confirm the van and driving for Liesbet’s move",
+   "body": "Liesbet gets her apartment key on Saturday, November 28 and asks to borrow the van and have you drive. She needs to book a rental by Sunday if that won’t work."
+  },
+  "open": {
+   "title": "Lekkende kraan herstellen",
+   "body": "Herstel de lekkende kraan in de keuken van Liesbets nieuwe appartement."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Annegret Thielemann",
+    "Nachbestellung Grau vom Frühjahr Liebe Bridget,\n\ndas graue Tweedgarn aus der Frühjahrslieferung ist ausverkauft, und eine Kundin sitzt mit einer halben Jacke da. Ich möchte zwölf Stränge aus genau derselben Partie nachbestellen, habe aber die Banderolen nicht mehr. Können Sie mir bitte schreiben, welche Farbe und welche Partienummer das war und ob davon noch etwas da ist? Die Kundin kommt am 27. November wieder in den Laden.\n\nHerzliche Grüße aus Lübeck\nAnnegret Thielemann"
+   ]
+  ],
+  "new": {
+   "title": "Find the gray tweed batch for Annegret",
+   "body": "Annegret needs the color and batch number, and to know whether any yarn remains, before her customer returns on November 27. I can check the spring order and draft a reply in German."
+  },
+  "open": {
+   "title": "Rechnung an Annegret schicken",
+   "body": "Annegret benötigt eine Kopie der Rechnung für die Frühjahrslieferung an ihren Laden in Lübeck."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Fenella Brockbank",
+    "Two yachts for our club, 8 to 15 May Dear Douwe,\n\nYour office said you're the person to ask about the boats themselves. We're a sailing club from the Lake District and we'd like to charter two yachts from 8 to 15 May.\n\nTwo of our members can't manage steep steps. Which of your yachts have the easiest companionway, and is there one with a shower you can sit down in? I'm putting the proposal to the committee on Friday 27 November, so an answer by the day before would be perfect.\n\nWith thanks,\nFenella Brockbank\nBrockbank Sailing Club"
+   ]
+  ],
+  "new": {
+   "title": "Prepare a two-yacht charter proposal for Brockbank Sailing Club",
+   "body": "Fenella is considering a **May 8–15** charter for two members with mobility needs and needs boat and shower recommendations by November 26 for the club committee. I can prepare a tailored proposal."
+  },
+  "open": {
+   "title": "Send Fenella the marina berth invoice",
+   "body": "Send Fenella the invoice for Brockbank Sailing Club's October berth rental."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Hippolyte Mazurier",
+    "Gîte du 27 février au 6 mars Bonjour Wannes,\n\nLe gîte d'Audresselles est libre du 27 février au 6 mars, comme vous le souhaitiez. Une autre famille le demande aussi pour ces dates, mais vous passez en premier puisque vous étiez déjà là l'an dernier.\n\nLe prix est de 540 € la semaine, chauffage compris. Est-ce que vous le prenez ? Je garde la maison pour vous jusqu'au mercredi 25 novembre, et ensuite je dirai oui à l'autre famille.\n\nLe chien est toujours le bienvenu.\n\nCordialement,\nHippolyte Mazurier"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to take the Audresselles cottage",
+   "body": "The cottage is available **February 27–March 6** for €540 per week, and Hippolyte is holding it until Wednesday, November 25. I can draft your reply with your decision."
+  },
+  "open": {
+   "title": "Demander la facture du précédent séjour",
+   "body": "Demander à Hippolyte la facture du séjour de l’an dernier au gîte d’Audresselles."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Mireille Escande",
+    "Caution pour le studio de Martim Bonjour Monsieur Figueira,\n\nVotre fils Martim emménage chez moi le 1er décembre et tout est prêt pour lui. Il me manque seulement votre signature comme garant : le formulaire est joint, deux pages, à signer en bas de chacune. Pourriez-vous me le renvoyer avant le vendredi 27 novembre ? Sans ce papier, mon assurance refuse de couvrir le loyer.\n\nAvec mes salutations,\nMireille Escande\nToulouse"
+   ]
+  ],
+  "new": {
+   "title": "Sign Martim’s guarantor form",
+   "body": "Mireille needs your signature at the bottom of both pages for Martim’s December 1 move-in; without it, her insurer will not cover the rent. Return it by **Friday, November 27**. I can review and prepare the completed form, but you’ll need to sign it on paper."
+  },
+  "open": {
+   "title": "Communiquer à Mireille l’heure d’arrivée de Martim",
+   "body": "Prévenir Mireille de l’heure d’arrivée de Martim pour organiser la remise des clés le 1er décembre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Gumersindo Varela",
+    "Hola, vecina. Lo de la mancha en mi techo viene de vuestra ducha, me lo ha confirmado el fontanero. Puede venir el lunes de 10 a 12 a cambiar la junta, media hora de trabajo, y lo paga el seguro del edificio. ¿Va a haber alguien en casa o me dejas una llave? Dímelo antes del domingo para que se lo confirme. ¡Gracias!"
+   ]
+  ],
+  "new": {
+   "title": "Arrange access for Gumersindo’s ceiling repair",
+   "body": "Gumersindo says the plumber can replace the shower seal on **Monday, November 23, 10:00–12:00**, with the building’s insurance paying. Let him know whether someone will be home or he can have a key."
+  },
+  "open": {
+   "title": "Entregar a Gumersindo el mando del garaje",
+   "body": "Darle a Gumersindo el mando de repuesto del garaje el martes."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Balthazar Crombie",
+    "Your aunt's cottage: the tenant's request Dear Morag,\n\nThe tenant in Flora's cottage has asked whether she may keep a small dog. The lease says no pets without the owner's consent, and as you hold the power of attorney the decision is yours. She has been a careful tenant for six years and offers £200 extra deposit. She collects the puppy on Saturday 5 December if you agree, so I'd like to give her your answer by the end of next week.\n\nYours sincerely,\nBalthazar Crombie"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether Flora’s tenant may keep a dog",
+   "body": "Flora’s tenant offers a **£200** extra deposit to keep a small dog, and the lease requires your consent. Balthazar needs your decision by the end of next week; I can draft your reply."
+  },
+  "open": {
+   "title": "Arrange the cottage’s annual gas safety inspection",
+   "body": "Ask Balthazar to arrange the gas safety inspection at Flora’s cottage before 18 December."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Sjoerd Tuinhof",
+    "Gevelpanelen bibliotheek – kleurkeuze Goedemorgen Maëlys,\n\nDe productie van de gevelpanelen voor de bibliotheek start op maandag 30 november. Vorige week zijn de drie kleurstalen bij je bezorgd: zandgrijs, okergeel en roestbruin.\n\nWelke kleur wordt het? Ik heb je keuze uiterlijk woensdag 25 november nodig, anders schuift de levering door naar februari.\n\nMet vriendelijke groet,\nSjoerd Tuinhof"
+   ]
+  ],
+  "new": {
+   "title": "Choose the library facade panel color",
+   "body": "Sjoerd needs your choice by **Wednesday, November 25** to avoid a February delivery delay. The options are sand gray, ocher yellow, and rust brown; I can prepare your reply."
+  },
+  "open": {
+   "title": "Onderhoudsinstructies voor de gevelpanelen opvragen",
+   "body": "Vraag Sjoerd om de onderhoudsinstructies voor de gevelpanelen van de bibliotheek vóór 15 december te sturen."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Diederik Hamelink",
+    "Huurcontract Leandro Beste mevrouw Llopis,\n\nLeandro wil graag tot eind augustus in het huis blijven wonen. Prima wat mij betreft, maar omdat hij geen eigen inkomen heeft moet een van de ouders garant staan. Wilt u de bijgevoegde garantverklaring invullen, ondertekenen en vóór 1 december terugsturen? Een kopie van een loonstrook is ook nodig.\n\nMet vriendelijke groet,\nDiederik Hamelink"
+   ]
+  ],
+  "new": {
+   "title": "Complete Leandro’s guarantor form",
+   "body": "The landlord needs a parent’s signed guarantee and a payslip copy by **December 1** for Leandro to stay through August. I can prepare the paperwork for you to review and sign."
+  },
+  "open": {
+   "title": "Stuur Diederik een noodcontact voor Leandro",
+   "body": "Geef Diederik het telefoonnummer van een noodcontact voor het studentenhuis aan de Oostpoort."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Ambrosine Tuohy-Lisle",
+    "A reference for Octavian Dear Mr Copplestone,\n\nOctavian is applying to the youth conservatory in Dublin and they ask for a letter from a teacher who has heard him perform. He would dearly like it to be you. One page is enough, saying how long you've taught him and what he's like in an ensemble. The application closes on Wednesday 2 December and the letter has to go in with it.\n\nWould you be willing to write it?\n\nKind regards,\nAmbrosine Tuohy-Lisle"
+   ]
+  ],
+  "new": {
+   "title": "Write Octavian’s conservatory reference",
+   "body": "Ambrosine says Octavian needs a one-page teacher reference describing how long you’ve taught him and his ensemble work. The application closes **Wednesday, December 2**; I can draft the letter."
+  },
+  "open": {
+   "title": "Book a hall for Octavian’s recital",
+   "body": "Book the music room for Octavian’s spring recital at Ambrosine’s request."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Nigel Thackeray",
+    "What do I owe you? Hello Wim,\n\nJudith and I are still talking about the walk along the ramparts. I've been through the bills, and the B&B in Ypres two weeks ago was €280, which you put on your card. Half of that is ours. Send me your account number, would you, and I'll transfer the €140 the same day.\n\nAll the best to Godelieve,\nNigel"
+   ]
+  ],
+  "new": {
+   "title": "Send Nigel your account number for the €140",
+   "body": "Nigel says his share of the Ypres B&B was €140 and will transfer it once you send your account number. I can draft a reply with your account details."
+  },
+  "open": {
+   "title": "Send Nigel the photos from the Ypres ramparts walk",
+   "body": "Email Nigel the photos taken during the walk along the Ypres ramparts."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Service des incendies de Beauvallon",
+    "Inspection du café de la rue des Érables Bonjour,\n\nLors de notre visite du 12 novembre, nous avons constaté que l'extincteur de la cuisine est périmé et que la sortie arrière est encombrée par des caisses. Le reste est conforme. Vous devez corriger ces deux points et nous transmettre des photos avant le 4 décembre. À défaut, une amende de 500 $ s'applique.\n\nOdilon Charlebois\nPréventionniste"
+   ]
+  ],
+  "new": {
+   "title": "Fix the fire inspection issues at Érables café",
+   "body": "Replace the expired kitchen extinguisher, clear the rear exit, and send photos before **December 4** to avoid a $500 fine. I can prepare the follow-up once the fixes are done."
+  },
+  "open": {
+   "title": "Organiser une formation incendie au café Érables",
+   "body": "Convenir avec Odilon d’une formation incendie pour le personnel en janvier."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Eulalia Jurado",
+    "Navidad en Granada Hola, hijo (que ya te considero así):\n\nEstoy organizando las camas para diciembre. Tu suegro ha encontrado una cuna de viaje de los vecinos y la habitación grande es para vosotros tres. Vienen también los primos de Jaén, así que el salón estará ocupado del 28 al 30.\n\nLo que necesito saber de ti: ¿alquiláis coche en el aeropuerto o va Paco a recogeros a Málaga? Si va él, tiene que cambiar el turno, y se lo piden antes del miércoles 25. Inma dice que eso lo decides tú, que eres quien conduce.\n\nY no traigáis comida, que aquí sobra de todo.\n\nUn beso,\nEulalia"
+   ]
+  ],
+  "new": {
+   "title": "Decide how you’ll get from Málaga airport",
+   "body": "Eulalia needs to know whether you’ll rent a car or have Paco pick you up in Málaga; he needs to change his shift before **Wednesday, November 25**. I can draft your reply."
+  },
+  "open": {
+   "title": "Enviar a Eulalia la foto familiar",
+   "body": "Envíale a Eulalia la foto familiar que quiere enmarcar para Navidad."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Pádraic Seoighe",
+    "Christmas session Cormac,\n\nThe hospice wants two hours of music on Sunday 13 December at three, for the residents and their families. I've a fiddle and a flute. Would you play, and could you bring the small amplifier? They print the poster on Wednesday, so I'd want your name on it or not by then. I'll drop the list of tunes over to you at the weekend.\n\nPádraic"
+   ]
+  ],
+  "new": {
+   "title": "Confirm whether you’ll play the hospice session",
+   "body": "Pádraic needs your answer before the poster is printed Wednesday. I can draft a reply confirming whether you’ll play on **Sunday, December 13** and bring the small amplifier."
+  },
+  "open": {
+   "title": "Return Pádraic’s music stand",
+   "body": "Return Pádraic’s borrowed music stand to him at the hospice reception."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Constança Cadaval",
+    "Mãe, consegui folga! Posso ir a casa de 19 a 27 de dezembro, mas o voo barato só está reservado até amanhã à noite. Queres que vá nesses dias ou preferes que fique para o Ano Novo? Diz-me hoje ou amanhã, beijinhos."
+   ]
+  ],
+  "new": {
+   "title": "Tell Constança which December dates work",
+   "body": "Constança can visit **December 19–27**, but her cheap flight is only reserved until Friday evening. Choose those dates or suggest New Year; I can draft your reply."
+  },
+  "open": {
+   "title": "Enviar receita à Constança",
+   "body": "Enviar à Constança a receita do bacalhau da avó para a ceia de Natal."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Annegret Pohlmann",
+    "Chorreise nach Cork im Mai Liebe Dervla,\n\nunser Chor kommt vom 14. bis 16. Mai nach Cork, und wir suchen noch private Schlafplätze. Könntest du zwei Sängerinnen für die zwei Nächte aufnehmen? Bitte sag mir bis Sonntag, 29. November, Bescheid, am Montag darauf muss die Liste fertig sein. Beide sind sehr nett und schnarchen angeblich nicht.\n\nViele liebe Grüße aus Lübeck\nAnnegret"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Annegret about hosting two singers",
+   "body": "Annegret needs an answer by **Sunday, November 29** about hosting two choir members for two nights, May 14–16. I can draft your reply once you decide whether you can host them."
+  },
+  "open": {
+   "title": "Probenraum für Annegret organisieren",
+   "body": "Für Annegret einen Probenraum für den Chor in Cork reservieren."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Świętosława Dąbek",
+    "Hej Dobrusia, mama ma w piątek 4 grudnia zabieg na oczy i ktoś musi ją odebrać o 14 i zostać na noc. Ja mam wtedy dyżur. Dasz radę? Jak nie, to muszę do niedzieli poszukać zamiany w pracy."
+   ]
+  ],
+  "new": {
+   "title": "Arrange care for your mother on December 4",
+   "body": "Świętosława needs someone to pick your mother up at 14:00 on **Friday, December 4**, and stay overnight after her eye procedure. Let her know whether you can cover it, so she can arrange a work swap by Sunday if needed."
+  },
+  "open": {
+   "title": "Prześlij Świętosławie zdjęcia z urodzin mamy",
+   "body": "Wyślij Świętosławie zdjęcia z urodzin mamy w Krakowie."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Ginevra Meneghetti",
+    "Prestito della Madonna: serve il tuo parere Ciao Ottavia,\n\nun museo di Lione ci chiede in prestito la Madonna che hai consolidato tu due anni fa, da marzo a giugno. Il direttore sarebbe favorevole, io ho qualche dubbio per via del supporto.\n\nSecondo te può viaggiare? Mi basta un sì o un no con due righe di motivazione, firmate, da allegare alla pratica. La commissione si riunisce giovedì 26 novembre, quindi dovrei averle il giorno prima. Domani ti giro le ultime radiografie del supporto.\n\nGrazie, a buon rendere,\nGinevra"
+   ]
+  ],
+  "new": {
+   "title": "Write the Madonna loan opinion",
+   "body": "Ginevra needs your signed two-line opinion on whether the Madonna can travel, with the latest support X-rays to follow. The commission meets **November 26**, so she needs it by November 25; I can prepare a draft after the images arrive."
+  },
+  "open": {
+   "title": "Aggiornare la scheda della pala di San Luca",
+   "body": "Invia a Ginevra le misure aggiornate della pala di San Luca conservata al Museo Eremitano."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Pa",
+    "Saskia, de makelaar heeft gebeld. Zaterdag 28 november om 11 uur kunnen we dat appartement in Haren bekijken. Zou jij meegaan? Jij ziet altijd meteen wat er scheef zit en je moeder vindt alles prachtig. Laat het even weten voor woensdag, dan bevestig ik het"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to view the Haren apartment with Dad",
+   "body": "Your father can view the apartment in Haren on **Saturday, November 28 at 11:00** and asks you to join. Let him know by Wednesday, November 25 so he can confirm."
+  },
+  "open": {
+   "title": "Stuur Pa de contactgegevens van de hypotheekadviseur",
+   "body": "Stuur Pa de contactgegevens van de hypotheekadviseur in Groningen."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Lysander Broome",
+    "Your talk in Zurich, 14 January Dear Ms Casutt,\n\nWe're delighted that you're speaking at the Gait Forum on Thursday 14 January. The programme goes to print next week. Could you send me a title and a summary of about 100 words by Wednesday 25 November? A photo would be nice but isn't essential.\n\nKind regards,\nLysander Broome\nProgramme office"
+   ]
+  ],
+  "new": {
+   "title": "Send the Gait Forum talk title and summary",
+   "body": "The programme needs your talk title and a roughly 100-word summary by **Wednesday, November 25**. I can draft both for you; a photo is optional."
+  },
+  "open": {
+   "title": "Confirm dietary requirements for Gait Forum dinner",
+   "body": "Let Lysander know about any dietary requirements for the speakers’ dinner on 13 January."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Mamie Jeannette",
+    "Mon Titi, c'est Mamie. Pour mes 85 ans le dimanche 6 décembre, je voudrais que ce soit toi qui choisisses le vin, tu t'y connais. On sera 14 et j'ai mis 150 euros de côté. Tu peux aussi l'apporter ? Dis-moi vite si tu es d'accord, sinon je demande à ton oncle, et tu sais ce que ça donne."
+   ]
+  ],
+  "new": {
+   "title": "Choose and bring wine for Mamie’s birthday",
+   "body": "Mamie wants you to choose wine for her **85th birthday on Sunday, December 6**; she has €150 set aside for 14 guests. I can help pick the wine and plan how to bring it."
+  },
+  "open": {
+   "title": "Commander le gâteau d’anniversaire de Mamie",
+   "body": "Commander un gâteau pour les 14 invités aux 85 ans de Mamie."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Handwerkskammer Oberrhein, Prüfungswesen",
+    "Gesellenprüfung Teil 1, Anmeldung Ihres Auszubildenden Levin Kaltenbach Sehr geehrte Frau Vogelsang,\n\nim Frühjahr 2027 findet die Gesellenprüfung Teil 1 für das Tischlerhandwerk statt. Die schriftliche Prüfung ist am 9. März 2027, die praktische Prüfung in der Woche darauf. Prüfungsort ist wie in den Vorjahren die Gewerbeakademie; Werkzeug ist mitzubringen, eine Liste folgt mit der Einladung.\n\nFür Ihren Auszubildenden Levin Kaltenbach liegt uns noch keine Anmeldung vor. Bitte reichen Sie das unterschriebene Anmeldeformular zusammen mit dem Nachweis der überbetrieblichen Kurse bis Freitag, 4. Dezember 2026, bei uns ein. Später eingehende Anmeldungen können erst zum Herbsttermin berücksichtigt werden.\n\nDie Prüfungsgebühr stellen wir dem Betrieb nach der Prüfung in Rechnung.\n\nMit freundlichen Grüßen\nHandwerkskammer Oberrhein\nPrüfungswesen"
+   ]
+  ],
+  "new": {
+   "title": "Submit Levin’s apprenticeship exam registration",
+   "body": "The Chamber of Crafts needs Levin’s signed registration form and proof of his inter-company courses by **Friday, December 4**. I can prepare the paperwork for submission."
+  },
+  "open": {
+   "title": "Berichtsheft für Levins Gesellenprüfung prüfen",
+   "body": "Levins Berichtsheft vor der Gesellenprüfung im März 2027 auf Vollständigkeit prüfen."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Tjalling Wiarda",
+    "Ha Gwen! Wij rijden 28 december terug vanuit Spanje en komen langs Concarneau. Heb je die avond plek voor twee vermoeide Friezen en een hond? Als het niet uitkomt zoeken we een hotel, maar dan moet ik het dit weekend wel weten."
+   ]
+  ],
+  "new": {
+   "title": "Reply to Tjalling about staying on December 28",
+   "body": "Tjalling and two friends are passing through Concarneau with a dog on **Monday, December 28**, and need to know this weekend whether you can host them. I can draft a warm reply once you decide if there’s room."
+  },
+  "open": {
+   "title": "Stuur Tjalling de aanbevolen kustroute",
+   "body": "Stuur Tjalling de aanbevolen route langs La Rochelle voor zijn terugreis uit Spanje."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Heidrun Falkenhagen",
+    "Aktionswoche im Januar Liebe Frau Laguardia,\n\nfür die Beratungswoche in Ihrer Apotheke haben wir zwei Termine frei: 18. bis 22. Januar oder 25. bis 29. Januar. Welcher ist Ihnen lieber? Ich brauche Ihre Antwort bis Mittwoch, 25. November, weil ich dann die Flüge für unsere Beraterin buche. Unterlagen und Proben schicke ich Ihnen zwei Wochen vorher zu.\n\nHerzliche Grüße\nHeidrun Falkenhagen\nFalken Naturkosmetik"
+   ]
+  ],
+  "new": {
+   "title": "Choose Falken’s January advisory week",
+   "body": "Heidrun offered **January 18–22 or January 25–29** for a counseling week at your pharmacy. Let her know your choice by November 25 so she can book the adviser’s flights."
+  },
+  "open": {
+   "title": "Heidrun die Öffnungszeiten für die Beratungswoche mitteilen",
+   "body": "Heidrun mitteilen, dass die Apotheke werktags um 9 Uhr öffnet."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Ghislaine Perrault",
+    "Votre stand au Salon du Végétal Bonjour Monsieur Eveleens,\n\nVotre stand C14 est réservé pour le salon de janvier. Il me manque encore les noms des personnes qui le tiendront, pour imprimer les badges, et je dois savoir si vous souhaitez un point d'eau (85 € HT). Merci de me répondre d'ici le vendredi 27 novembre. Je vous envoie le plan de montage la semaine suivante.\n\nCordialement,\nGhislaine Perrault"
+   ]
+  ],
+  "new": {
+   "title": "Confirm the Salon du Végétal stand details",
+   "body": "Your stand C14 is reserved for January. Send the badge names and decide whether to add a **€85 water point** by Friday, November 27. I can draft the French reply."
+  },
+  "open": {
+   "title": "Envoyer l’attestation d’assurance à Ghislaine",
+   "body": "Transmettre à Ghislaine l’attestation d’assurance pour le Salon du Végétal avant le 15 décembre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Sigrun Himpel",
+    "Zwei Lackierer ab 7. Dezember Guten Morgen Frau Dehaene,\n\nich habe zwei sehr gute Lackierer für Sie gefunden, beide könnten am Montag, 7. Dezember, anfangen und bis Ende März bleiben. Eine andere Firma fragt auch schon. Wollen Sie beide, einen oder keinen? Bitte sagen Sie es mir bis Montag, 12 Uhr. Die Lebensläufe schicke ich Ihnen heute Nachmittag.\n\nMit freundlichen Grüßen\nSigrun Himpel"
+   ]
+  ],
+  "new": {
+   "title": "Choose the interim painters for December",
+   "body": "Sigrun has two painters available from December 7 through the end of March; another company is also asking. She needs your choice—both, one, or neither—by Monday at noon. I can review the CVs and prepare a reply."
+  },
+  "open": {
+   "title": "Stundenzettel an Sigrun schicken",
+   "body": "Sigrun die unterschriebenen Stundenzettel des bereits eingesetzten Schweißers für November schicken."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Orthodontiepraktijk Dullaert",
+    "Behandelplan Jelte Beste mevrouw Dijkgraaf,\n\nZoals dokter Dullaert vertelde, kan Jelte een gewone beugel krijgen of een uitneembare. De gewone werkt sneller, met de uitneembare kan hij beter trompet spelen. De kosten zijn gelijk. Laat u ons voor donderdag 26 november weten welke het wordt? Dan bestellen wij hem op tijd voor de afspraak van 14 december.\n\nPraktijk Dullaert"
+   ]
+  ],
+  "new": {
+   "title": "Choose Jelte’s orthodontic treatment",
+   "body": "The practice needs your choice by **Thursday, November 26** to order in time for his December 14 appointment. I can prepare a reply with your choice of fixed or removable braces."
+  },
+  "open": {
+   "title": "Vraag de praktijk om een betalingsbewijs",
+   "body": "Vraag Orthodontiepraktijk Dullaert om een betalingsbewijs voor Jelte's controle van 3 november."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Rubén Gascón",
+    "Eli, a papá le han dado cita en el oftalmólogo el miércoles 2 de diciembre a las 9:40 en Alcañiz. Le dilatan la pupila y no puede volver conduciendo"
+   ],
+   [
+    "Rubén Gascón",
+    "Yo ese día estoy en Zaragoza con lo del camión. ¿Puedes llevarlo tú? Si no, hay que llamar mañana para cambiar la cita"
+   ]
+  ],
+  "new": {
+   "title": "Arrange transport for your father's eye appointment",
+   "body": "Rubén says he’ll be in Zaragoza for the truck on **Wednesday, December 2**, when your father has an eye appointment in Alcañiz at 9:40 and can’t drive back after dilation. Decide whether you can take him; otherwise call to change the appointment."
+  },
+  "open": {
+   "title": "Recoger la medicación de papá",
+   "body": "Recoge su medicación para la tensión en la farmacia el viernes."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Gion Casutt",
+    "Hoi Flurina, wegen Papas Siebzigstem: der Landgasthof hält uns den Saal für Samstag, 12. Dezember nur bis am Sonntag frei. Es kostet 95 Franken pro Person mit Wein. Bist du einverstanden, oder ist dir das zu teuer? Ich sage erst zu, wenn ich von dir gehört habe."
+   ]
+  ],
+  "new": {
+   "title": "Agree on the venue for Dad’s 70th",
+   "body": "Gion is holding the hall for Saturday, December 12, at CHF 95 per person including wine, but needs your decision before confirming. I can draft your reply once you decide whether the price works."
+  },
+  "open": {
+   "title": "Fotoschau für Papas 70. mit Gion vorbereiten",
+   "body": "Schick Gion bis am 1. Dezember die Familienfotos für die Fotoschau."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Philibert Estienne",
+    "Jumelage : le livre commun Chère Friederun,\n\nPour les vingt ans du jumelage, notre maire aimerait que les deux bibliothèques lisent le même livre au printemps. Nous hésitons entre deux romans, tous deux traduits en allemand : « La Barque grise » et « Un hiver chez Augustine ». Votre avis sera décisif, car vous connaissez vos lecteurs. Pourriez-vous me dire lequel vous préférez avant le mardi 1er décembre ? L'éditeur nous fait un prix si nous commandons ce jour-là.\n\nAmicalement,\nPhilibert Estienne"
+   ]
+  ],
+  "new": {
+   "title": "Choose the shared book for the twinning anniversary",
+   "body": "The partner library needs your choice by **December 1** between *La Barque grise* and *Un hiver chez Augustine*; the publisher’s discount ends that day. I can draft your reply with your preferred title."
+  },
+  "open": {
+   "title": "Envoyer une photo de la bibliothèque à Philibert",
+   "body": "Envoyer à Philibert une photo de la bibliothèque pour l’exposition des vingt ans du jumelage avant le 15 décembre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Eulalia Casares",
+    "Viaje de mayo Hola, Cormac:\n\nYa tenemos grupo para la isla: 46 alumnos y 4 profesores, el 18 de mayo. Estoy escribiendo el programa para las familias. ¿Sigue en pie lo que nos ofreciste para los chicos, y a qué hora tendríamos que estar en el muelle? Necesito cerrarlo antes del miércoles 25.\n\nUn saludo,\nEulalia Casares"
+   ]
+  ],
+  "new": {
+   "title": "Confirm the May school group’s offer and dock time",
+   "body": "Eulalia has **50 people** for May 18 and needs confirmation of the offer and arrival time by Wednesday, November 25. I can prepare a reply in Spanish."
+  },
+  "open": {
+   "title": "Enviar a Eulalia la factura del autobús",
+   "body": "Enviar a Eulalia la factura del autobús de regreso de la excursión del 18 de mayo."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Aitziber (madre de Nahia)",
+    "Íñigo, perdona las horas. Nahia no puede jugar el sábado 28, tiene la boda de su primo en Vitoria. ¿Podéis pasar el partido al domingo? El Getxo dice que por ellos sí, pero que lo pida el entrenador, y el plazo de la federación acaba el lunes"
+   ]
+  ],
+  "new": {
+   "title": "Ask the federation to move Saturday’s match",
+   "body": "Nahia is unavailable for the match on **Saturday, November 28**; Getxo agrees to Sunday, but the federation’s deadline is Monday. I can draft the request to move the match."
+  },
+  "open": {
+   "title": "Encargar una equipación nueva para Nahia",
+   "body": "Pedir una camiseta de la talla 12 para Nahia antes del viernes 27."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Rosamund Tewkes",
+    "Panel on icing, 11 February Hi Hjalmar,\n\nWe're putting together a panel on blade icing at our conference in Luleå on 11 February, and two people gave me your name. It's 45 minutes, in English, with three other engineers. Travel and one night are paid. Would you join us? I'd need a yes or no by Monday 30 November, and if you can't make it, a colleague would be welcome too.\n\nBest,\nRosamund Tewkes"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to join the icing panel",
+   "body": "Rosamund invited you to a 45-minute English-language panel in Luleå on February 11, with travel and one night paid. Reply yes or no by Monday, November 30; a colleague could join instead."
+  },
+  "open": {
+   "title": "Send Rosamund the turbine maintenance slides",
+   "body": "Send Rosamund the slides from the Kiruna turbine maintenance workshop for the conference resource library."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Yannick Le Goffic",
+    "Échange de maisons en juin Chère Dervla,\n\nVotre maison nous plaît beaucoup, et nous serions ravis de vous laisser la nôtre à Douarnenez en échange. Est-ce que les dates du 12 au 26 juin vous conviennent ? Nous devons poser nos congés le 30 novembre, il nous faudrait donc votre réponse avant. Le chat du voisin est compris dans l'échange !\n\nBien amicalement,\nYannick et Soizic"
+   ]
+  ],
+  "new": {
+   "title": "Decide on the June house exchange",
+   "body": "Yannick and Soizic propose exchanging homes June 12–26, and need your answer by **Monday, November 30** to book leave. I can draft your reply once you decide whether those dates work."
+  },
+  "open": {
+   "title": "Récupérer le guide prêté à Yannick",
+   "body": "Demander à Yannick de rendre le guide de Bretagne avant le 15 décembre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Carol Whitcombe",
+    "Félix's braces: two things before we start Hello Ms. Lacasse,\n\nFélix is all set to get his braces on Wednesday, December 2. Before that day we need the consent form signed (attached), and we need to know how you'd like to pay: $5,400 in one go with 5% off, or 24 monthly payments of $225. You can simply reply to this email.\n\nThank you,\nCarol Whitcombe\nMount Royal Orthodontics"
+   ]
+  ],
+  "new": {
+   "title": "Choose Félix’s orthodontic payment plan",
+   "body": "Before the braces appointment on **Wednesday, December 2**, the clinic needs the signed consent form and your choice: $5,400 upfront with 5% off or 24 payments of $225. I can prepare the reply and consent form."
+  },
+  "open": {
+   "title": "Request Félix’s school absence note",
+   "body": "Ask Carol for a school absence note for Félix’s December 2 appointment."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Ludwina Wittevrongel",
+    "Nalatenschap van uw vader – ontbrekende stukken Geachte heer Uyttendaele,\n\nHet dossier van uw vader is bijna volledig. Om de aangifte van nalatenschap te kunnen indienen, heb ik van u nog twee zaken nodig: een kopie van uw trouwboekje en het laatste rekeningafschrift van de gezamenlijke rekening van uw ouders. Kunt u mij die bezorgen vóór woensdag 2 december?\n\nZodra alles binnen is, maak ik de aangifte op en krijgt u een ontwerp om na te lezen.\n\nMet de meeste hoogachting,\nLudwina Wittevrongel"
+   ]
+  ],
+  "new": {
+   "title": "Send the notary the two estate documents",
+   "body": "The notary needs a copy of your marriage certificate and your parents’ joint account’s latest statement for your father’s estate filing by **Wednesday, December 2**. I can prepare a reply and gather the documents."
+  },
+  "open": {
+   "title": "Afspraak maken met notaris over verkoop ouderlijk huis",
+   "body": "Maak met notaris Wittevrongel een afspraak om de verkoop van het ouderlijk huis in Gent te bespreken."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Bidasoa Language School",
+    "Ane's B2 exam: choose a session Dear Mr Zubiaurre,\n\nAne's teacher thinks she is ready for the B2 exam. There are two sessions: Saturday 23 January or 13 March. The fee is €195.\n\nIf you'd like her to sit it, please choose a session and register her at https://bidasoa-languages.example/exams by Friday 27 November.\n\nKind regards,\nExams Office"
+   ]
+  ],
+  "new": {
+   "title": "Choose Ane’s B2 exam session and register her",
+   "body": "The school offered **23 January** or 13 March, with a €195 fee, and registration closes Friday, November 27. I can prepare the registration once you choose a session."
+  },
+  "open": {
+   "title": "Request Ane’s replacement B1 certificate",
+   "body": "Ask the Exams Office for a replacement certificate for Ane’s June 2024 B1 exam."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Iratxe Goicoechea",
+    "Cena maridaje en Lille Hola Maëlle:\n\nEncantada de haberte conocido en la feria. Como te dije, estaré en Lille la primera semana de febrero y me gustaría hacer una cena maridaje en tu restaurante, unas 30 personas, con cinco de nuestros txakolis. Nosotros ponemos el vino y tú el menú.\n\n¿Te interesa? Si es que sí, dime si prefieres el día 2 o el día 3. Tengo que cerrar el viaje el 27 de noviembre.\n\nUn abrazo,\nIratxe"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to host Iratxe’s wine-pairing dinner",
+   "body": "Iratxe proposed a pairing dinner for about 30 guests with five of her txakolis. She needs to book travel by **November 27**; choose February 2 or 3 and confirm whether you’re interested."
+  },
+  "open": {
+   "title": "Pedir a Iratxe la factura del pedido",
+   "body": "Pedir a Iratxe la factura del pedido de txakoli entregado en octubre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Notburga Haselwanter",
+    "Drei Linden treiben nicht aus Guten Tag,\n\nim März haben wir bei Ihnen acht Linden für unsere Hofeinfahrt gekauft. Fünf sind wunderbar angewachsen, drei haben den ganzen Sommer kein einziges Blatt gezeigt. Unser Gärtner hat die Rinde angeritzt, darunter ist alles braun.\n\nAuf der Rechnung steht eine Anwachsgarantie von einem Jahr. Ersetzen Sie uns die drei Bäume, oder bekommen wir das Geld zurück? Fotos hängen an.\n\nMit freundlichen Grüßen\nNotburga Haselwanter"
+   ],
+   [
+    "Notburga Haselwanter",
+    "Re: Drei Linden treiben nicht aus Kleiner Nachtrag: Die Rechnungsnummer ist 2026-0318, und die Bäume stehen noch, falls Sie sie sehen wollen.\n\nN. Haselwanter"
+   ]
+  ],
+  "new": {
+   "title": "Decide how to handle the three dead lindens",
+   "body": "Notburga reports that three of eight lindens died within the one-year establishment guarantee and asks for replacements or a refund. I can review the warranty and draft a response offering the appropriate remedy."
+  },
+  "open": {
+   "title": "Liefertermin für Haselwanters Heckenpflanzen abstimmen",
+   "body": "Mit Notburga Haselwanter den Liefertermin für die bestellten Heckenpflanzen zur Hofeinfahrt abstimmen."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Hortense Delacourt",
+    "Transport des tableaux : choix de la date Bonjour Madame Terpstra,\n\nPour le transport des deux tableaux depuis Dresde, nous avons un camion climatisé disponible le mardi 12 janvier ou le jeudi 14 janvier. Le prix est le même, 2 860 € HT. Merci de m'indiquer la date qui convient au musée avant le vendredi 27 novembre, ensuite je devrai libérer le véhicule.\n\nBien cordialement,\nHortense Delacourt\nTransart Lille"
+   ]
+  ],
+  "new": {
+   "title": "Choose a transport date for the Dresden loan",
+   "body": "Transart has a climate-controlled truck available **January 12 or 14** for €2,860 plus tax. Tell them which date works for the museum before November 27."
+  },
+  "open": {
+   "title": "Envoyer le numéro de commande à Hortense",
+   "body": "Transmettre à Hortense le numéro de commande pour le transport déjà effectué de la sculpture de Lille."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Ondina Marchesich",
+    "Vieni a suonare a Trieste? Caro Breixo,\n\nti ricordi la notte di Ortigueira, quando abbiamo suonato fino a farci cacciare? Sabato 20 marzo rifacciamo la festa delle cornamuse qui a Trieste e ci manca proprio una gaita. Viaggio e letto li paga il Comune, e Iago dorme con i miei gemelli. Vieni? Martedì 24 novembre chiudiamo il programma, poi non posso più aggiungere nessuno.\n\nUn abbraccio,\nOndina"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Ondina about the Trieste bagpipe festival",
+   "body": "Ondina invited you to play in Trieste on **March 20**, and she needs the program finalized by November 24. I can draft a reply with your decision."
+  },
+  "open": {
+   "title": "Restituire uno spartito a Ondina",
+   "body": "Spedisci a Ondina lo spartito della danza triestina che ti ha prestato."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Jikke Hofstra",
+    "Flaptekst Noorderlicht Dag Torun,\n\nDe vertaling van je essay is klaar en ligt bij de uitgever. Twee dingen heb ik nog van jou nodig: hoe wil je dat ze je functie omschrijven op de achterkant, en mag de foto van je website gebruikt worden of heb je liever een andere? De omslag gaat woensdag 25 november naar de drukker. Ik stuur je daarna meteen de eerste proef.\n\nHartelijke groet,\nJikke"
+   ]
+  ],
+  "new": {
+   "title": "Choose the cover biography and photo for Noorderlicht",
+   "body": "The translator needs your preferred job title and a photo choice before the cover goes to print on **Wednesday, November 25**. I can draft your reply and help choose a suitable photo."
+  },
+  "open": {
+   "title": "Jikke antwoorden over de boekpresentatie",
+   "body": "Laat Jikke weten of je op 12 december een korte lezing wilt houden bij de presentatie van Noorderlicht."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Sagrario, vecina del 2.º",
+    "Hola, guapa, soy Sagrario, la del segundo. Desde ayer me cae una gota en el techo del baño, justo debajo del vuestro. No es mucho, pero ya hay mancha. ¿Podéis mirar si pierde algo y avisar a vuestro seguro? Yo estoy en casa todas las tardes por si quieres bajar a verlo."
+   ]
+  ],
+  "new": {
+   "title": "Check the bathroom for a leak and contact your insurer",
+   "body": "Sagrario says a drip has left a stain on her bathroom ceiling beneath yours. Check whether there’s a leak and notify your home insurer; she’s home every afternoon if you want to see it."
+  },
+  "open": {
+   "title": "Devolver la escalera a Sagrario",
+   "body": "Bajarle la escalera que me prestó a Sagrario el viernes."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Leopoldine Achenbach",
+    "Ihr Bier in der Kupferkanne? Guten Tag Herr Hanquinet,\n\nmein Mann und ich waren im Oktober drei Tage in Lüttich und haben dort Ihr Bernsteinbier getrunken, erst eins und dann, ich gebe es zu, noch zwei. Seitdem redet er von nichts anderem. Unser Gasthaus gibt es seit 1921, wir haben 60 Plätze und im Sommer einen Garten unter Kastanien. Für unser Gasthaus in Aachen denken wir an etwa 40 Fässer zu 20 Litern im Jahr. Können Sie uns bis Montag, 30. November, einen Preis samt Lieferung nennen? Danach legen wir die neue Karte fest. Einen Kühlraum haben wir, eine Zapfanlage ebenfalls, und der Hof ist auch für einen größeren Lieferwagen breit genug. Bisher kommt unser Bier aus einer Brauerei, die zum Jahresende schließt, was uns sehr leidtut, denn wir kannten die Familie gut.\n\nMit freundlichen Grüßen\nLeopoldine Achenbach"
+   ]
+  ],
+  "new": {
+   "title": "Quote Leopoldine for beer and delivery",
+   "body": "Leopoldine is considering about 40 barrels a year for her Aachen inn and needs pricing with delivery by **Monday, November 30**. I can prepare the quote and a German reply."
+  },
+  "open": {
+   "title": "Leopoldine ein historisches Brauereifoto schicken",
+   "body": "Schicke Leopoldine ein historisches Brauereifoto für die Gaststube in Aachen."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Imogen Tasker",
+    "Fire alarm inspection: one visit or two? Hello Iñaki,\n\nWe're scheduling the insurer's fire alarm inspection for the week of 14 December. The sounder test takes about 40 minutes and every bell in the building will ring. We can do it at 11:00, when most guests are out, or split it over two shorter visits by floor, which costs €180 more.\n\nWhich do you prefer? I need your choice by Tuesday 24 November to book the engineer.\n\nKind regards,\nImogen Tasker"
+   ]
+  ],
+  "new": {
+   "title": "Choose the fire alarm inspection format",
+   "body": "Imogen needs your choice by **Tuesday, November 24** to book the engineer. I can reply with either one 11:00 visit or two shorter visits for €180 extra."
+  },
+  "open": {
+   "title": "Request the electrical inspection certificate",
+   "body": "Ask Imogen for the building's electrical inspection certificate by 30 November."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Grażyna Trzcińska",
+    "Wycieczka do Wieliczki, klasa 4a Dzień dobry,\n\nwe wtorek 1 grudnia jedziemy z klasą 4a do kopalni soli w Wieliczce. Bardzo proszę o podpisaną zgodę (kartka jest w zeszycie do kontaktów) oraz 85 zł w kopercie, najpóźniej do czwartku 26 listopada. Dzieci potrzebują ciepłej bluzy, na dole jest 14 stopni.\n\nPozdrawiam serdecznie,\nGrażyna Trzcińska"
+   ]
+  ],
+  "new": {
+   "title": "Sign the Wieliczka trip form and pack 85 zł",
+   "body": "Your daughter’s class goes to Wieliczka on **Tuesday, December 1**. Return the signed form and 85 zł in an envelope by Thursday, November 26, and pack a warm sweatshirt."
+  },
+  "open": {
+   "title": "Oddać książkę do biblioteki szkolnej",
+   "body": "Przekaż Grażynie książkę wypożyczoną z biblioteki szkolnej do 30 listopada."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Kreszentia Oberholzer",
+    "Vortrag über Koliken Liebe Frau Dufey,\n\nunsere Mitglieder wünschen sich einen Abend über Koliken beim Pferd. Hätten Sie Lust, am Mittwoch, 13. Januar, oder am Donnerstag, 14. Januar, um 19.30 Uhr zu uns zu kommen? Wir zahlen 350 Franken und die Bahnfahrt. Wenn Sie zusagen, reserviere ich Ihnen gleich ein Zimmer im Dorf.\n\nKreszentia Oberholzer\nReitverein Linthal"
+   ]
+  ],
+  "new": {
+   "title": "Choose a date for the colic talk",
+   "body": "Kreszentia invites you to give a colic talk at **19:30 on January 13 or 14**, with CHF 350 and train fare. I can draft an acceptance for the date you choose, or a polite decline."
+  },
+  "open": {
+   "title": "Artikel für den Reitverein Linthal prüfen",
+   "body": "Kreszentia Oberholzer hat Frau Dufey gebeten, einen Artikel über Weidesicherheit für den Vereinsbrief bis zum 20. Februar durchzusehen."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Oona Blackadder",
+    "Would you be our lighting delegate? Hi Clothilde,\n\nBartholomew is stepping down as delegate for the lighting crews, and three different people gave me your name, which never happens. It's one evening a month, supper included, and a fair bit of listening to people complain about parking. The term runs from January to December 2027. I have to put the names on the ballot on Thursday, so could you tell me by Wednesday 25 November whether you'd stand? No pressure, and no speech required.\n\nOona Blackadder"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to stand as lighting delegate",
+   "body": "Oona invited you to stand for the lighting crews’ delegate, with a one-year term and one evening meeting each month. Let her know by **Wednesday, November 25** so she can put your name on the ballot."
+  },
+  "open": {
+   "title": "Send Oona the lighting crew safety checklist",
+   "body": "Send Oona the updated safety checklist for the December crew meeting."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Gaspard Cotillard",
+    "Tournage : location du bateau en janvier Bonjour Madame Dalrymple,\n\nNous tournons un documentaire sur les loutres et cherchons un bateau avec skipper du 11 au 15 janvier, de l'aube à midi. Seriez-vous disponible, et quel serait votre tarif pour les cinq matinées ? La production valide le budget le mercredi 2 décembre ; votre réponse avant cette date nous permettrait de vous réserver.\n\nBien cordialement,\nGaspard Cotillard"
+   ]
+  ],
+  "new": {
+   "title": "Quote the January documentary boat charter",
+   "body": "Gaspard needs a skipper and boat for five mornings, January 11–15, and asks for availability and a rate. I can draft a quote before **December 2**, when production sets its budget."
+  },
+  "open": {
+   "title": "Rendre les jumelles à Gaspard",
+   "body": "Rendre à Gaspard les jumelles étanches empruntées pour le documentaire avant le 20 janvier."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Xiomara Galdeano",
+    "¡Hola guapa! Ya tengo casi listo el viaje de las tres a Granada en mayo. Hay dos opciones: del 7 al 10 o del 21 al 24. A Bettina le da igual. ¿Cuál te viene mejor a ti? Quiero comprar los vuelos el lunes."
+   ]
+  ],
+  "new": {
+   "title": "Choose dates for the Granada trip",
+   "body": "Xiomara needs your choice before buying flights on Monday: **May 7–10** or May 21–24. I can draft your reply once you choose."
+  },
+  "open": {
+   "title": "Recomendar un restaurante a Xiomara",
+   "body": "Enviar a Xiomara una recomendación de restaurante en el Albaicín para el viaje a Granada."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Casper Blommers",
+    "Miek! Het huis in de Ardennen is weer vrij, van vrijdag 15 tot en met zondag 17 januari, met de hele oude studieclub. Kost € 165 per persoon, alles erbij. Ga je mee, en komt Hans ook? Ik moet zondag het aantal doorgeven, dus app me even voor die tijd."
+   ]
+  ],
+  "new": {
+   "title": "Reply to Casper about the Ardennes weekend",
+   "body": "Casper needs your answer before **Sunday, November 22** about the January 15–17 trip and whether Hans is coming. I can draft a reply once you decide whether you both want to go."
+  },
+  "open": {
+   "title": "Neem een bordspel mee voor Casper",
+   "body": "Neem voor Casper Kolonisten van Catan mee naar het huis in de Ardennen."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Frauke Wegener",
+    "Schulung an der neuen Presse Sehr geehrter Herr Larrauri,\n\nvorweg: Die Presse läuft seit September ohne eine einzige Störung, und unser Kunde aus Hagen ist mit den Teilen sehr zufrieden. Auch der neue Schutzzaun hat die Abnahme bestanden. Nur bei der Bedienung hakt es, denn nur zwei meiner Leute trauen sich an die Steuerung. Im Kaufvertrag steht eine zweite Schulung, zwei Tage bei uns in Lüdenscheid. Wir hätten gern den 18. und 19. Januar 2027. Können Sie an diesen beiden Tagen jemanden schicken, der Deutsch oder Englisch spricht? Bitte sagen Sie es mir bis Donnerstag, 26. November, dann plane ich die Schichten entsprechend.\n\nEin Hotel ist gleich um die Ecke, und mittags isst man bei uns in der Kantine besser, als man denkt. Falls es wieder schneit wie im letzten Januar, holen wir Ihren Kollegen am Bahnhof ab.\n\nMit freundlichen Grüßen\nFrauke Wegener"
+   ]
+  ],
+  "new": {
+   "title": "Confirm the two-day press training for Wegener",
+   "body": "Frauke requests a German- or English-speaking trainer in Lüdenscheid on **January 18–19, 2027**, under the purchase contract. I can prepare a reply confirming whether you can send someone."
+  },
+  "open": {
+   "title": "Wartungsplan für Wegeners Presse zusenden",
+   "body": "Frauke Wegener den Wartungsplan für die Presse am Standort Lüdenscheid zusenden."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Wiebren Stellingwerf",
+    "Schouder, half december Beste mevrouw Brugnolli,\n\nMijn buurvrouw is vorig jaar door u geholpen en is er nog steeds vol van. In oktober ben ik aan mijn schouder geopereerd, en van 12 tot 19 december zitten we in een huisje bij Levico. Mijn fysio hier wil niet dat ik een week oversla. Zou ik op 14, 15 of 16 december bij u terechtkunnen? En heb ik daarvoor in Italië een verwijzing nodig? Onze huisarts is alleen deze week nog bereikbaar.\n\nHartelijke groet,\nWiebren Stellingwerf"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Wiebren about a December appointment",
+   "body": "Wiebren is staying near Levico **December 12–19** and asks about treatment on December 14, 15, or 16, plus whether he needs a referral in Italy. I can draft a reply with available times and referral guidance."
+  },
+  "open": {
+   "title": "Parkeerinformatie voor Wiebren opzoeken",
+   "body": "Stuur Wiebren informatie over parkeren bij de kerstmarkt in Levico."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Cuauhtémoc Guízar",
+    "Viaje de generación de Citlali Estimada señora Lascurain:\n\nEl grupo de Citlali viaja a Oaxaca del 15 al 19 de marzo. Para apartar su lugar necesitamos la carta de permiso firmada por ambos padres y un primer pago de 1,800 pesos en la caja del colegio. La fecha límite es el viernes 27 de noviembre.\n\nAtentamente,\nProf. Cuauhtémoc Guízar"
+   ]
+  ],
+  "new": {
+   "title": "Sign Citlali’s trip permission and pay the deposit",
+   "body": "Citlali’s Oaxaca school trip is March 15–19. The school needs a permission letter signed by both parents and an $1,800 MXN deposit at the school cashier by **Friday, November 27**; you’ll need to sign and pay in person."
+  },
+  "open": {
+   "title": "Informar al profesor sobre la alergia de Citlali",
+   "body": "Avisar al profesor Guízar que Citlali es alérgica al cacahuate para las comidas del viaje a Oaxaca."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Clothilde Rousset",
+    "Prolongation 2027 Bonjour Bogna,\n\nLes trois soudeurs aimeraient rester chez vous jusqu'à fin juin 2027. Voici l'avenant à signer, avec un tarif de 31 € de l'heure, logement non compris, comme dans votre contrat. Il me le faudrait signé pour le lundi 30 novembre, sinon ils acceptent une mission à Metz.\n\nBien à vous,\nClothilde Rousset"
+   ]
+  ],
+  "new": {
+   "title": "Review and sign the workers’ extension",
+   "body": "Clothilde offers to extend the three welders’ placements through June 2027 at **€31/hour**, with housing excluded. I can review the amendment and prepare it for signature by Monday, November 30; otherwise they may take another assignment."
+  },
+  "open": {
+   "title": "Envoyer les attestations de formation des soudeurs à Clothilde",
+   "body": "Envoyer à Clothilde les attestations de formation à la sécurité des trois soudeurs avant le 15 décembre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Friso Uilenberg",
+    "Hallo Saoirse, met Friso, ik kwam vorige week naar je oude kajuitbootje kijken. We zijn eruit: we willen haar graag hebben! Is €2.200 akkoord voor jou? En kunnen we haar zaterdag 28 november met de trailer komen halen? Ik moet de trailer dinsdag reserveren, dus laat het me voor die tijd even weten."
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to accept Friso’s €2,200 offer",
+   "body": "Friso wants to buy your old cabin boat for **€2,200** and collect it Saturday, November 28. Let him know by Tuesday, November 24, before he books the trailer."
+  },
+  "open": {
+   "title": "Geef Friso zijn verrekijker terug",
+   "body": "Geef Friso de verrekijker terug die hij bij de jachthaven heeft laten liggen."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Amparo Villacorta",
+    "Hola, vecina. Nos vamos a Cádiz del 5 al 12 de diciembre. ¿Podrías regar las plantas y recoger el correo esos días? Si te viene mal, dímelo sin problema y se lo pido a los del tercero."
+   ]
+  ],
+  "new": {
+   "title": "Reply to Amparo about watering her plants",
+   "body": "Amparo asks if you can water her plants and collect her mail while she is away **December 5–12**. I can draft a quick reply in Spanish."
+  },
+  "open": {
+   "title": "Dar de comer al gato de Amparo",
+   "body": "Dar de comer al gato de Amparo del 5 al 12 de diciembre."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Ghislaine Peyrebrune",
+    "Échange de maisons Bonjour Emrys et Lowri,\n\nL'échange de maisons de l'été dernier nous a tellement plu que nous aimerions recommencer ! Nous pensions aux deux premières semaines d'août : nous chez vous, vous à Cahors. Est-ce que cela vous tente ? Mon mari doit poser ses congés avant le 4 décembre, donc une réponse d'ici là nous aiderait beaucoup.\n\nIci, tout va bien. Le figuier que vous avez arrosé l'été dernier a donné des kilos de fruits, et la voisine demande encore des nouvelles du monsieur aux trains. Nous avons repeint la chambre du haut et changé le vieux matelas dont Lowri se plaignait si gentiment. Et cette fois, promis, le chat ira chez ma sœur !\n\nAmicalement,\nGhislaine"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Ghislaine about the August house swap",
+   "body": "Ghislaine and her husband would like to swap homes for the first two weeks of August 2027. Let them know whether you’re interested by **December 4** so he can request leave."
+  },
+  "open": {
+   "title": "Envoyer les photos de Cahors à Ghislaine",
+   "body": "Envoyer à Ghislaine les photos prises au marché de Cahors l'été dernier."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Fermina Goyeneche",
+    "Evaristo, los chicos del club de jineteada nos piden un veterinario para el festival del domingo 13 de diciembre, de 9 a 17. Es ad honorem, pero hay asado 😄 ¿Contamos con vos? La municipalidad me pide el nombre el miércoles."
+   ]
+  ],
+  "new": {
+   "title": "Reply to Fermina about the December 13 festival",
+   "body": "Fermina asks you to provide veterinary coverage at the club festival on December 13, from 9:00 to 17:00, unpaid. She needs your name by Wednesday, November 25."
+  },
+  "open": {
+   "title": "Llevar mesas para el puesto de comida",
+   "body": "Llevarle a Fermina dos mesas plegables para el puesto de comida del festival."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Liselot Doornbos",
+    "Hoi Apolline! Ik ben van 9 tot 11 december in Lyon voor een congres. Zullen we op donderdag 10 december samen eten? Als jij kunt, reserveer ik iets in de buurt van Croix-Rousse. Laat maar weten of die avond past, met baby mag natuurlijk ook."
+   ]
+  ],
+  "new": {
+   "title": "Reply to Liselot about dinner on December 10",
+   "body": "Liselot is visiting Lyon December 9–11 and asks whether dinner on **Thursday, December 10** works. I can draft a reply once you decide whether to meet."
+  },
+  "open": {
+   "title": "Stuur Liselot een museumtip",
+   "body": "Stuur Liselot een tip voor een museum in Lyon."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Folkert Bangma",
+    "Ringonderzoek 2027 Beste Amaranta,\n\nVolgend jaar organiseren wij weer een ringonderzoek voor nitraat en fosfaat, met laboratoria uit negen landen. Jullie deden in 2025 mee en jullie resultaten waren uitstekend. Doen jullie in 2027 weer mee? Deelname kost €240 per laboratorium. Geef het me door vóór 1 december, dan tel ik jullie mee bij het klaarmaken van de monsters.\n\nMet vriendelijke groet,\nFolkert Bangma"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether the lab will join the 2027 ring test",
+   "body": "Folkert needs your decision by **December 1**; participation costs €240 per laboratory. I can prepare a reply accepting or declining."
+  },
+  "open": {
+   "title": "Correctie doorgeven voor rapport ringonderzoek",
+   "body": "Stuur Folkert de correctie op de fosfaateenheid in het rapport van 2025."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Dilys Pugsley",
+    "Hall lights again Dear Gethin,\n\nI hope you and the family are well. The hall lights you put in have started tripping the switch again, three times this week, always when it rains. I don't want to be a nuisance and I don't know whether your guarantee still counts after all this time. If it doesn't, my nephew knows a man who will come on Tuesday for £90.\n\nCould you let me know?\n\nKind regards,\nDilys Pugsley"
+   ]
+  ],
+  "new": {
+   "title": "Check Dilys’s hall lights",
+   "body": "The hall lights are tripping the switch when it rains, and Dilys is unsure whether your guarantee still applies. I can check the likely fault and draft a reply about the guarantee and next steps."
+  },
+  "open": {
+   "title": "Fix Dilys’s kitchen tap",
+   "body": "Replace the leaking tap in Dilys’s kitchen."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Baldomero Quijada",
+    "Nica, el sábado 28 hacemos la limpieza del río con los chavales del cole. ¿Nos puedes dejar la furgoneta de la tienda por la mañana para llevar los sacos al punto limpio? Dime antes del martes y si no se la pido a mi cuñado"
+   ]
+  ],
+  "new": {
+   "title": "Confirm whether to lend the shop van",
+   "body": "Baldomero needs the van on Saturday, November 28, to move cleanup supplies and wants an answer by Tuesday, November 24. I can draft a reply confirming or declining."
+  },
+  "open": {
+   "title": "Llevar guantes para la limpieza del río",
+   "body": "Llevar 30 pares de guantes para los chavales del cole el sábado 28."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Joaquín Arrieta",
+    "Un favor Hola, Wessel:\n\n¡Me han ofrecido un puesto en los jardines municipales de Bilbao! Solo me piden una carta de mi último jefe que diga en qué fechas trabajé contigo y qué hacía. ¿Me la puedes escribir y mandar antes del jueves 26? En inglés vale.\n\nUn abrazo muy fuerte, y saluda a Gideon,\nJoaquín"
+   ]
+  ],
+  "new": {
+   "title": "Write Joaquín’s employment reference",
+   "body": "Joaquín needs an English reference confirming his work dates and duties for a municipal gardens job application by **Thursday, November 26**. I can draft the letter for your review."
+  },
+  "open": {
+   "title": "Devolver las tijeras de podar a Joaquín",
+   "body": "Devolverle a Joaquín las tijeras de podar que dejó en el jardín de Bilbao."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Gareth Lightbody",
+    "Course in March: go or no go Hi Fenna,\n\nFourteen names on the list for the shoulder course in your practice, so it's really up to you now. My rule about numbers still stands, as does yours. Can you tell me by Tuesday whether we go ahead? I'll do the certificates and bring the skeleton either way.\n\nCheers,\nGareth"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to run the March shoulder course",
+   "body": "Gareth has 14 names for the course at your practice and needs your go/no-go by **Tuesday, November 24**. Your usual minimums still apply; I can draft the decision once you confirm whether 14 meets your threshold."
+  },
+  "open": {
+   "title": "Send Gareth the practice Wi-Fi password",
+   "body": "Send Gareth the Wi-Fi password for the practice's training room."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Amapola Cifuentes",
+    "Papá, ya me dieron fecha de graduación: viernes 11 de diciembre a las 6 de la tarde. Solo me dan cuatro boletos. ¿Tú y mamá van con los abuelos o prefieres que invite a mis hermanos? Tengo que entregar los nombres el lunes en la mañana."
+   ]
+  ],
+  "new": {
+   "title": "Choose Amapola’s graduation guests",
+   "body": "Amapola needs the four guest names for her **Friday, December 11** graduation by Monday morning. Decide whether you and your wife will go with the grandparents or invite your sons."
+  },
+  "open": {
+   "title": "Reservar la cena de graduación de Amapola",
+   "body": "Reservar una mesa para celebrar la graduación de Amapola en el restaurante La Plaza."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Liselore van Oosterzee",
+    "Vrij van 2 tot 9 januari? Dag Korbinian,\n\nWij waren twee jaar geleden bij jullie en willen graag terugkomen. Is het appartement vrij van zaterdag 2 tot zaterdag 9 januari? We zijn inmiddels met z'n vijven. Wat zou het dan kosten?\n\nHartelijke groet,\nLiselore van Oosterzee"
+   ]
+  ],
+  "new": {
+   "title": "Check January availability and quote the apartment",
+   "body": "Liselore would like to stay **January 2–9** with five people and asks whether the apartment is free and what it costs. I can check availability and draft the quote."
+  },
+  "open": {
+   "title": "Factuur van eerder verblijf opsturen",
+   "body": "Stuur Liselore een kopie van de factuur van haar verblijf twee jaar geleden."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Rufus Allardyce",
+    "Massage tent at the Lakeside Marathon Dear Mélanie,\n\nThe runners still talk about your team's massage tent last spring. The next race is on 25 April, and we'd love to have you back. Would you do it again, and if so, with how many people? We can pay CHF 90 per person per hour this time. I'm drawing up the site plan on 4 December and would need your answer by then.\n\nBest regards,\nRufus Allardyce"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to return to the Lakeside Marathon",
+   "body": "Rufus needs your answer by **Friday, December 4** on whether Physio Montriond will provide the massage tent again on April 25, and how many people you’d bring. I can draft your reply with the staffing and rate confirmed."
+  },
+  "open": {
+   "title": "Send Rufus last spring’s race photos",
+   "body": "Send Rufus the photos from last spring’s Lakeside Marathon for the event archive."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Philippa Drinkwater",
+    "A show for our little ones Dear Sejr,\n\nOne of our parents saw the lantern show in the harbour hall and hasn't stopped talking about it. We'd love to have it at school for the 4 to 6 year olds, about 70 children, on the morning of Friday 18 December. Our hall is 9 by 14 metres and can be made properly dark. Could you tell me if you're free that morning and what it would cost? The parents' association meets on 30 November and will pay if the number is reasonable.\n\nBest regards,\nPhilippa Drinkwater"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Philippa about the lantern show",
+   "body": "Aarhus International School would like the lantern show for about 70 children on **Friday, December 18** and needs your availability and price before its November 30 meeting. I can draft a reply with the details they need."
+  },
+  "open": {
+   "title": "Send Philippa the puppet workshop invoice",
+   "body": "Send Philippa the invoice for the puppet workshop held at the school in October."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Benedita Esteves",
+    "Erasmus!! Pai, saiu a lista!!! Fiquei com Gante e com Turim e tenho de escolher uma até sexta da próxima semana. Eu inclino-me para Gante, mas a bolsa é mais baixa e ias ter de ajudar com uns 150 euros por mês. Dá? Diz-me antes de quarta para eu falar com a coordenadora. Beijinhos"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to support Benedita in Ghent",
+   "body": "Benedita prefers Ghent but would need about €150 a month from you; she needs your answer before Wednesday, November 25, and must choose by Friday, November 27."
+  },
+  "open": {
+   "title": "Devolver a mala de viagem à Benedita",
+   "body": "Entregar à Benedita a mala de viagem que ficou em casa até domingo."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Yfke Sminia",
+    "Doutzen! Wij willen in de voorjaarsvakantie naar jullie toe komen, van 20 tot 27 februari, met z'n vieren. Is dat goed? En kunnen de kinderen bij jullie slapen, dan nemen Rients en ik een hotel. Ik wil zondag de vluchten boeken, dus laat het me voor die tijd even weten 😘"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Yfke about the February visit",
+   "body": "Yfke wants to book flights for **February 20–27** and asks whether they can stay with you. I can draft a reply confirming the plan or suggesting a change."
+  },
+  "open": {
+   "title": "Stuur Yfke het recept voor oranjekoek",
+   "body": "Stuur Yfke het recept voor de oranjekoek die jullie in Leeuwarden aten."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Hylke Keuning",
+    "Ha buurman, de schoorsteenveger komt dinsdag 8 december voor het hele rijtje, €55 per huis als we met z'n zessen zijn. Doen Yfke en jij ook mee? Ik geef hem donderdag 26 november door hoeveel huizen het worden"
+   ]
+  ],
+  "new": {
+   "title": "Tell Hylke whether to include your house",
+   "body": "Hylke is confirming six houses for the chimney sweep on December 8 at **€55 per house**. Let him know by November 26 whether you and Yfke are joining."
+  },
+  "open": {
+   "title": "Geef Hylke zijn ladder terug",
+   "body": "Breng de gele ladder terug naar Hylke."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Ulrike Fassbender",
+    "Hospitation im Januar Liebe Fenna,\n\nunsere neue Kollegin würde gern zwei Tage bei euch hospitieren, am liebsten am 13. und 14. Januar. Passt das, und kann sie bei euch auch bei der Wassertherapie zuschauen? Sag mir bitte bis Ende nächster Woche Bescheid, dann bucht sie den Zug. Im Gegenzug steht unsere Tür für Sjoukje natürlich offen.\n\nHerzliche Grüße aus Oldenburg\nUlrike Fassbender"
+   ]
+  ],
+  "new": {
+   "title": "Reply to Ulrike about the January visit",
+   "body": "Ulrike’s new colleague would like to observe at the practice on January 13–14, including water therapy, and needs your answer by the end of next week so she can book travel. I can draft a reply confirming whether those dates and the observation are possible."
+  },
+  "open": {
+   "title": "Ulrike das Übungsblatt für Wassertherapie schicken",
+   "body": "Ulrike das überarbeitete Übungsblatt für die Wassertherapie in Oldenburg schicken."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Maite Urkizu",
+    "Nogal: dos lotes disponibles Buenos días, Leopold:\n\nYa tenemos el nogal que buscabas y te puedo ofrecer dos lotes: 1,8 m³ de primera a 2.450 €/m³, o 2,2 m³ con algo de albura a 1.980 €/m³. Los dos están secos y cepillados. Dime cuál prefieres antes del martes 24 de noviembre, porque hay un cliente de Burdeos que también está interesado y solo te los puedo guardar hasta entonces.\n\nUn saludo,\nMaite Urkizu"
+   ]
+  ],
+  "new": {
+   "title": "Choose a walnut lot from Maite",
+   "body": "Maite can hold either **1.8 m³ at €2,450/m³** or **2.2 m³ at €1,980/m³** until Tuesday, November 24. I can draft your reply selecting a lot."
+  },
+  "open": {
+   "title": "Devolver el medidor de humedad a Maite",
+   "body": "Devolver a Maite el medidor de humedad prestado en su almacén de Irún."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Maurice Winterbottom",
+    "Off to my sister's Dear Nadège,\n\nI'm off to my sister's in Harrogate from Friday 27 November until Tuesday 8 December. The usual arrangement, if I may? Everything is where it always is. I leave at seven in the morning, so the first evening would already be yours.\n\nThank you, as ever.\n\nYours,\nMaurice"
+   ]
+  ],
+  "new": {
+   "title": "Confirm Maurice’s usual arrangement",
+   "body": "Maurice will be away from **Friday, November 27 through Tuesday, December 8** and asks whether you can keep the usual arrangement. I can draft a reply to confirm."
+  },
+  "open": {
+   "title": "Send Maurice the bookshop recommendation",
+   "body": "Send Maurice the name of the bookshop you recommend in Harrogate."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Henrike Stolzenau",
+    "Praktikumsplatz im März Sehr geehrte Frau Prydderch,\n\nunsere Schülerin Mirja Lohkamp würde ihr Auslandspraktikum gern bei Ihnen machen, vom 1. bis 26. März 2027. Sie lernt Tiermedizinische Fachangestellte im zweiten Jahr und spricht gut Englisch. Könnten Sie mir bis zum 27. November sagen, ob Sie sie aufnehmen? Eine kurze Zusage per E-Mail genügt, das Formular schicke ich Ihnen dann im Januar.\n\nMit freundlichen Grüßen\nHenrike Stolzenau"
+   ]
+  ],
+  "new": {
+   "title": "Decide whether to host Mirja’s March placement",
+   "body": "Henrike asks whether you can host Mirja from March 1–26, 2027, and needs your answer by November 27. I can prepare a short acceptance or decline."
+  },
+  "open": {
+   "title": "Henrike Rückmeldung zum früheren Praktikum schicken",
+   "body": "Henrike Stolzenau die Rückmeldung zum Praktikum von Jana im Oktober 2026 schicken."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Maarja Kivirähn",
+    "Lehis või mänd? Tere!\n\nSaeveski sai lehise otsa ja järgmine partii tuleb alles jaanuaris. Pakuvad asemele sügavimmutatud mändi, mis on 420 eurot odavam, aga klient tellis lehise. Kas võtame männi või ootame jaanuarini? Veski hoiab mändi meile esmaspäeva, 23. novembri lõunani.\n\nMaarja"
+   ]
+  ],
+  "new": {
+   "title": "Choose pine or wait for larch",
+   "body": "The sawmill’s pine is **€420 cheaper**, but the customer ordered larch. Decide whether to accept the substitute or wait for January; the sawmill is holding the pine only until **Monday, November 23**. I can draft your reply to Maarja once you choose."
+  },
+  "open": {
+   "title": "Leppida Maarjaga kokku mänguväljaku paigalduse aeg",
+   "body": "Kooskõlasta Maarjaga mänguväljaku paigaldus 14. detsembriks."
+  }
+ },
+ {
+  "want": "other",
+  "messages": [
+   [
+    "Gráinne Cotter",
+    "Trips – a few things Hi all,\n\nThanks for a great open evening, the numbers were up on last year and several parents mentioned the food table. Fintan has the photos if anyone wants them for the noticeboard.\n\nNow that the trips season is coming, a word about paperwork. The board has a new insurer and they are stricter than the last crowd. The ski trip is fine, Fintan has handed his in. Orlaith, for the exchange in March I still need a risk assessment on the new form, signed by you, before the board meets on Wednesday 25 November. Without it they can't approve the trip and we would lose the group fare. The form is in the shared folder under Trips.\n\nAlso, please stop using the back door by the gym after four o'clock. The alarm company charges us for every call-out.\n\nGráinne"
+   ]
+  ],
+  "new": {
+   "title": "Complete and sign the March exchange risk assessment",
+   "body": "Gráinne needs your signed risk assessment on the new form before the board meets **Wednesday, November 25**; otherwise the group fare may be lost. The form is in the shared Trips folder."
+  },
+  "open": {
+   "title": "Arrange the exchange welcome dinner",
+   "body": "Confirm the welcome dinner venue with Gráinne for 12 March."
+  }
+ }
+]

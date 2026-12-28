@@ -387,6 +387,7 @@ class ConnectApp:
                 ui = onboarding.WebUI()
                 ui.reconnect = again
                 ui.home = self.tool_sign_in_home(args.get('origin'))  # where a service's own page can send this browser back to
+                ui.changing = again and args.get('change') is True
                 if answers is not None:
                     ui.prefill(answers, secrets_)
                 if ui.guess:
@@ -395,7 +396,7 @@ class ConnectApp:
                     # LinkedIn, X: connected before the owner signed in there, it waits, and the dashboard offers that sign-in
                     ui.wait_signin, ui.explains = CONNECT_SIGNIN_WAIT, False
                 session = sessions[key] = {'ui': ui, 'state': 'running', 'source': source, 'account_id': account['id'] if again else None,
-                                           'label': known[source]['label'], 'group': known[source].get('group'), 'at': time.monotonic(), 'hosted': hosted}
+                                           'change': ui.changing, 'label': known[source]['label'], 'group': known[source].get('group'), 'at': time.monotonic(), 'hosted': hosted}
             threading.Thread(target=self.connect_run, args=(session,), daemon=True).start()
             return {'session': key, **self.connect_view(session)}
         if name == 'connect_running':
@@ -408,7 +409,8 @@ class ConnectApp:
             raise OwnerError('That setup has ended; start it again')
         if name == 'connect_answer':
             value = args.get('value')
-            if not isinstance(value, (str, bool, int)) or (isinstance(value, str) and len(value) > 4096):
+            many = isinstance(value, list) and len(value) <= 5000 and all(type(v) is int for v in value)  # choose_many
+            if not many and (not isinstance(value, (str, bool, int)) or (isinstance(value, str) and len(value) > 4096)):
                 raise ValueError('Invalid answer')
             if not session['ui'].answer(args.get('question'), value):
                 raise OwnerError('That question was already answered')
@@ -490,7 +492,7 @@ class ConnectApp:
         return {d for d in found if onboarding.company_of('a@' + d)}
 
     def connect_view(self, session):
-        view = {**session['ui'].view(), **{k: session.get(k) for k in ('state', 'source', 'label', 'group', 'error', 'fix', 'learn', 'open', 'account', 'restarting', 'live', 'guessed', 'who')}}
+        view = {**session['ui'].view(), **{k: session.get(k) for k in ('state', 'source', 'label', 'group', 'error', 'fix', 'learn', 'open', 'account', 'restarting', 'live', 'guessed', 'who', 'change')}}
         if view['state'] in ('failed', 'cancelled'):
             # A setup that ended without its source never keeps the steps that went well above that ("WhatsApp: linked",
             # "Connected. Reading your chats now."): they read as if it worked. What stopped it and what to do is the view.

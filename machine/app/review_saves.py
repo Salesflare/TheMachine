@@ -15,6 +15,7 @@ from machine.store import proposals
 from machine.store.review import bulk_kind
 from machine.mail_senders import automated
 from machine.store import done_checks, outcomes, whose_matter
+from machine.app import same_ask
 from machine import todo_areas
 
 LOG = logging.getLogger('personal-assistant')
@@ -182,6 +183,7 @@ class ReviewSavesApp:
         per_day, why = self.ahead_per_day()
         ahead = (args.get('prepare_ahead') is True and why != 'off'
                  and self.store.ahead_room(per_day, args.get('urgent') is True, args.get('due'), event_ids=args['event_ids'], why=why))
+        apart = same_ask.judged(self, args)  # one short question about each open to-do of the same people, outside the save's transaction
         saved = self.store.suggest(args['dedupe_key'], title, body, args['event_ids'], args.get('when') or 'digest',
                                    self.config.get('digest_at', '08:30'),work=work,urgent=args.get('urgent') is True,due=args.get('due'),
                                    ahead=ahead,hold=ahead and self.ahead_waits(args),
@@ -194,7 +196,7 @@ class ReviewSavesApp:
                                    org=str(args.get('org') or ''),
                                    # how much it matters and how time changes that: for its order only (machine/todos/priority.py), never urgency
                                    importance=args.get('importance'), shape=args.get('shape'),
-                                   same_answer=args.get('_taken') if isinstance(args.get('_taken'), dict) else None)  # the same answer's to-dos (batch_apply)
+                                   same_answer=args.get('_taken') if isinstance(args.get('_taken'), dict) else None, apart=apart)  # the same answer's to-dos (batch_apply)
         if isinstance(saved, dict) and own_note:
             saved['own_todo'] = own_note
         if isinstance(saved, dict) and company_note:

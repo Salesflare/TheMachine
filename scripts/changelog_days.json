@@ -2,7 +2,7 @@
  "2026-12-27": {
   "added": [
    {
-    "text": "On a Machine we host, a yes in Talk also approves a calendar event or a change to a Linear issue",
+    "text": "On a Machine we host, a yes in Talk also approves a change to a Linear issue",
     "refs": [
      "o3942"
     ],
