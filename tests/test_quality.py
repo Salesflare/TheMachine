@@ -66,6 +66,16 @@ class OthersPromises(Base):
         with self.assertRaisesRegex(ValueError, 'awaiting_event_id must be one of event_ids'):
             self.app.action('suggest', {'dedupe_key': 'z', 'title': 'T', 'body': 'B', 'event_ids': [3], 'awaiting_event_id': 2, 'due': '2026-10-16', 'newer_checked': [2]})
 
+    def test_without_its_message_it_still_waits_for_their_deadline(self):
+        """Named wrong twice, the message is left out (review_saves.without): the to-do shows no sooner, and has no deadline of the owner's."""
+        for due, shows in (('2026-10-20', '2026-10-21T06:30'), ('2099-10-20', '2099-10-21T06:30')):  # tomorrow, and far away
+            with self.subTest(due=due), patch_everywhere(a, 'now', return_value='2026-10-19T10:00:00+00:00'):
+                with self.assertRaisesRegex(ValueError, 'awaiting_event_id must be one of event_ids'):
+                    self.follow_up(dedupe_key=due, awaiting_event_id=2, due=due, separate=True)
+                made = self.follow_up(dedupe_key=due, awaiting_event_id=2, due=due, separate=True)
+                self.assertTrue(made['deliver_after'].startswith(shows), made['deliver_after'])
+                self.assertIsNone(self.q('SELECT due FROM suggestions WHERE id=?', made['id'])['due'])
+
     def test_closes_itself_when_they_write_first(self):
         sid = self.follow_up()['id']
         # The owner's own message in the thread doesn't count; theirs (a new thread, same address) does.

@@ -1,6 +1,7 @@
 """A review's to-do saves (suggest): a dedupe_key it left out is made from the to-do's source message, arguments it got
 wrong are told back in words it can act on, and a save that failed keeps its messages out of reviewed, so the next
 review tries them again (finish_analysis) instead of marking them done with no to-do."""
+import datetime as dt
 import json
 import re
 
@@ -95,6 +96,17 @@ def shorter(text, most):
     return text if len(text) <= most else (text[:most].rpartition(' ')[0] or text[:most]).rstrip(' ,;:-')
 
 
+def their_deadline(args):
+    """A follow-up on someone's promise that lost its message: due is their deadline, not the owner's, so it says when to show the
+    to-do, the morning after as Store.suggest does. Else "it hasn't arrived" would show before it was due."""
+    try:
+        after = dt.date.fromisoformat(args['due']) + dt.timedelta(days=1)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return args
+    less = {k: v for k, v in args.items() if k != 'due'}
+    return {**less, 'when': after.isoformat()} if args.get('when') in (None, 'now', 'digest') else less
+
+
 def without(db, args, error):
     """(the suggest args without what this refusal is about, its name), or None when it goes back to the review: the first time,
     or a refusal that is about the to-do itself (someone else's to answer, the same matter as another)."""
@@ -107,7 +119,10 @@ def without(db, args, error):
             return None
     if name in EXTRAS:
         gone = PAIR if name in PAIR else (name,)  # either one alone would be refused again, and the to-do with it
-        return ({k: v for k, v in args.items() if k not in gone}, name) if any(k in args for k in gone) else None
+        if not any(k in args for k in gone):
+            return None
+        less = {k: v for k, v in args.items() if k not in gone}
+        return (their_deadline(less) if name == 'awaiting_event_id' else less), name
     short = {**args, 'title': shorter(args['title'], TITLE), 'body': shorter(args['body'], BODY)}
     return (short, 'length') if short != args else None
 
