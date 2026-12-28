@@ -2,40 +2,60 @@
  "2026-12-27": {
   "added": [
    {
-    "text": "Talk can approve a step by voice",
+    "text": "On a Machine we host, a yes in Talk also approves a calendar event or a change to a Linear issue",
     "refs": [
      "o3942"
-    ]
+    ],
+    "help": "talk-live"
    },
    {
-    "text": "Self-hosted users can invite guests to calendar events from a to-do",
+    "text": "On your own computer, invite guests to a calendar event from a to-do, and see each one before you approve",
     "refs": [
      "o3942"
-    ]
+    ],
+    "help": "google-calendar"
    },
    {
     "text": "Documents can find their project by meaning (off by default)",
     "refs": [
      "o3942"
-    ]
+    ],
+    "off": "docs_by_meaning"
    },
    {
     "text": "ChatGPT and Claude chat history can be saved (off by default, per-site switch)",
     "refs": [
      "o3942"
-    ]
+    ],
+    "off": "ai_chats"
    },
    {
-    "text": "Google Docs can be read through Connections with an existing Google sign-in",
+    "text": "On your own computer, The Machine can read your Google Docs with the Google sign-in you already have",
     "refs": [
      "o3935"
-    ]
+    ],
+    "help": "docs"
    },
    {
     "text": "Ask can find messages by speaker, time, and nearby chat context (off by default)",
     "refs": [
      "o3939"
-    ]
+    ],
+    "off": "search_time"
+   },
+   {
+    "text": "Snooze a to-do until they reply, and it comes back when their message arrives",
+    "refs": [
+     "o3946"
+    ],
+    "help": "snooze"
+   },
+   {
+    "text": "A bill that names another bank account than before says so before you pay",
+    "refs": [
+     "o3946"
+    ],
+    "help": "cards"
    }
   ],
   "improved": [
@@ -58,7 +78,7 @@
     ]
    },
    {
-    "text": "Search shows word matches right away and handles full questions faster",
+    "text": "Search shows word matches right away, and a whole question finds messages much faster",
     "refs": [
      "o3944"
     ]
@@ -70,10 +90,11 @@
     ]
    },
    {
-    "text": "Signing in to an AI service happens inside the app",
+    "text": "When ChatGPT or Claude needs you to sign in again, you do it right in the app",
     "refs": [
      "o3935"
-    ]
+    ],
+    "help": "model"
    },
    {
     "text": "Talk understands “tomorrow” as the next day and accepts approval only for the question asked",
@@ -85,7 +106,8 @@
     "text": "Coding chats are read in full, even when they’re long",
     "refs": [
      "o3935"
-    ]
+    ],
+    "off": "coding_chats"
    },
    {
     "text": "Unnamed chats show who’s in them, and WhatsApp polls show what was voted for",
@@ -106,7 +128,7 @@
     ]
    },
    {
-    "text": "To-do chats open faster and still work when OpenClaw is off",
+    "text": "A to-do’s chat opens faster",
     "refs": [
      "o3933"
     ]
@@ -144,7 +166,8 @@
      "o3932",
      "o3931",
      "o3928"
-    ]
+    ],
+    "off": "steering"
    }
   ],
   "improved": [
@@ -168,11 +191,13 @@
     ]
    },
    {
-    "text": "Do it starts faster, and drafts appear as they are written",
+    "text": "Do it starts faster and has looked most things up before it begins, so it needs fewer rounds",
     "refs": [
      "o3924",
      "o3917"
-    ]
+    ],
+    "app": "todos",
+    "help": "do-it"
    },
    {
     "text": "Answers follow the language used in writing notes, even when the dashboard uses another language",
@@ -192,6 +217,13 @@
      "o3928",
      "o3925"
     ]
+   },
+   {
+    "text": "Longer drafts appear as they are written",
+    "refs": [
+     "o3917"
+    ],
+    "off": "own_loop"
    }
   ],
   "fixed": [
@@ -251,36 +283,55 @@
  "2026-12-25": {
   "added": [
    {
-    "text": "Connect a Telegram bot to ask questions, create approved to-dos, and send photos or voice messages",
+    "text": "Give The Machine a Telegram bot of its own and ask it anything there, also with a photo or a voice message",
     "refs": [
      "o3905"
-    ]
+    ],
+    "help": "telegram"
    },
    {
-    "text": "Sign in to ChatGPT for The Machine on your own computer with a paid plan",
+    "text": "On your own computer, sign in with your paid ChatGPT plan for The Machine itself, so answers come sooner",
     "refs": [
      "o3903"
-    ]
+    ],
+    "help": "model"
    },
    {
-    "text": "Move, rename, or share Drive files and manage calendar events with one approval",
+    "text": "File, move or rename things in Google Drive from a to-do, after your OK",
     "refs": [
      "o3901"
-    ]
+    ],
+    "help": "google-drive"
    },
    {
     "text": "Without OpenClaw, voice messages can use your speech model, Included AI, or this computer",
     "refs": [
      "o3909"
+    ],
+    "off": "openclaw_off"
+   },
+   {
+    "text": "On your own computer, a to-do can also change events in your other Google calendars, after your OK",
+    "refs": [
+     "o3901"
     ]
+   },
+   {
+    "text": "On your own computer, The Machine can work without OpenClaw: one command brings your AI along",
+    "refs": [
+     "o3895"
+    ],
+    "help": "without-openclaw"
    }
   ],
   "improved": [
    {
-    "text": "Do it runs faster",
+    "text": "Do it takes fewer turns, and a finished run closes at once",
     "refs": [
      "o3915"
-    ]
+    ],
+    "app": "todos",
+    "help": "do-it"
    },
    {
     "text": "AI settings make sign-in and usage limits clearer, and keep selected tabs visible",
@@ -364,7 +415,7 @@
     ]
    },
    {
-    "text": "Watch audio is transcribed once; phone upload fix is coming in a future version",
+    "text": "A recording from the watch is written down only once",
     "refs": [
      "o3913"
     ]
@@ -380,16 +431,18 @@
     "text": "Machines can run without OpenClaw when that option is enabled",
     "refs": [
      "o3891"
-    ]
+    ],
+    "off": "openclaw_off"
    },
    {
-    "text": "Analytics connections include Rankshift and Trakkr for everyone, plus Search Console on personal computers",
+    "text": "Connect Rankshift or Trakkr to see how often AI answers name your brand; Search Console works on your own computer",
     "refs": [
      "o3891"
-    ]
+    ],
+    "help": "rankshift"
    },
    {
-    "text": "Search can answer questions about connected analytics data",
+    "text": "Ask in Search about the numbers of your Rankshift or Trakkr connection",
     "refs": [
      "o3891"
     ]
@@ -401,32 +454,35 @@
     ]
    },
    {
-    "text": "Assigned support and project work is more likely to become a to-do",
+    "text": "Search can find matching text in email attachments and other languages, but these options are off by default",
+    "refs": [
+     "o3870"
+    ],
+    "off": "files_in_search"
+   },
+   {
+    "text": "On Included AI too, WhatsApp voice notes can be written out: turn it on under Connections",
+    "refs": [
+     "o3872"
+    ],
+    "help": "whatsapp"
+   }
+  ],
+  "improved": [
+   {
+    "text": "New messages are sorted by who acts next, with one look back at what nobody answered",
+    "refs": [
+     "o3879",
+     "o3717"
+    ]
+   },
+   {
+    "text": "Support conversations, cards and stories assigned to you become to-dos more often",
     "refs": [
      "o3870",
      "o3867"
     ]
    },
-   {
-    "text": "Reviews show who is expected to act next on each conversation",
-    "refs": [
-     "o3879"
-    ]
-   },
-   {
-    "text": "Search can find matching text in email attachments and other languages, but these options are off by default",
-    "refs": [
-     "o3870"
-    ]
-   },
-   {
-    "text": "Voice notes are transcribed with Included AI for everyone",
-    "refs": [
-     "o3872"
-    ]
-   }
-  ],
-  "improved": [
    {
     "text": "People, Projects, and Team pages open faster with lots of information",
     "refs": [
@@ -529,21 +585,31 @@
     "text": "The Machine's own AI engine can handle prepared work, reviews, routines, and browser tasks (off by default)",
     "refs": [
      "o3854"
-    ]
+    ],
+    "off": "own_loop"
    },
    {
     "text": "ChatGPT sign-in works on phones, desktop apps, and browsers (off by default)",
     "refs": [
      "o3736",
      "o3717"
-    ]
+    ],
+    "off": "chatgpt_own_sign_in"
    },
    {
-    "text": "WhatsApp voice notes and photos can show their words in the Inbox (off by default)",
+    "text": "Turn on Read photos and voice notes for WhatsApp, and the Inbox shows what a voice note or photo says",
     "refs": [
      "o3665",
      "o3674"
-    ]
+    ],
+    "help": "whatsapp"
+   },
+   {
+    "text": "Messenger and Instagram messages your Android phone shows are matched to the person who wrote them",
+    "refs": [
+     "o3844"
+    ],
+    "help": "android"
    }
   ],
   "improved": [
@@ -564,10 +630,11 @@
     ]
    },
    {
-    "text": "To-dos and search can identify who someone is to you",
+    "text": "Ask Search “what did my accountant ask for?”: it knows who someone is to you",
     "refs": [
      "o3844"
-    ]
+    ],
+    "help": "people"
    },
    {
     "text": "Do it checks your calendar for dates mentioned in messages",
@@ -585,7 +652,8 @@
     "text": "Quick replies answer calendar questions in one turn",
     "refs": [
      "o3796"
-    ]
+    ],
+    "off": "one_turn_replies"
    },
    {
     "text": "The app says when your own AI takes over from Included AI",
@@ -598,13 +666,15 @@
     "refs": [
      "o3755",
      "o3736"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "Reviews look back once for messages left unanswered (off by default)",
     "refs": [
      "o3717"
-    ]
+    ],
+    "off": "review_who_next"
    },
    {
     "text": "The Linux app saves its offline copy again",
@@ -637,7 +707,8 @@
     "refs": [
      "o3756",
      "o3736"
-    ]
+    ],
+    "off": "talk_gpt_live"
    },
    {
     "text": "An answer that was cut off no longer leaves the page stuck loading",
@@ -682,37 +753,59 @@
      "o3614",
      "o3574",
      "o3553"
-    ]
+    ],
+    "off": "draft_on_open"
    },
    {
     "text": "Talk with GPT-Live is available as an optional feature (off by default)",
     "refs": [
      "o3574"
-    ]
+    ],
+    "off": "talk_gpt_live"
    },
    {
     "text": "ChatGPT sign-in is available on self-hosted Machines (off by default)",
     "refs": [
      "o3574"
-    ]
+    ],
+    "off": "chatgpt_own_sign_in"
    },
    {
     "text": "Pages can be shaped by voice or by hand, with live numbers",
     "refs": [
      "o3542"
-    ]
+    ],
+    "off": "living_pages"
    },
    {
     "text": "Optional goal experiments can suggest actions and show their results (off by default)",
     "refs": [
      "o3514"
-    ]
+    ],
+    "off": "goal_experiments"
    },
    {
-    "text": "An optional Machine watch face is available in the Wear app",
+    "text": "A Machine watch face comes with the Wear OS app, if you want it",
     "refs": [
      "o3341"
-    ]
+    ],
+    "help": "wear-os",
+    "off": "wear_store"
+   },
+   {
+    "text": "Find people in the Graph by describing them, like “customers in London I haven’t spoken to since summer”",
+    "refs": [
+     "o3542"
+    ],
+    "app": "graph",
+    "help": "graph"
+   },
+   {
+    "text": "In a Work Fleet, a line says when a teammate just emailed or met the client you’re writing to",
+    "refs": [
+     "o3542"
+    ],
+    "help": "team-graph"
    }
   ],
   "improved": [
@@ -724,7 +817,7 @@
     ]
    },
    {
-    "text": "Do it can handle a nudge in one turn, and email file searches no longer slow down a run",
+    "text": "The search in email files no longer holds up the start of Do it",
     "refs": [
      "o3614"
     ]
@@ -733,16 +826,18 @@
     "text": "One-turn replies can handle to-dos with more steps behind them (off by default)",
     "refs": [
      "o3542"
-    ]
+    ],
+    "off": "one_turn_lookups"
    },
    {
     "text": "AI replies can go straight to your chosen AI for one-turn requests (off by default)",
     "refs": [
      "o3553"
-    ]
+    ],
+    "off": "direct_key_calls"
    },
    {
-    "text": "Finished drafts appear while Slack is still being checked",
+    "text": "Your draft shows right away, while Slack is still being checked",
     "refs": [
      "o3574"
     ]
@@ -778,7 +873,8 @@
     "text": "A cut-off watch recording now becomes notes from the clips it saved",
     "refs": [
      "o3487"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "The desktop app no longer updates itself while recording a meeting",
@@ -866,10 +962,11 @@
     ]
    },
    {
-    "text": "Desktop recording offers to record Zoom meetings hosted by someone else",
+    "text": "The Linux desktop app also offers to record a Zoom meeting that someone else hosts",
     "refs": [
      "o3440"
-    ]
+    ],
+    "help": "desktop-app"
    },
    {
     "text": "Sort and move Inbox conversations by Work or Personal, with the active filter shown",
@@ -882,37 +979,43 @@
     "text": "Rankshift data can appear in Pages and chat; AI visibility is off by default",
     "refs": [
      "o3404"
-    ]
+    ],
+    "off": "ai_visibility"
    },
    {
     "text": "Trakkr visibility scores can appear in Pages and chat; AI visibility is off by default",
     "refs": [
      "o3410"
-    ]
+    ],
+    "off": "ai_visibility"
    },
    {
     "text": "Owner-only Listen all day experiment uses meeting transcripts; off by default",
     "refs": [
      "o3405"
-    ]
+    ],
+    "off": "wear_listen_all_day"
    },
    {
     "text": "Owner-only Listen all day experiment labels speakers; off by default",
     "refs": [
      "o3432"
-    ]
+    ],
+    "off": "listen_voice_labels"
    },
    {
     "text": "Owner-only Listen all day experiment adds topic titles to conversation notes; off by default",
     "refs": [
      "o3408"
-    ]
+    ],
+    "off": "listen_richer_notes"
    },
    {
     "text": "What's new now includes a reminder about the Already replied warning before another email reply",
     "refs": [
      "o3414"
-    ]
+    ],
+    "off": "a notice, no change"
    }
   ],
   "improved": [
@@ -1067,13 +1170,15 @@
     "text": "Private pages stay updated from messages (off by default)",
     "refs": [
      "o3357"
-    ]
+    ],
+    "off": "living_pages"
    },
    {
-    "text": "Le Chat setup is available in Settings, Apps, but not in its marketplace yet",
+    "text": "Add The Machine to Le Chat from Settings, Apps",
     "refs": [
      "o3372"
-    ]
+    ],
+    "help": "mistral"
    }
   ],
   "improved": [
@@ -1083,32 +1188,37 @@
      "o3396",
      "o3394",
      "o3387"
-    ]
+    ],
+    "off": "wear_listen_all_day"
    },
    {
     "text": "Listen all day remembers its status after restarts (owner-only experiment)",
     "refs": [
      "o3383"
-    ]
+    ],
+    "off": "wear_listen_all_day"
    },
    {
     "text": "Listen all day no longer creates a separate notes to-do for each conversation (owner-only experiment)",
     "refs": [
      "o3388"
-    ]
+    ],
+    "off": "wear_listen_all_day"
    },
    {
     "text": "Listen all day action items require clear owner commitment (owner-only experiment)",
     "refs": [
      "o3390"
-    ]
+    ],
+    "off": "wear_listen_all_day"
    },
    {
     "text": "What changed? now tracks updates across mail and chat, separately for Work and Personal",
     "refs": [
      "o3376",
      "o3378"
-    ]
+    ],
+    "off": "what_changed"
    },
    {
     "text": "Take care of this follows a goal across enabled channels on the same side",
@@ -1180,7 +1290,8 @@
     "text": "Routines can revisit opportunities and decisions when new email changes the picture",
     "refs": [
      "o3342"
-    ]
+    ],
+    "off": "what_changed"
    },
    {
     "text": "Connected AIs can answer to-do questions and continue work on that same to-do",
@@ -1192,7 +1303,8 @@
     "text": "The watch answers common list and meeting questions instantly and can add to-dos by voice",
     "refs": [
      "o3336"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "Save a screenshot or file as private background for a to-do",
@@ -1211,25 +1323,27 @@
     "text": "Coding chat uploads from other computers are not yet available",
     "refs": [
      "o3334"
-    ]
+    ],
+    "off": "coding_chats"
    },
    {
     "text": "An owner-only, off-by-default experiment lets the watch listen all day",
     "refs": [
      "o3343"
-    ]
+    ],
+    "off": "wear_listen_all_day"
    }
   ],
   "improved": [
    {
-    "text": "Improved: a payment, booking, form or calendar, Linear or doc change already done from another to-do shows Already done before you confirm it again",
+    "text": "A payment, booking or event already done from another to-do shows Already done before you confirm it again",
     "refs": [
      "o3337"
     ],
     "help": "do-it"
    },
    {
-    "text": "Improved: see when you already replied to the same email before sending another reply",
+    "text": "See when you already replied to the same email before you send another reply",
     "refs": [
      "o3317"
     ],
@@ -1320,7 +1434,8 @@
     "text": "Long Claude Code sessions, also ones used through Remote Control, are read as coding chats again",
     "refs": [
      "o3332"
-    ]
+    ],
+    "off": "coding_chats"
    },
    {
     "text": "Connected AIs show recognizable product names instead of confusing connection labels",
@@ -1360,19 +1475,19 @@
     ]
    },
    {
-    "text": "Billing controls are coming to Settings on hosted Machines",
+    "text": "On a Machine we host, your plan and billing are in Settings, Account",
     "refs": [
      "o3269"
     ]
    },
    {
-    "text": "Data export and sign-in management are coming to Settings on hosted Machines",
+    "text": "On a Machine we host, export everything and manage how you sign in from Settings",
     "refs": [
      "o3268"
     ]
    },
    {
-    "text": "Fleet costs, starting a Fleet, and leaving a Fleet are coming to the Fleet tab on hosted Machines",
+    "text": "On a Machine we host, see what a Fleet costs, start one or leave one in the Fleet tab",
     "refs": [
      "o3267"
     ],
@@ -1382,7 +1497,8 @@
     "text": "Eligible hosted Work Fleets can add The Machine to Slack from Connections; currently enabled for testers",
     "refs": [
      "o3264"
-    ]
+    ],
+    "off": "slack_bot"
    }
   ],
   "improved": [
@@ -1391,7 +1507,8 @@
     "refs": [
      "o3272"
     ],
-    "help": "slack"
+    "help": "slack",
+    "off": "slack_bot"
    },
    {
     "text": "Skills moved from Settings to Learning",
@@ -1438,7 +1555,8 @@
     "text": "Coding chats include conversations stored in additional Claude configuration folders",
     "refs": [
      "o3310"
-    ]
+    ],
+    "off": "coding_chats"
    },
    {
     "text": "WhatsApp and Signal group mentions show names instead of IDs",
@@ -1470,7 +1588,8 @@
     "text": "A draft is sent from Slack only after Slack showed it to you",
     "refs": [
      "o3276"
-    ]
+    ],
+    "off": "slack_bot"
    },
    {
     "text": "Connected AI email can be undone until it starts and stops if you take away access",
@@ -1517,10 +1636,12 @@
     ]
    },
    {
-    "text": "LinkedIn sequences, including welcome messages, are on by default; new messages still need approval",
+    "text": "Set up LinkedIn invites and follow-ups as a sequence; nothing goes out before you approve it",
     "refs": [
      "o3223"
-    ]
+    ],
+    "app": "connections",
+    "help": "linkedin"
    }
   ],
   "improved": [
@@ -1621,7 +1742,8 @@
     "text": "Goals, setup through a connected AI, skills over MCP, the calendar and spoken brief for connected AIs, and LinkedIn reactions are on by default",
     "refs": [
      "o3208"
-    ]
+    ],
+    "off": "told line by line where they were turned on"
    },
    {
     "text": "Connected AIs can read your meeting notes with Messages on, add people and companies, and match how you write to someone",
@@ -2179,7 +2301,8 @@
     "text": "With Goals on, a goal found in your messages asks on its own to-do, answered right there",
     "refs": [
      "o2965"
-    ]
+    ],
+    "off": "goals"
    },
    {
     "text": "Routines can run when something happens, not just on a schedule",
@@ -2217,7 +2340,8 @@
     "refs": [
      "o2881",
      "o2958"
-    ]
+    ],
+    "off": "history_notes_channels"
    }
   ],
   "improved": [
@@ -2555,7 +2679,8 @@
     "text": "LinkedIn welcome setup has roomier fields and a working setup button on the first visit",
     "refs": [
      "o2842"
-    ]
+    ],
+    "off": "linkedin_welcome"
    }
   ],
   "fixed": [
@@ -2668,7 +2793,8 @@
     "text": "An agent for Microsoft 365 Copilot is built, and not available until Microsoft approves it",
     "refs": [
      "o2782"
-    ]
+    ],
+    "off": "store review"
    },
    {
     "text": "Email replies appear inline on computers, with a Gmail-style thread layout",
@@ -2801,7 +2927,8 @@
     "text": "Watch Talk no longer marks drafts as seen just because the phone loaded them in the background",
     "refs": [
      "o2795"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "Inbox conversations open in the side pane, with a loading message while they load",
@@ -2966,7 +3093,8 @@
     "text": "Approve, pause or stop LinkedIn welcome sequences in Connections",
     "refs": [
      "o2645"
-    ]
+    ],
+    "off": "linkedin_welcome"
    },
    {
     "text": "Detail windows on phones slide in with Back navigation",
@@ -3023,7 +3151,8 @@
     "text": "Wear OS meeting recordings can be paused and resumed",
     "refs": [
      "o2627"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "Open in menus show the app's icon",
@@ -3121,7 +3250,8 @@
      "o2545",
      "o2549",
      "o2551"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "Talk can handle spam and newsletter cleanups by voice and explain screen-only steps",
@@ -3139,7 +3269,8 @@
     "text": "Watch meeting recordings now create a to-do that opens the finished notes",
     "refs": [
      "o2552"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "A changelog of every day's new features, improvements and fixes, linked from What's new",
@@ -3204,7 +3335,8 @@
      "o2546",
      "o2559",
      "o2567"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "Replies no longer create duplicate to-dos or reopen an already handled wait",
@@ -3223,7 +3355,8 @@
     "text": "Undo on the watch now removes a newly added to-do completely",
     "refs": [
      "o2563"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "Project edits explain when a name is already in use",
@@ -3248,7 +3381,8 @@
     "text": "Talk, check top to-dos, and review meeting notes on Wear OS",
     "refs": [
      "o2539"
-    ]
+    ],
+    "off": "wear_store"
    },
    {
     "text": "Sign in on a new device with a phone passkey or an email link",

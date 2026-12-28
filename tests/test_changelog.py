@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -30,10 +31,10 @@ class ChangelogTest(unittest.TestCase):
         for week in weeks:
             with self.subTest(week=week['start']):
                 self.assertTrue(week['summary'])
-                self.assertTrue(3 <= len(week['highlights']) <= 5)
+                self.assertTrue(3 <= len(week['highlights']) <= changelog.MOST)
                 for h in week['highlights']:
-                    self.assertTrue(2 <= len(h['title'].split()) <= 6)
-                    self.assertEqual(h['text'], changelog.sentence(h['text'], 22))
+                    self.assertTrue(2 <= len(h['title'].split()) <= 9)
+                    self.assertEqual(h['text'], changelog.copy_text(h['text'], 80, 6))
                     self.assertNotIn('o2782', h['refs'])
 
     def test_a_line_about_a_feature_that_went_is_not_published(self):
@@ -128,6 +129,9 @@ class WeeksTest(unittest.TestCase):
         refs = mock.patch.object(changelog, 'entry_refs', return_value={})
         refs.start()
         self.addCleanup(refs.stop)
+        moments = mock.patch.object(changelog, 'turned_on', return_value={})
+        self.moments = moments.start()
+        self.addCleanup(moments.stop)
         self.allowed = changelog.places()
         self.cache = {
             '2026-12-10': {'added': [{'text': 'Connect other AIs', 'refs': ['o1'], 'app': 'settings/apps'}],
@@ -264,14 +268,16 @@ class WeeksTest(unittest.TestCase):
         cache = {'2026-12-10': self.cache['2026-12-10']}
         base = self.answer['highlights'][0]
         for update, message in [
-            ({'title': ''}, 'two to six words'),
-            ({'title': 'Connect other AIs and edit your writing preferences'}, 'two to six words'),
-            ({'text': ('word ' * 23).strip()}, '22 words'),
-            ({'text': 'Read mail. Send a message.'}, 'one plain sentence'),
-            ({'text': 'Click [here](https://example.invalid)'}, 'one plain sentence'),
+            ({'title': ''}, 'two to nine words'),
+            ({'title': 'Connect other AIs and edit your writing preferences in one place'}, 'two to nine words'),
+            ({'text': ('word ' * 81).strip()}, '80 words'),
+            ({'text': 'One. Two. Three. Four. Five. Six. Seven.'}, '6 sentences'),
+            ({'text': 'Click [here](https://example.invalid)'}, 'plain text'),
+            ({'image': '../robot.png', 'alt': 'The robot'}, 'a picture needs'),
+            ({'image': 'robot.webp'}, 'a picture needs'),
             ({'lines': [2]}, 'eligible lines'),  # fix in a week with additions
             ({'lines': [900]}, 'eligible lines'),
-            ({'lines': [1, 2, 3, 4]}, 'eligible lines'),
+            ({'lines': [1, 2, 3, 4, 5, 6]}, 'eligible lines'),
         ]:
             with self.subTest(update=update), contextlib.redirect_stdout(io.StringIO()) as out:
                 weekly = {}
@@ -282,23 +288,16 @@ class WeeksTest(unittest.TestCase):
                 self.assertIn(message, out.getvalue())
                 self.assertEqual(weekly['2026-12-07']['highlights'][0]['refs'], ['o1'])
 
-    def test_multiple_lines_need_a_shared_pointer(self):
+    def test_several_lines_in_a_highlight_give_only_the_pointer_they_share(self):
         cache = {d: self.cache[d] for d in ('2026-12-10', '2026-12-09')}
         answer = {**self.answer, 'highlights': [self.answer['highlights'][0] | {'lines': [1, 3]}]}
-        request = self.request(cache)
-        with self.assertRaisesRegex(RuntimeError, 'same feature pointer'):
-            changelog.week_answer(answer, request, self.allowed)
+        highlight, = changelog.week_answer(answer, self.request(cache), self.allowed)['highlights']
+        self.assertEqual((highlight['refs'], highlight.get('app')), (['o1', 'c2'], None))
         cache['2026-12-09'] = {'improved': [{'text': 'Connected AIs can draft email', 'refs': ['o3'],
                                             'help': 'ai-connections'}]}
         highlight, = changelog.week_answer(answer, self.request(cache), self.allowed)['highlights']
         self.assertEqual(highlight['refs'], ['o1', 'o3'])
         self.assertEqual(highlight['help'], 'ai-connections')
-        cache['2026-12-10']['added'][0]['help'] = 'ai-connections'
-        cache['2026-12-09']['improved'][0].update({'text': 'Open the model settings', 'app': 'settings/apps',
-                                                 'help': 'model'})
-        answer['highlights'][0]['text'] = 'Connect other AIs and open the model settings.'
-        with self.assertRaisesRegex(RuntimeError, 'join different features'):
-            changelog.week_answer(answer, self.request(cache), self.allowed)
 
     def test_catalog_copy_weights_and_eligibility(self):
         entry = {'id': 'connect-ai', 'date': '2026-12-10', 'weight': 3, 'flag': 'ai_apps',
@@ -323,8 +322,8 @@ class WeeksTest(unittest.TestCase):
             'lines': [1], 'shortened': {'title': entry['title'], 'text': 'Give an AI permission to draft.'},
         })
         self.assertEqual(other['id'], 'named-team')
-        with self.assertRaisesRegex(RuntimeError, 'weight-3'):
-            changelog.week_answer(self.answer, request, self.allowed)
+        # something bigger than a What's new entry may lead
+        self.assertEqual(changelog.week_answer(self.answer, request, self.allowed)['highlights'][0]['title'], 'Connect other AIs')
         answer = {'summary': ['Open AI connections to let another AI draft.'],
                   'highlights': [{'entry': 'connect-ai', 'lines': [1], 'title': 'Replacement title',
                                   'text': 'This rewrite must never appear.'}]}
@@ -336,8 +335,8 @@ class WeeksTest(unittest.TestCase):
             changelog.week_answer({**answer, 'highlights': [{'entry': 'connect-ai', 'lines': [4]}]},
                                   {**request, 'lines': request['lines'] + [other_line]}, self.allowed)
 
-    def test_summary_names_the_feature_and_stays_short(self):
-        for summary in (['More work gets done.'], ['Connect other AIs ' + 'word ' * 20],
+    def test_summary_is_about_the_top_highlight_and_stays_short(self):
+        for summary in (['More things get done.'], ['Connect other AIs ' + 'word ' * 20],
                         ['Connect other AIs.', 'Two.', 'Three.']):
             with self.subTest(summary=summary), self.assertRaises(RuntimeError):
                 changelog.week_answer({**self.answer, 'summary': summary}, self.request(), self.allowed)
@@ -379,6 +378,67 @@ class WeeksTest(unittest.TestCase):
         self.assertEqual([line['eligible'] for line in self.request(cache)['lines']], [True, False, True, False])
         self.assertEqual(weekly['2026-12-07']['highlights'][0]['refs'], ['o1'])
 
+    def test_what_is_off_is_kept_and_not_published(self):
+        cache = {'2026-12-10': {'added': [{'text': 'Connect other AIs', 'refs': ['o1']},
+                                          {'text': 'Listen all day', 'refs': ['o2'], 'off': 'wear_listen_all_day'},
+                                          {'text': 'A setting that is off by default', 'refs': ['o3']}]}}
+        week, = changelog.weeks_from_days(cache, self.allowed)
+        self.assertEqual(len(week['lines']), 3)
+        self.assertEqual([line['eligible'] for line in self.request(cache)['lines']], [True, False, False])
+        public, = changelog.weekly_feed(cache, {}, self.allowed)['weeks']
+        self.assertEqual([line['text'] for line in public['added']], ['Connect other AIs'])
+
+    def test_what_is_turned_on_is_news_that_day(self):
+        self.moments.return_value = {'2026-12-10': [{'date': '2026-12-10', 'flag': 'x', 'who': 'own-computer', 'refs': ['o9'],
+                                                     'line': 'On your own computer, listen all day', 'help': 'wear-os'}]}
+        cache = {'2026-12-10': self.cache['2026-12-10']}
+        first = self.request(cache)['lines'][0]
+        self.assertEqual((first['text'], first['who'], first['eligible']), ('On your own computer, listen all day', 'own-computer', True))
+        self.assertEqual(changelog.weekly_feed(cache, {}, self.allowed)['weeks'][0]['added'][0]['help'], 'wear-os')
+        lead = {'title': 'Listen all day', 'text': 'I listen all day.', 'lines': [1]}
+        with self.assertRaisesRegex(RuntimeError, 'most people can use'):
+            changelog.week_answer({'summary': ['I listen all day.'], 'highlights': [lead]}, self.request(cache), self.allowed)
+
+    def test_the_order_puts_useful_lines_first_and_loses_none(self):
+        cache = {'2026-12-10': {'fixed': [{'text': t, 'refs': ['o1']} for t in ('One', 'Two', 'Three')]}}
+        week, = changelog.weeks_from_days(cache, self.allowed)
+        weekly = {'2026-12-07': {'stamp': changelog.line_stamp(week), 'order': [3, 1]}}
+        public, = changelog.weekly_feed(cache, weekly, self.allowed)['weeks']
+        self.assertEqual([line['text'] for line in public['fixed']], ['Three', 'One', 'Two'])
+
+    def test_two_highlights_never_tell_the_same_thing(self):
+        cache = {'2026-12-10': {'added': [{'text': t, 'refs': [r], 'help': 'talk-live'} for t, r in (('Talk sounds better', 'o1'), ('Talk waits', 'o2'))]}}
+        answer = {'summary': ['Talk sounds better.'], 'highlights': [{'title': 'Talk to me', 'text': 'Talk sounds better.', 'lines': [1]},
+                                                                      {'title': 'Talk waits', 'text': 'Talk waits.', 'lines': [2]}]}
+        with self.assertRaisesRegex(RuntimeError, 'the same thing'):
+            changelog.week_answer(answer, self.request(cache), self.allowed)
+
+    def test_also_new_cites_lines_no_highlight_tells(self):
+        cache = {d: self.cache[d] for d in ('2026-12-10', '2026-12-09')}
+        for lines, message in (([1], 'none a highlight tells'), ([], 'needs the lines'), ([40], 'needs the lines')):
+            with self.assertRaisesRegex(RuntimeError, message):
+                changelog.week_answer({**self.answer, 'also': {'text': 'Meeting locations show.', 'lines': lines}}, self.request(cache), self.allowed)
+        weekly, answer = {}, {**self.answer, 'also': {'text': 'Meeting locations show.', 'lines': [3]}}
+        with mock.patch.object(changelog, 'ask', return_value=answer):
+            changelog.update_weeks(cache, weekly, self.allowed, '2026-12-10')
+        self.assertEqual(changelog.weekly_feed(cache, weekly, self.allowed)['weeks'][0]['also'], {'text': 'Meeting locations show.', 'refs': ['c2']})
+        self.assertIn('**Also new.** Meeting locations show.', changelog.rendered_files(cache, weekly, self.allowed)[changelog.OUT])
+
+    def test_a_week_a_person_wrote_stays_as_written(self):
+        cache = {'2026-12-10': self.cache['2026-12-10']}
+        week, = changelog.weeks_from_days(cache, self.allowed)
+        made = changelog.week_answer({**self.answer, 'highlights': [{**self.answer['highlights'][0], 'image': 'ask.webp', 'alt': 'A question'}]},
+                                     self.request(cache), self.allowed)
+        weekly = {'2026-12-07': {'by': 'hand', 'stamp': changelog.line_stamp(week), 'days': week['days'], 'unreleased': [], **made}}
+        cache['2026-12-11'] = {'improved': [{'text': 'A later line', 'refs': ['o4']}]}
+        with mock.patch.object(changelog, 'ask') as ask:
+            changelog.update_weeks(cache, weekly, self.allowed, '2026-12-14')
+        ask.assert_not_called()
+        public, = changelog.weekly_feed(cache, weekly, self.allowed)['weeks']
+        self.assertEqual((public['highlights'][0]['image'], public['highlights'][0]['alt']), ('ask.webp', 'A question'))
+        self.assertEqual(public['improved'][0]['text'], 'A later line')
+        self.assertNotIn('app', public['improved'][0])  # its line numbers belong to other lines now
+
     def test_dry_run_prints_only_requests_from_finished_lines_and_writes_nothing(self):
         out = io.StringIO()
         with mock.patch.object(changelog, 'ask') as ask, mock.patch.object(changelog, 'changes') as changes, \
@@ -409,6 +469,48 @@ class WeeksTest(unittest.TestCase):
                             changelog.render(cache, {}, self.allowed, check=True)
                         self.assertEqual(path.read_text(encoding='utf-8'), 'stale\n')
                         changelog.render(cache, {}, self.allowed)
+
+
+
+class TurnedOnTest(unittest.TestCase):
+    """scripts/changelog_turned_on.json: what people got after it was built. CONTRIBUTING.md, Changelog, says how to add to it."""
+
+    def setUp(self):
+        self.told = changelog.load(changelog.TURNED_ON)
+
+    def test_every_flag_that_is_on_has_its_moment(self):
+        """A flag's default went on in this pull request, so people get something: say what, or that there is nothing to tell."""
+        flags = changelog.feature_flags
+        on = {*flags.ON_BY_DEFAULT, *(flags.OURS if flags.EVERYONE else ())}
+        for row in (ROOT / 'docs' / 'configuration.md').read_text(encoding='utf-8').splitlines():
+            found = re.match(r'\| `([a-z0-9_]+)` \| `?(?:true|on)\b', row)
+            if found:
+                on.add(found[1])
+        known = {m['flag'] for m in self.told['turned_on']} | set(self.told['nothing_to_tell'])
+        self.assertFalse(sorted(on - known), 'on by default, and not in scripts/changelog_turned_on.json: add the day, for whom and the line '
+                         'people should read to "turned_on", or the name to "nothing_to_tell" when nobody would notice')
+
+    def test_moments_say_who_has_it_and_point_somewhere_real(self):
+        days, allowed = changelog.load(), changelog.places()
+        for m in self.told['turned_on'] + self.told['launched']:
+            with self.subTest(m=m.get('flag') or m['what']):
+                self.assertRegex(m['date'], r'^\d{4}-\d\d-\d\d$')
+                self.assertIn(m['who'], ('everyone', 'hosted', 'own-computer', 'team', 'some'))
+                if 'told' in m:  # a day line has it already
+                    refs = {r for day in days.values() for k in changelog.KINDS for line in day.get(k, []) if not changelog.hidden(line) for r in line['refs']}
+                    self.assertIn(m['told'], refs)
+                    continue
+                self.assertEqual(changelog.pointers(m, allowed), {k: m[k] for k in allowed if k in m})
+                self.assertFalse(changelog.hidden({'text': m['line']}))
+                if m['who'] in ('hosted', 'own-computer'):
+                    self.assertIn({'hosted': 'we host', 'own-computer': 'own computer'}[m['who']], m['line'])
+
+    def test_what_waits_is_not_published(self):
+        feed = changelog.FEED.read_text(encoding='utf-8')
+        for m in self.told['waiting']:
+            self.assertNotIn(m['line'], feed)
+            self.assertNotIn(m['title'], feed)
+            changelog.copy_text(m['text'], 80, 6)
 
 
 if __name__ == '__main__':

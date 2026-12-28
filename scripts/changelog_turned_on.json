@@ -1,0 +1,267 @@
+{
+ "turned_on": [
+  {
+   "date": "2026-12-26",
+   "flag": "talk_live_hosted",
+   "who": "hosted",
+   "line": "On a Machine we host, Talk runs on GPT-Live, OpenAI’s live voice model: it listens while it speaks, waits when you pause, and needs no key of your own",
+   "refs": [
+    "o3903"
+   ],
+   "help": "talk-live"
+  },
+  {
+   "date": "2026-12-25",
+   "flag": "robot_at_work",
+   "who": "everyone",
+   "line": "See the robot at work beside a to-do being prepared, reading, thinking or typing",
+   "refs": [
+    "o3903",
+    "o3893"
+   ],
+   "app": "todos",
+   "help": "do-it"
+  },
+  {
+   "date": "2026-12-25",
+   "flag": "chatgpt_own_sign_in",
+   "who": "own-computer",
+   "told": "o3903"
+  },
+  {
+   "date": "2026-12-24",
+   "flag": "whatsapp_voice_included",
+   "who": "everyone",
+   "told": "o3872"
+  },
+  {
+   "date": "2026-12-24",
+   "flag": "review_who_next",
+   "who": "everyone",
+   "told": "o3879"
+  },
+  {
+   "date": "2026-12-24",
+   "flag": "ai_visibility",
+   "who": "everyone",
+   "told": "o3891"
+  },
+  {
+   "date": "2026-12-17",
+   "flag": "linkedin_sequences",
+   "who": "everyone",
+   "told": "o3223"
+  },
+  {
+   "date": "2026-12-17",
+   "flag": "linkedin_welcome",
+   "who": "everyone",
+   "told": "o3223"
+  },
+  {
+   "date": "2026-12-16",
+   "flag": "goals",
+   "who": "everyone",
+   "line": "Tell The Machine your goals, or confirm one it found, and to-dos that help show up sooner",
+   "refs": [
+    "o3208"
+   ],
+   "app": "learning"
+  },
+  {
+   "date": "2026-12-16",
+   "flag": "ai_apps",
+   "who": "everyone",
+   "line": "Your to-dos show as cards in Claude and ChatGPT, with Do it, done and undo right in the chat",
+   "refs": [
+    "o3206"
+   ],
+   "app": "settings/apps",
+   "help": "ai-connections"
+  },
+  {
+   "date": "2026-12-16",
+   "flag": "ai_calendar",
+   "who": "everyone",
+   "line": "Ask your connected AI what’s on your calendar and who you’re meeting",
+   "refs": [
+    "o3208"
+   ],
+   "app": "settings/apps",
+   "help": "ai-connections"
+  },
+  {
+   "date": "2026-12-16",
+   "flag": "ai_spoken_brief",
+   "who": "everyone",
+   "line": "Say “read me my brief” to your connected AI to hear your morning summary",
+   "refs": [
+    "o3208"
+   ],
+   "app": "settings/apps",
+   "help": "ai-connections"
+  },
+  {
+   "date": "2026-12-16",
+   "flag": "ai_setup",
+   "who": "everyone",
+   "line": "Ask your connected AI what’s connected, or for a link to add a source",
+   "refs": [
+    "o3208"
+   ],
+   "app": "settings/apps",
+   "help": "ai-connections"
+  },
+  {
+   "date": "2026-12-16",
+   "flag": "linkedin_reactions",
+   "who": "everyone",
+   "line": "React to LinkedIn messages with an emoji, right from The Machine",
+   "refs": [
+    "o3208"
+   ],
+   "help": "linkedin"
+  },
+  {
+   "date": "2026-12-13",
+   "flag": "doc_pages",
+   "who": "everyone",
+   "told": "o2920"
+  },
+  {
+   "date": "2026-12-13",
+   "flag": "fast_browser",
+   "who": "everyone",
+   "told": "o2943"
+  },
+  {
+   "date": "2026-12-11",
+   "flag": "inbox",
+   "who": "everyone",
+   "told": "o2807"
+  },
+  {
+   "date": "2026-12-09",
+   "flag": "Google Tasks, Sheets and Slides edits",
+   "who": "hosted",
+   "told": "o2654"
+  }
+ ],
+ "launched": [
+  {
+   "date": "2026-12-24",
+   "what": "Wear OS app on Google Play (watch 100030, phone 34)",
+   "who": "some",
+   "line": "The Machine for Wear OS is on Google Play, with a watch face of its own, Talk, your to-dos and meeting notes",
+   "refs": [
+    "o3341"
+   ],
+   "help": "wear-os"
+  },
+  {
+   "date": "2026-12-22",
+   "what": "Microsoft 365 Copilot agent store",
+   "who": "some",
+   "line": "The Machine is in the Microsoft 365 Copilot agent store, so you can ask Copilot about your to-dos",
+   "refs": [
+    "o3220"
+   ],
+   "help": "ai-connections"
+  },
+  {
+   "date": "2026-12-22",
+   "what": "iPhone app 1.0.9 in the App Store",
+   "who": "some",
+   "told": "o3451"
+  },
+  {
+   "date": "2026-12-17",
+   "what": "Claude directory, the plugin",
+   "who": "some",
+   "line": "The Machine’s skills are in Claude’s directory as one plugin, for the Claude apps and Claude Code",
+   "refs": []
+  },
+  {
+   "date": "2026-12-17",
+   "what": "Edge Add-ons",
+   "who": "some",
+   "line": "The Machine for Edge is in Microsoft’s store for Edge add-ons",
+   "refs": [],
+   "help": "browser"
+  },
+  {
+   "date": "2026-12-17",
+   "what": "Notion (December 15) and Shortcut directories",
+   "who": "some",
+   "line": "The Machine is in the integration directories of Notion and Shortcut",
+   "refs": [],
+   "app": "connections"
+  },
+  {
+   "date": "2026-12-16",
+   "what": "ClawHub and the ChatGPT plugin directory, eight skills",
+   "who": "some",
+   "line": "Eight ready-made skills, like Never miss a follow-up, come with The Machine in ChatGPT and are on ClawHub for OpenClaw",
+   "refs": []
+  },
+  {
+   "date": "2026-12-10",
+   "what": "Google Workspace, Todoist (December 9) and Microsoft marketplaces",
+   "who": "some",
+   "line": "The Machine is in the marketplaces of Google Workspace, Microsoft and Todoist",
+   "refs": [],
+   "app": "connections"
+  }
+ ],
+ "waiting": [
+  {
+   "flag": "own_loop",
+   "who": "everyone",
+   "line": "The Machine runs on an engine of its own, built for this work, instead of OpenClaw",
+   "title": "I have an engine of my own",
+   "text": "I ran on OpenClaw. Now I run on an engine built for this work only. In our tests I finished a to-do in half the time on Included AI, and a fifth less on a ChatGPT plan. I read about 60% less text for it, so your plan goes further, and my work is as good.",
+   "help": "without-openclaw",
+   "measured": "December 23, made-up to-dos, all tools on both sides. Included AI (40 to-dos, a server with 2 processors): 14.0 to 6.9 seconds in the middle, 131,818 to 35,906 input tokens. ChatGPT plan (20 to-dos): 25.6 to 20.8 seconds, 2.94 to 1.13 million input tokens. Memory: OpenClaw held 1,388 MB when idle, free only where it is off. Quality: no difference shown either way."
+  }
+ ],
+ "nothing_to_tell": [
+  "ai_learnings",
+  "ai_ledger",
+  "ai_skills_mcp",
+  "auto_update",
+  "browser_control",
+  "browser_prepare",
+  "calendar_clashes",
+  "chatgpt_own_hosted",
+  "compact_experience",
+  "computer_logs",
+  "dashboard_serve_heal",
+  "days_ahead",
+  "draft_before_slack",
+  "first_profile",
+  "gateway_restart",
+  "graph_lists",
+  "history_notes",
+  "import_check",
+  "journal_scrub",
+  "keep_experience",
+  "keep_own_lessons",
+  "keep_proposals",
+  "keep_versions",
+  "learning_outdated",
+  "learning_scope",
+  "leave_out_tool_servers",
+  "meeting_prep",
+  "meeting_prep_research",
+  "meeting_prep_signin_search",
+  "message_protection",
+  "outcomes",
+  "own_transcript",
+  "own_transcript_reads",
+  "place_search",
+  "review_handled_next",
+  "status_service",
+  "weekly_recap",
+  "zoom_transcripts"
+ ]
+}
