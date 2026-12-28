@@ -408,13 +408,16 @@ const CAL_FIELDS={
 // 2 uur 04 min), since the narrow ones read as meters there (30 m)
 function calRunTime(min){const d=/^en\b/i.test(DL)?'narrow':'short',f=(unit,v,o={})=>new Intl.NumberFormat(DL,{style:'unit',unit,unitDisplay:d,...o}).format(v),h=Math.floor(min/60);
  return h?f('hour',h)+' '+f('minute',min%60,{minimumIntegerDigits:2}):f('minute',min)}
+// Words not saved yet wait with their meeting when its details close (Esc, a phone's Back), until Save or Cancel
+const calNotesKept=new Map(),calNotesKeep=f=>{const v=$('#cal-v-'+f+'-text').value,k=calNote.m.id+f;v.trim()?calNotesKept.set(k,v):calNotesKept.delete(k)};
+for(const f in CAL_FIELDS)$('#cal-v-'+f+'-text').addEventListener('input',()=>calNotesKeep(f));
 async function calNotesOpen(m){const me={m,data:null,editing:{notes:false,tr:false},open:false,failed:false,tries:0};calNote=me;
  for(const f in CAL_FIELDS){$('#cal-v-'+f+'-text').value='';$('#cal-v-'+f+'-error').textContent=''}calNotesShow();calNotesLoad(me)}
 // A read that fails (The Machine restarting, the network gone for a moment) tries again by itself, 2, 4, 8 and 16 s later,
 // and at once when the window gets the focus or the network is back. Only then the line says it couldn't load, with Try again.
 const CAL_NOTES_RETRY=[2e3,4e3,8e3,16e3];let calNotesRetry=0;
 async function calNotesLoad(me){clearTimeout(calNotesRetry);me.loading=true;let d=null;try{d=await request('api/meeting-notes?event='+encodeURIComponent(me.m.id))}catch{}me.loading=false;
- if(calNote!==me||me.data)return;if(d){me.data=d;me.failed=false;calNotesShow();calNotesFit();calNotesPoll();return}
+ if(calNote!==me||me.data)return;if(d){me.data=d;me.failed=false;for(const f in CAL_FIELDS){const kept=calNotesKept.get(me.m.id+f);if(kept)calNotesEdit(f,kept)}calNotesShow();calNotesFit();calNotesPoll();return}
  const wait=CAL_NOTES_RETRY[me.tries++];if(wait==null||!$('#cal-view').open){me.failed=true;calNotesShow();return}
  calNotesRetry=setTimeout(()=>{if(calNote===me&&$('#cal-view').open)calNotesLoad(me)},wait)}
 // Try again, the focus back after it gave up, or the network back: a fresh round of tries
@@ -465,7 +468,7 @@ function calNotesFit(){for(const b of document.querySelectorAll('#cal-view .cal-
 for(const more of document.querySelectorAll('#cal-view .cal-v-more'))more.onclick=()=>{const b=more.previousElementSibling;b.classList.add('all');b.classList.remove('cut');more.hidden=true};
 $('#cal-v-tr-toggle').onclick=()=>{if(!calNote)return;calNote.open=!calNote.open;calNotesShow();calNotesFit()};
 function calNotesEdit(f,text){if(!calNote?.data)return;calNote.editing[f]=true;calNotesShow();const box=$('#cal-v-'+f+'-text');box.placeholder=t(CAL_FIELDS[f].hint);
- box.value=text??(calNote.data[CAL_FIELDS[f].api]?.text||'');$('#cal-v-'+f+'-error').textContent='';box.focus()}
+ box.value=text??(calNote.data[CAL_FIELDS[f].api]?.text||'');$('#cal-v-'+f+'-error').textContent='';box.focus();if(text)calNotesKeep(f)}
 async function calNotesSend(args){const n=calNote;if(!n)return null;
  return request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,'X-Upload':'meeting-notes'},body:JSON.stringify({action:'meeting_notes',args:{event_id:n.m.id,...args}})})}
 const calNotesMarks=d=>Object.fromEntries(['notes','transcript'].map(k=>[k,d?.[k]?{by:d[k].by,at:d[k].at,chars:d[k].chars}:undefined]));
@@ -473,13 +476,13 @@ function calNotesMark(m,marks){Object.assign(m,marks);for(const w of calWeeks.va
 for(const [f,c] of Object.entries(CAL_FIELDS)){const q=id=>$('#cal-v-'+f+'-'+id);
  q('add').onclick=()=>calNotesEdit(f,'');
  q('edit').onclick=async()=>{const x=calNote?.data?.[c.api];if(x&&x.next_offset!=null){try{calNote.data=await request('api/meeting-notes?event='+encodeURIComponent(calNote.m.id))}catch{}}calNotesEdit(f)};
- q('cancel').onclick=()=>{if(!calNote)return;calNote.editing[f]=false;calNotesShow();calNotesFit()};
+ q('cancel').onclick=()=>{if(!calNote)return;calNotesKept.delete(calNote.m.id+f);calNote.editing[f]=false;calNotesShow();calNotesFit()};
  // A file goes into the field it was picked in, as it is: nothing moves to the other field
  q('file').querySelector('input').onchange=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file||!calNote)return;
   if(file.size>CAL_NOTES_FILE){toast(c.big,true);return}let text='';try{text=await file.text()}catch{toast('That file couldn’t be read.',true);return}
-  if(calNote.editing[f]){const box=q('text');box.value=box.value.trim()?box.value.replace(/\s+$/,'')+'\n\n'+text:text}else calNotesEdit(f,text)};
+  if(calNote.editing[f]){const box=q('text');box.value=box.value.trim()?box.value.replace(/\s+$/,'')+'\n\n'+text:text;calNotesKeep(f)}else calNotesEdit(f,text)};
  q('save').onclick=async e=>{const n=calNote,text=q('text').value;if(!n)return;if(!text.trim()){q('error').textContent=t(c.write);return}
-  const b=e.currentTarget;b.disabled=true;try{await calNotesSend({field:c.api,text});n.data=await request('api/meeting-notes?event='+encodeURIComponent(n.m.id));n.editing[f]=false;
+  const b=e.currentTarget;b.disabled=true;try{await calNotesSend({field:c.api,text});calNotesKept.delete(n.m.id+f);n.data=await request('api/meeting-notes?event='+encodeURIComponent(n.m.id));n.editing[f]=false;
    calNotesMark(n.m,calNotesMarks(n.data));if(calNote===n){calNotesShow();calNotesFit()}toast(c.saved)}
   catch(err){errCaught(err);q('error').textContent=err.message||t(c.saveErr)}finally{b.disabled=false}};
  q('remove').onclick=async e=>{const n=calNote,b=e.currentTarget;if(!n)return;if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=t(c.sure);return}
