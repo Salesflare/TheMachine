@@ -56,12 +56,30 @@ def unit_of(kind, metadata, event_id):
 
 def _kept_conversations(db):
     """The conversations (conversation_of) the owner chose Only you in: what arrives in them afterwards stays too.
-    Decided from the chosen messages themselves as read (a sealed message keeps what kind of chat it is sealed)."""
+    Decided from the chosen messages themselves as read (a sealed message keeps what kind of chat it is sealed), one
+    deleted since too: its words are gone, the choice was for the conversation (chosen_with lets go of it again)."""
     found = set()
     for e in db.execute("SELECT e.kind,e.metadata FROM share_threads s JOIN events e ON e.id=s.event_id "
-                        "WHERE s.hand='private' AND e.deleted=0 AND e.kind IN ('slack.message','teams.message')"):
+                        "WHERE s.hand='private' AND e.kind IN ('slack.message','teams.message')"):
         found.add(conversation_of(e[0], _metadata(e[1])))
     return found - {None}
+
+
+def chosen_with(db, row, metadata, choice):
+    """[(thread, message)] the owner's choice (shared_graph.set_hand) on this message is for: its thread and, as a direct
+    message is one row in What's shared, every message of a Slack one, deleted ones too. In a Teams conversation any other
+    choice than Only you ends that for all of it."""
+    todo, talk = {thread_of(row['kind'], metadata, row['id']): row['id']}, conversation_of(row['kind'], metadata)
+    if talk and row['kind'] == 'slack.message':
+        for e in db.execute("SELECT id,kind,metadata FROM events WHERE +kind='slack.message' AND +account_id=(SELECT account_id FROM events WHERE id=?) "
+                            "AND json_extract(metadata,'$.channel_id')=?", (row['id'], metadata['channel_id'])):
+            todo.setdefault(thread_of(e['kind'], _metadata(e['metadata']), e['id']), e['id'])
+    elif talk and choice != 'private':
+        for e in db.execute("SELECT s.thread,e.id,e.kind,e.metadata FROM share_threads s JOIN events e ON e.id=s.event_id "
+                            "WHERE s.hand='private' AND e.kind='teams.message'"):
+            if conversation_of(e['kind'], _metadata(e['metadata'])) == talk:
+                todo.setdefault(e['thread'], e['id'])
+    return sorted(todo.items())
 
 
 def _metadata(text):

@@ -1439,6 +1439,49 @@ class SharedGraphMore(base.SharedGraph):
         self.assertEqual(team_connections.used(self.own), {})
         self.assertEqual(team_connections.used(None), {})
 
+    def test_an_account_labeled_personal_shares_nothing_and_what_went_is_taken_back(self):
+        """scope: personal on a work boundary (kept for timing): Personal, so nothing of it is the team's, from then on too."""
+        self.olive_mail()
+        self.rounds()
+        lee = lambda: [r for r in self.team(self.adm) if r['member'] == 'own1' and 'Lee Park' in r['body']]
+        self.assertTrue(lee())
+        next(a for a in self.own.config['accounts'] if a['id'] == 'work')['scope'] = 'personal'
+        self.assertEqual([c['id'] for c in self.own.graph_connections(FLEET) if not c['personal']], [])
+        self.rounds()
+        self.assertEqual(lee(), [])
+        self.assertNotIn('Renewal quote', json.dumps([r['body'] for r in self.team(self.adm, 'team_mail')]))
+
+    def test_only_you_on_a_conversation_outlives_the_message_it_was_set_on(self):
+        """Deleted at its source, a message loses its words, never the owner's choice for the whole conversation; Team on any
+        message of it still ends that."""
+        self.olive_mail()
+        self.own.config['accounts'] += [{'id': 'sl', 'email': 'own1@acme.example', 'service': 'slack', 'boundary': 'work:Acme',
+                                         'team_id': 'T0ACME0001', 'user_id': 'U0OLIVE001'}]
+        dm = lambda n: self.slack(n, 'D0LEE00001', 'DM U0LEE00001', 'U0LEE00001', f'Lee: message {n}')
+        teams = lambda n: {'account_id': 'tm', 'source_id': f'teams:{n}', 'kind': 'teams.message', 'occurred_at': ago(0, n), 'deleted': False, 'title': 'Lee: hello',
+                           'body': 'hello', 'metadata': {'chat_id': '19:one', 'chat_kind': 'oneOnOne', 'message_id': str(n), 'from': 'Lee Park', 'to': ['lee@client.example']}}
+        for made, source, account in ((dm, 'D0LEE00001:{}.000100', 'sl'), (teams, 'teams:{}', 'tm')):
+            with self.subTest(account=account):
+                def hand(n):
+                    with self.own.store.connect() as db:
+                        r = db.execute('SELECT * FROM events WHERE source_id=?', (source.format(n),)).fetchone()
+                        meta = json.loads(r['metadata'])
+                        scope = sg.Scope(db, ['work', 'sl', 'tm'], {'acme.example'}, {'own1@acme.example'})
+                        return scope.hand(sg.thread_of(r['kind'], meta, r['id']), r['kind'], meta)
+                self.add(self.own, made(1))
+                with self.own.store.connect() as db:
+                    sg.set_hand(db, self.event_id(self.own, source.format(1)), 'private')
+                self.add(self.own, self.own.store.tombstone(account, source.format(1)))
+                with self.own.store.connect() as db:
+                    gone = db.execute('SELECT deleted,body FROM events WHERE source_id=?', (source.format(1),)).fetchone()
+                self.assertEqual(tuple(gone), (1, ''))
+                self.add(self.own, made(2))
+                self.assertEqual(hand(2), 'private')
+                with self.own.store.connect() as db:
+                    sg.set_hand(db, self.event_id(self.own, source.format(2)), 'team')
+                self.add(self.own, made(3))
+                self.assertIsNone(hand(3))
+
     def test_only_the_share_sheet_shares_a_board_by_name(self):
         board = self.deal_board()
         with self.own.store.connect() as db:
