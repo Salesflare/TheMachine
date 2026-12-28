@@ -15,6 +15,11 @@
   let live = true;
   document.addEventListener('the-machine-chat-ask', event => { if (live && chrome.runtime?.id) event.preventDefault(); });
   chrome.runtime.onMessage.addListener(message => { if (message?.op === 'live' && message.service === service) live = message.on === true; });
+  // And right before it reads a copy, whether the switch is still on: a page can be behind on what it was told
+  document.addEventListener('the-machine-chat-may', async event => {
+    const on = live && (await Promise.resolve().then(() => chrome.runtime.sendMessage({op: 'live'})).catch(() => null))?.on === true;
+    document.dispatchEvent(new CustomEvent('the-machine-chat-answer', {detail: event.detail + (on && live ? ' yes' : ' no')}));
+  });
   // A page the browser kept while it was away may have missed that
   window.addEventListener('pageshow', async event => {
     if (!event.persisted) return;

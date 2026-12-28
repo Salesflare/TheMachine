@@ -24,7 +24,7 @@ async function load({allowed = ['https://chatgpt.com/*'], on = true} = {}) {
   const scripts = new Map();
   const granted = new Set(allowed);
   const machine = {status: 200, outcome: 'stored', older: true, cleared: false, host: 'm-1234.app.themachine.computer', gate: 200};
-  const net = {onLine: true};
+  const net = {onLine: true, busy: null};  // busy: the Machine takes this long for a chat
   const clock = {now: Date.parse('2026-12-02T09:00:00Z')};
   let listener, alarm;
   const on_ = {addListener() {}};
@@ -44,6 +44,7 @@ async function load({allowed = ['https://chatgpt.com/*'], on = true} = {}) {
     if (url === MACHINE + '_machine/upload-host') return {status: machine.gate, json: async () => ({host: machine.host})};
     const body = JSON.parse(init.body);
     asked.push([url, body.op, body.service, body.chat?.messages.length, init.headers['X-Ai-Chats-Key']]);
+    if (body.op === 'chat') await net.busy;
     return {status: machine.status, json: async () => (body.op === 'pair' ? {key: KEY} : body.op === 'older' ? {on: machine.older, cleared: machine.cleared} : {outcome: machine.outcome})};
   };
   class Clock extends Date {
@@ -290,6 +291,34 @@ test('the 10 minutes of what waits are not started over by every chat', async ()
   const first = alarms.get('send');
   await send({op: 'chat', chat: chat()}, page);
   assert.equal(alarms.get('send'), first);
+});
+
+test('off counts from the press, also while the Machine is slow with what waited', async () => {
+  const {send, asked, told, stored, granted, machine, net, ring, clock} = await load();
+  machine.status = 0;
+  for (const id of ids) await send({op: 'chat', chat: chat(undefined, id)}, page);
+  await send({op: 'gone', id: ID}, page);
+  assert.equal(Object.keys(stored.waiting).length, 4);
+  machine.status = 200;
+  asked.length = told.length = 0;
+  let through;
+  net.busy = new Promise(resolve => { through = resolve; });
+  clock.now += 1000;
+  const sending = ring();
+  while (!asked.length) await new Promise(resolve => setImmediate(resolve));
+  const off = send({op: 'turn', service: 'chatgpt', on: false}, settings);  // pressed while the first one is on its way
+  const heard = await Promise.race([send({op: 'live'}, page), new Promise(resolve => setTimeout(resolve, 1000, 'waits'))]);
+  if (heard === 'waits') through();
+  assert.deepEqual(heard, {on: false}, 'a page hears it at once');
+  assert.deepEqual(told, [['chatgpt', false]]);
+  const late = send({op: 'chat', chat: chat(undefined, ID.replace('6b1f', '6b19'))}, page);  // read just before
+  through();
+  await Promise.all([sending, off, late]);
+  assert.deepEqual(asked.map(a => a[1]), ['chat', 'gone'], 'the one on its way, no other; the deletion still goes');
+  assert.deepEqual(stored.waiting, {});
+  granted.add('https://chatgpt.com/*');
+  await send({op: 'turn', service: 'chatgpt', on: true}, settings);
+  assert.deepEqual(await send({op: 'live'}, page), {on: true}, 'on again is on again');
 });
 
 test('off and a stop tell every open page at once', async () => {
