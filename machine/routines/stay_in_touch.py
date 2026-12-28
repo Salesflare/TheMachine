@@ -89,8 +89,10 @@ def add(db, node_id, stamp):
 
 
 def remove(db, node_id):
-    kept = {p['id']: p['kept'] for p in people(db)}
-    return db.execute('DELETE FROM touch_people WHERE node_id IN (?,?)', (node_id, kept.get(node_id, node_id))).rowcount
+    """Out of it, with every earlier id of theirs that was picked (two picked people who turned out to be one)."""
+    mine = [r['node_id'] for r in db.execute('SELECT node_id FROM touch_people') if r['node_id'] == node_id
+            or (row := graph.resolve(db, r['node_id'])) and row['id'] == node_id]
+    return db.execute('DELETE FROM touch_people WHERE node_id IN (SELECT value FROM json_each(?))', (json.dumps(mine),)).rowcount
 
 
 def asked(db, kept, key, stamp, again_on=None):
@@ -162,10 +164,13 @@ def suggested(db, now, owner_slack=(), limit=SUGGEST):
 # --- the limits --------------------------------------------------------------------------------------------------------
 
 def nudges(db, node_id=None):
-    """Its to-dos, newest first: [{id, status, created_at, lapsed}], one person's or all."""
-    like = KEY + (node_id + ':' if node_id else '') + '%'
+    """Its to-dos, newest first: [{id, status, created_at, lapsed}], one person's (also from before a merge, under an id
+    that is part of them now) or all."""
+    node = db.execute('SELECT info FROM graph_nodes WHERE id=?', (node_id,)).fetchone() if node_id else None
+    ids = {node_id, *(json.loads(node['info'] or '{}').get('identifiers') or () if node else ())}
     return [{'id': r['id'], 'status': r['status'], 'created_at': r['created_at'], 'lapsed': bool(r['expired_at'])}
-            for r in db.execute('SELECT id,status,created_at,expired_at FROM suggestions WHERE dedupe_key LIKE ? ORDER BY created_at DESC', (like,))]
+            for r in db.execute('SELECT id,status,created_at,expired_at,dedupe_key FROM suggestions WHERE dedupe_key LIKE ? ORDER BY created_at DESC', (KEY + '%',))
+            if not node_id or r['dedupe_key'][len(KEY):].rpartition(':')[0] in ids]
 
 
 def this_week(db, now):

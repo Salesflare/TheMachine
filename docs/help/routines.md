@@ -108,7 +108,7 @@ It learns what you care about from what you open, star or archive unread, and fr
 
 It reads only the sender, subject and start of each new newsletter, and asks your AI one short question about them, with a daily cap, so it stays cheap. **Change when** sets its time. Once you change its words, it runs like any routine on your words.
 
-**Birthdays** makes a to-do for each close contact whose birthday is today: people you write to yourself, like friends, family and regular contacts. Each comes with a short greeting drafted where you usually talk with them, like their WhatsApp chat or your email thread, in their language. It goes out only when you send it. A day without birthdays makes no to-do.
+**Birthdays** makes a to-do for each close contact whose birthday is today: people you write to yourself, like friends, family and regular contacts. Each comes with a short greeting drafted where you usually talk with them, like their WhatsApp chat or your email thread, in their language. It goes out only when you send it. Nobody you already wished one that day gets a to-do.
 
 Birthdays come from your calendars (Google’s birthday events and Birthdays calendar, read each morning even when they aren’t synced, and Outlook’s Birthdays calendar), your Google contacts on a self-hosted Machine and a date field named Birthday on a person in the Graph. When none of them holds a birthday yet, its result says **No birthday info yet** and how to add some.
 
