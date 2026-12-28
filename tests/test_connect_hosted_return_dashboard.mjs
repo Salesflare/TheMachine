@@ -172,7 +172,51 @@ try{
   states={'google/c_00000000000000e2':{state:'done',account:'sam-gmail'}};
   await page.goto('about:blank');await page.goto(base+'/#connect=google/c_00000000000000e2');
   await box(page).getByText('Set to Personal from its address.').waitFor({timeout:10000});
-  await shot(page,`google-guessed-${tag}`);connectors=[];
+  await shot(page,`google-guessed-${tag}`);
+  // Slack goes by its workspace, not by an address
+  connectors=[{id:'acme-slack',service:'slack',email:'sam@acme.example',boundary:'work:Acme',boundary_by:'guess',scope_options:[['work:Acme','Work']],scope_current:'work:Acme'}];
+  states={'slack/c_00000000000000e3':{state:'done',account:'acme-slack'}};
+  await page.goto('about:blank');await page.goto(base+'/#connect=slack/c_00000000000000e3');
+  await box(page).locator('.connect-guess').waitFor({timeout:10000});
+  assert.match(await box(page).locator('.connect-guess').innerText(),/^Set to [^.]*Acme\. Change$/);connectors=[];
+  // What the address decides isn't asked first: no Work or Personal, and nothing about it goes along
+  for(const [kind,p] of [['mail','google'],['mail','microsoft'],['meetings','zoom'],['customers','stripe'],['chat','slack']]){
+   posted=[];states={[p+'/c_00000000000000cc']:{state:'connecting'}};
+   await page.goto('about:blank');await page.goto(base+'/#connections='+kind);
+   await box(page).locator(p==='google'?'[data-connect-signin="gmail"]':p==='microsoft'?'[data-connect-signin="outlook"]':`[data-connect-signin="${p}"]`).click();
+   const go=box(page).locator('[data-signin-go]');await go.waitFor();
+   assert.equal(await side('work').count()+await side('personal').count(),0,p);
+   if(p==='google')await shot(page,`google-intro-${tag}`);
+   await go.click();await box(page).getByText('Signed in. Connecting it now.').waitFor({timeout:8000});
+   assert.deepEqual([posted.at(-1).source,'scope' in posted.at(-1),'boundary' in posted.at(-1)],[p,false,false]);
+  }
+  // Linking WhatsApp again fails or is stopped: Try again is for that same account, again and again, and asks no side
+  connectors=[{id:'work-whatsapp',service:'whatsapp',transport:'wacli',boundary:'work:Acme',boundary_by:'owner',hosted_signin:'whatsapp',error:'whatsapp_unlinked',signed_out:true}];
+  needsYou=[{key:'work-whatsapp',account:'work-whatsapp',title:'WhatsApp',hosted_signin:'whatsapp',text:'Not linked any more.'}];
+  states={'whatsapp/c_00000000000000cc':{state:'failed',error:'WhatsApp was not linked. The code expired before it was used; press Show the QR code for a new one.'}};posted=[];
+  await page.goto('about:blank');await page.goto(base+'/#connections=chat');
+  await page.evaluate(()=>{const b=document.createElement('button');b.dataset.hostedReconnect='whatsapp';b.dataset.account='work-whatsapp';b.id='again';document.body.append(b)});
+  await page.waitForFunction(()=>state?.manage_url);await page.locator('#again').click();
+  for(let i=1;i<=3;i++){
+   await box(page).getByRole('button',{name:'Show the QR code'}).waitFor();
+   assert.equal(await side('personal').count(),0,'it keeps its side');
+   await box(page).getByRole('button',{name:'Show the QR code'}).click();
+   const retry=box(page).getByRole('button',{name:'Try again'});await retry.waitFor({timeout:8000});
+   assert.deepEqual([posted.length,posted.at(-1).account_id,'scope' in posted.at(-1)],[i,'work-whatsapp',false]);
+   await retry.click();
+  }
+  connectors=[];needsYou=[];
+  // A new one that failed keeps the side that was picked; + Add afterwards starts afresh
+  await page.goto('about:blank');await page.goto(base+'/#connections=chat');
+  await box(page).locator('[data-connect-signin="whatsapp"]').click();
+  await side('work').check();await company.fill('Globex');
+  await box(page).getByRole('button',{name:'Show the QR code'}).click();
+  await box(page).getByRole('button',{name:'Try again'}).click({timeout:8000});
+  assert.ok(await side('work').isChecked());assert.equal(await company.inputValue(),'Globex');
+  assert.ok(!('account_id' in posted.at(-1)));
+  await page.goto('about:blank');await page.goto(base+'/#connections=chat');
+  await box(page).locator('[data-connect-signin="whatsapp"]').click();
+  assert.ok(await side('personal').isChecked());
   // On the phone itself: a code to type, for that number
   await page.goto('about:blank');await page.goto(base+'/#connections=chat');
   await box(page).locator('[data-connect-signin="whatsapp"]').click();

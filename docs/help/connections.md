@@ -44,7 +44,11 @@ If LinkedIn's sign-in gets stuck, choose **Use your Machine’s browser** to con
 
 On a hosted Machine, sources with a sign-in of their own sign in right here: Google, Microsoft (Outlook, OneDrive and Teams), Google Meet, Google Docs, Slack, Zoom, Stripe, Intercom, Salesforce and Trello.
 
-Pick **Work** or **Personal** and press its sign-in button, like **Sign in with Google**. WhatsApp starts on **Personal**. Where the sign-in doesn't say whose it is, like WhatsApp or GitHub, **Work** goes with your company's name. You come back to this form, which shows how it went. GitHub, WhatsApp, Codex, Telegram chats and your Android phone show their code here too.
+Press its sign-in button, like **Sign in with Google**. The address or workspace you sign in with decides whether it's Work or Personal. The form says which, with **Change** next to it.
+
+Where the sign-in doesn't say whose it is, like WhatsApp or GitHub, you pick **Work**, with your company's name, or **Personal**. WhatsApp starts on **Personal**. If a sign-in doesn't finish, **Try again** keeps your choice and signs in the same account.
+
+After signing in, this form shows how it went. GitHub, WhatsApp, Codex, Telegram chats and your Android phone show their code here too.
 
 If LinkedIn or X is still waiting for you to sign in, the other connection still shows its own code or result. Press **Back** from that form to pick up the waiting sign-in. If you try to add a different source that also runs its setup on your Machine, it asks you to finish or stop the waiting one.
 
