@@ -711,7 +711,7 @@ class Desk:
         group = str(meta.get('chat_name') or meta.get('chat') or '') if meta.get('chat_kind') not in (None, 'dm') or meta.get('group') else ''
         to = str(meta.get('to') if isinstance(meta.get('to'), str) else ', '.join(map(str, meta.get('to') or ())) or meta.get('chat_name') or '')
         who = to if mine else living_pages.sender(r)
-        who = tally.clean_name(node[0]['name']) if len(node) == 1 and not group else tally.clean_name(re.sub(r'\s*<[^>]*>', '', who).strip(' "') or who)
+        who = tally.clean_name(node[0]['name']) if len(node) == 1 and not group else tally.clean_name(re.sub(r'\s{0,9}<[^>]{0,300}>', '', who).strip(' "') or who)
         at = page_work.local(r)
         return (r['id'], at.date().isoformat(), at.strftime('%H:%M'), names.service_name(services[r['account_id']]), int(mine), who, node[0]['id'] if len(node) == 1 else None, none(group), r['title'], str(r['body'])[:BODY],
                 int(not mine and page_work.answered(self.app, db, r)), node[0]['org'] if len(node) == 1 else None, r.get('side'), f'event:{r["id"]}')
@@ -852,7 +852,7 @@ def put(desk, text, result=None, row=None, used=None, allowed=frozenset()):
     if any(empty) and not all(empty) and not own.replace('·', ' ').replace(',', ' ').replace('—', ' ').strip():  # values next to each other: those there are
         known = iter(empty[:])
         out = HOLE.sub(lambda m: '' if next(known) else one(m), text)
-        out = re.sub(r'(?:\s*[·,—]\s*)+(?=[·,—]|$)|^(?:\s*[·,—]\s*)+', '', ' '.join(out.split())).strip()
+        out = re.sub(r'(?: ?[·,—] ?)+(?=[·,—]|$)|^(?: ?[·,—] ?)+', '', ' '.join(out.split())).strip()
         return out, False
     return out, bool(empty) and all(empty)
 
@@ -1149,7 +1149,7 @@ def block_of(desk, one, used, n):
             raise Off('columns: 1 to 3, each with a name and what it shows. Two values can share one: "{city}, {country}"')
         out['shows'] = [(str(c.get('name') or '')[:60], str(c.get('show') or '')[:120], result['name']) for c in columns]
         heads = [put(desk, str(c.get('name') or '')[:60])[0] for c in columns]  # “Invoiced / paid” over two values keeps both its words
-        out['columns'] = [re.sub(r'\s*(?:/|\||—|–|\()\s*', ', ', head).strip(' ,)') if len(HOLE.findall(str(c.get('show')))) > 1 else shape.plain_head(head) for c, head in zip(columns, heads)]
+        out['columns'] = [re.sub(r'\s{0,9}(?:/|\||—|–|\()\s{0,9}', ', ', head).strip(' ,)') if len(HOLE.findall(str(c.get('show')))) > 1 else shape.plain_head(head) for c, head in zip(columns, heads)]
         for row in result['rows'][:SHOWN]:
             out['rows'].append([put(desk, c.get('show'), result, row, used)[0] for c in columns])
         out['total'], out['more'] = len(result['rows']), max(0, len(result['rows']) - SHOWN)
@@ -1160,7 +1160,7 @@ def block_of(desk, one, used, n):
         many = 2 if re.search(r'(?i)group_concat|string_agg', result['sql']) else 3
         if joined := next((c for r in out['rows'] for c in r if re.search(rf'(?:[A-ZÀ-Ý][\w.’\'-]+ [A-ZÀ-Ý][\w.’\'-]+(?:, |、|; | / )){{{many},}}', c + ', ')), None):
             raise Off(f'“{joined[:60]}”: names in one cell. A row each (calendar_person), or one name and how many more (calendar.others)')
-        out['rows'] = [[re.sub(r'\s*;\s*', ' · ', c) if c.count(';') > 1 else c for c in r] for r in out['rows']]
+        out['rows'] = [[re.sub(r'\s{0,9};\s{0,9}', ' · ', c) if c.count(';') > 1 else c for c in r] for r in out['rows']]
         out['rows'] = [[' · '.join(c.split(' · ')[:2] + [', '.join(c.split(' · ')[2:])]) if c.count(' · ') > 2 else c for c in r] for r in out['rows']]  # more than three things in a cell read badly
         if long := next((c for r in out['rows'] for c in r if len(c) > 140), None):
             raise Off(f'“{long[:60]}…” is over 140 characters')
