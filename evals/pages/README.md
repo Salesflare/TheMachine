@@ -259,3 +259,23 @@ By hand: every page that failed or split the votes on both sides, and 16 of the 
 sends a page back once when it drops a part that has rows without saying so. The opened set again, with this code, read by hand and not judged: 1005 and 1021 twice, both messages there each time. 1049, the only other page where a part was
 taken off, twice, and 1010, 1020, 1030, 1040, 1050 and 1060 once: no wrong number seen. 1030 got worse: the last contact with each organization instead of with the person, as the second reading asked for it. The code that sends a page back wasn't
 needed in these runs; a test covers it. The 45 and 52 of 60 are of the code before this.
+
+### After that: the column rule, and a fresh 20 (once, code of 7cd5593ae)
+
+The second reading may add, and may not change what a column means: its prompt says so, and code sends a page back once when a column is gone by name and by values after it. 1030 again, four times: the person's own last contact each time.
+The nine others once: no wrong number seen; the code sent back 3 of the 13 pages. 1021 left out an offer again without saying so, this time by the first reading.
+
+`requests-blind-9.json`: 20 requests by a separate writer over a new world (`world-9/world.py`), about what an owner asks in a working week. The bar, set before: 14 good by the judge and no wrong number.
+**Not reached: 9 of 20 good by the judge, 11 read by hand, wrong numbers on 2 pages by the judge.**
+
+- One vote a page, not three: there was no money left for more. All 20 were read by hand next to the right answers.
+- The sign-in of the plan ran out halfway: 15 requests got no page and were made again on the same code, before anyone had read a page or an answer.
+- Marked bad and good by hand: 1210 (a refund called late whose date is an estimate), 1211 ("nobody with you" at a child's appointment).
+- Wrong numbers: 1205 is real, a last contact of 16 October for someone who wrote on 11 December. In 1202 the number is true and in the wrong place: "5 days late" stands next to the date of a call, and belongs to the promise.
+- The same person in two apps: 1205; 1208 (answered by mail, shown as unanswered on LinkedIn, with two others who had been answered).
+- What happened afterwards isn't said: 1207 (two testers who came back shown as gone back or stopped), 1204 (a promise that was kept, shown as open, as the second reading asked for).
+- Who belongs in the list: 1202 (someone who waits for nothing), 1218 (the person who is leaving named as the one to nudge), 1219 (the jury of the prize among the people to thank, and someone already thanked).
+- A period read to the letter: 1201 ("this week" on a Monday morning gives 0 moves and not a word about last week). Left out without a word: 1220 (the private items in the calendar).
+- Median to done 102 s, to the first part 16 s; one page took 180 s. On average 102,000 tokens in (54,000 cached), 3,100 out, 8.6 calls.
+
+These 20 are harder than the 60 before (more of them ask who waits for whom, and what is still open) and the code isn't the same, so the two results don't show which of the two made the difference.
