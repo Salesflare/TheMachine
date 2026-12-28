@@ -265,8 +265,10 @@ async function pjOpen(o={}){try{await pjData();
  pjDraw();const d=$('#project-dialog');if(!d.open)d.showModal();pjFocus(pj.mode==='won'||pj.mode==='lost'?'[name="reason"]':pj.mode==='delete'?'[data-pj-delete]':o.boardPick?(pj.board_id==='new'?'[name="newboard"]':'[name="board"]'):'[name="name"]')}catch(err){errCaught(err);toast(err.message,true)}}
 // Edit's Save stays off until something changes, so a Save that would do nothing never looks like it did. A new board
 // counts once it has a name.
-const pjSnap=p=>JSON.stringify([p.name.trim(),(p.about||'').trim(),p.board_id??null,p.board_id?p.stage||'':'',p.org_node?.id||'',String(p.value??'').trim(),p.close_date||'',p.notes||'',p.people.map(x=>x.id),(p.condition||'').trim(),p.proof||'link']);
-const pjMissing=p=>!p.name.trim()?t('Give the project a name.'):p.board_id==='new'&&!p.newBoard.trim()?t('Give the board a name.'):'';
+const pjSnap=p=>JSON.stringify([p.name.trim(),(p.about||'').trim(),p.board_id??null,p.board_id?p.stage||'':'',p.org_node?.id||'',(p.orgq||'').trim(),String(p.value??'').trim(),p.close_date||'',p.notes||'',p.people.map(x=>x.id),(p.condition||'').trim(),p.proof||'link']);
+// What to fill in first; an organization or person typed but not picked counts too, so it is never dropped in silence
+const pjMissing=p=>{const f=$('#project-form').elements,q=(p.orgq||'').trim(),x=q&&!p.org_node&&p.orgHits.find(x=>x.name.toLowerCase()===q.toLowerCase());if(x){p.org_node=x;p.orgSet=true;p.orgq=''}
+ return !p.name.trim()?t('Give the project a name.'):p.board_id==='new'&&!p.newBoard.trim()?t('Give the board a name.'):q&&!p.org_node?t('Pick the organization from the list, or add it as new.'):f.person?.value.trim()?t('Pick someone from the list.'):''};
 const pjDirty=p=>p.board_id==='new'?!!p.newBoard.trim():pjSnap(p)!==p.snap;
 const pjChk=()=>{if(!pj)return;pjSync();const b=$('#project-form button.primary'),h=$('#pj-nb-hint');if(h)h.hidden=!!pj.newBoard.trim();if(b&&pj.mode==='edit')b.disabled=!pjDirty(pj)};
 const BOARD_STAGES=['Started','In progress','Done'];
