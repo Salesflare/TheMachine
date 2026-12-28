@@ -406,7 +406,15 @@ def split_org(db, alias, now=None):
     db.execute('DELETE FROM org_aliases WHERE alias=?', (alias,))
     db.execute('INSERT OR IGNORE INTO org_apart(a,b,created_at) VALUES(?,?,?)', (*sorted((alias, target)), now))
     change(db, target, 'split', None, json.dumps({'id': alias, 'name': alias_domain or alias}), now)
+    __import__('machine.graph.doubles', fromlist=['x']).apart(db, alias, target, now)  # one the Machine merged: what came since goes back too (it imports this module)
     return {'node_id': target, 'split': alias}
+
+
+def projects_since(db, target, since):
+    """Projects that got this organization since then, by themselves: without one again, so the next build places them by their
+    people (graph.fill_orgs). For two organizations that were one meanwhile (machine/graph/doubles.py)."""
+    return db.execute("UPDATE projects SET org=NULL,org_by=NULL WHERE org=? AND coalesce(org_by,'')<>'owner' AND (datetime(created_at)>=datetime(?2) "
+                      'OR id IN (SELECT project_id FROM project_org_fills WHERE datetime(created_at)>=datetime(?2)))', (target[4:], since)).rowcount
 
 
 def keep_apart(db, a, b, now=None):

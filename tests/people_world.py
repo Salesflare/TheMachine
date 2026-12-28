@@ -12,7 +12,7 @@ from pathlib import Path
 
 import machine.main as machine_main
 import timeutil
-from machine.graph import core as graph, fill, who_knows
+from machine.graph import core as graph, doubles, fill, who_knows
 
 NOW = dt.datetime(2026, 12, 20, 23, tzinfo=dt.timezone.utc)
 
@@ -29,7 +29,7 @@ class World:
         self.owner = owner['email'].lower()
         accounts = [{'id': 'work', 'service': 'gmail', 'email': self.owner, 'boundary': 'work:Home', 'scope': 'work'},
                     {'id': 'phone', 'service': 'whatsapp', 'email': 'WhatsApp', 'boundary': 'personal:', 'scope': 'personal'}]
-        self.config = {'accounts': accounts, 'owner_name': owner['name'], 'people_known': True, 'database': str(Path(folder) / 'events.sqlite')}
+        self.config = {'accounts': accounts, 'owner_name': owner['name'], 'people_known': True, 'people_doubles': True, 'database': str(Path(folder) / 'events.sqlite')}
         self.store = machine_main.Store(Path(self.config['database']), protect=True)
         self.store.accounts, self.store.config = accounts, self.config
         events = [self.event(n, e) for n, e in enumerate(world['events'])]
@@ -40,6 +40,10 @@ class World:
             db.executemany("INSERT OR REPLACE INTO person_facts(identifier,field,value,rank,source,seen_at) VALUES(?,'linkedin_url',?,1,'google',?)",
                            [(self.identifier(i), p['linkedin'], timeutil.stamp()) for i, p in world['identities'].items() if p.get('linkedin')])
         self.build()
+        with self.store.connect() as db:
+            self.before = {node: ids for node, ids in self.people(db).items()}
+        while doubles.step(self.store.connect, self.config, timeutil.stamp()):
+            self.build()
         while not fill.some(self.store.connect, self.config, timeutil.stamp(), 5):
             pass
         self.person = {i: tuple(group) for group in world['truth']['people'] for i in group}
@@ -52,6 +56,9 @@ class World:
     def build(self):
         with self.store.connect() as db:
             graph.build(db, self.config, timeutil.stamp())
+
+    def people(self, db):
+        return {r['id']: json.loads(r['info'] or '{}').get('identifiers') or [r['id']] for r in db.execute("SELECT id,info FROM graph_nodes WHERE kind='person'")}
 
     def identifier(self, i):
         who = self.w['identities'][i]
@@ -92,7 +99,28 @@ class World:
         """[(kind, right, text)] of all that the pages say, and [(kind, text)] of what is true and wasn't said."""
         truth, said, missed = self.w['truth'], [], []
         domain_of = {d: tuple(group) for group in truth['companies'] for d in group}
+        whose = {self.identifier(i): self.person[i] for i in self.person}
+        same = lambda a, b: bool({whose[i] for i in a if i in whose} & {whose[i] for i in b if i in whose})
+        company = lambda a, b: domain_of.get(a[4:], a) == domain_of.get(b[4:], b)
         with self.store.connect() as db:
+            for node, ids in self.before.items():  # what a build joins by itself, before anything here
+                if len({whose[i] for i in ids if i in whose}) > 1:
+                    said.append(('joined by the build', False, node))
+                elif len(ids) > 1:
+                    said.append(('joined by the build', True, node))
+            groups = {**{i: ids for ids in self.before.values() for i in ids}}
+            for r in db.execute('SELECT a,b,why FROM graph_doubles WHERE merged_at IS NOT NULL'):
+                right = company(r['a'], r['b']) if r['a'].startswith('org:') else same(groups.get(r['a'], [r['a']]), groups.get(r['b'], [r['b']]))
+                said.append(('merged ' + r['why'], right, f"{r['a']} {r['b']}"))
+            for p in doubles.asked(db, 'person'):
+                said.append(('asked person', same(groups.get(p['a']['id'], ()), groups.get(p['b']['id'], ())), f"{p['a']['id']} {p['b']['id']}: {p['why']}"))
+            for p in doubles.asked(db, 'org'):
+                said.append(('asked company', company(p['a']['id'], p['b']['id']), f"{p['a']['id']} {p['b']['id']}: {p['why']}"))
+            for group in truth['people']:
+                if len(nodes := {self.node.get(i) for i in group} - {None}) > 1:
+                    asked = {frozenset((p['a']['id'], p['b']['id'])) for p in doubles.asked(db, 'person')}
+                    if not any(len(nodes & pair) == 2 for pair in asked):
+                        missed.append(('asked person', ' '.join(sorted(nodes))))
             rows = {r['id']: r for r in db.execute("SELECT * FROM graph_nodes WHERE kind IN ('person','org')")}
             pages = {i: who_knows.page(db, r, graph.node_view(r))['known'] for i, r in rows.items()}
         know = [{self.person[a], self.person[b]} for a, b in truth['know']]

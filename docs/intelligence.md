@@ -309,6 +309,21 @@ incremental lists (`machine/graph/lists.py`), so a new message counts at once an
 A connected AI and the prompts don't get any of this. Before it goes on for someone, `assistant raw graph_people_check`
 prints what the pages would say (50 pairs, and the roles that name an organization); it changes nothing.
 
+### The same one twice
+
+With `people_doubles` on (off by default), the Machine merges the same person or company by itself when it is certain, and asks about
+the rest once (`machine/graph/doubles.py`): plain code, after each Graph build, on the pairs that build found alike.
+
+- **People, certain**: the same full name and the same LinkedIn profile, or the same full name and the same address before the @ at two
+  websites of one company. Never on a phone number: a father and a son can share both that and their name.
+- **Companies, certain**: the same name, and the same LinkedIn page or two people who each have an address at both. The same name at
+  another ending (acme.com and acme.io) is only a question. A holding and its subsidiary, or a franchise, stay apart.
+- **Asked once**: only when something says more than a name: one LinkedIn profile with two surnames, or their own chat; for companies the same
+  name or page. Ten questions at a time for people and ten for companies, only in the lists under People and Organizations. A
+  question nobody answers in 30 days goes, and comes back only when there is another reason to think so.
+- **Undo** (Joined from, or Split off) keeps the two apart for good and puts everything back: messages, roles, relations, facts and projects,
+  also what came in after the merge. Each message says whose it was. What you wrote or picked yourself in between stays where you put it.
+
 ### Who knows whom
 
 With `people_known` on (off by default), pages say who can help you reach someone (`machine/graph/who_knows.py`): plain code, no
