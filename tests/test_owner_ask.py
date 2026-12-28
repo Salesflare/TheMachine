@@ -98,6 +98,22 @@ class OwnerAsk(unittest.TestCase):
             self.assertEqual([c.args[0] for c in asked.call_args_list], asks)
             self.assertEqual(asked.call_args_list[0].kwargs['before'], ['Where is my brother? (you answered: Lisbon)'])  # beside the first turn, with what it goes on from
 
+    def test_a_name_the_message_left_out_is_looked_up_beside_the_head_start(self):
+        self.first = '{"calls": [{"tool": "ask", "args": {"question": "When does Ruben take the train?"}}]}'
+        good, nothing = {'answer': 'Thursday.', 'sources': [{'type': 'message', 'id': '1'}]}, {'answer': 'Nothing.', 'sources': []}
+        second, self.stopped = threading.Event(), threading.Event()
+
+        def looked(question, over=None, **_more):
+            if question == 'and when?':
+                return head if second.wait(5) else self.fail('the second waited for the first')
+            second.set()
+            return self.wait(over) if head is good else good
+        for head in (nothing, good):
+            second.clear()
+            with mock.patch.object(self.app, 'ask_tool', side_effect=looked):
+                self.assertEqual(self.ask('slack', 'and when?', before=['Where is Ruben? (you answered: Lisbon)'])['answer'], 'Thursday.')
+        self.assertTrue(self.stopped.wait(5))  # the head start had it: the second stops
+
     def test_ask_reads_what_was_asked_and_answered_before(self):
         self.ask('slack', 'and what did he say last?', before=['Where is my brother? (you answered: Lisbon)'])
         for kind in ('plan', 'answer'):

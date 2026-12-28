@@ -113,6 +113,12 @@ def answered(found):
     return bool(found.get('sources') or found.get('which'))
 
 
+def adds(question, text):
+    """Whether the question as the turn completed it has a name or a number that the message itself hasn't: the head start may
+    then miss it, so the completed one is looked up beside it, not after it."""
+    return bool({w for w in question.split()[1:] if not w[0].islower()} - set(text.split()))
+
+
 def call(app, surface, name, args, names, refers='', ahead=None):
     """One tool call as a connected AI's runs (App.ai_tool): its result, or {'error': why}."""
     if name not in names:
@@ -123,9 +129,14 @@ def call(app, surface, name, args, names, refers='', ahead=None):
         if ready:
             ahead.used = True  # asked once more, it looks anew
         try:
+            beside = Ahead(app, question, refers) if ready and ahead.before and adds(question, ahead.text) else None
             found = ahead.done.result() if ready else None
             if found and (not ahead.before or answered(found)):
+                if beside:
+                    beside.stop.set()
                 return found
+            if beside:
+                return beside.done.result()
             return app.ask_tool(question, refers=refers) if question else {'error': 'question is missing'}  # what goes on from before, as the turn completed it
         except Exception as error:  # noqa: BLE001 - the other tools may still answer
             LOG.warning('owner ask failed error=%s', type(error).__name__)

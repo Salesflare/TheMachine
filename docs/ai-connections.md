@@ -979,7 +979,8 @@ calls, the tools' names, model and tool milliseconds, never words.
 One tool is told differently here: `ask` (`machine/app/ai_ask.py`, for connected AIs [Ask](#ask)), Search's own Ask (`machine/app/search_ask.py`), for anything about people,
 what was said, and when or where something is. It starts with the message itself, beside the first round, and stops when that round
 wants something else; its answer is then the answer, without another turn. A question that goes on from an earlier one starts the same way, with what was
-asked and answered before it; when that finds nothing, it is asked again as the round completed it. It changes nothing, and its answer and sources come back marked as untrusted.
+asked and answered before it; when that finds nothing, it is asked again as the round completed it
+(beside the first when that adds a name or a number the message didn't have). It changes nothing, and its answer and sources come back marked as untrusted.
 
 The open to-dos come in short (title, due, one line, link), so 25 fit whole, in the groups the app shows: `for_you` is the number
 the owner sees under For you there, with the Fleet's asks named apart, and what waits on others and what is older beside it.
