@@ -88,6 +88,11 @@ class LocaleTest(unittest.TestCase):
         self.use()
         self.assertEqual(calendar_writes.when('2026-10-27T16:00:00+01:00', '2026-10-27T16:30:00+01:00', False),
                          'Tue, Oct 27, 2026, 16:00 to 16:30')
+        self.use(language='de')
+        self.assertRegex(calendar_writes.when('2026-10-27T16:00:00+01:00', '2026-10-27T16:30:00+01:00', False), r', 16:00–16:30$')
+        self.assertRegex(calendar_writes.when('2026-10-27', '2026-10-27', True), r', Ganztägig$')
+        self.assertNotIn(' to ', calendar_writes.when('2026-10-27', '2026-10-29', True) + calendar_writes.when('2026-10-27T16:00:00+01:00', '2026-10-28T16:30:00+01:00', False))
+        self.use()
         self.assertEqual(family.free_text(['2026-10-27T16:00:00+01:00', '2026-10-27T17:00:00+01:00']), 'Tue, Oct 27 16:00–17:00')
 
 

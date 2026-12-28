@@ -19,3 +19,4 @@
 .rc-pick button{width:auto;min-height:36px;margin:0;padding:4px 14px;border:1px solid var(--c-line-strong);border-radius:999px;background:none;color:var(--c-text-2);font-size:var(--fs-sm);box-shadow:none}
 .rc-fine{margin:8px 0 0;font-size:var(--fs-sm)}
 @media(max-width:600px){.rc-card{padding:2px 16px}.rc-card li>a,.rc-a,.rc-t{flex-direction:column}.rc-t em{font-size:var(--fs-sm)}.rc-pick{flex-direction:column;align-items:flex-start}.rc-say{width:100%}.rc-card small{flex:initial;overflow-wrap:anywhere}}
+.rc-whole{display:inline-block}

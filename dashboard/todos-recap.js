@@ -14,7 +14,7 @@ const rcRow=x=>{const said=html`<span class="rc-t">${x.when?html`<em>${x.when}</
 const rcList=(title,rows,after='')=>rows?.length?html`<section class="rc-part"><h3>${title}</h3><ul class="rc-card">${rows.map(rcRow)}</ul>${after}</section>`:'';
 const RC_ASK={noise:[['filter','Stop checking'],['keep','Keep checking']],snoozed:[['drop','Not needed'],['now','Do it'],['keep','Keep']]};
 const RC_DONE={filtered:'No longer checked',kept:'Kept',dropped:'Not needed',started:'Started'};
-const rcChoice=c=>html`<li class="rc-pick" data-rc-item="${c.id}"><span class="rc-say">${c.card?html`<a href="#card=${c.card}" data-rc="soon" translate="no">${c.title}</a>`:html`<b translate="no">${c.title}</b>`}<small>${[c.where,c.said].filter(Boolean).join(' · ')}</small>${c.note?html`<small>${c.note}</small>`:''}</span>
+const rcChoice=c=>html`<li class="rc-pick" data-rc-item="${c.id}"><span class="rc-say">${c.card?html`<a href="#card=${c.card}" data-rc="soon" translate="no">${c.title}</a>`:html`<b translate="no">${c.title}</b>`}<small>${c.where?c.where+' · ':''}<span class="rc-whole">${c.said}</span></small>${c.note?html`<small>${c.note}</small>`:''}</span>
  <div>${c.status==='open'?RC_ASK[c.kind].map(([v,l])=>html`<button type="button" data-rc-do="${v}">${t(l)}</button>`):html`<small role="status">${t(RC_DONE[c.status]||'Kept')}</small>${c.status==='filtered'?html`<button type="button" data-rc-do="undo">${t('Undo')}</button>`:''}`}</div></li>`;
 function recapDraw(){const w=rcWeek,s=$('#recap');if(s.hidden)return;
  if(!w)return setHTML(s,html`<p class="muted" role="status">${t('Loading…')}</p>`);

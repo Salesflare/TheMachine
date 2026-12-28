@@ -166,7 +166,8 @@ What every pull request needs:
   control plane has no test: add the moment by hand.
 - **An app version or listing that goes live in a store** is in no pull request, so add it under `launched` on the day people
   can get it (not the day it was submitted). `waiting` keeps texts for what is coming, with the `week` they are for and what has to be true first (`after`); nothing there is published.
-- A round of many changes needs a line per change: list each with its own `Added:`, `Improved:` or `Fixed:` in the description.
+- A round of many changes needs a line per change: `Changelog: Added: …`, `Changelog: Fixed: …`, as many as there are, each with
+  its own pointers and `[off:…]`. Two or more are published exactly as written, and the rest of the description isn't used.
 - The daily workflow groups finished days into Monday-to-Sunday weeks in Europe/Brussels. It writes the
   [GitHub changelog](docs/changelog.md), with two recent weeks and links to older ones, and the site's
   [JSON feed](docs/changelog.json). Each week has a short summary, three to five highlights
