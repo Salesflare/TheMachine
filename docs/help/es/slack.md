@@ -1,56 +1,58 @@
 ---
 title: Slack
 area: connections
-summary: Lee las conversaciones de Slack en las que participas y envía mensajes en tu nombre desde la bandeja de entrada.
+summary: Lee las conversaciones de Slack en las que participas y envía mensajes desde tu cuenta, desde la Bandeja de entrada.
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 2692138da5604a7c
+translated: 8953d0e8d7467a75
 ---
 ## Qué lee
 
-Las conversaciones en las que participas: canales, canales privados, mensajes directos y mensajes grupales. Al conectarlo, lee los últimos 7 días y, a partir de entonces, todos los mensajes nuevos. Nunca se une a un canal ni abre una conversación por su cuenta. Lee los canales poco activos aproximadamente una vez al día. Si una tarea necesita los mensajes más recientes, The Machine los lee enseguida.
+Lee las conversaciones de las que formas parte: canales, canales privados, mensajes directos y mensajes grupales. Al conectarlo, lee los últimos 7 días y, a partir de ahí, todo lo nuevo. Nunca se une a un canal ni abre una conversación por su cuenta. Lee los canales con poca actividad aproximadamente una vez al día. Si una tarea necesita los mensajes más recientes, The Machine los lee de inmediato.
 
-Más adelante, recibe poco a poco cerca de un año de mensajes antiguos como [historial](history.md).
+Más adelante, llegan poco a poco los mensajes de aproximadamente un año de antigüedad, como parte del [historial](history.md).
 
-Los mensajes reenviados llegan con el nombre de quien los escribió, las publicaciones de una app, con su contenido, y los archivos compartidos, con su nombre. No lee el contenido de los archivos.
+Los mensajes reenviados incluyen quién los escribió; las publicaciones de una app, su contenido; y los archivos compartidos, su nombre. No se lee el contenido de los archivos.
 
-Las personas aparecen con su nombre y las apps, con el suyo, nunca con un ID de Slack. Si la cuenta de Slack de alguien ya no existe, aparece como antiguo usuario de Slack.
+Las personas aparecen con su nombre y las apps con el suyo, nunca con un ID de Slack. Si alguien ya no tiene una cuenta de Slack, aparece como antiguo usuario de Slack.
 
 ## Qué puede enviar
 
-Desde la [Bandeja de entrada](people.md#reply-from-the-timeline), abre un canal de Slack o un mensaje directo grupal y escribe en el cuadro de abajo. Para responder a un mensaje concreto, pasa el cursor por encima y selecciona **Responder en el hilo**, o toca el mensaje en el móvil. El mensaje al que respondes queda resaltado. Si respondes a un mensaje que ya está en un hilo, tu respuesta se añade a ese hilo. Selecciona **×** para volver al canal.
+Desde la [Bandeja de entrada](people.md#reply-from-the-timeline), abre un canal de Slack o un mensaje directo grupal y escribe en el cuadro de la parte inferior. Para responder a un mensaje concreto, pasa el cursor por encima y elige **Responder en el hilo**, o tócalo desde el móvil. El mensaje al que respondes queda resaltado con un contorno. Si respondes a un mensaje que ya está en un hilo, la respuesta se queda en ese hilo. Selecciona **×** para volver al canal.
 
-No se envía nada hasta que pulses **Enviar**. La tecla Enter añade una línea nueva. Si escribes `@name`, no se notificará a nadie. Si escribes `@channel`, `@here` o `@everyone`, aparecerá un aviso antes de enviar. Si la conexión no puede publicar o ya no formas parte de la conversación, solo podrás leerla.
+No se envía nada hasta que pulses **Enviar**. Pulsa Intro para añadir una línea. Si escribes `@name`, no se notificará a nadie. Si escribes `@channel`, `@here` o `@everyone`, aparecerá un aviso antes de enviar. Si la conexión no permite publicar o ya no formas parte de la conversación, solo podrás leerla.
 
-Una tarea también puede crear un borrador de mensaje directo para una persona. Si respondes al mensaje de Slack del que surgió una tarea, la respuesta se envía en el hilo de ese mensaje. El borrador indica **En el hilo** y espera a que des tu visto bueno.
+Una tarea puede seguir preparando un borrador de mensaje directo para una persona. Las respuestas al mensaje de Slack del que surgió una tarea van en el hilo de ese mensaje. El borrador indica **En el hilo** y espera tu visto bueno.
 
-Las reacciones de Slack aparecen en el mensaje. Con **Inicia sesión con Slack**, puedes añadir o quitar tus propias reacciones desde el panel. Solo se envían cuando las pulsas. Si iniciaste sesión antes de que se añadieran las reacciones, no aparecerá el botón para reaccionar. La tarjeta de Slack lo indica con **Vuelve a conectar para añadir reacciones**. Vuelve a conectar cuando quieras añadirlas. Slack conectado mediante una clave de API de Maton no puede enviar reacciones.
+Las reacciones de Slack aparecen en el mensaje. Si has iniciado sesión con la opción **Inicia sesión con Slack**, puedes añadir o quitar tus propias reacciones desde el panel. Solo se envían cuando las pulsas. Si iniciaste sesión antes de que se añadieran las reacciones, no tendrás un botón para reaccionar. La tarjeta de Slack muestra **Vuelve a conectar para añadir reacciones**. Vuelve a conectar cuando quieras añadirlas. La conexión de Slack mediante una clave de API de Maton no permite enviar reacciones.
 
 ## The Machine en Slack
 
-Si tu equipo tiene acceso, menciona a The Machine o escríbele en Slack y tu propia Machine te responderá. En **Conexiones**, **Chat**, **The Machine en Slack** puedes ver los espacios de trabajo en los que está. El propietario o un administrador de un Fleet de trabajo puede pulsar **Añadir a Slack** desde ahí. Se abrirá la página de tu cuenta en el navegador y, después, podrás dar permiso en Slack. Está disponible para algunos equipos mientras se prueba.
+Cuando esté disponible para tu equipo, menciona a The Machine o escríbele en Slack para que tu Machine te responda. En **Conexiones**, **Chat**, **The Machine en Slack** puedes ver los espacios de trabajo en los que está. La persona propietaria o administradora de un Fleet de trabajo puede pulsar **Añadir a Slack**. Se abrirá la página de tu cuenta en el navegador y, después, podrás autorizar la conexión en Slack. Está disponible para algunos equipos mientras se prueba.
 
-Pregúntale lo mismo que le preguntarías a Claude o ChatGPT con The Machine conectada: qué tareas tienes pendientes, qué hay para hoy, qué ha escrito alguien, o pídele que posponga, cambie el nombre o complete una tarea. Usa las mismas herramientas que esos asistentes, en tu Machine. El trabajo que escribe o envía algo se convierte en una tarea, y no se envía nada sin tu visto bueno. Si dices hola, das las gracias o escribes **help**, te responde al momento.
+Pregúntale lo mismo que le preguntarías a Claude o ChatGPT con The Machine conectada: qué tareas tienes pendientes, qué hay para hoy, qué escribió alguien, o si puede posponer, cambiar el nombre o completar una tarea. Usa las mismas herramientas que ellos, en tu Machine. Si una acción escribe o envía algo, se convierte en una tarea. No se envía nada sin tu visto bueno. Si le dices hola, le das las gracias o escribes **help**, te responde al momento.
 
-## Qué conserva
+Ejemplos y respuestas en un canal: [Pregúntale a The Machine en Slack y Telegram](ask-in-chat.md).
 
-Lo que lee se queda en tu Machine hasta que lo borres o elimines la Machine. El servicio de alojamiento no guarda copias de tus mensajes ni datos de inicio de sesión de Slack, y ningún modelo de IA se entrena con tus mensajes de Slack. The Machine usa IA, que puede equivocarse, así que no se envía nada sin tu visto bueno.
+## Qué guarda
 
-Cuando llega un mensaje, Slack avisa al servicio de alojamiento de qué conversación tiene novedades. Este solo envía esa información a tu Machine y no guarda nada.
+Lo que lee se queda en tu Machine hasta que lo elimines o elimines la Machine. El servicio de alojamiento no guarda copias de tus mensajes ni los datos de inicio de sesión de Slack, y ningún modelo de IA se entrena con tus mensajes de Slack. The Machine usa IA, que puede equivocarse, así que no se envía nada sin tu aprobación.
+
+Cuando llega un mensaje, Slack le indica al servicio de alojamiento en qué conversación hay novedades. El servicio solo transmite esa información a tu Machine y no guarda nada.
 
 ## Conectarlo
 
-1. Ve a **Conexiones**, **Chat**, **Slack** y selecciona **Inicia sesión con Slack**. Después, da permiso en Slack. Si usas tu propio ordenador, vincúlala primero a tu cuenta en themachine.computer.
-2. Primero llegan los mensajes nuevos y los mensajes directos: después se lee la conversación que tenga un mensaje nuevo, normalmente en unos minutos. Slack permite que las apps lean aproximadamente una conversación por minuto, así que los mensajes antiguos se cargan a lo largo de unas horas.
+1. Ve a **Conexiones**, **Chat**, **Slack** y luego pulsa **Inicia sesión con Slack**. Autoriza la conexión en Slack. Si usas tu propio ordenador, primero vincula tu Machine con tu cuenta en themachine.computer.
+2. Primero llegan los mensajes nuevos y los mensajes directos. Las conversaciones con mensajes nuevos se leen a continuación, normalmente en unos minutos. Slack permite que las apps lean aproximadamente una conversación por minuto, así que los mensajes antiguos van llegando a lo largo de unas horas.
 
-Las conexiones existentes de Maton siguen funcionando. Ábrela desde **Conexiones** y luego **Chat**, y pulsa **Inicia sesión con Slack**. Inicia sesión con el mismo usuario de Slack y en el mismo espacio de trabajo para conservar el historial y los ajustes.
+Las conexiones existentes de Maton seguirán funcionando. Ábrela en **Conexiones** y luego ve a **Chat** y pulsa **Inicia sesión con Slack**. Inicia sesión como el mismo usuario de Slack y en el mismo espacio de trabajo para conservar el historial y los ajustes.
 
-## Quitarla
+## Quitar la conexión
 
-- En el panel: ve a **Conexiones**, abre Slack y selecciona **Detalles** y luego **Desconectar**. Se conserva lo que ya se haya importado.
-- Si tienes una Machine alojada, también puedes pulsar **Quitar** junto a ella en la página de configuración.
+- Desde el panel: ve a **Conexiones**, abre Slack, pulsa **Detalles** y luego **Desconectar**. Se conserva lo que ya se había importado.
+- En una Machine alojada, también puedes pulsar **Quitar** junto a Slack en la página de configuración.
 
 ## Desinstalarla de Slack
 
-Si iniciaste sesión con Slack, abre la página de gestión de apps del espacio de trabajo en Slack y quita The Machine. Dejará de leer al instante y te pedirá que vuelvas a iniciar sesión. Se conserva lo que ya se haya importado. Si usas Maton, elimina la conexión de Slack en Maton y borra la clave de API de Maton que proporcionaste. Un administrador de Slack también puede quitar cualquiera de las dos apps del espacio de trabajo desde la sección de gestión de apps.
+Si has iniciado sesión con Slack, abre la página de administración de apps de tu espacio de trabajo en Slack y quita The Machine. Dejará de leer de inmediato y te pedirá que vuelvas a iniciar sesión. Se conserva lo que ya se había importado. Si usas Maton, quita la conexión de Slack en Maton y elimina la clave de API de Maton que proporcionaste. Una persona administradora de Slack también puede quitar cualquiera de las apps del espacio de trabajo desde la página de administración de apps.
