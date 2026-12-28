@@ -190,6 +190,14 @@ try{
   assert.equal(sent.length,n+1,`${why}: Ctrl+Enter sends`);
   assert.match(JSON.stringify(sent.at(-1)),/Nine works for us/);
 
+  // a name without an address in Cc: Send says so and nothing goes, the words and what was typed kept
+  if(await seen('.mg-who'))await win.locator('.mg-who').click();await win.locator('[data-f=cc] [data-add]').fill('Ann');await win.locator('[data-f=to] [data-add]').fill('sam@north.example');
+  await win.locator('.mg-send').click();await page.waitForFunction(()=>/That isn’t an email address/.test(document.querySelector('#send-error').textContent));
+  assert.deepEqual([sent.length,await win.locator('[data-f=cc] [data-add]').inputValue()],[n+1,'Ann'],`${why}: an unfinished address holds Send`);
+  assert.ok(await page.evaluate(()=>{const e=document.querySelector('#send-error').getBoundingClientRect(),x=document.querySelector('[data-f=cc] [data-add]'),c=n=>getComputedStyle(n).color;
+   return e.bottom<=innerHeight+1&&c(x)!==c(document.querySelector('[data-f=bcc] [data-add]'))}),`${why}: the reason in view, the address marked`);
+  await win.locator('[data-f=cc] [data-add]').fill('');await rich.click();
+
   // Esc: the card closes, the draft kept and focused; a second Esc the Inbox's list (inbox-split.js), the window kept
   await page.keyboard.press('Escape');
   await win.locator('#send-thread .mg-draft').waitFor();
