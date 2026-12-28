@@ -10,14 +10,14 @@ const {chromium}=await import('./browser.mjs');
 // credentials only. SHOTS=<folder> saves screenshots.
 const dashboard=await dashboardPage();
 const form={host:'www.linkedin.com',secure:true,title:'LinkedIn Login',username:true,password:true,code:false,id:'0:li',site:'linkedin.com',saved:null};
-let watched=0,approved=false,cut=0;
+let watched=0,approved=false;
 const posts=[];
 const server=createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},connectors:[],review_runs:[]}));return}
  if(url.pathname==='/api/action'){let body='';for await(const b of req)body+=b;const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
-  if(action==='browser_login_pages'&&args.watch){watched++;if(cut){cut--;req.socket.destroy();return}res.end(JSON.stringify(approved?{state:'done',resumed:[]}:{state:'waiting'}));return}
+  if(action==='browser_login_pages'&&args.watch){watched++;res.end(JSON.stringify(approved?{state:'done',resumed:[]}:{state:'waiting'}));return}
   if(action==='browser_login_pages'){res.end(JSON.stringify({pages:[{...form,host:'example.org',site:'example.org',id:'0:other'},form]}));return}
   if(action==='browser_login_fill'){res.end(JSON.stringify({result:'approve',page:{id:'0:li',host:'www.linkedin.com',site:'linkedin.com'}}));return}
   res.end('{}');return}
@@ -51,8 +51,9 @@ try{
  assert.ok(await dialog.isVisible());
  const before=watched;await page.waitForTimeout(3500);assert.ok(watched>before,'keeps checking by itself');
  // The phone is in the site's app while a check runs, and that call breaks: it keeps checking, no error
- cut=1;const cutAt=watched;for(let i=0;i<60&&watched<cutAt+2;i++)await page.waitForTimeout(250);
- assert.ok(watched>=cutAt+2,'checks again after a broken call');assert.equal(await page.locator('#signin-error').textContent(),'');
+ let cutAt=0;await page.route('**/api/action',route=>{if(cutAt||!route.request().postDataJSON().args?.watch)return route.fallback();cutAt=watched;return route.abort()});
+ for(let i=0;i<60&&!(cutAt&&watched>cutAt);i++)await page.waitForTimeout(250);
+ assert.ok(cutAt&&watched>cutAt,'checks again after a broken call');assert.equal(await page.locator('#signin-error').textContent(),'');
  approved=true;
  await page.locator('#signin-title').filter({hasText:'Signed in to LinkedIn'}).waitFor({timeout:6000});
  assert.match(await page.locator('#signin-status-text').textContent(),/connects LinkedIn by itself/);

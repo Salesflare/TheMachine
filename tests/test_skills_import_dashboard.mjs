@@ -32,13 +32,12 @@ for(let n=0;n<11;n++)items.push(item({key:'claude:mine'+n,name:'my-skill-'+n,des
 const src=(claude,chatgpt,c=0,g=0)=>[{key:'local',state:'done',found:items.length},{key:'claude',state:claude,found:c},{key:'chatgpt',state:chatgpt,found:g}];
 let list={token:'tok1',items,errors:[],finding:{run_id:'r1',status:'running'},browser:{},local:true,sources:src('looking','looking')};
 let skills={skills:[],waiting:0,targets:[],folder:'skills/the-machine',openclaw:true,import_local:true,hints:[]};
-const calls=[];let drop=[];  // actions whose next call gets no answer (a broken connection)
+const calls=[];
 const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
  if(url.pathname==='/api/status'){res.end(JSON.stringify({suggestions:[],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],connectors:[],skills}));return}
  if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);calls.push({action,args,upload:req.headers['x-upload']||''});
-   if(drop.includes(action)){drop=drop.filter(a=>a!==action);req.socket.destroy();return}
    if(action==='skill_installed'){res.end(JSON.stringify({installed:[],checked_at:null,error:''}));return}
    if(action==='skill_import_find'){if(args.token){list={...list,finding:{run_id:'r2',status:'running'},browser:{claude:'ok'},sources:src('done','starting',1)}}res.end(JSON.stringify(list));return}
    if(action==='skill_import_signin'){res.end(JSON.stringify({opened:true,site:'chatgpt.com',view:''}));return}
@@ -79,7 +78,9 @@ try{
   await navClick(page.locator('nav [data-tab="feedback"]'));await page.locator('#learn-tabs [data-learn-tab="skills"]').click();
   await page.locator('#skill-import-open').click();
   await page.locator('#skill-import:not([hidden])').waitFor();
-  drop=['skill_import_status','skill_import_run'];
+  // The next call of each of these gets no answer (a broken connection)
+  let drop=['skill_import_status','skill_import_run'];
+  await page.route('**/api/action',route=>{const {action}=route.request().postDataJSON();if(!drop.includes(action))return route.fallback();drop=drop.filter(a=>a!==action);return route.abort()});
   await page.locator('#import-find').click();
   await page.locator('[data-import]').first().waitFor();
   // A short list first: Recommended with its reason, then Yours (8, and Show all); the rest in closed groups with

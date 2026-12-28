@@ -12,7 +12,7 @@ const t=Date.now()/1000|0;
 let status={model:'openai/example-model',provider:'openai',chatgpt:true,plan:'pro',limit_reached:true,limit_resets_at:t+2*3600+14*60,
  windows:[{label:'5h',used:100,reset:t+2*3600+14*60+20},{label:'Week',used:40,reset:t+3*86400+3700}],
  resets:{available:2,credits:[{title:'Full reset',expires:t+20*86400}],allowed:false},can_reset:true,usage_page:'https://chatgpt.com/codex/cloud/settings/usage',checked_at:new Date().toISOString()};
-const posts=[];let back=null,trials,loseReset=false;
+const posts=[];let back=null,trials;
 const server=createServer((req,res)=>{
  const url=new URL(req.url,'http://fixture.invalid');res.setHeader('Content-Type','application/json');
  if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(dashboard);return}
@@ -21,7 +21,6 @@ const server=createServer((req,res)=>{
    model_usage:[{provider:'openai',name:'OpenAI',windows:status?.windows||[]}],model_status:status,model_trials:trials,...(back?{stepped_back:back}:{})}));return}
  if(url.pathname==='/api/action'){let body='';req.on('data',c=>body+=c);req.on('end',()=>{const {action,args}=JSON.parse(body);if(action!=='todo_ready')posts.push({action,args});
    if(action==='model_trial'){trials=trials.map(r=>r.model===args.model?{model:r.model,state:'testing',uses:'key'}:r);res.end(JSON.stringify({model_trials:trials}));return}
-   if(action==='model_reset'&&loseReset){loseReset=false;req.socket.destroy();return}
    if(action==='model_reset'){status={...status,limit_reached:false,limit_resets_at:null,windows:status.windows.map(w=>({...w,used:0})),resets:{...status.resets,available:1},can_reset:true};
      res.end(JSON.stringify({outcome:'reset',model_status:status}));return}
    res.end(JSON.stringify({model_status:status}))});return}
@@ -55,10 +54,11 @@ try{
  assert.match(asked,/This uses 1 of your 2 resets/);
  assert.equal(posts.filter(p=>p.action==='model_reset').length,0);
  // One whose answer got lost: the next press sends the same key, so it can't use a second reset.
- loseReset=true;page.once('dialog',d=>d.accept());
+ let lost;await page.route('**/api/action',route=>{const {action,args}=route.request().postDataJSON();if(action!=='model_reset'||lost)return route.fallback();lost=args.key;return route.abort()});
+ page.once('dialog',d=>d.accept());
  await page.locator('#model-panel [data-model-reset]').first().click();
  await page.waitForFunction(()=>!document.querySelector('#model-panel [data-model-reset]').disabled&&!document.querySelector('#notice').hidden);
- const lost=posts.find(p=>p.action==='model_reset').args.key;posts.length=0;
+ assert.ok(lost);
  // Accepting it uses one, with a key so a repeat is the same request.
  page.once('dialog',d=>d.accept());
  await page.locator('#model-panel [data-model-reset]').first().click();
