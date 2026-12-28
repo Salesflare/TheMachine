@@ -8,15 +8,16 @@ import unittest
 from unittest.mock import patch
 
 import assistant as a
+import test_slow_requests
 from machine import request_waits, timing
 from seams import patch_everywhere
-from test_slow_requests import SlowRequests as Rig
 
 HEAD = {'Host': 'machine.example:8443', 'Tailscale-User-Login': 'owner@example.com'}
 
 
 class RequestWaits(unittest.TestCase):
-    setUp, serve, slow_line = Rig.setUp, Rig.serve, Rig.slow_line
+    # by the module: its class under a name here would run all its tests again
+    setUp, serve, slow_line = (getattr(test_slow_requests.SlowRequests, name) for name in ('setUp', 'serve', 'slow_line'))
 
     def line(self, find, query='secretclient'):
         port = self.serve()
