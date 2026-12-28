@@ -47,6 +47,7 @@ ALLOWED = [
     ('evals/admin-papers/cases-came-blind.json', 'Cancelled'),
     ('evals/admin-papers/cases-came-blind.json', 'centre'),
     ('evals/admin-papers/cases-came-blind.json', 'neighbours'),  # as above
+    ('evals/admin-papers/cases-came-blind2.json', 'Cancelled'), ('evals/admin-papers/cases-came-blind2.json', 'colour'), ('evals/admin-papers/cases-came-blind2.json', 'organiser'),  # as above
     ('evals/admin-papers/cases.json', 'Wool scarf, grey'),  # a British shop's mail; frozen before its first run
     # French, in a made-up French mail
     ('evals/finish-left/cases.json', 'pour le programme'), ('evals/finish-left/make_cases.py', 'pour le programme'),
