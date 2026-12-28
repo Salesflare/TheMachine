@@ -5,7 +5,7 @@ summary: La semaine à venir en un seul endroit : réunions, tâches à échéan
 covers: tab:calendar
 code: dashboard.html, dashboard/todos-trips.js, machine/meetings/meeting_notes.py, machine/briefings/writer.py, machine/meetings/calendar_clashes.py, machine/briefings/prep.py, machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py, machine/meetings/bookings.py, machine/app/plan_todos.py
 order: 1
-translated: 50bedc27a3d1dd4a
+translated: 318b2417ff1d1345
 ---
 ## Ce qui s’affiche
 
@@ -121,13 +121,15 @@ Vous n’avez pas encore de réunions ? Sans agenda connecté, **Connecter votre
 
 ## Projets issus de vos chats
 
-Quand vous convenez avec quelqu’un dans un chat de faire quelque chose un jour donné, par exemple « samedi à 14 h chez nous » suivi de « oui ! », votre Machine peut créer une tâche qui propose de l’ajouter à votre agenda Google. **Ajouter à l’agenda** l’ajoute. Rien n’est ajouté avant que vous ne touchiez le bouton, personne n’est invité et aucune notification n’est envoyée.
+Quand vous convenez avec quelqu’un, dans un chat, de faire quelque chose un jour donné, par exemple « samedi à 14 h chez nous » et « oui ! », votre Machine peut créer une tâche qui vous propose d’ajouter le rendez-vous à votre Google Agenda. Le jour s’affiche en toutes lettres, comme « mardi 12 janvier », à côté du message correspondant. **Ajouter à l’agenda** l’ajoute. Rien n’est ajouté tant que vous n’avez pas appuyé sur le bouton, personne n’est invité et aucune notification n’est envoyée.
 
-Il faut une réponse positive d’une personne et une question de l’autre, dont l’une de vous deux, dans le même chat. Une réponse incertaine, une plaisanterie ou un projet entre d’autres personnes dans un groupe ne donne rien. Chaque projet apparaît une seule fois et ne s’affiche pas si un agenda le contient déjà. Si le projet est annulé ou déplacé, ou si vous l’ajoutez vous-même, sa tâche est clôturée. Un événement que vous avez déjà ajouté reste dans votre agenda : modifiez-le directement dans celui-ci.
+Il faut une question de votre part ou de celle de l’autre personne, suivie d’un oui de l’autre, dans le même chat. Une réponse qui hésite, une plaisanterie ou un rendez-vous convenu entre d’autres personnes dans un groupe ne crée rien. Deux rendez-vous convenus dans un même chat créent deux tâches. Chaque rendez-vous n’est proposé qu’une fois, et ne l’est pas du tout s’il figure déjà dans un agenda. Si le rendez-vous est annulé ou déplacé, ou si vous l’ajoutez vous-même, la tâche est clôturée. Un événement que vous avez déjà ajouté reste dans votre agenda : modifiez-le directement dans celui-ci.
+
+Certaines expressions peuvent désigner deux dates : « dans 8 jours » correspond à une semaine à partir d’aujourd’hui en allemand, en français et en néerlandais. La tâche vous demande alors quel jour vous avez convenu. Choisissez-en un pour faire apparaître **Ajouter à l’agenda**.
 
 Si personne n’a précisé la durée, elle est fixée à une heure. Sans horaire, l’événement dure toute la journée.
 
-Cette fonctionnalité est encore en phase de test et désactivée. Sur une Machine que vous hébergez vous-même, `chat_plans` dans `config.json` l’active. Elle fonctionne lorsque GPT-6.2 Sol lit vos messages. C’est le seul [modèle](model.md) qui a obtenu des résultats suffisamment bons lors de nos tests.
+Cette fonctionnalité est encore en phase de test et désactivée. Sur une Machine que vous hébergez vous-même, `chat_plans` dans `config.json` l’active. Elle fonctionne lorsque GPT-6.2 Sol lit vos messages, ou avec [l’IA incluse](model.md), c’est-à-dire les [modèles](model.md) qui ont donné des résultats suffisamment bons lors de nos tests. Avec l’IA incluse, les chats susceptibles de contenir un rendez-vous sont analysés une seconde fois. Cela compte dans votre consommation mensuelle et s’arrête dès que vous en avez utilisé 80 %.
 
 ## Conflits avec votre autre agenda
 

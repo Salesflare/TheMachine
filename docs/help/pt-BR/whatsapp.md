@@ -5,11 +5,13 @@ summary: Suas conversas do WhatsApp, lidas como dispositivo conectado. As respos
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## O que ela lê
 
 Suas conversas do WhatsApp, como dispositivo conectado ao WhatsApp do seu celular, igual ao WhatsApp no computador. Quando você conecta, o WhatsApp também envia suas conversas antigas, muitas vezes de anos atrás. Sua Machine guarda tudo, mas só as mensagens dos últimos 7 dias viram tarefas. Uma mensagem nova chega à sua Machine em cerca de 15 segundos.
+
+Ela começa como **Pessoal**. Se você usa o celular para trabalhar, escolha **Trabalho** e informe o nome da empresa. Saiba mais em [Trabalho ou pessoal](connections.md#work-or-personal).
 
 Uma foto, mensagem de voz ou arquivo sem legenda aparece identificado pelo tipo, como "Foto", com o respectivo ícone. Os avisos do próprio WhatsApp, como o aviso de criptografia ou a entrada de alguém em um grupo, não têm texto e são ignorados.
 

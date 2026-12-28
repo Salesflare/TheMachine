@@ -6,7 +6,7 @@ covers: ai-connections, settings:apps
 code: machine/ai_access.py, machine/app/ai_access.py, machine/fleet/pairing.py, machine/ai/reach.py, machine/app/obsidian.py
 keywords: MCP, Claude, ChatGPT, Le Chat, Mistral, Cursor, Codex, GBrain, connector, AI, OAuth, switch AI
 order: 95
-translated: f7b99461adad6ca8
+translated: 543427df881685d3
 ---
 ## 다른 AI로 할 수 있는 작업
 
@@ -176,9 +176,15 @@ Claude 또는 ChatGPT의 채팅은 해당 앱에 남아 있어요. 다른 앱으
 
 연결은 허용된 영역만 볼 수 있어요. 업무 영역에는 업무 계정의 할 일과 약속, 업무 관련 사람과 회사, 프로젝트, 업무 Fleet의 팀 브리프가 포함돼요. 나머지는 개인 영역에 포함돼요. **메시지**를 켜지 않으면 메시지 내용은 내 Machine에 남아요. 메시지를 끈 상태에서 AI는 할 일의 출처를 보낸 사람, 제목, 날짜로만 확인할 수 있어요.
 
-**영역**이 아직 **아직 잘 모르겠어요**로 표시된 할 일은 두 영역을 모두 허용한 연결에서만 볼 수 있어요. 영역이 지정될 때까지 그렇게 유지돼요.
+**영역**이 **아직 분류 안 됨**으로 표시된 할 일은 업무와 개인 영역 모두에 접근할 수 있는 연결에서만 볼 수 있어요. 영역이 지정되면 더 이상 표시되지 않아요.
 
 팀원의 Team Graph 기록은 외부 AI에 절대 제공되지 않아요.
+
+## 질문하기
+
+궁금한 점을 AI에게 물어보세요. 예를 들어 “동생 비행기는 몇 시에 도착해?” 또는 “Marta와 무엇을 약속했어?”라고 물어볼 수 있어요. AI는 질문을 The Machine에 전달하고, 메시지, 사람, 약속, 할 일, 캘린더를 함께 살펴본 뒤 출처와 함께 답해요.
+
+연결에서 볼 수 있는 내용만 사용해요. **메시지**가 꺼져 있으면 할 일, 약속, 캘린더, 사람, Obsidian 메모를 바탕으로 답하고, 이 사실도 알려줘요. 답변은 The Machine에서 선택한 모델이 작성하므로 요금제 또는 포함된 AI 사용량에 반영돼요. 연결당 하루 최대 100개, 모든 연결을 합쳐 시간당 최대 20개의 질문을 할 수 있어요.
 
 ## 메시지
 

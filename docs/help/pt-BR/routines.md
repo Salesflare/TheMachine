@@ -6,7 +6,7 @@ covers: tab:routines
 code: machine/routines/core.py, machine/app/routines.py, machine/routines/triggers.py, machine/routines/recipe.py, machine/routines/routine_imports.py, machine/routines/patterns.py, machine/routines/changes.py, machine/routines/templates.py, machine/routines/mail_cleanup.py, machine/routines/spam_auto.py, machine/app/mail_cleanup.py, machine/routines/birthdays.py, machine/app/birthdays.py, machine/routines/birthdays_facebook.py, machine/app/birthdays_facebook.py, machine/routines/reading_digest.py, machine/app/reading_digest.py, machine/routines/subscriptions.py, machine/app/subscriptions.py, machine/routines/stay_in_touch.py, machine/app/stay_in_touch.py, machine/routines/secondhand.py, machine/app/secondhand.py, machine/routines/reorder.py, machine/app/reorder.py, machine/routines/discoveries.py, machine/app/discoveries.py, machine/routines/opportunities.py, machine/app/connect_dots.py, dashboard/routines-page.js, dashboard/todos-digest.js, dashboard/todos-cleanup.js, dashboard/todos-facebook-birthdays.js, dashboard/todos-facebook-people.js, dashboard/todos-subs.js, dashboard/todos-reorder.js
 order: 10
 keywords: routine, whenever, when something happens, trigger, event, test against history, daily digest, interests, automation, scheduled, every week, every morning, report, suggested, digest, newsletter, birthday, facebook birthdays, import birthdays, subscriptions, free trial, renewal, cancel subscription, stay in touch, keep in touch, reach out, check in, second-hand, secondhand, marketplace, listings, every 3 hours, reorder, reorders, buy again, running low, order confirmation, shopify, connect the dots, across threads, opportunities, discoveries, research, web search, opportunities, grants
-translated: 5350db37eae6dfba
+translated: 82a52eff6d442e4a
 ---
 ## Criar uma rotina
 
@@ -79,9 +79,11 @@ Quer apenas impedir que uma lista gere tarefas, sem deixar de receber os e-mails
 
 Recibos, pedidos e avisos de pagamento ficam de fora. E-mails recebidos por um endereço de grupo, como um Grupo do Google, aparecem com o nome de quem os escreveu e nunca cancelam sua inscrição no grupo. Se o remetente não tiver uma opção própria para cancelar a inscrição, a linha mostra **Cancelar manualmente**.
 
-**Limpeza de spam** verifica a cada hora se e-mails de remetentes desconhecidos passaram pelo filtro de spam. Mensagens claramente indesejadas vão automaticamente para a pasta de spam (Lixo eletrônico no Outlook): ofertas enviadas para todo mundo, golpes, phishing, faturas falsas e mensagens de qualquer remetente que você já marcou como spam nessa caixa de e-mail. Nada é excluído.
+**Limpeza de spam** verifica a cada hora se algum e-mail de remetentes desconhecidos passou pelo filtro de spam. O que parecer spam fica em uma tarefa. Escolha **Spam** ou **Não é spam**: o Outlook move o spam para Lixo Eletrônico, e o Gmail marca como spam. Novos e-mails entram na mesma tarefa enquanto ela estiver aberta. Para um remetente que você já marcou como spam, **Spam** já vem selecionado.
 
-O que talvez mereça sua atenção fica em uma tarefa, com uma explicação curta para cada e-mail: algo da sua área, da imprensa, de um evento ou uma mensagem de alguém que realmente escreveu para você. Escolha **Spam** ou **Não é spam**. Novas mensagens são adicionadas à mesma tarefa enquanto ela estiver aberta. E-mails de pessoas que você conhece nunca são movidos, nem os recebidos por uma lista ou grupo.
+A movimentação automática de spam está em fase de testes, então talvez ainda não esteja disponível para você. Quando estiver, mensagens claramente indesejadas serão movidas para a pasta de spam sem perguntar (Lixo Eletrônico no Outlook): propaganda enviada para todo mundo, golpes, phishing, faturas falsas e mensagens de remetentes que você já marcou como spam naquela caixa de e-mail. Nada é excluído. Mensagens de pessoas que você conhece nunca são movidas, nem as que chegam por uma lista ou grupo.
+
+O que talvez valha a pena conferir fica em uma tarefa, com uma breve explicação: algo da sua área, da imprensa, um evento ou uma mensagem escrita por alguém de verdade para você.
 
 As mensagens movidas aparecem no cartão da rotina, em **Movido para spam**, das mais recentes para as mais antigas, por 30 dias: quem enviou, o assunto e o motivo. **Não é spam** devolve a mensagem à caixa de entrada e impede que as mensagens desse remetente sejam movidas novamente. Tirar a mensagem do spam na sua caixa de e-mail tem o mesmo efeito. Depois de marcar **Não é spam**, a rotina volta a perguntar sobre esse tipo de mensagem por uma semana.
 
@@ -95,7 +97,7 @@ A rotina não pergunta novamente nem move mensagens de um remetente que você ma
 
 **Spam** move apenas aquele e-mail, nunca o restante da conversa. Cada mensagem recebida por um grupo ou lista de e-mails é avaliada do zero.
 
-Nada muda em uma tarefa de limpeza até você confirmar nela ou dizer que sim em [Falar](talk-live.md). Toque em um remetente para ler o e-mail antes: ele continua não lido e nada muda. Você pode ler uma newsletter enquanto as imagens carregam. Na Limpeza de spam, as imagens da web não carregam, para que o remetente não saiba que você abriu a mensagem.
+Nada muda nas tarefas de limpeza até você confirmar ali ou dizer que sim em [Falar](talk-live.md). Toque no remetente para ler o e-mail antes: ele continua não lido e nada muda. Ao abrir uma newsletter, as imagens são carregadas. Na Limpeza de spam, as imagens da web ficam desativadas, então o remetente não consegue saber que você abriu o e-mail.
 
 A rotina não pergunta novamente sobre remetentes que você já decidiu como tratar. Se em um dia não houver newsletters ou spam, nenhuma tarefa será criada. Essas tarefas nunca enviam notificações.
 
@@ -121,7 +123,7 @@ Amigos que não estão no seu Graph são contados e alguns nomes são mostrados.
 
 **Desfazer** na tarefa remove exatamente essas pessoas, mesmo depois de **Importar de novo**.
 
-**Assinaturas e testes** lê recibos, faturas e avisos de renovação uma vez por mês e reúne suas assinaturas em uma tarefa: o preço de cada uma, a próxima cobrança e um aviso quando um teste terminar ou o preço aumentar. A lista inclui apenas assinaturas identificadas com certeza. Se nada for encontrado, nenhuma tarefa é criada.
+**Assinaturas e testes** lê seus recibos, faturas e avisos de renovação uma vez por mês e reúne suas assinaturas em uma tarefa: o preço de cada uma, a próxima data de cobrança e um aviso quando um teste terminar ou o preço aumentar. A lista inclui apenas as assinaturas que a The Machine identifica com segurança. Se nenhuma for encontrada, não há tarefa. Se a [Papelada](admin.md) estiver ativada, as assinaturas também aparecem na lista dela.
 
 Escolha **Manter** ou **Cancelar** para cada assinatura. A rotina não pergunta novamente sobre uma assinatura mantida, a menos que o preço mude. **Cancelar** mostra a página de cancelamento ou um rascunho pedindo o cancelamento, que só é enviado quando você o envia. Entre uma execução e outra, a rotina verifica as assinaturas diariamente e cria uma tarefa quando um teste ou uma renovação estiver a até 7 dias de ser cobrado.
 
@@ -169,6 +171,8 @@ Um recurso que você lançou pode ter eliminado a objeção de um comprador, uma
 
 Uma tarefa explica claramente o que mudou e em relação a quê, como "agora a Acme diz que a exportação está disponível; no e-mail de março, dizia que faltava" ou "sua mensagem de WhatsApp de março", e inclui as duas mensagens e um rascunho ou comparação.
 
+Um novo emprego de alguém também conta quando o LinkedIn informa que a pessoa foi para outra empresa e algo que ela mesma disse antes dá um motivo para entrar em contato agora, como “meu gerente não aprovou o orçamento”. São no máximo um por semana, com uma mensagem curta pronta. Uma mudança de emprego, por si só, não cria uma tarefa, e isso só funciona onde o Catch up do [LinkedIn](linkedin.md#job-changes-and-birthdays) é lido.
+
 Nada é enviado automaticamente. Atualizações de rotina, aniversários, newsletters e notícias sem mudanças não geram tarefas. **Não precisa** descarta aquele tópico anterior, mesmo que chegue outra atualização. A rotina verifica uma amostra e cria no máximo quatro tarefas por semana, então pode não encontrar uma correspondência. **Parar** encerra as verificações.
 
 **Descobertas** pesquisa na web uma vez por semana para encontrar coisas que podem mudar o que você faz: um incentivo ou prazo relacionado ao seu trabalho, uma regra que afeta um projeto ou uma ferramenta melhor para um problema nas suas tarefas. A rotina usa seus projetos, tarefas que ficaram abertas por dias, o que aprendeu sobre você e seus interesses no resumo diário. É comum não encontrar nada. Nesse caso, nenhuma tarefa é criada.
@@ -189,7 +193,7 @@ A Limpeza de newsletters e a Limpeza de spam continuam criando a mesma tarefa, c
 
 No horário definido, sua Machine lê o que precisa, como mensagens, reuniões e o Graph, e coloca o resultado na página Rotinas. Cada resultado mostra **Para revisar**, **Nada de novo** (com o motivo) ou **Não funcionou** (com o motivo). Uma execução que termina sem resultado conta como uma execução que não funcionou, nunca como concluída.
 
-As rotinas só leem: suas mensagens, páginas da web, GitHub e sites como X no navegador. Elas não enviam, respondem, publicam nem alteram nada. Elas abrem páginas encontradas no que leram ou em uma busca, endereços de páginas simples e sites conhecidos, nunca um endereço inventado para incluir o que foi lido. Só um modelo altera e-mails: o que você confirma na tarefa dele e o spam evidente.
+As rotinas só leem: suas mensagens, páginas da web, o GitHub e sites como o X no navegador. Elas não enviam mensagens, respondem, publicam nem alteram nada. Abrem páginas encontradas no que leram ou em uma busca, com endereços simples ou de sites conhecidos, nunca com um endereço criado para transportar o que leram. Só um modelo altera e-mails: o que você confirma na tarefa e o spam óbvio quando a movimentação automática está ativada.
 
 Quando uma rotina termina com uma publicação ou mensagem, ela faz tudo até essa etapa e mostra o rascunho, como **Publicaria no X:**. Depois de uma execução real, o rascunho aparece em uma tarefa para você aprovar. Uma execução de teste apenas o mostra.
 
@@ -197,7 +201,7 @@ O nome da tarefa diz do que ela trata e onde será publicada, e **Da sua rotina*
 
 A tarefa começa na área da conta pela qual será enviada, como Trabalho para a conta da empresa no X. Assim, ela nunca pede para mudar de área.
 
-Uma execução pode seguir suas [habilidades](skills.md) ativadas, selecionadas com base no que a rotina faz: só as que forem relevantes são lidas por completo. O resultado as lista em **Usou:**. Uma habilidade nunca faz uma rotina enviar ou alterar nada.
+Uma execução pode seguir suas [habilidades](skills.md) ativadas, selecionadas com base no que a rotina faz: só as que forem relevantes são lidas por completo. O resultado as lista em **Usado:**. Uma habilidade nunca faz uma rotina enviar ou alterar nada.
 
 Suas rotinas aparecem em **Suas rotinas**, abaixo de todas as sugestões. Um resultado longo é recolhido em uma prévia curta. **Mostrar mais** ou tocar no resultado abre o texto completo.
 

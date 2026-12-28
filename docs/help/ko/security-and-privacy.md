@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 7c9c264c4fbcf1fd
+translated: 3d4997d33addc7e1
 ---
 ## 핵심 내용
 
@@ -17,7 +17,7 @@ translated: 7c9c264c4fbcf1fd
 - AI 학습에 사용하지 않아요. AI 모델을 학습시키지 않아요. AI 제공업체는 내 계정과 해당 업체의 약관에 따라 작동해요. 포함된 AI를 선택하면 Microsoft Azure OpenAI에서 실행돼요. 요청이 EU 밖에서 처리될 수도 있어요.
 - 끄지 않으면 팀에 배운 점을 공유해요. 가끔 일반적인 팁 몇 가지를 공유하며, 개인 정보는 포함하지 않아요. 공유 전에 확인해요. [배운 점 공유](share-learnings.md)를 참고하세요.
 - 끄지 않으면 오류 보고서를 보내요. 문제가 발생하면 오류 유형과 코드에서 문제가 발생한 위치를 보내요. 메시지, 이름, 주소는 보내지 않아요. [오류 보고서](error-reports.md)를 참고하세요.
-- 호스팅된 Machine의 사용량 집계: 할 일을 열거나 이메일을 보내는 등 무엇을 했는지 하루 단위로 집계해요. 내용은 집계하지 않아요. The Machine을 마지막으로 사용한 시각과 할 일을 마지막으로 처리한 시각, 대시보드가 열리는 속도(휴대폰이나 컴퓨터, 앱이나 브라우저별 로딩 시간만), Machine 자체 작업의 처리 속도(하루에 몇 가지 수치만 집계해요. 작업 횟수와 소요 시간, 메시지가 적은지 많은지 대략적으로만 확인해요)도 집계해요.
+- 호스팅된 Machine의 사용 횟수: 매일 어떤 작업을 했는지 집계해요. 예를 들어 할 일을 열거나 이메일을 보낸 횟수예요. 내용은 전혀 보내지 않아요. The Machine을 마지막으로 사용한 시각과 마지막으로 할 일을 처리한 시각, 대시보드가 열리는 속도(휴대폰 또는 컴퓨터, 앱 또는 브라우저별 로딩 시간만), Machine이 자체 작업을 처리하는 속도도 보내요. 자체 작업 정보는 하루에 몇 가지 수치만 보내며, 작업 빈도와 걸린 시간, 메시지가 적은지 많은지만 대략적으로 포함해요. 기본값과 다른 설정의 이름도 보내지만, 입력하거나 선택한 내용은 보내지 않아요. 켜기/끄기 설정은 이름에 현재 상태가 표시돼요. 가장 최근 목록만 보관해요.
 - 데이터를 가져가거나 삭제할 수 있어요. **설정** › **일반**에서 **전체**를 내보내거나, 버튼 하나로 Machine과 백업을 삭제할 수 있어요. [취소 또는 삭제](cancel-and-delete.md)를 참고하세요.
 - 저희의 접근 내역을 기록해요. 저희 팀이 호스팅된 Machine의 보고서나 로그를 확인할 때마다 기록돼요. Fleet 소유자와 관리자는 **활동**에서 확인할 수 있어요. [Fleet](fleet.md)을 참고하세요.
 

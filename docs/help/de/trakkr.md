@@ -4,8 +4,8 @@ area: connections
 summary: Tägliche Scores dazu, wie KI-Antworten deine Marke erwähnen. Trakkr liest nur.
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
-site: Connect, Remove
-translated: a6b5993db8d62830
+site: Connect, Remove, API and MCP
+translated: d7453e9a607e5249
 ---
 ## Was Trakkr liest
 
@@ -21,16 +21,22 @@ Trakkr kann nichts tun. Es liest nur und ändert niemals deine Marken, Prompts o
 
 ## Was Trakkr benötigt
 
-Einen Trakkr-API-Schlüssel. Die Trakkr-API ist im Scale-Tarif enthalten. Trakkr liest bis zu fünf aktive Marken, auf die der Schlüssel Zugriff hat.
+Deine Freigabe bei Trakkr gilt für alle kostenpflichtigen Tarife. Ohne den Scale-Tarif brauchst du keinen API-Schlüssel. Trakkr liest bis zu fünf aktive Marken, die du dort sehen kannst.
+
+Wenn dein Tarif Wettbewerber oder zitierte Websites nicht umfasst, werden sie auch hier nicht angezeigt. Beim Scale-Tarif kannst du **Stattdessen einen API-Schlüssel verwenden**.
 
 ## Verbindung herstellen
 
-1. In Trakkr: **Exporte**, **API-Schlüssel**. Erstelle einen Schlüssel und kopiere ihn.
-2. Im Dashboard: **Verbindungen**, **Statistiken**, Trakkr. Auf deinem eigenen Computer fragt auch `assistant connect trakkr` danach.
-3. Füge den Schlüssel ein, lass **Arbeit** ausgewählt (oder wähle **Privat**) und tippe auf **Verbinden**.
+1. Im Dashboard: **Verbindungen**, **Statistiken**, Trakkr. Auf deinem eigenen Computer funktioniert auch `assistant connect trakkr`.
+2. Lass **Arbeit** ausgewählt (oder wähle **Privat**) und tippe auf **Mit Trakkr anmelden**.
+3. Tippe auf **Trakkr öffnen** und erteile dort den Zugriff. Die Verbindung wird automatisch hergestellt. Wenn dein Browser eine Seite anzeigt, die sich nicht öffnet, kopiere ihre Adresse und füge sie hier ein.
 
-Trakkr prüft den Schlüssel sofort und benennt die Verbindung nach deiner Marke. Wenn Trakkr den Schlüssel später ablehnt, wirst du in **Verbindungen** bei Trakkr aufgefordert, einen neuen einzugeben.
+Um einen Schlüssel zu verwenden: Tippe auf **Stattdessen einen API-Schlüssel verwenden**. Erstelle einen in Trakkr unter **Exporte**, **API-Schlüssel**, füge ihn ein und tippe auf **Verbinden**.
+
+Trakkr liest sofort deine Marken und benennt die Verbindung nach ihnen. Wenn Trakkr die Anmeldung beendet oder den Schlüssel ablehnt, fordert dich Trakkr unter **Verbindungen** auf, die Verbindung erneut herzustellen. Ein weiterer Trakkr-Arbeitsbereich ist eine eigene Verbindung: Füge ihn mit **+ Hinzufügen** hinzu.
+
+Bereits mit einem Schlüssel verbunden? Melde dich auf dieselbe Weise an. Der Verlauf der Verbindung bleibt erhalten, und es wird nichts doppelt importiert.
 
 ## Verbindung entfernen
 
-Im Dashboard: **Verbindungen**, öffne Trakkr, dann **Details** und **Trennen**. Bereits importierte Daten bleiben erhalten.
+Im Dashboard: Öffne **Verbindungen**, dann Trakkr und **Details**, und wähle anschließend **Trennen**. Bereits übertragene Daten bleiben erhalten. Eine Anmeldung wird von deiner Machine entfernt. Du kannst sie auch in Trakkr unter **Einstellungen**, **API und MCP** beenden.

@@ -4,8 +4,8 @@ area: connections
 summary: Punteggi giornalieri su come le risposte dell’IA menzionano il tuo brand, tramite Trakkr. È solo in lettura.
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
-site: Connect, Remove
-translated: a6b5993db8d62830
+site: Connect, Remove, API and MCP
+translated: d7453e9a607e5249
 ---
 ## Cosa legge
 
@@ -21,16 +21,22 @@ Trakkr non può fare nulla. Legge soltanto e non modifica mai i tuoi brand, i pr
 
 ## Cosa richiede
 
-Una chiave API di Trakkr. L’API di Trakkr è inclusa nel piano Scale. La chiave può leggere fino a cinque brand attivi.
+Il tuo account Trakkr deve avere uno dei suoi piani a pagamento. Senza il piano Scale non ti serve una chiave API. Legge fino a cinque brand attivi che puoi vedere lì.
+
+Se il tuo piano non include i concorrenti o i siti citati, non li vedrai nemmeno qui. Con il piano Scale puoi usare una chiave API.
 
 ## Connetti
 
-1. In Trakkr: **Esportazioni**, **Chiavi API**. Crea una chiave e copiala.
-2. Nella dashboard: **Connessioni**, **Statistiche**, Trakkr. Sul tuo computer, `assistant connect trakkr` te la chiede a sua volta.
-3. Incolla la chiave, lascia **Lavoro** (o scegli **Personale**) e premi **Collega**.
+1. Nella dashboard: **Connessioni**, **Statistiche**, Trakkr. Puoi usare anche `assistant connect trakkr` sul tuo computer.
+2. Mantieni **Lavoro** (oppure scegli **Personale**) e premi **Accedi con Trakkr**.
+3. Premi **Apri Trakkr** e autorizza l’accesso. La procedura continua automaticamente. Se il browser mostra una pagina che non si apre, copia il suo indirizzo e incollalo qui.
 
-La chiave viene verificata subito e la connessione prende il nome del tuo brand. Se in seguito Trakkr non accetta più la chiave, Trakkr in **Connessioni** ti chiede di inserirne una nuova.
+Per usare una chiave: premi **Usa una chiave API**. Creane una in Trakkr, in **Esportazioni**, **Chiavi API**, incollala e premi **Collega**.
+
+Legge subito i tuoi brand e dà alla connessione il loro nome. Se Trakkr termina l’accesso o rifiuta la chiave, nella sezione **Connessioni** ti verrà chiesto di collegare di nuovo Trakkr. Ogni altro spazio di lavoro Trakkr richiede una connessione separata: aggiungilo con **+ Aggiungi**.
+
+Hai già effettuato la connessione con una chiave? Accedi allo stesso modo. La connessione conserva la cronologia e non importa di nuovo gli stessi dati.
 
 ## Rimuovi
 
-Nella dashboard: **Connessioni**, apri Trakkr, **Dettagli**, poi **Disconnetti**. I dati già importati restano.
+Nella dashboard: **Connessioni**, apri Trakkr, **Dettagli**, poi **Disconnetti**. I dati già importati restano. L’accesso viene rimosso dalla tua Machine; puoi anche revocarlo in Trakkr, in **Impostazioni**, **API e MCP**.

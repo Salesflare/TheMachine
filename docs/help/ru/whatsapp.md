@@ -5,11 +5,13 @@ summary: Ваши чаты WhatsApp, доступные как на подклю
 covers: connector:whatsapp
 code: onboarding.py, machine/setup/whatsapp_setup.py, next_actions.py, machine/sources/whatsapp_images.py, machine/sources/whatsapp_hd.py
 site: Show the QR code, Get a code, On your phone? Link with a code instead, Remove
-translated: df0d49edb85d7627
+translated: 23247c0d63f6cc38
 ---
 ## Что читает
 
 Ваши чаты WhatsApp, как на подключённом устройстве вашего телефона, например в WhatsApp на компьютере. При подключении WhatsApp также отправит старые чаты, часто за несколько лет. Ваша Machine сохраняет всё, но в задачи превращаются только сообщения за последние 7 дней. Новое сообщение появляется в вашей Machine примерно через 15 секунд.
+
+По умолчанию выбрано **Личное**. Если вы пользуетесь телефоном по работе, выберите **Работа** и укажите компанию. См. [Работа или личное](connections.md#work-or-personal).
 
 Фото, голосовое сообщение или файл без подписи показывается как есть, например «Фото» со значком. Уведомления самого WhatsApp, например о шифровании или о том, что кто-то присоединился к группе, не содержат текста и не отображаются.
 

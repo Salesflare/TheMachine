@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: ff7703fa78d69b88
+translated: a6080798b9fa0f34
 ---
 Vous voulez moins de notifications, ou en recevoir d’autres ? Dans **Paramètres**, puis **Notifications**, choisissez où recevoir chaque type de notification :
 
@@ -46,6 +46,7 @@ L’application vérifie si vous utilisez réellement le tableau de bord, et pas
 - Un collègue vous attribue une tâche et votre Machine ne peut pas vous joindre par téléphone ou sur Telegram : un e-mail contenant son titre et un lien vous est envoyé 15 minutes plus tard si vous ne l’avez toujours pas vue. Désactivez **E-mail** pour **Résultats et questions** pour ne plus recevoir ces e-mails.
 - Votre connexion à l’IA expire : une notification est envoyée pendant vos heures de travail sur les canaux choisis pour **Résultats et questions**. La notification push indique ce qui est en pause. Si votre Machine dispose d’une page de configuration ou d’un lien vers le tableau de bord, l’e-mail contient un bouton **Se reconnecter**. Si la date d’expiration de votre connexion Claude est connue, l’e-mail peut être envoyé jusqu’à 3 jours à l’avance.
 - Une source est en pause jusqu’à votre reconnexion, ou son accès a été révoqué : une notification est envoyée une heure plus tard sur les mêmes canaux, avec l’heure depuis laquelle aucune nouvelle donnée n’est arrivée. Un rappel est envoyé 3 jours plus tard. Voir [Connexions](connections.md).
+- Une séquence LinkedIn s’arrête d’elle-même : une notification ouvre la tâche concernée, puis un rappel vous est envoyé trois jours ouvrés plus tard. Voir [LinkedIn](linkedin.md).
 - En dehors de vos heures de travail : aucune notification. L’information figure dans le récap du matin.
 - Une nouvelle tâche professionnelle reçue un jour de repos attend l’heure du récap de votre prochain jour travaillé. La tâche indique quand vous la recevrez, par exemple Notification lun. 2 nov. · 08:30.
 

@@ -1,27 +1,38 @@
 ---
 title: Weekoverzicht
 area: weekly
-summary: Elke week een overzicht van hoe je Machine het deed: to-do's, beloftes, mensen en projecten, en wat hij heeft opgemerkt. Standaard ingeschakeld.
+summary: Eén keer per week een kort bericht over hoe je week is gegaan, wat op je wacht en wat er aankomt. Standaard ingeschakeld.
 covers: weekly-recap
-code: assistant.py, machine/app/recap_settings.py, config.example.json
+code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 557e58fdf70c3a2e
+translated: 0cea36885c678524
 ---
 ## Wat staat erin
 
-- Vraagt je aandacht: beloftes aan jou die te laat zijn, en je eigen beloftes die te laat zijn of binnen twee weken moeten worden nagekomen. Als Doelen aanstaan, ook één heel belangrijk doel zonder to-do's in 3 weken, hoogstens eens per twee weken en voor hetzelfde doel hoogstens eens per zes weken.
-- Volgende week: je meetings (met een link zodra de voorbereiding klaarstaat), to-do's met een deadline en beloftes die anderen voor die week hebben gedaan.
-- Wat er is veranderd: hoeveel to-do's de moeite waard waren vergeleken met de week ervoor, hoe vaak **Doe het** meteen de juiste keuze was, wat hij heeft aangepast aan jouw schrijfstijl en zijn filters, en hoeveel concepten ongewijzigd zijn verstuurd.
+Eén kort bericht, in 20 seconden te lezen:
+
+- Eén regel over hoe de week is gegaan: hoeveel to-do's je hebt afgerond, of dat het rustig, druk of je eerste week was. Na een week afwezigheid staat erin hoeveel to-do's kunnen wachten en hoeveel niet. Als een bron is gestopt, staat erin sinds wanneer er niets nieuws is binnengekomen.
+- **Wacht op jou**: maximaal drie dingen. Eerst een bron waarop je opnieuw moet inloggen, dan wat je hebt beloofd en wat de deadline is, en daarna wat anderen je nog verschuldigd zijn en wat klaarstaat voor jouw akkoord. Als Doelen is ingeschakeld, staat er soms ook één heel belangrijk doel bij waar in de afgelopen 3 weken geen to-do's aan zijn toegevoegd.
+- **Volgende week**: maximaal drie dingen. Eerst wat een to-do of datum heeft, daarna je meetings met anderen.
+
+Een rustige week past in twee regels.
+
+## De hele week
+
+Tik op **Bekijk de hele week** of op de melding om Je week in het dashboard te openen. Naast wat er in het bericht staat, zie je:
+
+- Wat er nog meer op je wacht en wat er volgende week nog aankomt.
+- Projecten die drukker zijn geworden en nieuwe mensen die je nu bij naam kent.
+- **Nog steeds nuttig?**: een drukke bron die geen to-do's opleverde (**Niet meer checken** of **Blijven checken**) en een to-do die je meer dan eens hebt gesnoozed (**Niet nodig**, **Doe het** of **Houden**). Er verandert niets totdat je een keuze maakt. Met **Ongedaan maken** wordt een bron weer gecontroleerd.
 - Voor het team van The Machine: inzichten om te delen, als er iets op je wacht. Zie [Inzichten delen met het team](share-learnings.md).
-- Mensen en projecten: projecten die aan momentum winnen of verliezen, wie nieuw is en wie niets meer van zich laat horen.
-- Achter de schermen: hoeveel signalen hij deze week heeft gecontroleerd en hoeveel er nog wachten.
-- Op [Telegram](telegram.md) volgen keuzes, elk in een eigen bericht: een drukke bron zonder resultaten (**Niet meer checken** of **Blijven checken**) en een to-do die meer dan eens is gesnoozed (**Niet nodig**, **Doe het** of **Houden**). Er verandert niets totdat je tikt.
 
 Als je stopt met het controleren van een afzender in een mailsysteem, blijven de afleveringsrapporten daarvan buiten je Inbox en to-do's. Je Machine merkt [teruggestuurde adressen](people.md#bounced) nog steeds op, zodat vervolgberichten naar een werkend adres kunnen gaan.
 
 ## Wanneer en waar
 
-Standaard één keer per week, op vrijdag na 16:00 in je tijdzone. Je ontvangt het via [Telegram](telegram.md), of als melding met de titel "Jouw week" in de [telefoonapp](phone-app.md) en de dashboard-app.
+Standaard één keer per week, op vrijdag na 16:00 in je tijdzone. Je krijgt het via [Telegram](telegram.md), of als melding met de titel "Je week" van de [telefoonapp](phone-app.md) en de dashboardapp. Als meldingen geen tekst tonen, staat er alleen dat je week klaarstaat.
+
+Je Machine houdt vier weken bij welke soorten regels je opent, zodat de nuttigste bovenaan staan. Die tellingen blijven op je Machine en vermelden niet om welke regel het ging.
 
 ## Uitzetten
 

@@ -3,7 +3,7 @@ title: Stel The Machine vragen in Slack en Telegram
 area: connections
 summary: Stel vragen over je berichten, meetings en mensen, of draag werk over vanuit een chat in Slack of je eigen Telegram-bot.
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: fa3878c5cf3077cd
+translated: 4a9e870c20fe99b0
 ---
 ## Wat je kunt vragen
 
@@ -41,5 +41,5 @@ De eigenaar of een beheerder van de Fleet kan de bot uit een Slack-werkruimte ve
 ## Goed om te weten
 
 - Als een antwoord op zich laat wachten, laat The Machine weten dat hij nog zoekt. Als je Machine opnieuw opstart, krijg je het antwoord daarna.
-- In Slack kan The Machine nog geen bestanden lezen. Hij stelt voor om er een to-do van te maken, met een link naar je bericht als je eigen Slack is gekoppeld.
+- Voeg een afbeelding, pdf, scan, Office-bestand of tekstbestand toe aan je bericht. The Machine leest die ook. In een lange tabel doorzoekt hij elke rij en telt hij alles voor je op. In Slack werkt dit alleen als je werkruimte de bot toegang geeft tot bestanden. Zo niet, dan stelt hij een to-do voor met een link naar je bericht, als je eigen Slack is gekoppeld.
 - Bij een lang resultaat zie je het eerste deel, met een link naar de to-do voor de rest.

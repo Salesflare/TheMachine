@@ -3,7 +3,7 @@ title: 在Slack和Telegram中向The Machine提问
 area: connections
 summary: 在Slack聊天或自己的Telegram机器人中，询问消息、会议和联系人相关的问题，也可以交办工作。
 code: machine/bot/run.py, machine/owner_tools.py, machine/app/telegram_chat.py
-translated: fa3878c5cf3077cd
+translated: 4a9e870c20fe99b0
 ---
 ## 可以问什么
 
@@ -41,5 +41,5 @@ translated: fa3878c5cf3077cd
 ## 注意事项
 
 - 如果回答需要较长时间，它会告诉你仍在查找。如果你的Machine重启，之后会收到回答。
-- 目前它无法读取Slack中的文件。如果你已连接自己的Slack，它会为文件提供一条待办，并附上消息链接。
+- 在消息中添加图片、PDF、扫描件、Office文件或文本文件，它也会读取这些内容。对于较长的表格，它会逐行查看并为你汇总。在Slack中，只有工作区允许机器人读取文件时，这项功能才可用。如果不允许机器人读取文件，且你已连接自己的Slack，它会提供一条附有消息链接的待办。
 - 较长的结果会先显示开头部分，并附上待办链接，查看其余内容。
