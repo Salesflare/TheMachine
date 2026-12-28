@@ -64,6 +64,7 @@ from machine.routines import triggers as routine_triggers
 from machine.routines import core as routines
 from machine.skills import core as skills
 from machine import todo_areas
+from machine.fleet import bug_queue
 from machine.owner_error import OwnerError
 import timeutil
 
@@ -111,6 +112,7 @@ WHY_FAILED = {'usage_limited': 'Your AI plan’s usage limit was reached.', 'run
               'secondhand_login': 'The site asks you to sign in. The to-do says how.',
               'secondhand_captcha': 'The site shows a robot check. The to-do says how.',
               'secondhand_blocked': 'The site stopped the read. The to-do says how.'}
+UNREAD_LOOKS = 6  # looks in a row, about an hour, whose answer had no verdict in it before their messages are left out
 WATCH_EVERY = 60  # how often trigger routines look at what came in (plain code; the small model only when needed)
 TRIGGER_TIMEOUT = 120
 STEP_SAID = 200  # characters of what a step that didn't work said (its stderr, else its output), shown under the reason
@@ -1218,7 +1220,9 @@ class RoutinesApp:
         rows = matched = [r for r in rows if r not in follows]
         unjudged = False
         if rows and trigger.get('judge'):
-            if self.background_pause(job='routine'):
+            held = self.__dict__.setdefault('_routine_unjudged', {})  # routine -> (looks in a row without an answer, no look before)
+            tries, rest = held.get(rid, (0, 0))
+            if time.monotonic() < rest or self.background_pause(job='routine'):
                 return  # within the usage budget like every background turn: it looks again later, from where it was
             room = max(0, routine_triggers.JUDGE_DAY - watch['judged'])
             if room < len(rows):
@@ -1226,12 +1230,19 @@ class RoutinesApp:
                     LOG.error('routine trigger judged its daily cap, more messages left out')
                     watch['capped'] = today
                 rows = rows[:room]
-            matched = routine_triggers.judge(trigger, rows, lambda prompt: self.routine_trigger_ask(prompt, watch))
-            watch['judged'] += len(rows)
+            said = []
+            matched = routine_triggers.judge(trigger, rows, lambda prompt: said.append(self.routine_trigger_ask(prompt, watch)) or said[-1])
             unjudged = matched is None
-            if unjudged:  # no answer: these messages are judged again at the next look
+            if unjudged and said[-1] and tries + 1 >= UNREAD_LOOKS:  # the model answers, never with a verdict: the ones after these go on
+                LOG.error('routine trigger got no verdict in %s looks, its messages left out', tries + 1)
+                unjudged, matched = False, []
+            if unjudged:  # no answer: judged again, each look later than the one before; nothing of the day's cap is used
+                held[rid] = (tries + 1, time.monotonic() + bug_queue.wait(tries))
                 seen = watch['seen']
                 matched = []
+            else:
+                held.pop(rid, None)
+                watch['judged'] += len(rows)
         matched = follows + matched
         stamp, started = self.routines_stamp(), False
         midnight = dt.datetime.combine(dt.date.fromisoformat(today), dt.time(), self.routines_tz()).astimezone(dt.timezone.utc).isoformat()
