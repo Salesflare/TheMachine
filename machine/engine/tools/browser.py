@@ -706,6 +706,7 @@ class Browser:
             raise Trouble('Scripts in pages are switched off by the owner (browser.evaluateEnabled). Nothing was done.')
         self.steps(tab)
         rows = tab.lines or []
+        sign = None
         notes, done, read = [], 0, {ref: one['name'] for ref, one in tab.controls.items()} if tab.refs_of == tab.loads else {}
         for at, step in enumerate(steps[:STEPS]):
             if at and (why := self.unheard()):
@@ -717,8 +718,8 @@ class Browser:
                 if why := self.blind(tab, step, read, rows, at):
                     notes.append(f'Stopped before step {at + 1} of {len(steps)}: {why}' if len(steps) > 1 else 'Not done: ' + why)
                     break
-                if self.whole and at == len(steps) - 1 and step.get('kind') in SHOWS and step.get('key') not in TURNS:
-                    self.chrome.mark(tab, number(step.get('ref')), browser_chrome.LISTS if step.get('kind') == 'fill' or step.get('kind') == 'type' and not step.get('submit') else browser_chrome.SIGN)
+                sign = self.mark(tab, step)
+                tab.sign = sign if at == len(steps) - 1 else None  # the steps in between only wait as before
                 said = self.step(tab, step, last=at == len(steps) - 1)
             except DialogOpen:
                 said = None  # what the step itself did: it counts as done
@@ -735,10 +736,21 @@ class Browser:
             if at < len(steps) - 1 and (tab.dialog or tab.loads != loads and any(number(s.get('ref') or s.get('startRef')) for s in (steps[at + 1], *(steps[at + 1].get('fields') or ())) if isinstance(s, dict))):
                 notes.append(f'Stopped after step {at + 1} of {len(steps)}: ' + ('a dialog opened.' if tab.dialog else 'the page moved on.'))
                 break
+        if done < len(steps):  # it stopped: the page is still to show what the step before did
+            tab.sign = sign
         if done == len(steps):
             notes.insert(0, 'Done, but for this:' if any(note.startswith(LEFT[:16]) for note in notes) else 'Done.' if done == 1 else f'All {done} steps done.')
         self.chrome.settle(tab, least={'press': 0.7, 'scrollIntoView': 0.7, 'hover': 0.35}.get(steps[-1].get('kind'), 0.08))  # a scroll takes a moment, and what it loads another
         return self.news(tab, notes, query=request.get('query') if self.whole else None)
+
+    def mark(self, tab, step):
+        """With `browser_whole_answers`: how the page is right before a step that it answers with something, for settle."""
+        kind, ref = step.get('kind'), number(step.get('ref'))
+        if not self.whole or kind not in SHOWS or step.get('key') in TURNS:
+            return None
+        typing = kind == 'fill' or kind == 'type' and not step.get('submit') or kind == 'click' and tab.controls.get(ref, {}).get('kind') in FIELDS
+        self.chrome.mark(tab, ref, browser_chrome.LISTS if typing else browser_chrome.SIGN)
+        return tab.sign
 
     def blind(self, tab, step, read, rows, at):
         """Why this step is not done on what the run knows of the page (browser_final.py), or None. read: what its controls were
