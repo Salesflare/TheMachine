@@ -345,7 +345,7 @@ function talkLine(v,role,text,item,span,mark){text=talkNoDash(String(text||'').t
 const TALK_CHANGES=['end_talk','create_todo','todo_action','do_it','undo_last_action','report_bug','ask_machine'];
 // One word is what they meant when the voice had just asked something ("Until when?" "Tomorrow."), and a sentence in a
 // language written without spaces is no single word.
-const talkOneWord=text=>{const w=talkWords(text);return w.length===1&&!talkShort(text)&&(w[0].normalize('NFC').match(/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Hangul}]/gu)||[]).length<3};
+const talkOneWord=text=>{const w=talkWords(text);return w.length===1&&!talkShort(text)&&!/[\p{Lo}ー]{3}/u.test(text.normalize('NFC'))};
 const talkReplied=v=>/[?？]\s*$/.test((v.recent||[]).findLast(x=>x.startsWith('Talk: '))||'');
 const talkUnclear=(v,e)=>!!v.odd||v.dropped.has(v.respFor[e.response_id])||!!v.lastUser&&talkOneWord(v.lastUser)&&!talkReplied(v);
 // The session was told the day it began: past midnight, "tomorrow" is another one. Told once, before anything with a day in it is done
