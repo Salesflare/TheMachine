@@ -953,7 +953,6 @@ from machine.app.card_chat import (
 )
 from machine.app.recap import (
     RECAP_CHOICES,
-    RECAP_CHOICES_NOTE,
     RECAP_CIRCLE,
     RECAP_DONE,
     RECAP_DONE_NUMBERED,
@@ -962,12 +961,10 @@ from machine.app.recap import (
     recap_choice_view,
     recap_clip,
     recap_escape,
-    recap_graph_lines,
     recap_meetings,
     recap_named,
     recap_noise,
     recap_presentation,
-    recap_share_lines,
     recap_view,
     weekly_recap,
     weekly_recap_message,

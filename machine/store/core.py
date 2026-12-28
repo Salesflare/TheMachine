@@ -534,6 +534,8 @@ class StoreCore:
             # a busy source to filter or keep, a card snoozed again and again to drop, do now or keep.
             if 'text' not in {r[1] for r in db.execute('PRAGMA table_info(recaps)')}:
                 db.execute('ALTER TABLE recaps ADD COLUMN text TEXT')
+            if 'page' not in {r[1] for r in db.execute('PRAGMA table_info(recaps)')}:  # the whole week, for the dashboard's page
+                db.execute('ALTER TABLE recaps ADD COLUMN page TEXT')
             db.execute('CREATE TABLE IF NOT EXISTS recap_items(id TEXT PRIMARY KEY,week TEXT NOT NULL,n INTEGER NOT NULL,kind TEXT NOT NULL,ref TEXT,'
                        'line TEXT NOT NULL,data TEXT NOT NULL,status TEXT NOT NULL,decision_id TEXT,decided_at TEXT)')
             # Each choice goes out as its own message (with its own buttons), so a tap is checked against that one.

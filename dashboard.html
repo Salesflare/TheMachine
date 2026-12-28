@@ -6,7 +6,7 @@
 if(/ TheMachineApp\/\d/.test(navigator.userAgent))document.documentElement.classList.add('in-app',self.NO_BUY='no-buy');
 // One to-do on its own (?compact=1#card=<id>, todos-compact.js): hidden until it's in
 if(location.search=='?compact=1'&&top==self)document.documentElement.classList.add(self.COMPACT='compact');
-// The visible part: --vv-h, --vv-top (todos-chat-compose.js).
+// --vv-h, --vv-top (todos-chat-compose.js).
 function vvVars(){const v=window.visualViewport;if(!v)return;const z=Math.abs((v.scale||1)-1)>.01,r=document.documentElement.style,
  set=(k,x)=>{if(r.getPropertyValue(k)!==x)r.setProperty(k,x)};set('--vv-h',(z?innerHeight:v.height)+'px');set('--vv-top',(z?0:Math.max(0,v.offsetTop))+'px')}
 vvVars();
@@ -27,7 +27,6 @@ if(window.crypto?.getRandomValues)def(crypto,'randomUUID',()=>{const b=crypto.ge
 const saved=()=>{const c=document.cookie.match(/(?:^|;\s*)theme=(light|dark)(?:;|$)/);if(c)return c[1];const l=localStorage.getItem('theme');return l==='light'||l==='dark'?l:'auto'};
 // Omarchy's theme (settings-omarchy.js).
 const omarchy=()=>{try{const p=['1','auto'].includes(localStorage.getItem('omarchy-theme'))&&JSON.parse(localStorage.getItem('omarchy-palette'));return p&&p.colors?p:null}catch{return null}};
-// Onto our tokens; null: off.
 let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted)s.removeProperty(n);painted=[];delete root.dataset.omarchy;if(!o)return;
  const c=o.colors,fg=c.foreground,bg=c.background,mix=(a,p,b='transparent')=>`color-mix(in srgb,${a} ${p}%,${b})`,
   surface=o.mode==='light'?mix('#fff',60,bg):mix(fg,5,bg),raised=o.mode==='light'?mix('#fff',80,bg):mix(fg,9,bg),sunken=c.dark_background||mix(fg,3,bg),
@@ -42,7 +41,7 @@ let painted=[];window.paintOmarchy=o=>{const s=root.style;for(const n of painted
 const pick=()=>{const m=saved(),o=omarchy(),t=o?o.mode:m==='auto'?(sys.matches?'light':'dark'):m;root.dataset.theme=t;root.dataset.themeMode=o?'omarchy':m;window.paintOmarchy(o);document.querySelector('meta[name=theme-color]')?.setAttribute('content',o?o.colors.background:t==='light'?'#f8f7f3':'#1b1c1f');
 // iPhone: under the status bar in dark.
 let sb=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(!sb){sb=document.createElement('meta');sb.name='apple-mobile-web-app-status-bar-style';document.head.appendChild(sb)}sb.content=t==='light'?'default':'black-translucent'};
-// Hosted: the app shares the cookie.
+// Hosted: a shared cookie.
 window.chooseTheme=t=>{try{localStorage.setItem('theme',t)}catch{}const h=location.hostname,labels=h.split('.'),parent=labels.slice(1).join('.'),ip=/^[\d.]+$/.test(h)||h.includes(':'),
 sec=location.protocol==='https:'?'; Secure':'',base=`theme=${t}; Path=/; Max-Age=31536000; SameSite=Lax${sec}`,gone='theme=; Path=/; Max-Age=0; SameSite=Lax'+sec;
 document.cookie=gone;if(!ip)for(let i=0;i<labels.length-1;i++)document.cookie=gone+'; Domain='+labels.slice(i).join('.');
@@ -141,6 +140,7 @@ try{if(localStorage.getItem('side')==='collapsed')root.dataset.side='collapsed'}
 /*@include dashboard/todos-older.css*/
 /*@include dashboard/todos-kept.css*/
 /*@include dashboard/todos-area-digest.css*/
+/*@include dashboard/todos-recap.css*/
 /*@include dashboard/todos-facebook-people.css*/
 /*@include dashboard/learning-missed.css*/
 /*@include dashboard/learning-goals.css*/
@@ -333,6 +333,7 @@ addEventListener('load',()=>{if(!self.appStarted)fail()});setTimeout(()=>{if(!se
 /*@include dashboard/todos-shop.js*/
 /*@include dashboard/todos-older.js*/
 /*@include dashboard/todos-area-digest.js*/
+/*@include dashboard/todos-recap.js*/
 /*@include dashboard/todos-recipe.js*/
 /*@include dashboard/todos-facebook-birthdays.js*/
 /*@include dashboard/todos-facebook-people.js*/

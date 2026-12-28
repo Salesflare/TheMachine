@@ -1,6 +1,7 @@
 {
-  "first_load": 295700,
+  "first_load": 296300,
   "lazy": {
+    "recap": 2400,
     "touch": 1300,
     "looks": 2300,
     "holiday": 4400,

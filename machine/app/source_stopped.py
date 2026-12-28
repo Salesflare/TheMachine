@@ -111,13 +111,19 @@ def _moment(value):
         return None
 
 
-def words(found, config, still=False, named=True):
-    """(title, short title, what it means) of one stop, told by the mailbox when it is one of its sources."""
+def called(found, config, named=True):
+    """(the source with whose it is, its kind alone, why, its account and view) of one stop: the mailbox when it is one of its sources."""
     reason, account, view = min(found, key=lambda f: (names.account_service(f[1]) not in MAIL_SERVICES, f[1]['id']))
     service = names.account_service(account)
     label = (SERVICES.get(service) or {}).get('name') or service
     name = names.account_name(account, config.get('accounts') or (), label)
-    full = f'{label} ({name})' if named and name != label and not names.SLUG.fullmatch(name) else label
+    return f'{label} ({name})' if named and name != label and not names.SLUG.fullmatch(name) else label, label, reason, account, view
+
+
+def words(found, config, still=False, named=True):
+    """(title, short title, what it means) of one stop."""
+    full, label, reason, account, view = called(found, config, named)
+    service = names.account_service(account)
     t = i18n.t
     if reason == 'blocked':
         say = lambda who: t('Your organization still blocks {}', who) if still else t('Your organization blocks {}', who)  # noqa: E731

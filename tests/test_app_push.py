@@ -697,9 +697,9 @@ class AppPush(unittest.TestCase):
 
     def test_the_weekly_recap_wakes_the_phone_with_a_line_and_a_body(self):
         self.register(fetch=True)
-        self.app.recap_push('Your week\nNeeds you first: Reply to Sam\nDone: 4', '2026-W45')
+        self.app.recap_push({'lead': 'A quiet week, and nothing is due or late.', 'needs': [], 'next': []}, '2026-W45')
         notice = machine_delivery_push.app_notice(self.store, self.config, 'recap-2026-W45')
-        self.assertEqual((notice['title'], notice['body']), ('Your week', 'Needs you first: Reply to Sam Done: 4'))
+        self.assertEqual((notice['title'], notice['body']), ('Your week', 'A quiet week, and nothing is due or late.'))
 
     def test_devices_the_cloud_dropped_go_here_too(self):
         self.register()

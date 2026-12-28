@@ -263,7 +263,7 @@ At the start a Machine shares all the Work history it has, not only recent mail,
 - `share_out` keeps what went, so a backfill that stopped (a limit, the Machine off) goes on from there next round.
 - Someone who joins later gets what went before by [catching up](#catching-up).
 
-The weekly recap says, in one line: "Shared 214 threads with Acme this week, 4 held back." with a link to **What's
+The weekly recap's page says, in one line: "214 threads shared with your team, 4 held back", which opens **What's
 shared**.
 
 ## Who sees what

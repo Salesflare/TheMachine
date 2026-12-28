@@ -541,7 +541,8 @@ what `outcomes.left_open` leaves (made-up cases for a model run: `evals/finish-l
   promise's check, money-back match, chase text and draft are plain code in `refunds.py`), the graph
   worker and timeline methods into `GraphActionsApp` (`machine/app/graph_actions.py`), `machine/app/card_chat.py`
   (`CardChatApp`: a to-do's chat turn, its models, stop and hand-offs), `machine/app/recap.py` (`RecapApp`: the weekly
-  recap, its steps, view and choices), `machine/store/conversation.py` and `machine/app/conversation.py`
+  recap, its steps, page and choices), `machine/app/recap_week.py` (what the recap says, once for Telegram, a push, an
+  email and the page, and the count of opened lines), `machine/store/conversation.py` and `machine/app/conversation.py`
   (`ConversationStore`, `ConversationApp`: what was said around a message),
   `machine/store/thread_rows.py` (which index finds a conversation's messages), `machine/app/first_look.py`
   (`FirstLookApp`: the quick first review, the dig after it and its ending, with their timing constants),
