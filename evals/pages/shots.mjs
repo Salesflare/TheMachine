@@ -6,7 +6,7 @@ import {brandFile,dashboardPage,screenshot} from '../../tests/dashboard-page.mjs
 const {chromium}=await import('../../tests/browser.mjs');
 
 const [folder,only]=process.argv.slice(2),wanted=only?new Set(only.split(',').map(Number)):null;
-const cases=(await Promise.all((await readdir(folder)).filter(f=>/^\d\d\.json$/.test(f)).sort().map(async f=>JSON.parse(await readFile(`${folder}/${f}`,'utf8'))))).filter(c=>c.page&&(!wanted||wanted.has(c.n)));
+const cases=(await Promise.all((await readdir(folder)).filter(f=>/^\d+\.json$/.test(f)).sort().map(async f=>JSON.parse(await readFile(`${folder}/${f}`,'utf8'))))).filter(c=>c.page&&(!wanted||wanted.has(c.n)));
 await mkdir(`${folder}/shots`,{recursive:true});
 const dashboard=(await dashboardPage()).replace('__BASE__','/');let now=null;
 const TYPE={woff2:'font/woff2',png:'image/png',webp:'image/webp',svg:'image/svg+xml'};
