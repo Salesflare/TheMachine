@@ -33,7 +33,7 @@ from machine.graph import apart as graph_apart, asked as graph_asked, fill as gr
 from machine.graph import resume as graph_resume
 from machine.graph import setup as graph_setup
 from machine.graph import board_reviews as graph_board_reviews
-from machine.graph import show as graph_show, together
+from machine.graph import show as graph_show, together, who_knows
 from machine.graph import updates as graph_updates
 from machine.skills import learned as learned_skills
 import linkedin_sequences
@@ -563,6 +563,8 @@ class GraphActionsApp:
                     if found.get('kind') == 'person' and together.on(self.config):
                         found['near'] = together.page(db, graph.resolve(db, found['id']))
                         found.update(role_worked=together.worked_out(db, found), role_ask=together.one_tap(found))
+                    if found.get('kind') in ('person', 'org') and who_knows.on(self.config):
+                        found.update(who_knows.page(db, graph.resolve(db, found['id']), found))
                     if found.get('kind') == 'project' and found.get('project'):  # a catch-all says so, with Split up and Keep as one
                         found['spread'] = project_spread.page(db, int(found['id'].split(':', 1)[1]), graph.Owner(self.config, db))
                 if db.execute("SELECT 1 FROM sqlite_master WHERE name='share_threads'").fetchone() and db.execute('SELECT 1 FROM share_threads LIMIT 1').fetchone():

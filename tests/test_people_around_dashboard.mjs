@@ -24,6 +24,13 @@ const PEOPLE={
    same_org:{name:'Northwind',people:[{id:'email:max@northwind.example',name:'Maximiliane von Hohenstein-Rosenberg'},{id:'email:kit@northwind.example',name:'Kit Oyelaran'}]}}},
  parent:{...base,id:'wa:4',name:'Noor Dekker',side:'personal',role:'mother of a classmate',role_by:'review',role_quote:'I am Finn’s mum, he is in class 3B too',role_event_id:7,
   near:{groups:[{name:'Parents 3B',people:[who(41,'Sam Okoro'),who(42,'Elif Aydin'),who(43,'Bea Lindqvist')]},{name:'School run Tuesday',people:[]}]}},
+ stranger:{...base,id:'email:una@northwind.example',name:'Una Bright',side:'work',org:'org:northwind.example',org_name:'Northwind',org_by:'email',near:{},
+  known:{introduce:[{id:'email:ivo@home.example',name:'Ivo Hartmann',days:12,last:date(-9)},{id:'email:max@northwind.example',name:'Maximiliane von Hohenstein-Rosenberg',days:3,last:date(-40)},{id:'email:ira@northwind.example',name:'Ira Kovacs',days:2,last:date(-12),at:'Northwind'}]}},
+ brought:{...base,id:'email:kit@northwind.example',name:'Kit Oyelaran',side:'work',near:undefined,links:[],known:{first_through:{id:'email:ivo@home.example',name:'Ivo Hartmann',on:date(-90)}}},
+ company:{...base,kind:'org',id:'org:northwind.example',name:'Northwind',links:[],near:undefined,domain:'northwind.example',
+  known:{known:[{id:'email:lou@northwind.example',name:'Lou Abara',last:date(-3)},{id:'email:max@northwind.example',name:'Maximiliane von Hohenstein-Rosenberg',last:date(-30)}]}},
+ closed:{...base,kind:'org',id:'org:fernhill.example',name:'Fernhill',links:[],near:undefined,domain:'fernhill.example',
+  known:{through:[{id:'email:ivo@home.example',name:'Ivo Hartmann',days:12,last:date(-9),with:{id:'email:lou@northwind.example',name:'Lou Abara'}}]}},
  quiet:{...base,id:'wa:5',name:'Remy Falk',side:'personal'}};
 const calls=[];
 const server=createServer(async(req,res)=>{
@@ -81,6 +88,17 @@ try{
   card=await open('parent');
   assert.match(await card.locator('.kv-role').textContent(),/Mother of a classmate/);
   assert.match(await card.locator('.near-row').last().textContent(),/^School run TuesdayGroup you share$/);
+  // who the owner knows at an organization, who could introduce the owner, and the first mail (people_known, machine/graph/who_knows.py)
+  card=await open('stranger');
+  assert.match(await card.locator('.person-known').textContent(),/^Who could introduce youIvo HartmannSeen together on 12 days, last on /);
+  assert.match(await card.locator('.person-known').textContent(),/Ira KovacsBoth at Northwind, on the same mail on 2 days$/);
+  card=await open('brought');
+  assert.match(await card.locator('.person-about').textContent(),/First in touchThrough a mail from Ivo Hartmann, /);
+  card=await open('company');
+  assert.match(await card.locator('.person-known').textContent(),/^Who you know thereLou AbaraIn touch both ways, last on .+Maximiliane.+$/);
+  assert.equal(await card.locator('.person-known .near-row').count(),2);
+  card=await open('closed');
+  assert.match(await card.locator('.person-known').textContent(),/^Who could introduce youIvo HartmannSeen together on 12 days with Lou Abara$/);
   card=await open('quiet');assert.equal(await card.locator('.person-near').count(),0);
   assert.deepEqual(errors,[]);await context.close();
  }
