@@ -233,6 +233,9 @@ try{
   await context.close()}
  // From another page, before the Calendar was opened: the "+" menu's New event (last there) asks for the calendars first
  {const {context,page}=await open(390,844);await context.clock.setFixedTime(at(0,22,30));
+  // No answer (offline): it says that, never that there is no calendar to change
+  await page.route('**/api/calendar?*',r=>r.abort());await page.evaluate(()=>calNew());
+  await page.locator('#toast.show').waitFor();assert.doesNotMatch(await page.locator('#toast').textContent(),/No calendar/);await page.unroute('**/api/calendar?*');
   await page.locator('#new-card-top').click();await page.locator('#new-menu:not([hidden])').waitFor();
   assert.equal(await page.locator('#new-menu button').last().textContent(),'New event');
   await page.locator('#new-menu [data-new-what="event"]').click();await page.locator('#cal-dialog').waitFor({state:'visible'});

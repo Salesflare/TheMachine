@@ -357,7 +357,7 @@ const calPad=n=>String(n).padStart(2,'0'),calHM=d=>calPad(d.getHours())+':'+calP
 const calIso=(day,hm)=>{const d=new Date(day+'T'+hm+':00');if(isNaN(d))return '';const o=-d.getTimezoneOffset(),a=Math.abs(o);return day+'T'+hm+':00'+(o<0?'-':'+')+calPad(Math.floor(a/60))+':'+calPad(a%60)};
 function calAllDay(on){$('#cal-f-allday').checked=on;for(const el of document.querySelectorAll('#cal-dialog .cal-f-time'))el.hidden=on;$('#cal-end-label').textContent=on?'Last day':'End date'}
 // New event from anywhere (the "+" menu, the palette): the calendars it can add to come with the Calendar's answer
-async function calNew(){if(!calCals.length){const a=new Date();try{const r=await request('api/calendar?from='+encodeURIComponent(a.toISOString())+'&to='+encodeURIComponent(new Date(a.getTime()+864e5).toISOString()));if(Array.isArray(r?.calendars))calCals=r.calendars}catch{}}
+async function calNew(){if(!calCals.length){const a=new Date();try{const r=await request('api/calendar?from='+encodeURIComponent(a.toISOString())+'&to='+encodeURIComponent(new Date(a.getTime()+864e5).toISOString()));if(Array.isArray(r?.calendars))calCals=r.calendars}catch(e){errCaught(e);toast(e.message,true);return}}
  if(!calCals.length){toast('No calendar you can change yet. See Connections.',true);return}calEditor()}
 // An event that can't be changed here (someone else's, with guests, or on a calendar only to read): its details in the
 // app, and its own calendar one link away. Looking changes nothing.
