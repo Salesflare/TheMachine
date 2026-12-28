@@ -9807,6 +9807,9 @@
  "Use {} in the texts. Wait 0 sends right away.": "テキストでは{}を使用してください。待ち時間を0にするとすぐに送信されます。",
  "Used": "使用済み",
  "Used a team learning: {}": "チームの学びを使用：{}",
+ "Used by {} people on your team": {
+  "other": "チームの{}人が使用中"
+ },
  "Used the browser": "ブラウザーを使用しました",
  "Used the browser on {}": "{}でブラウザーを使用しました",
  "Used up. New minutes on the 1st.": "使い切りました。1日に追加されます。",

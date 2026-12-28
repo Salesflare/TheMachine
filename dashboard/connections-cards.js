@@ -122,7 +122,8 @@ for(const el of [$('#connect-add'),$('#conn-suggested')])el.addEventListener('cl
 // Suggested, with what it brings in. Both rows open the same connect. A group with nothing to show is left out.
 const CONNECT_GROUPS=[['mail','Email'],['calendar','Calendar'],['chat','Chat'],['meetings','Meetings'],['docs','Docs and files'],['customers','Customers'],['work','Projects and tasks'],['code','Code'],['analytics','Analytics'],['other','Other']];
 const connectWhy=(s,x)=>s.why==='unfinished'?t('Setup didn’t finish'):s.why==='mail'?t(['{} email from {} in 30 days','{} emails from {} in 30 days'],s.count,x.label)
- :s.why==='meetings'?t(['{} {} meeting on your calendar','{} {} meetings on your calendar'],s.count,x.label):s.why==='links'?t(['{} message links to {}','{} messages link to {}'],s.count,x.label):'';
+ :s.why==='meetings'?t(['{} {} meeting on your calendar','{} {} meetings on your calendar'],s.count,x.label):s.why==='links'?t(['{} message links to {}','{} messages link to {}'],s.count,x.label)
+ :s.why==='team'?t(['Used by {} person on your team','Used by {} people on your team'],s.count):'';
 // A row: the source's logo (dashboard/logos/, else a line icon below), its name (and a Suggested tag), why it is
 // suggested or what it brings in, never cut off, and › (↗: opens elsewhere). Connected: a check on the icon, still tappable for a second
 // account. `note`: a status line of its own (Codex, GBrain).

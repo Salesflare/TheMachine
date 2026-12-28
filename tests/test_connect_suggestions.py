@@ -73,6 +73,15 @@ class Suggested(unittest.TestCase):
         self.assertEqual(self.found(unfinished=['trello', 'nope']), [{'name': 'trello', 'why': 'unfinished', 'count': 0},
                                                                     {'name': 'github', 'why': 'mail', 'count': 8}])
 
+    def test_what_the_team_uses_comes_after_the_machines_own_signals(self):
+        self.mail('stripe.com', 4)
+        tiles = [*self.tiles, {**tile('google_docs'), 'name': 'docs_again'}, tile('notion', connected=1)]
+        team = {'slack': 2, 'github': 5, 'stripe': 9, 'google_docs': 3, 'notion': 7, 'nope': 4}
+        with self.store.connect() as db:
+            self.assertEqual(suggestions(db, tiles, team=team), [{'name': 'stripe', 'why': 'mail', 'count': 4}, {'name': 'github', 'why': 'team', 'count': 5},
+                                                                 {'name': 'google_docs', 'why': 'team', 'count': 3}])
+            self.assertEqual(suggestions(db, [tile('notion', connected=1)], team=team), [])
+
     def test_only_tiles_that_are_offered_and_at_most_a_few(self):
         self.mail('intercom.io', 3)
         self.assertEqual(self.found([tile('zoom')]), [])  # Intercom isn't a tile here

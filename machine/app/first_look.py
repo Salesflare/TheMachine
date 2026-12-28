@@ -26,6 +26,7 @@ from machine.text import encoded
 import model_check
 import model_fallback
 from machine import model_family
+from machine.fleet import team_connections
 from models import claude_plan_route, has_model, included, key_configured, main_model, model_ready
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
 from timeutil import now
@@ -613,13 +614,14 @@ class FirstLookApp:
         with self.store.connect() as db:
             no = offers.declined_sources(db)  # said to a connected AI: no here too
         sources, unfinished = [s for s in sources if s.get('name') not in no], [u for u in unfinished if u not in no]
-        key = (tuple(sorted(str(s.get('name')) for s in sources if not s.get('connected'))), tuple(sorted(set(unfinished))))
+        team = team_connections.used(getattr(self, 'fleet', None))
+        key = (tuple(sorted(str(s.get('name')) for s in sources if not s.get('connected'))), tuple(sorted(set(unfinished))), tuple(sorted(team.items())))
         cached = getattr(self, '_connect_suggested', None)
         if cached and cached[1] == key and time.monotonic() - cached[0] < 600:
             return cached[2]
         try:
             with self.store.connect() as db:
-                found = suggestions(db, sources, unfinished)
+                found = suggestions(db, sources, unfinished, team=team)
         except Exception as error:  # noqa: BLE001 - + Add shows its list without them
             LOG.warning('connect suggestions error=%s', type(error).__name__)
             return []

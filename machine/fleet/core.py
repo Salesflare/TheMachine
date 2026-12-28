@@ -70,9 +70,7 @@ from machine.fleet import log as fleet_log
 from machine.fleet import requests as fleet_requests
 from machine.fleet import reviews as fleet_reviews
 from machine.fleet import rounds as fleet_rounds
-from machine.fleet import family
-from machine.fleet import family_done
-from machine.fleet import family_questions
+from machine.fleet import family, family_done, family_questions, team_connections
 from machine.people import contact_share
 from machine.fleet import friends
 from machine.fleet import discovery
@@ -1722,7 +1720,8 @@ class Fleet(fleet_rounds.Rounds, fleet_requests.Requests, fleet_reviews.Reviews,
             # remove_work: it removes a Work Fleet's company data when asked, after its owner leaves (removals_round)
             # app_address: its Tailscale address, for the phone app's sign-in (None deletes it on the Network)
             me = {'emails': account_emails(self.config), 'dashboard': dashboard_address(self.config), 'remove_work': True,
-                  'app_address': app_address(self.config, self.served(self.config) if self.served else None), **bot.capability(self.config, self.meta('me_sent'))}
+                  'app_address': app_address(self.config, self.served(self.config) if self.served else None), **bot.capability(self.config, self.meta('me_sent')),
+                  **team_connections.told(self)}
             if self.meta('me_sent') != me:
                 try:
                     self.relay.call('POST', '/me', me, timeout=30)

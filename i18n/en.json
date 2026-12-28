@@ -10085,6 +10085,10 @@
  "Use {} in the texts. Wait 0 sends right away.": "Use {} in the texts. Wait 0 sends right away.",
  "Used": "Used",
  "Used a team learning: {}": "Used a team learning: {}",
+ "Used by {} people on your team": {
+  "one": "Used by {} person on your team",
+  "other": "Used by {} people on your team"
+ },
  "Used the browser": "Used the browser",
  "Used the browser on {}": "Used the browser on {}",
  "Used up. New minutes on the 1st.": "Used up. New minutes on the 1st.",
