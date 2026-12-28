@@ -8,10 +8,12 @@ import base64
 import contextlib
 import json
 import shutil
+import sys
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import assistant
 from machine.backup import core as backup
 from machine import message_seal
 from machine.chat_stores import signal_store
@@ -167,7 +169,9 @@ class Stops(Machine):
         self.assertFalse((self.new / 'workspace' / 'memory' / 'people.md').exists())  # Lee's line never stays behind
         self.assertEqual([p.name for p in (self.new / 'data').rglob('*') if p.is_file()] if (self.new / 'data').exists() else [], [])
         self.assertFalse(backup.folder(self.new / 'data' / 'events.sqlite').exists())
+        self.assertFalse((self.new / 'data' / backup.UNFINISHED).exists())
         done = self.restore(self.key)  # the next try starts clean and applies everything
+        self.assertIsNone(backup.unfinished(self.new_config))
         self.assertEqual(done['applied']['people'], 1)
         self.assert_lee_gone()
 
@@ -189,6 +193,10 @@ class Stops(Machine):
         with mock.patch.object(graph_actions, 'delete_person_everywhere', side_effect=KeyboardInterrupt), \
                 mock.patch.object(backup, '_take_back'), self.assertRaises(KeyboardInterrupt):
             self.restore(self.key)  # as if the power went: nothing taken back
+        with mock.patch.object(sys, 'argv', ['assistant.py', '--config', str(self.new_config), 'serve']), \
+                mock.patch.object(assistant, 'App') as app, self.assertRaisesRegex(SystemExit, 'stopped half way'):
+            assistant.main()  # the computer starts again, and its service with it
+        app.assert_not_called()
         moving._staged_dir(self.new_config).mkdir(parents=True, exist_ok=True)  # as if its opened export stayed
         (moving._staged_dir(self.new_config) / 'staged.json').write_text(json.dumps({'source': 'backup'}))
         with self.assertRaisesRegex(backup.BackupError, 'move that folder aside'):

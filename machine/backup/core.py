@@ -72,6 +72,7 @@ KEEP_JOURNALS = 3
 CHECK_DAYS = 28       # a restore check about once a month
 PRUNE_DAYS = 7        # what no snapshot needs any more goes about once a week
 REPACK = '2G'         # at most this much written again by one prune, which takes that much room first
+UNFINISHED = 'restore-unfinished'  # in a data folder whose restore isn't over
 RUNS = 60             # runs remembered in state.json
 ROOM, SPARE = 1.1, 1 << 30  # free space a run needs: what it writes and a tenth, and 1 GB that always stays free
 PIECE, CUT_FROM = 32 << 10, 64 << 20  # a database from CUT_FROM bytes goes into a snapshot in files of PIECE bytes
@@ -1576,6 +1577,14 @@ def _take_back(data, before, placed, place=None):
     moving.take_back(data, before, placed, place)
 
 
+def unfinished(config_path):
+    """What the service says instead of starting on an install a crash or power cut left half restored, else None. What was
+    deleted or taken back after the snapshot is still in it, and what waited to go out isn't held yet."""
+    data = Path(config_path).expanduser().parent
+    return (f'A restore into {data} was stopped half way (a crash or a power cut), so The Machine does not start on it. Move that folder '
+            'aside, then run assistant backup restore again.') if (data / UNFINISHED).exists() else None
+
+
 def _clear_restores(data):
     """What a restore that was killed left next to the data folder goes: the messages it had opened, the snapshot, the
     repository's password. Its copies of files that were here before (`before`, `aside`) stay, for the owner. Not one that runs."""
@@ -1697,6 +1706,8 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                                                             'staged_at': now.isoformat(timespec='seconds')}))
             if data.is_dir():  # a clean install's few files (checked above), put back if it fails half way
                 shutil.copytree(data, before / 'data', symlinks=True)
+            data.mkdir(mode=0o700, exist_ok=True)
+            (data / UNFINISHED).touch()
             done = moving.apply_staged(config_path, workspace=workspace, openclaw_home=openclaw_home, now=now, home=home, placed=placed,
                                        mirror_keys=mirror_keys)
             stage = 'journal'
@@ -1710,6 +1721,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
         except BaseException as error:  # Ctrl+C too: nothing half applied stays
             moving.discard_staged(config_path)  # the export, opened
             if 'created' not in placed:  # stopped before anything was put in place (the service still runs, say)
+                (data / UNFINISHED).unlink(missing_ok=True)
                 raise
             try:
                 _take_back(data, before / 'data', placed, place)
@@ -1726,6 +1738,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                                   'way: please report it.') from None
             raise BackupError(f'The restore stopped half way ({type(error).__name__}) and everything it had put back was '
                               'taken out again, so nothing of it is left. The backup itself is unchanged: try again.') from None
+        (data / UNFINISHED).unlink()
         place = folder(database)
         _write_private(place / PASSWORD_NAME, password + '\n')
         if env_file and Path(env_file).is_file() and Path(env_file).resolve() != (place / ENV_NAME).resolve():
