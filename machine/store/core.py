@@ -128,7 +128,9 @@ def exclude_sources(db, account, source_ids, reason='account_content_filter', la
     if removed:
         # Keep historical review receipts, but clearly mark evidence that
         # the owner excluded. No source text is retained in these receipts.
-        for review in db.execute('SELECT id,items FROM analyses').fetchall():
+        held = list_refs.keys(db, 'analyses', 'items', removed)  # the reviews that had them, by index: a store has thousands
+        for review in (db.execute('SELECT id,items FROM analyses').fetchall() if held is None else
+                       db.execute('SELECT id,items FROM analyses WHERE id IN (SELECT value FROM json_each(?)) ORDER BY rowid', (json.dumps(sorted(held)),)).fetchall()):
             items = json.loads(review['items'])
             if any(item['id'] in removed for item in items):
                 for item in items:

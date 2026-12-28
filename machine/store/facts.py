@@ -543,7 +543,7 @@ def sorted_facts(db, moves, texts):
     for fact_id, part, private in moves:
         if part:
             db.execute("UPDATE fact_about SET part=? WHERE fact_id=? AND removed_at IS NULL AND (part IS NULL OR part IN ('them','rule')) "
-                       "AND node_id IN (SELECT id FROM graph_nodes WHERE kind='person')", (part, int(fact_id)))
+                       "AND EXISTS (SELECT 1 FROM graph_nodes n WHERE n.id=fact_about.node_id AND n.kind='person')", (part, int(fact_id)))  # looked up: a list of everyone was made for each fact
         if private is not None:
             read_private(db, {fact_id: private}, texts)
 
