@@ -369,6 +369,20 @@ class PageMakingTests(unittest.TestCase):
                 spans = {name: first for name, first, _ in page_query.period_rows(None, None)['period']}
                 self.assertEqual((spans['this spring'], spans['next spring']), (this, coming))
 
+    def test_a_promise_counts_once_and_from_the_day_it_was_made(self):
+        """A second look found that one was none, one was given twice, and what was read weeks later was made weeks ago."""
+        self.event('work', 1, 'I will send the drawings.')
+        now, before = timeutil.now(), (timeutil.clock() - timedelta(days=40)).isoformat()
+        with self.app.store.connect() as db:
+            event = db.execute('SELECT id FROM events').fetchone()[0]
+            db.execute('UPDATE events SET occurred_at=? WHERE id=?', (before, event))
+            for n, (what, status, log) in enumerate((('send the drawings', 'open', None), ('send the plans', 'dropped', 'merged'), ('call once you choose', 'dropped', 'set_aside'), ('paint the gate', 'dropped', 'closed')), 1):
+                db.execute("INSERT INTO promises(id,direction,who,what,check_at,event_id,account_id,status,created_at,updated_at) VALUES(?,'mine','Ada',?,?,?,'work',?,?,?)", (n, what, now, event, status, now, now))
+                if log:
+                    db.execute('INSERT INTO promise_log(promise_id,at,kind) VALUES(?,?,?)', (n, now, log))
+        rows = page_query.Desk(self.app, 'x').query('SELECT what,state,made FROM promise ORDER BY what')['rows']
+        self.assertEqual(rows, [('paint the gate', 'over', timeutil.local_day_text(before)), ('send the drawings', 'open', timeutil.local_day_text(before))])
+
     def test_only_selects_over_the_views(self):
         desk = page_query.Desk(self.app, 'x')
         for sql in ("ATTACH 'x.db' AS x", 'SELECT * FROM sqlite_master', 'DELETE FROM person', 'SELECT 1; SELECT 2', "SELECT readfile('/etc/passwd')", "SELECT load_extension('x')",
