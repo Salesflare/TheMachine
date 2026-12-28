@@ -1154,7 +1154,7 @@
  "Calendar link": "カレンダーリンク",
  "Calendar link (ICS)": "カレンダーリンク（ICS）",
  "Call": "通話",
- "Call on {}": "{}との通話",
+ "Call: {}": "通話：{}",
  "Calls once, chats by name": "通話は1回ずつ、チャットは名前ごと",
  "Calmer to-dos": "落ち着いたToDo",
  "Came from": "元の場所",
@@ -1542,8 +1542,6 @@
  "Close sign-in": "ログイン画面を閉じる",
  "Close the browser": "ブラウザーを閉じる",
  "Close the photo": "写真を閉じる",
- "Close to {} messages on this project": "このプロジェクトのメッセージは約{}件",
- "Close to {} messages on this project, and names {}": "このプロジェクトのメッセージは約{0}件、名前は{1}件",
  "Close without saving your changes?": "変更を保存せずに閉じますか？",
  "Close · last contact {} ·": "親しい・最終連絡 {}・",
  "Close · last contact {} · usually daily ·": "親しい・最終連絡 {}・通常は毎日・",
@@ -3031,8 +3029,8 @@
  "Held by {}": "{}によって保留中",
  "Held until tomorrow {}": "明日{}まで保留",
  "Held until {}": "{}まで保留",
- "Hello,\n\nOn {} you confirmed a refund of {} ({}). It hasn’t come in yet. Could you check where it is and let me know when it will arrive?\n\nThank you": "こんにちは。\n\n{0}に、{1}（{2}）の返金を確認しました。まだ返金されていません。状況を確認のうえ、いつ入金されるか教えていただけますか？\n\nよろしくお願いします",
- "Hello,\n\nOn {} you confirmed a refund of {}. It hasn’t come in yet. Could you check where it is and let me know when it will arrive?\n\nThank you": "こんにちは。\n\n{0}に、{1}の返金を確認しました。まだ返金されていません。状況を確認のうえ、いつ入金されるか教えていただけますか？\n\nよろしくお願いします",
+ "Hello,\n\nOn {} you confirmed a refund of {} ({}). It hasn’t come in yet. Could you check where it is and let me know when it will arrive?\n\nThank you": "こんにちは。\n\n{0}に、{1}（{2}）を返金いただけるとのご連絡をいただきました。まだ入金されていません。状況を確認のうえ、いつ入金されるか教えていただけますか？\n\nよろしくお願いします",
+ "Hello,\n\nOn {} you confirmed a refund of {}. It hasn’t come in yet. Could you check where it is and let me know when it will arrive?\n\nThank you": "こんにちは。\n\n{0}に、{1}を返金いただけるとのご連絡をいただきました。まだ入金されていません。状況を確認のうえ、いつ入金されるか教えていただけますか？\n\nよろしくお願いします",
  "Hello,\n\nPlease cancel my {} subscription and confirm by email. Please don’t renew it or charge me again.\n\nThank you": "こんにちは。\n\n{}のサブスクリプションを解約し、メールで確認をお送りください。更新や再請求はしないでください。\n\nよろしくお願いします",
  "Help": "ヘルプ",
  "Help and bug reports come from the dashboard": "ヘルプと不具合の報告はダッシュボードから利用できます",
@@ -5263,7 +5261,7 @@
  "On work days at your morning time: quiet companies, shared ones, unanswered inbound and shared meetings.": "営業日の朝、設定した時刻に、動きのない企業、共有中の企業、未返信の受信メッセージ、共有中の会議を確認します。",
  "On your phone, open WhatsApp, then Settings, Linked devices, Link a device, and scan this code:": "スマートフォンでWhatsAppを開き、「設定」、「リンク済みデバイス」、「デバイスをリンク」の順にタップして、このコードをスキャンしてください：",
  "On your phone? Link with a code instead": "スマートフォンをお使いですか？代わりにコードでリンク",
- "On {0}. Your Machine pauses on {1}.": "{0}に失敗しました。Machineは{1}に一時停止します。",
+ "On {0}. Your Machine pauses on {1}.": "{0}。Machineは{1}に一時停止します。",
  "On {}, {} wrote:": "{0}に、{1}が書きました：",
  "On {}.": "{}で。",
  "On “{}”": "「{}」で",
@@ -6135,15 +6133,13 @@
  "Projects: list view": "プロジェクト：リスト表示",
  "Promise": "約束",
  "Promised on {} ({}), to be in by {}. Nothing shows it came in yet.": "{0}に約束済み（{1}）。{2}までに届く予定です。まだ届いた記録はありません。",
- "Promised on {} for {}. Nothing has come in yet, so a short nudge may help.": "{0}に{1}までに対応する約束です。まだ届いていないため、リマインドを送るとよいかもしれません。",
+ "Promised on {} for {}. Nothing has come in yet, so a short nudge may help.": "{0}に、{1}までに対応すると約束してもらいました。まだ届いていないため、リマインドを送るとよいかもしれません。",
  "Promised on {}, to be in by {}. Nothing shows it came in yet.": "{0}に約束済み。{1}までに届く予定です。まだ届いた記録はありません。",
- "Promised on {}. Nothing has come in yet, so a short nudge may help.": "{}に対応する約束です。まだ届いていないため、リマインドを送るとよいかもしれません。",
+ "Promised on {}. Nothing has come in yet, so a short nudge may help.": "{}に約束してもらいました。まだ届いていないため、リマインドを送るとよいかもしれません。",
  "Promised to": "約束した相手",
  "Promised to you": "自分への約束",
  "Promised to {}": "{}への約束",
  "Promised to {} in {}": "{1}で{0}に約束",
- "Promised {} on {} for {}. Nothing shows it done yet.": "{1}に{0}へ、{2}までに対応すると約束しました。まだ完了したことを示すものはありません。",
- "Promised {} on {}. Nothing shows it done yet.": "{1}に{0}へ約束しました。まだ完了したことを示すものはありません。",
  "Promised {}: {}, ": "{0}への約束：{1}、",
  "Promises": "約束",
  "Promises due": "約束の期限",
@@ -6309,7 +6305,7 @@
  "Read up to {}": "{}まで読む",
  "Read visits": "訪問を読む",
  "Read {} from the past week and found {} to-dos.": {
-  "other": "過去1週間分の{0}件を読み、ToDoを{1}件見つけました。"
+  "other": "過去1週間分の{0}を読み、ToDoを{1}件見つけました。"
  },
  "Read {} from the past week.": "過去1週間分の{}を読みました。",
  "Read {} from the past week: {}.": "過去1週間分の{0}を読みました：{1}。",
@@ -6472,7 +6468,7 @@
  "Remembered something about you": "ユーザーについて何かを記憶しました",
  "Reminder": "リマインダー",
  "Reminder: {}": "リマインダー：{}",
- "Reminder: {} (for {}) is due {}.": "リマインダー：{0}（{1}の期限は{2}です）。",
+ "Reminder: {} (for {}) is due {}.": "リマインダー：{0}（{1}）の期限は{2}です。",
  "Reminders": "リマインダー",
  "Reminders in Telegram?": "Telegramでリマインダーを受け取りますか？",
  "Reminders: {}": "リマインダー：{}",
@@ -7513,6 +7509,12 @@
  "Signs in with Microsoft for your work address. Channels and meeting transcripts need your admin’s OK.": "仕事用のアドレスでMicrosoftにログインします。チャネルと会議の文字起こしには、管理者の許可が必要です。",
  "Similar name": "似た名前",
  "Similar name, both at {} ·": "似た名前、どちらも{}所属・",
+ "Similar to {} messages on this project": {
+  "other": "このプロジェクトの{}件のメッセージに近い内容"
+ },
+ "Similar to {} messages on this project, and mentions {}": {
+  "other": "このプロジェクトの{0}件のメッセージに近く、{1}の名前が出てきます"
+ },
  "Since": "開始",
  "Since then, {} of {} drafts went out as written": "その後、{1}件中{0}件の下書きが、書かれたまま送信されました",
  "Since {}. Each bar is that day’s Worth it.": "{}以降。棒グラフは各日の「役に立った」割合です。",
@@ -10156,6 +10158,8 @@
  "You pay the provider for what your Machine uses.": "Machineの利用分は、プロバイダーに支払います。",
  "You poke, I wake. That’s the deal.": "つつけば起きます。それが約束です。",
  "You promised": "約束しました",
+ "You promised {} on {} to do this by {}. Nothing shows it done yet.": "{1}に{0}へ、{2}までに対応すると約束しました。まだ完了したことを示すものはありません。",
+ "You promised {} on {}. Nothing shows it done yet.": "{1}に{0}へ約束しました。まだ完了したことを示すものはありません。",
  "You read each question with a draft answer. Only what you send goes.": "質問ごとに回答の下書きを確認します。送信されるのは、送った内容だけです。",
  "You read it on the to-do before it goes.": "送信前にToDoで内容を読めます。",
  "You said it": "自分の発言",
@@ -11392,8 +11396,8 @@
  "{} in progress": "{}件進行中",
  "{} in the period before": "前の期間の{}",
  "{} in {} go to {}.": "{1}の{0}が{2}に移動します。",
- "{} in “{}” holds these values already": "{0}の「{1}」にはすでにこれらの値があります",
- "{} in “{}” holds these values already: leave this change out": "{0}の「{1}」にはすでにこれらの値があります。この変更は省略してください",
+ "{} in “{}” holds these values already": "「{1}」の{0}にはすでにこれらの値があります",
+ "{} in “{}” holds these values already: leave this change out": "「{1}」の{0}にはすでにこれらの値があります。この変更は省略してください",
  "{} invites made.": {
   "other": "招待を{}件作成しました。"
  },
@@ -11526,11 +11530,11 @@
  "{} members": {
   "other": "{}人"
  },
- "{} message": "{}件のメッセージ",
- "{} message from {}": "{0}件のメッセージ（{1}から）",
+ "{} message": "{}メッセージ",
+ "{} message from {}": "{1}からの{0}メッセージ",
  "{} message sent at {}.": "{1}に{0}メッセージを送信しました。",
  "{} message sent.": "{}メッセージを送信しました。",
- "{} message to {}": "{0}件のメッセージ（{1}宛て）",
+ "{} message to {}": "{1}宛ての{0}メッセージ",
  "{} messages": {
   "other": "{}件のメッセージ"
  },
@@ -11579,10 +11583,10 @@
   "other": "注文から{}か月"
  },
  "{} more can wait, about {} min to clear.": {
-  "other": "あと{0}件まで待てます。すべて処理するには約{1}分かかります。"
+  "other": "あと{0}件は後回しにできます。すべて処理するには約{1}分かかります。"
  },
  "{} more can wait.": {
-  "other": "あと{}件まで待てます。"
+  "other": "あと{}件は後回しにできます。"
  },
  "{} more due today.": {
   "other": "今日が期限のものがあと{}件あります。"

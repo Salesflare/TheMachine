@@ -12,7 +12,7 @@ const brand={'/brand/serif.woff2':'brand/fonts/source-serif-4-latin.woff2','/bra
 const ago=h=>new Date(Date.now()-h*3600e3).toISOString();
 const project={node_id:'proj:billing',name:'Northwind billing correction for the October invoices'};
 const cards=[
- {id:'s1s1s1s1s1s1s1s1',title:'Mark the Acme Sync and Beta Bridge apps as trusted clients',body:'Promised Sam Lee on Tue, Nov 3. Nothing shows it done yet.',status:'pending',scope:'work',
+ {id:'s1s1s1s1s1s1s1s1',title:'Mark the Acme Sync and Beta Bridge apps as trusted clients',body:'You promised Sam Lee on Tue, Nov 3. Nothing shows it done yet.',status:'pending',scope:'work',
   created_at:ago(2),event_ids:[1],dedupe_key:'promise:1',source_line:'Slack DM with Sam Lee · Tue 3 Nov',preparation_status:'blocked',preparation_cause:'prepare_ahead',
   preparation_reason:'The client settings could not be read because the browser timed out; try again when browser access is working.',preparation_questions:[],preparation_no_questions:true,
   preparation_details:'Opened the client settings in its own tab. The page snapshot timed out twice. Closed the tab. Nothing was changed.'},

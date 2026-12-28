@@ -1154,7 +1154,7 @@
  "Calendar link": "캘린더 링크",
  "Calendar link (ICS)": "캘린더 링크 (ICS)",
  "Call": "통화",
- "Call on {}": "통화: {}",
+ "Call: {}": "통화: {}",
  "Calls once, chats by name": "통화는 한 번만, 채팅은 이름별로",
  "Calmer to-dos": "차분한 할 일",
  "Came from": "출처",
@@ -1342,7 +1342,7 @@
  "Check in progress.": "확인 중이에요.",
  "Check in with": "연락하기",
  "Check in with {}": "{}님에게 연락하기",
- "Check in with {} on {}: a short, specific nudge about this to-do, where it was asked. Draft it for me to read and send.": "{0}에게 {1} 관련 알림 보내기: 이 할 일을 요청한 곳에서 짧고 구체적으로 알려요. 읽고 보낼 수 있도록 초안을 작성해요.",
+ "Check in with {} on {}: a short, specific nudge about this to-do, where it was asked. Draft it for me to read and send.": "{1}에서 {0}에게 확인하기: 이 할 일을 요청한 곳에서 짧고 구체적으로 알려요. 읽고 보낼 수 있도록 초안을 작성해요.",
  "Check in with {} {} {} if no answer": "답변이 없으면 {0}에게 {1} {2} 알림 보내기",
  "Check in with {}.": "{}에게 안부를 물어봐요.",
  "Check mark": "체크 표시",
@@ -1542,8 +1542,6 @@
  "Close sign-in": "로그인 닫기",
  "Close the browser": "브라우저 닫기",
  "Close the photo": "사진 닫기",
- "Close to {} messages on this project": "이 프로젝트의 메시지 약 {}개",
- "Close to {} messages on this project, and names {}": "이 프로젝트의 메시지는 약 {0}개, 이름은 {1}개예요.",
  "Close without saving your changes?": "변경 사항을 저장하지 않고 닫을까요?",
  "Close · last contact {} ·": "가까움 · 마지막 연락 {} ·",
  "Close · last contact {} · usually daily ·": "가까움 · 마지막 연락 {} · 보통 매일 ·",
@@ -2248,8 +2246,8 @@
  "Email draft kept for {}: {}": "{0}의 이메일 초안을 보관했어요: {1}",
  "Email each their own link": "각자에게 개별 링크를 이메일로 보내기",
  "Email from any provider: iCloud, Yahoo, Fastmail, your own domain.": "iCloud, Yahoo, Fastmail, 개인 도메인 등 어떤 제공업체의 이메일이든 사용할 수 있어요.",
- "Email from {}": "{}에서 보낸 이메일",
- "Email from {} ·": "{}에서 보낸 이메일 ·",
+ "Email from {}": "{}님이 보낸 이메일",
+ "Email from {} ·": "{}님이 보낸 이메일 ·",
  "Email is for the digest only": "이메일은 요약에만 사용돼요",
  "Email it": "이메일로 보내기",
  "Email not available": "이메일을 사용할 수 없어요",
@@ -5263,7 +5261,7 @@
  "On work days at your morning time: quiet companies, shared ones, unanswered inbound and shared meetings.": "업무일 아침 시간에 활동이 없는 회사, 공유된 회사, 답변하지 않은 인바운드와 공유된 회의를 확인해요.",
  "On your phone, open WhatsApp, then Settings, Linked devices, Link a device, and scan this code:": "휴대폰에서 WhatsApp을 열고 설정, 연결된 기기, 기기 연결을 차례로 누른 다음 이 코드를 스캔하세요:",
  "On your phone? Link with a code instead": "휴대폰을 사용 중인가요? 대신 코드로 연결하세요",
- "On {0}. Your Machine pauses on {1}.": "{0}에 실패했어요. 내 Machine은 {1}에 일시 중지돼요.",
+ "On {0}. Your Machine pauses on {1}.": "{0}. 내 Machine은 {1}에 일시 중지돼요.",
  "On {}, {} wrote:": "{0}에 {1}님이 작성했어요:",
  "On {}.": "{}에",
  "On “{}”": "“{}”에서",
@@ -6142,8 +6140,6 @@
  "Promised to you": "나에게 한 약속",
  "Promised to {}": "{}에게 한 약속",
  "Promised to {} in {}": "{1}에서 {0}에게 한 약속",
- "Promised {} on {} for {}. Nothing shows it done yet.": "{0}에게 {1}에 {2}까지 하겠다고 약속했어요. 아직 완료된 것으로 확인되지 않아요.",
- "Promised {} on {}. Nothing shows it done yet.": "{0}에게 {1}에 약속했어요. 아직 완료된 것으로 확인되지 않아요.",
  "Promised {}: {}, ": "{0}에게 약속: {1}, ",
  "Promises": "약속",
  "Promises due": "약속 마감",
@@ -6309,7 +6305,7 @@
  "Read up to {}": "{}까지 읽기",
  "Read visits": "방문 기록 읽기",
  "Read {} from the past week and found {} to-dos.": {
-  "other": "지난 일주일간 {0}개를 읽고 할 일 {1}개를 찾았어요."
+  "other": "지난 일주일간 {0}을(를) 읽고 할 일 {1}개를 찾았어요."
  },
  "Read {} from the past week.": "지난 일주일 동안 {}을(를) 읽었어요.",
  "Read {} from the past week: {}.": "지난 일주일 동안 {0}을(를) 읽었어요: {1}.",
@@ -7513,6 +7509,12 @@
  "Signs in with Microsoft for your work address. Channels and meeting transcripts need your admin’s OK.": "회사 이메일 주소로 Microsoft에 로그인해요. 채널과 회의 녹취록을 사용하려면 관리자 승인이 필요해요.",
  "Similar name": "비슷한 이름",
  "Similar name, both at {} ·": "이름이 비슷하고 둘 다 {}에 있어요 ·",
+ "Similar to {} messages on this project": {
+  "other": "이 프로젝트의 메시지 {}개와 비슷해요"
+ },
+ "Similar to {} messages on this project, and mentions {}": {
+  "other": "이 프로젝트의 메시지 {0}개와 비슷하고, {1} 이름이 나와요"
+ },
  "Since": "부터",
  "Since then, {} of {} drafts went out as written": "그 이후 초안 {1}개 중 {0}개가 작성된 그대로 발송됐어요",
  "Since {}. Each bar is that day’s Worth it.": "{}부터예요. 각 막대는 그날의 ‘도움 됨’ 점수예요.",
@@ -10156,6 +10158,8 @@
  "You pay the provider for what your Machine uses.": "내 Machine이 사용하는 만큼 제공업체에 비용을 내요.",
  "You poke, I wake. That’s the deal.": "건드리면 깨어나요. 그게 약속이에요.",
  "You promised": "약속했어요",
+ "You promised {} on {} to do this by {}. Nothing shows it done yet.": "{1}에 {0}에게 {2}까지 하겠다고 약속했어요. 아직 완료된 것으로 확인되지 않아요.",
+ "You promised {} on {}. Nothing shows it done yet.": "{1}에 {0}에게 약속했어요. 아직 완료된 것으로 확인되지 않아요.",
  "You read each question with a draft answer. Only what you send goes.": "각 질문을 답변 초안과 함께 확인해요. 보내는 내용만 전달돼요.",
  "You read it on the to-do before it goes.": "전송 전에 할 일에서 확인할 수 있어요.",
  "You said it": "말했어요",
@@ -11526,11 +11530,11 @@
  "{} members": {
   "other": "{}명"
  },
- "{} message": "{}개 메시지",
- "{} message from {}": "{0}개의 메시지, 보낸 사람: {1}",
+ "{} message": "{} 메시지",
+ "{} message from {}": "{1}님이 보낸 {0} 메시지",
  "{} message sent at {}.": "{1}에 {0} 메시지를 보냈어요.",
  "{} message sent.": "{} 메시지를 보냈어요.",
- "{} message to {}": "{0}개의 메시지, 받는 사람: {1}",
+ "{} message to {}": "{1}님에게 보낸 {0} 메시지",
  "{} messages": {
   "other": "{}개 메시지"
  },
@@ -11563,7 +11567,7 @@
  "{} met them on {}": "{0}님이 {1}에 그들을 만났어요",
  "{} met them today": "{}님이 오늘 그들을 만났어요",
  "{} met them yesterday": "{}님이 어제 그들을 만났어요",
- "{} met {} on {}": "{0}님이 {1}에 {2}님을 만났어요",
+ "{} met {} on {}": "{0}님이 {2}에 {1}님을 만났어요",
  "{} met {} today": "{0}님이 오늘 {1}님을 만났어요",
  "{} met {} yesterday": "{0}님이 어제 {1}님을 만났어요",
  "{} min": "{}분",
@@ -11579,10 +11583,10 @@
   "other": "주문 후 {}개월"
  },
  "{} more can wait, about {} min to clear.": {
-  "other": "{0}개 더 기다려도 돼요. 모두 처리하는 데 약 {1}분 걸려요."
+  "other": "{0}개는 나중에 해도 돼요. 모두 처리하는 데 약 {1}분 걸려요."
  },
  "{} more can wait.": {
-  "other": "{}개 더 기다려도 돼요."
+  "other": "{}개는 나중에 해도 돼요."
  },
  "{} more due today.": {
   "other": "오늘 마감인 항목이 {}개 더 있어요."
