@@ -14,7 +14,7 @@ REFUSED = {'prompt_too_long', 'invalid_attachments', 'invalid_request', 'engine_
 # What a to-do stuck on one says. The technical side is in its details.
 REFUSED_REASON = {'invalid_attachments': 'I couldn’t start this with the files that came with it. Try other or smaller files, or ask for it without them.',
                   'engine_cannot': 'I can’t do this with the model that is set up here. Choose another one in Settings, Model, then tap Try again.',
-                  'own_server': 'Your OpenClaw can’t leave its connection to The Machine out of this work. Update OpenClaw, then tap Try again.'}
+                  'own_server': 'Your OpenClaw is too old to work here without its own connection to The Machine. Update OpenClaw, then tap Try again.'}
 REFUSED_ELSE = 'I couldn’t start this. Tap Try again, or change the request.'
 REFUSED_DETAILS = {'prompt_too_long': 'The run’s start message was longer than one run takes, so it was never sent to the AI.',
                    'invalid_attachments': 'The images of the run’s start were not ones the runner takes, so it was never sent to the AI.',

@@ -14,6 +14,9 @@ and at most MAX_SLOTS. Two kinds of caller:
 All raise SlotBusy, a subprocess.TimeoutExpired, when they get no slot: the child never ran, so nothing failed.
 Callers treat it as "not checked yet, try again soon", never as a failure, a provider down or a sign-in that ended.
 
+The same while OpenClaw's Gateway starts, as after this computer was: a command then makes it exit (machine/openclaw_gateway.py).
+run() waits for it, try_run() starts nothing (_after_its_start).
+
 Claude Code's own print mode (machine/models/claude_print.py) is not an `openclaw` command and never takes a slot: ungated() hands it
 plain subprocess.run. tests/test_architecture.py checks that app code uses the gate."""
 import contextlib
@@ -25,7 +28,7 @@ import threading
 import time
 from pathlib import Path
 
-from machine import child_oom, openclaw_off, openclaw_use, peak_work
+from machine import child_oom, openclaw_gateway, openclaw_off, openclaw_use, peak_work
 
 LAYER = 0
 LOG = logging.getLogger('personal-assistant')
@@ -36,6 +39,7 @@ KILLED = (-9, 137)  # stopped by the kernel at the service's memory ceiling: the
 
 
 closed = False  # this Machine works without OpenClaw (machine/openclaw_off.py): set once, as the app or a command loads its config
+gateway = None  # the config by which its Gateway is found, set with it. None (a test, a tool): nobody looks whether it is starting
 
 
 class SlotBusy(subprocess.TimeoutExpired):
@@ -107,14 +111,29 @@ def slot(timeout=None, wait=True, clock=time.monotonic):
 def run(args, *, timeout=None, **kwargs):
     """subprocess.run(args, timeout=..., **kwargs) once a slot is free; the wait counts against `timeout`. For work the
     owner waits for."""
-    with slot(timeout) as left:
+    with slot(_after_its_start(args, timeout)) as left:
         return _run(args, timeout=left, **kwargs)
 
 
 def try_run(args, *, timeout=None, **kwargs):
     """subprocess.run(args, timeout=..., **kwargs) when a slot is free now, else SlotBusy at once. For background work."""
+    _after_its_start(args, timeout, wait=False)
     with slot(timeout, wait=False) as left:
         return _run(args, timeout=left, **kwargs)
+
+
+def _after_its_start(args, timeout, wait=True):
+    """The seconds left of `timeout` once no Gateway is starting any more. SlotBusy when it still is."""
+    if gateway is None or closed or not is_openclaw(args):
+        return timeout
+    if not wait:
+        if openclaw_gateway.starting(gateway):
+            raise SlotBusy('openclaw', 0)
+        return timeout
+    waited = openclaw_gateway.wait(gateway, openclaw_gateway.READY if timeout is None else min(timeout, openclaw_gateway.READY))
+    if waited is None:
+        raise SlotBusy('openclaw', timeout)
+    return timeout if timeout is None else max(timeout - waited, 0.1)
 
 
 @peak_work.mark('openclaw')

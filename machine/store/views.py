@@ -118,9 +118,10 @@ CARD_TABLES = ('action_jobs', 'agent_jobs', 'calendar_clashes', 'chat_files', 'd
                'promises', 'recap_items', 'recurring_cards', 'recurring_series', 'reorder_todos', 'result_files', 'routine_changes', 'routines', 'scheduled_sends', 'secondhand_todos', 'skill_clusters', 'skill_task_decided', 'skills',
                'slack_members', 'subs_items', 'suggestions', 'task_pages', 'thread_snoozes', 'todo_moves', 'whatsapp_photos')
 CARD_KEEP_S = 120
-# Of those, what nearly every message changes: when nothing else did, the to-dos' own reads of it are made again and
-# compared (stamps.Reads), and their views stay when none found anything new.
-CARD_READS = ('events', 'graph_events')
+# Of those, what changes all day, with nearly every message or round of the Fleet (fleet_meta: when it last asked, what it
+# sent): when nothing else did, the to-dos' own reads of it are made again and compared (stamps.Reads), and their views
+# stay when none found anything new.
+CARD_READS = ('events', 'graph_events', 'fleet_meta')
 CARDS = stamps.Kept(4, word='cards')
 
 
@@ -861,7 +862,7 @@ class ViewsStore(ConversationStore):
             unplaced=suggestion.get('origin')=='owner' and not suggestion.get('area') and bool(owner_area_open(db,suggestion['id']))
             extra['scope']=None if unplaced or todo_areas.machine_own(suggestion['account_ids'], self.accounts, suggestion.get('area')) else suggestion_scope(suggestion['account_ids'], self.accounts, suggestion.get('area'))
             extra['area']=todo_areas.current(suggestion['account_ids'], self.accounts, suggestion.get('area'))  # More, Move to: the other areas
-            if unplaced:extra['area_open']=True  # Details: Not sure yet
+            if unplaced:extra['area_open']=True  # Details: Not placed yet
             elif extra['area'] and suggestion.get('status') in gap_note.OPEN_STATUSES:
                 hint=area_hint(db,suggestion,self.accounts,extra['area'],pre and pre.get('areas'))  # Change area starts on where its people point
                 if hint:extra['area_hint']=hint
