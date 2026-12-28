@@ -40,11 +40,13 @@ def check(value, config, signal_chats, reply_spots=None):
     return result
 
 
-def taken_back(take_back, db, job, op):
-    """The outcome when the mirror never started this row and it left the outbox again: nothing went. None when it did start."""
-    with contextlib.closing(db):
-        if take_back(db, job['id']):
-            return {'not_sent': True} if op == 'send' else {'rejected': 'offline'}  # a reaction isn't tried again by itself
+def taken_back(transport, store, action, job, op):
+    """No answer from a Telegram or Signal mirror in time. A row it never started leaves the outbox, so it can't go later on its
+    own, after the owner changed it or wrote it themselves: nothing went. One it did start stays, its outcome unknown ({})."""
+    with contextlib.closing(transport.open(action, readonly=False)[1]) as db:
+        if not store.take_back(db, job['id']):
+            return {}
+    return {'not_sent': True} if op == 'send' else {'rejected': 'offline'}  # a reaction isn't tried again by itself
 
 
 class SignalTransport:
@@ -95,9 +97,7 @@ class SignalTransport:
             ss.queue_send(db, seal, job['id'], action['chat_id'], text, action.get('quote'), op=op, approval=job.get('approval_id'),
                           again=bool(action.get('again')))
         with mirror_wait or contextlib.nullcontext():
-            result = self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT)
-        # The mirror is away: taken back, so it never goes later on its own, after the owner changed it or wrote it themselves
-        return result or taken_back(ss.take_back, self.open(action, readonly=False)[1], job, op) or {}
+            return self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT) or taken_back(self, ss, action, job, op)
 
     def outcome(self, action, job, wait=0):
         ss, db = self.open(action)

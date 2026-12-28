@@ -1701,9 +1701,6 @@ class LinkedInTransport:
     def target(self, action):
         return ['--conversation', action['conversation_id']] if action.get('conversation_id') else ['--profile', action['profile']]
 
-    def again(self, action):
-        return ['--again'] if action.get('again') and self.cli(action) == str(LINKEDIN_INBOX) else []
-
     def run(self, action, args, timeout=240, **kwargs):
         cdp = self.config.get('browser_cdp_url') if args[0] in ('reply', 'react') and self.cli(action) == str(LINKEDIN_INBOX) else None
         with reader_browser.sending(self.config, action, 'LINKEDIN_INBOX', LinkedInBusy, {'LINKEDIN_INBOX_REPLY_CDP': cdp} if cdp else {}) as env:
@@ -1730,7 +1727,7 @@ class LinkedInTransport:
 
     def send(self, action, job):
         try:
-            result = self.run(action, ['send', *self.target(action), '--text', action['body'], '--send-id', 'assistant-' + job['id'], '--yes', '--json', *self.again(action)])
+            result = self.run(action, ['send', *self.target(action), '--text', action['body'], '--send-id', 'assistant-' + job['id'], '--yes', '--json', *reader_browser.again(action, self.cli(action) == str(LINKEDIN_INBOX))])
         except LinkedInBusy:
             return {'not_sent': True}
         try:
@@ -1751,7 +1748,7 @@ class LinkedInTransport:
         """The bundled reader can check and write an exact thread without opening a preview tab."""
         try:
             result = self.run(action, ['reply', '--conversation', action['conversation_id'], '--send-id', 'assistant-' + job['id'],
-                                       '--yes', *self.again(action)], timeout=55, input=action['body'])
+                                       '--yes', *reader_browser.again(action, self.cli(action) == str(LINKEDIN_INBOX))], timeout=55, input=action['body'])
             out = json.loads(result.stdout or '{}')
         except (ValueError, OSError, subprocess.SubprocessError):
             return {}  # the process may have lost the response to its one write
@@ -1850,8 +1847,7 @@ class XTransport:
     def send(self, action, job, immediate=False):
         try:
             result = self.run(action, [*self.args(action), '--send-id', 'assistant-' + job['id'], '--yes', '--json',
-                                       *(['--immediate'] if immediate else []),
-                                       *(['--again'] if action.get('again') and self.cli(action) == str(X_INBOX) else [])])
+                                       *(['--immediate'] if immediate else []), *reader_browser.again(action, self.cli(action) == str(X_INBOX))])
         except XBusy:
             return {'not_sent': True}
         try:
@@ -1922,9 +1918,7 @@ class TelegramTransport:
         with contextlib.closing(db), db:
             ts.queue_send(db, seal, job['id'], action['chat_id'], text, op=op, approval=job.get('approval_id'), again=bool(action.get('again')))
         with mirror_wait or contextlib.nullcontext():
-            result = self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT)
-        # The mirror is away: taken back, so it never goes later on its own, after the owner changed it or wrote it themselves
-        return result or signal_send.taken_back(ts.take_back, self.open(action, readonly=False)[1], job, op) or {}
+            return self.outcome(action, job, wait=self.RETRY_WAIT if action.get('not_taken_since') else self.WAIT) or signal_send.taken_back(self, ts, action, job, op)
 
     def outcome(self, action, job, wait=0):
         ts, db = self.open(action)
