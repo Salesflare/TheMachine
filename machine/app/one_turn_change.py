@@ -201,7 +201,7 @@ class OneTurnChangeApp:
         channel = SENDS[draft['kind']]['name'] if draft['kind'] != 'email' else 'email'
         who = str(draft.get('to_name') or ', '.join(draft.get('to') or []) or 'them')
         profile = self.batch_owner_md() if hasattr(self, 'batch_owner_md') else ''
-        text = prompts.prompt(owner_name.full_name(self.config), todo['title'], todo['body'], note, draft['body'], channel, who, [earlier, skills, messages],
+        text = prompts.prompt(owner_name.told(self.config), todo['title'], todo['body'], note, draft['body'], channel, who, [earlier, skills, messages],
                               facts='\n\n'.join(filter(None, (facts, retained))), rules=rules, style=self.store.style_text(sid),
                               plain=bias.plain_writing(model or openclaw_model(self.config)), languages=i18n.prompt_rule(reply=self.owner_writes(sid)), clock=owner_time_line(),
                               profile='\n'.join(filter(None, (profile[:PROFILE_CHARS], booking_link.line(self)))))

@@ -414,11 +414,11 @@ def retry_after_update(db, version, held=lambda job: False):
 
 
 def owner_details(config=None, booking=''):
-    """Optional owner facts: their name (owner_name.full_name: the config's, else USER.md's, never one a mailbox gives)
+    """Optional owner facts: their name (owner_name.told: the config's, else USER.md's, never one a mailbox gives)
     and the line on their booking link (machine/app/booking_link.py)."""
     config = config or {}
     lines = []
-    owner = owner_name.full_name(config)
+    owner = owner_name.told(config)
     if owner:
         lines.append(f"- The owner is {owner}; sign emails with their first name.")
     if booking:

@@ -16,7 +16,7 @@ from machine.learning import loop as learning_loop
 from machine import locale_prefs
 from machine.briefings import prep as meeting_prep
 from machine.people import person_summary
-from machine import model_reply, openclaw_cli, signin_search
+from machine import model_reply, openclaw_cli, owner_name, signin_search
 from machine.config import LOG
 from machine.prompts import bias
 from machine.sources.calendar import calendar_owned
@@ -247,7 +247,7 @@ class MeetingPrepApp:
         swap = background_model(self.config)  # the model meeting_prep_model_turn runs on, for its own bias correction
         note = bias.model_note('/'.join(swap) if swap else openclaw_model(self.config))
         if meeting['evidence'].get('notes'):
-            meeting['evidence']['owner_name'] = self.owner_full_name()  # the notes name who does what: which of them is the owner
+            meeting['evidence']['owner_name'] = owner_name.written(self.owner_full_name())  # the notes name who does what: which of them is the owner
         text = meeting_prep.prompt(meeting, meeting['evidence'], local_tz(), i18n.prompt_rule(locale_prefs.language_of(self.config)), note)
         return model_reply.ask(self.meeting_prep_model_turn, text, lambda reply: meeting_prep.parse(reply, meeting['evidence']))
 
