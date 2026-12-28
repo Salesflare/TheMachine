@@ -46,6 +46,15 @@ class CutPeriodsTests(unittest.TestCase):
                 self.assertEqual(self.lines(WEEKS.format(day)), said)
         self.assertEqual(self.lines(WEEKS.format("day<='2026-12-02'")), ['The week of 2026-11-30 is counted only until 2026-12-02'])
 
+    def test_the_day_an_expression_stands_for(self):
+        """Worked out with its parts as values, never by putting a query together from the model's words; only a SELECT of its own is run as it is, under the limits of every query."""
+        for words, day in (("'2026-10-22'", '2026-10-22'), ('now.today', '2026-12-14'), ('n.month_start', '2026-12-01'), ("date('2026-10-20','+2 days')", '2026-10-22'), ("date(now.today,'start of month','-1 month')", '2026-11-01'),
+                           ("date((SELECT since FROM goal LIMIT 1),'-3 days')", '2026-10-22'), ("(SELECT date(since,'-3 days') FROM goal)", '2026-10-22'), ("strftime('%Y-%m-01',now.today)", '2026-12-01'),
+                           ('c.day', None), ('date(c.day)', None), ("date('now')", None), ("date('2026-10-20','nonsense')", None), ('(SELECT name FROM sqlite_master)', None), ("upper('2026-10-20')", None)):
+            with self.subTest(words):
+                self.assertEqual(page_query.day_of(self.desk, words), day)
+        self.assertNotIn('a_day', self.desk.results)
+
     def test_whole_weeks_say_nothing(self):
         for day in ('1=1', "day>='2026-10-19'", "day>='2026-10-19' AND day<'2026-12-07'"):
             with self.subTest(day):
