@@ -976,7 +976,7 @@ def cut(desk, name):
             on = dt.date.fromisoformat(day)
             (froms if low else untils).append((on + dt.timedelta(days={'>': 1, '<': -1}.get(sign, 0))).isoformat())
     begin = [desk.db.execute(ask).fetchone()[0] for view, ask in (('calendar', 'SELECT min(day) FROM calendar'), ('calendar_person', 'SELECT min(day) FROM calendar'), ('project_move', 'SELECT min(day) FROM project_move')) if view in result['views']]
-    begin += [oldest(desk)] if {'message', 'note', 'document', 'promise'} & set(result['views']) else []
+    begin += [oldest(desk)] if 'message' in result['views'] else []  # not for note: a month that a message reports on is whole, whenever it was sent
     said = []
     for part in sorted(set(parts)):
         first = dt.date.fromisoformat(part if len(part) > 7 else part + '-01')
@@ -1497,7 +1497,8 @@ class Making:
     """One page being made, a call of the model at a time: whoever talks to the model (make here, the app's engine) gives each call to `call` and each new turn to `turn`.
     ask_plain(prompt) -> text; show(page) gets a first look, and then the page before it is read once more."""
 
-    def __init__(self, app, request, ask_plain, area=None, show=None, twice=True):
+    # twice: look_again as well; off, as it made pages worse (evals/pages/README.md)
+    def __init__(self, app, request, ask_plain, area=None, show=None, twice=False):
         self.desk, self.ask_plain, self.show = Desk(app, request, area), ask_plain, show
         self.desk.context = context(self.desk)
         self.page = self.looked = self.again = self.draft = None
@@ -1567,7 +1568,7 @@ class Making:
         return dict(sent_back=self.tried, looked=self.looked or [], again=self.again or [], calls=self.desk.calls, checked=self.desk.checked, took=self.desk.took)
 
 
-def make(app, request, ask, ask_plain, area=None, show=None, twice=True):
+def make(app, request, ask, ask_plain, area=None, show=None, twice=False):
     """(page, what it took). ask(instructions, items, tools) -> the output items of the main model."""
     made = Making(app, request, ask_plain, area, show, twice)
     items = [dict(role='user', content=made.first)]

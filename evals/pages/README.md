@@ -195,3 +195,26 @@ What went wrong in the second 20:
 After fixes for these causes, the nine failed ones once more (known by then, so no proof): 4 good (926, 929, 932, 935). Still bad: 921 (the same "this week"), 927 (the document again), 936 (the to-do again), 931 (shape), and 938 with a **wrong number**: 0 swims in the week of 19 October where there were 2, as it counted from the day the goal was set.
 
 Read together: each round fixes what it saw and the next fresh set finds other things left out. Counting and adding up by the database holds; choosing what belongs on the page doesn't get to 85% this way.
+
+### A fourth world with GPT-6.2 Sol, and the end of this (2026-12-28)
+
+`requests-dev-8.json` with `world-8/world.py`: 20 requests over new subjects, by a writer who saw nothing of before. Code of 626378ff8, written before the requests and not changed between the runs. Sol goes over a ChatGPT plan, the small model and the judge over the API. Rule set before: 18 of 20 and no wrong number, then the blind set of 60 once; if neither Sol setup gets there, stop.
+
+New in that code: a week or month that is counted only in part says from or until when (938, with tests/test_page_query.py); a second look at the page by the same model, with two questions (what was asked, is in the data and isn't here; which date, limit or "about" was dropped) and one repair; after a page came back only what changes is handed in.
+
+| | good | wrong number by the judge | median, 18th of 20, slowest | under 30 s | first part, median |
+|---|---|---|---|---|---|
+| Sol low, with the second look | 12 | 0 | 54, 69, 85 s | 5 | 9 s |
+| Sol low, without | 16 | 1 | 46, 73, 94 s | 6 | 8 s |
+| Sol medium, with the second look | 15 | 1 | 68, 115, 121 s | 3 | 10 s |
+| Sol medium, without | **17** | 0 | 62, 100, 136 s | 4 | 11 s |
+| Terra medium, with the second look | 12 | 1 | 31, 47, 62 s | 10 | 5 s |
+
+**Not passed; the blind set of 60 (world 7) was never opened.** Each setup ran once, two to four pages at once, so a difference of one or two pages says little.
+- The second look made pages worse, by 4 and by 2 of 20: it brings in things nobody asked for (promises next to to-dos, guests of another meeting), and each repair is another chance for a fault. It is off now (`twice`).
+- By hand, Sol medium without it is 17 as well, but not the same 17. 1105 was marked good with two of the four unanswered enquiries (in Sol low and medium with the second look too), and 1111 has a promise the wrong way round (Robin asked Sam to take Mira, the page says Robin promised it). 1108 and 1109 only failed on the word "recorded" in a column head, which run.py takes for jargon.
+- 1117 failed in four of the five setups. In three of them, and in both setups of Sol medium, that was the new line on months counted in part: it said that January's sales, which stand in a monthly report, count only from the first day there are messages. Fixed after the runs, with a test. That would have made 18 at most, on requests that are known now, so it proves nothing.
+- Wrong numbers that the judge didn't call so: an average of 2.6 to-dos a week that is 3 (1112, all three setups with the second look). 1114: €4,750 "net after the grant", where €4,000 is what was paid less the grant.
+- Speed: Sol writes some 40 tokens a second and a page takes 1,500 to 4,000 of them. The aim, a whole page within 30 s for 9 of 10 and a first part within 5 s, is out of reach this way: 4 of 20, and 2 of 20.
+
+What held in all rounds: the counting, adding up and periods by the database, the values by reference, the safety of the queries. What never got to 85% on unseen requests: which rows belong on the page, what a message means for whom, and what is said to be missing.

@@ -61,6 +61,13 @@ class CutPeriodsTests(unittest.TestCase):
     def test_the_month_in_which_the_data_begins(self):
         self.assertEqual(self.lines("SELECT substr(day,1,7) AS month,count(*) AS n FROM calendar GROUP BY month"), ['2026-10 is counted only from 2026-10-19'])
 
+    def test_months_that_messages_report_on_are_whole(self):
+        """It said that January's sales, from a monthly report, counted only from the first day there are messages."""
+        self.desk.oldest = '2026-01-18'
+        self.desk.db.execute('PRAGMA query_only=0')
+        self.desk.put('note', [('sales', 'January', None, None, 342.0, 'EUR', None, '2026-01-31', None, None, None, None, 7, 'work', 'm7')])
+        self.assertEqual(self.lines("SELECT substr(day,1,7) AS month,sum(amount) AS total FROM note WHERE list='sales' GROUP BY month"), [])
+
     def test_a_day_the_page_cannot_know_is_sent_back(self):
         with self.assertRaises(page_query.Off):
             self.lines('SELECT c.week,count(*) AS n FROM calendar c JOIN goal g ON c.day>=g.since GROUP BY c.week')

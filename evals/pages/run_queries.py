@@ -133,7 +133,7 @@ def main():
     p.add_argument('--model', default='gpt-6.1-terra')
     p.add_argument('--effort', default='low')
     p.add_argument('--say', action='store_true')
-    p.add_argument('--once', action='store_true', help='without the second look (look_again)')
+    p.add_argument('--twice', action='store_true', help='with the second look (look_again)')
     p.add_argument('--by-rule', action='store_true', help='judge “not found” by BY_RULE')
     args = p.parse_args()
     out = Path(args.out).resolve()
@@ -167,7 +167,7 @@ def main():
         got = dict(n=case['n'], say=case['say'], lang=case['lang'])
         try:
             seen = []
-            page, made = page_query.make(app, case['say'], ask, plain, twice=not args.once, show=lambda p: seen.append((round(time.monotonic() - start, 1), len(p['blocks']), p['blocks'][0]['title'] if p['blocks'] else '')))
+            page, made = page_query.make(app, case['say'], ask, plain, twice=args.twice, show=lambda p: seen.append((round(time.monotonic() - start, 1), len(p['blocks']), p['blocks'][0]['title'] if p['blocks'] else '')))
             got['seen'] = seen
             page = shown(page)
             got.update(seconds=round(time.monotonic() - start, 1), made=made, page=page, text=run.words(page, None, case['lang']), shape=run.shape(page), **used)
