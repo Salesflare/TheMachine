@@ -317,11 +317,13 @@ person (`machine/graph/by_name.py`): plain code, worked out again each build.
 - **Two people**: both addresses write in one conversation and stand on one mail there. Someone who copies their other address in, or is
   written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
   not a rare one among your contacts. They are not asked about either.
-- **Can't tell**, so they stay two and come up under Same person?: a name that is common among your own contacts, or one that isn't rare there with
-  another employer or city on each side. How common a name is, is counted in your own contacts: how many share the first name and how many
-  the last. No list of names is used.
-- **Else one person**, as without the setting. Another employer alone doesn't outweigh a rare name: people change jobs, and a company's
-  website is often called otherwise than the company.
+- **Can't tell**, so they stay two: a name that is common among your own contacts, with nothing else that agrees; or a rare one in two
+  countries. How common a name is, is counted in your own contacts: how many share the first name and how many the last. No list of names is used.
+- **One person**: a rare name, as without the setting, or a common one and one thing more on both sides: the company their LinkedIn headline
+  names and the other writes from, a phone number, LinkedIn profile or birthday (their email signature says some of these), or a small project.
+  Another employer alone says little: people change jobs, and a company's website is often called otherwise than the company.
+
+You are asked about a name alone (Same person?, on People) only when one of the two is on an open to-do, and at most ten times in 30 days, your answers included.
 
 Who is one person already stays so, unless something says they are two. Then each gets their own back (`machine/graph/parted.py`):
 messages and projects by who is on them; a role, where they work, a relation or a fact by the message it came from. What came from no message
