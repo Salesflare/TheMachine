@@ -41,12 +41,12 @@ from machine.sources.exclusions import default_exclusions
 from machine.sources.telegram import telegram_photo_asker
 from machine.sources.whatsapp import whatsapp_photo_asker
 from machine.model_usage import node_bin
-from machine.store import event_counts, plain_keys, review_missed, said_days
+from machine.store import event_counts, plain_keys, read_times, review_missed, said_days
 from machine.store.decisions import settle_sent
 from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
-from machine import backup_watch, fast_paths, feature_flags, memory_line, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
+from machine import backup_watch, fast_paths, feature_flags, memory_line, openclaw_off, openclaw_state, openclaw_use, peak_work, speed_days, update_watch
 from machine import message_seal
 from models import background_model, openclaw_model
 from machine.people import ms_photos
@@ -447,9 +447,12 @@ class WorkersApp:
         threading.Thread(target=backup.clear_leftover, args=(self.config,), name='backup-leftover', daemon=True).start()
         quotes_left.settle_soon(self.store)  # what quotes messages that went, when the app stopped before it was cleared
         cpu, memory = StepCpu('upkeep'), memory_line.Hourly()
+        databases = (self.store.path, openclaw_state.state_path(self.config))  # OpenClaw's: each status reads its heartbeat there
+        read_times.leave(databases)
         while not self.stop.wait(600):
             cpu.begin()
             memory.step()
+            read_times.leave(databases)  # a restore put other files there
             try:
                 openclaw_use.daily()
             except (OSError, ValueError) as error:
