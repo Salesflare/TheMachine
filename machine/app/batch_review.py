@@ -64,7 +64,7 @@ from machine.runs import run_record
 from machine.runs import run_stamp
 from machine.shared_graph import core as shared_graph
 from machine import feature_flags, model_reply
-from machine.app import plan_look, plan_todos, review_loop
+from machine.app import plan_look, plan_todos, review_loop, review_status
 from machine.app.settled import without_settled
 from machine.faults import fault_frames
 from machine.store import review_saves
@@ -153,9 +153,10 @@ def batch_fits(parts, offered=(), owner=''):
 
 
 def part_sizes(views, status, claim, context):
-    """How many characters each part of a claim's prompt has, for the log: which one grew shows without reading any of it."""
+    """How many characters each part of a claim's prompt has, for the log: which one grew shows without reading any of it.
+    After them how many done to-dos its status dropped and open ones it shortened to fit, when it did."""
     sizes = {'instructions': len(instructions(context['handled_next'], context['plans'])), **{k: len(v) for k, v in context.items() if isinstance(v, str)},
-             'status': len(encoded(status)), **{k: len(encoded(claim[k])) for k in CLAIM_PARTS if claim.get(k)}, 'messages': len(encoded(views))}
+             'status': len(encoded(status)), **{k: len(encoded(claim[k])) for k in CLAIM_PARTS if claim.get(k)}, 'messages': len(encoded(views)), **review_status.left(status)}
     return ' '.join(f'{k}={n}' for k, n in sizes.items() if n)
 
 
