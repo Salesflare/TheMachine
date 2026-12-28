@@ -197,6 +197,7 @@ try{
   assert.deepEqual([sent.length,await win.locator('[data-f=cc] [data-add]').inputValue()],[n+1,'Ann'],`${why}: an unfinished address holds Send`);
   await page.waitForFunction(()=>{const e=document.querySelector('#send-error').getBoundingClientRect(),x=document.querySelector('[data-f=cc] [data-add]'),c=n=>getComputedStyle(n).color;
    return e.bottom<=innerHeight+1&&c(x)!==c(document.querySelector('[data-f=bcc] [data-add]'))});  // the reason in view, the address marked
+  await settle();assert.ok(await win.locator('.mg-send').evaluate(b=>{const p=document.body.appendChild(document.createElement('i'));p.style.background='var(--c-accent-hover)';const want=getComputedStyle(p).backgroundColor;p.remove();return b.matches(':hover')&&getComputedStyle(b).backgroundColor===want}),`${why}: Send stays green under the pointer`);
   await win.locator('[data-f=cc] [data-add]').fill('');await rich.click();
 
   // Esc: the card closes, the draft kept and focused; a second Esc the Inbox's list (inbox-split.js), the window kept
