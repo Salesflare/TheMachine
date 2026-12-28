@@ -446,7 +446,7 @@ If the work stops on something only you can settle (a question, a sign-in, anoth
 
 Nothing is sent, submitted, paid or changed before you confirm. Reviews can request drafts as they find work. Your Machine also checks the order in For you and keeps the first three eligible to-dos ready if usage allows. When you open the dashboard, it continues down the list in order for up to 15 minutes. It skips drafts already made from the same evidence.
 
-**Do it** and to-do chat take priority while you're waiting for them. Background drafts pause and can continue later. A provider usage limit can still hold the work you ask for. A review that has fallen far behind can also hold some drafts until it catches up.
+**Do it** and to-do chat take priority while you're waiting for them. Background drafts pause and can continue later. A provider usage limit can still hold the work you ask for; a press of yours (**Do it**, a word in the chat) is then tried at once, one a minute (`pressed_at_limit`), and when it goes through, everything that waited goes on. Not at the end of Included AI's month. A review that has fallen far behind can also hold some drafts until it catches up.
 
 The default is 24 drafts in 24 hours, including up to six started by rank. The last quarter is kept for urgent work or work due within two days. The rest goes mostly to kinds of to-dos whose drafts you use and direct asks. Included AI paces drafts and automated follow-ups together against 40% of the remaining monthly budget, spread over the days left. See `prepare_ahead`, `prepare_ahead_per_day` and `prepare_ahead_top` in [Configuration](configuration.md).
 

@@ -770,7 +770,7 @@ def cmd_doctor(config, args):
 
 
 def cmd_telegram(config, args):
-    from machine.delivery import telegram_bot
+    from machine.delivery import openclaw_telegram, telegram_bot
     if args.state == 'status':
         owner = str(config.get('telegram_owner') or '')
         own = telegram_bot.own(config).get('name')
@@ -781,6 +781,8 @@ def cmd_telegram(config, args):
         raise CliError('give your Telegram user ID: assistant telegram on 123456789')
     try:
         notes = onboarding.set_telegram(args.config, args.owner if args.state == 'on' else None, remove_bot=args.remove_bot)
+        if args.state == 'on':
+            openclaw_telegram.apply(args.config, onboarding.tool(onboarding.load(args.config), 'openclaw'), None, onboarding.run, notes.append)
     except onboarding.SetupError as error:
         raise setup_failed(error) from None
     if args.json:

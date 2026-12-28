@@ -134,6 +134,8 @@ With no AI of your own, or when yours is at its limit too, work waits. The top o
 
 ChatGPT doesn't tell your Machine when your plan has room again, so the line then has no time. What you asked for stays in place: its to-do says "Your AI is at its limit. I'll carry on when there's room." Your Machine looks again every half hour or so and goes on by itself.
 
+Room again sooner? Press **Do it** on a to-do or write in its chat: that one is tried right away, once a minute at most, and when it works the rest goes on too.
+
 When your ChatGPT or Claude sign-in ends, a to-do waits in the same way and says, for example, "ChatGPT is signed out. Sign in again and I'll carry on." Nothing you asked for is dropped.
 
 ## With a fallback

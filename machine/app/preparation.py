@@ -710,7 +710,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
             # work: one usage check each (model_budget), the first look's first one as the first magic, the others one
             # per tick once the first card was shown. They show on the board as Preparing, so they don't wait for
             # BACKGROUND_GAP_SECONDS behind a review or another background turn.
+            self.limit_lifted(db)
             limited=self.background_pause(owner=True)
+            pressed_now=self.pressed_at_limit(db,limited)  # the to-do the owner pressed at a limit: tried at once, once a minute
             if self.switch_hold():room=0  # the AI is being switched: what starts now waits for the new one, a few seconds
             fallback = self.fallback_covers(provider_failure=True) if room and not limited and db.execute(
                 "SELECT 1 FROM preparations WHERE status='queued' AND provider_wait IS NOT NULL LIMIT 1").fetchone() else None
@@ -726,12 +728,12 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                 (p.error='usage_limited' AND p.retry_at>? AND (julianday(p.retry_at)-julianday(p.updated_at))*86400>?) limit_over,
                 (s.urgent=1 OR (coalesce(s.due,'')<>'' AND substr(s.due,1,10)<=?)) pressing FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id
                 WHERE p.status='queued' AND s.status IN {todo_states.sql(todo_states.PREPARING)}
-                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready OR limit_over)
+                AND (p.retry_at IS NULL OR p.retry_at<=? OR fallback_ready OR limit_over OR p.suggestion_id=?) AND (? IS NULL OR p.suggestion_id=?)
                 AND NOT EXISTS(SELECT 1 FROM preparation_runs r WHERE r.finished_at IS NULL AND r.job_id!=p.job_id
                                AND (r.suggestion_id=p.suggestion_id OR r.session_job_id=coalesce(p.session_job_id,p.job_id)))
                 ORDER BY s.early=1,pressing DESC,coalesce(p.decision_id,'') LIKE ? DESC,p.created_at LIMIT ?""",
-                (fallback,model_budget.provider_of(fallback),stamp,model_budget.LIMIT_WAIT + 1,pressing_cutoff(),stamp,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and not limited else []
-            picked={j['suggestion_id'] for j in queued if j['limit_over'] and self.waits_for_its_model(j)}
+                (fallback,model_budget.provider_of(fallback),stamp,model_budget.LIMIT_WAIT + 1,pressing_cutoff(),stamp,*[pressed_now]*3,ahead_rank.PREFIX + '%',room+20)).fetchall()] if room and (pressed_now or not limited) else []
+            picked={j['suggestion_id'] for j in queued if j['limit_over'] and not pressed_now and self.waits_for_its_model(j)}
             going={j['suggestion_id'] for j in queued if j['limit_over']}-picked
             queued=[j for j in queued if j['suggestion_id'] not in picked]
             ahead_first=not db.execute("SELECT 1 FROM milestones WHERE name='first_ahead_started'").fetchone()
@@ -830,12 +832,13 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
                     held[sid]={'why':'busy'}
             self.store.preparation_holds=held
             queued=admitted
+            if pressed_now and admitted:self.limit_try={'at':time.time(),'job':admitted[0]['job_id'],'suggestion':pressed_now}
             jobs=[]
             # The starts in one short transaction, each job read again under the lock: one a press moved on since (a
             # snooze, a new run in its session) is left as it is now, and never more runs than preparation_concurrency
             with briefly(db):
                 for job in active+queued:
-                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready') and not job.get('limit_over'):continue
+                    if job.get('retry_at') and job['retry_at']>stamp and not job.get('fallback_ready') and not job.get('limit_over') and job['suggestion_id']!=pressed_now:continue
                     fresh=db.execute('SELECT p.status,s.status suggestion_status FROM preparations p JOIN suggestions s ON s.id=p.suggestion_id WHERE p.job_id=?',
                                      (job['job_id'],)).fetchone()
                     if not fresh or (fresh['status']=='queued')!=(job['status']=='queued') or fresh['status'] not in ('queued','starting','running'):

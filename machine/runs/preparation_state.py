@@ -231,6 +231,11 @@ def start_over(db, job_id, stamp, decision_id=None):
     return again
 
 
+def limit_over(db):
+    """What waits for a usage limit goes on now: a run went through."""
+    db.execute("UPDATE preparations SET retry_at=NULL WHERE status='queued' AND error='usage_limited'")
+
+
 def wait_for_limit(db, job_id, stamp, seconds):
     """A start whose one turn met the plan's usage limit (machine/app/one_turn.py), if it is still wanted: nothing ran, so it
     starts again under a new job id after `seconds`, and the to-do says it waits for the limit."""
