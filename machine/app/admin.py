@@ -186,15 +186,17 @@ class AdminApp:
                 same.begin(db)
             self.admin_look(stamp, sieve.BATCH, held=not fast)  # on their own plan admin_rounds looks at the older mail, once the last two months are read
             with self.store.connect() as db:
+                left, listed = pace.look(db, self.admin_since(stamp)), subs.before(db)  # before the write lock
+            with self.store.connect() as db:
                 db.execute('BEGIN IMMEDIATE')
                 sieve.stop(db, stamp)
                 same.left(db)
-                self.admin_day(db, today)
+                self.admin_day(db, today, listed)
                 near.pick(db, today)
                 while lines.fill(db):  # once, after the update that brought the page
                     pass
                 held = papers._held_left(db)
-                pace.note(db, stamp, self.admin_since(stamp), fast, paused=waits)
+                pace.note(db, stamp, held and left, fast, paused=waits)
             self.admin_settle(today, SETTLE_SECONDS)
             self.admin_late(today)
             if self.admin_shop_due(today):
@@ -280,13 +282,13 @@ class AdminApp:
         while rows.settle(self.store, self.config.get('accounts') or [], today):
             pass
 
-    def admin_day(self, db, today):
+    def admin_day(self, db, today, listed=None):
         """Once a day: a contract whose next payment day passed is worked out again."""
         if papers.state(db, 'day') == today:
             return
         papers.state(db, 'day', today)
         papers.new_day(db, now()[:10])
-        subs.seed(db)
+        subs.seed(db, listed)
         rows.passed(db, today)
         own.sweep(db, self.config)
         same.sweep(db)

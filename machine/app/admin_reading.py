@@ -94,8 +94,9 @@ class AdminReadingApp:
             if time.monotonic() - noted > NOTE or calls:
                 noted, ran = time.monotonic(), (time.monotonic() - started) / HOUR
                 with self.store.connect() as db:
+                    left = pace.look(db, self.admin_since(stamp))  # before the write lock
                     db.execute('BEGIN IMMEDIATE')
-                    pace.note(db, stamp, self.admin_since(stamp), True, seen['all'] / ran if ran > .05 and seen['all'] > 5 else None, bool(waits))
+                    pace.note(db, stamp, left, True, seen['all'] / ran if ran > .05 and seen['all'] > 5 else None, bool(waits))
             if time.monotonic() - hour > HOUR:
                 hour, over = self._admin_hour(seen), True  # admin_step has its own work, and starts this again
             if not flying and (over or waits or not more and not picked and not gives_way):
@@ -107,10 +108,12 @@ class AdminReadingApp:
                     if not done:
                         turn.wait(WAIT)
         self.admin_settle(local_day_text(now()))
+        waits = bool(self.admin_waits())
         with self.store.connect() as db:
+            left = pace.look(db, self.admin_since(now()))  # before the write lock
             db.execute('BEGIN IMMEDIATE')
             sieve.stop(db, now())
-            pace.note(db, now(), self.admin_since(now()), True, None, bool(self.admin_waits()))
+            pace.note(db, now(), papers._held_left(db) and left, True, None, waits)
         while self.admin_same_ask():
             pass
         self._admin_hour(seen)
