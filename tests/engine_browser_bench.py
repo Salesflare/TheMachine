@@ -35,9 +35,9 @@ CHECKS = {'form': "() => { const f = document.forms[0]; return !!f && f.name.val
           'settings': "() => document.getElementById('msg')?.textContent === 'Settings saved: Dutch, weekly summary on'"}
 
 
-def ask(model, effort, items):
+def ask(model, effort, items, tool=browser.TOOL):
     body = {'model': model, 'instructions': RULES, 'input': items, 'store': False, 'include': ['reasoning.encrypted_content'], 'reasoning': {'effort': effort}, 'max_output_tokens': 4000,
-            'tools': [{'type': 'function', 'strict': False, **browser.TOOL}]}
+            'tools': [{'type': 'function', 'strict': False, **tool}]}
     request = urllib.request.Request(os.environ.get('OPENAI_BASE_URL', 'https://api.openai.com/v1').rstrip('/') + '/responses', json.dumps(body).encode(),
                                      {'Content-Type': 'application/json', 'Authorization': os.environ['OPENAI_API_KEY']})
     with urllib.request.urlopen(request, timeout=120) as response:
@@ -64,7 +64,7 @@ def run(task, name, place, model, effort, show, origin, config=None):
     before = finals(origin)
     started, answer, reached = time.monotonic(), '', None
     while used['turns'] < 25:
-        said = ask(model, effort, items)
+        said = ask(model, effort, items, browser.described(browser.TOOL) if browser.whole(config) else browser.TOOL)
         used['turns'] += 1
         used['input'] += said['usage']['input_tokens']
         used['cached'] += (said['usage'].get('input_tokens_details') or {}).get('cached_tokens') or 0

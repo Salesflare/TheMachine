@@ -91,6 +91,10 @@ let n = 0; function step() { n++; if (n === 3) return say('ordered'); say('step 
     '/keys': page('Keys', f'<h1>Keys</h1><input aria-label="Field" onkeydown="say(event.key)"><div style="height:3000px"></div><p>The bottom</p>{SAID}', 'addEventListener("scroll", () => { if (scrollY > 200 && !window.s) { s = 1; say("scrolled"); } });'),
     '/drag': page('Drag', f'<h1>Drag</h1><button id="s" style="width:80px">Knob</button><button id="e" style="margin-left:300px">Goal</button>{SAID}',
                   "let on = false; s.onmousedown = () => { on = true; }; document.onmouseup = e => { if (on) say(e.target.id === 'e' ? 'dropped' : 'missed'); on = false; };"),
+    '/late': page('Late', f'''<h1>Late</h1><button id="open">Open the panel</button><button id="quiet">Do nothing</button><button id="save">Save it</button><button id="pay">Pay now</button>
+      <input aria-label="Town" oninput="setTimeout(() => {{ list.innerHTML = '<li role=option tabindex=0>Ghent</li>' }}, 400)"><ul id="list" role="listbox"></ul><div id="panel"></div><div class="skeleton-old" style="height:20px;background:#ddd"></div>{SAID}''',
+                  '''open.onclick = () => setTimeout(() => { panel.innerHTML = '<div class="skeleton-row" style="height:40px;background:#ddd"></div>'; setTimeout(() => { panel.innerHTML = '<h2>The panel</h2><p>Phone: 123</p>'; }, 1100); }, 600);
+                     save.onclick = () => { save.disabled = true; setTimeout(() => { save.disabled = false; say('saved'); }, 1000); }; pay.onclick = () => say('paid');'''),
     '/big': page('Big', '<h1>Big</h1>' + ''.join(f'<h3>Part {i}</h3><p>Words of part {i} that go on for a while, as an article does, with little to click.</p>' for i in range(400)) + '<p>The needle costs 12 euro.</p>'),
 }
 

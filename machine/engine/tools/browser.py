@@ -15,7 +15,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-from machine import browser_person, site_names
+from machine import browser_person, feature_flags, site_names
 from machine.browser import task_tabs
 from machine.engine import codes
 from machine.engine.tools import browser_chrome, browser_files, browser_final, browser_owner, browser_record, browser_start, policy
@@ -28,6 +28,7 @@ FIRST = 2500       # of a longer page, when it is opened: then its headings
 HEADINGS = 40      # of those
 CHANGED = 4000     # and of what changed on it
 VALUE = 6000       # and of a script's answer
+WHOLE = {'most': 16000, 'first': 10000, 'changed': 8000}  # the same three with `browser_whole_answers`: one more turn costs a run far more than a longer answer
 STEPS = 25         # in one batch
 PLACED = 2         # seconds a whole download may take to get its name
 WAIT = 30          # seconds one wait may take
@@ -36,6 +37,7 @@ THEIRS = 80        # seconds a call waits in all while the owner clicks or types
 UNSEEN = 2         # seconds between two looks at who has control while that can't be seen
 NAMED = 2.5        # seconds for a control named by its words to come
 TURNS = ('PageDown', 'PageUp', 'Home', 'End')  # keys that only turn the page
+SHOWS = ('click', 'clickCoords', 'type', 'fill', 'press', 'drag')  # steps a page answers with something
 FIELDS = ('textbox', 'searchbox', 'combobox', 'spinbutton', 'slider', 'password', 'checkbox', 'radio', 'switch')
 FILES = Path('/tmp/openclaw/downloads')  # where OpenClaw has its Chrome save what a page gives, and a page kept as a PDF
 UPLOADS = Path('/tmp/openclaw/uploads')  # the only files a page may get (browser_upload_dir)
@@ -76,6 +78,13 @@ TOOL = {'name': NAME, 'description': (
         'doubleClick': {'type': 'boolean'}, 'keep': {'type': 'boolean'}, 'paths': STRINGS, 'x': {'type': 'number'}, 'y': {'type': 'number'}, 'width': {'type': 'integer'}, 'height': {'type': 'integer'}, 'fullPage': {'type': 'boolean'},
         'colorScheme': STRING, 'timezoneId': STRING, 'locale': STRING, 'accept': {'type': 'boolean'}, 'promptText': STRING}}}
 
+FLAG = 'browser_whole_answers'
+SAID = (('After act you get what changed, so no snapshot is needed then. ',
+         'Every answer waits until the page has come to rest and then has it, or after act what changed on it: a snapshot right after it says nothing new. '
+         'act takes query too: then also the parts of the page with those words, so press and read what you need in one step. '),
+        ('Put all steps you are sure of in one act,', 'Each call costs seconds, so put all steps you are sure of in one act,'),
+        ('query with open, navigate or snapshot gives', 'query with open, navigate, act or snapshot gives'))
+
 _LOOKING = {name: TOOL['parameters']['properties'][name] for name in ('url', 'targetId', 'query', 'from', 'urls', 'ref', 'key', 'textGone', 'timeMs', 'width', 'height', 'fullPage')}
 LOOKING = {'name': NAME, 'description': (  # for a run that only reads: what policy.browser_looks lets through, and no word of the rest
     'The assistant browser, signed in to the owner’s sites, to look only: for a page web_fetch can’t read. open and navigate give the page as lines; [e12 link "Prices"] can be used by its ref e12. '
@@ -96,6 +105,19 @@ def came_in(item):
     """How much of a download is in."""
     size, whole = item.get('size'), item.get('whole')
     return '' if not size else f', {size / 1e6:.1f} of {whole / 1e6:.1f} MB so far' if whole else f', {size / 1e6:.1f} MB so far'
+
+
+def whole(config):
+    """The switch `browser_whole_answers`: an answer has the page once the step has shown what it did, and more of it."""
+    return feature_flags.on(config, FLAG)
+
+
+def described(tool):
+    """The tool as a run with that switch reads it."""
+    said = tool['description']
+    for old, new in SAID:
+        said = said.replace(old, new)
+    return {**tool, 'description': said}
 
 
 class Said(str):
@@ -187,6 +209,8 @@ class Browser:
         self.unheard = unheard  # why nothing more is changed now: the owner said something this run hasn't read (steering), or ''
         self.unread = set()  # tabs, by target, not read since the owner had control
         self.busy = False  # in the middle of an action
+        self.whole = whole(self.config)
+        self.sizes = WHOLE if self.whole else {'most': MOST, 'first': FIRST, 'changed': CHANGED}
         self.code = None  # (site, code) of the sign-in it is in the middle of (tools/lookups.py)
         self.waits_until = 0  # how long this call may wait for them
 
@@ -417,15 +441,15 @@ class Browser:
         """A page just opened: the parts with the words asked for; else all of it, or of a long one its beginning and what
         else is on it."""
         lines, said = tab.lines, ''
-        if query and sum(map(len, lines)) > FIRST:
+        if query and sum(map(len, lines)) > self.sizes['first']:
             found, hits = around(lines, str(query))
             if hits:
-                kept, on = window(found, most=CHANGED)
+                kept, on = window(found, most=self.sizes['changed'])
                 return f'{hits} places in {len(lines)} lines:\n{marked(kept)}' + ('\n(more places: use more words)' if on else '')
             said = f'The page has no {json.dumps(str(query)[:100], ensure_ascii=False)}.\n'
-        if window(lines)[1] is None:
+        if window(lines, most=self.sizes['most'])[1] is None:
             return said + self.page(tab, lines)
-        kept, on = window(lines, most=FIRST)
+        kept, on = window(lines, most=self.sizes['first'])
         heads = [(at, line) for at, line in enumerate(lines) if at >= on and line.startswith('#')]
         for level in (3, 2):  # too many: the higher ones only
             if len(heads) > HEADINGS:
@@ -435,7 +459,7 @@ class Browser:
                 + (f'; the headings after this, with their line:)\n{marked(more)}' if more else ')'))
 
     def page(self, tab, lines, start=0):
-        kept, on = window(lines, start)
+        kept, on = window(lines, start, self.sizes['most'])
         more = f'\n(lines {start + 1} to {on} of {len(lines)}: snapshot from {on} reads on, or query finds words)' if on else ''
         if not kept and (file := self.chrome.shows_file(tab)):
             return f'(This tab shows a file, {safe(file)}, which has no lines to read. download without a ref keeps it.)'
@@ -478,10 +502,19 @@ class Browser:
         elif not told[0] and not told[1]:
             said.append('Nothing changed on the page.' + (f' And no click was seen to arrive on e{tab.unseen}.' if tab.unseen else ''))
         else:
-            kept, on = window(told[1] + told[0], most=CHANGED)
+            kept, on = window(told[1] + told[0], most=self.sizes['changed'])
             said.append('Changed on the page:\n' + marked(kept) + ('\n(more changed: use snapshot)' if on else ''))
+        if query and same and self.whole:
+            said.append(self.asked(lines, str(query)))
         tab.lines, tab.shown, tab.unseen = lines, tab.loads, None
         return Said('\n'.join(said))
+
+    def asked(self, lines, query):
+        """The parts of a page that stayed, with the words the run asked for along with its step."""
+        found, hits = around(lines, query)
+        kept, on = window(found, most=self.sizes['changed'])
+        words = json.dumps(query[:100], ensure_ascii=False)
+        return f'{hits} places with {words}:\n{marked(kept)}' + ('\n(more places: use more words)' if on else '') if hits else f'The page has no {words}.'
 
     def dialog_words(self, tab):
         if not tab or not tab.dialog:
@@ -684,6 +717,8 @@ class Browser:
                 if why := self.blind(tab, step, read, rows, at):
                     notes.append(f'Stopped before step {at + 1} of {len(steps)}: {why}' if len(steps) > 1 else 'Not done: ' + why)
                     break
+                if self.whole and at == len(steps) - 1 and step.get('kind') in SHOWS and step.get('key') not in TURNS:
+                    self.chrome.mark(tab, number(step.get('ref')), browser_chrome.LISTS if step.get('kind') == 'fill' or step.get('kind') == 'type' and not step.get('submit') else browser_chrome.SIGN)
                 said = self.step(tab, step, last=at == len(steps) - 1)
             except DialogOpen:
                 said = None  # what the step itself did: it counts as done
@@ -703,7 +738,7 @@ class Browser:
         if done == len(steps):
             notes.insert(0, 'Done, but for this:' if any(note.startswith(LEFT[:16]) for note in notes) else 'Done.' if done == 1 else f'All {done} steps done.')
         self.chrome.settle(tab, least={'press': 0.7, 'scrollIntoView': 0.7, 'hover': 0.35}.get(steps[-1].get('kind'), 0.08))  # a scroll takes a moment, and what it loads another
-        return self.news(tab, notes)
+        return self.news(tab, notes, query=request.get('query') if self.whole else None)
 
     def blind(self, tab, step, read, rows, at):
         """Why this step is not done on what the run knows of the page (browser_final.py), or None. read: what its controls were
@@ -911,7 +946,8 @@ def has(name):
 
 
 def tools(kind, owner_choices=None):
-    return [LOOKING if policy.only_reads(kind) else TOOL]
+    tool = LOOKING if policy.only_reads(kind) else TOOL
+    return [described(tool) if getattr(owner_choices, 'browser_whole', False) else tool]
 
 
 def kept_call(run, params):
