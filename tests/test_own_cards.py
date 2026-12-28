@@ -288,7 +288,7 @@ class OwnCards(unittest.TestCase):
         self.assertEqual(self.made()[1], set(self.todos))
 
     def test_a_check_is_of_the_whole_list_and_one_to_do_or_a_page_of_done_starts_none(self):
-        self.shown(); own_cards.OWN_CARDS.checked = {}
+        self.shown(); own_cards.OWN_CARDS.checked = dict.fromkeys((False, True), float('-inf'))
         self.store.decide(self.todos[0], 'other', 'Shorter', 'd1', 'dashboard')
         self.shown(self.todos[:3])
         self.assertIsNone(own_cards.OWN_CARDS.checking)
@@ -351,7 +351,7 @@ class OwnCards(unittest.TestCase):
 
     def check(self):
         with patch.object(own_cards, 'CHECK_AFTER', 1):
-            own_cards.OWN_CARDS.checked = {}
+            own_cards.OWN_CARDS.checked = dict.fromkeys((False, True), float('-inf'))
             self.shown()
             while thread := own_cards.OWN_CARDS.checking:
                 thread.join(10)
@@ -375,6 +375,30 @@ class OwnCards(unittest.TestCase):
         self.moment += dt.timedelta(days=1); timeutil.pin(self.moment)
         self.shown(); self.store.decide(self.todos[4], 'complete', '', 'd5', 'dashboard')
         self.assertEqual(self.made()[1], {self.todos[4]})
+
+    def test_it_is_on_for_everyone_and_off_where_they_said_so(self):
+        for value, how in ((None, 'on'), ('on', 'on'), (True, 'on'), ('compare', 'compare'), ('off', 'off'), (False, 'off')):
+            self.assertEqual(own_cards.mode({} if value is None else {'own_cards': value}), how, value)
+        del self.config['own_cards']
+        self.shown()
+        self.store.decide(self.todos[0], 'complete', '', 'd1', 'dashboard')
+        self.assertEqual(self.made()[1], {self.todos[0]})
+        self.config['own_cards'] = 'off'
+        self.shown()
+        self.store.decide(self.todos[1], 'complete', '', 'd2', 'dashboard')
+        self.assertEqual(self.made()[1], set(self.todos))
+
+    def test_a_start_is_not_slowed_down_by_a_check(self):
+        own, looked = own_cards.OWN_CARDS, []
+        own.clear()
+        with patch.object(own, '_check_soon', lambda *a: looked.append(1)):
+            for n, (since, checks) in enumerate(((0, 0), (own_cards.CHECK_FIRST + 1, 1))):
+                own.begun = own_cards.time.monotonic() - since
+                self.shown()
+                self.store.decide(self.todos[n], 'complete', '', f'd{n}', 'dashboard')
+                looked.clear()
+                self.shown()
+                self.assertEqual(bool(looked), bool(checks))
 
     def test_what_only_time_changed_is_a_difference_unless_the_view_says_it_looked_at_the_clock(self):
         self.config['own_cards'] = 'compare'

@@ -7,8 +7,8 @@ other table a view reads (views.CARD_TABLES) still makes all of them, and so doe
 What a view says from the clock ("Older", "Ahead", a gap's days) is made for the whole list each time (ViewsStore._card_clock).
 A view that looked at the clock elsewhere, at a file or at an open tab (timeutil.look) is kept for two minutes, as all were.
 
-config.json's own_cards: 'on'; 'compare': all are made each time, as before, and the kept ones are only held against
-them; 'off'. On 'on' they are held against a full build once an hour, on the side. A view that differs is an error in the
+config.json's own_cards: 'on' (also without it); 'compare': all are made each time, and the kept ones are only held against
+them; 'off'. On 'on' they are held against a full build on the side: an hour after a start, then every six hours. A view that differs is an error in the
 log (which fields, never what they say), and from then on all are made each time for the rest of the day."""
 import collections
 import datetime as dt
@@ -23,7 +23,8 @@ import timeutil
 from machine import stamps
 
 LOG = logging.getLogger(__name__)
-CHECK_SECONDS = 3600  # between two checks on 'on', and between two log lines
+TELL_SECONDS = 3600  # between two log lines
+CHECK_FIRST, CHECK_SECONDS = 3600, 6 * 3600  # on 'on': from a start to the first check, and between two
 MOST_KEPT, MOST_HOURS = 600, 6  # views kept for one list (Done's pages add theirs), and for how long: over it, all are made and kept anew
 KEPT_LISTS = 4
 CHECK_AFTER, CHECK_SOME = 20, 20  # seconds after the list was given, and how many to-dos before it looks whether somebody asks for one
@@ -57,7 +58,7 @@ Held = collections.namedtuple('Held', 'at cards reads first')  # ({table: counte
 
 
 def mode(config):
-    value = (config or {}).get('own_cards', 'compare')
+    value = (config or {}).get('own_cards', 'on')
     return value if value in ('on', 'compare') else 'on' if value is True else 'off'
 
 
@@ -84,7 +85,8 @@ class OwnCards:
         with self.lock:
             self.held, self.stopped, self.asked, self.checking = {}, None, 0, None  # stopped: the day a view differed
             self.since = getattr(self, 'since', 0) + 1  # part of what lists are kept by: none from before a view differed is given again
-            self.told, self.checked = time.monotonic(), {}  # the last line; {half: when it was last checked}
+            self.told = self.begun = time.monotonic()  # the last line; the start
+            self.checked = {}  # {half: when it was last checked}
             self.counts, self.because = collections.Counter(), collections.Counter()
 
     def make(self, store, db, cards, jobs, key, minutes, at, copied, reads_of, again=False, listed=False):
@@ -107,7 +109,7 @@ class OwnCards:
         partly = how == 'on' and not stopped and bool(same)
         makes = [c for c in cards if c['id'] not in same] if partly else cards
         # what they were given, for a check: taken now, as each half adds to them
-        due = listed and partly and time.monotonic() - self.checked.get(jobs, -CHECK_SECONDS) >= CHECK_SECONDS
+        due = listed and partly and time.monotonic() - self.checked.get(jobs, self.begun + CHECK_FIRST - CHECK_SECONDS) >= CHECK_SECONDS
         given = copied(cards) if due or same and how == 'compare' else None
         before = _tabs(store)
         added, reads, timely = self._built(store, db, makes, jobs, copied, reads_of)
@@ -220,7 +222,7 @@ class OwnCards:
     def _tell(self, how):
         """Once an hour: how often only some were made, and which tables made it all of them."""
         with self.lock:
-            if time.monotonic() - self.told < CHECK_SECONDS:
+            if time.monotonic() - self.told < TELL_SECONDS:
                 return
             self.told, n, because = time.monotonic(), self.counts, self.because.most_common(8)
             self.counts, self.because = collections.Counter(), collections.Counter()
