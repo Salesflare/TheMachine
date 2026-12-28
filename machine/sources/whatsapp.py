@@ -12,11 +12,11 @@ import sqlite3
 import subprocess
 import time
 
-import portable
 from machine.sources import chat_groups
 from machine.sources import chat_names, live_arrival, phone_calls, whatsapp_polls
 from machine.sources.connectors import load_connector
 from machine import quotes, reactions, table_names
+from machine.setup.whatsapp_setup import store_busy
 from machine.sources.rows import Skips
 from machine.sources import read_gaps
 from machine.text import encoded
@@ -500,19 +500,6 @@ def arrived_late(source, token, floor):
                 times.append(dt.datetime.fromisoformat(change['message_time']))
     oldest = min((t for t in times if t.tzinfo), default=None)
     return (max(floor, oldest - dt.timedelta(seconds=1)) if oldest else None), got['next_checkpoint']
-
-
-def store_busy(store):
-    """Whether another wacli (such as your own sync) holds the store: then that one keeps it synced."""
-    try:
-        with open(Path(store) / 'LOCK', 'a') as lock:
-            portable.lock(lock, blocking=False)
-            portable.unlock(lock)
-        return False
-    except BlockingIOError:
-        return True
-    except OSError:
-        return False
 
 
 def last_synced(store, stamp):
