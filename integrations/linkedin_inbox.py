@@ -1041,8 +1041,9 @@ def when(ms):
     import timeutil
     if not ms:
         return ''
-    d = datetime.fromtimestamp(ms / 1000).astimezone()
-    now = timeutil.clock(None).astimezone()
+    tz = browser_cdp.owner_tz()
+    d = datetime.fromtimestamp(ms / 1000).astimezone(tz)
+    now = timeutil.clock(None).astimezone(tz)
     if d.date() == now.date():
         return d.strftime('%H:%M')
     if (now.date() - d.date()).days < 7:
