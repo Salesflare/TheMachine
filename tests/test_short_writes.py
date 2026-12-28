@@ -8,10 +8,11 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent / 'growth')]
 import holds
+import test_connector_leaddelta as td
 import test_graph as tg
 import test_linkedin_connections as tl
 import test_roles_backlog as tr
-from machine.people import linkedin_connections
+from machine.people import leaddelta, linkedin_connections
 from machine.store import core, facts
 
 MORE, GROWS = 3000, 3000  # more rows; one step for each of them under the lock is too many
@@ -103,6 +104,20 @@ class ShortWrites(unittest.TestCase):
                 db.execute('BEGIN IMMEDIATE')
                 facts.sorted_facts(db, [[i, 'them', None] for i in ids], {})
         self.grows(put, lambda: self.people(case.store))
+
+    def test_connections_of_leaddelta_are_matched_some_at_a_time(self):
+        case = td.LeadDeltaTests('setUp')
+        case.setUp()
+        self.addCleanup(case.doCleanups)
+
+        def listed(start, end):
+            with case.store.connect() as db:
+                for n in range(start, end):
+                    case.node(db, f'email:c{n}@many.example', f'Contact {n}')
+                leaddelta.keep(db, 'leaddelta', [{'id': f'c{n}', 'name': f'Contact {n}', 'emails': [f'c{n}@many.example'], 'phones': [],
+                                                  'title': 'Engineer', 'company': 'Globex', 'location': 'Ghent'} for n in range(start, end)], td.NOW)
+        listed(0, 60)
+        self.grows(lambda: leaddelta.match(case.store.connect, td.NOW), lambda: listed(60, MORE))
 
 
 if __name__ == '__main__':
