@@ -386,7 +386,7 @@ class MeetingPrepApp:
         return sid
 
     def meeting_prep_follow(self, current=None):
-        """A briefing follows its meeting: a new time moves when it closes by itself; a canceled meeting's closes now."""
+        """A briefing follows its meeting: a new time moves when it closes by itself; a canceled or declined meeting's closes now."""
         current = current or dt.datetime.fromisoformat(now())
         try:
             with self.store.connect() as db:
