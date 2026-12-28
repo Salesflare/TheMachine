@@ -29,7 +29,7 @@ Bei jeder Nachricht, Dokument- oder Kalenderänderung, jedem Schritt im Web und 
 - **Mit Siri genehmigt**: Du hast der eigenen Bestätigung von Siri in der iPhone-App zugestimmt
 - **„Ausführen“ getippt**: Du hast bei der Aufgabe auf **Ausführen** getippt
 - **Im Chat gebeten**: Du hast in Worten darum gebeten. Der Anfang deiner Nachricht steht in Anführungszeichen. Ein Zitat wird nur angezeigt, solange diese Worte noch in deiner Nachricht stehen.
-- **Nachfassen, von selbst gesendet**, **Kleiner Fix, von selbst gemergt**, **Neues privates Dokument, von selbst erstellt** oder **Vorbereitet, von selbst**: eine deiner Einstellungen oder eine eigene Regel von The Machine
+- **Nachfassnachricht, von selbst gesendet**, **Kleiner Fix, von selbst gemergt**, **Neues privates Dokument, von selbst erstellt** oder **Vorbereitet, von selbst**: eine deiner Einstellungen oder eine eigene Regel von The Machine
 - **Keine Freigabe erfasst**: Für die Aktion wurde keine Freigabe erfasst. Sie erscheint auch in unseren [Fehlerberichten](error-reports.md), damit wir den Pfad finden können, auf dem sie durchgerutscht ist.
 
 Unter „Schritte im Web“ wird auch der Durchlauf einer Aufgabe aufgeführt, bei dem auf einer Seite geklickt oder Text eingegeben wurde, einschließlich dessen, was diesen Durchlauf ermöglicht hat. Arbeit, die nach dem Zurückstellen fortgesetzt wird, behält die vorherige Freigabe.

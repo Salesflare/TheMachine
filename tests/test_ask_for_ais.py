@@ -251,6 +251,30 @@ class AskForAIs(Base):
         self.assertEqual([(s['type'], s['id']) for s in out['sources']], [('event', 77)])
         self.assertNotIn('E2', self.prompts[-1][1])
 
+    def promise(self, key, what, settled=None):
+        event = self.mail(key, f'{what}.', title=what)
+        made = self.store.promise({'direction': 'theirs', 'event_id': event, 'who': 'Ada Vos', 'what': what})['id']
+        if settled:
+            later = self.mail(key + '-later', 'About that: all settled now.', title='Later')
+            self.store.update_promise({'id': made, 'status': settled, 'reason': 'Ada wrote so', 'event_ids': [later]})
+
+    def test_a_settled_promise_kept_from_it_leaves_the_others_in(self):
+        self.promise('open', 'send the cobalt invoice')
+        self.promise('hidden', 'send the cobalt lab results', settled='kept')
+        with self.db() as db:
+            a.shared_graph.ensure(db)
+            db.execute("INSERT INTO share_threads(thread,verdict,at) VALUES('gm:hidden','sensitive',?)", (a.now(),))
+        self.ask(self.bearer(), 'What did Ada promise about cobalt?')
+        self.assertIn('Promise by Ada Vos to the owner, open, no date: <<<send the cobalt invoice>>>', self.shown())
+        self.assertNotIn('lab results', self.shown())
+
+    def test_a_settled_promise_is_not_called_open(self):
+        self.promise('kept', 'send the cobalt invoice', settled='kept')
+        self.promise('dropped', 'visit the cobalt mine', settled='dropped')
+        self.ask(self.bearer(), 'What did Ada promise about cobalt?')
+        self.assertRegex(self.shown(), r'Promise by Ada Vos to the owner, kept on \d{4}-\d\d-\d\d, no date: <<<send the cobalt invoice>>>')
+        self.assertRegex(self.shown(), r'Promise by Ada Vos to the owner, dropped on \d{4}-\d\d-\d\d, no date: <<<visit the cobalt mine>>>')
+
 
 if __name__ == '__main__':
     import unittest

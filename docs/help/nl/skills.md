@@ -11,7 +11,7 @@ Een skill leert je Machine hoe hij een bepaald soort taak uitvoert, zoals ‘vra
 
 ## Zelf een skill schrijven
 
-Ga naar **Leren** > **Skills** en klik op **Nieuwe skill** of **Begin met een voorbeeld**. Vul **Naam**, **Wanneer gebruik je het** en **Instructies** in en klik op **Opslaan**.
+Ga naar **Leren** > **Skills** en klik op **Nieuwe skill** of **Begin met een voorbeeld**. Vul **Naam**, **Wanneer je hem gebruikt** en **Instructies** in en klik op **Opslaan**.
 
 ## Wanneer een skill wordt gebruikt
 
@@ -19,7 +19,7 @@ Bij elke to-do die je Machine voorbereidt, hoort automatisch de skill die erbij 
 
 ## Een skill zelfstandig uitvoeren
 
-Kies bij een skill **Uitvoeren wanneer…** en geef aan wat de uitvoering start, bijvoorbeeld ‘een klant meldt een bug’. Je kunt ook een vast ritme instellen, zoals ‘elke maandag om 9 uur’. Met **Testen** open je de skill bij [Routines](routines.md) en test je die met je eerdere berichten. Daar kun je met **Probeer het met het nieuwste bericht** de skill op een van die berichten toepassen en het resultaat bekijken. Er wordt niets verstuurd of opgeslagen. Je kunt ook een uitgeschakelde skill testen.
+Kies bij een skill **Uitvoeren wanneer…** en geef aan wat de uitvoering start, bijvoorbeeld ‘een klant meldt een bug’. Je kunt ook een vast ritme instellen, zoals ‘elke maandag om 9 uur’. Met **Testen** open je de skill bij [Routines](routines.md) en test je die met je eerdere berichten. Daar kun je met **Probeer het bij de laatste** de skill op een van die berichten toepassen en het resultaat bekijken. Er wordt niets verstuurd of opgeslagen. Je kunt ook een uitgeschakelde skill testen.
 
 Met **Toevoegen** maak je er een routine van die deze skill altijd volgt. Routines lezen alleen en maken concepten klaar. Als een skill eindigt met iets versturen of plaatsen, maakt de routine alleen een concept voor je.
 

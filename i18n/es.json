@@ -61,9 +61,7 @@
  ", invited": ", invitado",
  ", resets at {}": ", se reinicia a las {}",
  ", resets {}": ", se restablece {}",
- ", unchanged": ", sin cambios",
  ", with a file from": ", con un archivo de",
- ", with warnings": ", con advertencias",
  ". Do it right the first time: {}%": ". Hazlo bien a la primera: {}%",
  "0px 0px 600px 0px": "0px 0px 600px 0px",
  "1 day": "1 día",
@@ -319,7 +317,10 @@
  "About you and how you work.": "Sobre ti y cómo trabajas.",
  "About {}": "Sobre {}",
  "About {} a year": "Aproximadamente {} al año",
- "About {} messages a week": "Unos {} mensajes por semana",
+ "About {} messages a week": {
+  "one": "Más o menos {} mensaje por semana",
+  "other": "Unos {} mensajes por semana"
+ },
  "Accept": "Aceptar",
  "Accept all": "Aceptar todo",
  "Accept or decline it on The Machine": "Acéptala o recházala en The Machine",
@@ -424,6 +425,7 @@
  "Add at the end": "Añadir al final",
  "Add birthday": "Añadir cumpleaños",
  "Add both now": "Añado los dos ahora",
+ "Add email": "Añadir correo",
  "Add field": "Añadir campo",
  "Add files": "Añadir archivos",
  "Add in ChatGPT": "Añadir en ChatGPT",
@@ -444,6 +446,7 @@
  "Add people": "Añadir personas",
  "Add people from your AI": "Añade personas desde tu IA",
  "Add person": "Añadir persona",
+ "Add phone": "Añadir teléfono",
  "Add private file": "Añadir archivo privado",
  "Add project": "Añadir proyecto",
  "Add routine": "Añadir rutina",
@@ -516,6 +519,10 @@
  "Added to {} at {}.": "Añadido a {0} a las {1}.",
  "Added to {}, invited {}.": "Añadido a {0}, invitado {1}.",
  "Added to {}.": "Añadido a {}.",
+ "Added up from {} messages found. There may be more.": {
+  "one": "Suma de {} mensaje encontrado. Puede haber más.",
+  "other": "Suma de {} mensajes encontrados. Puede haber más."
+ },
  "Added {}": "Añadido {}",
  "Added {} emails that look like spam to the open to-do.": {
   "one": "Añadido {} correo que parece spam a la tarea abierta.",
@@ -527,7 +534,10 @@
  },
  "Added {} of {}. The others were in it already.": "Se han añadido {0} de {1}. El resto ya estaba en la secuencia.",
  "Added {} of {}. Without a personal line: {}.": "Se han añadido {0} de {1}. Sin frase personal: {2}.",
- "Added {} people.": "Se han añadido {} personas.",
+ "Added {} people.": {
+  "one": "Se ha añadido {} persona.",
+  "other": "Se han añadido {} personas."
+ },
  "Added {} personal contacts.": {
   "one": "{} contacto personal añadido.",
   "other": "{} contactos personales añadidos."
@@ -536,7 +546,10 @@
   "one": "{} foto de perfil añadida.",
   "other": "{} fotos de perfil añadidas."
  },
- "Added {} projects.": "Se añadieron {} proyectos.",
+ "Added {} projects.": {
+  "one": "Se añadió {} proyecto.",
+  "other": "Se añadieron {} proyectos."
+ },
  "Added {} to {}": "Se ha añadido {0} a {1}",
  "Added {}.": "Se añadió {}.",
  "Added {}’s task to your to-dos.": "Se añadió la tarea de {} a tus tareas.",
@@ -629,6 +642,7 @@
  "Already handled": "Ya resuelto",
  "Already in your Graph?": "¿Ya está en tu Graph?",
  "Already in your skills": "Ya está en tus habilidades",
+ "Already in your skills, unchanged": "Ya está en tus habilidades, sin cambios",
  "Already invited": "Ya se envió la invitación",
  "Already replied {}": "Ya has respondido {}",
  "Already sent. Nothing was sent twice.": "Ya enviado. No se envió nada dos veces.",
@@ -745,7 +759,10 @@
  "Answered on X": "Respondido en X",
  "Answered once": "Respondida una vez",
  "Answered questions on a to-do": "Respondió a preguntas sobre una tarea",
- "Answered the same request from {} {} times in a row": "Misma petición de {0} respondida {1} veces seguidas",
+ "Answered the same request from {} {} times in a row": {
+  "one": "Misma petición de {0} respondida {1} vez seguida",
+  "other": "Misma petición de {0} respondida {1} veces seguidas"
+ },
  "Answered without asking you.": "Se responde sin preguntarte.",
  "Answered, and always from now on": "Respondida, y siempre a partir de ahora",
  "Answered.": "Respondido.",
@@ -827,7 +844,10 @@
  "Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.": "Pídele a Siri que añada una tarea, te diga qué tienes pendiente con alguien o envíe un borrador cuando lo confirmes.",
  "Ask Siri what’s on your list? It works with the app already.": "¿Preguntarle a Siri qué tienes en tu lista? Ya funciona con la app.",
  "Ask The Machine in Slack? {} Slack messages this week.": "¿Preguntarle a The Machine en Slack? {} mensajes de Slack esta semana.",
- "Ask The Machine in Slack? {} emails from Slack this week.": "¿Preguntarle a The Machine en Slack? {} correos de Slack esta semana.",
+ "Ask The Machine in Slack? {} emails from Slack this week.": {
+  "one": "¿Preguntarle a The Machine en Slack? {} correo de Slack esta semana.",
+  "other": "¿Preguntarle a The Machine en Slack? {} correos de Slack esta semana."
+ },
  "Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.": "Pide a una IA conectada que añada una nota privada, pase una tarea a Codex o Claude Code, o compruebe cómo ha ido una ejecución.",
  "Ask a connected AI to list or use your active skills. Apps that support MCP prompts can also show them as slash commands.": "Pídele a una IA conectada que enumere o use tus habilidades activas. Las apps compatibles con los prompts de MCP también pueden mostrarlas como comandos de barra.",
  "Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.": "Pídele a una IA conectada que guarde una captura de pantalla o selecciona Añadir archivo privado en el chat de la tarea. No se adjunta a los correos salientes.",
@@ -921,7 +941,10 @@
  "Asked your Fleet. The answers show in the Fleet tab.": "Se ha preguntado a tu Fleet. Las respuestas aparecen en la pestaña Fleet.",
  "Asked your friends.": "Se ha preguntado a tus amigos.",
  "Asked {} on {}: {}": "Preguntado a {0} el {1}: {2}",
- "Asked {} times in a row": "Pedido {} veces seguidas",
+ "Asked {} times in a row": {
+  "one": "Pedido {} vez seguida",
+  "other": "Pedido {} veces seguidas"
+ },
  "Asked {} to pay for it. Waiting for its owner to confirm.": "Pedido a {} que la pague. Esperando a que su propietario lo confirme.",
  "Asked {} to review": "Pedida revisión a {}",
  "Asked {}: {}": "Le preguntó a {0}: {1}",
@@ -1551,7 +1574,8 @@
  "ClawHub flagged this skill.": "ClawHub marcó esta habilidad.",
  "ClawHub release files are unavailable; try again in a minute": "Los archivos de la versión de ClawHub no están disponibles; inténtalo de nuevo en un minuto",
  "ClawHub sent a SKILL.md that doesn't match its release; not shown": "ClawHub envió un SKILL.md que no coincide con su versión; no se muestra",
- "ClawHub’s scan: {}{}.{}": "Análisis de ClawHub: {0}{1}.{2}",
+ "ClawHub’s scan: {}, with warnings.": "Análisis de ClawHub: {}, con advertencias.",
+ "ClawHub’s scan: {}.": "Análisis de ClawHub: {}.",
  "Clean slate. Time for a nap.": "Todo despejado. Hora de la siesta.",
  "Clear": "Borrar",
  "Clear a conversation or pick when it should come back. Its linked to-dos update too.": "Marca una conversación como hecha o elige cuándo quieres que vuelva. Las tareas vinculadas también se actualizarán.",
@@ -1668,12 +1692,16 @@
  "Compared with competitors and with the topics that stay as they are: {}.": "En comparación con la competencia y con los temas que siguen igual: {}.",
  "Compose email": "Redactar correo",
  "Computer": "Ordenador",
- "Condensed {} on {}.": "Condensé {0} el {1}.",
+ "Condensed {} notes on {}.": {
+  "one": "{0} nota condensada el {1}.",
+  "other": "{0} notas condensadas el {1}."
+ },
  "Condition": "Condición",
  "Configuration": "Configuración",
  "Confirm": "Confirmar",
  "Confirm and start paying": "Confirmar y empezar a pagar",
- "Confirm does only this last step with {}, checks that it went through and reports back.": "Confirmar solo hace este último paso con {}, comprueba que se completó y te informa.",
+ "Confirm does only this last step with these files, checks that it went through and reports back.": "Confirmar solo hace este último paso con estos archivos, comprueba que se completó y te informa.",
+ "Confirm does only this last step with this file, checks that it went through and reports back.": "Confirmar solo hace este último paso con este archivo, comprueba que se completó y te informa.",
  "Confirm does only this last step, checks that it went through and reports back.": "Confirmar solo hace este último paso, comprueba que se completó y te informa.",
  "Confirm it’s you to export.": "Confirma tu identidad para exportar.",
  "Confirm not needed": "Confirmar que no hace falta",
@@ -1681,6 +1709,11 @@
  "Confirm the email {} sent you.": "Confirma el correo que te envió {}.",
  "Confirm the warning and press Create as a plugin.": "Confirma el aviso y pulsa Create as a plugin.",
  "Confirm this change?": "¿Confirmar este cambio?",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches no file, submits it, checks that it went through and reports back.": "Confirmar escribe exactamente este texto en la página (sustituye un borrador anterior), no adjunta ningún archivo, lo envía, comprueba que se completó y te informa.",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} files, submits it, checks that it went through and reports back.": {
+  "one": "Confirmar escribe exactamente este texto en la página (sustituye un borrador anterior), adjunta {} archivo, lo envía, comprueba que se completó y te informa.",
+  "other": "Confirmar escribe exactamente este texto en la página (sustituye un borrador anterior), adjunta {} archivos, lo envía, comprueba que se completó y te informa."
+ },
  "Confirm types exactly this text on the page, attaches no file, submits it, checks that it went through and reports back.": "Confirmar escribe exactamente este texto en la página, sin adjuntar archivos, lo envía, comprueba que se completó y te informa.",
  "Confirm types exactly this text on the page, attaches the files above, submits it, checks that it went through and reports back.": "Confirmar escribe exactamente este texto en la página, adjunta los archivos de arriba, lo envía, comprueba que se completó y te informa.",
  "Confirm {} as an admin of {}?": "¿Confirmar a {0} como administrador de {1}?",
@@ -1991,6 +2024,7 @@
  "Decline": "Rechazar",
  "Decline it instead": "Recházala en su lugar",
  "Decline their Machine? Nothing is charged; they can ask again.": "¿Rechazar su Machine? No se cobra nada; puede volver a pedirla.",
+ "Decline? {} asks: {}": "¿Rechazar? {0} pregunta: {1}",
  "Declined": "Rechazada",
  "Declined automatically (your Never rule)": "Rechazada automáticamente (tu regla Nunca)",
  "Declined to review": "Revisión rechazada",
@@ -2190,7 +2224,10 @@
  "Download complete diff": "Descargar el diff completo",
  "Download image": "Descargar imagen",
  "Download the skill": "Descargar la habilidad",
- "Downloaded {} {}.": "Se descargaron {0} {1}.",
+ "Downloaded {} rows.": {
+  "one": "{} fila descargada.",
+  "other": "{} filas descargadas."
+ },
  "Downloaded.": "Descargado.",
  "Downloaded. Keep the passphrase: without it the file can’t be opened.": "Descargado. Guarda la frase de contraseña: sin ella el archivo no se abre.",
  "Dozed off. Last look at {}.": "Me quedé dormida. Último vistazo a las {}.",
@@ -2404,13 +2441,19 @@
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "Cada semana, crea una tarea solo cuando el correo nuevo cambie algo que hablaste o decidiste hace meses.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Cada semana, hasta cuatro tareas sobre trabajo que solo se ve al juntar hilos distintos.",
  "Every weekday at 8": "Cada día laborable a las 8",
- "Every {} days": "Cada {} días",
+ "Every {} days": {
+  "one": "Cada {} día",
+  "other": "Cada {} días"
+ },
  "Every {} hours": {
   "one": "Cada {} hora",
   "other": "Cada {} horas"
  },
  "Every {} months": "Cada {} meses",
- "Every {} weeks": "Cada {} semanas",
+ "Every {} weeks": {
+  "one": "Cada {} semana",
+  "other": "Cada {} semanas"
+ },
  "Everyone invited gets an email for each event.": "Todas las personas invitadas reciben un correo por cada evento.",
  "Everyone it invites gets an invitation by email.": "Cada persona añadida recibe una invitación por correo electrónico.",
  "Everyone it takes off gets a cancellation by email.": "Cada persona que se quita recibe una cancelación por correo electrónico.",
@@ -2724,7 +2767,8 @@
  "Forwarded message: {}": "Mensaje reenviado: {}",
  "Forwarded {} mails to {} in {} weeks": "{0} correos reenviados a {1} en {2} semanas",
  "Found": "Encontrados",
- "Found for {}": "Encontrado para {}",
+ "Found for it": "Encontrado para esta organización",
+ "Found for them": "Encontrado para esta persona",
  "Found in your Outlook sent mail": "Encontrada en tus enviados de Outlook",
  "Found in your mail. Whose is each one?": "Encontradas en tu correo. ¿De quién es cada una?",
  "Found in your own messages.": "Encontrado en tus propios mensajes.",
@@ -2738,6 +2782,18 @@
   "one": "Se encontró {} newsletter.",
   "other": "Se encontraron {} newsletters."
  },
+ "Found {} skills, but couldn’t pick the ones for your work this time.": {
+  "one": "{} habilidad encontrada, pero esta vez no se pudo elegir para tu trabajo.",
+  "other": "{} habilidades encontradas, pero esta vez no se pudieron elegir las de tu trabajo."
+ },
+ "Found {} skills, none picked for your work.": {
+  "one": "{} habilidad encontrada, no elegida para tu trabajo.",
+  "other": "{} habilidades encontradas, ninguna elegida para tu trabajo."
+ },
+ "Found {} skills, {} picked for your work.": {
+  "one": "{0} habilidad encontrada, {1} para tu trabajo.",
+  "other": "{0} habilidades encontradas, {1} para tu trabajo."
+ },
  "Found {} subscriptions to look at.": {
   "one": "Encontré {} suscripción para revisar.",
   "other": "Encontré {} suscripciones para revisar."
@@ -2746,8 +2802,6 @@
   "one": "Encontré {} tarea. Sigo leyendo.",
   "other": "Encontré {} tareas. Sigo leyendo."
  },
- "Found {}, but couldn’t pick the ones for your work this time.": "Encontré {}, pero esta vez no pude elegir los adecuados para tu trabajo.",
- "Found {}, {} picked for your work.": "Se encontraron {0}, {1} elegidas para tu trabajo.",
  "Founded": "Fundada",
  "Founded is a year, like 2014": "Fundación es un año, como 2014",
  "Founders and CEOs": "Fundadores y directores ejecutivos",
@@ -2821,8 +2875,14 @@
  "From your to-do “{}”": "De tu tarea «{}»",
  "From your {}. Your messages say “{}”.": "De tu {0}. Tus mensajes dicen “{1}”.",
  "From {}": "De {}",
- "From {} messages, notes and meetings, {}.": "A partir de {0} mensajes, notas y reuniones, {1}.",
- "From {} messages, {}.": "A partir de {0} mensajes, {1}.",
+ "From {} messages, notes and meetings, {}.": {
+  "one": "A partir de {0} mensaje, nota o reunión, {1}.",
+  "other": "A partir de {0} mensajes, notas y reuniones, {1}."
+ },
+ "From {} messages, {}.": {
+  "one": "A partir de {0} mensaje, {1}.",
+  "other": "A partir de {0} mensajes, {1}."
+ },
  "From {} of your notes": "De {} de tus notas",
  "From {}, version {}": "De {0}, versión {1}",
  "From {}, version {}. Read it before you install. It can’t change what your Machine may do.": "De {0}, versión {1}. Léela antes de instalarla. No puede cambiar lo que tu Machine puede hacer.",
@@ -2855,7 +2915,10 @@
  "Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to add a to-do or ask.": "Descarga la app para Windows, Mac o Linux: tendrás tu panel en una ventana propia y un pequeño robot en una esquina para añadir una tarea o hacer una pregunta.",
  "Get the desktop app": "Descarga la app de escritorio",
  "Get the phone app": "Descarga la app para el móvil",
- "Get the phone app? {} chat messages came in this week.": "¿Descargar la app para el móvil? Esta semana han llegado {} mensajes de chat.",
+ "Get the phone app? {} chat messages came in this week.": {
+  "one": "¿Descargar la app para el móvil? Esta semana ha llegado {} mensaje de chat.",
+  "other": "¿Descargar la app para el móvil? Esta semana han llegado {} mensajes de chat."
+ },
  "Get your API key": "Consigue tu clave de API",
  "Get your address": "Consigue tu dirección",
  "Get your app ID": "Consigue el ID de tu app",
@@ -3227,7 +3290,8 @@
  "I could not verify Outlook permissions. Nothing was sent.": "No pude verificar los permisos de Outlook. No se envió nada.",
  "I couldn’t check that calendar. Nothing was changed.": "No pude comprobar ese calendario. No se cambió nada.",
  "I couldn’t check the LinkedIn recipient. Nothing was sent.": "No pude comprobar el destinatario de LinkedIn. No se envió nada.",
- "I couldn’t check the X {}. Nothing was sent.": "No pude comprobar el {} de X. No se envió nada.",
+ "I couldn’t check the X conversation. Nothing was sent.": "No pude comprobar la conversación de X. No se envió nada.",
+ "I couldn’t check the X post. Nothing was sent.": "No pude comprobar la publicación de X. No se envió nada.",
  "I couldn’t check which bot you have now. Try again in a minute.": "No he podido comprobar qué bot tienes ahora. Vuelve a intentarlo dentro de un minuto.",
  "I couldn’t check your calendar. Nothing was changed.": "No pude revisar tu calendario. No se cambió nada.",
  "I couldn’t confirm the message asking what to change. If it arrived, reply to it; otherwise use Ask for changes here.": "No pude confirmar el mensaje que pregunta qué cambiar. Si te llegó, respóndelo; si no, usa Pedir cambios aquí.",
@@ -3343,17 +3407,32 @@
  "Import skills": "Importar habilidades",
  "Import undone.": "Importación deshecha.",
  "Import what another AI knows": "Importar lo que sabe otra IA",
+ "Import {1} with {0} fixes": {
+  "one": "Importar {1} con {0} corrección",
+  "other": "Importar {1} con {0} correcciones"
+ },
  "Import {}": "Importar {}",
- "Import {} lines": "Importar {} líneas",
+ "Import {} lines": {
+  "one": "Importar {} línea",
+  "other": "Importar {} líneas"
+ },
  "Important to-dos and ones that get worse with waiting now come right after what is due soon, and stay out of Older. Ones losing their point go last.": "Las tareas importantes y las que empeoran si esperas ahora van justo después de las que vencen pronto y no aparecen en «Más antiguos». Las que pierden sentido van al final.",
  "Imported": "Importada",
  "Imported from Gmail": "Importada de Gmail",
+ "Imported from elsewhere": "Importada de otro lugar",
  "Imported from {}": "Importada de {}",
  "Imported from {}, {}": "Importado desde {0}, {1}",
  "Imported into the Graph": "Importado al Graph",
  "Imported into the Graph: {}": "Importado al Graph: {}",
  "Imported lines are context, never permission. Edit one to make it your own.": "Las líneas importadas son contexto, no permisos. Edita una para hacerla tuya.",
- "Imported {} lines. They’re in Learning.": "Se importaron {} líneas. Están en Aprendizaje.",
+ "Imported {} lines. They’re in Learning.": {
+  "one": "Se importó {} línea. Está en Aprendizaje.",
+  "other": "Se importaron {} líneas. Están en Aprendizaje."
+ },
+ "Imported {} skills. Your Machine uses them from now on.": {
+  "one": "{} habilidad importada. Tu Machine la usa a partir de ahora.",
+  "other": "{} habilidades importadas. Tu Machine las usa a partir de ahora."
+ },
  "Imported. Save to use it.": "Importada. Guárdala para usarla.",
  "Imported: {} new, {} updated{}.": "Importado: {0} nuevos, {1} actualizados{2}.",
  "Importing your mail": "Importando tu correo",
@@ -3427,6 +3506,7 @@
  "In your work accounts: {}": "En tus cuentas de trabajo: {}",
  "In {}: mention it or write to it, and your own Machine answers.": "En {}: menciónala o escríbele, y responde tu propia Machine.",
  "In: {}": "Se apunta: {}",
+ "In: {} (a conversation)": "En: {}",
  "Inbox": "Bandeja de entrada",
  "Inbox actions are available only on the owner dashboard": "Las acciones de la bandeja de entrada solo están disponibles en el panel del propietario",
  "Inbox zero. I peaked.": "Bandeja de entrada a cero. Ya he tocado techo.",
@@ -3567,6 +3647,10 @@
  "It can’t see or change your data.": "No ve ni cambia tus datos.",
  "It changed since you read it; look again": "Cambió desde que lo leíste; vuelve a mirar",
  "It changed since you read it; read it again first": "Cambió desde que lo leíste; vuelve a leerlo primero",
+ "It comes with {} script or code files ({}) your agent could run.": {
+  "one": "Incluye {0} script o archivo de código ({1}) que tu agente podría ejecutar.",
+  "other": "Incluye {0} scripts o archivos de código ({1}) que tu agente podría ejecutar."
+ },
  "It could not be opened on this Machine. Pair it again, then sign in again.": "No se pudo abrir en esta Machine. Vuelve a vincularla y luego inicia sesión de nuevo.",
  "It couldn’t be turned on. Your Machine tries again by itself.": "No se pudo activar. Tu Machine lo vuelve a intentar sola.",
  "It couldn’t start today.": "Hoy no pudo empezar.",
@@ -3608,6 +3692,10 @@
  "It may still be on its way.": "Puede que siga en camino.",
  "It needs a message from them": "Hace falta un mensaje suyo",
  "It needs a paid plan: Go, Plus, Pro or Business.": "Necesitas un plan de pago: Go, Plus, Pro o Business.",
+ "It needs its {} scripts ({}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them.": {
+  "one": "Necesita su {0} script ({1}). Importada, solo tiene instrucciones y lo indica; instalada, trae su script y tu agente podría ejecutarlo.",
+  "other": "Necesita sus {0} scripts ({1}). Importada, solo tiene instrucciones y lo indica; instalada, trae sus scripts y tu agente podría ejecutarlos."
+ },
  "It no longer fit the newest version, so the update set it aside and moved on. Redo it on the new version, or close this.": "Ya no encajaba en la versión más reciente, así que la actualización la dejó a un lado y siguió. Rehazla en la nueva versión, o cierra esto.",
  "It only reads, never changes anything in Shortcut.": "Solo lee y no cambia nada en Shortcut.",
  "It opens with the export code shown when it was made.": "Se abre con el código de exportación que se mostró al crearla.",
@@ -3624,9 +3712,15 @@
  "It starts once your AI answers a short test.": "Empieza cuando tu IA responda a una prueba corta.",
  "It starts once your main model can run: sign in for it or add a key.": "Empieza cuando tu modelo principal pueda funcionar: inicia sesión para él o añade una clave.",
  "It starts when your mail is in.": "Empieza cuando llegue tu correo.",
- "It stopped and started again {} times within an hour, so something keeps making it fail.": "Se detuvo y volvió a arrancar {} veces en una hora, así que algo lo hace fallar una y otra vez.",
+ "It stopped and started again {} times within an hour, so something keeps making it fail.": {
+  "one": "Se detuvo y volvió a arrancar {} vez en una hora, así que algo lo hace fallar una y otra vez.",
+  "other": "Se detuvo y volvió a arrancar {} veces en una hora, así que algo lo hace fallar una y otra vez."
+ },
  "It stopped halfway.": "Se detuvo a mitad.",
- "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": "Se detuvo de repente {0} veces entre {1} y {2} ({3}) y dejó informes de fallo.",
+ "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": {
+  "one": "Se detuvo de repente {0} vez entre {1} y {2} ({3}) y dejó informes de fallo.",
+  "other": "Se detuvo de repente {0} veces entre {1} y {2} ({3}) y dejó informes de fallo."
+ },
  "It syncs again within a minute after.": "Vuelve a sincronizar en menos de un minuto.",
  "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.": "Después, usará tu plan como antes, también para las revisiones, los resúmenes y los borradores que prepara automáticamente.",
  "It took too long.": "Tardó demasiado.",
@@ -3673,6 +3767,10 @@
  "Its subscription ended.": "Su suscripción ha terminado.",
  "Its to-do has it: reopen the to-do": "Su tarea ya la tiene: vuelve a abrirla",
  "Its to-do is closed already. Open the to-do to change that.": "La tarea ya está cerrada. Abre la tarea para cambiarlo.",
+ "Its {} scripts stay out; the instructions don’t need them.": {
+  "one": "{} script se queda fuera; las instrucciones no lo necesitan.",
+  "other": "{} scripts se quedan fuera; las instrucciones no los necesitan."
+ },
  "It’ll be back here": "Volverá aquí",
  "It’ll be back here on {} at {}.": "Vuelve aquí el {0} a las {1}.",
  "It’ll be back here then.": "Volverá aquí entonces.",
@@ -3769,7 +3867,10 @@
  "Keep this page open. This device couldn’t save your waiting changes.": "Mantén esta página abierta. Este dispositivo no pudo guardar tus cambios pendientes.",
  "Keep ticked": "Guardar lo marcado",
  "Keep what the skill says now: the rewrite is less than half as long": "Conserva lo que dice ahora la habilidad: la versión reescrita ocupa menos de la mitad",
- "Keep {} sign-ins": "Conservar {} inicios de sesión",
+ "Keep {} sign-ins": {
+  "one": "Conservar {} inicio de sesión",
+  "other": "Conservar {} inicios de sesión"
+ },
  "Keep: {}": "Conservar: {}",
  "Keeps it as a general fact": "Lo deja como dato general",
  "Kept": "Mantenido",
@@ -3790,7 +3891,10 @@
  "Kept up to date by The Machine": "The Machine la mantiene al día",
  "Kept your no to a suggestion": "Respetó tu rechazo a una sugerencia",
  "Kept {} private.": "{} se mantiene privado.",
- "Kept {} sign-ins.": "Se conservaron {} inicios de sesión.",
+ "Kept {} sign-ins.": {
+  "one": "Se conservó {} inicio de sesión.",
+  "other": "Se conservaron {} inicios de sesión."
+ },
  "Kept, not added.": "Conservado, no añadido.",
  "Kept, not sent.": "Conservado, no enviado.",
  "Kept.": "Guardado.",
@@ -3946,14 +4050,17 @@
  "Lighter reviews": "Revisiones más ligeras",
  "Like customer": "Como cliente",
  "Like founder, CEO": "Como fundador o CEO",
+ "Like its board (chosen teammates)": "Como su tablero (compañeros elegidos)",
  "Like its board (off)": "Como su tablero (desactivado)",
  "Like its board (on)": "Como su tablero (activado)",
+ "Like its board (only you)": "Como su tablero (solo tú)",
+ "Like its board (team)": "Como su tablero (equipo)",
  "Like your company or your family": "Como tu empresa o tu familia",
  "Likely missed": "Probablemente olvidados",
  "Limits": "Límites",
  "Limits, budget or timing": "Límites, presupuesto o plazos",
  "Line": "Línea",
- "Line {}{}{}{}": "Línea {0}{1}{2}{3}",
+ "Line {}": "Línea {}",
  "Linear": "Linear",
  "Linear API key": "Clave de API de Linear",
  "Linear asks you to sign in again": "Linear te pide que vuelvas a iniciar sesión",
@@ -4051,8 +4158,14 @@
  "Lookalike address: this came from {}, not {}.": "Dirección imitada: llegó desde {0}, no desde {1}.",
  "Looked at your routines": "Consultó tus rutinas",
  "Looked for related to-dos": "Buscó tareas relacionadas",
- "Looked in {} messages, notes and meetings, {}.": "Búsqueda en {0} mensajes, notas y reuniones, {1}.",
- "Looked in {} messages, {}.": "Búsqueda en {0} mensajes, {1}.",
+ "Looked in {} messages, notes and meetings, {}.": {
+  "one": "Búsqueda en {0} mensaje, nota o reunión, {1}.",
+  "other": "Búsqueda en {0} mensajes, notas y reuniones, {1}."
+ },
+ "Looked in {} messages, {}.": {
+  "one": "Búsqueda en {0} mensaje, {1}.",
+  "other": "Búsqueda en {0} mensajes, {1}."
+ },
  "Looked things up in The Machine": "Buscó en The Machine",
  "Looked up": "Consultado",
  "Looked up for: {}": "Buscado para: {}",
@@ -4283,7 +4396,10 @@
  "Merged": "Fusionado",
  "Merged 1 pair.": "1 par fusionado.",
  "Merged by itself and restarted. You can undo it for 24 hours; it undoes itself if the error comes back.": "Se fusionó sola y se reinició. Puedes deshacerlo durante 24 horas; se deshace sola si vuelve el error.",
- "Merged from {} ·": "Fusionada desde {} ·",
+ "Merged from {} notes": {
+  "one": "Fusión de {} nota",
+  "other": "Fusión de {} notas"
+ },
  "Merged in {}": "Fusionado con {}",
  "Merged into the other to-do": "Unida a la otra tarea",
  "Merged {} pairs.": "{} pares fusionados.",
@@ -4349,8 +4465,14 @@
  "Missing a source? Ask for it.": "¿Te falta una fuente? Pídela.",
  "Missing features": "Faltan funciones",
  "Missing file reference": "Falta la referencia del archivo",
- "Mixes {} separate contacts, {} never answered.": "Agrupa {0} contactos distintos; {1} nunca respondieron.",
- "Mixes {} separate contacts.": "Agrupa {} contactos distintos.",
+ "Mixes {} separate contacts, {} never answered.": {
+  "one": "Agrupa {0} contacto distinto; nunca respondieron: {1}.",
+  "other": "Agrupa {0} contactos distintos; nunca respondieron: {1}."
+ },
+ "Mixes {} separate contacts.": {
+  "one": "Agrupa {} contacto distinto.",
+  "other": "Agrupa {} contactos distintos."
+ },
  "Mmh… five more minutes.": "Mmm… cinco minutos más.",
  "Mo": "Lu",
  "Mobile": "Móvil",
@@ -4544,7 +4666,10 @@
  "Needs a paid plan.": "Necesitas un plan de pago.",
  "Needs a personal line": "Necesita una frase personal",
  "Needs an answer": "Necesita respuesta",
- "Needs its {}": "Necesita su {}",
+ "Needs its {} scripts": {
+  "one": "Necesita su {} script",
+  "other": "Necesita sus {} scripts"
+ },
  "Needs me": "Me toca",
  "Needs setup": "Requiere configuración",
  "Needs you": "Te necesita",
@@ -5129,7 +5254,10 @@
  "Nothing goes until an admin confirms your Machine.": "No se comparte nada hasta que un administrador confirme tu Machine.",
  "Nothing goes until then.": "Hasta entonces no se comparte nada.",
  "Nothing happens until you start it.": "No pasa nada hasta que lo inicies.",
- "Nothing has moved on {} for {} days.": "No ha pasado nada con {0} en {1} días.",
+ "Nothing has moved on {} for {} days.": {
+  "one": "No ha pasado nada con {0} en {1} día.",
+  "other": "No ha pasado nada con {0} en {1} días."
+ },
  "Nothing held back this week.": "Nada retenido esta semana.",
  "Nothing here": "Nada aquí",
  "Nothing here matches {}.": "No hay nada que coincida con {}.",
@@ -5506,7 +5634,8 @@
  "Only devices in your tailnet reach it.": "Solo llegan a ella los dispositivos de tu tailnet.",
  "Only email drafts, LinkedIn, Slack, X, WhatsApp and Telegram messages, Fleet handoffs, local preparation and original-page links are supported; no payments or arbitrary writes": "Solo se admiten borradores de correo, mensajes de LinkedIn, Slack, X, WhatsApp y Telegram, traspasos de Fleet, preparación local y enlaces a la página original; ni pagos ni escrituras arbitrarias",
  "Only email, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom and doc reply drafts and final steps can be edited": "Solo se pueden editar los borradores de respuesta y los pasos finales de correo, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom y documentos",
- "Only file attachments can be saved; {}": "Solo se pueden guardar archivos adjuntos; {}",
+ "Only file attachments can be saved; open this cloud link in the browser": "Solo se pueden guardar archivos adjuntos; abre este enlace de la nube en el navegador",
+ "Only file attachments can be saved; this is an attached email or event": "Solo se pueden guardar archivos adjuntos; esto es un correo o un evento adjunto",
  "Only for this browser or phone.": "Solo para este navegador o teléfono.",
  "Only from the past year, and only where you were there too.": "Solo del último año y de sitios en los que también estuviste.",
  "Only from your own Machine so far.": "Por ahora, solo de tu propia Machine.",
@@ -5519,6 +5648,7 @@
  "Only on work days": "Solo en días laborables",
  "Only people from your work accounts": "Solo personas de tus cuentas de trabajo",
  "Only people you know outside work can be added": "Solo puedes añadir a personas que conozcas fuera del trabajo",
+ "Only read here: its files stay as they are.": "Aquí solo se lee: sus archivos no cambian.",
  "Only seen in mail you sent": "Solo visto en correo que enviaste",
  "Only takes it off this page": "Solo lo quita de esta página",
  "Only the Find my skills turn reports skills": "Solo el turno de Buscar mis habilidades informa de habilidades",
@@ -5904,6 +6034,7 @@
  "Overslept a little. Last look at {}.": "Se me pegaron las sábanas. Última mirada a las {}.",
  "Owner": "Propietario",
  "Owner of {}": "Propietario de {}",
+ "Owner set to you": "Ahora eres propietario",
  "Owner set to {}": "Propietario: {}",
  "Owner:": "Propietario:",
  "Owner: you or someone in your Work Fleet": "Propietario: tú o alguien de tu Fleet de trabajo",
@@ -6059,6 +6190,7 @@
  "Personal, sensitive and automated mail still never goes, and anyone can keep a thread private.": "El correo personal, sensible y automático sigue sin compartirse nunca, y cualquiera puede mantener privado un hilo.",
  "Phishing": "Suplantación de identidad",
  "Phone": "Teléfono",
+ "Phone (a device)": "Móvil",
  "Phone and desktop, each their own": "Móvil y ordenador, cada uno por separado",
  "Phone disconnected": "Teléfono desconectado",
  "Phone notification. Full message to follow.": "Notificación del móvil. El mensaje completo llegará después.",
@@ -6330,7 +6462,7 @@
  "Provide the concrete Teams message, at most {} characters": "Escribe el mensaje concreto de Teams, con un máximo de {} caracteres",
  "Provide the concrete Telegram message, at most 4096 characters": "Indica el mensaje de Telegram concreto, como máximo 4096 caracteres",
  "Provide the concrete WhatsApp message, at most 4000 characters": "Indica el mensaje de WhatsApp concreto, como mucho 4000 caracteres",
- "Provide the concrete X {}, at most {} characters (links count 23)": "Indica el {0} de X concreto, como mucho {1} caracteres (los enlaces cuentan 23)",
+ "Provide the concrete X text, at most {} characters (links count 23)": "Indica el texto exacto para X, como mucho {} caracteres (los enlaces cuentan 23)",
  "Provide the concrete demo email": "Indica el correo de demo concreto",
  "Provide the concrete iMessage text, at most {} characters": "Proporciona el texto concreto de iMessage, con un máximo de {} caracteres",
  "Provide the concrete next preparation, at most 2000 characters": "Indica la siguiente preparación concreta, como mucho 2000 caracteres",
@@ -6786,7 +6918,10 @@
  "Replace": "Reemplazar",
  "Replace with this export": "Reemplazar con esta exportación",
  "Replace yours": "Reemplazar la tuya",
- "Replaced": "Reemplazada",
+ "Replaced {} skills. Your Machine uses them from now on.": {
+  "one": "{} habilidad reemplazada. Tu Machine la usa a partir de ahora.",
+  "other": "{} habilidades reemplazadas. Tu Machine las usa a partir de ahora."
+ },
  "Replaced. Teammates get the new one.": "Sustituido. Los compañeros reciben el nuevo.",
  "Replaces the saved {} sign-in": "Reemplaza el inicio de sesión guardado de {}",
  "Replied once, not twice": "Respondido una vez, no dos",
@@ -6843,6 +6978,7 @@
  "Required by {}": "Obligatorio en {}",
  "Required for everyone in the Fleet.": "Obligatorio para todos en el Fleet.",
  "Reset to suggested title": "Restablecer el título sugerido",
+ "Resets at {}.": "Se restablece a las {}.",
  "Resets available: {}": "Reinicios disponibles: {}",
  "Resets {}.": "Se reinicia {}.",
  "Restart sync": "Reiniciar sincronización",
@@ -7051,10 +7187,12 @@
  "Saved in {}": "Guardado en {}",
  "Saved its work on this to-do": "Guardó su trabajo en esta tarea",
  "Saved sign-ins": "Inicios de sesión guardados",
- "Saved sign-ins are encrypted with the message key, which is not here {}": "Los inicios de sesión guardados están cifrados con la clave de mensajes, que no está aquí {}",
+ "Saved sign-ins are encrypted with the message key, which is not here any more": "Los inicios de sesión guardados están cifrados con la clave de mensajes, que ya no está aquí",
+ "Saved sign-ins are encrypted with the message key, which is not here yet": "Los inicios de sesión guardados están cifrados con la clave de mensajes, que aún no está aquí",
  "Saved sign-ins could not be read": "No se pudieron leer los inicios de sesión guardados",
- "Saved sign-ins could not be {}": "Los inicios de sesión guardados no se pudieron {}",
- "Saved sign-ins wait for the message key {}; try again in a minute": "Los inicios de sesión guardados esperan la clave de mensajes {}; inténtalo de nuevo en un minuto",
+ "Saved sign-ins could not be saved": "No se pudieron guardar los inicios de sesión guardados",
+ "Saved sign-ins wait for the message key from your keyring; try again in a minute": "Los inicios de sesión guardados esperan la clave de mensajes de tu llavero; inténtalo de nuevo en un minuto",
+ "Saved sign-ins wait for the message key your hosting keeps; try again in a minute": "Los inicios de sesión guardados esperan la clave de mensajes que guarda tu alojamiento; inténtalo de nuevo en un minuto",
  "Saved to Downloads": "Se ha guardado en Descargas",
  "Saved to How you write: {}": "Guardado en Cómo escribes: {}",
  "Saved to what I’ve learned": "Guardado en lo aprendido",
@@ -7065,7 +7203,7 @@
   "one": "{} cumpleaños guardado.",
   "other": "{} cumpleaños guardados."
  },
- "Saved {}.{}{}": "Se guardó {0}.{1}{2}",
+ "Saved {}.": "Guardado: {}.",
  "Saved, but not turned on: {}": "Guardado, pero no activado: {}",
  "Saved.": "Guardado.",
  "Saved. It goes out by itself at {}.": "Guardado. Sale solo a las {}.",
@@ -7287,7 +7425,10 @@
  "Sending your approved draft…": "Enviando tu borrador aprobado…",
  "Sending your email…": "Enviando tu correo…",
  "Sending your reply…": "Enviando tu respuesta…",
- "Sending your {} approved drafts…": "Enviando tus {} borradores aprobados…",
+ "Sending your {} approved drafts…": {
+  "one": "Enviando tu {} borrador aprobado…",
+  "other": "Enviando tus {} borradores aprobados…"
+ },
  "Sending {} emails in {} s": "Se envían {0} correos en {1} s",
  "Sending {} messages in {} s": "Se envían {0} mensajes en {1} s",
  "Sending {} of {}…": "Enviando {0} de {1}…",
@@ -7429,6 +7570,7 @@
  "Share now": "Compartir ahora",
  "Share of voice": "Cuota de voz",
  "Share once": "Compartir una vez",
+ "Share once? {} asks: {}": "¿Compartir una vez? {0} pregunta: {1}",
  "Share the Graph in this Fleet": "Compartir el Graph en este Fleet",
  "Share the Graph in {}?": "¿Compartir el Graph en {}?",
  "Share these?": "¿Compartir esto?",
@@ -7442,11 +7584,14 @@
  "Share with the team again": "Volver a compartir con el equipo",
  "Share with…": "Compartir con…",
  "Share {}": "Compartir {}",
+ "Share {} learnings with The Machine team?": {
+  "one": "¿Compartir {} aprendizaje con el equipo de The Machine?",
+  "other": "¿Compartir {} aprendizajes con el equipo de The Machine?"
+ },
  "Share {} threads with…": {
   "one": "Compartir {} conversación con…",
   "other": "Compartir {} conversaciones con…"
  },
- "Share {} with The Machine team?": "¿Compartir {} con el equipo de The Machine?",
  "Share {} with {}'s Machine?": "¿Compartir {0} con la Machine de {1}?",
  "Share “{}”": "Compartir “{}”",
  "Shared": "Compartido",
@@ -7508,14 +7653,16 @@
  "Sharing is off. Teammates' Machines delete what they got.": "Compartir está desactivado. Las Machines de los compañeros borran lo que recibieron.",
  "Sharing is on for everyone.": "Compartir está activado para todos.",
  "Sharing needs The Machine Network. Nothing was sent.": "Compartir necesita The Machine Network. No se envió nada.",
+ "Sharing starts once an admin OKs a teammate's Machine. Personal never.": "Se empieza a compartir en cuanto un administrador aprueba la Machine de un compañero. Lo personal, nunca.",
+ "Sharing starts once you OK a teammate's Machine. Personal never.": "Se empieza a compartir en cuanto apruebas la Machine de un compañero. Lo personal, nunca.",
  "Sharing starts once you are in a Work Fleet.": "Se empieza a compartir cuando estés en un Fleet de trabajo.",
  "Sharing starts once your Machine is confirmed in this Fleet.": "Se empieza a compartir cuando tu Machine esté confirmada en este Fleet.",
- "Sharing starts once {} a teammate's Machine. Personal never.": "Se empieza a compartir en cuanto {} la Machine de un compañero. Lo personal, nunca.",
  "Sharing with {}…": "Compartiendo con {}…",
  "Sharing…": "Compartiendo…",
  "Shh. I’m defragmenting.": "Chis. Estoy desfragmentándome.",
  "Shipped {}": "Enviado el {}",
  "Shop": "Shop",
+ "Shop (a seller)": "Tienda",
  "Shop choices must come from this to-do’s own preparation": "Las opciones de Shop deben proceder de la preparación de esta tarea",
  "Shop didn’t accept that sign-in": "Shop no aceptó ese inicio de sesión",
  "Shop order": "Pedido de Shop",
@@ -7701,7 +7848,7 @@
  "Signed out here. ChatGPT didn’t confirm: disconnect The Machine in its settings too.": "Has cerrado sesión aquí. ChatGPT no lo ha confirmado: desconecta también The Machine desde sus ajustes.",
  "Signed out of": "Sesión cerrada en",
  "Signed out of {} ({}).": "Sesión cerrada en {0} ({1}).",
- "Signed out of {}. {}": "Sesión cerrada en {0}. {1}",
+ "Signed out of {}.": "Sesión cerrada en {}.",
  "Signed out. Sign in again to see your Machine.": "Sesión cerrada. Vuelve a iniciar sesión para ver tu Machine.",
  "Signed up through a to-do handed to them by email": "Se registró con una tarea que le pasaron por correo",
  "Signing in…": "Iniciando sesión…",
@@ -8021,7 +8168,7 @@
  "Stopped. {} sent, 1 kept as a draft.": "Detenido. Enviados: {}. 1 guardado como borrador.",
  "Stopped. {} sent, {} kept as drafts.": "Detenido. Enviados: {0}. {1} guardados como borradores.",
  "Stops on {}": "Termina el {}",
- "Store": "Tienda",
+ "Store (a shop)": "Tienda",
  "Stories that change state, with their owners and deadlines.": "Historias que cambian de estado, con sus responsables y plazos.",
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "ID de cuenta de Stripe (acct_…)",
@@ -8730,8 +8877,6 @@
  "The code refreshes by itself.": "El código se renueva solo.",
  "The complete diff for this proposal is not available": "El diff completo de esta propuesta no está disponible",
  "The contact is gone from Salesforce": "El contacto ya no está en Salesforce",
- "The control plane does not take this yet. Try again later.": "El plano de control aún no acepta esto. Inténtalo de nuevo más tarde.",
- "The control plane gave no start link. Try again.": "El plano de control no dio ningún enlace de inicio. Inténtalo de nuevo.",
  "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "Los contadores y la última revisión ahora están en una línea. Cuando se juntan más de tres extras, una fila los nombra; toca uno para abrirlo.",
  "The current key stops opening the backup. Backups from before today still need it.": "La clave actual dejará de abrir la copia de seguridad. Las copias de seguridad anteriores a hoy seguirán necesitándola.",
  "The current key stops opening your backup.": "La clave actual dejará de abrir tu copia de seguridad.",
@@ -8926,7 +9071,10 @@
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "La base de datos de destino sigue abierta (existen archivos WAL de SQLite). Cierra sus lectores y detén personal-assistant antes de importar; no borres sus archivos WAL.",
  "The task carries on by itself once you are in.": "La tarea sigue sola en cuanto hayas entrado.",
  "The team didn’t confirm it. Try again.": "El equipo no lo confirmó. Inténtalo de nuevo.",
- "The team still has {} threads from before.": "El equipo aún tiene {} hilos de antes.",
+ "The team still has {} threads from before.": {
+  "one": "El equipo aún tiene {} hilo de antes.",
+  "other": "El equipo aún tiene {} hilos de antes."
+ },
  "The team's records show here then.": "Los registros del equipo aparecerán aquí entonces.",
  "The team's records show in your Graph then.": "Los registros del equipo aparecerán entonces en tu Graph.",
  "The team’s": "Del equipo",
@@ -9050,6 +9198,7 @@
  "Things I keep in mind about your work.": "Cosas que tengo en cuenta sobre tu trabajo.",
  "Thinking": "Razonamiento",
  "Thinking (a level)": "Razonamiento",
+ "Thinking (an emoji)": "Pensativo",
  "Third-party": "De terceros",
  "Third-party, from ClawHub: by @{}, version {}. Not written or checked by The Machine.": "De terceros, de ClawHub: de @{0}, versión {1}. The Machine no la escribió ni la revisó.",
  "Third-party, on ClawHub": "De terceros, en ClawHub",
@@ -9324,7 +9473,7 @@
  "Time zone": "Zona horaria",
  "Timeline": "Cronología",
  "Times": "Veces",
- "Title": "Cargo",
+ "Title": "Título",
  "Titles, phone numbers and addresses from people’s own signatures are now on their page. What colleagues share is on their organization’s.": "Los puestos, números de teléfono y direcciones que aparecen en las firmas de correo de cada persona ya están en su ficha. Lo que comparten sus compañeros aparece en la ficha de su organización.",
  "To": "Para",
  "To decide": "Por decidir",
@@ -9559,6 +9708,7 @@
  "Undo last change": "Deshacer el último cambio",
  "Undo last import": "Deshacer la última importación",
  "Undo merge": "Deshacer fusión",
+ "Undo merge (a fix)": "Deshacer fusión",
  "Undo merge: {}": "Deshacer fusión: {}",
  "Undo must come from the owner’s controls": "Deshacer debe venir de los controles del propietario",
  "Undo the last import? What it added goes, and what it changed goes back.": "¿Deshacer la última importación? Lo que añadió se elimina y lo que cambió vuelve atrás.",
@@ -9799,8 +9949,14 @@
  "Use this picture": "Usar esta foto",
  "Use voice input for a minute first.": "Primero, usa la entrada de voz durante un minuto.",
  "Use your ChatGPT plan": "Usar tu plan de ChatGPT",
- "Use your Machine in {0}? {1} emails from {2} this month.": "¿Usar tu Machine en {0}? Este mes, {1} correos de {2}.",
- "Use your Machine in {0}? {1} visits to {0} this week.": "¿Usar tu Machine en {0}? Esta semana, {1} visitas a {0}.",
+ "Use your Machine in {0}? {1} emails from {2} this month.": {
+  "one": "¿Usar tu Machine en {0}? Este mes, {1} correo de {2}.",
+  "other": "¿Usar tu Machine en {0}? Este mes, {1} correos de {2}."
+ },
+ "Use your Machine in {0}? {1} visits to {0} this week.": {
+  "one": "¿Usar tu Machine en {0}? Esta semana, {1} visita a {0}.",
+  "other": "¿Usar tu Machine en {0}? Esta semana, {1} visitas a {0}."
+ },
  "Use your Machine’s browser": "Usar el navegador de tu Machine",
  "Use your own AI": "Usar tu propia IA",
  "Use your own app": "Usar tu propia app",
@@ -9821,6 +9977,7 @@
  "Uses your Claude plan": "Usa tu plan de Claude",
  "Uses your Mistral API key": "Usa tu clave de API de Mistral",
  "Using ChatGPT plan": "Usando el plan de ChatGPT",
+ "Using Included AI until your {} limit resets at {}.": "Usando la IA incluida hasta que se restablezca tu límite de {0} a las {1}.",
  "Using Included AI until your {} limit resets {}.": "Usando la IA incluida hasta que se restablezca tu límite de {0} {1}.",
  "Using Included AI until your {} limit resets.": "Usando la IA incluida hasta que se restablezca tu límite de {}.",
  "Using direct checks while the notification bridge is unavailable.": "Usando comprobaciones directas mientras el puente de notificaciones no está disponible.",
@@ -10572,7 +10729,8 @@
  "Your WhatsApp chats, as a linked device.": "Tus chats de WhatsApp, como dispositivo vinculado.",
  "Your WhatsApp chats, as a linked device. Replies only when you press Send on a to-do.": "Tus chats de WhatsApp, como dispositivo vinculado. Solo responde cuando pulsas Enviar en una tarea.",
  "Your WhatsApp number": "Tu número de WhatsApp",
- "Your Work goes to the team once {} a teammate's Machine.": "Tu Trabajo va al equipo en cuanto {} la Machine de un compañero.",
+ "Your Work goes to the team once an admin OKs a teammate's Machine.": "Tu Trabajo va al equipo en cuanto un administrador aprueba la Machine de un compañero.",
+ "Your Work goes to the team once you OK a teammate's Machine.": "Tu Trabajo va al equipo en cuanto apruebas la Machine de un compañero.",
  "Your Work goes to the team within the hour. Keep anything private first.": "Tu Trabajo va al equipo en menos de una hora. Mantén en privado lo que no deba ir.",
  "Your Work goes to {} within the hour. Look it over and keep anything private first.": "Tu Trabajo va a {} en menos de una hora. Revísalo y mantén en privado lo que no deba ir.",
  "Your Work is shared with the team.": "Tu Trabajo se comparte con el equipo.",
@@ -10583,10 +10741,12 @@
  "Your Zoom sign-in address": "Tu dirección de inicio de sesión de Zoom",
  "Your account adds your email address and what it already knows of your server: its status, versions, memory and disk.": "Tu cuenta añade tu dirección de correo y lo que ya sabe de tu servidor: su estado, versiones, memoria y disco.",
  "Your account adds your email address, so we can answer.": "Tu cuenta añade tu dirección de correo para que podamos responder.",
+ "Your account can’t do this yet. Try again later.": "Tu cuenta aún no puede hacer esto. Inténtalo de nuevo más tarde.",
  "Your account can’t pair this way yet. Try again later.": "Tu cuenta aún no puede vincular así. Inténtalo más tarde.",
  "Your account didn’t answer. Try again in a minute.": "Tu cuenta no respondió. Inténtalo de nuevo en un minuto.",
  "Your account doesn’t know this connection yet. Try again in a few minutes.": "Tu cuenta aún no reconoce esta conexión. Vuelve a intentarlo dentro de unos minutos.",
  "Your account gave no pair page. Try again.": "Tu cuenta no dio ninguna página de vinculación. Inténtalo de nuevo.",
+ "Your account gave no sign-in link. Try again.": "Tu cuenta no dio ningún enlace de inicio de sesión. Inténtalo de nuevo.",
  "Your account has no name yet. Pick one there.": "Tu cuenta aún no tiene nombre. Elige uno allí.",
  "Your account page signs this one in": "La página de tu cuenta inicia sesión en esta",
  "Your account page signs this one in and out": "La página de tu cuenta inicia y cierra sesión en esta",
@@ -10597,6 +10757,7 @@
  "Your answer": "Tu respuesta",
  "Your answer (only this goes to them)": "Tu respuesta (solo esto le llega)",
  "Your answer to The Machine": "Tu respuesta a The Machine",
+ "Your answer: {}?": "¿Tu respuesta: {}?",
  "Your backup needs a look": "Hay que revisar la copia de seguridad",
  "Your backup: it takes over when Included AI is used up.": "Tu respaldo: se activa cuando se agota la IA incluida.",
  "Your board, shared with the team": "Tu tablero, compartido con el equipo",
@@ -10612,6 +10773,7 @@
  "Your calendar isn’t known for these days: {}": "No se conoce tu calendario para estos días: {}",
  "Your calendar starts {}, a week before you joined.": "Tu calendario empieza el {}, una semana antes de que te unieras.",
  "Your calendar starts {}.": "Tu calendario empieza el {}.",
+ "Your call: {}?": "Tú decides: ¿{}?",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Reads only.": "Tus chats y chats de reuniones. Los canales y las notas de reuniones necesitan la aprobación de tu administrador. Solo lectura.",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.": "Tus chats y chats de reuniones. Para los canales y las notas de reuniones necesitas la aprobación de tu administrador. Responde solo cuando pulses Enviar.",
  "Your chats and meeting chats. Read-only.": "Tus chats y chats de reuniones. Solo lectura.",
@@ -10651,6 +10813,7 @@
  "Your iMessage and SMS chats, from Messages on your Mac.": "Tus chats de iMessage y SMS desde Mensajes en tu Mac.",
  "Your inbox would be proud.": "Tu bandeja de entrada estaría orgullosa.",
  "Your inbox, but with opinions.": "Tu bandeja de entrada, pero con opiniones.",
+ "Your input: {}?": "Tu aportación: ¿{}?",
  "Your last message: {} days ago by {}; no reply since.": "Tu último mensaje: hace {0} días por {1}; sin respuesta desde entonces.",
  "Your mail is in. Starting now": "Tu correo ya está aquí. Empezando ahora",
  "Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.": "Ahora mismo, tu servidor de correo no acepta mensajes para {}. No se ha enviado nada; vuelve a pulsar Enviar más tarde.",
@@ -10745,7 +10908,10 @@
  "Your to-dos come here. You can also ask me anything here, or tell me what to do.": "Tus tareas llegan aquí. También puedes preguntarme lo que quieras o decirme qué tengo que hacer.",
  "Your to-dos inside your task app": "Tus tareas dentro de tu app de tareas",
  "Your to-dos on your phone and computer, with a ping when something needs you.": "Tus tareas en el móvil y el ordenador, con un aviso cuando algo te necesita.",
- "Your to-dos on your phone? {} new ones this week.": "¿Tus tareas en el móvil? Esta semana, {} nuevas.",
+ "Your to-dos on your phone? {} new ones this week.": {
+  "one": "¿Tus tareas en el móvil? Esta semana, {} nueva.",
+  "other": "¿Tus tareas en el móvil? Esta semana, {} nuevas."
+ },
  "Your turn": "Te toca",
  "Your turn: sign in": "Te toca: inicia sesión",
  "Your update": "Tu actualización",
@@ -10769,7 +10935,6 @@
  "Your {} message": "Tu mensaje de {}",
  "Your {} sign-in didn’t finish.": "No se ha completado tu inicio de sesión en {}.",
  "Your {} sign-in ended.": "La sesión de tu {} ha caducado.",
- "Your {}: {}?": "¿Tu {0}: {1}?",
  "Your “I’ll reply tomorrow” has a reminder now.": "Tu “te respondo mañana” ya tiene recordatorio.",
  "Yours": "Tuyas",
  "You’re not a member of this Slack conversation.": "No eres miembro de esta conversación de Slack.",
@@ -10807,7 +10972,6 @@
  "a kept sign-in is for another account": "un inicio de sesión conservado es de otra cuenta",
  "a key or token: it comes along only when you include keys": "una clave o un token: solo se incluye si incluyes claves",
  "a learned update keeps most of the block": "una actualización aprendida conserva la mayor parte del bloque",
- "a learning": "un aprendizaje",
  "a meeting": "una reunión",
  "a page": "una página",
  "a teammate": "un compañero",
@@ -10837,7 +11001,6 @@
  "alerts": "alertas",
  "allow the integration to read user information with email addresses": "permite que la integración lea información de usuario, incluidas las direcciones de correo electrónico",
  "an admin": "un administrador",
- "an admin OKs": "un administrador apruebe",
  "an ask without its time": "una pregunta sin su hora",
  "an older ask": "una pregunta más antigua",
  "an older file": "un archivo más antiguo",
@@ -10867,10 +11030,7 @@
  "at is at most {}: the slides number 1 to {} now": "at es como máximo {0}: las diapositivas van ahora del 1 al {1}",
  "at is the new slide's number, or left out for the end": "at es el número de la nueva diapositiva, o se omite para colocarla al final",
  "at {0}": "lugar: {0}",
- "at {}": "a las {}",
  "attach is a list of event ids": "attach es una lista de ids de eventos",
- "attaches no file": "no adjunta ningún archivo",
- "attaches {}": "adjunta {}",
  "attachments is a list of one to ten file paths": "attachments es una lista de una a diez rutas de archivo",
  "auth list failed": "auth list falló",
  "automatically": "automáticamente",
@@ -10900,7 +11060,6 @@
  "check that the key can read your brand": "comprueba que la clave tenga permiso para leer tu marca",
  "check that the plan includes API access": "comprueba que el plan incluya acceso a la API",
  "check the plan or that the API is on for this account": "comprueba el plan o que la API esté activada para esta cuenta",
- "chosen teammates": "compañeros elegidos",
  "closes {}": "cierra {}",
  "commented": "comentado",
  "connect Search Console again": "vuelve a conectar Search Console",
@@ -10991,6 +11150,10 @@
  "from the Fleet": "desde el Fleet",
  "from {0} to {1}": "de {0} a {1}",
  "from {}": "de {}",
+ "from {} messages found, there may be more": {
+  "one": "de {} mensaje encontrado, puede haber más",
+  "other": "de {} mensajes encontrados, puede haber más"
+ },
  "git did not finish undoing it. Check The Machine’s code.": "git no terminó de deshacerla. Revisa el código de The Machine.",
  "git is not available to check the fix": "git no está disponible para comprobar la corrección",
  "git {} failed": "git {} falló",
@@ -11042,7 +11205,7 @@
  "last yearly bill": "última factura anual",
  "last {}": "último {}",
  "less than a day": "menos de un día",
- "line is required": "line es obligatorio",
+ "line is required": "line is required",
  "link is a whole https:// link": "link es un enlace https:// completo",
  "list is one of {}": "list es uno de {}",
  "mail without a tag": "correo sin etiqueta",
@@ -11129,7 +11292,6 @@
  "on the same project": "en el mismo proyecto",
  "on {}": "el {}",
  "only records, threads and files are passed on": "solo se reenvían registros, hilos y archivos",
- "only you": "solo tú",
  "only {}": "solo {}",
  "op is comment, state, assign or create": "op es comment, state, assign o create",
  "op is create (a new doc), edit (a doc of this task) or done (a Notion task of this task)": "op es create (un documento nuevo), edit (un documento de esta tarea) o done (una tarea de Notion de esta tarea)",
@@ -11319,15 +11481,11 @@
  "them": "esa persona",
  "then connect again": "después, vuelve a conectar",
  "there is no signal-cli build for this computer": "no hay una versión de signal-cli para este ordenador",
- "these files": "estos archivos",
- "these {} projects with their full timelines": "estos {} proyectos con toda su cronología",
  "they belong to the hosting and only work there": "pertenecen al alojamiento y solo funcionan allí",
  "they wrote this address in their chat": "ha escrito esta dirección en su chat",
  "this Fleet": "este Fleet",
  "this Machine": "esta Machine",
- "this contact": "este contacto",
  "this number is in their own email": "este número aparece en su propio correo",
- "this project with its full timeline": "este proyecto con toda su cronología",
  "this site asks automated readers to stay away from that page": "este sitio pide a los lectores automáticos que no lean esa página",
  "this stage": "esta etapa",
  "threads the team has": "hilos que tiene el equipo",
@@ -11406,7 +11564,6 @@
  "you": "tú",
  "you (after a word)": "ti",
  "you ({})": "tú ({})",
- "you OK": "apruebes",
  "you choose": "tú eliges",
  "you choose below": "lo eliges abajo",
  "you don’t know anyone there from your work email": "no conoces a nadie allí por tu correo de trabajo",
@@ -11418,6 +11575,7 @@
  "your friends": "tus amigos",
  "your handoff: {}": "tu traspaso: {}",
  "your intro request ({})": "tu petición de presentación ({})",
+ "your model": "tu modelo",
  "your team": "tu equipo",
  "your teammate": "tu compañero",
  "yourself": "tú mismo",
@@ -11534,7 +11692,10 @@
   "other": "{} cambios pendientes de enviar."
  },
  "{} channel": "Canal de {}",
- "{} characters left for the personal line": "Quedan {} caracteres para la frase personal",
+ "{} characters left for the personal line": {
+  "one": "Queda {} carácter para la frase personal",
+  "other": "Quedan {} caracteres para la frase personal"
+ },
  "{} chat": "Chat de {}",
  "{} checked": "{} revisados",
  "{} client threads": {
@@ -11548,6 +11709,10 @@
  "{} commented": "{} comentó",
  "{} commented on “{}”": "{0} comentó en “{1}”",
  "{} commented on “{}”: “{}”": "{0} comentó en “{1}”: “{2}”",
+ "{} commits": {
+  "one": "{} commit",
+  "other": "{} commits"
+ },
  "{} connected": "{} conectados",
  "{} contacts not updated: Salesforce refused the change": {
   "one": "{} contacto sin actualizar: Salesforce rechazó el cambio",
@@ -11668,6 +11833,10 @@
   "one": "{} corrección",
   "other": "{} correcciones"
  },
+ "{} fixes suggested": {
+  "one": "{} corrección sugerida",
+  "other": "{} correcciones sugeridas"
+ },
  "{} follow-ups for {}": {
   "one": "{0} seguimiento para {1}",
   "other": "{0} seguimientos para {1}"
@@ -11714,7 +11883,17 @@
  "{} from {} moved to {}.": "{0} de {1} pasaron a {2}.",
  "{} from {}: bought about every {} days, last on {} for {}.": "{0} de {1}: se compra aproximadamente cada {2} días; la última compra fue el {3} por {4}.",
  "{} from {}: bought about every {} weeks, last on {} for {}.": "{0} de {1}: se compra aproximadamente cada {2} semanas; la última compra fue el {3} por {4}.",
+ "{} get these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "one": "{0} reciben {1} proyecto con toda su cronología, también los negocios. Lo personal y otras empresas nunca se comparten.",
+  "other": "{0} reciben estos {1} proyectos con toda su cronología, también los negocios. Lo personal y otras empresas nunca se comparten."
+ },
+ "{} get this thread, also if it is sensitive. Personal never goes.": "{} reciben este hilo, también si es sensible. Lo personal nunca se comparte.",
  "{} gets exactly this:": "{} recibe exactamente esto:",
+ "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "one": "{0} recibe {1} proyecto con toda su cronología, también los negocios. Lo personal y otras empresas nunca se comparten.",
+  "other": "{0} recibe estos {1} proyectos con toda su cronología, también los negocios. Lo personal y otras empresas nunca se comparten."
+ },
+ "{} gets this thread, also if it is sensitive. Personal never goes.": "{} recibe este hilo, también si es sensible. Lo personal nunca se comparte.",
  "{} gets “no”.": "{} recibe “no”.",
  "{} gets, without asking you: {}.": "{0} recibe, sin preguntarte: {1}.",
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} solo ofrece las cifras más recientes de «{1}», así que no hay un periodo anterior con el que comparar.",
@@ -11731,7 +11910,8 @@
  "{} handed you a to-do: {}": "{0} te pasó una tarea: {1}",
  "{} handed you: {}": "{0} te pasó: {1}",
  "{} hands you something": "{} te pasa algo",
- "{} has a new Machine. It gets the team's Graph {}.": "{0} tiene una Machine nueva. Recibe el Graph del equipo {1}.",
+ "{} has a new Machine. It gets the team's Graph from {}.": "{0} tiene una Machine nueva. Recibe el Graph del equipo a partir de: {1}.",
+ "{} has a new Machine. It gets the team's Graph soon.": "{} tiene una Machine nueva. Pronto recibirá el Graph del equipo.",
  "{} has an update for “{}”": "{0} tiene una actualización para «{1}»",
  "{} has been quiet for {}": "{0} lleva {1} sin dar señales",
  "{} has been waiting on your reply for over a week.": "{} espera tu respuesta desde hace más de una semana.",
@@ -11787,7 +11967,6 @@
  "{} is not connected. Open {} on it.": "{0} no tiene conexión. Abre {1} en ese dispositivo.",
  "{} is not fully set up yet ({}).": "{0} aún no está configurado del todo ({1}).",
  "{} is not valid JSON: {}": "{0} no es JSON válido: {1}",
- "{} is not {}": "{0} no es {1}",
  "{} is now {} at {}, was at {}. LinkedIn says so.": "Ahora {0} trabaja como {1} en {2}; antes trabajaba en {3}. Lo dice LinkedIn.",
  "{} is on Microsoft 365, so no password is needed.": "{} usa Microsoft 365, así que no hace falta contraseña.",
  "{} is on it · {}": "{0} se encarga · {1}",
@@ -11851,7 +12030,10 @@
   "one": "{} línea",
   "other": "{} líneas"
  },
- "{} looked like passwords or numbers": "Parecía que {} eran contraseñas o números",
+ "{} looked like passwords or numbers": {
+  "one": "{} parecía una contraseña o un número",
+  "other": "{} parecían contraseñas o números"
+ },
  "{} looks like personal mail. Change it to Personal?": "{} parece correo personal. ¿Cambiar a Personal?",
  "{} looks like work mail. Change it to Work?": "{} parece correo de trabajo. ¿Cambiar a Trabajo?",
  "{} mails moved to spam by hand this week.": {
@@ -11981,7 +12163,6 @@
   "one": "{} más como esta espera. Siempre la comparte también.",
   "other": "{} más como esta esperan. Siempre las comparte también."
  },
- "{} more like this {}. Always shares {} too.": "{0} más como esto {1}. Siempre comparte también {2}.",
  "{} more messages": {
   "one": "{} mensaje más",
   "other": "{} mensajes más"
@@ -12020,8 +12201,14 @@
   "one": "{} necesita revisión",
   "other": "{} necesitan revisión"
  },
- "{} need you": "{} te necesitan",
- "{} need you to pick who gets them: send them on their own.": "{} necesitan que elijas a quién van: envíalos por separado.",
+ "{} need you": {
+  "one": "{} te necesita",
+  "other": "{} te necesitan"
+ },
+ "{} need you to pick who gets them: send them on their own.": {
+  "one": "{} necesita que elijas a quién va: envíalo por separado.",
+  "other": "{} necesitan que elijas a quién van: envíalos por separado."
+ },
  "{} needs a program that isn’t on this computer": "{} necesita un programa que no está en este ordenador",
  "{} needs its code updated. Ask The Machine in chat to fix it.": "Hay que actualizar el código de {}. Pídele a The Machine en el chat que lo arregle.",
  "{} needs its own sign-in": "{} necesita su propio inicio de sesión",
@@ -12179,7 +12366,10 @@
  "{} picked a time on the booking link.": "{} eligió una hora en el enlace de reserva.",
  "{} picked this time on your booking link.": "{} eligió esta hora en tu enlace de reserva.",
  "{} plan": "Plan {}",
- "{} points": "{} puntos",
+ "{} points": {
+  "one": "{} punto",
+  "other": "{} puntos"
+ },
  "{} possible doubles": {
   "one": "{} posible duplicado",
   "other": "{} posibles duplicados"
@@ -12230,6 +12420,10 @@
   "one": "{} referencia",
   "other": "{} referencias"
  },
+ "{} references included": {
+  "one": "{} referencia incluida",
+  "other": "{} referencias incluidas"
+ },
  "{} refunded": "se reembolsaron {}",
  "{} refused": {
   "one": "{} rechazada",
@@ -12267,7 +12461,10 @@
   "other": "Quedan {} reinicios."
  },
  "{} result": "Resultado de {}",
- "{} routines": "{} rutinas",
+ "{} routines": {
+  "one": "{} rutina",
+  "other": "{} rutinas"
+ },
  "{} rows": {
   "one": "{} fila",
   "other": "{} filas"
@@ -12309,7 +12506,10 @@
  "{} shared this board with you": "{} compartió este tablero contigo",
  "{} shares a team Graph. Your Work contacts and client threads go to your teammates' Machines. Personal, sensitive and automated mail never does.": "{} comparte un Graph del equipo. Tus contactos de Trabajo y los hilos con clientes van a las Machines de tus compañeros. El correo personal, sensible y automático, nunca.",
  "{} shows {}": "{0} muestra {1}",
- "{} sign-ins found in {}.": "Se encontraron {0} inicios de sesión en {1}.",
+ "{} sign-ins found in {}.": {
+  "one": "Se encontró {0} inicio de sesión en {1}.",
+  "other": "Se encontraron {0} inicios de sesión en {1}."
+ },
  "{} signal versions saved.{}": "{0} versiones de señales guardadas.{1}",
  "{} signals": {
   "one": "{} señal",
@@ -12367,7 +12567,8 @@
   "one": "{0} sugirió {1} cambio",
   "other": "{0} sugirió {1} cambios"
  },
- "{} suggests you add {}": "{0} te sugiere añadir a {1}",
+ "{} suggests you add them": "{} te sugiere añadir a esta persona",
+ "{} suggests you add this contact": "{} te sugiere añadir este contacto",
  "{} taken off": "Se ha retirado {}",
  "{} takes this on": "{} se encarga",
  "{} tapped Book it. The invite goes out when you do too.": "{} tocó Reservar. La invitación sale cuando tú también lo hagas.",
@@ -12428,7 +12629,10 @@
   "one": "{} tarea",
   "other": "{} tareas"
  },
- "{} to-dos added": "Se añadieron {} tareas",
+ "{} to-dos added": {
+  "one": "{} tarea añadida",
+  "other": "{} tareas añadidas"
+ },
  "{} to-dos are being prepared.": {
   "one": "Se está preparando {} tarea.",
   "other": "Se están preparando {} tareas."
@@ -12489,7 +12693,10 @@
  },
  "{} today": "{} hoy",
  "{} took this on": "{} se encargó",
- "{} tried to grant permissions": "{} intentó conceder permisos",
+ "{} tried to grant permissions": {
+  "one": "{} intentó conceder un permiso",
+  "other": "{} intentaron conceder permisos"
+ },
  "{} trip": "Viaje: {}",
  "{} turned down a request": "{} rechazó una solicitud",
  "{} unavailable": "{} no disponibles",
@@ -12531,7 +12738,10 @@
  "{} with no reply in 10+ days": "{} sin respuesta en más de 10 días",
  "{} with {}": "{0} con {1}",
  "{} with {} (a chat)": "{0} con {1}",
- "{} without a secure web address left out.": "Se omitieron {} sin una dirección web segura.",
+ "{} without a secure web address left out.": {
+  "one": "Se omitió {} sin una dirección web segura.",
+  "other": "Se omitieron {} sin una dirección web segura."
+ },
  "{} without access": "{} sin acceso",
  "{} won’t get a ping about {}. Let them know.": "{0} no recibirá ningún aviso sobre {1}. Avísale tú.",
  "{} won’t get a ping. Let them know.": "{} no recibirá ningún aviso. Avísale tú.",
@@ -12547,16 +12757,15 @@
   "one": "{} año desde el pedido",
   "other": "{} años desde el pedido"
  },
- "{} you already told me": "Ya me lo habías dicho: {}",
+ "{} you already told me": {
+  "one": "Ya me lo habías dicho: {}",
+  "other": "Ya me lo habías dicho: {}"
+ },
  "{} {} meetings on your calendar": {
   "one": "{0} reunión de {1} en tu calendario",
   "other": "{0} reuniones de {1} en tu calendario"
  },
- "{} {} this thread, also if it is sensitive. Personal never goes.": "{0} {1} este hilo, también si es sensible. Lo personal nunca se comparte.",
- "{} {} {}, deals too. Personal and other companies never go.": "{0} {1} {2}, también los negocios. Lo personal y otras empresas nunca se comparten.",
  "{} {}, tap to show or hide": "{0} {1}, toca para mostrar u ocultar",
- "{} {}, without asking you: {}.": "{0} {1}, sin preguntarte: {2}.",
- "{} {}. Your Machine uses {} from now on.": "{0} {1}. Tu Machine usa {2} a partir de ahora.",
  "{} · {} ready · {} to decide": "{0} · {1} para revisar · {2} por decidir",
  "{} · {} today": "{0} · {1} hoy",
  "{} · {} waiting": "{0} · {1} en espera",
@@ -12581,7 +12790,6 @@
  "{}-hour limit": "Límite de {} horas",
  "{}. Your part: {}": "{0}. Tu parte: {1}",
  "{}. {}": "{0}. {1}",
- "{}. {} Only read here: its files stay as they are.": "{0}. {1} Aquí solo se lee: sus archivos no cambian.",
  "{}: Share my brief facts with the team": "{}: Compartir mis datos del resumen con el equipo",
  "{}: a bill every month": "{}: una factura cada mes",
  "{}: a bill every three months": "{}: una factura cada tres meses",
@@ -12653,7 +12861,6 @@
  "· resets in {}": "· se reinicia en {}",
  "· second try": "· segundo intento",
  "· their own contact": "· su propio contacto",
- "· your model": "· tu modelo",
  "· {} to review": "· {} para revisar",
  "· {} waiting on a reply": "· {} esperando respuesta",
  "“Any news about the carpet?”": "«¿Hay novedades sobre la alfombra?»",

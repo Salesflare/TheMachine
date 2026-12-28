@@ -797,7 +797,7 @@ function cardFields(s){const f=(k,v,attr)=>html`<div><dt>${t(k)}</dt><dd><button
  const rule=!closed(s)&&s.repeats?.rule?repeatText(s.repeats.rule,s.repeats.anchor):'',came=cameIn(s);
  return html`<dl class="card-fields">${f('Name',codeText(s.title),'data-rename')}${s.project_node?f('Project',s.project_node.name,'data-card-project'):''}${moveTargets(s).length?f('Area',s.area_open?t('Not placed yet'):areaName(s.area),'data-card-area'):s.scope&&!closed(s)?ro('Area',s.scope==='work'?t('Work'):t('Personal')):''}${s.done_when?html`<div><dt>${t('Done when')}</dt><dd class="ro" translate="no">${s.done_when}</dd></div>`:''}${rule?ro('Repeats',rule):''}${came?ro('Added',html`${time(came,true)}${s.origin==='owner'?html` · <span>${t('by you')}</span>`:''}`):''}</dl>`}
 // A merged fix stays reversible for a day.
-const unmerge=TODO.WITH_RESULT.includes(s.status)&&smart.some(a=>a.kind==='merge'&&Date.parse((a.state||s.action_status)?.undo_until||'')>Date.now())?html`<button data-id="${s.id}" data-unmerge="1">Undo merge</button>`:'';
+const unmerge=TODO.WITH_RESULT.includes(s.status)&&smart.some(a=>a.kind==='merge'&&Date.parse((a.state||s.action_status)?.undo_until||'')>Date.now())?html`<button data-id="${s.id}" data-unmerge="1">${t('Undo merge (a fix)')}</button>`:'';
 // Title first, then one quiet line: its state (when the section doesn't say it already), due, how it repeats, who, their
 // organization, the project and Personal (only under All: Work is the default), and when it came in at the end. Who added
 // it is under Details (cardFields). Chat sits at the end of the Details row. Closed ones

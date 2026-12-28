@@ -230,7 +230,7 @@ Feiten over iemand staan op diens pagina onder **Bekend over**. Bij Leren staan 
 - Met **Niet over deze persoon** maak je er weer een algemeen feit van, onder **Leren**, **Feiten**.
 - Met **Verwijderen** verwijder je het overal.
 
-Gezondheid en eten komen eerst. Informatie over hoe je iemand schrijft, staat apart onder **Wanneer je schrijft naar** die persoon. Als twee feiten niet allebei waar kunnen zijn, staat het tweede onder het eerste. Kies **De eerste behouden**, **Gebruik deze** of **Beide zijn goed**. Wat je corrigeert, blijft gecorrigeerd. Onder een feit staat waar het vandaan komt. Druk op **Uit je notities** om het te wijzigen.
+Gezondheid en eten komen eerst. Informatie over hoe je iemand schrijft, staat apart onder **Wanneer je schrijft naar** die persoon. Als twee feiten niet allebei waar kunnen zijn, staat het tweede onder het eerste. Kies **Het eerste behouden**, **Gebruik deze** of **Beide zijn goed**. Wat je corrigeert, blijft gecorrigeerd. Onder een feit staat waar het vandaan komt. Druk op **Uit je notities** om het te wijzigen.
 
 Een bankrekeningnummer staat onder **Contact**, bij **Bank**. Alleen de laatste cijfers zijn zichtbaar. Met **Kopiëren** kopieer je het volledige nummer. Verwijder een verkeerd nummer met **⋯** en **Verwijderen**.
 

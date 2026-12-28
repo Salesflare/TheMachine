@@ -301,6 +301,10 @@ class Help(unittest.TestCase):
         cat = {'Start': 'Beginn', 'Start (a button)': 'Starten', 'Stop': 'Stoppen'}
         with mock.patch.object(T, 'load', lambda lang: cat):
             self.assertEqual(T.app_labels('de', '- **Stop**: nothing comes in until you press **Start**.'), {'Stop': 'Stoppen'})
+        # the link in a task app is English in every language: a page about it may say so
+        with mock.patch.object(T, 'load', return_value={'Open in The Machine': 'In The Machine öffnen'}):
+            self.assertEqual(T.app_labels('de', 'Each task in Todoist has **Open in The Machine**.'), {})
+            self.assertEqual(T.app_labels('de', 'The card has **Open in The Machine**.'), {'Open in The Machine': 'In The Machine öffnen'})
 
     def test_a_missing_article_is_translated_with_the_english_front_matter_and_a_stamp(self):
         self.assertEqual(T.help_state('nl', self.help / 'projects.md', self.help), 'missing')

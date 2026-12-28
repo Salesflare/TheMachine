@@ -69,9 +69,7 @@
  ", invited": ", приглашён(а)",
  ", resets at {}": ", сбрасывается в {}",
  ", resets {}": ", сбрасывается {}",
- ", unchanged": ", без изменений",
  ", with a file from": ", с файлом из",
- ", with warnings": ", с предупреждениями",
  ". Do it right the first time: {}%": ". «Выполнить» с первого раза: {}%",
  "0px 0px 600px 0px": "0px 0px 600px 0px",
  "1 day": "1 день",
@@ -331,7 +329,12 @@
  "About you and how you work.": "О вас и о том, как вы работаете.",
  "About {}": "О {}",
  "About {} a year": "Около {} в год",
- "About {} messages a week": "Около {} сообщений в неделю",
+ "About {} messages a week": {
+  "few": "Около {} сообщений в неделю",
+  "many": "Около {} сообщений в неделю",
+  "one": "Около {} сообщения в неделю",
+  "other": "Около {} сообщений в неделю"
+ },
  "Accept": "Принять",
  "Accept all": "Принять всё",
  "Accept or decline it on The Machine": "Примите или отклоните это в The Machine",
@@ -438,6 +441,7 @@
  "Add at the end": "Добавить в конец",
  "Add birthday": "Добавить дату рождения",
  "Add both now": "Добавить оба сейчас",
+ "Add email": "Добавить почту",
  "Add field": "Добавить поле",
  "Add files": "Добавить файлы",
  "Add in ChatGPT": "Добавить в ChatGPT",
@@ -458,6 +462,7 @@
  "Add people": "Добавить людей",
  "Add people from your AI": "Добавить людей из вашего ИИ",
  "Add person": "Добавить человека",
+ "Add phone": "Добавить телефон",
  "Add private file": "Добавить личный файл",
  "Add project": "Добавить проект",
  "Add routine": "Добавить сценарий",
@@ -536,6 +541,12 @@
  "Added to {} at {}.": "Добавлено в {0} в {1}.",
  "Added to {}, invited {}.": "Добавлено в {0}, приглашены {1}.",
  "Added to {}.": "Добавлено в {}.",
+ "Added up from {} messages found. There may be more.": {
+  "few": "Сумма по найденным сообщениям: {}. Могут быть и другие.",
+  "many": "Сумма по найденным сообщениям: {}. Могут быть и другие.",
+  "one": "Сумма по найденным сообщениям: {}. Могут быть и другие.",
+  "other": "Сумма по найденным сообщениям: {}. Могут быть и другие."
+ },
  "Added {}": "Добавлено {}",
  "Added {} emails that look like spam to the open to-do.": {
   "few": "Добавлено {} письма, похожих на спам, в открытую задачу.",
@@ -551,7 +562,12 @@
  },
  "Added {} of {}. The others were in it already.": "Добавлено {0} из {1}. Остальные уже были в последовательности.",
  "Added {} of {}. Without a personal line: {}.": "Добавлено {0} из {1}. Без персональной фразы: {2}.",
- "Added {} people.": "Добавлено людей: {}.",
+ "Added {} people.": {
+  "few": "Добавлено людей: {}.",
+  "many": "Добавлено людей: {}.",
+  "one": "Добавлено людей: {}.",
+  "other": "Добавлено людей: {}."
+ },
  "Added {} personal contacts.": {
   "few": "Добавлено {} личных контакта.",
   "many": "Добавлено {} личных контактов.",
@@ -564,7 +580,12 @@
   "one": "Добавлено {} фото профиля.",
   "other": "Добавлено {} фото профиля."
  },
- "Added {} projects.": "Добавлено проектов: {}.",
+ "Added {} projects.": {
+  "few": "Добавлено проектов: {}.",
+  "many": "Добавлено проектов: {}.",
+  "one": "Добавлено проектов: {}.",
+  "other": "Добавлено проектов: {}."
+ },
  "Added {} to {}": "Добавлено {0} в {1}",
  "Added {}.": "Добавлено {}.",
  "Added {}’s task to your to-dos.": "Задача {} добавлена в ваши задачи.",
@@ -661,6 +682,7 @@
  "Already handled": "Уже обработано",
  "Already in your Graph?": "Уже в вашем Graph?",
  "Already in your skills": "Уже есть в ваших навыках",
+ "Already in your skills, unchanged": "Уже есть среди ваших навыков, без изменений",
  "Already invited": "Уже приглашён(а)",
  "Already replied {}": "Уже отвечено {}",
  "Already sent. Nothing was sent twice.": "Уже отправлено. Ничего не отправлялось дважды.",
@@ -781,7 +803,12 @@
  "Answered on X": "Отвечено в X",
  "Answered once": "Ответила один раз",
  "Answered questions on a to-do": "Ответила на вопросы по задаче",
- "Answered the same request from {} {} times in a row": "Ответ на один и тот же запрос от {0}, раз подряд: {1}",
+ "Answered the same request from {} {} times in a row": {
+  "few": "Ответ на один и тот же запрос от {0}, раз подряд: {1}",
+  "many": "Ответ на один и тот же запрос от {0}, раз подряд: {1}",
+  "one": "Ответ на один и тот же запрос от {0}, раз подряд: {1}",
+  "other": "Ответ на один и тот же запрос от {0}, раз подряд: {1}"
+ },
  "Answered without asking you.": "Ответила, не спрашивая вас.",
  "Answered, and always from now on": "Ответила и теперь будет отвечать всегда",
  "Answered.": "Ответила.",
@@ -863,7 +890,12 @@
  "Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.": "Попросите Siri добавить задачу, рассказать, какие задачи ещё не закрыты с кем-то, или отправить черновик после вашего подтверждения.",
  "Ask Siri what’s on your list? It works with the app already.": "Спросить Siri, что у меня в списке? Siri уже работает с приложением.",
  "Ask The Machine in Slack? {} Slack messages this week.": "Спросить The Machine в Slack? На этой неделе: {} сообщений в Slack.",
- "Ask The Machine in Slack? {} emails from Slack this week.": "Спросить The Machine в Slack? На этой неделе: {} писем от Slack.",
+ "Ask The Machine in Slack? {} emails from Slack this week.": {
+  "few": "Спросить The Machine в Slack? Писем от Slack на этой неделе: {}.",
+  "many": "Спросить The Machine в Slack? Писем от Slack на этой неделе: {}.",
+  "one": "Спросить The Machine в Slack? Писем от Slack на этой неделе: {}.",
+  "other": "Спросить The Machine в Slack? Писем от Slack на этой неделе: {}."
+ },
  "Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.": "Попросите подключённый ИИ добавить личную заметку, передать задачу в Codex или Claude Code либо проверить, как прошёл запуск.",
  "Ask a connected AI to list or use your active skills. Apps that support MCP prompts can also show them as slash commands.": "Попросите подключённый ИИ перечислить доступные навыки или использовать их. Приложения с поддержкой MCP-промптов могут также показывать их как команды со слешем.",
  "Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.": "Попросите подключённый ИИ сохранить снимок экрана или выберите «Добавить личный файл» в чате задачи. Он не попадёт в исходящие письма.",
@@ -957,7 +989,12 @@
  "Asked your Fleet. The answers show in the Fleet tab.": "Отправила запрос в Fleet. Ответы появятся во вкладке Fleet.",
  "Asked your friends.": "Обратилась к друзьям.",
  "Asked {} on {}: {}": "Вопрос для {0} ({1}): {2}",
- "Asked {} times in a row": "Просьба повторялась, раз подряд: {}",
+ "Asked {} times in a row": {
+  "few": "Просьба повторялась, раз подряд: {}",
+  "many": "Просьба повторялась, раз подряд: {}",
+  "one": "Просьба повторялась, раз подряд: {}",
+  "other": "Просьба повторялась, раз подряд: {}"
+ },
  "Asked {} to pay for it. Waiting for its owner to confirm.": "Попросили {} платить за неё. Ждём подтверждения владельца.",
  "Asked {} to review": "Попросила {} проверить",
  "Asked {}: {}": "Вопрос для {0}: {1}",
@@ -1601,7 +1638,8 @@
  "ClawHub flagged this skill.": "ClawHub пометил этот навык.",
  "ClawHub release files are unavailable; try again in a minute": "Файлы релиза ClawHub недоступны. Попробуйте ещё раз через минуту",
  "ClawHub sent a SKILL.md that doesn't match its release; not shown": "ClawHub прислал SKILL.md, который не соответствует релизу. Файл не показан",
- "ClawHub’s scan: {}{}.{}": "Проверка ClawHub: {0}{1}.{2}",
+ "ClawHub’s scan: {}, with warnings.": "Проверка ClawHub: {}, с предупреждениями.",
+ "ClawHub’s scan: {}.": "Проверка ClawHub: {}.",
  "Clean slate. Time for a nap.": "Всё чисто. Пора вздремнуть.",
  "Clear": "Очистить",
  "Clear a conversation or pick when it should come back. Its linked to-dos update too.": "Завершите переписку или выберите, когда к ней вернуться. Связанные задачи тоже обновятся.",
@@ -1718,12 +1756,18 @@
  "Compared with competitors and with the topics that stay as they are: {}.": "По сравнению с конкурентами и темами, которые остаются без изменений: {}.",
  "Compose email": "Написать письмо",
  "Computer": "Компьютер",
- "Condensed {} on {}.": "Сокращено {0} за {1}.",
+ "Condensed {} notes on {}.": {
+  "few": "Сжато заметок: {0} ({1}).",
+  "many": "Сжато заметок: {0} ({1}).",
+  "one": "Сжато заметок: {0} ({1}).",
+  "other": "Сжато заметок: {0} ({1})."
+ },
  "Condition": "Условие",
  "Configuration": "Настройки",
  "Confirm": "Подтвердить",
  "Confirm and start paying": "Подтвердить и начать платить",
- "Confirm does only this last step with {}, checks that it went through and reports back.": "При нажатии «Подтвердить» с помощью {} будет выполнен только этот последний шаг, проверено, что всё прошло успешно, и отправлен отчёт.",
+ "Confirm does only this last step with these files, checks that it went through and reports back.": "«Подтвердить» выполняет только этот последний шаг с этими файлами, проверяет, что всё прошло успешно, и сообщает вам.",
+ "Confirm does only this last step with this file, checks that it went through and reports back.": "«Подтвердить» выполняет только этот последний шаг с этим файлом, проверяет, что всё прошло успешно, и сообщает вам.",
  "Confirm does only this last step, checks that it went through and reports back.": "При нажатии «Подтвердить» будет выполнен только этот последний шаг, проверено, что всё прошло успешно, и отправлен отчёт.",
  "Confirm it’s you to export.": "Подтвердите свою личность для экспорта.",
  "Confirm not needed": "Подтвердить «Не нужно»",
@@ -1731,6 +1775,13 @@
  "Confirm the email {} sent you.": "Подтвердите письмо от {}.",
  "Confirm the warning and press Create as a plugin.": "Подтвердите предупреждение и нажмите «Создать как плагин».",
  "Confirm this change?": "Подтвердить это изменение?",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches no file, submits it, checks that it went through and reports back.": "«Подтвердить» вводит на странице ровно этот текст (заменяя прежний черновик), не прикрепляет файлы, отправляет его, проверяет, что всё прошло успешно, и сообщает вам.",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} files, submits it, checks that it went through and reports back.": {
+  "few": "«Подтвердить» вводит на странице ровно этот текст (заменяя прежний черновик), прикрепляет {} файла, отправляет его, проверяет, что всё прошло успешно, и сообщает вам.",
+  "many": "«Подтвердить» вводит на странице ровно этот текст (заменяя прежний черновик), прикрепляет {} файлов, отправляет его, проверяет, что всё прошло успешно, и сообщает вам.",
+  "one": "«Подтвердить» вводит на странице ровно этот текст (заменяя прежний черновик), прикрепляет {} файл, отправляет его, проверяет, что всё прошло успешно, и сообщает вам.",
+  "other": "«Подтвердить» вводит на странице ровно этот текст (заменяя прежний черновик), прикрепляет {} файла, отправляет его, проверяет, что всё прошло успешно, и сообщает вам."
+ },
  "Confirm types exactly this text on the page, attaches no file, submits it, checks that it went through and reports back.": "При нажатии «Подтвердить» на странице будет введён именно этот текст, без прикрепления файлов, затем он будет отправлен. После этого будет проверено, что отправка прошла успешно, и вам сообщат результат.",
  "Confirm types exactly this text on the page, attaches the files above, submits it, checks that it went through and reports back.": "При нажатии «Подтвердить» на странице будет введён именно этот текст и прикреплены файлы выше, затем всё будет отправлено. После этого будет проверено, что отправка прошла успешно, и вам сообщат результат.",
  "Confirm {} as an admin of {}?": "Подтвердить назначение {0} администратором {1}?",
@@ -2053,6 +2104,7 @@
  "Decline": "Отклонить",
  "Decline it instead": "Лучше отклоните",
  "Decline their Machine? Nothing is charged; they can ask again.": "Отклонить запрос на их Machine? Плата не взимается, и они могут обратиться снова.",
+ "Decline? {} asks: {}": "Отклонить? {0} спрашивает: {1}",
  "Declined": "Отклонено",
  "Declined automatically (your Never rule)": "Отклонено автоматически (ваше правило «Никогда»)",
  "Declined to review": "Отказ от проверки",
@@ -2262,7 +2314,12 @@
  "Download complete diff": "Скачать полный diff",
  "Download image": "Скачать изображение",
  "Download the skill": "Скачать навык",
- "Downloaded {} {}.": "Скачано: {0} {1}.",
+ "Downloaded {} rows.": {
+  "few": "Скачано строк: {}.",
+  "many": "Скачано строк: {}.",
+  "one": "Скачано строк: {}.",
+  "other": "Скачано строк: {}."
+ },
  "Downloaded.": "Скачано.",
  "Downloaded. Keep the passphrase: without it the file can’t be opened.": "Скачано. Сохраните парольную фразу: без неё файл не открыть.",
  "Dozed off. Last look at {}.": "Задремала. Последний раз проверяла {}.",
@@ -2480,7 +2537,12 @@
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "Раз в неделю: задача, только если новое письмо меняет то, что вы обсуждали или решили несколько месяцев назад.",
  "Every week, up to four to-dos for work that only shows across separate threads.": "Раз в неделю: до четырёх рабочих задач, которые видны только при сопоставлении отдельных переписок.",
  "Every weekday at 8": "Каждый будний день в 8",
- "Every {} days": "Раз в {} дн.",
+ "Every {} days": {
+  "few": "Раз в {} дн.",
+  "many": "Раз в {} дн.",
+  "one": "Раз в {} дн.",
+  "other": "Раз в {} дн."
+ },
  "Every {} hours": {
   "few": "Каждые {} часа",
   "many": "Каждые {} часов",
@@ -2488,7 +2550,12 @@
   "other": "Каждые {} часа"
  },
  "Every {} months": "Раз в {} мес.",
- "Every {} weeks": "Раз в {} нед.",
+ "Every {} weeks": {
+  "few": "Раз в {} нед.",
+  "many": "Раз в {} нед.",
+  "one": "Раз в {} нед.",
+  "other": "Раз в {} нед."
+ },
  "Everyone invited gets an email for each event.": "Каждому приглашённому приходит письмо о каждом событии.",
  "Everyone it invites gets an invitation by email.": "Каждый добавленный гость получит приглашение по электронной почте.",
  "Everyone it takes off gets a cancellation by email.": "Каждый удалённый гость получит уведомление об отмене по электронной почте.",
@@ -2808,7 +2875,8 @@
  "Forwarded message: {}": "Пересланное сообщение: {}",
  "Forwarded {} mails to {} in {} weeks": "Переслано на {1} за {2} нед. Писем: {0}",
  "Found": "Найдено",
- "Found for {}": "Найдено для {}",
+ "Found for it": "Найдено для этой организации",
+ "Found for them": "Найдено для этого человека",
  "Found in your Outlook sent mail": "Найдено в отправленных письмах Outlook",
  "Found in your mail. Whose is each one?": "Найдено в вашей почте. Кому принадлежит каждое?",
  "Found in your own messages.": "Найдено в ваших сообщениях.",
@@ -2826,6 +2894,24 @@
   "one": "Найдена {} рассылка.",
   "other": "Найдено {} рассылки."
  },
+ "Found {} skills, but couldn’t pick the ones for your work this time.": {
+  "few": "Найдено навыков: {}, но выбрать подходящие для вашей работы в этот раз не удалось.",
+  "many": "Найдено навыков: {}, но выбрать подходящие для вашей работы в этот раз не удалось.",
+  "one": "Найдено навыков: {}, но выбрать подходящие для вашей работы в этот раз не удалось.",
+  "other": "Найдено навыков: {}, но выбрать подходящие для вашей работы в этот раз не удалось."
+ },
+ "Found {} skills, none picked for your work.": {
+  "few": "Найдено навыков: {}, для вашей работы ничего не выбрано.",
+  "many": "Найдено навыков: {}, для вашей работы ничего не выбрано.",
+  "one": "Найдено навыков: {}, для вашей работы ничего не выбрано.",
+  "other": "Найдено навыков: {}, для вашей работы ничего не выбрано."
+ },
+ "Found {} skills, {} picked for your work.": {
+  "few": "Найдено навыков: {0}, для вашей работы выбрано: {1}.",
+  "many": "Найдено навыков: {0}, для вашей работы выбрано: {1}.",
+  "one": "Найдено навыков: {0}, для вашей работы выбрано: {1}.",
+  "other": "Найдено навыков: {0}, для вашей работы выбрано: {1}."
+ },
  "Found {} subscriptions to look at.": {
   "few": "Нашлись {} подписки для проверки.",
   "many": "Нашлось {} подписок для проверки.",
@@ -2838,8 +2924,6 @@
   "one": "Найдена {} задача. Продолжаю читать.",
   "other": "Найдено {} задачи. Продолжаю читать."
  },
- "Found {}, but couldn’t pick the ones for your work this time.": "Нашла {}, но в этот раз не смогла выбрать подходящие для вашей работы.",
- "Found {}, {} picked for your work.": "Найдено {0}, {1} выбрано для вашей работы.",
  "Founded": "Основана",
  "Founded is a year, like 2014": "«Основана» означает год, например 2014",
  "Founders and CEOs": "Основатели и генеральные директора",
@@ -2913,8 +2997,18 @@
  "From your to-do “{}”": "Из вашей задачи «{}»",
  "From your {}. Your messages say “{}”.": "Из вашего {0}. В ваших сообщениях сказано: «{1}».",
  "From {}": "Из {}",
- "From {} messages, notes and meetings, {}.": "По {0} сообщениям, заметкам и встречам, {1}.",
- "From {} messages, {}.": "По {0} сообщениям, {1}.",
+ "From {} messages, notes and meetings, {}.": {
+  "few": "По сообщениям, заметкам и встречам ({0}), {1}.",
+  "many": "По сообщениям, заметкам и встречам ({0}), {1}.",
+  "one": "По сообщениям, заметкам и встречам ({0}), {1}.",
+  "other": "По сообщениям, заметкам и встречам ({0}), {1}."
+ },
+ "From {} messages, {}.": {
+  "few": "По {0} сообщениям, {1}.",
+  "many": "По {0} сообщениям, {1}.",
+  "one": "По {0} сообщению, {1}.",
+  "other": "По {0} сообщениям, {1}."
+ },
  "From {} of your notes": "Из {} ваших заметок",
  "From {}, version {}": "Из {0}, версия {1}",
  "From {}, version {}. Read it before you install. It can’t change what your Machine may do.": "От {0}, версия {1}. Прочитайте его перед установкой. Он не может изменить то, что разрешено вашей Machine.",
@@ -2947,7 +3041,12 @@
  "Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to add a to-do or ask.": "Установите приложение для Windows, Mac или Linux: панель управления будет в отдельном окне, а маленький робот в углу поможет добавить задачу или задать вопрос.",
  "Get the desktop app": "Скачать приложение для компьютера",
  "Get the phone app": "Скачать приложение для телефона",
- "Get the phone app? {} chat messages came in this week.": "Скачать приложение для телефона? На этой неделе пришло {} сообщений в чате.",
+ "Get the phone app? {} chat messages came in this week.": {
+  "few": "Скачать приложение для телефона? Сообщений в чатах на этой неделе: {}.",
+  "many": "Скачать приложение для телефона? Сообщений в чатах на этой неделе: {}.",
+  "one": "Скачать приложение для телефона? Сообщений в чатах на этой неделе: {}.",
+  "other": "Скачать приложение для телефона? Сообщений в чатах на этой неделе: {}."
+ },
  "Get your API key": "Получить API-ключ",
  "Get your address": "Получить адрес",
  "Get your app ID": "Узнать ID приложения",
@@ -3333,7 +3432,8 @@
  "I could not verify Outlook permissions. Nothing was sent.": "Не удалось проверить разрешения Outlook. Ничего не отправлено.",
  "I couldn’t check that calendar. Nothing was changed.": "Не удалось проверить этот календарь. Ничего не изменено.",
  "I couldn’t check the LinkedIn recipient. Nothing was sent.": "Не удалось проверить получателя LinkedIn. Ничего не отправлено.",
- "I couldn’t check the X {}. Nothing was sent.": "Не удалось проверить {} в X. Ничего не отправлено.",
+ "I couldn’t check the X conversation. Nothing was sent.": "Не удалось проверить переписку в X. Ничего не отправлено.",
+ "I couldn’t check the X post. Nothing was sent.": "Не удалось проверить пост в X. Ничего не отправлено.",
  "I couldn’t check which bot you have now. Try again in a minute.": "Не удалось проверить, какой бот у вас подключён. Попробуйте ещё раз через минуту.",
  "I couldn’t check your calendar. Nothing was changed.": "Не удалось проверить ваш календарь. Ничего не изменено.",
  "I couldn’t confirm the message asking what to change. If it arrived, reply to it; otherwise use Ask for changes here.": "Не удалось подтвердить сообщение с вопросом, что изменить. Если оно пришло, ответьте на него. Если нет, нажмите здесь «Попросить изменить».",
@@ -3449,17 +3549,40 @@
  "Import skills": "Импортировать навыки",
  "Import undone.": "Импорт отменён.",
  "Import what another AI knows": "Импортировать знания из другого ИИ",
+ "Import {1} with {0} fixes": {
+  "few": "Импортировать {1}, исправлений: {0}",
+  "many": "Импортировать {1}, исправлений: {0}",
+  "one": "Импортировать {1}, исправлений: {0}",
+  "other": "Импортировать {1}, исправлений: {0}"
+ },
  "Import {}": "Импортировать {}",
- "Import {} lines": "Импортировать {} строк",
+ "Import {} lines": {
+  "few": "Импортировать {} строки",
+  "many": "Импортировать {} строк",
+  "one": "Импортировать {} строку",
+  "other": "Импортировать {} строки"
+ },
  "Important to-dos and ones that get worse with waiting now come right after what is due soon, and stay out of Older. Ones losing their point go last.": "Важные задачи и те, что становятся срочнее со временем, теперь идут сразу после задач с близким сроком и не попадают в раздел «Ранее». Задачи, которые теряют смысл, идут в конец.",
  "Imported": "Импортировано",
  "Imported from Gmail": "Импортировано из Gmail",
+ "Imported from elsewhere": "Импортировано из другого места",
  "Imported from {}": "Импортировано из {}",
  "Imported from {}, {}": "Импортировано из {0}, {1}",
  "Imported into the Graph": "Импортировано в Graph",
  "Imported into the Graph: {}": "Импортировано в Graph: {}",
  "Imported lines are context, never permission. Edit one to make it your own.": "Импортированные строки дают контекст, но не разрешения. Отредактируйте любую строку, чтобы сделать её своей.",
- "Imported {} lines. They’re in Learning.": "Импортировано строк: {}. Они в разделе «Обучение».",
+ "Imported {} lines. They’re in Learning.": {
+  "few": "Импортировано строк: {}. Смотрите в разделе «Обучение».",
+  "many": "Импортировано строк: {}. Смотрите в разделе «Обучение».",
+  "one": "Импортировано строк: {}. Смотрите в разделе «Обучение».",
+  "other": "Импортировано строк: {}. Смотрите в разделе «Обучение»."
+ },
+ "Imported {} skills. Your Machine uses them from now on.": {
+  "few": "Импортировано навыков: {}. Теперь ваша Machine будет ими пользоваться.",
+  "many": "Импортировано навыков: {}. Теперь ваша Machine будет ими пользоваться.",
+  "one": "Импортировано навыков: {}. Теперь ваша Machine будет ими пользоваться.",
+  "other": "Импортировано навыков: {}. Теперь ваша Machine будет ими пользоваться."
+ },
  "Imported. Save to use it.": "Импортировано. Сохраните, чтобы использовать.",
  "Imported: {} new, {} updated{}.": "Импортировано: {0} новых, обновлено {1}{2}.",
  "Importing your mail": "Импорт вашей почты",
@@ -3533,6 +3656,7 @@
  "In your work accounts: {}": "В ваших рабочих аккаунтах: {}",
  "In {}: mention it or write to it, and your own Machine answers.": "В {}: упомяните её или напишите ей, и ответит ваша Machine.",
  "In: {}": "В: {}",
+ "In: {} (a conversation)": "Где: {}",
  "Inbox": "Входящие",
  "Inbox actions are available only on the owner dashboard": "Действия во входящих доступны только на панели владельца",
  "Inbox zero. I peaked.": "Ноль писем во входящих. Кажется, я на пике.",
@@ -3673,6 +3797,12 @@
  "It can’t see or change your data.": "Она не может просматривать или изменять ваши данные.",
  "It changed since you read it; look again": "Он изменился с тех пор, как вы его прочитали. Посмотрите ещё раз",
  "It changed since you read it; read it again first": "Он изменился с тех пор, как вы его прочитали. Сначала прочитайте его ещё раз",
+ "It comes with {} script or code files ({}) your agent could run.": {
+  "few": "Внутри скрипты или файлы с кодом, которые может запустить ваш агент: {0} ({1}).",
+  "many": "Внутри скрипты или файлы с кодом, которые может запустить ваш агент: {0} ({1}).",
+  "one": "Внутри скрипты или файлы с кодом, которые может запустить ваш агент: {0} ({1}).",
+  "other": "Внутри скрипты или файлы с кодом, которые может запустить ваш агент: {0} ({1})."
+ },
  "It could not be opened on this Machine. Pair it again, then sign in again.": "Не удалось открыть её на этой Machine. Выполните сопряжение ещё раз, затем войдите снова.",
  "It couldn’t be turned on. Your Machine tries again by itself.": "Не удалось включить. Ваша Machine попробует снова сама.",
  "It couldn’t start today.": "Сегодня она не смогла запуститься.",
@@ -3714,6 +3844,12 @@
  "It may still be on its way.": "Возможно, оно ещё в пути.",
  "It needs a message from them": "Нужно сообщение от них",
  "It needs a paid plan: Go, Plus, Pro or Business.": "Нужен платный тариф: Go, Plus, Pro или Business.",
+ "It needs its {} scripts ({}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them.": {
+  "few": "Нужны собственные скрипты: {0} ({1}). При импорте остаются только инструкции, и это указано; при установке добавляются и скрипты, и ваш агент сможет их запускать.",
+  "many": "Нужны собственные скрипты: {0} ({1}). При импорте остаются только инструкции, и это указано; при установке добавляются и скрипты, и ваш агент сможет их запускать.",
+  "one": "Нужны собственные скрипты: {0} ({1}). При импорте остаются только инструкции, и это указано; при установке добавляются и скрипты, и ваш агент сможет их запускать.",
+  "other": "Нужны собственные скрипты: {0} ({1}). При импорте остаются только инструкции, и это указано; при установке добавляются и скрипты, и ваш агент сможет их запускать."
+ },
  "It no longer fit the newest version, so the update set it aside and moved on. Redo it on the new version, or close this.": "Оно больше не подходило для последней версии, поэтому обновление отложило его и продолжило работу. Повторите его в новой версии или закройте это.",
  "It only reads, never changes anything in Shortcut.": "Только чтение: в Shortcut ничего не меняется.",
  "It opens with the export code shown when it was made.": "Он открывается кодом экспорта, который показали при его создании.",
@@ -3730,9 +3866,19 @@
  "It starts once your AI answers a short test.": "Начнётся, как только ваш ИИ ответит на короткий тест.",
  "It starts once your main model can run: sign in for it or add a key.": "Она запустится, когда ваша основная модель сможет работать: войдите в аккаунт или добавьте ключ.",
  "It starts when your mail is in.": "Она запустится, когда почта будет загружена.",
- "It stopped and started again {} times within an hour, so something keeps making it fail.": "Остановок и перезапусков за час: {}. Значит, что-то постоянно вызывает сбои.",
+ "It stopped and started again {} times within an hour, so something keeps making it fail.": {
+  "few": "Остановок и перезапусков за час: {}. Значит, что-то постоянно вызывает сбои.",
+  "many": "Остановок и перезапусков за час: {}. Значит, что-то постоянно вызывает сбои.",
+  "one": "Остановок и перезапусков за час: {}. Значит, что-то постоянно вызывает сбои.",
+  "other": "Остановок и перезапусков за час: {}. Значит, что-то постоянно вызывает сбои."
+ },
  "It stopped halfway.": "Процесс остановился на полпути.",
- "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": "Неожиданных остановок с {1} по {2} ({3}): {0}. Остались отчёты о сбоях.",
+ "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": {
+  "few": "Неожиданных остановок с {1} по {2} ({3}): {0}. Остались отчёты о сбоях.",
+  "many": "Неожиданных остановок с {1} по {2} ({3}): {0}. Остались отчёты о сбоях.",
+  "one": "Неожиданных остановок с {1} по {2} ({3}): {0}. Остались отчёты о сбоях.",
+  "other": "Неожиданных остановок с {1} по {2} ({3}): {0}. Остались отчёты о сбоях."
+ },
  "It syncs again within a minute after.": "Синхронизация возобновится менее чем через минуту.",
  "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.": "Затем она использует ваш тариф как прежде, в том числе для обзоров, сводок и черновиков, которые выполняет сама.",
  "It took too long.": "Это заняло слишком много времени.",
@@ -3779,6 +3925,12 @@
  "Its subscription ended.": "Его подписка закончилась.",
  "Its to-do has it: reopen the to-do": "Этим занимается задача: откройте её снова",
  "Its to-do is closed already. Open the to-do to change that.": "Задача этого обещания уже закрыта. Откройте задачу, чтобы изменить это.",
+ "Its {} scripts stay out; the instructions don’t need them.": {
+  "few": "Скрипты не добавляются: {}. Инструкциям они не нужны.",
+  "many": "Скрипты не добавляются: {}. Инструкциям они не нужны.",
+  "one": "Скрипты не добавляются: {}. Инструкциям они не нужны.",
+  "other": "Скрипты не добавляются: {}. Инструкциям они не нужны."
+ },
  "It’ll be back here": "Она вернётся сюда",
  "It’ll be back here on {} at {}.": "Она вернётся сюда {0} в {1}.",
  "It’ll be back here then.": "Она вернётся сюда в это время.",
@@ -3875,7 +4027,12 @@
  "Keep this page open. This device couldn’t save your waiting changes.": "Оставьте эту страницу открытой. Это устройство не смогло сохранить ожидающие изменения.",
  "Keep ticked": "Оставить отмеченным",
  "Keep what the skill says now: the rewrite is less than half as long": "Оставить текущий текст навыка: переписанный вариант короче более чем вдвое",
- "Keep {} sign-ins": "Оставить логины: {}",
+ "Keep {} sign-ins": {
+  "few": "Оставить входы: {}",
+  "many": "Оставить входы: {}",
+  "one": "Оставить входы: {}",
+  "other": "Оставить входы: {}"
+ },
  "Keep: {}": "Оставить: {}",
  "Keeps it as a general fact": "Сохраняет это как общий факт",
  "Kept": "Оставлено",
@@ -3896,7 +4053,12 @@
  "Kept up to date by The Machine": "The Machine поддерживает актуальность",
  "Kept your no to a suggestion": "Сохранила ваш отказ от предложения",
  "Kept {} private.": "{} оставлено приватным.",
- "Kept {} sign-ins.": "Оставлено логинов: {}.",
+ "Kept {} sign-ins.": {
+  "few": "Оставлено входов: {}.",
+  "many": "Оставлено входов: {}.",
+  "one": "Оставлено входов: {}.",
+  "other": "Оставлено входов: {}."
+ },
  "Kept, not added.": "Сохранено, но не добавлено.",
  "Kept, not sent.": "Сохранено, но не отправлено.",
  "Kept.": "Оставлено.",
@@ -4056,14 +4218,17 @@
  "Lighter reviews": "Более лёгкая проверка",
  "Like customer": "Например, клиент",
  "Like founder, CEO": "Например, основатель или CEO",
+ "Like its board (chosen teammates)": "Как у доски (выбранные коллеги)",
  "Like its board (off)": "Как на доске (выкл.)",
  "Like its board (on)": "Как на доске (вкл.)",
+ "Like its board (only you)": "Как у доски (только вы)",
+ "Like its board (team)": "Как у доски (команда)",
  "Like your company or your family": "Например, ваша компания или семья",
  "Likely missed": "Возможно, пропущено",
  "Limits": "Лимиты",
  "Limits, budget or timing": "Ограничения, бюджет или сроки",
  "Line": "Строка",
- "Line {}{}{}{}": "Строка {0}{1}{2}{3}",
+ "Line {}": "Строка {}",
  "Linear": "Linear",
  "Linear API key": "Ключ API Linear",
  "Linear asks you to sign in again": "Linear просит войти снова",
@@ -4161,8 +4326,18 @@
  "Lookalike address: this came from {}, not {}.": "Похожий адрес: письмо пришло с {0}, а не с {1}.",
  "Looked at your routines": "Посмотрела ваши сценарии",
  "Looked for related to-dos": "Искала связанные задачи",
- "Looked in {} messages, notes and meetings, {}.": "Поиск выполнен по {0} сообщениям, заметкам и встречам, {1}.",
- "Looked in {} messages, {}.": "Поиск выполнен по {0} сообщениям, {1}.",
+ "Looked in {} messages, notes and meetings, {}.": {
+  "few": "Поиск по сообщениям, заметкам и встречам ({0}), {1}.",
+  "many": "Поиск по сообщениям, заметкам и встречам ({0}), {1}.",
+  "one": "Поиск по сообщениям, заметкам и встречам ({0}), {1}.",
+  "other": "Поиск по сообщениям, заметкам и встречам ({0}), {1}."
+ },
+ "Looked in {} messages, {}.": {
+  "few": "Поиск выполнен по {0} сообщениям, {1}.",
+  "many": "Поиск выполнен по {0} сообщениям, {1}.",
+  "one": "Поиск выполнен по {0} сообщению, {1}.",
+  "other": "Поиск выполнен по {0} сообщениям, {1}."
+ },
  "Looked things up in The Machine": "Искала в The Machine",
  "Looked up": "Найдено поиском",
  "Looked up for: {}": "Искала: {}",
@@ -4403,7 +4578,12 @@
  "Merged": "Объединено",
  "Merged 1 pair.": "Объединена 1 пара.",
  "Merged by itself and restarted. You can undo it for 24 hours; it undoes itself if the error comes back.": "Исправление объединилось автоматически, The Machine перезапустилась. Вы можете отменить это в течение 24 часов. Если ошибка вернётся, слияние отменится автоматически.",
- "Merged from {} ·": "Объединено из {} ·",
+ "Merged from {} notes": {
+  "few": "Объединено заметок: {}",
+  "many": "Объединено заметок: {}",
+  "one": "Объединено заметок: {}",
+  "other": "Объединено заметок: {}"
+ },
  "Merged in {}": "Объединено за {}",
  "Merged into the other to-do": "Объединена с другой задачей",
  "Merged {} pairs.": "Объединено пар: {}.",
@@ -4469,8 +4649,18 @@
  "Missing a source? Ask for it.": "Не хватает источника? Запросите его.",
  "Missing features": "Не хватает функций",
  "Missing file reference": "Не указана ссылка на файл",
- "Mixes {} separate contacts, {} never answered.": "Объединяет отдельных контактов: {0}, из них никогда не отвечали: {1}.",
- "Mixes {} separate contacts.": "Объединяет отдельных контактов: {}.",
+ "Mixes {} separate contacts, {} never answered.": {
+  "few": "Объединяет отдельных контактов: {0}, из них никогда не отвечали: {1}.",
+  "many": "Объединяет отдельных контактов: {0}, из них никогда не отвечали: {1}.",
+  "one": "Объединяет отдельных контактов: {0}, из них никогда не отвечали: {1}.",
+  "other": "Объединяет отдельных контактов: {0}, из них никогда не отвечали: {1}."
+ },
+ "Mixes {} separate contacts.": {
+  "few": "Объединяет отдельных контактов: {}.",
+  "many": "Объединяет отдельных контактов: {}.",
+  "one": "Объединяет отдельных контактов: {}.",
+  "other": "Объединяет отдельных контактов: {}."
+ },
  "Mmh… five more minutes.": "М-м… ещё пять минут.",
  "Mo": "Пн",
  "Mobile": "Мобильный телефон",
@@ -4676,7 +4866,12 @@
  "Needs a paid plan.": "Нужен платный тариф.",
  "Needs a personal line": "Нужна персональная фраза",
  "Needs an answer": "Требуется ответ",
- "Needs its {}": "Требуется её {}",
+ "Needs its {} scripts": {
+  "few": "Нужны собственные скрипты: {}",
+  "many": "Нужны собственные скрипты: {}",
+  "one": "Нужны собственные скрипты: {}",
+  "other": "Нужны собственные скрипты: {}"
+ },
  "Needs me": "Нужно моё участие",
  "Needs setup": "Требуется настройка",
  "Needs you": "Ждёт вас",
@@ -5271,7 +5466,12 @@
  "Nothing goes until an admin confirms your Machine.": "Ничего не отправится, пока администратор не подтвердит вашу Machine.",
  "Nothing goes until then.": "До этого ничего не отправится.",
  "Nothing happens until you start it.": "Ничего не произойдёт, пока вы не запустите.",
- "Nothing has moved on {} for {} days.": "По проекту {0} ничего не менялось уже {1} дн.",
+ "Nothing has moved on {} for {} days.": {
+  "few": "По проекту {0} ничего не менялось уже {1} дн.",
+  "many": "По проекту {0} ничего не менялось уже {1} дн.",
+  "one": "По проекту {0} ничего не менялось уже {1} дн.",
+  "other": "По проекту {0} ничего не менялось уже {1} дн."
+ },
  "Nothing held back this week.": "На этой неделе ничего не придержано.",
  "Nothing here": "Здесь ничего нет",
  "Nothing here matches {}.": "Здесь ничего не соответствует {}.",
@@ -5666,7 +5866,8 @@
  "Only devices in your tailnet reach it.": "Доступ есть только у устройств в вашей сети tailnet.",
  "Only email drafts, LinkedIn, Slack, X, WhatsApp and Telegram messages, Fleet handoffs, local preparation and original-page links are supported; no payments or arbitrary writes": "Поддерживаются только черновики писем, сообщения LinkedIn, Slack, X, WhatsApp и Telegram, передачи Fleet, локальная подготовка и ссылки на исходные страницы. Платежи и произвольная запись данных не поддерживаются",
  "Only email, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom and doc reply drafts and final steps can be edited": "Можно редактировать только черновики ответов по электронной почте, в LinkedIn, Slack, X, WhatsApp, Telegram и Intercom, черновики ответов в документах и заключительные шаги",
- "Only file attachments can be saved; {}": "Можно сохранять только вложения-файлы; {}",
+ "Only file attachments can be saved; open this cloud link in the browser": "Сохранять можно только вложенные файлы; откройте эту облачную ссылку в браузере",
+ "Only file attachments can be saved; this is an attached email or event": "Сохранять можно только вложенные файлы; это вложенное письмо или событие",
  "Only for this browser or phone.": "Только для этого браузера или телефона.",
  "Only from the past year, and only where you were there too.": "Только за последний год и только там, где вы тоже присутствовали.",
  "Only from your own Machine so far.": "Пока только с вашей собственной Machine.",
@@ -5679,6 +5880,7 @@
  "Only on work days": "Только в рабочие дни",
  "Only people from your work accounts": "Только люди из ваших рабочих аккаунтов",
  "Only people you know outside work can be added": "Можно добавлять только людей, которых вы знаете вне работы",
+ "Only read here: its files stay as they are.": "Здесь только чтение: файлы остаются без изменений.",
  "Only seen in mail you sent": "Обнаружено только в отправленных вами письмах",
  "Only takes it off this page": "Удаляет только с этой страницы",
  "Only the Find my skills turn reports skills": "Навыки указываются только в сценарии «Найти мои навыки»",
@@ -6064,6 +6266,7 @@
  "Overslept a little. Last look at {}.": "Немного проспала. Последняя проверка в {}.",
  "Owner": "Владелец",
  "Owner of {}": "Владелец: {}",
+ "Owner set to you": "Теперь владелец: вы",
  "Owner set to {}": "Назначен владелец: {}",
  "Owner:": "Владелец:",
  "Owner: you or someone in your Work Fleet": "Владелец: вы или кто-то из вашего рабочего Fleet",
@@ -6221,6 +6424,7 @@
  "Personal, sensitive and automated mail still never goes, and anyone can keep a thread private.": "Личная, конфиденциальная и автоматическая почта по-прежнему никогда не передаётся, и любой может оставить переписку личной.",
  "Phishing": "Фишинг",
  "Phone": "Телефон",
+ "Phone (a device)": "Телефон",
  "Phone and desktop, each their own": "Для телефона и компьютера свои настройки",
  "Phone disconnected": "Телефон отключён",
  "Phone notification. Full message to follow.": "Уведомление с телефона. Полное сообщение появится позже.",
@@ -6492,7 +6696,7 @@
  "Provide the concrete Teams message, at most {} characters": "Укажите конкретное сообщение в Teams, не более {} символов",
  "Provide the concrete Telegram message, at most 4096 characters": "Укажите конкретное сообщение для Telegram, не более 4096 символов",
  "Provide the concrete WhatsApp message, at most 4000 characters": "Укажите конкретное сообщение для WhatsApp, не более 4000 символов",
- "Provide the concrete X {}, at most {} characters (links count 23)": "Укажите конкретный текст для X {0}, не более {1} символов (ссылки считаются за 23)",
+ "Provide the concrete X text, at most {} characters (links count 23)": "Укажите точный текст для X, не более {} символов (ссылка считается за 23)",
  "Provide the concrete demo email": "Укажите конкретное демо-письмо",
  "Provide the concrete iMessage text, at most {} characters": "Укажите готовый текст iMessage, не более {} символов",
  "Provide the concrete next preparation, at most 2000 characters": "Укажите конкретный следующий шаг подготовки, не более 2000 символов",
@@ -6962,7 +7166,12 @@
  "Replace": "Заменить",
  "Replace with this export": "Заменить этим экспортом",
  "Replace yours": "Заменить ваш",
- "Replaced": "Заменено",
+ "Replaced {} skills. Your Machine uses them from now on.": {
+  "few": "Заменено навыков: {}. Теперь ваша Machine будет ими пользоваться.",
+  "many": "Заменено навыков: {}. Теперь ваша Machine будет ими пользоваться.",
+  "one": "Заменено навыков: {}. Теперь ваша Machine будет ими пользоваться.",
+  "other": "Заменено навыков: {}. Теперь ваша Machine будет ими пользоваться."
+ },
  "Replaced. Teammates get the new one.": "Заменено. Коллеги получат новую версию.",
  "Replaces the saved {} sign-in": "Заменяет сохранённый логин {}",
  "Replied once, not twice": "Ответ уходит один раз, а не дважды",
@@ -7019,6 +7228,7 @@
  "Required by {}": "Обязательное требование от {}",
  "Required for everyone in the Fleet.": "Обязательно для всех в Fleet.",
  "Reset to suggested title": "Вернуть предложенное название",
+ "Resets at {}.": "Сброс в {}.",
  "Resets available: {}": "Доступно сбросов: {}",
  "Resets {}.": "Сброс: {}.",
  "Restart sync": "Перезапустить синхронизацию",
@@ -7241,10 +7451,12 @@
  "Saved in {}": "Сохранено в {}",
  "Saved its work on this to-do": "Сохранила свою работу над этой задачей",
  "Saved sign-ins": "Сохранённые входы",
- "Saved sign-ins are encrypted with the message key, which is not here {}": "Сохранённые входы зашифрованы ключом сообщений, которого здесь нет {}",
+ "Saved sign-ins are encrypted with the message key, which is not here any more": "Сохранённые входы зашифрованы ключом сообщений, которого здесь больше нет",
+ "Saved sign-ins are encrypted with the message key, which is not here yet": "Сохранённые входы зашифрованы ключом сообщений, которого здесь пока нет",
  "Saved sign-ins could not be read": "Не удалось прочитать сохранённые входы",
- "Saved sign-ins could not be {}": "Не удалось {} сохранённые входы",
- "Saved sign-ins wait for the message key {}; try again in a minute": "Сохранённые входы ждут ключ сообщений {}; попробуйте ещё раз через минуту",
+ "Saved sign-ins could not be saved": "Не удалось записать сохранённые входы",
+ "Saved sign-ins wait for the message key from your keyring; try again in a minute": "Сохранённые входы ждут ключ сообщений из вашей связки ключей; попробуйте ещё раз через минуту",
+ "Saved sign-ins wait for the message key your hosting keeps; try again in a minute": "Сохранённые входы ждут ключ сообщений, который хранит ваш хостинг; попробуйте ещё раз через минуту",
  "Saved to Downloads": "Сохранено в папку «Загрузки»",
  "Saved to How you write: {}": "Сохранено в разделе «Как вы пишете»: {}",
  "Saved to what I’ve learned": "Добавлено к тому, что я узнала",
@@ -7257,7 +7469,7 @@
   "one": "Сохранена {} дата рождения.",
   "other": "Сохранено {} даты рождения."
  },
- "Saved {}.{}{}": "Сохранено {0}.{1}{2}",
+ "Saved {}.": "Сохранено: {}.",
  "Saved, but not turned on: {}": "Сохранено, но не включено: {}",
  "Saved.": "Сохранено.",
  "Saved. It goes out by itself at {}.": "Сохранено. Отправится автоматически в {}.",
@@ -7487,7 +7699,12 @@
  "Sending your approved draft…": "Отправка одобренного вами черновика…",
  "Sending your email…": "Отправка вашего письма…",
  "Sending your reply…": "Отправляю ваш ответ…",
- "Sending your {} approved drafts…": "Отправка одобренных вами черновиков: {}…",
+ "Sending your {} approved drafts…": {
+  "few": "Отправка одобренных вами черновиков: {}…",
+  "many": "Отправка одобренных вами черновиков: {}…",
+  "one": "Отправка одобренных вами черновиков: {}…",
+  "other": "Отправка одобренных вами черновиков: {}…"
+ },
  "Sending {} emails in {} s": "Писем: {0}, отправка через {1} с",
  "Sending {} messages in {} s": "Сообщений: {0}, отправка через {1} с",
  "Sending {} of {}…": "Отправка {0} из {1}…",
@@ -7635,6 +7852,7 @@
  "Share now": "Поделиться сейчас",
  "Share of voice": "Доля голоса",
  "Share once": "Поделиться один раз",
+ "Share once? {} asks: {}": "Поделиться один раз? {0} спрашивает: {1}",
  "Share the Graph in this Fleet": "Поделиться Graph в этом Fleet",
  "Share the Graph in {}?": "Поделиться Graph в {}?",
  "Share these?": "Поделиться этим?",
@@ -7648,13 +7866,18 @@
  "Share with the team again": "Снова поделиться с командой",
  "Share with…": "Поделиться с…",
  "Share {}": "Поделиться: {}",
+ "Share {} learnings with The Machine team?": {
+  "few": "Поделиться с командой The Machine: {} вывода?",
+  "many": "Поделиться с командой The Machine: {} выводов?",
+  "one": "Поделиться с командой The Machine: {} вывод?",
+  "other": "Поделиться с командой The Machine: {} вывода?"
+ },
  "Share {} threads with…": {
   "few": "Поделиться {} переписками с…",
   "many": "Поделиться {} переписками с…",
   "one": "Поделиться {} перепиской с…",
   "other": "Поделиться {} перепиской с…"
  },
- "Share {} with The Machine team?": "Поделиться с командой The Machine: {}?",
  "Share {} with {}'s Machine?": "Поделиться {0} с Machine {1}?",
  "Share “{}”": "Поделиться «{}»",
  "Shared": "Передано",
@@ -7718,14 +7941,16 @@
  "Sharing is off. Teammates' Machines delete what they got.": "Общий доступ отключён. Machine коллег удаляют полученные данные.",
  "Sharing is on for everyone.": "Общий доступ включён для всех.",
  "Sharing needs The Machine Network. Nothing was sent.": "Для обмена нужна The Machine Network. Ничего не отправлено.",
+ "Sharing starts once an admin OKs a teammate's Machine. Personal never.": "Обмен начнётся, как только администратор одобрит Machine коллеги. Личное не передаётся никогда.",
+ "Sharing starts once you OK a teammate's Machine. Personal never.": "Обмен начнётся, как только вы одобрите Machine коллеги. Личное не передаётся никогда.",
  "Sharing starts once you are in a Work Fleet.": "Обмен начнётся, когда вы вступите в рабочий Fleet.",
  "Sharing starts once your Machine is confirmed in this Fleet.": "Обмен начнётся, когда вашу Machine подтвердят в этом Fleet.",
- "Sharing starts once {} a teammate's Machine. Personal never.": "Обмен начнётся, как только {} Machine коллеги. Личное не передаётся никогда.",
  "Sharing with {}…": "Делимся с {}…",
  "Sharing…": "Делимся…",
  "Shh. I’m defragmenting.": "Тсс. Я дефрагментируюсь.",
  "Shipped {}": "Отправлено {}",
  "Shop": "Shop",
+ "Shop (a seller)": "Магазин",
  "Shop choices must come from this to-do’s own preparation": "Варианты из Shop должны быть найдены при подготовке этой задачи",
  "Shop didn’t accept that sign-in": "Shop не принял эти данные для входа",
  "Shop order": "Заказ в Shop",
@@ -7915,7 +8140,7 @@
  "Signed out here. ChatGPT didn’t confirm: disconnect The Machine in its settings too.": "Вы вышли из аккаунта здесь. ChatGPT не подтвердил отключение: отключите The Machine и в его настройках.",
  "Signed out of": "Выполнен выход из",
  "Signed out of {} ({}).": "Выполнен выход: {0} ({1}).",
- "Signed out of {}. {}": "Выполнен выход: {0}. {1}",
+ "Signed out of {}.": "Выполнен выход: {}.",
  "Signed out. Sign in again to see your Machine.": "Выход выполнен. Войдите снова, чтобы увидеть свою Machine.",
  "Signed up through a to-do handed to them by email": "Регистрация по задаче, отправленной по электронной почте",
  "Signing in…": "Выполняется вход…",
@@ -8243,7 +8468,7 @@
  "Stopped. {} sent, 1 kept as a draft.": "Остановлено. Отправлено: {}. 1 осталось черновиком.",
  "Stopped. {} sent, {} kept as drafts.": "Остановлено. Отправлено: {0}. Осталось черновиками: {1}.",
  "Stops on {}": "Заканчивается {}",
- "Store": "Магазин",
+ "Store (a shop)": "Магазин",
  "Stories that change state, with their owners and deadlines.": "Истории, у которых меняется статус, с ответственными и сроками.",
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "Идентификатор аккаунта Stripe (acct_…)",
@@ -8954,8 +9179,6 @@
  "The code refreshes by itself.": "Код обновляется автоматически.",
  "The complete diff for this proposal is not available": "Полный список изменений в этом предложении недоступен",
  "The contact is gone from Salesforce": "Контакт удалён из Salesforce",
- "The control plane does not take this yet. Try again later.": "Сервис The Machine Network пока это не поддерживает. Попробуйте позже.",
- "The control plane gave no start link. Try again.": "Сервис The Machine Network не выдал ссылку для запуска. Попробуйте ещё раз.",
  "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "Счётчики и последняя проверка теперь в одной строке. Если дополнений больше трёх, они перечислены в одной строке: нажмите на любое, чтобы открыть.",
  "The current key stops opening the backup. Backups from before today still need it.": "Текущий ключ больше не открывает резервную копию. Для резервных копий, созданных до сегодняшнего дня, он всё ещё нужен.",
  "The current key stops opening your backup.": "Текущий ключ больше не открывает вашу резервную копию.",
@@ -9018,7 +9241,7 @@
  "The invite note is too long with their personal line": "С персональной фразой заметка к приглашению слишком длинная",
  "The invite note leaves too little room for a personal line. Make it shorter.": "В заметке к приглашению остаётся слишком мало места для персональной фразы. Сократите её.",
  "The last backup didn’t finish. It tries again tonight.": "Последнее резервное копирование не завершилось. Повторная попытка будет сегодня ночью.",
- "The last check failed.": "Последняя проверка не удалась.",
+ "The last check failed.": "Проверка не удалась.",
  "The last page doesn’t open. Copy its address and paste it here.": "Последняя страница не открывается. Скопируйте её адрес и вставьте сюда.",
  "The last sync worked.": "Последняя синхронизация прошла успешно.",
  "The last tries did not finish. Still trying.": "Последние попытки не завершились. Попытки продолжаются.",
@@ -9054,7 +9277,7 @@
  "The newest version did not pass its signature check, so it was not installed.": "Новая версия не прошла проверку подписи, поэтому её не установили.",
  "The newest version is in, except one part that needs a short restart, which the nightly tries could not do. Everything works as before meanwhile. Ask in this to-do’s chat and The Machine finishes it. It also keeps trying each night.": "Новая версия уже установлена, кроме одной части, для которой нужен короткий перезапуск. Ночные попытки не смогли его выполнить. Пока всё работает как раньше. Напишите в чате этой задачи, и The Machine завершит установку. Она также продолжает пробовать каждую ночь.",
  "The newest version took too long to start. The next nightly update tries again.": "Новая версия запускалась слишком долго. Следующая попытка будет при ночном обновлении.",
- "The next check is late.": "Следующая проверка запаздывает.",
+ "The next check is late.": "Проверка запаздывает.",
  "The nightly backup keeps failing.": "Ночное резервное копирование постоянно не удаётся.",
  "The nightly update could not finish one part.": "Ночное обновление не смогло завершить одну часть.",
  "The nightly update did not go in.": "Ночное обновление не установилось.",
@@ -9152,7 +9375,12 @@
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "База данных назначения всё ещё открыта (есть файлы SQLite WAL). Закройте процессы, которые её читают, и остановите personal-assistant перед импортом. Не удаляйте файлы WAL.",
  "The task carries on by itself once you are in.": "Задание продолжится автоматически, как только вы войдёте.",
  "The team didn’t confirm it. Try again.": "Команда не подтвердила. Попробуйте ещё раз.",
- "The team still has {} threads from before.": "У команды остались прежние переписки: {}.",
+ "The team still has {} threads from before.": {
+  "few": "У команды осталось прежних переписок: {}.",
+  "many": "У команды осталось прежних переписок: {}.",
+  "one": "У команды осталось прежних переписок: {}.",
+  "other": "У команды осталось прежних переписок: {}."
+ },
  "The team's records show here then.": "Тогда здесь появятся записи команды.",
  "The team's records show in your Graph then.": "Тогда записи команды появятся в вашем Graph.",
  "The team’s": "Команды",
@@ -9276,6 +9504,7 @@
  "Things I keep in mind about your work.": "То, что я учитываю в вашей работе.",
  "Thinking": "Размышление",
  "Thinking (a level)": "Размышление",
+ "Thinking (an emoji)": "Задумчивость",
  "Third-party": "Сторонний",
  "Third-party, from ClawHub: by @{}, version {}. Not written or checked by The Machine.": "Сторонний навык из ClawHub: автор @{0}, версия {1}. The Machine его не создавала и не проверяла.",
  "Third-party, on ClawHub": "Сторонние, в ClawHub",
@@ -9789,6 +10018,7 @@
  "Undo last change": "Отменить последнее изменение",
  "Undo last import": "Отменить последний импорт",
  "Undo merge": "Отменить объединение",
+ "Undo merge (a fix)": "Отменить объединение",
  "Undo merge: {}": "Отменить объединение: {}",
  "Undo must come from the owner’s controls": "Отменить это можно только в элементах управления владельца",
  "Undo the last import? What it added goes, and what it changed goes back.": "Отменить последний импорт? Добавленное будет удалено, а изменённое восстановлено.",
@@ -10037,8 +10267,18 @@
  "Use this picture": "Использовать это изображение",
  "Use voice input for a minute first.": "Сначала попользуйтесь голосовым вводом хотя бы минуту.",
  "Use your ChatGPT plan": "Использовать ваш тариф ChatGPT",
- "Use your Machine in {0}? {1} emails from {2} this month.": "Использовать вашу Machine в {0}? Писем от {2} в этом месяце: {1}.",
- "Use your Machine in {0}? {1} visits to {0} this week.": "Использовать вашу Machine в {0}? Посещений {0} на этой неделе: {1}.",
+ "Use your Machine in {0}? {1} emails from {2} this month.": {
+  "few": "Использовать вашу Machine в {0}? Писем от {2} в этом месяце: {1}.",
+  "many": "Использовать вашу Machine в {0}? Писем от {2} в этом месяце: {1}.",
+  "one": "Использовать вашу Machine в {0}? Писем от {2} в этом месяце: {1}.",
+  "other": "Использовать вашу Machine в {0}? Писем от {2} в этом месяце: {1}."
+ },
+ "Use your Machine in {0}? {1} visits to {0} this week.": {
+  "few": "Использовать вашу Machine в {0}? Посещений {0} на этой неделе: {1}.",
+  "many": "Использовать вашу Machine в {0}? Посещений {0} на этой неделе: {1}.",
+  "one": "Использовать вашу Machine в {0}? Посещений {0} на этой неделе: {1}.",
+  "other": "Использовать вашу Machine в {0}? Посещений {0} на этой неделе: {1}."
+ },
  "Use your Machine’s browser": "Использовать браузер вашей Machine",
  "Use your own AI": "Использовать собственный ИИ",
  "Use your own app": "Использовать собственное приложение",
@@ -10059,6 +10299,7 @@
  "Uses your Claude plan": "Использует ваш тариф Claude",
  "Uses your Mistral API key": "Использует ваш API-ключ Mistral",
  "Using ChatGPT plan": "Используется тариф ChatGPT",
+ "Using Included AI until your {} limit resets at {}.": "Работает встроенный ИИ, пока ваш лимит {0} не сбросится в {1}.",
  "Using Included AI until your {} limit resets {}.": "Работает встроенный ИИ, пока ваш лимит {0} не сбросится {1}.",
  "Using Included AI until your {} limit resets.": "Работает встроенный ИИ, пока ваш лимит {} не сбросится.",
  "Using direct checks while the notification bridge is unavailable.": "Используются прямые проверки, пока шлюз уведомлений недоступен.",
@@ -10824,7 +11065,8 @@
  "Your WhatsApp chats, as a linked device.": "Ваши чаты WhatsApp через связанное устройство.",
  "Your WhatsApp chats, as a linked device. Replies only when you press Send on a to-do.": "Ваши чаты WhatsApp через связанное устройство. Ответы только после нажатия «Отправить» в задаче.",
  "Your WhatsApp number": "Ваш номер WhatsApp",
- "Your Work goes to the team once {} a teammate's Machine.": "Ваше рабочее попадёт в команду, как только {} Machine коллеги.",
+ "Your Work goes to the team once an admin OKs a teammate's Machine.": "Ваша работа попадёт в команду, как только администратор одобрит Machine коллеги.",
+ "Your Work goes to the team once you OK a teammate's Machine.": "Ваша работа попадёт в команду, как только вы одобрите Machine коллеги.",
  "Your Work goes to the team within the hour. Keep anything private first.": "Ваше рабочее попадёт в команду в течение часа. Сначала сделайте личным то, чем не хотите делиться.",
  "Your Work goes to {} within the hour. Look it over and keep anything private first.": "Ваше рабочее попадёт к {} в течение часа. Просмотрите его и сначала сделайте личным то, чем не хотите делиться.",
  "Your Work is shared with the team.": "Ваше рабочее доступно команде.",
@@ -10835,10 +11077,12 @@
  "Your Zoom sign-in address": "Адрес для входа в Zoom",
  "Your account adds your email address and what it already knows of your server: its status, versions, memory and disk.": "Ваш аккаунт добавит ваш адрес электронной почты и уже известные ему сведения о сервере: состояние, версии, память и диск.",
  "Your account adds your email address, so we can answer.": "Ваш аккаунт добавит ваш адрес электронной почты, чтобы мы могли ответить.",
+ "Your account can’t do this yet. Try again later.": "Ваш аккаунт пока этого не умеет. Попробуйте позже.",
  "Your account can’t pair this way yet. Try again later.": "Пока ваш аккаунт не поддерживает такой способ сопряжения. Попробуйте позже.",
  "Your account didn’t answer. Try again in a minute.": "Ваш аккаунт не ответил. Попробуйте ещё раз через минуту.",
  "Your account doesn’t know this connection yet. Try again in a few minutes.": "Ваш аккаунт пока не знает этого подключения. Попробуйте ещё раз через несколько минут.",
  "Your account gave no pair page. Try again.": "Ваш аккаунт не выдал страницу сопряжения. Попробуйте ещё раз.",
+ "Your account gave no sign-in link. Try again.": "Аккаунт не выдал ссылку для входа. Попробуйте ещё раз.",
  "Your account has no name yet. Pick one there.": "У вашего аккаунта пока нет имени. Выберите его там.",
  "Your account page signs this one in": "Вход в него выполняется на странице вашего аккаунта",
  "Your account page signs this one in and out": "Вход и выход для него выполняются на странице вашего аккаунта",
@@ -10849,6 +11093,7 @@
  "Your answer": "Ваш ответ",
  "Your answer (only this goes to them)": "Ваш ответ (отправится только он)",
  "Your answer to The Machine": "Ваш ответ для The Machine",
+ "Your answer: {}?": "Ваш ответ: {}?",
  "Your backup needs a look": "Нужно проверить резервную копию",
  "Your backup: it takes over when Included AI is used up.": "Ваш запасной вариант: он подключается, когда встроенный ИИ исчерпан.",
  "Your board, shared with the team": "Ваша доска, доступная команде",
@@ -10864,6 +11109,7 @@
  "Your calendar isn’t known for these days: {}": "Ваш календарь на эти дни неизвестен: {}",
  "Your calendar starts {}, a week before you joined.": "Ваш календарь начинается с {}, за неделю до вашей регистрации.",
  "Your calendar starts {}.": "Ваш календарь начинается с {}.",
+ "Your call: {}?": "Решать вам: {}?",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Reads only.": "Ваши чаты и чаты встреч. Для каналов и заметок о встречах нужно разрешение администратора. Только чтение.",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.": "Ваши чаты и чаты встреч. Для каналов и заметок о встречах требуется разрешение вашего администратора. Ответы отправляются только после нажатия «Отправить».",
  "Your chats and meeting chats. Read-only.": "Ваши чаты и чаты встреч. Только чтение.",
@@ -10905,6 +11151,7 @@
  "Your iMessage and SMS chats, from Messages on your Mac.": "Ваши чаты iMessage и SMS из приложения «Сообщения» на вашем Mac.",
  "Your inbox would be proud.": "Папка «Входящие» вами бы гордилась.",
  "Your inbox, but with opinions.": "Ваша почта, но со своим мнением.",
+ "Your input: {}?": "Нужно от вас: {}?",
  "Your last message: {} days ago by {}; no reply since.": "Ваше последнее сообщение: {0} дн. назад, через {1}. С тех пор ответа не было.",
  "Your mail is in. Starting now": "Почта загружена. Начинаю",
  "Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.": "Ваш почтовый сервер сейчас не принимает почту для {}. Ничего не отправлено. Нажмите «Отправить» позже.",
@@ -10999,7 +11246,12 @@
  "Your to-dos come here. You can also ask me anything here, or tell me what to do.": "Задачи приходят сюда. Здесь вы также можете задавать мне любые вопросы или поручать мне задачи.",
  "Your to-dos inside your task app": "Ваши задачи в приложении для задач",
  "Your to-dos on your phone and computer, with a ping when something needs you.": "Ваши задачи на телефоне и компьютере, с уведомлением, когда вы нужны.",
- "Your to-dos on your phone? {} new ones this week.": "Ваши задачи на телефоне? Новых на этой неделе: {}.",
+ "Your to-dos on your phone? {} new ones this week.": {
+  "few": "Ваши задачи на телефоне? Новых на этой неделе: {}.",
+  "many": "Ваши задачи на телефоне? Новых на этой неделе: {}.",
+  "one": "Ваши задачи на телефоне? Новых на этой неделе: {}.",
+  "other": "Ваши задачи на телефоне? Новых на этой неделе: {}."
+ },
  "Your turn": "Ваша очередь",
  "Your turn: sign in": "Ваша очередь: войдите",
  "Your update": "Ваше обновление",
@@ -11025,7 +11277,6 @@
  "Your {} message": "Ваше сообщение ({})",
  "Your {} sign-in didn’t finish.": "Не удалось завершить вход в {}.",
  "Your {} sign-in ended.": "Срок входа в {} истёк.",
- "Your {}: {}?": "{0}: {1}?",
  "Your “I’ll reply tomorrow” has a reminder now.": "На ваше «Отвечу завтра» теперь есть напоминание.",
  "Yours": "Ваши",
  "You’re not a member of this Slack conversation.": "Вы не участвуете в этой переписке Slack.",
@@ -11063,7 +11314,6 @@
  "a kept sign-in is for another account": "сохранённый вход относится к другому аккаунту",
  "a key or token: it comes along only when you include keys": "ключ или токен: добавляется, только если вы включите ключи",
  "a learned update keeps most of the block": "обновлённый вывод сохраняет большую часть блока",
- "a learning": "вывод",
  "a meeting": "встреча",
  "a page": "страница",
  "a teammate": "коллега",
@@ -11093,7 +11343,6 @@
  "alerts": "оповещения",
  "allow the integration to read user information with email addresses": "разрешите интеграции читать сведения о пользователях, включая адреса электронной почты",
  "an admin": "администратор",
- "an admin OKs": "администратор одобряет",
  "an ask without its time": "вопрос без времени",
  "an older ask": "более ранний вопрос",
  "an older file": "более старый файл",
@@ -11123,10 +11372,7 @@
  "at is at most {}: the slides number 1 to {} now": "at не может быть больше {0}: сейчас слайды пронумерованы от 1 до {1}",
  "at is the new slide's number, or left out for the end": "at задаёт номер нового слайда. Не указывайте его, чтобы добавить слайд в конец",
  "at {0}": "место: {0}",
- "at {}": "в {}",
  "attach is a list of event ids": "attach: список идентификаторов событий",
- "attaches no file": "не прикрепляет файлы",
- "attaches {}": "прикрепляет {}",
  "attachments is a list of one to ten file paths": "attachments: список от одного до десяти путей к файлам",
  "auth list failed": "не удалось получить список авторизаций",
  "automatically": "автоматически",
@@ -11156,7 +11402,6 @@
  "check that the key can read your brand": "проверьте, что ключ позволяет читать данные о вашем бренде",
  "check that the plan includes API access": "проверьте, что ваш тариф включает доступ к API",
  "check the plan or that the API is on for this account": "проверьте тариф или включён ли API для этого аккаунта",
- "chosen teammates": "выбранные коллеги",
  "closes {}": "закрывает {}",
  "commented": "прокомментировано",
  "connect Search Console again": "подключите Search Console снова",
@@ -11249,6 +11494,12 @@
  "from the Fleet": "из Fleet",
  "from {0} to {1}": "с {0} по {1}",
  "from {}": "от {}",
+ "from {} messages found, there may be more": {
+  "few": "найдено сообщений: {}, могут быть и другие",
+  "many": "найдено сообщений: {}, могут быть и другие",
+  "one": "найдено сообщений: {}, могут быть и другие",
+  "other": "найдено сообщений: {}, могут быть и другие"
+ },
  "git did not finish undoing it. Check The Machine’s code.": "git не удалось завершить отмену изменений. Проверьте код The Machine.",
  "git is not available to check the fix": "git недоступен для проверки исправления",
  "git {} failed": "команда git {} завершилась с ошибкой",
@@ -11300,7 +11551,7 @@
  "last yearly bill": "последний счёт за год",
  "last {}": "последняя проверка {}",
  "less than a day": "меньше суток",
- "line is required": "line: обязательное поле",
+ "line is required": "line is required",
  "link is a whole https:// link": "link: укажите ссылку целиком, начиная с https://",
  "list is one of {}": "list это одно из {}",
  "mail without a tag": "письмо без тега",
@@ -11389,7 +11640,6 @@
  "on the same project": "в рамках одного проекта",
  "on {}": "в {}",
  "only records, threads and files are passed on": "передаются только записи, переписки и файлы",
- "only you": "только вы",
  "only {}": "только {}",
  "op is comment, state, assign or create": "op: comment, state, assign или create",
  "op is create (a new doc), edit (a doc of this task) or done (a Notion task of this task)": "op принимает значение create (новый документ), edit (документ этого задания) или done (задача Notion из этого задания)",
@@ -11581,15 +11831,11 @@
  "them": "адресат",
  "then connect again": "затем подключитесь снова",
  "there is no signal-cli build for this computer": "для этого компьютера нет версии signal-cli",
- "these files": "эти файлы",
- "these {} projects with their full timelines": "эти проекты ({}) с полной хронологией",
  "they belong to the hosting and only work there": "они относятся к хостингу и работают только там",
  "they wrote this address in their chat": "этот адрес человек сам написал в чате",
  "this Fleet": "этот Fleet",
  "this Machine": "эта Machine",
- "this contact": "этот контакт",
  "this number is in their own email": "этот номер указан в их собственном письме",
- "this project with its full timeline": "этот проект с полной хронологией",
  "this site asks automated readers to stay away from that page": "этот сайт просит автоматические системы не заходить на эту страницу",
  "this stage": "этот этап",
  "threads the team has": "переписки у команды",
@@ -11670,7 +11916,6 @@
  "you": "вы",
  "you (after a word)": "вы",
  "you ({})": "вы ({})",
- "you OK": "вы одобряете",
  "you choose": "вы выбираете",
  "you choose below": "выберите ниже",
  "you don’t know anyone there from your work email": "судя по вашей рабочей почте, вы там никого не знаете",
@@ -11682,6 +11927,7 @@
  "your friends": "ваши друзья",
  "your handoff: {}": "ваша передача: {}",
  "your intro request ({})": "ваша просьба познакомить ({})",
+ "your model": "ваша модель",
  "your team": "ваша команда",
  "your teammate": "ваш коллега",
  "yourself": "себя",
@@ -11814,7 +12060,12 @@
   "other": "Ожидает отправки {} изменения."
  },
  "{} channel": "Канал {}",
- "{} characters left for the personal line": "Для персональной фразы осталось символов: {}",
+ "{} characters left for the personal line": {
+  "few": "Для персональной фразы осталось символов: {}",
+  "many": "Для персональной фразы осталось символов: {}",
+  "one": "Для персональной фразы осталось символов: {}",
+  "other": "Для персональной фразы осталось символов: {}"
+ },
  "{} chat": "Чат {}",
  "{} checked": "Проверено: {}",
  "{} client threads": {
@@ -11832,6 +12083,12 @@
  "{} commented": "{} оставил(а) комментарий",
  "{} commented on “{}”": "{0} прокомментировал(а) «{1}»",
  "{} commented on “{}”: “{}”": "{0} прокомментировал(а) «{1}»: «{2}»",
+ "{} commits": {
+  "few": "{} коммита",
+  "many": "{} коммитов",
+  "one": "{} коммит",
+  "other": "{} коммита"
+ },
  "{} connected": "Подключено: {}",
  "{} contacts not updated: Salesforce refused the change": {
   "few": "{} контакта не обновлены: Salesforce не приняла изменение",
@@ -11990,6 +12247,12 @@
   "one": "{} исправление",
   "other": "{} исправления"
  },
+ "{} fixes suggested": {
+  "few": "Предложено исправлений: {}",
+  "many": "Предложено исправлений: {}",
+  "one": "Предложено исправлений: {}",
+  "other": "Предложено исправлений: {}"
+ },
  "{} follow-ups for {}": {
   "few": "{0} повторных сообщения для {1}",
   "many": "{0} повторных сообщений для {1}",
@@ -12054,7 +12317,21 @@
  "{} from {} moved to {}.": "{0} перемещено из {1} в {2}.",
  "{} from {}: bought about every {} days, last on {} for {}.": "{0} от {1}: покупка примерно раз в {2} дн., последняя {3} за {4}.",
  "{} from {}: bought about every {} weeks, last on {} for {}.": "{0} от {1}: покупка примерно раз в {2} нед., последняя {3} за {4}.",
+ "{} get these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "few": "{0} получат проекты с полной хронологией, включая сделки: {1}. Личное и другие компании никогда не передаются.",
+  "many": "{0} получат проекты с полной хронологией, включая сделки: {1}. Личное и другие компании никогда не передаются.",
+  "one": "{0} получат проекты с полной хронологией, включая сделки: {1}. Личное и другие компании никогда не передаются.",
+  "other": "{0} получат проекты с полной хронологией, включая сделки: {1}. Личное и другие компании никогда не передаются."
+ },
+ "{} get this thread, also if it is sensitive. Personal never goes.": "{} получат эту переписку, даже если она конфиденциальная. Личное никогда не передаётся.",
  "{} gets exactly this:": "{} получит именно это:",
+ "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "few": "{0} получит проекты с полной хронологией, включая сделки: {1}. Личное и другие компании никогда не передаются.",
+  "many": "{0} получит проекты с полной хронологией, включая сделки: {1}. Личное и другие компании никогда не передаются.",
+  "one": "{0} получит проекты с полной хронологией, включая сделки: {1}. Личное и другие компании никогда не передаются.",
+  "other": "{0} получит проекты с полной хронологией, включая сделки: {1}. Личное и другие компании никогда не передаются."
+ },
+ "{} gets this thread, also if it is sensitive. Personal never goes.": "{} получит эту переписку, даже если она конфиденциальная. Личное никогда не передаётся.",
  "{} gets “no”.": "{} получит ответ «нет».",
  "{} gets, without asking you: {}.": "{0} получит это, не спрашивая вас: {1}.",
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0} указывает только последние показатели для «{1}», поэтому сравнить их с предыдущим периодом нельзя.",
@@ -12073,7 +12350,8 @@
  "{} handed you a to-do: {}": "{0} передал(а) вам задачу: {1}",
  "{} handed you: {}": "{0} передал(а) вам: {1}",
  "{} hands you something": "{} передаёт вам кое-что",
- "{} has a new Machine. It gets the team's Graph {}.": "У {0} появилась новая Machine. Она получает Graph команды {1}.",
+ "{} has a new Machine. It gets the team's Graph from {}.": "Новая Machine: {0}. Graph команды она начнёт получать: {1}.",
+ "{} has a new Machine. It gets the team's Graph soon.": "Новая Machine: {}. Скоро она получит Graph команды.",
  "{} has an update for “{}”": "У {0} есть обновление для «{1}»",
  "{} has been quiet for {}": "{0}: тишина уже {1}",
  "{} has been waiting on your reply for over a week.": "{} ждёт вашего ответа больше недели.",
@@ -12133,7 +12411,6 @@
  "{} is not connected. Open {} on it.": "Нет подключения к {0}. Откройте {1} на этом устройстве.",
  "{} is not fully set up yet ({}).": "{0}: настройка ещё не завершена ({1}).",
  "{} is not valid JSON: {}": "{0} не является допустимым JSON: {1}",
- "{} is not {}": "{0} не является {1}",
  "{} is now {} at {}, was at {}. LinkedIn says so.": "У {0} теперь должность {1} в компании {2}, раньше была компания {3}. По данным LinkedIn.",
  "{} is on Microsoft 365, so no password is needed.": "{} использует Microsoft 365, поэтому пароль не нужен.",
  "{} is on it · {}": "{0} занимается этим · {1}",
@@ -12205,7 +12482,12 @@
   "one": "{} строка",
   "other": "{} строки"
  },
- "{} looked like passwords or numbers": "Похоже на пароли или числа: {}",
+ "{} looked like passwords or numbers": {
+  "few": "Похоже на пароли или номера: {}",
+  "many": "Похоже на пароли или номера: {}",
+  "one": "Похоже на пароли или номера: {}",
+  "other": "Похоже на пароли или номера: {}"
+ },
  "{} looks like personal mail. Change it to Personal?": "{} похоже на личную почту. Изменить на «Личное»?",
  "{} looks like work mail. Change it to Work?": "{} похоже на рабочую почту. Изменить на «Работа»?",
  "{} mails moved to spam by hand this week.": {
@@ -12389,7 +12671,6 @@
   "one": "Ещё {} похожий запрос ждёт. «Всегда» распространяется и на него.",
   "other": "Ещё {} похожего запроса ждут. «Всегда» распространяется и на них."
  },
- "{} more like this {}. Always shares {} too.": "Ещё {0} похожих {1}. «Всегда» распространяется и на {2}.",
  "{} more messages": {
   "few": "Ещё {} сообщения",
   "many": "Ещё {} сообщений",
@@ -12444,8 +12725,18 @@
   "one": "{} требует внимания",
   "other": "{} требуют внимания"
  },
- "{} need you": "Ждут вас: {}",
- "{} need you to pick who gets them: send them on their own.": "Для {} нужно выбрать получателей: отправляйте по одному.",
+ "{} need you": {
+  "few": "Ждут вас: {}",
+  "many": "Ждут вас: {}",
+  "one": "Ждут вас: {}",
+  "other": "Ждут вас: {}"
+ },
+ "{} need you to pick who gets them: send them on their own.": {
+  "few": "Нужно выбрать получателей: {}. Отправляйте по одному.",
+  "many": "Нужно выбрать получателей: {}. Отправляйте по одному.",
+  "one": "Нужно выбрать получателей: {}. Отправляйте по одному.",
+  "other": "Нужно выбрать получателей: {}. Отправляйте по одному."
+ },
  "{} needs a program that isn’t on this computer": "Для {} нужна программа, которой нет на этом компьютере",
  "{} needs its code updated. Ask The Machine in chat to fix it.": "Код подключения «{}» нужно обновить. Попросите The Machine в чате исправить его.",
  "{} needs its own sign-in": "Для {} нужен отдельный вход",
@@ -12661,7 +12952,12 @@
  "{} picked a time on the booking link.": "{} выбрал(а) время по ссылке для бронирования.",
  "{} picked this time on your booking link.": "{} выбрал(а) это время по вашей ссылке для бронирования.",
  "{} plan": "Тариф {}",
- "{} points": "{} балл",
+ "{} points": {
+  "few": "{} пункта",
+  "many": "{} пунктов",
+  "one": "{} пункт",
+  "other": "{} пункта"
+ },
  "{} possible doubles": {
   "few": "{} возможных дубликата",
   "many": "{} возможных дубликатов",
@@ -12732,6 +13028,12 @@
   "one": "{} ссылка",
   "other": "{} ссылки"
  },
+ "{} references included": {
+  "few": "Справочных файлов: {}",
+  "many": "Справочных файлов: {}",
+  "one": "Справочных файлов: {}",
+  "other": "Справочных файлов: {}"
+ },
  "{} refunded": "возвращено {}",
  "{} refused": {
   "few": "Отклонено: {}",
@@ -12781,7 +13083,12 @@
   "other": "Осталось {} сброса."
  },
  "{} result": "Результат {}",
- "{} routines": "Сценариев: {}",
+ "{} routines": {
+  "few": "{} сценария",
+  "many": "{} сценариев",
+  "one": "{} сценарий",
+  "other": "{} сценария"
+ },
  "{} rows": {
   "few": "{} строки",
   "many": "{} строк",
@@ -12835,7 +13142,12 @@
  "{} shared this board with you": "{} поделился(ась) с вами доской",
  "{} shares a team Graph. Your Work contacts and client threads go to your teammates' Machines. Personal, sensitive and automated mail never does.": "{} делится Graph команды. Ваши рабочие контакты и переписки с клиентами будут доступны на Machine ваших коллег. Личная, конфиденциальная и автоматическая почта туда не попадает.",
  "{} shows {}": "{0} показывает {1}",
- "{} sign-ins found in {}.": "Найдено сохранённых входов: {0} (в {1}).",
+ "{} sign-ins found in {}.": {
+  "few": "Найдено входов: {0} ({1}).",
+  "many": "Найдено входов: {0} ({1}).",
+  "one": "Найдено входов: {0} ({1}).",
+  "other": "Найдено входов: {0} ({1})."
+ },
  "{} signal versions saved.{}": "Сохранено версий сигнала: {0}.{1}",
  "{} signals": {
   "few": "{} сигнала",
@@ -12909,7 +13221,8 @@
   "one": "{0} предложил(а) {1} изменение",
   "other": "{0} предложил(а) {1} изменения"
  },
- "{} suggests you add {}": "{0} предлагает добавить {1}",
+ "{} suggests you add them": "{} предлагает добавить этого человека",
+ "{} suggests you add this contact": "{} предлагает добавить этот контакт",
  "{} taken off": "Убрано: {}",
  "{} takes this on": "{} берёт это на себя",
  "{} tapped Book it. The invite goes out when you do too.": "{} нажал(а) «Забронировать». Приглашение отправится, когда нажмёте и вы.",
@@ -12996,7 +13309,12 @@
   "one": "{} задача",
   "other": "{} задачи"
  },
- "{} to-dos added": "Добавлено задач: {}",
+ "{} to-dos added": {
+  "few": "Добавлено задач: {}",
+  "many": "Добавлено задач: {}",
+  "one": "Добавлено задач: {}",
+  "other": "Добавлено задач: {}"
+ },
  "{} to-dos are being prepared.": {
   "few": "Готовятся {} задачи.",
   "many": "Готовятся {} задач.",
@@ -13085,7 +13403,12 @@
  },
  "{} today": "{} сегодня",
  "{} took this on": "{} взял(а) это на себя",
- "{} tried to grant permissions": "Пытались выдать разрешения: {}",
+ "{} tried to grant permissions": {
+  "few": "Пытались выдать разрешения: {}",
+  "many": "Пытались выдать разрешения: {}",
+  "one": "Пытались выдать разрешения: {}",
+  "other": "Пытались выдать разрешения: {}"
+ },
  "{} trip": "Поездка: {}",
  "{} turned down a request": "{} отклонил(а) запрос",
  "{} unavailable": "Недоступно: {}",
@@ -13137,7 +13460,12 @@
  "{} with no reply in 10+ days": "Без ответа 10 дней и больше: {}",
  "{} with {}": "{0} с {1}",
  "{} with {} (a chat)": "{0} с {1}",
- "{} without a secure web address left out.": "Пропущено входов без защищённого адреса сайта: {}.",
+ "{} without a secure web address left out.": {
+  "few": "Пропущено входов без защищённого адреса сайта: {}.",
+  "many": "Пропущено входов без защищённого адреса сайта: {}.",
+  "one": "Пропущено входов без защищённого адреса сайта: {}.",
+  "other": "Пропущено входов без защищённого адреса сайта: {}."
+ },
  "{} without access": "{} без доступа",
  "{} won’t get a ping about {}. Let them know.": "{0} не получит уведомления ({1}). Сообщите об этом сами.",
  "{} won’t get a ping. Let them know.": "{} не получит уведомления. Сообщите об этом сами.",
@@ -13157,18 +13485,19 @@
   "one": "через {} год после заказа",
   "other": "через {} года после заказа"
  },
- "{} you already told me": "Вы уже сообщали мне: {}",
+ "{} you already told me": {
+  "few": "Вы уже сообщали мне: {}",
+  "many": "Вы уже сообщали мне: {}",
+  "one": "Вы уже сообщали мне: {}",
+  "other": "Вы уже сообщали мне: {}"
+ },
  "{} {} meetings on your calendar": {
   "few": "{0} встречи {1} в вашем календаре",
   "many": "{0} встреч {1} в вашем календаре",
   "one": "{0} встреча {1} в вашем календаре",
   "other": "{0} встречи {1} в вашем календаре"
  },
- "{} {} this thread, also if it is sensitive. Personal never goes.": "{0} {1} эту переписку, даже если она конфиденциальная. Личное никогда не передаётся.",
- "{} {} {}, deals too. Personal and other companies never go.": "{0} {1} {2}, включая сделки. Личное и другие компании никогда не передаются.",
  "{} {}, tap to show or hide": "{0} {1}, нажмите, чтобы показать или скрыть",
- "{} {}, without asking you: {}.": "{0} {1}, не спрашивая вас: {2}.",
- "{} {}. Your Machine uses {} from now on.": "{0} {1}. С этого момента ваша Machine использует {2}.",
  "{} · {} ready · {} to decide": "{0} · готово: {1} · решить: {2}",
  "{} · {} today": "{0} · {1} сегодня",
  "{} · {} waiting": "{0} · {1} ожидают",
@@ -13193,7 +13522,6 @@
  "{}-hour limit": "Лимит на {} ч",
  "{}. Your part: {}": "{0}. Ваша часть: {1}",
  "{}. {}": "{0}. {1}",
- "{}. {} Only read here: its files stay as they are.": "{0}. {1} Только для чтения здесь: файлы останутся без изменений.",
  "{}: Share my brief facts with the team": "{}: делиться с командой краткими фактами из моей сводки",
  "{}: a bill every month": "{}: счёт каждый месяц",
  "{}: a bill every three months": "{}: счёт раз в три месяца",
@@ -13267,7 +13595,6 @@
  "· resets in {}": "· сбросится через {}",
  "· second try": "· вторая попытка",
  "· their own contact": "· собственный контакт",
- "· your model": "· ваша модель",
  "· {} to review": "· {} на проверку",
  "· {} waiting on a reply": "· {} ждут ответа",
  "“Any news about the carpet?”": "«Есть новости про ковёр?»",

@@ -144,7 +144,7 @@ ChatGPT에서는 **ChatGPT에 추가**를 누르거나 [ChatGPT의 The Machine](
 
 공식 앱을 사용하면 AI가 The Machine 계정으로 로그인하라고 요청해요. Machine이 여러 개라면 사용할 Machine을 선택한 다음 해당 Machine의 페이지에서 승인하세요. 처음 연결하는 경우 Machine을 시작하는 페이지에서 Claude 또는 ChatGPT에 허용할 작업을 선택하면 다시 묻지 않아요. 비공개 주소를 사용하면 AI가 바로 내 Machine에 연결돼요.
 
-Claude Code나 Cursor처럼 비공개 네트워크(Tailscale)에 있는 기기의 AI도 대시보드 주소 뒤에 `/mcp`를 붙여 사용할 수 있어요. **설정**의 **계정** 아래에서 **이 Machine 연결 해제**를 누르면 내 컴퓨터의 Machine이 계정에서 다시 연결 해제돼요.
+Claude Code나 Cursor처럼 비공개 네트워크(Tailscale)에 있는 기기의 AI도 대시보드 주소 뒤에 `/mcp`를 붙여 사용할 수 있어요. **설정**의 **계정** 아래에서 **이 Machine 페어링 해제**를 누르면 내 컴퓨터의 Machine이 계정에서 다시 연결 해제돼요.
 
 내 컴퓨터에서 Machine을 사용하는 경우 AI를 승인하면 대시보드 페이지가 열리므로 해당 브라우저가 Tailscale 네트워크에 연결되어 있어야 해요. 다른 브라우저에서 승인하려면 Machine을 실행하는 컴퓨터에서 `assistant passkey`를 실행하고 패스키를 추가하세요. 그러면 **연결**할 때 패스키를 요청해요. `assistant passkey reset`을 실행하면 패스키가 삭제되지만 연결된 AI는 그대로예요. Mac 또는 Windows에서는 아직 테스트되지 않았어요.
 

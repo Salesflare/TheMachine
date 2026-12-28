@@ -395,10 +395,17 @@ def linked_since(db, nodes, since):
     return out
 
 
-def move_link(db, fact_id, node, to):
-    """A fact learned while two people were taken for one is about the other of them, or nobody can tell whom (to None):
-    machine/graph/doubles.py and parted.py."""
-    to and db.execute('INSERT OR IGNORE INTO fact_about(fact_id,node_id,by,created_at,removed_at,part) SELECT fact_id,?,by,created_at,removed_at,part FROM fact_about '
+NOBODY = 'person:unknown'  # whom a fact is about when nobody can tell: no page has it, and it is no general one that goes to connected AIs or the team
+
+
+def move_link(db, fact_id, node, to, private=False):
+    """A fact learned while two people were taken for one is about the other of them, or nobody can tell whom (to None; private:
+    one of them is personal, so it stays out of Work): machine/graph/doubles.py and parted.py."""
+    if private and not to:
+        db.execute("UPDATE facts SET side='personal' WHERE id=? AND side IS NULL", (fact_id,))
+    to = to or NOBODY
+    db.execute("UPDATE facts SET scope='with:'||? WHERE id=? AND scope='with:'||?", (to, fact_id, node))  # what holds with them only
+    db.execute('INSERT OR IGNORE INTO fact_about(fact_id,node_id,by,created_at,removed_at,part) SELECT fact_id,?,by,created_at,removed_at,part FROM fact_about '
                'WHERE fact_id=? AND node_id=?', (to, fact_id, node))
     db.execute('DELETE FROM fact_about WHERE fact_id=? AND node_id=?', (fact_id, node))
 
@@ -1113,8 +1120,7 @@ class FactsStore:
             db.execute('BEGIN IMMEDIATE')
             if not db.execute('SELECT 1 FROM facts WHERE id=?', (int(fact_id),)).fetchone():
                 raise ValueError('Unknown fact')
-            node = db.execute('SELECT id,info FROM graph_nodes WHERE id=?', (str(node_id),)).fetchone()
-            ids = list(dict.fromkeys([str(node_id), *((json.loads(node['info'] or '{}').get('identifiers') or []) if node else [])]))
+            ids = fact_links.every_id(db, [str(node_id)])
             db.executemany("INSERT INTO fact_about(fact_id,node_id,by,created_at,removed_at) VALUES(?,?,'owner',?,?) "
                            "ON CONFLICT(fact_id,node_id) DO UPDATE SET removed_at=excluded.removed_at,by='owner' WHERE removed_at IS NULL",
                            [(int(fact_id), i, now(), now()) for i in ids])
@@ -1188,8 +1194,7 @@ class FactsStore:
     def person_account(self, node_id, fact_id):
         """The whole account number behind a masked one on this record's page, for Copy."""
         with self.connect() as db:
-            node = db.execute('SELECT info FROM graph_nodes WHERE id=?', (str(node_id),)).fetchone()
-            ids = [str(node_id), *((json.loads(node['info'] or '{}').get('identifiers') or []) if node else [])]
+            ids = fact_links.every_id(db, [str(node_id)])
             row = db.execute("SELECT f.text,a.part FROM facts f JOIN fact_about a ON a.fact_id=f.id AND a.removed_at IS NULL WHERE f.id=? AND f.removed_at IS NULL "
                              'AND a.node_id IN (SELECT value FROM json_each(?))', (int(fact_id), json.dumps(ids))).fetchone()
         found = row and accounts.number(row['text'], row['part'] == accounts.PART)
@@ -1351,13 +1356,19 @@ class FactsStore:
     def facts(self, full=False, paying=False):
         """What is learned now: past their end day they are left out (the condense pass retires them). For a prompt, so
         an account number is masked (machine/people/accounts.py) and a fact one of the owner's contradicts is left out
-        (machine/people/fact_pairs.py); full: neither. paying: the to-do is a bill to pay, so it gets the number whole."""
+        (machine/people/fact_pairs.py), and each says who it is about when its own words don't (who: "Allergic to nuts",
+        told on a page, else read as anybody's); full: none of these. paying: the to-do is a bill to pay, so it gets the number whole."""
         with self.connect() as db:
             rows = [dict(r) for r in db.execute('SELECT id,text,decision_id,suggestion_id,created_at,kind,fact_kind,valid_until,confirmed_at,source,side,not_private,kept_at,scope,'
                                                 + LAST_USE + ' last_use,(SELECT max(o.at) FROM learning_outdated o WHERE o.fact_id=facts.id AND o.undone_at IS NULL) outdated_at '
                                                 'FROM facts WHERE removed_at IS NULL ORDER BY created_at')]
             told = {r[0] for r in db.execute('SELECT fact_id FROM fact_about WHERE part=? AND removed_at IS NULL', (accounts.PART,))}
             elses = {} if full else fact_pairs.pairs(db)
+            if not full:
+                with_about(db, rows)
+                who = fact_links.records(db, {n for f in rows for n in f['about']})
+                for f in rows:
+                    f['who'] = fact_links.unnamed(f['text'], f.pop('about'), who)
         today = local_day_text(now())
         rows = [f for f in rows if not fact_expired(f, today)]
         if full:
@@ -1612,8 +1623,10 @@ class FactsStore:
             last = db.execute("SELECT max(offered_at) FROM edits_offered WHERE edit_id LIKE 'condense:%'").fetchone()[0]
             facts = [dict(r) for r in db.execute('SELECT id,kind,fact_kind,valid_until,text,created_at,source,kept_at FROM facts WHERE removed_at IS NULL ORDER BY kind,id')]
             about = {}
-            for r in db.execute('SELECT a.fact_id,coalesce(n.name,a.node_id) name FROM fact_about a LEFT JOIN graph_nodes n ON n.id=a.node_id WHERE a.removed_at IS NULL'):
-                about.setdefault(r['fact_id'], []).append(r['name'])
+            tied = db.execute('SELECT fact_id,node_id FROM fact_about WHERE removed_at IS NULL').fetchall()
+            who = fact_links.records(db, {r['node_id'] for r in tied})
+            for r in tied:
+                about.setdefault(r['fact_id'], []).append(who[r['node_id']]['name'] if r['node_id'] in who else r['node_id'])
             if len(facts) < least or (last and (max(f['created_at'] for f in facts) <= last or
                                                 dt.datetime.fromisoformat(now()) - dt.datetime.fromisoformat(last) < dt.timedelta(hours=every_hours))):
                 return ''

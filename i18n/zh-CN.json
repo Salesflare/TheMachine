@@ -57,9 +57,7 @@
  ", invited": "，已邀请",
  ", resets at {}": "，于{}重置",
  ", resets {}": "，将在{}重置",
- ", unchanged": "，没有变化",
  ", with a file from": "，附带文件，来自",
- ", with warnings": "，有警告",
  ". Do it right the first time: {}%": "。第一次就执行成功：{}%",
  "0px 0px 600px 0px": "0px 0px 600px 0px",
  "1 day": "1天",
@@ -313,7 +311,9 @@
  "About you and how you work.": "关于你和你的工作方式。",
  "About {}": "关于{}",
  "About {} a year": "每年约{}",
- "About {} messages a week": "每周大约{}条消息",
+ "About {} messages a week": {
+  "other": "每周大约{}条消息"
+ },
  "Accept": "接受",
  "Accept all": "全部接受",
  "Accept or decline it on The Machine": "在The Machine中接受或拒绝",
@@ -417,6 +417,7 @@
  "Add at the end": "添加到末尾",
  "Add birthday": "添加生日",
  "Add both now": "现在把两个都加上",
+ "Add email": "添加邮箱",
  "Add field": "添加字段",
  "Add files": "添加文件",
  "Add in ChatGPT": "添加到ChatGPT",
@@ -437,6 +438,7 @@
  "Add people": "添加人员",
  "Add people from your AI": "从你的AI添加人员",
  "Add person": "添加联系人",
+ "Add phone": "添加电话",
  "Add private file": "添加私人文件",
  "Add project": "添加项目",
  "Add routine": "添加例行程序",
@@ -506,6 +508,9 @@
  "Added to {} at {}.": "已添加到{0}，时间为{1}。",
  "Added to {}, invited {}.": "已添加到{0}，并邀请了{1}。",
  "Added to {}.": "已添加到{}。",
+ "Added up from {} messages found. There may be more.": {
+  "other": "根据找到的{}条消息合计。可能还有更多。"
+ },
  "Added {}": "已添加{}",
  "Added {} emails that look like spam to the open to-do.": {
   "other": "已将{}封疑似垃圾邮件添加到当前待办。"
@@ -515,14 +520,18 @@
  },
  "Added {} of {}. The others were in it already.": "已添加{0}人，共{1}人。其余人员已在序列中。",
  "Added {} of {}. Without a personal line: {}.": "已添加{0}个，共{1}个。缺少个性化内容：{2}个。",
- "Added {} people.": "已添加{}人。",
+ "Added {} people.": {
+  "other": "已添加{}人。"
+ },
  "Added {} personal contacts.": {
   "other": "已添加{}位个人联系人。"
  },
  "Added {} profile pictures.": {
   "other": "已添加{}张个人头像。"
  },
- "Added {} projects.": "已添加{}个项目。",
+ "Added {} projects.": {
+  "other": "已添加{}个项目。"
+ },
  "Added {} to {}": "已将{0}添加到{1}",
  "Added {}.": "已添加{}。",
  "Added {}’s task to your to-dos.": "已将{}的任务添加到你的待办。",
@@ -613,6 +622,7 @@
  "Already handled": "已处理",
  "Already in your Graph?": "已经在你的Graph中了？",
  "Already in your skills": "已在你的技能中",
+ "Already in your skills, unchanged": "已在你的技能中，没有变化",
  "Already invited": "已邀请",
  "Already replied {}": "已于{}回复",
  "Already sent. Nothing was sent twice.": "已发送过了，没有重复发送。",
@@ -727,7 +737,9 @@
  "Answered on X": "已在X回复",
  "Answered once": "已回复一次",
  "Answered questions on a to-do": "已回答待办中的问题",
- "Answered the same request from {} {} times in a row": "回答了来自{0}的同一请求，连续{1}次",
+ "Answered the same request from {} {} times in a row": {
+  "other": "回答了来自{0}的同一请求，连续{1}次"
+ },
  "Answered without asking you.": "已回复，未经你确认。",
  "Answered, and always from now on": "已回复，并设为今后始终如此",
  "Answered.": "已回复。",
@@ -809,7 +821,9 @@
  "Ask Siri to add a to-do, tell you what’s open with someone, or send a draft once you confirm it.": "让Siri添加待办、告诉你和某人还有哪些事没处理，或在你确认后发送草稿。",
  "Ask Siri what’s on your list? It works with the app already.": "问问Siri你的清单上有什么？它已经能和应用配合使用。",
  "Ask The Machine in Slack? {} Slack messages this week.": "在Slack中使用The Machine？本周有{}条Slack消息。",
- "Ask The Machine in Slack? {} emails from Slack this week.": "在Slack中使用The Machine？本周收到{}封来自Slack的邮件。",
+ "Ask The Machine in Slack? {} emails from Slack this week.": {
+  "other": "在Slack中使用The Machine？本周收到{}封来自Slack的邮件。"
+ },
  "Ask a connected AI to add a private note, hand a to-do to Codex or Claude Code, or check how a run went.": "让已连接的AI添加私人备注、将待办转交给Codex或Claude Code，或查看任务运行情况。",
  "Ask a connected AI to list or use your active skills. Apps that support MCP prompts can also show them as slash commands.": "让已连接的AI列出或使用你的活跃技能。支持MCP提示词的应用也可以将它们显示为斜杠命令。",
  "Ask a connected AI to save a screenshot, or choose Add private file in the to-do’s chat. It stays out of outgoing email.": "让已连接的AI保存截图，或在待办的聊天中选择“添加私人文件”。它不会出现在外发邮件中。",
@@ -903,7 +917,9 @@
  "Asked your Fleet. The answers show in the Fleet tab.": "已向你的Fleet发出请求。回复会显示在Fleet标签页中。",
  "Asked your friends.": "已向你的好友们发出请求。",
  "Asked {} on {}: {}": "在{1}询问了{0}：{2}",
- "Asked {} times in a row": "连续询问了{}次",
+ "Asked {} times in a row": {
+  "other": "连续询问了{}次"
+ },
  "Asked {} to pay for it. Waiting for its owner to confirm.": "已请{}付费，等待其所有者确认。",
  "Asked {} to review": "请{}审核",
  "Asked {}: {}": "询问了{0}：{1}",
@@ -1526,7 +1542,8 @@
  "ClawHub flagged this skill.": "ClawHub已标记此技能。",
  "ClawHub release files are unavailable; try again in a minute": "ClawHub发布文件暂不可用，请一分钟后重试",
  "ClawHub sent a SKILL.md that doesn't match its release; not shown": "ClawHub发送的SKILL.md与其发布版本不匹配，未显示",
- "ClawHub’s scan: {}{}.{}": "ClawHub扫描结果：{0}{1}。{2}",
+ "ClawHub’s scan: {}, with warnings.": "ClawHub扫描结果：{}，有警告。",
+ "ClawHub’s scan: {}.": "ClawHub扫描结果：{}。",
  "Clean slate. Time for a nap.": "一切清爽。该睡个午觉了。",
  "Clear": "清除",
  "Clear a conversation or pick when it should come back. Its linked to-dos update too.": "将对话标记为已完成，或选择稍后重新显示的时间。关联的待办也会更新。",
@@ -1643,12 +1660,15 @@
  "Compared with competitors and with the topics that stay as they are: {}.": "与竞争对手以及保持不变的主题相比：{}。",
  "Compose email": "撰写邮件",
  "Computer": "电脑",
- "Condensed {} on {}.": "已于{1}精简{0}。",
+ "Condensed {} notes on {}.": {
+  "other": "已于{1}精简{0}条笔记。"
+ },
  "Condition": "条件",
  "Configuration": "配置",
  "Confirm": "确认",
  "Confirm and start paying": "确认并开始付费",
- "Confirm does only this last step with {}, checks that it went through and reports back.": "确认仅会通过{}执行这最后一步，检查是否成功并向你反馈。",
+ "Confirm does only this last step with these files, checks that it went through and reports back.": "“确认”只会用这些文件执行这最后一步，检查是否成功并向你反馈。",
+ "Confirm does only this last step with this file, checks that it went through and reports back.": "“确认”只会用这个文件执行这最后一步，检查是否成功并向你反馈。",
  "Confirm does only this last step, checks that it went through and reports back.": "确认仅会执行这最后一步，检查是否成功并向你反馈。",
  "Confirm it’s you to export.": "请确认是你本人后再导出。",
  "Confirm not needed": "确认“不需要”",
@@ -1656,6 +1676,10 @@
  "Confirm the email {} sent you.": "确认{}发给你的邮件。",
  "Confirm the warning and press Create as a plugin.": "确认警告，然后点击“作为插件创建”。",
  "Confirm this change?": "确认此更改？",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches no file, submits it, checks that it went through and reports back.": "“确认”会在页面上原样输入这段文字（替换那里之前的草稿），不附加文件，提交后检查是否成功并向你反馈。",
+ "Confirm types exactly this text on the page (replacing an earlier draft there), attaches {} files, submits it, checks that it went through and reports back.": {
+  "other": "“确认”会在页面上原样输入这段文字（替换那里之前的草稿），附加{}个文件，提交后检查是否成功并向你反馈。"
+ },
  "Confirm types exactly this text on the page, attaches no file, submits it, checks that it went through and reports back.": "确认会在页面上原样输入这段文字，不会附加文件，然后提交、检查是否成功并向你反馈。",
  "Confirm types exactly this text on the page, attaches the files above, submits it, checks that it went through and reports back.": "确认会在页面上原样输入这段文字，附加上方的文件，然后提交、检查是否成功并向你反馈。",
  "Confirm {} as an admin of {}?": "确认将{0}设为{1}的管理员？",
@@ -1960,6 +1984,7 @@
  "Decline": "拒绝",
  "Decline it instead": "改为拒绝",
  "Decline their Machine? Nothing is charged; they can ask again.": "拒绝对方的Machine？不会扣费，对方可以再次申请。",
+ "Decline? {} asks: {}": "要拒绝吗？{0}问：{1}",
  "Declined": "已拒绝",
  "Declined automatically (your Never rule)": "已自动拒绝（你的“从不”规则）",
  "Declined to review": "拒绝审核",
@@ -2154,7 +2179,9 @@
  "Download complete diff": "下载完整差异",
  "Download image": "下载图片",
  "Download the skill": "下载技能",
- "Downloaded {} {}.": "已下载{0} {1}。",
+ "Downloaded {} rows.": {
+  "other": "已下载{}行。"
+ },
  "Downloaded.": "已下载。",
  "Downloaded. Keep the passphrase: without it the file can’t be opened.": "已下载。请保存好密码短语，没有它就无法打开文件。",
  "Dozed off. Last look at {}.": "打盹了。上次查看{}。",
@@ -2366,12 +2393,16 @@
  "Every week, a to-do only when new mail changes something you discussed or decided months ago.": "只有新邮件改变了几个月前讨论或决定的事项时，才每周创建一个待办。",
  "Every week, up to four to-dos for work that only shows across separate threads.": "每周最多四项待办，聚焦只能从不同对话中发现的工作。",
  "Every weekday at 8": "每个工作日8点",
- "Every {} days": "每{}天",
+ "Every {} days": {
+  "other": "每{}天"
+ },
  "Every {} hours": {
   "other": "每{}小时"
  },
  "Every {} months": "每{}个月",
- "Every {} weeks": "每{}周",
+ "Every {} weeks": {
+  "other": "每{}周"
+ },
  "Everyone invited gets an email for each event.": "每位受邀者都会收到每个活动的邮件。",
  "Everyone it invites gets an invitation by email.": "新增的每位嘉宾都会收到邀请邮件。",
  "Everyone it takes off gets a cancellation by email.": "被移除的每位嘉宾都会收到取消邮件。",
@@ -2682,7 +2713,8 @@
  "Forwarded message: {}": "转发的消息：{}",
  "Forwarded {} mails to {} in {} weeks": "在{2}周内向{1}转发了{0}封邮件",
  "Found": "已找到",
- "Found for {}": "为{}找到",
+ "Found for it": "为这个组织找到的图片",
+ "Found for them": "为这个人找到的图片",
  "Found in your Outlook sent mail": "在你的Outlook已发送邮件中找到",
  "Found in your mail. Whose is each one?": "在你的邮件中找到了。这些分别是谁的？",
  "Found in your own messages.": "在你自己的消息中找到。",
@@ -2694,14 +2726,21 @@
  "Found {} newsletters.": {
   "other": "发现{}份新闻邮件。"
  },
+ "Found {} skills, but couldn’t pick the ones for your work this time.": {
+  "other": "找到{}项技能，但这次没能选出适合你工作的。"
+ },
+ "Found {} skills, none picked for your work.": {
+  "other": "找到{}项技能，没有选出适合你工作的。"
+ },
+ "Found {} skills, {} picked for your work.": {
+  "other": "找到{0}项技能，为你的工作选出{1}项。"
+ },
  "Found {} subscriptions to look at.": {
   "other": "找到{}个待查看的订阅。"
  },
  "Found {} to-dos. Reading on.": {
   "other": "发现{}条待办，继续阅读。"
  },
- "Found {}, but couldn’t pick the ones for your work this time.": "找到了{}，但这次没能选出适合你工作的内容。",
- "Found {}, {} picked for your work.": "找到{0}个，选出{1}个适合你的工作。",
  "Founded": "成立于",
  "Founded is a year, like 2014": "“成立于”应填写年份，例如2014",
  "Founders and CEOs": "创始人和CEO",
@@ -2775,8 +2814,12 @@
  "From your to-do “{}”": "来自你的待办“{}”",
  "From your {}. Your messages say “{}”.": "来自你的{0}。你的消息里写着“{1}”。",
  "From {}": "来自{}",
- "From {} messages, notes and meetings, {}.": "来自{0}条消息、笔记和会议，{1}。",
- "From {} messages, {}.": "来自{0}条消息，{1}。",
+ "From {} messages, notes and meetings, {}.": {
+  "other": "来自{0}条消息、笔记和会议，{1}。"
+ },
+ "From {} messages, {}.": {
+  "other": "来自{0}条消息，{1}。"
+ },
  "From {} of your notes": "来自你的{}条笔记",
  "From {}, version {}": "来自{0}，版本{1}",
  "From {}, version {}. Read it before you install. It can’t change what your Machine may do.": "来自{0}，版本{1}。安装前请先阅读。它不会改变你的Machine能做什么。",
@@ -2809,7 +2852,9 @@
  "Get the app for Windows, Mac or Linux: your dashboard in its own window, and a small robot in a corner to add a to-do or ask.": "下载适用于Windows、Mac或Linux的应用：在独立窗口中查看你的控制面板，还可以通过角落里的小机器人添加待办或提问。",
  "Get the desktop app": "下载桌面端应用",
  "Get the phone app": "下载手机应用",
- "Get the phone app? {} chat messages came in this week.": "下载手机应用？本周收到{}条聊天消息。",
+ "Get the phone app? {} chat messages came in this week.": {
+  "other": "下载手机应用？本周收到{}条聊天消息。"
+ },
  "Get your API key": "获取API密钥",
  "Get your address": "获取你的地址",
  "Get your app ID": "查看你的应用ID",
@@ -3174,7 +3219,8 @@
  "I could not verify Outlook permissions. Nothing was sent.": "我无法验证Outlook权限。没有发送任何内容。",
  "I couldn’t check that calendar. Nothing was changed.": "我无法检查这个日历。没有做任何更改。",
  "I couldn’t check the LinkedIn recipient. Nothing was sent.": "我无法检查LinkedIn收件人。没有发送任何内容。",
- "I couldn’t check the X {}. Nothing was sent.": "我无法检查X上的{}。没有发送任何内容。",
+ "I couldn’t check the X conversation. Nothing was sent.": "我无法检查X上的对话。没有发送任何内容。",
+ "I couldn’t check the X post. Nothing was sent.": "我无法检查X上的帖子。没有发送任何内容。",
  "I couldn’t check which bot you have now. Try again in a minute.": "我无法确认你当前使用的是哪个机器人。请稍后再试。",
  "I couldn’t check your calendar. Nothing was changed.": "我无法检查你的日历。没有做任何更改。",
  "I couldn’t confirm the message asking what to change. If it arrived, reply to it; otherwise use Ask for changes here.": "我无法确认询问要修改什么的消息是否已送达。如果已收到，请直接回复；否则请在此处使用“要求修改”。",
@@ -3290,17 +3336,28 @@
  "Import skills": "导入技能",
  "Import undone.": "已撤销导入。",
  "Import what another AI knows": "导入其他AI知道的内容",
+ "Import {1} with {0} fixes": {
+  "other": "导入{1}，含{0}处修正"
+ },
  "Import {}": "导入{}",
- "Import {} lines": "导入{}条内容",
+ "Import {} lines": {
+  "other": "导入{}条内容"
+ },
  "Important to-dos and ones that get worse with waiting now come right after what is due soon, and stay out of Older. Ones losing their point go last.": "重要待办和拖得越久越糟的待办，现在会紧跟在即将截止的待办之后，不会被归入“较早”。失去意义的待办排在最后。",
  "Imported": "已导入",
  "Imported from Gmail": "已从Gmail导入",
+ "Imported from elsewhere": "从其他地方导入",
  "Imported from {}": "已从{}导入",
  "Imported from {}, {}": "已从{0}导入，{1}",
  "Imported into the Graph": "已导入Graph",
  "Imported into the Graph: {}": "已导入Graph：{}",
  "Imported lines are context, never permission. Edit one to make it your own.": "导入的内容只是上下文，不代表授权。编辑其中一条，让它成为你自己的内容。",
- "Imported {} lines. They’re in Learning.": "已导入{}条内容，位于心得中。",
+ "Imported {} lines. They’re in Learning.": {
+  "other": "已导入{}条内容，位于“心得”中。"
+ },
+ "Imported {} skills. Your Machine uses them from now on.": {
+  "other": "已导入{}项技能。你的Machine从现在起会使用。"
+ },
  "Imported. Save to use it.": "已导入。保存后即可使用。",
  "Imported: {} new, {} updated{}.": "已导入：新增{0}项，更新{1}项{2}。",
  "Importing your mail": "正在导入邮件",
@@ -3374,6 +3431,7 @@
  "In your work accounts: {}": "在你的工作账号中：{}",
  "In {}: mention it or write to it, and your own Machine answers.": "在{}中：提及它或给它发消息，你自己的Machine就会回答。",
  "In: {}": "在：{}",
+ "In: {} (a conversation)": "位于：{}",
  "Inbox": "收件箱",
  "Inbox actions are available only on the owner dashboard": "仅在账号所有者的控制面板中提供收件箱操作",
  "Inbox zero. I peaked.": "收件箱清零。我巅峰了。",
@@ -3514,6 +3572,9 @@
  "It can’t see or change your data.": "它无法查看或更改你的数据。",
  "It changed since you read it; look again": "自你上次查看后，它已更改，请重新查看",
  "It changed since you read it; read it again first": "自你上次查看后，它已更改，请先重新查看",
+ "It comes with {} script or code files ({}) your agent could run.": {
+  "other": "其中包含{0}个脚本或代码文件（{1}），你的智能体可以运行。"
+ },
  "It could not be opened on this Machine. Pair it again, then sign in again.": "无法在这台Machine上打开。请重新配对，然后重新登录。",
  "It couldn’t be turned on. Your Machine tries again by itself.": "无法启用。你的Machine会自动重试。",
  "It couldn’t start today.": "今天无法启动。",
@@ -3555,6 +3616,9 @@
  "It may still be on its way.": "可能仍在发送途中。",
  "It needs a message from them": "需要对方发来一条消息",
  "It needs a paid plan: Go, Plus, Pro or Business.": "此功能需要付费套餐：Go、Plus、Pro或Business。",
+ "It needs its {} scripts ({}). Imported, it is instructions only and says so; installed, its scripts come with it and your agent could run them.": {
+  "other": "它需要自带的{0}个脚本（{1}）。导入后只有说明，并会注明；安装后脚本会一并加入，你的智能体可以运行。"
+ },
  "It no longer fit the newest version, so the update set it aside and moved on. Redo it on the new version, or close this.": "它已不再适用于最新版本，因此更新将它搁置并继续进行。请在新版本上重做，或关闭此项。",
  "It only reads, never changes anything in Shortcut.": "它只读取Shortcut中的内容，不会做任何更改。",
  "It opens with the export code shown when it was made.": "打开时会使用创建时显示的导出码。",
@@ -3571,9 +3635,13 @@
  "It starts once your AI answers a short test.": "你的AI通过一个简短测试后就会开始。",
  "It starts once your main model can run: sign in for it or add a key.": "你的主模型可以运行后，它就会启动：为它登录或添加密钥。",
  "It starts when your mail is in.": "邮件导入后，它就会启动。",
- "It stopped and started again {} times within an hour, so something keeps making it fail.": "它在一小时内停止并重新启动了{}次，说明有问题一直导致它失败。",
+ "It stopped and started again {} times within an hour, so something keeps making it fail.": {
+  "other": "它在一小时内停止并重新启动了{}次，说明有问题一直导致它失败。"
+ },
  "It stopped halfway.": "中途停止了。",
- "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": "它在{1}至{2}期间（{3}）意外停止了{0}次，并留下了崩溃报告。",
+ "It stopped unexpectedly {0} times between {1} and {2} ({3}) and left crash reports.": {
+  "other": "它在{1}至{2}期间（{3}）意外停止了{0}次，并留下了崩溃报告。"
+ },
  "It syncs again within a minute after.": "之后一分钟内会再次同步。",
  "It then uses your plan as before, also for the reviews, briefs and drafts it does by itself.": "之后，它会像以前一样使用你的套餐，也会用于它自动完成的审阅、简报和草稿。",
  "It took too long.": "耗时太久了。",
@@ -3620,6 +3688,9 @@
  "Its subscription ended.": "订阅已结束。",
  "Its to-do has it: reopen the to-do": "这件事已在对应的待办中：请重新打开该待办",
  "Its to-do is closed already. Open the to-do to change that.": "这个待办已经关闭。打开待办即可更改。",
+ "Its {} scripts stay out; the instructions don’t need them.": {
+  "other": "{}个脚本不会加入；说明不需要它们。"
+ },
  "It’ll be back here": "它会回到这里",
  "It’ll be back here on {} at {}.": "它会在{0}的{1}回到这里。",
  "It’ll be back here then.": "到时它会回到这里。",
@@ -3716,7 +3787,9 @@
  "Keep this page open. This device couldn’t save your waiting changes.": "请保持此页面打开。此设备无法保存待处理的更改。",
  "Keep ticked": "保持勾选",
  "Keep what the skill says now: the rewrite is less than half as long": "保留技能当前的说法：改写后的长度不到一半",
- "Keep {} sign-ins": "保留{}条登录信息",
+ "Keep {} sign-ins": {
+  "other": "保留{}条登录信息"
+ },
  "Keep: {}": "保留：{}",
  "Keeps it as a general fact": "将其保留为一般事实",
  "Kept": "已保留",
@@ -3737,7 +3810,9 @@
  "Kept up to date by The Machine": "由The Machine保持更新",
  "Kept your no to a suggestion": "保留了你对建议的拒绝",
  "Kept {} private.": "已将{}设为私密。",
- "Kept {} sign-ins.": "已保留{}条登录信息。",
+ "Kept {} sign-ins.": {
+  "other": "已保留{}条登录信息。"
+ },
  "Kept, not added.": "已保留，未添加。",
  "Kept, not sent.": "已保留，未发送。",
  "Kept.": "已保留。",
@@ -3891,14 +3966,17 @@
  "Lighter reviews": "审阅更轻量",
  "Like customer": "例如：客户",
  "Like founder, CEO": "例如：创始人、CEO",
+ "Like its board (chosen teammates)": "与看板相同（已选队友）",
  "Like its board (off)": "与看板设置一致（关闭）",
  "Like its board (on)": "与看板设置一致（开启）",
+ "Like its board (only you)": "与看板相同（只有你）",
+ "Like its board (team)": "与看板相同（团队）",
  "Like your company or your family": "比如你的公司或家庭",
  "Likely missed": "可能遗漏",
  "Limits": "限制",
  "Limits, budget or timing": "限制、预算或时间安排",
  "Line": "行",
- "Line {}{}{}{}": "第{0}{1}{2}{3}行",
+ "Line {}": "第{}行",
  "Linear": "Linear",
  "Linear API key": "Linear API密钥",
  "Linear asks you to sign in again": "Linear要求你重新登录",
@@ -3996,8 +4074,12 @@
  "Lookalike address: this came from {}, not {}.": "仿冒地址：这封邮件来自{0}，而不是{1}。",
  "Looked at your routines": "查看了你的例行程序",
  "Looked for related to-dos": "已查找相关待办",
- "Looked in {} messages, notes and meetings, {}.": "已查看{0}条消息、笔记和会议，{1}。",
- "Looked in {} messages, {}.": "已查看{0}条消息，{1}。",
+ "Looked in {} messages, notes and meetings, {}.": {
+  "other": "已查看{0}条消息、笔记和会议，{1}。"
+ },
+ "Looked in {} messages, {}.": {
+  "other": "已查看{0}条消息，{1}。"
+ },
  "Looked things up in The Machine": "在The Machine中查找了信息",
  "Looked up": "已查询",
  "Looked up for: {}": "查找内容：{}",
@@ -4223,7 +4305,9 @@
  "Merged": "已合并",
  "Merged 1 pair.": "已合并1对。",
  "Merged by itself and restarted. You can undo it for 24 hours; it undoes itself if the error comes back.": "已自动合并并重启。你有24小时可以撤销；如果错误再次出现，系统会自动撤销。",
- "Merged from {} ·": "合并自{} ·",
+ "Merged from {} notes": {
+  "other": "由{}条笔记合并而成"
+ },
  "Merged in {}": "已在{}内合并",
  "Merged into the other to-do": "已与另一个待办合并",
  "Merged {} pairs.": "已合并{}对。",
@@ -4289,8 +4373,12 @@
  "Missing a source? Ask for it.": "缺少某个来源？可以提出来。",
  "Missing features": "缺少功能",
  "Missing file reference": "缺少文件引用",
- "Mixes {} separate contacts, {} never answered.": "合并了{0}个不同联系人，其中{1}个从未回复。",
- "Mixes {} separate contacts.": "合并了{}个不同联系人。",
+ "Mixes {} separate contacts, {} never answered.": {
+  "other": "合并了{0}个不同联系人，其中{1}个从未回复。"
+ },
+ "Mixes {} separate contacts.": {
+  "other": "合并了{}个不同联系人。"
+ },
  "Mmh… five more minutes.": "嗯…再睡五分钟。",
  "Mo": "周一",
  "Mobile": "手机",
@@ -4478,7 +4566,9 @@
  "Needs a paid plan.": "需要付费套餐。",
  "Needs a personal line": "需要个性化内容",
  "Needs an answer": "需要回复",
- "Needs its {}": "需要它的{}",
+ "Needs its {} scripts": {
+  "other": "需要自带的{}个脚本"
+ },
  "Needs me": "需要我",
  "Needs setup": "需要设置",
  "Needs you": "需要你",
@@ -5058,7 +5148,9 @@
  "Nothing goes until an admin confirms your Machine.": "管理员确认你的Machine前，不会发送任何内容。",
  "Nothing goes until then.": "在那之前不会发送任何内容。",
  "Nothing happens until you start it.": "你开始后才会有动静。",
- "Nothing has moved on {} for {} days.": "{0}已经{1}天没有进展了。",
+ "Nothing has moved on {} for {} days.": {
+  "other": "{0}已经{1}天没有进展了。"
+ },
  "Nothing held back this week.": "本周没有搁置任何内容。",
  "Nothing here": "这里没有内容",
  "Nothing here matches {}.": "这里没有符合{}的内容。",
@@ -5426,7 +5518,8 @@
  "Only devices in your tailnet reach it.": "只有你tailnet中的设备能访问它。",
  "Only email drafts, LinkedIn, Slack, X, WhatsApp and Telegram messages, Fleet handoffs, local preparation and original-page links are supported; no payments or arbitrary writes": "仅支持邮件草稿、LinkedIn、Slack、X、WhatsApp和Telegram消息、Fleet转交、本地准备和原始页面链接；不支持付款或任意写入",
  "Only email, LinkedIn, Slack, X, WhatsApp, Telegram, Intercom and doc reply drafts and final steps can be edited": "只能编辑邮件、LinkedIn、Slack、X、WhatsApp、Telegram、Intercom和文档的回复草稿及最后步骤",
- "Only file attachments can be saved; {}": "只能保存文件附件；{}",
+ "Only file attachments can be saved; open this cloud link in the browser": "只能保存文件附件；请在浏览器中打开此云端链接",
+ "Only file attachments can be saved; this is an attached email or event": "只能保存文件附件；这是附带的邮件或活动",
  "Only for this browser or phone.": "仅限此浏览器或手机。",
  "Only from the past year, and only where you were there too.": "仅查看过去一年内的内容，且仅限你也参与其中的内容。",
  "Only from your own Machine so far.": "目前仅来自你自己的Machine。",
@@ -5439,6 +5532,7 @@
  "Only on work days": "仅限工作日",
  "Only people from your work accounts": "仅限来自你的工作账号的人员",
  "Only people you know outside work can be added": "只能添加你在工作之外认识的人",
+ "Only read here: its files stay as they are.": "这里只读取：文件保持原样。",
  "Only seen in mail you sent": "只在你发出的邮件中看到",
  "Only takes it off this page": "只会将它从此页面移除",
  "Only the Find my skills turn reports skills": "只有“查找我的技能”这次对话会报告技能",
@@ -5824,6 +5918,7 @@
  "Overslept a little. Last look at {}.": "稍微睡过头了。上次查看是{}。",
  "Owner": "所有者",
  "Owner of {}": "{}的所有者",
+ "Owner set to you": "所有者已设为你",
  "Owner set to {}": "所有者已设为{}",
  "Owner:": "所有者：",
  "Owner: you or someone in your Work Fleet": "所有者：你或工作Fleet中的其他人",
@@ -5978,6 +6073,7 @@
  "Personal, sensitive and automated mail still never goes, and anyone can keep a thread private.": "个人、敏感和自动邮件仍然永远不会分享，而且任何人都可以将对话设为私密。",
  "Phishing": "网络钓鱼",
  "Phone": "手机",
+ "Phone (a device)": "手机",
  "Phone and desktop, each their own": "手机和桌面端，各自独立",
  "Phone disconnected": "手机已断开连接",
  "Phone notification. Full message to follow.": "来自手机通知。完整消息稍后送达。",
@@ -6249,7 +6345,7 @@
  "Provide the concrete Teams message, at most {} characters": "提供具体的Teams消息，最多{}个字符",
  "Provide the concrete Telegram message, at most 4096 characters": "请提供具体的Telegram消息，最多4096个字符",
  "Provide the concrete WhatsApp message, at most 4000 characters": "请提供具体的WhatsApp消息，最多4000个字符",
- "Provide the concrete X {}, at most {} characters (links count 23)": "请提供具体的X {0}，最多{1}个字符（链接按23个字符计）",
+ "Provide the concrete X text, at most {} characters (links count 23)": "请提供X的确切文字，最多{}个字符（链接按23个字符计）",
  "Provide the concrete demo email": "请提供具体的演示邮件",
  "Provide the concrete iMessage text, at most {} characters": "提供具体的iMessage文本，最多{}个字符",
  "Provide the concrete next preparation, at most 2000 characters": "请提供具体的下一步准备内容，最多2000个字符",
@@ -6698,7 +6794,9 @@
  "Replace": "替换",
  "Replace with this export": "用此导出替换",
  "Replace yours": "替换你的",
- "Replaced": "已替换",
+ "Replaced {} skills. Your Machine uses them from now on.": {
+  "other": "已替换{}项技能。你的Machine从现在起会使用。"
+ },
  "Replaced. Teammates get the new one.": "已替换。队友会收到新的内容。",
  "Replaces the saved {} sign-in": "替换已保存的{}登录信息",
  "Replied once, not twice": "只回复一次，不会重复",
@@ -6755,6 +6853,7 @@
  "Required by {}": "由{}要求",
  "Required for everyone in the Fleet.": "Fleet中的所有人都必须使用。",
  "Reset to suggested title": "恢复建议标题",
+ "Resets at {}.": "{}重置。",
  "Resets available: {}": "可重置次数：{}",
  "Resets {}.": "重置时间：{}。",
  "Restart sync": "重新启动同步",
@@ -6956,10 +7055,12 @@
  "Saved in {}": "已保存到{}",
  "Saved its work on this to-do": "已保存此待办的处理进度",
  "Saved sign-ins": "已保存的登录",
- "Saved sign-ins are encrypted with the message key, which is not here {}": "已保存的登录使用消息密钥加密，但此处没有该密钥{}",
+ "Saved sign-ins are encrypted with the message key, which is not here any more": "已保存的登录使用消息密钥加密，但该密钥已不在此处",
+ "Saved sign-ins are encrypted with the message key, which is not here yet": "已保存的登录使用消息密钥加密，但该密钥尚未到位",
  "Saved sign-ins could not be read": "无法读取已保存的登录",
- "Saved sign-ins could not be {}": "无法{}已保存的登录",
- "Saved sign-ins wait for the message key {}; try again in a minute": "已保存的登录正在等待消息密钥{}，请一分钟后重试",
+ "Saved sign-ins could not be saved": "无法存储已保存的登录",
+ "Saved sign-ins wait for the message key from your keyring; try again in a minute": "已保存的登录正在等待你的钥匙串中的消息密钥；请一分钟后重试",
+ "Saved sign-ins wait for the message key your hosting keeps; try again in a minute": "已保存的登录正在等待托管服务保管的消息密钥；请一分钟后重试",
  "Saved to Downloads": "已保存到下载文件夹",
  "Saved to How you write: {}": "已保存到“写作风格”：{}",
  "Saved to what I’ve learned": "已保存到“我学到的内容”",
@@ -6969,7 +7070,7 @@
  "Saved {} birthdays.": {
   "other": "已保存{}个生日。"
  },
- "Saved {}.{}{}": "已保存{0}。{1}{2}",
+ "Saved {}.": "已保存{}。",
  "Saved, but not turned on: {}": "已保存，但未启用：{}",
  "Saved.": "已保存。",
  "Saved. It goes out by itself at {}.": "已保存，将于{}自动发送。",
@@ -7187,7 +7288,9 @@
  "Sending your approved draft…": "正在发送你已批准的草稿…",
  "Sending your email…": "正在发送你的邮件…",
  "Sending your reply…": "正在发送回复…",
- "Sending your {} approved drafts…": "正在发送你已批准的{}份草稿…",
+ "Sending your {} approved drafts…": {
+  "other": "正在发送你已批准的{}份草稿…"
+ },
  "Sending {} emails in {} s": "将在{1}秒后发送{0}封邮件",
  "Sending {} messages in {} s": "将在{1}秒后发送{0}条消息",
  "Sending {} of {}…": "正在发送{0} / {1}…",
@@ -7326,6 +7429,7 @@
  "Share now": "立即分享",
  "Share of voice": "声量份额",
  "Share once": "分享一次",
+ "Share once? {} asks: {}": "只分享一次吗？{0}问：{1}",
  "Share the Graph in this Fleet": "在此Fleet中分享Graph",
  "Share the Graph in {}?": "要在{}中分享Graph吗？",
  "Share these?": "要分享这些内容吗？",
@@ -7339,10 +7443,12 @@
  "Share with the team again": "再次分享到团队",
  "Share with…": "分享给…",
  "Share {}": "分享{}",
+ "Share {} learnings with The Machine team?": {
+  "other": "要将{}条心得分享给The Machine团队吗？"
+ },
  "Share {} threads with…": {
   "other": "与…分享{}个对话"
  },
- "Share {} with The Machine team?": "要将{}分享给The Machine团队吗？",
  "Share {} with {}'s Machine?": "要将{0}分享给{1}的Machine吗？",
  "Share “{}”": "分享“{}”",
  "Shared": "已分享",
@@ -7403,14 +7509,16 @@
  "Sharing is off. Teammates' Machines delete what they got.": "分享已关闭。队友的Machine会删除收到的内容。",
  "Sharing is on for everyone.": "已为所有人开启分享。",
  "Sharing needs The Machine Network. Nothing was sent.": "分享需要The Machine Network。未发送任何内容。",
+ "Sharing starts once an admin OKs a teammate's Machine. Personal never.": "管理员批准队友的Machine后，分享就会开始。个人内容永远不会分享。",
+ "Sharing starts once you OK a teammate's Machine. Personal never.": "你批准队友的Machine后，分享就会开始。个人内容永远不会分享。",
  "Sharing starts once you are in a Work Fleet.": "加入工作Fleet后即可开始分享。",
  "Sharing starts once your Machine is confirmed in this Fleet.": "你的Machine在此Fleet中确认后即可开始分享。",
- "Sharing starts once {} a teammate's Machine. Personal never.": "分享会在{}队友的Machine后开始。个人内容永远不会分享。",
  "Sharing with {}…": "正在与{}分享…",
  "Sharing…": "正在分享…",
  "Shh. I’m defragmenting.": "嘘，我正在整理碎片。",
  "Shipped {}": "已于{}发货",
  "Shop": "Shop",
+ "Shop (a seller)": "商店",
  "Shop choices must come from this to-do’s own preparation": "Shop选项必须来自此待办自身的准备内容",
  "Shop didn’t accept that sign-in": "Shop不接受该登录信息",
  "Shop order": "Shop订单",
@@ -7594,7 +7702,7 @@
  "Signed out here. ChatGPT didn’t confirm: disconnect The Machine in its settings too.": "已在此处退出登录。ChatGPT未确认：请在它的设置中也断开The Machine。",
  "Signed out of": "已退出",
  "Signed out of {} ({}).": "已退出{0}（{1}）。",
- "Signed out of {}. {}": "已退出{0}。{1}",
+ "Signed out of {}.": "已退出{}。",
  "Signed out. Sign in again to see your Machine.": "已退出登录。重新登录即可查看你的Machine。",
  "Signed up through a to-do handed to them by email": "通过邮件中转交给对方的待办注册",
  "Signing in…": "正在登录…",
@@ -7910,7 +8018,7 @@
  "Stopped. {} sent, 1 kept as a draft.": "已停止。已发送{}条，1条保留为草稿。",
  "Stopped. {} sent, {} kept as drafts.": "已停止。已发送{0}条，{1}条保留为草稿。",
  "Stops on {}": "于{}停止",
- "Store": "店铺",
+ "Store (a shop)": "商店",
  "Stories that change state, with their owners and deadlines.": "状态发生变化的Story，以及其负责人和截止日期。",
  "Stripe": "Stripe",
  "Stripe account ID (acct_…)": "Stripe账号ID（acct_…）",
@@ -8618,8 +8726,6 @@
  "The code refreshes by itself.": "代码会自动刷新。",
  "The complete diff for this proposal is not available": "无法查看此建议的完整差异",
  "The contact is gone from Salesforce": "Salesforce中已没有这个联系人",
- "The control plane does not take this yet. Try again later.": "控制平面暂不支持此操作，请稍后重试。",
- "The control plane gave no start link. Try again.": "控制平面未提供启动链接，请重试。",
  "The counters and the last check are one line now. When more than three extras come together, one row names them; tap one to open it.": "计数和上次检查现在合为一行。当超过三个附加项同时出现时，一行会列出它们的名称；点击即可打开。",
  "The current key stops opening the backup. Backups from before today still need it.": "当前密钥将无法再打开备份。今天之前的备份仍需要这个密钥。",
  "The current key stops opening your backup.": "当前密钥将无法再打开你的备份。",
@@ -8813,7 +8919,9 @@
  "The target database is still open (SQLite WAL files exist). Close its readers and stop personal-assistant before importing; do not delete its WAL files.": "目标数据库仍处于打开状态（存在SQLite WAL文件）。导入前，请关闭所有读取该数据库的程序并停止personal-assistant；不要删除WAL文件。",
  "The task carries on by itself once you are in.": "登录后，任务会自动继续。",
  "The team didn’t confirm it. Try again.": "团队未确认。请重试。",
- "The team still has {} threads from before.": "团队中仍有之前的{}个对话。",
+ "The team still has {} threads from before.": {
+  "other": "团队中仍有之前的{}个对话。"
+ },
  "The team's records show here then.": "届时，团队记录会显示在这里。",
  "The team's records show in your Graph then.": "届时，团队记录会显示在你的Graph中。",
  "The team’s": "团队的",
@@ -8937,6 +9045,7 @@
  "Things I keep in mind about your work.": "我会记住的关于你工作的内容。",
  "Thinking": "思考",
  "Thinking (a level)": "思考",
+ "Thinking (an emoji)": "思考",
  "Third-party": "第三方",
  "Third-party, from ClawHub: by @{}, version {}. Not written or checked by The Machine.": "第三方，来自ClawHub：作者@{0}，版本{1}。并非由The Machine编写或审核。",
  "Third-party, on ClawHub": "ClawHub上的第三方",
@@ -9444,6 +9553,7 @@
  "Undo last change": "撤销上次更改",
  "Undo last import": "撤销上次导入",
  "Undo merge": "撤销合并",
+ "Undo merge (a fix)": "撤销合并",
  "Undo merge: {}": "撤销合并：{}",
  "Undo must come from the owner’s controls": "撤销操作必须通过所有者的控制项执行",
  "Undo the last import? What it added goes, and what it changed goes back.": "要撤销上次导入吗？导入添加的内容会被移除，修改的内容会恢复原样。",
@@ -9680,8 +9790,12 @@
  "Use this picture": "使用这张图片",
  "Use voice input for a minute first.": "先用语音输入一分钟。",
  "Use your ChatGPT plan": "使用你的ChatGPT套餐",
- "Use your Machine in {0}? {1} emails from {2} this month.": "在{0}中使用你的Machine？本月收到来自{2}的{1}封邮件。",
- "Use your Machine in {0}? {1} visits to {0} this week.": "在{0}中使用你的Machine？本周访问{0}共{1}次。",
+ "Use your Machine in {0}? {1} emails from {2} this month.": {
+  "other": "在{0}中使用你的Machine？本月收到来自{2}的{1}封邮件。"
+ },
+ "Use your Machine in {0}? {1} visits to {0} this week.": {
+  "other": "在{0}中使用你的Machine？本周访问{0}共{1}次。"
+ },
  "Use your Machine’s browser": "使用你的Machine的浏览器",
  "Use your own AI": "使用你自己的AI",
  "Use your own app": "使用你自己的应用",
@@ -9702,6 +9816,7 @@
  "Uses your Claude plan": "使用你的Claude套餐",
  "Uses your Mistral API key": "使用你的Mistral API密钥",
  "Using ChatGPT plan": "正在使用ChatGPT套餐",
+ "Using Included AI until your {} limit resets at {}.": "正在使用内置AI，直到你的{0}额度在{1}重置。",
  "Using Included AI until your {} limit resets {}.": "正在使用内置AI，直到你的{0}额度在{1}重置。",
  "Using Included AI until your {} limit resets.": "正在使用内置AI，直到你的{}额度重置。",
  "Using direct checks while the notification bridge is unavailable.": "通知桥接不可用期间，改用直接检查。",
@@ -10446,7 +10561,8 @@
  "Your WhatsApp chats, as a linked device.": "你的WhatsApp聊天，作为关联设备接入。",
  "Your WhatsApp chats, as a linked device. Replies only when you press Send on a to-do.": "你的WhatsApp聊天，作为关联设备接入。只有你在待办中点击“发送”时才会回复。",
  "Your WhatsApp number": "你的WhatsApp号码",
- "Your Work goes to the team once {} a teammate's Machine.": "当{}队友的Machine时，你的工作内容会发送给团队。",
+ "Your Work goes to the team once an admin OKs a teammate's Machine.": "管理员批准队友的Machine后，你的工作内容会分享给团队。",
+ "Your Work goes to the team once you OK a teammate's Machine.": "你批准队友的Machine后，你的工作内容会分享给团队。",
  "Your Work goes to the team within the hour. Keep anything private first.": "你的工作内容会在一小时内发送给团队。请先将不想分享的内容设为私密。",
  "Your Work goes to {} within the hour. Look it over and keep anything private first.": "你的工作内容会在一小时内发送给{}。请先检查一遍，并将不想分享的内容设为私密。",
  "Your Work is shared with the team.": "你的工作内容已与团队分享。",
@@ -10457,10 +10573,12 @@
  "Your Zoom sign-in address": "你的Zoom登录地址",
  "Your account adds your email address and what it already knows of your server: its status, versions, memory and disk.": "你的账号会添加你的邮箱地址，以及它已获取的服务器信息：状态、版本、内存和磁盘。",
  "Your account adds your email address, so we can answer.": "你的账号会添加你的邮箱地址，这样我们才能回复。",
+ "Your account can’t do this yet. Try again later.": "你的账号暂时无法执行此操作。请稍后重试。",
  "Your account can’t pair this way yet. Try again later.": "你的账号暂时还不能通过这种方式配对。请稍后再试。",
  "Your account didn’t answer. Try again in a minute.": "你的账号没有响应。请一分钟后再试。",
  "Your account doesn’t know this connection yet. Try again in a few minutes.": "你的账号还不认识这个连接。请几分钟后重试。",
  "Your account gave no pair page. Try again.": "你的账号没有提供配对页面。请重试。",
+ "Your account gave no sign-in link. Try again.": "你的账号没有提供登录链接。请重试。",
  "Your account has no name yet. Pick one there.": "你的账号还没有名称。请在那里选一个。",
  "Your account page signs this one in": "通过你的账号页面登录此账号",
  "Your account page signs this one in and out": "通过你的账号页面登录和退出此账号",
@@ -10471,6 +10589,7 @@
  "Your answer": "你的回答",
  "Your answer (only this goes to them)": "你的回答（只有这条会发给对方）",
  "Your answer to The Machine": "你给The Machine的回答",
+ "Your answer: {}?": "你的回答：{}？",
  "Your backup needs a look": "你的备份需要检查",
  "Your backup: it takes over when Included AI is used up.": "你的备用方案：内置AI用完后，它会接手。",
  "Your board, shared with the team": "你的看板，已分享给团队",
@@ -10486,6 +10605,7 @@
  "Your calendar isn’t known for these days: {}": "你这些日期的日历信息未知：{}",
  "Your calendar starts {}, a week before you joined.": "你的日历从{}开始，比你加入早一周。",
  "Your calendar starts {}.": "你的日历从{}开始。",
+ "Your call: {}?": "由你决定：{}？",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Reads only.": "你的聊天和会议聊天。频道和会议记录需要管理员批准。仅可读取。",
  "Your chats and meeting chats. Channels and meeting notes need your admin’s OK. Replies only after you press Send.": "你的聊天和会议聊天。频道和会议记录需要管理员批准。只有点击“发送”后才会回复。",
  "Your chats and meeting chats. Read-only.": "你的聊天和会议聊天。仅可读取。",
@@ -10524,6 +10644,7 @@
  "Your iMessage and SMS chats, from Messages on your Mac.": "来自Mac上“信息”的iMessage和短信聊天。",
  "Your inbox would be proud.": "你的收件箱会为你感到骄傲。",
  "Your inbox, but with opinions.": "你的收件箱，不过更有主见。",
+ "Your input: {}?": "你的意见：{}？",
  "Your last message: {} days ago by {}; no reply since.": "你上次发消息是在{0}天前，通过{1}发送；之后没有回复。",
  "Your mail is in. Starting now": "你的邮件已接入。现在开始",
  "Your mail server isn’t taking mail for {} right now. Nothing was sent; tap Send again later.": "你的邮件服务器目前无法接收发给{}的邮件。没有发送任何邮件，请稍后再点击“发送”。",
@@ -10618,7 +10739,9 @@
  "Your to-dos come here. You can also ask me anything here, or tell me what to do.": "你的待办会发送到这里。你也可以在这里问我任何问题，或告诉我该做什么。",
  "Your to-dos inside your task app": "任务应用中的待办",
  "Your to-dos on your phone and computer, with a ping when something needs you.": "在手机和电脑上查看待办，有事需要你处理时就会收到提醒。",
- "Your to-dos on your phone? {} new ones this week.": "手机上的待办？本周新增{}项。",
+ "Your to-dos on your phone? {} new ones this week.": {
+  "other": "手机上的待办？本周新增{}项。"
+ },
  "Your turn": "轮到你了",
  "Your turn: sign in": "该你了：登录",
  "Your update": "你的更新",
@@ -10641,7 +10764,6 @@
  "Your {} message": "你的{}消息",
  "Your {} sign-in didn’t finish.": "你的{}登录未能完成。",
  "Your {} sign-in ended.": "你的{}登录已失效。",
- "Your {}: {}?": "你的{0}：{1}？",
  "Your “I’ll reply tomorrow” has a reminder now.": "“我明天回复”现在有提醒了。",
  "Yours": "你的",
  "You’re not a member of this Slack conversation.": "你不是此Slack对话的成员。",
@@ -10679,7 +10801,6 @@
  "a kept sign-in is for another account": "保留的登录信息属于其他账号",
  "a key or token: it comes along only when you include keys": "一个密钥或令牌：仅在包含密钥时才会随附",
  "a learned update keeps most of the block": "更新后的心得保留了大部分内容",
- "a learning": "一条心得",
  "a meeting": "一场会议",
  "a page": "一个页面",
  "a teammate": "队友",
@@ -10709,7 +10830,6 @@
  "alerts": "提醒",
  "allow the integration to read user information with email addresses": "允许集成读取用户信息（包括电子邮件地址）",
  "an admin": "管理员",
- "an admin OKs": "管理员批准",
  "an ask without its time": "没有时间的询问",
  "an older ask": "较早的问题",
  "an older file": "较早的文件",
@@ -10739,10 +10859,7 @@
  "at is at most {}: the slides number 1 to {} now": "at最多为{0}：当前幻灯片编号为1到{1}",
  "at is the new slide's number, or left out for the end": "at是新幻灯片的编号；省略时会添加到末尾",
  "at {0}": "地点：{0}",
- "at {}": "在{}",
  "attach is a list of event ids": "attach是事件ID列表",
- "attaches no file": "不附加文件",
- "attaches {}": "附加{}",
  "attachments is a list of one to ten file paths": "attachments是包含1到10个文件路径的列表",
  "auth list failed": "获取授权列表失败",
  "automatically": "自动",
@@ -10772,7 +10889,6 @@
  "check that the key can read your brand": "请确认此密钥可以读取你的品牌",
  "check that the plan includes API access": "请确认套餐包含API访问权限",
  "check the plan or that the API is on for this account": "请检查套餐，或确认此账号已启用API",
- "chosen teammates": "已选队友",
  "closes {}": "关闭{}",
  "commented": "已评论",
  "connect Search Console again": "请重新连接Search Console",
@@ -10862,6 +10978,9 @@
  "from the Fleet": "来自Fleet",
  "from {0} to {1}": "从{0}到{1}",
  "from {}": "来自{}",
+ "from {} messages found, there may be more": {
+  "other": "来自找到的{}条消息，可能还有更多"
+ },
  "git did not finish undoing it. Check The Machine’s code.": "git未能完成撤销操作。请检查The Machine的代码。",
  "git is not available to check the fix": "无法使用git检查修复",
  "git {} failed": "git {}失败",
@@ -10913,7 +11032,7 @@
  "last yearly bill": "上一年度账单",
  "last {}": "上次检查：{}",
  "less than a day": "不到一天",
- "line is required": "line为必填项",
+ "line is required": "line is required",
  "link is a whole https:// link": "link是完整的https://链接",
  "list is one of {}": "list的值是{}之一",
  "mail without a tag": "无标签邮件",
@@ -10999,7 +11118,6 @@
  "on the same project": "在同一项目中",
  "on {}": "在{}",
  "only records, threads and files are passed on": "仅转交记录、对话和文件",
- "only you": "只有你",
  "only {}": "仅{}",
  "op is comment, state, assign or create": "op为comment、state、assign或create",
  "op is create (a new doc), edit (a doc of this task) or done (a Notion task of this task)": "op为create（新建文档）、edit（编辑此任务的文档）或done（将此任务的Notion任务标记为已完成）",
@@ -11188,15 +11306,11 @@
  "them": "对方",
  "then connect again": "然后重新连接",
  "there is no signal-cli build for this computer": "没有适用于这台电脑的signal-cli版本",
- "these files": "这些文件",
- "these {} projects with their full timelines": "这些{}个项目及其完整时间线",
  "they belong to the hosting and only work there": "它们属于托管服务，只能在那里使用",
  "they wrote this address in their chat": "对方在聊天中写下了这个地址",
  "this Fleet": "这个Fleet",
  "this Machine": "这台Machine",
- "this contact": "这个联系人",
  "this number is in their own email": "这个号码出现在对方自己的邮件中",
- "this project with its full timeline": "这个项目及其完整时间线",
  "this site asks automated readers to stay away from that page": "该网站要求自动化阅读器不要访问此页面",
  "this stage": "这个阶段",
  "threads the team has": "团队已有的对话",
@@ -11274,7 +11388,6 @@
  "you": "你",
  "you (after a word)": "你",
  "you ({})": "你（{}）",
- "you OK": "你同意",
  "you choose": "你来选",
  "you choose below": "你可以在下方选择",
  "you don’t know anyone there from your work email": "根据你的工作邮箱，你在那里谁也不认识",
@@ -11286,6 +11399,7 @@
  "your friends": "你的好友",
  "your handoff: {}": "你的转交：{}",
  "your intro request ({})": "你的引荐请求（{}）",
+ "your model": "你的模型",
  "your team": "你的团队",
  "your teammate": "你的队友",
  "yourself": "你自己",
@@ -11394,7 +11508,9 @@
   "other": "有{}项更改等待发送。"
  },
  "{} channel": "{}频道",
- "{} characters left for the personal line": "个性化开场白还可输入{}个字符",
+ "{} characters left for the personal line": {
+  "other": "个性化开场白还可输入{}个字符"
+ },
  "{} chat": "{}聊天",
  "{} checked": "{}项已检查",
  "{} client threads": {
@@ -11406,6 +11522,9 @@
  "{} commented": "{}发表了评论",
  "{} commented on “{}”": "{0}评论了“{1}”",
  "{} commented on “{}”: “{}”": "{0}评论了“{1}”：“{2}”",
+ "{} commits": {
+  "other": "{}个提交"
+ },
  "{} connected": "{}已连接",
  "{} contacts not updated: Salesforce refused the change": {
   "other": "{}位联系人未更新：Salesforce拒绝了更改"
@@ -11507,6 +11626,9 @@
  "{} fixes": {
   "other": "{}项修复"
  },
+ "{} fixes suggested": {
+  "other": "建议{}处修正"
+ },
  "{} follow-ups for {}": {
   "other": "给{1}的{0}条跟进"
  },
@@ -11544,7 +11666,15 @@
  "{} from {} moved to {}.": "{0}已从{1}移到{2}。",
  "{} from {}: bought about every {} days, last on {} for {}.": "{0}来自{1}：大约每{2}天购买一次，上次购买时间为{3}，金额为{4}。",
  "{} from {}: bought about every {} weeks, last on {} for {}.": "{0}来自{1}：大约每{2}周购买一次，上次购买时间为{3}，金额为{4}。",
+ "{} get these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "other": "{0}会获得这{1}个项目及其完整时间线，包括商机。个人内容和其他公司的内容绝不会分享。"
+ },
+ "{} get this thread, also if it is sensitive. Personal never goes.": "{}会获得此对话，即使内容敏感也一样。个人内容绝不会分享。",
  "{} gets exactly this:": "{}会收到以下内容：",
+ "{} gets these {} projects with their full timelines, deals too. Personal and other companies never go.": {
+  "other": "{0}会获得这{1}个项目及其完整时间线，包括商机。个人内容和其他公司的内容绝不会分享。"
+ },
+ "{} gets this thread, also if it is sensitive. Personal never goes.": "{}会获得此对话，即使内容敏感也一样。个人内容绝不会分享。",
  "{} gets “no”.": "{}会收到“不”的答复。",
  "{} gets, without asking you: {}.": "{0}会在不询问你的情况下收到：{1}。",
  "{} gives only the latest numbers for “{}”, so there is no period before to compare with.": "{0}仅显示“{1}”的最新数据，因此没有可供比较的上一时间段。",
@@ -11560,7 +11690,8 @@
  "{} handed you a to-do: {}": "{0}转给你一个待办：{1}",
  "{} handed you: {}": "{0}转给你：{1}",
  "{} hands you something": "{}转给你一项内容",
- "{} has a new Machine. It gets the team's Graph {}.": "{0}有了新的Machine。它会获得团队的Graph{1}。",
+ "{} has a new Machine. It gets the team's Graph from {}.": "{0}有了新的Machine。它将从{1}起获得团队的Graph。",
+ "{} has a new Machine. It gets the team's Graph soon.": "{}有了新的Machine。它很快会获得团队的Graph。",
  "{} has an update for “{}”": "{0}有一条关于“{1}”的更新",
  "{} has been quiet for {}": "已有{1}没有{0}的消息",
  "{} has been waiting on your reply for over a week.": "{}等你的回复已经超过一周了。",
@@ -11614,7 +11745,6 @@
  "{} is not connected. Open {} on it.": "{0}未连接。请在该设备上打开{1}。",
  "{} is not fully set up yet ({}).": "{0}尚未完全设置好（{1}）。",
  "{} is not valid JSON: {}": "{0}不是有效的JSON：{1}",
- "{} is not {}": "{0}不是{1}",
  "{} is now {} at {}, was at {}. LinkedIn says so.": "{0}目前在{2}担任{1}，此前在{3}。LinkedIn是这么说的。",
  "{} is on Microsoft 365, so no password is needed.": "{}使用Microsoft 365，因此无需密码。",
  "{} is on it · {}": "{0}正在处理 · {1}",
@@ -11674,7 +11804,9 @@
  "{} lines": {
   "other": "{}行"
  },
- "{} looked like passwords or numbers": "{}条看起来像密码或数字",
+ "{} looked like passwords or numbers": {
+  "other": "{}条看起来像密码或号码"
+ },
  "{} looks like personal mail. Change it to Personal?": "{}看起来是个人邮箱。要改为“个人”吗？",
  "{} looks like work mail. Change it to Work?": "{}看起来是工作邮箱。要改为“工作”吗？",
  "{} mails moved to spam by hand this week.": {
@@ -11777,7 +11909,6 @@
  "{} more like this wait. Always shares them too.": {
   "other": "还有{}个类似的请求在等待。选择“始终”也会一并分享。"
  },
- "{} more like this {}. Always shares {} too.": "还有{0}个类似的请求{1}。选择“始终”也会一并分享{2}。",
  "{} more messages": {
   "other": "还有{}条消息"
  },
@@ -11808,8 +11939,12 @@
  "{} need a look": {
   "other": "{}项需要查看"
  },
- "{} need you": "{}项待你处理",
- "{} need you to pick who gets them: send them on their own.": "{}需要你选择接收人：请逐条发送。",
+ "{} need you": {
+  "other": "{}项需要你"
+ },
+ "{} need you to pick who gets them: send them on their own.": {
+  "other": "{}项需要你选择接收人：请逐条发送。"
+ },
  "{} needs a program that isn’t on this computer": "{}需要使用这台电脑上没有安装的程序",
  "{} needs its code updated. Ask The Machine in chat to fix it.": "{}的代码需要更新。请在聊天中让The Machine修复。",
  "{} needs its own sign-in": "{}需要单独登录",
@@ -11938,7 +12073,9 @@
  "{} picked a time on the booking link.": "{}已通过预约链接选择了一个时间。",
  "{} picked this time on your booking link.": "{}已通过你的预约链接选择了这个时间。",
  "{} plan": "{}套餐",
- "{} points": "{}分",
+ "{} points": {
+  "other": "{}个百分点"
+ },
  "{} possible doubles": {
   "other": "{}个可能的重复项"
  },
@@ -11979,6 +12116,9 @@
  "{} references": {
   "other": "{}条参考资料"
  },
+ "{} references included": {
+  "other": "含{}份参考资料"
+ },
  "{} refunded": "已退还{}",
  "{} refused": {
   "other": "{}项已拒绝"
@@ -12010,7 +12150,9 @@
   "other": "还剩{}次重置。"
  },
  "{} result": "{}的结果",
- "{} routines": "{}个例行程序",
+ "{} routines": {
+  "other": "{}个例行程序"
+ },
  "{} rows": {
   "other": "{}行"
  },
@@ -12046,7 +12188,9 @@
  "{} shared this board with you": "{}与你分享了这个看板",
  "{} shares a team Graph. Your Work contacts and client threads go to your teammates' Machines. Personal, sensitive and automated mail never does.": "{}分享Team Graph。你的工作联系人和客户对话会同步到队友的Machine。个人邮件、敏感邮件和自动邮件绝不会同步。",
  "{} shows {}": "{0}显示{1}",
- "{} sign-ins found in {}.": "在{1}中找到{0}个登录信息。",
+ "{} sign-ins found in {}.": {
+  "other": "在{1}中找到{0}条登录信息。"
+ },
  "{} signal versions saved.{}": "已保存{0}个信号版本。{1}",
  "{} signals": {
   "other": "{}个信号"
@@ -12096,7 +12240,8 @@
  "{} suggested {} changes": {
   "other": "{0}建议了{1}项更改"
  },
- "{} suggests you add {}": "{0}建议你添加{1}",
+ "{} suggests you add them": "{}建议你添加此人",
+ "{} suggests you add this contact": "{}建议你添加这个联系人",
  "{} taken off": "{}已移除",
  "{} takes this on": "{}会接手这件事",
  "{} tapped Book it. The invite goes out when you do too.": "{}点了“预约”。你也点后，邀请才会发出。",
@@ -12144,7 +12289,9 @@
  "{} to-dos": {
   "other": "{}项待办"
  },
- "{} to-dos added": "新增{}条待办",
+ "{} to-dos added": {
+  "other": "新增{}条待办"
+ },
  "{} to-dos are being prepared.": {
   "other": "正在准备{}个待办。"
  },
@@ -12191,7 +12338,9 @@
  },
  "{} today": "{}今天",
  "{} took this on": "{}接下了这件事",
- "{} tried to grant permissions": "有{}条试图授予权限",
+ "{} tried to grant permissions": {
+  "other": "有{}条试图授予权限"
+ },
  "{} trip": "{}之行",
  "{} turned down a request": "{}拒绝了一个请求",
  "{} unavailable": "{}不可用",
@@ -12228,7 +12377,9 @@
  "{} with no reply in 10+ days": "{}超过10天未回复",
  "{} with {}": "与{1}{0}",
  "{} with {} (a chat)": "与{1}的{0}",
- "{} without a secure web address left out.": "缺少安全网址的{}项已省略。",
+ "{} without a secure web address left out.": {
+  "other": "缺少安全网址的{}项已省略。"
+ },
  "{} without access": "{}无法访问",
  "{} won’t get a ping about {}. Let them know.": "{0}不会收到关于{1}的通知。记得告诉对方。",
  "{} won’t get a ping. Let them know.": "{}不会收到通知。记得告诉对方。",
@@ -12242,15 +12393,13 @@
  "{} years from the order": {
   "other": "下单后{}年"
  },
- "{} you already told me": "{}是你之前告诉我的",
+ "{} you already told me": {
+  "other": "{}条你之前告诉过我"
+ },
  "{} {} meetings on your calendar": {
   "other": "你的日历中有{0}场{1}会议"
  },
- "{} {} this thread, also if it is sensitive. Personal never goes.": "{0}{1}此对话，即使内容敏感也一样。个人内容绝不会分享。",
- "{} {} {}, deals too. Personal and other companies never go.": "{0}{1}{2}，交易也包括在内。个人内容和其他公司的内容绝不会分享。",
  "{} {}, tap to show or hide": "{0}{1}，点击可显示或隐藏",
- "{} {}, without asking you: {}.": "{0}{1}，不会询问你：{2}。",
- "{} {}. Your Machine uses {} from now on.": "{0} {1}。你的Machine从现在起会使用{2}。",
  "{} · {} ready · {} to decide": "{0} · {1}项已备好 · {2}项待决定",
  "{} · {} today": "{0} · 今日{1}",
  "{} · {} waiting": "{0} · {1}项等待中",
@@ -12275,7 +12424,6 @@
  "{}-hour limit": "{}小时上限",
  "{}. Your part: {}": "{0}。你要做的：{1}",
  "{}. {}": "{0}。{1}",
- "{}. {} Only read here: its files stay as they are.": "{0}。{1}仅在此处读取：文件会保持原样。",
  "{}: Share my brief facts with the team": "{}：与团队分享我简报中的要点",
  "{}: a bill every month": "{}：每月一张账单",
  "{}: a bill every three months": "{}：每三个月一张账单",
@@ -12346,7 +12494,6 @@
  "· resets in {}": "· 将在{}后重置",
  "· second try": "· 第二次尝试",
  "· their own contact": "· 自己的联系人",
- "· your model": "· 你的模型",
  "· {} to review": "· {}项待审核",
  "· {} waiting on a reply": "· {}还在等回复",
  "“Any news about the carpet?”": "“地毯有消息吗？”",

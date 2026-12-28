@@ -162,7 +162,7 @@ A shared address, like info@ or a mailing list, is never joined to the people wh
 
 **Merge all** merges every pair in the list at once, except the ones you marked **Not the same**. **Undo** right after splits them all again.
 
-To join two people yourself, open one of them, then **⋯**, **Same person as…** and pick the other. A joined person's page lists why under **Joined from**, with **Undo** to split them again.
+To join two people yourself, open one of them, then **⋯**, **Same person as…** and pick the other. A joined person's page lists why under **Joined from**, with **Undo** to split them again: each gets back the numbers, notes and details you wrote on their page before.
 
 ## Delete someone permanently
 

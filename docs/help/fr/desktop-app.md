@@ -55,9 +55,9 @@ Lors de la première ouverture, une fenêtre vous invite à vous connecter. Pour
 
 Une page de votre Machine peut ramener l’application au premier plan grâce à son propre lien, `computer.themachine.desktop://open`. Ce lien ouvre uniquement l’application ou l’une de vos tâches dans celle-ci.
 
-Si vous ouvrez **Ouvrir dans The Machine** ou **Chat** sur une tâche dans Todoist, Microsoft To Do ou Google Tasks depuis votre navigateur, sur un ordinateur où l’application de bureau est installée, la page vous demande **Ouvrir cette tâche dans l’application de bureau ?**. Cliquez sur **Ouvrir** pour l’ouvrir dans l’application. La page du navigateur reste aussi accessible.
+Si vous ouvrez **Open in The Machine** ou **Chat** sur une tâche dans Todoist, Microsoft To Do ou Google Tasks depuis votre navigateur, sur un ordinateur où l’application de bureau est installée, la page vous demande **Ouvrir cette tâche dans l’application de bureau ?**. Cliquez sur **Ouvrir** pour l’ouvrir dans l’application. La page du navigateur reste aussi accessible.
 
-Le lien **Ouvrir dans The Machine** dans le corps d’une copie de TickTick fonctionne de la même manière.
+Le lien **Open in The Machine** dans le corps d’une copie de TickTick fonctionne de la même manière.
 
 Pour utiliser le tableau de bord comme une application dans Chrome ou Edge, consultez [Installer l’application](phone-app.md).
 

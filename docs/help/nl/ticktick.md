@@ -27,7 +27,7 @@ Als je een taak in TickTick afvinkt, wordt de gekoppelde to-do meestal binnen ee
 
 ## Wat wordt teruggezet
 
-Als **Taken toevoegen en afronden** is ingeschakeld, krijgen je andere to-do's kopieën in **Werk - The Machine** of **Persoonlijk - The Machine**. Een kopie bevat de titel, datum en, als die beschikbaar is, een link terug. The Machine verwijdert nooit iets in TickTick.
+Als **Taken toevoegen en afronden** is ingeschakeld, krijgen je andere to-do's kopieën in **Work - The Machine** of **Personal - The Machine**. Een kopie bevat de titel, datum en, als die beschikbaar is, een link terug. The Machine verwijdert nooit iets in TickTick.
 
 Gedaan, Niet nodig en opnieuw openen worden gesynchroniseerd als TickTick die acties ondersteunt. Een naamswijziging of datumwijziging in TickTick wordt ook aangepast bij de to-do. Als je een kopie uitstelt, wordt de deadline verplaatst. De startdatum, tijdzone en instelling voor de hele dag blijven ongewijzigd. Als de kopie wordt teruggezet, geldt de eerdere deadline weer, tenzij je die in TickTick hebt gewijzigd.
 

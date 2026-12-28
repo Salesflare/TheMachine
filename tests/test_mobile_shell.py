@@ -1128,10 +1128,11 @@ class WearOsCompanionTest(unittest.TestCase):
 
     def test_add_a_to_do_by_voice_is_homes_first_button_and_its_own_tile(self):
         screens = (self.WEAR_SRC / 'WearScreens.kt').read_text()
-        home = screens[screens.index('fun HomeScreen('):screens.index('private fun ActiveRecordingBanner(')]
-        self.assertLess(home.index('R.string.add_todo'), home.index('R.string.talk_button'))
-        self.assertLess(home.index('R.string.talk_button'), home.index('R.string.todos_label'))
-        self.assertLess(home.index('R.string.todos_label'), home.index('R.string.record_meeting'))
+        home = screens[screens.index('fun HomeScreen('):screens.index('private fun MainHeader(')]
+        header = screens[screens.index('private fun MainHeader('):screens.index('private fun RunningRow(')]
+        self.assertLess(header.index('R.string.add_todo'), header.index('R.string.talk_button'))
+        self.assertLess(home.index('MainHeader(todosState, onAddClick, onTalkClick)'), home.index('TodoRowText('))
+        self.assertLess(home.index('TodoRowText('), home.index('R.string.record_meeting'))
         manifest = (self.WEAR / 'src/main/AndroidManifest.xml').read_text()
         self.assertIn('android:name=".AddTodoTileService"', manifest)
         tile = (self.WEAR_SRC / 'AddTodoTileService.kt').read_text()

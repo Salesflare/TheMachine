@@ -30,7 +30,7 @@ Les messages de la tâche restent ici. Une liste appelée **The Machine** qui ex
 
 Microsoft To Do ne permet pas aux autres applications de définir l’ordre des tâches. Les copies qui nécessitent votre attention sont donc marquées comme importantes, contrairement à celles en attente ou mises en attente. Triez une liste par importance pour les voir en haut. Si vous modifiez ce réglage vous-même, il reste en place jusqu’au déplacement de la tâche.
 
-Lorsque vous mettez une tâche en attente, sa copie reste ouverte et est déplacée au jour où elle revient. Lorsqu’elle attend une réponse, sa copie reçoit la catégorie **En attente** et est déplacée à la date de la prochaine vérification. La date limite initiale reste sur la tâche dans The Machine. Vos notes personnelles restent telles quelles.
+Lorsque vous mettez une tâche en attente, sa copie reste ouverte et est déplacée au jour où elle revient. Lorsqu’elle attend une réponse, sa copie reçoit la catégorie **Waiting** (en attente) et est déplacée à la date de la prochaine vérification. La date limite initiale reste sur la tâche dans The Machine. Vos notes personnelles restent telles quelles.
 
 Déplacez vous-même une copie à un jour ultérieur et la tâche correspondante est déplacée aussi, ainsi que ses autres copies. Une date définie par The Machine ne compte jamais comme une nouvelle mise en attente.
 

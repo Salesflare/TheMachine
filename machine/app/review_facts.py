@@ -30,8 +30,10 @@ It is listed in id order, so two batches that pick the same facts give the same 
 
 A review's pick is not a use of the fact: facts.used_at (recency order, facts.LAST_USE) is neither
 read nor written here."""
+import json
 import re
 
+from machine.people import fact_links
 from machine.search import embeddings
 from machine.learning import memory_use
 from machine.config import LOG
@@ -134,9 +136,9 @@ def waiting(db, accounts, each=BATCH_SIGNALS):
 
 def about_waiting(db, signals):
     """The ids of the facts about a person, organization or project that one of these signals is with."""
-    marks = ','.join('?' for _ in signals)
-    return {r[0] for r in db.execute('SELECT DISTINCT a.fact_id FROM graph_events g JOIN fact_about a ON a.node_id=g.node_id '
-                                     f'WHERE a.removed_at IS NULL AND g.event_id IN ({marks})', signals)} if signals else set()
+    on = [r[0] for r in db.execute('SELECT DISTINCT node_id FROM graph_events WHERE event_id IN (SELECT value FROM json_each(?))', (json.dumps(list(signals)),))] if signals else []
+    return {r[0] for r in db.execute('SELECT fact_id FROM fact_about WHERE removed_at IS NULL AND node_id IN (SELECT value FROM json_each(?))',
+                                     (json.dumps(fact_links.every_id(db, on)),))} if on else set()
 
 
 def closeness(db, facts, signals, settings, at=None):

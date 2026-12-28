@@ -15,19 +15,19 @@ As IAs com que você conversa, como o Claude ou o ChatGPT conectado à sua Machi
 
 ## IA incluída ou sua própria IA
 
-Quando disponível na sua conta hospedada, **IA** permite escolher **Incluída** ou **Sua própria IA** e trocar de opção quando quiser. A IA incluída não exige que você entre em uma conta e usa modelos menores, adequados para o dia a dia: os rascunhos usam o GPT-6.1 Terra e todo o resto, o GPT-6 Luna. Sua própria IA usa os modelos mais avançados do seu plano. **IA** mostra qual delas está fazendo o trabalho. Enquanto a IA incluída estiver em uso, uma barra indica quanto do uso deste mês já foi consumido e quando o limite será redefinido.
+Quando disponível na sua conta hospedada, **IA** permite escolher **Incluída** ou **Sua própria** e trocar de opção quando quiser. A IA incluída não exige que você entre em uma conta e usa modelos menores, adequados para o dia a dia: os rascunhos usam o GPT-6.1 Terra e todo o resto, o GPT-6 Luna. Sua própria IA usa os modelos mais avançados do seu plano. **IA** mostra qual delas está fazendo o trabalho. Enquanto a IA incluída estiver em uso, uma barra indica quanto do uso deste mês já foi consumido e quando o limite será redefinido.
 
 A barra fica cheia quando o que resta do mês não é suficiente para a próxima solicitação.
 
 Com a IA incluída, menos tarefas ficam preparadas com antecedência, em um ritmo que evita que o limite do mês acabe.
 
-**Sua própria IA** usa seu acesso ao ChatGPT, Claude ou outra IA. **Conecte seu próprio modelo** abre a seção Sua IA da sua conta, onde você entra. Até conectar uma IA sua, **IA** informa isso, e a IA incluída continua funcionando. Quando o uso incluído do mês acabar e você ainda não tiver uma IA própria, **Conecte seu próprio modelo** também será exibido.
+**Sua própria** usa seu acesso ao ChatGPT, Claude ou outra IA. **Conecte seu próprio modelo** abre a seção Sua IA da sua conta, onde você entra. Até conectar uma IA sua, **IA** informa isso, e a IA incluída continua funcionando. Quando o uso incluído do mês acabar e você ainda não tiver uma IA própria, **Conecte seu próprio modelo** também será exibido.
 
 Se você mudar para a IA incluída depois de atingir o limite do seu plano, o trabalho continua na hora: os limites do seu plano não se aplicam à IA incluída.
 
 Sua IA própria só assume o trabalho depois de responder a uma mensagem de teste. Se ela não responder, a IA incluída continua funcionando, e **IA** informa o motivo, por exemplo: "Sua IA não respondeu a tempo." ou "Sua IA atingiu o limite de uso." **Tentar de novo** pede que sua IA própria tente mais uma vez.
 
-Se uma Machine hospedada ficar sem uma IA funcionando, por exemplo, porque você não concluiu o acesso ao ChatGPT ou Claude, uma mensagem aparece no topo de **Tarefas**: **Entrar de novo** permite entrar ali mesmo, e **Use a IA incluída** coloca o trabalho em andamento com um toque.
+Se uma Machine hospedada ficar sem uma IA funcionando, por exemplo, porque você não concluiu o acesso ao ChatGPT ou Claude, uma mensagem aparece no topo de **Tarefas**: **Entrar de novo** permite entrar ali mesmo, e **Usar a IA incluída** coloca o trabalho em andamento com um toque.
 
 Em uma Machine hospedada com acesso ao ChatGPT, o modelo principal é o GPT-6.2 Sol: ele responde mais rápido que o GPT-6.1 Sol pelo mesmo preço.
 
@@ -113,15 +113,15 @@ O topo do painel informa qual limite foi atingido e quando será redefinido. O t
 
 Se o limite for atingido antes da sua primeira consulta, Tarefas informa isso, e a primeira consulta começa automaticamente quando o limite for redefinido. Se a conta de uma chave de API ficar sem créditos, adicione créditos pelo provedor; a primeira consulta começa automaticamente em alguns minutos. Uma chave de API sem limites de uso disponíveis para consulta, como uma chave gratuita do Gemini, é considerada limitada quando o provedor continua recusando as solicitações: nesse caso, o trabalho aguarda meia hora entre as tentativas.
 
-Os limites das chaves gratuitas são baixos demais para sua Machine, e esperar não resolve. Quando uma chave gratuita, ou uma chave do Gemini que não consegue concluir um teste rápido, atinge o limite, **Precisa de você** informa: "Sua chave de IA continua atingindo os limites, como acontece com chaves gratuitas." Use uma chave com cobrança ativada. Em uma Machine hospedada, **Escolha sua IA** abre Sua IA, e **Use a IA incluída** muda para ela com um toque.
+Os limites das chaves gratuitas são baixos demais para sua Machine, e esperar não resolve. Quando uma chave gratuita, ou uma chave do Gemini que não consegue concluir um teste rápido, atinge o limite, **Precisa de você** informa: "Sua chave de IA continua atingindo os limites, como acontece com chaves gratuitas." Use uma chave com cobrança ativada. Em uma Machine hospedada, **Escolha sua IA** abre Sua IA, e **Usar a IA incluída** muda para ela com um toque.
 
 Se sua IA não responder ao teste rápido a tempo ou ainda estiver iniciando, Tarefas informa: "Sua IA ainda não respondeu. Ela vai tentar de novo em alguns minutos." Você não precisa fazer nada: o teste será repetido automaticamente.
 
 Se o provedor da sua IA recusar sua chave de API ou a cobrança antes da sua primeira consulta, por exemplo, porque a chave foi excluída, a primeira consulta fica aguardando. **Precisa de você** informa: "Sua chave de API parou de funcionar. Confira seus créditos, adicione uma chave nova ou use outra IA."
 
-Em uma Machine hospedada, **Escolha sua IA** abre Sua IA, onde você cola uma chave nova, e **Use a IA incluída** muda para ela com um toque. Quando a chave nova responder a um teste rápido, a primeira consulta começará automaticamente.
+Em uma Machine hospedada, **Escolha sua IA** abre Sua IA, onde você cola uma chave nova, e **Usar a IA incluída** muda para ela com um toque. Quando a chave nova responder a um teste rápido, a primeira consulta começará automaticamente.
 
-Para outros limites, uma Machine hospedada que oferece IA incluída pergunta uma vez quando o limite é atingido: "Seu limite do ChatGPT foi atingido. Quer continuar usando a IA incluída até ele ser redefinido?" **Use a IA incluída** permite que o trabalho continue na hora. Em **IA**, você também verá: "Seu acesso está funcionando. O limite será redefinido às 16:30." Não é preciso entrar de novo por causa de um limite.
+Para outros limites, uma Machine hospedada que oferece IA incluída pergunta uma vez quando o limite é atingido: "Seu limite do ChatGPT foi atingido. Quer continuar usando a IA incluída até ele ser redefinido?" **Usar a IA incluída** permite que o trabalho continue na hora. Em **IA**, você também verá: "Seu acesso está funcionando. O limite será redefinido às 16:30." Não é preciso entrar de novo por causa de um limite.
 
 Depois que você entrar de novo no ChatGPT ou Claude, **IA** testa o acesso com uma pergunta rápida. Ela informa "Está funcionando" ou explica o problema. Depois de entrar no ChatGPT, sua Machine precisa primeiro iniciar novamente, o que leva cerca de um minuto.
 

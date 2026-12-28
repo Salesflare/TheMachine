@@ -75,7 +75,7 @@ Selecciona **Diario** o **Semanal** para **Resumen del equipo** en la pestaña F
 
 Cada mañana, un compañero que haya activado el resumen del equipo pide a tu Machine recuentos y fechas. En una Fleet de trabajo, tu Machine responde automáticamente solo con lo que ya comparte el [Graph del equipo](team-graph.md), y no responde si está desactivado el uso compartido del Graph del equipo. Cada respuesta aparece en la pestaña Fleet, en **Actividad**, nunca como tarea ni notificación.
 
-Para dejar de responder, desactiva **Compartir mis datos del informe con el equipo** en la pestaña Fleet, en **Compartir**. A partir de entonces, el resumen de tus compañeros indicará que no has respondido.
+Para dejar de responder, desactiva **Compartir mis datos del resumen con el equipo** en la pestaña Fleet, en **Compartir**. A partir de entonces, el resumen de tus compañeros indicará que no has respondido.
 
 En una Fleet con Seguridad Prudente, las solicitudes aparecen para que las revises en la pestaña Fleet, en **Solicitudes de resumen del equipo**. Puedes elegir **Compartir una vez**, **Compartir siempre**, **Rechazar** o **Nunca**. No se comparte nada hasta que elijas una opción, y las solicitudes sin respuesta caducan.
 

@@ -100,7 +100,7 @@ class TakeBack:
         except Exception as error:  # noqa: BLE001 - the Network's own limit, or away: the rest next round
             sg.LOG.info('shared graph take-backs paused fleet=%s error=%s', fleet, type(error).__name__)
             return
-        if self._budget() <= 0:
+        if self._budget(records=True) <= 0:
             return
         if state.get('to') and state.get('last'):
             had = {k: h for (kind, k), h in before.items() if kind == 'record'}

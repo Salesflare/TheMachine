@@ -55,9 +55,9 @@ Beim ersten Start öffnet sich ein Fenster, in dem du dich anmeldest. Bei einer 
 
 Eine Seite deiner Machine kann die App über einen eigenen Link in den Vordergrund holen: `computer.themachine.desktop://open`. Der Link öffnet nur die App oder eine deiner Aufgaben darin.
 
-Wenn **In The Machine öffnen** oder **Chat** bei einer Aufgabe in Todoist, Microsoft To Do oder Google Tasks im Browser geöffnet wird und du auf dem Computer die Desktop-App verwendest, fragt die Seite **Diese Aufgabe in der Desktop-App öffnen?** Mit **Öffnen** wird die Aufgabe dort geöffnet. Die Seite im Browser funktioniert weiterhin.
+Wenn **Open in The Machine** oder **Chat** bei einer Aufgabe in Todoist, Microsoft To Do oder Google Tasks im Browser geöffnet wird und du auf dem Computer die Desktop-App verwendest, fragt die Seite **Diese Aufgabe in der Desktop-App öffnen?** Mit **Öffnen** wird die Aufgabe dort geöffnet. Die Seite im Browser funktioniert weiterhin.
 
-Der Link **In The Machine öffnen** im Text einer TickTick-Kopie funktioniert genauso.
+Der Link **Open in The Machine** im Text einer TickTick-Kopie funktioniert genauso.
 
 Wenn du das Dashboard stattdessen als Chrome- oder Edge-App nutzen möchtest, lies [App installieren](phone-app.md).
 

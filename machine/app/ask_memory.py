@@ -112,7 +112,7 @@ def _on(db, nodes):
     orgs = [n for n in nodes if str(n).startswith('org:')]
     if orgs:
         nodes += [r[0] for r in db.execute("SELECT a FROM graph_links WHERE kind='member' AND b IN (SELECT value FROM json_each(?))", (json.dumps(orgs),))]
-    return list(dict.fromkeys(nodes))
+    return fact_links.every_id(db, nodes)  # what was told about someone before a merge is under the id they had then
 
 
 def _in_area(db, node, accounts):
@@ -299,7 +299,7 @@ def facts(app, about, room):
         if 'state' in f:  # no longer in the current list: history, with the days The Machine knows, never when it held
             says = _data(f.get('next_says') or f['now_says'])[:120].rstrip('.')  # what took its place then: a chain of changes reads in order
             then = f"replaced {f['day']} by <<<{says}>>>" if f['replaced'] else f"ended {f['day']}" + (f", now <<<{says}>>>" if says else '')
-            line = f"[{tag}] {PAST}: <<<{_data(f['text'])[:FACT_CHARS]}>>> Learned {str(f.get('confirmed_at') or f['created_at'])[:10]}, {then}."
+            line = f"[{tag}] {PAST}{', about ' + _data(f['who']) if f.get('who') else ''}: <<<{_data(f['text'])[:FACT_CHARS]}>>> Learned {str(f.get('confirmed_at') or f['created_at'])[:10]}, {then}."
             note = lambda: memory_use.note('fact', f['id'], line, f['how'], about=f.get('about', ()), source='note' if f.get('suggestion_id') else 'review',
                                            at=f.get('created_at'), score=f['score'] if f['how'] == 'closeness' else None, used=False)
         else:
