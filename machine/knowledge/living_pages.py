@@ -105,10 +105,10 @@ def index(db):
     items = []
     for row in note_pages.living_all(db):
         kept = json.loads(row['data'] or '{}')
-        if not row['title'] and kept.get('blocks') == [] and not kept.get('wants'):
+        if not row['title'] and kept.get('blocks') == [] and not kept.get('wants') and not kept.get('making'):
             note_pages.remove_living(db, row['id'], timeutil.now())
         else:
-            items.append(dict(id=note_pages.node_id(row['id']), name=row['title'] or (kept.get('wants') or {}).get('say') or '', changed=row['updated_at'],
+            items.append(dict(id=note_pages.node_id(row['id']), name=row['title'] or (kept.get('wants') or {}).get('say') or ((kept.get('making') or {}).get('asked') or [''])[-1], changed=row['updated_at'],
                               **({'making': True} if page_work.active(kept) and not kept['work'].get('quiet') or (kept.get('making') or {}).get('job') and not kept['making'].get('quiet') else {})))
     return dict(items=items)
 

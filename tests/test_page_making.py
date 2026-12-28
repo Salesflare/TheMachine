@@ -86,20 +86,65 @@ class PageMakingTests(unittest.TestCase):
         self.assertEqual(len(self.act('read', id=node)['page']['blocks'][0]['rows']), 1)
         self.assertEqual(len(self.act('undo', id=node)['page']['blocks'][0]['rows']), 2)
 
-    def test_a_run_that_stops_says_so_and_goes_on(self):
+    def other_way(self):
+        said = []
+        was = living_pages.say
+        living_pages.say = lambda app, node, request, waited=False: said.append((node, request, waited))
+        self.addCleanup(setattr, living_pages, 'say', was)
+        return said
+
+    def test_stop_and_go_on(self):
         node = self.made()
-        page_making.over(self.app, self.loop.asked[-1]['job_id'])
-        self.assertEqual(self.act('read', id=node)['page']['work']['why'], 'failed')
-        self.act('go', id=node)
-        self.assertIn('my open to-dos', self.loop.asked[-1]['message'])
         self.act('stop', id=node)
         self.assertEqual(self.act('read', id=node)['page']['work']['why'], 'stopped')
+        self.act('go', id=node)
+        self.assertIn('my open to-dos', self.loop.asked[-1]['message'])
 
-    def test_a_run_of_before_a_restart_is_said_to_have_stopped(self):
-        node = self.made()
-        page_making.NOW.clear()
+    def test_a_new_page_whose_run_fails_is_made_the_other_way(self):
+        said, node = self.other_way(), self.made()
+        page_making.over(self.app, self.loop.asked[-1]['job_id'])
+        self.assertEqual(said, [(node, 'my open to-dos', True)])
+        page = self.act('read', id=node)['page']
+        self.assertIsNone(page['work'])
+        self.assertEqual(page['wants']['why'], 'working')
+
+    def test_a_run_of_before_a_restart_or_too_long_is_made_the_other_way(self):
+        said, node = self.other_way(), self.made()
+        self.loop.asked, first = [*self.loop.asked], self.loop.asked[-1]['job_id']
+        page_making.NOW[first]['at'] -= page_making.MOST + 61
         page_making.lost(self.app)
-        self.assertEqual(self.act('read', id=node)['page']['work']['why'], 'failed')
+        self.assertEqual([x[0] for x in said], [node])
+        self.assertTrue(self.app.page_make_action('page_make', {'_page_run': first, 'turn': 3, 'tool': 'hand_in', 'arguments': json.dumps(PAGE)})['over'])  # too late
+        self.assertEqual(self.act('read', id=node)['page']['blocks'], [])
+
+    def test_a_run_that_ends_after_its_page_was_handed_in_keeps_it(self):
+        node = self.made()
+        model_service.run = lambda *a, **k: '{"wrong": ["The due day is missing."]}'
+        self.assertFalse(self.call(3, 'hand_in', PAGE)['over'])
+        page_making.over(self.app, self.loop.asked[-1]['job_id'])
+        page = self.act('read', id=node)['page']
+        self.assertEqual((page['work'], len(page['blocks'])), (None, 1))
+
+    def test_a_page_that_was_there_stays_when_a_change_fails(self):
+        said, node = self.other_way(), self.made()
+        self.call(3, 'hand_in', PAGE)
+        self.act('shape', id=node, say='only the plumber')
+        page_making.over(self.app, self.loop.asked[-1]['job_id'])
+        page = self.act('read', id=node)['page']
+        self.assertEqual((page['work']['why'], len(page['blocks'][0]['rows']), said), ('failed', 2, []))
+
+    def test_the_list_keeps_a_page_that_is_being_made(self):
+        node = self.act('new')['id']
+        self.act('shape', id=node, say='my open to-dos')
+        self.assertEqual([(i['id'], i['name'], i['making']) for i in self.act('list')['items']], [(node, 'my open to-dos', True)])
+        self.act('read', id=node)
+
+    def test_the_page_says_what_is_being_done(self):
+        node = self.made()
+        doing = lambda: self.act('read', id=node)['page']['work']['doing']  # noqa: E731
+        self.assertEqual(doing(), {'do': 'data'})
+        self.call(3, 'find', {'searches': [{'what': 'bills for energy'}]})
+        self.assertEqual(doing(), {'do': 'look'})
 
     def test_an_old_page_is_made_again_when_opened(self):
         node = self.made()

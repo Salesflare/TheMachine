@@ -137,7 +137,7 @@ KINDS = {kind.name: kind for kind in (
     Kind('page', 'agent:main:assistant-review-page-', ('assistant_signals', 'page_save'), PAGER, seconds=1200, rounds=20, last=PAGE_LAST, fold=PROFILE_FOLD,
          ends_with=('page_save',), must_end=PAGE_OPEN, told=1, tokens=(40_000, 60_000), skills=False),
     # A whole page, made with queries of its own (machine/knowledge/page_making.py). It has to be there while they look: short, and nothing around it
-    Kind('pagemaker', 'agent:main:assistant-review-pagemaker-', ('query', 'find', 'write_down', 'hand_in'), PAGE_MAKER, seconds=180, rounds=11, last=MAKER_LAST, fold=PROFILE_FOLD,
+    Kind('pagemaker', 'agent:main:assistant-review-pagemaker-', ('query', 'find', 'write_down', 'hand_in'), PAGE_MAKER, seconds=90, rounds=11, last=MAKER_LAST, fold=PROFILE_FOLD,
          ends_with=('hand_in',), must_end=MAKER_OPEN, told=1, tokens=(250_000, 320_000), skills=False),
     # A new connector, asked for on a hosted Machine's Connectors page (machine/app/connector_builds.py)
     Kind('connector', 'agent:main:assistant-review-connector-', ('code_read', 'code_find', 'code_write', 'code_edit', 'add_texts', 'check', 'connector_result', 'web_search', 'web_fetch'),

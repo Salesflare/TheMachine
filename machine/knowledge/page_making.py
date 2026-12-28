@@ -2,7 +2,8 @@
 (machine/engine/tools/page_maker.py); its page under construction lives here, in memory, and is gone with it.
 
 What is kept with a page: `made` {asked: what they said, at, missing: what wasn't found}, and its blocks, each with `made`: their values are those of that moment. While a run is on,
-`making` {job, asked, quiet, tries}; what is on screen meanwhile (a first look) isn't kept. A page they open that is older than a day is made again behind it."""
+`making` {job, asked, quiet, tries}; what is on screen meanwhile (a first look, then the page before it is read once more) isn't kept. A run that fails or takes longer than MOST:
+a new page is made the other way (living_pages.say), one that was there stays as it was. A page they open that is older than a day is made again behind it."""
 import datetime as dt
 import threading
 import uuid
@@ -15,20 +16,20 @@ from machine.config import LOG
 from machine.knowledge import living_pages, note_pages, page_query, page_work
 
 KIND = 'pagemaker'
-MOST = 240          # seconds of one run
+MOST = 90           # seconds of one run (engine/kinds)
 OLD = 24 * 3600     # seconds after which a page that is opened is made again
 ASKED = 4           # sentences that are kept: the first, and the last changes
-NOW = {}            # job -> what is being made (Making), the round it is in, the look on screen
+NOW = {}            # job -> what is being made (Making), the round it is in, the look on screen, what it does now
 LOCK = threading.Lock()
 
 
 def request(app, job, message='', quiet=False):
-    return {'action': 'start', 'kind': KIND, 'background': quiet, 'job_id': job, 'message': message, 'thinking': 'low'}
+    return {'action': 'start', 'kind': KIND, 'background': quiet, 'job_id': job, 'message': message, 'thinking': 'medium'}
 
 
 def on(app):
     """Whether pages are made this way here: our own engine takes the run."""
-    if app.config.get('pages_by_queries') is not True:  # off: it isn't good enough yet (evals/pages/README.md)
+    if app.config.get('pages_by_queries') is not True:  # evals/pages/README.md
         return False
     loop = app.own_loop()
     return bool(loop and loop.takes(request(app, 'x')))
@@ -66,7 +67,7 @@ def begin(app, node, sentence=None, quiet=False):
         stopped(app, node, job, 'failed')
         return False
     with LOCK:
-        NOW[job] = dict(made=made, node=node, round=None, look=None, at=timeutil.clock().timestamp())
+        NOW[job] = dict(made=made, node=node, round=None, look=None, doing=None, at=timeutil.clock().timestamp())
     receipt = app.preparation_gateway(request(app, job, made.rules + '\n\n' + made.first, quiet))
     if receipt.get('status') != 'admitted':
         stopped(app, node, job, 'limit' if receipt.get('error') in ('usage_limited', 'rate_limited') else 'failed')
@@ -97,11 +98,16 @@ def call(app, job, turn, name, arguments):
         return 'This page is no longer being made. Stop.', True
     if now['round'] is not None and now['round'] != turn:
         now['made'].turn()
-    now['round'] = turn
+    now['round'], now['doing'] = turn, doing(name)
     answer, over = now['made'].call(name, arguments)
     if over:
         done(app, job)
     return answer, over
+
+
+def doing(name):
+    """What this call does, for the line on the page (pgStep in dashboard/pages-change.js). What it searches for is written for the search, not for the owner."""
+    return dict(do=dict(query='data', find='look', write_down='read').get(name, 'check'))
 
 
 def done(app, job):
@@ -140,11 +146,17 @@ def over(app, job):
 
 
 def stopped(app, node, job, why):
+    other = []
+
     def ended(db, page):
         if page['making'].get('quiet'):
             return dict(page, making=None, tried=timeutil.now())
+        if why == 'failed' and not page['blocks']:
+            other.append(page['making']['asked'][-1])
+            return dict(page, making=None, wants=dict(say=other[0], why='working', service=None))
         return dict(page, making=dict(page['making'], job=None, why=why))
-    update(app, node, job, ended)
+    if update(app, node, job, ended) and other:  # tried again by living_pages.tick when this fails too
+        app.routine_spawn(lambda key: living_pages.say(app, node, other[0], waited=True), 'page:' + node)
 
 
 def stop(app, node):
@@ -208,7 +220,7 @@ def shown(page, out, there):
         found = there([i for b in page['blocks'] for i in b.get('sources') or ()])
         out['messages'] = sorted(found.values(), key=lambda m: m['occurred_at'], reverse=True)
     if making:
-        out['work'] = dict(state='running' if making.get('job') else 'part', why=making.get('why'), until=None, doing=None, say=making['asked'][-1], quiet=bool(making.get('quiet')), fast=True)
+        out['work'] = dict(state='running' if making.get('job') else 'part', why=making.get('why'), until=None, doing=now.get('doing'), say=making['asked'][-1], quiet=bool(making.get('quiet')), fast=True)
     return out
 
 
