@@ -78,18 +78,27 @@ def begin(app, node, sentence=None, quiet=False, asked=None):
             asked = ([*before[:1], *before[1:][-(ASKED - 2):], sentence] if before else [sentence]) if sentence else before or making.get('asked')
         if not asked:
             return False
+        with LOCK:  # known before it is on the page: what it reads first takes seconds, and lost() looks meanwhile
+            NOW.pop(making.get('job'), None)  # the run this one takes the place of ends at its next call
+            NOW[job] = dict(made=None, node=node, round=None, look=None, doing=None, at=timeutil.clock().timestamp())
         page.update(making=dict(job=job, asked=asked, quiet=quiet, began=timeutil.now()), wants=None)
         living_pages.save(db, page)
     try:
         made = page_query.Making(app, said(asked, taken_off(page)), lambda prompt: review(app, prompt), show=lambda look: seen(job, look))
     except Exception as error:  # noqa: BLE001 - the page says that it didn't work, with a way on
         LOG.warning('page not begun error=%s', type(error).__name__)
+        with LOCK:
+            NOW.pop(job, None)
         stopped(app, node, job, 'failed')
         return False
     with LOCK:
-        NOW[job] = dict(made=made, node=node, round=None, look=None, doing=None, at=timeutil.clock().timestamp())
+        if job not in NOW:  # stopped meanwhile, or asked for something else
+            return False
+        NOW[job].update(made=made, at=timeutil.clock().timestamp())
     receipt = app.preparation_gateway(request(app, job, made.rules + '\n\n' + made.first, quiet))
     if receipt.get('status') != 'admitted':
+        with LOCK:
+            NOW.pop(job, None)
         stopped(app, node, job, 'limit' if receipt.get('error') in ('usage_limited', 'rate_limited') else 'failed')
         return False
     return True

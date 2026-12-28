@@ -276,6 +276,41 @@ class PageMakingTests(unittest.TestCase):
         self.assertEqual(len(self.loop.asked), n + 1)
         self.assertEqual(len(page['blocks']), 1)
 
+    def test_a_page_whose_first_reading_takes_long_is_not_said_to_have_failed(self):
+        """lost() looks every minute; what a run reads before its model starts takes seconds."""
+        reads = page_query.Making
+
+        def slow(*args, **more):
+            page_making.lost(self.app)
+            return reads(*args, **more)
+        with mock.patch.object(page_query, 'Making', slow):
+            node = self.act('new')['id']
+            self.act('shape', id=node, say='my open to-dos')
+        self.assertEqual(self.act('read', id=node)['page']['work']['state'], 'running')
+        self.call(1, 'query', QUERY)
+        self.assertTrue(self.call(2, 'hand_in', PAGE)['over'])
+        self.assertEqual(len(self.act('read', id=node)['page']['blocks']), 1)
+
+    def test_stop_while_it_reads_first_starts_no_run(self):
+        reads = page_query.Making
+
+        def stopped(*args, **more):
+            page_making.stop(self.app, node)
+            return reads(*args, **more)
+        node = self.act('new')['id']
+        with mock.patch.object(page_query, 'Making', stopped):
+            self.act('shape', id=node, say='my open to-dos')
+        self.assertEqual([r['action'] for r in self.loop.asked], ['stop'])
+        self.assertEqual(self.act('read', id=node)['page']['work']['why'], 'stopped')
+
+    def test_a_run_ends_when_they_ask_for_something_else(self):
+        node = self.made()
+        first = self.loop.asked[-1]['job_id']
+        self.act('shape', id=node, say='only the plumber')
+        said = self.app.page_make_action('page_make', {'_page_run': first, 'turn': 3, 'tool': 'query', 'arguments': json.dumps(QUERY)})
+        self.assertTrue(said['over'])
+        self.assertIn('no longer being made', said['answer'])
+
     def test_only_selects_over_the_views(self):
         desk = page_query.Desk(self.app, 'x')
         for sql in ("ATTACH 'x.db' AS x", 'SELECT * FROM sqlite_master', 'DELETE FROM person', 'SELECT 1; SELECT 2', "SELECT readfile('/etc/passwd')", "SELECT load_extension('x')",
