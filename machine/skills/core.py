@@ -1228,14 +1228,8 @@ class Catalog:
             raise ValueError(self._reason(done) if done.returncode else 'The answer could not be read. Try again.')
         return data
 
-    def _stamp(self):
-        """Changes when what OpenClaw would list may have: its settings, sign-ins or program, a skill in one of its folders, or a program
-        a skill needs that came or went."""
-        def when(path):
-            try:
-                return path.stat().st_mtime_ns
-            except OSError:
-                return 0
+    def _folders(self):
+        """Where OpenClaw keeps the skills that didn't come with it."""
         try:
             theirs = openclaw_side.settings_file(self.config)
             found = json.loads(theirs.read_text(encoding='utf-8'))
@@ -1244,9 +1238,24 @@ class Catalog:
             found = {}
         workspace = Path(((found.get('agents') or {}).get('defaults') or {}).get('workspace') or openclaw_side.state_dir(self.config) / 'workspace').expanduser()
         more = (((found.get('skills') or {}).get('load') or {}).get('extraDirs')) or ()
-        folders = [workspace / 'skills', workspace / '.agents/skills', openclaw_side.state_dir(self.config) / 'skills', Path.home() / '.agents/skills',
-                   *(Path(str(folder)).expanduser() for folder in more)]
-        files = sorted(path for folder in folders if folder.is_dir() for path in (folder, *folder.glob('*'), *folder.glob('*/SKILL.md')))[:2000]
+        return [workspace / 'skills', workspace / '.agents/skills', openclaw_side.state_dir(self.config) / 'skills', Path.home() / '.agents/skills',
+                *(Path(str(folder)).expanduser() for folder in more)]
+
+    def _off_info(self, name):
+        """What `skills info` would say of the file, without OpenClaw (openclaw_cli.closed)."""
+        package = self.config.get('openclaw_package_dir')
+        folders = [*self._folders(), *([Path(str(package)).expanduser() / 'skills'] if package else ())]
+        return {'filePath': next((str(file) for folder in folders if (file := folder / name / 'SKILL.md').is_file()), '')}
+
+    def _stamp(self):
+        """Changes when what OpenClaw would list may have: its settings, sign-ins or program, a skill in one of its folders, or a program
+        a skill needs that came or went."""
+        def when(path):
+            try:
+                return path.stat().st_mtime_ns
+            except OSError:
+                return 0
+        files = sorted(path for folder in self._folders() if folder.is_dir() for path in (folder, *folder.glob('*'), *folder.glob('*/SKILL.md')))[:2000]
         return json.loads(json.dumps([openclaw_side.stamp(self.config), [[str(path), when(path)] for path in files],
                                       [when(Path(folder)) for folder in os.environ.get('PATH', '').split(os.pathsep) if folder]]))
 
@@ -1364,6 +1373,8 @@ class Catalog:
         else:
             raw = self.installed(refresh)
         items = [installed_item(r, mine) for r in raw]
+        if openclaw_cli.closed:  # on and off is OpenClaw's own setting
+            items = [{**i, 'toggle': False} for i in items]
         order = {'yours': 0, 'workspace': 1, 'bundled': 2, 'other': 3}
         items.sort(key=lambda i: (order[i['group']], i['name'].lower()))
         return {'installed': items, 'checked_at': dt.datetime.fromtimestamp(self.at, dt.timezone.utc).isoformat(timespec='seconds') if self.at else None,
@@ -1373,7 +1384,7 @@ class Catalog:
         """One installed skill's SKILL.md, to read. Only read; nothing is written."""
         if not self.find(name):
             raise OwnerError('No skill by that name')
-        info = self._json(['skills', 'info', name])
+        info = self._off_info(name) if openclaw_cli.closed else self._json(['skills', 'info', name])
         path = Path(str(info.get('filePath') or '')) if isinstance(info, dict) else Path()
         body = ''
         if path.name == 'SKILL.md' and path.is_file() and path.stat().st_size <= 256 * 1024:
@@ -1515,6 +1526,8 @@ class Hints:
         self.connect, self.catalog = connect, catalog
 
     def room(self, db=None):
+        if openclaw_cli.closed:  # turning one on and installing one are OpenClaw's
+            return False
         since = (timeutil.clock() - dt.timedelta(days=7)).isoformat(timespec='seconds')
         if db is None:
             with self.connect() as db:
@@ -1589,6 +1602,8 @@ class Hints:
         self.close(row['skill'], 'dismissed')
 
     def open(self):
+        if openclaw_cli.closed:
+            return []
         since = (timeutil.clock() - dt.timedelta(days=30)).isoformat(timespec='seconds')
         with self.connect() as db:
             if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='suggestions'").fetchone():
@@ -2053,7 +2068,7 @@ class Importer:
             raise OwnerError('That skill isn\'t in this list')
         name, description, body = found['converted']
         public = found['public']
-        installable = bool(public['script_count'] and not public['blocked'] and self.keeper.catalog and (found.get('path') or self.complete(found)))
+        installable = bool(not openclaw_cli.closed and public['script_count'] and not public['blocked'] and self.keeper.catalog and (found.get('path') or self.complete(found)))
         return {**public, 'body': body, 'original': found['original'][:64000], 'sha': found['sha'], 'installable': installable}
 
     @staticmethod
