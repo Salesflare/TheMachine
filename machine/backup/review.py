@@ -187,7 +187,11 @@ def put_back(store, config_path, item, fleet=None):
     elif kind == 'machine' and ref == 'learnings':
         from machine.learning import team_learnings  # noqa: PLC0415
         with store.connect() as db:
-            team_learnings.set_pref(db, head, back)
+            if head == 'errors':
+                from machine import error_feed  # noqa: PLC0415
+                error_feed.set_pref(db, 'on', back)
+            else:
+                team_learnings.set_pref(db, head, back)
     elif kind == 'machine' and ref == 'security':
         from machine import security_levels  # noqa: PLC0415
         with store.connect() as db:

@@ -43,22 +43,20 @@ let shareOpen=false,shareKey='';const shareDraft={id:'',items:{},named:false,aut
 const sharePost=(action,args)=>request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action,args})});
 const shareKept=a=>a.items.filter(i=>!shareDraft.items[i.n]?.removed);
 const shareCount=n=>n===1?'1 learning':n+' learnings';
-function renderShareOffer(){const t=state.team_learnings;$('#settings-share').hidden=!t?.network;$('#share-offer').setAttribute('aria-checked',String(!!t?.offer));
- $('#share-auto-row').hidden=!t?.offer;$('#share-auto').setAttribute('aria-checked',String(!!t?.auto&&!t?.auto_careful));$('#share-auto').disabled=!!t?.auto_careful;
- {const n=$('#share-auto-note');n._html??=n.innerHTML;if(t?.auto_careful)n.textContent=window.t('A Careful Work Fleet keeps asking each time.');else{const h=t?.auto_personal?esc(window.t('New learnings go without asking. See or withdraw them in Settings, Activity.'))+' '+n._html.slice(n._html.indexOf('<a')):n._html;if(n.innerHTML!==h)n.innerHTML=h}}const vm=t?.vote_mode||(t?.vote===false?'off':'on');for(const r of document.querySelectorAll('#share-vote input'))r.checked=r.value===vm;$('#share-vote-note').textContent=vm==='ask'?'Each vote waits for you under Learning, Shared.':'';$('#share-help').setAttribute('aria-checked',String(t?.help_topics!==false));$('#share-errors').setAttribute('aria-checked',String(t?.errors!==false))}
-$('#share-help').onclick=async e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
- try{const r=await sharePost('set_help_topics',{on});state.team_learnings=r.team_learnings;renderShareOffer();if(lazyIn('settings'))secLocal('help_topics',on?'on':'off');notice(on?'Help topics go to the team, never your words.':'Help topics won’t go to the team.')}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}};
-// Vote on learnings from other Machines: On (votes by itself), Ask first (each vote waits under Learning, Shared) or Off.
-$('#share-vote').addEventListener('change',async e=>{const mode=e.target.value,all=document.querySelectorAll('#share-vote input');for(const r of all)r.disabled=true;
- try{const r=await sharePost('set_learnings_vote',{mode});state.team_learnings=r.team_learnings;renderShareOffer();if(lazyIn('learning'))renderVotes(true);  // Learning's part (learning-share.js) draws it once it's in
-  notice(mode==='on'?'I’ll vote on learnings from other Machines.':mode==='ask'?'I’ll ask you before each vote goes.':'I won’t vote on learnings from other Machines.')}
- catch(err){errCaught(err);notice(err.message);renderShareOffer()}finally{for(const r of all)r.disabled=false}});
-$('#share-errors').onclick=async e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
- try{const r=await sharePost('set_error_reports',{on});state.team_learnings=r.team_learnings;renderShareOffer();notice(on?'I’ll send error reports.':'I won’t send error reports.')}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}};
-$('#share-auto').onclick=async e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
- try{const r=await sharePost('set_learnings_auto',{on});state.team_learnings=r.team_learnings;renderShareOffer();if(lazyIn('learning'))renderShare(true);notice(on?t('New learnings go automatically. They’re listed in Settings, Activity.'):t('I’ll ask before sending learnings.'))}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=!!state.team_learnings?.auto_careful}};
-$('#share-offer').onclick=async e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
- try{const r=await sharePost('set_learnings_offer',{on});state.team_learnings=r.team_learnings;renderShareOffer();if(lazyIn('learning'))renderShare(true);if(lazyIn('settings'))secLocal('learnings',on?'on':'off');notice(on?'I’ll offer learnings to share now and then.':'I won’t offer learnings to share.')}catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}};
+// Settings, Help improve The Machine: one switch over what goes to the team (machine/learning/help_improve.py). What stays off, or
+// asks first, from an earlier choice is said under it, with Turn all on for the owner to press.
+const improveKind=k=>k==='learnings'?t('tips'):k==='vote'?t('votes'):k==='help'?t('Help topics'):t('error reports');
+const improveSay=(key,kinds)=>kinds.length?t(key,kinds.map(improveKind).join(', ')):'';
+function renderShareOffer(){const tl=state.team_learnings,m=tl?.improve;$('#settings-share').hidden=!tl?.network||!m;if(!m)return;
+ $('#improve-switch').setAttribute('aria-checked',String(m.on));$('#improve-fleet').hidden=!state.security?.fleets?.length;
+ const note=$('#improve-note'),said=[improveSay(m.on?'Not sent, as you chose: {}.':'Stays off, as you chose: {}.',m.off),improveSay('Asks you first: {}.',m.ask)].filter(Boolean);
+ note.hidden=!said.length;note.innerHTML=said.map(esc).join(' ')+(m.more?` <button type="button" class="quiet sec-forget" id="improve-all">${esc(t('Turn all on'))}</button>`:'')}
+async function improveSet(b,args,said){b.disabled=true;
+ try{const r=await sharePost('set_help_improve',args);state.team_learnings=r.team_learnings;if(r.security)state.security=r.security;renderShareOffer();
+  if(lazyIn('settings'))renderSecurity();if(lazyIn('learning')){renderShare(true);renderVotes(true)}notice(said)}
+ catch(err){errCaught(err);notice(err.message)}finally{b.disabled=false}}
+$('#improve-switch').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-checked')!=='true';improveSet(b,{on},on?t('Thanks. This helps us improve The Machine.'):t('None of this goes to the team anymore.'))};
+$('#improve-note').addEventListener('click',e=>{const b=e.target.closest('#improve-all');if(b)improveSet(b,{on:true,all:true},t('Thanks. This helps us improve The Machine.'))});
 // Edit on a saved line (a card's chat, What I've learned): Settings, Writing, with that channel's line in view and ready to type in
 let voiceEditing=null;
 function voiceEditShow(){const ch=voiceEditing;if(ch==null||$('#settings').hidden)return;voiceEditing=null;

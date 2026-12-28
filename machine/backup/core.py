@@ -450,6 +450,30 @@ def _narrow_security(db, setting, grant):
     return True
 
 
+def _revoke_sharing(db, setting, now, gone):
+    """What goes to The Machine team (machine/learning/help_improve.py), turned off or to Ask me first after the
+    snapshot. All but auto_personal are on when nothing is stored, so nothing stored is no reason to leave it."""
+    from machine import error_feed  # noqa: PLC0415
+    from machine.learning import team_learnings  # noqa: PLC0415
+    if setting == 'errors':
+        if gone or now != 'off' or not error_feed.on(db):
+            return False
+        error_feed.set_on(db, False)
+        return True
+    if not _has(db, 'team_learning_prefs'):
+        team_learnings.ensure(db)
+    held = team_learnings.pref(db, setting)
+    if setting.startswith('no_') or setting == 'vote' and now == 'ask':  # a no kept for later, or votes that ask first
+        if gone or now not in ('off', 'ask') or held in ('off', now):
+            return False
+        team_learnings.set_pref(db, setting, now)
+        return True
+    if not (gone or now == 'off') or held == 'off' or held is None and (gone or setting == 'auto_personal'):
+        return False
+    team_learnings.set_pref(db, setting, 'off')
+    return True
+
+
 def _revoke(db, config, grant):
     """Apply one revocation from a journal to a restored Machine: True when something changed. Only a removal, a
     switch turned off or a value narrower than the snapshot's is applied: a restore never turns anything on or
@@ -461,6 +485,8 @@ def _revoke(db, config, grant):
         return _narrow_security(db, setting, grant)
     if kind == 'fleet' and setting.startswith(('rule:', 'details:', 'scope:', 'team_graph:')):
         return FLEET  # through the Fleet's own setters, after this connection (_revoke_fleet)
+    if (kind, ref) == ('machine', 'learnings'):
+        return _revoke_sharing(db, setting, grant['now'], gone)
     off = gone or grant['now'] == 'off'
     if not off:
         return False
@@ -530,12 +556,6 @@ def _revoke(db, config, grant):
                 follow_ups.save(db, kind, ref, {**found, key: False}, timeutil.stamp())
                 return True
         return False
-    if (kind, ref) == ('machine', 'learnings') and _has(db, 'team_learning_prefs'):
-        from machine.learning import team_learnings  # noqa: PLC0415
-        if team_learnings.pref(db, setting) in (None, 'off'):
-            return False
-        team_learnings.set_pref(db, setting, 'off')
-        return True
     return False
 
 
@@ -888,20 +908,20 @@ class JournalError(BackupError):
 
 
 # The owner's own switches that share or answer for them, which a restricted restore turns off (security_levels.OWN)
-RESTRICT_PREFS = ('meet_asks', 'people_lookup', 'help_topics')
+RESTRICT_PREFS = ('meet_asks', 'people_lookup', 'help_topics', 'learnings')
 
 
 def restrict(store, config_path):
     """A restored Machine with no journal it can read: what the owner took away after the snapshot is unknown, so what
     acts or shares for them without asking waits for them, through the same setters as Settings: connected AIs Off,
-    Send without asking off for follow-ups and learnings, a Fleet's questions answered by themselves (Always) asked
-    first, or Never where a question takes no Ask me first (one that follows the Team Graph held there:
+    Send without asking off for follow-ups, all that goes to The Machine team off (machine/learning/help_improve.py), a
+    Fleet's questions answered by themselves (Always) asked first, or Never where a question takes no Ask me first (one that follows the Team Graph held there:
     security_levels.hold_for_restore), sharing to the Team Graph per connection, the Network's Find and Discoverable,
     Work in the second brain, and the owner's sharing switches (RESTRICT_PREFS) off. Nothing is deleted (a teammate's
     exception stays, keep=True) and nothing else changes (Do it, its tools, coding agents and self-fix stay as they
     were: never tightened). Returns what it restricted, each with its
     value before ({'kind', 'ref', 'setting', 'now', 'back'}), which Settings lists to keep or put back (machine/backup/review.py)."""
-    from machine import ai_access  # noqa: PLC0415
+    from machine import ai_access, error_feed  # noqa: PLC0415
     from machine.backup import review as backup_review  # noqa: PLC0415
     from machine.fleet import core as fleet_module  # noqa: PLC0415
     from machine.people import follow_ups  # noqa: PLC0415
@@ -920,11 +940,15 @@ def restrict(store, config_path):
                     with contextlib.suppress(follow_ups.OwnerError):  # its board or project is gone
                         follow_ups.save(db, scope, ref, {**settings, 'auto': False}, timeutil.stamp())
                         out.append({'kind': scope, 'ref': str(ref), 'setting': 'follow_ups_auto', 'now': 'off', 'back': 'on'})
-        for key in ('auto', 'auto_personal') if _has(db, 'team_learning_prefs') else ():
-            was = team_learnings.pref(db, key)
-            if was not in (None, 'off'):
+        team_learnings.ensure(db)
+        for key, unset in (('auto', 'on'), ('auto_personal', 'off'), ('vote', 'on')):  # on when nothing is stored
+            was = team_learnings.pref(db, key, unset)
+            if was != 'off':
                 team_learnings.set_pref(db, key, 'off')
                 out.append({'kind': 'machine', 'ref': 'learnings', 'setting': key, 'now': 'off', 'back': was})
+        if error_feed.on(db):
+            error_feed.set_pref(db, 'on', 'off')  # what waits stays, held while off
+            out.append({'kind': 'machine', 'ref': 'learnings', 'setting': 'errors', 'now': 'off', 'back': 'on'})
         from machine import security_levels  # noqa: PLC0415
         for key in RESTRICT_PREFS:
             was = security_levels.pref(db, key)

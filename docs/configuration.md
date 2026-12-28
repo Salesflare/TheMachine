@@ -457,8 +457,8 @@ deleted after the snapshot may be back, and the Machine starts restricted: conne
 wait for you instead of going out by themselves, and a Fleet's Always rules ask first. One that follows the Team Graph
 is held at Ask me first until you pick Always or Never (`security_levels.hold_for_restore`); brief facts, which have no
 Ask me first, go to Never. Shares to the Team Graph (per connection), Finds people on the Network, Can be found on the
-Network, Work in the second brain, What other Machines may ask, Looks up work contacts and Shares what Help is asked are
-off too. Nothing is deleted: a teammate's own rule stays as it was, and what Help would share waits. Do it, its tools,
+Network, Work in the second brain, What other Machines may ask, Looks up work contacts and all that goes to The Machine team
+are off too. Nothing is deleted: a teammate's own rule stays as it was, and what Help would share waits. Do it, its tools,
 coding agents and self-fixes keep what you set. Settings, General, Export, Backup lists each one by name with its value
 before, to keep as it is or put back to exactly that value.
 

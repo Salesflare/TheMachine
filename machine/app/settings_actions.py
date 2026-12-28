@@ -28,7 +28,7 @@ from machine.model_usage import telegram_on, usage_status, use_model_reset
 from machine import notify
 from machine import own_addresses
 from machine import security_levels
-from machine.learning import team_learnings
+from machine.learning import help_improve, team_learnings
 from timeutil import hour_minute, digest_floor, local_tz, now, set_timezone, set_work_hours, WORK_HOURS, work_hours, WORK_HOURS_DEFAULT, zone, zone_name
 from machine.owner_error import OwnerError
 
@@ -95,7 +95,7 @@ class SettingsActionsApp:
                'ai_training_done': 'ai_training_done_action',
                # LEARNING_ACTIONS less missed_work_label (MissedWorkApp)
                **dict.fromkeys(('learnings_share', 'learnings_withdraw', 'learnings_later', 'learnings_never',
-                                'set_learnings_vote', 'learnings_votes_decide', 'set_help_topics', 'set_error_reports',
+                                'set_learnings_vote', 'learnings_votes_decide', 'set_help_improve', 'set_help_topics', 'set_error_reports',
                                 'set_learnings_auto', 'set_learnings_offer'), 'learnings_action')}
 
     def set_voice_action(self, name, args, owner_dashboard=False):
@@ -352,8 +352,9 @@ class SettingsActionsApp:
         """Feedback, Share learnings with The Machine team, and its Settings switch (machine/learning/team_learnings.py)."""
         try:
             with self.store.connect() as db:
-                # and Share what Help is asked (help_topics.py) and Send error reports (machine/error_feed.py), on the same Settings card
-                return {**team_learnings.view(db, network=bool(getattr(self, 'fleet', None))), 'help_topics': help_topics.on(db), 'errors': error_feed.on(db)}
+                # and Help topics, error reports, and the one switch over them all (machine/learning/help_improve.py)
+                return {**team_learnings.view(db, network=bool(getattr(self, 'fleet', None))), 'help_topics': help_topics.on(db), 'errors': error_feed.on(db),
+                        'improve': help_improve.view(db)}
         except sqlite3.Error:
             return None
 
@@ -389,6 +390,8 @@ class SettingsActionsApp:
                 team_learnings.set_vote(db, args['mode'] if 'mode' in args else args.get('on') is not False)
             elif name == 'learnings_votes_decide':  # Ask first: these votes may go, or never will
                 team_learnings.decide_votes(db, args.get('ids'), args.get('send') is True)
+            elif name == 'set_help_improve':  # the one switch in Settings; the ones below are an older dashboard's
+                help_improve.set_on(db, args.get('on') is True, everything=args.get('all') is True)
             elif name == 'set_help_topics':
                 help_topics.set_on(db, args.get('on') is not False)
             elif name == 'set_error_reports':
@@ -397,4 +400,4 @@ class SettingsActionsApp:
                 team_learnings.set_auto(db, args.get('on') is True)
             else:
                 team_learnings.set_offer(db, args.get('on') is not False)
-        return {'team_learnings': self.learnings_view()}
+        return {'team_learnings': self.learnings_view(), **({'security': self.security_view()} if name == 'set_help_improve' else {})}

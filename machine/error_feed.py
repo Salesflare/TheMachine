@@ -24,7 +24,7 @@ Locally deduplicated by signature (a repeat only counts), at most MAX_SIGNATURES
 SEND_EVERY apart, DAY_CAP a day; what was sent goes again only when its count grew. Kept 30 days. Sent over the Network
 (POST /errors, the control plane's /api/fleet/errors); without the Network nothing is sent.
 
-On by default; the owner turns it off in Settings, The Machine team ("Send error reports"). Off: nothing is recorded
+On by default; the owner turns it off in Settings, The Machine team ("Help improve The Machine"). Off: nothing is recorded
 or sent, and what waited is deleted."""
 from __future__ import annotations
 
@@ -34,6 +34,8 @@ import json
 import re
 import timeutil
 import uuid
+
+from machine import grant_history
 
 # what a message may say: its words, types and services (shared with the control plane)
 from error_words import (DOMAIN, SAFE_CODES, SAFE_TYPES, SAFE_WORDS, SERVICES, SHAPE, TYPE_NAME, TYPES, WORDS,  # noqa: F401
@@ -82,10 +84,12 @@ def pref(db, key, default=None):
 def set_pref(db, key, value):
     ensure(db)
     db.execute('INSERT INTO error_feed_prefs(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', (key, str(value)))
+    if key == 'on':  # a permission: a restore keeps a later no
+        grant_history.note(db, 'learnings', 'owner', 'error_feed.set_pref')
 
 
 def on(db):
-    """Settings, Send error reports: on unless the owner turned it off."""
+    """On unless the owner turned it off (Settings, Help improve The Machine)."""
     return pref(db, 'on', 'on') != 'off'
 
 

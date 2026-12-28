@@ -644,8 +644,9 @@ class TeamLearnings(unittest.TestCase):
         self.assertIsNone(self.store.learnings_due())  # Careful: no run, nothing sent
         with self.store.connect() as db:
             security_levels.apply(db, 'standard')
-            self.assertEqual((tl.offer_on(db), tl.auto_chosen(db)), (True, False))  # back to asking each time
+            self.assertEqual((tl.offer_on(db), tl.auto_chosen(db)), (False, False))  # Standard turns nothing back on
         # Off in Settings stops it, and turns it off
+        self.app.action('set_learnings_offer', {'on': True}, owner_dashboard=True)
         self.app.action('set_learnings_auto', {'on': True}, owner_dashboard=True)
         view = self.app.action('set_learnings_offer', {'on': False}, owner_dashboard=True)['team_learnings']
         self.assertEqual((view['offer'], view['auto']), (False, False))

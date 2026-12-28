@@ -2643,8 +2643,7 @@ line on the weekly recap's page: "3 learnings to share, if you like".
 - An offer left unanswered doesn't hold the next one back (`due`): the next run carries over what it still holds
   (`not_shared_yet`) and its batch replaces the waiting one (`finish`, the batches in `carried`).
 
-**Send automatically.** On by default: Settings, Security, **Send learnings automatically**, or **Send automatically
-from now on** in the offer. Every choice is stored (`team_learning_prefs` key `auto`), so an owner who turned it off, or
+**Send automatically.** On by default, or **Send automatically from now on** in the offer. Every choice is stored (`team_learning_prefs` key `auto`), so an owner who turned it off, or
 turned off the offer, Never ask or Careful, stays off; only a Machine that never chose gets the default (`auto_chosen`).
 
 - A batch made while it is on goes as it is, through the same `final_items` check and sealing (`auto_send`), never with
@@ -2678,8 +2677,14 @@ votes and pick), and the Machine counts it as removed, so it isn't made again.
 - On the control plane they land sealed in the team's Learnings inbox, where a person reads them, groups similar ones
   and decides. Nothing changes the product by itself.
 
-Turn it off in Settings, Security: **Offer to share learnings**. It needs the Network: a Machine without it is never
-asked. What the Network sees: [The Machine Network](network.md#what-the-network-sees).
+**One switch.** Settings, Security, **Help improve The Machine** (`machine/learning/help_improve.py`) covers five kinds: learnings, sending
+them without asking, votes, Help topics and error reports. Each is still kept and checked where it was, and the switch
+only writes them. Off turns all five off, and marks which were off or on Ask me first before (`no_<kind>`). On again
+leaves the marked ones as they were; the line under the switch names them, and **Turn all on** there turns on all. No
+update, restore or level turns any of them on: Standard leaves them as they are, and Careful turns learnings and Help
+topics off.
+
+It needs the Network: a Machine without it is never asked. What the Network sees: [The Machine Network](network.md#what-the-network-sees).
 
 ### Voting
 
@@ -2703,8 +2708,8 @@ example and area only; never its log or who sent it).
 - The control plane counts the votes per account without keeping the account, and ranks the learnings for the team,
   who pick what goes into the shipped defaults (AGENTS.md, a prompt, the docs) as a change a person makes.
 
-Settings, Security, **Vote on learnings from other Machines**: **On** (the default, it votes by itself), **Ask first**
-or **Off** (`team_learnings.vote_mode`). Under Ask first, a judged vote waits in one box under Learning, Shared, never a
+Voting is on (the default, it votes by itself), on Ask first, or off (`team_learnings.vote_mode`). Settings has no
+separate choice for it anymore; one made before stays. Under Ask first, a judged vote waits in one box under Learning, Shared, never a
 to-do of its own and never a notification. The owner sends or skips it (`learnings_votes_decide`); one left 14 days goes
 unsent. Off skips everything waiting.
 
@@ -2714,7 +2719,7 @@ Help (`machine/help/chat.py`) ends each answer with a TOPIC: line, a few generic
 `help_topics.py` keeps it only when it passes `team_learnings.strip` with every name the Machine knows, the use-case
 check and uses only words from the public help pages; else it keeps "other" for an unanswered question, or nothing.
 Once a day the finished days go to the control plane as counts per topic, without the account. Settings, Security,
-**Share what Help is asked** turns it off and deletes what waits.
+**Help improve The Machine** turns it off and deletes what waits.
 
 ## Error reports
 
@@ -2737,7 +2742,7 @@ moves the code keeps the same signature). At most 300 kept, a batch of 50 every 
 Before a batch goes, every name the Machine knows is taken out once more, and each message must pass a strict shape
 check (`error_feed.allowed`) or it never goes.
 
-Settings, Security, **Send error reports** turns it off: nothing is recorded or sent, and what waited is deleted.
+Settings, Security, **Help improve The Machine** turns it off: nothing is recorded or sent, and what waited is deleted.
 
 **Pacing.** Under the same switch, `machine/upkeep/pacing.py` counts how often background work has to pace (`model_budget.pause`): per
 stretch, when it started, the window (`5h` or `week`), the threshold, how long it lasted and how many distinct jobs

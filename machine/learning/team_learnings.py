@@ -51,7 +51,8 @@ from machine.fleet import network_crypto as nc
 import timeutil
 from machine.owner_error import OwnerError
 
-GRANT_PREFS = ('offer', 'auto', 'auto_personal', 'vote', 'help_topics')  # the keys that are a permission (machine/grant_history.py)
+GRANT_PREFS = ('offer', 'auto', 'auto_personal', 'vote', 'help_topics',  # the keys that are a permission (machine/grant_history.py)
+               'no_learnings', 'no_auto', 'no_vote', 'no_help', 'no_errors')  # and what stays off after Help improve The Machine (help_improve.py)
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS team_learnings(id TEXT PRIMARY KEY,run_id TEXT,status TEXT NOT NULL,items TEXT NOT NULL,created_at TEXT NOT NULL,

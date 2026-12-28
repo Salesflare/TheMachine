@@ -447,6 +447,7 @@ LEARNING_ACTIONS = {
     'profile_line_edit',
     'profile_line_remove',
     'set_error_reports',
+    'set_help_improve',
     'set_help_topics',
     'set_learnings_auto',
     'set_learnings_offer',

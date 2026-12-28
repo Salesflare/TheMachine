@@ -381,7 +381,7 @@ its Fleet tab shows. Never a personal to-do, never in a Careful Work Fleet. They
 not instructions, below your own facts, draft rules, voice and skills. The to-do says "Used a team learning: …" with
 **Remove**.
 
-**Turning it off.** **Offer to share learnings** (Settings, Security; Careful turns it off) stops the pass and takes
+**Turning it off.** **Help improve The Machine** (Settings, Security; Careful turns learnings off) stops the pass and takes
 this Machine's learnings back on its next round. See also [Sharing learnings](intelligence.md#sharing-learnings).
 
 ## Ask the Fleet anything
