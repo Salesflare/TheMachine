@@ -4,6 +4,7 @@ It reads what The Machine keeps itself and the messages (`look`), lets code do e
 given has a ref: t2.5 is row 5 of the second table it read, m123 a message, c1 something code worked out. Every row it hands in names the refs it comes from, and
 code looks there for each number, day, time and known name in it. What isn't there goes back once; after that it is left out, and the page says so.
 A request that is just one ready table is handed in as that table, without looking (`quick`). What a run read is kept in memory only: a run cut off begins again."""
+import concurrent.futures
 import json
 import re
 from decimal import Decimal
@@ -13,7 +14,7 @@ from i18n import t
 from machine import names
 from machine.app import page_kept
 from machine.graph import describe, tally
-from machine.knowledge import living_pages, page_answer, page_work
+from machine.knowledge import living_pages, page_answer, page_fill, page_work
 from machine.knowledge import page_shape as shape
 
 KIND, FLAG = 'page_look', 'page_looks'
@@ -28,6 +29,7 @@ class Read:
     """What one run was given: {t1: table}, {id: message}, {c1: answer}."""
     def __init__(self):
         self.tables, self.sums, self.messages, self.looks, self.refused = {}, {}, set(), 0, 0
+        self.words, self.other, self.calls = [], None, []  # searched with; words the small model gives meanwhile; what it asked for
 
 
 def of(app, job):
@@ -148,6 +150,7 @@ def messages(app, job, read, given, most=FOUND):
     """Messages for words and meaning, the best first, as lines with a ref each."""
     find = ' '.join(str(given.get('find') or '').split())[:300]
     words = shape.strings(given.get('words'), 24, 60)
+    read.words += [w for w in words if w not in read.words]
     who, first, last = str(given.get('person') or '').strip(), str(given.get('after') or ''), str(given.get('before') or '')
     block = dict(find=' '.join([find, who]).strip() or who, terms=[*words, *([who] if who else [])], sources=[], **{'from': []})
     narrow = bool(who or first or last)
@@ -203,12 +206,17 @@ def look(app, args):
     job = str(args.get('_page_run') or '')
     read, out = of(app, job), []
     with app.store.connect() as db:
-        if not page_work.of_job(db, job):
+        if not (page_ := page_work.of_job(db, job)):
             raise ValueError(page_work.GONE)
         data, _ = living_pages.sources(app, db)
     given = args.get('reads')
     if not isinstance(given, list) or not given:
         raise ValueError('reads: a list of what to read')
+    read.calls.append(given)
+    if not read.other and any(isinstance(g, dict) and g.get('find') for g in given):  # for hand_in, which looks once more
+        pool = concurrent.futures.ThreadPoolExecutor(1)
+        read.other = pool.submit(page_fill.other_words, app, page_['work']['say'])
+        pool.shutdown(wait=False)
     for one in given[:READS]:
         one = one if isinstance(one, dict) else {}
         read.looks += 1
@@ -384,9 +392,10 @@ def hand_in(app, args):
             lines.append(x)
         else:
             wrong.append(f'not_found {x[:60]!r}: only what is missing, without numbers')
-    if wrong and not read.refused:
+    more = '' if read.refused else left(app, read, made, request)
+    if (wrong or more) and not read.refused:
         read.refused = 1
-        return dict(saved=False, fix=wrong[:20], now='Put these right and hand in the whole page again: name the ref that has it, let work_out do a sum, or leave it out.')
+        return dict(saved=False, **({'fix': wrong[:20]} if wrong else {}), **({'not_on_the_page': more} if more else {}), now='Put these right and hand in the whole page again: name the ref that has it, let work_out do a sum, or leave it out.' + (' Of not_on_the_page: each that REQUEST asks for too belongs on it.' if more else ''))
     if not made['blocks'] and not lines:
         lines = [request[:160]]
     if left_out:
@@ -396,11 +405,37 @@ def hand_in(app, args):
         if (kept.get('work') or {}).get('job') != job:
             raise ValueError(page_work.GONE)
         kept.update(blocks=[dict(b, key=f'b{i}') for i, b in enumerate(made['blocks'], 1)], last=len(made['blocks']), title=kept['title'] or shape.line(args.get('title'), 80, need=False) or request[:80],
-                    not_found=lines, made=dict(quick=not read.looks, looks=read.looks, refused=read.refused, wrong=wrong[:20]))
+                    not_found=lines, made=dict(quick=not read.looks, looks=read.looks, refused=read.refused, wrong=wrong[:20], calls=read.calls))
         return True
     page_work.update(app, page['id'], fill, stamp=True)
     app.__dict__['_page_looked'].pop(job, None)
     return dict(saved=True, left=[])
+
+
+def left(app, read, made, request):
+    """The messages that seem to belong in a table and are in none of its rows, as lines with a ref: a list that misses one looks whole."""
+    blocks = [b for b in made['blocks'] if b.get('handed') and b['sources']]
+    if not blocks:
+        return ''
+    try:
+        words = [*read.words, *(read.other.result(page_fill.QUICK) if read.other else ())]
+    except concurrent.futures.TimeoutError:
+        words = read.words
+    used, more = {i for b in blocks for i in b['sources']}, []
+    asked = dict(find=request, terms=list(dict.fromkeys(words))[:40], sources=[], **{'from': []})
+    ids = [m['id'] for m in living_pages.evidence(app, asked, most=100)[0]]
+    with app.store.connect() as db:
+        rows = page_work.visible(app, db, [*ids, *used])
+    talk = lambda r: (r['account_id'], page_work.routine_triggers.thread_key(r))  # noqa: E731
+    covered = {talk(rows[i]) for i in used if i in rows}
+    ids = [i for i in ids if i in rows and i not in used and talk(rows[i]) not in covered and not page_work.own_message(rows[i], app.store.owner_user_ids) and rows[i]['kind'] != 'calendar.event']
+    if ids:
+        table = dict(asked, title=' · '.join(b['title'] for b in blocks), columns=blocks[0]['columns'], rows=[r for b in blocks for r in b['rows']])
+        try:
+            more = shape.belong(living_pages.model(app, 20), table, [living_pages.brief(rows[i], asked, 200) for i in ids]) or []
+        except living_pages.Slow:
+            pass
+    return lines_of(app, read, more[:20], 'messages', BODY) if more else ''
 
 
 def live(app, made, one, data):
@@ -417,11 +452,11 @@ def live(app, made, one, data):
 
 
 def handed(app, read, made, one, request, known, wrong, left_out, n):
-    columns = [shape.plain_head(c) for c in shape.strings(one.get('columns'), 4, 60)]
+    columns = [shape.plain_head(c) for c in shape.strings(one.get('columns'), 3, 60)]
     given = [r for r in one.get('rows') or () if isinstance(r, dict)][:60]
     title = shape.line(one.get('title'), 100, need=False)
     if given and len(columns) < 2:
-        raise ValueError('columns: 2 to 4 short names')
+        raise ValueError('columns: 2 or 3 short names')
     rows, rests, large, fell = [], [], [], lambda what: left_out.append(what[:60])
     put = lambda words: REF.sub(lambda m: read.sums[m[1]]['value'] if m[1] in read.sums else m[0], ' '.join(str(words if words is not None else '').split())[:300])  # noqa: E731
     everything = []

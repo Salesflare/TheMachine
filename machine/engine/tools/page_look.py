@@ -28,7 +28,7 @@ TOOLS = [
      'parameters': {'type': 'object', 'additionalProperties': False, 'required': ['title', 'blocks'], 'properties': {'title': {'type': 'string'}, 'blocks': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'properties': {
          'title': {'type': 'string'}, 'live': {'type': 'object', 'additionalProperties': False, 'description': 'a table or metric of DATA as it is, nothing else in this block', 'properties': {**TABLE, 'answer': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': True}}}},
          'large': {'type': 'array', 'description': 'the answer itself, when it is one or a few values', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['name', 'value'], 'properties': {'name': {'type': 'string'}, 'value': {'type': 'string'}, 'from': REFS}}},
-         'columns': {'type': 'array', 'items': {'type': 'string'}, 'description': '2 to 4 short plain names'},
+         'columns': {'type': 'array', 'items': {'type': 'string'}, 'description': '2 or 3 short plain names'},
          'rows': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['cells', 'from'], 'properties': {'cells': {'type': 'array', 'items': {'type': 'string'}}, 'from': REFS}}}}}},
          'not_found': {'type': 'array', 'items': {'type': 'string'}, 'description': 'each part of the request that nothing says, in a few words'}}}}]
 
