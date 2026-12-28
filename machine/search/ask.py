@@ -190,7 +190,7 @@ def plan_prompt(question, today, lang='en', connections=(), before=(), browsing=
         'only names someone or something, is a few keywords, or asks '
         'to send, write, book, add or change something.',
         '- person: the one other person it is about, exactly as written (a name, an address, or who they are to them: "my doctor", '
-        '"our bank", "the plumber"); null for '
+        '"our bank", "the plumber"), a name without the company they are at; null for '
         'no one in particular, or only the one asking. A mailbox of their own is never a person.',
         "- said_by: \"person\" when it asks what that person said or sent; \"owner\" for what "
         "the one asking said or promised them.",
@@ -446,8 +446,9 @@ def _web_lines(scope, days):
     return lines
 
 
-def _scope_lines(scope):
-    """What the messages below are, for a question about one person or one time (scope from the app)."""
+def _scope_lines(scope, bare=False):
+    """What the messages below are, for a question about one person or one time (scope from the app). bare: there are none, only what
+    the Machine keeps (a connected AI without Messages, someone with a promise and no mail)."""
     tz, today = scope['tz'], scope['today']
     days = ''
     if scope.get('start'):
@@ -483,6 +484,9 @@ def _scope_lines(scope):
                      f'{"from " + days if days else ""} {"there" if scope.get("connections") else "in their mail and chats"}. Below is the latest message '
                      f'{"from" if scope.get("said_by") == "person" else "with"} {name}, from another day.')
         lines.append('Say that plainly first, in your own words, then give what that latest message says and its date.')
+    elif name and bare:
+        lines.append(f'No messages are given here, so answer about {name}{" and " + days if days else ""} from what is kept below, each thing as it says it stands: '
+                     'what is done or dropped is not open. Never say that you found nothing when something there answers it.')
     elif name:
         lines.append(f'The messages below are all of the ones {"from" if scope.get("said_by") == "person" else "from or with"} '
                      f'{name}{" from " + days if days else ""} (or the best of them), oldest first. They already are '
@@ -570,10 +574,11 @@ def prompt(question, found, lang='en', scope=None, memory='', before=(), refers=
     head = [
         "You are The Machine, someone's assistant, and they typed this into your search box. Below " + (
             "is what their own browser history has for it." if (scope or {}).get('web') and found else
+            "is what The Machine keeps for them that matches it: no messages." if memory and not found else
             "are messages from their own mail and chats" + (", found for it." if scope else " that the search found for it, best match first.")
             if found or memory else "is what you know.")]
     if scope:
-        head += _scope_lines(scope) + _maybe_lines(scope, found) + passed_on.lines(scope, found, _data)
+        head += _scope_lines(scope, bool(memory) and not found) + _maybe_lines(scope, found) + passed_on.lines(scope, found, _data)
     else:
         head.append(
             "First judge from what the words mean, not from how they are written, whether it asks something to be found "
