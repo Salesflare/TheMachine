@@ -23,6 +23,7 @@ import tempfile
 import threading
 import time
 
+import i18n
 from machine import locale_prefs
 from machine import kept_answer
 from machine.owner_error import OwnerError
@@ -180,10 +181,11 @@ def when(start, end, all_day):
     day = lambda d: locale_prefs.day_text(d, year=True)
     if all_day:
         a, b = _day(start), _day(end)
-        return day(a) + (', all day' if a == b else ' to ' + day(b))
+        return day(a) + ', ' + (i18n.t('All day') if locale_prefs.language() != 'en' else 'all day') if a == b else locale_prefs.between_text(day(a), day(b))
     a, b = (_moment(x).astimezone(local_tz()) for x in (start, end))
-    first = day(a) + ', ' + locale_prefs.clock_text(a)
-    return first + ' to ' + (locale_prefs.clock_text(b) if a.date() == b.date() else locale_prefs.day_text(b) + ', ' + locale_prefs.clock_text(b))
+    if a.date() == b.date():
+        return day(a) + ', ' + locale_prefs.between_text(locale_prefs.clock_text(a), locale_prefs.clock_text(b))
+    return locale_prefs.between_text(day(a) + ', ' + locale_prefs.clock_text(a), locale_prefs.day_text(b) + ', ' + locale_prefs.clock_text(b))
 
 
 def moments(action):

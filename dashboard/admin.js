@@ -26,7 +26,9 @@ function puFit(){const lines=[...puView.querySelectorAll('.pu-m')],set=(m,n)=>{c
   const dots=[...m.querySelectorAll('i')];for(const d of dots)d.hidden=false;const first=dots.find(d=>d.getBoundingClientRect().left-left<1);if(first)first.hidden=true;
   return m.scrollHeight<=m.clientHeight+1};
  for(const m of lines.filter(m=>m.offsetHeight>28||m.querySelector('[hidden]')||m.querySelector('.pu-s').textContent!==m.querySelector('.pu-s').dataset.full)){let most=m.querySelector('.pu-s').dataset.full.length;if(set(m,most))continue;
-  let low=8;while(most-low>1){const n=low+most>>1;if(set(m,n))low=n;else most=n}set(m,low)}}
+  let low=8;while(most-low>1){const n=low+most>>1;if(set(m,n))low=n;else most=n}set(m,low)}
+ for(const s of puView.querySelectorAll('.pu-t[aria-expanded=false]>span')){const full=s.dataset.full;s.textContent=full;let low=1,most=full.length;if(s.scrollWidth<=s.clientWidth)continue;
+  while(most-low>1){const n=low+most>>1;s.textContent=puShort(full,n);if(s.scrollWidth<=s.clientWidth)low=n;else most=n}s.textContent=puShort(full,low)}}  /* cut here, not by CSS: that leaves a gap before "and 1 more" */
 const puSure=html`<span class="pu-q">${t('Not sure')}</span>`;
 const puFrom=(k,what)=>k.how==='worked out'?k.return_days?t(k.from==='delivery'?['{} day from delivery','{} days from delivery']:['{} day from the order','{} days from the order'],k.return_days):
  k.warranty_months?k.warranty_months%12?t(k.from==='delivery'?['{} month from delivery','{} months from delivery']:['{} month from the order','{} months from the order'],k.warranty_months):t(k.from==='delivery'?['{} year from delivery','{} years from delivery']:['{} year from the order','{} years from the order'],k.warranty_months/12):'':'';
@@ -60,7 +62,7 @@ function puSubs(r){const ahead=d=>d&&d>=puData.today,soon=d=>ahead(d)&&puDays(d)
 const PU={way:puWay,back:puBack,kept:puKept,subs:puSubs,all:puAll};
 
 function puRow(r,kind){const[meta,value,small,cls='',links=[]]=PU[kind](r),key=kind+':'+r.id,open=puOpen===key,name=puName(r),[a,thing,b]=puNamed(r);
- return html`<li data-pu="${key}"><div class="pu-line"><div><button type="button" class="pu-t" aria-expanded="${open}" translate="no">${a}<span>${thing}</span>${b}</button>${puMeta(meta)}${links.length?html`<span class="pu-links">${links}</span>`:''}</div>
+ return html`<li data-pu="${key}"><div class="pu-line"><div><button type="button" class="pu-t" aria-expanded="${open}" aria-label="${name}" translate="no">${a}<span data-full="${thing}">${thing}</span>${b}</button>${puMeta(meta)}${links.length?html`<span class="pu-links">${links}</span>`:''}</div>
  <div class="pu-r ${cls}">${value}${small?html`<small>${small}</small>`:''}</div><button type="button" class="pu-x" data-pu-off title="${t('Not right')}" aria-label="${t('Not right: {}',name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>${open?puInside(r,kind):''}</li>`}
 // The opened line: each thing known, with the message it is from
 const puFact=(facts,name,...value)=>facts.push(html`<dt>${name}</dt><dd>${value}</dd>`),puBy=event=>event?html` · ${puMail(event,t('Email'))}`:'';

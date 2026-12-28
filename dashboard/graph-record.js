@@ -569,5 +569,13 @@ async function knownOpen(b){const was=b.getAttribute('aria-expanded')==='true';k
   try{await graphPost('graph_not_right',args);if(graphNode===node_id)await people(graphNode,true);toast(t('Removed. It won’t come back.'));
    const u=make('button',{type:'button'},t('Undo'));u.onclick=async()=>{u.disabled=true;try{await graphPost('graph_not_right',{...args,undo:true});$('#toast').classList.remove('show');if(graphNode===node_id)await people(graphNode,true)}catch(x){errCaught(x);u.disabled=false}};
    $('#toast').append(' ',u);toastFor(10000)}catch(x){errCaught(x);no.disabled=false;toast(x.message,true)}})}
+// The line stands under the whole head, so the keyboard is taken there: Tab from the detail goes into it and out again to
+// what follows the detail; Escape closes it.
+document.addEventListener('keydown',e=>{const box=document.querySelector('.known-box'),b=box&&document.querySelector('[data-known][aria-expanded=true]');if(!b||e.defaultPrevented||document.querySelector('dialog[open]'))return;
+ const at=document.activeElement,go=n=>{if(n){e.preventDefault();n.focus()}};
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const back=box.contains(at);knownClose();if(back)b.focus();return}
+ if(e.key!=='Tab')return;const acts=[...box.querySelectorAll('a[href],button:not([disabled])')];
+ if(at===b&&!e.shiftKey)go(acts[0]);else if(at===acts[0]&&e.shiftKey)go(b);
+ else if(at===acts.at(-1)&&!e.shiftKey){const all=[...$('#people-view').querySelectorAll('a[href],button:not([disabled]),input,select,textarea,summary,[tabindex="0"]')].filter(n=>!box.contains(n)&&n.offsetParent);go(all[all.indexOf(b)+1])}},true);
 // The Picture dialog's one line: who gave the picture
 async function knownPicture(node){try{const a=await graphPost('graph_detail',{node_id:node,field:'picture'}),p=$('#crm-form [data-pic-known]');if(crm?.node!==node||!p||!a.values.length)return;p.textContent=knownLine(a);p.hidden=false}catch{}}

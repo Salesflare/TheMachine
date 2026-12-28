@@ -84,6 +84,16 @@ try{
   const said=await decided(page);
   assert.deepEqual([said?.args.choice,said?.args.feedback],['other',one+' None\n'+two+' Room B']);
   assert.ok(said.args.decision_id.startsWith('chat-'));
+  // One question with only picks: it reads on from Needs you, and Answer waits for a pick
+  const day={id:'c3c3c3c3c3c3c3c3',title:'Dinner with Robin',body:'',status:'instructions',scope:'personal',created_at:now,event_ids:[2],preparation_status:'blocked',preparation_reason:'Which day?',
+   preparation_questions:[{question:'Which day did you agree on?',options:['Sat, Jan 2','Sun, Jan 3']}]};
+  cards.push(day);await page.goto('http://127.0.0.1:'+server.address().port+'/?one');
+  const line=page.locator('#task-'+day.id+' .ask-line'),send=line.locator('[data-choice="ask-send"]');await line.waitFor();
+  assert.equal(await line.locator('p').first().textContent(),'Needs you: Which day did you agree on?');assert.equal(await line.locator(':scope>span').count(),0);
+  assert.equal(await send.isDisabled(),true);
+  if(process.env.SHOT_DIR)await page.locator('#task-'+day.id).screenshot({path:`${process.env.SHOT_DIR}/ask-one-${width}-${scheme}.png`});
+  await line.locator('.pick').first().click();assert.equal(await send.isEnabled(),true);
+  await line.locator('.pick').first().click();assert.equal(await send.isDisabled(),true,'a pick taken back');cards.pop();
   await context.close();
  }
  assert.deepEqual(errors,[]);
