@@ -84,11 +84,13 @@ VIEWS = {
  side TEXT, src TEXT)''',
     'todo': '''CREATE TABLE todo( -- their to-dos
  title TEXT, state TEXT, -- open, later, done, not needed
- made TEXT, finished TEXT, due TEXT, side TEXT, src TEXT)''',
+ made TEXT, finished TEXT, due TEXT, days_late INTEGER, -- days_late: how many days an open one is past its due day, NULL when it isn't
+ side TEXT, src TEXT)''',
     'promise': '''CREATE TABLE promise( -- what was promised
  by_owner INTEGER, -- 1: the owner promised it to who; 0: who promised it to the owner
  who TEXT, what TEXT, due TEXT, state TEXT, -- open, kept, or over
- made TEXT, side TEXT, src TEXT)''',
+ made TEXT, days_late INTEGER, -- as in todo
+ side TEXT, src TEXT)''',
     'calendar': '''CREATE TABLE calendar( -- everything in their calendar, 400 days back and ahead: what was planned, not that it was done. A meeting has alone=0; alone=1 is what they do by themselves
  title TEXT, day TEXT, weekday TEXT, week TEXT, start TEXT, end TEXT, -- week: its Monday; start '10:00', '' for a whole day
  hours REAL, alone INTEGER, people INTEGER, others TEXT, -- others: one of their names and how many more; everyone, a row each, is in calendar_person
@@ -125,8 +127,8 @@ INSERTS = {
     'board': 'INSERT INTO board VALUES(?,?,?,?,?,?,?)',
     'project': 'INSERT INTO project VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
     'project_move': 'INSERT INTO project_move VALUES(?,?,?,?,?,?,?,?,?)',
-    'todo': 'INSERT INTO todo VALUES(?,?,?,?,?,?,?)',
-    'promise': 'INSERT INTO promise VALUES(?,?,?,?,?,?,?,?)',
+    'todo': 'INSERT INTO todo VALUES(?,?,?,?,?,?,?,?)',
+    'promise': 'INSERT INTO promise VALUES(?,?,?,?,?,?,?,?,?)',
     'calendar': 'INSERT INTO calendar VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
     'calendar_person': 'INSERT INTO calendar_person VALUES(?,?,?,?,?,?,?,?)',
     'document': 'INSERT INTO document VALUES(?,?,?,?,?)',
@@ -340,19 +342,24 @@ def project_rows(desk, db):
     return {'board': stages, 'project': cards, 'project_move': moves}
 
 
+def late(due, still):
+    """How many days something that is still open is past its day, or None."""
+    return (today() - dt.date.fromisoformat(due)).days if still and re.fullmatch(r'\d{4}-\d\d-\d\d', due) and due < today().isoformat() else None
+
+
 def todo_rows(desk, db):
     said = {todo_states.COMPLETED: 'done', todo_states.REJECTED: 'not needed', todo_states.SNOOZED: 'later'}
     sides = {}
     for r in db.execute('SELECT x.suggestion_id s,e.side side FROM ref_suggestion_events x JOIN events e ON e.id=x.ref'):
         sides.setdefault(r['s'], set()).add(r['side'])
-    return {'todo': [(r['title'], said.get(r['status'], 'open'), timeutil.local_day_text(r['created_at']), none(timeutil.local_day_text(r['ended'])) if r['status'] == todo_states.COMPLETED else None, none(str(r['due'] or r['due_at'] or '')[:10]),
+    return {'todo': [(r['title'], said.get(r['status'], 'open'), timeutil.local_day_text(r['created_at']), none(timeutil.local_day_text(r['ended'])) if r['status'] == todo_states.COMPLETED else None, none(str(r['due'] or r['due_at'] or '')[:10]), late(str(r['due'] or r['due_at'] or '')[:10], said.get(r['status'], 'open') in ('open', 'later')),
                       r['area'] or (next(iter(sides[r['id']])) if len(sides.get(r['id'], ())) == 1 else None), f'card:{r["id"]}')
                      for r in db.execute('SELECT s.id,s.title,s.status,s.created_at,s.due,s.due_at,s.area,d.created_at ended FROM suggestions s LEFT JOIN decisions d ON d.id=s.closed_decision_id')]}
 
 
 def promise_rows(desk, db):
     said = {'open': 'open', 'carded': 'open', 'kept': 'kept'}
-    return {'promise': [(int(r['direction'] == 'mine'), tally.clean_name(r['who']), r['what'], none(str(r['due'] or '')[:10]), said.get(r['status'], 'over'), timeutil.local_day_text(r['created_at']), r['area'] or r['side'], f'promise:{r["id"]}')
+    return {'promise': [(int(r['direction'] == 'mine'), tally.clean_name(r['who']), r['what'], none(str(r['due'] or '')[:10]), said.get(r['status'], 'over'), timeutil.local_day_text(r['created_at']), late(str(r['due'] or '')[:10], said.get(r['status']) == 'open'), r['area'] or r['side'], f'promise:{r["id"]}')
                         for r in db.execute('SELECT p.*,e.side FROM promises p LEFT JOIN events e ON e.id=p.event_id ORDER BY p.id')]}
 
 
@@ -779,7 +786,7 @@ HOLE = re.compile(r'\{(?:([a-z]\w*)\.)?(?:(\d+)\.)?([^{}:.]+)(?::(\w+))?\}')
 
 def money(app, amount, code):
     code = str(code or app.config.get('currency') or 'EUR').upper()
-    return {'EUR': '€', 'USD': '$', 'GBP': '£'}.get(code, code + ' ') + f'{amount:,.2f}'.removesuffix('.00')
+    return ('-' if amount < 0 else '') + {'EUR': '€', 'USD': '$', 'GBP': '£'}.get(code, code + ' ') + f'{abs(amount):,.2f}'.removesuffix('.00')
 
 
 def said(desk, result, row, column, how):
@@ -794,7 +801,7 @@ def said(desk, result, row, column, how):
         return money(desk.app, value, row[result['columns'].index('currency')] if 'currency' in result['columns'] else None)
     if isinstance(value, float):
         return f'{value:,.2f}'.rstrip('0').rstrip('.')
-    return ' '.join(str(value).replace(' | ', ' · ').split())
+    return ' '.join(re.sub(r'(?<![\d.,])(\d+)\.0(?![\d.])', r'\1', str(value)).replace(' | ', ' · ').split())
 
 
 def dates_of(desk):
@@ -901,7 +908,7 @@ def hand_in(desk, given):
 def in_parts(desk, block):
     """Whether a table counts or adds up per something that isn't a time."""
     return any(len(desk.results[r]['rows']) > 1 and (m := re.search(r'(?is)\bgroup\s+by\b(.*?)(?:\border\s+by\b|\bhaving\b|$)', desk.results[r]['sql'])) and re.search(r'(?i)\b(?:count|sum)\s*\(', desk.results[r]['sql'])
-               and not re.search(r'(?i)day|week|month|year|date|strftime', m[1]) and any(isinstance(v, (int, float)) for v in desk.results[r]['rows'][0]) for r in block['results'])
+               and not re.search(r'(?i)day|week|month|year|date|strftime', m[1]) and not re.match(r'\d{4}-\d\d', str(desk.results[r]['rows'][0][0])) and any(isinstance(v, (int, float)) for v in desk.results[r]['rows'][0]) for r in block['results'])
 
 
 LOWER = re.compile(r"""(?ix)\b(?:day|week|start)\s*(?:>=|>|between)\s*('[^']+'|(?:date|strftime)\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|\(\s*select(?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)|(?:now\.|n\.)\w+)""")
@@ -1037,7 +1044,7 @@ def block_of(desk, one, used, n):
         if not HOLE.search(str(a.get('value'))):
             raise Off(f'answer “{str(a.get("name"))[:40]}”: its value comes from a result, like {{q1.total:money}}')
         mine = [r for r in used if r in named_in(a.get('value')) and summed(desk, r) and re.search(r'\d', re.sub(r'\d{4}-\d\d(?:-\d\d)?', '', value))]
-        out['answers'].append(dict(name=put(desk, shape.line(a.get('name'), 60, need=False), used=used)[0], value=value,
+        out['answers'].append(dict(name=put(desk, shape.line(a.get('name'), 90, need=False), used=used)[0], value=value,
                                    rests=t('from {} messages that were found, others may be missing', len(notes_of(desk, mine))) if mine else ''))
     for where in ('title', 'text'):
         if off := next((r for r in named_in(one.get(where)) if r in desk.results and summed(desk, r)), None):
@@ -1068,9 +1075,14 @@ def block_of(desk, one, used, n):
         for row in result['rows'][:SHOWN]:
             out['rows'].append([put(desk, c.get('show'), result, row, used)[0] for c in columns])
         out['total'], out['more'] = len(result['rows']), max(0, len(result['rows']) - SHOWN)
+        for n, head in enumerate(out['columns']):
+            cells = {r[n] for r in out['rows']}
+            if len(out['rows']) > 2 and len(cells) == 1 and (cell := next(iter(cells))) and re.search(rf"(?i)coalesce\([^()]*,\s*'{re.escape(cell)}'|then\s*'{re.escape(cell)}'|else\s*'{re.escape(cell)}'", result['sql']) or len(out['rows']) > 2 and cells == {t('not known')}:
+                raise Off(f'the column {head} says the same in every row, that it is not known: leave it out')
         many = 2 if re.search(r'(?i)group_concat|string_agg', result['sql']) else 3
         if joined := next((c for r in out['rows'] for c in r if re.search(rf'(?:[A-ZÀ-Ý][\w.’\'-]+ [A-ZÀ-Ý][\w.’\'-]+(?:, |、|; | / )){{{many},}}', c + ', ')), None):
             raise Off(f'“{joined[:60]}”: names in one cell. A row each (calendar_person), or one name and how many more (calendar.others)')
+        out['rows'] = [[re.sub(r'\s*;\s*', ' · ', c) if c.count(';') > 1 else c for c in r] for r in out['rows']]
         if long := next((c for r in out['rows'] for c in r if len(c) > 140), None):
             raise Off(f'“{long[:60]}…” is over 140 characters')
     if not (out['rows'] or out['answers'] or out['text']):
@@ -1154,6 +1166,7 @@ GUIDE = '''You make one page that answers REQUEST for its owner, from their own 
 Every turn takes the owner seconds. Put all that doesn't wait for something you haven't seen in one turn, as several calls: the queries and the searches together, and after the messages came, write_down and hand_in in the same turn, with the queries over note in hand_in's own queries. Nothing goes on screen when one of them is empty or wrong: then you see it first. Only when what a query brings can change what you ask next, run it by itself and look.
 
 "Everything about", "where are we with", "prepare me for": the organization and its people with their last contact, its card and since when, open to-dos and promises that name it or them, meetings before and ahead, documents, what messages say. Look for all of these in one go.
+   Before a meeting: also who of them has a birthday in the days around it, and what their tags say.
    Show the ones that have something, of messages at most the last five; only when they asked for everything, the kinds that have nothing go together in may_miss ("no to-dos, promises, meetings or documents found").
 
 Which rows belong: read REQUEST for who or what each row is, and take only those. Who has the tag, the job or the birthday is the row: "my investors" are the people tagged so, each with their own name, company and last contact (person.last_contact), never their company's.
@@ -1176,7 +1189,8 @@ Who comes to a meeting: calendar_person has the others, one row each; the owner 
 How are we doing on something that is measured: the latest and how it went, as a chart.
 How far along somebody is with a goal, on schedule or not: no view says it, so that is missing in parts. Show what surely goes towards it, and only that: won cards of that kind of company, how regularly it is in the calendar (per week, before and ahead).
 A day or value that is NULL in some rows isn't left blank: coalesce(due,'no date'), in the language of REQUEST.
-Late, days left, since when, how long: compute them where they help.
+What is past its day and still open says so on the page, next to its date (CASE WHEN days_late>0 THEN due || ' · ' || days_late || ' days late' ELSE coalesce(due,'no date') END, in the language of REQUEST). Days left, since when, how long: where they help.
+A column says something: leave out one that is unknown in every row.
 
 The page: the answer first. One or a few values: answer. Several things alike: a table, one row each, 1 to 3 columns, in an order that helps. How something went over many days: a chart. text only for one short sentence that no table can say: never what isn't known (that goes in parts or may_miss, once), nor where things come from (the page says so by itself). As few blocks as possible, each with a short title;
 nothing on it that wasn't asked, except what is needed to understand it. Values come in by name: {column} of the block's from, {q1.column} or {q1.2.column} (row 2) of any result, {amount:money} for money. Dates stay as 2026-12-31.
@@ -1201,7 +1215,7 @@ TOOLS = [
          parameters={'type': 'object', 'additionalProperties': False, 'required': ['searches'], 'properties': {'searches': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'properties': {
              'what': {'type': 'string', 'description': 'in a few words, which messages: one kind, with everything that belongs to it'}, 'words': {'type': 'array', 'items': {'type': 'string'}, 'description': 'only a name, number or code they must have in them; mostly left out'},
              'app': {'type': 'string'}, 'person': {'type': 'string', 'description': 'from, to or about whom'}, 'from': {'type': 'string', 'description': 'sent on or after 2026-12-01'}, 'until': {'type': 'string'}}}}}}),
-    dict(type='function', name='write_down', strict=False, description='What messages say, as rows of the view note. Call hand_in right after it in the same turn, with the queries over note in it. Everything that belongs in the list, one row for each thing. Leave out what a message doesn’t say. Code looks each value up in its message.',
+    dict(type='function', name='write_down', strict=False, description='What messages say, as rows of the view note. Call hand_in right after it in the same turn, with the queries over note in it. Everything that belongs in the list, one row for each thing. Leave out what a message doesn’t say. A day is written as the date it means: “Wednesday”, “this week” or “by Friday” counts from the day the message was sent, never from today. An amount or number that is only at most, from or about says so in said, and the page shows it. Code looks each value up in its message.',
          parameters={'type': 'object', 'additionalProperties': False, 'required': ['lists'], 'properties': {'lists': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['list', 'rows'], 'properties': {'list': {'type': 'string', 'description': 'one word, like quotes'}, 'rows': ROWS}}}}}),
     dict(type='function', name='hand_in', strict=False, description='The page. Code fills in the values; what is wrong comes back.',
          parameters={'type': 'object', 'additionalProperties': False, 'required': ['title', 'blocks', 'parts', 'may_miss'], 'properties': {'queries': {'type': 'array', 'description': 'SELECTs the page needs that you didn’t run yet, like those over note: they run first, blocks name them. So no turn is needed for them', 'items': {'type': 'object', 'additionalProperties': False, 'required': ['name', 'sql'], 'properties': {'name': {'type': 'string'}, 'sql': {'type': 'string'}}}}, 'title': {'type': 'string'}, 'blocks': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False, 'properties': {

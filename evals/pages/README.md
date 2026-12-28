@@ -176,3 +176,22 @@ The set is harder than the one before (more mails that look alike, more language
 A search now lets the small model read the messages of the period (the newest 1,200, and the closest of each month when there are more), 80 at a time side by side, and gives back those that fit. With only the typed sentence as the search it brought all needed messages for 26 of 26 known requests; with only 60 allowed to be read whole, 25 of 26. That costs $0.0003 a search and takes 2 to 5 s.
 Stages that mean "over" are read by name, a person who is there twice is taken as one, and a period is named with its days.
 Of the 20 failed requests 13 were good in their last run, and of 20 good ones that were run again 19 stayed good; the other 20 weren't run again. One number is still wrong: 838 gives 22 November as the last contact of the person who is there twice, and it was the 30th. Median 17 s, $0.04 a page.
+
+### A third world, twice 20 requests before a new blind set (2026-12-28)
+
+Rule set before: only at 18 of 20 good on requests seen for the first time does the new blind set run. Judge and maker as before; the judge now gets every value of every chart.
+
+| | requests | good, first time seen | median, slowest | first part on screen |
+|---|---|---|---|---|
+| `requests-dev-6.json` | 20, new world and writer | 15 | about 22 s, four pages at once | 2.6 to 10 s |
+| `requests-dev-6b.json`, after fixes (code of 8796d66ef) | 20, same world, new writer | **11** | 16 s, 38 s (4 over 25 s) | 2 to 11 s, half within 4.4 s |
+
+**Not passed, and the blind set was not run.** $0.037 a page with the judge. The second 20 were asked of the world the fixes were made in, so 11 is, if anything, flattering.
+What went wrong in the second 20:
+- Left out though it is there (927, 932, 936, 938): the shared document and a birthday before a meeting, which promises are late, the to-do that is the boat's next step, that no distances are kept.
+- A word taken over without its day or its limit (921, 926, 929): "this week" from an older message, "at most" and "about" lost from a budget, a house shown as free without saying as of when.
+- 931 was good for the judge and failed only on the shape check in code (parts of a cell joined). 935 can be argued with: "before 20 December" shown as due on the 20th. Both counted as failed.
+
+After fixes for these causes, the nine failed ones once more (known by then, so no proof): 4 good (926, 929, 932, 935). Still bad: 921 (the same "this week"), 927 (the document again), 936 (the to-do again), 931 (shape), and 938 with a **wrong number**: 0 swims in the week of 19 October where there were 2, as it counted from the day the goal was set.
+
+Read together: each round fixes what it saw and the next fresh set finds other things left out. Counting and adding up by the database holds; choosing what belongs on the page doesn't get to 85% this way.
