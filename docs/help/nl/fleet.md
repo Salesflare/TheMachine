@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: b566098d4e37bad7
+translated: 84c45b5ef229ae4a
 ---
 Met een Fleet kan je Machine via The Machine Network samenwerken met de Machines van je team, familie of vrienden. Alles wat ze elkaar vertellen, is end-to-end versleuteld. Je Machine antwoordt alleen volgens jouw regels.
 
@@ -20,7 +20,7 @@ Met versie 2 van de berichtindeling van Network gebruiken Machines hybride post-
 
 ## Het Fleet-tabblad
 
-Dit verschijnt zodra je lid bent van een Fleet. Er is een paneel voor elke Fleet, gevolgd door Vrienden, Network, Delen en Activiteit. Eigenaren en beheerders zien ook **Beheren**. Een Werk-Fleet die zijn Graph deelt, toont ook **Wat gedeeld wordt**.
+Je ziet dit zodra je deel uitmaakt van een Fleet. Er is een paneel voor elke Fleet, gevolgd door Vrienden, Network, Delen en Activiteit. Eigenaren en beheerders zien ook **Beheren**. Een Werk-Fleet die de Graph deelt, heeft ook **Wat gedeeld wordt**.
 
 ## Kosten, een Fleet verlaten en een Fleet starten
 
@@ -58,7 +58,7 @@ Je Machine noteert hoe je team werkt op basis van klantgesprekken die de Team Gr
 
 Als je Machine een Werk-to-do voor dit bedrijf maakt, gebruikt hij inzichten die daarbij passen. Je eigen feiten, regels en skills gaan voor. Voor persoonlijke to-do's worden de inzichten niet gebruikt. Bij een to-do die een inzicht gebruikt, staat dat erbij, bijvoorbeeld: 'Teaminzicht gebruikt: terugbetalingen worden vanuit de supportinbox verstuurd.' Tik daar op **Verwijderen** om het inzicht voor de hele Fleet te verwijderen.
 
-Iedereen in de Fleet kan een inzicht **Verwijderen**. Het verdwijnt dan voor iedereen en wordt niet opnieuw aangemaakt. Wil je dat niet? Schakel dan **Aanbieden om inzichten te delen** uit via Instellingen, Beveiliging. Voorzichtige Work Fleets krijgen geen inzichten.
+Iedereen in de Fleet kan een inzicht **Verwijderen**. Het verdwijnt dan voor iedereen en wordt niet opnieuw aangemaakt. Wil je voorkomen dat er inzichten worden gemaakt? Schakel **Help The Machine verbeteren** uit onder Instellingen, Beveiliging. Voorzichtige Werk-Fleets krijgen geen inzichten.
 
 ## Teambriefing
 

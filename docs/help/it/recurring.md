@@ -6,13 +6,15 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: a6797f44ab5747cc
+translated: 7ba4a3e5713661bd
 ---
 ## Creane una
 
 In **Nuova attività**, scegli **Si ripete** e un intervallo: **Giornaliero**, **Giorni feriali**, ogni settimana, ogni mese in una data precisa o in un giorno della settimana, come il primo lunedì, oppure ogni anno. Con **Personalizzato…** puoi descrivere la ricorrenza con parole tue, nella tua lingua, per esempio ogni 2 settimane o l’ultimo venerdì di ogni mese.
 
 Oppure basta dirlo: «il primo lunedì del mese prepara le buste paga» in Nuova attività o in Parla, e creerai un’attività ricorrente.
+
+«Ogni mese il 31» resta impostato sul 31. Nei mesi in cui il 31 non c’è, si usa l’ultimo giorno del mese.
 
 Puoi specificare anche i giorni lavorativi: «invia le fatture il secondo giorno lavorativo del mese» oppure «chiudi i conti l’ultimo giorno lavorativo del mese». I giorni lavorativi sono dal lunedì al venerdì, escluse le festività pubbliche del tuo Paese.
 

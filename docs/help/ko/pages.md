@@ -3,9 +3,9 @@ title: 페이지
 area: graph
 summary: 직접 만들고 아는 사람, 보드와 할 일, 연결된 서비스의 수치, 메시지에서 찾은 표와 직접 쓴 내용을 담는 비공개 페이지예요.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 02eb3786e8234f4e
+translated: db9c5473a5be494a
 ---
 **페이지**는 실험 기능이에요. 내 Machine에서 이 기능을 켜면 사이드바에 표시돼요. 페이지는 비공개로 유지돼요.
 
@@ -47,6 +47,22 @@ translated: 02eb3786e8234f4e
 각 표 아래에는 표에 사용된 메시지 수와 메시지의 날짜 범위가 표시돼요. 일부 내용이 아직 채워지지 않은 상태로 멈추면 찾은 내용은 그대로 남고, **계속하기**를 누르면 나머지를 이어서 찾아요. AI 요금제 한도에 도달하면 대기했다가 이후에 자동으로 이어서 진행해요. 검색이 필요 없는 수정은 계속할 수 있어요.
 
 입력란에서는 페이지 내용만 바꿀 수 있어요. 조언을 구하거나 "매주 월요일에 이 이메일 보내 줘"처럼 할 일을 요청하면 **채팅에서 열기**가 표시돼요. 문장이 입력된 새 할 일이 만들어지지만, 추가하기 전까지는 아무 작업도 진행되지 않아요.
+
+## 내 Machine의 기본 AI가 만든 페이지
+
+일부 Machine에서 먼저 시험 중이에요. 이 기능을 사용하는 Machine에서는 기본 AI가 새 페이지에 필요한 내용을 단계별로 찾아요. 내 데이터에서 수를 세고, 합계를 내고, 비교하고, 필요한 경우 메시지도 읽어요. “Oak Joinery에 관한 모든 내용과 미완료 할 일, 최근 이메일”처럼 여러 내용을 한 번에 물어볼 수도 있어요.
+
+페이지를 만드는 데는 보통 1분 정도 걸리고, 큰 페이지는 최대 3분까지 걸려요. 입력란 위에서 진행 상황을 확인할 수 있고, 약 10초 후에는 페이지에 첫 행이 표시돼요. 페이지를 나가도 괜찮아요. 준비됐을 때 페이지를 보고 있지 않으면 알림을 받아요.
+
+수치는 AI가 입력하는 대신 내 데이터에서 계산해요. 주나 월의 일부만 집계했거나 목록에서 빠진 메시지가 있을 수 있으면 페이지에 표시돼요. 찾지 못한 내용은 페이지 아래에 나와요.
+
+입력란에 바꿀 내용을 입력하면 그에 맞춰 페이지를 다시 만들어요. 새 페이지가 준비될 때까지 기존 내용은 그대로 남고, 변경에 실패하거나 **중지**를 눌러도 기존 내용은 유지돼요. 직접 작성한 내용도 그대로 남고, 삭제한 부분은 계속 삭제된 상태로 유지돼요. **실행 취소**를 누르면 직전 내용이 복원돼요. 변경에 실패하면 페이지에 안내가 표시되고 **다시 시도**할 수 있어요.
+
+하루가 지난 페이지를 열면 이전 페이지를 보면서 새로 만들어요. 직접 수정한 페이지는 요청할 때만 새로 만들어요.
+
+이전 페이지는 위에 설명한 대로 수정돼요. 상단의 **⋯**에서 **다시 만들기**를 선택하면 요청한 내용으로 새로 만들어요. 직접 작성한 내용은 그대로 남고, **실행 취소**를 누르면 직전 내용이 복원돼요.
+
+ChatGPT 요금제와 GPT-6.2 Sol에서 사용할 수 있어요. 다른 AI를 사용하면 위에 설명한 대로 페이지를 만들고 수정해요.
 
 ## 페이지 수정하기
 

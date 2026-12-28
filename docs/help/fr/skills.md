@@ -5,7 +5,7 @@ summary: Des guides que votre Machine suit. Créez les vôtres, importez-les dep
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 77cf63f1c20c80ba
+translated: abcea988767e59ea
 ---
 Une compétence apprend à votre Machine à effectuer un type de tâche, comme « répondre aux questions sur les tarifs ». Elle ne contient que des instructions : elle ne change jamais ce que votre Machine est autorisée à faire.
 
@@ -44,7 +44,7 @@ Sélectionnez celles que vous voulez, puis appuyez sur **Importer la sélection*
 
 ## Rechercher sur ClawHub
 
-Trouvez des compétences publiées par d’autres personnes. Lisez-en une avant de l’installer : elles sont créées par d’autres personnes, pas par The Machine.
+Recherchez les compétences publiées par d’autres personnes. Lisez-en une avant de l’installer : elles sont créées par d’autres personnes, pas par The Machine. Sans OpenClaw, seules les instructions d’une compétence sont importées, jamais ses scripts. Elle rejoint vos compétences, où vous pouvez la modifier.
 
 ## Quand une compétence attend votre accord
 

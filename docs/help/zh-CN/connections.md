@@ -5,7 +5,7 @@ summary: 集中查看所有来源的状态，添加新来源或断开连接。
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f6e47ccdc4d87e82
+translated: 08d73323e9a98cd9
 ---
 ## 状态
 
@@ -70,7 +70,7 @@ Microsoft Teams会显示两次：在**聊天**下显示聊天，在**会议**下
 来源可以接收内容（接收的内容会变成待办）、为待办执行操作（例如读取文档，或在你确认后发送、回复或修改内容），也可以同时进行这两种操作。**详情**中会用来源自己的措辞为每项功能提供开关：
 
 - 邮件：**读取邮件**和**发送经你批准的邮件**。
-- Google Calendar：**读取活动**和**添加和修改经你批准的事件**。
+- Google日历：**读取活动**和**添加和修改经你批准的事件**。只有在[登录方式支持写入](google-calendar.md#what-it-can-do)时，第二项才有效。
 - 聊天：**发送经你批准的消息**。Intercom：**发送经你批准的回复**。
 - Docs和Notion：**读取评论和分享**（Notion：**读取页面和评论**）以及**打开文档，并进行经你批准的修改**（Notion：**打开页面，并进行经你批准的修改**）。
 - Linear：**读取事项**和**添加和更新经你批准的事项**。

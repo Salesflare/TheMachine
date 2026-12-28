@@ -5,7 +5,7 @@ summary: Tägliche Scores dazu, wie KI-Antworten deine Marke erwähnen, von Trak
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove, API and MCP
-translated: d7453e9a607e5249
+translated: 67eae9f38603ee96
 ---
 ## Was gelesen wird
 
@@ -27,13 +27,13 @@ Wenn dein Tarif Wettbewerber oder zitierte Websites nicht umfasst, werden sie au
 
 ## Verbindung herstellen
 
-1. Im Dashboard: **Verbindungen**, **Statistiken**, Trakkr. Auf deinem eigenen Computer funktioniert auch `assistant connect trakkr`.
+1. Im Dashboard: **Verbindungen**, **Statistiken**, Trakkr. Mit einem API-Schlüssel geht es auch über `assistant connect trakkr`.
 2. Lass **Arbeit** ausgewählt (oder wähle **Privat**) und tippe auf **Mit Trakkr anmelden**.
-3. Tippe auf **Trakkr öffnen** und erteile dort den Zugriff. Die Verbindung wird automatisch hergestellt. Wenn dein Browser eine Seite anzeigt, die sich nicht öffnet, kopiere ihre Adresse und füge sie hier ein.
+3. Tippe auf **Trakkr öffnen** und erlaube dort den Zugriff. Das geschieht automatisch.
 
 Um einen Schlüssel zu verwenden: Tippe auf **Stattdessen einen API-Schlüssel verwenden**. Erstelle einen in Trakkr unter **Exporte**, **API-Schlüssel**, füge ihn ein und tippe auf **Verbinden**.
 
-Deine Marken werden sofort gelesen, und die Verbindung wird nach ihnen benannt. Wenn Trakkr die Anmeldung beendet oder den Schlüssel ablehnt, fordert dich Trakkr unter **Verbindungen** auf, die Verbindung erneut herzustellen. Ein weiterer Trakkr-Arbeitsbereich ist eine eigene Verbindung: Füge ihn mit **+ Hinzufügen** hinzu.
+Die Verbindung liest deine Marken sofort aus und benennt sich nach ihnen. Wenn Trakkr die Anmeldung beendet oder den Schlüssel ablehnt, fordert dich Trakkr unter **Verbindungen** auf, die Verbindung erneut herzustellen. Ein weiterer Trakkr-Arbeitsbereich ist eine eigene Verbindung: Wähle unter **Weitere hinzufügen** erneut Trakkr aus.
 
 Bereits mit einem Schlüssel verbunden? Melde dich auf dieselbe Weise an. Der Verlauf der Verbindung bleibt erhalten, und es wird nichts doppelt importiert.
 

@@ -7,7 +7,7 @@ code: machine/message_seal.py, next_actions.py, SECURITY.md
 site: Use your passkey, No phone with you? Get an email link, Email me a link, Lost your authenticator app?, Remove authenticator app
 order: 1
 keywords: private, privacy, data, gdpr, encrypted, who can see, safe, stored, keep
-translated: 3d4997d33addc7e1
+translated: 9de80724663bf7ae
 ---
 ## Kurz gesagt
 
@@ -15,7 +15,7 @@ translated: 3d4997d33addc7e1
 - Wir lesen deine Mails nicht: Nachrichten werden verschlüsselt gespeichert und unsere Support-Tools können sie nicht öffnen.
 - Ohne dein OK wird nichts gesendet: Die Machine liest und entwirft Nachrichten. Du entscheidest, was rausgeht. Siehe [Ausführen](do-it.md).
 - Deine Daten werden nicht zum Trainieren von KI verwendet: Wir trainieren keine KI-Modelle. Dein Anbieter arbeitet über dein Konto und nach seinen Nutzungsbedingungen. Wenn du **Enthaltene KI** auswählst, läuft sie auf Microsoft Azure OpenAI. Anfragen können auch außerhalb der EU verarbeitet werden.
-- Erkenntnisse fürs Team, wenn du sie nicht ausschaltest: Ab und zu werden ein paar allgemeine Tipps erstellt, ohne persönliche Angaben, und vor dem Teilen überprüft. Siehe [Erkenntnisse teilen](share-learnings.md).
+- Erkenntnisse fürs Team, wenn du sie nicht ausschaltest: Ab und zu gehen ein paar allgemeine Tipps und Stimmen zu Tipps ans Team. Namen, Adressen, Zahlen und Datumsangaben werden vorher so gut wie möglich entfernt. Siehe [Erkenntnisse teilen](share-learnings.md).
 - Fehlerberichte, wenn du sie nicht ausschaltest: Wenn etwas schiefläuft, werden die Art des Fehlers und die Stelle im Code erfasst. Niemals deine Nachrichten, Namen oder Adressen. Siehe [Fehlerberichte](error-reports.md).
 - Nutzungszahlen einer gehosteten Machine: tägliche Zahlen dazu, was du getan hast (etwa geöffnete Aufgaben oder gesendete E-Mails), aber niemals zu deren Inhalt. Dazu gehören die Uhrzeit, zu der du The Machine zuletzt genutzt und zuletzt eine Aufgabe bearbeitet hast, wie schnell dein Dashboard lädt (nur Ladezeiten, auf dem Handy oder Computer, in der App oder im Browser) und wie schnell deine Machine selbst arbeitet (ein paar Zahlen pro Tag: wie oft und wie lange, und nur ungefähr, ob sie wenige oder viele Nachrichten enthält). Außerdem werden die Namen von Einstellungen übermittelt, die von der Standardeinstellung abweichen, aber niemals, was du eingegeben oder ausgewählt hast. Bei einem Ein/Aus-Schalter zeigt der Name, ob er ein- oder ausgeschaltet ist. Wir speichern nur die jeweils neueste Liste.
 - Nimm deine Daten mit oder lösche sie: Exportiere alles unter **Einstellungen** › **Allgemein** oder lösche deine Machine und ihre Sicherungen mit einem Klick. Siehe [Kündigen oder löschen](cancel-and-delete.md).
@@ -43,9 +43,9 @@ Neue Wiederherstellungsschlüssel bestehen aus 14 Gruppen mit je vier Zeichen. B
 
 Bei einer Wiederherstellung werden niemals Dinge zurückgeholt, die du nach der Sicherung gelöscht oder ausgeschaltet hast. Wenn nicht festgestellt werden kann, was sich seit der Sicherung geändert hat, wird der Vorgang angehalten. Du erfährst warum und es wird nichts geändert. Wenn die Wiederherstellung fehlschlägt oder mittendrin angehalten wird, werden alle vorgenommenen Änderungen rückgängig gemacht. Nach einem Absturz oder Stromausfall wirst du darüber informiert: Verschiebe den Datenordner und starte die Wiederherstellung dann erneut.
 
-Um trotzdem wiederherzustellen, füge `--restricted` hinzu. Alles, was sich noch sicher zuordnen lässt, wird angewendet. Dabei können einige Dinge zurückkommen, die du seitdem gelöscht hast. Deshalb werden verbundene KIs ausgeschaltet, Nachfassnachrichten und Erkenntnisse warten auf dich, und bei **Immer** in einer Fleet wirst du zuerst gefragt (kurze Fakten werden auf **Nie** gesetzt).
+Um trotzdem wiederherzustellen, füge `--restricted` hinzu. Was noch als sicher gilt, wird übernommen. Dabei können einige Dinge zurückkommen, die du seit der Sicherung gelöscht hast. Deshalb sind verbundene KIs ausgeschaltet, Nachfassnachrichten warten auf dich und bei einer Fleet fragt **Immer** zuerst dich (kurze Fakten kommen unter **Nie**).
 
-Auch alles, was für dich freigegeben wird, ist ausgeschaltet: das Teilen über Team Graph, das Network, die Arbeit im Second Brain, was andere Machines fragen dürfen, die Suche nach beruflichen Kontakten und das Teilen der Fragen an Help. Es wird nichts gelöscht, und „Ausführen“ bleibt so eingestellt, wie du es festgelegt hast. Unter **Sicherung** wird für jedes Element anhand des Namens angezeigt, ob es behalten oder ausgeschaltet wurde: **Behalten** oder **Zurücklegen**.
+Auch die Freigabe ist ausgeschaltet: für Team Graph, das Network, Arbeit im zweiten Gehirn, Fragen anderer Machines, die Suche nach geschäftlichen Kontakten und alles, was **The Machine verbessern helfen** umfasst. Es wird nichts gelöscht und **Ausführen** bleibt so eingestellt, wie du es festgelegt hast. Unter **Sicherung** ist jeder Punkt namentlich aufgeführt und mit **Behalten** oder **Zurücklegen** markiert.
 
 Ein Export von **Alles** mit einer Passphrase funktioniert ebenfalls: Speichere ihn auf einem anderen Laufwerk und importiere ihn, um die Daten wiederherzustellen. Siehe [Erste Schritte](https://github.com/Salesflare/TheMachine/blob/main/docs/getting-started.md#later).
 

@@ -4,11 +4,11 @@ area: connections
 summary: Le tue chat e i piccoli gruppi di Telegram, letti come se la tua Machine fosse un dispositivo del tuo account. Le risposte vengono inviate solo dopo la tua approvazione.
 covers: connector:telegram
 code: onboarding.py, telegram_mirror.py, machine/chat_stores/telegram_store.py, next_actions.py
-translated: 69df193a07ff8627
+translated: c816861f7d1c3928
 ---
 ## Cosa legge
 
-Le tue chat private e i gruppi fino a 50 persone, come dispositivo connesso al tuo account Telegram, proprio come Telegram Desktop. Quando la colleghi, legge gli ultimi 7 giorni di messaggi, poi quelli che arrivano. Un nuovo messaggio compare sulla tua Machine entro circa 15 secondi.
+Le tue chat private e i gruppi fino a 50 persone, come dispositivo connesso al tuo account Telegram, proprio come Telegram Desktop. Quando la colleghi, legge gli ultimi 7 giorni di messaggi e poi quelli in arrivo, anche quelli ricevuti mentre la tua Machine era spenta. Un nuovo messaggio arriva sulla tua Machine in circa 15 secondi.
 
 Nella [Posta in arrivo](inbox.md), una spunta significa che Telegram ha il messaggio. Due spunte significano che qualcuno l’ha letto. In un gruppo, può essere qualsiasi altro membro. Telegram non mostra una conferma di consegna separata.
 

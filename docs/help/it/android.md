@@ -5,7 +5,7 @@ summary: Le notifiche e le chiamate del tuo telefono Android, tramite l’app Th
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
-translated: be8e5b3a3bea89c6
+translated: bda1a3e8b2a76951
 ---
 ## Cosa legge
 
@@ -16,6 +16,8 @@ Per un’app con più account, come Gmail o Slack, restano fuori solo le notific
 I messaggi nella chat con il bot Telegram della tua Machine sono avvisi della Machine stessa. Vengono conservati, ma non vengono mai letti per creare attività e non vengono mai indicati come origine di un’attività.
 
 Le notifiche delle altre app arrivano sempre, comprese quelle di WhatsApp, Teams, LinkedIn, X, Salesflare e Google Calendar. Le rispettive connessioni leggono solo una parte delle notifiche oppure non riescono a capire a quale account si riferisce una notifica. Tramite l’app OpenClaw, invece, le notifiche di WhatsApp, Telegram, Signal e Discord restano fuori.
+
+Se arrivano più messaggi di seguito nella stessa chat, vengono ricevuti tutti, fino agli ultimi 30, anche quando la notifica mostra solo il più recente.
 
 Anche le persone che ti scrivono su Messenger, Instagram o via SMS vengono aggiunte al tuo Graph, anche se la notifica appare solo sul telefono. Se il nome completo corrisponde a una persona che conosci, viene collegato a quella persona. Altrimenti, la chat resta separata e puoi unirla a un contatto. Se conosci due persone con quel nome, non viene collegata a nessuna delle due. Un solo nome di battesimo, un nickname o un SMS di una persona nuova non vengono collegati a nessuno.
 
@@ -52,6 +54,8 @@ Le notifiche arrivano man mano che vengono ricevute. Se il telefono è offline, 
 Se hai abbinato un orologio Wear OS allo stesso telefono Android, installa The Machine anche sull’orologio per registrare la voce, gestire le attività e prendere appunti delle riunioni. Vedi [App per smartwatch Wear OS](wear-os.md).
 
 ### Oppure tramite l’app OpenClaw
+
+Funziona solo su una Machine che usa ancora OpenClaw. In tutti gli altri casi, usa l’app The Machine.
 
 Su una Machine ospitata:
 

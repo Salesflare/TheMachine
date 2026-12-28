@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: 8944bde53eb90503
+translated: acfb4f8c81aacf61
 ---
 La app abre tu propio panel con la misma sesión que usas en la web. Descárgala en el [App Store](https://apps.apple.com/app/id6829875215) para iPhone y iPad, o en [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) para Android.
 
@@ -38,7 +38,7 @@ La primera vez que se abre, la app te pide permiso para enviar notificaciones. T
 
 Después, la app le pide a tu Machine el título y el siguiente paso de la tarea, por ejemplo, «Responder a Sam» y «Enviar a Sam: el martes a las 10:00 me va bien». El resumen de la mañana incluye lo que tienes pendiente y la hora de tu primera reunión; el del equipo, sus primeros elementos; y una actualización de Fleet, lo que ha pasado. Si no puede conectarse con tu Machine, se mantiene la frase fija. En Android, indica cuántas tareas te esperan, por ejemplo, «Tienes 2 tareas pendientes».
 
-Las notificaciones incluyen **Posponer** (hasta mañana) y **Marcar como hecho**, y **Hazlo** si aún no has empezado la tarea. Funcionan después de desbloquear el móvil, sin abrir la app. Para enviar algo o completar los últimos pasos, siempre se abre la app. Hay una notificación por tarea: «Preparando» cambia a «Lista» y desaparece cuando la tarea se completa o se pospone, desde aquí o desde cualquier otro sitio.
+La notificación incluye **Posponer** (2 horas o hasta mañana si es un recordatorio) y **Marcar como hecha**, además de **Hazlo** para una tarea que aún no has empezado. Puedes usar estas opciones después de desbloquear el móvil, sin abrir la app. Para enviar algo y completar los pasos finales, siempre se abre la app. Hay una notificación por tarea: «Preparando» cambia a «Para revisar» y desaparece cuando la tarea se completa o se pospone, aquí o desde cualquier otro sitio.
 
 Cuando se completa un paso que has confirmado, su notificación indica **Hecho** y lo que ha ocurrido, hasta que toques **Entendido** en Tareas. En iPhone, puede quedarse ahí hasta la próxima vez que abras la app.
 

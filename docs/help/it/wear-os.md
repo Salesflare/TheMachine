@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5a5114887bf3f15e
+translated: 5fd382a3d217b725
 ---
 L’app complementare per Wear OS è inclusa in [The Machine per Android](mobile-app.md) su Google Play (Wear OS 4 e versioni successive). Usa l’accesso già attivo sul tuo telefono Android associato, senza bisogno di un’associazione o di un accesso separati sullo smartwatch.
 
@@ -95,7 +95,7 @@ Lo smartwatch ha esaurito la batteria, si è riavviato o aggiornato durante la r
 
 L’audio viene trasmesso al telefono in segmenti di 30 secondi. La tua Machine lo trascrive come per [l’input vocale](voice-input.md), lo associa alla riunione di calendario con cui coincide e crea note della riunione e attività di follow-up. Se ci sono più riunioni in contemporanea, quella con altre persone viene prima di quella a cui partecipi da solo, e quella con un link Zoom, Meet o Teams prima di una senza. Se non c’è una riunione chiaramente identificabile, le note vengono salvate come tue.
 
-Quando le note sono pronte, sul telefono e sullo smartwatch compare **Note pronte**. Un’attività, **Note dalla registrazione delle 14:02** (oppure **Note da** seguito dal nome della riunione), ne contiene il riepilogo completo. Tocca **Leggere le note** per aprirle. I passaggi successivi che nessun’altra persona ha preso in carico diventano tuoi.
+Quando le note sono pronte, il telefono e lo smartwatch mostrano **Note pronte**. Un’attività intitolata **Note dalla registrazione delle 14:02** (oppure **Note da** seguito dal nome della riunione) contiene il riepilogo completo; **Leggere le note** lo apre. Se nessun altro si è fatto carico di un passaggio successivo, viene assegnato a te. Se raggiungi il limite di utilizzo dell’IA, le note arrivano entro 3 giorni, non appena il limite si azzera.
 
 L’audio viene eliminato dallo smartwatch e dal telefono non appena la tua Machine conferma di aver ricevuto ogni segmento. Non viene inviato a terzi, al di fuori del provider IA configurato per la tua Machine.
 

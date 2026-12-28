@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: b566098d4e37bad7
+translated: 84c45b5ef229ae4a
 ---
 Mit einer Fleet kann deine Machine über The Machine Network mit den Machines deines Teams, deiner Familie oder deiner Freunde zusammenarbeiten. Alles, was sie einander mitteilen, ist Ende-zu-Ende-verschlüsselt. Deine Machine antwortet nur nach deinen Regeln.
 
@@ -20,7 +20,7 @@ Mit Version 2 des Nachrichtenformats von Network verwenden Machines einen hybrid
 
 ## Der Fleet-Tab
 
-Er wird angezeigt, sobald du einer Fleet beigetreten bist. Für jede Fleet gibt es einen Bereich, danach kommen Freunde, Network, Teilen und Aktivität. Inhaber und Admins sehen außerdem **Verwalten**. Bei einer Work Fleet, die ihren Graph teilt, wird auch **Was geteilt wird** angezeigt.
+Der Tab wird angezeigt, sobald du einer Fleet beigetreten bist. Für jede Fleet gibt es einen eigenen Bereich, danach folgen Freunde, Network, Teilen und Aktivität. Inhaber und Admins sehen außerdem **Verwalten**. In einer Work Fleet, die ihren Graph teilt, gibt es außerdem **Was geteilt wird**.
 
 ## Kosten, Fleet verlassen und eine Fleet starten
 
@@ -58,7 +58,7 @@ Deine Machine hält fest, wie dein Team arbeitet, und verwendet dafür Kundenunt
 
 Deine Machine berücksichtigt passende Erkenntnisse, wenn sie eine Arbeitsaufgabe für dieses Unternehmen vorbereitet. Deine eigenen Fakten, Regeln und Skills haben Vorrang. Für persönliche Aufgaben werden diese Erkenntnisse nie verwendet. Bei einer Aufgabe, für die eine Erkenntnis verwendet wurde, steht das dabei, etwa: „Eine Erkenntnis des Teams wurde verwendet: Erstattungen werden über den Support-Posteingang abgewickelt.“ Tippe dort auf **Entfernen**, um sie für die ganze Fleet zu löschen.
 
-Jede Person in der Fleet kann eine Erkenntnis **Entfernen**. Dann ist sie für alle gelöscht und wird nicht erneut erstellt. Um das zu verhindern, deaktiviere unter Einstellungen, Sicherheit die Option **Anbieten, Erkenntnisse zu teilen**. In vorsichtigen Work Fleets gibt es keine Erkenntnisse.
+Jede Person in der Fleet kann eine Erkenntnis **Entfernen**. Sie ist dann für alle gelöscht und wird nicht erneut erstellt. Um das zu verhindern, deaktiviere **The Machine verbessern helfen** unter **Einstellungen** und Sicherheit. In vorsichtigen Work Fleets gibt es keine Erkenntnisse.
 
 ## Team-Briefing
 

@@ -5,7 +5,7 @@ summary: Les tâches Todoist qui comptent maintenant deviennent des tâches dans
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## Ce qu’elle lit
 
@@ -58,7 +58,7 @@ Pour arrêter cela, désactivez **Ajouter et clôturer des tâches** sous **Dét
 
 ## Connecter Todoist
 
-1. Dans le tableau de bord : **Connexions**, **+ Ajouter**, Todoist. Ou sur la page de configuration d’une Machine hébergée, à l’adresse app.themachine.computer/setup : **Plus de sources**, Todoist. Sur votre propre ordinateur, associez-la d’abord à votre compte.
+1. Dans le tableau de bord : **Connexions**, **Projets et tâches**, Todoist. Ou, sur la page de configuration d’une Machine hébergée à l’adresse app.themachine.computer/setup : **Autres sources**, Todoist. Sur votre propre ordinateur, associez-la d’abord à votre compte.
 2. Appuyez sur **Se connecter avec Todoist** et autorisez l’accès.
 3. De retour dans The Machine, elle vérifie immédiatement la connexion et affiche votre compte Todoist.
 

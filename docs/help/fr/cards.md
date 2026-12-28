@@ -5,7 +5,7 @@ summary: Une tâche par élément qui nécessite votre attention, prête à êtr
 covers: tab:inbox
 code: dashboard.html, assistant.py
 order: 1
-translated: a6cecbc5f0db2f5f
+translated: c3db7dee043662af
 ---
 Votre Machine lit tous les nouveaux messages et crée une tâche uniquement quand quelque chose nécessite votre attention. Une tâche par sujet, quel que soit le nombre de messages concernés.
 
@@ -111,7 +111,7 @@ Une tâche qui vous pose une question fait aussi partie de la revue : **Répondr
 
 ## Vérifier maintenant
 
-Votre Machine consulte chaque source toutes les quelques minutes, jour et nuit. Les nouveaux messages WhatsApp, Telegram et Signal arrivent en une quinzaine de secondes. Elle vérifie les nouveaux messages dès que 40 d’entre eux sont en attente ou que le plus ancien message d’une personne attend depuis 15 minutes. Les newsletters, notifications et reçus sont traités lors de la vérification suivante, dans l’heure.
+Votre Machine lit chaque source toutes les quelques minutes, jour et nuit. Les nouveaux messages WhatsApp, Telegram et Signal arrivent en une quinzaine de secondes. Elle vérifie les nouveaux messages dès que 40 sont en attente ou que le plus ancien message d’une personne attend depuis 15 minutes. Les newsletters, notifications et reçus sont pris en compte à la vérification suivante, dans l’heure. Le premier jour, jusqu’à votre première tâche, ces seuils sont de 3 messages et 15 minutes.
 
 La nuit, de 00:00 à 06:30, les vérifications sont suspendues. Les nouveaux messages sont tout de même lus et conservés, puis vérifiés ensemble à 06:30 pour que vos tâches soient prêtes avant le récap du matin. Sous Connexions, la section Vérifications indique « Suspendues pour la nuit, reprise à 06:30 ». Si vous cliquez, saisissez du texte ou faites défiler l’application, écrivez dans le chat ou touchez une tâche pendant la nuit, les vérifications reprennent normalement jusqu’à ce que vous soyez absent depuis une heure. **Vérifier maintenant** lance toujours une vérification immédiate.
 

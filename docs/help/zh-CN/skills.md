@@ -5,7 +5,7 @@ summary: 你的Machine会遵循的操作指南。你可以编写自己的技能�
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 77cf63f1c20c80ba
+translated: abcea988767e59ea
 ---
 技能会教你的Machine如何完成某一类任务，比如“回答定价问题”。技能只有说明，不会改变你的Machine可以执行的操作。
 
@@ -44,7 +44,7 @@ translated: 77cf63f1c20c80ba
 
 ## 在ClawHub中搜索
 
-查找其他人发布的技能。安装前请先阅读技能内容，因为这些技能由其他人制作，并非由The Machine制作。
+搜索其他人发布的技能。安装前请先阅读：这些技能由其他人编写，并非 The Machine。如果没有OpenClaw，只会导入技能说明，不会导入脚本。导入后，技能会加入你的技能列表，你可以在其中编辑。
 
 ## 有技能等待你确认时
 

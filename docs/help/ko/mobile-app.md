@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: 8944bde53eb90503
+translated: acfb4f8c81aacf61
 ---
 모바일 앱을 열면 웹에서처럼 로그인된 상태로 내 대시보드가 열려요. iPhone과 iPad에서는 [App Store](https://apps.apple.com/app/id6829875215)에서, Android에서는 [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app)에서 다운로드할 수 있어요.
 
@@ -38,7 +38,7 @@ TickTick 복사본 본문에 있는 **Open in The Machine** 링크를 눌러도 
 
 그런 다음 앱은 내 Machine에 할 일 제목과 다음 단계를 요청해요. 예를 들면 "Sam에게 답장하기", "Sam에게 보내기: 화요일 10:00 괜찮아요"와 같이 표시돼요. 아침 알림에는 대기 중인 할 일과 첫 회의 시간이 표시되고, 팀 브리핑에는 첫 항목들이, Fleet 업데이트에는 발생한 일이 표시돼요. 내 Machine에 연결할 수 없으면 고정 문구가 그대로 표시돼요. Android에서는 "확인이 필요한 할 일이 2개 있어요"처럼 대기 중인 할 일 수도 표시돼요.
 
-알림에는 **미루기**(내일까지)와 **완료로 표시**, 아직 시작하지 않은 할 일의 **실행**이 표시돼요. 휴대폰 잠금을 해제하면 앱을 열지 않고도 사용할 수 있어요. 전송과 마지막 단계는 항상 앱에서 열려요. 할 일마다 알림은 하나만 표시돼요. "준비 중"은 "준비됨"으로 바뀌고, 여기서든 다른 곳에서든 할 일을 완료하거나 미루면 알림이 사라져요.
+알림에는 **미루기**(2시간, 알림의 경우 내일까지)와 **완료로 표시**가 있고, 아직 시작하지 않은 할 일에는 **실행**이 표시돼요. 휴대폰 잠금을 해제하면 앱을 열지 않아도 사용할 수 있어요. 전송하거나 마지막 단계를 진행하면 항상 앱이 열려요. 할 일마다 알림은 하나씩만 표시돼요. "준비 중"은 "준비됨"으로 바뀌고, 이 알림에서든 다른 곳에서든 할 일을 완료하거나 미루면 알림이 사라져요.
 
 확인한 단계가 실행되면, 할 일에서 **알겠어요**를 누를 때까지 알림에 **완료**와 실행된 내용이 표시돼요. iPhone에서는 앱을 다음에 열 때까지 알림이 남아 있을 수 있어요.
 

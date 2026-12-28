@@ -5,7 +5,7 @@ summary: Lees de Slack-gesprekken waaraan je deelneemt en verstuur vanuit Postva
 covers: connector:slack
 code: assistant.py, next_actions.py, onboarding.py, machine/sources/slack_api.py
 site: Connect, Remove
-translated: 8953d0e8d7467a75
+translated: 40ed036c004c3546
 ---
 ## Wat The Machine leest
 
@@ -13,15 +13,23 @@ De gesprekken waaraan je deelneemt: kanalen, privékanalen, privéberichten en g
 
 Oudere berichten van ongeveer een jaar geleden worden later beetje bij beetje ingelezen als [geschiedenis](history.md).
 
+Slack laat niet weten wanneer iemand later op een oud bericht reageert. The Machine blijft 30 dagen threads volgen die hij kent en zoekt naar een eerste reactie op berichten van de afgelopen week. Een latere reactie wordt alleen weergegeven als die ook naar het kanaal is verstuurd.
+
 Een doorgestuurd bericht wordt ingelezen met de naam van de afzender, een bericht van een app met de tekst ervan en een gedeeld bestand met de bestandsnaam. Het bestand zelf wordt niet gelezen.
 
 Mensen worden weergegeven met hun naam en apps met hun naam, nooit met een Slack-ID. Iemand van wie het Slack-account niet meer bestaat, wordt weergegeven als een voormalige Slack-gebruiker.
 
 ## Wat The Machine kan versturen
 
-Open vanuit [Postvak IN](people.md#reply-from-the-timeline) een Slack-kanaal of groeps-DM en typ in het vak onderaan. Als je op een specifiek bericht wilt reageren, beweeg je de muisaanwijzer erboven en kies je **Reageren in thread**. Op je telefoon tik je op het bericht. Het bericht waarop je reageert, krijgt een omlijning. Een reactie op een bericht dat al in een thread staat, blijft in die thread. Selecteer **×** om terug te gaan naar het kanaal.
+Open vanuit de [Inbox](people.md#reply-from-the-timeline) of een to-do een Slack-gesprek en typ in het veld onderaan. Je ziet of je in een thread reageert (**Reageren in thread**) of voor iedereen in het gesprek schrijft (**Bericht** en de naam van de persoon of het kanaal).
 
-Er wordt niets verstuurd totdat je op **Versturen** drukt. Met Enter voeg je een nieuwe regel toe. Als je `@name` typt, krijgt niemand een melding. Als je `@channel`, `@here` of `@everyone` typt, krijg je een waarschuwing voordat je het bericht verstuurt. Als je koppeling geen berichten kan plaatsen of als je geen lid meer bent, kun je het gesprek alleen lezen.
+Reacties in een thread staan onder het bericht waarop ze reageren, met een lijn ertussen. In een kanaal zie je hoeveel reacties er zijn, bijvoorbeeld **3 reacties**. Selecteer dit om ze daar te lezen. Een ouder bericht waarop iemand opnieuw heeft gereageerd, staat op de plek waar die reactie is binnengekomen. Een reactie die ook naar het kanaal is verstuurd, wordt één keer weergegeven, met de thread waarop die reageert.
+
+Als je een reactie in een thread opent, komt je antwoord in die thread. Vanuit een to-do begint een antwoord in een kanaal of groeps-DM altijd in de thread van het bericht. Selecteer **×** om in plaats daarvan in het gesprek te schrijven.
+
+Wil je in de thread op een ander bericht reageren, beweeg er dan met de muis overheen en kies **Reageren in thread**. Op een telefoon tik je op het bericht. Het bericht waarop je reageert, krijgt een kader en je tekst wordt meegenomen.
+
+Er wordt niets verstuurd voordat je op **Versturen** drukt. In een kanaal of groeps-DM maakt Enter een nieuwe regel. Als je `@name` typt, krijgt niemand daar een melding van. Als je `@channel`, `@here` of `@everyone` typt, krijg je een waarschuwing voordat je het verstuurt. Als je koppeling geen berichten kan plaatsen of je geen lid meer bent, kun je het gesprek alleen lezen.
 
 Een to-do kan nog steeds een concept maken voor een privébericht aan één persoon. Een reactie op het Slack-bericht waar een to-do vandaan komt, wordt in de thread van dat bericht geplaatst. In het concept staat **In thread** en het wacht op je goedkeuring.
 
@@ -37,7 +45,7 @@ Voorbeelden en uitleg over hoe The Machine in een kanaal antwoordt: [Stel The Ma
 
 ## Wat The Machine bewaart
 
-Alles wat The Machine leest, blijft op je Machine staan totdat je het verwijdert of je Machine verwijdert. De hostingdienst bewaart geen kopie van je berichten en geen Slack-login. Er wordt ook geen AI-model getraind op je Slack. The Machine gebruikt AI, die fouten kan maken. Daarom wordt er niets verstuurd zonder jouw goedkeuring.
+Wat The Machine leest, blijft op je Machine staan totdat je het verwijdert of je Machine verwijdert. Een bericht uit de afgelopen week dat je in Slack verwijdert, wordt hier ook verwijderd, meestal binnen een dag. De hostingdienst bewaart geen kopie van je berichten en geen Slack-login. Er wordt geen AI-model getraind met je Slack-berichten. The Machine gebruikt AI, die fouten kan maken. Daarom wordt er niets verstuurd zonder jouw toestemming.
 
 Als er een bericht binnenkomt, laat Slack de hostingdienst weten in welk gesprek iets nieuws staat. De hostingdienst geeft alleen die informatie door aan je Machine en slaat niets op.
 

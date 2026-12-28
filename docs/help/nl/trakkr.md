@@ -5,7 +5,7 @@ summary: Dagelijkse scores van Trakkr over hoe AI-antwoorden je merk noemen. De 
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove, API and MCP
-translated: d7453e9a607e5249
+translated: 67eae9f38603ee96
 ---
 ## Wat er wordt gelezen
 
@@ -27,13 +27,13 @@ Als je abonnement geen concurrenten of geciteerde websites bevat, ontbreken die 
 
 ## Koppelen
 
-1. Ga in het dashboard naar **Koppelingen**, **Statistieken** en Trakkr. Op je eigen computer werkt `assistant connect trakkr` ook.
+1. Ga in het dashboard naar **Koppelingen**, **Statistieken**, Trakkr. Met een API-sleutel werkt `assistant connect trakkr` ook.
 2. Houd **Werk** geselecteerd (of kies **Privé**) en klik op **Inloggen met Trakkr**.
-3. Klik op **Trakkr openen** en geef daar toestemming. Daarna gaat alles vanzelf. Als je browser een pagina toont die niet opent, kopieer dan het adres en plak het hier.
+3. Klik op **Trakkr openen** en geef daar toegang. Daarna gaat dit vanzelf.
 
 Een API-sleutel gebruiken? Klik op **Gebruik in plaats daarvan een API-sleutel**. Maak er een aan in Trakkr onder **Exporteren**, **API-sleutels**, plak de sleutel en klik op **Koppelen**.
 
-De koppeling leest meteen je merken en krijgt de naam ervan. Als Trakkr je login beëindigt of je sleutel weigert, vraagt Trakkr je in **Koppelingen** om opnieuw te koppelen. Een andere Trakkr-werkruimte is een aparte koppeling. Voeg die toe met **+ Toevoegen**.
+De koppeling leest meteen je merken en krijgt de naam van die merken. Beëindigt Trakkr de login of weigert het de sleutel, dan vraagt Trakkr onder **Koppelingen** je om opnieuw te koppelen. Een andere Trakkr-werkruimte is een aparte koppeling: kies Trakkr opnieuw bij **Nog een toevoegen**.
 
 Al gekoppeld met een API-sleutel? Log op dezelfde manier in. De koppeling behoudt de geschiedenis en er wordt niets dubbel geïmporteerd.
 

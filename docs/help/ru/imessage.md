@@ -5,7 +5,7 @@ summary: Ваши чаты iMessage и SMS из приложения «Сооб�
 covers: connector:imessage
 code: machine/sources/imessage.py, machine/app/imessage.py, machine/sending/imessage_send.py, desktop/src/imessage.rs
 keywords: iMessage, Messages, SMS, Mac, Full Disk Access, Apple
-translated: 1d22eee6bb1ec0bf
+translated: 052aa10ada899f8e
 ---
 ## Что она читает
 
@@ -27,7 +27,7 @@ iMessage относится к категории «Личное», пока в�
 
 ## Подключение
 
-В разделе **Подключения** выберите **+ Добавить**, затем **iMessage (Mac)**.
+В разделе **Подключения** откройте **Чат**, затем выберите **iMessage (Mac)**.
 
 ### Приложение для компьютера
 
@@ -41,7 +41,7 @@ iMessage относится к категории «Личное», пока в�
 
 ### Machine на этом Mac
 
-Если ваша Machine работает на Mac, в меню **+ Добавить** появится пункт **Этот Mac**. Предоставьте полный доступ к диску программе, от имени которой работает ваша Machine, затем выберите **Настроить**. Или выполните `assistant connect imessage` в терминале.
+Если ваша Machine работает непосредственно на Mac, в разделе **iMessage (Mac)** отображается **Этот Mac**. Предоставьте полный доступ к диску программе, от имени которой работает ваша Machine, затем выберите **Настроить**. Или выполните `assistant connect imessage` в терминале.
 
 ## Полный доступ к диску
 

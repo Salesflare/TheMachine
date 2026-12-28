@@ -6,13 +6,15 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: a6797f44ab5747cc
+translated: 7ba4a3e5713661bd
 ---
 ## 作成する
 
 **新しいToDo**で**繰り返し**を選び、間隔を設定します。**毎日**、**平日**、毎週、毎月の特定の日付や曜日（第1月曜日など）、または毎年から選べます。**カスタム…**では、「2週間ごと」や「毎月最後の金曜日」のように、自分の言葉で指定できます。
 
 または、**新しいToDo**やチャットの**トーク**で「毎月第1月曜日に給与計算をする」と入力するだけで、繰り返しのToDoを作れます。
+
+「毎月31日」は31日のままです。31日がない月は、その月の最終日になります。
 
 営業日も指定できます。「毎月2営業日目に請求書を送る」や「毎月最後の営業日に帳簿を締める」のように入力します。営業日は月曜日から金曜日までで、各国の祝日は含みません。
 

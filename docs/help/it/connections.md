@@ -5,7 +5,7 @@ summary: Tutte le tue fonti in un unico posto: controlla come vanno, aggiungine 
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f6e47ccdc4d87e82
+translated: 08d73323e9a98cd9
 ---
 ## Il loro stato
 
@@ -70,7 +70,7 @@ Negli altri casi, la scelta ti viene chiesta una volta, subito dopo l’accesso.
 Una fonte può acquisire contenuti (che diventano attività), svolgere azioni per le tue attività (leggere un documento, inviare o rispondere a qualcosa, oppure modificarlo dopo la tua approvazione) o fare entrambe le cose. In **Dettagli** trovi un interruttore per ciascuna funzione, descritta con le parole della fonte:
 
 - Email: **Leggere le email** e **Inviare email previa approvazione**.
-- Google Calendar: **Leggere gli eventi** e **Aggiungere e modificare eventi previa approvazione**.
+- Google Calendar: **Leggere gli eventi** e **Aggiungere e modificare eventi previa approvazione**. La seconda opzione funziona solo se l’[accesso consente di apportare modifiche](google-calendar.md#what-it-can-do).
 - Chat: **Inviare messaggi previa approvazione**. Intercom: **Inviare risposte previa approvazione**.
 - Documenti e Notion: **Leggere commenti e condivisioni** (Notion: **Leggere pagine e commenti**) e **Aprire documenti e apportare modifiche previa approvazione** (Notion: **Aprire pagine e apportare modifiche previa approvazione**).
 - Linear: **Leggere i ticket** e **Aggiungere e aggiornare ticket previa approvazione**.

@@ -5,7 +5,7 @@ summary: Meldingen en oproepen van je Android-telefoon, via de The Machine-app. 
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
-translated: be8e5b3a3bea89c6
+translated: bda1a3e8b2a76951
 ---
 ## Wat de app leest
 
@@ -16,6 +16,8 @@ Als een app meerdere accounts heeft, zoals Gmail of Slack, komen alleen meldinge
 Berichten in de chat met de eigen Telegram-bot van je Machine zijn eigen meldingen. Ze blijven bewaard, maar worden nooit gelezen om to-do's te maken en worden nooit getoond als bron van een to-do.
 
 Meldingen van andere apps komen altijd binnen, waaronder WhatsApp, Teams, LinkedIn, X, Salesflare en Google Calendar. Hun koppelingen lezen namelijk maar een deel van de informatie waarover ze een melding sturen, of kunnen niet zien voor welk account een melding is. Via de OpenClaw-app komen meldingen van WhatsApp, Telegram, Signal en Discord niet binnen.
+
+Meerdere berichten achter elkaar in één chat komen allemaal binnen, tot maximaal de laatste 30 regels, ook als de melding alleen het nieuwste bericht toont.
 
 Mensen die je een bericht sturen via Messenger, Instagram of sms komen ook in je Graph, ook als alleen je telefoon het bericht toont. Een volledige naam die bij één persoon die je kent past, wordt aan die persoon gekoppeld. Anders staat de chat op zichzelf en kun je hem samenvoegen. Als twee mensen die je kent dezelfde naam hebben, wordt de chat aan geen van beiden gekoppeld. Een voornaam, gebruikersnaam of sms van iemand die je niet kent, wordt aan niemand gekoppeld.
 
@@ -52,6 +54,8 @@ Meldingen komen binnen zodra ze verschijnen. Is je telefoon offline, dan bewaart
 Als je een Wear OS-horloge aan dezelfde Android-telefoon hebt gekoppeld, installeer je The Machine ook op het horloge voor spraakopnames, je to-do's en meetingnotities. Bekijk de [Wear OS-app voor horloges](wear-os.md).
 
 ### Of via de OpenClaw-app
+
+Dit werkt alleen op een Machine die nog OpenClaw gebruikt. Op alle andere plekken gebruik je de The Machine-app.
 
 Op een gehoste Machine:
 

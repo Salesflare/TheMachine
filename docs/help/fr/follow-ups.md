@@ -5,7 +5,7 @@ summary: Relancez automatiquement les personnes qui ne répondent pas, pour tout
 covers: follow-ups
 code: machine/people/follow_ups.py, assistant.py, dashboard.html
 order: 7
-translated: 98599e22372b6e9e
+translated: 2f0fc5eea5c48263
 ---
 Quand une personne dans un tableau cesse de répondre, votre Machine rédige une relance à votre place, avec votre ton et dans la même conversation. Cette option est désactivée tant que vous ne l’activez pas. Si une de vos compétences correspond au tableau, les brouillons la respectent, y compris pour l’ordre des informations dans l’e-mail.
 
@@ -18,7 +18,7 @@ Pour un seul projet, appuyez sur **⋯** dans le tableau ou sur sa page, puis su
 ## Paramètres
 
 - Par défaut, attendez 3 à 7 jours sans réponse. Une relance est rédigée après le délai le plus court et envoyée au plus tard après le délai le plus long, même si votre utilisation est limitée.
-- **Seulement les jours de travail** : aucun brouillon n’est rédigé ni envoyé pendant vos jours de congé (selon **Paramètres** > **Notifications** > **Heures de travail**). Les relances qui arrivent à échéance pendant ces jours attendent le prochain matin de travail. Cette option est activée pour Travail et désactivée pour Perso.
+- **Seulement les jours de travail** : aucun brouillon n’est rédigé ni envoyé pendant vos jours de congé (selon **Paramètres** > **Notifications** > **Heures de travail**), le 1er janvier ou un jour férié indiqué dans un calendrier des jours fériés que vous suivez dans Google Agenda. Les éléments arrivant à échéance ces jours-là attendent le prochain matin de travail. Activée pour Travail, désactivée pour Perso.
 - Par défaut, effectuez 1 à 3 relances. Votre Machine envoie toujours le minimum et prépare les suivantes en brouillon. Si votre Machine pense qu’il vaut mieux s’arrêter, le brouillon explique pourquoi (« The Machine s’arrêterait ici : 9 e-mails sans réponse depuis août ») et n’est pas coché. Vous pouvez l’envoyer, l’ignorer ou choisir **Arrêter les relances ici**. Le nombre de relances ne dépasse jamais le maximum.
 - **Étapes** : **Toutes les étapes ouvertes** est sélectionné par défaut. La dernière étape du tableau et l’étape « Au point mort ou refusé » sont donc exclues. **Personnaliser** vous permet d’activer ou de désactiver des étapes et de définir un délai différent pour chacune.
 - **Canaux** : les canaux connectés qui permettent d’envoyer des messages. Une relance est envoyée sur le même canal que le dernier message. **Changer de canal sans réponse** permet d’essayer le prochain canal autorisé.

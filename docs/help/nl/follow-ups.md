@@ -5,7 +5,7 @@ summary: Volg iemand automatisch op als die niet reageert, voor een heel bord of
 covers: follow-ups
 code: machine/people/follow_ups.py, assistant.py, dashboard.html
 order: 7
-translated: 98599e22372b6e9e
+translated: 2f0fc5eea5c48263
 ---
 Als iemand op een bord niet meer reageert, maakt je Machine een concept voor de opvolging, in jouw stijl en in hetzelfde gesprek. Deze functie staat uit totdat je die inschakelt. Als een van je skills bij het bord past, volgt het concept die skill, ook wat er als eerste in de e-mail komt.
 
@@ -18,7 +18,7 @@ Voor één project tik je op **Opvolging…** in het menu **⋯** op het bord of
 ## Instellingen
 
 - Standaard wacht je Machine 3 tot 7 dagen op een reactie. Na de kortste wachttijd wordt een concept gemaakt en uiterlijk na de langste wachttijd verstuurd, ook als je gebruiksruimte beperkt is.
-- **Alleen op werkdagen**: op je vrije dagen wordt niets geschreven of verstuurd (ingesteld via **Instellingen** > **Meldingen** > **Werkuren**). Wat dan moet gebeuren, wacht tot de volgende werkdag. Aan voor Werk, uit voor Persoonlijk.
+- **Alleen op werkdagen**: op je vrije dagen wordt er geen concept gemaakt of verstuurd (volgens **Instellingen** > **Meldingen** > **Werkuren**), op 1 januari en op feestdagen uit een feestdagenkalender die je volgt in Google Calendar. Wat dan aan de beurt is, wacht tot de volgende werkdag in de ochtend. Aan voor **Werk**, uit voor **Privé**.
 - Standaard wordt iemand 1 tot 3 keer opgevolgd. Je Machine verstuurt altijd het minimum en maakt voor de rest concepten. Als je Machine denkt dat je beter kunt stoppen, staat in het concept waarom ("The Machine zou hier stoppen: sinds augustus zijn 9 e-mails onbeantwoord gebleven"). Het concept is dan niet aangevinkt: verstuur het, sla het over of kies **Opvolgingen hier stoppen**. Het maximum wordt nooit overschreden.
 - **Fases**: standaard **Alle open fases**, dus niet de laatste fase van het bord en ook niet Vastgelopen of afgewezen. Met **Aanpassen** zet je fases aan of uit en stel je per fase een eigen wachttijd in.
 - **Kanalen**: de gekoppelde kanalen waarmee je berichten kunt versturen. Een opvolging wordt verstuurd via hetzelfde kanaal als het laatste bericht. Met **Ander kanaal als er geen antwoord komt** wordt het volgende toegestane kanaal geprobeerd.

@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5a5114887bf3f15e
+translated: 5fd382a3d217b725
 ---
 O app complementar para Wear OS vem com [The Machine para Android](mobile-app.md) no Google Play (Wear OS 4 ou superior). Ele funciona com a sessão já iniciada no seu celular Android pareado, sem precisar parear ou fazer login separadamente no relógio.
 
@@ -95,7 +95,7 @@ O relógio ficou sem bateria, reiniciou ou atualizou no meio da gravação? As n
 
 O áudio é transmitido para o celular em trechos de 30 segundos. Sua Machine transcreve a gravação como faz com a [entrada de voz](voice-input.md), identifica a reunião do calendário que coincide com o horário e cria notas de reunião e tarefas de follow-up. Se houver várias reuniões ao mesmo tempo, uma reunião com outras pessoas tem prioridade sobre uma reunião individual. Reuniões com um link do Zoom, Meet ou Teams têm prioridade sobre as que não têm. Se não houver uma reunião claramente identificável, as notas são salvas como suas.
 
-Quando as notas ficam prontas, o celular e o relógio mostram **Notas prontas**. Uma tarefa chamada **Notas da gravação das 14:02** (ou **Notas de** seguida do nome da reunião) contém o resumo completo. Toque em **Ler notas** para abri-las. Um próximo passo que ninguém mais assumiu fica com você.
+Quando as notas estiverem prontas, seu celular e relógio mostram **Notas prontas**, e uma tarefa **Notas da sua gravação das 14:02** (ou **Notas de** [nome da reunião]) contém o resumo completo. Toque em **Ler notas** para abrir as notas. Um próximo passo que ninguém mais assumiu fica com você. Quando o limite de uso da sua IA for atingido, as notas chegam quando ele terminar, em até 3 dias.
 
 O áudio é excluído do relógio e do celular assim que sua Machine confirma o recebimento de cada trecho. Nada é enviado a terceiros, exceto ao provedor de IA configurado na sua Machine.
 

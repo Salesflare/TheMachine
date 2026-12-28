@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 76fc294d3e88819f
+translated: 12aada9c25ebebde
 ---
 ## Cosa trovi in Posta in arrivo
 
@@ -41,7 +41,7 @@ Sul telefono, scorri una riga verso destra per segnarla come completata oppure v
 
 Sul computer, passa il puntatore su una riga o selezionala con il tasto Tab, poi scegli **Segna come fatto** o **Posticipa**. In una conversazione aperta, entrambe le azioni sono nell’intestazione, accanto al menu **⋮** quando è visibile. Dopo una di queste azioni puoi selezionare **Annulla**, oppure **Riapri** su una conversazione completata.
 
-Segnare una conversazione come completata o posticiparla fa lo stesso con le [attività](cards.md) aperte collegate. Quando completi l’ultima attività collegata, anche una conversazione email viene segnata come completata. Una chat, per esempio su WhatsApp, Signal, Telegram o Slack, resta in Posta in arrivo finché non segni come completata la chat stessa.
+Segnare una conversazione come completata o posticiparla fa lo stesso con le [attività](cards.md) aperte a essa collegate. Quando completi l’ultima attività collegata, anche la conversazione email viene segnata come completata, a meno che al suo interno non ci sia un messaggio più recente ancora da verificare. Una chat, per esempio su WhatsApp, Signal, Telegram o Slack, resta in Posta in arrivo finché non segni come completata la chat stessa.
 
 Posticipare un’attività posticipa solo l’attività, ovunque tu lo faccia: Attività, Telegram, la tua app per le attività o una chat. La conversazione resta nella stessa posizione in base ai suoi messaggi, con una riga come «Attività posticipata fino a lun 09:00 · Invia le slide». Un’attività posticipata non viene conteggiata in **Da fare** o **In attesa** finché non torna disponibile.
 

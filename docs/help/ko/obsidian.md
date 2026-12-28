@@ -5,7 +5,7 @@ summary: 데스크톱 앱, Obsidian Sync 또는 폴더를 통해 Obsidian 메모
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
-translated: 87e22bec59304b81
+translated: d8efa199f0b3671e
 ---
 ## 읽는 내용
 
@@ -47,7 +47,7 @@ Obsidian은 기본적으로 개인용이에요. 카드에서 업무용으로 바
 
 ## 연결하기
 
-**연결**에서 **+ 추가**를 선택한 다음 **Obsidian**을 선택해요. 연결 방법으로 **Obsidian Sync**, **데스크톱 앱**, 직접 운영하는 Machine에서 사용할 수 있는 **이 컴퓨터에 있는 폴더**가 표시돼요. 각 볼트는 별도의 연결로 추가돼요.
+**연결**에서 **문서 및 파일**을 열고 **Obsidian**을 선택해요. 페이지에 연결 방법이 모두 표시돼요. **Obsidian Sync**, **데스크톱 앱**, 직접 운영하는 Machine에서는 **이 컴퓨터에 있는 폴더**를 사용할 수 있어요. 볼트마다 별도의 연결로 취급돼요.
 
 ### 데스크톱 앱
 

@@ -35,7 +35,7 @@ Les e-mails continueront d’arriver. Pour arrêter aussi leur réception, désa
 
 ## Qui peut voir vos tâches
 
-Vous, et personne d’autre. Votre Machine vous appartient et nos outils d’assistance ne peuvent pas ouvrir vos messages. Une autre personne ne voit une tâche que si vous la partagez avec elle, par exemple avec **Transférer…**. Une Fleet Travail voit le travail client partagé par votre [Graph de l’équipe](team-graph.md), jamais vos informations personnelles. Les [Règles de partage](sharing-rules.md) définissent ce à quoi votre Machine peut répondre.
+Vous, et personne d’autre. Votre Machine vous appartient et nos outils d’assistance ne peuvent pas ouvrir vos messages. Une autre personne ne voit une tâche que si vous la partagez avec elle, par exemple avec **Transférer…**. Une Fleet Travail voit le travail client partagé par votre [Graph d’équipe](team-graph.md), jamais vos informations personnelles. Les [Règles de partage](sharing-rules.md) définissent ce à quoi votre Machine peut répondre.
 
 ## Partager une tâche
 

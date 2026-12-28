@@ -3,9 +3,9 @@ title: Seiten
 area: graph
 summary: Private Seiten, die du selbst gestaltest, mit Menschen, die du kennst, deinen Boards und Aufgaben, Zahlen aus verbundenen Diensten, Tabellen aus deinen Nachrichten und deinen eigenen Worten.
 covers: tab:pages
-code: machine/knowledge/living_pages.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
+code: machine/knowledge/living_pages.py, machine/knowledge/page_making.py, machine/knowledge/page_query.py, machine/knowledge/page_shape.py, machine/knowledge/page_figures.py, machine/app/page_own.py, machine/knowledge/page_kept.py, machine/knowledge/page_work.py, machine/knowledge/page_fill.py, machine/knowledge/page_answer.py, machine/app/note_pages.py, dashboard/pages.js, dashboard/pages-blocks.js, dashboard/pages-change.js
 order: 8
-translated: 02eb3786e8234f4e
+translated: db9c5473a5be494a
 ---
 **Seiten** ist ein Experiment. Wenn die Funktion für deine Machine aktiviert ist, erscheint sie in der Seitenleiste. Seiten bleiben privat.
 
@@ -47,6 +47,22 @@ Bevor eine Seite meldet, dass sich etwas nicht finden lässt, prüft deine Machi
 Unter jeder Tabelle steht, wie viele Nachrichten dafür gelesen wurden und aus welchem Zeitraum sie stammen. Wenn der Vorgang endet, obwohl noch Abschnitte ergänzt werden müssen, bleiben die bisherigen Ergebnisse erhalten. Mit **Weiter** wird der Rest fortgesetzt. Wenn du das Limit deines KI-Tarifs erreichst, wartet die Seite und macht später von selbst weiter. Änderungen, für die nichts nachgeschlagen werden muss, funktionieren trotzdem.
 
 Das Feld ändert nur die Seite. Wenn du Rat möchtest oder etwas erledigt werden soll, zum Beispiel „schick das jeden Montag per E-Mail“, bietet sie **Im Chat öffnen** an. Dadurch wird eine neue Aufgabe mit deinem Satz erstellt. Sie wird erst ausgeführt, wenn du sie hinzufügst.
+
+## Seiten mit deiner Haupt-KI
+
+Das wird zuerst auf einigen wenigen Machines ausprobiert. Dort sucht deine Haupt-KI Schritt für Schritt zusammen, was eine neue Seite braucht: Sie zählt, summiert und vergleicht deine eigenen Daten und liest bei Bedarf Nachrichten. Auch Fragen mit mehreren Teilen sind möglich, zum Beispiel „alles über Oak Joinery mit offenen Aufgaben und den letzten E-Mails“.
+
+Eine Seite braucht meistens etwa eine Minute, eine umfangreiche bis zu drei Minuten. Über dem Feld siehst du, was gerade passiert. Nach etwa zehn Sekunden erscheinen die ersten Zeilen auf der Seite. Du kannst sie verlassen. Sobald sie fertig ist, erhältst du eine Benachrichtigung, wenn du sie gerade nicht ansiehst.
+
+Zahlen werden anhand deiner Daten ermittelt und nie von der KI eingetragen. Wenn eine Woche oder ein Monat nur teilweise gezählt wurde oder in einer Liste Nachrichten fehlen könnten, weist die Seite darauf hin. Was sie nicht finden konnte, steht unten.
+
+Sag im Feld, was du ändern möchtest. Die Seite wird dann entsprechend neu erstellt. Die bisherige Version bleibt erhalten, bis die neue fertig ist. Sie bleibt auch erhalten, wenn die Änderung nicht klappt oder du **Stoppen** drückst. Was du selbst auf der Seite geschrieben hast, bleibt erhalten. Entfernte Abschnitte bleiben entfernt. Mit **Rückgängig** holst du die letzte Version zurück. Wenn es nicht klappt, erklärt die Seite das und bietet **Erneut versuchen** an.
+
+Wenn du eine Seite öffnest, die älter als einen Tag ist, wird sie neu erstellt. Währenddessen siehst du die letzte Version. Eine von Hand geänderte Seite wird nur neu erstellt, wenn du darum bittest.
+
+Eine bestehende Seite wird wie oben beschrieben geändert, bis du oben unter **⋯** **Erneut erstellen** auswählst. Dann wird sie anhand deiner ursprünglichen Anfrage neu erstellt. Deine eigenen Worte bleiben erhalten. Mit **Rückgängig** holst du die letzte Version zurück.
+
+Funktioniert mit einem ChatGPT-Abo und GPT-6.2 Sol. Mit einer anderen KI werden Seiten wie oben beschrieben erstellt und geändert.
 
 ## Seite ändern
 

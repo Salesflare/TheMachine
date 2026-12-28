@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 13080df627d31aed
+translated: a612db8196aee4b7
 ---
 ## 说出来，不用打字
 
@@ -21,7 +21,7 @@ translated: 13080df627d31aed
 前往**设置**>**常规**，在**语音输入**下选择处理方式。下方会简短说明当前使用的方式。
 
 - **自动**（默认）：如果你的Machine使用OpenAI（配置了OpenAI密钥，或使用支持音频的ChatGPT套餐），OpenAI会将录音转成文字。否则由你的Machine自行处理，录音不会离开你的Machine。
-- **在这台Machine上**：始终在你的Machine上处理，即使已设置OpenAI也一样。
+- **在这台Machine上**：始终在你的Machine上处理，即使已设置OpenAI也是如此。发给[你自己的Telegram机器人](telegram.md)的语音消息也会在你的Machine上处理。
 - **使用OpenAI**：始终使用OpenAI。
 
 如果没有使用OpenClaw，会优先使用你为自己的AI地址指定的语音转文字模型，前提是该模型已转写过一段简短的测试录音。这种情况下，仅有ChatGPT套餐无法处理语音，因此会由你的Machine处理。

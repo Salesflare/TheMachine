@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: 8944bde53eb90503
+translated: acfb4f8c81aacf61
 ---
 モバイルアプリを開くと、ウェブと同じアカウントでログインした状態で、自分のダッシュボードが表示されます。iPhoneとiPadでは[App Store](https://apps.apple.com/app/id6829875215)、Androidでは[Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app)からダウンロードできます。
 
@@ -38,7 +38,7 @@ TickTickのコピー本文にある**Open in The Machine**リンクからも、�
 
 その後、アプリはMachineにToDoのタイトルと次のステップを問い合わせます。たとえば「サムに返信する」と「サムに送信：火曜日の10時で大丈夫です」が表示されます。朝の通知には未完了の項目と最初の会議の時刻、チームの概要通知には最初の項目、Fleetの更新通知には何があったかが表示されます。Machineに接続できない場合は、固定の文言が表示されます。Androidでは「2件のToDoがあります」のように、件数が表示されます。
 
-通知には、**スヌーズ**（翌日まで）と**完了にする**が表示されます。まだ始めていないToDoには**実行**も表示されます。スマートフォンのロックを解除すれば、アプリを開かずに操作できます。送信や最後のステップでは、必ずアプリが開きます。通知はToDoごとに1件です。「準備中」は「準備完了」に変わり、ToDoを完了するか、ここまたはほかの場所でスヌーズすると通知が消えます。
+通知には**スヌーズ**（2時間、リマインダーの場合は翌日まで）と**完了にする**が表示され、まだ開始していないToDoには**実行**も表示されます。スマートフォンのロックを解除すれば、アプリを開かずに操作できます。送信や最終ステップでは、必ずアプリが開きます。ToDoごとに通知は1件だけです。「準備中」は「準備完了」に変わり、ここでもほかの場所でも、ToDoを完了またはスヌーズすると通知が消えます。
 
 確認したステップが完了すると、通知に**完了**と実行内容が表示されます。ToDoで**了解しました**をタップするまで表示されます。iPhoneでは、次にアプリを開くまでそのままにできます。
 

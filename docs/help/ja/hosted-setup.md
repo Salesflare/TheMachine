@@ -3,16 +3,16 @@ title: ホスティング版Machineを設定する
 area: getting-started
 summary: ログインして無料期間を開始し、メールを接続してAIを選びます。数分で完了します。
 code: onboarding.py, dashboard.html
-site: Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Sources, Ask for a source, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
+site: Ask for a new source, Share it with everyone, Mail and Calendar, Your AI, Copy link, Continue with Google, Continue with Microsoft, Turn on, Add more any time, More sources, Open your dashboard, Build it, Add a passkey, Use your phone, Use an authenticator app instead, Back, Start free trial, Skip for now, Save key, Use Included AI, Other ways
 order: 1
-translated: 029345ff7382d448
+translated: ce3168b4706dc056
 ---
 ホスティング版Machineは、EUのクラウドで自分専用に動作します。稼働と更新はThe Machineが行います。
 
 ## 登録する
 
 1. app.themachine.computerで、**Googleで続行**または**Microsoftで続行**を押します。アカウントが作成されます。Googleを選ぶと、同じ画面でGmailとカレンダーへのアクセスも求められます。許可すると、別のGoogle画面を開かずにメールが接続されます。Gmailのチェックを外した場合は、次の画面でもう一度確認されます。**後で行う**を選ぶと、後で設定できます。
-2. Machineのサイズとアドレスを選びます。最初の{trial_days}日間は無料で、期間が終わるまでは請求されません。設定中に支払いカードの入力を求められなかった場合は、期間が終わる前にアカウントページでカードを追加してください。
+2. Machineのアドレスと、設定中に求められた場合はサイズを選びます。最初の{trial_days}日間は無料で、その期間が終わるまでは請求されません。設定中に支払いカードを求められなかった場合は、その前にアカウントページで追加してください。
 3. **パスキーを追加**を押し、指紋、顔認証、またはデバイスのPINを使います。パスキーを使えないコンピューターの場合は、**スマートフォンを使う**を押し、ブラウザーに表示されたコードをスキャンします。認証アプリを使う場合は、**代わりに認証アプリを使う**を開いてコードをスキャンし、6桁の数字を入力して**オンにする**を押します。パスキーの設定をキャンセルすると、ほかの方法が表示されます。
 
 LinkedIn、Instagramなどのアプリ内でリンクを開きましたか？Googleでは、そこでログインできません。**リンクをコピー**を押して、ブラウザーで開いてください。
@@ -21,7 +21,7 @@ ChatGPTまたはClaudeのThe Machineからアクセスしていますか？パ�
 
 ## 設定ページ
 
-設定は画面ごとに1つずつ進みます。プラン、パスキー、続いて**メールとカレンダー**、**AI**の順です。画面上部に現在の手順が表示されます。Machineはバックグラウンドで起動するため、起動を待つ必要はありません。
+設定は画面ごとに1つの手順で進み、画面上部に現在の手順が表示されます。最後の手順は**メールとカレンダー**と**AI**です。Machineはバックグラウンドで起動します。
 
 1. **メールとカレンダー**：**Googleに接続**または**Microsoftに接続**を押します。登録に使ったアカウントが最初に表示されます。Googleで登録したときにGmailとカレンダーへのアクセスを許可している場合は、この手順が省略され、AIの設定に進みます。仕事用か個人用かはメールアドレスから判定されます。後からアカウントで変更できます。[Gmail](gmail.md)と[Microsoft](microsoft.md)をご覧ください。
 2. **AI**：**付属AIを使う**を選ぶと、ログインせずにすぐMachineを起動できます。日常的な用途に適した小型モデルを使用します。ChatGPTまたはClaudeのプランをお持ちの場合は、今すぐ、または後から**設定**の**モデル**でログインすると、より高性能なモデルを使えます。Claudeの場合は、Claudeのページに表示されるコードを貼り付けてください。[ChatGPT](chatgpt.md)をご覧ください。
@@ -36,7 +36,11 @@ Machineの準備ができると、画面上部に**ダッシュボードを開�
 
 ## ソースをリクエストする
 
-必要なソースがありませんか？**ソース**の**ソースをリクエスト**で、サービス名と読み取る内容を入力し、**作成する**を押します。選択中のAIがMachine上でソースを作成し、テストします。共有を選ぶと、The MachineがGitHubで誰でも使えるように公開します。GitHubアカウントは必要ありません。[GitHubを接続](github.md)すると、作成者として表示されます。
+必要なソースがありませんか？設定ページの**その他のソース**の一番下にある**新しいソースをリクエスト**を押します。サービス名と読み取る内容を入力し、**作成する**を押します。自分のAIがMachine上でソースを作成し、テストします。
+
+**全員と共有**にチェックが入っています。The Machineは新しいソースをGitHubで全員に公開します。自分に関する情報は含まれません。チェックを外すと、自分だけで使えます。GitHubアカウントは不要です。作成者として表示するには、[GitHubを接続する](github.md)を押してください。
+
+今はMachineでソースを作成できない場合は、そのページにその旨が表示されます。
 
 ## 後で設定する
 

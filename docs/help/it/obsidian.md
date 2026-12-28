@@ -5,7 +5,7 @@ summary: Accedi alle tue note Obsidian dall’app per desktop, con Obsidian Sync
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
-translated: 87e22bec59304b81
+translated: d8efa199f0b3671e
 ---
 ## Cosa legge
 
@@ -47,7 +47,7 @@ Le note con più di 40.000 caratteri non possono essere modificate in questo mod
 
 ## Collegare Obsidian
 
-In **Connessioni**, seleziona **+ Aggiungi**, poi **Obsidian**. La pagina mostra tutti i modi per collegarti: **Obsidian Sync**, l’**App per desktop** e, su una Machine che gestisci in autonomia, **Una cartella su questo computer**. Ogni vault costituisce una connessione separata.
+In **Connessioni**, apri **Documenti e file**, poi seleziona **Obsidian**. La pagina mostra tutte le modalità disponibili: **Obsidian Sync**, **App per desktop** e, su una Machine che gestisci in autonomia, **Una cartella su questo computer**. Ogni vault è una connessione a sé.
 
 ### L’app per desktop
 

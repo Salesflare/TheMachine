@@ -6,7 +6,7 @@ covers: tab:conversations
 code: machine/app/inbox.py, dashboard/inbox-view.js, dashboard/inbox-search.js, dashboard/inbox-actions.js, dashboard/inbox-views.js, dashboard/inbox-swipe.js, dashboard/events-reply-chat.js, dashboard/events-reply-transfer.js
 order: 5
 keywords: inbox, conversations, to do, waiting, snoozed, done, swipe, threads, delivery status, read receipts
-translated: 76fc294d3e88819f
+translated: 12aada9c25ebebde
 ---
 ## 받은편지함에 표시되는 내용
 
@@ -41,7 +41,7 @@ Salesflare 이메일은 고객 이름 아래 표시되고, 제목은 Gmail과 �
 
 컴퓨터에서는 행에 마우스를 올리거나 포커스를 맞춘 다음 **완료로 표시** 또는 **미루기**를 선택해요. 대화를 열면 두 작업 모두 헤더에서 **⋮** 메뉴 옆에 표시돼요. 두 작업을 실행한 뒤에는 **실행 취소**를 사용하거나, 완료된 대화에서 **다시 열기**를 선택해요.
 
-대화를 완료로 표시하거나 미루면 연결된 진행 중인 [할 일](cards.md)에도 같은 작업이 적용돼요. 마지막으로 연결된 할 일을 완료하면 이메일 대화도 완료로 표시돼요. WhatsApp, Signal, Telegram, Slack 같은 채팅은 채팅 자체를 완료로 표시할 때까지 받은편지함에 남아 있어요.
+대화를 완료로 표시하거나 미루면 연결된 진행 중인 [할 일](cards.md)에도 똑같이 적용돼요. 마지막으로 연결된 할 일을 완료하면 이메일 대화도 완료로 표시돼요. 단, 더 최근 메시지 중 확인이 필요한 메시지가 남아 있으면 예외예요. WhatsApp, Signal, Telegram, Slack 같은 채팅은 채팅 자체를 완료로 표시할 때까지 받은편지함에 남아 있어요.
 
 할 일을 미루면 어디서 미루든 해당 할 일만 미뤄져요. 할 일, Telegram, 작업 앱 또는 채팅에서 미룰 수 있어요. 대화는 메시지가 놓인 위치에 그대로 남고, 아래에 "할 일을 월요일 09:00까지 미뤘어요 · 자료를 보내요"와 같은 문구가 표시돼요. 미뤄 둔 할 일은 다시 표시될 때까지 **할 일** 또는 **대기 중**에 포함되지 않아요.
 

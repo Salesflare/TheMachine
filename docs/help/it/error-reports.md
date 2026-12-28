@@ -5,7 +5,7 @@ summary: Quando qualcosa non funziona, la tua Machine comunica al team di The Ma
 covers: error-reports
 code: machine/error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
 order: 4
-translated: 33824d0d79dff8dd
+translated: 8b0d806689c08c28
 ---
 ## Cos’è
 
@@ -47,10 +47,10 @@ Gli errori ripetuti vengono conteggiati, non inviati di nuovo. Viene inviata al 
 
 Il lavoro in background aspetta quando i limiti del tuo piano IA si avvicinano, per lasciare spazio alle tue chat (vedi [Il modello della tua IA](model.md)).
 
-Se le segnalazioni di errore sono attive, la tua Machine ci comunica anche una volta al giorno quante volte è successo: per ogni pausa, l’ora, il limite raggiunto, la durata e quante attività sono rimaste in attesa. Non comunica di quali attività si trattava.
+Quando vengono inviate segnalazioni di errore, la tua Machine ci comunica anche una volta al giorno con quale frequenza è successo: per ogni pausa, l’ora, il limite raggiunto, la durata e quanti processi sono rimasti in attesa. Non ci dice nulla sui processi.
 
 ## Disattivare
 
-In **Impostazioni**, vai su **Sicurezza** e disattiva **Invia segnalazioni di errore**. Non verrà più registrato né inviato nulla e le informazioni in attesa verranno eliminate. Gli errori continueranno a essere visibili sulla tua Machine, che può proporti una soluzione.
+In **Impostazioni**, vai su **Sicurezza** e disattiva **Aiuta a migliorare The Machine**. In questo modo si interrompono anche l’invio di [apprendimenti e voti](share-learnings.md) e degli argomenti dell’aiuto. Non vengono registrati né inviati altri dati e le segnalazioni in attesa vengono eliminate. Gli errori continuano a essere visibili sulla tua Machine, che può suggerire una soluzione.
 
 Vedi [Sicurezza e privacy](security-and-privacy.md).

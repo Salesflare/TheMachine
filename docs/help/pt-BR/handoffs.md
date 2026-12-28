@@ -5,7 +5,7 @@ summary: Compartilhe uma tarefa com um colega ou passe para a Machine dele usand
 covers: handoffs
 code: machine/fleet/requests.py, dashboard.html
 order: 3
-translated: 4777207349051060
+translated: efc4d69a7602820e
 ---
 ## Passar uma tarefa
 
@@ -48,6 +48,8 @@ A opção **Retomar de** Pat fica ativada por padrão. Desative-a para deixar a 
 ## Quando a pessoa recusa
 
 Ela pode explicar o motivo: a tarefa não é dela, já foi concluída ou não tem tempo nesta semana. Depois, escolha **Eu faço**, **Adiar** ou **Marcar como feita**, ou selecione **Passar para outra pessoa** em **…**. O mesmo vale se a pessoa não responder a tempo. **Eu faço** transforma a tarefa em uma tarefa sua novamente, em Para você.
+
+A tarefa também volta para você se a pessoa aceitar e depois escolher **Não precisa**. As novidades que chegam durante a noite são mostradas quando seu dia começa.
 
 ## Alguém fora da Network
 

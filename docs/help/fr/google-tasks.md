@@ -5,7 +5,7 @@ summary: Importez vos tâches Google Tasks en cours dans The Machine et retrouve
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: 67d671646ed82eba
+translated: 1c28cc1a53d36d91
 ---
 ## Déplacer vos tâches
 
@@ -46,7 +46,7 @@ Pour désactiver cette option, désactivez **Ajouter et clôturer des tâches** 
 
 ## Connecter Google Tasks
 
-Dans **Connexions**, appuyez sur **+ Ajouter**, choisissez Google Tasks, puis **Se connecter avec Google** et autorisez l’accès à vos tâches. Google demande cet accès séparément, uniquement lorsque vous ajoutez Google Tasks. Votre première connexion à Google n’inclut jamais cette autorisation. Si vous refusez, rien d’autre ne change : Gmail et Agenda restent connectés comme avant. Si vous utilisez The Machine sur votre propre serveur, associez-la d’abord à votre compte.
+Dans **Connexions**, ouvrez **Projets et tâches**, sélectionnez Google Tasks, puis **Se connecter avec Google** et autorisez l’accès à vos tâches. Google vous demande cette autorisation directement, uniquement lorsque vous ajoutez Google Tasks. Votre première connexion à Google ne comprend jamais cette étape. Si vous refusez, rien d’autre ne change : Gmail et Agenda restent connectés comme avant. Si vous hébergez The Machine vous-même, associez-la d’abord à votre compte.
 
 ## Supprimer la connexion
 

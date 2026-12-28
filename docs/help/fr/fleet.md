@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: b566098d4e37bad7
+translated: 84c45b5ef229ae4a
 ---
 Une Fleet permet à votre Machine de collaborer avec les Machines de votre équipe, de votre famille ou de vos amis, via The Machine Network. Les informations qu’elles s’échangent sont chiffrées de bout en bout, et votre Machine répond uniquement selon vos règles.
 
@@ -20,7 +20,7 @@ Avec la version 2 du format de message de Network, les Machines utilisent un éc
 
 ## Onglet Fleet
 
-Il s’affiche quand vous rejoignez une Fleet. Il comporte un panneau pour chaque Fleet, puis les sections Amis, Network, Partage et Activité. Les propriétaires et les admins ont aussi accès à **Gérer**, et une Fleet Travail qui partage son Graph a également la section **Ce qui est partagé**.
+Une fois dans une Fleet, l’onglet affiche un panneau pour chaque Fleet, puis Amis, Network, Partage et Activité. Les propriétaires et les admins ont aussi **Gérer**. Une Fleet Travail qui partage son Graph affiche également **Ce qui est partagé**.
 
 ## Coût, départ et création d’une Fleet
 
@@ -58,7 +58,7 @@ Votre Machine note le fonctionnement de votre équipe à partir des échanges cl
 
 Votre Machine utilise les apprentissages pertinents lorsqu’elle prépare une tâche professionnelle pour cette entreprise. Vos faits, règles et compétences personnelles sont prioritaires, et les tâches personnelles ne les utilisent jamais. Une tâche qui en utilise un le précise, par exemple : « Un apprentissage de l’équipe a été utilisé : les remboursements sont envoyés depuis la boîte de réception du support. » Sélectionnez **Retirer** pour le supprimer de toute la Fleet.
 
-N’importe quel membre de la Fleet peut **Retirer** un apprentissage : il disparaît pour tout le monde et ne sera pas créé à nouveau. Pour empêcher cela, désactivez **Proposer de partager des apprentissages** dans Paramètres, Sécurité. Les Fleet Travail avec sécurité prudente n’en reçoivent aucun.
+Toute personne dans la Fleet peut **Retirer** un apprentissage. Il disparaît pour tout le monde et n’est pas recréé. Pour empêcher cela, désactivez **Aider à améliorer The Machine** dans **Paramètres**, sous **Sécurité**. Les Fleet Travail avec sécurité prudente n’en reçoivent aucune.
 
 ## Brief d’équipe
 

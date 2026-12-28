@@ -5,7 +5,7 @@ summary: Als er iets misgaat, laat je Machine het team van The Machine weten wat
 covers: error-reports
 code: machine/error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
 order: 4
-translated: 33824d0d79dff8dd
+translated: 8b0d806689c08c28
 ---
 ## Wat het is
 
@@ -47,10 +47,10 @@ Dezelfde fout wordt opnieuw geteld, maar niet nog eens verstuurd. Er wordt maxim
 
 Werk op de achtergrond wacht wanneer de limieten van je AI-abonnement bijna zijn bereikt, zodat er ruimte blijft voor je eigen chats (zie [Je AI-model](model.md)).
 
-Als foutrapporten aanstaan, laat je Machine ons ook één keer per dag weten hoe vaak dat gebeurde: per pauze, het uur, welke limiet, hoelang en hoeveel opdrachten moesten wachten. Er wordt niets verstuurd over wat de opdrachten deden.
+Terwijl foutrapporten worden verstuurd, laat je Machine ons ook één keer per dag weten hoe vaak dat is gebeurd: per pauze, het uur, welke limiet, hoelang en hoeveel taken hebben gewacht. Er wordt niet verstuurd waar die taken over gingen.
 
 ## Uitzetten
 
-Schakel in **Instellingen** bij **Beveiliging** **Foutrapporten versturen** uit. Er wordt niets meer vastgelegd of verstuurd en wat nog klaarstond, wordt verwijderd. Fouten blijven zichtbaar op je eigen Machine, die een oplossing kan voorstellen.
+Schakel in **Instellingen** bij **Beveiliging** **Help The Machine verbeteren** uit. Dit stopt ook het delen van [inzichten en stemmen](share-learnings.md) en Help-onderwerpen. Er wordt niets meer vastgelegd of verstuurd en wat nog wacht, wordt verwijderd. Fouten blijven zichtbaar op je eigen Machine, die een oplossing kan voorstellen.
 
 Zie [Beveiliging en privacy](security-and-privacy.md).

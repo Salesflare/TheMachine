@@ -5,7 +5,7 @@ summary: Trae tus tareas abiertas de Google Tasks a The Machine y consúltalas t
 covers: connector:google_tasks
 code: connectors/google_tasks.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Google
-translated: 67d671646ed82eba
+translated: 1c28cc1a53d36d91
 ---
 ## Pasa tus tareas
 
@@ -46,7 +46,7 @@ Para evitarlo, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus tareas
 
 ## Conéctalo
 
-En **Conexiones**, pulsa **+ Añadir**, elige Google Tasks, pulsa **Iniciar sesión con Google** y permite el acceso a tus tareas. Google te lo pide por separado, solo cuando añades Google Tasks. La primera vez que inicies sesión en Google, no se incluye este permiso. Si dices que no, no cambia nada más: Gmail y Calendar siguen conectados como antes. Si ejecutas The Machine por tu cuenta, primero vincúlala a tu cuenta.
+En **Conexiones**, abre **Proyectos y tareas**, elige Google Tasks y pulsa **Iniciar sesión con Google**. Después, permite el acceso a tus tareas. Google te lo pide por su cuenta, solo cuando añades Google Tasks. No se incluye cuando inicias sesión en Google por primera vez. Si ejecutas The Machine por tu cuenta, vincúlala primero a tu cuenta.
 
 ## Desconéctalo
 

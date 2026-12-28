@@ -5,7 +5,7 @@ summary: Je Obsidian-notities via de desktop-app, Obsidian Sync of een map. Als 
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
-translated: 87e22bec59304b81
+translated: d8efa199f0b3671e
 ---
 ## Wat het leest
 
@@ -47,7 +47,7 @@ Een notitie van meer dan 40.000 tekens kan op deze manier niet worden gewijzigd.
 
 ## Koppelen
 
-Selecteer in **Koppelingen** **+ Toevoegen** en daarna **Obsidian**. Op de pagina zie je alle manieren om te koppelen: **Obsidian Sync**, de **Desktopapp** en, op een Machine die je zelf beheert, **Een map op deze computer**. Elke kluis is een aparte koppeling.
+Open in **Koppelingen** de optie **Documenten en bestanden** en selecteer **Obsidian**. Je ziet alle manieren om te koppelen: **Obsidian Sync**, de **Desktopapp** en, op een Machine die je zelf beheert, **Een map op deze computer**. Elke kluis is een aparte koppeling.
 
 ### De desktop-app
 

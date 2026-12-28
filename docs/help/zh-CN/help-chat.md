@@ -5,7 +5,7 @@ summary: 询问The Machine的工作方式。答案来自这些帮助页面，并
 covers: help-chat
 code: machine/help/chat.py, dashboard.html
 order: 6
-translated: 8ba93ec7f185498e
+translated: f22d64a7ecf77db5
 ---
 点击侧边栏底部、**设置**上方的**帮助**，然后用自己的话提问，例如“如何将待办稍后处理？”。按Enter键发送，按Shift+Enter换行。帮助会使用应用的语言回答，也可以使用你提问时所用的语言。帮助页面链接会以对应语言直接在面板中打开。消息框下方的**此页面帮助**会打开当前屏幕内容对应的帮助页面。
 
@@ -23,7 +23,7 @@ translated: 8ba93ec7f185498e
 
 为了改进帮助功能，你的Machine会统计每个问题涉及的少数几个词，例如“将待办稍后处理”。不会统计你的问题或答案，也不会统计姓名、地址或数字，只会统计这些帮助页面中的词语。统计结果每天发送一次给**The Machine团队**，且不会关联到你的账号。
 
-如要停止发送统计结果，请前往**设置**中的**安全**，在**The Machine团队**下关闭**分享向“帮助”提问的主题**；也可以选择**谨慎**[安全级别](security-levels.md)。此功能需要[The Machine Network](/network)。尚未发送的统计结果会被删除。
+如需停止统计，请在**设置**>**安全**>**The Machine团队**中关闭**帮助改进The Machine**，或选择**谨慎**[安全级别](security-levels.md)。此功能需要[The Machine Network](/network)。尚未发送的内容会被删除。
 
 ## 它不能做什么
 

@@ -5,7 +5,7 @@ summary: Welches KI-Modell für dich antwortet, wie intensiv es nachdenkt und wi
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ee239ef165f9916d
+translated: 920b5dbb7a92a697
 ---
 Unter **Einstellungen**, **Modell** siehst du, welche KI-Modelle deine Aufgaben erledigen und wie du angemeldet bist, zum Beispiel bei ChatGPT. In der Zeile jedes Modells steht, wofür es verwendet wird: **Lesen und Aufgaben**, **Entwürfe** oder **Lesen, Aufgaben und Entwürfe**, wenn ein Modell alles übernimmt. Wenn dein ChatGPT- oder Claude-Tarif das ausgewählte Modell nicht umfasst, übernimmt das nächstkleinere Modell deines Tarifs die Arbeit. In der Zeile steht dann, welches Modell das ist.
 
@@ -45,7 +45,7 @@ Bei einem persönlichen ChatGPT- oder Claude-Tarif kann das Training mit deinen 
 
 ## Wenn OpenClaw einen Teil der Arbeit übernimmt
 
-Auf einer Machine, die du selbst betreibst und auf der OpenClaw aktiviert ist, erledigt The Machine ihre eigene Arbeit und OpenClaw hilft mit. Wenn eine Art von Arbeit, zum Beispiel Routinen oder das Lesen neuer Nachrichten, zweimal hintereinander fehlschlägt, übernimmt OpenClaw sie für einen Tag. Unter **Einstellungen**, **Modell** steht dann, welche Arbeit das betrifft und wann The Machine es wieder selbst versucht: nach einem Tag oder mit dem nächsten Update.
+Das wird auf einigen Machine-Installationen ausprobiert, die Nutzer selbst betreiben. Deine kann es also noch nicht. Wenn OpenClaw eingeschaltet ist, erledigt The Machine ihre Arbeit selbst und OpenClaw hilft mit. Wenn eine Art von Arbeit, etwa Routinen oder das Lesen neuer Nachrichten, zweimal hintereinander fehlschlägt, übernimmt OpenClaw sie einen Tag lang. Unter **Einstellungen**, **Modell** steht dann, um welche Arbeit es geht und wann The Machine es wieder selbst versucht: nach einem Tag oder mit dem nächsten Update.
 
 Ein Nutzungslimit, eine abgelaufene Anmeldung, fehlendes Internet oder dein eigenes **Stoppen** zählt nicht als Fehler. Wenn du `own_loop` in `config.json` selbst ein- oder ausgeschaltet hast, bleibt es bei deiner Einstellung. Siehe [Arbeiten ohne OpenClaw](without-openclaw.md).
 
@@ -59,9 +59,7 @@ Nach der Anmeldung wechselt deine Machine automatisch. Wenn dein Tarif ein ausge
 
 Wenn ChatGPT die Anmeldung beendet, funktioniert deine Machine wieder wie zuvor und fordert dich auf, dich erneut anzumelden.
 
-Unter **Auch für Aufgaben, die sie selbst erledigt** legst du fest, ob auch Überprüfungen, Briefings und Entwürfe diese Anmeldung verwenden.
-
-Deine Frage und die Nachrichten, die für die Antwort nötig sind, werden an OpenAI gesendet. Wenn diese Option aktiviert ist, werden auch die Inhalte gesendet, die für Überprüfungen, Briefings und Entwürfe gelesen werden. Eine Frage von jemandem aus deiner Family verwendet diese Anmeldung nie.
+Deine Frage und die Nachrichten, die zum Beantworten nötig sind, werden an OpenAI gesendet. Wenn **Auch für Aufgaben, die sie selbst erledigt** eingeschaltet ist, gilt das auch für das, was The Machine für Überprüfungen, Briefings und Entwürfe liest. Eine Frage von jemandem aus deiner Familie wird nie über diese Anmeldung gestellt.
 
 Die Anmeldung erfolgt auf der eigenen Seite von ChatGPT. In der App von The Machine auf deinem Handy oder Computer und auf dem Computer, auf dem deine Machine läuft, bist du danach automatisch angemeldet. In einem anderen Browser kopierst du am Ende eine Adresse: Nachdem du zugestimmt hast, wird eine Seite angezeigt, die sich nicht öffnet. Kopiere ihre Adresse und füge sie in das dafür geöffnete Fenster ein. Hast du es geschlossen? Mit **Anzeigen** unter **Einstellungen**, **Modell** öffnest du es wieder.
 
@@ -134,6 +132,8 @@ Mit **ChatGPT nicht mehr verwenden** beendest du das. Die Einstellung bleibt auc
 Wenn du keine eigene KI hast oder auch deine eigene KI ihr Limit erreicht hat, wartet die Arbeit. Oben im Dashboard steht dann zum Beispiel: „Nutzungslimit von Included AI erreicht. Wird am 1. Jan. zurückgesetzt.“ Die Meldung kann ein oder zwei Minuten später erscheinen.
 
 ChatGPT teilt deiner Machine nicht mit, wenn dein Tarif wieder verfügbar ist. Deshalb wird dann keine Uhrzeit angezeigt. Deine Anfrage bleibt bestehen. In der Aufgabe steht: „Deine KI ist am Limit. Ich mache weiter, sobald wieder Kapazität da ist.“ Deine Machine prüft etwa alle halbe Stunde erneut und macht automatisch weiter.
+
+Soll es schneller weitergehen? Tippe bei einer Aufgabe auf **Ausführen** oder schreib in ihren Chat: Diese Aufgabe wird sofort erneut versucht, höchstens einmal pro Minute. Sobald sie klappt, geht auch der Rest weiter.
 
 Wenn deine ChatGPT- oder Claude-Anmeldung abläuft, wartet eine Aufgabe genauso und zeigt zum Beispiel: „ChatGPT ist abgemeldet. Melde dich wieder an, dann mache ich weiter.“ Deine Anfrage wird nicht verworfen.
 

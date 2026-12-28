@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5a5114887bf3f15e
+translated: 5fd382a3d217b725
 ---
 L’application compagnon Wear OS est fournie avec [The Machine pour Android](mobile-app.md) sur Google Play (Wear OS 4 et versions ultérieures). Elle utilise la session ouverte sur votre téléphone Android associé. Aucun jumelage ni aucune connexion distincte ne sont nécessaires sur la montre.
 
@@ -95,7 +95,7 @@ La batterie de la montre s’est épuisée, elle a redémarré ou a effectué un
 
 L’audio est transmis à votre téléphone par clips de 30 secondes. Votre Machine le transcrit comme pour la [saisie vocale](voice-input.md), l’associe à la réunion de l’agenda qui chevauche l’enregistrement, puis rédige des notes de réunion et des tâches de suivi. Si plusieurs réunions se chevauchent, celle avec d’autres participants passe avant celle où vous êtes seul. Une réunion avec un lien Zoom, Meet ou Teams passe avant une réunion sans lien. Si aucune réunion ne correspond clairement, les notes sont enregistrées comme les vôtres.
 
-Lorsque les notes sont prêtes, votre téléphone et votre montre affichent **Notes prêtes**. Une tâche intitulée **Notes de votre enregistrement de 14:02** (ou **Notes de** suivies du nom de la réunion) contient le résumé complet, et **Lire les notes** permet de l’ouvrir. Une prochaine étape que personne d’autre n’a prise en charge vous est attribuée.
+Quand les notes sont prêtes, votre téléphone et votre montre affichent **Notes prêtes**. Une tâche **Notes de votre enregistrement de 14:02** (ou **Notes de** suivie du nom de la réunion) contient leur résumé complet, et **Lire les notes** permet de les ouvrir. Toute prochaine étape que personne d’autre n’a prise en charge vous est attribuée. Si vous avez atteint la limite d’utilisation de votre IA, les notes arrivent une fois celle-ci réinitialisée, dans les 3 jours.
 
 L’audio est supprimé de la montre et du téléphone dès que votre Machine confirme avoir reçu chaque clip. Rien n’est transmis à des tiers en dehors du fournisseur d’IA configuré sur votre Machine.
 

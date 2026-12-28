@@ -5,11 +5,11 @@ summary: Importe suas tarefas do TickTick e mantenha-as sincronizadas com suas t
 covers: connector:ticktick
 code: connectors/ticktick.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with TickTick
-translated: ddb0528a8896bef9
+translated: 09ba3d17b03bb4af
 ---
 ## Conectar ao TickTick
 
-Em **Conexões**, escolha **+ Adicionar** e depois **TickTick**. Se estiver disponível, escolha **Entrar com TickTick**. Ou abra **Configurações** do TickTick, depois **Conta** e **API Token**. Copie o token e cole-o na The Machine. Para adicionar outra conta, escolha **Adicionar outro**. A The Machine recusa logins que reconhece como já conectados.
+Em **Conexões**, abra **Projetos e tarefas** e depois **TickTick**. Se estiver disponível, selecione **Entrar com TickTick**. Outra opção é abrir **Configurações** do TickTick, depois **Conta** e **Token da API**. Copie o token e cole na The Machine. Para usar outra conta, selecione **Adicionar outro**. A The Machine recusa uma tentativa de login que reconhece como já conectada.
 
 Quando o TickTick define uma data de expiração para seu login, a conexão pede que você reconecte uma semana antes de ela expirar. Reconecte com a mesma conta do TickTick. Se a The Machine não conseguir confirmar que é a mesma conta, ela mantém o login antigo e pede que você adicione outra conta.
 

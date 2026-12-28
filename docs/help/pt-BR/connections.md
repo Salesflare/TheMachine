@@ -5,7 +5,7 @@ summary: Veja todas as suas fontes em um só lugar: como estão, como adicionar 
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f6e47ccdc4d87e82
+translated: 08d73323e9a98cd9
 ---
 ## Como estão
 
@@ -70,7 +70,7 @@ Caso contrário, sua Machine pergunta uma vez, logo depois que você faz login. 
 Uma fonte pode trazer informações (que viram tarefas), executar ações para suas tarefas (como ler um documento ou enviar, responder ou alterar algo depois da sua aprovação) ou fazer as duas coisas. **Detalhes** tem uma opção para cada permissão, descrita com as palavras usadas pela própria fonte:
 
 - E-mail: **Ler e-mails** e **Enviar e-mails que você aprovar**.
-- Google Agenda: **Ler eventos** e **Adicionar e alterar eventos com sua aprovação**.
+- Google Agenda: **Ler eventos** e **Adicionar e alterar eventos com sua aprovação**. A segunda opção só funciona quando o [login permite gravar](google-calendar.md#what-it-can-do).
 - Chats: **Enviar mensagens que você aprovar**. Intercom: **Enviar respostas que você aprovar**.
 - Docs e Notion: **Ler comentários e compartilhamentos** (Notion: **Ler páginas e comentários**) e **Abrir documentos e fazer edições com sua aprovação** (Notion: **Abrir páginas e fazer edições com sua aprovação**).
 - Linear: **Ler issues** e **Adicionar e atualizar issues com sua aprovação**.

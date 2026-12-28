@@ -6,7 +6,7 @@ covers: mobile-app
 code: machine/notify.py, assistant.py, machine/file_text.py, dashboard/new-todo.js, dashboard/settings-device.js, dashboard/setup-card.js, dashboard/settings-apps.js, sw.js, manifest.webmanifest, mobile/android/app/src/main/java/computer/themachine/app/PhoneRecorderService.kt
 order: 3
 keywords: ios, android, app store, play store, share sheet, share, phone, mobile, push, siri, shortcuts, voice, wear os, watch, record, recording, meeting notes
-translated: 8944bde53eb90503
+translated: acfb4f8c81aacf61
 ---
 Die mobile App öffnet dein persönliches Dashboard. Du bist wie im Web angemeldet. Lade sie im [App Store](https://apps.apple.com/app/id6829875215) für iPhone und iPad oder bei [Google Play](https://play.google.com/store/apps/details?id=computer.themachine.app) für Android herunter.
 
@@ -38,7 +38,7 @@ Beim ersten Öffnen fragt die App, ob sie Benachrichtigungen senden darf. Tippe 
 
 Anschließend fragt die App bei deiner Machine den Titel und den nächsten Schritt der Aufgabe ab, zum Beispiel „Sam antworten“ mit „An Sam senden: Dienstag um 10:00 passt“. In der Morgenübersicht siehst du, was ansteht, und die Uhrzeit deines ersten Meetings. Das Team-Briefing zeigt seine ersten Punkte, ein Update aus einer Fleet, was passiert ist. Wenn die App deine Machine nicht erreichen kann, bleibt der feste Text stehen. Auf Android wird angezeigt, wie viele Aufgaben warten, zum Beispiel „2 Aufgaben warten auf dich“.
 
-Eine Benachrichtigung bietet **Zurückstellen** (bis morgen) und **Als erledigt markieren** sowie **Ausführen** für eine noch nicht begonnene Aufgabe. Diese Aktionen funktionieren, nachdem du dein Handy entsperrt hast, ohne die App zu öffnen. Zum Senden und für die letzten Schritte öffnet sich immer die App. Für jede Aufgabe gibt es nur eine Benachrichtigung: „Wird vorbereitet“ wird zu „Bereit“. Die Benachrichtigung verschwindet, sobald die Aufgabe erledigt oder zurückgestellt ist, egal ob hier oder anderswo.
+Eine Benachrichtigung bietet **Zurückstellen** (für 2 Stunden oder bei einer Erinnerung bis morgen), **Als erledigt markieren** und bei noch nicht begonnenen Aufgaben **Ausführen**. Diese Aktionen funktionieren, sobald du dein Handy entsperrt hast, ohne die App zu öffnen. Zum Senden und für letzte Schritte öffnet sich immer die App. Pro Aufgabe gibt es nur eine Benachrichtigung: „Wird vorbereitet“ wird zu „Bereit“. Sie verschwindet, sobald die Aufgabe erledigt oder zurückgestellt wurde, hier oder anderswo.
 
 Wenn ein von dir bestätigter Schritt ausgeführt wurde, zeigt die Benachrichtigung **Erledigt** und was passiert ist. Sie bleibt stehen, bis du in „Aufgaben“ auf **Verstanden** tippst. Auf dem iPhone kannst du das auch beim nächsten Öffnen der App erledigen.
 

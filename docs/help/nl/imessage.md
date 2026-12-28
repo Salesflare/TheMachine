@@ -5,7 +5,7 @@ summary: Je iMessage- en sms-chats uit Berichten op je Mac. Antwoorden worden pa
 covers: connector:imessage
 code: machine/sources/imessage.py, machine/app/imessage.py, machine/sending/imessage_send.py, desktop/src/imessage.rs
 keywords: iMessage, Messages, SMS, Mac, Full Disk Access, Apple
-translated: 1d22eee6bb1ec0bf
+translated: 052aa10ada899f8e
 ---
 ## Wat er wordt gelezen
 
@@ -27,7 +27,7 @@ iMessage is Persoonlijk totdat je het op de kaart omzet naar Werk. Een chat over
 
 ## Koppelen
 
-Selecteer in **Koppelingen** **+ Toevoegen** en daarna **iMessage (Mac)**.
+Open in **Koppelingen** **Chat** en selecteer daarna **iMessage (Mac)**.
 
 ### De desktop-app
 
@@ -41,7 +41,7 @@ De app leest elke 30 seconden nieuwe berichten zolang je Mac aanstaat. De deskto
 
 ### Een Machine op deze Mac
 
-Als je Machine zelf op je Mac draait, wordt **Deze Mac** weergegeven bij **+ Toevoegen**. Geef het programma waarmee je Machine draait Volledige schijftoegang en selecteer **Instellen**. Of voer `assistant connect imessage` uit in een terminal.
+Als je Machine zelf op je Mac draait, staat daar bij **iMessage (Mac)** **Deze Mac**. Geef het programma waarmee je Machine draait Volledige schijftoegang en selecteer daarna **Instellen**. Of voer `assistant connect imessage` uit in een terminal.
 
 ## Volledige schijftoegang
 

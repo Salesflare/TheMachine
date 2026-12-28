@@ -4,7 +4,7 @@ area: cards
 summary: Testez ce qui vous fait davantage citer dans les réponses des IA. The Machine trouve les sujets et rédige les pages. Vous lancez chaque test, et elle vous dit honnêtement ce qu’il a donné.
 covers: experiments
 code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
-translated: 0f6c19342d037b84
+translated: c2e117f1fb039430
 ---
 Un objectif peut lancer des expériences, de petits tests pour voir ce qui le fait progresser. Pour l’instant, cela concerne un seul type d’objectif : être cité plus souvent dans les réponses d’assistants IA comme ChatGPT, avec [Rankshift](rankshift.md) ou [Trakkr](trakkr.md) connecté.
 
@@ -12,7 +12,7 @@ Les expériences sont d’abord testées sur quelques Machines. Vous ne les verr
 
 ## Activer les expériences
 
-Dans **Appris**, ouvrez **Objectifs**, appuyez sur **Modifier** pour un objectif, cochez **Lancer des expériences**, puis enregistrez. **L’IA qu’elle peut utiliser** détermine la part de votre modèle d’IA qu’elle peut utiliser chaque semaine : **Un peu**, **Normal** ou **Beaucoup**.
+Dans **Apprentissage**, ouvrez **Ce que j’ai appris**. Sous **Objectifs**, appuyez sur **Modifier** pour un objectif, cochez **Lancer des expériences**, puis enregistrez. **L’IA qu’elle peut utiliser** définit la quantité de votre modèle d’IA qu’elle peut utiliser chaque semaine : **Un peu**, **Normal** ou **Beaucoup**.
 
 Environ une fois par semaine, elle examine vos chiffres pour repérer les sujets sur lesquels vos concurrents sont cités, mais vous presque jamais. Quand un test peut vous apprendre quelque chose, une tâche vous propose les pages qu’elle a rédigées, uniquement à partir du contenu de votre propre site Web.
 

@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 13080df627d31aed
+translated: a612db8196aee4b7
 ---
 ## Praat in plaats van te typen
 
@@ -21,7 +21,7 @@ De tekst verschijnt in het veld, op de plek waar je cursor stond. Er wordt niets
 Kies dit bij **Instellingen**, **Algemeen**, onder **Spraakinvoer**. Daar staat kort welke optie actief is.
 
 - **Automatisch** (de standaard): OpenAI zet je spraak om naar tekst als je Machine OpenAI gebruikt (een OpenAI-sleutel of een ChatGPT-abonnement met audio). Anders doet je Machine dit zelf en verlaat de opname je Machine niet.
-- **Op deze Machine**: altijd op je Machine, ook als OpenAI is ingesteld.
+- **Op deze Machine**: altijd op je Machine, ook als OpenAI is ingesteld. Dit geldt ook voor spraakberichten naar [je eigen Telegram-bot](telegram.md).
 - **Met OpenAI**: altijd via OpenAI.
 
 Zonder OpenClaw wordt eerst een spraak-naar-tekstmodel gebruikt dat je hebt opgegeven voor je eigen AI-adres, zodra het een korte testopname heeft uitgeschreven. Een ChatGPT-abonnement alleen is daarvoor niet genoeg, dus doet je Machine het zelf.

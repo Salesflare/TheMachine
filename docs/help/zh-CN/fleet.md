@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: b566098d4e37bad7
+translated: 84c45b5ef229ae4a
 ---
 Fleet让你的Machine通过The Machine Network与团队、家人或好友的Machine协作。它们之间传递的内容采用端到端加密，你的Machine只会按照你的规则回复。
 
@@ -20,7 +20,7 @@ Network的消息格式升级到第2版后，Machine会使用混合后量子密�
 
 ## Fleet标签页
 
-加入Fleet后，这里就会显示Fleet标签页，其中每个Fleet都有一个面板，此外还有好友、Network、分享和动态。所有者和管理员还会看到**管理**；分享Graph的工作Fleet还会显示**分享的内容**。
+加入Fleet后，Fleet标签页就会显示，其中每个Fleet各有一个面板，此外还有好友、Network、分享和动态。所有者和管理员还会看到**管理**；分享了Graph的工作Fleet还会显示**分享的内容**。
 
 ## 费用、退出和创建Fleet
 
@@ -58,7 +58,7 @@ Network的消息格式升级到第2版后，Machine会使用混合后量子密�
 
 为这家公司准备工作待办时，你的Machine会使用相关心得。优先使用你自己的事实、规则和技能；个人待办不会使用这些心得。待办会注明所用心得，例如“使用了一条团队心得：退款通过客服收件箱发出。”点击该处的**移除**，即可从整个Fleet中移除这条心得。
 
-Fleet中的任何人都可以**移除**一条心得。移除后，所有人都看不到这条心得，系统也不会再次生成。如需停止生成心得，请在“设置”>“安全”中关闭**询问是否分享心得**。谨慎安全级别的工作Fleet不会生成团队心得。
+Fleet中的任何人都可以**移除**一条心得：移除后，所有人都看不到，也不会再次生成。要停止生成心得，请在“设置”>“安全”中关闭**帮助改进The Machine**。谨慎安全级别的工作Fleet不会生成心得。
 
 ## 团队简报
 

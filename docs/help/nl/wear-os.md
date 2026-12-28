@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5a5114887bf3f15e
+translated: 5fd382a3d217b725
 ---
 De Wear OS-app wordt meegeleverd met [The Machine voor Android](mobile-app.md) op Google Play (Wear OS 4 en hoger). De app gebruikt de bestaande login op je gekoppelde Android-telefoon. Je hoeft je horloge niet apart te koppelen of in te loggen.
 
@@ -95,7 +95,7 @@ Is de batterij van je horloge leeggeraakt, is het opnieuw opgestart of is het tu
 
 De audio wordt in fragmenten van 30 seconden naar je telefoon gestreamd. Je Machine schrijft de audio uit zoals beschreven bij [Spraakinvoer](voice-input.md), koppelt de opname aan de meeting in je agenda waarmee die overlapt en maakt meetingnotities en opvolgto-do's. Als er meerdere meetings overlappen, krijgt een meeting met andere mensen voorrang op een meeting waar je alleen aan deelneemt. Een meeting met een Zoom-, Meet- of Teams-link krijgt voorrang op een meeting zonder link. Als er geen duidelijke meeting is, worden de notities opgeslagen als persoonlijk.
 
-Als de notities klaar zijn, tonen je telefoon en horloge **Notities klaar**. Er wordt een to-do aangemaakt met de titel **Notities van je opname van 14:02** (of **Notities van** gevolgd door de naam van de meeting) en de volledige samenvatting. Met **Notities lezen** open je de notities. Een volgende stap waar niemand anders mee aan de slag is gegaan, wordt aan jou toegewezen.
+Als de notities klaar zijn, tonen je telefoon en horloge **Notities klaar**. Er wordt een to-do aangemaakt met de volledige samenvatting: **Notities van je opname van 14:02** (of **Notities van** de naam van de meeting). Met **Notities lezen** open je de notities. Een vervolgstap waar niemand anders mee aan de slag is gegaan, is voor jou. Als de gebruikslimiet van je AI is bereikt, verschijnen de notities zodra die periode voorbij is, binnen 3 dagen.
 
 De audio wordt van zowel je horloge als je telefoon verwijderd zodra je Machine bevestigt dat hij elk fragment heeft ontvangen. Er wordt niets gedeeld met derden buiten de AI-provider die je op je Machine hebt ingesteld.
 

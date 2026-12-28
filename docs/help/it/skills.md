@@ -5,7 +5,7 @@ summary: Guide che la tua Machine segue. Scrivine una, importala da Claude o Cha
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 77cf63f1c20c80ba
+translated: abcea988767e59ea
 ---
 Una skill insegna alla tua Machine a svolgere un tipo di compito, per esempio «rispondere a domande sui prezzi». Contiene solo istruzioni: non modifica mai ciò che la tua Machine può fare.
 
@@ -44,7 +44,7 @@ Seleziona quelle che vuoi e premi **Importa selezionate**. Vengono importate sol
 
 ## Cerca su ClawHub
 
-Trova le skill pubblicate da altre persone. Leggine una prima di installarla: le creano altre persone, non The Machine.
+Trova le skill pubblicate da altre persone. Leggine una prima di installarla: sono create da altre persone, non da The Machine. Senza OpenClaw, vengono importate solo le istruzioni della skill, mai i suoi script, e la skill si aggiunge a quelle che hai già, dove puoi modificarla.
 
 ## Quando una skill aspetta la tua approvazione
 

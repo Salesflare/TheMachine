@@ -5,7 +5,7 @@ summary: Deel een to-do met een teamgenoot of draag hem met **Overdragen…** ov
 covers: handoffs
 code: machine/fleet/requests.py, dashboard.html
 order: 3
-translated: 4777207349051060
+translated: efc4d69a7602820e
 ---
 ## Een to-do overdragen
 
@@ -48,6 +48,8 @@ Een to-do wordt maar één keer aan elke teamgenoot overgedragen. Zolang Pat de 
 ## Als de ander weigert
 
 De ander kan aangeven waarom: de to-do is niet voor die persoon, is al afgerond of er is deze week geen tijd voor. Kies daarna **Zelf doen**, **Snoozen** of **Als gedaan markeren**, of kies onder **…** voor **Overdragen aan iemand anders**. Hetzelfde geldt als de ander niet op tijd antwoordt. Met **Zelf doen** wordt de to-do weer van jou en staat die onder Voor jou.
+
+De to-do komt ook weer bij je terug als de ander die heeft geaccepteerd en later **Niet nodig** kiest. Updates die 's nachts binnenkomen, zie je zodra je dag begint.
 
 ## Iemand buiten het Network
 

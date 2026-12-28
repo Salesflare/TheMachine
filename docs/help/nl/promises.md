@@ -5,7 +5,7 @@ summary: Wat je hebt beloofd en wat anderen jou hebben beloofd. Wordt automatisc
 covers: promises
 code: dashboard.html, assistant.py, machine/todos/refunds.py
 order: 6
-translated: 147278d0ace3cd80
+translated: 3985ea228eb4bb4d
 ---
 Houd bij wat je hebt beloofd en wat anderen jou hebben beloofd. Je Machine herkent beloftes in je berichten automatisch.
 
@@ -46,6 +46,6 @@ Wanneer een winkel, luchtvaartmaatschappij, verhuurder of verzekeraar je geld te
 
 Komt het geld eerst terug, bijvoorbeeld via een e-mail met ‘terugbetaling verwerkt’, een melding van een betaaldienst of een melding van je bankapp op je telefoon? Dan wordt de belofte automatisch gesloten, zonder to-do.
 
-Is het geld er op die datum nog niet? Dan verschijnt er één rustige to-do: ‘Vraag naar de terugbetaling van €42 bij …’, met een korte e-mail aan de betaler waarin het bestel- of zaaknummer staat. Er wordt niets verstuurd totdat jij dat doet. Komt het geld later alsnog binnen, dan wordt de to-do automatisch gesloten. Met **Ongedaan maken** kun je die een dag lang terugzetten.
+Is het geld die dag nog niet binnen? Dan verschijnt er één discrete to-do: ‘Vraag de terugbetaling van €42 van … na’, met een korte e-mail waarin het bestel- of zaaknummer staat. Er wordt niets verstuurd totdat jij dat doet. Gaat het om een boeking voor een van je [Reizen](calendar.md#your-next-trip-above-your-to-dos), dan kan de naam van de reis in de to-do staan. Komt het geld alsnog binnen, dan wordt de to-do automatisch gesloten. Met **Ongedaan maken** zet je die een dag terug.
 
 In het [weekoverzicht](weekly-recap.md) staan de nagekomen en open beloftes. Op je eigen computer geeft `assistant promises` ze weer in een terminal.

@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5a5114887bf3f15e
+translated: 5fd382a3d217b725
 ---
 Wear OS配套应用随[The Machine安卓版](mobile-app.md)一起在Google Play提供（Wear OS 4及更高版本）。它通过已配对的Android手机使用现有登录状态，无需在手表上单独配对或登录。
 
@@ -95,7 +95,7 @@ Wear OS 6上的手表应用自带一个表盘。安装应用后，它会出现�
 
 音频会以30秒片段传输到手机，你的Machine会像[语音输入](voice-input.md)一样转录音频，将内容与时间有重叠的日历会议匹配，并生成会议笔记和后续待办。如果有多场会议时间重叠，会优先选择有其他参与者的会议，而不是只有你参加的会议；有Zoom、Meet或Teams链接的会议会优先于没有链接的会议。如果无法确定匹配哪场会议，笔记会保存为你自己的笔记。
 
-笔记准备好后，手机和手表会显示**笔记已备好**。系统会创建一条名为**14:02录音的笔记**（或以会议名称命名的**会议笔记**）的待办，其中包含完整摘要；点击**读取笔记**即可打开。如果后续行动没人负责，就会分配给你。
+笔记准备好后，手机和手表会显示**笔记已备好**。待办**14:02录音的笔记**（或**会议名称的笔记**）会包含完整摘要，点击**读取笔记**即可打开。没有分配给其他人的后续待办会分配给你。达到AI使用额度上限后，额度恢复后3天内会生成笔记。
 
 你的Machine确认收到每个音频片段后，手表和手机上的音频都会立即删除。数据不会发送给你的Machine所配置的AI服务提供商之外的第三方。
 

@@ -6,7 +6,7 @@ covers: send-later
 code: machine/store/send_later.py, machine/app/send_later.py, dashboard/todos-send-later.js
 order: 13
 keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorrow morning, unsend, take back
-translated: ff9d89389a6a2a1d
+translated: 3e17c1f6bcb517e7
 ---
 ## Een bericht inplannen
 
@@ -14,7 +14,7 @@ Druk in het venster waarin je een bericht bekijkt naast **Nu versturen** op **La
 
 Een ingepland antwoord in een [gesprek van een to-do](cards.md) telt pas mee voor die to-do wanneer het antwoord wordt verstuurd.
 
-Dit werkt voor e-mail, Slack, WhatsApp, Telegram, Signal, Teams en Intercom. Niet voor LinkedIn en X, omdat je Machine daar niet vlak voor het versturen op nieuwe berichten kan controleren. Ook werkt het niet voor een antwoord in een document.
+Dit werkt voor e-mail, Slack, WhatsApp, Telegram, Signal, iMessage, Teams en Intercom. Het werkt niet voor LinkedIn en X, omdat je Machine vlak voor het versturen geen nieuwe berichten kan controleren. Ook werkt het niet voor een antwoord in een document.
 
 Ook in **Nieuwe e-mail** kun je dit doen. Meerdere berichten die je samen bekijkt, worden allemaal verstuurd op het tijdstip dat je kiest.
 
@@ -22,7 +22,9 @@ Ook in **Nieuwe e-mail** kun je dit doen. Meerdere berichten die je samen bekijk
 
 De to-do staat onder **Komt later terug** en op de bijbehorende dag in de [Agenda](calendar.md), met het bericht en het tijdstip waarop het wordt verstuurd: "Wordt verstuurd do 26 nov, 09:30". Met **Nu versturen** verstuur je het meteen, met **Tijd wijzigen** kies je een ander tijdstip en met **Annuleren** maak je er weer een concept van. In de chat zie je hetzelfde.
 
-Bewerk je het concept, rond je de to-do af, markeer je die als niet nodig of haal je die terug, dan wordt het bericht niet verstuurd. Je moet het opnieuw goedkeuren.
+Bewerk je het concept, rond je de to-do af, wijs je die af of haal je die terug, dan wordt het bericht niet verstuurd. Je moet dan opnieuw akkoord geven. Wordt de to-do eerst op een andere manier afgesloten, bijvoorbeeld doordat een teamgenoot hem in Intercom overneemt of je hem afvinkt in een to-do-app, dan staat in de chat dat het bericht niet is verstuurd.
+
+Een to-do met twee concepten kan het ene bericht versturen en het andere bewaren voor later. Als je Machine nog controleert of een eerdere poging is verstuurd, staat er bij **Later versturen** dat er niets wordt ingepland.
 
 ## Als de ander eerst schrijft
 
@@ -32,7 +34,7 @@ Een automatisch antwoord, zoals een afwezigheidsmelding, houdt het versturen nie
 
 Vlak voordat het bericht wordt verstuurd, leest je Machine het gesprek opnieuw. Als dat niet lukt, staat er bij de to-do "Kan nog niet controleren op nieuwe berichten." Je Machine probeert het een uur lang opnieuw. Daarna vraagt hij het aan jou in plaats van het bericht te versturen.
 
-Bij WhatsApp controleert je Machine de berichten die je eigen gekoppelde WhatsApp tot dan toe heeft ontvangen.
+Op WhatsApp controleert hij de berichten die jouw eigen gekoppelde WhatsApp tot nu toe heeft ontvangen. Een mailbox waarvoor **Mail lezen** uitstaat, wordt niet gecontroleerd: berichten die je daarvoor inplant, worden op het gekozen tijdstip verstuurd.
 
 ## Als The Machine uitstaat
 

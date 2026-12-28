@@ -5,7 +5,7 @@ summary: Deine Linear-Vorgänge, Erwähnungen, Kommentare, Review-Anfragen und F
 covers: connector:linear
 code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: f8c3218a0db69def
+translated: 33a2c095fd584e8e
 ---
 ## Was gelesen wird
 
@@ -33,7 +33,7 @@ Vorgänge werden niemals gelöscht, archiviert oder in ein anderes Team verschob
 
 ## Verbinden
 
-1. Im Dashboard: **Verbindungen**, **+ Hinzufügen**, Linear. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Linear. Auf deinem eigenen Computer musst du Linear zuerst mit deinem Konto koppeln.
+1. Im Dashboard: **Verbindungen**, **Code**, Linear. Oder auf der Einrichtungsseite einer gehosteten Machine unter app.themachine.computer/setup: **Weitere Quellen**, Linear. Auf deinem eigenen Computer musst du sie zuerst mit deinem Konto koppeln.
 2. Klicke auf **Mit Linear anmelden**, wähle deinen Arbeitsbereich aus und erlaube den Zugriff.
 3. Zurück in The Machine wird die Anmeldung sofort überprüft und der Name des Arbeitsbereichs angezeigt.
 

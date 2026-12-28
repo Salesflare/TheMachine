@@ -4,7 +4,7 @@ area: cards
 summary: 测试哪些内容能让你在AI回答中获得更多提及。The Machine会找出相关主题并撰写网页，你来启动每项测试，它会如实告诉你结果。
 covers: experiments
 code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
-translated: 0f6c19342d037b84
+translated: c2e117f1fb039430
 ---
 目标可以运行实验，也就是测试哪些小改动能推动目标实现。目前仅适用于一种目标：让你在ChatGPT等AI助手的回答中更常被提及，并且已连接[Rankshift](rankshift.md)或[Trakkr](trakkr.md)。
 
@@ -12,7 +12,7 @@ translated: 0f6c19342d037b84
 
 ## 开启实验
 
-在**已学习**中，点击目标上的**目标**，再点击**编辑**，勾选**运行实验**并保存。**可使用的AI额度**用于设置每周可以使用多少AI模型额度：**一点**、**正常**或**很多**。
+在**心得**中打开**我学到的内容**。在**目标**下，点击某个目标旁的**编辑**，勾选**运行实验**并保存。**可使用的AI额度**用于设置每周可使用的AI模型额度：**一点**、**正常**或**很多**。
 
 大约每周一次，The Machine会查看你的数据，找出竞争对手会被提及、而你很少被提及的主题。当测试能带来有用的信息时，会有一项待办附上它撰写的网页，这些内容只会依据你自己网站上的信息。
 

@@ -5,7 +5,7 @@ summary: Découvrez le fonctionnement de The Machine. Les réponses s’appuient
 covers: help-chat
 code: machine/help/chat.py, dashboard.html
 order: 6
-translated: 8ba93ec7f185498e
+translated: f22d64a7ecf77db5
 ---
 Cliquez sur **Aide** en bas de la barre latérale, au-dessus de **Paramètres**, puis posez votre question avec vos propres mots, par exemple : « Comment mettre une tâche en attente ? » Appuyez sur Entrée pour envoyer votre question, ou sur Maj+Entrée pour ajouter une ligne. L’aide répond dans la langue de votre application ou dans celle que vous utilisez pour écrire. Les liens vers les pages d’aide s’ouvrent directement dans le panneau, dans cette langue. **Aide sur cette page**, sous la zone de message, ouvre la page d’aide correspondant à ce qui s’affiche à l’écran.
 
@@ -23,7 +23,7 @@ Elle commence par vous indiquer ce que The Machine sait déjà faire et ne sugg�
 
 Pour améliorer l’aide, votre Machine compte quelques mots qui indiquent le sujet de chaque question, comme « mettre une tâche en attente ». Jamais votre question ni la réponse, et aucun nom, adresse ou numéro : uniquement des mots provenant de ces pages d’aide. Une fois par jour, les comptes sont envoyés à l’équipe The Machine, sans être associés à votre compte.
 
-Pour désactiver cette option, désactivez **Partager ce qu’on demande à l’aide** dans **Paramètres**, **Sécurité**, sous **L’équipe The Machine**, ou choisissez le niveau de sécurité **Prudent** ([niveaux de sécurité](security-levels.md)). Cette option nécessite [The Machine Network](/network). Les données qui n’ont pas encore été envoyées sont supprimées.
+Pour arrêter cela, désactivez **Aider à améliorer The Machine** dans **Paramètres**, sous **Sécurité**, dans la section **L’équipe The Machine**, ou choisissez le niveau de sécurité [**Prudent**](security-levels.md). Cette option nécessite [The Machine Network](/network). Tout ce qui n’a pas encore été envoyé est supprimé.
 
 ## Ce qu’elle ne peut pas faire
 

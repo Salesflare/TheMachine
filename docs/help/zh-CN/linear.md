@@ -5,7 +5,7 @@ summary: 查看Linear事项、提及、评论、评审和截止日期。评论�
 covers: connector:linear
 code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: f8c3218a0db69def
+translated: 33a2c095fd584e8e
 ---
 ## 会读取哪些内容
 
@@ -33,7 +33,7 @@ translated: f8c3218a0db69def
 
 ## 连接
 
-1. 在控制面板中点击**连接**、**+ 添加**，然后选择Linear。也可以在托管的Machine设置页面 app.themachine.computer/setup 中点击**更多来源**，然后选择Linear。在自己的电脑上使用时，请先将它与你的账号配对。
+1. 在控制面板中，依次点击**连接**>**代码**>Linear。或者在托管的Machine设置页面（app.themachine.computer/setup）中，点击**更多来源**>Linear。在自己的电脑上使用时，请先将它与你的账号配对。
 2. 点击**使用Linear登录**，选择工作区并授权访问。
 3. 返回The Machine后，它会立即检查登录状态，并显示工作区名称。
 

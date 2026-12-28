@@ -6,7 +6,7 @@ covers: moving
 code: machine/export/moving.py, cli.py, machine/app/export.py
 site: Export everything, Download
 order: 5
-translated: c3f288f04e1779ba
+translated: 9881819b47fd63c2
 ---
 Tout ce que votre Machine apprend vous appartient : messages, tâches, brouillons, Graph, mémoires et compétences. Transférez tout sur une autre Machine ou gardez-en une copie.
 
@@ -29,7 +29,9 @@ Le fichier est toujours chiffré. Paramètres indique ensuite ce qu’il contien
 2. Saisissez la phrase secrète ou le code d’export, puis appuyez sur **Ouvrir**. La Machine vérifie d’abord l’intégralité du fichier.
 3. Machine hébergée : appuyez sur **Importer maintenant**. Sur votre ordinateur : appuyez sur **Remplacer par cet export**, puis sur **Remplacer**. La Machine redémarre avec ces données dans quelques minutes et Paramètres affiche **Importée**.
 
-Les anciens fichiers d’export s’ouvrent toujours avec leur code ou leur phrase secrète d’origine. L’importation remplace les données actuelles de cette Machine, après en avoir conservé une copie. Rien n’est envoyé automatiquement : les envois en attente attendent votre action.
+Sans les clés ni les jetons, reconnectez-vous à votre IA. L’importation indique quel modèle vous avez utilisé et quels serveurs d’outils vous aviez. Sur une Machine sans OpenClaw, la connexion démarre avec ce même modèle si votre forfait ou votre clé y donne accès.
+
+Les anciens fichiers d’export s’ouvrent toujours avec leur code ou leur phrase secrète d’origine. L’importation remplace le contenu actuel de cette Machine après en avoir conservé une copie. Aucun envoi ne part automatiquement : les envois en attente attendent que vous les lanciez, et les relances automatiques et les séquences LinkedIn restent en pause jusqu’à ce que vous les repreniez.
 
 Si Paramètres ne peut pas redémarrer The Machine sur votre ordinateur, les commandes à exécuter s’affichent à la place.
 

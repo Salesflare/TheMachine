@@ -5,11 +5,11 @@ summary: Importez vos tâches TickTick et synchronisez-les avec vos tâches à f
 covers: connector:ticktick
 code: connectors/ticktick.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with TickTick
-translated: ddb0528a8896bef9
+translated: 09ba3d17b03bb4af
 ---
 ## Connecter TickTick
 
-Dans **Connexions**, choisissez **+ Ajouter**, puis **TickTick**. Choisissez **Se connecter avec TickTick** si cette option est proposée. Sinon, ouvrez les **Paramètres** de TickTick, puis **Compte** et **Jeton API**. Copiez le jeton et collez-le dans The Machine. Choisissez **En ajouter un autre** pour utiliser un autre compte. The Machine refuse les identifiants qu’elle reconnaît comme déjà connectés.
+Dans **Connexions**, ouvrez **Projets et tâches**, puis **TickTick**. Sélectionnez **Se connecter avec TickTick** si cette option est proposée. Vous pouvez aussi ouvrir les **Paramètres** de TickTick, puis **Compte** et **Jeton API**. Copiez le jeton et collez-le dans The Machine. Sélectionnez **En ajouter un autre** pour ajouter un autre compte. The Machine refuse toute connexion qu’elle reconnaît comme déjà établie.
 
 Si TickTick définit une date d’expiration pour vos identifiants, la connexion vous demande de vous reconnecter une semaine avant leur expiration. Reconnectez-vous avec le même compte TickTick. Si The Machine ne peut pas vérifier qu’il s’agit du même compte, elle conserve les anciens identifiants et vous demande plutôt d’ajouter un autre compte.
 

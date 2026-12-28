@@ -6,13 +6,15 @@ covers: recurring
 code: machine/todos/recurring.py, machine/app/recurring.py, dashboard/todos-repeat.js, dashboard/todos-repeat-pick.js
 order: 9
 keywords: repeat, recurring, every week, every month, workday, business day, routine
-translated: a6797f44ab5747cc
+translated: 7ba4a3e5713661bd
 ---
 ## 만들기
 
 **새 할 일**에서 **반복 설정**을 선택하고 주기를 정해요. **매일**, **평일**, 매주, 특정 날짜나 첫째 월요일 같은 요일에 매월, 또는 매년 중에서 고를 수 있어요. **맞춤 설정…**에서는 2주마다, 매월 마지막 금요일처럼 원하는 문구를 원하는 언어로 입력할 수 있어요.
 
 아니면 **새 할 일**이나 **채팅**에서 “매월 첫째 월요일에 급여 처리”라고 말하면 반복 할 일이 만들어져요.
+
+“매월 31일”은 31일을 기준으로 반복돼요. 31일이 없는 달에는 그달의 마지막 날을 사용해요.
 
 근무일도 사용할 수 있어요. “매월 두 번째 근무일에 청구서를 보내 줘” 또는 “매월 마지막 근무일에 장부를 마감해 줘”라고 말해 보세요. 근무일은 월요일부터 금요일까지이며, 해당 국가의 공휴일은 제외해요.
 

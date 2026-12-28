@@ -5,7 +5,7 @@ summary: Übernimm deine offenen Aufgaben aus Microsoft To Do in The Machine und
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 59997092f0868d94
+translated: d4f6315d9006ca5e
 ---
 ## Aufgaben übertragen
 
@@ -48,7 +48,7 @@ Um das zu beenden, deaktiviere unter **Details** die Option **Aufgaben hinzufüg
 
 ## Verbinden
 
-Tippe unter **Verbindungen** auf **+ Hinzufügen**, wähle Microsoft To Do und tippe dann auf **Mit Microsoft anmelden** und erlaube den Zugriff. Du kannst ein persönliches, geschäftliches oder Schulkonto verwenden. Du musst nicht zwischen „Arbeit“ und „Privat“ wählen: Auf der Karte steht **Arbeit und Privates**. Bei einer gehosteten Machine findest du Microsoft To Do auch unter **Weitere Quellen** auf der Einrichtungsseite. Wenn du The Machine selbst betreibst, verknüpfe sie zuerst mit deinem Konto.
+Öffne unter **Verbindungen** den Bereich **Projekte und Aufgaben**, wähle Microsoft To Do und dann **Mit Microsoft anmelden**. Erteile anschließend den Zugriff. Du kannst ein persönliches, geschäftliches oder Schulkonto verwenden. Du wirst nicht gefragt, ob es zu Arbeit oder Privat gehört: Auf der Karte steht **Arbeit und Privates**. Bei einer gehosteten Machine findest du Microsoft To Do auch unter **Weitere Quellen** auf der Einrichtungsseite. Wenn du The Machine selbst betreibst, kopple sie zuerst mit deinem Konto.
 
 ## Entfernen
 

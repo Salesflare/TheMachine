@@ -6,7 +6,7 @@ covers: tab:fleet, network
 code: machine/fleet/core.py, machine/fleet/network.py, dashboard.html
 site: Company sign-in, Ask to join, Approve, Removed lately, Activity, Download CSV, Ask me before starting a member's Machine
 order: 1
-translated: b566098d4e37bad7
+translated: 84c45b5ef229ae4a
 ---
 Um Fleet permite que sua Machine trabalhe com as Machines da sua equipe, família ou amigos pela The Machine Network. O que elas dizem umas às outras é criptografado de ponta a ponta, e sua Machine só responde de acordo com suas regras.
 
@@ -20,7 +20,7 @@ Com a versão 2 do formato de mensagens da Network, as Machines usam uma troca d
 
 ## A aba Fleet
 
-Ela aparece quando você entra em um Fleet, com um painel para cada Fleet, seguido de Amigos, Network, Compartilhamento e Atividade. Proprietários e admins também veem **Gerenciar**, e um Fleet de Trabalho que compartilha seu Graph também mostra **O que é compartilhado**.
+Depois que você entra em um Fleet, a aba mostra um painel para cada Fleet, seguido de Amigos, Network, Compartilhamento e Atividade. Proprietários e admins também veem **Gerenciar**, e um Fleet de Trabalho que compartilha seu Graph também tem **O que é compartilhado**.
 
 ## Quanto custa, sair e criar um Fleet
 
@@ -58,7 +58,7 @@ Sua Machine registra como sua equipe trabalha, com base em conversas com cliente
 
 Sua Machine usa os aprendizados relevantes ao preparar uma tarefa de trabalho para essa empresa. Seus dados, regras e habilidades têm prioridade, e as tarefas pessoais nunca usam esses aprendizados. Uma tarefa que usou um deles informa isso, por exemplo: "Usou um aprendizado da equipe: os reembolsos são enviados pela caixa de entrada do suporte." Toque em **Remover** para excluí-lo de todo o Fleet.
 
-Qualquer pessoa no Fleet pode **Remover** um aprendizado. Ele desaparece para todos e não é criado novamente. Para impedir isso, desative **Oferecer para compartilhar aprendizados** em Configurações, Segurança. Fleets de Trabalho com segurança cuidadosa não recebem aprendizados.
+Qualquer pessoa no Fleet pode **Remover** um aprendizado. Ele é removido para todos e não é criado novamente. Para impedir isso, desative **Ajudar a melhorar a The Machine** em Configurações, em Segurança. Fleets de Trabalho com segurança cuidadosa não recebem aprendizados.
 
 ## Resumo da equipe
 

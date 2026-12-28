@@ -5,7 +5,7 @@ summary: Qual modelo de IA responde por você, quanto ele raciocina e quanto dos
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ee239ef165f9916d
+translated: 920b5dbb7a92a697
 ---
 Em **Configurações**, **Modelo** mostra quais modelos de IA fazem o seu trabalho e como você entrou na conta, por exemplo, com o ChatGPT. A linha de cada modelo informa para que ele é usado: **Leitura e tarefas**, **Rascunhos** ou **Leitura, tarefas e rascunhos**, quando um só modelo faz tudo. Se o modelo escolhido não estiver incluído no seu plano do ChatGPT ou Claude, o próximo modelo mais simples disponível no seu plano faz o trabalho, e a linha informa qual é.
 
@@ -45,7 +45,7 @@ Um plano pessoal do ChatGPT ou Claude pode usar suas conversas para treinar mode
 
 ## Quando o OpenClaw faz parte do trabalho
 
-Em uma Machine que você executa por conta própria, com o OpenClaw ativado, a The Machine faz o próprio trabalho e o OpenClaw ajuda. Quando um tipo de trabalho, como rotinas ou a leitura de novas mensagens, falha duas vezes seguidas, o OpenClaw assume por um dia. Em **Configurações**, **Modelo** informa qual trabalho está sendo feito assim e quando a The Machine tentará fazê-lo novamente por conta própria: depois de um dia ou na próxima atualização.
+Isso está em fase de teste em algumas Machines que as pessoas mantêm por conta própria, então talvez a sua ainda não faça isso. Com o OpenClaw ativado, a The Machine faz o próprio trabalho e o OpenClaw ajuda. Quando um tipo de trabalho, como rotinas ou leitura de mensagens novas, falha duas vezes seguidas, o OpenClaw assume por um dia. **Configurações**, **Modelo** informa qual trabalho está sendo feito pelo OpenClaw e quando a The Machine tentará fazê-lo por conta própria novamente: depois de um dia ou na próxima atualização.
 
 Atingir um limite de uso, perder o acesso, ficar sem internet ou você tocar em **Parar** não conta como falha. Se você ativou ou desativou `own_loop` por conta própria em `config.json`, essa configuração continua como você definiu. Consulte [Trabalhar sem o OpenClaw](without-openclaw.md).
 
@@ -59,9 +59,7 @@ Depois que você entrar, sua Machine muda para esse acesso automaticamente. Se o
 
 Se o acesso ao ChatGPT expirar, sua Machine volta a funcionar como antes e pede que você entre de novo.
 
-Em **Também para o trabalho que ela faz por conta própria**, você escolhe se as revisões, os resumos e os rascunhos também usam esse acesso.
-
-Sua pergunta e as mensagens necessárias para respondê-la são enviadas à OpenAI. Quando essa opção está ativada, também são enviados o conteúdo que ela lê para preparar revisões, resumos e rascunhos. As perguntas feitas por alguém da sua Família nunca usam esse acesso.
+Sua pergunta e as mensagens necessárias para respondê-la são enviadas à OpenAI. O mesmo acontece com o conteúdo que ela lê para revisões, resumos e rascunhos quando **Também para o trabalho que ela faz por conta própria** está ativado. Uma pergunta feita à sua Machine por alguém da sua família nunca usa esse acesso.
 
 Você entra pela própria página do ChatGPT. No app da The Machine, no celular ou computador, e no computador em que sua Machine funciona, o acesso é feito automaticamente quando você volta. Em outro navegador, você copia um endereço no fim do processo: depois que você confirma, aparece uma página que não abre. Copie o endereço dela e cole na janela que está aguardando. Fechou a página? **Mostrar**, em **Configurações**, **Modelo**, abre de novo.
 
@@ -134,6 +132,8 @@ Quando o uso mensal da IA incluída acabar e você também tiver entrado no Chat
 Se você não tiver uma IA própria ou se ela também tiver atingido o limite, o trabalho aguardará. O topo do painel informa isso, por exemplo: "Limite de uso da IA incluída atingido. Redefinição em 1º de janeiro." A mensagem pode aparecer com um ou dois minutos de atraso.
 
 O ChatGPT não informa sua Machine quando seu plano volta a ter limite disponível, então a mensagem não mostra um horário. Seu pedido continua ativo: a tarefa informa "Sua IA chegou ao limite. Vou continuar quando houver capacidade." Sua Machine verifica de novo a cada meia hora, aproximadamente, e continua automaticamente.
+
+Quer liberar espaço antes? Toque em **Fazer** em uma tarefa ou escreva no chat dela: essa tarefa será tentada na hora, no máximo uma vez por minuto. Quando der certo, o restante também continua.
 
 Se o acesso ao ChatGPT ou Claude expirar, uma tarefa aguardará da mesma forma e informará, por exemplo: "ChatGPT saiu da conta. Entre novamente e vou continuar." Nada do que você pediu será descartado.
 

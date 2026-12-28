@@ -6,7 +6,7 @@ covers: send-later
 code: machine/store/send_later.py, machine/app/send_later.py, dashboard/todos-send-later.js
 order: 13
 keywords: schedule, scheduled, schedule an email, send at a time, delay, tomorrow morning, unsend, take back
-translated: ff9d89389a6a2a1d
+translated: 3e17c1f6bcb517e7
 ---
 ## Agendar uma mensagem
 
@@ -14,7 +14,7 @@ Na janela em que você confere uma mensagem, selecione **Enviar mais tarde** ao 
 
 Uma resposta agendada na [conversa da tarefa](cards.md) só conta para essa tarefa quando for enviada.
 
-O recurso funciona com e-mail, Slack, WhatsApp, Telegram, Signal, Teams e Intercom. Não funciona com LinkedIn e X, porque sua Machine não consegue verificar se há uma nova mensagem antes de enviá-la, nem com respostas em documentos.
+Funciona com e-mail, Slack, WhatsApp, Telegram, Signal, iMessage, Teams e Intercom. Não funciona com LinkedIn e X, porque sua Machine não consegue verificar se chegou uma nova mensagem antes do envio, nem com respostas em documentos.
 
 O recurso também está disponível em **Novo e-mail**. Se você conferir várias mensagens juntas, todas serão enviadas no horário escolhido.
 
@@ -22,7 +22,9 @@ O recurso também está disponível em **Novo e-mail**. Se você conferir vária
 
 A tarefa fica em **Volta mais tarde** e no dia correspondente do [Calendário](calendar.md), com a mensagem e o horário de envio: "Envia qui., 26 de nov., 09:30". **Enviar agora** envia a mensagem na hora, **Mudar horário** permite escolher outro horário e **Cancelar** transforma a mensagem novamente em rascunho. O chat mostra a mesma coisa.
 
-Se você editar o rascunho, concluir a tarefa, marcá-la como desnecessária ou trazê-la de volta, a mensagem não será enviada: ela precisa da sua confirmação novamente.
+Se você editar o rascunho, concluir a tarefa, descartá-la ou reativá-la, a mensagem não será enviada: ela precisa da sua confirmação novamente. Se a tarefa for concluída primeiro de outra forma, como quando uma colega assume a tarefa no Intercom ou você a marca como concluída em um app de tarefas, o chat da tarefa informa que a mensagem não foi enviada.
+
+Uma tarefa com dois rascunhos pode enviar um e deixar o outro para depois. Se sua Machine ainda estiver verificando se uma tentativa anterior foi enviada, **Enviar mais tarde** informa isso e não agenda nada.
 
 ## Se a outra pessoa escrever primeiro
 
@@ -32,7 +34,7 @@ Uma resposta automática, como uma mensagem de ausência, não impede o envio. U
 
 Logo antes do envio, sua Machine verifica a conversa novamente. Se não conseguir, a tarefa informa "Ainda não foi possível verificar se há uma nova mensagem." e tenta de novo por uma hora. Depois disso, ela pede sua confirmação em vez de enviar.
 
-No WhatsApp, sua Machine verifica as mensagens recebidas até então pelo WhatsApp que você vinculou.
+No WhatsApp, sua Machine verifica as mensagens que o WhatsApp vinculado por você recebeu até o momento. Uma caixa de entrada com **Ler e-mails** desativado não é verificada: as mensagens agendadas nela serão enviadas no horário escolhido.
 
 ## Se a The Machine estiver desligada
 

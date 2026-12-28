@@ -6,7 +6,7 @@ covers: friends
 code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
 order: 5
-translated: 7b8657bd370c869a
+translated: 91652e76e1d13cf1
 ---
 ## 好友
 
@@ -38,6 +38,8 @@ translated: 7b8657bd370c869a
 只有日历显示空闲时，时间才会被视为空闲。如果没有关联日历、日历有一天无法读取，或时间超过未来30天，你的Machine都不会提供时间。标记为“忙碌”的全天活动会计为忙碌，标记为“空闲”的活动则不会。待办添加的全天活动会标记为空闲，但如果你那几天外出或已安排其他事情，添加前会显示“忙碌”。
 
 如果对方没有Machine或没有回复，邮件草稿中会附上一个链接，对方可以从你的空闲时间中选择一个。对方选定的时间会作为待办显示，并带有**预约**选项；点击之前不会完成预约。
+
+仅能[读取你的日历](google-calendar.md#what-it-can-do)的Google登录方式无法预约。这种情况下，你的Machine不会向对方的Machine询问，而是会在邮件草稿中附上该链接。对方选定时间后，点击**预约**，你会收到一封包含该时间的邮件，供你检查并发送。
 
 链接只会显示空闲时间，遵循相同规则，不会透露你的其他信息。会议预约成功或14天后，链接就会失效。邮件中会显示“选择时间”。页面底部会显示“Alex的Machine找到了这些时间。也开通你的Machine。”，其中会使用你的名字。关闭此内容，请使用**预约链接页脚**。每个链接和选择都会显示在“动态”中。
 

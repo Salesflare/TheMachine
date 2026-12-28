@@ -6,7 +6,7 @@ covers: moving
 code: machine/export/moving.py, cli.py, machine/app/export.py
 site: Export everything, Download
 order: 5
-translated: c3f288f04e1779ba
+translated: 9881819b47fd63c2
 ---
 你的Machine学到的一切都属于你：消息、待办、草稿、Graph、记忆和技能。把它们全部迁移到另一台Machine，或留存一份副本。
 
@@ -29,7 +29,9 @@ translated: c3f288f04e1779ba
 2. 输入密码短语或导出码，然后点击**打开**。The Machine会先检查整个文件。
 3. 托管版：点击**立即导入**。在自己的电脑上：点击**用此导出替换**，然后点击**替换**。几分钟后，The Machine会载入导出文件并重启，设置中会显示**已导入**。
 
-旧版导出文件仍可用原来的密码短语或导出码打开。导入会替换这台Machine当前的内容，但会先保留一份副本。不会有任何内容自动发出，排队等待发送的内容会等你操作。
+如果不包含密钥和令牌，你需要重新登录 AI。导入内容会注明你使用的模型和曾连接的工具服务器。在未安装OpenClaw的Machine上，如果你的套餐或密钥支持该模型，登录后会默认使用同一个模型。
+
+较早导出的文件仍可使用原来的导出码或密码短语打开。导入会先备份该Machine当前的内容，再将其替换。不会有任何内容自动发出：排队中的消息会等你操作，自动跟进和LinkedIn序列会保持暂停，直到你恢复。
 
 如果设置无法在你的电脑上重启The Machine，会显示需要手动运行的命令。
 

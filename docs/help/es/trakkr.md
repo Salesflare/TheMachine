@@ -5,7 +5,7 @@ summary: Puntuaciones diarias de Trakkr sobre cómo mencionan tu marca las respu
 covers: connector:trakkr
 code: connectors/trakkr.py, onboarding.py
 site: Connect, Remove, API and MCP
-translated: d7453e9a607e5249
+translated: 67eae9f38603ee96
 ---
 ## Qué lee
 
@@ -27,13 +27,13 @@ Si tu plan no incluye competidores o sitios citados, aquí tampoco aparecerán. 
 
 ## Conectarlo
 
-1. En el panel: **Conexiones**, **Analítica** y Trakkr. También puedes usar `assistant connect trakkr` en tu propio ordenador.
+1. En el panel: **Conexiones**, **Analítica**, Trakkr. Si usas una clave de API, también sirve `assistant connect trakkr`.
 2. Mantén **Trabajo** (o elige **Personal**) y pulsa **Iniciar sesión con Trakkr**.
-3. Pulsa **Abrir Trakkr** y permite el acceso allí. El proceso continúa automáticamente. Si el navegador muestra una página que no se abre, copia su dirección y pégala aquí.
+3. Pulsa **Abrir Trakkr** y autoriza el acceso allí. La conexión se completa automáticamente.
 
 Para usar una clave, pulsa **Usar una clave de API en su lugar**. Crea una en Trakkr, en **Exportaciones**, **Claves de API**. Pégala y pulsa **Conectar**.
 
-Leerá tus marcas enseguida y pondrá a la conexión el nombre de esas marcas. Si Trakkr cierra la sesión o rechaza la clave, Trakkr te pedirá que vuelvas a conectarla en **Conexiones**. Cada espacio de trabajo de Trakkr es una conexión independiente: añádelo con **+ Añadir**.
+Lee tus marcas enseguida y pone a la conexión el nombre de esas marcas. Si Trakkr cierra la sesión o rechaza la clave, Trakkr, en **Conexiones**, te pedirá que vuelvas a conectarte. Cada espacio de trabajo de Trakkr tiene su propia conexión: vuelve a elegir Trakkr en **Añadir otro**.
 
 ¿Ya te has conectado con una clave? Inicia sesión de la misma forma. La conexión conserva el historial y no se importa nada dos veces.
 

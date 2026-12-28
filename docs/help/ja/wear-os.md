@@ -6,7 +6,7 @@ covers: wear-os
 code: machine/app/wear.py, machine/voice/voice_labels.py, mobile/android/wear/src/main/AndroidManifest.xml, mobile/android/app/src/main/java/computer/themachine/app/WearBridgeService.kt
 order: 3
 keywords: wear os, watch, add a to-do, instant answers, what's next, next meeting, smartwatch, pixel watch, galaxy watch, tile, complication, voice, meeting notes, record, listen all day, robot, watch face
-translated: 5a5114887bf3f15e
+translated: 5fd382a3d217b725
 ---
 Wear OSのコンパニオンアプリは、Google Playの[The Machine for Android](mobile-app.md)に付属しています（Wear OS 4以降）。ペアリング済みのAndroidスマートフォンでのログインを使うため、ウォッチとの別のペアリングやログインは必要ありません。
 
@@ -95,7 +95,7 @@ Machineが**実行**中は、ときどき仕事をする様子が見られます
 
 音声は30秒ごとのクリップに分けてスマートフォンにストリーミングされます。Machineは[音声入力](voice-input.md)と同じ方法で文字起こしし、録音と重なるカレンダーの会議を特定して、会議メモとフォローアップのToDoを作成します。会議が複数重なる場合は、他の人が参加する会議を一人だけの会議より優先し、Zoom、Meet、Teamsのリンクがある会議をリンクのない会議より優先します。該当する会議をひとつに絞れない場合は、自分用のメモとして保存されます。
 
-メモができると、スマートフォンとウォッチに**メモの準備完了**と表示されます。ToDo「14:02の録音のメモ」（または会議名を使った「メモ：」から始まるタイトル）にメモ全体が記載され、**メモを読む**を押すと開きます。他の人がまだ取り組んでいない次のステップは、自分のToDoになります。
+メモの準備ができると、スマートフォンとウォッチに**メモの準備完了**と表示されます。ToDo「14:02の録音のメモ」（または「会議名のメモ」）に要約全体が記載され、**メモを読む**から開けます。誰も担当しなかった次のアクションは、自分のToDoになります。AIの利用上限に達した場合、上限が解除されてから3日以内にメモが届きます。
 
 Machineが各クリップを受信したことを確認すると、音声はウォッチとスマートフォンの両方からすぐに削除されます。Machineで設定したAIプロバイダー以外の第三者に送信されることはありません。
 

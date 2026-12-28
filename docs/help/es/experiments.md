@@ -4,7 +4,7 @@ area: cards
 summary: Comprueba qué hace que te mencionen más en las respuestas de IA. The Machine encuentra los temas y redacta las páginas. Tú empiezas cada prueba y te cuenta con sinceridad qué resultado ha dado.
 covers: experiments
 code: machine/experiments, machine/app/goals.py, dashboard/todos-experiment.js
-translated: 0f6c19342d037b84
+translated: c2e117f1fb039430
 ---
 Un objetivo puede ejecutar experimentos: pequeñas pruebas para ver qué lo impulsa. De momento, solo funciona con un tipo de objetivo: conseguir que te mencionen más a menudo en las respuestas de asistentes de IA como ChatGPT, con [Rankshift](rankshift.md) o [Trakkr](trakkr.md) conectados.
 
@@ -12,7 +12,7 @@ Primero se están probando los experimentos en unas pocas Machines, así que pue
 
 ## Activarlos
 
-En **Aprendido**, abre **Objetivos**, pulsa **Editar** en un objetivo, marca **Ejecutar experimentos** y guarda los cambios. **IA que puede usar** define cuánto puede usar de tu modelo de IA cada semana: **Un poco**, **Normal** o **Mucho**.
+En **Aprendizaje**, abre **Lo que he aprendido**. En **Objetivos**, pulsa **Editar** en un objetivo, marca **Ejecutar experimentos** y guarda. **IA que puede usar** indica cuánto puede usar de tu modelo de IA cada semana: **Un poco**, **Normal** o **Mucho**.
 
 Más o menos una vez a la semana, analiza tus cifras para encontrar temas en los que mencionan a la competencia y apenas te mencionan. Cuando una prueba puede aportar información, aparece una tarea con las páginas que ha redactado, basándose únicamente en lo que dice tu propio sitio web.
 

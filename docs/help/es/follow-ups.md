@@ -5,7 +5,7 @@ summary: Haz seguimiento automáticamente si alguien no responde, en todo un tab
 covers: follow-ups
 code: machine/people/follow_ups.py, assistant.py, dashboard.html
 order: 7
-translated: 98599e22372b6e9e
+translated: 2f0fc5eea5c48263
 ---
 Cuando alguien deja de responder en un tablero, tu Machine prepara el borrador del seguimiento por ti, con tu tono y en la misma conversación. Está desactivado hasta que lo actives. Si alguna de tus habilidades encaja con el tablero, los borradores la siguen, incluido el orden de la información en el correo.
 
@@ -18,7 +18,7 @@ Para un solo proyecto, pulsa **Seguimientos…** en su **⋯**, en el tablero o 
 ## Ajustes
 
 - De forma predeterminada, espera de 3 a 7 días sin respuesta. El borrador del seguimiento se prepara tras la espera más corta y se envía al cumplirse la más larga, incluso si tienes poco uso disponible.
-- **Solo en días laborables**: no se prepara ni se envía nada en tus días libres (según **Ajustes** > **Notificaciones** > **Horario laboral**). Lo que venza durante esos días esperará hasta la mañana del siguiente día laborable. Está activado para Trabajo y desactivado para Personal.
+- **Solo en días laborables**: no se preparan ni se envían borradores en tus días libres (según **Ajustes** > **Notificaciones** > **Horario laboral**), el 1 de enero ni los días festivos del calendario de festivos que sigues en Google Calendar. Lo que venza esos días esperará hasta la mañana de tu siguiente día laborable. Activado en Trabajo y desactivado en Personal.
 - De forma predeterminada, hace entre 1 y 3 seguimientos. Siempre envía el mínimo y prepara el resto como borradores. Si cree que es mejor parar, el borrador explica el motivo («The Machine pararía aquí: 9 correos sin respuesta desde agosto») y no queda marcado: puedes enviarlo, omitirlo o elegir **Parar los seguimientos aquí**. Nunca supera el máximo.
 - **Etapas**: **Todas las etapas abiertas**, es decir, todas menos la última etapa del tablero y Estancado o rechazado. **Personalizar** te permite activar o desactivar etapas y establecer un tiempo de espera propio para cada una.
 - **Canales**: los canales conectados desde los que se puede enviar. El seguimiento se envía por el mismo canal que el último mensaje. **Cambiar de canal si no hay respuesta** prueba el siguiente canal permitido.

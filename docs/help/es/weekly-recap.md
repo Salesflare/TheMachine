@@ -5,7 +5,7 @@ summary: Una vez a la semana, un resumen breve de cómo te ha ido, qué te neces
 covers: weekly-recap
 code: assistant.py, machine/app/recap_week.py, machine/app/recap_settings.py, config.example.json
 order: 1
-translated: 0cea36885c678524
+translated: ef5cc184e6ef7bd7
 ---
 ## Qué incluye
 
@@ -30,7 +30,7 @@ Si dejas de revisar un remitente de un sistema de correo, sus informes de entreg
 
 ## Cuándo y dónde
 
-Una vez a la semana, por lo general los viernes después de las 16:00, según tu zona horaria. Llega por [Telegram](telegram.md) o como una notificación titulada "Tu semana" desde la [app para móvil](phone-app.md) y la app del panel. Si has desactivado el texto de las notificaciones, solo recibirás un aviso de que ya tienes el resumen de la semana.
+Una vez a la semana, los viernes después de las 16:00 en tu zona horaria de forma predeterminada, pero no el día que configuras The Machine. Llega por [Telegram](telegram.md) o como una notificación titulada «Tu semana» desde la [app para móvil](phone-app.md) y la app del panel. Si el texto de las notificaciones está desactivado, la notificación solo indica que tu semana está disponible.
 
 Tu Machine cuenta qué tipos de líneas abres durante cuatro semanas para mostrar primero las más útiles. Los recuentos se quedan en tu Machine y no indican qué línea has abierto.
 

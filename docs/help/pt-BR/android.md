@@ -5,7 +5,7 @@ summary: As notificações e chamadas do seu celular Android, pelo app da The Ma
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
-translated: be8e5b3a3bea89c6
+translated: bda1a3e8b2a76951
 ---
 ## O que ela lê
 
@@ -16,6 +16,8 @@ Em apps com várias contas, como Gmail ou Slack, só deixam de chegar as notific
 As mensagens no chat com o próprio bot do Telegram da sua Machine são notificações dela. Elas são mantidas, mas nunca são lidas para criar tarefas nem aparecem como origem de uma tarefa.
 
 As notificações de outros apps sempre chegam, incluindo WhatsApp, Teams, LinkedIn, X, Salesflare e Google Agenda, porque as conexões desses apps leem apenas parte do que eles notificam ou não conseguem identificar a conta a que uma notificação se refere. Pelo app OpenClaw, as notificações de WhatsApp, Telegram, Signal e Discord não chegam.
+
+Várias mensagens seguidas no mesmo chat chegam, até o limite das últimas 30 linhas, mesmo quando a notificação mostra apenas a mais recente.
 
 As pessoas que escrevem para você pelo Messenger, Instagram ou mensagem de texto também entram no seu Graph, mesmo quando só aparecem no celular. Se o nome completo corresponder a uma única pessoa que você conhece, a conversa será vinculada a ela. Caso contrário, a conversa fica separada, mas você pode mesclá-la. Se duas pessoas que você conhece tiverem esse nome, a conversa não será vinculada a nenhuma delas. Um primeiro nome, um nome de usuário ou uma mensagem de alguém novo não será vinculado a ninguém.
 
@@ -52,6 +54,8 @@ As notificações chegam assim que aparecem. Quando o celular está offline, o a
 Se você tiver um relógio Wear OS pareado com o mesmo celular Android, instale também a The Machine no relógio para usar a captura de voz, suas tarefas e as notas de reuniões. Veja [App de relógio para Wear OS](wear-os.md).
 
 ### Ou pelo app OpenClaw
+
+Isso só funciona em uma Machine que ainda usa OpenClaw. Em todos os outros casos, use o app da The Machine.
 
 Em uma Machine hospedada:
 

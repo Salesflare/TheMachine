@@ -5,7 +5,7 @@ summary: Comparte una tarea con un compañero o pásasela a su Machine con **Pas
 covers: handoffs
 code: machine/fleet/requests.py, dashboard.html
 order: 3
-translated: 4777207349051060
+translated: efc4d69a7602820e
 ---
 ## Pasar una tarea
 
@@ -48,6 +48,8 @@ Una tarea solo se pasa una vez a cada compañero: si Pat ya la tiene, elegirlo o
 ## Si la rechaza
 
 Puede explicar por qué: no es suya, ya está hecha o no tiene tiempo esta semana. Después, elige **Lo hago yo**, **Posponer** o **Marcar como hecha**, o **Pasar a otra persona** en **…**. Lo mismo ocurre si no responde a tiempo. **Lo hago yo** hace que la tarea vuelva a ser tuya y aparezca en Para ti.
+
+También vuelve a ti si la otra persona la aceptó y luego elige **No hace falta**. Las novedades que llegan por la noche se muestran al empezar el día.
 
 ## Alguien que no está en la Network
 

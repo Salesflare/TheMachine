@@ -5,7 +5,7 @@ summary: 你在Mac“信息”中的iMessage和短信聊天记录。只有你批
 covers: connector:imessage
 code: machine/sources/imessage.py, machine/app/imessage.py, machine/sending/imessage_send.py, desktop/src/imessage.rs
 keywords: iMessage, Messages, SMS, Mac, Full Disk Access, Apple
-translated: 1d22eee6bb1ec0bf
+translated: 052aa10ada899f8e
 ---
 ## 会读取的内容
 
@@ -27,7 +27,7 @@ iMessage默认为个人用途，你可以在它的卡片上将其切换为工作
 
 ## 连接
 
-在**连接**中，选择**+ 添加**，然后选择**iMessage（Mac）**。
+在**连接**中打开**聊天**，然后选择**iMessage（Mac）**。
 
 ### 桌面应用
 
@@ -41,7 +41,7 @@ iMessage默认为个人用途，你可以在它的卡片上将其切换为工作
 
 ### 在这台Mac上运行的Machine
 
-如果你的Machine本身运行在Mac上，点击**+ 添加**后会看到**这台Mac**。为你的Machine所运行的程序授予完全磁盘访问权限，然后选择**设置**。也可以在终端中运行`assistant connect imessage`。
+当你的Machine本身运行在Mac上时，**iMessage（Mac）**会显示为**这台Mac**。请为运行你的Machine的程序授予完全磁盘访问权限，然后选择**设置**。也可以在终端中运行`assistant connect imessage`。
 
 ## 完全磁盘访问权限
 

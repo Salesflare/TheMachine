@@ -5,7 +5,7 @@ summary: Ваши задачи, упоминания, комментарии, з
 covers: connector:linear
 code: connectors/linear.py, machine/sending/linear_writes.py
 site: Sign in with Linear, Connect, More sources, Remove
-translated: f8c3218a0db69def
+translated: 33a2c095fd584e8e
 ---
 ## Что она читает
 
@@ -33,7 +33,7 @@ translated: f8c3218a0db69def
 
 ## Подключение
 
-1. В панели управления: **Подключения**, **+ Добавить**, Linear. Или на странице настройки размещённой Machine по адресу app.themachine.computer/setup: **Другие источники**, Linear. Если вы используете собственный компьютер, сначала подключите Machine к своему аккаунту.
+1. В панели управления: **Подключения**, **Код**, Linear. Или на странице настройки Machine в облаке по адресу app.themachine.computer/setup: **Другие источники**, Linear. На собственном компьютере сначала выполните сопряжение с аккаунтом.
 2. Нажмите **Войти через Linear**, выберите рабочую область и разрешите доступ.
 3. Вернувшись в The Machine, вы сразу увидите, что вход выполнен, и название рабочей области.
 

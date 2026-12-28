@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 13080df627d31aed
+translated: a612db8196aee4b7
 ---
 ## Говорите вместо того, чтобы печатать
 
@@ -21,7 +21,7 @@ translated: 13080df627d31aed
 Выберите способ в разделе **Настройки** → **Общие** → **Голосовой ввод**. Под ним указано, какой способ используется.
 
 - **Автоматически** (по умолчанию): OpenAI преобразует запись в текст, если ваша Machine использует OpenAI (ключ OpenAI или тариф ChatGPT с поддержкой аудио). В противном случае ваша Machine сделает это сама, и запись не покинет её.
-- **На этой Machine**: всегда на вашей Machine, даже если настроен OpenAI.
+- **На этой Machine**: всегда на вашей Machine, даже если настроен OpenAI. Это относится и к голосовым сообщениям в [ваш Telegram-бот](telegram.md).
 - С OpenAI: всегда через OpenAI.
 
 Если вы не используете OpenClaw, сначала будет использоваться модель преобразования речи в текст, указанная для вашего адреса ИИ, когда она расшифрует короткую тестовую запись. Одного тарифа ChatGPT для этого недостаточно, поэтому запись преобразует ваша Machine.

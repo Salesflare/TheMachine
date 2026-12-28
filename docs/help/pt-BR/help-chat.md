@@ -5,7 +5,7 @@ summary: Pergunte como a The Machine funciona. As respostas vêm destas páginas
 covers: help-chat
 code: machine/help/chat.py, dashboard.html
 order: 6
-translated: 8ba93ec7f185498e
+translated: f22d64a7ecf77db5
 ---
 Toque em **Ajuda** na parte inferior da barra lateral, acima de **Configurações**, e faça sua pergunta com suas próprias palavras, como "Como adio uma tarefa?". Pressione Enter para enviar e Shift+Enter para adicionar uma linha. A Ajuda responde no idioma do app ou no idioma em que você escrever. Os links para as páginas de ajuda abrem no próprio painel, nesse idioma. **Ajuda para esta página**, abaixo da caixa de mensagem, abre a página de ajuda sobre o que está na tela.
 
@@ -23,7 +23,7 @@ Primeiro, indica o que a The Machine já faz e só sugere uma habilidade quando 
 
 Para melhorar a ajuda, sua Machine contabiliza algumas palavras que indicam o assunto de cada pergunta, como "adiar uma tarefa". Nunca sua pergunta ou a resposta, nem nomes, endereços ou números: apenas palavras destas páginas de ajuda. Uma vez por dia, as contagens são enviadas à equipe da The Machine, sem vínculo com sua conta.
 
-Para desativar esse envio, desative **Compartilhar o que se pergunta à ajuda** em **Configurações**, **Segurança**, na seção **A equipe da The Machine**, ou escolha o nível **Cuidadoso** de [segurança](security-levels.md). É necessário usar a [The Machine Network](/network). O que ainda não foi enviado é excluído.
+Para interromper isso, desative **Ajudar a melhorar a The Machine** em **Configurações** > **Segurança**, na seção **A equipe da The Machine**, ou selecione **Cuidadoso** como [nível de segurança](security-levels.md). É necessário estar na [The Machine Network](/network). O que ainda não foi enviado é apagado.
 
 ## O que ela não pode fazer
 

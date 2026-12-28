@@ -5,7 +5,7 @@ summary: Ausführen bereitet die Arbeit vor. Nichts wird gesendet, bezahlt oder 
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 63a8917a541a9b41
+translated: fa2786de63a48b92
 ---
 ## Was Ausführen macht
 
@@ -77,6 +77,6 @@ Je nach Quelle kann sie eine E-Mail, eine Slack-Direktnachricht oder eine Nachri
 - Während deine Machine eine Nachricht schreibt, wächst der Entwurf sichtbar, sowohl in der Aufgabe als auch im Chat. Die Schaltflächen zum Senden erscheinen, sobald sie den Entwurf geprüft und gespeichert hat. Der endgültige Text kann leicht von dem abweichen, was du gesehen hast.
 - Eine Aufgabe mit dem Status **Wird vorbereitet…** beginnt innerhalb weniger Sekunden. Wenn sie warten muss, steht dort warum und ungefähr wie lange, etwa „Beginnt nach der aktuellen Aufgabe“.
 - Wenn es die Nutzung zulässt, hält deine Machine die wichtigsten berechtigten Aufgaben unter **Für dich** bereit. Wenn du das Dashboard öffnest, entwirft sie weitere Antworten in der Reihenfolge der Liste. Entwürfe warten, während du **Ausführen** verwendest oder in einem Aufgaben-Chat um etwas bittest. Ohne dein Okay wird nichts gesendet.
-- **Ausführen** hat Vorrang vor Entwürfen, die im Hintergrund erstellt werden. Wenn das Nutzungslimit deines KI-Tarifs erreicht ist, sagt **Ausführen** Bescheid und startet, sobald das Limit zurückgesetzt wird oder eine andere KI übernehmen kann.
+- **Ausführen** hat Vorrang vor Entwürfen im Hintergrund. Wenn das Nutzungslimit deines KI-Abos erreicht ist, weist **Ausführen** darauf hin und startet, sobald das Limit zurückgesetzt wird oder eine andere KI übernehmen kann. Drücke bei einer Aufgabe auf **Ausführen** oder schreibe in den Chat der Aufgabe. The Machine versucht es sofort erneut, höchstens einmal pro Minute.
 - Eine Website fordert dich auf, dich anzumelden: Drücke auf **Anmelden** oder wähle **Browser öffnen** und melde dich dort an. Danach macht deine Machine automatisch weiter. Falls nicht, drücke auf **Weiter**. Deine Machine prüft zuerst erneut ihren Browser. Wenn die Website dort weiterhin die Anmeldung anzeigt, sagt sie dir Bescheid, statt von vorn anzufangen.
 - Ein Code, der an dein Handy gesendet wurde, oder eine fehlende Berechtigung hält die Aufgabe an. In der Aufgabe steht, was benötigt wird. Wähle dann **Weiter** oder **Erneut versuchen**. Wenn eine Quelle nicht verbunden ist, etwa Slack, führt **Slack verbinden** direkt in der Aufgabe weiter. Sobald Slack verbunden ist, macht deine Machine automatisch weiter.

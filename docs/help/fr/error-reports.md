@@ -5,7 +5,7 @@ summary: En cas de problème, votre Machine indique à l’équipe de The Machin
 covers: error-reports
 code: machine/error_feed.py, error_words.py, machine/upkeep/pacing.py, dashboard.html, sw.js
 order: 4
-translated: 33824d0d79dff8dd
+translated: 8b0d806689c08c28
 ---
 ## De quoi s’agit-il
 
@@ -47,10 +47,10 @@ Les occurrences répétées d’une même erreur sont comptabilisées, mais ne s
 
 Le travail en arrière-plan attend lorsque les limites de votre forfait IA approchent, pour laisser de la place à vos propres chats (voir [Votre modèle d’IA](model.md)).
 
-Lorsque l’envoi des rapports d’erreur est activé, votre Machine nous indique aussi une fois par jour la fréquence de ces pauses : pour chaque pause, l’heure, la limite concernée, la durée et le nombre de tâches en attente. Rien sur la nature de ces tâches n’est envoyé.
+Pendant l’envoi des rapports d’erreur, votre Machine nous indique aussi une fois par jour à quelle fréquence cela s’est produit : pour chaque pause, l’heure, la limite concernée, sa durée et le nombre de tâches en attente. Rien sur la nature des tâches.
 
 ## Désactiver l’envoi
 
-Dans **Paramètres**, **Sécurité**, désactivez **Envoyer des rapports d’erreur**. Rien d’autre n’est enregistré ni envoyé, et les rapports en attente sont supprimés. Les erreurs restent visibles sur votre Machine, qui peut vous proposer une solution.
+Dans **Paramètres**, **Sécurité**, désactivez **Aider à améliorer The Machine**. Cela arrête aussi l’envoi des [apprentissages et votes](share-learnings.md) et des sujets de l’aide. Aucune autre donnée n’est enregistrée ni envoyée, et les éléments en attente sont supprimés. Les erreurs restent visibles sur votre Machine, qui peut proposer une solution.
 
 Voir [Sécurité et confidentialité](security-and-privacy.md).

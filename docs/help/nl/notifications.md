@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: a6080798b9fa0f34
+translated: 2b85241c53681e1c
 ---
 Wil je minder meldingen of andere meldingen ontvangen? Kies in **Instellingen** bij **Meldingen** waar je elke soort wilt ontvangen:
 
@@ -47,8 +47,12 @@ Er wordt gecontroleerd of je het dashboard echt gebruikt, niet alleen of het ope
 - Verloopt je AI-login? Dan krijg je tijdens je werkuren één melding via de kanalen die je hebt gekozen voor **Resultaten en vragen**. De pushmelding vertelt wat er wordt gepauzeerd. Heeft je Machine een installatiepagina of dashboardlink, dan bevat de e-mail een knop **Opnieuw inloggen**. Als er een bekende verloopdatum voor je Claude-login is, kan de e-mail tot 3 dagen eerder komen.
 - Is een bron niet meer beschikbaar totdat je opnieuw inlogt, of is de toegang ingetrokken? Dan krijg je een uur later één melding via dezelfde kanalen, met de datum waarop er voor het laatst iets is binnengekomen. Drie dagen later krijg je één herinnering. Zie [Koppelingen](connections.md).
 - Een LinkedIn-reeks stopt vanzelf: één melding die de bijbehorende to-do opent en drie werkdagen later één herinnering. Zie [LinkedIn](linkedin.md).
-- Buiten je werkuren krijg je geen meldingen. Het ochtendoverzicht bevat de informatie.
-- Een nieuwe werkto-do op een vrije dag wacht tot het tijdstip van het overzicht op je volgende werkdag. Bij de to-do staat wanneer je de melding krijgt, bijvoorbeeld Melding ma 2 nov · 08:30.
+- Iets anders dat vanzelf is gestopt: LinkedIn-koppelingen of oudere berichten die al meer dan twee dagen ongelezen zijn, een skill die vanzelf is uitgeschakeld, of een telefoon of Mac die berichten heeft opgehaald en al drie dagen stil is. Eén melding op een werkdag en drie werkdagen later één herinnering.
+- Een routine waarvan de laatste dag voorbij is, staat op één regel in het eerstvolgende ochtendoverzicht.
+
+Als meldingen op een telefoon vanzelf stoppen, blijft die onder **Instellingen** en **Meldingen** in de lijst staan. Je ziet sinds wanneer de meldingen zijn gestopt en hoe je ze weer aanzet.
+- Buiten je werkuren krijg je geen meldingen. Ze staan in het ochtendoverzicht.
+- Een nieuwe to-do voor Werk op een vrije dag wacht tot het tijdstip van je overzicht op de volgende werkdag. Bij de to-do staat wanneer die bij je binnenkomt, bijvoorbeeld Melding ma 2 nov. · 08:30.
 
 Je krijgt geen meldingen over voortgang of wijzigingen. Een nieuw resultaat bij een to-do die je nog niet hebt gezien, wordt bijgewerkt zonder nieuwe melding. Bij meerdere meldingen vlak na elkaar krijg je één melding. Het app-icoon toont hoeveel to-do's je aandacht nodig hebben.
 

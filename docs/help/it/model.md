@@ -5,7 +5,7 @@ summary: Quale modello di IA ti risponde, quanto ragiona e quanto ha consumato d
 covers: settings:model, chat-model
 code: dashboard.html, docs/models.md, chat_model.py, models.py
 order: 5
-translated: ee239ef165f9916d
+translated: 920b5dbb7a92a697
 ---
 In **Impostazioni**, **Modello** vedi quali modelli di IA svolgono il tuo lavoro e come hai effettuato l’accesso, per esempio con ChatGPT. La riga di ogni modello indica a cosa serve: **Lettura e attività**, **Bozze** oppure **Lettura, attività e bozze** se un modello fa tutto. Se il tuo piano ChatGPT o Claude non include il modello scelto, il lavoro viene svolto dal modello successivo più piccolo incluso nel piano. La riga indica quale.
 
@@ -45,7 +45,7 @@ Un piano personale ChatGPT o Claude può usare le tue chat per l’addestramento
 
 ## Quando OpenClaw svolge parte del lavoro
 
-Su una Machine che gestisci tu, con OpenClaw attivo, The Machine svolge il proprio lavoro e OpenClaw la aiuta. Se un tipo di lavoro, come le routine o la lettura dei nuovi messaggi, non riesce per due volte di seguito, OpenClaw se ne occupa per un giorno. In **Impostazioni**, **Modello** indica quale lavoro svolge e quando The Machine proverà di nuovo a occuparsene, dopo un giorno o al prossimo aggiornamento.
+La funzione è in prova su alcune Machine gestite in proprio, quindi sulla tua potrebbe non essere ancora disponibile. Con OpenClaw attivo, la tua Machine svolge il proprio lavoro e OpenClaw la aiuta. Se un tipo di lavoro, come le routine o la lettura dei nuovi messaggi, non riesce per due volte di seguito, OpenClaw se ne occupa per un giorno. In **Impostazioni**, **Modello** trovi indicato quale lavoro svolge e quando la tua Machine riproverà da sola: dopo un giorno o al prossimo aggiornamento.
 
 Un limite di utilizzo, un accesso scaduto, l’assenza di Internet o il tuo **Ferma** non sono considerati errori. Se hai attivato o disattivato `own_loop` in `config.json`, l’impostazione resta quella che hai scelto. Vedi [Lavorare senza OpenClaw](without-openclaw.md).
 
@@ -59,9 +59,7 @@ Dopo l’accesso, la tua Machine passa automaticamente al nuovo metodo. Se il tu
 
 Se ChatGPT termina la sessione, la tua Machine torna a funzionare come prima e ti chiede di accedere di nuovo.
 
-In **Anche per il lavoro che svolge da sola** scegli se usare questo accesso anche per le revisioni, i brief e le bozze.
-
-La tua domanda e i messaggi necessari per rispondere vengono inviati a OpenAI. Se l’opzione è attiva, vengono inviati anche i contenuti che la tua Machine legge per preparare revisioni, brief e bozze. Le domande di chi fa parte della tua Fleet di famiglia non usano mai questo accesso.
+La tua domanda e i messaggi necessari per rispondere vengono inviati a OpenAI. Quando è attiva l’opzione **Anche per il lavoro che svolge da sola**, vengono inviati anche i contenuti che la tua Machine legge per revisioni, brief e bozze. Le domande di una persona della tua famiglia non usano mai questo accesso.
 
 L’accesso avviene sulla pagina di ChatGPT. Nell’app di The Machine, sul telefono o sul computer, e sul computer su cui gira la tua Machine, torni automaticamente alla sessione dopo aver effettuato l’accesso. In un altro browser, alla fine devi copiare un indirizzo: dopo aver confermato, compare una pagina che non si apre. Copia il suo indirizzo e incollalo nella finestra in attesa. L’hai chiusa? **Mostra**, in **Impostazioni**, **Modello**, la riapre.
 
@@ -134,6 +132,8 @@ Quando hai esaurito l’IA inclusa per il mese e hai effettuato l’accesso anch
 Se non hai un’IA tua o anche la tua ha raggiunto il limite, il lavoro resta in attesa. In cima al pannello compare un messaggio, per esempio «Hai raggiunto il limite di utilizzo dell’IA inclusa. Si azzera il 1 gen». La riga può comparire con uno o due minuti di ritardo.
 
 ChatGPT non avvisa la tua Machine quando il tuo piano torna disponibile, quindi in quel caso la riga non indica un orario. La richiesta resta attiva: l’attività mostra «La tua IA ha raggiunto il limite. Continuerò quando ci sarà spazio». La tua Machine ricontrolla ogni mezz’ora circa e riprende da sola.
+
+Vuoi liberare spazio prima? Premi **Fallo** su un’attività o scrivi nella sua chat: verrà riprovata subito, al massimo una volta al minuto. Quando riesce, riprende anche il resto.
 
 Se la sessione ChatGPT o Claude scade, un’attività resta in attesa allo stesso modo e mostra, per esempio, «La sessione di ChatGPT è terminata. Accedi di nuovo e continuerò». Le tue richieste non vengono annullate.
 

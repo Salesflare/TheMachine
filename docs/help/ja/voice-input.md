@@ -6,7 +6,7 @@ covers: voice-input
 code: machine/voice/voice_input.py, machine/voice/voice_worker.py, dashboard.html
 order: 7
 keywords: voice, dictate, dictation, speak, talk, microphone, mic, speech, transcribe
-translated: 13080df627d31aed
+translated: a612db8196aee4b7
 ---
 ## 話して入力する
 
@@ -21,7 +21,7 @@ translated: 13080df627d31aed
 「**設定**」の「**一般**」から「**音声入力**」を選びます。現在使われている方法は、その下に短く表示されます。
 
 - **自動**（デフォルト）：MachineがOpenAIを使用している場合（OpenAIのキー、または音声に対応したChatGPTプラン）、OpenAIがテキストに変換します。それ以外の場合はMachine上で変換され、録音がMachineの外に送られることはありません。
-- **このMachine上**：OpenAIが設定されていても、常にMachine上で変換します。
+- **このMachine上**：OpenAIを設定していても、常にこのMachine上で変換します。[自分のTelegramボット](telegram.md)への音声メッセージも対象です。
 - **OpenAIを使用**：常にOpenAIで変換します。
 
 OpenClawを使っていない場合は、自分のAIアドレスに登録した音声認識モデルが、短いテスト録音を書き起こした後に優先して使われます。この場合、ChatGPTプランだけでは変換できないため、Machine上で変換します。

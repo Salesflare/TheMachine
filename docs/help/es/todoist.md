@@ -5,7 +5,7 @@ summary: Las tareas de Todoist que importan ahora se convierten en tareas pendie
 covers: connector:todoist
 code: connectors/todoist.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Todoist, Connect, More sources, Remove
-translated: 88577d16388ca126
+translated: 6052214cadf8b332
 ---
 ## Qué lee
 
@@ -58,7 +58,7 @@ Para detener esto, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus ta
 
 ## Conectar
 
-1. En el panel: **Conexiones**, **+ Añadir**, Todoist. También puedes hacerlo en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Todoist. Si usas tu propio ordenador, primero vincúlalo a tu cuenta.
+1. En el panel: **Conexiones**, **Proyectos y tareas**, Todoist. O en la página de configuración de una Machine alojada, en app.themachine.computer/setup: **Más fuentes**, Todoist. En tu propio ordenador, vincúlala primero a tu cuenta.
 2. Pulsa **Iniciar sesión con Todoist** y autoriza el acceso.
 3. Al volver a The Machine, se comprueba el inicio de sesión enseguida y aparece tu cuenta de Todoist.
 

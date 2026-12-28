@@ -5,7 +5,7 @@ summary: Guias que sua Machine segue. Crie as suas, importe do Claude ou do Chat
 covers: learning:skills
 code: machine/skills/core.py, dashboard.html
 order: 5
-translated: 77cf63f1c20c80ba
+translated: abcea988767e59ea
 ---
 Uma habilidade ensina sua Machine a fazer um tipo de tarefa, como "responder a dúvidas sobre preços". Ela contém apenas instruções: nunca muda o que sua Machine tem permissão para fazer.
 
@@ -44,7 +44,7 @@ Escolha as habilidades que quiser e toque em **Importar selecionadas**. Só as i
 
 ## Buscar no ClawHub
 
-Encontre habilidades publicadas por outras pessoas. Leia uma antes de instalá-la: elas são criadas por outras pessoas, não pela The Machine.
+Encontre habilidades publicadas por outras pessoas. Leia uma antes de instalar: elas são criadas por outras pessoas, não pela The Machine. Sem o OpenClaw, apenas as instruções da habilidade são importadas, nunca os scripts. Ela passa a fazer parte das suas habilidades, onde você pode editá-la.
 
 ## Quando uma habilidade aguarda sua aprovação
 

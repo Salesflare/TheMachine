@@ -5,7 +5,7 @@ summary: Fazer prepara o trabalho. Nada é enviado, pago ou alterado até você 
 covers: do-it
 code: dashboard.html, next_actions.py, assistant.py
 order: 2
-translated: 63a8917a541a9b41
+translated: fa2786de63a48b92
 ---
 ## O que Fazer faz
 
@@ -77,6 +77,6 @@ Ela pode enviar um e-mail, uma mensagem direta no Slack ou uma mensagem pelo Wha
 - Enquanto ela escreve uma mensagem, você vê o rascunho surgir na tarefa e no chat dela. Os botões para enviá-lo aparecem depois que ela o confere e salva. O texto final pode ser um pouco diferente do que você viu.
 - Uma tarefa marcada como **Preparando…** começa em alguns segundos. Se precisar esperar, ela explica o motivo e dá uma previsão aproximada, como "Começa depois da tarefa atual".
 - Sua Machine mantém prontas em **Para você** as tarefas elegíveis prioritárias, conforme o uso permite. Quando você abre o painel, ela prepara mais rascunhos na ordem da lista. Os rascunhos aguardam enquanto você usa **Fazer** ou pede algo no chat de uma tarefa. Nada é enviado sem sua aprovação.
-- **Fazer** tem prioridade sobre os rascunhos preparados em segundo plano. Se o limite de uso do seu plano de IA for atingido, **Fazer** avisa e começa quando o limite for renovado ou assim que outra IA puder assumir.
+- **Fazer** tem prioridade sobre os rascunhos preparados em segundo plano. Se você atingir o limite de uso do seu plano de IA, **Fazer** avisa e começa quando o limite for redefinido ou assim que outra IA puder assumir. Toque em **Fazer** em uma tarefa ou escreva no chat dela, e sua Machine tenta novamente na hora, no máximo uma vez por minuto.
 - Um site pede que você entre na conta: toque em **Entrar** ou em **Abrir o navegador** e entre por lá. Depois, ela continua por conta própria. Se não continuar, toque em **Continuar**: sua Machine primeiro verifica o navegador novamente e, se o site ainda mostrar a tela de entrada, ela avisa em vez de começar de novo.
 - Um código enviado para o seu celular ou uma permissão ausente pode interromper a tarefa. A tarefa informa o que precisa e mostra **Continuar** ou **Tentar de novo**. Se uma fonte não estiver conectada, como o Slack, **Conectar ao Slack** aparece na tarefa, e ela continua por conta própria assim que o Slack estiver conectado.

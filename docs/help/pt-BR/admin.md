@@ -3,37 +3,79 @@ title: Papelada
 area: graph
 summary: O que você pediu, o que ainda dá para devolver, o que está na garantia, suas assinaturas e contratos e todas as compras, no seu e-mail.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: e7044095bec12566
+translated: f7fa58c381e90dcb
 ---
 **Papelada** é um experimento. Quando está ativada na sua Machine, aparece na barra lateral. Ela é privada: nada nela é compartilhado com uma equipe ou com um Fleet.
 
 Sua Machine encontra pedidos, faturas, recibos, encomendas e garantias no seu e-mail e reúne o que está relacionado em uma única linha. Você não precisa preencher nada.
 
+Um pedido corresponde a uma linha, não importa quem escreveu: o marketplace, a loja que vende por lá, o serviço de pagamento ou a transportadora. A linha mostra primeiro o marketplace e depois a loja.
+
 ## O que aparece na página
 
-- **A caminho**: encomendas que ainda não chegaram, com as retiradas no topo, a data informada pela loja e um link para acompanhar a encomenda, quando a transportadora oferece esse recurso. Uma encomenda sobre a qual ninguém escreveu por um mês sai desta lista.
-- **Dá para devolver**: até que dia dá para devolver uma compra, com a que vence primeiro no topo. Quando um e-mail diz apenas "30 days from delivery", o dia é calculado, e a linha avisa.
-- **Na garantia**: até quando a garantia vale, com a garantia e a fatura a um toque de distância.
-- **Assinaturas e contratos**: o que você paga de forma recorrente, com a próxima cobrança, o preço e o custo total por ano. O que exige sua atenção primeiro fica no topo: um teste que acaba, o último dia para cancelar ou um aumento de preço.
-- **Todas as compras**: das mais recentes para as mais antigas. Pesquise por produto, loja, número do pedido ou número de série.
+Cada tipo tem sua própria aba, e as abas vazias não aparecem. A busca no topo procura em todas as suas compras.
+
+- **A caminho**: encomendas que ainda não chegaram, com o que precisa de atenção no topo, a data informada pela loja e um link para acompanhar a encomenda, quando a transportadora oferece um. O que já deveria ter chegado aparece separado, em **Já era para ter chegado**.
+- **Devoluções e garantia**: mostra até que dia dá para devolver uma compra, com a data mais próxima no topo. Quando um e-mail informa apenas “30 dias após a entrega”, a data é calculada e isso aparece na linha.
+Abaixo, aparecem os itens com garantia e a data de validade. A garantia e a nota fiscal ficam a um toque de distância.
+- **Assinaturas**: o que você paga regularmente, com a próxima cobrança e o preço. O que exige sua atenção primeiro aparece no topo: um período de teste que está acabando, o último dia para cancelar ou um aumento de preço.
+- **Comprovantes**: inclui também inspeções e certificados. Cartões-presente e créditos na loja mostram o saldo; revisões do carro ou da caldeira, licenças e certificados aparecem com o que vence primeiro no topo. Toque em **Já usei** quando gastar um comprovante. Códigos promocionais de anúncios não aparecem aqui.
+- **Todos**: todas as compras, das mais recentes às mais antigas. Busque pelo item, pela loja, pelo número do pedido ou pelo número de série.
 
 Toque em uma linha para ver o que se sabe sobre ela e qual e-mail traz essas informações. Os arquivos também podem ser abertos por ali.
 
+Quando uma atualização ensina algo novo, como identificar comprovantes e inspeções, sua Machine analisa mais uma vez os e-mails que já leu, apenas para isso e enquanto você não estiver usando o app.
+
 No começo, sua Machine lê o último ano aos poucos, começando pelos últimos dois meses. No seu próprio plano do ChatGPT, isso leva um ou dois dias; no Included AI, algumas semanas. A página mostra até onde chegou e quando o restante estará disponível.
+
+## Quando uma encomenda chega
+
+Sua Machine marca uma encomenda como recebida quando a loja ou a transportadora informa que ela chegou, ou quando você começa a devolvê-la. Muitas encomendas não têm essa confirmação, então toque na opção da linha: **Chegou**. A contagem começa na data prevista, e é nessa data que começa o prazo de devolução ou de garantia, quando ele depende da entrega. **Marcar todos como recebidos** faz isso com todas as encomendas que já deveriam ter chegado.
+
+Uma semana depois da data prevista, se ninguém tiver escrito sobre algum problema, a encomenda passa para **Provavelmente chegou**, mais abaixo na mesma aba, por um mês. Toque na opção de confirmação se ela chegou ou em **Ainda está a caminho** se não chegou. Nesse caso, ela volta para cima por mais um mês. Um novo e-mail sobre a encomenda também faz com que ela volte. Uma encomenda danificada, perdida ou devolvida à loja permanece na lista até outra ser enviada ou você receber o reembolso, por no máximo quatro meses.
+
+## O que você adiciona
+
+**Adicionar uma compra**, ao lado da busca, serve para compras sem informações por e-mail, como algo comprado em uma loja do bairro ou um recibo de papel. Digite os dados ou escolha uma foto ou um PDF do recibo: sua Machine lê o arquivo e preenche o formulário. Confira e salve. O recibo fica anexado à compra.
+
+Abra uma compra para adicionar informações que não aparecem nos e-mails:
+
+- **Adicionar garantia ou número de série**: informe a data de validade da garantia e o número de série, e anexe a garantia ou o recibo em PDF ou como foto. O arquivo fica anexado à compra.
+- **Adicionar a uma compra**: associe uma encomenda ou garantia que aparece separada à compra correspondente, feita na mesma época.
+- **Separar**: um e-mail sobre outro assunto passa a ter uma linha própria.
+- **É o mesmo pedido?**: quando um marketplace e uma loja podem ter escrito sobre o mesmo pedido, mas não há confirmação, a linha pergunta. Abra-a para ver o outro item e responda sim ou não.
+
+**Desfazer** reverte cada uma dessas ações.
+
+## Manuais
+
+Abra uma compra e toque em **Encontrar o manual**. Sua Machine faz uma busca na web, uma única vez, usando apenas o nome do item. Se encontrar o manual no site do fabricante, adiciona o link à compra. Quando não tem certeza, ela avisa. Nunca busca manuais por conta própria e só oferece essa opção para itens cujo e-mail informa o nome do modelo.
 
 ## Assinaturas
 
 A lista reúne o que sua Machine leu no seu e-mail e o que a rotina **Assinaturas e testes** encontrou, sem duplicatas. Ela também inclui contratos de energia, água, internet e telefone, com o consumo quando a fatura anual informa esse dado.
 
+Quando um e-mail informa apenas as condições, como “12 meses, aviso prévio de dois meses”, a data de término e o último dia para cancelar são calculados, e isso aparece na linha. Para seguros e outros contratos com renovação automática, as datas avançam para o período seguinte.
+
 Abra uma assinatura e toque em **Manter** ou **Cancelar**. Essa é uma única decisão, junto com a tarefa da rotina: o que você mantém aqui não será perguntado lá, até que o preço mude. **Cancelar** leva à página de cancelamento da empresa ou cria um rascunho pedindo o cancelamento, que só é enviado se você enviar.
+
+Se você tem uma ou mais empresas, a lista é separada por quem paga: cada empresa e **Pessoal**. A identificação é feita pelo nome na nota fiscal ou, se não houver, pela caixa de e-mail que recebeu a mensagem. Abra uma linha e escolha outra opção em **Pago por** para movê-la. A partir daí, esse fornecedor permanece nessa opção.
+
+Cada grupo mostra uma estimativa do custo anual. Só são considerados os pagamentos recorrentes com preço conhecido. Contas cujo valor muda a cada cobrança ficam de fora, assim como itens sem período ou preço definido. O total informa quantos itens foram considerados. Notas fiscais que você envia a clientes não aparecem na lista.
 
 Uma assinatura que terminou ou parou de gerar cobranças sai da lista automaticamente.
 
+## O que está por vencer
+
+Acima das suas tarefas, uma linha discreta mostra o que vence em breve: o prazo para devolver uma compra (três dias antes), um comprovante ou o último dia para cancelar (duas semanas antes), ou uma inspeção (um mês antes). A data de término de uma garantia só aparece enquanto houver uma tarefa aberta sobre aquele item. Aparecem no máximo duas linhas por dia, uma vez cada. Elas não são tarefas e nunca enviam notificações. Toque em uma para abri-la aqui ou em ✕ para fechá-la.
+
 ## Quando algo não está certo
 
-Toque em ✕ em uma linha ou abra a linha e toque em **Não está certo**. Nas listas acima de **Todas as compras**, isso remove a compra apenas daquela lista. Em **Todas as compras**, remove a compra inteira. Ela continua removida, mesmo quando chegam novos e-mails. **Desfazer** restaura a compra.
+Quando o nome, o valor, a data ou a indicação de **Trabalho** ou **Pessoal** estiver errada, abra a linha e toque em **Corrigir**. As informações que você inserir serão mantidas, mesmo quando chegarem novos e-mails.
+
+Toque em ✕ na linha ou abra-a e toque em **Não está certo**. Nas outras abas, isso remove o item apenas daquela lista. Em **Todos**, remove a compra inteira. Ela continua removida mesmo quando chegam novos e-mails. **Desfazer** restaura a compra.
 
 **Não tenho certeza** mostra o que você pode resolver por conta própria. Abra a linha:
 

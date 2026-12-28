@@ -6,7 +6,7 @@ covers: connector:calendar
 code: onboarding.py, machine/sources/google_api.py, machine/sources/other_calendars.py
 site: Connect Google, Mail and Calendar, Disconnect, Sign in with Google
 order: 11
-translated: 74b3287cf49fcc96
+translated: 937ecfbdb1dc9934
 ---
 ## Ce qu’elle lit
 
@@ -16,22 +16,24 @@ Vos événements des 7 derniers jours aux 30 prochains jours, avec les occurrenc
 
 Rien sans action de votre part. Elle ne répond jamais à une invitation et n’invite des personnes qu’après votre approbation de leur nom et de leur adresse.
 
-Si la connexion dispose d’autorisations d’écriture sur les agendas, vous pouvez ajouter, modifier ou supprimer un événement sans invités, sur votre propre agenda ou sur un agenda partagé que vous pouvez modifier. Chaque modification nécessite votre validation : dans l’[Agenda](calendar.md) ou depuis une tâche qui le propose. Une connexion via **Connecter Google** permet uniquement la lecture.
+Si la connexion autorise les modifications d’agenda, vous pouvez ajouter, modifier ou supprimer un événement sans invités, dans votre agenda ou dans un agenda partagé que vous pouvez modifier. Chaque modification nécessite votre accord : dans [Agenda](calendar.md) ou depuis une tâche qui vous la propose.
+
+**Connecter Google**, **Se connecter avec Google** et `assistant connect calendar` demandent uniquement à Google l’autorisation de consulter l’agenda. Sur votre propre ordinateur, une connexion `gog` à laquelle vous avez vous-même accordé le droit de modifier l’agenda peut aussi le modifier.
 
 Sur votre propre ordinateur, une tâche peut aussi proposer une modification sur un autre agenda de ce compte Google, qui ne figure pas dans **Connexions**. Elle indique le nom de l’agenda et du compte, et ne modifie rien tant que vous n’appuyez pas. Si vous demandez vous-même la modification, votre Machine peut aussi l’effectuer directement.
 
-Sur votre propre agenda, vous pouvez aussi inviter des personnes depuis le formulaire de l’[Agenda](calendar.md). Le bouton indique le nombre de personnes invitées, et Google leur envoie les invitations lorsque vous appuyez dessus.
+Avec une connexion qui autorise les modifications, vous pouvez aussi inviter des personnes depuis le formulaire d’[Agenda](calendar.md). Le bouton indique combien de personnes seront invitées, et Google leur envoie l’invitation quand vous appuyez dessus.
 
 ### Inviter des personnes depuis une tâche
 
-Demandez-le dans une tâche, par exemple : « Ajoute ça jeudi à 15 h et invite Sam ». La tâche affiche chaque invité avec son nom et son adresse, et le bouton indique le nombre de personnes : **Ajouter et inviter 2**. Google leur envoie l’invitation par e-mail après votre approbation, jamais avant. Si les invités, l’heure ou le titre de l’événement ont changé entre-temps, rien n’est envoyé. La tâche vous l’indique et vous pouvez refaire la demande.
+Cette fonction nécessite une connexion qui autorise les modifications. Demandez-la dans une tâche, par exemple : « ajoute ça jeudi à 15 h et invite Sam ». La tâche affiche chaque invité avec son nom et son adresse, et le bouton indique combien seront invités : **Ajouter et inviter 2 personnes**. Google leur envoie l’invitation par e-mail uniquement après votre approbation. Si les invités, l’heure ou le titre de l’événement ont changé entre-temps, aucune invitation n’est envoyée : la tâche vous l’indique et vous devez la demander à nouveau.
 
 - Elle peut aussi ajouter des invités à un événement que vous organisez, ou en retirer. Si un événement a déjà des invités, une tâche ne fait aucun autre changement.
 - Les invités sont des personnes mentionnées dans les messages de la tâche, ou des personnes dont vous indiquez le nom ou l’adresse. Si une personne a deux adresses, ou si deux personnes ont le même nom, elle vous demande laquelle choisir.
 - Plusieurs événements à la fois, jusqu’à 12, sont regroupés dans une liste avec un seul bouton, par exemple **Ajouter 9 événements et inviter 2**. La liste indique chaque date. Si une modification échoue, la ligne correspondante en indique la raison et le bouton ne propose de réessayer que pour cet événement.
 - Si certains de ces invités figurent déjà sur l’événement dans votre agenda, elle propose d’ajouter les autres, pour éviter d’inviter quelqu’un deux fois.
 - Dans [Parler](talk-live.md), la question indique les invités et vous répondez oui. S’il y a plus de cinq invités, la demande reste affichée à l’écran.
-- Cette fonction marche sur votre propre agenda si la connexion dispose d’autorisations d’écriture. Sur un agenda partagé avec vous, elle propose l’événement sans invités et le précise. Les événements des agendas Outlook ne peuvent pas être modifiés depuis The Machine.
+- La fonction est disponible dans votre propre agenda. Dans un agenda partagé avec vous, elle propose l’événement sans invités et vous le précise. The Machine ne peut pas modifier les agendas Outlook.
 
 ## Connecter l’agenda
 

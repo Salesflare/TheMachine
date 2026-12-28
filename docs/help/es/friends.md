@@ -6,7 +6,7 @@ covers: friends
 code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
 order: 5
-translated: 7b8657bd370c869a
+translated: 91652e76e1d13cf1
 ---
 ## Amigos
 
@@ -38,6 +38,8 @@ Solo se comparte si estás libre u ocupado, cifrado de extremo a extremo, durant
 Un horario solo cuenta como libre si así lo indica tu calendario. Tu Machine no ofrece horarios si no hay ningún calendario conectado, si no se ha podido leer durante un día o si son a más de 30 días vista. Los eventos de todo el día cuentan como ocupados si están marcados como Ocupado, y los eventos marcados como Libre nunca cuentan como ocupados. Un evento de todo el día que añade una tarea cuenta como Libre, a menos que estés de viaje o tengas esos días ocupados: en ese caso, lo indica antes de que lo añadas.
 
 Si la otra persona no tiene una Machine o no responde, el borrador del correo incluye un enlace para que elija uno de tus horarios libres. La hora que elija aparecerá como una tarea con **Reservar**. No se reserva nada hasta que pulses el botón.
+
+Un inicio de sesión de Google que [solo lee tu calendario](google-calendar.md#what-it-can-do) no puede reservar. En ese caso, tu Machine no le pregunta a la suya y el borrador del correo incluye el enlace. Al pulsar **Reservar** en el horario que elija la otra persona, recibirás un correo con la hora para revisarlo y enviarlo.
 
 El enlace solo muestra horarios libres según las mismas reglas, y ningún otro dato sobre ti. Deja de funcionar cuando se reserva la reunión o al cabo de 14 días. En el correo aparece como «Elegir una hora». Al pie de la página pone «La Machine de Alex ha encontrado estos horarios. Consigue la tuya.», con tu nombre. Desactiva esta opción con **Pie en los enlaces de reserva**. Cada enlace y cada elección aparecen en Actividad.
 

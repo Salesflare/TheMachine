@@ -5,7 +5,7 @@ summary: Ontvang je to-do's in Telegram, met dezelfde knoppen als op het dashboa
 covers: telegram
 code: assistant.py, onboarding.py, cli.py, machine/app/telegram_own.py, machine/app/telegram_chat.py, dashboard/settings-telegram-own.js
 site: Add my bot, Add more any time, Disconnect Telegram
-translated: 332d423d11382689
+translated: 2d385d0461f784bd
 ---
 ## Wat het doet
 
@@ -27,6 +27,15 @@ Op een gehoste Machine:
 Je kunt de bot toevoegen wanneer je wilt.
 
 Op je eigen computer vraagt het installatieprogramma erom, of voer `assistant telegram on` uit met je Telegram-gebruikers-ID.
+
+## Wat dit verandert in je OpenClaw
+
+Alleen op je eigen computer en alleen zolang je to-do's via de bot van OpenClaw binnenkomen. De installer stelt eenmalig twee dingen in OpenClaw in, als je die zelf nog niet had ingesteld, en laat dat weten:
+
+- Voorvertoningen van links uit (`channels.telegram.linkPreview`). Anders opent Telegram zelf de eerste link in een bericht, voordat je erop tikt.
+- Een notitie van welk bericht een antwoord kreeg (`logging.audit.messages`), als je [Machine-status](gateway-log.md) hebt gekoppeld. Die blijft op je computer en bevat niet de berichttekst. Zo weet je dat een bericht onbeantwoord is gebleven.
+
+Je kunt dit altijd terugzetten. The Machine stelt deze instellingen dan niet opnieuw in. Met een bot die alleen The Machine gebruikt (hieronder) heeft hij ze niet nodig en stelt hij ze ook niet in.
 
 ## Geef je to-do's een eigen bot
 

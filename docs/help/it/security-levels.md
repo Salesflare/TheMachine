@@ -5,7 +5,7 @@ summary: Un solo interruttore, Standard o Prudente, imposta le tue preferenze di
 covers: settings:security
 code: machine/security_levels.py, dashboard.html, machine/fleet/core.py
 order: 2
-translated: ca550d1a400d70ab
+translated: a5ed90dccee60108
 ---
 ## Due livelli
 
@@ -14,13 +14,13 @@ Apri **Impostazioni**, poi **Sicurezza**.
 - **Standard**: le impostazioni predefinite di oggi. Non cambia nulla.
 - **Prudente**: più restrittivo, se vuoi meno contenuti sul telefono e condividere meno.
 
-Un livello è un punto di partenza. Se poi modifichi un’impostazione, il livello diventa **Personalizzato**. Scegli di nuovo un livello per ripristinare le impostazioni.
+Un livello è un punto di partenza. Se poi modifichi un’impostazione, il livello diventa **Personalizzato**. Scegli di nuovo un livello per ripristinare le impostazioni. Standard non riattiva mai la condivisione degli apprendimenti o degli argomenti dell’aiuto con il team di The Machine: puoi farlo solo tu con **Aiuta a migliorare The Machine**.
 
 ## Cosa cambia per te con Prudente
 
 - **Testo nelle notifiche** disattivato: una notifica dice «Nuova attività» o «Pronta», non cosa dice l’attività.
 - **Proponi di salvare gli accessi** disattivato. I siti a cui hai effettuato l’accesso e che hai salvato restano finché non tocchi **Dimentica tutti gli accessi salvati**.
-- **Cerca i contatti di lavoro**, **Proponi di condividere apprendimenti** e **Condividi cosa si chiede all’aiuto** disattivati.
+- **Cerca i contatti di lavoro** disattivato; non vengono inviati apprendimenti né argomenti dell’aiuto al team di The Machine.
 - **Controlla quali dei miei contatti hanno una Machine** e **Lascia che mi trovi chi ha la mia email** disattivati.
 - **Cosa possono chiedere altre Machine alla mia** impostato su **Disattivata**: niente pianificazione con altre Machine. Scopri di più in [Amici e Network](friends.md#scheduling-with-other-machines).
 - In una Fleet di famiglia, prima ti viene chiesto se condividere gli orari di disponibilità. Con gli amici, il contesto delle riunioni viene rifiutato.

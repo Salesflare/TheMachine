@@ -5,19 +5,19 @@ summary: Sperimentale. Condividi il lavoro con i clienti con la tua Fleet di lav
 covers: team-graph
 code: machine/shared_graph/core.py, machine/fleet/trust.py, machine/app/teammate_line.py, dashboard.html
 order: 2
-translated: 0f3c3db0b92c960f
+translated: 578b076d925bf7b5
 ---
 In una Fleet di lavoro, la tua Machine può condividere il lavoro con i clienti con le Machine delle altre persone del team, come in un CRM condiviso. È **Sperimentale** e all’inizio è disattivata.
 
 ## Attivarla
 
-Chi amministra attiva **Condividi il Graph in questa Fleet** in **Cosa è condiviso** e conferma che l’azienda può condividere queste email e che ha informato le persone interessate. Tutti possono vedere se la condivisione è attiva.
+Chi amministra attiva **Condividi il Graph in questa Fleet** in **Cosa è condiviso** e conferma che l’azienda può condividere queste email e ha informato le persone interessate. Tutti possono vedere se la condivisione è attiva.
 
 Anche rendere obbligatori l’email o il calendario di lavoro di tutti attiva la condivisione. Poi ogni persona sceglie cos’altro condividere in **Le tue connessioni**. La prima condivisione di una nuova persona del team attende un’ora, così può prima mantenere qualcosa privato.
 
 ## Le tue connessioni
 
-In **Cosa è condiviso**, **Le tue connessioni** elenca ogni connessione con un interruttore. Le connessioni di lavoro con il dominio della Fleet sono attive fin dall’inizio. Quelle con il dominio di un’altra azienda sono disattivate e indicate come "Altra azienda, non condivisa". Lo stesso vale per quelle della tua azienda se la Fleet appartiene a un cliente. Le connessioni personali non vengono mai condivise. Se ne disattivi una, i contenuti già condivisi vengono ritirati.
+In **Cosa è condiviso**, **Le tue connessioni** elenca ogni connessione con un interruttore. Quelle di lavoro con il dominio della Fleet sono attive in partenza. Quelle con il dominio di un’altra azienda sono disattivate in partenza e riportano “Altra azienda, non condivisa”. Lo stesso vale per quelle con il dominio della tua azienda se la Fleet appartiene a un cliente. Le connessioni personali non vengono mai condivise. Se ne disattivi una, i contenuti che ha condiviso vengono ritirati.
 
 Il calendario di un’altra persona che leggi accedendo con il tuo account appare con il suo nome ed è considerato personale.
 
@@ -82,11 +82,11 @@ Le conversazioni su acquisto, vendita o investimenti in un’azienda e le questi
 
 ## Prima della prima condivisione
 
-La prima condivisione viene inviata automaticamente un’ora dopo che la tua Machine ti avvisa. Durante quell’ora, apri **Fleet**, poi **Cosa è condiviso** per vedere, organizzate per azienda, le conversazioni con i clienti che verrebbero condivise. Tocca **Mantieni privato** su quelle da escludere, oppure **Condividi ora** per inviarle subito. Chi amministra può vedere chi non ha ancora condiviso.
+La prima condivisione avviene automaticamente un’ora dopo che la tua Machine te lo comunica. Durante quell’ora, apri **Fleet** e poi **Cosa è condiviso** per vedere, per organizzazione, i thread con i clienti che verrebbero condivisi. Tocca **Mantieni privato** per uno di essi oppure **Condividi ora** per condividerli subito. Chi amministra può vedere chi non ha ancora condiviso.
 
 ## Cosa è condiviso
 
-Mentre la condivisione è attiva, **Fleet** › **Cosa è condiviso** mostra tutto: il numero di elementi per tipo, ogni conversazione condivisa e il motivo della condivisione, quelle in **Condividere questi?** e quelle che mantieni private. Tocca un oggetto per leggerlo. Anche **Impostazioni** e l’etichetta di ogni conversazione rimandano qui.
+Quando la condivisione è attiva, **Fleet** › **Cosa è condiviso** mostra tutto: il numero di elementi per tipo, ogni thread condiviso e il motivo della condivisione, quelli in **Condividere questi?** e ciò che mantieni privato. Tocca un oggetto per leggerlo. Puoi aprire questa pagina anche da **Impostazioni** e dall’etichetta di ogni thread.
 
 Una nuova conversazione con un cliente attende un’ora prima di essere condivisa, così hai il tempo di cambiare idea. Dopo, viene condivisa entro mezz’ora. La revoca della condivisione e l’opzione **Mantieni privato** vengono applicate al team entro 5 minuti.
 
@@ -116,7 +116,7 @@ Da quel momento non riceve più nuovi contenuti. Quelli che ha condiviso restano
 
 ## Disattivare la condivisione per tutti
 
-Chi amministra disattiva **Condividi il Graph in questa Fleet** in **Cosa è condiviso**. Non viene condiviso più nulla e la pagina lo indica.
+Chi amministra disattiva **Condividi il Graph in questa Fleet** in **Cosa è condiviso**. Non verranno condivisi nuovi contenuti e la pagina lo indicherà.
 
 **Disattiva** mantiene i contenuti già ricevuti dalle altre persone del team. **Disattiva e rimuovi i dati condivisi** fa sì che ogni Machine li elimini. Quando la condivisione viene riattivata, ogni persona controlla di nuovo i contenuti prima che vengano condivisi.
 

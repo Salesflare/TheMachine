@@ -3,37 +3,79 @@ title: Papierkram
 area: graph
 summary: Was du bestellt hast, was du noch zurückgeben kannst, was unter Garantie steht, deine Abos und Verträge und alle Käufe aus deinen E-Mails.
 covers: tab:admin
-code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
+code: machine/admin/page.py, machine/admin/lines.py, machine/admin/late.py, machine/admin/subs.py, machine/admin/payers.py, machine/admin/manuals.py, machine/admin/own.py, machine/admin/documents.py, machine/admin/by_hand.py, machine/admin/near.py, machine/admin/same.py, machine/admin/rows.py, machine/admin/papers.py, machine/admin/sieve.py, machine/app/admin.py, dashboard/admin.js
 order: 9
-translated: e7044095bec12566
+translated: f7fa58c381e90dcb
 ---
 **Papierkram** ist ein Experiment. Wenn er auf deiner Machine aktiviert ist, erscheint er in der Seitenleiste. Alles bleibt privat: Nichts davon wird mit einem Team oder einer Fleet geteilt.
 
 Deine Machine findet Bestellungen, Rechnungen, Belege, Pakete und Garantien in deinen E-Mails und fasst in einer Zeile zusammen, was zusammengehört. Du musst nichts eintragen.
 
+Eine Bestellung ist eine Zeile, egal wer schreibt: der Marktplatz, der Shop, der dort verkauft, der Zahlungsdienst und der Paketdienst. In der Zeile steht zuerst der Marktplatz, dann der Shop.
+
 ## Was auf der Seite zu sehen ist
 
-- **Unterwegs**: Pakete, die noch nicht angekommen sind. Pakete, die du abholen musst, stehen ganz oben. Dazu siehst du den vom Shop genannten Tag und, sofern der Zusteller einen anbietet, einen Link zur Sendungsverfolgung. Ein Paket, zu dem es einen Monat lang keine Nachricht gab, verschwindet aus dieser Liste.
-- **Rückgabe möglich**: bis zu welchem Tag du einen Kauf zurückgeben kannst. Was zuerst abläuft, steht oben. Wenn in einer E-Mail nur „30 Tage ab Lieferung“ steht, wird der Tag berechnet und in der Zeile entsprechend gekennzeichnet.
-- **Unter Garantie**: bis wann die Garantie gilt. Die Garantie und die Rechnung sind mit einem Fingertipp erreichbar.
-- **Abos und Verträge**: wofür du regelmäßig zahlst, wann die nächste Zahlung fällig ist, wie viel es kostet und was es im Jahr insgesamt kostet. Was am dringendsten deine Aufmerksamkeit braucht, steht oben: eine auslaufende Testphase, der letzte Tag zum Kündigen oder eine Preiserhöhung.
-- **Alle Käufe**: die neuesten zuerst. Suche nach Produkt, Shop, Bestellnummer oder Seriennummer.
+Jede Kategorie hat einen eigenen Tab. Tabs ohne Einträge werden nicht angezeigt. Die Suche oben durchsucht alle Käufe.
+
+- **Unterwegs**: Pakete, die noch nicht angekommen sind, und was du noch abholen musst. Oben steht, wann der Shop die Lieferung angekündigt hat. Wo es einen Link zur Sendungsverfolgung gibt, findest du ihn hier. Was schon hätte ankommen sollen, steht separat unter **Sollte inzwischen da sein**.
+- **Rücksendungen und Garantie**: Bis wann du einen Kauf zurückgeben kannst, wobei das früheste Datum oben steht. Wenn in einer E-Mail nur „30 Tage ab Lieferung“ steht, wird das Datum berechnet und in der Zeile kenntlich gemacht.
+Darunter findest du, was noch unter Garantie steht und bis wann, mit der Garantie und Rechnung nur einen Fingertipp entfernt.
+- **Abonnements**: Was du regelmäßig bezahlst, mit dem nächsten Zahlungstermin und dem Preis. Oben steht, was am dringendsten ist: eine auslaufende Testphase, die letzte Kündigungsfrist oder eine Preiserhöhung.
+- **Gutscheine**: Dazu gehören auch Inspektionen und Bescheinigungen. Geschenkkarten und Shop-Guthaben samt Wert, die nächste Auto- oder Heizkesselinspektion, Genehmigungen und Bescheinigungen. Was zuerst abläuft, steht oben. Tippe auf **Eingelöst**, sobald du einen Gutschein verwendet hast. Rabattcodes aus Werbung werden nicht angezeigt.
+- **Alle**: Alle Käufe, die neuesten zuerst. Suche nach Produkt, Shop, Bestellnummer oder Seriennummer.
 
 Tippe auf eine Zeile, um zu sehen, was über den Kauf bekannt ist und in welcher E-Mail es steht. Auch die Dateien kannst du von dort aus öffnen.
 
+Wenn ein Update deiner Machine etwas Neues beibringt, zum Beispiel zu Gutscheinen und Inspektionen, durchsucht sie die bereits gelesenen E-Mails noch einmal, aber nur danach und nur, wenn du sie gerade nicht verwendest.
+
 Deine Machine liest zuerst nach und nach das letzte Jahr deiner E-Mails, beginnend mit den letzten zwei Monaten. Bei deinem eigenen ChatGPT-Abo dauert das ein bis zwei Tage, bei Included AI ein paar Wochen. Auf der Seite siehst du, wie weit sie ist und wann der Rest verfügbar ist.
+
+## Wenn ein Paket angekommen ist
+
+Deine Machine markiert ein Paket als angekommen, wenn der Shop oder der Paketdienst das meldet oder wenn du die Rücksendung startest. Viele melden das nicht. Tippe dann auf das Häkchen in der Zeile: **Ist angekommen**. Das Datum wird ab dem angekündigten Liefertag berechnet. Auch eine Rückgabe- oder Garantiefrist, die mit der Lieferung beginnt, startet dann. Mit **Alle als angekommen markieren** markierst du alle Pakete, die inzwischen hätten ankommen sollen.
+
+Eine Woche nach dem angekündigten Liefertag, wenn sich niemand wegen eines Problems gemeldet hat, wird ein Paket einen Monat lang weiter unten im selben Tab unter **Wahrscheinlich angekommen** angezeigt. Tippe auf das Häkchen, wenn es angekommen ist, oder auf **Noch unterwegs**, wenn nicht. Dann erscheint es wieder einen Monat lang weiter oben. Eine neue E-Mail dazu lässt es ebenfalls wieder oben erscheinen. Ein beschädigtes oder verlorenes Paket oder ein Paket, das zum Shop zurückgegangen ist, bleibt höchstens vier Monate lang aufgeführt, bis ein neues verschickt wird oder du dein Geld zurückbekommst.
+
+## Was du selbst hinzufügst
+
+Mit **Kauf hinzufügen** neben der Suche kannst du Käufe hinzufügen, zu denen es keine E-Mail gibt, zum Beispiel von einem Laden um die Ecke oder mit einem Papierbeleg. Gib die Angaben ein oder wähle ein Foto oder PDF des Belegs aus. Deine Machine liest ihn und füllt das Formular aus. Überprüfe die Angaben und speichere sie. Der Beleg bleibt beim Kauf gespeichert.
+
+Öffne einen Kauf, um Angaben hinzuzufügen, die in keiner E-Mail stehen:
+
+- **Garantie oder Seriennummer hinzufügen**: Füge das Garantie-Enddatum, die Seriennummer und die Garantieunterlagen oder den Beleg als PDF oder Foto hinzu. Die Datei bleibt beim Kauf gespeichert.
+- **Zu einem Kauf hinzufügen**: Füge ein einzelnes Paket oder eine Garantie dem Kauf hinzu, zu dem es oder sie gehört.
+- **Trennen**: Eine E-Mail, die zu etwas anderem gehört, bekommt eine eigene Zeile.
+- **Gleiche Bestellung?**: Wenn der Marktplatz und ein Shop möglicherweise zur selben Bestellung geschrieben haben, es aber keinen eindeutigen Hinweis darauf gibt, fragt die Zeile nach. Öffne sie, um den anderen Eintrag zu sehen, und bestätige oder verneine die Zuordnung.
+
+Mit **Rückgängig** kannst du jede dieser Änderungen rückgängig machen.
+
+## Handbücher
+
+Öffne einen Kauf und tippe auf **Handbuch suchen**. Deine Machine sucht einmal im Web, und zwar nur nach dem Produktnamen. Findet sie das Handbuch auf der Website des Herstellers, fügt sie einen Link hinzu. Der Link bleibt beim Kauf gespeichert. Wenn sie sich nicht sicher ist, sagt sie dir das. Sie sucht nie selbstständig nach Handbüchern und bietet die Suche nur für Produkte an, deren Modellname in der E-Mail steht.
 
 ## Abos
 
 Die Liste enthält alles, was deine Machine in deinen E-Mails gefunden hat, und alles, was die Routine **Abos und Testphasen** gefunden hat, jeweils nur einmal. Auch Verträge für Strom, Wasser, Internet und Handy stehen darin. Wenn die Jahresrechnung deinen Verbrauch angibt, wird er ebenfalls angezeigt.
 
+Wenn in einer E-Mail nur die Vertragsbedingungen stehen, zum Beispiel „12 Monate, Kündigungsfrist zwei Monate“, werden das Vertragsende und die letzte Kündigungsfrist berechnet. Das wird in der Zeile kenntlich gemacht. Bei Versicherungen und anderen Verträgen, die sich automatisch verlängern, werden die Daten für die nächste Vertragslaufzeit angezeigt.
+
 Öffne ein Abo und tippe auf **Behalten** oder **Kündigen**. Damit triffst du zugleich die Entscheidung für die Aufgabe der Routine: Was du hier behältst, wird dort nicht erneut abgefragt, solange sich der Preis nicht ändert. **Kündigen** öffnet die Kündigungsseite des Anbieters oder erstellt einen Entwurf mit der Bitte um Kündigung. Er wird erst gesendet, wenn du ihn abschickst.
+
+Wenn du ein oder mehrere eigene Unternehmen hast, ist die Liste danach aufgeteilt, wer bezahlt: nach den einzelnen Unternehmen und **Privat**. Maßgeblich ist der Name auf der Rechnung, andernfalls das Postfach, an das sie gesendet wurde. Öffne eine Zeile und wähle unter **Bezahlt von** eine andere Option aus, um sie zu verschieben. Künftige Einträge dieses Anbieters werden dann derselben Option zugeordnet.
+
+Für jede Gruppe werden die ungefähren jährlichen Kosten angezeigt. Gezählt werden nur regelmäßige Zahlungen zu einem bekannten Preis. Rechnungen, deren Betrag sich jedes Mal ändert, bleiben außen vor. Das gilt auch für Einträge, bei denen Zeitraum oder Preis unklar sind. In der Summe steht, wie viele Einträge nicht berücksichtigt wurden. Rechnungen, die du an Kundinnen und Kunden schickst, erscheinen nicht in der Liste.
 
 Was abgelaufen ist oder wofür keine Zahlungen mehr anfallen, verschwindet von selbst aus der Liste.
 
+## Was bald ansteht
+
+Über deinen Aufgaben steht in einer unaufdringlichen Zeile, was bald abläuft: die letzte Möglichkeit, etwas zurückzugeben (drei Tage vorher), ein Gutschein oder die letzte Kündigungsfrist (zwei Wochen vorher) und eine Inspektion (einen Monat vorher). Das Ende einer Garantie wird nur angezeigt, solange zu diesem Kauf eine Aufgabe offen ist. Pro Tag gibt es höchstens zwei Zeilen, jede wird nur einmal angezeigt. Daraus entstehen keine Aufgaben und es werden keine Benachrichtigungen gesendet. Tippe auf eine Zeile, um den Eintrag hier zu öffnen, oder auf ✕, um sie zu schließen.
+
 ## Wenn etwas nicht stimmt
 
-Tippe bei einer Zeile auf ✕ oder öffne sie und tippe auf **Nicht richtig**. In den Listen über **Alle Käufe** wird der Eintrag nur aus dieser Liste entfernt. Unter **Alle Käufe** wird der ganze Kauf entfernt. Er bleibt ausgeblendet, auch wenn neue E-Mails eingehen. Mit **Rückgängig** kannst du ihn wiederherstellen.
+Wenn ein Name, Betrag oder Datum nicht stimmt oder die Angabe für **Arbeit** oder **Privat** falsch ist, öffne die Zeile und tippe auf **Korrigieren**. Deine Angaben bleiben gespeichert, auch wenn weitere E-Mails eingehen.
+
+Tippe in einer Zeile auf ✕ oder öffne sie und tippe auf **Nicht richtig**. In den anderen Tabs wird der Eintrag dadurch nur aus diesem Tab entfernt. Unter **Alle** wird der ganze Kauf entfernt. Er bleibt ausgeblendet, auch wenn weitere E-Mails eingehen. Mit **Rückgängig** kannst du ihn wiederherstellen.
 
 **Unsicher** zeigt dir, was du selbst klären kannst. Öffne die Zeile:
 

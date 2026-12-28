@@ -5,7 +5,7 @@ summary: Las notificaciones y llamadas de tu móvil Android, a través de la app
 covers: connector:android
 code: onboarding.py, machine/sources/phone_app.py, machine/sources/exclusions.py, helpers/android-notifications.mjs
 site: Allow notification access, Allow call log access, Use the OpenClaw app instead, Show a setup code, Approve, Remove
-translated: be8e5b3a3bea89c6
+translated: bda1a3e8b2a76951
 ---
 ## Qué lee
 
@@ -16,6 +16,8 @@ Si una app tiene varias cuentas, como Gmail o Slack, solo se excluyen las notifi
 Los mensajes de tu chat con el bot de Telegram propio de tu Machine son avisos propios. Se conservan, pero nunca se leen para crear tareas ni se muestran como origen de una tarea.
 
 Las notificaciones de otras apps siempre aparecen, incluidas las de WhatsApp, Teams, LinkedIn, X, Salesflare y Google Calendar, porque sus conexiones solo leen una parte de lo que notifican o no pueden saber a qué cuenta corresponde una notificación. Si usas la app OpenClaw, las notificaciones de WhatsApp, Telegram, Signal y Discord no aparecen.
+
+Se reciben todos los mensajes seguidos de un mismo chat, hasta las últimas 30 líneas, incluso si la notificación solo muestra el más reciente.
 
 Las personas que te escriben por Messenger, Instagram o SMS también cuentan en tu Graph, aunque solo aparezcan en el móvil. Si el nombre completo coincide con una sola persona que conoces, se vincula con ella. Si no, el chat queda independiente y puedes combinarlo. Si dos personas que conoces tienen ese nombre, no se vincula con ninguna. Un nombre de pila, un alias o un SMS de alguien nuevo no se vincula con nadie.
 
@@ -52,6 +54,8 @@ Las notificaciones se reciben a medida que llegan. Si el móvil no tiene conexi�
 Si tienes un reloj Wear OS emparejado con el mismo móvil Android, instala The Machine también en el reloj para usar la captura de voz, tus tareas y las notas de reuniones. Consulta [App de reloj para Wear OS](wear-os.md).
 
 ### O con la app OpenClaw
+
+Esto solo funciona en una Machine que todavía usa OpenClaw. En cualquier otro caso, usa la app de The Machine.
 
 En una Machine alojada:
 

@@ -6,7 +6,7 @@ covers: friends
 code: machine/fleet/friends.py, machine/fleet/network.py, machine/fleet/meet.py, machine/app/meet.py, dashboard.html
 site: Pair a self-hosted Machine
 order: 5
-translated: 7b8657bd370c869a
+translated: 91652e76e1d13cf1
 ---
 ## Amigos
 
@@ -38,6 +38,8 @@ Só o status livre ou ocupado é compartilhado, com criptografia de ponta a pont
 Um horário só conta como livre quando o calendário indica que está livre. Sua Machine não sugere horários se nenhum calendário estiver conectado, se não tiver sido possível ler o calendário durante um dia ou para mais de 30 dias no futuro. Eventos de dia inteiro contam como ocupados quando estão marcados como Ocupado, e eventos marcados como Livre nunca contam. Um evento de dia inteiro criado por uma tarefa fica como Livre, a menos que você esteja fora ou já tenha reservado esses dias. Nesse caso, aparece como “ocupado” antes de você adicionar o evento.
 
 Se a outra pessoa não tiver uma Machine ou não responder, o rascunho do e-mail inclui um link para ela escolher um dos seus horários livres. A escolha dela vira uma tarefa com **Marcar**. Nada fica agendado antes de você tocar nessa opção.
+
+Uma conexão com o Google que [só lê seu calendário](google-calendar.md#what-it-can-do) não permite agendar. Nesse caso, sua Machine não consulta a da outra pessoa: o rascunho do seu e-mail inclui esse link. Ao tocar em **Marcar** no horário escolhido pela pessoa, você recebe um e-mail com o horário para conferir e enviar.
 
 O link mostra apenas os horários livres, seguindo as mesmas regras, e nenhuma outra informação sobre você. Ele deixa de funcionar quando a reunião é agendada ou depois de 14 dias. No e-mail, o link aparece como “Escolher um horário”. No fim da página, aparece “A Machine de Alex encontrou estes horários. Tenha a sua.”, com seu primeiro nome. Desative essa opção com **Rodapé nos links de agendamento**. Cada link e escolha aparece em Atividade.
 

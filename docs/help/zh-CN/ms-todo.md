@@ -5,7 +5,7 @@ summary: 将未完成的Microsoft To Do任务导入The Machine，也可以在Mic
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 59997092f0868d94
+translated: d4f6315d9006ca5e
 ---
 ## 移动任务
 
@@ -48,7 +48,7 @@ Microsoft To Do无法接收其他应用发来的指令，因此需要你处理�
 
 ## 连接
 
-在**连接**中点击**+ 添加**，选择Microsoft To Do，然后点击**使用Microsoft登录**并允许访问。你可以使用个人、工作或学校账号。系统不会询问你选择工作还是个人，账号卡片会显示**工作和个人**。如果使用托管版Machine，也可以在设置页面的**更多来源**中找到Microsoft To Do。如果你自行运行The Machine，请先将它与你的账号配对。
+在**连接**中打开**项目和任务**，选择Microsoft To Do，然后点击**使用Microsoft登录**并授权访问。你可以使用个人、工作或学校账号。它不会询问你要选工作还是个人，连接卡片会显示**工作和个人**。如果使用托管版Machine，也可以在设置页面的**更多来源**中找到它。如果你自行运行The Machine，请先将它与你的账号配对。
 
 ## 移除
 

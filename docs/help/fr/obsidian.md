@@ -5,7 +5,7 @@ summary: Vos notes Obsidian, via l’application de bureau, Obsidian Sync ou un 
 covers: connector:obsidian
 code: machine/sources/obsidian.py, machine/sources/obsidian_local.py, machine/app/obsidian.py, obsidian_writes.py, desktop/src/vault.rs, desktop/src/vault_write.rs
 keywords: obsidian, vault, notes, markdown, desktop app, obsidian sync, headless
-translated: 87e22bec59304b81
+translated: d8efa199f0b3671e
 ---
 ## Ce qu’elle lit
 
@@ -47,7 +47,7 @@ Une note de plus de 40 000 caractères ne peut pas être modifiée de cette faç
 
 ## Connecter Obsidian
 
-Dans **Connexions**, sélectionnez **+ Ajouter**, puis **Obsidian**. La page présente toutes les options : **Obsidian Sync**, l’**Application de bureau** et, sur une Machine que vous gérez vous-même, **Un dossier sur cet ordinateur**. Chaque coffre a sa propre connexion.
+Dans **Connexions**, ouvrez **Documents et fichiers**, puis sélectionnez **Obsidian**. La page présente les différentes options : **Obsidian Sync**, l’**Application de bureau** et, sur une Machine que vous gérez vous-même, **Un dossier sur cet ordinateur**. Chaque coffre constitue une connexion distincte.
 
 ### L’application de bureau
 

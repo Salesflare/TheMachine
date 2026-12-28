@@ -5,7 +5,7 @@ summary: Deine LinkedIn-Nachrichten, gelesen im eigenen, angemeldeten Browser de
 covers: connector:linkedin
 code: connectors/linkedin.py, integrations/linkedin_inbox.py, machine/people/linkedin_connections.py, machine/people/linkedin_catch_up.py, machine/app/linkedin_catch_up.py, machine/people/linkedin_welcome.py, linkedin_sequences.py
 site: Connect, More sources, Remove
-translated: 1d56bc7078827fbf
+translated: 766064361250b4c1
 ---
 ## Was gelesen wird
 
@@ -29,7 +29,9 @@ Deine Machine liest sehr langsam: eine Seite nach der anderen, mit mehreren Minu
 
 ## Jobwechsel und Geburtstage
 
-Einmal täglich liest deine Machine außerdem LinkedIns Seite „Auf dem Laufenden bleiben“: Wer den Job gewechselt hat und wer Geburtstag hat. Diese Infos werden bei Personen ergänzt, die bereits in deinem Graph sind. Arbeitsjubiläen werden nicht berücksichtigt.
+Das wird noch getestet und ist deaktiviert. Auf einer Machine, die du selbst betreibst, aktivierst du es mit `linkedin_catch_up` in `config.json`.
+
+Einmal täglich liest sie dann auch LinkedIns Seite „Catch up“: wer den Job gewechselt hat und wer Geburtstag hat. Diese Informationen werden bei Personen ergänzt, die bereits in deinem Graph sind. Jobjubiläen bleiben außen vor.
 
 Aus einem Jobwechsel wird nur dann eine Aufgabe, wenn jemand, mit dem du wirklich in Kontakt bist, zu einem anderen Unternehmen gewechselt ist und ihr seitdem nicht gesprochen habt. Dazu gibt es einen kurzen Entwurf für den Ort, an dem du der Person normalerweise schreibst. Gesendet wird er erst, wenn du auf Senden drückst. Das passiert höchstens einmal am Tag und zweimal pro Woche, in den meisten Wochen gar nicht.
 
@@ -84,9 +86,8 @@ An einem Arbeitstag fragt deine Machine dich einmal per Aufgabe und Benachrichti
 - Du wurdest bei LinkedIn abgemeldet: Drücke **Bei LinkedIn anmelden**. Innerhalb weniger Stunden nach deiner Anmeldung wird die Sequenz automatisch fortgesetzt.
 - Das Limit von LinkedIn wurde erreicht: Nach einer Woche wird die Sequenz automatisch fortgesetzt. Zuerst wird das tägliche Kontolimit halbiert. Erhöhe es anschließend wieder unter **Limits**.
 - LinkedIn verlangt eine Sicherheitsprüfung: Drücke **LinkedIn öffnen**, schließe die Prüfung ab und drücke dann **Fortsetzen**. Ohne dich wird die Sequenz nicht fortgesetzt. Alle Sequenzen für dieses LinkedIn-Konto warten, ebenso das Lesen von Jobwechseln und Geburtstagen, bis LinkedIn wieder normal funktioniert.
-- Wenn du bei einer automatisch gestoppten Sequenz **Pausieren** drückst, bleibt sie pausiert, bis du **Fortsetzen** drückst.
-
-- **Kann Dinge tun** wurde für LinkedIn deaktiviert: Die Sequenz wird fortgesetzt, sobald die Einstellung wieder aktiviert ist.
+- Bei einer Sequenz, die automatisch weiterläuft, wird angezeigt, wann es weitergeht. Wenn sie ausgeschaltet bleiben soll, bis du **Fortsetzen** drückst, öffne sie mit **Bearbeiten** und drücke **Pausiert lassen**.
+- **Von dir genehmigte Nachrichten senden** wurde für LinkedIn unter **Details** ausgeschaltet. Es wird wieder aktiviert, sobald diese Option eingeschaltet ist.
 - Das LinkedIn-Konto ist nicht mehr verbunden: Verbinde LinkedIn erneut und genehmige die Sequenz anschließend unter **Bearbeiten** wieder.
 
 Eine Sequenz, die du selbst pausiert hast, bleibt pausiert, bis du sie fortsetzt.

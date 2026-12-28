@@ -5,7 +5,7 @@ summary: Toutes vos sources au même endroit : leur état, comment en ajouter un
 covers: tab:health, saved-signins
 code: dashboard.html, onboarding.py
 order: 1
-translated: f6e47ccdc4d87e82
+translated: 08d73323e9a98cd9
 ---
 ## Leur état
 
@@ -70,7 +70,7 @@ Sinon, la question s’affiche une fois, juste après votre connexion. **Modifie
 Une source peut recevoir des éléments, qui deviennent des tâches, effectuer des actions pour vos tâches (lire un document, ou envoyer, répondre ou modifier quelque chose après votre accord), ou les deux. **Détails** propose un interrupteur pour chaque autorisation, avec le libellé propre à la source :
 
 - E-mail : **Lire les e-mails** et **Envoyer les e-mails après votre approbation**.
-- Google Agenda : **Lire les événements** et **Ajouter et modifier les événements après votre approbation**.
+- Google Agenda : **Lire les événements** et **Ajouter et modifier les événements après votre approbation**. La deuxième autorisation ne fonctionne que si [la connexion peut apporter des modifications](google-calendar.md#what-it-can-do).
 - Chat : **Envoyer les messages après votre approbation**. Intercom : **Envoyer les réponses après votre approbation**.
 - Documents et Notion : **Lire les commentaires et les partages** (Notion : **Lire les pages et les commentaires**) et **Ouvrir des documents et apporter les modifications que vous approuvez** (Notion : **Ouvrir des pages et apporter les modifications que vous approuvez**).
 - Linear : **Lire les tickets** et **Ajouter et mettre à jour les tickets après votre approbation**.

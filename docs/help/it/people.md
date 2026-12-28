@@ -2,9 +2,9 @@
 title: Persone
 area: graph
 summary: Tutte le persone con cui sei in contatto, dalla più vicina: la loro pagina, il riepilogo e la cronologia, e come aggiungere, modificare, unire o eliminare qualcuno.
-code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
+code: machine/graph/core.py, machine/people/crm.py, machine/people/bounces.py, machine/people/departures.py, machine/sources/enrichment.py, machine/people/record_log.py, dashboard.html
 order: 2
-translated: 9efa47583899fe85
+translated: d0ae2411e7c6c03c
 ---
 Tutte le persone con cui sei in contatto, dalle più vicine in poi, in base ai tuoi messaggi e alle tue riunioni. Newsletter, ricevute e altre comunicazioni non aggiungono nessuno finché non rispondi. Le trovi sotto Mittenti nascosti, in fondo all’elenco: **Mostra come persona** ne aggiunge una. Campi, tag e importazione funzionano allo stesso modo in tutte e tre le liste, e ognuna ha i propri filtri: vedi [Il Graph](graph.md).
 
@@ -69,7 +69,7 @@ Un gruppo, un canale o un’email inviata a più persone mostra in alto il propr
 
 In Posta in arrivo, seleziona una riga o toccala, oppure premi Invio, per aprire la conversazione nello stesso modo. Su uno schermo ampio l’elenco resta a sinistra e la conversazione si apre accanto. Usa Su e Giù per passare da una conversazione all’altra. Se non puoi rispondere, una riga in basso spiega il motivo.
 
-In un [canale Slack o DM di gruppo](slack.md#what-it-can-send), scrivi nel campo per inviare un messaggio alla conversazione, oppure seleziona **Rispondi nel thread** su un messaggio. Chiudi la risposta nella conversazione con **×** per tornare al canale. Dopo aver premuto **Invia**, il messaggio compare in fondo.
+In un [canale Slack o in un DM di gruppo](slack.md#what-it-can-send), scrivi nel campo per inviare un messaggio nella conversazione oppure seleziona **Rispondi nel thread** su un messaggio. Una risposta a un messaggio nel thread resta nel thread. Chiudi la risposta nel thread con **×** per tornare alla conversazione. Dopo aver premuto **Invia**, il messaggio compare in fondo alla conversazione o nel thread.
 
 I messaggi WhatsApp mostrano [segni di spunta accanto all’ora](whatsapp.md#what-it-reads) quando il loro stato è noto. Le altre app non mostrano questi segni.
 
@@ -91,6 +91,8 @@ Sul telefono, un messaggio si apre in una schermata separata. Tocca la freccia i
 
 Una risposta email ha l’aspetto di quelle in Gmail. Premi **Rispondi**, **Rispondi a tutti** o **Inoltra** per scrivere, con il cursore già nel campo di testo. L’icona prima dei nomi permette di passare da una modalità all’altra. Se hai più di un indirizzo, scegli **Da**. La freccia accanto a **A** mostra Ccn e l’oggetto. Tocca un nome per vedere il suo indirizzo o la × per rimuoverlo. La tua firma e l’email citata, sotto **•••**, compaiono sotto il testo.
 
+Tutti i destinatari restano inclusi, quanti che siano. Un’email può essere inviata al massimo a 500 persone: se sono di più, The Machine te lo segnala quando invii e l’email non parte.
+
 Sul computer, la risposta si apre in una scheda sotto l’ultimo messaggio, con la conversazione ancora visibile sopra e la tua foto accanto. I nomi sono su una riga: selezionala per modificare A, Cc e Ccn.
 
 Il menu all’inizio permette di passare da Rispondi a Rispondi a tutti e Inoltra. Contiene anche **Modifica l’oggetto** e **Apri in una finestra separata**, che apre la risposta in una finestra intera.
@@ -105,7 +107,7 @@ WhatsApp accetta un file per messaggio e il testo che scrivi compare sotto. Un�
 
 Premi **Inoltra** sotto una conversazione email per inviarla a qualcun altro. Viene inviata come nuova email, non nella conversazione, con l’email e i relativi allegati sotto il tuo testo. Rimuovi un allegato con la sua ×.
 
-Premi il simbolo scintilla (**Crea una bozza per me**) per generare una bozza che puoi modificare. Non viene inviata finché non premi Invia. Il menu **⋮** in alto a destra contiene **Info sulla conversazione**, **Apri in** l’app (WhatsApp, Gmail e così via) e **Invia più tardi**; anche un messaggio a cui non puoi rispondere ha **Info sulla conversazione** e **Apri in**.
+Premi il pulsante con la scintilla (**Crea una bozza per me**) per ottenere una bozza che puoi modificare. Sostituisce il testo che hai scritto; **Annulla** lo ripristina. Non viene inviato nulla finché non premi **Invia**. Il menu **⋮** in alto a destra contiene **Info sulla conversazione**, **Apri in** nell’app (WhatsApp, Gmail e simili) e **Invia più tardi**. Anche un messaggio a cui non puoi rispondere ha **Info sulla conversazione** e **Apri in** in quel menu.
 
 In Posta in arrivo e in una finestra di conversazione, **Info sulla conversazione** è contrassegnato da una i cerchiata. Fuori da Posta in arrivo, il menu **⋮** offre anche **Apri in Posta in arrivo** se la conversazione si trova lì. Si apre lo stesso messaggio. Il pulsante Indietro del browser ti riporta alla pagina da cui proviene la conversazione.
 
@@ -115,7 +117,7 @@ Dopo aver premuto il pulsante, compare subito **Invio…**. La conversazione res
 
 Quando apri la conversazione da un’[attività](cards.md), la risposta inviata viene conteggiata per quell’attività. Un sollecito la riporta in **In attesa di altri**. Quando la tua Machine deve leggere l’effetto della risposta, l’attività indica che la risposta è stata inviata e che sta controllando cosa resta da fare.
 
-Se chiudi la finestra senza inviare, il testo viene conservato per la prossima volta. Se non è stato possibile salvare una risposta dopo che sei passato a un’altra conversazione, compare un avviso che indica che non è stata inviata. Apri la conversazione originale per ritrovare la bozza.
+Se chiudi la finestra senza inviare, il testo resta salvato per la prossima volta, in un’email con i destinatari, l’oggetto e il campo **Da** che hai modificato. Se non è stato possibile salvare una risposta dopo che hai cambiato conversazione, compare un avviso che indica che non è stata inviata. Riapri la conversazione originale per ritrovare la bozza.
 
 Una risposta inviata compare in Attività come qualsiasi messaggio che invii. Se **Invia più tardi** o un inoltro è stato salvato ma non è stato possibile metterlo in coda, resta in un’attività, così puoi inviarlo da lì.
 
@@ -163,7 +165,7 @@ Un indirizzo condiviso, come info@ o una mailing list, non viene mai associato a
 
 **Unisci tutti** unisce in una volta tutte le coppie nell’elenco, tranne quelle che hai contrassegnato con **Non è la stessa**. **Annulla** subito dopo le separa di nuovo.
 
-Per unire due persone manualmente, aprine una, poi seleziona **⋯**, **Stessa persona di…** e scegli l’altra. La pagina della persona unita mostra il motivo sotto **Unita da**, con **Annulla** per separarle di nuovo.
+Per unire due persone manualmente, apri la pagina di una, poi seleziona **⋯**, **Stessa persona di…** e scegli l’altra. Nella pagina della persona unita, **Unita da** indica il motivo dell’unione e **Annulla** permette di separarle di nuovo: ognuna riavrà i numeri, le note e i dettagli che avevi inserito nella sua pagina.
 
 ## Eliminare definitivamente una persona
 
@@ -181,13 +183,19 @@ Se un filtro nasconde una notifica di mancato recapito, l’email respinta viene
 
 Se hai scritto alla stessa persona da due indirizzi con la stessa casella di posta e uno viene respinto, una risposta successiva usa l’indirizzo funzionante e la relativa conversazione email. Anche se Persone non collega i due indirizzi, [un nuovo invio può indicare quale indirizzo usare](follow-ups.md).
 
+## Ha lasciato un’organizzazione
+
+La funzione è in prova, quindi potresti non vederla ancora. Quando una risposta automatica dice che una persona non lavora più lì, la sua pagina lo indica sotto il nome: **Ha lasciato Oak Ltd, ultimo giorno 12 Dec**. Seleziona la dicitura per vedere la fonte e leggere la risposta, oppure per indicare **Non corretto**. Se la risposta dice a chi scrivere al suo posto, il nome di quella persona compare come link accanto alla dicitura.
+
+Un’email che stai per inviare a quell’indirizzo mostra la stessa dicitura: nell’attività, sopra l’email nella schermata di invio e in una risposta se la persona ha lasciato l’organizzazione dopo aver inviato quel messaggio. Puoi comunque inviarla. Una nuova bozza verrà indirizzata al nuovo indirizzo dopo che la persona ti avrà scritto da lì; una conversazione che hai già aperto manterrà il suo indirizzo.
+
+Una vacanza o un congedo non conta e non crea mai un’attività. La dicitura scompare quando la persona scrive di nuovo da quell’indirizzo.
+
 ## Ruolo e foto
 
 Alle persone con un indirizzo aziendale vengono associati un titolo professionale, una foto, un profilo LinkedIn e una città, cercati come i [dettagli dell’organizzazione](organization-data.md). Su una Machine ospitata, la ricerca usa solo il loro nome e il dominio aziendale. Per la foto, Gravatar riceve un hash dell’indirizzo di lavoro, mai l’indirizzo stesso. Puoi disattivare questa funzione in **Impostazioni**, sotto Sicurezza: **Cerca i contatti di lavoro**.
 
-Così facendo, interrompi anche la [ricerca sul web prima della prima riunione](calendar.md#ready-for-your-meetings).
-
-Questa opzione interrompe anche la lettura del sito web prima della prima riunione e la ricerca sul web (vedi [Preparazione alle riunioni](calendar.md#ready-for-your-meetings)).
+Questa impostazione interrompe anche la lettura del sito web e la ricerca sul web prima di una prima riunione (vedi [Pronta per le tue riunioni](calendar.md#ready-for-your-meetings)).
 
 Quando la ricerca trova informazioni sulla persona, la pagina mostra anche la descrizione, da quando ricopre il ruolo attuale e i due ruoli precedenti. Le usa anche la preparazione delle riunioni, ma la descrizione solo se la persona non ha una biografia.
 
@@ -229,7 +237,9 @@ I fatti che riguardano una persona si trovano nella sua pagina, sotto **Informaz
 - **Non riguarda** la persona lo rende di nuovo un fatto generale, sotto **Apprendimento**, **Fatti**.
 - **Rimuovi** lo elimina ovunque.
 
-Salute e alimentazione vengono prima. Le informazioni su come scrivere alla persona si trovano nel gruppo **Quando scrivi a**. Quando due fatti non possono essere entrambi veri, il secondo compare sotto il primo: seleziona **Tieni il primo**, **Usa questo** o **Sono corretti entrambi**. Le correzioni restano. Sotto ogni fatto trovi la fonte: seleziona **Dalle tue note** per modificarlo.
+Le correzioni restano. Sotto ogni fatto trovi la sua fonte: premi **Dalle tue note** per modificarlo.
+
+L’ordinamento è in prova, quindi potresti non vederlo ancora. Salute e alimentazione vengono prima; il modo in cui scrivere alla persona ha un gruppo a sé, **Quando scrivi a**. Se due fatti non possono essere entrambi veri, il secondo compare sotto il primo: premi **Tieni il primo**, **Usa questo** oppure **Sono corretti entrambi**.
 
 Un numero di conto bancario si trova sotto **Contatto**, alla voce **Banca**: vengono mostrate solo le ultime cifre e **Copia** copia il numero completo. Per togliere un numero sbagliato, seleziona **⋯**, **Rimuovi**.
 

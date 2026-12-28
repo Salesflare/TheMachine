@@ -6,7 +6,7 @@ covers: settings:notify
 code: machine/notify.py, dashboard.html, assistant.py, sw.js
 order: 2
 keywords: alerts, notify, ping, buzz, quiet, too many, push, sound, interrupt
-translated: a6080798b9fa0f34
+translated: 2b85241c53681e1c
 ---
 Weniger Benachrichtigungen oder andere? Wähle unter **Einstellungen** und **Benachrichtigungen** aus, wo dich die einzelnen Arten erreichen:
 
@@ -47,8 +47,12 @@ Es wird geprüft, ob du das Dashboard tatsächlich verwendest, nicht nur, ob es 
 - Deine KI-Anmeldung läuft ab: Während deiner Arbeitszeiten kommt eine Benachrichtigung über die Kanäle, die du für **Ergebnisse und Fragen** ausgewählt hast. Die Push-Benachrichtigung erklärt, was pausiert wird. Wenn deine Machine eine Einrichtungsseite oder einen Dashboard-Link hat, enthält die E-Mail die Schaltfläche **Erneut anmelden**. Ist ein bekanntes Ablaufdatum für deine Claude-Anmeldung hinterlegt, kann die einmalige E-Mail bis zu 3 Tage früher kommen.
 - Eine Quelle wird angehalten, bis du dich erneut anmeldest, oder ihr Zugriff wurde entzogen: Eine Stunde später kommt eine Benachrichtigung über dieselben Kanäle. Sie nennt den Zeitpunkt, seit dem nichts Neues mehr eingegangen ist. Drei Tage später folgt eine Erinnerung. Mehr dazu unter [Verbindungen](connections.md).
 - Eine LinkedIn-Sequenz wird automatisch angehalten: Du erhältst eine Benachrichtigung, die die zugehörige Aufgabe öffnet, und drei Arbeitstage später eine Erinnerung. Mehr dazu unter [LinkedIn](linkedin.md).
-- Außerhalb deiner Arbeitszeiten kommt nichts. Die morgendliche Zusammenfassung enthält die Benachrichtigung.
-- Eine neue Arbeitsaufgabe an einem freien Tag wartet bis zum Zeitpunkt deiner Zusammenfassung am nächsten Arbeitstag. Bei der Aufgabe steht, wann sie dich erreicht, zum Beispiel „Benachrichtigung Mo., 2. Nov. · 08:30“.
+- Sonstiges, das sich selbst abgeschaltet hat: LinkedIn-Verbindungen oder ältere Nachrichten, die seit mehr als zwei Tagen ungelesen sind, ein erlernter Skill, der sich selbst deaktiviert hat, oder ein Handy oder Mac, das drei Tage lang keine Nachrichten mehr abgerufen hat. Eine Benachrichtigung an einem Arbeitstag und drei Arbeitstage später eine Erinnerung.
+- Eine Routine, deren letzter Tag vorbei ist, erscheint am nächsten Morgen als einzelne Zeile in der Zusammenfassung.
+
+Wenn die Benachrichtigungen eines Handys von selbst aussetzen, bleibt das Handy unter **Einstellungen**, **Benachrichtigungen** in der Liste. Dort steht, seit wann sie ausbleiben und wie du sie wieder aktivierst.
+- Außerhalb deiner Arbeitszeiten passiert nichts. Die morgendliche Zusammenfassung enthält die Information.
+- Eine neue Aufgabe für die Arbeit an einem freien Tag wartet bis zur Uhrzeit deiner Zusammenfassung am nächsten Arbeitstag. Bei der Aufgabe steht, wann sie dich erreicht, zum Beispiel „Benachrichtigung Mo., 2. Nov. · 08:30“.
 
 Fortschritte und Änderungen lösen keine Benachrichtigungen aus. Ein neueres Ergebnis für eine Aufgabe, die du noch nicht gesehen hast, wird ohne neue Benachrichtigung aktualisiert. Bei mehreren Benachrichtigungen kurz hintereinander gibt es nur ein Signal. Das App-Symbol zeigt, wie viele Aufgaben deine Aufmerksamkeit brauchen.
 

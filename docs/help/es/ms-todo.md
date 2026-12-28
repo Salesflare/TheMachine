@@ -5,7 +5,7 @@ summary: Importa tus tareas abiertas de Microsoft To Do a The Machine y consulta
 covers: connector:ms_todo
 code: connectors/ms_todo.py, machine/todos/task_sync.py, machine/app/task_sync.py
 site: Sign in with Microsoft, More sources, Remove
-translated: 59997092f0868d94
+translated: d4f6315d9006ca5e
 ---
 ## Mueve tus tareas
 
@@ -48,7 +48,7 @@ Para detener esto, desactiva **Añadir y cerrar tareas** en **Detalles**. Tus ta
 
 ## Conéctalo
 
-En **Conexiones**, pulsa **+ Añadir**, elige Microsoft To Do, pulsa **Iniciar sesión con Microsoft** y autoriza el acceso. Puedes usar una cuenta personal, del trabajo o de un centro educativo. No te pregunta si es para Trabajo o Personal: en su tarjeta aparece **Trabajo y personal**. Si usas una Machine alojada, también puedes encontrarlo en **Más fuentes**, en la página de configuración. Si gestionas The Machine por tu cuenta, primero tienes que vincularla a tu cuenta.
+En **Conexiones**, abre **Proyectos y tareas**, elige Microsoft To Do y pulsa **Iniciar sesión con Microsoft**. Después, permite el acceso. Puedes usar una cuenta personal, de trabajo o educativa. No te pregunta si es Trabajo o Personal: su tarjeta muestra **Trabajo y personal**. Si usas una Machine alojada, también puedes encontrarla en **Más fuentes**, en la página de configuración. Si ejecutas The Machine por tu cuenta, vincúlala primero con tu cuenta.
 
 ## Desconéctalo
 
