@@ -40,7 +40,7 @@ from machine.sources import office_files  # noqa: E402
 from machine.fleet import pairing  # noqa: E402
 from machine.setup import service  # noqa: E402
 from machine.setup import support  # noqa: E402
-from machine import openclaw_cli, openclaw_off, openclaw_use, todo_states
+from machine import openclaw_cli, openclaw_off, openclaw_use, services, todo_states
 from machine.cards import looks_done, waits_on_others
 from machine.dashboard_link import dashboard_link
 from machine.runs import activity, going, todo_worth
@@ -683,7 +683,7 @@ def cmd_enrich(config, args):
 
 DETAIL_WORDS = {'linkedin_url': 'LinkedIn', 'x': 'X', 'timezone': 'Time zone', 'linkedin_since': 'Connected on LinkedIn since', 'phones': 'Phone', 'emails': 'Email', 'city': 'Location',
                 'company': 'Organization'}
-SOURCE_WORDS = {'google': 'Google contacts', 'google_calendar': 'Google Calendar', 'linkedin': 'LinkedIn', 'leaddelta': 'LeadDelta', 'outlook': 'Outlook contacts', 'x': 'X',
+SOURCE_WORDS = {'google': 'Google contacts', 'google_calendar': 'Google Calendar', 'outlook': 'Outlook contacts',
                 'notes': 'your notes', 'owner': 'you', 'lookup': 'looked up', 'messages': 'your messages', 'address': 'their email address', 'unknown': 'source not kept'}
 RULE_WORDS = {'owner': 'your word', 'rank': 'said by a better source', 'picked': 'picked on an import', 'changed': 'changed last', 'domain': 'the organization they write from',
               'sources': 'more sources say it', 'newest': 'heard last', 'undecided': 'not clear which is right', 'only': 'the only one', 'not_right': 'you said Not right', 'gone': 'its source no longer says it',
@@ -706,7 +706,8 @@ def cmd_details(config, args):
             print('  and more')
         return
     word = lambda field: DETAIL_WORDS.get(field) or str(field).replace('_', ' ').capitalize()  # noqa: E731
-    source = lambda s: SOURCE_WORDS.get(s) or str(s or 'unknown').split(':')[0].replace('_', ' ').capitalize()  # noqa: E731
+    service_names = services.field('name')
+    source = lambda s: SOURCE_WORDS.get(s) or service_names.get(s) or str(s or 'unknown').split(':')[0].replace('_', ' ').capitalize()  # noqa: E731
     print(f"{record['name']}\n  {record['id']}")
     for d in record['details']:
         print(f"\n{word(d['field'])}" + ('' if any(v['agrees'] for v in d['values']) or not d['values'] else ' (not shown)'))
