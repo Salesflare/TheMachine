@@ -104,7 +104,7 @@ class SkillEnv(Case):
         run.act = lambda name, args: kept.append((name, args)) or {'active': True}
         with self.assertLogs(level=logging.DEBUG) as log:
             logging.getLogger().debug('one line, for assertLogs')
-            said = [self.ask(run, 'env'), self.ask(run, 'printf %s "$SHEETS_API_KEY"'), self.ask(run, 'printf %s "${SHEETS_API_KEY%789}"; sleep 0.02; printf 789; echo; echo end'),
+            said = [self.ask(run, 'env'), self.ask(run, 'printf %s "$SHEETS_API_KEY"'), self.ask(run, 'printf %s "${SHEETS_API_KEY%789}"; sleep 0.3; printf 789; echo; echo end'),
                     self.ask(run, 'seq 9000; echo "$SHEETS_API_KEY"; seq 9000')]
         self.assertIn('SHEETS_API_KEY=[redacted:secret]\n', said[0])
         self.assertEqual(said[1:3], ['[redacted:secret]', '[redacted:secret]\nend\n'])
