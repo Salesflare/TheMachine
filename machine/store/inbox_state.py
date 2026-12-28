@@ -129,10 +129,27 @@ def decision(store, db, suggestion_id, choice, source, result, decision_id):
     for thread, row in inbox_threads.todo_threads(db, suggestion_id):
         previous = get(db, thread)
         if choice == 'complete' and result['status'] == todo_states.COMPLETED:
-            if row['kind'] not in CHATS and not inbox_threads.linked(db, row, todo_states.OPEN):
+            if row['kind'] not in CHATS and not inbox_threads.linked(db, row, todo_states.OPEN) and not _new_since(store, db, suggestion_id, row):
                 put(db, thread, row, 'done', None, stamp, 'todo', [decision_id], previous)
         elif previous and (choice in ('reopen', 'undo') or result.get('unsnoozed')):
             end(db, previous, stamp, 'undo')
+
+
+def _new_since(store, db, suggestion_id, row):
+    """Whether the thread's newest message is someone else's, waits for its check and isn't what the to-do was about: it
+    came in after it, the owner may not have seen it, and Done would take it out of Gmail's inbox too."""
+    if row['history'] or row['analyzed_version'] >= row['version'] or db.execute(
+            'SELECT 1 FROM ref_suggestion_events WHERE suggestion_id=? AND ref=?', (suggestion_id, row['id'])).fetchone():
+        return False
+    return not _owners(store, row['kind'], inbox_threads._meta(row))
+
+
+def _owners(store, kind, meta):
+    from machine.store.review import intercom_admin_ids, owner_wrote
+    from machine import own_addresses
+    accounts = (store.config or {}).get('accounts', [])
+    return owner_wrote(kind, meta, store.owner_user_ids, intercom_ids=intercom_admin_ids(accounts),
+                       primary=own_addresses.mail_primaries(accounts))
 
 
 def end_todo_snoozes(db):
@@ -158,8 +175,6 @@ def ingest(store, db, event, event_id):
     config = store.config or {}
     if event['deleted'] or config.get('inbox') is False:
         return
-    from machine.store.review import intercom_admin_ids, owner_wrote
-    from machine import own_addresses
     kind, meta = event['kind'], event['metadata']
     if kind not in inbox_threads.KINDS:
         return
@@ -169,10 +184,8 @@ def ingest(store, db, event, event_id):
         return
     if not inbox_threads.last_word(kind, meta, event['title']):
         return
-    accounts = config.get('accounts', [])
     stamp = timeutil.now()
-    if owner_wrote(kind, meta, store.owner_user_ids, intercom_ids=intercom_admin_ids(accounts),
-                   primary=own_addresses.mail_primaries(accounts)):
+    if _owners(store, kind, meta):
         if (event['occurred_at'], event_id) > (previous['latest_at'], previous['latest_id']):
             db.execute('UPDATE inbox_state SET latest_id=?,latest_at=? WHERE id=?',
                        (event_id, event['occurred_at'], previous['id']))

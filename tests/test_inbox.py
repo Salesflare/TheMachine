@@ -98,6 +98,17 @@ class Inbox(unittest.TestCase):
                 self.store.decide(self.todo(event), 'complete', '', f'done:{event}', 'telegram')
             self.assertEqual((self.kinds(), self.kinds('done')), ([talk], [letter]))
 
+    def test_the_last_todo_done_leaves_an_email_no_check_has_read_yet(self):
+        with pinned(NOW):
+            for n, (minutes, stays) in enumerate(((5, True), (5, False))):
+                asked, = self.add(mail('Quinn <quinn@example.com>', 'Updated estimate', f't{n}', 30))
+                todo = self.todo(asked)
+                newest, = self.add(mail('Quinn <quinn@example.com>', 'Re: Updated estimate', f't{n}', minutes) if stays else
+                                   mail(OWNER, 'Re: Updated estimate', f't{n}', minutes, to='quinn@example.com', labels=('SENT',)))
+                self.store.decide(todo, 'complete', '', f'done{n}', 'dashboard')
+                self.assertEqual(newest in self.kinds(), stays)
+                self.assertEqual(newest in self.kinds('done'), not stays)
+
     def test_chats_a_finished_todo_moved_to_done_come_back_once(self):
         with pinned(NOW):
             letter, talk, closed = self.add(mail('Quinn <quinn@example.com>', 'Updated estimate', 'estimate'),
