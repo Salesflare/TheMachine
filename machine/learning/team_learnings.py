@@ -418,6 +418,24 @@ def _fact_card(db, ref):
     return row[0] if row else None
 
 
+_LEARNED_FROM = ("SELECT c.id change,s.basis,coalesce(e.suggestion_id,d.suggestion_id) card FROM learning_changes c "
+                 "JOIN learning_change_signals s ON s.change_id=c.id LEFT JOIN draft_edits e ON s.kind='edit' AND e.id=s.ref "
+                 "LEFT JOIN decisions d ON s.kind='decision' AND d.id=s.ref WHERE "
+                 "(c.kind IN ('fact','draft') AND c.target IN (SELECT value FROM json_each(?))) "
+                 "OR (c.kind='voice' AND 'tune:'||c.run_id IN (SELECT value FROM json_each(?)))")
+
+
+def _learned_on_personal(db, refs, accounts):
+    """Whether the learning loop drew one of these rules, facts or voices (a fact id, or 'tune:<run>' for a voice) from
+    a to-do in the Personal area: one it cites, or a pass that read no other."""
+    changes, refs = {}, json.dumps([str(x) for x in refs if x])
+    for r in _rows(db, _LEARNED_FROM, (refs, refs)):
+        if r['card']:
+            changes.setdefault((r['change'], r['basis']), set()).add(r['card'])
+    personal = personal_cards(db, set().union(*changes.values()), accounts) if changes else set()
+    return any(cards & personal if basis == 'cited' else cards <= personal for (_, basis), cards in changes.items())
+
+
 def evidence(db, quality=None, current=None, accounts=None):
     """What the turn reads: private, so it stays in the sealed evidence of its run and goes only to the owner's own
     agent. Only the general patterns it writes from it come back. `personal` says whether any of it came from a to-do in
@@ -438,7 +456,8 @@ def evidence(db, quality=None, current=None, accounts=None):
     rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
     rules = [r['text'][:300] for r in rule_rows]
     cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, r['ref']) for r in rule_rows]
-    personal = bool(personal_cards(db, cards, accounts)) or _personal_facts(db, fact_rows, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,)))
+    personal = bool(personal_cards(db, cards, accounts)) or _personal_facts(db, fact_rows, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,))) \
+        or _learned_on_personal(db, [r['id'] for r in fact_rows] + [r['ref'] for r in rule_rows], accounts)
     voices = [{'channel': r['channel'], 'text': r['text'][:400]} for r in _rows(db, 'SELECT channel,text FROM voices LIMIT 8')]
     edits = _rows(db, "SELECT kind,count(*) n FROM draft_edits WHERE created_at>=? AND source!='agent' GROUP BY kind", (start,))
     faults = _rows(db, 'SELECT fingerprint,kind,location,max(version) version,sum(count) n,max(message) message FROM faults WHERE day>=? '

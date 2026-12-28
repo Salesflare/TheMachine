@@ -493,6 +493,29 @@ class TeamLearnings(unittest.TestCase):
                        (a.now(),))
             self.assertTrue(tl.evidence(db, None, None, self.store.accounts)['personal'])
 
+    def test_a_rule_or_voice_learned_from_edits_on_a_personal_todo_counts_as_personal(self):
+        """The learning loop's rules and voices come from the owner's edits, often without a note: the trail says on
+        which to-dos. One drawn from Work to-dos still goes by itself."""
+        from machine.learning import loop
+        self.personal()
+        with self.store.connect() as db:
+            loop.ensure(db)
+            for edit, card in (('e-home', 's0'), ('e-work', 's1')):
+                db.execute("INSERT INTO draft_edits(id,suggestion_id,old_revision,new_revision,kind,before_body,after_body,source,created_at) "
+                           "VALUES(?,?,'r1','r2','email','a','b','dashboard','2000-01-01')", (edit, card))
+            db.execute("UPDATE decisions SET feedback=''")
+            db.execute('DELETE FROM facts')
+            for kind, target, ref in (('draft', '77', '77'), ('voice', 'email', 'tune:r1')):
+                for edits, basis, personal in ((['e-work'], 'cited', False), (['e-home'], 'cited', True), (['e-home', 'e-work'], 'batch', False)):
+                    with self.subTest(kind=kind, edits=edits):
+                        for clear in ('DELETE FROM rule_changes', 'DELETE FROM learning_changes', 'DELETE FROM learning_change_signals'):
+                            db.execute(clear)
+                        db.execute("INSERT INTO rule_changes(at,kind,text,ref) VALUES(?,?,'Leave the greeting out',?)", (a.now(), kind, ref))
+                        change = db.execute("INSERT INTO learning_changes(run_id,at,kind,target,after,why,status) VALUES('r1',?,?,?,'x','y','applied')",
+                                            (a.now(), kind, target)).lastrowid
+                        db.executemany("INSERT INTO learning_change_signals(change_id,kind,ref,basis) VALUES(?,'edit',?,?)", [(change, e, basis) for e in edits])
+                        self.assertEqual(tl.evidence(db, None, None, self.store.accounts)['personal'], personal)
+
     def from_before(self, auto=None):
         """A Machine from before Personal to-dos asked first: its own 'auto' choice (None: it never chose), then the update."""
         with self.store.connect() as db:
