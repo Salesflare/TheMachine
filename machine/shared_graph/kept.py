@@ -102,20 +102,48 @@ def team_records(db):
     return KEPT.get(('team_records',), stamps.stamp(db, ('team_records',)), build)
 
 
+_WHO = {}  # {the database: {rowid: (a mark of the row as stored, *what who gives)}}, of the last ask
+
+
+def who(db):
+    """[(a mark, id, kind, name, addresses, organization, domain, own life, who set its side)] of the graph's people and
+    organizations: what the sharing rules (shared_graph.Scope) and the hash index are made from, kept until who one of
+    them is changes. Then only the changed rows are opened: one new address made the next person's page open everyone
+    again, twice. addresses: a person's, in small letters; name: an organization's. Not to be changed."""
+    def build():
+        path = next((r[2] for r in db.execute('PRAGMA database_list') if r[1] == 'main'), '')
+        before = _WHO.get(path) or {}
+        cursor = db.cursor()
+        cursor.row_factory = None  # as stored: nothing sealed is opened
+        marks = {r[0]: hash(r[1:]) for r in cursor.execute("SELECT rowid,id,kind,name,info FROM graph_nodes WHERE kind IN ('person','org')")}
+        now = {i: before[i] for i, mark in marks.items() if i in before and before[i][0] == mark}
+        for r in db.execute('SELECT rowid i,id,kind,name,info FROM graph_nodes WHERE rowid IN (SELECT value FROM json_each(?))',
+                            (json.dumps([i for i in marks if i not in now]),)):
+            info = json.loads(r['info'] or '{}')
+            if r['kind'] == 'org':
+                now[r['i']] = (marks[r['i']], r['id'], 'org', r['name'], (), None, info.get('domain'), False, None)
+                continue
+            mails = tuple(dict.fromkeys(i[6:].lower() for i in [r['id'], *info.get('identifiers', [])] if str(i).startswith('email:')))
+            now[r['i']] = (marks[r['i']], r['id'], 'person', None, mails, info.get('org'), None, graph.own_life(info), info.get('side_by'))
+        if path:
+            _WHO.clear()
+            _WHO[path] = now
+        return [now[i] for i in marks if i in now]
+    return KEPT.get(('who',), stamps.stamp(db, ('graph_who',)), build)
+
+
 def hash_index(db, keys, keyed):
     """{hash: local node id} for these graph keys (SharedGraph.hash_index; keyed: shared_graph.keyed)."""
     keys = tuple(keys)
     index, before, hashed, raw = {}, _HASHED.get(keys) or {}, {}, [nc.unb64(key, 32) if isinstance(key, str) else key for key in keys]
-    for row in db.execute("SELECT id,kind,info FROM graph_nodes WHERE kind IN ('person','org')"):
-        info = json.loads(row['info'] or '{}')
-        values = (['email:' + i[6:].lower() for i in [row['id'], *info.get('identifiers', [])] if str(i).startswith('email:')]
-                  if row['kind'] == 'person' else (['domain:' + info['domain']] if info.get('domain') else []))
+    for _, node, kind, _, mails, _, domain, _, _ in who(db):
+        values = ['email:' + a for a in mails] if kind == 'person' else ['domain:' + domain] if domain else []
         for v in values:
             if v not in hashed:
                 hashed[v] = before.get(v) or tuple(keyed(key, v) for key in raw)
         for i in range(len(keys)):
             for v in values:
-                index.setdefault(hashed[v][i], row['id'])
+                index.setdefault(hashed[v][i], node)
     _HASHED.clear()  # only the latest keys: a key changed or dropped takes its hashes along
     _HASHED[keys] = hashed
     return index

@@ -3,6 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from machine import stamps
 import machine.main as machine_main
@@ -206,6 +207,39 @@ class PageQueries(unittest.TestCase):
             hashed.clear()
             self.assertEqual(kept.hash_index(db, keys[:1], keyed), plain(db, keys[:1]))
             self.assertEqual(len(hashed), 4)  # other keys: hashed again
+
+    def test_the_sharing_rules_open_only_the_changed_people_after_a_change(self):
+        from machine.shared_graph import core as sg
+        from machine.shared_graph import kept
+        opened = []
+        real = kept.graph.own_life
+
+        def scope(db):
+            opened.clear()
+            return sg.Scope(db, ['mail'], {'acme.example'}, {'me@acme.example'}, personal=('email:cy@c.example',))
+        with self.store.connect() as db:
+            sg.ensure(db)
+            for node, kind, info in [('email:ann@b.example', 'person', {'identifiers': ['email:Ann.B@b.example'], 'org': 'org:b'}),
+                                     ('email:cy@c.example', 'person', {}), ('org:b', 'org', {'domain': 'b.example'})]:
+                db.execute('INSERT INTO graph_nodes(id,kind,name,strength,signals,info) VALUES(?,?,?,1,1,?)', (node, kind, node, json.dumps(info)))
+        with mock.patch.object(kept.graph, 'own_life', lambda info: opened.append(1) or real(info)):
+            with self.store.connect() as db:
+                first = scope(db)
+                self.assertEqual(first.org_of, {'ann@b.example': 'org:b', 'ann.b@b.example': 'org:b'})
+                self.assertEqual(first.private_ids, {'cy@c.example'})  # only in Family or Friends
+                self.assertEqual(len(opened), 2)
+                scope(db)
+                self.assertEqual(opened, [])
+                # the owner's own words count at once, also before they are committed
+                db.execute("UPDATE graph_nodes SET info=json_set(info,'$.side','personal','$.side_why','owner','$.side_by','owner') WHERE id='email:ann@b.example'")
+                self.assertEqual(scope(db).private_ids, {'cy@c.example', 'ann@b.example', 'ann.b@b.example'})
+                self.assertEqual(len(opened), 1)  # only Ann
+                db.rollback()
+                self.assertEqual(scope(db).private_ids, {'cy@c.example'})
+                db.execute("INSERT INTO share_private(node_id,at) VALUES('org:b','2026-01-01')")
+                self.assertEqual(scope(db).private_ids, {'cy@c.example', 'ann@b.example', 'ann.b@b.example', '@b.example'})
+                db.execute("DELETE FROM graph_nodes WHERE id='email:ann@b.example'")
+                self.assertEqual(scope(db).org_of, {})
 
     def test_slack_names_are_kept_until_a_name_changes(self):
         from machine.sources.slack import slack_name_table

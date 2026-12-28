@@ -586,23 +586,20 @@ class Scope(shared_graph_private.Kept):
             (self.private_ids if choice == 'private' else self.team_ids).add(key)
         self.org_of, self.org_names = {}, {}
         self._slack_load(db)
-        for row in db.execute("SELECT id,kind,name,info FROM graph_nodes WHERE kind IN ('person','org')"):
-            info = json.loads(row['info'] or '{}')
-            if row['kind'] == 'org':
-                self.org_names[row['id']] = row['name']
-                if info.get('domain'):
-                    self.org_names['@' + info['domain']] = row['name']
-            ids = {row['id'], *info.get('identifiers', [])}
-            if row['kind'] == 'person':
-                if graph.own_life(info) or row['id'] in personal and info.get('side_by') != 'owner':
-                    self.private.add(row['id'])  # the owner's word (Work or Personal) wins over Family, Friends or a relation
-                for i in ids:
-                    if str(i).startswith('email:') and info.get('org'):
-                        self.org_of[i[6:].lower()] = info['org']
-                if row['id'] in self.private or (info.get('org') and info['org'] in self.private):
-                    self.private_ids |= {i[6:].lower() for i in ids if str(i).startswith('email:')}
-            elif row['id'] in self.private and info.get('domain'):
-                self.private_ids.add('@' + info['domain'])
+        for _, node, kind, name, mails, org, domain, own_life, side_by in shared_graph_kept.who(db):
+            if kind == 'org':
+                self.org_names[node] = name
+                if domain:
+                    self.org_names['@' + domain] = name
+                    if node in self.private:
+                        self.private_ids.add('@' + domain)
+                continue
+            if own_life or node in personal and side_by != 'owner':
+                self.private.add(node)  # the owner's word (Work or Personal) wins over Family, Friends or a relation
+            if org:
+                self.org_of.update(dict.fromkeys(mails, org))
+            if node in self.private or org and org in self.private:
+                self.private_ids.update(mails)
 
     def _slack_load(self, db):
         """Who is outside the company's own Slack and which conversations are shared (slack_places)."""
