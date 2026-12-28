@@ -67,6 +67,7 @@ SYNC_LOCKS, SYNC_LOCKS_LOCK = {}, threading.Lock()
 
 
 QUICK_RETRY_SECONDS = 15
+FIRST_TRIES = (300, 1800, 7200)  # a new connection whose first reads fail is tried again after these, not only at its usual poll (hours)
 BROWSER_BUSY_WAITS = (45, 60)
 PHONE_READ_GAP = 300
 PHONE_READ_SETTLE = 5
@@ -524,6 +525,15 @@ def sync_source(store, config, account):
         LOG.error('own connector %s does not run: %s', service, code_fault(error))
         forget_connector(service)
         raise SourceError('connector_code') from None
+
+
+def failed_wait(error, row, poll):
+    """Seconds until the next read after a failed one, when the source doesn't say: its usual poll. A connection that never
+    read yet comes sooner (FIRST_TRIES), unless the service asked for rest. row: its checkpoint before this read."""
+    tried = (row['failures'] or 0) if row else 0
+    if row and row['last_success'] or tried >= len(FIRST_TRIES) or rate_limited(error) or str(error).endswith('_security_check'):
+        return poll
+    return min(poll, FIRST_TRIES[tried])
 
 
 def read_has_more(service, state, own, result=None):
@@ -1116,7 +1126,7 @@ class SyncApp:
             completion_rest = False
             try:
                 with self.store.connect() as db:
-                    row = db.execute('SELECT retry_at,error,error_at,failures FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
+                    row = db.execute('SELECT retry_at,error,error_at,failures,last_success FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
                 local_android_feed = account.get('service') == 'android' and account.get('transport') == 'openclaw-feed'
                 if row and account.get('service') == 'imap':  # a login refused before a restart stays refused after it
                     imap_mail.seed_login_trouble(account['id'], row['error'], row['failures'])
@@ -1185,6 +1195,7 @@ class SyncApp:
                                 break
                             LOG.info('sync account=%s waits: not set up yet', account['id'])
                     else:
+                        delay = failed_wait(error, row, delay)
                         delay = outage_backoff(error, error.retry_after or delay, row['failures'] if row else 0, delay)
                         if own:
                             delay = max(delay, OWN_MIN_POLL)
@@ -1215,6 +1226,7 @@ class SyncApp:
                         LOG.info('sync account=%s waits: database busy', account['id'])
                         delay = DB_BUSY_RETRY
                 except Exception as error:
+                    delay = failed_wait(error, row, delay)
                     safe = SourceError(type(error).__name__, retry_after=delay)
                     if not self.collector_failed(account, safe, report):
                         break
@@ -1247,8 +1259,17 @@ class SyncApp:
     def connector_sync(self, args):
         """Stop, Start or Restart on a Salesflare card. Stop: nothing is read until Start, which goes on where it was.
         Restart: the round of accounts it was on is dropped, with its errors and wait, and a new one reads the last
-        week again now (a round stuck on slow or failing accounts). What it brought in stays either way."""
+        week again now (a round stuck on slow or failing accounts). What it brought in stays either way.
+        Try now, on any connection whose last read failed (now): it reads at once instead of at its next try."""
         account = next((a for a in self.config['accounts'] if a['id'] == args.get('account')), None)
+        if account and args.get('do') == 'now':
+            with self.store.connect() as db:
+                row = db.execute('SELECT error FROM checkpoints WHERE account_id=?', (account['id'],)).fetchone()
+            if row and re.search(r'429|rate_?limit', row['error'] or ''):
+                raise OwnerError('It asked for a pause. It tries again by itself')
+            LOG.info('connector_sync account=%s do=now', account['id'])
+            self.read_now(account['id'])
+            return {'ok': True, 'do': 'now'}
         if not account or account.get('service') != 'salesflare':
             raise OwnerError('Only a Salesflare connection can be stopped or restarted here')
         do = args.get('do')

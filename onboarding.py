@@ -33,7 +33,7 @@ from pathlib import Path
 
 from machine import message_seal
 import portable
-from machine.setup import service
+from machine.setup import choose_many, service
 from machine.setup import signal_setup, wacli_release, whatsapp_setup  # noqa: E401 - Signal's and WhatsApp's setup steps
 from connectors import shop
 from machine import grant_history, openclaw_cli, openclaw_off, services as service_registry
@@ -147,7 +147,7 @@ class SetupError(Exception):  # the owner reads message and fix; learn: a help p
         super().__init__(message + (f' (fix: {fix})' if fix else ''))
 
 
-class UI:
+class UI(choose_many.InTerminal):
     """Terminal questions. Without a terminal every question takes its default and nothing is approved."""
     def __init__(self, interactive=True):
         self.interactive = interactive
@@ -184,7 +184,7 @@ class UI:
                 return options[0][0]
 
 
-class WebUI:
+class WebUI(choose_many.OnPage):
     """The same questions, answered on the dashboard while `connect` runs inside the service (Connections, Add): each
     question waits there, up to `wait` seconds, for the owner's answer, and what it says is shown there as it goes.
     A key typed there only goes to the step that asked for it, never into these lines or a log."""
@@ -230,7 +230,7 @@ class WebUI:
 
     def view(self):
         with self._cond:
-            return {'lines': list(self.lines), 'question': dict(self.question) if self.question else None,
+            return {'lines': list(self.lines), 'question': choose_many.shown(self.question),
                     'signin': self.signing_in, 'code': dict(self.code) if self.code else None}
 
     def show_code(self, code):
