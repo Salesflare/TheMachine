@@ -363,12 +363,13 @@ def fake_summary(config, prompt):
         signals, promises, facts = p.get('signals') or [], p.get('open_promises') or [], p.get('facts') or []
         org = names.get(p['node_id'].rpartition('@')[2]) or p.get('organization')
         title = lambda m: re.sub(r'^(Re: )+', '', (m.get('title') or 'a message').strip()).rstrip('.')[:100]
+        stop = lambda text: text if text[-1] in '?!' else text + '.'
         lines = []
         if signals:
             first, latest = signals[0], signals[-1]  # as graph.person_evidence gives them: the oldest first
-            lines.append({'kind': 'who', 'text': f"You first worked together on {title(first)}.", 'sources': [first['id']] + [f['id'] for f in facts[:1]]})
+            lines.append({'kind': 'who', 'text': stop(f"You first worked together on {title(first)}"), 'sources': [first['id']] + [f['id'] for f in facts[:1]]})
             if title(latest) != title(first):
-                lines.append({'kind': 'now', 'text': f"Latest with {org}: {title(latest)}." if org else f"Latest: {title(latest)}.", 'sources': [latest['id']]})
+                lines.append({'kind': 'now', 'text': stop(f"Latest with {org}: {title(latest)}" if org else f"Latest: {title(latest)}"), 'sources': [latest['id']]})
         for promise in promises[:2]:
             who = 'You promised' if promise['who_promised'] == 'the owner' else 'They promised'
             lines.append({'kind': 'open', 'text': f"{who}: {promise['what'][:140]}", 'sources': [promise['id']]})
