@@ -11,6 +11,7 @@ from machine import message_seal
 from machine import own_addresses
 import timeutil
 from machine.app import inbox
+from machine.search import word_ranking
 from machine.sources.slack import slack_named
 from machine.store import inbox_areas, inbox_state, message_view
 from machine.store.inbox_threads import COLUMNS, EMAIL, KINDS, THREAD_SQL, _key, _latest, _meta, last_word, thread_id
@@ -165,6 +166,7 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
         candidates = [event for event, names in catalog(ids, kinds) if name_matches(names, words)]
         for row in db.execute(f'SELECT {COLUMNS} FROM events WHERE deleted=0 AND id IN (SELECT value FROM json_each(?)) '
                               'ORDER BY occurred_at DESC,id DESC', (json.dumps(candidates),)):
+            word_ranking.look()  # typed over: stops here. The names (catalog) are finished: the next letters use them too
             # A cached name may have been edited or deleted. Open the current Inbox anchor, not the cached text.
             meta = _meta(row)
             if not last_word(row['kind'], meta, row['title']) or not (anchor := _latest(db, row)):
@@ -182,10 +184,13 @@ def search(db, accounts, own, slack_ids, owner_names, query, channel='', area=''
             return by_name, []
         # An exact indexed word (including in a sealed database); a title alone cannot make a message hit.
         match = 'body : (' + message_seal.match(db, words, ' AND ') + ')'
-        events = [r[0] for r in db.execute(WORD_SQL, {'match': match, 'accounts': json.dumps(ids), 'kinds': json.dumps(kinds), 'mail': MAIL_KINDS,
-                                                     'events': WORD_EVENTS, 'each': WORD_EACH, 'hits': WORD_HITS})]
+        word_ranking.look()
+        with word_ranking.stoppable(db):
+            events = [r[0] for r in db.execute(WORD_SQL, {'match': match, 'accounts': json.dumps(ids), 'kinds': json.dumps(kinds), 'mail': MAIL_KINDS,
+                                                         'events': WORD_EVENTS, 'each': WORD_EACH, 'hits': WORD_HITS})]
         rows = {r['id']: r for r in db.execute(MATCH_ROWS, (json.dumps(events),))}
         for event in events:
+            word_ranking.look()
             row = rows[event]
             meta = _meta(row)
             key = _key(row, meta)

@@ -20,7 +20,7 @@ from machine.people import crm_fields
 from machine.people import crm_fixes
 from machine.people import crm_import
 from machine.graph import doc_links, doc_meaning, doubles
-from machine.search import attachment_passages, embeddings, languages
+from machine.search import attachment_passages, embeddings, languages, word_ranking
 from machine.search.embeddings import RELATED_ASKED, related_query
 from machine.kinds import KINDS
 from machine.sources import enrichment
@@ -600,8 +600,12 @@ class GraphActionsApp:
         offset, limit = max(0, int(cursor or 0)), max(1, min(int(limit), 50))
         with self.store.connect() as db:
             marks = self.graph_fleet_marks(db)
-            hits = labels.first(db, query, graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind))
-            found = [graph.node_view(r, graph.neighbours(db, r['id'], 6)) for r in hits[offset:offset + limit]]
+            with word_ranking.stoppable(db):  # reads every name: stops when typed over
+                hits = graph.find(db, query, offset + limit + 1, also={k: m['name'] for k, m in marks.items() if m['name']}, first=kind)
+            hits, found = labels.first(db, query, hits), []
+            for r in hits[offset:offset + limit]:
+                word_ranking.look()
+                found.append(graph.node_view(r, graph.neighbours(db, r['id'], 6)))
             if not offset and self.about_you_match(db, query):  # the owner's own address or name: About you, first
                 found.insert(0, {'id': graph.ME, 'kind': graph.ME, 'name': graph.ABOUT_YOU, 'links': []})
             return graph.with_fleet(db, {'found': found, 'next': str(offset + limit) if len(hits) > offset + limit else None}, marks)

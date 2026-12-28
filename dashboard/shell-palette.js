@@ -123,15 +123,15 @@ const palTop=rows=>[...rows.filter(m=>!m.weak).slice(0,4),...rows.filter(m=>m.we
 const PAL_PAGE=Math.random().toString(36).slice(2,10).padEnd(8,'0'),PAL_REST=220;
 function palFind(){clearTimeout(pal.timer);pal.stop?.abort();  /* a search for words typed over since stops, here and on the server (machine/web/newest.py) */
  const quick={signal:(pal.stop=new AbortController()).signal,restartWait:false};const q=pal.q.trim(),seq=++pal.seq;palAsk(q,seq);pal.web=[];if(q.length<2){pal.found=[];pal.msgs=[];return}pal.found=null;pal.msgs=null;
- pal.timer=setTimeout(async()=>{let found=[],done=[];const e=encodeURIComponent(q);
+ pal.timer=setTimeout(async()=>{let found=[],done=[];const e=encodeURIComponent(q),turn='&turn='+PAL_PAGE+'.'+seq;
   // Two steps, as search() does; the keyboard stays on its row. The keyword step waits for the owner's date format.
-  const ask=(more,then,wait)=>request('api/events?account=all&q='+e+more+'&turn='+PAL_PAGE+'.'+seq,quick).then(r=>Array.isArray(r)?r:[]).catch(()=>[]).then(rows=>wait?wait.then(()=>rows):rows).then(rows=>{if(seq===pal.seq&&$('#palette')?.open){pal.web=rows.filter(palWeb);then(rows.filter(m=>!palWeb(m)))}});let last=false;
+  const ask=(more,then,wait)=>request('api/events?account=all&q='+e+more+turn,quick).then(r=>Array.isArray(r)?r:[]).catch(()=>[]).then(rows=>wait?wait.then(()=>rows):rows).then(rows=>{if(seq===pal.seq&&$('#palette')?.open){pal.web=rows.filter(palWeb);then(rows.filter(m=>!palWeb(m)))}});let last=false;
   ask('&words=1',rows=>{if(!last&&rows.length){pal.msgs=Object.assign(palTop(rows),{early:true});pal.keep=true;palRender()}},localeIn());
   // by meaning, the slow one, once typing rests a little longer
   setTimeout(()=>{if(seq===pal.seq)ask('',rows=>{last=true;const top=palTop(rows),shown=(pal.msgs||[]).filter(m=>top.some(x=>x.id===m.id));
    pal.msgs=[...shown,...top.filter(m=>!shown.some(x=>x.id===m.id))];pal.keep=true;palRender()})},PAL_REST);
-  await Promise.all([request('api/graph?q='+e,quick).then(r=>{found=Array.isArray(r?.found)?r.found:[]}).catch(()=>{}),
-   request('api/cards/done?limit=8&q='+e,quick).then(r=>{done=Array.isArray(r?.cards)?r.cards:[]}).catch(()=>{})]);  /* done cards beyond the loaded ones */
+  await Promise.all([request('api/graph?q='+e+turn,quick).then(r=>{found=Array.isArray(r?.found)?r.found:[]}).catch(()=>{}),
+   request('api/cards/done?limit=8&q='+e+turn,quick).then(r=>{done=Array.isArray(r?.cards)?r.cards:[]}).catch(()=>{})]);  /* done cards beyond the loaded ones */
   if(seq!==pal.seq||!$('#palette')?.open)return;pal.found=found;pal.done=done;palRender()},180)}
 // Ask from search (machine/search/ask.py): words that ask something get a short answer from the person's own messages, above
 // the results, with each message it used as a row that opens it. Only from the area in view (All, Work or Personal).
