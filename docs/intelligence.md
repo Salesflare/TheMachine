@@ -317,7 +317,7 @@ person (`machine/graph/by_name.py`): plain code, worked out again each build.
 - **Two people**: both addresses write in one conversation and stand on one mail there. Someone who copies their other address in, or is
   written to at both, doesn't answer themself. Also with a different birthday or LinkedIn profile on record, or another country when the name is
   not a rare one among your contacts. They are not asked about either.
-- **Can't tell**, so they stay two and may come up under Same person?: a name that is common among your own contacts, or one that isn't rare there with
+- **Can't tell**, so they stay two and come up under Same person?: a name that is common among your own contacts, or one that isn't rare there with
   another employer or city on each side. How common a name is, is counted in your own contacts: how many share the first name and how many
   the last. No list of names is used.
 - **Else one person**, as without the setting. Another employer alone doesn't outweigh a rare name: people change jobs, and a company's

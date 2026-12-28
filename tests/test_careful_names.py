@@ -105,6 +105,12 @@ class CarefulNames(unittest.TestCase):
         self.assertFalse(self.one(WORK, CHAT))
         self.assertTrue(self.asked(WORK, CHAT))
 
+    def test_two_addresses_of_a_common_name_on_one_message_are_a_question_too(self):
+        self.crowd(9, 9)
+        self.mail(WORK, cc=[OTHER], thread='a')
+        self.assertFalse(self.one(WORK, OTHER))
+        self.assertTrue(self.asked(WORK, OTHER))
+
     def test_what_is_on_record_says_they_are_two(self):
         self.mail(WORK)
         self.chat()

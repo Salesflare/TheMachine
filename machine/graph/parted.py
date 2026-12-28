@@ -166,5 +166,5 @@ def dry_run(db, config, now):
             'come apart': len(parts), 'into': sum(map(len, parts.values())), 'come apart, by what says they are two': dict(why.most_common()),
             'come apart, by what had made them one': dict(made.most_common()),
             'newly one': sum(1 for ids in union.members.values() if len(ids) > 1 and len({was[i] for i in ids if i in was}) > 1),
-            'names that are common here': sum(size == 2 for size in keys.careful.common.values()), 'names asked about': len(keys.careful.common),
+            'names that are common here': sum(size == 2 for size in keys.careful.common.values()), 'names looked at': len(keys.careful.common),
             'kept things that move': dict(sorted(rows.items())), 'seconds': round(time.monotonic() - started, 1)}

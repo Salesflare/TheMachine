@@ -53,9 +53,13 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     # Strong evidence, never a name alone: the same full name on two identities in one message (someone writing from
     # work with their own address in CC) or one conversation (never through a shared address: machine/graph/join_keys.py), ...
     held = keys.careful = (keys.careful or by_name.ByName(db, read, keys)) if careful else None
+    unsure = {}
     for one, other, where in keys.together():
-        if held is None or not held.against(keys.name_of(one, other), {one}, {other}):
+        speaks = held and held.against(keys.name_of(one, other), {one}, {other})
+        if not speaks:
             union.join(one, other, where)
+        elif speaks == by_name.ASK:  # two addresses on one message, of a name that is common here: nothing else asks about those
+            unsure[one, other] = 'Same name'
     keys.named_on = None  # together() is its only reader: the name groups go before the passes after this one, and a later read fails
     # ... the same LinkedIn profile, found for both by a lookup, and their WhatsApp number in mail they wrote themselves.
     by_profile = collections.defaultdict(set)
@@ -98,6 +102,7 @@ def join_identities(db, read, gone, names, keys, senders, booking_links=(), know
     for chat, address, why in sure:
         union.join(address, chat, why)
     union.apart |= held.two.keys() if held else set()
+    asked = {**{pair: why for pair, why in unsure.items() if union.find(pair[0]) != union.find(pair[1])}, **asked}
     joined = collections.defaultdict(list)
     for a, b, why in union.edges:
         joined[union.find(a)].append((a, b, why))
