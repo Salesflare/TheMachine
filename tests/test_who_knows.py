@@ -1,9 +1,10 @@
 """Who the owner knows best at an organization, who else is seen with the people there, who could introduce the owner, and which
 relations hold (machine/graph/who_knows.py, flag people_known)."""
 import unittest
+from unittest import mock
 
 import timeutil
-from machine.graph import core as graph
+from machine.graph import core as graph, who_knows
 import test_people_around
 from test_people_around import ANN, BO, CY, OWNER
 
@@ -118,6 +119,8 @@ class WhoKnows(unittest.TestCase):
         self.first((JO, [OWNER, ANN], []))
         self.app.config = {**self.config, 'people_known': None}  # also while it is off
         got = self.app.first_through_counts('', {})
+        with mock.patch.object(who_knows, 'TURN', -1):  # one person a turn
+            self.assertEqual(self.app.first_through_counts('', {}), got)
         self.assertEqual({k: got[k] for k in ('ready', 'first_through', 'last_two_years', 'through')}, {'ready': True, 'first_through': 1, 'last_two_years': 1, 'through': 1})
 
     def test_a_relation_from_one_message_needs_a_second_sign(self):

@@ -146,6 +146,8 @@ class Departures(unittest.TestCase):
         got = departures.counts(self.store.connect, {**tg.CONFIG, **ON}, current=tg.NOW)
         self.assertEqual(got['read'], {'left': 1, 'away': 0, 'other': 0, 'wait': 0, 'people_who_left': 1, 'name_who_to_write_to': 1, 'give_a_last_day': 0, 'still_stands': 1, 'looking_back': False})
         self.assertNotIn('kim', json.dumps(got).lower())
+        with mock.patch.object(departures, 'COUNT_PAGE', 1):
+            self.assertEqual(departures.counts(self.store.connect, {**tg.CONFIG, **ON}, current=tg.NOW), got, 'the same in more turns')
 
 
 class Said(unittest.TestCase):

@@ -185,7 +185,7 @@ Even if People doesn't link those addresses, [a resend can show which address to
 
 This is being tried out, so you may not see it yet. When someone's automatic reply says they no longer work there, their page says so under their name: **Left Oak Ltd, last day 12 Dec**. Press it to see where it comes from and to read the reply, or to say **Not right**. When the reply names who to write to instead, that person is a link next to it.
 
-An email you're about to send to that address shows the same line, on the to-do and above the email in the send sheet. You can still send it. A new draft goes to their newer address once they've written from it, and a conversation you already have keeps its address.
+An email you're about to send to that address shows the same line: on the to-do, above the email in the send sheet, and in a reply when they left since that message. You can still send it. A new draft goes to their newer address once they've written from it, and a conversation you already have keeps its address.
 
 A holiday or a leave doesn't count, and it never makes a to-do. The line goes when they write from that address again.
 
@@ -193,9 +193,7 @@ A holiday or a leave doesn't count, and it never makes a to-do. The line goes wh
 
 People with a company address get a job title, photo, LinkedIn and city, looked up like [organization details](organization-data.md). On a hosted Machine the look-up gets only their name and company domain. For a photo, Gravatar gets a hash of their work address, never the address itself. Turn it off in **Settings**, under Security: **Look up work contacts**.
 
-That also stops the [web search before a first meeting](calendar.md#ready-for-your-meetings).
-
-That switch also stops the website read before a first meeting, and the web search (see [Ready for your meetings](calendar.md#ready-for-your-meetings)).
+That switch also stops the website read and the web search before a first meeting (see [Ready for your meetings](calendar.md#ready-for-your-meetings)).
 
 When the look-up has them, their page also shows their about text, since when they're in their current role and their two roles before it. Preparations read them too, the about text only when they have no bio of their own.
 
@@ -237,7 +235,9 @@ Facts about them live on their page, under **Known about**; Learning keeps the g
 - **Not about** them makes it a general fact again, under **Learning**, **Facts**.
 - **Remove** deletes it everywhere.
 
-Health and food come first. How to write to them has its own small group, **When you write to** them. When two facts can't both be true, the second one stands under the first: press **Keep the first**, **Use this one** or **Both are right**. What you correct stays corrected. Under a fact is where it came from: press **From your notes** to change it.
+What you correct stays corrected. Under a fact is where it came from: press **From your notes** to change it.
+
+Sorting them is being tried out, so you may not see it yet. Health and food come first, and how to write to them has its own small group, **When you write to** them. When two facts can't both be true, the second one stands under the first: press **Keep the first**, **Use this one** or **Both are right**.
 
 A bank account number is under **Contact**, as **Bank**: only its last digits show, and **Copy** gives you the whole number. A wrong one goes with **⋯**, **Remove**.
 

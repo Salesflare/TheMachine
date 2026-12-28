@@ -1550,7 +1550,7 @@ organization (`machine/people/departures.py`).
   and a last day, count only where they stand in it.
 - **What is kept:** that they left, with that message as its source. It goes again when they write from that address after it, when a newer automatic
   reply says they are only away, and when the message is deleted. It never makes a to-do.
-- **Where it shows:** on their page under their name, on a draft to that address, and in the send sheet ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
+- **Where it shows:** on their page under their name, on a draft to that address, in the send sheet, and in a reply to a message from before it ("Left Oak Ltd, last day 12 Dec · Write to Kim Doe
   instead"). It never stops a send. A new email goes to another address of theirs once they wrote from it after the reply, and is never moved to the
   person named instead, as its text is for someone else. A thread keeps its address. Nothing shows for a mailbox at a mail provider.
 - **Not right** takes it away for that address, also when another reply says it.
