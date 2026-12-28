@@ -34,7 +34,7 @@ Todoist incluye tanto Trabajo como Personal, así que cada tarea se asigna a Tra
 
 Tus tareas pendientes abiertas también aparecen en Todoist, incluidas las pospuestas y las que están en espera, con su título y fecha de vencimiento: las personales en un proyecto llamado **Personal - The Machine** y las de trabajo en **Work - The Machine**. Puedes cambiar el nombre de estos proyectos. Una tarea pendiente cuya categoría aún no está clara se asigna a Trabajo y cambia de categoría cuando se sabe cuál le corresponde.
 
-Con el plan gratuito de Todoist, si no hay espacio para otro proyecto, las tareas van a la bandeja de entrada. También van allí si compartes ese proyecto. Cada una tiene un enlace **Abrir en The Machine** en la descripción. Las copias creadas sin ese enlace reciben la etiqueta **machine**.
+Con el plan gratuito de Todoist, si no hay espacio para otro proyecto, las tareas van a la bandeja de entrada. También van allí si compartes ese proyecto. Cada una tiene un enlace **Open in The Machine** en la descripción. Las copias creadas sin ese enlace reciben la etiqueta **machine**.
 
 Cuando pospones una tarea pendiente, su copia sigue abierta y pasa al día en que vuelve a estar activa. Si está en espera de otras personas, su copia pasa al momento en que toca hacer seguimiento. La fecha límite original se conserva en The Machine y en el campo de fecha límite de Todoist con los planes Pro y Business, a menos que ya hayas definido allí una fecha límite.
 

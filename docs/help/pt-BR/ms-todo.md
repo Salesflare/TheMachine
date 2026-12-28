@@ -30,7 +30,7 @@ As mensagens da tarefa continuam aqui. Uma lista chamada **The Machine** criada 
 
 O Microsoft To Do não aceita uma ordem definida por outros apps. Por isso, as cópias que precisam da sua atenção são marcadas como importantes, e as que estão aguardando ou adiadas não são. Ordene uma lista por importância para vê-las no topo. Se você mudar a importância manualmente, ela permanece assim até a tarefa mudar de área.
 
-Quando você adia uma tarefa, a cópia continua em aberto e passa para o dia em que ela volta. Quando ela fica aguardando outras pessoas, a cópia recebe a categoria **Aguardando** (aguardando) e passa para o dia de fazer o acompanhamento. O prazo original continua na tarefa da The Machine. Suas próprias anotações permanecem como você as escreveu.
+Quando você adia uma tarefa, a cópia continua em aberto e passa para o dia em que ela volta. Quando ela fica aguardando outras pessoas, a cópia recebe a categoria **Waiting** (aguardando) e passa para o dia de fazer o acompanhamento. O prazo original continua na tarefa da The Machine. Suas próprias anotações permanecem como você as escreveu.
 
 Mova uma cópia para um dia posterior e a tarefa correspondente também muda, assim como as outras cópias. Uma data definida pela The Machine nunca conta como um novo adiamento.
 

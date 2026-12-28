@@ -30,7 +30,7 @@ Los mensajes de la tarea pendiente se quedan aquí. Si ya había una lista llama
 
 Microsoft To Do no puede respetar el orden de otras apps. Por eso, las copias que requieren tu atención se marcan como importantes, y las que están en espera o pospuestas no. Ordena una lista por importancia para verlas arriba. Si cambias la importancia manualmente, se mantiene así hasta que se mueva la tarea pendiente.
 
-Cuando pospones una tarea pendiente, su copia sigue abierta y se mueve al día en que vuelve a estar activa. Si está a la espera de otras personas, su copia recibe la categoría **En espera** (en espera) y se mueve al momento en que toca hacer seguimiento. La fecha límite original se conserva en la tarea pendiente de The Machine. Tus notas se mantienen tal como las escribiste.
+Cuando pospones una tarea pendiente, su copia sigue abierta y se mueve al día en que vuelve a estar activa. Si está a la espera de otras personas, su copia recibe la categoría **Waiting** (en espera) y se mueve al momento en que toca hacer seguimiento. La fecha límite original se conserva en la tarea pendiente de The Machine. Tus notas se mantienen tal como las escribiste.
 
 Si mueves una copia manualmente a un día posterior, la tarea pendiente también se mueve, junto con sus otras copias. Una fecha asignada por The Machine nunca cuenta como una nueva posposición.
 
