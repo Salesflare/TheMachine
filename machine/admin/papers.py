@@ -202,7 +202,7 @@ def room(db, stamp, tokens=0, name='calls', most=None, fast=False):
 def spent_all(db):
     """Whether the approved total for the held mail is used up: the rest of it isn't read (sieve.stop)."""
     calls, used = map(int, (state(db, 'all') or '0 0').split())
-    return calls >= CALLS_ALL or used + 2 * ANSWER >= TOKENS_ALL  # no room for one more call
+    return calls >= CALLS_ALL or used + 2 * ANSWER >= TOKENS_ALL or bool(state(db, 'full'))  # no room for one more call
 
 
 def later(stamp, hours):
@@ -221,6 +221,8 @@ def reserve(db, stamp, mails, copies, tokens, name='calls', most=None, fast=Fals
     for event_id, first in copies:
         db.execute('UPDATE admin_queue SET done_at=?,copy_of=? WHERE event_id=?', (stamp, first, event_id))
     if not mails or not room(db, stamp, tokens, name, most, fast):
+        if mails and _held_left(db) and int((state(db, 'all') or '0 0').split()[1]) + tokens > TOKENS_ALL:
+            state(db, 'full', '1')  # what is left of the total is less than this call takes: it would wait for good, and new mail behind it
         return ''
     of = 'held' if _held_left(db) else 'new'
     state(db, name, f"{stamp[:10]} {_calls(db, stamp[:10], name) + 1}")

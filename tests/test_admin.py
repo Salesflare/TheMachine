@@ -959,6 +959,16 @@ class Admin(unittest.TestCase):
         self.assertEqual(len(self.asked), 1)
         self.assertIn(f'<<<MAIL {new}\n', self.asked[0])
 
+    def test_a_rest_of_the_total_too_small_for_a_call_holds_nothing_up(self):
+        for n in range(3):
+            self.mail(f'Order 555{n}', f'Total €2{n}.00 ' + 'я' * 2500, on='2026-03-20')
+        with mock.patch.object(papers, 'TOKENS_ALL', 2 * papers.ANSWER + 10):  # room for one, by the least a call takes
+            self.read(4)
+            self.assertFalse(papers_waiting(self.store))
+            new = self.mail('Order 9001', 'Total €9.00', on='2026-06-21')
+            self.read(3)
+        self.assertIn(f'<<<MAIL {new}\n', self.asked[-1])
+
     # --- Shop ---------------------------------------------------------------------------------------------------------------
 
     def shop_says(self, *orders, days=1):
