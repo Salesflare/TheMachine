@@ -212,7 +212,7 @@
     <string name="todo_chat">Chat</string>
     <string name="todo_read_all">Alles lezen</string>
     <string name="todo_voice">Zeg iets</string>
-    <string name="todo_voice_stop">Stop</string>
+    <string name="todo_voice_stop">Stoppen</string>
     <string name="todo_no_reach">Je Machine is niet bereikbaar.</string>
     <string name="todo_old_machine">Doen en de chat werken hier zodra je Machine en telefoonapp bijgewerkt zijn.</string>
     <string name="todo_more_phone">Eerdere berichten staan op je telefoon.</string>
