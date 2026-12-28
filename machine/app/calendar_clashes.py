@@ -9,6 +9,7 @@ import i18n
 from machine import locale_prefs
 from machine.config import LOG
 from machine.sources.calendar import calendar_owned
+from machine.store import machine_cards
 from timeutil import local_tz, now
 
 CLASH_CHECK_SECONDS = 900
@@ -80,7 +81,7 @@ class CalendarClashesApp:
                 for clash in plan['moved']:
                     calendar_clashes.moved(db, clash)
                 for sid, group in plan['now'].items():
-                    self.store.clash_now(db, sid, clash_text(group)[1], group['about']['start'].isoformat(), lambda body, group=group: said_before(group, body))
+                    machine_cards.clash_now(db, sid, clash_text(group)[1], group['about']['start'].isoformat(), lambda body, group=group: said_before(group, body))
         for group in plan['raise'][:max(room, 0)]:
             side, about, key = group['side'], group['about'], next(c['key'] for c in group['pairs'] if not c.get('row'))
             title, body = clash_text(group)
