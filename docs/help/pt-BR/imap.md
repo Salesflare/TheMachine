@@ -38,15 +38,15 @@ Muitos provedores exigem uma senha de app para aplicativos de e-mail, em vez da 
 
 As configurações do servidor são preenchidas automaticamente para a maioria dos provedores. Não encontrou o seu? Abra **Configurações do servidor** e informe os dados fornecidos pelo seu provedor para aplicativos de e-mail: os servidores IMAP e SMTP, as portas e o tipo de segurança (SSL/TLS ou STARTTLS). A The Machine nunca se conecta sem TLS.
 
-Você usa Gmail ou e-mail da Microsoft, inclusive em um domínio próprio? Escolha **Gmail** ou **Outlook**. O login não exige senha. Os servidores informados em Configurações do servidor também são usados nesses casos: a Microsoft não aceita mais senhas de aplicativos de e-mail.
+Você usa Gmail ou e-mail da Microsoft, inclusive em um domínio próprio? Escolha **Gmail** ou **Outlook**. O login não exige senha. Se você informar os servidores deles em Configurações do servidor, também irá para esse login: a Microsoft não aceita mais senhas de aplicativos de e-mail.
 
-Você informou um endereço do Microsoft 365? O formulário avisa e mostra **Entrar com a Microsoft** no lugar da senha. Essa opção abre o login do Outlook. Se não encontrar a conta em alguns segundos, o formulário de senha continua disponível.
+Você informou um endereço do Microsoft 365? O formulário avisa e mostra **Entrar com a Microsoft** no lugar da senha. Essa opção abre o login do Outlook. Se isso não for detectado em alguns segundos, o formulário de senha continua disponível.
 
 ## Quando para de funcionar
 
 - **O servidor de e-mail recusou a senha**: você mudou a senha ou a senha de app foi removida. Conecte a conta novamente usando a nova senha.
 - **O servidor de e-mail recusou a senha para envio**: nada foi enviado. Conecte a conta novamente. Se a senha continuar sendo recusada, confira o servidor SMTP em Configurações do servidor. Até lá, a conta só lê e-mails.
-- Se o erro ao enviar indicar um endereço, significa que o servidor de e-mail recusou o envio. Nada foi enviado para ninguém. Corrija ou remova o endereço e tente enviar novamente.
+- Se o erro ao enviar indicar um endereço, significa que o servidor de e-mail recusou esse endereço. Nada foi enviado para ninguém. Corrija ou remova o endereço e tente enviar novamente.
 - **O servidor de e-mail não está aceitando mensagens agora**: ela tentou por uma hora, mas nada foi enviado. Toque em **Enviar novamente** mais tarde.
 - **Não foi possível alcançar o servidor de e-mail**: ela tentará novamente automaticamente. Se o problema continuar, confira o nome do servidor em Configurações do servidor.
 - **O certificado do servidor de e-mail é para** outro nome: em hospedagens compartilhadas, o servidor costuma responder com o próprio nome. Informe o nome exibido em Configurações do servidor. A The Machine nunca ignora a verificação do certificado.

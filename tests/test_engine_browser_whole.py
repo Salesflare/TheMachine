@@ -80,6 +80,17 @@ class Whole(unittest.TestCase):
         self.act('click', ref=self.ref('"Draw again"'))
         self.assertIn('no longer on the page', self.act('click', ref=twice))  # sixty have that name: none is pressed
 
+    def test_each_control_of_a_long_list_that_came_has_its_number(self):
+        self.open('/shop')
+        self.act('click', ref=self.ref('"Search"'))
+        said = self.act('click', ref=self.ref('"Search"'))  # thirty more, each with a button of the same name
+        self.assertEqual(len(set(re.findall(r'\+ (?:- )?\[(e\d+) button "Add it"', said))), 30, said)
+        self.assertNotIn(browser.NEW_REFS.strip(), said)
+
+    def test_new_lines_that_read_alike_keep_their_numbers_on_a_page_that_was_drawn_again(self):
+        before, after = ['[e1 button "Find"]', 'Tables'], ['[e5 button "Find"]', 'Tables', '[e6 button "Add"]', '[e7 button "Add"]']
+        self.assertEqual(browser.reworded(before + ['Chairs'] * 40, after + ['Chairs'] * 40)[0], ['+ [e6 button "Add"]', '+ [e7 button "Add"]'])
+
     def test_what_typing_brings_up_comes_before_the_click_after_it(self):
         self.open('/late')
         said = self.act('batch', actions=[{'kind': 'fill', 'fields': [{'ref': self.ref('"Town"'), 'text': 'Gh'}]}, {'kind': 'click', 'ref': self.ref('"Open the panel"')}])

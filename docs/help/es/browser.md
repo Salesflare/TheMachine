@@ -1,7 +1,7 @@
 ---
 title: Historial de navegación
 area: connections
-summary: The Machine para Chrome permite que tu Machine navegue en tu Chrome y comparta las páginas que visitas como contexto.
+summary: The Machine para Chrome permite que tu Machine navegue en tu Chrome y puede compartir como contexto las páginas que visitas.
 covers: connector:browser
 code: machine/sources/browser_history.py, machine/app/browser_history.py, machine/browser_control.py, extension/sanitize.js, extension/sync.js
 site: Remove
@@ -43,7 +43,7 @@ La preparación con el historial está activada de forma predeterminada cuando a
 
 Solo pueden ayudar a preparar una tarea las páginas y búsquedas relacionadas de los últimos 30 días que estén en el área de esa tarea. No se incluyen en las revisiones ni en los borradores. Si quitas una página o eliminas el historial compartido, dejará de incluirse en el siguiente intento.
 
-El historial compartido no se incluye en el Graph compartido de tu equipo, los Fleets de trabajo ni lo que compartes con familiares y amigos. Tampoco se incluye en la exportación de Knowledge. Cuando tu Machine navega para realizar una tarea, lo que lee en las páginas se envía a la IA que la realiza.
+El historial compartido no se incluye en el Graph compartido de tu equipo, los Fleets de trabajo ni lo que compartes con familiares y amigos. Tampoco se incluye en la exportación de conocimientos. Cuando tu Machine navega para realizar una tarea, lo que lee en las páginas se envía a la IA que la realiza.
 
 Si te pasas a una Machine nueva, las visitas y búsquedas guardadas y las conexiones con los navegadores se quedan en la anterior. Tus conversaciones y transcripciones se trasladan contigo y pueden contener rastros de navegaciones anteriores. Conecta la extensión a tu nueva Machine.
 
@@ -74,7 +74,7 @@ Una Machine en tu propio ordenador necesita una dirección `https`. La extensió
 
 El botón de la extensión muestra las páginas más recientes que ha enviado. **Quitar** elimina una página de tu Machine. **Excluir sitio** deja de compartir datos de ese sitio y sus subdominios, y elimina todas las visitas y búsquedas que ya se habían compartido, incluso las que ya no aparecen en la lista.
 
-**Pausar** deja de leer hasta que vuelvas a activarlo. Nunca se envían las visitas realizadas durante la pausa. Mientras está conectada, la extensión guarda las eliminaciones que necesitan actualizarse en una Machine.
+**Pausar** deja de leer hasta que vuelvas a activarlo. Nunca se envían las visitas realizadas durante la pausa. Mientras está conectada, la extensión guarda las eliminaciones que necesitan que se actualice la Machine.
 
 Si te desconectas o retiras el permiso antes de que una Machine antigua pueda eliminar un sitio excluido, el navegador se desconecta igualmente. La extensión te avisará si aún podría quedar historial anterior. Para eliminarlo, abre Historial de navegación en **Conexiones** y elige **Eliminar el historial compartido**. Se eliminará todo el historial compartido.
 

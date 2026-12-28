@@ -13,7 +13,7 @@ La tâche **Tirez le meilleur de The Machine**, en haut de la liste des tâches,
 
 **Installer sur cet ordinateur** s’affiche uniquement sur un ordinateur sans l’app de bureau, comme un Chromebook.
 
-Dans l’app mobile, le message **Recevez une alerte quand quelque chose requiert votre attention.** s’affiche lorsque les notifications sont désactivées. **Activer** demande l’autorisation au téléphone ou ouvre ses paramètres. **×** masque le message pendant 7 jours.
+Dans l’app mobile, le message **Recevez une alerte quand quelque chose a besoin de vous.** s’affiche lorsque les notifications sont désactivées. **Activer** demande l’autorisation au téléphone ou ouvre ses paramètres. **×** masque le message pendant 7 jours.
 
 L’app mobile ne demande jamais l’autorisation au téléphone d’elle-même. Une fois vos premières tâches disponibles, une courte note **Ne manquez plus ce qui requiert votre attention** propose **Activer** et **Pas maintenant**. Après avoir choisi **Pas maintenant**, elle réapparaît après 1 jour, puis 3 jours, puis une semaine, jusqu’à 5 fois. Si le téléphone a déjà refusé l’autorisation, l’app propose uniquement **Ouvrir les paramètres**.
 
@@ -57,14 +57,14 @@ L’app affiche immédiatement vos dernières tâches, puis les met à jour. Cet
 
 ## Hors ligne et Wi-Fi instable
 
-Dans un avion ou un train, le tableau de bord continue de fonctionner. Une barre en haut indique **Hors ligne** et la date de dernière mise à jour des informations affichées. Vos tâches, leurs chats, l’Agenda et les listes Graph s’ouvrent depuis l’appareil.
+Dans un avion ou un train, le tableau de bord continue de fonctionner. Une barre en haut indique **Hors ligne** et la date de dernière mise à jour des informations affichées. Vos tâches, leurs chats, l’Agenda et les listes du Graph s’ouvrent depuis l’appareil.
 
 - **Mettre en attente**, **Pas nécessaire**, **Marquer comme fait**, **Rouvrir** et les messages de chat envoyés à The Machine restent en attente sur l’appareil, avec l’option **Annuler**. Ils sont envoyés automatiquement dès que vous êtes de nouveau en ligne.
 - Les messages destinés à d’autres personnes ne sont jamais mis en attente : renvoyez-les une fois de retour en ligne.
 - Le texte saisi dans un chat reste sur l’appareil jusqu’à son envoi, même après avoir rechargé la page.
 - L’app réessaie automatiquement. **Essayer maintenant** relance la tentative immédiatement.
 - Votre Machine personnelle est accessible via Tailscale, et un téléphone peut désactiver Tailscale en arrière-plan. Si votre Machine n’est pas accessible de cette façon, la barre indique **Tailscale est peut-être désactivé sur cet appareil**. Sur un téléphone, **Ouvrir Tailscale** ouvre l’app (ou sa page dans la boutique) pour vous permettre de la réactiver.
-- Une Machine très sollicitée peut mettre un certain temps à répondre. L’app indique alors **Votre Machine tarde à répondre** et conserve les informations affichées. Cela ne signifie pas que vous êtes hors ligne.
+- Une Machine très sollicitée peut mettre un certain temps à répondre. L’app indique alors **Votre Machine met du temps à répondre** et conserve les informations affichées. Cela ne signifie pas que vous êtes hors ligne.
 
 ## Autres appareils
 

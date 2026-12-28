@@ -17,7 +17,7 @@ O relógio nunca armazena o endereço, os cookies nem as credenciais da sua Mach
 1. Instale The Machine no seu celular Android pelo Google Play e faça login.
 2. Abra o Google Play no relógio Wear OS e instale The Machine em Apps no seu celular.
 3. Suas tarefas chegam automaticamente pelo celular, sem precisar abrir o app no celular. Até as primeiras tarefas chegarem, o relógio mostra **Atualizando…**.
-4. Opcional: adicione o bloco **Adicionar uma tarefa**, o bloco **Conversar**, o bloco **Tarefas**, a complicação de mostrador **Tarefas** e o bloco **The Machine** (a pequena Machine, mais abaixo).
+4. Opcional: adicione o bloco **Adicionar uma tarefa**, o bloco **Falar**, o bloco **Tarefas**, a complicação de mostrador **Tarefas** e o bloco **The Machine** (a pequena Machine, mais abaixo).
 
 ## Adicione uma tarefa por voz
 
@@ -35,17 +35,17 @@ Defina The Machine como o app de assistente digital do relógio ao manter o bot�
 - “Quando é minha próxima reunião?”: a próxima reunião nas próximas 24 horas e o horário.
 - “Adicione … à minha lista” ou “Me lembre de …”: adiciona uma tarefa, como **Adicionar uma tarefa**.
 
-O relógio reconhece essas perguntas no próprio idioma. Toque em uma tarefa da resposta para abri-la ou em **Conversar** para continuar. Qualquer outra pergunta que você fizer inicia **Conversar** na hora. Faça a pergunta de novo por lá. Se você fizer essas mesmas perguntas em **Adicionar uma tarefa**, receberá uma resposta em vez de criar uma tarefa.
+O relógio reconhece essas perguntas no próprio idioma. Toque em uma tarefa da resposta para abri-la ou em **Falar** para continuar. Qualquer outra pergunta que você fizer inicia **Falar** na hora. Faça a pergunta de novo por lá. Se você fizer essas mesmas perguntas em **Adicionar uma tarefa**, receberá uma resposta em vez de criar uma tarefa.
 
 ## Converse ao vivo no pulso
 
-Toque em **Conversar** na tela principal ou no bloco **Conversar**, ou faça outra pergunta ao assistente de acesso rápido, para iniciar a conversa completa na barra lateral. Ela percorre **Para você** tarefa por tarefa, lê e altera rascunhos, adia tarefas, marca como feitas, adiciona tarefas, busca pessoas, projetos, reuniões e promessas, lembra de conversas anteriores e aceita pedidos como “faça isso” e “relate um bug”. Saiba mais em [Conversa ao vivo](talk-live.md#on-your-watch).
+Toque em **Falar** na tela principal ou no bloco **Falar**, ou faça outra pergunta ao assistente mantendo o botão pressionado, para iniciar a conversa completa na barra lateral. Ela percorre **Para você** tarefa por tarefa, lê e altera rascunhos, adia tarefas, marca como feitas, adiciona tarefas, busca pessoas, projetos, reuniões e promessas, lembra de conversas anteriores e aceita pedidos como “faça isso” e “relate um bug”. Saiba mais em [Falar ao vivo](talk-live.md#on-your-watch).
 
-Quando outro app abre The Machine, a conversa espera até você tocar em **Conversar**.
+Quando outro app abre The Machine, a conversa espera até você tocar em **Falar**.
 
-Abra qualquer tarefa no relógio e toque em **Conversar** para falar só sobre ela (por até 10 minutos; a conversa na barra lateral dura até 30 minutos e mostra uma contagem regressiva no último minuto).
+Abra qualquer tarefa no relógio e toque em **Falar** para falar só sobre ela (por até 10 minutos; a conversa na barra lateral dura até 30 minutos e mostra uma contagem regressiva no último minuto).
 
-O áudio usa o microfone e o alto-falante do relógio ou, se estiverem conectados, fones de ouvido Bluetooth. A transmissão passa pelo celular Android pareado. Fale para interromper a conversa. O microfone do relógio fica ligado somente durante **Ao vivo** e sem o áudio mudo. O áudio nunca é armazenado. Uma atividade em andamento mantém a conversa ativa com a tela desligada. Diga tchau para encerrá-la.
+O áudio usa o microfone e o alto-falante do relógio ou, se estiverem conectados, fones de ouvido Bluetooth. A transmissão passa pelo celular Android pareado. Fale para interromper a conversa. O microfone do relógio fica ligado somente durante **Ao vivo** e quando não está no mudo. O áudio nunca é armazenado. Uma atividade em andamento mantém a conversa ativa com a tela desligada. Diga tchau para encerrá-la.
 
 Se a conexão com o celular cair por um instante, o relógio mostra **Reconectando…** e retoma a mesma conversa. Se a conversa já estiver aberta no computador, o relógio oferece **Encerrar e começar aqui**.
 
@@ -57,7 +57,7 @@ O relógio não mostra os rascunhos nem os marca como lidos. Você pode ler os r
 
 Adicione a complicação **Tarefas** ao mostrador para ver quantas tarefas estão em **Para você**. O número é o mesmo que aparece em **Para você** no app. Toque para abrir o app no relógio. O bloco **Tarefas** mostra os três primeiros títulos, e o app do relógio lista todas as tarefas de **Para você** na mesma ordem do app. As solicitações do seu Fleet e as tarefas que passam das primeiras 100 ficam no celular. No fim da lista, aparece a quantidade de tarefas restantes.
 
-Toque em qualquer tarefa para ver o título, um resumo de uma linha e o prazo (“Vence amanhã”, “Vence qui.”). Depois, toque em **Conversar**, **Marcar como feita** ou **Adiar**. Não há um botão de envio direto no relógio. O envio só acontece depois da leitura e confirmação em Conversar ou pelo celular ou computador.
+Toque em qualquer tarefa para ver o título, um resumo de uma linha e o prazo (“Vence amanhã”, “Vence qui.”). Depois, toque em **Falar**, **Marcar como feita** ou **Adiar**. Não há um botão de envio direto no relógio. O envio só acontece depois da leitura e confirmação em Falar ou pelo celular ou computador.
 
 Para economizar bateria, o relógio nunca busca atualizações em intervalos fixos. O celular envia tarefas atualizadas quando sua Machine manda uma atualização, depois de uma ação e a cada 15 minutos enquanto um relógio estiver pareado, mesmo que o app do celular esteja fechado. Se você abrir o app, o bloco ou a complicação de tarefas que não são atualizadas há mais tempo, o relógio pedirá novas tarefas ao celular.
 
@@ -87,21 +87,21 @@ Na tela sempre ativa, o mostrador fica cinza e escuro: sem brilho, cor ou movime
 
 ## Grave notas de reunião
 
-Toque em **Gravar reunião** no relógio ou no bloco **Conversar**. A tela lembra você de avisar as pessoas na reunião que a gravação está ligada. A gravação só começa quando você toca em **Começar gravação**.
+Toque em **Gravar reunião** no relógio ou no bloco **Falar**. A tela lembra você de avisar as pessoas na reunião que a gravação está ligada. A gravação só começa quando você toca em **Iniciar gravação**.
 
 Durante a gravação, o relógio mostra um cronômetro ao vivo, os botões **Pausar** e **Parar** e um indicador de atividade no mostrador. Você pode gravar por até 2 horas. **Pausar** desliga o microfone e para o cronômetro. **Retomar** continua a mesma gravação.
 
 O relógio ficou sem bateria, reiniciou ou atualizou no meio da gravação? As notas são feitas com o que foi gravado até então, até os últimos 30 segundos. Elas ficam disponíveis quando o relógio ligar novamente e estiver perto do celular. Abra The Machine no relógio para enviá-las na hora.
 
-O áudio é transmitido para o celular em trechos de 30 segundos. Sua Machine transcreve a gravação como faz com a [entrada de voz](voice-input.md), identifica a reunião do calendário que coincide com o horário e cria notas de reunião e tarefas de follow-up. Se houver várias reuniões ao mesmo tempo, uma reunião com outras pessoas tem prioridade sobre uma reunião individual. Reuniões com um link do Zoom, Meet ou Teams têm prioridade sobre as que não têm. Se não houver uma reunião claramente identificável, as notas são salvas como pessoais.
+O áudio é transmitido para o celular em trechos de 30 segundos. Sua Machine transcreve a gravação como faz com a [entrada de voz](voice-input.md), identifica a reunião do calendário que coincide com o horário e cria notas de reunião e tarefas de follow-up. Se houver várias reuniões ao mesmo tempo, uma reunião com outras pessoas tem prioridade sobre uma reunião individual. Reuniões com um link do Zoom, Meet ou Teams têm prioridade sobre as que não têm. Se não houver uma reunião claramente identificável, as notas são salvas como suas.
 
-Quando as notas ficam prontas, o celular e o relógio mostram **Notas prontas**. Uma tarefa chamada **Notas da gravação das 14:02** (ou **Notas de** seguida do nome da reunião) contém o resumo completo. Toque em **Ler notas** para abri-las. Uma próxima etapa que ninguém mais assumiu fica com você.
+Quando as notas ficam prontas, o celular e o relógio mostram **Notas prontas**. Uma tarefa chamada **Notas da gravação das 14:02** (ou **Notas de** seguida do nome da reunião) contém o resumo completo. Toque em **Ler notas** para abri-las. Um próximo passo que ninguém mais assumiu fica com você.
 
 O áudio é excluído do relógio e do celular assim que sua Machine confirma o recebimento de cada trecho. Nada é enviado a terceiros, exceto ao provedor de IA configurado na sua Machine.
 
 ## Ouça o dia todo
 
-Este é um experimento, desativado por padrão. Você precisa ativá-lo usando `"wear_listen_all_day": true` nas `config.json` da sua Machine. Ele não é oferecido em nenhum outro lugar. Depois disso, a tela principal do relógio mostra **Ouvir o dia todo**.
+Este é um experimento, desativado por padrão. Você precisa ativá-lo usando `"wear_listen_all_day": true` no `config.json` da sua Machine. Ele não é oferecido em nenhum outro lugar. Depois disso, a tela principal do relógio mostra **Ouvir o dia todo**.
 
 Enquanto o relógio escuta, **Ouvindo o dia todo** aparece primeiro na tela principal, com um ponto vermelho, e o mostrador exibe o ícone de atividade. Toque uma vez para pausar e desligar o microfone. **Parar de ouvir** encerra a escuta.
 
@@ -123,7 +123,7 @@ Um segundo experimento adicional, `"listen_richer_notes": true`, deixa as notas 
 
 Com esse recurso ativado, uma conversa fora de uma reunião ganha um título curto que descreve o assunto, em vez de “Conversa”.
 
-Um terceiro experimento, `"listen_voice_labels": true`, identifica quem disse cada coisa. Sua Machine diferencia as pessoas por conta própria: suas falas aparecem como “Você”, e as outras, como “Participante 2”, “Participante 3” e assim por diante. Nas notas, cada promessa é atribuída a quem a fez. Quando os convidados da reunião ou um nome dito em voz alta deixam isso claro, as notas usam o nome da pessoa.
+Um terceiro experimento, `"listen_voice_labels": true`, identifica quem disse cada coisa. Sua Machine diferencia as pessoas por conta própria: suas falas aparecem como “Você”, e as outras, como “Speaker 2”, “Speaker 3” e assim por diante. Nas notas, cada promessa é atribuída a quem a fez. Quando os convidados da reunião ou um nome dito em voz alta deixam isso claro, as notas usam o nome da pessoa.
 
 O recurso aprende como é a sua voz somente com a entrada de voz. Use-a por cerca de um minuto no total antes. O que ele aprende fica na sua Machine. Em **Configurações**, **Geral**, **Sua voz**, toque em **Excluir** para apagar esses dados. As outras vozes só são mantidas durante o processamento de um trecho e nunca são salvas. Nenhum áudio sai da sua Machine para isso. Às vezes, os rótulos podem estar errados, principalmente em falas curtas.
 
@@ -131,7 +131,7 @@ Em **Parar de ouvir**, o relógio mostra o consumo de bateria por hora depois de
 
 ## Quando o celular não estiver por perto
 
-Se o celular não estiver por perto, o relógio mostra **Celular desconectado**. A **Conversa** ao vivo precisa do celular e só começa depois que ele se reconecta. Ações como **Adicionar uma tarefa**, **Marcar como feita**, **Adiar** e trechos de reuniões gravadas ficam na fila privada do relógio e são enviadas automaticamente quando o celular se reconecta. Se não for possível acessar sua Machine, elas continuam na fila e tentam novamente.
+Se o celular não estiver por perto, o relógio mostra **Celular não conectado**. **Falar** ao vivo precisa do celular e só começa depois que ele se reconecta. Ações como **Adicionar uma tarefa**, **Marcar como feita**, **Adiar** e trechos de reuniões gravadas ficam na fila privada do relógio e são enviadas automaticamente quando o celular se reconecta. Se não for possível acessar sua Machine, elas continuam na fila e tentam novamente.
 
 Uma gravação que está esperando para ser enviada nunca é excluída automaticamente. **Gravar reunião** mostra a gravação com as opções **Enviar agora** e **Descartar**.
 

@@ -11,15 +11,15 @@ Per una Machine installata con OpenClaw su un computer tuo. Può svolgere tutto 
 
 ## Se usi OpenClaw e vuoi che The Machine funzioni senza
 
-1. In un terminale, esegui `assistant openclaw unused`. Per ora non cambia nulla: mostra cosa viene trasferito, cosa no e cosa funziona in modo diverso.
-2. Se ti chiede di accedere, esegui `assistant openclaw sign-ins` e apri il link. Per usare un **Piano ChatGPT** serve accedere a The Machine e attivare **Anche per il lavoro che svolge da sola**. Un **Piano Claude** si attiva tramite Claude Code su quel computer.
-3. Ti va bene l’elenco? Esegui `assistant openclaw unused --yes`. Prima, la tua Machine ti pone una breve domanda per ogni chiave e indirizzo. Se qualcosa non risponde, continua a usare OpenClaw e ti spiega perché.
+1. In un terminale, esegui `assistant openclaw unused`. Per ora non cambia nulla: mostra cosa viene trasferito, cosa no e cosa farà di meno.
+2. Se ti chiede di accedere, esegui `assistant openclaw sign-ins` e apri il link. Per un **Piano ChatGPT** serve un accesso per The Machine stessa, con **Anche per il lavoro che svolge da sola** attivo. Un **Piano Claude** continua a passare da Claude Code su quel computer.
+3. Ti va bene l’elenco? Esegui `assistant openclaw unused --yes`. Prima, la tua Machine fa una breve domanda a ogni chiave e indirizzo. Se qualcosa non risponde, continua a usare OpenClaw e ti spiega perché.
 
 Un modello che interviene solo se quello principale non funziona e a cui non hai effettuato l’accesso qui resta escluso. L’elenco lo indica.
 
 Da quel momento scegli l’IA in **Impostazioni**, **Modello**. Le modifiche che apporti in OpenClaw non si applicano più a The Machine.
 
-Conserva la cartella di OpenClaw, `~/.openclaw`. Le note e le skill della tua assistente, le regole per gli strumenti e i server degli strumenti sono ancora lì. Il programma OpenClaw potrebbe arrestarsi. Se la cartella non c’è, la dashboard ti dice cosa manca.
+Conserva la cartella di OpenClaw, `~/.openclaw`. Le note e le skill della tua assistente, le regole per gli strumenti e i server degli strumenti sono ancora lì. Il programma OpenClaw può essere arrestato. Se la cartella non c’è, la dashboard ti dice cosa manca.
 
 ## Usa The Machine dal tuo OpenClaw
 

@@ -59,7 +59,7 @@ Si escribes en la conversación, tu mensaje se envía sin citar otro. El borrado
 
 En la Bandeja de entrada, pulsa **Enviar** para empezar a responder. WhatsApp puede enviar el mensaje mientras tu Machine lee los mensajes nuevos. La respuesta muestra la hora cuando WhatsApp confirma que se ha enviado.
 
-Para mencionar a alguien en un grupo, escribe **@** y selecciónalo en la lista de miembros del grupo, o sigue escribiendo para filtrar la lista. Usa las teclas de flecha y Enter o Tab, o toca un nombre. El nombre se resalta en el mensaje y la tecla de retroceso lo elimina por completo. Al enviar el mensaje, esa persona recibe una mención real, como si la hubieras hecho desde tu teléfono. Cuando The Machine redacta una tarea, menciona a los miembros de la misma forma.
+Para mencionar a alguien en un grupo, escribe **@** y selecciónalo en la lista de miembros del grupo, o sigue escribiendo para filtrar la lista. Usa las teclas de flecha y Enter o Tab, o toca un nombre. El nombre se resalta en el mensaje y la tecla de retroceso lo elimina por completo. Al enviar el mensaje, esa persona recibe una mención real, como si la hubieras hecho desde tu teléfono. Cuando The Machine redacta un borrador, menciona a los miembros de la misma forma.
 
 La lista muestra los miembros del grupo que WhatsApp incluye en tu Machine. Si dos miembros tienen el mismo nombre, no aparece ninguno. Las menciones en las descripciones de los archivos se envían como texto normal.
 

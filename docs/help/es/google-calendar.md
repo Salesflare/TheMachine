@@ -30,7 +30,7 @@ Pídelo en una tarea, por ejemplo: «Pon esto el jueves a las 3 e invita a Sam»
 - Los invitados pueden ser personas de los mensajes de la tarea o alguien cuyo nombre indiques o cuya dirección escribas. Si alguien tiene dos direcciones o dos personas tienen el mismo nombre, te pregunta cuál elegir.
 - Si hay varios eventos, hasta 12, aparecen en una sola lista con un único botón, por ejemplo, **Añadir 9 eventos e invitar a 2**. La lista muestra todas las fechas. Si no se puede hacer algo con un evento, la línea correspondiente indica el motivo y el botón permite volver a intentarlo solo con ese evento.
 - Si el evento ya está en tu calendario con algunos de esos invitados, te ofrece añadir a los demás para no invitar a nadie dos veces.
-- En [Habla en directo](talk-live.md), la pregunta indica quiénes son los invitados y respondes que sí. Si hay más de cinco invitados, tienes que confirmarlo en pantalla.
+- En [Hablar](talk-live.md), la pregunta indica quiénes son los invitados y respondes que sí. Si hay más de cinco invitados, tienes que confirmarlo en pantalla.
 - Funciona en tu propio calendario si el inicio de sesión permite modificarlo. En un calendario que alguien haya compartido contigo, ofrece el evento sin invitados y te lo indica. No se pueden modificar calendarios de Outlook desde The Machine.
 
 ## Conectarlo

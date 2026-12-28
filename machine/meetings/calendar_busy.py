@@ -81,6 +81,13 @@ def known(db, account_id, current):
     return (since, until) if since and until and since < until else None
 
 
+def reach(db, config, current, only=None):
+    """When the first of the owner's own calendars that are known now stops being read: later events may be missing. None
+    when none is known. only: of these calendar ids."""
+    spans = [known(db, i, current) for i in calendars(config) if only is None or i in only]
+    return min((span[1] for span in spans if span), default=None)
+
+
 def unread(db, config, current):
     """The owner's own calendars nothing is known of now (never read, or not for STALE), by their names on Connections.
     For the owner only: on their own dashboard, never in an answer."""

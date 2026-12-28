@@ -10,9 +10,9 @@ translated: ba66ff211a6befc6
 ---
 ## O que é identificado
 
-Alguns golpes vêm de um endereço parecido com um que você conhece: `examp1e.com` no lugar de `example.com`, `example-billing.com`, com uma letra diferente ou com duas letras trocadas. The Machine compara o domínio de cada remetente com os domínios com os quais você já se relaciona.
+Alguns golpes vêm de um endereço parecido com um que você conhece: `examp1e.com` no lugar de `example.com`, `example-billing.com`, com uma letra diferente ou com duas letras trocadas. A The Machine compara o domínio de cada remetente com os domínios com os quais você já se relaciona.
 
-Quando dois endereços são parecidos, o endereço para o qual você já escreveu, que você conheceu pessoalmente ou que cadastrou por conta própria é o verdadeiro, mesmo que o outro tenha escrito primeiro. Quando nenhum se destaca dessa forma, o mais recente é considerado o endereço parecido.
+Quando dois endereços são parecidos, aquele para o qual você já escreveu, com quem já se reuniu ou que cadastrou por conta própria é o verdadeiro, mesmo que o outro tenha escrito primeiro. Quando nenhum se destaca dessa forma, o mais recente é considerado o endereço parecido.
 
 O mesmo nome com outra terminação, como `example.nl` ao lado de `example.com`, é a mesma organização, não um endereço parecido. Endereços de e-mail gratuitos, como gmail.com, nunca são considerados parecidos.
 

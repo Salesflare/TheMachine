@@ -17,7 +17,7 @@ No computador, dá para usar o menu pelo teclado: `↑` e `↓` movem a seleçã
 
 A mensagem exibida depois informa até quando, como “Adiada até amanhã, 08:00”. Adiou por engano? Toque em **Desfazer** na mensagem para a tarefa voltar na hora.
 
-Adiamentos de um dia ou mais voltam no horário definido em “Os adiamentos voltam às”, e tarefas de trabalho esperam por um dia de trabalho. O menu mostra qual. Quando você diz “amanhã” ao Talk, à Siri, à sua assistente do Android ou a um app de IA, amanhã é o dia seguinte, mesmo que seja fim de semana. Configure os dois em [Horário de trabalho](work-hours.md).
+Adiamentos de um dia ou mais voltam no horário definido em “Os adiamentos voltam às”, e tarefas de trabalho esperam por um dia de trabalho. O menu mostra qual. Quando você diz “amanhã” em Falar, à Siri, à sua assistente do Android ou a um app de IA, amanhã é o dia seguinte, mesmo que seja fim de semana. Configure os dois em [Horário de trabalho](work-hours.md).
 
 Ou diga isso em **Pedir mudanças**, como “me lembre disso na próxima terça-feira”. Uma tarefa que precisa esperar até uma data também aparece em **Volta mais tarde**, com o horário em que volta.
 
@@ -35,6 +35,6 @@ A tarefa fica em **Volta mais tarde** e, no dia correspondente, no [Calendário]
 
 Quando chegam apenas e-mails automáticos sobre a tarefa, como uma atualização de entrega, ela mantém esses e-mails e continua adiada. Uma mensagem de alguém, um pagamento recusado, um novo prazo ou qualquer coisa urgente faz a tarefa voltar na hora.
 
-A conversa continua na [Caixa de entrada](inbox.md), com “Tarefa adiada até”, o horário e o nome da tarefa logo abaixo. Para arquivar a conversa também, adie-a na Caixa de entrada.
+A conversa continua na [Caixa de entrada](inbox.md), com “Tarefa adiada até”, o horário e o nome da tarefa logo abaixo. Para tirar a conversa da frente também, adie-a na Caixa de entrada.
 
 No Outlook, as mensagens da Caixa de entrada só vão para uma pasta de adiadas depois que o Outlook confirma a resposta. Se não conseguir confirmar, as mensagens continuam onde estão. Confira o aviso em **Para você** e verifique o Outlook antes de enviar de novo. Veja [Microsoft](microsoft.md).

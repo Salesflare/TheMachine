@@ -23,11 +23,11 @@ The Machine lee las tareas abiertas de tus proyectos y de la bandeja de entrada,
 
 Las tareas que vencen hoy o vencieron en las últimas dos semanas se convierten en tareas pendientes. También lo hace cualquier tarea nueva que detecte después de la primera comprobación.
 
-Al marcar una tarea como completada en TickTick, normalmente se cierra su tarea pendiente vinculada en uno o dos minutos, también si es una tarea recurrente. Si cambias o pospones la fecha de una tarea recurrente sin marcarla como completada, solo cambia la fecha.
+Al marcar una tarea como completada en TickTick, normalmente se cierra su tarea pendiente vinculada en uno o dos minutos, también si es una tarea recurrente. Si cambias u omites la fecha de una tarea recurrente sin marcarla como completada, solo cambia la fecha.
 
 ## Qué se sincroniza con TickTick
 
-Con **Añadir y cerrar tareas** activado, las demás tareas pendientes se copian en **Trabajo - The Machine** o **Personal - The Machine**. La copia incluye el título, la fecha y, si está disponible, un enlace de vuelta. The Machine nunca elimina nada en TickTick.
+Con **Añadir y cerrar tareas** activado, las demás tareas pendientes se copian en **Work - The Machine** o **Personal - The Machine**. La copia incluye el título, la fecha y, si está disponible, un enlace de vuelta. The Machine nunca elimina nada en TickTick.
 
 Los estados Hecho y No hace falta, y la reapertura, se sincronizan cuando TickTick lo permite. Los cambios de título o de fecha en TickTick se reflejan en la tarea pendiente. Si pospones una copia, cambia su fecha de vencimiento, pero no su fecha de inicio, zona horaria ni la opción de día completo. Cuando vuelve, también vuelve su fecha de vencimiento anterior, a menos que la hayas cambiado en TickTick.
 

@@ -11,6 +11,8 @@ from unittest.mock import patch
 import machine.main as machine_main
 import timeutil
 from machine.app import school_days as app_days, workers
+from machine import model_reply
+from machine.help import chat as help_chat
 from machine.knowledge import school_days
 from machine.store import first_pass
 
@@ -180,6 +182,28 @@ class SchoolDays(unittest.TestCase):
         for left in (1, 1, 0):
             self.app.school_read(self.app.school_waiting(), 'x/big')
             self.assertEqual(len(self.app.school_waiting()), left)
+
+    def test_a_reading_that_runs_out_of_time_counts_and_no_model_lets_the_others_go_first(self):
+        event = self.mail('No school', 'No school on January 15.')
+        with self.store.connect() as db:
+            school_days.mark(db, [(event, 'home', NOW.isoformat())], school_days.WAIT, timeutil.now())
+
+        def fails(error):
+            def ask(text):
+                raise error
+            self.app.school_days_model = ask
+            return self.app.school_read(mails, 'x/big')
+        mails = self.app.school_waiting()
+        self.assertIsNone(fails(help_chat.Unavailable('away')))
+        self.assertEqual(self.app.school_waiting(), [])  # not at the next look
+        wait = model_reply.waiting(self.app, 'school-days')
+        wait.away_at = 0  # half an hour later: another mail goes, this one still waits
+        self.assertTrue(wait.spent(event))
+        self.assertEqual(self.app.school_waiting(), [])
+        for _ in range(school_days.TRIES):
+            fails(help_chat.too_long())
+        self.app.__dict__.pop('_unreadable')  # a restart: the tries are kept
+        self.assertEqual(self.app.school_waiting(), [])
 
     def test_the_model_is_told_the_family_and_nothing_of_work(self):
         with self.store.connect() as db:

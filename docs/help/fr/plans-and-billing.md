@@ -10,7 +10,7 @@ translated: 96ddfef895a140df
 ---
 ## Votre Machine
 
-- Sur votre ordinateur : gratuit. The Machine fait tout avec votre propre modèle.
+- Sur votre ordinateur : gratuit. Tout ce que fait The Machine, avec votre propre modèle.
 - Hébergée : {price.standard} par mois pour une Machine Standard, ou {price.big} pour une Machine plus grande, hors TVA. Les {trial_days} premiers jours sont gratuits, une seule fois par personne, et aucun paiement n’est prélevé avant la fin de cette période. Si votre période d’essai a commencé sans carte, appuyez sur **Ajouter une carte** dans **Paramètres** › **Compte** avant la fin.
 
 Votre forfait IA est facturé par votre fournisseur, comme OpenAI. Nous n’ajoutons aucun frais.
@@ -22,7 +22,7 @@ Votre forfait IA est facturé par votre fournisseur, comme OpenAI. Nous n’ajou
 
 Tous les prix sont mensuels et hors TVA. Consultez [Tarifs](/pricing).
 
-Vous avez souscrit à Network pour les amis avant que Network ne devienne gratuit ? L’abonnement apparaît dans **Paramètres** › **Compte** jusqu’à ce que vous le résiliiez. **Gérer** l’ouvre dans votre compte, où vous pouvez le résilier ou changer la carte associée. Votre nom d’utilisateur et vos amis restent.
+Vous avez souscrit à Network pour les amis avant que le Network ne devienne gratuit ? L’abonnement apparaît dans **Paramètres** › **Compte** jusqu’à ce que vous le résiliiez. **Gérer** l’ouvre dans votre compte, où vous pouvez le résilier ou changer la carte associée. Votre nom d’utilisateur et vos amis restent.
 
 ## Carte et factures
 

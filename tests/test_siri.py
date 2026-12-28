@@ -254,6 +254,16 @@ class Siri(unittest.TestCase):
         self.assertEqual(self.act('siri_send', {'id': SID, 'confirm': draft['confirm']})['status'], 'duplicate')
         self.assertEqual([j['status'] for j in self.jobs()], ['cancelled'])  # the same approval id is never sent again
 
+    def test_a_new_yes_after_undo_says_it_is_sending(self):
+        self.ready()
+        first = self.act('siri_draft', {'id': SID})
+        self.act('siri_send', {'id': SID, 'confirm': first['confirm']})
+        self.act('talk_undo', {'suggestion_id': SID, 'approval_id': first['confirm']})
+        second = self.act('siri_draft', {'id': SID})
+        said = self.act('siri_send', {'id': SID, 'confirm': second['confirm']})
+        self.assertEqual((said['status'], said.get('approval_id')), ('queued', second['confirm']))  # not "already answered" over a send
+        self.assertEqual([(j['status'], j['approval_id']) for j in self.jobs()], [('queued', second['confirm'])])
+
     def test_a_confirmation_counts_once(self):
         self.ready()
         draft = self.act('siri_draft', {'id': SID})

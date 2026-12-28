@@ -17,7 +17,7 @@ Nada no Trello. Só faz leitura.
 
 ## Conectar
 
-1. No painel: **Conexões**, **Projetos e tarefas**, Trello. Ou na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Trello. No seu computador, vincule sua conta primeiro.
+1. No painel: **Conexões**, **Projetos e tarefas**, Trello. Ou na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Trello. No seu computador, primeiro pareie sua Machine com sua conta.
 2. Selecione **Entrar com o Trello** e permita o acesso de leitura. O Trello mostra que o app foi criado pela Salesflare.
 3. Escolha o quadro que você quer acompanhar e selecione **Conectar**. Para acompanhar outro quadro, adicione o Trello novamente.
 

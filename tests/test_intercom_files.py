@@ -199,6 +199,14 @@ class Files(replies.Send):
             self.save(body='I have attached the list.')
         self.save(body='I have attached the list.', attachments=self.path('list.pdf'))
 
+    def test_a_reply_with_a_file_that_had_to_wait_goes_out_after(self):
+        self.approved()
+        self.fake.fail = 429
+        self.assertEqual(self.step()['status'], 'queued')
+        self.fake.fail = None
+        self.due()
+        self.assertEqual(self.step()['status'], 'sent')
+
     def test_an_answer_that_never_came_is_found_with_its_file_and_not_sent_again(self):
         self.approved()
         self.fake.lost = True

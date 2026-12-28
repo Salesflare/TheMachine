@@ -7,15 +7,15 @@ code: dashboard.html, assistant.py, machine/app/review.py, machine/night_pause.p
 order: 3
 translated: 5108bb6f1f49b405
 ---
-Les tâches viennent des vérifications : votre Machine examine les nouveaux messages reçus depuis environ 15 minutes.
+Les tâches viennent des vérifications : votre Machine examine ce qui arrive dans un délai d’environ 15 minutes.
 
 ## Vous venez de vous inscrire
 
-Sur une nouvelle Machine hébergée, les vérifications démarrent automatiquement dès que votre IA et vos e-mails sont connectés. La page Tâches affiche une barre de progression pendant la première vérification, sans indiquer de nombre avant le début de la lecture. Une fois la durée estimée connue, elle indique environ combien de temps cela prendra : « Premières tâches dans environ 2 min. » S’il manque une étape, **Vous attend** indique laquelle, par exemple **Connecter vos e-mails**, avec un lien vers cette étape.
+Sur une nouvelle Machine hébergée, les vérifications démarrent automatiquement dès que votre IA et vos e-mails sont connectés. La page Tâches affiche une barre de progression pendant le premier passage, sans indiquer de nombre avant le début de la lecture. Une fois la durée estimée connue, elle indique environ combien de temps cela prendra : « Premières tâches dans environ 2 min. » S’il manque une étape, **Vous attend** indique laquelle, par exemple **Connecter vos e-mails**, avec un lien vers cette étape.
 
 Pendant la lecture, la page Tâches indique la progression (« 20 messages lus sur 132. Lecture des 40 suivants… »), quelques personnes et organisations trouvées, et affiche votre première tâche dès qu’elle est prête. Le nombre correspond aux messages dont la lecture est terminée ; la barre continue d’avancer pendant la lecture des suivants. Les noms viennent de vos e-mails, et vous seul pouvez les voir.
 
-Si la première vérification ne trouve rien pour vous, elle indique ce qui a été lu et propose les prochaines étapes, par exemple connecter un service qui vous envoie souvent des e-mails ou demander ce qui a changé cette semaine.
+Si le premier passage ne trouve rien pour vous, il indique ce qui a été lu et propose les prochaines étapes, par exemple connecter un service qui vous envoie souvent des e-mails ou demander ce qui a changé cette semaine.
 
 ## Les vérifications sont désactivées
 
@@ -39,7 +39,7 @@ De 00:00 à 06:30, les vérifications sont en pause et les nouveaux messages att
 
 **Exécutions récentes**, sous **Connexions**, **Vérifications**, affiche chaque exécution. Une exécution échouée est relancée automatiquement. Si votre IA cesse de répondre, par exemple parce que votre session a expiré, reconnectez-vous dans **Paramètres**, **Modèle** : les vérifications reprennent aussitôt.
 
-Une exécution interrompue parce que votre forfait d’IA a atteint sa limite d’utilisation indique **La limite d’utilisation de l’IA a été atteinte.** et précise quand elle sera réinitialisée. Il s’agit d’une pause, pas d’un échec : les messages attendent et seront vérifiés après la réinitialisation. Rien n’est envoyé dans les [rapports d’erreur](error-reports.md).
+Une exécution interrompue parce que votre forfait d’IA a atteint sa limite d’utilisation indique **La limite d’utilisation de l’IA est atteinte.** et précise quand elle sera réinitialisée. Il s’agit d’une pause, pas d’un échec : les messages attendent et seront vérifiés après la réinitialisation. Rien n’est envoyé dans les [rapports d’erreur](error-reports.md).
 
 ## Mis de côté
 

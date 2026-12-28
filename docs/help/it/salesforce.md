@@ -36,11 +36,11 @@ Quando la tua Machine trova informazioni più recenti su uno dei tuoi contatti S
 1. In **Connessioni**, apri Salesforce, poi **Aggiorna i dati di contatto** sulla scheda e premi **Mostra cosa cambierebbe**.
 2. Controlla l’elenco, poi premi **Attiva** oppure **Non ora**.
 
-Ecco cosa viene aggiornato:
+Regole che segue:
 
 - Solo le informazioni scritte dalla persona, per esempio nel suo profilo LinkedIn o Slack, oppure quelle che hai inserito nella sua scheda. Mai informazioni dedotte.
 - Solo se l’informazione è più recente dell’ultima modifica del contatto in Salesforce. Le modifiche apportate lì hanno la precedenza.
-- Solo i campi diversi, mai quelli vuoti. L’indirizzo email e l’account non vengono mai modificati.
+- Solo i campi diversi, e mai un valore vuoto. L’indirizzo email e l’account non vengono mai modificati.
 - Ogni modifica viene registrata con la data nella scheda della persona.
 
 Premi **Disattiva** per interrompere gli aggiornamenti. Una connessione condivisa dalla tua Fleet serve solo a leggere i dati.

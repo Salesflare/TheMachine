@@ -33,4 +33,4 @@ Les anciens fichiers d’export s’ouvrent toujours avec leur code ou leur phra
 
 Si Paramètres ne peut pas redémarrer The Machine sur votre ordinateur, les commandes à exécuter s’affichent à la place.
 
-Sur un nouvel ordinateur, [installez The Machine](self-hosted-setup.md) d’abord. Ensuite, annulez votre forfait hébergé si vous n’en avez plus besoin : consultez [Résilier ou supprimer](cancel-and-delete.md).
+Sur un nouvel ordinateur, [installez The Machine](self-hosted-setup.md) d’abord. Ensuite, résiliez votre forfait hébergé si vous n’en avez plus besoin : consultez [Résilier ou supprimer](cancel-and-delete.md).

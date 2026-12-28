@@ -27,13 +27,13 @@ Elle conserve également le texte des fichiers PDF, Word, Excel et PowerPoint jo
 - Après confirmation de la réponse par Outlook, les messages de la conversation qui se trouvent dans la boîte de réception sont déplacés vers un dossier En attente pour quelques jours (3, sauf indication contraire dans la tâche). Ils reviennent ensuite ou dès que quelqu’un répond, et ne restent jamais en attente au-delà de la date limite.
 - La tâche reste dans **Pour vous** et affiche **Envoi…** pendant la vérification par Outlook. Vous ne pouvez pas modifier la réponse pendant ce temps. Si Outlook ne peut pas la confirmer, la conversation reste à sa place et l’avertissement reste dans **Pour vous**. Vérifiez dans Outlook avant de réessayer. Une fois la réponse traitée, appuyez sur **Marquer comme fait**.
 
-Le calendrier n’est jamais modifié.
+L’agenda n’est jamais modifié.
 
 Une réaction emoji Gmail peut s’afficher sur son e-mail. La connexion Outlook ne peut pas envoyer de réactions par e-mail.
 
 ## Photos des collègues et des contacts
 
-Microsoft est également invité à lire les profils de base des personnes de votre organisation (nom, e-mail et photo), ainsi que vos contacts Outlook. Votre Machine les utilise uniquement pour afficher les photos, les postes et les entreprises des personnes déjà présentes dans votre Graph, avec une limite de 200 photos par jour. La photo d’une personne qui n’en a pas est vérifiée à nouveau après 30 jours.
+La connexion demande aussi à Microsoft l’autorisation de lire les profils de base des personnes de votre organisation (nom, e-mail et photo), ainsi que vos contacts Outlook. Votre Machine les utilise uniquement pour afficher les photos, les postes et les entreprises des personnes déjà présentes dans votre Graph, avec une limite de 200 photos par jour. Une personne sans photo est vérifiée à nouveau après 30 jours.
 
 L’administrateur de votre organisation devra peut-être approuver l’accès aux photos des collègues. Si ce n’est pas le cas, Outlook se connecte quand même, mais sans ces photos. Si un compte a été connecté avant cette modification, une tâche apparaît : appuyez sur **Reconnecter**, ou sur **Pas nécessaire** pour la fermer définitivement. Un compte personnel (Outlook.com, Hotmail) n’a pas de collègues. La tâche vous demande donc uniquement les photos de vos contacts.
 
@@ -47,7 +47,7 @@ Sur une Machine hébergée :
 
 Vous pouvez aussi passer par le tableau de bord : **Connexions**, **E-mail**, choisissez Outlook, puis appuyez sur **Se connecter avec Microsoft**. Le lien destiné à l’administrateur se trouve juste sous le bouton.
 
-Sur votre propre ordinateur, une fois celui-ci [associé à votre compte](friends.md#a-machine-on-your-own-computer), ouvrez **Connexions**, puis **E-mail**, choisissez Outlook et appuyez sur **Se connecter avec Microsoft**. Les e-mails et le calendrier sont connectés ensemble. Après l’étape Microsoft, vous revenez à **Connexions** dans votre tableau de bord.
+Sur votre propre ordinateur, une fois celui-ci [associé à votre compte](friends.md#a-machine-on-your-own-computer), ouvrez **Connexions**, puis **E-mail**, choisissez Outlook et appuyez sur **Se connecter avec Microsoft**. Les e-mails et l’agenda sont connectés ensemble. Après l’étape Microsoft, vous revenez à **Connexions** dans votre tableau de bord.
 
 Pour les équipes informatiques qui utilisent leur propre application Microsoft Entra : ouvrez **Utiliser votre propre app** à cet endroit, ou exécutez `assistant connect outlook`.
 

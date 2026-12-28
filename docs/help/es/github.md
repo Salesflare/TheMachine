@@ -21,14 +21,14 @@ Las comprobaciones fallidas (GitHub Actions) solo se reciben si tienes una [ruti
 
 ## Qué puede hacer
 
-Leer no cambia nada en GitHub. Cuando una tarea termina con un paso de GitHub, como crear una incidencia, la tarea te lo indica y el paso solo se ejecuta cuando pulsas **Confirmar** o cuando lo has pedido exactamente así en su chat. Las capturas de pantalla se hacen desde el navegador de tu Machine. Si GitHub no está conectado, la tarea indica que usará el navegador y muestra **Conectar GitHub**.
+Leer no cambia nada en GitHub. Cuando una tarea termina con un paso de GitHub, como crear una incidencia, la tarea te lo indica y el paso solo se ejecuta cuando pulsas **Confirmar** o cuando lo has pedido exactamente así en su chat. Las capturas de pantalla se añaden a través del navegador de tu Machine. Si GitHub no está conectado, la tarea indica que usará el navegador y muestra **Conectar GitHub**.
 
 ## Conectarlo
 
 En una Machine alojada:
 
 1. Abre **Conexiones**, luego **Código** y elige GitHub.
-2. Elige **Trabajo** o **Personal** y pulsa «Iniciar sesión con GitHub».
+2. Elige **Trabajo** o **Personal** y pulsa **Iniciar sesión con GitHub**.
 3. Pulsa **Abrir GitHub ↗**, introduce el código que aparece y autoriza el acceso. Se conecta automáticamente.
 
 La página de configuración en app.themachine.computer/setup tiene la misma opción para iniciar sesión en **Más fuentes**.

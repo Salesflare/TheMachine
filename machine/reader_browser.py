@@ -52,3 +52,9 @@ def sending(config, action, prefix, busy, extra=None):
         except Away:
             raise busy() from None
         yield given
+
+
+def again(action, bundled):
+    """The argument that lets a reader send an unclear message once more, on the owner's own Send again (confirm_action).
+    Only our own readers know it, not a reader the owner set in the config."""
+    return ['--again'] if bundled and action.get('again') else []

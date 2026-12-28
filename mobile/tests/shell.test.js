@@ -284,6 +284,16 @@ test('inject: a share opens New to-do filled in, or adds the text as a to-do on 
   assert.equal(old.calls.find(c => c.method === 'POST').body.action, 'card_new');
 });
 
+test('a share is handed over only to a signed-in dashboard, not to a page that says the Machine is starting', () => {
+  const java = fs.readFileSync(path.join(__dirname, '..', 'android/app/src/main/java/computer/themachine/app/MachineShellPlugin.java'), 'utf8');
+  const probe = /TAKES_SHARE = "(.*?)";/.exec(java)[1];
+  const takes = script => { const c = vm.createContext({}); vm.runInContext('var window=globalThis;' + script, c); return vm.runInContext(probe, c); };
+  assert.equal(takes(''), false, 'the note while the Machine starts');
+  assert.equal(takes('window.machineShare=()=>true;let csrfLive=""'), false, 'signed out: it reloads after the sign-in');
+  assert.equal(takes('window.machineShare=()=>true;let csrfLive="c1"'), true);
+  assert.equal(takes('window.machineShare=()=>true'), true, 'a dashboard without that name');
+});
+
 test('inject: a tapped notification opens its to-do in the list, not its chat, and only a plain id', async () => {
   const base = 'https://sam.app.themachine.computer/', id = '0123456789abcdef';
   const tapped = async extra => { const p = page(base); await p.run({base, ...extra}); return p.win.location.hash; };

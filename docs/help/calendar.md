@@ -24,7 +24,7 @@ A plan made together is one promise, marked "With" and their name. A promise abo
 
 ## Agenda, week or month
 
-- **Agenda** lists each day. Scroll down for later days, or up (or **Show earlier days**) for earlier ones. It goes back to a week before you connected your calendar, and a line at the top says from which day. Once its [history](history.md) is in, it goes back about a year.
+- **Agenda** lists each day. Scroll down for later days, or up (or **Show earlier days**) for earlier ones. It goes back to a week before you connected your calendar, and a line at the top says from which day. Once its [history](history.md) is in, it goes back about a year. Your calendar is read 30 days ahead, so days after that say **Not read yet**.
 - **Week** shows a grid, Monday to Sunday. On a phone it shows three days.
 - **Month** shows the whole month. A computer shows up to three items a day; a phone shows dots, and a tap lists that day.
 
@@ -160,7 +160,7 @@ An event that overlaps several is one to-do, about that event. A new overlap joi
 
 All-day, free and tentative events never count, and each clash comes up once. Google's working location, focus time and out of office don't count either. Neither does a block of your own that holds other meetings, like an office day: only the meetings in it can clash. A block with nobody else on it and no meetings in it, like a flight, still clashes with an event that has others on it.
 
-A Work to-do only says there is a conflict, so your team never sees the personal event. Only you see what it clashes with: the first two, then how many more. A to-do you did nothing on closes by itself when its clash is on another to-do or wasn't one after all.
+A Work to-do only says there is a conflict, so your team never sees the personal event. Only you see what it clashes with: the first two, then how many more. A to-do you did nothing on closes by itself when you move, cancel or decline one of the two, when its clash is on another to-do, or when it wasn't one after all.
 
 ## Ready for your meetings
 
@@ -198,7 +198,7 @@ A meeting that repeats gets one only when there is something since the last time
 
 A meeting with only your own team has a briefing only when earlier notes of the same series (or the same title, with one of them on it) leave a point for you: your own open step, a question to you, a decision still to take, or a promise you made. Steps only colleagues owe give none. It doesn't look up your colleagues, and it arrives on the meeting's own morning when it can.
 
-With nothing useful to say, there's no to-do. Personal and declined meetings get none. A meeting that moves keeps its one to-do, at the new time. A dismissed one doesn't come back, and a canceled meeting's closes by itself.
+With nothing useful to say, there's no to-do. Personal and declined meetings get none. A meeting that moves keeps its one to-do, at the new time. A dismissed one doesn't come back, and one you decline or that is canceled closes its to-do by itself.
 
 When an update changes what a briefing holds, open briefings for meetings still ahead are written again once, in the new form. Their title, sources and place in your list stay. One you changed, snoozed or closed stays as it is, and so does one for a meeting starting in the next few minutes.
 

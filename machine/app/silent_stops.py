@@ -79,7 +79,11 @@ def standing(app, at):
     """{key: what tell_once says} of everything stopped now."""
     out, t = {}, i18n.t
     with app.store.connect() as db:
+        failing = {r[0] for r in db.execute("SELECT account_id FROM checkpoints WHERE coalesce(error,'')<>''")}
         for account in app.config.get('accounts') or ():
+            if account['id'] in failing:  # for now nothing can be said of it: what was told isn't over, and not told again after
+                out.update({_key(what, account['id']): {'waits': True} for what in ('reads', 'away')})
+                continue
             link = lambda: source_stopped.links(app.config, source_stopped.ref(account))  # noqa: E731,B023 - used right here
             if (off := reads_off(db, account, at)):
                 label = (SERVICES.get(names.account_service(account)) or {}).get('name') or account['service']

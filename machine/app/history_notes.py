@@ -13,7 +13,7 @@ import threading
 
 import chat_model
 from machine.todos import check_now
-from machine.help import chat as help_chat
+from machine import model_reply
 import model_service
 from machine.learning import history_notes
 from models import openclaw_model
@@ -96,9 +96,9 @@ class HistoryNotesApp:
             LOG.info('history notes: held mid-pass, goes on at a later step')
             return {'error': Held.__name__}
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later, TRIES times; nothing depends on it
-            # The model isn't there now: a later step tries again. Once it answered in this pass, a turn it then refused
+            # The model isn't there now: a later step tries again. One that ran out of time counts. Once it answered in this pass, a turn it then refused
             # counts as a try like any failure, so a pass never spends its turns again every step
-            if isinstance(error, help_chat.Unavailable) and not answered:
+            if not model_reply.tried(error) and not answered:
                 LOG.info('history notes: the model is not there, tried again later')
                 return {'error': 'Unavailable'}
             tries = self.__dict__.setdefault('history_notes_tries', {})

@@ -1,7 +1,7 @@
 ---
 title: Notion
 area: connections
-summary: Suas páginas, comentários, menções e tarefas atribuídas a você no Notion. Respostas, novas páginas, edições e marcação de tarefas como Feito dependem da sua aprovação.
+summary: Suas páginas, comentários, menções e tarefas atribuídas a você no Notion. Respostas, novas páginas, edições e marcação de tarefas como feitas dependem da sua aprovação.
 covers: connector:notion
 code: connectors/notion.py, machine/sending/doc_writes.py, machine/todos/notion_heads_up.py, machine/meetings/meeting_notes.py
 site: Sign in with Notion, Connect, More sources, Remove
@@ -36,14 +36,14 @@ Cada uma destas ações aguarda sua aprovação na tarefa correspondente:
 
 - Responder a um comentário na discussão correspondente.
 - Criar uma nova página. Ela fica privada até você compartilhá-la.
-- Editar uma página. Pressione **Revisar alterações** para ver cada parágrafo antes e depois e, em seguida, **Salvar**. Ela grava somente o que você viu na página. Se alguém tiver alterado a página nesse meio-tempo, nada será gravado e a tarefa informará isso.
-- Marcar como Feito uma tarefa atribuída a você. Apenas o status dela muda.
+- Editar uma página. Pressione **Revisar alterações** para ver cada parágrafo antes e depois e, em seguida, **Salvar**. Ela só grava na página como você a viu. Se alguém tiver alterado a página nesse meio-tempo, nada será gravado e a tarefa informará isso.
+- Marcar como feita uma tarefa atribuída a você. Apenas o status dela muda.
 
 Ela nunca exclui, compartilha nem move uma página.
 
 ## Conectar
 
-1. No painel: **Conexões**, **Documentos e arquivos**, Notion. Ou, na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Notion. No seu próprio computador, primeiro pareie sua conta.
+1. No painel: **Conexões**, **Documentos e arquivos**, Notion. Ou, na página de configuração de uma Machine hospedada, em app.themachine.computer/setup: **Mais fontes**, Notion. No seu próprio computador, primeiro pareie sua Machine com sua conta.
 2. Pressione **Entrar com o Notion**, escolha seu espaço de trabalho e as páginas que ela pode acessar e autorize o acesso.
 3. De volta à The Machine, ela verifica o acesso imediatamente e mostra o nome do espaço de trabalho.
 

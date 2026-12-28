@@ -38,10 +38,10 @@ Claude envía el resultado a través del conector de The Machine. Añádelo una 
 
 En una Machine alojada, elige la opción en la página de configuración, en **Añadir más cuando quieras**, **Codex**:
 
-- **En tu Machine** (la opción predeterminada): pulsa **Conectar Codex** e introduce el código que aparece en OpenAI. Usa el mismo plan de ChatGPT que tu modelo y ejecuta los trabajos en tu Machine. No necesitas usar el terminal. Si has iniciado sesión con la misma cuenta de ChatGPT, también permite que tu Machine vea cuándo se restablece tu límite de uso y lo aproveche.
+- **En tu Machine** (la opción predeterminada): pulsa **Conectar Codex** e introduce el código que aparece en OpenAI. Usa el mismo plan de ChatGPT que tu modelo y ejecuta los trabajos en tu Machine. No necesitas usar el terminal. Si has iniciado sesión con la misma cuenta de ChatGPT, también permite que tu Machine vea y use tus restablecimientos del límite de uso.
 - **Otras opciones**, **En mi ordenador**: el trabajo se ejecuta en tu ordenador, con la sesión de Codex iniciada allí. Se transmite cifrado y solo para ese ordenador. Instala The Machine allí, vincúlala desde la página de Cuenta, ejecuta `codex login` y deja The Machine en marcha. El resultado aparece en la tarea. Si el ordenador está apagado, los trabajos esperan.
 - **Otras opciones**, **Codex cloud**: el trabajo se ejecuta en la nube de OpenAI. Pulsa **Conectar Codex**. Usa el mismo plan de ChatGPT que tu modelo y OpenAI te pide otro código para Codex. Después, introduce el entorno de Codex cloud en Ajustes.
 
-También puedes iniciar sesión desde el panel: **Conexiones**, **Código**, **Codex** y, después, **Copiar el código y abrir OpenAI**. Una Machine autohospedada inicia sesión por sí misma de la misma manera.
+También puedes iniciar sesión desde el panel: **Conexiones**, **Código**, **Codex** y, después, **Copiar el código y abrir OpenAI**. Una Machine autoalojada inicia sesión por sí misma de la misma manera.
 
 En una Machine alojada, **Codex y Claude Code** aparece en Ajustes cuando conectas GitHub o Codex. Para desarrolladores: la [guía de agentes](https://github.com/Salesflare/TheMachine/blob/main/docs/agents.md).

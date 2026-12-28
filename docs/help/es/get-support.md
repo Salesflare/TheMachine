@@ -20,11 +20,11 @@ Abre **Ayuda** y luego **Informar de un error**. También hay un botón **Inform
 3. Si puedes, deja activada la opción **Incluir un informe de soporte**. Añade las versiones, las comprobaciones y los errores recientes, pero no los mensajes, las claves ni las direcciones. Además, permite que nuestro equipo lea los registros y los ajustes de tu Machine durante 24 horas. Consulta [Acceso de soporte](get-support.md#support-access). Si no la marcas, solo se envían lo que has escrito y la captura.
 4. Pulsa **Enviar**. El formulario se cierra enseguida y el informe de soporte se envía automáticamente después.
 
-Nos ocupamos de lo demás. Una Machine autohospedada puede enviar el informe cuando está en la Network. Si no, el formulario te lo indica y **Escribe un correo** abre un correo para nosotros con lo que has escrito.
+Nos ocupamos de lo demás. Una Machine autoalojada puede enviar el informe cuando está en la Network. Si no, el formulario te lo indica y **Escribe un correo** abre un correo para nosotros con lo que has escrito.
 
 También puedes decirle a tu Machine en el chat que algo va mal. Abrirá **Informar de un error** por ti, con tus palabras y un breve resumen ya escritos. No se envía nada hasta que pulses **Enviar**.
 
-Cuando solucionemos un error que hayas informado y tu Machine aplique la solución, te avisaremos una sola vez: con un breve aviso en el panel y un correo corto. Una Machine autohospedada recibirá el aviso cuando esté en la Network. En ese caso, el correo llega en cuanto esté lista la versión con la solución. Te indicará cómo actualizar ahora y si tu Machine se actualizará esta noche por su cuenta. El aviso del panel aparecerá cuando aplique la solución.
+Cuando solucionemos un error que hayas informado y tu Machine aplique la solución, te avisaremos una sola vez: con un breve aviso en el panel y un correo corto. Una Machine autoalojada recibirá el aviso cuando esté en la Network. En ese caso, el correo llega en cuanto esté lista la versión con la solución. Te indicará cómo actualizar ahora y si tu Machine se actualizará esta noche por su cuenta. El aviso del panel aparecerá cuando aplique la solución.
 
 El aviso te pregunta si ya funciona. Pulsa **Ya funciona** o **Aún no está bien** para contarnos qué sigue fallando. Puedes añadir una imagen si ayuda. Se enviará como un nuevo informe, vinculado al primero. **×** cierra el aviso sin responder.
 

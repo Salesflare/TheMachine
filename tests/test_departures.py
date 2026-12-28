@@ -1,7 +1,9 @@
 """Who left their organization, by the automatic reply their address sends (machine/people/departures.py): which mail is read, what counts of an
 answer, when it goes again, and the counts. Made-up people, no model: the replies are written here."""
+import contextlib
 import datetime as dt
 import json
+import sqlite3
 import unittest
 from unittest import mock
 
@@ -134,6 +136,31 @@ class Departures(unittest.TestCase):
                 seen = [len(departures.prepare(db, {**tg.CONFIG, **ON}, tg.NOW)['batches']) and db.execute('SELECT count(*) FROM departure_reads').fetchone()[0] for _ in range(6)]
         self.assertEqual((seen[0], seen[-1]), (3, 10))
 
+    def test_nobody_waits_while_it_reads(self):
+        for days, who in ((9, 'Kim Peeters <kim@globex.example>'), (8, 'Lee Bos <lee@globex.example>')):
+            self.auto(days, who=who)
+        self.run_once(LEFT, {**LEFT, 'instead': []})
+        for days, who in ((5, 'Kim Peeters <kim@globex.example>'), (4, 'Lee Bos <lee@globex.example>')):
+            self.auto(days, GONE + ' Bye.', who=who)
+        self.build()
+        looks = []
+
+        def free(real):
+            def look(*args):
+                with contextlib.closing(sqlite3.connect(self.store.path, timeout=0)) as other:
+                    other.execute('BEGIN IMMEDIATE')  # "database is locked" when the reading holds it
+                looks.append(real.__name__)
+                return real(*args)
+            return look
+        with mock.patch.object(departures, 'PAGE', 1), mock.patch.object(departures, 'PAGES', 50), mock.patch.object(departures, 'sender', free(departures.sender)), \
+                mock.patch.object(departures, '_stands', lambda *a: free(self.gone)(*a)), self.store.connect() as db:
+            self.assertEqual(departures.prepare(db, {**tg.CONFIG, **ON}, tg.NOW)['asked'], 2)
+        self.assertEqual((looks.count('gone'), 'sender' in looks), (2, True))
+
+    @staticmethod
+    def gone(*_):
+        return False
+
     def test_the_counts_are_numbers(self):
         self.auto(9)
         self.auto(8)
@@ -156,8 +183,8 @@ class Said(unittest.TestCase):
     LEE, NEW = 'lee@globex.example', 'kim@initech.example'
     DRAFT = {'kind': 'email', 'account_id': 'work', 'to': ['kim@globex.example'], 'subject': 'Hello', 'body': 'Hi Kim'}
 
-    def gone(self, *more):
-        self.auto(5)
+    def gone(self, *more, **reply):
+        self.auto(5, **reply)
         self.add(tg.mail(4, 'Sam <sam@acme.com>', self.LEE, labels=['SENT']), tg.mail(3, f'Lee Bos <{self.LEE}>', 'sam@acme.com'), *more)
         self.run_once({**LEFT, 'last_day': ''})
 
@@ -183,8 +210,25 @@ class Said(unittest.TestCase):
             self.assertEqual(bounces.steer(db, None, ['kim@globex.example', self.LEE])[1], [self.LEE, 'kim@globex.example'])
             self.assertNotIn('left', bounces.mark_draft(db, {**self.DRAFT, 'to': [self.LEE]}))
 
+    def wrote_since(self, **reply):
+        """They left, and wrote from another address of theirs after it."""
+        self.gone(**reply)
+        with self.store.connect() as db:
+            graph.person_edit(db, KIM, {'emails': ['kim@globex.example', self.NEW]}, tg.NOW.isoformat())
+        self.add(tg.mail(1, f'Kim Peeters <{self.NEW}>', 'sam@acme.com'))
+        self.build()
+        with self.store.connect() as db:
+            while mail_met.step(db):
+                pass
+
+    def test_a_reply_whose_sender_nobody_checked_moves_no_email(self):
+        self.wrote_since()
+        with self.store.connect() as db:
+            self.assertEqual(bounces.steer(db, self.DRAFT, [])[0], self.DRAFT)
+            self.assertIn('kim@globex.example', bounces.mark_draft(db, self.DRAFT)['left'], 'the draft still says it')
+
     def test_a_new_email_goes_to_the_address_they_write_from_now(self):
-        self.gone()
+        self.gone(verified_sender=True)
         with self.store.connect() as db:
             graph.person_edit(db, KIM, {'emails': ['kim@globex.example', self.NEW]}, tg.NOW.isoformat())
         self.build()
@@ -195,7 +239,12 @@ class Said(unittest.TestCase):
         with self.store.connect() as db:
             while mail_met.step(db):
                 pass
-            self.assertEqual(bounces.steer(db, self.DRAFT, [])[0]['to'], [self.NEW])
+            went = bounces.steer(db, self.DRAFT, [])[0]
+            self.assertEqual(went['to'], [self.NEW])
+            said = bounces.mark_draft(db, went)['left']
+            self.assertEqual({a: (x['address'], x['organization'], x['write_to_instead']) for a, x in said.items()}, {self.NEW: ('kim@globex.example', 'Globex', [])},
+                             'the draft says why it goes to another address, so Go through never sends it in one press')
+            self.assertNotIn('left', bounces.mark_draft(db, {**went, 'thread_id': 'x'}), 'a thread there was never moved')
             for key in ('thread_id', 'in_reply_to'):
                 self.assertEqual(bounces.steer(db, {**self.DRAFT, key: 'x'}, [])[0]['to'], self.DRAFT['to'], 'a thread stays as it is')
 

@@ -162,6 +162,16 @@ class GoogleTasks(unittest.TestCase):
     def order_moves(self):
         return [(path.split('/')[4], body.get('previous')) for path, body in self.writes_of('POST', '/move') if 'destinationTasklist' not in body]
 
+    def test_an_empty_row_never_becomes_a_to_do(self):
+        # Google Tasks keeps the rows people leave empty in a list: each became a to-do called "Google Tasks task"
+        self.put('A', task('blank', title='', notes=''))
+        self.put('A', task('only-notes', title=''))
+        self.put('A', task('real'))
+        self.sync()
+        self.app.task_sync_step()
+        with self.store.connect() as db:
+            self.assertEqual(sorted(r[0] for r in db.execute('SELECT title FROM suggestions')), ['Google Tasks task', 'Renew the parking permit'])
+
     def new_todo(self, text='Call the plumber about the leak', **extra):
         return self.store.owner_card(text, self.account['id'], **extra)['id']
 

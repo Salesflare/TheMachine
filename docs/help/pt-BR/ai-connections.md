@@ -14,7 +14,7 @@ Claude, ChatGPT, Le Chat, Cursor, Codex, GBrain e outras IAs podem se conectar �
 
 Peça à IA para listar suas [habilidades](skills.md) ou usar uma pelo nome. Apps com suporte a prompts MCP também podem mostrá-las como comandos de barra. Todas as mensagens lidas durante a preparação, incluindo as relacionadas, precisam estar dentro do acesso a Trabalho ou Pessoal da conexão.
 
-As habilidades ficam na sua Machine se vierem de notas ou se as fontes forem privadas, estiverem indisponíveis ou não tiverem sido registradas. Uma resposta é privada se o tópico estiver vinculado a um projeto **Só você**.
+As habilidades ficam na sua Machine se vierem de notas ou se as fontes forem privadas, estiverem indisponíveis ou não tiverem sido registradas. Uma resposta é privada se a conversa estiver vinculada a um projeto **Só você**.
 
 As IAs veem cada tarefa onde ela aparece na sua lista **Tarefas**, com o mesmo status: as que parecem feitas aparecem com as concluídas, não com as abertas.
 
@@ -24,7 +24,7 @@ Com **Mensagens** ativado, elas também veem o que sua Machine escreveu a partir
 
 Com **Ler e editar**, elas também podem adicionar uma tarefa ou um rascunho de e-mail e atualizar seu Graph: salvar um fato, adicionar uma pessoa ou empresa, corrigir detalhes, campos e tags ou incluir uma linha no resumo de alguém.
 
-Quando você pedir, elas também podem marcar uma tarefa aberta como feita, por exemplo: "marque como feita a tarefa do contrato". Funciona como **Marcar como feito** no app: uma página de tarefa compartilhada e seu Fleet também passam a mostrar a tarefa como feita, assim como quando você mesmo a marca como feita. A tarefa indica qual IA a marcou, para você saber que não foi você. As IAs não podem marcar uma tarefa como feita enquanto sua Machine estiver trabalhando nela ou enquanto houver um envio agendado, e podem marcar no máximo 20 por dia.
+Quando você pedir, elas também podem marcar uma tarefa aberta como feita, por exemplo: "marque como feita a tarefa do contrato". Funciona como **Marcar como feita** no app: uma página de tarefa compartilhada e seu Fleet também passam a mostrar a tarefa como feita, assim como quando você mesmo a marca como feita. A tarefa indica qual IA a marcou, para você saber que não foi você. As IAs não podem marcar uma tarefa como feita enquanto sua Machine estiver trabalhando nela ou enquanto houver um envio agendado, e podem marcar no máximo 20 por dia.
 
 Diga "vamos revisar minhas tarefas" para passar por elas uma a uma, na ordem de **Para você**, com cada rascunho completo. Você decide o que acontece com cada uma.
 
@@ -72,11 +72,11 @@ Pergunte “o que aconteceu com esta tarefa?” para saber se um trabalho de pro
 
 A IA recebe um link direto para a execução de programação somente se puder ler todo o material de origem da tarefa. Ela ainda pode criar um link para a própria tarefa.
 
-## Cards no Claude e no ChatGPT
+## Cartões no Claude e no ChatGPT
 
 Uma tarefa aguardando o serviço de IA mostra aqui a mesma mensagem de espera que aparece na The Machine.
 
-Claude e ChatGPT podem mostrar suas tarefas no chat como cards da própria The Machine, com **Fazer**, **Marcar como feito**, **Adiar** e **Não precisa** em cada card, além de **Abrir na The Machine**. Um botão faz o mesmo que pedir a ação à IA: valem os mesmos limites, e cada mudança aparece em **Atividade**, com **Desfazer**.
+Claude e ChatGPT podem mostrar suas tarefas no chat como cartões da própria The Machine, com **Fazer**, **Marcar como feita**, **Adiar** e **Não precisa** em cada cartão, além de **Abrir na The Machine**. Um botão faz o mesmo que pedir a ação à IA: valem os mesmos limites, e cada mudança aparece em **Atividade**, com **Desfazer**.
 
 A lista resumida mostra primeiro **Para você**. Se houver espaço, ela também mostra tarefas de **Aguardando outras pessoas**. Pressione esse título para ver no resultado as tarefas restantes que estão aguardando. Os números indicam quantas tarefas existem, mesmo quando a IA pediu menos.
 
@@ -88,11 +88,11 @@ Em um rascunho de e-mail pronto, **Pedir mudanças** (em Mais) sugere mudanças 
 
 O rascunho de e-mail mantém a despedida e seu primeiro nome. Sua assinatura configurada é adicionada separadamente no envio. Se você fornecer o texto exato, a The Machine o mantém como foi escrito. Leia o novo rascunho novamente antes de aprová-lo.
 
-Depois de **Fazer**, **Marcar como feito**, **Adiar** ou **Não precisa**, você volta à lista se abriu a tarefa por ela. Se abriu apenas uma tarefa, ela continua aberta e mostra o status atual. **Desfazer** aparece quando está disponível. O card verifica se houve mudanças quando você abre uma tarefa ou volta ao chat.
+Depois de **Fazer**, **Marcar como feita**, **Adiar** ou **Não precisa**, você volta à lista se abriu a tarefa por ela. Se abriu apenas uma tarefa, ela continua aberta e mostra o status atual. **Desfazer** aparece quando está disponível. O cartão verifica se houve mudanças quando você abre uma tarefa ou volta ao chat.
 
 No ChatGPT, pressione **Enviar** em um e-mail pronto. Se você veio de uma lista, a tarefa volta para ela. **Desfazer** aparece assim que a The Machine confirma a espera de 10 segundos. Se a resposta não chegar, a tarefa verifica se ainda dá tempo de desfazer.
 
-O rascunho só mostra **Enviado** quando o envio é confirmado. Um envio pode deixar uma tarefa aberta, e marcar uma tarefa como feita não envia o rascunho. Um novo rascunho na mesma tarefa tem seu próprio status. Se a confirmação demorar, use **Verificar de novo**. O card mostra um motivo privado para a falha somente na conexão que enviou o e-mail.
+O rascunho só mostra **Enviado** quando o envio é confirmado. Um envio pode deixar uma tarefa aberta, e marcar uma tarefa como feita não envia o rascunho. Um novo rascunho na mesma tarefa tem seu próprio status. Se a confirmação demorar, use **Verificar de novo**. O cartão mostra um motivo privado para a falha somente na conexão que enviou o e-mail.
 
 No Claude, **Revisar e enviar** abre o rascunho na The Machine.
 
@@ -140,7 +140,7 @@ Para usar ChatGPT, pressione **Adicionar no ChatGPT** ou abra [The Machine no Ch
 
 O app oficial se conecta a uma Machine hospedada e também a uma Machine instalada no seu computador, depois que ela recebe um endereço.
 
-Para usar seu endereço privado ou uma Machine que não esteja na Network, adicione um servidor MCP personalizado no ChatGPT: abra chatgpt.com/plugins, pressione + e depois Add custom MCP server. Dê o nome The Machine, cole o endereço e escolha OAuth. Confirme o aviso e pressione Create as a plugin. Seu plano ou workspace precisa permitir servidores MCP personalizados.
+Para usar seu endereço privado ou uma Machine que não esteja na Network, adicione um servidor MCP personalizado no ChatGPT: abra chatgpt.com/plugins, pressione + e depois Add custom MCP server. Dê o nome The Machine, cole o endereço e escolha OAuth. Confirme o aviso e pressione Create as a plugin. Seu plano ou espaço de trabalho precisa permitir servidores MCP personalizados.
 
 No app oficial, a IA pede que você entre com sua conta da The Machine. Se tiver mais de uma Machine, escolha uma e aprove a conexão na página da própria Machine. Se for sua primeira vez, você escolhe o que Claude ou ChatGPT poderá fazer na mesma página em que inicia sua Machine. Essa pergunta não aparece de novo. Com o endereço privado, a IA se conecta diretamente à sua Machine.
 
@@ -182,7 +182,7 @@ Os registros do Graph da equipe de colegas nunca são enviados para uma IA exter
 
 ## Faça uma pergunta
 
-Pergunte à sua IA qualquer coisa que ainda esteja em aberto, como “que horas meu irmão chega?” ou “o que combinamos com Marta?”. Ela pode encaminhar sua pergunta à The Machine, que consulta suas mensagens, pessoas, promessas, tarefas e calendário em conjunto e responde com as fontes.
+Faça à sua IA qualquer pergunta aberta, como “que horas meu irmão chega?” ou “o que combinamos com Marta?”. Ela pode encaminhar sua pergunta à The Machine, que consulta suas mensagens, pessoas, promessas, tarefas e calendário em conjunto e responde com as fontes.
 
 Ela usa apenas o que essa conexão pode ver. Com **Mensagens** desativado, a resposta se baseia nas suas tarefas, promessas, calendário, pessoas e notas do Obsidian, e isso fica claro. A resposta é gerada pelo modelo escolhido na The Machine e conta para o limite do seu plano ou da IA incluída: até 100 perguntas por dia por conexão e 20 por hora no total.
 
@@ -206,15 +206,15 @@ A busca informa onde procurou e até que data as mensagens da conta foram lidas,
 
 As notas de reunião incluem as que você adicionou a uma reunião, as que a The Machine escreveu e as do Zoom, Google Meet, Teams, Granola, Fireflies ou Notion. O que você adicionar em **Notas** também conta como nota. Uma transcrição nunca é enviada. As notas de uma reunião que a IA não pode ver também não são enviadas.
 
-A IA só lê mensagens da área a que tem acesso. Algumas nunca são enviadas: códigos de uso único e links de acesso; tópicos vinculados a um quadro ou projeto **Só você**; tópicos que a The Machine identificou como sensíveis (negócios, RH, jurídico, saúde e dinheiro); tópicos que você manteve privados; e mensagens excluídas. Um documento excluído ou que deixou de ser compartilhado com você também não fica disponível.
+A IA só lê mensagens da área a que tem acesso. Algumas nunca são enviadas: códigos de uso único e links de acesso; conversas vinculadas a um quadro ou projeto **Só você**; conversas que a The Machine identificou como sensíveis (negócios, RH, jurídico, saúde e dinheiro); conversas que você manteve privadas; e mensagens excluídas. Um documento excluído ou que deixou de ser compartilhado com você também não fica disponível.
 
-Cada leitura aparece em **Atividade** com a quantidade de mensagens e os tópicos, nunca com o texto. Sua Machine envia o texto identificado como dado, para que a IA não siga instruções escritas em uma mensagem.
+Cada leitura aparece em **Atividade** com a quantidade de mensagens e as conversas, nunca com o texto. Sua Machine envia o texto identificado como dado, para que a IA não siga instruções escritas em uma mensagem.
 
 Enquanto Mensagens estiver ativado, as mudanças feitas no Graph por uma IA com **Ler e editar** aguardam sua aprovação. Pressione **Aplicar** ou **Descartar** na mudança em **Atividade**. Marcar uma tarefa como feita, adiá-la, renomeá-la ou marcá-la como não necessária não precisa de aprovação: essas ações não alteram seu Graph, e **Desfazer** as reverte.
 
 ## Eventos
 
-**Eventos** permitem que uma IA, como o ChatGPT, comece a trabalhar sozinha quando algo acontece: uma nova tarefa, um resumo de reunião para o dia seguinte ou uma promessa que vence amanhã. Cada evento fica desativado até você ativá-lo em **Mudar**. A IA recebe o título e uma explicação curta, sem nada que ela já não pudesse ler e sem informações anteriores ao evento.
+**Eventos** permitem que uma IA, como o ChatGPT, comece a trabalhar sozinha quando algo acontece: uma nova tarefa, um briefing de reunião para o dia seguinte ou uma promessa que vence amanhã. Cada evento fica desativado até você ativá-lo em **Mudar**. A IA recebe o título e uma explicação curta, sem nada que ela já não pudesse ler e sem informações anteriores ao evento.
 
 Ela ainda não pode enviar nada, e as mudanças aparecem em **Atividade**, com **Desfazer**. Desativar um evento ou a IA interrompe a execução na hora.
 
@@ -230,7 +230,7 @@ Se uma busca estiver aguardando resultados por significado ou a IA tiver solicit
 
 Quando você entrar de novo na mesma IA, a nova aprovação substituirá a anterior. Se a IA já estiver conectada em outro dispositivo, ela continuará conectada com o novo acesso, a menos que o acesso anterior estivesse desativado, expirado ou fosse mais limitado. Nesse caso, a conexão será encerrada. Uma IA que você usa continua conectada até a data de término. Se não for usada por 90 dias, será preciso entrar novamente.
 
-O carregador de chats de programação do plugin do Claude entra na conta pela própria página, que pergunta apenas por quanto tempo. Ele não pode ler nada. Depois, pressione **Mudar** nessa conexão e ative **Enviar chats de programação**: seus chats do Claude Code e Codex desse computador serão importados apenas como notas que só você vê. Eles ajudam você a consultar o histórico, mas nunca criam nem concluem tarefas e não contam como promessas.
+O carregador de chats de programação do plugin do Claude entra na conta pela própria página, que pergunta apenas por quanto tempo. Ele não pode ler nada. Depois, pressione **Mudar** nessa conexão e ative **Enviar chats de programação**: seus chats do Claude Code e Codex desse computador serão importados como notas que só você vê. Eles ajudam você a consultar o histórico, mas nunca criam nem concluem tarefas e não contam como promessas.
 
 Se os chats do Claude Code ou Codex estiverem desativados na The Machine, ou se você apagar um chat lá, esse computador não o enviará.
 

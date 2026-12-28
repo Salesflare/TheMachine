@@ -1,7 +1,7 @@
 ---
 title: Jalons
 area: cards
-summary: Ce que vous avez accompli aujourd’hui et cette semaine, en plus des tâches, une petite surprise les jours chargés et un jalon à partager de temps à autre.
+summary: Ce que vous avez accompli aujourd’hui et cette semaine, au-dessus de Tâches, une petite surprise les jours chargés et un jalon à partager de temps à autre.
 covers: milestones
 code: machine/store/done_milestones.py, machine/store/done_tally.py, dashboard/todos-milestone.js, dashboard/todos-tally.js, dashboard/todos-cheer.js
 order: 11

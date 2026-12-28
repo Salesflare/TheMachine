@@ -13,7 +13,7 @@ De cada sitio que sigues: clics, impresiones, tasa de clics y posición media po
 
 Cada día nuevo también actualiza un resumen de los últimos 28 días: cómo se comparan con los 28 días anteriores, cuáles son tus búsquedas y páginas principales, y cuáles han ganado o perdido claramente clics. Google omite las búsquedas poco frecuentes, así que la suma de las búsquedas es inferior al total.
 
-Pregunta por estos datos en el chat o consúltalos en Search. Nunca generan tareas.
+Pregunta por estos datos en el chat o consúltalos en Buscar. Nunca generan tareas.
 
 ## Qué puede hacer
 

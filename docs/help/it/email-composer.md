@@ -9,7 +9,7 @@ translated: 8d30ff6a85d59b87
 ---
 ## Aprila
 
-Fai clic su un indirizzo email, nella pagina di una persona in Graph o come link in un’attività o in una chat. Si apre **Nuova email**, indirizzata a quell’indirizzo, con oggetto e messaggio vuoti. Su un telefono occupa tutto lo schermo.
+Fai clic su un indirizzo email, nella pagina di una persona nel Graph o come link in un’attività o in una chat. Si apre **Nuova email**, indirizzata a quell’indirizzo, con oggetto e messaggio vuoti. Su un telefono occupa tutto lo schermo.
 
 **Da** indica inizialmente la casella di posta di quella persona: la tua casella di posta di lavoro per un contatto di lavoro, quella personale per familiari e amici. Fai clic per scegliere un’altra delle tue caselle di posta o un alias confermato.
 
@@ -26,7 +26,7 @@ L’email viene poi inviata come qualsiasi bozza che approvi: risulta inviata ne
 Chiudi la finestra con Esc, × o Indietro: il testo che hai scritto viene conservato, insieme all’oggetto, al mittente e ai destinatari. L’email non viene mai inviata automaticamente.
 
 - Una nuova email resta sopra le tue attività con il nome **Email non inviata a**, insieme a **Continua** e **Scarta**.
-- Una bozza modificata mostra **Modificata, non inviata** nella relativa attività, su ogni canale. Riaprila e ritroverai il testo. Funziona allo stesso modo anche per un messaggio successivo che modifichi in **Rivedi**.
+- Una bozza modificata mostra **Modificato, non inviato** nella relativa attività, su ogni canale. Riaprila e ritroverai il testo. Funziona allo stesso modo anche per un ricontatto che modifichi in **Rivedi**.
 - Dopo aver ricaricato la pagina o se il telefono ha chiuso l’app, si riapre la finestra in cui stavi scrivendo.
 
 **Scarta** nella finestra elimina il testo che hai scritto, mentre **Annulla** lo ripristina. Un messaggio inviato, programmato o scartato non può essere ripristinato.

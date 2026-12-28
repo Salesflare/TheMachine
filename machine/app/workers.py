@@ -48,7 +48,7 @@ from machine.store.first_look import own_turns_waiting
 from machine.store.review import bulk_kind
 from machine.upkeep import memory_rebuild
 from machine import backup_watch, fast_paths, feature_flags, memory_line, openclaw_off, openclaw_use, peak_work, speed_days, update_watch
-from machine import message_seal
+from machine import message_seal, model_reply
 from models import background_model, openclaw_model
 from machine.people import ms_photos
 import next_actions
@@ -879,7 +879,8 @@ class WorkersApp:
         machine/learning/history_untie.py: notes about the owner taken off someone's page), when it is due and the budget allows; it
         runs in its own thread. True when started."""
         running = getattr(self, 'fact_ties_thread', None)
-        if running and running.is_alive():
+        wait = model_reply.waiting(self, job)
+        if running and running.is_alive() or wait.resting() or wait.spent(job):
             return False
         with self.store.connect() as db:
             if not pass_.due(db):
@@ -887,11 +888,11 @@ class WorkersApp:
         if self.background_pause(job=job) or not self.background_spaced():
             return False
         self.background_started()
-        self.fact_ties_thread = threading.Thread(target=self.fact_ties_run, kwargs={'pass_': pass_}, daemon=True, name=job)
+        self.fact_ties_thread = threading.Thread(target=self.fact_ties_run, kwargs={'pass_': pass_, 'job': job}, daemon=True, name=job)
         self.fact_ties_thread.start()
         return True
 
-    def fact_ties_run(self, ask=None, pass_=fact_ties):
+    def fact_ties_run(self, ask=None, pass_=fact_ties, job='fact-ties'):
         """The pass: what to ask in one short read, one small turn per batch outside any connection, then written together."""
         ask = ask or getattr(self, 'fact_ties_model', None)  # tests and the sandbox: (prompt) -> reply
         try:
@@ -913,6 +914,7 @@ class WorkersApp:
             if found.get('renamed') and getattr(self, 'skills', None):
                 self.skills.sync()  # machine/skills/learned_renames.py: the renamed skills' SKILL.md files say so too
         except Exception as error:  # noqa: BLE001 - a pass that fails is tried again later; nothing depends on it
+            model_reply.waiting(self, job).failed([job], error)
             LOG.info('%s error=%s', pass_.__name__, type(error).__name__)
             return {'error': type(error).__name__}
         LOG.info('%s status=%s asked=%s found=%s', pass_.__name__, found.get('error') or 'ok', state['asked'], found)

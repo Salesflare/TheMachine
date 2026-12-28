@@ -11,7 +11,7 @@ Los sitios como LinkedIn y X se abren en el navegador propio de tu Machine. A ve
 
 ## Vuelve a iniciar sesión
 
-En **Conexiones** y en la parte superior de tus tareas aparece que has cerrado la sesión. Pulsa **Inicia sesión aquí** e inicia sesión en una ventana pequeña del panel.
+En **Conexiones** y en la parte superior de tus tareas aparece que se ha cerrado la sesión. Pulsa **Inicia sesión aquí** e inicia sesión en una ventana pequeña del panel.
 
 Marca **Guardar para la próxima vez** para volver a iniciar sesión con un solo toque si vuelve a ocurrir. La contraseña se guarda cifrada en tu Machine y la IA nunca la ve. Si tienes varias cuentas en un sitio, **Guardar como** te permite ponerle un nombre a esta cuenta (Trabajo, Personal). Si la tarea no especifica cuál usar, el cuadro de diálogo te lo pregunta.
 

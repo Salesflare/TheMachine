@@ -1,5 +1,5 @@
 ---
-title: Santé de Machine
+title: Santé de votre Machine
 area: connections
 summary: Le journal de votre Machine l’aide à repérer ses propres problèmes. Il est en lecture seule.
 covers: connector:gateway
@@ -13,9 +13,9 @@ Le journal de votre Machine : les exécutions échouées, les transferts refusé
 
 Une tâche peut apparaître lorsque les enregistrements locaux confirment que votre message dans le chat privé du bot Telegram est resté sans réponse. The Machine a peut-être arrêté de fonctionner avant d’envoyer une réponse, ou Telegram n’a peut-être pas réussi à la distribuer. La tâche indique la date et l’heure de votre message. Ouvrez le chat et répondez à votre message d’origine. Le texte de la demande n’est pas inclus dans l’examen.
 
-Tant qu’une réponse peut encore être envoyée à nouveau ou que sa distribution reste incertaine, l’alerte reste dans Santé de Machine. Si la réponse est confirmée par la suite, la tâche se ferme automatiquement.
+Tant qu’une réponse peut encore être envoyée à nouveau ou que sa distribution reste incertaine, l’alerte reste dans Santé de votre Machine. Si la réponse est confirmée par la suite, la tâche se ferme automatiquement.
 
-Sur votre propre ordinateur, Santé de Machine peut aussi vous proposer **Terminer l’installation de la dernière mise à jour** : une partie d’une mise à jour nécessite un court redémarrage pendant la nuit, mais cela n’a pas été possible pendant plusieurs nuits. Demandez-le dans son chat et The Machine s’en charge. La tâche se ferme automatiquement une fois cette étape terminée.
+Sur votre propre ordinateur, Santé de votre Machine peut aussi vous proposer **Terminer l’installation de la dernière mise à jour** : une partie d’une mise à jour nécessite un court redémarrage pendant la nuit, mais cela n’a pas été possible pendant plusieurs nuits. Demandez-le dans son chat et The Machine s’en charge. La tâche se ferme automatiquement une fois cette étape terminée.
 
 Si la mise à jour nocturne échoue, ou si votre Machine n’a pas été à jour depuis plus d’une semaine (l’ordinateur est éteint ou en veille chaque nuit, une opération s’exécute chaque nuit ou la mise à jour est désactivée), une tâche **La mise à jour nécessite votre attention** vous indique la raison. Elle se ferme automatiquement une fois la mise à jour installée.
 
@@ -37,8 +37,8 @@ Elle vérifie les enregistrements locaux. Elle ne renvoie pas les messages.
 
 ## La connecter
 
-- Sur une Machine hébergée, elle se trouve sur votre page de configuration, sous **Plus de sources**, sous le nom Santé de Machine. Une par Machine.
-- Sur votre propre ordinateur : **Connexions**, **Autres**, Santé de Machine. Vous pouvez aussi lancer `assistant connect gateway`.
+- Sur une Machine hébergée, elle se trouve sur votre page de configuration, sous **Plus de sources**, sous le nom Santé de votre Machine. Une par Machine.
+- Sur votre propre ordinateur : **Connexions**, **Autres**, Santé de votre Machine. Vous pouvez aussi lancer `assistant connect gateway`.
 
 ## La supprimer
 

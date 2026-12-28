@@ -11,14 +11,14 @@ translated: 5675de61e08da0d6
 
 Dans Todoist, Microsoft To Do et Google Tasks sur le Web, l’extension affiche le statut de votre Machine sur la ligne de la tâche, à côté de sa date, ainsi que dans les détails de la tâche ouverte :
 
-- Un statut comme **Brouillon prêt**, **Réponse attendue** ou **En attente de leur réponse**. Sélectionnez-le pour consulter le brouillon, le résultat ou la question sans quitter la liste.
-- **Transmettre à The Machine** sur l’une de vos tâches personnelles qui n’est pas encore une tâche à faire. Votre Machine l’ajoute comme tâche et la prépare, comme une tâche avec une échéance.
+- Un statut comme **Brouillon prêt**, **Attend votre réponse** ou **En attente de leur réponse**. Sélectionnez-le pour consulter le brouillon, le résultat ou la question sans quitter la liste.
+- **Transmettre à The Machine** sur l’une de vos propres tâches qui n’est pas encore une tâche à faire. Votre Machine l’ajoute comme tâche et la prépare, comme une tâche avec une échéance.
 
 Lisez le brouillon jusqu’au bout, en faisant défiler la page si nécessaire, pour activer **Envoyer**. Sélectionnez **Faire** pour commencer le travail lorsque l’option est proposée. **Modifier** ouvre la tâche sur votre Machine, où vous pouvez répondre aux questions, modifier les brouillons et consulter les étapes qui nécessitent plus d’espace.
 
 Sélectionnez **Mettre en attente** pour choisir quand la tâche réapparaîtra, ou **Pas nécessaire** pour l’écarter, avec **Annuler**. Appuyez sur Échap ou cliquez à l’extérieur pour fermer la fenêtre contextuelle.
 
-Lorsque l’extension est connectée, le statut remplace la ligne **Ouvrir dans The Machine** dans les notes de la tâche. Sans l’extension, le lien ouvre toujours la tâche. Les anciennes copies sont supprimées lors de la synchronisation. Vos notes personnelles restent intactes.
+Lorsque l’extension est connectée, le statut remplace la ligne **Ouvrir dans The Machine** dans les notes de la tâche. Sans l’extension, le lien ouvre toujours la tâche. Les anciennes copies sont nettoyées lors de la synchronisation. Vos notes personnelles restent intactes.
 
 L’extension fonctionne avec les applications de tâches auxquelles vous vous êtes connecté : [Todoist](todoist.md), [Microsoft To Do](ms-todo.md) ou [Google Tasks](google-tasks.md). Une tâche que votre Machine n’a pas encore importée n’a pas de bouton. Réessayez quelques minutes après l’avoir ajoutée.
 

@@ -187,9 +187,9 @@ def with_open_todos(db, pairs, others):
     `others`, how many are asked for a better reason."""
     people = {i for p in pairs for i in p[:2]}
     busy = {r[0] for r in db.execute(
-        f"SELECT DISTINCT g.node_id FROM suggestions s JOIN ref_suggestion_events j ON j.suggestion_id=s.id JOIN graph_events g ON g.event_id=j.ref "
-        f"WHERE s.status IN ({','.join('?' * len(todo_states.OPEN))}) AND g.probable=0 AND g.node_id IN (SELECT value FROM json_each(?))",
-        (*todo_states.OPEN, json.dumps(sorted(people))))} if people else set()
+        "SELECT DISTINCT g.node_id FROM suggestions s JOIN ref_suggestion_events j ON j.suggestion_id=s.id JOIN graph_events g ON g.event_id=j.ref "
+        "WHERE s.status IN (SELECT value FROM json_each(?)) AND g.probable=0 AND g.node_id IN (SELECT value FROM json_each(?))",
+        (json.dumps(list(todo_states.OPEN)), json.dumps(sorted(people))))} if people else set()
     answered = db.execute("SELECT count(*) FROM graph_merges WHERE source='owner' AND created_at>=?", (_before(timeutil.stamp()),)).fetchone()[0]
     return [p for p in pairs if busy & set(p[:2])][:max(0, ASKED_MOST - answered - others)]
 

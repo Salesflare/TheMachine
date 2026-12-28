@@ -11,7 +11,7 @@ translated: 418adf8d0c15c712
 
 As notas e transcrições das reuniões em que você participou no Granola: as dos últimos 7 dias quando você conecta a conta e, depois, as novas conforme chegam. As notas que ainda estão sendo escritas chegam quando o Granola termina de prepará-las.
 
-Cada nota é associada à reunião correspondente na sua agenda, à reunião que o Granola identifica ou, se não encontrar uma, à reunião no mesmo horário. As notas do Granola ficam em Notas, e a transcrição, em Transcrição, com a marcação **Do Granola**. O que você adicionou fica como está.
+Cada uma vai para a reunião correspondente no seu Calendário: a que o Granola indica ou, se não houver, a que acontece no mesmo horário. As notas do Granola ficam em Notas, e a transcrição, em Transcrição, com a marcação **Do Granola**. O que você adicionou fica como está.
 
 Depois da reunião, a The Machine lê as notas e transcrições para identificar o que foi prometido, decidido ou ainda ficou pendente, como "Vou enviar a apresentação", e cria tarefas apenas para próximos passos claros. As pessoas na reunião são vinculadas ao seu [Graph](graph.md) pelo endereço de e-mail.
 
