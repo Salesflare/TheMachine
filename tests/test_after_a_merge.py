@@ -92,6 +92,27 @@ class AfterAMerge(unittest.TestCase):
             self.assertEqual([f['id'] for f in graph.open_between(db, alias)['known']], [fact])
             self.assertNotIn('known', graph.open_between(db, target))
 
+    def test_the_numbers_and_notes_the_owner_wrote_on_both_stay(self):
+        gone = self.gone()
+        left = ({HOME, WORK} - {gone}).pop()
+        with self.store.connect() as db:
+            graph.person_edit(db, gone, {'phones': ['+32 9 000 00 01'], 'notes': 'Met at the fair', 'emails': []}, '2026-12-01T10:00:00+00:00')
+            graph.person_edit(db, left, {'phones': ['+32 9 000 00 02'], 'notes': 'Likes short mails'}, '2026-12-02T10:00:00+00:00')
+        self.merge()
+        shown = lambda: json.loads(self.row(left)['info'])  # noqa: E731
+        self.assertEqual({p['value'] for p in shown()['phones']}, {'+32 9 000 00 01', '+32 9 000 00 02'})
+        self.assertNotIn(gone[6:], [e['value'] for e in shown()['emails']])  # taken off, and it stays off
+        self.assertEqual(shown()['notes'], 'Met at the fair\n\nLikes short mails')
+        with self.store.connect() as db:  # one taken off after the merge stays off
+            graph.person_edit(db, left, {'phones': ['+32 9 000 00 02'], 'notes': 'Likes calls'}, '2026-12-03T10:00:00+00:00')
+        self.build()
+        self.assertEqual([p['value'] for p in shown()['phones']], ['+32 9 000 00 02'])
+        self.assertEqual(shown()['notes'], 'Likes calls')
+
+    def row(self, node):
+        with self.store.connect() as db:
+            return db.execute('SELECT * FROM graph_nodes WHERE id=?', (node,)).fetchone()
+
 
 if __name__ == '__main__':
     unittest.main()
