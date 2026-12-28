@@ -7,7 +7,7 @@ import unittest
 
 from machine.app import page_kept
 from machine.graph import positions, tally
-from machine.knowledge import living_pages, page_shape, page_work
+from machine.knowledge import living_pages, page_fill, page_shape, page_work
 from machine.owner_error import OwnerError
 from test_page_own import Boards
 
@@ -75,17 +75,44 @@ class Kept(Boards):
         _, block = self.shown('own/people/count', 'organization', organization='oak, fern works')
         self.assertEqual({c['name']: c['n'] for c in block['counts']}, {'Oak': 3, 'Fern Works': 1})
 
+    def asked_for(self, **op):
+        """A table as the model gives it, whatever it gives."""
+        self.reply = dict(ops=[dict(op='add', type='table', **op)])
+        return self.act('shape', id=self.act('new')['id'], say='the people I know')['page']['blocks'][0]
+
+    def test_one_group_of_a_count_with_its_number_on_top(self):
+        block = self.asked_for(table='own/people/count', by='organization', where=['Oak'], answer=[dict(how='count')])
+        self.assertEqual(([(c['name'], c['n']) for c in block['counts']], [a['value'] for a in block['answers']]), ([('Oak', 3)], ['3']))
+        self.assertIn(str(len(PEOPLE)), block['what'])  # of how many
+
+    def test_the_unknown_ones_are_not_in_the_number(self):
+        for how in ('count', 'total'):
+            block = self.asked_for(table='own/people/count', by='organization', answer=[dict(how=how)])
+            self.assertEqual([(a['value'], a['rests']) for a in block['answers']], [('4', '2 not known')])
+
+    def test_who_nothing_is_known_of(self):
+        block = self.asked_for(table='own/people/count', by='organization', where=['unknown'], answer=[dict(how='count')])
+        self.assertEqual(([c['name'] for c in block['counts']], [a['value'] for a in block['answers']]), (['Organization not known'], ['2']))
+
+    def test_a_name_that_is_not_there_is_said_next_to_the_ones_that_are(self):
+        block = self.asked_for(table='own/people/count', by='organization', where=['Oak', 'Zebra'])
+        self.assertEqual([c['name'] for c in block['counts']], ['Oak'])
+        self.assertIn('Zebra', block['missing'])
+
+    def test_a_filter_given_next_to_the_table_is_a_filter(self):
+        self.assertEqual(self.asked_for(table='own/people/list', organization='Fern Works')['total'], 1)
+
     def test_a_filter_that_keeps_nothing_goes_back_once(self):
         for second, total in ((dict(organization='oak'), 3), (dict(organization='nobody'), 0)):  # another way to write it, or there is really none
             replies = [dict(ops=[dict(op='add', type='table', table='own/people/list', only=only)]) for only in (dict(organization='oak fern'), second)]
-            self.app.routine_trigger_model = lambda prompt: self.asked.append(prompt) or json.dumps(replies.pop(0))
+            self.app.routine_trigger_model = lambda prompt: '{}' if prompt.startswith(page_fill.WORDS[:60]) else self.asked.append(prompt) or json.dumps(replies.pop(0))
             got = self.act('shape', id=self.act('new')['id'], say='people at oak')
             self.assertEqual((got['page']['blocks'][0]['total'], replies), (total, []))
             self.assertIn('keeps nothing', self.asked[-1])
 
     def test_a_part_says_that_it_is_a_part(self):
         _, block = self.shown('own/people/list', quiet=90)
-        self.assertEqual([page_shape.said(r[0]) for r in block['rows']], ['Dario Lund', 'Elin Moss', 'Femi Reed'])  # as people say their names
+        self.assertEqual([page_shape.said(r[0]) for r in block['rows']], ['Femi Reed', 'Dario Lund', 'Elin Moss'])  # as people say their names, the latest contact first
         self.assertIn('no contact for more than 90 days', block['what'])
         with self.app.store.connect() as db:
             for n in range(60):
@@ -127,7 +154,7 @@ class InPlaceOfNothing(Boards):
     def test_a_page_looks_at_what_is_kept_before_it_says_nothing_was_found(self):
         find = dict(ops=[dict(op='add', type='table', title='Testers', find='who tests', terms=['tester'])])
         replies = [find, dict(table=self.board + '/each')]
-        self.app.routine_trigger_model = lambda prompt: json.dumps(replies.pop(0) if replies else {})
+        self.app.routine_trigger_model = lambda prompt: json.dumps(replies.pop(0) if replies and not prompt.startswith((page_fill.WORDS[:60], page_fill.FILL[:60])) else {})
         self.app.routine_spawn = lambda target, key: target(key)
         node = self.act('new')['id']
         self.act('shape', id=node, say='who tests for us')

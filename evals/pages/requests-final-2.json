@@ -1,0 +1,422 @@
+[
+ {
+  "n": 401,
+  "lang": "en",
+  "about": "people",
+  "say": "which investors have december birthdays?",
+  "right": "Ada Alder, December 16, and Cleo Cobb, December 20. Jonas Jarvis’s birthday is January 12."
+ },
+ {
+  "n": 402,
+  "lang": "en",
+  "about": "projects",
+  "say": "deals in demo rn and their values",
+  "right": "Quarry Bank pilot €18,000; Zinc Robotics trial €6,000; Tidewater intake €7,500. Total: €31,500. The page may also show when each entered Demo."
+ },
+ {
+  "n": 403,
+  "lang": "en",
+  "about": "money",
+  "say": "total energy bill jan thru nov?",
+  "right": "€1,336. December’s bill is not available yet; the page may also show the monthly amounts."
+ },
+ {
+  "n": 404,
+  "lang": "en",
+  "about": "people",
+  "say": "how many linkedin ppl just have a slogan",
+  "right": "30 of the 300 people written to or written by have only a slogan, with no position known."
+ },
+ {
+  "n": 405,
+  "lang": "en",
+  "about": "habits",
+  "say": "total runs in those 8 weeks?",
+  "right": "20 runs across the eight weeks from October 19 through December 13. The page may also show the weekly counts."
+ },
+ {
+  "n": 406,
+  "lang": "en",
+  "about": "family",
+  "say": "whats my partner's name again",
+  "right": "The facts do not say."
+ },
+ {
+  "n": 407,
+  "lang": "nl",
+  "about": "projects",
+  "say": "wanneer was de dakisolatie klaar?",
+  "right": "De dakisolatie staat sinds 26 november 2026 op Done."
+ },
+ {
+  "n": 408,
+  "lang": "nl",
+  "about": "money",
+  "say": "welke factuur ligt nog bij finance?",
+  "right": "De factuur van €1.310 aan Hana Bell; die is nog niet betaald."
+ },
+ {
+  "n": 409,
+  "lang": "de",
+  "about": "organizations",
+  "say": "welche firma war nochmal in frankfurt",
+  "right": "Quarry Bank."
+ },
+ {
+  "n": 410,
+  "lang": "de",
+  "about": "messages",
+  "say": "wer hat sich über die langsame suche beschwert?",
+  "right": "Jun Vale-Ito, am 7. Dezember 2026."
+ },
+ {
+  "n": 411,
+  "lang": "fr",
+  "about": "travel",
+  "say": "les deux hôtels de 2027, ça fait combien en tout ?",
+  "right": "668 € : Spree House à Berlin 128 € et Hotel Aurelia à Rome 540 €. La page peut aussi afficher les dates."
+ },
+ {
+  "n": 412,
+  "lang": "fr",
+  "about": "goals",
+  "say": "l'objectif studios, combien et pour quand déjà ?",
+  "right": "Dix studios de design payants d’ici mars."
+ },
+ {
+  "n": 413,
+  "lang": "es",
+  "about": "time",
+  "say": "alguna tarea pendiente tiene fecha límite?",
+  "right": "No. Las cuatro tareas abiertas no tienen fecha límite: pagar al limpiacristales, enviar las notas del taller a Quarry Bank, elegir una cocina y renovar el pasaporte. La página también puede mostrar las promesas o reuniones de la semana."
+ },
+ {
+  "n": 414,
+  "lang": "es",
+  "about": "messages",
+  "say": "cuantos saludos del cumple me faltan por agradecer?",
+  "right": "17 de los 26 saludos del 3 de diciembre de 2026 siguen sin agradecer."
+ },
+ {
+  "n": 415,
+  "lang": "it",
+  "about": "projects",
+  "say": "cosa stanno facendo in casa adesso?",
+  "right": "Il bagno è in lavorazione dal 4 dicembre 2026."
+ },
+ {
+  "n": 416,
+  "lang": "it",
+  "about": "people",
+  "say": "chi doveva rivedere il testo e per quando?",
+  "right": "Olga Dale doveva rivederlo entro il 10 dicembre 2026; la promessa è ancora aperta e in ritardo."
+ },
+ {
+  "n": 417,
+  "lang": "pt-BR",
+  "about": "time",
+  "say": "quanto dura o check-in com a Harbor?",
+  "right": "Uma hora. A página também pode mostrar as datas dos check-ins."
+ },
+ {
+  "n": 418,
+  "lang": "pt-BR",
+  "about": "travel",
+  "say": "volta de lisboa era que dia e hora?",
+  "right": "16 de março de 2026, às 18h15."
+ },
+ {
+  "n": 419,
+  "lang": "ja",
+  "about": "documents",
+  "say": "共有された資料でいちばん新しいのは？",
+  "right": "「Pricing plan 2027」。Kira Holtが2026年12月10日に共有したものです。"
+ },
+ {
+  "n": 420,
+  "lang": "ja",
+  "about": "organizations",
+  "say": "来年ランタンは何人採用する予定？",
+  "right": "事実からは分かりません。"
+ },
+ {
+  "n": 421,
+  "lang": "en",
+  "about": "people",
+  "say": "any investors with a jan birthday?",
+  "right": "Jonas Jarvis, 12 January. The other tagged investors with known birthdays are Ada Alder and Cleo Cobb, both in December."
+ },
+ {
+  "n": 422,
+  "lang": "en",
+  "about": "projects",
+  "say": "tidewater deal, where's it at and worth?",
+  "right": "Tidewater intake is in Demo, since 23 October 2026, worth €7,500."
+ },
+ {
+  "n": 423,
+  "lang": "en",
+  "about": "money",
+  "say": "total unpaid on those invoices rn",
+  "right": "€2,090: Vera Moss owes €780 and Hana Bell owes €1,310. Otis Lane's €420 has been paid."
+ },
+ {
+  "n": 424,
+  "lang": "en",
+  "about": "messages",
+  "say": "what went wrong for Ola again?",
+  "right": "Ola Reed said the export failed three times and nobody answered. The complaint was on 2 December 2026."
+ },
+ {
+  "n": 425,
+  "lang": "en",
+  "about": "people",
+  "say": "how many ppl do we actually have a country for",
+  "right": "30 people, through their organizations. No country is known for everyone else, over 300 people."
+ },
+ {
+  "n": 426,
+  "lang": "en",
+  "about": "personal",
+  "say": "my favourite book?",
+  "right": "The facts don't say."
+ },
+ {
+  "n": 427,
+  "lang": "nl",
+  "about": "parcels",
+  "say": "welk pakket was al bezorgd ook alweer",
+  "right": "Tin Toys is al bij de voordeur bezorgd. De bureaulamp van Kite & Co en het pakket van Boekhuis Linde komen nog."
+ },
+ {
+  "n": 428,
+  "lang": "nl",
+  "about": "travel",
+  "say": "boekingscodes vlucht berlijn en rome ff",
+  "right": "Berlijn: P5W1CC. Rome: R8D3LM."
+ },
+ {
+  "n": 429,
+  "lang": "de",
+  "about": "projects",
+  "say": "bad im hausboard, seit wann in arbeit?",
+  "right": "Das Badezimmer ist seit dem 4. Dezember 2026 in der Phase „Being done“."
+ },
+ {
+  "n": 430,
+  "lang": "de",
+  "about": "goals",
+  "say": "was war nochmal mein laufziel",
+  "right": "Einen Halbmarathon im Frühling laufen."
+ },
+ {
+  "n": 431,
+  "lang": "fr",
+  "about": "organizations",
+  "say": "parmi les 12 organismes suivis, où je connais le plus de monde ?",
+  "right": "Harbor Foods, avec 5 personnes connues. Une page peut aussi inclure les entreprises citées sur LinkedIn, en précisant le périmètre."
+ },
+ {
+  "n": 432,
+  "lang": "fr",
+  "about": "documents",
+  "say": "mina frost m'a partagé quel doc déjà",
+  "right": "« Security answers », partagé le 28 novembre 2026."
+ },
+ {
+  "n": 433,
+  "lang": "es",
+  "about": "travel",
+  "say": "qué día volvía de parís en julio?",
+  "right": "El 10 de julio de 2026. No consta la hora de vuelta."
+ },
+ {
+  "n": 434,
+  "lang": "es",
+  "about": "money",
+  "say": "luz de junio julio agosto sumada?",
+  "right": "€239 en total: junio €80, julio €78 y agosto €81."
+ },
+ {
+  "n": 435,
+  "lang": "it",
+  "about": "projects",
+  "say": "quale preventivo cucina dice montaggio incluso?",
+  "right": "Casa Kitchens: €14.250 con montaggio. Oakline indica rovere massello; Metro indica che gli elettrodomestici sono esclusi."
+ },
+ {
+  "n": 436,
+  "lang": "it",
+  "about": "to-dos",
+  "say": "cosa devo fare col passaporto?",
+  "right": "Rinnovarlo. È una delle quattro cose da fare aperte e non ha una scadenza."
+ },
+ {
+  "n": 437,
+  "lang": "pt-BR",
+  "about": "habits",
+  "say": "em quais semanas corri 3 vezes?",
+  "right": "Nas semanas iniciadas em 26 de outubro, 9 de novembro, 23 de novembro e 7 de dezembro de 2026."
+ },
+ {
+  "n": 438,
+  "lang": "pt-BR",
+  "about": "messages",
+  "say": "no zap agradeci quantos parabéns e faltam qtos?",
+  "right": "Das 14 mensagens de aniversário no WhatsApp em 3 de dezembro, 7 foram agradecidas e faltam 7."
+ },
+ {
+  "n": 439,
+  "lang": "ja",
+  "about": "time",
+  "say": "Quarryのワークショップ何時だっけ",
+  "right": "2026年12月17日15:00です。"
+ },
+ {
+  "n": 440,
+  "lang": "ja",
+  "about": "routines",
+  "say": "植物の水やりって何日おき？",
+  "right": "水やりは習慣として記録されていますが、頻度は分かりません。"
+ },
+ {
+  "n": 441,
+  "lang": "en",
+  "about": "people",
+  "say": "which linkedin role groups have just 10 ppl?",
+  "right": "Among the 300 people Robin wrote to or heard from, Finance and People and HR have 10 each."
+ },
+ {
+  "n": 442,
+  "lang": "en",
+  "about": "projects",
+  "say": "harbor rollout proposal since when, and value?",
+  "right": "Harbor Foods rollout has been in Proposal since 8 December 2026 and is worth €24,000."
+ },
+ {
+  "n": 443,
+  "lang": "en",
+  "about": "messages",
+  "say": "what did Ada Finch like again",
+  "right": "Ada Finch said the new board was great and thanked Robin."
+ },
+ {
+  "n": 444,
+  "lang": "en",
+  "about": "money",
+  "say": "oakline vs metro, price diff?",
+  "right": "Oakline is €4,420 more: €16,900 for solid oak versus Metro’s €12,480 without appliances."
+ },
+ {
+  "n": 445,
+  "lang": "en",
+  "about": "travel",
+  "say": "lisbon outbound flight details pls",
+  "right": "Brussels to Lisbon, 12 March 2026, departing at 07:40; booking K7P2QX."
+ },
+ {
+  "n": 446,
+  "lang": "en",
+  "about": "personal",
+  "say": "whats my favorite song",
+  "right": "The available facts don’t say."
+ },
+ {
+  "n": 447,
+  "lang": "nl",
+  "about": "people",
+  "say": "wie is er 9 jan jarig?",
+  "right": "Greta Gale is op 9 januari jarig."
+ },
+ {
+  "n": 448,
+  "lang": "nl",
+  "about": "projects",
+  "say": "tuurmuur, welke fase en sinds wanneer ook alweer",
+  "right": "De tuinmuur staat sinds 9 november 2026 op Planned."
+ },
+ {
+  "n": 449,
+  "lang": "de",
+  "about": "organizations",
+  "say": "bei welchen der 12 betreuten firmen war der letzte kontakt vor november?",
+  "right": "Tidewater Clinic: 30. Oktober; Pine Legal: 6. August; Orchard Schools: 28. Mai; Bright Loom: 10. September; Sable Hotels: 15. Oktober; Northgate Retail: 17. Juli 2026. Eine Abweichung von einem Tag durch die Zeitzone ist möglich."
+ },
+ {
+  "n": 450,
+  "lang": "de",
+  "about": "habits",
+  "say": "in welchen wochen nur 2 läufe im kalender?",
+  "right": "In den Wochen ab 19. Oktober, 2. November, 16. November und 30. November 2026."
+ },
+ {
+  "n": 451,
+  "lang": "fr",
+  "about": "messages",
+  "say": "sur les voeux par mail, combien j'ai remercié et combien reste ?",
+  "right": "Sur les 3 vœux reçus par mail le 3 décembre, 2 ont été remerciés et 1 reste sans remerciement."
+ },
+ {
+  "n": 452,
+  "lang": "fr",
+  "about": "documents",
+  "say": "le hiring plan, partagé par qui et quand ?",
+  "right": "Hugo Reed l’a partagé avec Robin le 11 novembre 2026."
+ },
+ {
+  "n": 453,
+  "lang": "es",
+  "about": "time",
+  "say": "a q hora era la charla de producto esta semana",
+  "right": "El miércoles 16 de diciembre de 2026 a las 14:00."
+ },
+ {
+  "n": 454,
+  "lang": "es",
+  "about": "money",
+  "say": "cuanto más pago por fit barn q por tonebox al mes?",
+  "right": "€27,01 más al mes: Fit Barn cuesta €39 y Tonebox €11,99."
+ },
+ {
+  "n": 455,
+  "lang": "it",
+  "about": "organizations",
+  "say": "tra le 12 org seguite, dove conosco 3 persone?",
+  "right": "Tidewater Clinic e Falcon Freight: 3 persone ciascuna."
+ },
+ {
+  "n": 456,
+  "lang": "it",
+  "about": "money",
+  "say": "bolletta energia da giugno a luglio, quanto è scesa?",
+  "right": "È scesa di €2: da €80 a giugno a €78 a luglio 2026."
+ },
+ {
+  "n": 457,
+  "lang": "pt-BR",
+  "about": "projects",
+  "say": "quais vendas entraram como lead nos últimos 30 dias?",
+  "right": "Falcon Freight fleet entrou como Lead; Zinc Robotics trial também entrou como Lead e depois passou para Demo."
+ },
+ {
+  "n": 458,
+  "lang": "pt-BR",
+  "about": "travel",
+  "say": "hotel de berlim, quanto ficou a diária?",
+  "right": "No Spree House, a única diária, de 20 a 21 de janeiro de 2027, ficou em €128."
+ },
+ {
+  "n": 459,
+  "lang": "ja",
+  "about": "promises",
+  "say": "スライド、誰宛てで期限いつだっけ？",
+  "right": "RobinがLeo Marshに送る約束で、期限は2026年12月13日。まだ未完了で期限を過ぎている。"
+ },
+ {
+  "n": 460,
+  "lang": "ja",
+  "about": "personal",
+  "say": "Robinの血液型って何？",
+  "right": "手元の情報からは分からない。"
+ }
+]
