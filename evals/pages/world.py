@@ -4,12 +4,13 @@ never by the code under test."""
 import collections
 import datetime as dt
 import json
+import zoneinfo
 
 NOW = '2026-12-14T09:00:00+01:00'  # a Monday
 ZONE = 'Europe/Brussels'
 OWNER = 'Robin Vale <robin@lantern.example>'
 ACCOUNTS = [dict(id='work', service='gmail', email='robin@lantern.example', boundary='work:Lantern'), dict(id='home', service='gmail', email='robin.vale@vale.example', boundary='personal:Robin'),
-            dict(id='cal', service='google_calendar', email='robin@lantern.example', boundary='work:Lantern'), dict(id='linkedin', service='linkedin', transport='linkedin-inbox', boundary='work:Lantern'),
+            dict(id='cal', service='calendar', email='robin@lantern.example', boundary='work:Lantern'), dict(id='linkedin', service='linkedin', transport='linkedin-inbox', boundary='work:Lantern'),
             dict(id='whatsapp', service='whatsapp', boundary='personal:Robin'), dict(id='docs', service='docs', boundary='work:Lantern'),
             dict(id='rank', service='rankshift', boundary='work:Lantern'), dict(id='browser', service='browser', transport='extension', boundary='personal:browser')]
 
@@ -79,7 +80,7 @@ def linkedin():
         firm = FIRMS[n % 10] if group and n % 3 else None
         headline = f'{role} at {firm}' if firm else f'{role} | Speaker' if role else SLOGANS[n % 5]
         known = bool(role) and n % 2 == 0  # the Connections list was read for half of them
-        out.append((name + EMOJI.get(n, ''), headline, group, role if known else None, firm if known else None, 4 + n * 11 % 340))
+        out.append((name + EMOJI.get(n, ''), headline, group, role if known else None, firm if known else None, 4 + n * 11 % 280))
     return out
 
 
@@ -155,7 +156,7 @@ def events():
 
 def meetings():
     """[(start, hours, title, [(name, address)])]: eight weeks back, two ahead."""
-    out, zone = [], dt.datetime.fromisoformat(NOW).tzinfo
+    out, zone = [], zoneinfo.ZoneInfo(ZONE)
     monday = dt.datetime.fromisoformat(NOW).date()
     team = [('Kira Holt', 'kira@lantern.example'), ('Leo Marsh', 'leo@lantern.example')]
     who = {d: [(n, f'{n.split()[0].lower()}.{n.split()[1].lower()}@{d}.example') for n, o, _ in at_orgs() if o == d] for _, d, *_ in ORGS}
@@ -255,7 +256,7 @@ def truth():
     week = [m for m in met if '2026-12-14' <= m[0][:10] <= '2026-12-20']
     return dict(
         positions=f'300 LinkedIn people wrote or were written to (9 more only sent birthday wishes, headline Consultant, so 309 with those). By position: {dict(groups)} (Consulting is 24 with the nine). Founders also as Oprichter, Gründer, Fondatrice, Managing Director, Geschäftsführer.',
-        firms=f'Companies LinkedIn people name in their headline: {dict(firms.most_common())}. {sum(1 for _, h, g, *_ in li if " at " not in h)} name no company.',
+        firms=f'Companies LinkedIn people name in their headline: {dict(firms.most_common())}. {sum(1 for _, h, g, *_ in li if " at " not in h)} of those 300 name no company; with the nine who only sent wishes 128 or 129. Two of them are known at Lantern Friends by their mail address, so a firm may be one lower.',
         founders=f'{groups["Founders and CEOs"]} founders and CEOs among the LinkedIn people; none elsewhere. Only those called founder in any language (Founder, Co-founder & CEO, Oprichter, Gründer, Fondatrice): {sum(any(w in h for w in ("ounder", "Oprichter", "Gründer", "Fondatrice")) for _, h, *_ in li)}. A page may show either if it says which.',
         birthdays=f'Known birthdays from today to the end of January: {ahead}. 24 birthdays are known in all; for all others none is known.',
         quiet=f'People at organizations with no contact in the last 90 days: {[n for n, _, b in staff if b > 90]}. On LinkedIn {sum(b > 90 for *_, b in li)} of the 300 had their last message more than 90 days ago.',
@@ -264,8 +265,8 @@ def truth():
         countries=f'Countries are known only through organizations: {dict(count({"BE": "Belgium", "DE": "Germany", "NL": "Netherlands", "FR": "France", "ES": "Spain", "IT": "Italy", "PT": "Portugal", "GB": "United Kingdom"}[c] for _, _, _, c, _, many, _ in ORGS for _ in range(many)))}; for everyone else (over 300) no country is known, and the page should say so.',
         industries=f'Organizations by industry: {dict(count(o[2] for o in ORGS))}.',
         german=f'Organizations in Germany: {[(o[0], o[4]) for o in ORGS if o[3] == "DE"]}.',
-        most=f'People known per organization: {[(o[0], o[5]) for o in ORGS]}. Also counting LinkedIn companies ({firms.most_common(3)}) is right too.',
-        organizations=f'Organizations with the days since the last contact (today is 2026-12-14): {[(o[0], str(day(o[6]).date())) for o in ORGS]}. Harbor Foods and Quarry Bank were also met in the calendar, so a later day is right for them. Senders of a single mail may be listed too.',
+        most=f'People known per organization: {[(o[0], o[5]) for o in ORGS]}. People on LinkedIn name their company there too ({dict(firms)}, one or two more with a few of the others): a page that counts those as well, or only those, is right, also when a firm is one lower or higher. Some thirty small ones with one to five people, known from mail, are right as well.',
+        organizations=f'Organizations with the days since the last contact (today is 2026-12-14): {[(o[0], str(day(o[6]).date())) for o in ORGS]}. A day later or earlier is a time zone. Right too: 18 more, senders of a single mail like Spree House or Sparrow, which needs no explanation; and how many people are known there.',
         sales=f'Board Sales, stage and since when: { {k: (v[1][-1][1], str(day(v[1][-1][0]).date()), v[0]) for k, v in PIPELINE.items()} } (stage, since, value in euro). On the board 6, of which 1 Won. Moves in the last 30 days: Harbor to Proposal, Quarry to Demo, Falcon new as Lead, Zinc new as Lead then Demo, Mossworks Won.',
         house=f'Board Our house: { {k: (v[-1][1], str(day(v[-1][0]).date())) for k, v in HOUSE.items()} }.',
         still='No stage change since 14 November: Tidewater intake (Demo, 52 days), Garden wall (Planned, 35 days). Mossworks (Won) and Roof insulation (Done) are over. Since 1 December: also Quarry Bank pilot (20), Falcon Freight fleet (25), Kitchen (15).',
@@ -284,7 +285,7 @@ def truth():
         documents=f'Shared with Robin: {[(t, w, str(day(b).date())) for t, w, b in DOCS]}.',
         runs=f'Runs in the calendar up to today: {len(runs)} in eight weeks, 2 or 3 a week: {dict(sorted(count(str((dt.date.fromisoformat(r) - dt.timedelta(days=dt.date.fromisoformat(r).weekday()))) for r in runs).items()))} per week of (Monday).',
         meetings=f'Meetings with others per week of (Monday), up to today: {dict(sorted(count(str(dt.date.fromisoformat(m[0][:10]) - dt.timedelta(days=dt.date.fromisoformat(m[0][:10]).weekday())) for m in met if m[0] <= "2026-12-14 09").items()))}. With the runs counted as blocks the numbers are 2 or 3 higher; right only if it says these are blocks or meetings and blocks.',
-        hours='Per week: team 1 h + 0.5 h, Harbor Foods 1 h every other week, Quarry Bank 1.5 h every third week; so 1.5 to 4 h of meetings a week (runs, 0.75 h each, are no meetings).',
+        hours='Per week: team 1 h + 0.5 h, Harbor Foods 1 h every other week, Quarry Bank 1.5 h every third week; so 1.5 to 4 h of meetings a week (runs, 0.75 h each, are no meetings). The week of 14 December has only just begun: 0 so far is right.',
         done=f'Finished per week of (Monday): {dict(sorted(count(str(day(e).date() - dt.timedelta(days=day(e).weekday())) for _, e, _ in todos() if e is not None).items()))}; 18 in all, 4 open.',
         week=f'Meetings in the week of 14 December: {week}. Runs may be listed too, as what they are.',
         harbor=f'Harbor Foods check-in: {[m[0] for m in met if "Harbor" in m[1]]}, one hour each.',

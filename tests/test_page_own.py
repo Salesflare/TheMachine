@@ -19,7 +19,7 @@ MOVES = {'Oak Studio': [(50, 'Asked'), (40, 'Invited'), (12, 'Testing'), (3, 'Pa
          'Alder & Co': [(80, 'Asked'), (55, 'Invited'), (35, 'Testing')], 'Willow': [(70, 'Asked'), (41, 'Paying')], 'Moss': [(9, 'Asked'), (8, 'Invited'), (2, 'Asked')]}
 
 
-class Own(unittest.TestCase):
+class Boards(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -61,16 +61,18 @@ class Own(unittest.TestCase):
         node = self.act('new')['id']
         return node, self.act('shape', id=node, ops=list(ops))['page']
 
+
+class Own(Boards):
     def test_every_number_is_the_boards_own(self):
         _, page = self.page(*self.whole(self.board))
         numbers, stages, moves, still, reached = page['blocks']
         self.assertEqual([(x['name'], x['value'], x['before']) for x in numbers['tiles']], [
             ('On the board now', 6, None), ('Moved to another stage', 3, 3), ('New on the board', 2, 2), ('Reached Paying', 1, 1), ('Didn’t move', 2, None)])
         words = lambda b: [[page_shape.said(c) for c in r] for r in b['rows']]
-        self.assertEqual(words(stages), [['Asked', '2', '24', '2'], ['Invited', '1', '5', '2'], ['Testing', '1', '35', '1'], ['Paying', '2', '22', '1']])
-        self.assertEqual(words(moves), [['Moss', 'Invited', 'Asked', '2026-11-13'], ['Oak Studio', 'Testing', 'Paying', '2026-11-12'], ['Fern Works', 'Asked', 'Invited', '2026-11-10'],
-                                        ['Moss', 'Asked', 'Invited', '2026-11-07'], ['Moss', 'New', 'Asked', '2026-11-06'], ['Oak Studio', 'Invited', 'Testing', '2026-11-03'],
-                                        ['Fern Works', 'New', 'Asked', '2026-10-26']])
+        self.assertEqual(words(stages), [['Asked', '2', '24'], ['Invited', '1', '5'], ['Testing', '1', '35'], ['Paying', '2', '22']])
+        self.assertEqual(words(moves), [['Moss', 'Invited → Asked', '2026-11-13'], ['Oak Studio', 'Testing → Paying', '2026-11-12'], ['Fern Works', 'Asked → Invited', '2026-11-10'],
+                                        ['Moss', 'Asked → Invited', '2026-11-07'], ['Moss', 'New → Asked', '2026-11-06'], ['Oak Studio', 'Invited → Testing', '2026-11-03'],
+                                        ['Fern Works', 'New → Asked', '2026-10-26']])
         self.assertEqual(words(still), [['Birch 365', 'Asked', '45'], ['Alder & Co', 'Testing', '35']])
         self.assertEqual(words(reached), [['Oak Studio', '2026-11-12', '47']])
         with self.app.store.connect() as db:  # as the Projects tab shows it
@@ -98,11 +100,11 @@ class Own(unittest.TestCase):
                 got = self.act('shape', id=node, say=say)
                 self.assertEqual((len(self.asked), got['cannot'], len(got['page']['blocks'])), (1, None, 5))
                 self.assertEqual([s['name'] for s in got['page']['services']], ['Alpha testers'])
-                data = json.loads(self.asked[0].split('\nDATA ')[-1].split('\nREQUEST ')[0])
+                data = json.loads(self.asked[0].split('\nDATA ')[-1].split('\nTODAY ')[0])
                 found = data['services'][0]
                 self.assertEqual((found['name'], found['about']), ('Alpha testers', 'Who tries it before launch · Asked > Invited > Testing > Paying'))
                 self.assertEqual(found['metrics'][self.board + '/moved']['latest'], '3 (3 in the period before)')
-                self.assertEqual(found['tables'][self.board + '/stages']['top'][0], 'Asked 2 24 2')
+                self.assertEqual(found['tables'][self.board + '/stages']['top'][0], 'Asked 2 24')
 
     def test_the_other_board_with_one_choice(self):
         node, page = self.page(*self.whole(self.board))
@@ -145,7 +147,7 @@ class Own(unittest.TestCase):
         self.assertEqual((len(page['blocks']), len(page['boards'])), (5, 16))
         self.reply = dict(ops=[dict(op='period', days=7)])
         self.act('shape', id=node, say='last week')
-        found = [s['name'] for s in json.loads(self.asked[0].split('\nDATA ')[-1].split('\nREQUEST ')[0])['services']]
+        found = [s['name'] for s in json.loads(self.asked[0].split('\nDATA ')[-1].split('\nTODAY ')[0])['services']]
         self.assertIn('Alpha testers', found)
         self.assertLess(sum(n.startswith('Board ') for n in found), 13)
 
@@ -185,8 +187,9 @@ class Own(unittest.TestCase):
                        (self.ago(1), self.ago(1), json.dumps({'org': 'org:oak.example', 'side': 'work'})))
             db.commit()
             people = living_pages.sources(self.app, db)[0]['services']['own/people']['tables']
-            self.assertEqual([page_shape.said(c) for c in people['own/people/closest']['rows'](30)[0]], ['Robin', 'Oak', 'Work', '2026-11-14'])
-            self.assertEqual([page_shape.said(c) for c in people['own/people/organizations']['rows'](30)[0]], ['Oak', '2026-11-14'])
+            self.assertEqual([page_shape.said(c) for c in people['own/people/list']['read'](30, None, {})['rows'][0]], ['Robin', 'Oak', '2026-11-14'])
+            found = living_pages.sources(self.app, db)[0]['services']['own/organizations']['tables']['own/organizations/list']['read'](30, None, {})
+            self.assertEqual([page_shape.said(c) for c in found['rows'][0]], ['Oak', '1', '2026-11-14'])
             only, _ = living_pages.sources(self.app, db, {self.other})
             self.assertEqual(list(only['services']), [self.other])
 

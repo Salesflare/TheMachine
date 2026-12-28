@@ -37,12 +37,16 @@ class Living(unittest.TestCase):
         app.routine_spawn = lambda target, key: target(key)
         app.routine_trigger_model = self.answer
         self.replies, self.asked, self.found = [], [], dict(QUOTES)
+        self.looked, self.kept = [], dict(none=True)
 
     def mail(self, i, title='Quote from Oak', body='Our price is $3,200', kind='gmail.message', account='work', thread=None):
         self.app.store.commit_page(account, {}, [dict(account_id=account, source_id=f'{kind}{i}', kind=kind, deleted=False, reviewed=True,
             occurred_at=self.clock.at.isoformat(), title=title, body=body, metadata={'thread_id': str(thread or i)})])
 
     def answer(self, prompt):
+        if prompt.startswith(page_shape.KEPT[:60]):  # before a page says that nothing was found
+            self.looked.append(prompt)
+            return json.dumps(self.kept)
         self.asked.append(prompt)
         if prompt.startswith(living_pages.FOUND):
             return json.dumps(self.found)

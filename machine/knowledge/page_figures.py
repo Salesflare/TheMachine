@@ -103,8 +103,20 @@ def stored(app, db, account, withheld):
     return sorted((r for r in rows if not withheld(r)), key=lambda r: (r['occurred_at'], r['id']))
 
 
+def measured(rows):
+    """The rows without the days at the end that only repeat the last one: a service gives a day it hasn't measured yet the numbers of the
+    day before. Two days can be the same by chance, three with every number of every brand can't."""
+    days = [r for r in rows if 'from' not in r['metadata']]
+    at = len(days) - 1
+    while at > 0 and days[at]['body'] == days[at - 1]['body']:
+        at -= 1
+    late = {id(r) for r in days[at + 1:]} if at > 0 and len(days) - at > 2 and ', ' in days[at]['body'] else ()
+    return [r for r in rows if id(r) not in late]
+
+
 def brand_source(service, account, brand, rows, several, asked=None):
     """What one brand of a service has: its numbers by day, next to the competitors', and its tables."""
+    rows = measured(rows)
     prefix, metrics, first, cited = f'{service}/{brand}/', {}, None, None
     models, latest = {}, None  # per AI model: its numbers by day, and only the last ones of a service that gives no days
     tops = {}  # a site's top searches and pages (connectors/search_console.py)

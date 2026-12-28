@@ -92,16 +92,18 @@ def words(page, cannot, spoken):
         if b['type'] == 'numbers':
             out += [f'{x["name"]}: {x["value"]}{x["unit"]}' + (f' ({x["before"]} in the period before)' if x.get('before') is not None else '') for x in b['tiles']]
         elif b['type'] == 'chart' and b.get('days_shown'):
-            out += [f'line chart, days {b["days_shown"][0]} to {b["days_shown"][-1]}'] + [f'{s["name"]}: last values {s["values"][-8:]}{b["unit"]}' for s in b['series']]
+            out += [f'**Its last numbers are from {b["ends"]}.**' if b.get('ends') else ''] + [f'line chart, days {b["days_shown"][0]} to {b["days_shown"][-1]}'] + [f'{s["name"]}: last values {s["values"][-8:]}{b["unit"]}' for s in b['series']]
+        elif b.get('counts') is not None:
+            out += [f'counted, of {b["what"]} in all, drawn as bars that open the names'] + [f'{c["name"]}: {c["n"]}' for c in b['counts'][:40]] + ([f'**And {len(b["counts"]) - 40} more**'] if len(b['counts']) > 40 else [])
         elif b.get('rows') and not b.get('pipeline'):
-            out += ['columns: ' + ' | '.join(map(str, b.get('columns') or ()))] + [' | '.join(map(cell, r)) for r in b['rows'][:40]]
+            out += [f'**{len(b["rows"])} of {b.get("total") or len(b["rows"]) + b["more"]}, with a button for all of them** {b.get("what") or ""}' if b.get('more') and not b.get('find') else f'{b["what"]}' if b.get('what') else '', 'columns: ' + ' | '.join(map(str, b.get('columns') or ()))] + [' | '.join(map(cell, r)) for r in b['rows'][:40]]
         elif b.get('pipeline'):
             out.append('value per stage, drawn as one bar each: ' + json.dumps({s['name']: sum(p['value'] or 0 for p in b['pipeline']['projects'] if p['stage'] == s['name']) for s in b['pipeline']['stages']}))
         elif b['type'] in ('text', 'list'):
             out.append(b.get('text') or '\n'.join('- ' + i['text'] for i in b['items']))
         else:
             out.append('**Not filled yet**' if b.get('wait') else f'**Nothing was found about “{b["missing"]}”.**' if b.get('missing') else '**None in this period**')
-        out += [f'**And {b["more"]} more**' if b.get('more') else '', f'**Not found: {b["missing"]}**' if b.get('rows') and b.get('missing') else '**There may be more than this.**' if b.get('unsure') and b.get('rows') else '', f'**{b["note"]}**' if b.get('note') else '',
+        out += [f'**And {b["more"]} more**' if b.get('more') and b.get('find') else '', f'**Not found: {b["missing"]}**' if b.get('rows') and b.get('missing') else f'**{b["beside"]} more messages may belong here.**' if b.get('beside') else '**There may be more than this.**' if b.get('unsure') and b.get('rows') else '', f'**{b["note"]}**' if b.get('note') else '',
                 f'**From {b["read"]["n"]} messages**' if b.get('read') and b.get('rows') else '']
     if page.get('wants'):
         out.append(f'**The page is empty and says: {page["wants"]}**')
@@ -162,7 +164,7 @@ def one(args, app, case, truth):
 
 
 def judge(args, case, truth, text):
-    prompt = f'{JUDGED}\nSENTENCE ({case["lang"]}): {json.dumps(case["say"], ensure_ascii=False)}\nTRUTH: {truth[case["truth"]]}\nPAGE:\n{text}'
+    prompt = f'{JUDGED}\nSENTENCE ({case["lang"]}): {json.dumps(case["say"], ensure_ascii=False)}\nTRUTH: {case.get("right") or truth[case["truth"]]}\nPAGE:\n{text}'
     for _ in range(2):
         try:
             return json.loads(re.search(r'\{.*\}', relay(args, JUDGE, prompt, 'medium', 4000), re.S)[0])
@@ -179,6 +181,7 @@ def main():
     p.add_argument('--app', default=str(HERE.parent.parent))
     p.add_argument('--say', action='store_true', help='print each page')
     p.add_argument('--again', action='store_true', help='judge the kept pages again, making none')
+    p.add_argument('--requests', default='requests.json', help='another file of requests, each with its right answer (fresh.py)')
     p.add_argument('--data', default='', help='a folder where the filled store is kept for the next run')
     args = p.parse_args()
     args.engine, out = os.environ['ENGINE'], Path(args.out).resolve()
@@ -205,7 +208,7 @@ def main():
             with app.store.connect() as db:
                 db.execute('VACUUM INTO ?', (str(ready),))
     truth, wanted, results = world.truth(), {int(n) for n in args.only.split(',') if n}, []
-    for case in json.loads((HERE / 'requests.json').read_text()):
+    for case in json.loads((HERE / args.requests).read_text()):
         if wanted and case['n'] not in wanted:
             continue
         kept = out / f'{case["n"]:02d}.json'

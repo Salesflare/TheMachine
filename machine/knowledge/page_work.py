@@ -20,6 +20,7 @@ from email.utils import parseaddr
 import timeutil
 from machine import kinds
 from machine import said_dates
+from machine.graph import describe
 from machine.knowledge import living_pages, note_pages
 from machine.knowledge import page_shape as shape
 from machine.people.follow_ups import READ_CHANNELS
@@ -41,6 +42,10 @@ OLD = 86_400  # a table is read again when its page is opened and it is older
 CLOSEST = 6   # messages whose conversations and senders are looked at too (around)
 SENDER_DAYS = 400
 ROWS, RESTS = 30, 5  # of a table, and the messages kept with each row
+COLUMNS, SHORT = 3, 60  # as many as a phone shows side by side; characters of what wasn't found
+GIVEN = 14_000  # characters of messages a run begins with
+LOOKS = 2  # searches before a run may say that nothing is there
+JOINED = re.compile(r'(?:[^;\n]{2,60};\s*){2,}|(?:[^\W\d_][\w.’\'-]*(?: [^\W\d_][\w.’\'-]*){0,3}, ){3,}')  # a list of names in one cell
 GONE = 'This page’s work is over. End this turn.'
 SAVE_NOW = 'You have read enough for this page. Save now what you have, and say in missing what you could not find.'
 
@@ -84,7 +89,7 @@ def update(app, node, change, stamp=False):
 def pending(app, op, near=True, service=None, new=True):
     """A sentence's `find` as a block that waits to be filled. service: one that isn't connected, for what to say when nothing is there."""
     talks, records = living_pages.talks(app), living_pages.figures.RECORDS
-    return dict(EMPTY if new else {}, find=shape.line(op['find'], 300), terms=shape.strings(op.get('terms'), 8, 60), wait=True, near=near, missing='',
+    return dict(EMPTY if new else {}, find=shape.line(op['find'], 300), terms=shape.strings(op.get('terms'), 14, 60), wait=True, near=near, missing='',
                 **{'from': [s for s in shape.strings(op.get('from'), 4, 40) if s in records or s in talks]},
                 **({'service': service} if service else {}),
                 **({'language': shape.line(op['language'], 30)} if isinstance(op.get('language'), str) and op['language'].strip() else {}))
@@ -314,7 +319,9 @@ def partly(page, why):
 
 
 def over(app, node):
-    """Everything is filled, or said to be missing."""
+    """Everything is filled, or said to be missing. Before a page says that nothing was found, what The Machine keeps itself is looked at."""
+    living_pages.kept_instead(app, node)
+
     def ended(page):
         work = page.get('work') or {}
         page['work'] = None
@@ -396,7 +403,7 @@ def nothing(block, missing, read=None):
     """Nothing was found for this block: it says so. One that showed something else before shows that again; what it was to come in place of stays."""
     was = block.pop('was', None)
     block.pop('instead', None)
-    block.update(was if was and block.get('rows') else dict(EMPTY, read=read), wait=None, missing=missing)
+    block.update(was if was and block.get('rows') else dict(EMPTY, read=read), wait=None, missing=(block.get('title') or block.get('find') or missing)[:SHORT + 20])
 
 
 # --- what a run is told ---------------------------------------------------------------------------------------------------------
@@ -433,10 +440,15 @@ def start(app, page):
     blocks, given, ids = waits(page), {}, {}
     for block in blocks[:4]:
         near = living_pages.by_meaning(app, block) if block.get('near', True) else ()
-        messages, _ = living_pages.evidence(app, block, near)
-        most = 24 // min(len(blocks), 4)
+        messages, _ = living_pages.evidence(app, block, near, most=60)
+        most, room = 24 // min(len(blocks), 4), GIVEN // min(len(blocks), 4)
+        for n, m in enumerate(messages):  # short ones, like wishes, all fit: a list is only whole when all of them were read
+            room -= len(m['title']) + len(m['body']) + 80
+            if room < 0:
+                break
+            most = max(most, n + 1)
         ids[block['key']] = []
-        for m in [*messages[:most], *around(app, block, messages, most // 2)]:
+        for m in [*messages[:most], *around(app, block, messages, min(most, 24) // 2)]:
             given.setdefault(m['id'], m)
             ids[block['key']].append(m['id'])
 
@@ -452,7 +464,7 @@ def start(app, page):
         'TABLES ' + json.dumps([asks(b) for b in blocks], ensure_ascii=False),
         f'TODAY {timeutil.clock(timeutil.local_tz()):%A %Y-%m-%d}. Accounts: ' + ', '.join(a['id'] for a in app.config['accounts'] if living_pages.names.account_service(a) != 'browser'),
         'Searched before, for the same tables: ' + json.dumps(work['looked'][-12:], ensure_ascii=False) if work.get('looked') else '',
-        'FOUND (messages, notes and meetings that may hold it; id is what a row’s from names; a longer one is cut):\n' + json.dumps(list(given.values()), ensure_ascii=False) if given else
+        'FOUND (messages, notes and meetings that may hold it; id is what a row’s from names; sender is often the firm, shop or hotel it is about; a longer one is cut):\n' + json.dumps(list(given.values()), ensure_ascii=False) if given else
         'Nothing was found with the words above: try other words.',
     ] if x)
 
@@ -512,24 +524,30 @@ def visible(app, db, ids):
 def save(app, args):
     """One table of the run's page (page_save): its rows, or what is missing. The answer names the rows left out and why."""
     job = str(args.get('_page_run') or '')
-    key, given, missing = args.get('block'), args.get('rows') or [], ' '.join(str(args.get('missing') or '').split())[:160]
+    key, given, missing = args.get('block'), args.get('rows') or [], ' '.join(str(args.get('missing') or '').split())
     if not isinstance(given, list) or not (given or missing):
         raise ValueError('Give rows, or say in missing what could not be found')
-    columns = shape.strings(args.get('columns'), 6, 60)
-    if given and len(columns) < 2:
-        raise ValueError('columns: 2 to 6 short names, the first for what each row is about')
+    columns = [shape.plain_head(c) for c in shape.strings(args.get('columns'), 6, 60)]
+    if given and not 2 <= len(columns) <= COLUMNS:
+        raise ValueError(f'columns: 2 or {COLUMNS} short names, the first for what each row is about. Leave out what they did not ask for')
     ids = {i for row in given if isinstance(row, dict) for i in numbers_in(row)}
     with app.store.connect() as db:
         page = of_job(db, job)
         if not page:
             raise ValueError(GONE)
         block = next((b for b in page['blocks'] if b['key'] == key), {})
+        if not given and block.get('find') and not args.get('_page_more') and len(page['work'].get('looked') or ()) < LOOKS:
+            told = update(app, page['id'], lambda p: next((b.update(refused=b.get('refused', 0) + 1) or b['refused'] for b in p['blocks'] if b['key'] == key), 9))
+            if told <= LOOKS:  # then it is taken as it is: a run that won't look further must end
+                raise ValueError('Search first: at least two times, with other words, also in the other languages their messages are in, and with the names of firms or people that send such messages')
         read = visible(app, db, [*sorted(ids)[:400], *sorted({*whole(args.get('_page_ids')), *whole(block.get('given'))} - ids)[:600]])
         there = {i: r for i, r in read.items() if i in ids}
     rows, rests_on, left_out, rested = [], [], [], set()  # rested: every message a kept row rests on, more than are kept with it
     for n, row in enumerate(given[:ROWS]):
         try:
             cells, rests = checked(row, len(columns), there)
+            if any(JOINED.search(c + ', ') for c in cells):
+                raise ValueError('one row for each name, never a list of them in a cell')
         except ValueError as error:
             left_out.append(dict(row=n + 1, why=str(error)))
             continue
@@ -537,6 +555,9 @@ def save(app, args):
             rows.append(cells)
             rests_on.append(rests[:RESTS])
             rested.update(rests)
+    rows = one_way(rows)
+    if given:
+        missing = asked_for(missing, page)
     if re.search(r'\d', missing) and not figures_of(missing) <= figures_of(json.dumps([b.get('find') for b in page['blocks']])):
         raise ValueError('missing says only what could not be found, without numbers')
 
@@ -564,7 +585,66 @@ def save(app, args):
     left = update(app, page['id'], fill, stamp=True)
     if rows:
         marked(app, page['id'], key)
+        others = beside(app, page['id'], job, dict(block, columns=columns, rows=rows), rested)
+        if others:
+            return dict(saved=True, left=left, **({'left_out': left_out[:12]} if left_out else {}), not_in_a_row=others,
+                        now='These seem to belong in it too and are in no row. Save the whole table again with a row for each that does.')
     return dict(saved=bool(rows or missing and not given), left=left, **({'left_out': left_out[:12]} if left_out else {}))
+
+
+POINTS, COMMAS = re.compile(r'(?<![\d.,])\d{1,3}(?:\.\d{3})+(?:,\d\d?)?(?![.,]?\d)'), re.compile(r'(?<![\d.,])\d{1,3}(?:,\d{3})+(?:\.\d\d?)?(?![.,]?\d)')
+MONEY = re.compile(r'[€$£¥]|\b[A-Z]{3}\b')
+
+
+def one_way(rows):
+    """Amounts of one column written alike: next to €14,250, a €12.480 from another sender would read as twelve euros."""
+    for at in range(1, len(rows[0]) if rows else 0):
+        cells = [r[at] for r in rows if MONEY.search(r[at])]
+        points, commas = sum(bool(POINTS.search(c)) for c in cells), sum(bool(COMMAS.search(c)) for c in cells)
+        if not points or not commas:
+            continue
+        other = POINTS if points <= commas else COMMAS
+        for row in rows:
+            if MONEY.search(row[at]):
+                row[at] = other.sub(lambda m: m[0].translate(str.maketrans('.,', ',.')), row[at])
+    return rows
+
+
+def asked_for(missing, page):
+    """Of what a run says it couldn't find next to the rows it did, the parts the owner named, and months: "December, the quote of Oak". What
+    it says about its own search ("no other messages", "currency not confirmed") is no news about what they asked."""
+    asked = {w for text in (page['title'], *(page['work'].get('asked') or ()), *(b.get('find') or '' for b in page['blocks'])) for w in re.findall(r'\w{3,}', describe.folded(text))}
+    ours = lambda part: [w for w in re.findall(r'\w{3,}', describe.folded(part)) if not w.isdigit()]  # noqa: E731
+    fits = lambda part: (words := ours(part)) and len(words) < 6 and (all(w in asked for w in words) or all(w in said_dates.MONTHS for w in words))  # noqa: E731
+    return ', '.join(p.strip(' .') for p in re.split(r'[,;]', missing) if fits(p))[:SHORT]
+
+
+def beside(app, node, job, block, rested):
+    """What a table should have had as well: the messages found for it that no row rests on, looked at with one small question once a run. The run
+    hears which ones are one more of what was asked for; those it still leaves out are counted on the page."""
+    told, more = block.get('told') == job, None
+    ids = block.get('beside') or [] if told else [m['id'] for m in living_pages.evidence(app, block, most=60)[0]]
+    with app.store.connect() as db:
+        rows = visible(app, db, [*ids, *rested])
+    talk = lambda r: (r['account_id'], routine_triggers.thread_key(r))  # noqa: E731 - not their own answers, nor what is in a conversation the table has already
+    covered = {talk(rows[i]) for i in rested if i in rows}
+    left = [i for i in ids if i in rows and i not in rested and talk(rows[i]) not in covered and not own_message(rows[i], app.store.owner_user_ids)][:40]
+    briefs = [living_pages.brief(rows[i], block, 200) for i in left]
+    if told or not left:
+        more = left
+    else:
+        try:
+            more = shape.belong(living_pages.model(app, 20), block, briefs)
+        except living_pages.Slow:
+            pass
+        LOG.info('page second look left=%d more=%s', len(left), None if more is None else len(more))
+
+    def note(page):
+        for b in page['blocks']:
+            if b['key'] == block['key']:
+                b.update(beside=more or [], told=job, **({'unsure': True} if more is None else {}))
+    update(app, node, note)
+    return [] if told else [dict(id=m['id'], sender=m['sender'], title=m['title'][:80], text=m['body']) for m in briefs if m['id'] in (more or ())]
 
 
 def marked(app, node, key):

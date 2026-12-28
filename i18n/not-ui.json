@@ -913,5 +913,13 @@
  "“{}” is in a paragraph with suggestions, tracked changes or fields. Change it in the doc itself",
  "“{}” is replaced by the same text",
  "“{}” runs across a tab, line break or image. Pick text within it",
- "✓ Connected{}.{} Restarting to start reading it…"
+ "✓ Connected{}.{} Restarting to start reading it…",
+ "by is one of {}",
+ "only: country is a two-letter code",
+ "only: position is one of {}",
+ "only: when is one of {}",
+ "only: {} is a day, like 2026-12-31",
+ "only: {} is a number of days",
+ "only: {} is not one of {}",
+ "only: {} is one of {}"
 ]
