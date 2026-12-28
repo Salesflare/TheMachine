@@ -135,6 +135,20 @@ class Loop(unittest.TestCase):
         text = owner_tools.prompt({}, 'slack', 'Mark it done', set(), [])
         self.assertIn('any other confirmation a tool asks for stays', text)
 
+    def test_a_long_answer_ends_after_a_whole_paragraph_and_says_there_is_more(self):
+        parts = [f'{n}. ' + 'word ' * 90 + 'end.' for n in range(12)]
+        got = owner_tools.clean('\n\n'.join(parts))
+        self.assertLessEqual(len(got), owner_tools.ANSWER_CHARS)
+        *kept, last = got.split('\n\n')
+        self.assertEqual((kept, last), (parts[:len(kept)], 'There is more. Ask me for the part you need.'))
+        self.assertGreater(len(kept), 4)
+        self.assertEqual(owner_tools.clean('Short.'), 'Short.')
+        one = owner_tools.whole('This is a sentence. ' * 300, 500, ' [rest]')
+        self.assertTrue(one.endswith('a sentence. [rest]') and len(one) <= 500)
+        self.assertGreater(len(owner_tools.whole('Here it is:\n\n' + 'This is a sentence. ' * 300, 500, ' [rest]')), 400)  # not the first line alone
+        self.assertLessEqual(len(owner_tools.whole('x' * 900, 500, ' [rest]')), 500)
+        self.assertEqual(owner_tools.whole('Short.', 500, ' [rest]', always=True), 'Short. [rest]')
+
     def test_it_stops_after_its_rounds_and_the_last_one_must_answer(self):
         calls = '{"calls": [{"tool": "list_todos", "args": {}}]}'
         app = App([calls] * owner_tools.ROUNDS)

@@ -203,6 +203,35 @@ class Questions(Case):
         self.send('j1', 'followup', 'Perfect, that is all for today', quoted=[mine, bot])
         self.assertEqual(self.cloud.said('j1'), [('status', 'here', '', True)])
 
+    def test_a_file_gets_a_plain_word_and_a_to_do_on_a_yes(self):
+        self.send('j1', text='What does this say?', files=True, message={'channel': 'D0OWNER001', 'ts': '1790000000.000001'})
+        self.assertEqual(self.cloud.said('j1'), [('answer', 'here', 'I can’t read files yet. Shall I make a to-do for it?', True)])
+        self.assertEqual(self.asked, [])  # no guess at what is in it
+        self.send('j2', text='yes')
+        before = self.searched[1][0]
+        self.assertIn('What does this say? [with a file you can not read. A to-do for it has this link in its text: '
+                      'https://acme.slack.com/archives/D0OWNER001/p1790000000000001]', before)
+        self.assertIn('Shall I make a to-do for it', before)
+        self.send('j3', files=True)  # nothing but the file
+        self.assertIn('read files', self.cloud.last('j3')['text'])
+        other = {'name': 'Bo', 'text': 'x', 'mine': False, 'bot': False}
+        self.send('j4', 'followup', 'Here it is', files=True, quoted=[other])  # for the people there
+        self.assertEqual(self.cloud.said('j4'), [('status', 'here', '', True)])
+
+    def test_an_answer_that_takes_long_says_so_once_and_comes_after_it(self):
+        def slow(config, text):
+            time.sleep(.5)
+            return self.model(config, text)
+        self.app.ask_model = slow
+        with mock.patch.object(run, 'SLOW', .1):
+            self.send('j1', text='Did they agree?')
+        self.assertEqual(self.row('j1')['seq'], 2)  # the line, then the answer, which takes a line not sent yet away
+        self.assertEqual(self.cloud.said('j1')[-1], ('answer', 'here', 'They said yes on Monday.', True))
+        with mock.patch.object(run, 'SLOW', 5):
+            self.app.ask_model = self.model
+            self.send('j2', text='And when?')
+        self.assertEqual(self.row('j2')['seq'], 1)
+
     def test_help_needs_no_model(self):
         self.send('j1', text='Help')
         self.send('j2', 'mention', text='')
@@ -222,8 +251,6 @@ class Questions(Case):
         self.assertEqual((self.cloud.said('j3'), len(self.asked)), ([('status', 'here', '', True)], 0))
         self.send('j4', 'followup', 'And the renewal?', quoted=[other, mine, bot, mine])  # only them and the bot since
         self.assertEqual(self.cloud.last('j4')['kind'], 'answer')
-        self.send('j5', files=True)
-        self.assertIn('read files', self.cloud.last('j5')['text'])
 
     def test_without_a_model_or_an_answer_it_says_so(self):
         self.app.ask_model = lambda _config, text: '{"is": "question", "calls": [{"tool": "list_todos"}]}'
@@ -273,12 +300,10 @@ class Channels(Case):
         self.verdict = {'is': 'question', 'private': False}
         self.send('j2', 'followup', 'And when was that?')
         self.assertNotIn('to', self.cloud.last('j2'))
-        self.app.ask_model = lambda *_: 'I am not sure'  # unread: they may have asked for it
-        self.send('j3', 'mention', 'And who signed?')
-        self.assertEqual(self.cloud.last('j3')['to'], 'dm')
-        self.app.ask_model = lambda *_: '{"is": "question", "answer": "Kim did."}'  # unsaid: they may have asked for it
-        self.send('j4', 'mention', 'Who signed? Tell me privately')
-        self.assertEqual((self.cloud.last('j4')['to'], self.cloud.last('j4')['text']), ('dm', 'Kim did.'))
+        for ident, reply in (('j3', 'Kim did.'), ('j4', '{"is": "question", "answer": "Kim did."}'), ('j5', '{"is": "question", "private": "no", "answer": "Kim did."}')):
+            self.app.ask_model = lambda *_, reply=reply: reply  # unread or unsaid: where they asked, as the asker decides
+            self.send(ident, 'mention', 'And who signed?')
+            self.assertEqual((self.cloud.last(ident).get('to'), self.cloud.last(ident)['text']), (None, 'Kim did.'), ident)
 
     def test_private_work_comes_back_to_them_alone(self):
         self.verdict = {'is': 'work', 'private': True}

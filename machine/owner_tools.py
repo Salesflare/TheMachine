@@ -25,6 +25,7 @@ import re
 import threading
 import time
 
+import i18n
 from machine import ai_access
 from machine.dashboard_link import dashboard_link
 from machine.learning import ai_learnings
@@ -307,5 +308,17 @@ def ask(app, surface, text, turn, *, before=(), refers='', given=(), first=None,
 
 def clean(answer):
     """The answer as the owner reads it: other people's words without their marks, at most ANSWER_CHARS."""
-    text = ai_access.unmarked(str(answer)).strip()
-    return text if len(text) <= ANSWER_CHARS else text[:ANSWER_CHARS - 1].rstrip() + '…'
+    return whole(ai_access.unmarked(str(answer)).strip(), ANSWER_CHARS, '\n\n' + i18n.t('There is more. Ask me for the part you need.'))
+
+
+def whole(text, limit, tail='', always=False):
+    """A text that is too long, as the whole paragraphs that fit (where those are few, whole lines, sentences or words), with tail
+    after it, which says where the rest is. always: the tail goes with a text that fits too."""
+    if len(text) + (len(tail) if always else 0) <= limit:
+        return text + (tail if always else '')
+    head = text[:limit - len(tail) + 1]
+    for end in ('\n\n', '\n', '. ', ' '):
+        at = head.rfind(end)
+        if at > len(head) // 3:
+            return head[:at + (end == '. ')].rstrip() + tail
+    return head[:-1] + tail
