@@ -187,7 +187,7 @@ def chat_draft(action):
     if not to and (action.get('to_name') or action.get('to_email')):  # a chat send names its person apart from the channel
         to = [str(action.get('to_name') or action.get('to_email'))]
     to = [chat_plain_name(t) for t in to if not CHAT_HANDLE.fullmatch(t.strip())]
-    return {'kind': action['kind'], 'to': [clamp(t, 200) for t in to[:10]], 'subject': clamp(str(action.get('subject') or ''), 300),
+    return {'kind': action['kind'], 'to': [clamp(t, 200) for t in to], 'subject': clamp(str(action.get('subject') or ''), 300),
             'body': chat_text(action['body'], chars=8000), 'reply': bool(action.get('in_reply_to') or action.get('thread_id'))}
 
 

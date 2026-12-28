@@ -766,13 +766,7 @@ def validate(value, config, allowed_accounts, recipient_options=None, linkedin_t
         result = {'kind': 'email', 'account_id': account['id'], 'from': account['email']}
         if value.get('label'):
             result['label']=value['label']
-        for field in ('to', 'cc', 'bcc'):
-            addresses = value.get(field, [])
-            if not isinstance(addresses, list) or len(addresses) > 20 or any(
-                    not isinstance(a, str) or len(a)>254 or not re.fullmatch(r'[^\s<>@,;\r\n]+@[^\s<>@,;\r\n]+\.[^\s<>@,;\r\n]+', a)
-                    for a in addresses):
-                raise OwnerError('Recipients must be explicit email addresses')
-            result[field] = addresses
+        result.update(mail_senders.draft_people(value))
         if not result['to']:
             # No verified recipient: the owner picks from the thread's own addresses, which the
             # service supplies. The model cannot add options. Never the customer of an Intercom conversation it can

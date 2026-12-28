@@ -63,4 +63,4 @@
 /* the toolbar scrolls sideways when the card is narrow; a narrow card has the pane's whole width, no photo */
 #send-dialog .mg-cbox .mail-tools{flex:0 1 auto;overflow-x:auto;scrollbar-width:none}
 @container (max-width:519px){.mg-cbox{margin-left:0}.mg-me{display:none}}
-.mg-who{display:block;max-width:100%;min-height:26px;padding:0;overflow:hidden;border:0;background:none;color:var(--text);font:inherit;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:text}
+.mg-who{display:flex;gap:8px;align-items:center;max-width:100%;min-height:26px;padding:0;overflow:hidden;border:0;background:none;color:var(--text);font:inherit;text-align:left;white-space:nowrap;cursor:text}.mg-who span{overflow:hidden;text-overflow:ellipsis}.mg-who small{flex:none;color:var(--muted);font-size:var(--fs-sm)}

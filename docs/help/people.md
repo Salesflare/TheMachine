@@ -90,6 +90,8 @@ On a phone, a message opens as its own screen. Tap the back arrow at the top lef
 
 An email reply looks like Gmail's. Press **Reply**, **Reply all** or **Forward** to write, with the cursor in your text. The icon before the names switches between the three. Pick **From** when you have more than one address. The arrow next to **To** shows Bcc and the subject. Tap a name for its address, or its × to remove it. Your signature and the quoted email, behind **•••**, go below your text.
 
+Everyone on the email is kept, however many. One email goes to at most 500 people: with more, The Machine says so when you send, and nothing goes out.
+
 On a computer the reply opens as a card under the last message, the thread still above it, with your photo beside it. The names show as one line: click it to change To, Cc and Bcc.
 
 The menu at the start switches Reply, Reply all and Forward, and has **Edit subject** and **Pop out**, which opens the reply over the whole window.

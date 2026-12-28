@@ -673,6 +673,7 @@
  "An earlier send is still being checked. Resolve that outcome before replacing its draft.": "An earlier send is still being checked. Resolve that outcome before replacing its draft.",
  "An earlier send is still being checked. Wait for that outcome before changing the result.": "An earlier send is still being checked. Wait for that outcome before changing the result.",
  "An email": "An email",
+ "An email goes to at most {} people. This one has {}.": "An email goes to at most {} people. This one has {}.",
  "An email needs a recipient, and the task’s emails have no address to offer instead": "An email needs a recipient, and the task’s emails have no address to offer instead",
  "An email you wrote.": "An email you wrote.",
  "An event ends after it starts, within 60 days": "An event ends after it starts, within 60 days",

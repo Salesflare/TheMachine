@@ -234,6 +234,17 @@ try{
    await page.waitForFunction(()=>document.querySelector('#send-rich-body').innerText.trim()==='Half a reply from before.');
    await page.evaluate(id=>replyKeep('event='+id,''),older);await open()}
 
+  // a mail to thirty people: Reply all has them all, the line says how many, and Send takes every one
+  {const crowd=Array.from({length:30},(_,i)=>`Guest ${i+1} <guest${i+1}@club.example>`),was=R.people;R.people={...was,cc:crowd,all:true};
+   await open();await win.locator('#send-thread .reply-acts [data-reply="1"]').click();await card.waitFor();
+   assert.equal(await win.locator('.mg-who small').innerText(),'31 people',`${why}: how many it goes to`);
+   assert.ok(await win.evaluate(()=>{const b=document.querySelector('.mg-who'),r=b.querySelector('small').getBoundingClientRect();return r.right<=b.getBoundingClientRect().right+1&&r.height<30}),`${why}: the count in view`);
+   await shot('crowd');await win.locator('.mg-who').click();assert.equal(await win.locator('[data-f=cc] .mg-chip').count(),30);await shot('crowd-open');
+   await rich.click();await page.keyboard.type('Count me in.');const n=sent.length;await win.locator('.mg-send').click();
+   await page.waitForFunction(()=>/Held in this test/.test(document.querySelector('#send-dialog').textContent));
+   assert.deepEqual([sent.length,sent.at(-1).cc.length],[n+1,30],`${why}: everyone goes with it`);
+   await win.locator('.mg-trash').click();R.people=was;await page.evaluate(()=>document.querySelector('#toast').classList.remove('show'));await open()}
+
   // Forward: the subject, To empty and open for typing
   await win.locator('#send-thread .reply-acts [data-fwd]').click();await card.waitFor();
   await page.waitForFunction(()=>document.activeElement?.matches('[data-f=to] [data-add]'));
