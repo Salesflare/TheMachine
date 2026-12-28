@@ -68,6 +68,9 @@ _NO = {'label': None, 'short': None, 'sharing': None, 'unit': None, 'group': Non
        # no Work or Personal question when it is added (onboarding.web_form): a device, the server itself, Docs (the address it
        # reads for), Obsidian (Personal until its card says Work), a task app
        'no_scope': False, 'reads': None, 'does': None,
+       # its sign-in on a hosted Machine doesn't say whose it is: Work goes with the company its form asks for
+       # (dashboard/connections-cards.js), never left to a guess
+       'ask_company': False,
        # Work and Personal alike, each item placed by what it says (a task app: machine/todos/task_sync.py): its card says so
        'both': False,
        # a chat app on the owner's own number: a reply goes into one of its chats by chat_id, and a name it tells reads as
@@ -110,7 +113,7 @@ SERVICES = {
     'salesforce': {**_NO, 'name': 'Salesforce', 'short': 'Salesforce', 'unit': 'updates', 'group': CUSTOMERS, 'signin': 'salesforce'},
     'android': {**_NO, 'connect': APP, 'name': 'Android', 'label': 'Android notifications', 'short': 'Android notifications', 'unit': 'notifications',
                 'transports': ('openclaw-feed', 'existing_openclaw_feed', 'app-feed'), 'no_scope': True},
-    'whatsapp': {**_NO, 'connect': PAIRED, 'name': 'WhatsApp', 'read_now': True, 'label': 'WhatsApp', 'short': 'WhatsApp', 'sharing': 'WhatsApp', 'group': CHAT, 'own_number': True,
+    'whatsapp': {**_NO, 'ask_company': True, 'connect': PAIRED, 'name': 'WhatsApp', 'read_now': True, 'label': 'WhatsApp', 'short': 'WhatsApp', 'sharing': 'WhatsApp', 'group': CHAT, 'own_number': True,
                  'transports': ('wacli', 'wacli-local', 'existing_wacli_local_store')},
     'telegram': {**_NO, 'connect': PAIRED, 'name': 'Telegram', 'read_now': True, 'label': 'Telegram chats', 'short': 'Telegram chats', 'sharing': 'Telegram', 'group': CHAT, 'own_number': True,
                  'transports': ('telegram_mirror', 'telegram_mirror_store')},
@@ -128,16 +131,16 @@ SERVICES = {
     # meetings, work, docs and the rest
     'zoom': {**_NO, 'name': 'Zoom', 'short': 'Zoom', 'group': MEETINGS, 'signin': 'zoom', 'video': 'zoom', 'video_links': ('zoom.us/',)},
     'stripe': {**_NO, 'name': 'Stripe', 'short': 'Stripe', 'unit': 'events', 'group': CUSTOMERS, 'signin': 'stripe'},
-    'github': {**_NO, 'connect': PAIRED, 'name': 'GitHub', 'short': 'GitHub', 'unit': 'notifications', 'group': CODE, 'transports': ('gh',)},
-    'trello': {**_NO, 'name': 'Trello', 'short': 'Trello', 'unit': 'card changes', 'group': WORK, 'signin': 'trello'},
-    'shortcut': {**_NO, 'name': 'Shortcut', 'short': 'Shortcut', 'group': WORK, 'signin': 'shortcut'},
-    'linear': {**_NO, 'name': 'Linear', 'short': 'Linear', 'unit': 'items', 'group': CODE, 'signin': 'linear'},
+    'github': {**_NO, 'ask_company': True, 'connect': PAIRED, 'name': 'GitHub', 'short': 'GitHub', 'unit': 'notifications', 'group': CODE, 'transports': ('gh',)},
+    'trello': {**_NO, 'ask_company': True, 'name': 'Trello', 'short': 'Trello', 'unit': 'card changes', 'group': WORK, 'signin': 'trello'},
+    'shortcut': {**_NO, 'ask_company': True, 'name': 'Shortcut', 'short': 'Shortcut', 'group': WORK, 'signin': 'shortcut'},
+    'linear': {**_NO, 'ask_company': True, 'name': 'Linear', 'short': 'Linear', 'unit': 'items', 'group': CODE, 'signin': 'linear'},
     'todoist': {**_NO, 'name': 'Todoist', 'short': 'Todoist', 'unit': 'items', 'group': WORK, 'signin': 'todoist', 'no_scope': True, 'both': True},
     'ticktick': {**_NO, 'name': 'TickTick', 'short': 'TickTick', 'unit': 'items', 'group': WORK, 'signin': 'ticktick', 'no_scope': True, 'both': True},
     'ms_todo': {**_NO, 'name': 'Microsoft To Do', 'short': 'Microsoft To Do', 'unit': 'items', 'group': WORK, 'signin': 'microsoft_todo', 'no_scope': True, 'both': True},
     'google_tasks': {**_NO, 'name': 'Google Tasks', 'short': 'Google Tasks', 'unit': 'items', 'group': WORK, 'signin': 'google_tasks', 'no_scope': True, 'both': True},
     'docs': {**_NO, 'name': 'Docs', 'short': 'Microsoft OneDrive', 'unit': 'items', 'group': DOCS, 'signin': 'microsoft_docs', 'no_scope': True},
-    'notion': {**_NO, 'name': 'Notion', 'short': 'Notion', 'unit': 'items', 'group': DOCS, 'signin': 'notion', 'history': True},
+    'notion': {**_NO, 'ask_company': True, 'name': 'Notion', 'short': 'Notion', 'unit': 'items', 'group': DOCS, 'signin': 'notion', 'history': True},
     'google_meet': {**_NO, 'name': 'Google Meet', 'short': 'Google Meet', 'unit': 'meetings', 'group': MEETINGS, 'signin': 'google_meet',
                     'video': 'meet', 'video_links': ('meet.google.com/',)},
     # after Zoom and Google Meet: a tie between video links goes to the first row (meet.video_habit)

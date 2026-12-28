@@ -225,6 +225,9 @@ $('#connect-add').addEventListener('change',e=>{if(e.target.matches('[data-gbrai
  if(e.target.matches('[data-gbrain-work]'))gbrainDo('gbrain_work',{on:e.target.checked})});
 // `name`, not `source`: the dashboard's requests carry their own `source`. With an account: that one signs in again.
 async function connectStart(name,account,form){try{const r=await connectPost('connect_start',{name,...(account?{account}:form),...askArg(name)});if(r.gone)return askGone();if(askLink)askLink.id='';connectRun=r;connectForm=null;$('#connect-add').dataset.sig='';renderConnectRun();connectPoll();return true}catch(err){errCaught(err);toast(err.message,true);return false}}
+// Work with its company, or Personal: the company filled in when the Machine knows one. In a Work Fleet, what Work means
+// for the team stands where the hint for someone on their own is
+const scopeFields=(f,name)=>html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="${name}" value="work"${f.personal?'':html` checked`}> Work</label><label><input type="radio" name="${name}" value="personal"${f.personal?html` checked`:''}> Personal</label></fieldset><label class="connect-company"${f.personal?html` hidden`:''}>Company<input name="company" maxlength="60" value="${f.company||''}"${f.company?html` data-typed="1"`:''} placeholder="Acme" autocomplete="organization"${f.personal?'':html` required`}><small class="fine muted">${f.team?t('In a Work Fleet, your team sees the client work you share.'):t('Working for yourself? Use your business name.')}</small></label>`;
 // + Add, one source: everything it asks at once, as the account's setup page does. Its questions and how to get a key
 // come from the Machine (onboarding.web_form); Work or Personal is two choices, the company prefilled. Connect runs the
 // same steps as before, with these answers; anything they leave open is still asked here, one at a time.
@@ -234,7 +237,7 @@ function renderConnectForm(){const x=connectList?.sources?.find(v=>v.name===conn
  const secret=f.secret?html`<label>${f.secret}<input name="secret" type="password" required autocomplete="off" spellcheck="false"></label>`:'';
  // Folded-away settings (an IMAP mailbox's servers): left empty, the Machine fills them in for the address
  const advanced=f.advanced?.length?html`<details class="connect-alt connect-advanced"><summary>Server settings</summary><p class="fine muted">Filled in for most providers. Change them only if yours says so.</p><div class="connect-advanced-grid">${f.advanced.map(([k,q,o])=>o?html`<label>${q}<select name="ask" data-key="${k}"><option value="">Automatic</option>${o.map(v=>html`<option value="${v}">${v}</option>`)}</select></label>`:html`<label class="${/^(username|caldav_url|calendar_name|ews_url)$/.test(k)?'wide':''}">${q}<input name="ask" data-key="${k}" type="text"${/port$/.test(k)?html` inputmode="numeric" maxlength="5"`:''} spellcheck="false" autocomplete="off"></label>`)}</div></details>`:'';
- const scope=f.scope&&!f.auto?html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="scope" value="work"${f.personal?'':html` checked`}> Work</label><label><input type="radio" name="scope" value="personal"${f.personal?html` checked`:''}> Personal</label></fieldset><label class="connect-company"${f.personal?html` hidden`:''}>Company<input name="company" maxlength="60" value="${f.company||''}"${f.company?html` data-typed="1"`:''} placeholder="Acme" autocomplete="organization"${f.personal?'':html` required`}><small class="fine muted">Working for yourself? Use your business name.</small></label>`:'';
+ const scope=f.scope&&!f.auto?scopeFields(f,'scope'):'';
  const ms=MS_INSTEAD.includes(x.service)?html`<p class="connect-ms" role="status" hidden></p>`:'';
  connectDraw(box,'form',html`<div class="connect-run"><h3>${x.label}</h3>${x.what||f.learn?html`<p class="muted">${x.what||''}${f.learn?html` <a class="learn" href="${safeHref('https://themachine.computer/help/'+encodeURIComponent(f.learn))}" target="_blank" rel="noopener">${t('Learn more')}</a>`:''}</p>`:''}${f.note?html`<p class="fine connect-note">${linkify(f.note)}</p>`:''}${connectHaveNote(x)}<form class="connect-form connect-setup" data-connect-setup="${x.name}" novalidate>${f.token_url?html`<p class="connect-token"><a class="btn-link" href="${safeHref(f.token_url)}" target="_blank" rel="noopener"><span>${t(f.token_label)}</span> ↗</a></p>`:''}${asks}${ms}${secret}${advanced}${scope}<p class="error" role="status"></p><div class="actions"><button class="primary">${t(f.button||'Connect')}</button>${ms?html`<button type="button" class="primary" data-connect-ms>${t('Sign in with {}','Microsoft')}</button>`:''}<button type="button" data-connect-back>Back</button></div></form></div>`,'input:not([type="radio"]):not([hidden])')}
 // Other email and Exchange Server: an address on Microsoft 365 (or Outlook.com) signs in with Microsoft, so the form
@@ -306,7 +309,10 @@ const qrImg=s=>html`<img class="connect-qr" src="${safeHref('/_machine/connect-q
 // The phone's steps and its rows on the Android card: a part of their own (connections-phone.js), drawn once it is in;
 // The Machine app's own pages (notifications, calls) the same in theirs (connections-phone-app.js, 'phoneapp')
 const phoneWait=(part='phone')=>(lazyRun(part,()=>{$('#connect-add').dataset.sig='';if(connectSignin)renderConnectSignin();renderHealthTabs();connCardsDraw()}),'');
-function hostedSigninBody(s,copy,back){const scope=s.both||NO_SCOPE_SIGNIN.includes(s.provider)?'':html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="signin-scope" value="work" checked> Work</label><label><input type="radio" name="signin-scope" value="personal"> Personal</label></fieldset>`;
+function hostedSigninBody(s,copy,back){const form=connectList?.sources?.find(x=>x.name===s.source)?.form;
+ // Its sign-in doesn't say whose it is (ask_company, machine/services.py): Work goes with its company from here, as on a
+ // self-hosted Machine. Work without one was read as Personal without a word (2026-12). Signed in again, it keeps its side
+ const scope=s.both||s.account||NO_SCOPE_SIGNIN.includes(s.provider)?'':form?.ask_company?html`<div class="connect-form connect-setup">${scopeFields(form,'signin-scope')}<p class="error" role="status"></p></div>`:html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="signin-scope" value="work" checked> Work</label><label><input type="radio" name="signin-scope" value="personal"> Personal</label></fieldset>`;
  if(s.state==='checking')return html`<p class="muted">Working…</p>`;
  if(s.state==='starting')return html`<p class="muted">${STARTING[s.provider]||'Working…'}</p>`;
  if(s.state==='code'&&GITHUB_DEVICE.test(s.url||''))return connectCodeHTML({code:s.code,url:s.url});
@@ -318,7 +324,7 @@ function hostedSigninBody(s,copy,back){const scope=s.both||NO_SCOPE_SIGNIN.inclu
  if(s.state==='stalled')return html`<p class="alert">${s.provider==='whatsapp'&&s.phase&&s.phase!=='code'?'Connecting WhatsApp is taking too long. Try again to pick up where it stopped.':'This is taking longer than it should. Try again.'}</p><div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>`;
  if(s.state==='done'&&s.provider==='whatsapp'){const c=connectCard({account:s.made});return html`<p class="note sent-ok"><span>Connected.</span> <span>${c?'Its card shows your chat history coming in.':'Restarting to start reading it…'}</span></p><div class="actions">${c?html`<button type="button" class="primary" data-connect-card="${c.id}">Open its card</button>`:''}${back}</div>`}
  if(s.state==='connecting'||s.state==='code')return html`<p class="muted">Signed in. Connecting it now.</p>`;
- if(s.state==='done')return html`<p class="note sent-ok"><span>Connected.</span> <span>Restarting to start reading it…</span></p><div class="actions">${back}</div>`;
+ if(s.state==='done'){const c=connectCard({account:s.made});return html`<p class="note sent-ok"><span>Connected.</span> <span>Restarting to start reading it…</span></p>${c?.boundary_by==='guess'&&c.email?guessLine(c.boundary,c):''}<div class="actions">${back}</div>`}
  if(s.state==='failed'||s.state==='stopped')return html`<p class="alert">${s.state==='stopped'?'That sign-in didn’t finish.':s.error||'Not connected.'}</p><div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>${msAdmin(s)}`;
  if(s.provider==='whatsapp')return html`<p class="muted">${copy.about||''}</p>${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Show the QR code</button>${back}</div><details class="connect-alt"><summary>On your phone? Link with a code instead</summary><label>Your WhatsApp number<br><input type="tel" name="signin-phone" maxlength="24" placeholder="+32 470 12 34 56" autocomplete="off"></label><div class="actions"><button type="button" data-signin-go data-way="code">Get a code</button></div></details>`;
  if(s.provider==='android')return lazyIn('phone')?phoneIntro(copy,back):phoneWait();
@@ -326,10 +332,12 @@ function hostedSigninBody(s,copy,back){const scope=s.both||NO_SCOPE_SIGNIN.inclu
  return html`<p class="muted">${copy.about||''}</p>${signinLater(copy)}${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Sign in with ${s.label}</button>${back}</div>${msAdmin(s)}${other}`}
 const signinLater=copy=>copy.later?html`<p class="muted">${copy.later}</p>`:'';
 // An ask link is only checked and noted first, not used up: canceled at the provider, it works again until it expires
-async function hostedSigninGo(s,way,b){const {ask}=askArg(s.source);if(ask){b.disabled=true;try{if((await connectPost('ai_ask_press',{id:ask})).gone)return askGone()}catch(e){toast(e.message,true);return}finally{b.disabled=false}}
+async function hostedSigninGo(s,way,b){const at=$('#connect-add'),work=!!at.querySelector('input[name="signin-scope"][value="work"]:checked'),co=at.querySelector('input[name="company"]');
+ if(work&&co&&!co.value.trim()){at.querySelector('.error').textContent=t('Fill in {}.',co.parentNode.firstChild.textContent.trim());co.focus();return}
+ const {ask}=askArg(s.source);if(ask){b.disabled=true;try{if((await connectPost('ai_ask_press',{id:ask})).gone)return askGone()}catch(e){toast(e.message,true);return}finally{b.disabled=false}}
  const form=document.createElement('form'),box=$('#connect-add'),add=(name,value)=>{const i=document.createElement('input');i.type='hidden';i.name=name;i.value=value;form.append(i)};
  form.method='post';form.action='/_machine/connect';form.hidden=true;add('source',s.provider);
- if(!s.both&&!NO_SCOPE_SIGNIN.includes(s.provider)){add('scope',box.querySelector('input[name="signin-scope"]:checked')?.value||'work');add('boundary','')}
+ if(!s.both&&!s.account&&!NO_SCOPE_SIGNIN.includes(s.provider)){add('scope',work?'work':'personal');add('boundary',work&&co?co.value.trim():'')}
  if(SIGNIN_COPY[s.provider]?.many&&s.another)add('another','1');
  // Reconnect on its card: that address
  if(s.email)add('email',s.email);
@@ -452,7 +460,7 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
   body=html`${q.kind==='choose'||q.kind==='yes'?html`<p class="connect-q">${q.prompt}</p>`:''}${field}`}
  else if(r.state==='running')body=html`<p class="muted">Working…</p>`;
  else if(r.state==='done'){const c=connectCard(r),line=r.live?(c?'Reading it now. Its card shows how far it is.':'Starting to read it…'):!r.restarting?'Restart the service to start reading it.':c?'Running again. Its card shows how far it is.':r.follow==='slow'?'Taking longer than usual. Its card shows up here once it runs again.':'Restarting to start reading it…';
-  const guess=r.guessed?html`<p class="fine connect-guess">${t('Set to {} from its address.',scopeLabel(r.guessed))}${c?html` <button type="button" class="link" data-connect-scope="${c.id}">${t('Change')}</button>`:''}</p>`:'';
+  const guess=r.guessed?guessLine(r.guessed,c):'';
   body=html`<p class="note sent-ok"><span>${r.who?t('Connected as {} in {}.',r.who.name,r.who.workspace):r.reconnect?'Signed in again.':'Connected.'}</span> <span>${line}</span></p>${guess}<div class="actions">${c?html`<button type="button" class="primary" data-connect-card="${c.id}">Open its card</button>`:''}<button type="button" data-connect-back>${r.reconnect?'Back':'Add another'}</button></div>`}
  else{const cmd=!state.manage_url&&/(?:^|: )((?:assistant|wacli|gog|gh|openclaw)\b[^;]*)/.exec(r.fix||'');body=html`<p class="alert">${r.error||'Stopped'}${r.fix?'. '+r.fix[0].toUpperCase()+r.fix.slice(1)+'.':''}${r.learn?html` <a class="learn" href="${safeHref('https://themachine.computer/help/'+r.learn)}" target="_blank" rel="noopener">${t('Learn more')}</a>`:''}${r.open?html` <a class="browser-link" href="${safeHref(r.open.url)}" target="_blank" rel="noopener">${t('Open {} ↗',r.open.name)}</a>`:''}</p>${cmd?html`<pre class="signin-command">${cmd[1].trim()}</pre><button type="button" class="browser-link" data-copy-command="${cmd[1].trim()}">Copy command</button> `:''}<div class="actions"><button type="button" data-connect="${r.source}"${r.reconnect?html` data-connect-account="${r.reconnect}"`:''}>Try again</button><button type="button" data-connect-back>Back</button></div>`}
  const panel=html`${head}${body}${r.state==='running'?html`<div class="actions"><button type="button" class="ghost" data-connect-stop>Cancel</button></div>`:''}</div>`;
@@ -460,6 +468,7 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
  const sig=JSON.stringify([r.state,r.lines,q&&q.id,r.error,r.follow,!!connectCard(r),r.signin,r.code]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'run',panel);if(!q?.google)box.querySelector('#connect-answer')?.focus()}
 // After a source is added the running service reads it at once (live), or restarts to: wait until it answers with the new account,
 // then move to that account's card, which shows how its first sync goes (the + Add pane says so until then).
+const guessLine=(side,c)=>html`<p class="fine connect-guess">${t('Set to {} from its address.',scopeLabel(side))}${c?html` <button type="button" class="link" data-connect-scope="${c.id}">${t('Change')}</button>`:''}</p>`;
 const connectCard=r=>r?.account&&(state.connectors||[]).find(c=>c.id===r.account)||null;
 // the setup gives way to its card
 function cardShow(id,flash){const c=(state.connectors||[]).find(x=>x.id===id);if(!c)return;connOpened.add(id);connClosed.delete(id);if(connFlowCat()&&connectRun?.state!=='running'){connectRun=null;connectSignin=null;connectForm=null;connectGbrain=null;const box=$('#connect-add');box.dataset.sig='';box.dataset.view='grid';setHTML(box,html``)}showHealthPane(healthGroup(c));
@@ -523,8 +532,8 @@ function companyOf(email){const p=String(email||'').split('@')[1]?.toLowerCase()
  const n=p[p.length-1]||'';return !n||WEBMAIL.test(n)?'':n[0].toUpperCase()+n.slice(1)}
 $('#connect-add').addEventListener('input',e=>{const i=e.target;if(i.name==='company'){i.dataset.typed=i.value?'1':'';return}
  if(i.dataset.key!=='email')return;const f=i.closest('form');if(f&&MS_INSTEAD.includes(f.dataset.connectSetup))connectMsSoon(f);const co=f?.querySelector('input[name="company"]');if(co&&!co.dataset.typed)co.value=companyOf(i.value)});
-$('#connect-add').addEventListener('change',e=>{if(e.target.name!=='scope')return;const form=e.target.closest('form'),co=form.querySelector('.connect-company'),personal=e.target.value==='personal';
- co.hidden=personal;co.querySelector('input').required=!personal});
+$('#connect-add').addEventListener('change',e=>{if(!['scope','signin-scope'].includes(e.target.name))return;const form=e.target.closest('form,.connect-setup'),co=form.querySelector('.connect-company'),personal=e.target.value==='personal';
+ if(!co)return;co.hidden=personal;co.querySelector('input').required=!personal});
 // "Connect your own Intercom" on a to-do (also its "not synced" line and the first look's ending): Connections, + Add, at that source. A source that signs in here opens its
 // sign-in intro (nothing starts before Continue); one set up on the account page or by questions is shown and focused.
 async function connectOpenNow(name){await connectPick();return connectShowSource(name)}

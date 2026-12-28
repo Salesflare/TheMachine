@@ -16,7 +16,7 @@ from machine.setup import browser_login
 import browser_viewer
 from machine.agents import codex_signin
 from machine.sources import ews_calendar
-from machine.fleet import core as fleet
+from machine.fleet import companies, core as fleet
 from machine.knowledge import gbrain
 from machine.sources import imap_presets
 from machine.fleet.shared_connectors import INTERCOM_READ
@@ -82,7 +82,25 @@ class ConnectApp:
                        or (available is not None and x['signin'] in available)]
             # Google Docs through the owner's own Google sign-in, when it already holds Drive: under Docs and files
             sources += gog_docs_sources(self.config)
+        team = self.work_fleet_company()
+        for source in sources:
+            form = source.get('form') or {}
+            if team is not None and form.get('scope'):  # in a Work Fleet the form says what Work means for the team
+                source['form'] = {**form, 'team': True, 'company': form.get('company') or team}
         return sources
+
+    def work_fleet_company(self):
+        """The company of the first Work Fleet, by its people's domain (Acme), else the Fleet's name; None without one."""
+        import onboarding
+        try:
+            groups = list(self.fleet.fleets().values()) if getattr(self, 'fleet', None) else []
+        except Exception as error:  # noqa: BLE001 - no Fleet signal: nothing to fill in
+            LOG.warning('fleet company unavailable error=%s', type(error).__name__)
+            return None
+        work = next((g for g in groups if g.get('kind') == 'work'), None)
+        if work is None:
+            return None
+        return next(filter(None, (onboarding.company_of('x@' + d) for d in sorted(companies.domains(work, groups)))), str(work.get('name') or '')[:60])
 
     def connect_action(self, name, args):
         """Connections, Add: the sources this install can add, and adding one with the same steps as `assistant

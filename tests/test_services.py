@@ -235,7 +235,7 @@ class Page(unittest.TestCase):
 class Registry(unittest.TestCase):
     def test_every_row_is_complete(self):
         fields = {'android', 'calls', 'name', 'label', 'short', 'sharing', 'unit', 'group', 'last', 'read_now', 'signin', 'connect', 'transports', 'video', 'video_links',
-                  'no_scope', 'reads', 'does', 'both', 'history', 'own_number'}
+                  'no_scope', 'ask_company', 'reads', 'does', 'both', 'history', 'own_number'}
         for key, row in services.SERVICES.items():
             with self.subTest(key):
                 self.assertEqual(set(row), fields)
