@@ -271,6 +271,13 @@ def _which(sign, g, clear):
     return _only(sorted(named or codes & {SITES.get(p['site'].rpartition('.')[2]) for p in g.papers if p.get('site')}))
 
 
+def _told(g, clear):
+    """A row's papers, oldest first, a shared sign as the currency this shop means by it (`currency_by`), so one message's "$" and
+    another's "USD" are the same money."""
+    codes = {sign: _which(sign, g, clear) for sign in {p.get('currency') for p in g.papers} & SHARED.keys()}
+    return [{**p, 'currency': codes[p['currency']], 'currency_by': 'shop'} if codes.get(p.get('currency')) else p for p in sorted(g.papers, key=lambda p: (p['at'], p['id']))]
+
+
 def _row_id(db, prefix, g, number, area):
     first = g.papers[0]
     who = admin_papers.supplier_key(_first(g.papers, 'supplier') or '')
@@ -374,7 +381,7 @@ def _new_sender(g, wrote):
 
 
 def _buy(db, g, area, shops, clear, wrote):
-    papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
+    papers = _told(g, clear)
     number = _first(papers, 'order') or _first(papers, 'invoice')
     main = next((p for role in ('order', 'invoice', 'receipt') for p in papers if p['role'] == role and p.get('total')), None)
     proof = next(filter(_proof(papers, shops), papers), None)
@@ -384,16 +391,13 @@ def _buy(db, g, area, shops, clear, wrote):
     delivered = max((i['delivered_on'] for i in parts if i.get('delivered_on')), default=None)
     supplier = _first(papers, 'supplier')
     row = {'supplier': supplier or '', 'number': number, 'bought_on': bought, 'bought_by': None if stated else 'mail', 'items': _items(papers), 'parcels': parts,
-           'total': main and main['total'], 'currency': main and main['currency'],
+           'total': main and main['total'], 'currency': main and main['currency'], 'currency_by': main and main.get('currency_by'),
            'paid': proof and {'on': proof.get('date') or proof['at'][:10], 'event': proof['event'], **({} if proof.get('date') else {'by': 'mail'})},
            'invoices': [{'event': p['event'], 'number': p.get('invoice')} for p in papers if p.get('invoice') or p['role'] == 'invoice'],
            'refunds': _refunds(papers),
            'canceled': any(p['role'] == 'canceled' for p in papers), 'return': _until(papers, 'return', 'return_days', bought, delivered),
            'warranty': _until(papers, 'warranty', 'warranty_months', bought, delivered), **_side(papers, area), 'papers': _evidence(papers),
            'unconfirmed': _new_sender(g, wrote), 'only_parcel': not (supplier and (main or number or _items(papers) or g.roles & {'order', 'invoice', 'receipt'}))}
-    if row['currency'] in SHARED and (code := _which(row['currency'], g, clear)):
-        row['refunds'] = [{**x, 'currency': code} if x['currency'] == row['currency'] else x for x in row['refunds']]
-        row.update(currency=code, currency_by='shop')
     return _row_id(db, 'b', g, number and bare(number), area), {k: v for k, v in row.items() if v not in (None, [], False)}
 
 
@@ -423,8 +427,8 @@ def _yearly(papers, charges, period):
     return {'total': format(Decimal(last['total']) * A_YEAR[period], 'f'), 'currency': last['currency'], 'how': 'worked out', 'event': last['event']}
 
 
-def _contract(db, g, area, shops, today):
-    papers = sorted(g.papers, key=lambda p: (p['at'], p['id']))
+def _contract(db, g, area, shops, clear, today):
+    papers = _told(g, clear)
     proves = _proof(papers, shops)
     kind = 'utility' if any(p['about'] == 'utility' for p in papers) else 'subscription'
     charges = {}
@@ -683,7 +687,7 @@ def _worked_out(db, refs, areas, today):
             row_id, row = _document(db, g, area)
             rows.append({'id': row_id, 'kind': 'document', 'row': row, 'events': {p['event'] for p in g.papers}})
         for g in _group_contracts([p for p in papers if p['about'] not in ('purchase', 'document')], apart, along):
-            row_id, kind, row = _contract(db, g, area, shops, today)
+            row_id, kind, row = _contract(db, g, area, shops, clear, today)
             rows.append({'id': row_id, 'kind': kind, 'row': row, 'events': {p['event'] for p in g.papers}})
     seen = set()
     for r in rows:  # two rows never share an id (one number on two contracts of a supplier)

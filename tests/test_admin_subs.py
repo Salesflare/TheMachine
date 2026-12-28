@@ -72,6 +72,17 @@ class Subs(unittest.TestCase):
         self.assertGreater(row['next']['day'], TODAY.isoformat())
         self.assertEqual(len(row['charges']), 3)
 
+    def test_a_dollar_sign_is_the_dollar_its_other_mail_names(self):
+        """The invoice says "$", the receipt "USD": one payment, one currency."""
+        for days in (40, 10):
+            for role, sign, currency in (('invoice', '$12.00', '$'), ('receipt', 'USD 12.00', 'USD')):
+                self.mail('Betaling', f'Nimbus Pro {sign}', {'role': role, 'about': 'subscription', 'supplier': 'Nimbus', 'plan': 'Pro', 'total': '12.00', 'currency': currency, 'period': 'month'},
+                          sender='Nimbus <billing@nimbus.example>', on=on(-days))
+        self.read()
+        got = self.subs()
+        row, = got['rows']
+        self.assertEqual((len(row['charges']), row['currency'], got['yearly']), (2, 'USD', [['USD', '144.00']]))
+
     def test_what_the_routine_confirms_is_on_the_list_and_steps_aside_for_the_contract(self):
         self.receipts()
         self.add()
