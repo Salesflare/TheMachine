@@ -19,6 +19,7 @@ import json
 import re
 
 import timeutil
+from machine.turns import turn
 from machine import bounce_reports, feature_flags, forgotten_people, mail_senders, owner_identity
 from machine.ai_text import untrusted
 from machine.graph import core as graph
@@ -30,6 +31,7 @@ FLAG = 'departures'
 SOURCE, FIELD = 'automatic_reply', 'left'
 STATE = 'departures'  # enrich_prefs: JSON {'new': the last message looked at, 'back': [when, id] the look back is at, 'at': the last run}
 YEAR = 365
+COUNT_PAGE = 250  # of the counts: a turn at the database, and as long a pause after it
 PAGE, PAGES = 2000, 10  # messages a read and reads a run, for the look back and for what is new
 BATCH, MOST = 8, 48     # replies a turn and a run
 TEXT = 1800             # of a reply's own text, for the model
@@ -335,31 +337,38 @@ def counts(connect, config, days=YEAR, current=None):
     current = current or timeutil.clock()
     since, at = (current - dt.timedelta(days=days)).isoformat(), ('9999', 0)
     mail = automatic = size = 0
-    replies, by_month, prints = [], collections.Counter(), set()
+    replies, by_month, prints, known = [], collections.Counter(), set(), set()
     with connect() as db:
         owner = owner_identity.Owner(config, db)
     while at:
-        with connect() as db:  # a page at a time: no long read holds up the app's own writes
-            rows = db.execute(BACK, (since, *at, PAGE)).fetchall()
+        with turn(connect) as db:
+            rows = db.execute(BACK, (since, *at, COUNT_PAGE)).fetchall()
             mail += len(rows)
             for r in rows:
                 m = json.loads(r[2] or '{}')
                 automatic += mail_senders.automatic_answer(m)
                 if address := sender(m, owner):
                     replies.append((r[0], r[1][:7], address, bool(m.get('in-reply-to'))))
-        at = (rows[-1][1], rows[-1][0]) if len(rows) == PAGE else None
-    with connect() as db:
-        known = _known(db, {r[2] for r in replies}) if replies else set()
-        theirs = [r for r in replies if r[2] in known]
-        for event, month, address, _ in theirs:
-            by_month[month] += 1
-            subject, text = _own_text(*db.execute('SELECT title,body FROM events WHERE id=?', (event,)).fetchone())
-            if (subject or text) and (address, key := _print(subject, text)) not in prints:
-                prints.add((address, key))
-                size += len(subject) + len(text) + 200
-        out = {'days': days, 'mails': mail, 'automatic': automatic, 'from_people': len(replies), 'senders': len({r[2] for r in replies}),
-               'from_known_people': len(theirs), 'known_people': len({r[2] for r in theirs}), 'different_replies': len(prints), 'answers': sum(r[3] for r in theirs),
-               'tokens_to_read_them': (size + len(prints) / BATCH * len(ASK)) // 4 + len(prints) * 60, 'by_month': dict(sorted(by_month.items())), 'on': on(db, config)}
+        at = (rows[-1][1], rows[-1][0]) if len(rows) == COUNT_PAGE else None
+    senders = sorted({r[2] for r in replies})
+    for n in range(0, len(senders), COUNT_PAGE):
+        with turn(connect) as db:
+            known |= _known(db, senders[n:n + COUNT_PAGE])
+    theirs = [r for r in replies if r[2] in known]
+    for n in range(0, len(theirs), COUNT_PAGE):
+        with turn(connect) as db:
+            for event, month, address, _ in theirs[n:n + COUNT_PAGE]:
+                by_month[month] += 1
+                row = db.execute('SELECT title,body FROM events WHERE id=?', (event,)).fetchone()
+                subject, text = _own_text(*row) if row else ('', '')
+                if (subject or text) and (address, key := _print(subject, text)) not in prints:
+                    prints.add((address, key))
+                    size += len(subject) + len(text) + 200
+    out = {'days': days, 'mails': mail, 'automatic': automatic, 'from_people': len(replies), 'senders': len(senders), 'from_known_people': len(theirs),
+           'known_people': len({r[2] for r in theirs}), 'different_replies': len(prints), 'answers': sum(r[3] for r in theirs),
+           'tokens_to_read_them': (size + len(prints) / BATCH * len(ASK)) // 4 + len(prints) * 60, 'by_month': dict(sorted(by_month.items()))}
+    with turn(connect) as db:
+        out['on'] = on(db, config)
         if _made(db):
             says = {r[0]: r[1] for r in db.execute('SELECT state,count(*) FROM departure_reads GROUP BY state')}
             left = db.execute("SELECT count(DISTINCT identifier),count(DISTINCT CASE WHEN named>0 THEN identifier END),count(DISTINCT CASE WHEN last_day IS NOT NULL THEN identifier END) "
