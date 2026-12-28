@@ -1,7 +1,9 @@
 """Who left their organization, by the automatic reply their address sends (machine/people/departures.py): which mail is read, what counts of an
 answer, when it goes again, and the counts. Made-up people, no model: the replies are written here."""
+import contextlib
 import datetime as dt
 import json
+import sqlite3
 import unittest
 from unittest import mock
 
@@ -133,6 +135,31 @@ class Departures(unittest.TestCase):
             with self.store.connect() as db:
                 seen = [len(departures.prepare(db, {**tg.CONFIG, **ON}, tg.NOW)['batches']) and db.execute('SELECT count(*) FROM departure_reads').fetchone()[0] for _ in range(6)]
         self.assertEqual((seen[0], seen[-1]), (3, 10))
+
+    def test_nobody_waits_while_it_reads(self):
+        for days, who in ((9, 'Kim Peeters <kim@globex.example>'), (8, 'Lee Bos <lee@globex.example>')):
+            self.auto(days, who=who)
+        self.run_once(LEFT, {**LEFT, 'instead': []})
+        for days, who in ((5, 'Kim Peeters <kim@globex.example>'), (4, 'Lee Bos <lee@globex.example>')):
+            self.auto(days, GONE + ' Bye.', who=who)
+        self.build()
+        looks = []
+
+        def free(real):
+            def look(*args):
+                with contextlib.closing(sqlite3.connect(self.store.path, timeout=0)) as other:
+                    other.execute('BEGIN IMMEDIATE')  # "database is locked" when the reading holds it
+                looks.append(real.__name__)
+                return real(*args)
+            return look
+        with mock.patch.object(departures, 'PAGE', 1), mock.patch.object(departures, 'PAGES', 50), mock.patch.object(departures, 'sender', free(departures.sender)), \
+                mock.patch.object(departures, '_stands', lambda *a: free(self.gone)(*a)), self.store.connect() as db:
+            self.assertEqual(departures.prepare(db, {**tg.CONFIG, **ON}, tg.NOW)['asked'], 2)
+        self.assertEqual((looks.count('gone'), 'sender' in looks), (2, True))
+
+    @staticmethod
+    def gone(*_):
+        return False
 
     def test_the_counts_are_numbers(self):
         self.auto(9)
