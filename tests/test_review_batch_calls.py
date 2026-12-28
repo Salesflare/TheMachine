@@ -13,6 +13,7 @@ import unittest.mock
 from machine.help import chat as help_chat
 from machine import chatgpt_plan
 from machine.runs import run_stamp
+from machine.store import review_saves
 from seams import flag_off, patch_everywhere
 from machine.app import batch_review
 from machine.prompts import batch_review as prompts
@@ -1091,6 +1092,46 @@ class BatchedReview(unittest.TestCase):
         self.assertEqual([r['title'] for r in self.rows('SELECT title FROM suggestions')], ['Pay invoice 7'])
         left = self.rows('SELECT source_id,deferrals FROM events WHERE analyzed_version<version')
         self.assertEqual([(r['source_id'], r['deferrals']) for r in left], [('one', 0)])  # never a step toward being set aside
+
+    def test_a_wrong_extra_costs_itself_never_the_to_do(self):
+        """After a few refusals the message was reviewed like any other, with no to-do. Whatever the follow-up says of it."""
+        wrong = {'handoff_to': 'nobody@example.org', 'due': 'Friday', 'when': 'someday', 'waiting_on': 'Sam to send it', 'awaiting_event_id': 999, 'card_id': 'nope',
+                 'based_on': 999, 'done_check': {'url': 'nowhere'}, 'done_when': 'y' * 900, 'expires_at': 'later', 'title': 'sign the form ' * 9, 'body': 'Sam asks for it. ' * 60}
+        for field, value in wrong.items():
+            for follow_up in ({}, {'no_todo': [{'event_id': 1, 'why': 'Sam needs the order form signed'}]}):
+                with self.subTest(field=field, follow_up=bool(follow_up)):
+                    self.setUp()
+                    self.app.config['review_worker']['gap_seconds'] = 0
+                    self.assertEqual(self.commit(message('one', 'Order form', 'Can you sign the order form?')), {'one': 1})
+                    todo = {'event_ids': [1], 'title': 'Sign the order form', 'body': 'Sam asks for a signature.', 'done_when': 'Sam has the form', field: value}
+
+                    def model(prompt):
+                        return json.dumps(follow_up if 'Your answer: ' in prompt else {'todos': [todo]})
+                    self.assertEqual(self.review(model)[0], 'ok')
+                    if field != 'handoff_to':  # told back first, and never reviewed without its to-do
+                        self.assertEqual(self.rows('SELECT id FROM events WHERE analyzed_version<version'), [{'id': 1}])
+                        self.assertEqual(self.review(model)[0], 'ok')
+                    [card] = self.rows('SELECT title,body FROM suggestions')
+                    self.assertTrue(card['title'].lower().startswith('sign the') and len(card['title']) <= 90 and len(card['body']) <= 700)
+                    self.assertEqual(self.rows('SELECT id FROM events WHERE analyzed_version<version'), [])
+
+    def test_an_extra_put_right_after_it_was_told_back_is_kept(self):
+        ids = self.commit(message('one', 'Order form', 'Can you sign the order form by December 4, 2026?'))
+        todo = {'event_ids': [ids['one']], 'title': 'Sign the order form', 'body': 'Sam asks for a signature.'}
+        self.review(Model({'todos': [{**todo, 'due': 'Friday'}]}, {'todos': [{**todo, 'due': '2026-12-04'}]}))
+        self.assertEqual(self.rows('SELECT due FROM suggestions'), [{'due': '2026-12-04'}])
+
+    def test_a_to_do_on_a_message_that_does_not_exist_leaves_the_unmentioned_ones_for_a_later_review(self):
+        ids = self.commit(message('one', 'Order form', 'Can you sign the order form?'), message('two', 'Hello', 'Just saying hi'))
+        model = Model({'todos': [{'event_ids': [4242], 'title': 'Sign the order form', 'body': 'Sam asks for it.'}], 'no_todo': [{'event_id': ids['two'], 'why': 'Just a hello'}]}, {}, {})
+        self.review(model)
+        self.assertEqual([r['source_id'] for r in self.rows('SELECT source_id FROM events WHERE analyzed_version<version')], ['one'])
+
+    def test_someone_elses_conversation_stays_without_a_to_do(self):
+        """A refusal about whose it is, or the same matter, is not an extra: it stays refused."""
+        for words in ("That meeting is on someone else's calendar", 'Not saved yet. These open cards share'):
+            with self.store.connect() as db:
+                self.assertIsNone(review_saves.without(db, {'event_ids': [1], 'title': 'a', 'body': 'b', 'due': '2026-12-04'}, ValueError(words)))
 
     def test_a_bad_share_verdict_on_one_thread_leaves_the_others_finished(self):
         ids = self.commit(message('one', 'Launch', 'The launch moved to March'), message('two', 'Pricing', 'New price list attached'))

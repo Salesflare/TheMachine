@@ -446,13 +446,11 @@ class Requests(unittest.TestCase):
         self.assertIsNone(self.card_row(card)['handoff_to'])  # an update without it: none, never a stale one
         self.assertEqual(self.first_in_hand_off(card), 'pat1')
 
-    def test_a_handoff_to_that_is_no_teammate_with_a_machine_is_told_back_before_saving(self):
+    def test_a_handoff_to_that_is_no_teammate_with_a_machine_costs_the_hand_over_never_the_to_do(self):
         self.with_kim()
         for email in ('robin@client.example', TEAM):  # someone outside, a teammate without their own Machine
-            with self.subTest(email=email), self.assertRaisesRegex(ValueError, 'handoff_to is the email of a teammate'):
-                self.reviewed(key='k-' + email, handoff_to=email)
-        with self.store.connect() as db:
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM suggestions WHERE dedupe_key LIKE 'k-%@%'").fetchone()[0], 0)
+            with self.subTest(email=email):
+                self.assertIsNone(self.card_row(self.reviewed(key='k-' + email, handoff_to=email)['id'])['handoff_to'])
 
     def test_an_older_to_do_that_names_a_teammates_machine_starts_its_hand_off_with_them(self):
         self.with_kim()
