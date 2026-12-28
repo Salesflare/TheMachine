@@ -3672,11 +3672,12 @@ def save_project(db, args, now):
             db.execute("UPDATE projects SET org=?,org_by='owner' WHERE id=?", (key, pid))
             db.execute('DELETE FROM project_org_fills WHERE project_id=?', (pid,))
     if 'value' in args:
-        raw = str(args.get('value') if args.get('value') is not None else '').replace(',', '').replace(' ', '').lstrip('€$£')
-        try:
-            value = round(float(raw), 2) if raw else None
-        except ValueError:
-            raise OwnerError('Value: a number, like 12000') from None
+        from machine.people import crm_fixes  # reads 12.000 and 1.500,50 as people in Europe type them
+        raw = str(args.get('value') if args.get('value') is not None else '').strip()
+        read = crm_fixes.money(raw) if raw else None
+        if raw and not read:
+            raise OwnerError('Value: a number, like 12000')
+        value = round(read[0], 2) if read else None
         if value is not None and not 0 <= value < 1e12:
             raise OwnerError('Value: a number, like 12000')
         db.execute('UPDATE projects SET value=? WHERE id=?', (value, pid))
