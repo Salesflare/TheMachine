@@ -212,7 +212,9 @@ async function slackOpen(key,button,draw,box){const c=around.get(key),ts=button.
  if(ts&&c.all?.has(ts))return there();button.disabled=true;
  let r;try{r=await request(`api/originals?event=${c.event_id}&${ts?'thread='+ts:'later='+from}`)}catch(e){button.disabled=false;errCaught(e);toast(e.message,true);return}
  (c.opened||=[]).push(...r.items);if(ts)(c.all||=new Set()).add(ts);else{c.later=r.later;c.slackFrom=r.items[0]?.event_id||from}
- await draw();there()}
+ // what was pressed stays where it is, also in a window that keeps to its end, and the keyboard's place with it
+ self.threadReaders?.get(box.closest('dialog'))?.pause();await draw();there();
+ const at=box.querySelector(ts?`[data-slack-thread="${ts}"]`:'.convo-later')||box.querySelector('.convo');if(at&&document.activeElement===document.body){at.tabIndex=-1;at.focus({preventScroll:true})}}
 const nearOf=(id,list)=>{const c=around.get(id);if(!c)return {before:[],after:[],rest:[]};if(Array.isArray(c.threads)){const l=c.threads;c.threads={};slackMerge(c,l)}const have=new Set(list.map(o=>o.event_id)),mark=o=>o.own?o:{...o,near:true},keep=o=>{const id=o.event_id;if(id==null)return true;if(have.has(id))return false;have.add(id);return true};
  // an email's reactions on their mail
  const a=[...c.after,...(c.opened||[]).map(o=>({...o,opened:true}))].filter(keep).map(mark),b=c.before.filter(keep).map(mark),k=new Set(isChat(list[0])?[...b,...a]:reactsIn([...b,...list,...a]));
