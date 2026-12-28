@@ -211,9 +211,10 @@ class CallShapes(unittest.TestCase):
 
     def test_a_note_in_obsidian_can_be_edited_where_the_job_says_so(self):
         # The source's note said The Machine never writes to the vault, beside a job that offers an edit of the same note
-        place = {'notes': {'provider': 'obsidian', 'boundary': 'personal', 'email': '', 'name': 'Notes'}}
-        with mock.patch.object(connectors.DOC_PLACES, 'get', lambda key, make: place):
-            job = connectors.doc_write_prompt({'accounts': [{'id': 'notes', 'service': 'obsidian'}]})
+        # and the job said nothing where the vault was the only place a doc can go
+        vault = {'id': 'notes', 'service': 'obsidian', 'boundary': 'personal'}
+        self.assertEqual(connectors.doc_write_prompt({'accounts': [vault]}), '')  # off until the owner allows edits
+        job = connectors.doc_write_prompt({'accounts': [{**vault, 'actions': True}]})
         self.assertIn('Obsidian: a note of this task', job)
         note = (ROOT / 'source-notes/obsidian.md').read_text()
         self.assertNotRegex(note, 'never writes|never offer to edit')
