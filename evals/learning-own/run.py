@@ -28,7 +28,7 @@ from machine.main import Store  # noqa: E402
 NOW = timeutil.clock(dt.timezone.utc)
 ME = 'sam@rivers.example'
 PRICE = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5)}
-SPEND = Path.home() / '.cache/learning-own-spend.json'
+SPEND = Path(tempfile.gettempdir()) / 'learning-own-spend.json'  # what the runs cost so far, up to CAP
 CAP = 1.0
 LOCK = threading.Lock()
 ACCOUNTS = [{'id': 'mail', 'service': 'gmail', 'email': ME, 'boundary': 'work'}, {'id': 'sl', 'service': 'slack', 'user_id': 'U0OWNER01', 'boundary': 'work'},
