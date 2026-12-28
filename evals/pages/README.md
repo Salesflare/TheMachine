@@ -126,3 +126,9 @@ Not passed, so no blind set was written or run. 641, 649, 639 and 644 were good 
 
 After these runs two guards were added to `page_query.py` (nothing can be written while a query runs; a query begins with SELECT or WITH). They were checked with `sql.py`, not with the model.
 What keeps SQL written by the model safe: `docs/development.md`, "SQL written by the model".
+
+### The blind set, rules fixed before it was written
+
+`requests-blind-4.json`: 60 requests with their right answers, by a writer who sees only the made-up world and one line on what Pages is: a normal mix as people ask, not a hard selection. The code is frozen at 7fb0737c5. Each runs twice.
+The judge follows the rule for "not found" (`BY_RULE` in `run_queries.py`, `--by-rule`): what was asked for by name or kind and isn't there, and one line on what may be incomplete; more or less than that is a fault only when it is untrue.
+Needed: 51 of 60 (85%) good in both runs, and no wrong number that a reader would act on. A true number without its limits is a fault, not a wrong number. No more tuning after it.

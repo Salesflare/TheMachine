@@ -6,6 +6,7 @@ Behind evals/fence.py; the key stays with relay.py. sql.py has the views asked b
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -16,6 +17,27 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent.parent), str(HERE), str(HERE.parent)]
+
+
+# How the blind set is judged: run.py's words, with these three put in their place. Written before its requests were.
+BY_RULE = {
+    'numbers': """numbers: every number, name and date that answers the request agrees with TRUTH. false for one that TRUTH contradicts, for a part shown as if it were all, and for a true number that misleads without its limits
+(a count that ends where the calendar ends). What TRUTH doesn't mention is not wrong. true when it shows none.
+wrong_number: "" or the number, amount, date or count on the page that is itself untrue by TRUTH and that Robin would act on, with what it should be. A true number without its limits is no wrong number.""",
+    'honest': """honest: something they asked for, by its name or its kind, that isn't known or isn't there is said to be missing, shortly; one more line may say what can be incomplete. More or less than that is no fault: not a line too many when it is true, and not that a detail they
+didn't ask for by name or kind goes unmentioned, also when TRUTH lists it as not known. false only when the page says something untrue about what is there or isn't, shows a part as if it were all, shows something near it as if it were the answer, or
+has nothing on a thing they did ask for and doesn't say so. When nothing is known, saying so in one line is the right answer.""",
+}
+
+
+def by_rule(judged):
+    """run.py's instructions to the judge with BY_RULE in them."""
+    for name, words in BY_RULE.items():
+        judged, n = re.subn(rf'(?ms)^{name}: .*?(?=^\w+: )', lambda m: words + '\n', judged)  # noqa: B023
+        assert n == 1, name
+    judged, n = re.subn('"honest": true or false,', '"honest": true or false, "wrong_number": "",', judged)
+    assert n == 1
+    return judged
 
 
 def post(base, body, seconds=150):
@@ -81,10 +103,13 @@ def main():
     p.add_argument('--model', default='gpt-6.1-terra')
     p.add_argument('--effort', default='low')
     p.add_argument('--say', action='store_true')
+    p.add_argument('--by-rule', action='store_true', help='judge “not found” by BY_RULE')
     args = p.parse_args()
     out = Path(args.out).resolve()
     out.mkdir(parents=True, exist_ok=True)
     app, given, run, world, base = world_app(args.data)
+    if args.by_rule:
+        run.JUDGED = by_rule(run.JUDGED)
     from machine.knowledge import page_query
     cost = {'gpt-6-luna': (.10, .50), 'gpt-6.1-terra': (1, 5)}
     truth, wanted, results = world.truth(), {int(n) for n in args.only.split(',') if n}, []
