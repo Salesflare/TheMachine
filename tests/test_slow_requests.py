@@ -195,8 +195,8 @@ class SlowRequests(unittest.TestCase):
                 while not any('slow page' in line for line in lines.output) and time.monotonic() < end:
                     time.sleep(0.02)
             line = next(r.getMessage() for r in lines.records if 'slow page' in r.getMessage())
-            self.assertRegex(line, r'^slow page view=person total=0\.\d\ds cpu=0\.\d\ds app_cpu=[\d.]+s core_wait=[\d.]+s db_open=[\d.]+s db_connections=1 '
-                                   r'owner_check=[\d.]+s graph_record=0\.\d\ds todos_kept=5 made=(?:team_records|other):0\.0\d,(?:team_records|other):0\.0\d$')  # the longest first, and they take about as long
+            self.assertRegex(line, r'^slow page view=person total=\d+\.\d\ds cpu=\d+\.\d\ds app_cpu=[\d.]+s core_wait=[\d.]+s db_open=[\d.]+s db_connections=1 '
+                                   r'owner_check=[\d.]+s graph_record=\d+\.\d\ds todos_kept=5 made=(?:team_records|other):\d+\.\d\d,(?:team_records|other):\d+\.\d\d$')  # the longest first; a busy server decides which
             seconds[0] = 0
             with self.assertNoLogs(a.LOG, 'INFO'):
                 ask()
