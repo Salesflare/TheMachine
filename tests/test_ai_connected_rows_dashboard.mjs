@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {catalogText, readCatalog} from './i18n-catalog.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // Settings, Apps, Connected AIs: one row per AI (the server folds an official app's sign-ins into one: ai_access.fold),
@@ -56,18 +57,17 @@ try{
   const events=edit.locator('[data-ai-event]');
   assert.deepEqual(await events.evaluateAll(b=>b.map(x=>[x.dataset.aiEvent,x.getAttribute('aria-checked'),x.labels[0]?.textContent])),
    [['send_when_asked','false','Send when I say so'],['todo.created','false','New to-dos'],['meeting.briefing_ready','false','Meeting briefings'],['promise.due','false','Promises due']]);
-  await edit.locator('[data-ai-event="promise.due"]').click();await new Promise(r=>setTimeout(r,200));
-  assert.deepEqual(asked.at(-1),['ai_change',{id:'aic_gpt',events:['promise.due']}]);
+  await edit.locator('[data-ai-event="promise.due"]').click();
+  await settled(()=>asked.at(-1),['ai_change',{id:'aic_gpt',events:['promise.due']}]);
   assert.equal(await page.locator('#ai-list [data-ai-edit][aria-expanded="true"]').count(),1);
   await edit.locator('[data-ai-level]').selectOption('read');
-  await new Promise(r=>setTimeout(r,200));
-  assert.deepEqual(asked.at(-1),['ai_change',{id:'aic_gpt',level:'read'}]);
+  await settled(()=>asked.at(-1),['ai_change',{id:'aic_gpt',level:'read'}]);
   await page.locator('#ai-list [data-ai="aic_gpt"] [data-ai-activity]').click();await page.locator('#ai-list .ai-activity').waitFor();
   assert.ok(!(await page.locator('#settings-ai').innerText()).includes('—'),'no em dashes');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${width}: no sideways scroll, open`);
   // The switch works on the row, Change again closes it
-  await rows.nth(1).locator('[data-ai-messages]').click();await new Promise(r=>setTimeout(r,200));
-  assert.deepEqual(asked.at(-1),['ai_change',{id:'aic_claude',messages:true}]);
+  await rows.nth(1).locator('[data-ai-messages]').click();
+  await settled(()=>asked.at(-1),['ai_change',{id:'aic_claude',messages:true}]);
   await page.locator('#ai-list [data-ai="aic_gpt"] [data-ai-edit]').click();
   assert.equal(await page.locator('#ai-list .ai-edit, #ai-list .ai-activity').count(),0);
   await context.close();
