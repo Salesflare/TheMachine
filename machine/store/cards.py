@@ -1677,17 +1677,14 @@ class CardsStore:
             self.decide(other['id'], 'other', own['owner_words'], decision_id + ':note', source)
         return {'id': other['id'], 'merged': True, 'from': own['id']}
 
-    def ahead_room(self, per_day, urgent=False, due=None, _db=None, event_ids=(), why='cap'):
+    def ahead_room(self, per_day, urgent=False, due=None, _db=None, event_ids=(), why='cap', part=None):
         """Room to prepare one more to-do ahead today (ahead_budget.py): all of per_day for pressing work (urgent, or
         due within PRESSING_DAYS), for other work a part by how often the owner uses drafts ahead of its kind of signal
         and whether a person asked them directly. event_ids: the to-do's signals. _db: a caller's open transaction, so
         drafts it started and hasn't committed yet count. why: what set per_day (App.ahead_per_day). A refusal leaves
-        one log line with the counts and that reason."""
+        one log line with the counts and that reason. part: its ahead_part, read before the caller took the write lock."""
         with contextlib.nullcontext(_db) if _db is not None else self.connect() as db:
-            urgent_ = pressing(urgent, due)
-            rows = [] if urgent_ else ahead_budget.evidence(db, event_ids)
-            share = ahead_budget.share(db, rows[0]['kind']) if rows else None
-            asked = bool(rows) and ahead_budget.asked(self, db, rows)
+            urgent_, share, asked = part or self.ahead_part(db, urgent, due, event_ids)
             cap = ahead_budget.cap(per_day, urgent_, share, asked)
             # Drafts that wait (ahead_hold.py) have their place already: a long catch-up never promises more than a day's
             # On Included AI drafts ahead and follow-ups share the month's room for drafts (App.included_per_day): all count
@@ -1697,6 +1694,11 @@ class CardsStore:
             LOG.info('draft ahead refused reason=%s started=%s cap=%s per_day=%s pressing=%s asked=%s share=%s', why, started, cap,
                      per_day, int(urgent_), int(asked), 'new' if share is None else round(100 * share))
             return False
+
+    def ahead_part(self, db, urgent, due, event_ids):
+        """(pressing, how often the owner uses drafts of its kind, whether a person asked): what ahead_room gives a to-do its part by."""
+        rows = [] if pressing(urgent, due) else ahead_budget.evidence(db, event_ids)
+        return pressing(urgent, due), ahead_budget.share(db, rows[0]['kind']) if rows else None, bool(rows) and ahead_budget.asked(self, db, rows)
 
     def ahead_started(self, db, follow_ups=False):
         """Drafts ahead started in 24 hours. Automated follow-ups count apart (follow_ups.PER_DAY): they never use up
