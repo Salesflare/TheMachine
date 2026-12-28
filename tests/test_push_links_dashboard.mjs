@@ -10,7 +10,7 @@ const {chromium}=await import('./browser.mjs');
 // runs it) points: a to-do at #card=<id> (&or=chat from the app as built, ignored), anything else at #chat=<the push's tag> (Android without a tag for
 // several at once: the kind); the web push at its url. Each kind opens its own view, never a to-do chat: a to-do the
 // to-do itself in the list, in view and highlighted, the morning and evening digest that digest, the team brief To-dos (its lines are
-// to-dos there), a Fleet question its card, a Fleet notice its line, the week's recap and a test To-dos. Each case starts
+// to-dos there), a Fleet question its card, a Fleet notice its line, the week's recap its page and a test To-dos. Each case starts
 // somewhere else (a chat open, another Fleet pane), and every target must be on screen.
 const dashboard=await dashboardPage();
 const now=new Date().toISOString(),FL='fl_'+'a'.repeat(16),FL2='fl_'+'b'.repeat(16),Q='q_'+'1'.repeat(16),N='fn_'+'2'.repeat(16),TODO='a1a1a1a1a1a1a1a1';
@@ -86,7 +86,7 @@ try{
    ['a Fleet question',`fleet-${Q}`,async()=>{await landed(`#fleet-${Q}`,'the question’s card');assert.ok(await tab('inbox'))}],
    ['a Fleet notice',`fleet-${N}`,async()=>{await landed(`#fleet-${N}`,'the notice');assert.ok(await tab('fleet'))}],
    ['several Fleet questions (Android: the kind)','fleet',async()=>{await landed('#fleet-view .fleet-pane:not([hidden])','the Fleet tab')}],
-   ['the week’s recap','recap-2026-W45',async()=>{await landed('#suggestions','To-dos');assert.ok(await tab('inbox'));assert.equal(await page.locator('.chat-layout').count(),0)}],
+   ['the week’s recap','recap-2026-W45',async()=>{await landed('#recap','Your week');assert.equal(new URL(page.url()).hash,'#recap');assert.equal(await page.locator('.chat-layout').count(),0)}],
    ['a test','push-test',async()=>{await landed('#suggestions','To-dos');assert.equal(await page.locator('.chat-layout').count(),0)}],
    ['several new to-dos (Android: the kind)','todo',async()=>{await landed('#suggestions','To-dos');assert.equal(await page.locator('.chat-layout').count(),0)}]];
   for(const [what,tag,check] of cases){

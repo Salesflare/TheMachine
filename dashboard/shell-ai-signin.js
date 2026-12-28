@@ -17,7 +17,6 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 .as-body :is(button,a).primary{display:grid;place-items:center;width:100%;min-height:46px;margin:0;padding:8px 14px;border-radius:var(--r-sm);box-sizing:border-box;background:var(--mint);color:var(--charcoal);font-weight:600;text-align:center;text-decoration:none}
 .as-body label{display:grid;gap:6px;color:var(--muted);font-size:var(--fs-sm)}.as-body input{width:100%;margin:0;box-sizing:border-box}
 .as-wait{display:flex;align-items:center;gap:10px;color:var(--muted)}.as-wait .spin{flex:none;width:14px;height:14px;border:2px solid var(--muted);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
-.as-body .as-say{gap:var(--sp-3);color:var(--text);font-size:inherit;line-height:1.5}.as-steps{display:grid;gap:10px;margin:0;padding-left:1.4em;line-height:1.5}.as-steps li{padding-left:4px}
 .as-more{display:flex;flex-wrap:wrap;gap:8px 18px}
 .as-body .link{min-height:0;margin:0;padding:4px 0;border:0;background:none;box-shadow:none;color:var(--muted);font:inherit;font-size:var(--fs-sm);text-align:left;text-decoration:underline;text-underline-offset:2px}
 .as-body details{font-size:var(--fs-sm);color:var(--muted)}.as-body summary{cursor:pointer;padding:4px 0}
@@ -54,7 +53,7 @@ async function aiSheet(p,{have,from,steps}={}){if(p==='chatgpt'&&state.chatgpt_o
  const kept=asKept(),back=kept?.p===p,s=aiSi={p,from,back,steps,v:{state:have?'done':'starting'},off:!navigator.onLine,opened:back&&kept.opened,since:back?kept.at:Date.now()};
  let d=$('#ai-sheet');if(!d){d=make('dialog',{id:'ai-sheet','aria-labelledby':'as-title'});document.body.append(d);d.addEventListener('click',asClick);d.addEventListener('submit',asSubmit);d.addEventListener('close',asClosed);
   for(const on of ['input','change'])d.addEventListener(on,e=>{const f=e.target.closest('[data-as-address]'),x=f?.value.trim();if(x&&(on==='change'||x.includes('state=')))asAnswer(f)})}
- if(p==='own')await lazyPart('settings').then(()=>lazyPart('chatgptask')).then(()=>lazyPart('chatgptown'));
+ if(p==='own')await lazyPart('settings').then(()=>lazyPart('chatgptask')).then(()=>lazyPart('chatgptown')).then(()=>lazyPart('aiown'));
  if(aiSi!==s)return;if(!have)asKeep();
  delete d.dataset.shown;asDraw();if(!d.open)d.showModal();
  if(have)return;if(p==='own')return asOwnPoll(s);
@@ -145,15 +144,6 @@ function asBody(s){const v=s.v,n=AS_NAME[s.p],later=html`<div class="as-more">${
  if(v.state==='missing')return html`<p>${t('Codex isn’t on this computer yet. Install it in a terminal, then try again.')}</p><pre class="signin-command">npm install -g @openai/codex</pre><div class="as-more"><button type="button" class="link" data-copy-command="npm install -g @openai/codex">${t('Copy command')}</button></div>${asGo('start',t('Try again'))}`;
  if(['failed','stopped'].includes(v.state))return html`<p role="status">${v.state==='failed'&&v.error?t(v.error):t('The sign-in didn’t finish. Try again.')}</p>${asGo('start',t('Try again'))}${s.p==='claude'?'':asRefused()}<div class="as-more">${asAccount(asLink)}${asLink('stop',t('Not now'))}</div>`;
  return s.off?later:html`${asWait(s.p==='claude'?t('Getting your sign-in from Claude…'):t('Getting a sign-in code from OpenAI…'))}${later}`}
-// The Machine's own ChatGPT sign-in: ChatGPT's page comes back by itself where The Machine's app or the Machine's own computer hears it, else its address is pasted here
-function asOwn(){const c=state.chatgpt_own||{};
- if(c.signed_in&&c.plan&&!c.waiting)return html`<p role="status">${c.move==='switching'?cgSoon(c):t('You’re signed in to ChatGPT.')}</p>${asGo('close',t('Done'))}`;
- if(!c.waiting&&(aiSi.steps||!c.problem&&!cgTried)){const [head,line]=cgWhy(c),far=cgPastes();return html`${far&&!c.dead?'':html`<p><strong>${head}</strong> ${line}</p>`}${far?html`<ol class="as-steps"><li>${t('Say yes on ChatGPT’s page. It says it hasn’t verified The Machine. That’s expected.')}</li><li>${t('Your browser then shows a page that doesn’t open. That’s right.')}</li><li>${t('Copy that page’s address, come back here and paste it.')}</li></ol>`:''}<button type="button" class="cg-go" data-as="own"><i class="via-ico via-chatgpt" aria-hidden="true"></i><span>${t('Sign in with ChatGPT')}</span></button>${far?html`<small class="cg-expect">${cgPaid(c)?t('Needs a paid plan.')+' ':''}${t('In The Machine’s app you skip steps 2 and 3.')}</small>`:cgExpect(cgPaid(c))}<div class="as-more">${asLink('close',t('Not now'))}</div>`}
- if(!c.waiting)return html`${c.problem==='not_allowed'?'':html`<p role="status">${(CG_WHY[c.problem]||(()=>t('The sign-in didn’t finish. Try again.')))()}</p>`}${c.problem&&cgAdmin(c)?cgAdminSaid():''}${asGo('own',t('Try again'))}<div class="as-more">${c.problem==='other_account'?asLink('another',t('Use another account')):''}${asLink('close',t('Not now'))}</div>`;
- const paste=aiSi.paste||c.away&&cgPastes(),bad=aiSi.bad&&html`<p role="alert">${aiSi.bad}</p>`;
- // Theirs to do now: no spinner, and one press that pastes, where the browser can
- return paste?html`<label class="as-say">${t('Did you say yes? Copy the address of the page that didn’t open and paste it here:')}<input type="text" data-as-address autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="http://127.0.0.1…"></label>${bad||''}${navigator.clipboard?.readText?asGo('clip',t('Paste the address')):''}<div class="as-more">${asLink('own',t('Open ChatGPT again'))}${asLink('cancel',t('Cancel'))}</div>`
- :html`<p>${t('Say yes on ChatGPT’s page.')}</p>${bad||''}${asWait(t('Waiting for ChatGPT…'))}<div class="as-more">${asLink('own',t('Open ChatGPT again'))}${asLink('paste',t('Paste the address'))}${asLink('cancel',t('Cancel'))}</div>`}
 function asDraw(){const s=aiSi,d=$('#ai-sheet');if(!s||!d)return;
  const n=AS_NAME[s.p],again=s.p==='chatgpt'||s.p==='claude',c=state.chatgpt_own,done=/works|limit|included/.test(s.say);
  const h=html`<form method="dialog"><div class="snooze-heading"><h2 id="as-title">${again||s.p==='own'&&(c?.ended||c?.dead)?t('Sign in to {} again',n):t('Sign in to {}',n)}</h2><button aria-label="${t('Close')}">×</button></div></form><div class="as-body">${s.off&&!done?html`<p class="as-off" role="status">${t('You’re offline. This goes on by itself once you’re back.')}</p>`:s.down&&/code|link/.test(s.v.state)?asDown(asLink):''}${asBody(s)}</div>`;
@@ -167,11 +157,9 @@ async function asClick(e){const s=aiSi,b=e.target.closest('[data-as]');if(!s||!b
  if(act==='start')return asStart(s);
  if(act==='test')return asTest(s,true);
  if(act==='use')return s.use();
+ if(act==='clip')return asClip();
  if(act==='paste'){s.paste=true;asDraw();$('#ai-sheet input')?.focus();return}
- if(act==='clip'){const f=$('#ai-sheet [data-as-address]'),text=await navigator.clipboard.readText().catch(()=>'');if(!f?.isConnected)return;if(!text.trim())return f.focus();f.value=text;return asAnswer(f)}
  if(b.disabled)return;b.disabled=true;
  try{if(act==='cancel'){cgTried=true;await cgPost({do:'cancel'});$('#ai-sheet').close()}else{cgTried=true;s.steps=s.bad=null;await cgStart(act==='another')}}catch(err){errCaught(err);toast(err.message,true)}finally{b.disabled=false;asDraw();chatgptOwnDraw();chatgptAsk();if(aiSi)asOwnPoll(aiSi)}}
 async function asSubmit(e){const f=e.target.closest('[data-as-code]'),s=aiSi;if(!f)asKept(null);if(!f||!s)return;e.preventDefault();const code=f.elements.code.value.trim();if(!code)return f.elements.code.focus();
  f.elements.code.value='';const link=s.v;s.v={...s.v,state:'checking'};asDraw();if(!await asAsk(s,{do:'code',code,mark:link.mark})&&aiSi===s){s.v=link;asDraw();toast(s.off?t('Offline. Paste the code again once you’re back.'):t('Can’t reach your account right now. Try again.'),true)}asPoll(s)}
-// ChatGPT's answer holds a one-time code: only to the Machine, never shown again
-async function asAnswer(f){const text=f.value.trim();f.value='';if(aiSi)Object.assign(aiSi,{paste:true,bad:null});await cgAnswer(text);asDraw();chatgptAsk()}

@@ -118,9 +118,10 @@ def arriving(app):
 
 
 def job_change(app):
-    """LinkedIn said the closest person moved: whether it is worth a to-do."""
+    """LinkedIn said the closest person moved: whether it is worth a to-do, and what they said before for What changed?."""
     from machine.app import linkedin_catch_up
     from machine.people import crm
+    from machine.routines import what_changed
     with app.store.connect() as db:
         crm.ensure(db)
         node = db.execute("SELECT id FROM graph_nodes WHERE kind='person' ORDER BY strength DESC,id LIMIT 1").fetchone()[0]
@@ -129,7 +130,12 @@ def job_change(app):
     def look():
         with app.store.connect() as db:
             return linkedin_catch_up.worth(db, data.NOW, ('U00OWNER',))
-    return {'a job change': look}
+
+    def said():
+        with app.store.connect() as db:
+            for area in what_changed.AREAS:
+                what_changed.moves(db, [a['id'] for a in app.config['accounts']], area, set(), {'U00OWNER'}, data.NOW)
+    return {'a job change': look, 'a job change, what they wrote before': said}
 
 
 def looked(app, at):

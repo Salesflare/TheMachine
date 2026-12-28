@@ -8,7 +8,7 @@ function recapOpen(){const s=$('#recap');if(!s.hidden)return;
  $('#open-settings').setAttribute('aria-current','false');for(const x of document.querySelectorAll('main>section'))x.hidden=x!==s;
  pageMarks();tabsDue();scrollTo(0,0);recapDraw();recapLoad()}
 async function recapLoad(){try{rcWeek=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'recap_page',args:{}})})}
- catch(err){errCaught(err);if(!rcWeek){setHTML($('#recap'),html`<p class="muted">${err.message}</p>`);return}toast(err.message,true)}recapDraw()}
+ catch(err){errCaught(err);if(!rcWeek){setHTML($('#recap'),html`<div class="empty graph-load-failed" role="alert"><div><strong>${t('Couldn’t load this page.')}</strong></div><button type="button" data-rc-again>${t('Try again')}</button></div>`);return}toast(err.message,true)}recapDraw()}
 const rcRow=x=>{const said=html`<span class="rc-t">${x.when?html`<em>${x.when}</em>`:''}<b translate="no">${x.text}</b></span>${x.tail?html`<small>${x.tail}</small>`:''}`;
  return html`<li>${x.to?html`<a href="#${x.to}" data-rc="${x.kind}">${said}</a>`:html`<span class="rc-a">${said}</span>`}</li>`};
 const rcList=(title,rows,after='')=>rows?.length?html`<section class="rc-part"><h3>${title}</h3><ul class="rc-card">${rows.map(rcRow)}</ul>${after}</section>`:'';
@@ -23,7 +23,8 @@ function recapDraw(){const w=rcWeek,s=$('#recap');if(s.hidden)return;
  ${rcList(t('Needs you'),w.needs)}${rcList(t('Also needs you'),w.also,w.left?html`<p class="rc-fine"><a href="#todos">${t('+{} more',w.left)}</a></p>`:'')}
  ${rcList(t('Next week'),w.next)}${rcList(t('Also next week'),w.later)}${w.rows.map(r=>rcList(r.title,r.items))}
  ${w.choices.length?html`<section class="rc-part"><h3>${t('Still useful?')}</h3><ul class="rc-card">${w.choices.map(rcChoice)}</ul></section>`:''}`)}
-$('#recap').addEventListener('click',async e=>{const a=e.target.closest('[data-rc]');if(a){recapTap(a.dataset.rc);return}
+$('#recap').addEventListener('click',async e=>{if(e.target.closest('[data-rc-again]')){recapDraw();recapLoad();return}
+ const a=e.target.closest('[data-rc]');if(a){recapTap(a.dataset.rc);return}
  const b=e.target.closest('[data-rc-do]'),id=b?.closest('[data-rc-item]').dataset.rcItem;if(!b)return;
  for(const x of b.parentNode.querySelectorAll('button'))x.disabled=true;
  try{const r=await request('api/action',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({action:'recap_decide',args:{id,choice:b.dataset.rcDo,decision_id:'dashboard:'+(crypto.randomUUID?.()||Date.now())}})});

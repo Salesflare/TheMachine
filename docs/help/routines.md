@@ -170,6 +170,8 @@ A feature you shipped might remove a buyer's objection, a recommendation might f
 
 A to-do says plainly what changed and against what, like "Acme now says the export is live; their March email said it was missing" or "your March WhatsApp message", with both messages and a draft or comparison.
 
+Someone's new job counts too, when LinkedIn says they moved to another company and their own earlier words give a reason to write now, like "my manager didn't approve the budget". That is at most one a week, with a short message ready. A move alone makes no to-do here, and it works only where [LinkedIn](linkedin.md#job-changes-and-birthdays)'s Catch up is read.
+
 Nothing goes out automatically. Check-ins, anniversaries, newsletters and news with no change make no to-do. **Not needed** rules out that earlier thread, even if another update arrives. It checks a sample, at most four to-dos a week, so it can miss a match. **Stop** ends the checks.
 
 **Discoveries** looks on the web once a week for what could change what you do: a grant or deadline that fits your work, a rule that affects a project, a better tool for a problem on your to-dos. It works from your projects, to-dos left open for days, what it learned about you and your digest interests. Finding nothing is common, and then there’s no to-do.

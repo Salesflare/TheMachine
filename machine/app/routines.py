@@ -479,7 +479,7 @@ class RoutinesApp:
         for run in routine['runs'] + ([routine['test']] if routine['test'] else []):
             if run['state'] == 'failed':
                 run['detail'] = run['why'] if run['error'] in ('get_data', 'check') else None
-                run['why'] = i18n.t(RESTS[run['error']], self.model_name() or 'ChatGPT') if run['retry_at'] and run['error'] in RESTS else i18n.t('It tries again at {}.', run['retry_at'][11:16]) if run['retry_at'] else self.routine_why(run['error'])
+                run['why'] = i18n.t(RESTS[run['error']], self.model_name() or 'ChatGPT') if run['retry_at'] and run['error'] in RESTS else i18n.t('It tries again at {}.', locale_prefs.clock_text(dt.datetime.fromisoformat(run['retry_at']))) if run['retry_at'] else self.routine_why(run['error'])
             run.pop('error', None)
             run.pop('retry_at', None)
         if routine.get('waiting') and routine['state'] == 'on' and routine['runs'] and routine['runs'][0]['state'] == 'failed':

@@ -137,6 +137,10 @@ language, a new one too, and refuses a word before the kind when the kind comes 
 
 | Key | Meaning |
 |---|---|
+| `by {} (a day)` | The placeholder is a day, like "3 Jan": pick the parcel up no later than that day (German "bis {}", Japanese "{}まで"). Never who did it: that is the key `by {}`. |
+| `Order number` | The number a shop gave an order. |
+| `Number (a reference)` | A customer or contract number, as it stands on a bill (German "Nummer"). Never a numeral or how many. |
+| `Online lookup` | Where a detail about a person comes from: it was looked up online. |
 | `Low thinking` | How long the model thinks before it answers, shown under a chat's message box with no label beside it. In Dutch the label comes with it: "Denktijd: kort", and so for the other levels (geen, heel kort, kort, gemiddeld, lang, heel lang, aanpasbaar, maximaal, ultra). |
 | `Low thinking (a level)` | The same level under the label Thinking. In Dutch only the level: "Kort", and so for the others. |
 | `Pick a key` | The empty choice in LinkedIn welcome’s Adds people picker. A key is the credential made in Settings, Apps, under Add a key. |

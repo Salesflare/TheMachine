@@ -1,6 +1,5 @@
 /*@lazy*/
 /* Your week, the weekly recap's page (todos-recap.js) */
-.rc-lead,.rc-part{max-width:760px}
 .rc-span{margin:0 0 6px;color:var(--c-text-3);font-size:var(--fs-sm)}
 .rc-lead{margin:0 0 24px;font-size:var(--fs-lg);line-height:1.45;overflow-wrap:anywhere}
 .rc-part{margin:0 0 22px}
@@ -12,7 +11,7 @@
 .rc-card b{font-weight:500;min-width:0;overflow-wrap:anywhere}
 .rc-card small{flex:none;color:var(--c-text-3);font-size:var(--fs-sm)}
 .rc-t{min-width:0;display:flex;align-items:baseline;gap:0 14px}
-.rc-t em{flex:none;min-width:88px;font-style:normal;color:var(--c-text-3);white-space:nowrap}
+.rc-t em{flex:none;min-width:104px;font-style:normal;font-variant-numeric:tabular-nums;color:var(--c-text-3);white-space:nowrap}
 .rc-pick{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;padding:12px 0}
 .rc-say{display:grid;gap:2px;min-width:0}
 .rc-say a{color:inherit;font-weight:500}

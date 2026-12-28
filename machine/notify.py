@@ -141,11 +141,14 @@ def ensure(db):
 
 
 def prefs(db):
-    """{kind: {channel: bool}}: only the channels a kind can use. A phone or desktop switch never set yet has the
-    kind's old push switch ('<kind>.push', kept as it was), else the default."""
+    """{kind: {channel: bool}} as the owner has it (chosen)."""
     ensure(db)
-    stored = {k: v for k, v in db.execute('SELECT key,value FROM notify_prefs')}
+    return chosen({k: v for k, v in db.execute('SELECT key,value FROM notify_prefs')})
 
+
+def chosen(stored):
+    """{kind: {channel: bool}} from notify_prefs' rows ({key: value}): only the channels a kind can use. A phone or desktop
+    switch never set yet has the kind's old push switch ('<kind>.push', kept as it was), else the default."""
     def value(kind, ch, default):
         found = stored.get(f'{kind}.{ch}') or (stored.get(f'{kind}.push') if ch in DEVICES else None)
         return found == 'on' if found else default

@@ -29,13 +29,6 @@ WEEK_MAX = 2
 WAIT_DAYS = 7
 
 
-def _names(db, name, since):
-    """Whether a to-do of these days names this person already (LinkedIn's mail about the same change, the review's own)."""
-    full = f' {graph.folded_words(name)} '
-    return any(full in f" {graph.folded_words(f'{title} {body}')} " for title, body in
-               db.execute("SELECT title,body FROM suggestions WHERE created_at>=? AND +created_at>''", (since,)))  # by its index suggestions_first
-
-
 def last_spoke(db, node, now, owner_slack=()):
     """When they last wrote to each other one to one, once both have in the past TOUCH_DAYS; else None. From their latest messages."""
     since, both, last = (now - dt.timedelta(days=TOUCH_DAYS)).astimezone(dt.timezone.utc).isoformat(), set(), None
@@ -57,8 +50,7 @@ def worth(db, now, owner_slack=()):
     if len(made) >= WEEK_MAX or any(graph.parse_time(at).astimezone(local_tz()).date() == now.astimezone(local_tz()).date() for at in made):
         return None
     since = (now - dt.timedelta(days=WAIT_DAYS)).astimezone(dt.timezone.utc).isoformat()
-    changes = [c for c in job_news.recent(db, since) if linkedin_catch_up.ROUTE in c['routes'] and c['old'].get('company') and c['new'].get('company')
-               and not linkedin_connections.same_company(c['old']['company'], c['new']['company'])]
+    changes = [c for c in job_news.recent(db, since) if linkedin_catch_up.ROUTE in c['routes'] and job_news.between_companies(c)]
     people = birthdays.close_people(db, [c['node_id'] for c in changes])
     strong = {r[0]: r[1] for r in db.execute('SELECT id,strength FROM graph_nodes WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([c['node_id'] for c in changes]),))}
     for change in sorted((c for c in changes if c['node_id'] in people), key=lambda c: -strong[c['node_id']]):
@@ -67,7 +59,7 @@ def worth(db, now, owner_slack=()):
         last = last_spoke(db, node, now, owner_slack)
         if not last or last >= graph.parse_time(change['at']):
             continue
-        if stay_in_touch.open_with(db, node) or _names(db, name, since):
+        if stay_in_touch.open_with(db, node) or job_news.in_a_todo(db, name, since):
             continue
         channel = birthdays.usual_channel(db, node, now, owner_slack)
         if channel:

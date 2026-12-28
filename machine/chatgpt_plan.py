@@ -61,17 +61,16 @@ OWN = frozenset('''
 STAND_INS = ('gpt-6.1-sol', 'gpt-6-luna')
 NOT_THERE = re.compile(r'model_not_found|model is not supported|model .{0,80}does not exist', re.I)
 PART = re.compile(r'image|picture|vision|\btools?\b|web.?search|reasoning|effort', re.I)  # what an answer names when it refuses that part of a turn, not the model
-CACHE = re.compile(r'cache|breakpoint', re.I)
+FIELD = re.compile(r'(prompt_cache|input|content|reasoning|text|tool|model|image|instructions|store|stream|include|invalid|unsupported|unknown|missing)(_[a-z]+)+')
+SAID = frozenset("""a an and are at be been cannot does effort empty exceeds expected for found from image in input instructions invalid is it length limit
+    long maximum message messages missing model must no not of on one only or parameter plan prompt reasoning request required role search
+    support supported supports text than the this to too tokens tool tools type unknown unsupported use value verbosity was web when with
+    without""".split())  # _plain
 NOT_ON_PLAN = 'Your ChatGPT plan doesn’t have this model. | model_not_found'  # the check of a model that is chosen here (model_fallback.turn)
-KEPT = '12h'  # how long OpenAI keeps the first part of a prompt in two: reviews come about every half hour, and its other choice is 30 minutes
 OPTIONAL = {'prompt_cache_key', 'text'}  # left out from then on when OpenAI says it doesn't take one of these
 
 _lock = threading.Lock()
-_state = {}  # 'whole': no prompt in two parts any more (_asked). client id: {'models', 'models_at', 'limited', 'rest', 'fails', 'without', 'lacks': {model: when}}, in memory only
-
-
-class Uncut(Down):
-    """OpenAI didn't take a prompt in two parts (`prompt_cut`): nothing was answered."""
+_state = {}  # client id: {'models', 'models_at', 'limited', 'rest', 'fails', 'without', 'lacks': {model: when}}, in memory only
 
 
 class Lacks(Down):
@@ -159,25 +158,22 @@ def missing(config, model):
         return False
 
 
-def request(config, text, model, thinking, purpose, client_id, without=(), images=(), search=False, whole=False):
+def request(config, text, model, thinking, purpose, client_id, without=(), images=(), search=False):
     """The body for this turn, or Down for a level nobody knows. images: (bytes, type) of each. search: it looks on the web once, in
-    OpenAI's index (as openclaw-plugin/web-search.ts), and always does: an answer from memory has no source. whole: the text in one part.
-    With `prompt_cut`, a text that says how much of its start stays the same (machine/prompts/cut.py) goes in two parts of the same message,
-    and OpenAI keeps the first for KEPT: it reuses a prompt's start only up to where a part ends."""
+    OpenAI's index (as openclaw-plugin/web-search.ts), and always does: an answer from memory has no source.
+    With `prompt_cut`, a text that says how much of its start stays the same (machine/prompts/cut.py) goes as two messages of
+    the same person: OpenAI reuses a prompt's start only up to where a message ends. The plan refuses the marks its API has for this inside one
+    message ("prompt_cache_options is not supported on this model", and the same for prompt_cache_breakpoint: 2026-12-28). Both stay the
+    user's: the first holds what other people wrote too, so it never goes as a developer's message."""
     name = model_direct.chatgpt_ref(config, model)[1]
     ref = f'{model_direct.PROVIDER}/{name}'
     level = model_direct.level(config, ref, thinking)
-    fixed = 0 if whole or not feature_flags.on(config, 'prompt_cut') else getattr(text, 'fixed', 0)
-    parts = [{'type': 'input_text', 'text': text}]
-    if 0 < fixed < len(text):
-        parts = [{'type': 'input_text', 'text': text[:fixed], 'prompt_cache_breakpoint': {'mode': 'explicit'}}, {'type': 'input_text', 'text': text[fixed:]}]
+    fixed = getattr(text, 'fixed', 0) if feature_flags.on(config, 'prompt_cut') else 0
+    texts = [text[:fixed], text[fixed:]] if 0 < fixed < len(text) else [text]
+    messages = [{'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': one}]} for one in texts]
+    messages[-1]['content'] += [{'type': 'input_image', 'image_url': f'data:{mime};base64,{base64.b64encode(data).decode()}'} for data, mime in images]
     body = {'model': name, 'store': False, 'stream': True, 'instructions': INSTRUCTIONS.format(ref=ref),
-            'input': [{'type': 'message', 'role': 'user', 'content': [
-                *parts,
-                *({'type': 'input_image', 'image_url': f'data:{mime};base64,{base64.b64encode(data).decode()}'} for data, mime in images)]}],
-            'text': {'verbosity': 'low'}, 'prompt_cache_key': model_direct.cache_key(client_id, purpose, ref)}
-    if len(parts) > 1:
-        body['prompt_cache_options'] = {'mode': 'explicit', 'ttl': KEPT}
+            'input': messages, 'text': {'verbosity': 'low'}, 'prompt_cache_key': model_direct.cache_key(client_id, purpose, ref)}
     if level == 'off':
         if '-codex' not in name:
             body['reasoning'] = {'effort': 'none'}
@@ -204,17 +200,23 @@ def _send(url, token, body, timeout, opener):
 
 
 def _said(error):
-    """(code, param, whether it says that the model isn't there) of an error answer, '' where it has none."""
+    """(code, param, whether it says that the model isn't there, its words for the log) of an error answer, '' where it has none."""
     text = ''
     try:
         text = error.read(20_000).decode('utf-8', 'replace')
         found = json.loads(text).get('error')
         found = found if isinstance(found, dict) else {}
-        return str(found.get('code') or ''), str(found.get('param') or '').partition('.')[0], _not_there(error.code, text)
+        return str(found.get('code') or ''), str(found.get('param') or '').partition('.')[0], _not_there(error.code, text), _plain(found.get('message'))
     except (OSError, ValueError, AttributeError):
-        return '', '', _not_there(error.code, text)
+        return '', '', _not_there(error.code, text), ''
     finally:
         error.close()
+
+
+def _plain(words):
+    """An error's words for the log: only those that every refusal is made of and a field's own name. Anything else can be a piece of a
+    prompt or an account, and is a dot."""
+    return ' '.join(w if w.strip('.,:;').casefold() in SAID or FIELD.fullmatch(w.strip('.,:;')) else '·' for w in str(words or '').split()[:30])
 
 
 def _not_there(status, text):
@@ -274,19 +276,7 @@ def _run(config, text, model, thinking, timeout, usage, purpose, on_text, asked,
     raise Down('model')
 
 
-def _asked(config, text, model, thinking, deadline, *more):
-    """_once; when OpenAI didn't take the prompt in two parts, the same call once more in one. When it took that, all go in one until
-    the app starts again (or another sign-in)."""
-    try:
-        return _once(config, text, model, thinking, deadline, *more, whole='whole' in _state)
-    except Uncut as refused:
-        answer = _once(config, text, model, thinking, deadline, *more, whole=True)
-        _state['whole'] = {}
-        LOG.warning('chatgpt plan takes no prompt in two parts code=%s: in one until the next start', refused)
-        return answer
-
-
-def _once(config, text, model, thinking, deadline, usage, purpose, on_text, asked, opener, images=(), search=False, whole=False):
+def _asked(config, text, model, thinking, deadline, usage, purpose, on_text, asked, opener, images=(), search=False):
     token, client_id = own_chatgpt.access(config, not asked)
     with _lock:
         state = _state.setdefault(client_id, {})
@@ -296,8 +286,7 @@ def _once(config, text, model, thinking, deadline, usage, purpose, on_text, aske
         raise Down('resting')
     if images and 'spark' in model_direct.chatgpt_ref(config, model)[1]:
         raise Down('images')  # these read words only
-    body = request(config, text, model, thinking, purpose, client_id, state.get('without', ()), images, search, whole)
-    cut = 'prompt_cache_options' in body
+    body = request(config, text, model, thinking, purpose, client_id, state.get('without', ()), images, search)
     special = bool(images), search, (body.get('reasoning') or {}).get('effort') in ('max', 'xhigh')  # what not every account or model takes
     kind = (body['model'], *special)
     if state.get(kind, 0) > time.monotonic():
@@ -311,14 +300,14 @@ def _once(config, text, model, thinking, deadline, usage, purpose, on_text, aske
             response = _send(URL, token, body, max(1, deadline - time.monotonic()), opener)
             break
         except urllib.error.HTTPError as error:
-            status, (code, param, gone) = error.code, _said(error)
+            status, (code, param, gone, words) = error.code, _said(error)
             if status == 401 and not again:  # once more with a new token: nothing was answered
                 token, client_id = own_chatgpt.access(config, not asked, refused=token)
                 continue
             if gone and sent:  # first: also for a photo or a search it is the model that the plan lacks, and the stand-in may take it
                 raise Lacks('model') from None
-            if cut and status in (400, 422) and code not in (LIMIT, NOT_ELIGIBLE):  # whatever it names: in one part it says what else is wrong
-                raise Uncut(f'http_{status}') from None
+            if status in (400, 422) and code not in (LIMIT, NOT_ELIGIBLE):  # it names what it doesn't take: without that nobody knows what to mend
+                LOG.warning('chatgpt plan refused a turn purpose=%s status=%s code=%s param=%s said=%s', purpose, status, _plain(code) or '-', _plain(param.partition('[')[0]) or '-', words or '-')
             if any(special) and status in (400, 403, 404, 422) and code not in (LIMIT, NOT_ELIGIBLE):  # this kind of turn only: plain ones go on
                 state[kind] = time.monotonic() + LISTED
                 raise Down(f'http_{status}') from None
@@ -341,8 +330,6 @@ def _once(config, text, model, thinking, deadline, usage, purpose, on_text, aske
             raise at_limit() from None
         if NOT_THERE.search(str(getattr(down, 'code', None))):
             raise Lacks('model') from None
-        if cut and CACHE.search(str(getattr(down, 'code', None))):
-            raise Uncut('answer') from None
         if any(special):
             state[kind] = time.monotonic() + REST[1]
             raise

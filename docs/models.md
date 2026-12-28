@@ -396,14 +396,15 @@ limit of their own then holds work as usual.
 
 <a id="signing-in-again"></a>**Signing in again.** One sheet on the dashboard for every kind
 (`dashboard/shell-ai-signin.js`, `aiSheet`): ChatGPT, Claude and Codex on a hosted Machine, Codex on a self-hosted one
-(`machine/agents/codex_signin.py`), and The Machine's own ChatGPT sign-in. Needs you, Settings, Connections and
+(`machine/agents/codex_signin.py`), and The Machine's own ChatGPT
+sign-in (its steps: `dashboard/shell-ai-own.js`). Needs you, Settings, Connections and
 `#signin-ai=chatgpt|claude|codex` open it; only the provider's own page opens beside it. On a hosted Machine it starts
 and follows the account's commands (`GET`/`POST /_machine/ai-signin`, the cloud's `web/ai_signin.py`): owner only, from
 this page only, codes never stored in the browser. Stop and Claude's code name the attempt they mean (`mark`). Codex by
 a link waits for one press, and coding to-dos move to the Machine only once that sign-in is finished. It asks by
 provider, not by a command's id, so a page that loads again, or an app that was in the background, goes on where it was
-(only which sheet was open is kept, 20 minutes). An account without that route, or a sign-in only its page can do, gets
-the AI step as before. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`) and says
+(only which sheet was open is kept, 20 minutes). With an account without that route, or a sign-in only its page
+can do, the sheet says so and goes to the AI step on a press. After ChatGPT and Claude it asks the AI one short question (`machine/app/ai_test.py`) and says
 what came of it. While Included AI does the work there is nothing to ask, so it reads `GET /_machine/ai` instead
 (`dashboard/shell-ai-switch.js`): someone who chose Included AI reads that it still does the work, with one button that
 switches to their own as Settings does (never by itself), then the short question; where Included AI only stands in, or

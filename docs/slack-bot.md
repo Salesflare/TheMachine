@@ -39,8 +39,13 @@ for this person.
   back as short status lines, at most one every 5 seconds, and its result or question as the answer. Later messages in
   that conversation go to that to-do's chat until it is closed.
 - **Help**, a greeting or a thanks, or an empty mention, is answered without a model: only the whole message, in any of
-  the app's languages (each catalog's own list). A message with files, whose names and contents the cloud never passes on, says that
-  files aren't read yet and offers a to-do, with a link to the message when the person's own Slack is connected here; a yes makes it.
+  the app's languages (each catalog's own list).
+- **Files.** Where the workspace lets the bot read files (Slack's optional `files:read`), the message says which came with it (`attached`,
+  at most 5) and this Machine asks the cloud for each while the message is open (`App.bot_files`, `POST /bot-file`); the cloud keeps none.
+  They are read as in Telegram (`machine/app/sent_files.py`: pictures, PDF, Office and text, up to 10 MB, pictures up to 5 MB, 24,000
+  characters in all) and go beside the message marked as others' words, never as an instruction. What they say is kept with the message for its next questions, and the
+  files themselves only with a to-do it becomes. Without that permission it says that it can't read files yet and offers a to-do, with
+  a link to the message when the person's own Slack is connected here; a yes makes it.
 - **A message between people** in a thread where the person used the bot gets no reply. A reply without a mention is
   for the bot only while just its writer and the bot write in the thread: once someone else wrote there since the bot's
   last answer, it takes a mention again. While it is just the two of them, no extra turn asks whether it is meant for it.

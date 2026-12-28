@@ -28,8 +28,13 @@ COUNTED = {op: f'CREATE TRIGGER {{new}} AFTER {op.upper()} ON {{table}} BEGIN UP
 
 
 def put(db, name, n):
-    """A number kept under a name that counts no table's changes: how far a step came (machine/store/said_days.py)."""
+    """A number kept under a name that counts no table's changes: how far a step came (machine/unspaced.py, machine/store/said_days.py)."""
     db.execute('INSERT OR REPLACE INTO data_stamps(name,n) VALUES(?,?)', (name, n))
+
+
+def drop(db, names):
+    if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='data_stamps'").fetchone():
+        db.executemany('DELETE FROM data_stamps WHERE name=?', ((name,) for name in names))
 
 
 def watch(db, tables):
