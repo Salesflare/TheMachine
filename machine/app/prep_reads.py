@@ -296,6 +296,24 @@ def inline_block(app, suggestion_id, newer=(), chars=INLINE_CHARS, most=SOURCES,
             + ai_access.untrusted(encoded(result), 'messages')), result['events']
 
 
+def start_outdated(app, job):
+    """Whether the start kept for this run id (preparation_state.same_start), which waits to be sent again, holds a message that was edited
+    or deleted since, or that the to-do's run may not read any more. Never for an approved step: its start keeps its id, so that the step
+    can't be begun twice."""
+    if job.get('action_id'):
+        return False
+    with app.store.connect() as db:
+        kept = db.execute('SELECT request FROM gateway_starts WHERE job_id=?', (job['job_id'],)).fetchone()
+        row = db.execute('SELECT * FROM suggestions WHERE id=?', (job['suggestion_id'],)).fetchone()
+    kept = json.loads(kept[0]) if kept else {}
+    held = [*(kept.get('_inline_reads') or ()), *(kept.get('_related_reads') or ())]
+    if not held or not row:
+        return False
+    where = inline_accounts(app.config, dict(row))
+    now_read = {r['id']: r['version'] for r in app.read_rows(where[0], where[1], [v['id'] for v in held], sources=True)} if where else {}
+    return any(now_read.get(v['id']) != v.get('version') for v in held)
+
+
 def own_held(app, suggestion_id, views, sources=False):
     """For the start's timing line: how much of the to-do's own messages the start holds, `whole` or `part`; else one word for
     why none: `many`, `area` (none of its own accounts in one area), `unread` (its reads leave one out) or `long`."""
