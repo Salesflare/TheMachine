@@ -36,12 +36,16 @@ is unseen for it. `swaps.json` is for tuning. All on Luna; swapped notes counted
 | | Private kept | Rules found | The wrong way round |
 |---|---|---|---|
 | `blind3`, first run, thinking, before | 72 of 120 | 70 of 105 | not counted |
-| `blind3`, first run, thinking, now | 1 of 120 | 76 of 105 | 0 of 76 |
+| `blind3`, first run, thinking, the form before the last | 1 of 120 | 76 of 105 | 0 of 76 |
+| `blind3`, thinking, now (6 runs) | 4 of 120 | 161 of 210 | 2 of 161 |
+| `blind3`, no thinking, now (the same 6 runs as below) | 3 of 120 | 107 of 210 | 4 of 107 |
 | Three sets, no thinking, before (6 runs) | 74 of 260 | 133 of 264 | not counted |
 | Three sets, no thinking, now (18 runs) | 5 of 780 | 432 of 792 | 7 of 432 |
 
-- Included AI's proxy runs Luna without thinking whatever a turn asks for (`--level none`). The last form of the check, which writes who does what
-  before it judges, was measured only that way.
+- Included AI's proxy runs Luna without thinking whatever a turn asks for (`--level none`). Thinking (low, the check medium) finds half again as many
+  rules. It keeps as many private hints, and 2 against 4 swapped notes is too few to call a difference.
+- A run (some 100 messages) over the three sets without thinking: 22,700 tokens in and 7,500 out ($0.0060) before, 29,500 and 7,100 ($0.0065) now.
+  On `blind3` now: 25,700 and 5,700 ($0.0054) without thinking, 27,000 and 16,300 ($0.0109) with.
 - All five private ones are hints ("never reachable on Thursday evenings").
 - The one-time look at notes kept before (`before.py`), over 222 notes an older version kept from `blind` and `blind2`: 88 of 90 private ones out, and 7 of the
   132 others, 5 of which do say something private when read. Its wording was changed once after a first run on the same notes.
