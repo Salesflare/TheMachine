@@ -16,6 +16,8 @@ While it reads, To-dos shows how far it got ("Read 20 of 132 messages. Reading t
 
 When the first look finds nothing for you, it says what it read and offers next steps, like connecting a service that mails you often or asking what changed this week.
 
+When your past week holds nothing for you, your Machine reads up to 40 older messages from the past month, once: questions you never answered, and bills and bookings with a date still ahead. A to-do from one says how long ago it was written.
+
 ## Checks are off
 
 The top of To-dos says "Checks are off, so no to-dos arrive yet." On a hosted Machine, press **Turn on checks**. On your own computer, run `./install.sh --activate`.

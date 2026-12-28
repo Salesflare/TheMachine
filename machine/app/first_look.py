@@ -18,8 +18,8 @@ from machine.config import LOG, ROOT
 from machine.credentials import own_chatgpt
 from machine.delivery.push import mailing_sources
 from machine.sources.suggest import suggestions
-from machine.store import review_wait
-from machine.store.events import RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
+from machine.store import look_back, review_wait
+from machine.store.events import as_signals, RUN_SIGNAL_BUDGET, SET_ASIDE_AFTER
 from machine.store.first_look import FIRST_ACTIONS, TIP_SOURCES, note_model_check, note_review_signed_out
 from machine.store.review import FIRST_LOOK_READ, PREVIEW_DAYS
 from machine.text import encoded
@@ -28,7 +28,7 @@ import model_fallback
 from machine import model_family
 from models import claude_plan_route, has_model, included, key_configured, main_model, model_ready
 from machine.sources.reading import CALENDAR_SERVICES, MAIL_SERVICES
-from timeutil import now
+from timeutil import local_tz, now
 
 
 # The first look (App.first_look): starts once no new signal came in for this long, tried at most this often, a failed
@@ -270,6 +270,32 @@ class FirstLookApp:
         if retry:
             return {**out, 'state': 'waiting', 'why': 'retry', 'retry_at': retry, 'failing': self.store.reviews_failing(db)}
         return {**out, 'state': 'due'}
+
+    def look_back_step(self, current):
+        """Once per new person whose week held nothing for them: a few older mails go to the next review
+        (machine/store/look_back.py). Never an error: the reviews go on without it."""
+        boxes = [a['id'] for a in self.config.get('accounts', []) if a.get('service', 'gmail') in MAIL_SERVICES and abilities.signals_on(a)]
+        try:
+            ids = look_back.choose(self.store, boxes, current, current.astimezone(local_tz()).date())
+            if ids is None:
+                return None
+            with self.store.connect() as db:
+                db.execute('BEGIN IMMEDIATE')
+                if not db.execute('INSERT OR IGNORE INTO milestones(name,at,detail) VALUES(?,?,?)', (look_back.MARK, current.isoformat(), json.dumps({'ids': ids}))).rowcount:
+                    return None
+                as_signals(db, ids)
+        except Exception as error:  # noqa: BLE001 - tried again on the next round
+            LOG.warning('look back error=%s', type(error).__name__)
+            return None
+        LOG.info('look back signals=%s', len(ids))
+        return len(ids)
+
+    def look_back_ids(self):
+        """What the look back chose and no review read yet, for that review's prompt."""
+        with self.store.connect() as db:
+            ids = look_back.chosen(db)
+            return {r[0] for r in db.execute('SELECT id FROM events WHERE analyzed_version<version AND id IN (SELECT value FROM json_each(?))',
+                                             (json.dumps(sorted(ids)),))} if ids else set()
 
     def first_look_over(self, db):
         """The first look ended (first_dig_done), or this install reviewed before it had one."""

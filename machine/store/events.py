@@ -533,6 +533,13 @@ def add_ai_request(db, account, key, stamp, title, text, meta):
 PERSONAL_MIN, PERSONAL_SHARE = 3, 0.8  # a project is surely Personal from this many messages of Personal accounts, and this share
 
 
+def as_signals(db, ids):
+    """History rows read once by the next review after all (machine/store/look_back.py): signals from here on, as
+    commit_page makes one of a history row that is news."""
+    db.execute('UPDATE events SET history=0,analyzed_version=version-1 WHERE history=1 AND deleted=0 AND id IN (SELECT value FROM json_each(?))',
+               (json.dumps(list(ids)),))
+
+
 class EventsStore:
     """Store methods for the events table and the sync checkpoints."""
 

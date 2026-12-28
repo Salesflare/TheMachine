@@ -613,6 +613,8 @@ class ReviewApp:
                     return None
         runner = runner or self.preparation_gateway
         stamp = dt.datetime.fromisoformat(now())
+        if enabled:
+            self.look_back_step(stamp)
         with self.store.connect() as db:
             # What decides whether a run goes is read outside a write transaction, each read and note on its own: under the
             # write lock its reads held a press on a to-do past its busy timeout on a large, busy database. The lock is
@@ -789,7 +791,7 @@ class ReviewApp:
                              [*account_services(self.config), *(a['service'] for a in coding_chats.accounts(self.config, self.store))]) + companies_prompt(self.config),
                          fitting=self.store.fit_text(run['run_id']), backfill='', boards='', first_look=self.store.first_look_run(run['run_id']),
                          batch_facts='\n\n'.join(filter(None, (memory.text('batch_facts'), memory.text('retained')))),  # both differ per batch
-                         orgs=self.store.org_check_text(run['run_id']))
+                         orgs=self.store.org_check_text(run['run_id']), look_back=self.look_back_ids())
             with self.store.connect() as db:
                 steps = project_next.claim(db, run['run_id'], now())
             parts['next_steps'] = encoded(steps) if steps else ''
