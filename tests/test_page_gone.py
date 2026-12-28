@@ -62,7 +62,7 @@ class DeletedTests(test_living_pages.Living):
         self.assertEqual(self.asked, [])  # never for a page nobody opens
         self.act('read', id=self.node)
         self.assertEqual(len(self.asked), 1)
-        self.assertNotIn('$3,200', self.asked[0])
+        self.assertNotIn('$3,200', self.asked[0].replace('"$3,200"', ''))  # the prompt's own example has it once
 
     def test_one_left_without_rows_says_what_was_asked_for_and_keeps_no_name_from_the_message(self):
         self.change(rows=[['Oak', '$3,200']], rests=[[1]], sources=[1], used=[1], title='What Oak asks')
@@ -159,7 +159,8 @@ class MadeTests(test_page_making.PageMakingTests):
         self.act('shape', id=node, ops=[dict(op='add', type='text', text='Mine')])
         with self.app.store.connect() as db:
             page = living_pages.kept(db, node)
-            page['made']['read'] = [7]
+            for state in (page, *page['past']):  # what Undo brings back was made from the same messages
+                state['made']['read'] = [7]
             living_pages.save(db, page)
             page_gone.gone(db, [7])
         page = self.act('read', id=node)['page']
