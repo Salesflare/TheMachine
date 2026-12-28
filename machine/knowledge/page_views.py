@@ -16,9 +16,10 @@ VIEWS = {
  city TEXT, country TEXT, industry TEXT, -- of their organization; NULL: not known
  tags TEXT, -- 'Investor, Reseller'; use has(tags,'investor')
  birthday TEXT, next_birthday TEXT, birth_year INTEGER, -- '12-16', '2026-12-16'; NULL: not known
- last_contact TEXT, -- day of the last message or meeting with this person, in any app
- email TEXT, phone TEXT, known_by TEXT, -- known_by: their mail address or number, or the app
- namesakes INTEGER, -- how many others have exactly the same name: nobody knows whether they are one person
+ last_contact TEXT, -- day of the last message or meeting with this person, in any app and at any of their addresses
+ email TEXT, phone TEXT, known_by TEXT, -- known_by: their mail address and number, or the app
+ colleague INTEGER, -- 1: writes from the owner's own company
+ namesakes INTEGER, -- how many other rows have exactly the same name: nobody knows whether they are one person
  side TEXT, src TEXT)''',
     'person_app': '''CREATE TABLE person_app( -- per person and app: how often and when they last wrote or were written to there
  person TEXT, person_src TEXT, app TEXT, messages INTEGER, last_day TEXT, side TEXT, src TEXT)''',
@@ -34,9 +35,12 @@ VIEWS = {
  name TEXT, board TEXT, stage TEXT, stage_no INTEGER, open INTEGER, ended TEXT, -- open: 1 while it goes on, 0 when it is closed or in a stage that means it is over; ended: 'won' (or done), 'lost', NULL while it goes on or when nobody said how
  since TEXT, days_there INTEGER, -- since: the day it came in this stage
  added TEXT, closed TEXT, value REAL, -- value: in the owner's own currency, {value:money}
- organization TEXT, next_step TEXT, side TEXT, src TEXT)''',
+ organization TEXT, next_step TEXT,
+ newer TEXT, -- the last message with anybody there since it came in this stage: 'message id · day · app · who: words'. NULL: none
+ side TEXT, src TEXT)''',
     'project_move': '''CREATE TABLE project_move( -- every time a card came in a stage; from_stage NULL: new on the board
  project TEXT, project_src TEXT, board TEXT, from_stage TEXT, to_stage TEXT, day TEXT, days_before INTEGER, -- days_before: days it was in from_stage
+ stage_now TEXT, moved_again TEXT, -- where the card is now, and the day of its next move after this one (NULL: it is still there): a card that went back or stopped may have returned since
  side TEXT, src TEXT)''',
     'todo': '''CREATE TABLE todo( -- their to-dos
  title TEXT, state TEXT, -- open, later, done, not needed
@@ -46,10 +50,11 @@ VIEWS = {
  by_owner INTEGER, -- 1: the owner promised it to who; 0: who promised it to the owner
  who TEXT, what TEXT, due TEXT, state TEXT, -- open, kept, or over
  made TEXT, days_late INTEGER, -- as in todo
+ newer TEXT, -- the last message with who since it was made, in any app, as in project: it may have been kept, moved or asked for again
  side TEXT, src TEXT)''',
     'calendar': '''CREATE TABLE calendar( -- everything in their calendar, 400 days back and ahead: what was planned, not that it was done. A meeting has alone=0; alone=1 is what they do by themselves
  title TEXT, day TEXT, weekday TEXT, week TEXT, start TEXT, end TEXT, -- week: its Monday; start '10:00', '' for a whole day
- hours REAL, alone INTEGER, people INTEGER, others TEXT, -- others: one of their names and how many more; everyone, a row each, is in calendar_person
+ hours REAL, alone INTEGER, people INTEGER, others TEXT, -- others: their names when there are two, else one and how many more; everyone, a row each, is in calendar_person
  past INTEGER, side TEXT, src TEXT)''',
     'calendar_person': '''CREATE TABLE calendar_person( -- who else is in it, a row each
  calendar_src TEXT, title TEXT, day TEXT, start TEXT, person TEXT, person_src TEXT, side TEXT, src TEXT)''',
@@ -57,7 +62,7 @@ VIEWS = {
  title TEXT, shared_by TEXT, day TEXT, side TEXT, src TEXT)''',
     'goal': '''CREATE TABLE goal(text TEXT, state TEXT, since TEXT, reached TEXT, side TEXT, src TEXT)''',
     'routine': '''CREATE TABLE routine( -- what The Machine does by itself for them, again and again. last_run NULL: no run is known
- name TEXT, state TEXT, last_run TEXT, next_run TEXT, side TEXT, src TEXT)''',
+ name TEXT, state TEXT, last_run TEXT, next_run TEXT, next_time TEXT, side TEXT, src TEXT)''',
     'metric': '''CREATE TABLE metric( -- numbers a connected service measures, per day
  service TEXT, name TEXT, brand TEXT, own INTEGER, ai_model TEXT, day TEXT, value REAL, unit TEXT, -- own: 1 for their own brand; ai_model NULL: all together
  measured INTEGER, -- 0: the service only repeats the last measured day: never the latest number, never drawn
@@ -65,7 +70,9 @@ VIEWS = {
     'message': '''CREATE TABLE message( -- only the messages your find calls brought; a row once
  id INTEGER, day TEXT, time TEXT, app TEXT, mine INTEGER, -- mine: 1 when the owner wrote it
  person TEXT, person_src TEXT, chat TEXT, subject TEXT, text TEXT, -- person: who wrote it, or who the owner wrote to
- answered INTEGER, -- 1: the owner wrote back after it
+ answered INTEGER, -- 1: the owner wrote back after it in the same conversation
+ wrote_after TEXT, -- where else the owner wrote to this person after it, as in project.newer: read whether that answers it. NULL: nowhere
+ newer TEXT, -- the last message from this person after it, in any app: read whether it still stands. NULL: none
  organization TEXT, -- where that person works, when it is known: a customer is called by this
  side TEXT, src TEXT)''',
     'found': '''CREATE TABLE found(search TEXT, message INTEGER, place INTEGER) -- which find ('s1') brought which message.id''',
@@ -77,21 +84,21 @@ VIEWS = {
 INSERTS = {
     'now': 'INSERT INTO now VALUES(?,?,?,?,?,?,?,?)',
     'period': 'INSERT INTO period VALUES(?,?,?)',
-    'person': 'INSERT INTO person VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    'person': 'INSERT INTO person VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
     'person_app': 'INSERT INTO person_app VALUES(?,?,?,?,?,?,?)',
     'organization': 'INSERT INTO organization VALUES(?,?,?,?,?,?,?,?,?,?)',
     'board': 'INSERT INTO board VALUES(?,?,?,?,?,?,?)',
-    'project': 'INSERT INTO project VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-    'project_move': 'INSERT INTO project_move VALUES(?,?,?,?,?,?,?,?,?)',
+    'project': 'INSERT INTO project VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    'project_move': 'INSERT INTO project_move VALUES(?,?,?,?,?,?,?,?,?,?,?)',
     'todo': 'INSERT INTO todo VALUES(?,?,?,?,?,?,?,?)',
-    'promise': 'INSERT INTO promise VALUES(?,?,?,?,?,?,?,?,?)',
+    'promise': 'INSERT INTO promise VALUES(?,?,?,?,?,?,?,?,?,?)',
     'calendar': 'INSERT INTO calendar VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)',
     'calendar_person': 'INSERT INTO calendar_person VALUES(?,?,?,?,?,?,?,?)',
     'document': 'INSERT INTO document VALUES(?,?,?,?,?)',
     'goal': 'INSERT INTO goal VALUES(?,?,?,?,?,?)',
-    'routine': 'INSERT INTO routine VALUES(?,?,?,?,?,?)',
+    'routine': 'INSERT INTO routine VALUES(?,?,?,?,?,?,?)',
     'metric': 'INSERT INTO metric VALUES(?,?,?,?,?,?,?,?,?,?,?)',
-    'message': 'INSERT INTO message VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+    'message': 'INSERT INTO message VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
     'found': 'INSERT INTO found VALUES(?,?,?)',
     'note': 'INSERT INTO note VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
 }

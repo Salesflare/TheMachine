@@ -71,7 +71,7 @@
  "Box",
  "Brought it back for a check-in{}",
  "Busy",
- "CREATE TABLE message( -- only the messages your find calls brought; a row once\n id INTEGER, day TEXT, time TEXT, app TEXT, mine INTEGER, -- mine: 1 when the owner wrote it\n person TEXT, person_src TEXT, chat TEXT, subject TEXT, text TEXT, -- person: who wrote it, or who the owner wrote to\n answered INTEGER, -- 1: the owner wrote back after it\n organization TEXT, -- where that person works, when it is known: a customer is called by this\n side TEXT, src TEXT)",
+ "CREATE TABLE message( -- only the messages your find calls brought; a row once\n id INTEGER, day TEXT, time TEXT, app TEXT, mine INTEGER, -- mine: 1 when the owner wrote it\n person TEXT, person_src TEXT, chat TEXT, subject TEXT, text TEXT, -- person: who wrote it, or who the owner wrote to\n answered INTEGER, -- 1: the owner wrote back after it in the same conversation\n wrote_after TEXT, -- where else the owner wrote to this person after it, as in project.newer: read whether that answers it. NULL: nowhere\n newer TEXT, -- the last message from this person after it, in any app: read whether it still stands. NULL: none\n organization TEXT, -- where that person works, when it is known: a customer is called by this\n side TEXT, src TEXT)",
  "Can't change {} here. Details are: {}",
  "Canceled. Nothing was {}. Say so in a few words.",
  "Cannot find that sheet in the workbook",
@@ -137,7 +137,7 @@
  "Give the words to look for, at most 200 characters",
  "Globex",
  "Google Meet",
- "INSERT INTO message VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+ "INSERT INTO message VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
  "If-None-Match",
  "Import {}${kept?",
  "Import {}{}",
@@ -980,5 +980,6 @@
  "“{}”: a value is {column} of from, or {q1.column}, {q1.2.column} for row 2",
  "“{}”: say of which result, like {q1.{}}",
  "“{}…” is over 140 characters",
+ "“{}…” is over {} characters. Say it shorter, with how it stands now still in it",
  "✓ Connected{}.{} Restarting to start reading it…"
 ]
