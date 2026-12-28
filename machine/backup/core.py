@@ -1699,7 +1699,7 @@ def restore(recovery_key, repository, config_path, snapshot=None, workspace=None
                 raise BackupError(f'The restore stopped half way and could not take back all it had put in place. What was '
                                   f'there before is kept in {work}: put it back from there before you try again. That folder '
                                   'also holds the backup repository\'s password: delete it once you are done.') from None
-            if isinstance(error, BackupError) or not isinstance(error, Exception):
+            if isinstance(error, (BackupError, moving.MoveError)) or not isinstance(error, Exception):  # these say what to do
                 raise
             if stage == 'journal' and not isinstance(error, (OSError, sqlite3.OperationalError)):  # not the disk: an entry
                 raise BackupError(f'The restore stopped while applying its journal ({type(error).__name__}) and took out '

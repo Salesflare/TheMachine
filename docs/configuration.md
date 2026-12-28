@@ -454,7 +454,8 @@ all out again: the data folder is as it was, the opened export goes, files and f
 files it wrote over get their earlier copy back (`backup._take_back`). If that take-back fails too, what was there
 before stays in the restore's own folder next to the data folder, and the error says where. A crash or power cut
 can't take anything back: the install then has connected sources, and the next restore refuses it. Stop the service,
-move the data folder aside (keep it until the restore works), then restore again. Ids or digests in a journal the
+move the data folder aside (keep it until the restore works), then restore again. If it stops at a Telegram or Signal
+store the first try left in the workspace, it names the folder: move that aside too. Ids or digests in a journal the
 snapshot doesn't hold are skipped.
 
 **`--restricted`:** the owner can still restore without such a journal. What of it can be trusted is still applied

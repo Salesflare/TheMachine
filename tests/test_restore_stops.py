@@ -5,13 +5,16 @@ that fails or is stopped half way takes back everything it had put in place; an 
 refused, not deleted. What a journal names that the snapshot doesn't hold is skipped. Made-up data only, in a
 temporary folder (test_backup's Machine)."""
 import base64
+import contextlib
 import json
+import shutil
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from machine.backup import core as backup
 from machine import message_seal
+from machine.chat_stores import signal_store
 from machine.export import moving
 import onboarding
 from machine.app import graph_actions
@@ -191,6 +194,21 @@ class Stops(Machine):
             self.restore(self.key)
         self.assertTrue(self.new_config.exists())
         self.assertFalse(moving._staged_dir(self.new_config).exists())
+
+    def test_a_chat_store_a_crash_left_in_the_workspace_is_named(self):
+        store = self.space / 'signal'
+        with contextlib.closing(signal_store.connect(store)):
+            pass
+        config = json.loads(self.config_path.read_text())
+        config['accounts'].append({'id': 'sig', 'service': 'signal', 'store': str(store)})
+        self.config_path.write_text(json.dumps(config))
+        self.assertTrue(self.nightly()['ok'])
+        shutil.copytree(store, self.new / 'workspace/signal')
+        with self.assertRaisesRegex(moving.MoveError, 'its own Signal chats store in .*workspace/signal'):
+            self.restore(self.key)
+        self.assertFalse(self.new_config.exists())
+        shutil.rmtree(self.new / 'workspace/signal')
+        self.assertEqual(self.restore(self.key)['applied']['people'], 0)
 
     def test_the_owners_own_pending_export_stays_when_a_restore_is_refused(self):
         self.new_config = self.new / 'data/config.json'
