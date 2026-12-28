@@ -151,6 +151,8 @@ const WN_ART={
   +[[62,62,'whatsapp'],[326,14,'gmail'],[326,110,'calendar']]
    .map(([x,y,n])=>wnR('c',x,y,56,56,12)+wnIcon(n,'l',x+14,y+14,1.17)).join('')
   +`${wnC('t',90,148,12)}<path class="l" d="M90 142v12M84 148h12"/>`,
+ // A round watch with a question and its answer on it
+ wrist:()=>wnR('c',186,0,68,34,8)+wnR('c',186,146,68,34,8)+wnC('f',220,90,68)+wnR('m',222,58,44,18,9)+wnR('q',172,84,70,34,10)+wnBar(182,94,48)+wnBar(182,105,32,'s'),
  // A watched page under its eye: one line of it changed (the old one crossed out, the new one in the accent), and that
  // change becomes a to-do
  watch:()=>wnR('c',34,18,216,148,12)+[0,1,2].map(i=>wnC('q',52+i*12,33,3.5)).join('')

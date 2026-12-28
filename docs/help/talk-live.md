@@ -45,7 +45,9 @@ Audio uses the watch mic and watch speaker, or connected Bluetooth earbuds when 
 
 Talk on the watch does not count as viewing a draft on screen. To read one yourself, open it on your phone or computer.
 
-Sending follows the exact same rules: drafts are read out in full with every Cc, Bcc, subject, file and text, a clear yes is required, **Undo** counts down on the watch screen and by voice, and too-long drafts wait for the screen. The watch shows **Live**, the current to-do, **Mute**, **End**, and the last-minute countdown, keeps going with the screen off, and ends on goodbye. See [Wear OS watch app](wear-os.md).
+Sending follows the exact same rules: drafts are read out in full with every Cc, Bcc, subject, file and text, a clear yes is required, **Undo** counts down on the watch screen and by voice, and too-long drafts wait for the screen.
+
+The watch shows both sides' words as a chat, what was done, **End** with the time, and a microphone button to mute. You can type instead of speaking, except for the yes that sends: that one is always said aloud. Talk keeps going with the screen off, and ends on goodbye. See [Wear OS watch app](wear-os.md).
 
 ## Ask for things, and send with a yes
 
