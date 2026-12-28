@@ -15,13 +15,16 @@ from test_engine_gate import Case, run_of  # noqa: E402
 
 class Lookups(Case):
     def test_dozens_at_once_take_turns(self):
-        going, most, lock = [0], [0], threading.Lock()
+        going, most, lock, two = [0], [0], threading.Lock(), threading.Event()
 
         def act(name, args):
             if name == 'events':
                 with lock:
                     going[0] += 1
                     most[0] = max(most[0], going[0])
+                    if going[0] == 2:
+                        two.set()
+                two.wait(20)  # the first until the second is there too, however late its thread starts
                 time.sleep(0.02)
                 with lock:
                     going[0] -= 1
