@@ -18,7 +18,7 @@ from machine.fleet import core as fleet
 import machine.app.history as history
 import machine.app.sync as sync
 import machine.main as machine_main
-from machine import ai_access, bot
+from machine import ai_access, bot, owner_tools
 from machine.app import bot as bot_app, sent_files, start_message
 from machine.bot import jobs, run
 from machine.sources import slack_bot
@@ -244,13 +244,29 @@ class Questions(Case):
                 z.writestr('word/document.xml', f'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>{body}</w:body></w:document>')
             self.send_file('j1', 'lease.docx', out.getvalue(), text='')  # not a word along with it
         self.assertIn('Paragraph 300 of', self.asked[0])
-        self.assertIn('only its first part', self.asked[0])
+        self.assertIn('Only its first ', self.asked[0])
         self.assertIn(run.NO_WORDS, self.asked[0])
         self.assertLess(len(self.asked[0].split('Sent along with it')[1]), 25_000)
         self.app.whatsapp_photo_models = lambda: [None]
         with mock.patch.object(sent_files.photo_reading, 'describe', return_value=('A receipt, 12 euros in all', '')):
             self.send_file('j2', 'till.jpg', b'\xff\xd8\xff made up', text='What did this cost?', conversation='c2')
         self.assertIn('till.jpg: A receipt, 12 euros in all', self.asked[-1])
+
+    def test_a_to_do_without_an_area_goes_where_the_owners_own_would(self):
+        self.config['accounts'].insert(0, {'id': 'home', 'service': 'gmail', 'transport': 'gog', 'email': 'me@home.example', 'boundary': 'personal'})
+        self.store.accounts = self.config['accounts']
+        tool = lambda text: self.app.ai_tool(owner_tools.connection('slack'), 'create_todo', {'text': text})[0]['id']
+        with self.store.connect() as db:
+            sides = [db.execute('SELECT account_ids FROM suggestions WHERE id=?', (tool(t),)).fetchone()[0] for t in ('Mail the lease to pia@acme.example',)]
+        self.assertNotIn('home', sides[0])
+
+    def test_work_about_a_this_from_a_thread_has_the_link_to_it_and_none_of_its_words(self):
+        self.verdict = {'is': 'work', 'private': False}
+        other = {'name': 'Eve', 'text': 'Who has the number of the oven people?', 'mine': False, 'bot': False}
+        self.send('j1', 'mention', 'Can you take care of this?', quoted=[other], message={'channel': 'C0GENERAL1', 'ts': '1790000000.000001'})
+        with self.store.connect() as db:
+            words = db.execute('SELECT owner_words FROM suggestions WHERE id=?', (run.card_of({'id': 'j1'}),)).fetchone()[0]
+        self.assertEqual(words, 'Can you take care of this?\nhttps://acme.slack.com/archives/C0GENERAL1/p1790000000000001')
 
     def test_a_file_that_can_not_be_read_says_why(self):
         self.send_file('j1', 'big.pdf', b'', size=11 * 1024 * 1024)
