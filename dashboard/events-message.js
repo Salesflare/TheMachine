@@ -205,7 +205,8 @@ const earlierButton=()=>html`<button type="button" class="link convo-earlier" da
 const chatRelated=(list,all)=>{const covered=new Set(all.flatMap(o=>[o.phone,...o.phone_match||[]]));return list.filter(o=>!isChat(o)&&!covered.has(o.event_id))};
 // what a Slack view says of its threads, by their first message's stamp: a later answer never lowers a number
 const slackMerge=(c,list)=>{let changed=false;for(const x of list||[]){const was=c.threads?.[x.ts],n=Math.max(was?.n||0,x.n||0)||null,at=[was?.at,x.at].filter(Boolean).sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1);
- if(was&&was.n===n&&was.at===at)continue;(c.threads||={})[x.ts]={...x,...was,n,at};changed=true}return changed};
+ if(was&&was.n===n&&was.at===at)continue;(c.threads||={})[x.ts]={...x,...was,n,at};changed=true;
+ if(was&&was.n!==n){delete c.threads[x.ts].kept;c.all?.delete(x.ts)}}return changed};  // answered since: that one can be read here too
 // A thread's replies, or what the channel said after the open thread, in place: read once, drawn with the rest
 async function slackOpen(key,button,draw,box){const c=around.get(key),ts=button.dataset.slackOpen,from=c.slackFrom||0,there=()=>{const e=ts&&box.querySelector(`[data-slack-thread="${ts}"]`);if(e&&e.getBoundingClientRect().top<box.closest('dialog').getBoundingClientRect().top+90)e.previousElementSibling?.scrollIntoView({block:'center'})};
  if(ts&&c.all?.has(ts))return there();button.disabled=true;

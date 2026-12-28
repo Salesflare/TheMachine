@@ -115,6 +115,8 @@ try{for(const [width,height,scheme] of sizes){
   await fetch(at+'/say',{method:'POST',body:JSON.stringify({channel:'C0DESK0001',ts:'1796997000.000001',text:'The printer called',thread:print})});
   await page.clock.runFor(60000);await win.locator(`[data-slack-thread="${print}"]`,{hasText:'4 replies'}).waitFor();
 
+  // and it can be read here, though the thread was opened before it came
+  await press(group(print).locator('[data-slack-open]'));await group(print).locator('.convo-say',{hasText:'The printer called'}).waitFor();
   // Opened on a thread's reply: what the channel said since is a press away
   await todo('samples');await shot('thread');await place(true,'Casey Bloom');const later=win.locator('[data-slack-later]');
   await win.locator('.convo-say',{hasText:'I bring the straps'}).waitFor({state:'detached'});  // sent in another thread, not shown here without it
