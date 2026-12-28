@@ -71,7 +71,7 @@ const teamPath=lists=>'api/graph?view=team'+(lists?'&part=lists':'');
 let teamAsked=false;
 const teamAhead=()=>{if(teamAsked||!teamOn()||!sideStore.get('graph-team'))return;teamAsked=true;lazyIdle().then(()=>deltaGet(teamPath(true))).catch(()=>{})};
 // A project whose split is still being worked in: its head is asked again until the build is done, then the page is drawn once more.
-let graphSettling=0;
+let graphSettling=0,graphAsked=0;  // the searches this page asked, the newest last (machine/web/newest.py)
 function graphSettle(node){clearTimeout(graphSettling);graphSettling=setTimeout(async()=>{if(graphNode!==node||$('#people').hidden)return;if(document.hidden)return graphSettle(node);
  try{const h=await request('api/graph?node='+encodeURIComponent(node)+'&part=head');if(graphNode!==node)return;if(!h.settling)return people(node,'poll')}catch{}graphSettle(node)},5e3)}
 // quiet: a redraw of what is shown (after a change, or 'poll': one the owner didn't ask for, which also leaves a field,
@@ -100,7 +100,8 @@ async function people(node=graphNode,quiet=false){graphLoadedAt=Date.now();graph
  const q=$('#people-query').value.trim();
  if(!q&&graphUnstash(view))return;const ofTeam=graphTeam||graphPane==='held';
  if(!q&&(quiet?!view.firstChild:!view.querySelector('[data-graph-panel]')||graphListsTeam!==ofTeam))wait=lateShow(()=>{if(version===graphRequest)draw(html`<p class="pager-loading" role="status">Loading…</p>`,'loading')});
- if(q){const kind={orgs:'org',projects:'project'}[graphNow()]||'person',key='gsearch:'+kind+q,p=pager(key,cursor=>request('api/graph?q='+encodeURIComponent(q)+'&cursor='+encodeURIComponent(cursor)+'&kind='+kind).then(r=>({items:r.found,next:r.next})),null,
+ if(q){const kind={orgs:'org',projects:'project'}[graphNow()]||'person',key='gsearch:'+kind+q,load=cursor=>request('api/graph?q='+encodeURIComponent(q)+'&cursor='+encodeURIComponent(cursor)+'&kind='+kind+'&turn='+PAL_PAGE+'g.'+ ++graphAsked).then(r=>({items:r.found,next:r.next})),
+  p=pager(key,cursor=>load(cursor).catch(e=>{if(e.status===409&&$('#people-query').value.trim()===q)return load(cursor);throw e}),null,  /* stopped as typed over, then typed again */
    all=>orEmpty(html`${[[GRAPH_SUBS[graphNodePane(kind+':')],n=>n.kind===kind],['Elsewhere in your Graph',n=>n.kind!==kind]].map(([title,of])=>{const l=all.filter(of);return l.length?html`<div class="section-head"><h2>${t(title)}</h2></div><div class="graph-list">${l.map(graphItem)}</div>`:''})}`));
   graphStash(view);if(!p.items.length&&p.next!=null){const stop=view.dataset.mode!=='search'||!view.querySelector('.graph-found')?lateShow(()=>{if(version===graphRequest)draw(html`<p class="pager-loading" role="status">Searching…</p>`,'search')}):null;await pagerMore(key);stop?.()}
   if(version!==graphRequest||$('#people-query').value.trim()!==q)return;  /* a late answer to an older search changes nothing */
