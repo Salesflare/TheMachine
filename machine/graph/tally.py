@@ -93,7 +93,7 @@ def groups_of(row, by, today, kinds=None):
     """The groups a record is in; [UNKNOWN] when nothing is known, [WAIT] for a title not read yet. kinds: positions.kept."""
     if by == 'position':
         line = positions.plain(row['line'])
-        kind = (kinds or {}).get(line) if line else 'none'
+        kind = (kinds or {}).get(positions.mark(line)) if line else 'none'
         return [WAIT if kind is None else UNKNOWN if kind == 'none' else kind]
     if by == 'contact':
         days = days_since(row, today)

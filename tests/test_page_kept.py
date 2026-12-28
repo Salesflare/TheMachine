@@ -54,6 +54,9 @@ class Kept(Boards):
             got = self.act('who', id=node, key=block['key'], group=count['key'])
             self.assertEqual((len(got['rows']), got['total']), (count['n'], count['n']))
         self.assertEqual(sorted(self.titles[0]), sorted(KINDS))  # without names
+        with self.app.store.connect() as db:
+            rows = [tuple(r) for r in db.execute('SELECT title,kind FROM title_groups')]
+        self.assertEqual((len(rows), [t for t, _ in rows if ' ' in t or t in KINDS]), (len(KINDS), []))  # and kept without its words
         self.shown('own/people/count', 'position')
         self.assertEqual(len(self.titles), 1)  # kept
 

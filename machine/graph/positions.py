@@ -1,9 +1,10 @@
 """What kind of work a job title is, so people can be counted by it ("Founder", "Oprichter" and "Co-founder & CEO" are one group).
 
 A title is read by its meaning, in any language, by the small model: once, some hundred at a time and without the name it belongs to, and
-kept (title_groups). No list of words of ours: that would only know the languages we thought of. A title not read yet is said to
+kept under a fingerprint of the title (title_groups), as a headline can name someone. No list of words of ours: that would only know the languages we thought of. A title not read yet is said to
 be so (None), never guessed. A headline that names no work ("Curious by nature") is 'none'."""
 import concurrent.futures
+import hashlib
 import json
 import re
 
@@ -41,8 +42,13 @@ def plain(title):
     return ' '.join(str(title or '').split())[:LONGEST].casefold()
 
 
+def mark(title):
+    """What a title, as plain() has it, is kept under: never its words."""
+    return hashlib.sha256(title.encode()).hexdigest()
+
+
 def kept(db):
-    """{title as plain() has it: its group's key, or 'none'}."""
+    """{a title's mark: its group's key, or 'none'}."""
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='title_groups'").fetchone():
         return {}
     return {r[0]: r[1] for r in db.execute('SELECT title,kind FROM title_groups')}
@@ -59,7 +65,7 @@ def sort_out(connect, titles, ask):
     """The titles not read before, read and kept, a few questions at a time; how many are left."""
     with connect() as db:
         known = kept(db)
-    new = [title for title in dict.fromkeys(map(plain, titles)) if title and title not in known]
+    new = [title for title in dict.fromkeys(map(plain, titles)) if title and mark(title) not in known]
     if not new:
         return 0
     parts, found = [new[i:i + AT_ONCE] for i in range(0, min(len(new), MOST), AT_ONCE)], {}
@@ -68,5 +74,5 @@ def sort_out(connect, titles, ask):
             found.update(got)
     with connect() as db:
         ensure(db)
-        db.execute('INSERT OR REPLACE INTO title_groups(title,kind,at) SELECT key,value,? FROM json_each(?)', (timeutil.now(), json.dumps(found)))
+        db.execute('INSERT OR REPLACE INTO title_groups(title,kind,at) SELECT key,value,? FROM json_each(?)', (timeutil.now(), json.dumps({mark(title): kind for title, kind in found.items()})))
     return len(new) - len(found)
