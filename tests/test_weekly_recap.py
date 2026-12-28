@@ -58,6 +58,7 @@ class WeeklyRecap(unittest.TestCase):
         self.store.commit_page('work', {}, [{'account_id': 'work', 'source_id': 'm1', 'kind': 'gmail.message', 'occurred_at': ago(30), 'title': 'Contract',
                                              'body': 'I will send it.', 'metadata': {'from': 'sam@client.example'}, 'deleted': False}])
         with self.store.connect() as db:
+            db.execute("UPDATE milestones SET at=? WHERE name='tracking_since'", (ago(24 * 20),))  # not the day it was set up
             notify.ensure(db)  # they looked in yesterday, and there were to-dos before this week
             db.execute("INSERT INTO notify_prefs(key,value) VALUES('_visit_last',?)", (str(dt.datetime.fromisoformat(ago(24)).timestamp()),))
             self.mail_event = db.execute("SELECT id FROM events WHERE source_id='m1'").fetchone()[0]
