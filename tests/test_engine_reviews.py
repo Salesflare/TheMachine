@@ -8,6 +8,7 @@ import types
 import unittest
 import unittest.mock
 
+import timeutil
 import test_own_loop
 from machine import main
 from machine.app import review as review_app
@@ -82,11 +83,14 @@ class Reviews(test_own_loop.Base):
     def test_what_it_is_told(self):
         fake = FakeModel([says('Done.')])
         app = self.machine(fake)
+        self.addCleanup(setattr, timeutil, 'LOCAL_TZ', timeutil.LOCAL_TZ)
+        timeutil.set_timezone('America/Los_Angeles')
         self.review(app)
         sent = fake.asked[0]
         told = json.dumps(sent, ensure_ascii=False)
         self.assertIn('## Reviewing signals', told)
         self.assertIn('Robin likes short mails.', told)
+        self.assertRegex(told, r'Today is \w+ [\d-]{10} \((PST|PDT)\)\.')  # the owner's day, not the computer's
         self.assertNotIn('## Skills', told)
         for title in rules.NOT_FOR_REVIEWS:
             self.assertNotIn(f'\\n## {title}\\n', told)

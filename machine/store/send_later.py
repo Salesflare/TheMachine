@@ -95,6 +95,21 @@ def waiting(db, suggestion_id):
     return db.execute("SELECT * FROM scheduled_sends WHERE suggestion_id=? AND state='waiting' ORDER BY approved_at", (suggestion_id,)).fetchall()
 
 
+def approved(db, suggestion_id):
+    """Whether a send the owner approved for this to-do still has to go or to settle: queued, under way, unconfirmed or for later."""
+    return bool(waiting(db, suggestion_id) or db.execute(
+        "SELECT 1 FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending','uncertain')", (suggestion_id,)).fetchone())
+
+
+def tried_before(action, earlier, unclear):
+    """A message sent again on the owner's new tap, with what its transport needs of the earlier try (its payload). unclear:
+    that one was never confirmed (send_retry_ok)."""
+    if action['kind'] == 'intercom':  # when the earlier attempt went: the send looks for it first (IntercomTransport.preflight)
+        return {**action, 'proof': earlier['proof']} if earlier.get('proof') else action
+    # LinkedIn, X, Telegram and Signal refuse an unclear send they know by its id: not this one, the owner sends it again
+    return {**action, 'again': True} if unclear or earlier.get('again') else action
+
+
 def of_job(db, job_id):
     """The scheduled send an outbox job is (its time came), or None for any other send: also one approved again since."""
     return db.execute("SELECT w.* FROM scheduled_sends w JOIN action_jobs j ON j.id=w.job_id AND j.approval_id=w.approval_id "

@@ -977,6 +977,7 @@ class AiApp:
             out.append(item)
         result = {'from': day.isoformat(), 'days': days, 'events': out,
                   'due_todos': [self.ai_todo(r, state=states[r['id']], status_note=status_notes.get(r['id'])) for r in due[:TODOS_DUE]]}
+        result.update(self.calendar_past_end(day, days, ids))
         if len(rows) > len(page):
             result['more'] = f'The first {len(page)} of {len(rows)}. Ask for fewer days to see the rest.'
         if len(due) > TODOS_DUE:

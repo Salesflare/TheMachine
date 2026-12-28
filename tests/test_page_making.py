@@ -187,6 +187,18 @@ class PageMakingTests(unittest.TestCase):
         self.act('go', id=node)
         self.assertEqual(len(self.loop.asked), 2)
 
+    def test_what_they_change_while_they_have_it_made_again_stays(self):
+        """Their name and their words of meanwhile are on the new page, and Undo brings back the page as it was just before, with them."""
+        node = self.older_page(auto='Garden')
+        self.act('again', id=node)
+        self.act('shape', id=node, ops=[{'op': 'rename', 'title': 'My garden'}, {'op': 'set', 'key': 'b2', 'text': 'Ask Ada and Bram first.'}])
+        self.call(1, 'query', QUERY)
+        self.call(2, 'hand_in', PAGE)
+        page = self.act('read', id=node)['page']
+        self.assertEqual((page['title'], [b.get('text') or b['title'] for b in page['blocks']]), ('My garden', ['To do', 'Ask Ada and Bram first.']))
+        page = self.act('undo', id=node)['page']
+        self.assertEqual((page['title'], [b['key'] for b in page['blocks']], page['blocks'][1]['text'], page['again']), ('My garden', ['b1', 'b2'], 'Ask Ada and Bram first.', True))
+
     def test_make_it_again_only_where_it_can(self):
         node = self.older_page()
         with mock.patch.object(models, 'openclaw_model', return_value='claude-cli/opus'):

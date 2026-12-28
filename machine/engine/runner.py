@@ -304,7 +304,7 @@ class Runner:
         run.switched = run.switched or owner_settings.of(self.app.config, run.way, kind.skills)
         message = rules.start(message, run.switched, lambda gog: google_changes_prompt(self.app.config, gog))
         told = {'route': self.told(run, way), 'session': session,
-                'instructions': instructions(self.app.config, self.now().astimezone(), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
+                'instructions': instructions(self.app.config, self.now().astimezone(timeutil.local_tz()), kind, run.switched), 'items': run.kept.items(), 'tools': tools.tools_for(kind, run.switched),
                 'message': message, 'images': list(images),
                 'cache_key': 'machine-' + hashlib.sha256(f"{socket.gethostname()} {self.app.config.get('database')}".encode()).hexdigest()[:24], 'seconds': seconds or kind.seconds, 'rounds': rounds or kind.rounds,
                 'last': kind.last, 'fold': kind.fold, 'stream': kind.stream, 'routes': True, **({'writes': [tools.signals.NAME]} if kind.name == 'preparation' else {}),

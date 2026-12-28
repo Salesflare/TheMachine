@@ -178,6 +178,17 @@ class Store(unittest.TestCase):
         with at('2026-10-29T08:00:00+00:00'):
             self.assertEqual(self.store.expire_passed(), [])
 
+    def test_a_message_approved_for_later_goes_before_the_moment_closes_it(self):
+        sid = self.suggest(expires_at='2026-10-28T13:30:00+01:00', expires_what='the meeting')['id']
+        with self.store.connect() as db:
+            db.execute("INSERT INTO scheduled_sends(id,suggestion_id,revision,payload,send_at,approved_at,approval_id,source,state,updated_at) "
+                       "VALUES('w1',?,'r','{}','2026-10-29T09:00:00+00:00',?,'a1','dashboard','waiting',?)", (sid, *['2026-10-28T12:00:00+00:00'] * 2))
+        with at('2026-10-29T08:00:00+00:00'):
+            self.assertEqual(self.store.expire_passed(), [])
+            with self.store.connect() as db:
+                db.execute("UPDATE scheduled_sends SET state='sent'")
+            self.assertEqual(self.store.expire_passed(), [sid])
+
 
 class ReviewRules(unittest.TestCase):
     def test_the_review_knows_the_three_rules(self):
