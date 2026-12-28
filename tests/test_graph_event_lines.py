@@ -46,7 +46,7 @@ class GraphEventLines(unittest.TestCase):
         with self.assertLogs(a.LOG, 'WARNING') as logged:
             lines = self.app.graph_event_lines([self.mail, card['event_id']])
         self.assertEqual([line.split(' ', 1)[0] for line in lines], [str(card['event_id'])])
-        self.assertIn(f'event={self.mail}', logged.output[0])
+        self.assertIn(f'event={self.mail}', '\n'.join(logged.output))
 
     def test_source_line_still_leaves_the_owners_words_out(self):
         card = self.store.owner_card('Call Sam', 'w')

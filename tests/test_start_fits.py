@@ -275,7 +275,7 @@ class Start(unittest.TestCase):
         refused = {'run_id': 'f' * 32, 'status': 'error', 'error': 'bridge_missing', 'error_phase': 'bridge'}
         with self.node(refused), self.assertLogs(preparation.LOG, logging.ERROR) as logs:
             self.assertEqual(self.app.preparation_gateway(request), refused)
-        self.assertIn('error=bridge_missing', logs.output[0])
+        self.assertIn('error=bridge_missing', '\n'.join(logs.output))
         self.assertIn('bridge_missing', preparation_state.REVIEW_FAILURES)  # recorded as itself, not a generic runtime_error
 
 

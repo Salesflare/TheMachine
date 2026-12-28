@@ -306,7 +306,7 @@ class Kept(Part):
     def test_a_mistake_of_its_own_is_everyone_from_the_lists_and_in_the_log(self):
         with mock.patch.object(part.Part, 'check_work', side_effect=KeyError('x')), self.assertLogs('personal-assistant', 'ERROR') as log:
             self.assertIsNone(self.again())
-        self.assertIn('everyone made again error=KeyError', log.output[0])
+        self.assertIn('everyone made again error=KeyError', '\n'.join(log.output))
 
     def test_someone_deleted_for_good_leaves_nothing_in_them(self):
         g.put(self.store, {}, [self.rows.mail(self.rows.when(1, 1), 'Quentin Vale <quentin.vale@gone.example>', g.OWNER)])

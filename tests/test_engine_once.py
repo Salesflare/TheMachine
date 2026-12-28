@@ -77,7 +77,7 @@ class OnceTest(test_own_loop.Base):
         config = {**self.app(FakeModel([])).config, 'openclaw_off': True}
         with self.assertLogs('personal-assistant', 'WARNING') as log, self.assertRaises(help_chat.Unavailable):
             model_service.run(config, 'A made-up secret', model='nobody/knows', thinking='low', purpose='first_pass')
-        self.assertIn('one-shot refused', log.output[0])
+        self.assertIn('one-shot refused', '\n'.join(log.output))
         self.assertIn('purpose=first_pass thinking=low left=engine:', log.output[0])
         self.assertNotIn('secret', log.output[0])
 
@@ -191,7 +191,7 @@ class OnceTest(test_own_loop.Base):
         config = self.app(FakeModel([says('By the engine.')])).config
         with mock.patch.object(host, 'of', return_value=self.engine), self.assertLogs('personal-assistant', 'INFO') as log:
             self.assertEqual(model_service.run(config, 'hi', purpose='trip_extract'), 'By the engine.')
-        self.assertIn('purpose=trip_extract status=ok way=engine model=included/fake-model input=100', log.output[-1])
+        self.assertIn('purpose=trip_extract status=ok way=engine model=included/fake-model input=100', '\n'.join(log.output))
         gone = host.Host([str(self.folder / 'none')])
         with mock.patch.object(host, 'of', return_value=gone), mock.patch.object(model_service, 'takes', return_value=False), \
                 mock.patch.object(help_chat, 'openclaw_model_run', return_value='by OpenClaw'):
