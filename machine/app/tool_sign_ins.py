@@ -2,7 +2,6 @@
 which keeps its own. Signing in happens on the server's own page, in the owner's browser; here is only its address, and how it ended.
 It comes back to 127.0.0.1 of the device with that browser: to the Machine itself on its own computer, else (`away`) the owner pastes it."""
 import threading
-import urllib.parse
 
 import i18n
 from machine import openclaw_off, own_address
@@ -10,7 +9,7 @@ from machine.app import tool_servers
 from machine.config import LOG
 from machine.credentials import tool_sign_in
 from machine.credentials.vault import VaultError
-from machine.dashboard_link import dashboard_address
+from machine.dashboard_link import dashboard_opened_at
 from machine.owner_error import OwnerError
 from machine.sources import live_lookup
 
@@ -77,8 +76,11 @@ class ToolSignInsApp:
         return {**out, 'tool_sign_ins': self.tool_sign_ins_view()}
 
     def tool_sign_in_home(self, origin):
-        address = dashboard_address(self.config)
-        return address + tool_sign_in.HOME if address and isinstance(origin, str) and '{0.scheme}://{0.netloc}'.format(urllib.parse.urlsplit(address)) == origin else ''
+        """Where a tool's page can send this browser back to: the dashboard at the address it is open at. '' when that isn't one of its own."""
+        address = dashboard_opened_at(self.config, origin)
+        if origin and not address:
+            LOG.info('sign-in can not come back by itself why=address_not_configured')
+        return address + tool_sign_in.HOME if address else ''
 
     def tool_sign_in_answer(self, address):
         """The address the tool's page came back to, or only its query. Never kept, logged or said again: it holds the code."""

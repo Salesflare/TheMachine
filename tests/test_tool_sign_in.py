@@ -133,9 +133,14 @@ class ToolSignIn(unittest.TestCase):
         self.assertEqual(len(self.registered), 2)  # another address to come back to
         self.no_web = True
         tool_sign_in.forget(self.config, 'client:crm')
-        plain = [self.sign_in(away=True, home='https://machine.example/tool-sign-in', keep='client:crm')[1]['redirect_uri'] for _ in range(2)]
+        with self.assertLogs('personal-assistant', 'INFO') as logs:
+            plain = [self.sign_in(away=True, home='https://machine.example/tool-sign-in', keep='client:crm')[1]['redirect_uri'] for _ in range(2)]
         self.assertTrue(plain[0].startswith('http://127.0.0.1:') and plain[0] == plain[1])
-        self.assertEqual(len(self.registered), 4)
+        self.assertEqual(len(self.registered), 5)  # the dashboard's address is asked for again, the other registration is used again
+        self.assertIn('back=dashboard status=400 error=invalid_redirect_uri', logs.output[0])
+        self.assertNotIn('machine.example', ' '.join(logs.output))
+        self.no_web = False  # it only refused for a while
+        self.assertEqual(self.sign_in(away=True, home='https://machine.example/tool-sign-in', keep='client:crm')[1]['redirect_uri'], 'https://machine.example/tool-sign-in')
 
     def test_a_server_that_points_elsewhere_or_offers_nothing_is_refused(self):
         about, ways = self.pages['/about'], self.pages['/.well-known/oauth-authorization-server']
@@ -196,6 +201,9 @@ class ToolSignIn(unittest.TestCase):
         make_handler(app).get_tool_sign_in(page, urllib.parse.urlsplit('/tool-sign-in?code=c9&state=wrong'))  # late, or not ours: only back to the list
         other = act(do='sign_in', server='crm', away=True, origin='https://other.example')
         self.assertTrue(asked(other)['redirect_uri'].startswith('http://127.0.0.1:'))
+        app.config.update(dashboard_aliases=['Alias.example:8443'], dashboard_alias_path='/assistant/')  # open at its other address
+        other = act(do='sign_in', server='crm', away=True, origin='https://alias.example:8443')
+        self.assertEqual((other['home'], asked(other)['redirect_uri']), (True, 'https://alias.example:8443/assistant/tool-sign-in'))
         self.no_web = True  # a tool that takes only an app's own address
         plain = act(do='sign_in', server='crm', away=True, origin='https://machine.example')
         self.assertEqual((plain['home'], plain['tool_sign_ins'][0]['away']), (False, True))
