@@ -126,7 +126,8 @@ title is the task, it leads with your ask in your words ("<you> asks you to take
 - The contact is the person who wrote (or the Intercom customer), by Reply-To if there is one, never a Google Group's
   own address on a "via" email.
 - If they already have an open to-do on it (the same email, by a key of its Message-ID, or else the one open to-do on
-  email from the same contact), your handoff joins that to-do instead of making a second one.
+  email from the same contact), your handoff joins that to-do instead of making a second one. One they snoozed
+  comes back to their list.
 
 **While it waits.** Your to-do says "Handed off to <teammate>". It leaves Ready and sits under Later ("With <teammate> ·
 waiting"), saying when it comes back if they haven't answered ("Check in with <teammate> Mon 09:00 if no answer"), with

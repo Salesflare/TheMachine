@@ -1036,6 +1036,17 @@ class Requests(unittest.TestCase):
         self.fleet.hand_off(card, self.ref, 'kim1', 'Export leaks rows', self.HANDOFF_TEXT)
         self.assertEqual(self.card_row(card)['status'], 'instructions')
 
+    def test_a_handoff_that_joins_a_snoozed_to_do_brings_it_back(self):
+        mine = self.handed_card(key='k-own', title='Price the 40 seats for Sam', body='Sam asked what 40 seats cost.')
+        self.store.decide(mine, 'snooze', '', 'later', 'dashboard', snooze_option='1w')
+        question = {'title': 'Send Sam the pricing', 'summary': 'Sam wants pricing.', 'contact': 'sam@client.example'}
+        self.assertEqual(self.ask('handoff', question, 'q1'), 'waiting')
+        self.assertEqual(self.card_row(mine)['status'], 'snoozed')  # only asked so far
+        self.assertEqual(self.fleet.decide('q1', 'once')['card_id'], mine)
+        card = self.card_row(mine)
+        self.assertEqual((card['status'], card['snoozed_until']), ('pending', None))
+        self.assertIn('Pat handed this to you too', card['body'])
+
     def test_a_handoff_on_something_they_already_have_joins_that_card(self):
         mine = self.handed_card(key='k-own', title='Price the 40 seats for Sam', body='Sam asked what 40 seats cost.')
         with self.store.connect() as db:
