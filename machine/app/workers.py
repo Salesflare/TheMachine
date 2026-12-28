@@ -140,7 +140,7 @@ LIVE_CONFIG = ('delivery_enabled', 'review_worker', 'graph_lists', 'own_cards', 
 LIVE_ENGINE = ('chatgpt_own_sign_in', 'chatgpt_own_hosted', 'chatgpt_own_moves', 'chatgpt_own_stands_in', 'own_loop', 'own_loop_first', 'own_loop_terra', 'own_loop_kinds', 'own_connector_writer',
                'own_loop_browser', 'do_it_quicker', 'prompt_cut', 'same_ask', 'review_handled_next', 'review_who_next', 'own_loop_through_openclaw', 'openclaw_want',
                'talk_live_hosted', 'steering', 'talk_live_watch', 'time_drains', 'trip_line', 'routines_by_default', 'chat_plans', 'detail_sources', 'admin', 'spam_auto',
-               'linkedin_catch_up', 'browser_whole_answers', 'promise_look')
+               'linkedin_catch_up', 'browser_whole_answers', 'promise_look', 'school_days')
 # A feature that went: a config.json that still has its setting, or drops it, changes nothing here
 GONE = {'meeting_practice'}
 
@@ -1011,6 +1011,8 @@ class WorkersApp:
         self.meeting_prep_late_step()  # briefings in an older format, written again (machine/briefings/prep.py)
         self.meeting_notes_step()  # The Machine's own notes of a meeting whose notes or transcript arrived (machine/briefings/writer.py)
         self.trip_extract_step()  # booking mail without structured data, read by a small model call (machine/app/trips.py)
+        self.school_read_step()  # mail from a school, daycare, club or camp that names a day, read in one call (machine/app/school_days.py)
+        self.school_todo_step()
         self.admin_step()  # purchases, subscriptions and utilities read from mail, with `admin` on (machine/app/admin.py)
         self.trip_notes_step()  # trips and events from booking and ticket mail, plain code (machine/knowledge/trip_notes.py, machine/knowledge/event_notes.py)
         if seeded or learned:

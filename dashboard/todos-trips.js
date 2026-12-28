@@ -17,9 +17,18 @@ function tripSays(x){const now=new Date(),today=localDay(now),next=new Date(now)
  return [soon?was(soon,t(soon.at.slice(0,10)===today?'Today {}':'Tomorrow {}',tripTime(soon.at))):x.ends===x.starts?shortDay(x.starts):rangeText(shortDay(x.starts),shortDay(x.ends)),
   soon&&tripRide(soon),soon?.seat&&t('Seat {} (a trip)',soon.seat),moved&&t('{}: {}',tripRide(moved),was(moved,tripStamp(moved.at))),
   x.nights&&t(['{} night without a stay','{} nights without a stay'],x.nights)].filter(Boolean)}
-function tripLines(){const today=localDay(new Date()),all=state.trips.filter(x=>x.ends>=today&&(scopeFilter==='all'||(x.area==='personal')===(scopeFilter==='personal')));
+// A day without school or an activity, from a school's or a club's mail (state.school, machine/app/school_days.py, config school_days): the same line,
+// always Personal; it opens that mail
+const SCHOOL_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 2.5 9.5 12 14l9.5-4.5zM6.5 11.6V16c0 1.3 2.4 2.6 5.5 2.6s5.5-1.3 5.5-2.6v-4.4M21.5 9.5V15"/></svg>';
+const lineOf=(x,icon,href,name,says,data='')=>html`<div class="trip-line">${raw(icon)}<a href="${href}"${data}><b translate="no">${name}</b><span>${says.map((s,i)=>html`${i?' · ':''}<span>${s}</span>`)}</span></a><button type="button" class="setup-x" data-trip-x="${x.id}" aria-label="${t('Close')}" title="${t('Close')}">${raw(SETUP_X)}</button></div>`;
+const tripLine=x=>lineOf(x,TRIP_ICON,'#graph/'+encodeURIComponent(x.id),/\btrip$/i.test(x.name)?x.name:t('{} trip',x.name),tripSays(x));
+const schoolLine=x=>lineOf(x,SCHOOL_ICON,'#',x.says,[x.when,x.who].filter(Boolean),html` data-school="${x.event_id}" data-title="${x.title}"`);
+function tripLines(){const today=localDay(new Date()),here=x=>scopeFilter==='all'||(x.area==='personal')===(scopeFilter==='personal'),
+  trips=(state.trips||[]).filter(x=>x.ends>=today&&here(x)),school=(state.school||[]).filter(x=>x.end>=today&&here(x)),
+  all=[...trips.map(x=>[x.starts,tripLine,x]),...school.map(x=>[x.start,schoolLine,x])].sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
  if(!all.length)return '';const few=all.length>2&&!tripAll,shown=few?all.slice(0,1):all;
- return html`<div class="trip-lines">${shown.map(x=>html`<div class="trip-line">${raw(TRIP_ICON)}<a href="#graph/${encodeURIComponent(x.id)}"><b translate="no">${/\btrip$/i.test(x.name)?x.name:t('{} trip',x.name)}</b><span>${tripSays(x).map((s,i)=>html`${i?' · ':''}<span>${s}</span>`)}</span></a><button type="button" class="setup-x" data-trip-x="${x.id}" aria-label="${t('Close')}" title="${t('Close')}">${raw(SETUP_X)}</button></div>`)}${few?html`<button type="button" class="trip-more" data-trip-more>${t(['{} more trip','{} more trips'],all.length-1)}</button>`:''}</div>`}
-document.addEventListener('click',async e=>{if(e.target.closest('[data-trip-more]')){tripAll=true;render();return}
- const id=e.target.closest('[data-trip-x]')?.dataset.tripX;if(!id)return;const had=state.trips;state.trips=had.filter(x=>x.id!==id);render();
- try{state.trips=(await sharePost('trip_line_hide',{id})).trips}catch(err){errCaught(err);state.trips=had;toast(err.message,true)}render()});
+ return html`<div class="trip-lines">${shown.map(([,line,x])=>line(x))}${few?html`<button type="button" class="trip-more" data-trip-more>${school.length?t('{} more coming up',all.length-1):t(['{} more trip','{} more trips'],all.length-1)}</button>`:''}</div>`}
+document.addEventListener('click',async e=>{const s=e.target.closest('[data-school]');if(s){e.preventDefault();msgOpen({id:Number(s.dataset.school),kind:'gmail.message',title:s.dataset.title});return}
+ if(e.target.closest('[data-trip-more]')){tripAll=true;render();return}
+ const id=e.target.closest('[data-trip-x]')?.dataset.tripX;if(!id)return;const had=[state.trips,state.school],keep=([trips,school])=>{state.trips=trips;state.school=school};keep(had.map(l=>(l||[]).filter(x=>x.id!==id)));render();
+ try{const r=await sharePost('trip_line_hide',{id});keep([r.trips,r.school])}catch(err){errCaught(err);keep(had);toast(err.message,true)}render()});

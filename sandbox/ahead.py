@@ -1,6 +1,7 @@
 """Features still behind a flag (machine/feature_flags.py), each a sandbox state named after its flag, with a made-up day for it:
 
     trip_line       the line above the to-dos about the Lisbon trip
+    school_days     a closed day, a trip and a day that needs something, from a school's and a club's mail
     chat_plans      dinner agreed in a chat, offered for the calendar
     spam_auto       what Spam cleanup moved to spam by itself, on its routine's card
     detail_sources  where the details on Mila's page come from
@@ -18,7 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(1, str(ROOT))
 from machine import feature_flags  # noqa: E402 - reads no config, so it may come before the sandbox's HOME
 
-FLAGS = ('trip_line', 'chat_plans', 'spam_auto', 'detail_sources', 'admin')
+FLAGS = ('trip_line', 'school_days', 'chat_plans', 'spam_auto', 'detail_sources', 'admin')
 DAY = 24 * 60
 
 
@@ -45,6 +46,33 @@ def mail(key, minutes, account, title, sender, body, **meta):
     return {'key': key, 'account_id': account, 'kind': 'gmail.message', 'minutes_ago': minutes, 'title': title, 'body': body,
             'metadata': {'from': sender, 'to': to, 'labels': ['INBOX'], 'thread_id': 't-' + key.replace(':', '-'), 'message-id': f'<{key.replace(":", ".")}@mail.example>',
                          'source_url': 'https://mail.example/#inbox/t-' + key.replace(':', '-'), **meta}}
+
+
+def load_school(store, config, base):
+    """Three mails and what a reading of them gives (machine/app/school_days.py): a closed day on a work day, a trip that needs a packed lunch, and
+    a match sent on by the other parent."""
+    from load import insert_events
+    from machine.app.school_days import SchoolDaysApp
+    from machine.knowledge import school_days
+    at = lambda n: (base + dt.timedelta(days=n)).date()
+    closed = next(d for d in map(at, range(2, 9)) if d.weekday() < 5)
+    trip = next(d for d in map(at, range((closed - base.date()).days + 1, 12)) if d.weekday() < 5)
+    match, words = next(d for d in map(at, range(1, 9)) if d.weekday() == 5), lambda d: d.strftime('%A, %B ') + str(d.day)
+    says = [('school:closed', 'No school on ' + closed.strftime('%A'), 'Maple Street School <no-reply@maple-school.example>', f'Dear parents, on {words(closed)} there is no school: the teachers have a training day.',
+             {'kind': 'closed', 'place': 'school', 'what': 'Teacher training day', 'who': None, 'start': closed, 'time': None, 'needs': []}),
+            ('school:trip', 'Class 3B goes to the farm', 'Maple Street School <no-reply@maple-school.example>', f'On {words(trip)} class 3B visits Willow Farm. Please pack a lunch. We leave at 8:45.',
+             {'kind': 'activity', 'place': 'school', 'what': 'Trip to Willow Farm', 'who': 'class 3B', 'start': trip, 'time': '08:45', 'needs': [{'what': 'Pack a lunch', 'by': None}]}),
+            ('school:match', 'Fwd: Saturday\'s match', 'Jamie Morgan <jamie@mail.example>', f'Can you take this one?\n\n---------- Forwarded message ---------\nFrom: Riverside Juniors\n\nUnder 9s: match on {words(match)} at 10:00, home.',
+             {'kind': 'activity', 'place': 'club', 'what': 'Football match, home', 'who': 'Under 9s', 'start': match, 'time': '10:00', 'needs': []})]
+    with store.connect() as db:
+        ids = insert_events(db, [mail(key, 60 * (n + 1), 'home-gmail', title, sender, body) for n, (key, title, sender, body, _) in enumerate(says)], base)
+        db.execute('UPDATE events SET analyzed_version=version WHERE id IN (SELECT value FROM json_each(?))', (json.dumps([ids[s[0]] for s in says]),))
+        for key, _, _, _, day in says:
+            school_days.mark(db, [(ids[key], 'home-gmail', base.isoformat())], school_days.WAIT, base.isoformat())
+            day = {**day, 'start': day['start'].isoformat(), 'end': day['start'].isoformat(), 'noted': None}
+            school_days.keep(db, [{'id': ids[key]}], ({ids[key]: [day]}, []), base.isoformat())
+    app = type('SandboxSchool', (SchoolDaysApp,), {'store': store, 'config': config})()
+    app.school_todos()
 
 
 def load_plan(store, config, base):
@@ -187,4 +215,4 @@ def load_admin(store, config, base):
         pass
 
 
-LOADERS = {'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin}
+LOADERS = {'school_days': load_school, 'chat_plans': load_plan, 'spam_auto': load_spam, 'detail_sources': load_details, 'admin': load_admin}

@@ -30,6 +30,7 @@ from machine.app.meeting_prep import MeetingPrepApp
 from machine.app.admin import AdminApp
 from machine.app.admin_reading import AdminReadingApp
 from machine.app.trips import TripsApp
+from machine.app.school_days import SchoolDaysApp
 from machine.app.card_actions import CardActionsApp
 from machine.app.shop_todos import ShopTodosApp
 from machine.app.lasting import LastingApp
@@ -218,7 +219,7 @@ APP_MIXINS += (MessageReplyApp,)
 APP_MIXINS += (ReviewSavesApp,)
 APP_MIXINS += (CalendarClashesApp, PlanTodosApp)
 APP_MIXINS += (MeetingPrepApp,)
-APP_MIXINS += (TripsApp, AdminApp, AdminReadingApp)
+APP_MIXINS += (TripsApp, SchoolDaysApp, AdminApp, AdminReadingApp)
 APP_MIXINS += (ConnectApp,)
 APP_MIXINS += (PageWatchApp, DoneChecksApp, ResultChecksApp)
 APP_MIXINS += (NotesApp,)

@@ -878,6 +878,10 @@ class StatusApp:
             result['trips'] = self.trip_line_view()
         except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
             LOG.warning('trip line error=%s', type(error).__name__); result['trips'] = []
+        try:  # days without school and activities, lines beside the trips' (machine/app/school_days.py)
+            result['school'] = self.school_line_view()
+        except (sqlite3.Error, ValueError, TypeError, KeyError) as error:
+            LOG.warning('school line error=%s', type(error).__name__); result['school'] = []
         busy_threads.part('fleet')
         result['team_learnings'] = self.learnings_view()
         result['rules_waiting'] = self.ai_rules_waiting()  # Learning, How to do things: a connected AI's rule, Approve or Dismiss

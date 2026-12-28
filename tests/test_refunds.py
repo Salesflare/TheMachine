@@ -200,6 +200,19 @@ class Refunds(unittest.TestCase):
             self.assertEqual(db.execute("SELECT count(*) FROM action_jobs WHERE suggestion_id=? AND status IN ('queued','sending')", (todo['id'],)).fetchone()[0], 0)
         self.assertEqual(self.promise(pid)['status'], 'carded')
 
+    def test_the_chase_names_the_trip_its_booking_was_on(self):
+        from machine.knowledge import trip_notes
+        event = self.promise(self.record()['id'])['event_id']
+        with self.store.connect() as db:
+            trip_notes.keep(db, event, 'home', '2026-11-02T09:00:00+00:00', [{'type': 'hotel', 'code': 'A-1042', 'status': 'canceled', 'name': 'Hotel Example',
+                                                                              'where': 'Lisbon', 'start': '2026-12-03', 'end': '2026-12-06'}])
+        app = self.app()
+        app.config['trip_line'] = True
+        self.at('2026-11-17T08:00:00+00:00')
+        app.promise_step()
+        self.assertTrue(self.todos()[0]['body'].endswith('Nothing shows it came in yet. It is for your trip: Lisbon, Dec 3–6.'), self.todos()[0]['body'])
+        self.assertEqual(len(self.todos()), 1)
+
     def test_its_dates_are_written_as_the_dashboard_writes_them_for_the_owner(self):
         from machine import locale_prefs
         locale_prefs.configure({'locale': 'en-BE'})

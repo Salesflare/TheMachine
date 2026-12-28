@@ -50,7 +50,7 @@ class TripLine(unittest.TestCase):
         self.mails += 1
         with self.store.connect() as db:
             trip_notes.keep(db, self.mails, 'home', sent.isoformat(), list(rows))
-            found, keep = trip_notes.drafts(db, [MAIL], today=sent.date().isoformat())
+            found, keep = trip_notes.drafts(db, [MAIL], today=sent.date().isoformat(), canceled_too=True)
             note_pages.sync(db, 'trip', found, sent.isoformat(), keep)
 
     def line(self, when):
@@ -123,15 +123,79 @@ class TripLine(unittest.TestCase):
         self.assertNotIn('no_stay', self.app.note_page(node))
         self.assertIn('trip_line', workers.LIVE_ENGINE)
 
+    def refund(self, status, event=1, ref='K7PQ2M', card=None):
+        """A refund of €42 promised in that mail; card: the state of its to-do."""
+        with self.store.connect() as db:
+            if card:
+                db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at,status) VALUES('5e1f0a2b3c4d5e6f','refund:1','Chase it','','[]','[]',?,?)",
+                           (at(10).isoformat(), card))
+            return db.execute("INSERT INTO promises(account_id,direction,who,what,event_id,status,suggestion_id,refund,due,check_at,created_at,updated_at) "
+                              "VALUES('home','theirs','Example Air','the refund',?,?,?,?,'2027-03-16',?,?,?)",
+                              (event, status, card and '5e1f0a2b3c4d5e6f', json.dumps({'amount': '42.00', 'currency': 'EUR', 'ref': ref, 'contact': ''}), *[at(10).isoformat()] * 3)).lastrowid
+
+    def shown(self, node):
+        return [(x['text'], x.get('refund'), x.get('todo')) for x in self.app.note_page(node)['lines'] if x.get('refund') or (x.get('data') or {}).get('canceled')]
+
+    def canceled_stay(self):
+        """A trip whose stay was canceled in mail 2, and its page."""
+        self.mail(at(1), OUT, BACK, hotel('2027-03-18', '2027-03-21'))
+        self.mail(at(2), {'type': 'hotel', 'code': 'AG-55190', 'status': 'canceled'})
+        return self.line(at(12))[0]['id']
+
     def test_a_late_refund_opens_from_its_booking(self):
         self.mail(at(1), OUT, BACK, hotel('2027-03-18', '2027-03-21'))
         node = self.line(at(12))[0]['id']
+        self.refund('carded', ref='k7pq-2m', card='pending')
+        self.assertEqual([x[1:] for x in self.shown(node)], [('€42 refund is late', '5e1f0a2b3c4d5e6f')])
+
+    def test_a_canceled_booking_stays_on_the_trip_with_its_refund(self):
+        node = self.canceled_stay()
+        self.assertEqual(self.shown(node), [('Canceled: Hotel Example, 3 nights, booking AG-55190', None, None)])
+        self.assertNotIn('Check out of Hotel Example', [x['text'] for x in self.app.note_page(node)['lines']])
+        self.refund('open', event=2, ref='')  # no number: it came in the mail that canceled it
+        (text, refund, todo), = self.shown(node)
+        self.assertEqual((refund, todo), ('€42 refund expected by Tue, Mar 16', None))
+
+    def test_a_refund_is_in_only_when_a_message_showed_the_money(self):
+        node = self.canceled_stay()
+        pid = self.refund('kept', event=2, ref='AG55190')
+        self.assertEqual(self.shown(node)[0][1], None)  # marked done by the owner: no word on the money
         with self.store.connect() as db:
-            db.execute("INSERT INTO suggestions(id,dedupe_key,title,body,event_ids,account_ids,created_at,status) VALUES('5e1f0a2b3c4d5e6f','refund:1','Chase it','','[]','[]',?,'pending')",
-                       (at(10).isoformat(),))
-            db.execute("INSERT INTO promises(account_id,direction,who,what,event_id,status,suggestion_id,refund,check_at,created_at,updated_at) VALUES('home','theirs','Example Air','the refund',1,'carded',"
-                       "'5e1f0a2b3c4d5e6f',?,?,?,?)", (json.dumps({'amount': '42.00', 'currency': 'EUR', 'ref': 'k7pq-2m', 'contact': ''}), *[at(10).isoformat()] * 3))
-        self.assertEqual([x.get('todo') for x in self.app.note_page(node)['lines'] if x.get('todo')], ['5e1f0a2b3c4d5e6f'])
+            db.execute("INSERT INTO promise_log(promise_id,kind,detail,at) VALUES(?,'kept','refund:7',?)", (pid, at(11).isoformat()))
+        self.assertEqual(self.shown(node)[0][1:], ('The €42 refund came in', None))
+
+    def test_a_chase_closed_by_its_owner_says_nothing_of_the_money(self):
+        node = self.canceled_stay()
+        self.refund('carded', event=2, ref='AG-55190', card='completed')
+        self.assertEqual(self.shown(node)[0][1:], (None, None))
+        with self.store.connect() as db:
+            db.execute("INSERT INTO decisions(id,suggestion_id,choice,feedback,created_at,source) VALUES('paid:1','5e1f0a2b3c4d5e6f','complete','',?,'machine')", (at(11).isoformat(),))
+        self.assertEqual(self.shown(node)[0][1], 'The €42 refund came in')
+
+    def test_booked_again_the_canceled_line_goes(self):
+        node = self.canceled_stay()
+        self.mail(at(3), hotel('2027-03-18', '2027-03-21'))
+        self.assertEqual(self.shown(node), [])
+        self.assertEqual(sum('Hotel Example, 3 nights' in x['text'] for x in self.app.note_page(node)['lines']), 1)
+
+    def test_the_to_do_names_its_trip_also_one_canceled_whole(self):
+        self.canceled_stay()
+        def trip(**p):
+            with self.store.connect() as db:
+                return trip_notes.refund_trip(db, {'event_id': 99, 'refund': json.dumps({'amount': '42.00', 'currency': 'EUR', **p.pop('refund', {})}), **p})
+        self.assertEqual(trip(event_id=2), 'Lisbon, Mar 18–21')
+        self.assertEqual(trip(refund={'ref': 'ag55190'}), 'Lisbon, Mar 18–21')
+        self.assertEqual(trip(refund={'ref': 'A-1042'}), '')
+        self.mail(at(4), {'type': 'flight', 'code': 'K7PQ2M', 'status': 'canceled'})
+        self.assertEqual(self.line(at(12)), [])  # nothing booked: no trip
+        self.assertEqual(trip(refund={'ref': 'K7PQ2M'}), 'Lisbon, Mar 18–21')
+
+    def test_off_a_canceled_booking_goes_as_before(self):
+        self.mail(at(1), OUT, BACK, hotel('2027-03-18', '2027-03-21'))
+        with self.store.connect() as db:
+            trip_notes.keep(db, 2, 'home', at(2).isoformat(), [{'type': 'hotel', 'code': 'AG-55190', 'status': 'canceled'}])
+            found, _ = trip_notes.drafts(db, [MAIL], today='2027-03-02')
+        self.assertFalse([x for x in found[0]['lines'] if 'Canceled' in x['text']])
 
     def test_the_read_uses_its_index(self):
         with self.store.connect() as db:
