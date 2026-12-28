@@ -161,6 +161,8 @@ def facts(app, db, got, area, lang, tz):
                      + (f' ({CATCHING_UP})' if behind else '') + (f': {meaning}.' if meaning else '.')))
     told.sort(key=lambda x: x[0])  # what doesn't read well first
     out += [line for _, line in told[:TOLD]]
+    if app.config.get('parts_hidden'):  # a connected AI sees some of their connections (machine/app/ask_seen.py): what it doesn't is not "not connected"
+        return out + [f'“{_clean(address)[:80]}” is none of the connections in view here.' for address in got['missing']], readable
     for address in got['missing']:
         out.append(f'“{_clean(address)[:80]}” is not connected: none of their connections is it. They can add it on the page “{page}”.')
     for address, kind in got['other']:

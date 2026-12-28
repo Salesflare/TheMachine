@@ -74,7 +74,8 @@ def connection(surface):
 
 def listed(config):
     """The tools these surfaces run, as tools/list describes them to a connected AI (the flags on here decide, as there)."""
-    return [ASK, *(t for t in ai_access.tool_list(learnings=ai_learnings.on(config), flags=ai_access.flags_on(config)) if t['name'] not in EXCLUDED)]
+    tools = ai_access.tool_list(learnings=ai_learnings.on(config), flags=ai_access.flags_on(config))
+    return [ASK, *(t for t in tools if t['name'] not in (ASK['name'], *EXCLUDED))]  # ask as told for these surfaces
 
 
 def guidance(names):

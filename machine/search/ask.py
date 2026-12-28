@@ -109,8 +109,8 @@ SHORT = '[0]'               # the answer's mark that what it read doesn't answer
 WORDS = 8                   # words a message about the subject may have, in the languages of their messages (plan)
 SIGNS = 6                   # words by which messages may show who someone is (plan)
 WHO = re.compile(r'(?<![\s*_#(\[])[\s*_#(\[]*\bWHO\b[*_: \t]*((?:[A-J0]\b[*_ ,;.&]*)+)(?:\|[ \t]*([^|\n]*))?(?:\|[ \t]*([^|\n]*))?$', re.M)  # its line before that: who the one asked about may be, the question to ask and the relation
-ABOUT = re.compile(r'(?<![\s*_#(\[])[\s*_#(\[]*\bABOUT\b[^\w\n]*((?:[PFSMDRB]?\d{1,2}\b[^\w\n]*)*)$', re.M)  # its end, on a line of its own or not: every message that is about the question, used or not
-CITE = re.compile(r'\[([PFSMDRB]?)(\d{1,2})\]')  # [2] a message; [P1] a promise, [F1] learned, [S1] a summary, [M1] meeting notes, [D1] a document's part, [R1] an earlier AI result, [B1] something bought or paid for
+ABOUT = re.compile(r'(?<![\s*_#(\[])[\s*_#(\[]*\bABOUT\b[^\w\n]*((?:[PFSMDRBTE]?\d{1,2}\b[^\w\n]*)*)$', re.M)  # its end, on a line of its own or not: every message that is about the question, used or not
+CITE = re.compile(r'\[([PFSMDRBTE]?)(\d{1,2})\]')  # [2] a message; [P1] a promise, [F1] learned, [S1] a summary, [M1] meeting notes, [D1] a document's part, [R1] an earlier AI result, [B1] something bought or paid for, [T1] a to-do, [E1] a calendar event
 DAY = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _lock = threading.Lock()
 _asked = []
@@ -639,7 +639,7 @@ def parse(answer, found, memory=None, scope=None):
                 kept.append(tag)
         elif 1 <= n <= len(found) and n not in cited:
             cited.append(n)
-    shown = re.sub(r'[ \t]?\[[PFSMDRB]?\d{1,2}\](?:\s*\[[PFSMDRB]?\d{1,2}\])*', '', text)
+    shown = re.sub(r'[ \t]?\[[PFSMDRBTE]?\d{1,2}\](?:\s*\[[PFSMDRBTE]?\d{1,2}\])*', '', text)
     shown = re.sub(r'[*_#`]+', '', shown).strip()
     if not shown:  # only numbers or marks: no answer
         return None

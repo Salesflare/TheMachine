@@ -1,9 +1,12 @@
 """The `ask` tool: a question in the owner's own words, answered by the same Ask as in Search (machine/app/search_ask.py, the one
-entrance), for The Machine in Slack, its Telegram bot, Siri and the Android assistant (machine/owner_tools.py). It never changes or
-sends anything. What others wrote comes back marked."""
+entrance), for The Machine in Slack, its Telegram bot, Siri and the Android assistant (machine/owner_tools.py), and for connected AIs
+(machine/app/ask_seen.py, which gives it only what the connection may see). It never changes or sends anything. What others wrote comes back marked."""
 from machine import ai_access
 
 SOURCES = 8
+READ = {'message': 'read_thread', 'meeting': 'read_thread', 'document': 'get_note', 'todo': 'get_todo',
+        'person': 'get_graph_record', 'org': 'get_graph_record', 'project': 'get_graph_record'}  # the tool that opens a source by its id
+NOTE = "Answered by The Machine from the owner's own messages and records. Open a source with its `read` tool and id for the rest."
 
 
 def answer(app, question, *, refers='', over=lambda: None):
@@ -13,7 +16,7 @@ def answer(app, question, *, refers='', over=lambda: None):
     if found.get('none') or not found.get('answer'):
         return {'error': found.get('message') or ('That is no question to look up' if found.get('none') else 'It couldn’t be looked up just now')}
     rests = [{'type': 'message', 'id': s['id'], 'who': s['from'], 'at': s['at'], 'title': s['title']} for s in found.get('sources') or ()]
-    rests += [{'type': m['type'], 'id': m['id'], 'who': m.get('from'), 'at': m.get('at'), 'title': m.get('title')} for m in found.get('memory') or ()]
-    sources = [{k: ai_access.untrusted(v, 'messages') if k in ('who', 'title') else v for k, v in s.items() if v} for s in rests[:SOURCES]]
-    return {'answer': ai_access.untrusted(found['answer'], 'messages'), **({'which': True} if found.get('which') else {}),
+    rests += [{'type': m['type'], 'id': m['id'], 'who': m.get('from'), 'at': m.get('at'), 'title': m.get('title'), 'line': m.get('line')} for m in found.get('memory') or ()]
+    sources = [{k: ai_access.untrusted(v, 'messages') if k in ('who', 'title', 'line') else v for k, v in {**s, 'read': READ.get(s['type'])}.items() if v} for s in rests[:SOURCES]]
+    return {'answer': ai_access.untrusted(ai_access.readable(found['answer']), 'messages'), **({'which': True} if found.get('which') else {}),
             **({} if sources or found.get('which') else {'missing': 'Nothing in their messages, notes and Graph answers it'}), 'sources': sources}
