@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
+import {settled} from './page-calls.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The dashboard's shell. On a phone all clear has no count line, the robot's line stays on screen and nothing is wider than it. On a short computer
@@ -75,11 +76,11 @@ try{
  if(await link.count()){let popup=false;page.context().on('page',()=>{popup=true});
   await link.click();await page.locator('#browser-pane').waitFor();assert.equal(popup,false,'no new window');
   assert.equal(await page.locator('#bp-frame').getAttribute('src'),browser_embed);
-  await page.waitForFunction(()=>true);await new Promise(r=>setTimeout(r,300));assert.deepEqual(shows,['c'.repeat(16)])}
+  await settled(()=>shows,['c'.repeat(16)])}
  else{  // without the card's button in this fixture, the same click handler from a plain link
   await page.evaluate(()=>{const a=document.createElement('a');a.href='https://cp.example/open?to=browser';a.target='_blank';a.dataset.browserShow='cccccccccccccccc';a.id='vib';a.textContent='View in browser';document.querySelector('main').prepend(a)});
   let popup=false;page.context().on('page',()=>{popup=true});await page.locator('#vib').click();await page.locator('#browser-pane').waitFor();assert.equal(popup,false,'no new window');
-  await new Promise(r=>setTimeout(r,300));assert.deepEqual(shows,['c'.repeat(16)])}
+  await settled(()=>shows,['c'.repeat(16)])}
  assert.deepEqual(errors,[]);
  console.log('shell layout ok');
 }finally{await browser?.close();server.close()}

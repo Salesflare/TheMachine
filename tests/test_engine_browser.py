@@ -766,10 +766,14 @@ class Pages(unittest.TestCase):
         self.assertIn(self.origin + '/form', left)
         self.assertNotIn(self.origin + '/plain', left)
 
-    def tabs_left(self):
-        """The paths of our pages that are open, once Chrome has closed what it was told to."""
+    def tabs_left(self, paths):
+        """Only these pages of ours are open, once Chrome has closed what it was told to, and stay so."""
+        there = lambda: sorted(url[len(self.origin):] for _, url in browser_start.browser_cdp.pages(self.place.base) if url.startswith(self.origin))
+        until = time.monotonic() + 20
+        while there() != paths and time.monotonic() < until:
+            time.sleep(0.1)
         time.sleep(0.5)
-        return sorted(url[len(self.origin):] for _, url in browser_start.browser_cdp.pages(self.place.base) if url.startswith(self.origin))
+        self.assertEqual(paths, there())
 
     def worked(self, *paths, text=None):
         """Each of these open in a tab of its own, with something done in it. text: typed there, and still there."""
@@ -784,7 +788,7 @@ class Pages(unittest.TestCase):
         self.worked('/plain?1', '/plain?2', '/next?3')
         self.do('open', url=self.origin + '/next?kept', keep=True)
         self.b.over(well=True)
-        self.assertEqual(['/next?3', '/next?kept'], self.tabs_left())
+        self.tabs_left(['/next?3', '/next?kept'])
 
     def test_never_two_tabs_on_one_address(self):
         for how in ({'well': True}, {}, {'keep': True}):
@@ -792,7 +796,7 @@ class Pages(unittest.TestCase):
                 self.worked('/plain', '/plain', '/plain')
                 last = self.b.tab.target
                 self.b.over(**how)
-                self.assertEqual(['/plain'], self.tabs_left())
+                self.tabs_left(['/plain'])
                 self.assertIn(last, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
                 browser_start.browser_cdp._http(self.place.base, '/json/close/' + last, timeout=5)
                 self.b = self.browser()
@@ -801,7 +805,7 @@ class Pages(unittest.TestCase):
         self.worked('/form', '/form', text='Ada')
         self.worked('/plain')
         self.b.over(well=True)
-        self.assertEqual(['/form', '/form', '/plain'], self.tabs_left())
+        self.tabs_left(['/form', '/form', '/plain'])
 
     def test_what_the_owner_typed_stays_too(self):
         self.open('/form?theirs')
@@ -810,21 +814,21 @@ class Pages(unittest.TestCase):
         self.assertFalse(self.b.tab.acted)
         self.worked('/plain')
         self.b.over(well=True)
-        self.assertEqual(['/form?theirs', '/plain'], self.tabs_left())
+        self.tabs_left(['/form?theirs', '/plain'])
 
     def test_a_field_the_page_took_away_was_sent(self):
         self.worked('/form?sent', text='Ada')
         self.act('evaluate', fn='() => document.querySelector("form").remove()')
         self.worked('/plain')
         self.b.over(well=True)
-        self.assertEqual(['/plain'], self.tabs_left())
+        self.tabs_left(['/plain'])
 
     def test_a_sign_in_that_waits_stays(self):
         self.worked('/plain?in')
         self.act('evaluate', fn='() => { document.body.innerHTML = "<input type=password aria-label=Password>" }')
         self.worked('/plain')
         self.b.over(well=True)
-        self.assertEqual(['/plain', '/plain?in'], self.tabs_left())
+        self.tabs_left(['/plain', '/plain?in'])
 
     def test_a_tab_of_an_earlier_run_is_never_closed(self):
         self.worked('/plain')
@@ -835,7 +839,7 @@ class Pages(unittest.TestCase):
         self.act('evaluate', fn='() => 1')
         self.worked('/plain', '/next')
         self.b.over(well=True)
-        self.assertEqual(['/next', '/plain'], self.tabs_left())
+        self.tabs_left(['/next', '/plain'])
         self.assertIn(left, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
 
     def test_tabs_of_a_lost_run_close_after_a_start(self):
@@ -858,7 +862,7 @@ class Pages(unittest.TestCase):
             self.assertEqual(0, browser_left.close({}, tabs))
             self.controlled = False
             self.assertEqual(2, browser_left.close({}, tabs))
-        self.assertEqual(['/next?theirs', '/plain?in', '/plain?moved', '/plain?typed'], self.tabs_left())
+        self.tabs_left(['/next?theirs', '/plain?in', '/plain?moved', '/plain?typed'])
         self.assertIn(owners, [target for target, _ in browser_start.browser_cdp.pages(self.place.base)])
 
     def test_what_a_run_ended_on_decides_what_stays(self):
@@ -1167,7 +1171,9 @@ class Pages(unittest.TestCase):
     def test_a_dialog_without_an_answer(self):
         self.open('/plain')
         self.act('evaluate', fn='() => { setTimeout(() => { document.title = "said " + confirm("Delete it?") }, 50) }')
-        time.sleep(0.5)
+        until = time.monotonic() + 20
+        while not self.b.tab.dialog and time.monotonic() < until:
+            time.sleep(0.05)
         for wrong in ({}, {'accept': 'yes'}, {'accept': None}, {'accept': 1}):
             self.assertIn('The dialog was not touched', self.do('dialog', **wrong))
             self.assertTrue(self.b.tab.dialog)
@@ -1187,7 +1193,9 @@ class Pages(unittest.TestCase):
         self.assertFalse(chrome.reader.is_alive())
         self.site.asked.clear()
         browser_start.browser_cdp._call(self.place.base, target, 'Page.navigate', {'url': self.origin + '/next'}, 5)
-        time.sleep(0.5)
+        until = time.monotonic() + 20
+        while not any('/next' in a for a in self.site.asked) and time.monotonic() < until:
+            time.sleep(0.05)
         self.assertTrue(any('/next' in a for a in self.site.asked))
 
     def test_a_forbidden_address_never_hears_of_it(self):

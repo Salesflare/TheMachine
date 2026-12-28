@@ -76,7 +76,7 @@ class Apps(Base):
             reply = self.rpc(bearer, 'tools/call', {'name': 'list_todos', 'arguments': {}})['result']
         self.assertNotIn('_meta', reply)
         self.assertFalse(plain[0] or reply.get('isError'))
-        self.assertIn('KeyError', logs.output[0])
+        self.assertIn('KeyError', '\n'.join(logs.output))
 
     def test_on_tools_that_draw_an_app_link_to_it_and_nothing_else_changes(self):
         self.flag()

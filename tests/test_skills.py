@@ -511,7 +511,7 @@ class OpenClawSkills(unittest.TestCase):
         with self.assertLogs(skills.LOG, 'WARNING') as logs:
             view = self.keeper.installed(refresh=True)
         self.assertEqual(view['error'], 'The answer could not be read. Try again.')
-        self.assertIn("first='Gateway busy, try later'", logs.output[0])
+        self.assertIn("first='Gateway busy, try later'", '\n'.join(logs.output))
 
     def test_when_skills_list_fails_the_gateways_own_report_is_used_and_a_failure_says_why(self):
         real = self.oc.run

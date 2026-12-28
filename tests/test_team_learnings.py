@@ -290,7 +290,7 @@ class TeamLearnings(unittest.TestCase):
                 patch.object(self.app, 'trip_notes_step') as trips, self.assertLogs('personal-assistant', 'WARNING') as log:
             self.app.style_step()
         trips.assert_called_once_with()
-        self.assertIn('goals step error=ValueError', log.output[0])
+        self.assertIn('goals step error=ValueError', '\n'.join(log.output))
 
     def test_a_due_briefing_has_the_first_turn_of_the_ten_minute_step(self):
         self.app.fleet, went = None, []

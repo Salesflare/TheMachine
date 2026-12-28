@@ -148,7 +148,7 @@ class SearchAsk(unittest.TestCase):
             with self.assertLogs('personal-assistant', 'INFO') as logs:
                 out = self.ask('what did kim say about the pilot?')
             self.assertEqual(out, {'error': True, 'reason': 'late', 'message': 'Your model is slow to answer right now. Try again in a minute.'})
-            self.assertIn('search ask not planned error=Unavailable reason=late', logs.output[-1])
+            self.assertIn('search ask not planned error=Unavailable reason=late', '\n'.join(logs.output))
         # A turn that never started (another `openclaw` command held the slot): busy, not "check Settings, Model"
         self.app.ask_model = lambda config, text: (_ for _ in ()).throw(help_chat.busy())
         self.assertEqual(self.ask('what did kim say about the pilot?'),

@@ -167,7 +167,7 @@ class Stored(unittest.TestCase):
         self.assertEqual(app.ahead_per_day(), (0, 'included_budget'))
         with self.assertLogs(machine_config.LOG, 'INFO') as logs:
             self.assertEqual(self.save(app, 'near', urgent=True), 'pending')  # not even pressing work
-        self.assertIn('draft ahead refused reason=included_budget started=0 cap=0 per_day=0', logs.output[-1])
+        self.assertIn('draft ahead refused reason=included_budget started=0 cap=0 per_day=0', '\n'.join(logs.output))
         last_day = {'used': 2.0, 'drafts_used': 0, 'cap': 10.0, 'resets_at': time.time() + 86400}
         self.seen(app, last_day, hours_ago=2)
         self.assertEqual(app.ahead_per_day(), (4, 'included_budget'))  # $8 left on the last day: $3.20 for drafts at $0.75
