@@ -7,12 +7,14 @@ import subprocess
 import tempfile
 import types
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from machine import error_feed
 import machine.main as machine_main
 from machine import update_watch
 from machine.app.workers import WorkersApp
+from machine.setup import service
 from pinned import pinned
 
 WHO = ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
@@ -119,6 +121,17 @@ class UpdateWatch(unittest.TestCase):
     def reports(self):
         with self.store.connect() as db:
             return [tuple(r) for r in db.execute('SELECT kind, message, location, count FROM error_feed ORDER BY kind')]
+
+    def test_an_update_that_was_cut_off_runs_again_at_the_next_start(self):
+        ran = []
+        with unittest.mock.patch.object(service, 'start_soon', ran.append):
+            for state in ({'tried': ago(0.01)}, {'outcome': 'moved'}, {'outcome': 'failed'}, {'install_pending': False}):  # still running, by hand, over
+                self.state(**{'tried': ago(0.3), 'outcome': 'moving', 'step': 'move', 'install_pending': True, 'current_at': ago(1), **state})
+                self.step()
+            self.assertEqual(ran, [])
+            self.state(tried=ago(0.3), outcome='moving', step='move', install_pending=True, current_at=ago(1))
+            self.step()
+        self.assertEqual(ran, [service.UPDATE_UNIT])
 
     def test_one_to_do_and_one_report_per_failure_closed_once_the_update_is_in(self):
         self.state(tried=ago(0.3), outcome='failed', step='install', current_at=ago(1))

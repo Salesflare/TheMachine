@@ -153,6 +153,9 @@ def choose(config, provider, key=None, model=None, check=answers, models=offered
         raise Refused('That doesn’t look like an API key.')
     key = None if provider in ('claude', 'chatgpt') else key
     options = [model] if model else models(provider, key, config)
+    before = str(config.get('model_before') or '').partition('/')[2]  # the one from before a move to this computer
+    if not model and before in options and not chosen(config):
+        options = [before, *(name for name in options if name != before)]
     if provider == 'chatgpt':  # the list can name a model that this plan doesn't have
         options = list(dict.fromkeys([*options[:1], *([] if model else [name for name in chatgpt_plan.STAND_INS if name in options])]))
     model = next(iter(options), None)

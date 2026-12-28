@@ -28,6 +28,8 @@ The file is always encrypted. Settings then lists what is in it and what isn't. 
 2. Type its passphrase or export code and press **Open**. The Machine checks the whole file first.
 3. Hosted: press **Import now**. On your own computer: press **Replace with this export**, then **Replace**. The Machine restarts with it in a few minutes, and Settings says **Imported**.
 
+Without keys and tokens, sign in to your AI again. The import says which model you used and which tool servers you had. On a Machine without OpenClaw, signing in starts with that same model when your plan or key has it.
+
 Older exports still open with their original code or passphrase. The import replaces what that Machine has now, after keeping a copy. Nothing goes out by itself: queued sends wait for you.
 
 If Settings can't restart The Machine on your computer, it shows the commands to run instead.
