@@ -12320,6 +12320,7 @@
   "other": "{} переписки"
  },
  "{} could not be decided.": "Не удалось принять решение: {}.",
+ "{} counted as one person, going by the name": "По имени {} учли одного человека",
  "{} crashed": "{}: сбой",
  "{} crashed {} times in a day": "{0}: сбоев за день: {1}",
  "{} days": {
@@ -12894,6 +12895,7 @@
   "one": "Ещё {} нужно выполнить сегодня.",
   "other": "Ещё {} нужно выполнить сегодня."
  },
+ "{} more in your calendar these days, not shown here: {}": "В календаре за эти дни есть ещё {0} записей, не показанных здесь: {1}",
  "{} more like this wait. Always shares them too.": {
   "few": "Ещё {} похожих запроса ждут. «Всегда» распространяется и на них.",
   "many": "Ещё {} похожих запросов ждут. «Всегда» распространяется и на них.",
@@ -13061,6 +13063,7 @@
   "other": "У {} из них пока нет фото: кнопка «Сохранить» добавит фото из Facebook."
  },
  "{} of these names appear twice; they may be the same person": "У {} имён есть повторы, возможно, это один и тот же человек",
+ "{} of these names were counted as one person each, going by the name": "Каждое из {} этих имён посчитали за одного человека, исходя из имени",
  "{} of your questions already wait for {}.": "Ваши вопросы уже ждут ответа от {1}: {0}.",
  "{} of {}": "{0} из {1}",
  "{} of {} calendars": "Календарей: {0} из {1}",

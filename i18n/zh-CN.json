@@ -11744,6 +11744,7 @@
   "other": "{}个对话"
  },
  "{} could not be decided.": "有{}项无法判断。",
+ "{} counted as one person, going by the name": "按名称“{}”计为一个人",
  "{} crashed": "{}崩溃了",
  "{} crashed {} times in a day": "{0}在一天内崩溃了{1}次",
  "{} days": {
@@ -12126,6 +12127,7 @@
  "{} more due today.": {
   "other": "另有{}条今天截止。"
  },
+ "{} more in your calendar these days, not shown here: {}": "这几天的日历里还有{0}项未在此显示：{1}",
  "{} more like this wait. Always shares them too.": {
   "other": "还有{}个类似的请求在等待。选择“始终”也会一并分享。"
  },
@@ -12221,6 +12223,7 @@
   "other": "其中{}人还没有照片：点击“保存”即可添加他们的Facebook头像。"
  },
  "{} of these names appear twice; they may be the same person": "其中有{}个姓名出现了两次，可能是同一个人",
+ "{} of these names were counted as one person each, going by the name": "其中{}个名字分别按姓名视为一个人",
  "{} of your questions already wait for {}.": "你有{0}个问题正在等待{1}回答。",
  "{} of {}": "{0}/{1}",
  "{} of {} calendars": "{0}/{1}个日历",

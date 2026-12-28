@@ -11744,6 +11744,7 @@
   "other": "{}件の会話"
  },
  "{} could not be decided.": "{}は決定できませんでした。",
+ "{} counted as one person, going by the name": "「{}」という名前の人は1人として数えられました",
  "{} crashed": "{}がクラッシュしました",
  "{} crashed {} times in a day": "{0}が1日に{1}回クラッシュしました",
  "{} days": {
@@ -12126,6 +12127,7 @@
  "{} more due today.": {
   "other": "今日が期限のものがあと{}件あります。"
  },
+ "{} more in your calendar these days, not shown here: {}": "この期間のカレンダーには、ほかに{0}件ありますが、ここには表示されていません：{1}",
  "{} more like this wait. Always shares them too.": {
   "other": "同様のものがあと{}件待っています。毎回、共有もします。"
  },
@@ -12221,6 +12223,7 @@
   "other": "そのうち{}人はまだ写真がありません。「保存」を押すとFacebookの写真が追加されます。"
  },
  "{} of these names appear twice; they may be the same person": "このうち{}件の名前が重複しています。同じ人物の可能性があります",
+ "{} of these names were counted as one person each, going by the name": "これらの名前のうち{}件は、それぞれ1人として数えられました",
  "{} of your questions already wait for {}.": "{1}への質問がすでに{0}件、回答待ちです。",
  "{} of {}": "{0}／{1}",
  "{} of {} calendars": "{0}件／{1}件のカレンダー",

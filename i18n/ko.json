@@ -11744,6 +11744,7 @@
   "other": "{}개 대화"
  },
  "{} could not be decided.": "{}을(를) 결정하지 못했어요.",
+ "{} counted as one person, going by the name": "이름이 {}인 항목은 한 사람으로 계산했어요",
  "{} crashed": "{}이(가) 다운됐어요",
  "{} crashed {} times in a day": "{0}이(가) 하루 동안 {1}번 다운됐어요",
  "{} days": {
@@ -12126,6 +12127,7 @@
  "{} more due today.": {
   "other": "오늘 마감인 항목이 {}개 더 있어요."
  },
+ "{} more in your calendar these days, not shown here: {}": "요즘 캘린더에 있지만 여기에 표시되지 않은 항목이 {0}개 더 있어요: {1}",
  "{} more like this wait. Always shares them too.": {
   "other": "이런 항목이 {}개 더 기다리고 있어요. 항상 함께 공유해요."
  },
@@ -12221,6 +12223,7 @@
   "other": "아직 사진이 없는 항목이 {}개 있어요. 저장을 누르면 Facebook 사진이 추가돼요."
  },
  "{} of these names appear twice; they may be the same person": "이름 {}개가 두 번씩 나와요. 같은 사람일 수도 있어요",
+ "{} of these names were counted as one person each, going by the name": "이 이름 중 {}개는 각각 한 사람으로 계산했어요",
  "{} of your questions already wait for {}.": "내 질문 {0}개가 이미 {1}님의 답변을 기다리고 있어요.",
  "{} of {}": "{0} / {1}",
  "{} of {} calendars": "캘린더 {0}개 / {1}개",

@@ -11936,6 +11936,7 @@
   "other": "{} conversations"
  },
  "{} could not be decided.": "{} n’a pas pu être tranché.",
+ "{} counted as one person, going by the name": "Une seule personne identifiée sous le nom de {}",
  "{} crashed": "{} a planté",
  "{} crashed {} times in a day": "{0} a planté {1} fois en une journée",
  "{} days": {
@@ -12382,6 +12383,7 @@
   "one": "{} autre à faire aujourd’hui.",
   "other": "{} autres à faire aujourd’hui."
  },
+ "{} more in your calendar these days, not shown here: {}": "{0} autres éléments de votre agenda pour ces jours, non affichés ici : {1}",
  "{} more like this wait. Always shares them too.": {
   "one": "{} autre demande comme celle-ci attend. « Toujours » la partage aussi.",
   "other": "{} autres demandes comme celle-ci attendent. « Toujours » les partage aussi."
@@ -12501,6 +12503,7 @@
   "other": "{} d’entre eux n’ont pas encore de photo : Enregistrer ajoute leurs photos Facebook."
  },
  "{} of these names appear twice; they may be the same person": "Parmi ces noms, {} apparaissent deux fois. Il peut s’agir de la même personne.",
+ "{} of these names were counted as one person each, going by the name": "Parmi ces noms, {} désignent chacun une seule personne.",
  "{} of your questions already wait for {}.": "{0} de vos questions attendent déjà {1}.",
  "{} of {}": "{0} sur {1}",
  "{} of {} calendars": "{0} agendas sur {1}",
