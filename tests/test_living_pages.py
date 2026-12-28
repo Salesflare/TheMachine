@@ -160,6 +160,8 @@ class Living(unittest.TestCase):
         limits = []
 
         def ask(prompt, used, timeout):
+            if prompt.startswith(page_fill.WORDS[:60]):  # asked beside it on its own thread, with its own short limit
+                return ''
             limits.append(timeout)
             self.now += timeout
             return ''
