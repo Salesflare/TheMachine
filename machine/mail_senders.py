@@ -10,6 +10,7 @@ import sqlite3
 
 import i18n
 from machine.kinds import CHAT, KINDS
+from machine.owner_error import OwnerError
 
 LAYER = 0  # who sent a mail and who it went to (a leaf)
 
@@ -19,6 +20,24 @@ BULK = re.compile(r'(?:^|[._+-])(?:no[._-]?reply|do[._-]?not[._-]?reply|notifica
                   r'marketing|digest|alerts?|automated|receipts?|invoices?|billing|notetaker)(?:[._+-]|@)|@(?:[\w-]+\.)*(?:mcsv\.net|mcdlv\.net|'
                   r'sendgrid\.net|amazonses\.com|mailgun\.org|bounces?\.[\w.-]+|calendar\.google\.com|resource\.calendar\.google\.com)$'
                   r'|^(?:gemini|meet|calendar|drive|docs|forms|workspace)[\w.+-]*@google\.com$', re.I)  # Gemini's notes, Meet, Drive shares
+
+
+# To, Cc and Bcc together: what Gmail's API takes in one message, and Outlook.com. A mail server of the owner's own that takes
+# fewer names who it refuses, and nothing goes (machine/sending/smtp_mail.py).
+MOST_RECIPIENTS = 500
+
+
+def draft_people(value):
+    """An email draft's To, Cc and Bcc, everyone in them, checked. More than one message can go to is said here, before
+    anything goes: it is never sent to only some of them."""
+    people = {field: value.get(field, []) for field in ('to', 'cc', 'bcc')}
+    if any(not isinstance(addresses, list) or any(
+            not isinstance(a, str) or len(a) > 254 or not re.fullmatch(r'[^\s<>@,;\r\n]+@[^\s<>@,;\r\n]+\.[^\s<>@,;\r\n]+', a)
+            for a in addresses) for addresses in people.values()):
+        raise OwnerError('Recipients must be explicit email addresses')
+    if (n := sum(map(len, people.values()))) > MOST_RECIPIENTS:
+        raise OwnerError(i18n.t('An email goes to at most {} people. This one has {}.', MOST_RECIPIENTS, n))
+    return people
 
 
 LISTED = re.compile(r'\s*\[\s*(?:[\'"{]|\]\s*$)')  # a list kept as text, never a name in brackets ("[Team] Ops <ops@x>")

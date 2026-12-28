@@ -820,6 +820,27 @@ class MessageReply(unittest.TestCase):
                 self.send('m3', subject='Re: Pilot plan', body='Hi', to=to)
         self.assertEqual(len(self.todos()), 2)
 
+    def test_reply_all_keeps_everyone_however_many(self):
+        """35 people on a mail: the window, the draft to confirm and what goes out all name every one of them. Past what a
+        mail service takes in one message it says so, with nothing kept to send."""
+        crowd = [f'person{n}@club.example' for n in range(34)]
+        self.store.commit_page('w', {}, [event('w', 'big', 'gmail.message', '2026-10-21T09:00:00+00:00', 'Summer party', 'Who can come?',
+                                               **{'from': 'Sam Lee <sam@club.example>', 'to': 'owner@acme.example, ' + ', '.join(crowd[:4]),
+                                                  'cc': ', '.join(crowd[4:]), 'message-id': '<big@club.example>', 'thread_id': 'tb'})])
+        with self.store.connect() as db:
+            self.ids['big'] = db.execute("SELECT id FROM events WHERE source_id='big'").fetchone()[0]
+        people = self.window('big')['people']
+        self.assertEqual((people['to'], people['cc'], people['all']), (['Sam Lee <sam@club.example>'], crowd, True))
+        sent = self.send('big', subject='Re: Summer party', body='I can.', to=people['to'], cc=people['cc'], bcc=[])
+        action = json.loads(next(r for r in self.todos() if r['id'] == sent['suggestion_id'])['next_action'])
+        self.assertEqual((action['to'], action['cc']), (['sam@club.example'], crowd))
+        self.assertIn(', '.join(crowd), next_actions.email_preview(action))
+        self.assertEqual(next_actions.mime_bytes(action, {'rfc_message_id': '<x@acme.example>'}).replace(b'\r\n', b'').count(b'person'), 34)
+        before = len(self.todos())
+        with self.assertRaisesRegex(OwnerError, 'at most 500 people. This one has 501'):
+            self.send('big', subject='Re: Summer party', body='I can.', to=people['to'], cc=[f'p{n}@club.example' for n in range(500)])
+        self.assertEqual(len(self.todos()), before)
+
     def test_reply_all_never_goes_to_any_of_the_owners_own_addresses(self):
         # an alias Gmail sends as and an address found as the owner's are the owner's too: never in To or Cc
         self.app.config['owner_emails'] = ['me@acme.example', 'ann@home.example', 'sales@acme.example']

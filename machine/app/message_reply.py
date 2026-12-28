@@ -579,7 +579,7 @@ class MessageReplyApp:
             # the recipients as the window shows them (Reply or Reply all, chips added or taken out), each an address
             for field in ('to', 'cc', 'bcc'):
                 if isinstance(args.get(field), list):
-                    draft[field] = list(dict.fromkeys(a for _, a in mail_senders.addresses([str(x) for x in args[field][:20]])))
+                    draft[field] = list(dict.fromkeys(a for _, a in mail_senders.addresses([str(x) for x in args[field]])))
             if not draft.get('to'):
                 raise OwnerError(i18n.t('Add who it goes to first.'))
             # From another of the owner's mailboxes, picked in the window (message_reply_from): the reply goes from it,

@@ -1086,6 +1086,9 @@ class EventsStore:
                     passages.write(db, old['id'] if old else new_id, event['title'], passages.blocks_of(event['kind'], event['title'], event['body'], given),
                                    sealer, passages.ready(made, event, given, sealer))
                 said_days.write(db, old['id'] if old else new_id, event)
+                if old and event['deleted']:
+                    from machine.store import inbox_state
+                    inbox_state.gone(db, old['id'], account, event['kind'], {**json.loads(old['metadata']), **event['metadata']})
                 if not history and (not old or facts or claimed_job is not None):
                     from machine.store import inbox_state
                     inbox_state.ingest(self, db, event, old['id'] if old else new_id)

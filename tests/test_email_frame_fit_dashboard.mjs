@@ -20,9 +20,11 @@ const MAIL={
  // its own dark background and light text, a table as tall as the screen at least
  103:`<html style="height:100%"><head><style>body{height:100%!important;margin:0}.sky{min-height:100vh}</style></head><body style="background:#0f1115;color:#e8e8e8">`+
   `<table class="sky" width="100%" bgcolor="#0f1115" role="presentation"><tr><td style="padding:24px"><h1 style="color:#fff">Night sky digest</h1>${para(14)}<p id="last" style="color:#9ab">Clear skies.</p></td></tr></table></body></html>`};
+// longer than a frame gets (20,000px): the rest scrolls inside it
+MAIL[105]=`<html><body>${para(1200)}<p id="last">The very end.</p></body></html>`;
 const TEXT={104:'Hello,\n\nThe plain-text edition: no pictures this week.\n\nSee you next week.'};
-const items=[[101,'Long newsletter'],[102,'Short newsletter'],[103,'Dark newsletter'],[104,'Plain-text newsletter']];
-const card={id:'cl1',title:'4 newsletters: keep or unsubscribe?',status:'pending',scope:'work',created_at:now,event_ids:[1],body:'Pick Keep or Unsubscribe for each one, then confirm.',
+const items=[[101,'Long newsletter'],[102,'Short newsletter'],[103,'Dark newsletter'],[104,'Plain-text newsletter'],[105,'Endless newsletter']];
+const card={id:'cl1',title:'5 newsletters: keep or unsubscribe?',status:'pending',scope:'work',created_at:now,event_ids:[1],body:'Pick Keep or Unsubscribe for each one, then confirm.',
  cleanup:{kind:'newsletters',items:items.map(([ev,from],i)=>({n:i+1,from,address:`news${i}@letters.example`,title:'This week',event:ev,count:1,state:'open',plan:'one_click'}))}};
 const state={suggestions:[card],promises:[],suggestion_counts:{},decisions:[],analyses:[],deliveries:[],review_health:{},review_runs:[],review_live:{runs:[]},connectors:[],fleet:{on:false,fleets:[]}};
 const server=createServer(async(req,res)=>{for await(const _ of req);const url=new URL(req.url,'http://fixture.invalid');
@@ -52,6 +54,8 @@ try{
     // down to its last line inside the frame, and no taller than the email (no growing with each fit), a few frames on
     const fit=await page.evaluate(async()=>{for(let i=0;i<6;i++)await new Promise(requestAnimationFrame);
      const f=document.querySelector('#email-dialog iframe.email-frame'),d=f.contentDocument;
+     // a script scrolls what's hidden too, a person can't
+     if(f.offsetHeight>=20000&&getComputedStyle(d.documentElement).overflowY==='auto')d.documentElement.scrollTop=1e6;
      return {frame:f.getBoundingClientRect().height,last:d.getElementById('last').getBoundingClientRect().bottom}});
     assert.ok(fit.frame>=fit.last,`${width} ${scheme} ${from}: the email is cut at ${fit.frame}px, its last line ends at ${fit.last}px`);
     assert.ok(fit.frame<=fit.last+80,`${width} ${scheme} ${from}: the frame is ${fit.frame}px for an email that ends at ${fit.last}px`);

@@ -43,7 +43,8 @@ function ready(){if(!frame.isConnected)return;const doc=frame.contentDocument;
  if(!dark()){const W=root.clientWidth;let l=W,r=W;for(const e of doc.body.querySelectorAll('*')){const b=e.getBoundingClientRect();if(b.width&&b.width<W-1){l=Math.min(l,b.left);r=Math.min(r,W-b.right)}}
   if(l>.5&&l<=24&&Math.abs(l-r)<=1)frame.style.width=`calc(100% - ${2*l}px)`}
  let tables;const fit=()=>{tables?.();box.style.minHeight=frame.offsetHeight+'px';frame.style.height='0';
-  frame.style.height=Math.min(Math.max(root.scrollHeight,doc.body.scrollHeight,80),20000)+'px';box.style.minHeight=''};
+  const h=Math.max(root.scrollHeight,doc.body.scrollHeight,80);frame.style.height=Math.min(h,20000)+'px';box.style.minHeight='';
+  root.style.setProperty('overflow-y',h>20000?'auto':'hidden','important')};  // longer than the frame gets: the rest scrolls in it
  adjust.then(f=>{if(f&&frame.isConnected){tables=f(doc);fit()}});
  fit();frame.style.visibility='';new ResizeObserver(fit).observe(doc.body);doc.fonts?.ready.then(fit)}
  frame.srcdoc=emailDoc(view.html,view.images||{},id,o.event_id,o.local,under(box));box.replaceChildren(frame);requestAnimationFrame(ready)}
