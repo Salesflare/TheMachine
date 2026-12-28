@@ -30,6 +30,7 @@ from machine.app import claim_reply, start_message
 from machine.app.batch_review import AGENT_PARTS, batch_fits, batched_run
 from machine.app.first_look import (
     FIRST_DIG_HOURS,
+    first_day_waits,
     first_look_batch,
     FIRST_LOOK_NEXT_SIGNALS,
     look_reasons,
@@ -630,6 +631,7 @@ class ReviewApp:
             elif not enabled:
                 return None
             else:
+                settings = first_day_waits(db, settings, stamp)
                 active = db.execute("SELECT * FROM analyses WHERE status IN ('running','retryable') ORDER BY started_at LIMIT 1").fetchone()
                 recovery = active and service_review_ended(db, active)
                 last = db.execute('SELECT status,finished_at,window_hours FROM review_runs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1').fetchone()
@@ -1102,6 +1104,7 @@ class ReviewApp:
             return None
         waiting, sources = self.review_waiting(db)
         current = current or dt.datetime.fromisoformat(now())
+        settings = first_day_waits(db, settings, current)
         mail = self.mail_backfill(db)
         first = not db.execute("SELECT 1 FROM review_runs WHERE status='ok'").fetchone()
         hold = review_wait.hold(db, settings, review_max_wait(settings), sources, settings.get('min_signals', 40)) if waiting else None

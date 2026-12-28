@@ -12,7 +12,7 @@ from machine.runs import activity
 from machine.setup import open_setup
 import chat_model
 from machine.graph import core as graph
-from machine import claude_signin, openclaw_cli, openclaw_off
+from machine import claude_signin, locale_prefs, night_pause, openclaw_cli, openclaw_off
 from machine.app import offers
 from machine.config import LOG, ROOT
 from machine.credentials import own_chatgpt
@@ -96,6 +96,24 @@ def review_max_wait(settings):
     (config.example.json), not an owner's choice, so it now means the new default too; any other value is kept."""
     value = (settings or {}).get('max_wait_minutes')
     return REVIEW_MAX_WAIT_MINUTES if value in (None, 60) else value
+
+
+# A new person's first day, until their first to-do: new mail waits this long instead (a person's, and what can wait for a
+# batch), for this many reviews after the first look; then the usual waits
+FIRST_DAY_WAIT, FIRST_DAY_BATCH_WAIT, FIRST_DAY_REVIEWS = 3, 15, 12
+
+
+def first_day_waits(db, settings, current):
+    """review_worker's settings with the first day's shorter waits, while they hold; else the settings as they are."""
+    marks = dict(db.execute("SELECT name,at FROM milestones WHERE name IN ('tracking_since','first_dig_done')").fetchall())
+    ended = marks.get('first_dig_done')
+    if not ended or marks.get('tracking_since', '') < (current - dt.timedelta(hours=night_pause.NEW_INSTALL_HOURS)).isoformat() \
+            or db.execute('SELECT 1 FROM suggestions LIMIT 1').fetchone() \
+            or db.execute('SELECT count(*) FROM review_runs WHERE started_at>=?', (ended,)).fetchone()[0] >= FIRST_DAY_REVIEWS:
+        return settings
+    usual = review_wait.batch_wait(settings)
+    return {**settings, 'max_wait_minutes': min(FIRST_DAY_WAIT, review_max_wait(settings)), 'batch_wait_minutes': usual and min(FIRST_DAY_BATCH_WAIT, usual),
+            'gap_seconds': min(FIRST_DAY_WAIT * 60, settings.get('gap_seconds', 600))}
 
 
 SYSTEM_SERVICES = {'gateway'}  # The Machine's own logs: not a source of the owner's

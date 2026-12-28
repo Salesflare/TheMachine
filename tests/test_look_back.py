@@ -104,6 +104,43 @@ class LookBack(unittest.TestCase):
                        ('x', NOW.isoformat(), NOW.isoformat(), json.dumps([{'id': i, 'version': 1} for i in ids]), 'complete'))
             self.assertIsNone(check_now.mail_check(db, NOW))
 
+    def waits(self, hours=0, **mark):
+        """How many minutes a new mail from a person and a bill's notice wait, after the first look."""
+        at = NOW + dt.timedelta(hours=hours)
+        out = []
+        for key, who in (('p', LEE), ('n', 'Energy <no-reply@energy.example>')):
+            self.store.commit_page('work', None, [{**mail(key + str(hours), 0, who, 'Hello', 'Hi'), 'occurred_at': at.isoformat()}])
+            with self.store.connect() as db:
+                db.execute('UPDATE events SET ingested_at=? WHERE analyzed_version<version', (at.isoformat(),))
+                out.append(round((dt.datetime.fromisoformat(self.app.review_queue(db, at)['starts_at']) - at).total_seconds() / 60))
+                db.execute('UPDATE events SET analyzed_version=version')
+        return out
+
+    def reviewed(self, n, at=NOW):
+        with self.store.connect() as db:
+            for i in range(n):
+                db.execute("INSERT INTO review_runs(run_id,status,started_at,finished_at,updated_at) VALUES(?,'ok',?,?,?)", (f'r{i}{at}', *[at.isoformat()] * 3))
+
+    def test_new_mail_waits_less_on_the_first_day_until_the_first_to_do(self):
+        with self.store.connect() as db:
+            db.execute("INSERT OR REPLACE INTO milestones(name,at) VALUES('tracking_since',?)", ((NOW - dt.timedelta(hours=1)).isoformat(),))
+        self.assertEqual(self.waits(), [15, 45])  # the first look isn't over yet
+        self.ended(hours=0.5)
+        self.assertEqual(self.waits(1), [3, 15])
+        self.reviewed(1, NOW + dt.timedelta(hours=2))
+        self.assertEqual(self.waits(2), [3, 15])  # the gap after a review is as short
+        self.assertEqual(self.waits(24), [15, 45])  # its second day
+        self.reviewed(11)
+        self.assertEqual(self.waits(3), [15, 45])  # twelve reviews
+
+    def test_the_first_to_do_ends_the_short_waits(self):
+        self.ended()
+        with self.store.connect() as db:
+            db.execute("INSERT OR REPLACE INTO milestones(name,at) VALUES('tracking_since',?)", (NOW.isoformat(),))
+        self.assertEqual(self.waits(), [3, 15])
+        self.to_do()
+        self.assertEqual(self.waits(1), [15, 45])
+
 
 if __name__ == '__main__':
     unittest.main()
