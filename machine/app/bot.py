@@ -252,7 +252,7 @@ class BotApp:
             except (network.Off, network.NetworkUnavailable, network.NetworkNotPaired, OSError, ValueError, KeyError, TypeError) as error:
                 LOG.info('bot file not read job=%s error=%s code=%s', entry['id'], type(error).__name__, getattr(error, 'code', None))
                 raise sent_files.NotRead(i18n.t('I couldn’t get that file from Slack. Try again in a minute.')) from None
-            out.append((name, data, sent_files.words(self, name, data, str(entry['body'].get('text') or ''), sent_files.CHARS // len(attached))))
+            out.append((name, data, sent_files.words(self, name, data, str(entry['body'].get('text') or ''))))
         return out
 
     # ---------------------------------------------------------------- out
