@@ -6009,6 +6009,7 @@
  "Pages you write in Notion now come in with their text, and Notion meeting notes show on their meeting. Both help with your to-dos.": "Pages you write in Notion now come in with their text, and Notion meeting notes show on their meeting. Both help with your to-dos.",
  "Pages, comments, mentions and tasks. Replies and edits you approve.": "Pages, comments, mentions and tasks. Replies and edits you approve.",
  "Paid": "Paid",
+ "Paid by": "Paid by",
  "Paid by another Fleet": "Paid by another Fleet",
  "Paid by you; members pay nothing.": "Paid by you; members pay nothing.",
  "Paid by {}; members pay nothing.": "Paid by {}; members pay nothing.",
@@ -11516,6 +11517,7 @@
  "usually monthly": "usually monthly",
  "usually weekly": "usually weekly",
  "value is on or off": "value is on or off",
+ "varies": "varies",
  "via {}": "via {}",
  "waiting": "waiting",
  "waiting for {}": "waiting for {}",
@@ -12219,6 +12221,7 @@
  "{} no longer follows a brand of yours.": "{} no longer follows a brand of yours.",
  "{} no longer follows a brand of yours. Choose one there, or connect again.": "{} no longer follows a brand of yours. Choose one there, or connect again.",
  "{} no longer works at {}": "{} no longer works at {}",
+ "{} not counted": "{} not counted",
  "{} not known": "{} not known",
  "{} not updated": "{} not updated",
  "{} notes": {

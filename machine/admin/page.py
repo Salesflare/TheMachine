@@ -114,10 +114,10 @@ def reading(db, stamp):
     return {'to': max(days)[:10]} if days else {}
 
 
-def shown(db, stamp):
+def shown(db, stamp, accounts=(), owner=''):
     """The page as it opens. Today is the owner's own day, not UTC's: the last day to return something lasts until their midnight."""
     today = timeutil.local_day_text(stamp)
-    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': subs.section(db, today, FIRST), 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
+    return {'today': today, **{kind: section(db, kind, today, FIRST) for kind in lines.KINDS}, 'subs': subs.section(db, today, SECTION, accounts, owner), 'docs': documents.section(db, today, FIRST), 'all': listed(db), 'reading': reading(db, stamp)}
 
 
 def files(db, row_id):
@@ -213,17 +213,18 @@ def act(app, args, stamp):
     op, row_id, today = args.get('op'), str(args.get('id') or '')[:80], timeutil.local_day_text(stamp)
     if op == 'undo' and str(args.get('undo')).startswith('r:'):  # the page sends back only what 'off' gave it
         row_id = str(args['undo'])[:80]
+    whose = (app.config.get('accounts') or [], graph.person_name(owner_name.full_name(app.config)))
     if op in ('page', 'list', 'section', 'search', 'files'):
         with app.store.connect() as db:
             if op == 'page':
-                return shown(db, stamp)
+                return shown(db, stamp, *whose)
             if op == 'list':
                 after = args.get('after')
                 return listed(db, (_day(after[0]), str(after[1])[:80]) if isinstance(after, list) and len(after) == 2 else None)
             if op == 'section' and args.get('kind') in lines.KINDS:
                 return section(db, args['kind'], today)
             if op == 'section' and args.get('kind') == 'subs':
-                return subs.section(db, today, SECTION)
+                return subs.section(db, today, SECTION, *whose)
             if op == 'section' and args.get('kind') == 'docs':
                 return documents.section(db, today, SECTION)
             if op == 'search':
@@ -286,6 +287,13 @@ def act(app, args, stamp):
             refs = [ref for n in args['undo'][4:].split(',') for ref in rows.take_back(db, int(n)) or ()]
         again(app, refs, today)
         return {'done': bool(refs)}
+    if op == 'payer' or op == 'undo' and str(args.get('undo')).startswith('payer:'):
+        with app.store.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            undo, refs = subs.move(db, row_id, str(args.get('to')), whose[0], stamp) if op == 'payer' else ('', subs.move_back(db, args['undo'][6:]))
+        if refs:
+            again(app, refs, today)
+        return {'done': True, **({'undo': undo} if undo else {})}
     if op == 'undo' and str(args.get('undo')).startswith('own:'):
         return {'done': take_out(app, -int(args['undo'][4:]), stamp)}
     if op == 'undo' and str(args.get('undo')).startswith('same:'):

@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {dashboardPage} from './dashboard-page.mjs';
 import {quiet,trackRequests} from './page-calls.mjs';
 import {base} from './head-states.mjs';
-import {NOW,empty,household} from './admin-household.mjs';
+import {NOW,empty,household,companies} from './admin-household.mjs';
 const {chromium}=await import('./browser.mjs');
 
 // The Admin page (dashboard/admin.js, flag `admin`): nothing of it without the flag; its lists at 390 and 1440, light and dark,
@@ -17,7 +17,7 @@ let on=true,data=household(),fails=false,near=[];const posts=[],uploads=[],error
 const status=()=>({...base(),admin_page:on||undefined,near,inbox:true,locale:{locale:'en',language:'en',language_set:true,clock:'24',hour12:false,date_locale:'en-US',languages:{},saveable:true}});
 const answer=a=>{if(a.op==='page')return data;if(a.op==='section')return household()[a.kind];if(a.op==='files')return {files:{2001:[{name:'invoice-2026-88.pdf',part:'2'}]},manuals:data.kept.rows.find(r=>r.id===a.id)?.items[0].name.includes('Voltaro P9')?[0]:[]};
  if(a.op==='search')return {rows:a.text==='phone'?data.kept.rows.filter(r=>r.items[0].name.startsWith('Phone')):[],more:false};
- if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='manual')return a.wait?{done:true,manual:{url:'https://support.voltaro.example/p9.pdf',title:'Voltaro P9 user manual'}}:{looking:true};if(['off','arrived','join','apart','details','unfile','correct','new','same'].includes(a.op))return {undo:7};if(a.op==='receipt')return a.wait?{form:{name:'Tent Fjell 2',supplier:'Kampeerhuis',total:'249.00',currency:'EUR',date:'2024-05-04',more:0}}:{looking:true};if(a.op==='shown'||a.op==='close')return {near:[]};if(a.op==='near')return {rows:data.all.rows.slice(0,3)};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
+ if(a.op==='list')return {rows:[{...data.all.rows[0],id:'b:old',bought_on:'2025-05-02'}],next:null};if(a.op==='manual')return a.wait?{done:true,manual:{url:'https://support.voltaro.example/p9.pdf',title:'Voltaro P9 user manual'}}:{looking:true};if(['off','arrived','join','apart','details','unfile','correct','new','same','payer'].includes(a.op))return {undo:7};if(a.op==='receipt')return a.wait?{form:{name:'Tent Fjell 2',supplier:'Kampeerhuis',total:'249.00',currency:'EUR',date:'2024-05-04',more:0}}:{looking:true};if(a.op==='shown'||a.op==='close')return {near:[]};if(a.op==='near')return {rows:data.all.rows.slice(0,3)};if(a.op==='choose')return {choice:a.choice||null,...(a.choice==='cancel'?{draft:{to:'help@streamly.example',subject:'Cancel my Streamly Standard subscription',body:'Hello',link:'https://streamly.example/cancel'}}:{})};return {done:true}};
 const server=createServer(async(req,res)=>{const path=new URL(req.url,'http://fixture.invalid').pathname,send=(type,body)=>{res.setHeader('Content-Type',type);res.end(body)};
  if(path==='/')return send('text/html',dashboard.replace('__BASE__','/'));
  if(req.method==='POST'){let s='';for await(const c of req)s+=c;const p=JSON.parse(s||'{}');if(p.action==='chat_upload'){uploads.push([req.headers['x-upload'],p.args]);return send('application/json','{"id":"cf_0123456789abcdef0123"}')}if(p.action!=='admin_page')return send('application/json','{}');posts.push(p.args);
@@ -125,6 +125,13 @@ try{
   // the last one gone: the tab stays, and says so
   data=household();data.way.rows=data.way.rows.slice(0,1);data.way.n=1;await open();await tab('way');data=household();data.way={rows:[],n:0};await press(page.getByRole('button',{name:/^It arrived/}));await page.getByText('Nothing here now').waitFor();await tab('subs');
   data=household();await open();
+  // by who pays: each its own total and no other, long ones folded, and one choice moves a line
+  data=companies();await open();await tab('subs');const heads=()=>page.locator('#pu-list h3').evaluateAll(l=>l.map(h=>h.innerText.replace(/\s+/g,' ').trim())),sums=()=>page.locator('.pu-sum').allInnerTexts();
+  assert.deepEqual(await heads(),['Bluebird 4','Northwind 13','Personal 5']);assert.deepEqual(await sums(),['About €1,068 a year · 1 not counted','About €7,860 and $144 a year · 1 not counted','About €1,403 a year']);
+  const inNorth=page.locator('#pu-list section',{hasText:'Northwind'}).locator('[data-pu]');assert.equal(await inNorth.count(),5);assert.match((await inNorth.first().innerText()).replace(/\s+/g,' '),/^Notely/);assert.match(await says('subs','Adreach'),/varies$/);
+  await page.evaluate(()=>scrollTo(0,0));await shot('payers',true);await press(page.getByText('Show all 13'));assert.equal(await inNorth.count(),13);
+  await press(line('subs','Morning Paper').locator('.pu-t'));const pays=line('subs','Morning Paper').getByLabel('Paid by');assert.deepEqual(await pays.locator('option').allInnerTexts(),['Bluebird','Northwind','Personal']);await toView(pays);await shot('payer');
+  await pays.selectOption('work:Bluebird');await page.locator('#toast',{hasText:'Moved to Bluebird'}).waitFor();assert.deepEqual([posts.findLast(p=>p.op==='payer').to],['work:Bluebird']);data=household();await open();
   // a subscription: what it costs and when, Keep or Cancel, and a cancel that only shows the way out
   await tab('subs');await press(line('subs','Streamly').locator('.pu-t'));const film=line('subs','Streamly').locator('.pu-in'),filmText=(await film.innerText()).replace(/\s+/g,' ');
   for(const part of['Price €9.99 a month','New price Goes up to €12.99 on Feb 1','A year €119.88 worked out','Next charge Tue, Jan 5 worked out','Payments Dec 5 €9.99','Keep','Cancel it','Not right'])assert.ok(filmText.includes(part),part+' in '+filmText);assert.ok(!filmText.includes('Emails'),'a payment’s receipt stands once');

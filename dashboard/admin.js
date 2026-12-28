@@ -61,7 +61,7 @@ const puUp=r=>{const c=r.change;if(!c)return '';const up=+c.price>+r.price,to=pu
 function puSubs(r){const ahead=d=>d&&d>=puData.today,soon=d=>ahead(d)&&puDays(d)<8,price=puMoney(r.price,r.currency),next=r.next?.day,rose=r.before?.rose&&r.before.on&&puDays(r.before.on)>-45;
  const what=r.choice==='cancel'&&!r.canceled?t('Canceling'):r.trial&&ahead(r.ends)?t('Trial ends {}',puDay(r.ends)):r.canceled?t('Ends {}',puDay(r.ends)):ahead(r.notice_by)&&puDays(r.notice_by)<61?t('Cancel by {}',puDay(r.notice_by)):ahead(next)?t('Next charge {}',puDay(next)):r.charges.length?t('Last paid {}',puDay(r.charges.at(-1).on)):ahead(r.ends)&&!r.renews?t('Ends {}',puDay(r.ends)):'';
  const urgent=!r.canceled&&r.choice!=='cancel'&&(r.trial&&soon(r.ends)||soon(r.notice_by));
- return [[puUtility(r.utility),what,puUp(r)||(rose?t('Was {}',puMoney(r.before.price,r.currency)):'')],price,price&&r.period?puPer(r.period,'').trim():'',urgent||r.change||rose?'soon':'']}
+ return [[puUtility(r.utility),what,puUp(r)||(rose?t('Was {}',puMoney(r.before.price,r.currency)):'')],price,r.varies?t('varies'):price&&r.period?puPer(r.period,'').trim():'',urgent||r.change||rose?'soon':'']}
 // A voucher, inspection or certificate (machine/admin/documents.py): until when it counts, and what a voucher is worth
 const puKind=r=>({voucher:t('Voucher'),inspection:t('Inspection'),certificate:t('Certificate')}[r.document]);
 const puCounts=r=>r.ends?t(r.document==='inspection'?'Check again by {}':'Valid until {}',puDay(r.ends)):'';
@@ -77,9 +77,10 @@ const puEmails=(r,files,apart)=>r.papers.slice(-12).map(p=>html`<span>${puMail(p
 const puWays=new Map();  // the way out Cancel gave, while the page is open
 function puInsideSubs(r){const facts=[],add=(...a)=>puFact(facts,...a),worked=x=>x.how==='worked out'?html` <small>${t('worked out')}</small>`:'',way=puWays.get(r.id),n=Object.values(r.numbers||{});
  if(r.supplier)add(t('Company'),html`<bdi translate="no">${r.supplier}</bdi>`);
+ if(r.supplier&&puData.subs.groups.length>1)add(t('Paid by'),html`<select data-pu-payer aria-label="${t('Paid by')}">${puData.subs.groups.map(g=>html`<option value="${g.id}" ${raw(g.id===r.payer?'selected':'')}>${puPayer(g)}</option>`)}</select>`);
  if(r.price)add(t('Price'),r.period?puPer(r.period,puMoney(r.price,r.currency)):puMoney(r.price,r.currency),r.before?html` <small>${r.before.on?t('was {} until {}',puMoney(r.before.price,r.currency),puDay(r.before.on)):t('was {}',puMoney(r.before.price,r.currency))}</small>`:'');
  if(r.change)add(t('New price'),puUp(r),puBy(r.change.event));
- if(r.yearly&&(r.period!=='year'||r.yearly.how==='settlement'))add(t('A year'),puMoney(r.yearly.total,r.yearly.currency),r.yearly.how==='settlement'?html` <small>${t('last yearly bill')}</small>${puBy(r.yearly.event)}`:worked(r.yearly));
+ if(r.yearly&&!r.varies&&(r.period!=='year'||r.yearly.how==='settlement'))add(t('A year'),puMoney(r.yearly.total,r.yearly.currency),r.yearly.how==='settlement'?html` <small>${t('last yearly bill')}</small>${puBy(r.yearly.event)}`:worked(r.yearly));
  if(r.next?.day>=puData.today&&!r.canceled)add(t('Next charge'),puDay(r.next.day,true),worked(r.next));
  const out=f=>r.worked?.includes(f)?worked({how:'worked out'}):'';
  if(r.ends)add(r.trial?t('Trial ends'):r.renews?t('Renews after'):t('Contract ends'),puDay(r.ends,true),out('ends'));
@@ -117,7 +118,7 @@ const puIn=(name,label,value='',more='')=>html`<label>${label}<input name="${nam
 function puFacts({name,supplier,plan,total,price,currency,side,day},{kind,label,what='name'}){return html`${what&&puIn(what,what==='plan'?t('Plan or name'):t('What it is'),what==='plan'?plan:name)}${puIn('supplier',kind==='all'?t('Shop'):t('Company'),supplier)}
   <div class="pu-money">${puIn('total',t('Amount'),(total||price||'').replace('.',(1.1).toLocaleString(DL)[1]),'inputmode="decimal"')}${puIn('currency',t('Currency'),currency||puLastMoney(),'maxlength="3"')}</div>
   <label>${label}<input type="date" name="day" value="${day||''}"></label>
-  <label>${t('Belongs to')}<select name="side"><option value="personal">${t('Personal')}</option>${side==='work'?html`<option value="work" selected>${t('Work')}</option>`:html`<option value="work">${t('Work')}</option>`}</select></label>`}
+  ${kind==='subs'?'':html`<label>${t('Belongs to')}<select name="side"><option value="personal">${t('Personal')}</option>${side==='work'?html`<option value="work" selected>${t('Work')}</option>`:html`<option value="work">${t('Work')}</option>`}</select></label>`}`}
 function puFix(r,kind){if(puForm!==r.id+' fix')return '';const buy=!['subs','docs'].includes(kind);
  return html`<form class="pu-form" data-pu-fix>${puFacts({...r,name:r.items?.[0]?.name,day:buy?r.bought_on:r.ends},{kind:buy?'all':kind,what:buy?(r.items||[]).length<2&&'name':'plan',label:buy?t('Bought'):kind==='subs'?t('Contract ends'):r.document==='inspection'?t('Next check'):t('Valid until')})}
   <div class="pu-ask"><button class="primary">${t('Save')}</button>${puButton('',t('Cancel'))}</div></form>`}
@@ -185,7 +186,13 @@ function puInside(r,kind){if(kind==='subs')return puInsideSubs(r);if(kind==='doc
 const puMoreRow=(text,attr,arg)=>html`<li><button type="button" class="pu-more" ${attr==='section'?html`data-pu-section="${arg}"`:html`data-pu-next`}>${text}</button></li>`;
 const puWhole=new Set();
 const puRows=(kind,rows,more)=>html`<ul class="pu-list">${rows.map(r=>puRow(r,kind))}${more?puMoreRow(t('Show all {}',puData[kind].more?'':puData[kind].n).trim(),'section',kind):''}</ul>`;
-function puSection(kind,name){const s=puData[kind];return !s.rows.length?'':html`<section>${name?html`<h3>${name} <span>${s.n}${s.more?'+':''}</span></h3>`:''}${s.yearly?.length?html`<p class="pu-sum">${t('About {} a year',andList(s.yearly.map(([c,v])=>puMoney(Math.round(v),c).replace(/[.,]00(?=\D*$)/,''))))}</p>`:''}${puRows(kind,s.rows,s.n>s.rows.length)}</section>`}
+function puSection(kind,name){const s=puData[kind];return !s.rows.length?'':html`<section>${name?html`<h3>${name} <span>${s.n}${s.more?'+':''}</span></h3>`:''}${puRows(kind,s.rows,s.n>s.rows.length)}</section>`}
+// Subscriptions by who pays (machine/admin/payers.py), each with its own total a year: what needs a look, then the next few
+const PU_SHORT=5,puPayer=g=>g.name||(g.id==='personal'?t('Personal'):t('Work')),puPayers=()=>puData.subs.groups.filter(g=>g.n),puSubsWhole=new Set();
+const puYear=g=>[g.yearly.length?t('About {} a year',andList(g.yearly.map(([c,v])=>puMoney(Math.round(v),c).replace(/[.,]00(?=\D*$)/,'')))):'',g.yearly.length&&g.out?t('{} not counted',g.out):''].filter(Boolean).join(' · ');
+function puPays(){const all=puPayers();return all.map(g=>{const rows=puData.subs.rows.filter(r=>r.payer===g.id),short=Math.max(PU_SHORT,rows.filter(r=>r.look).length),cut=rows.length>short+2&&!puSubsWhole.has(g.id)&&!rows.slice(short).some(r=>puOpen==='subs:'+r.id),year=puYear(g);
+ return html`<section>${all.length>1?html`<h3><bdi translate="${g.name?'no':'yes'}">${puPayer(g)}</bdi> <span>${g.n}</span></h3>`:''}${year?html`<p class="pu-sum">${year}</p>`:''}<ul class="pu-list">${(cut?rows.slice(0,short):rows).map(r=>puRow(r,'subs'))}${cut?html`<li><button type="button" class="pu-more" data-pu-group="${g.id}">${t('Show all {}',g.n)}</button></li>`:''}</ul></section>`})}
+async function puMove({id},to){puOpen='';try{const got=await puPost({op:'payer',id,to});await puLoad(true);puUndo(t('Moved to {}',puPayer(puData.subs.groups.find(g=>g.id===to)||{id:to})),got)}catch(e){puDraw();puOops(e)}}
 // What should have come is a list of its own, with one press for all of it
 function puComes(){const s=puData.way,late=s.rows.filter(puLate),rest=s.rows.filter(r=>!puLate(r)),more=s.n>s.rows.length;
  return html`${rest.length?html`<section>${late.length?html`<h3>${t('On its way')} <span>${rest.length}</span></h3>`:''}${puRows('way',rest,more&&!late.length)}</section>`:''}${late.length?html`<section><h3>${t('Should be here by now')} <span>${late.length}</span>${late.length>1?html`<button type="button" class="quiet" data-pu-came>${t('All arrived')}</button>`:''}</h3>${puRows('way',late,more)}</section>`:''}`}
@@ -202,6 +209,7 @@ addEventListener('hashchange',()=>{const id=/^#admin\/([a-z]+)$/.exec(location.h
 function puPane(){const id=puNow(),none=html`<div class="pu-box"><p>${t('Nothing here now')}</p></div>`;if(puFound)return html`<section>${puFound.rows.length?html`<h3 class="pu-hits" role="status">${t('{} found',puFound.rows.length+(puFound.more?'+':''))}</h3>`:''}${puLists()}</section>`;if(id==='all')return html`<section><h3>${t('All purchases')}</h3>${puLists()}</section>`;
  if(id==='way')return puData.way.rows.length?puComes():none;
  if(id==='back')return puData.back.rows.length||puData.kept.rows.length?html`${puSection('back',t('Can be returned'))}${puSection('kept',t('Under warranty'))}`:none;
+ if(id==='subs'&&puData.subs.rows.length)return html`${puPays()}`;
  return puData[id].rows.length?puSection(id):none}
 const puCount=id=>{const n=PU_TABS[id].reduce((n,k)=>n+(puData[k].n||0),0);return id==='all'||!n?'':n+(PU_TABS[id].some(k=>puData[k].more)?'+':'')};
 // When the rest is in, by the pace so far (machine/admin/pace.py)
@@ -227,9 +235,9 @@ function puListDraw(){const form=$('#pu-list form'),was=form&&puFormOf(form),typ
 // A refresh keeps what "Show all" and "Show more" brought: the new rows go on top of the purchases already there
 async function puKeepOpen(got){const old=puData.all.rows,last=got.all.rows.at(-1),fresh=new Set(got.all.rows.map(r=>r.id)),at=r=>r.bought_on+' '+r.id;
  if(last&&got.all.next&&old.length&&at(old.at(-1))<at(last))got.all={rows:[...got.all.rows,...old.filter(r=>!fresh.has(r.id)&&at(r)<at(last))],next:puData.all.next};
- for(const kind of puWhole)if(got[kind].n>got[kind].rows.length)got[kind]=await puPost({op:'section',kind})}
+ for(const kind of puWhole)if(got[kind]?.n>got[kind]?.rows.length)got[kind]=await puPost({op:'section',kind})}
 async function puLoad(quiet){const ask=++puAsk;HELP_FOR.admin='admin';KB_LISTS.admin='#admin .pu-t';helpLink();const early=puData?()=>{}:lateShow(()=>{if(!puData&&ask===puAsk)setHTML(puView,html`<p class="pager-loading" role="status">${t('Loading…')}</p>`)});
- try{const got=await puPost({op:'page'});early();if(quiet===true&&puData)await puKeepOpen(got);if(ask!==puAsk)return;puData=got;if(quiet!==true){puWhole.clear();const id=/^#admin\/([a-z]+)$/.exec(location.hash)?.[1];if(PU_TABS[id])puTab=id}if(self.puWant){const{id,section}=self.puWant;self.puWant=null;puTab=Object.keys(PU_TABS).find(k=>PU_TABS[k].includes(section))||puTab;puOpen=section+':'+id;puWhole.add(section)}if(puFound)puFind();puDraw();if(puOpen&&quiet!==true)[...puView.querySelectorAll('[data-pu]')].find(x=>x.dataset.pu===puOpen)?.scrollIntoView({block:'center'})}
+ try{const got=await puPost({op:'page'});early();if(quiet===true&&puData)await puKeepOpen(got);if(ask!==puAsk)return;puData=got;if(quiet!==true){puWhole.clear();puSubsWhole.clear();const id=/^#admin\/([a-z]+)$/.exec(location.hash)?.[1];if(PU_TABS[id])puTab=id}if(self.puWant){const{id,section}=self.puWant;self.puWant=null;puTab=Object.keys(PU_TABS).find(k=>PU_TABS[k].includes(section))||puTab;puOpen=section+':'+id;puWhole.add(section)}if(puFound)puFind();puDraw();if(puOpen&&quiet!==true)[...puView.querySelectorAll('[data-pu]')].find(x=>x.dataset.pu===puOpen)?.scrollIntoView({block:'center'})}
  catch(e){early();if(ask!==puAsk)return;if(puData)return quiet===true?errCaught(e):puOops(e);errCaught(e);setHTML(puView,html`<div class="pu-box" role="alert"><p>${e.message}</p><p><button type="button" class="pu-a" data-pu-again>${t('Try again')}</button></p></div>`)}}
 async function puFind(){const text=$('#pu-find').value.trim(),ask=++puFindAsk;if(!text){puFound=null;return puListDraw()}
  try{const got=await puPost({op:'search',text});if(ask===puFindAsk){puFound=got;puListDraw()}}catch(e){if(ask===puFindAsk)puOops(e)}}
@@ -246,10 +254,11 @@ const puWrite=d=>lazyOpen('compose',()=>openCompose(d.to,d.subject,'mailto:'+d.t
 const puChange=(at,args)=>puPost({...args,id:at.id}).then(puLoad,puOops);
 puView.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.closest('form')&&!('puDo' in b.dataset||'puAdd' in b.dataset))return;const d=b.dataset,at=puOf(b);
  if(d.puTab)return puGo(d.puTab,true);if('puCame' in d){const late=puData.way.rows.filter(puLate);return puCame(late,t(['{} arrived','{} arrived'],late.length))}if('puAgain' in d)return puLoad();if('puAdd' in d){puNew=puNew?null:{};puDraw();puView.querySelector('[data-pu-new] input[name=name]')?.focus({preventScroll:true});return}if('puOpen' in d)return b.closest('[data-pu]').querySelector('.pu-t').click();if('puSame' in d){b.disabled=true;return puTwin(at,!!d.puSame)}if(d.puMail)return openEvent(+d.puMail,at?.r&&puName(at.r));if('puOff' in d)return puOff(at);if('puManual' in d)return puFindManual(at,+d.puManual);if('puDo' in d)return puDo(at,d.puDo);if(d.puJoin)return puJoin(at,d.puJoin);if(d.puApart)return puApart(at,+d.puApart);if(d.puUnfile)return puPost({op:'unfile',id:at.id,file:d.puUnfile}).then(async got=>{await puLoad(true);puUndo(t('Removed'),got)},puOops);if('puMine' in d)return puChange(at,{op:'mine'});if('puChoose' in d){b.disabled=true;return puChoose(at,d.puChoose)}if('puWrite' in d)return puWrite(puWays.get(at.id));
+ if(d.puGroup){puSubsWhole.add(d.puGroup);return puDraw()}
  if(d.puSection){const kind=d.puSection;puWhole.add(kind);if(puData[kind].n>puData[kind].rows.length)try{puData[kind]=await puPost({op:'section',kind})}catch(x){puWhole.delete(kind);return puOops(x)}return puDraw()}
  if('puNext' in d){b.disabled=true;try{const got=await puPost({op:'list',after:puData.all.next});puData.all={rows:[...puData.all.rows,...got.rows],next:got.next};puListDraw()}catch(x){b.disabled=false;puOops(x)}return}
  if(b.classList.contains('pu-t')){puOpen=puOpen===at.key?'':at.key;puForm='';puDraw();[...puView.querySelectorAll('[data-pu]')].find(x=>x.dataset.pu===at.key)?.querySelector('.pu-t').focus({preventScroll:true});
   if(puOpen&&!puFiles[at.id])try{const got=await puPost({op:'files',id:at.id});puFiles[at.id]=got.files;puFiles[at.id+':manuals']=got.manuals||[];if(puOpen===at.key&&(Object.keys(got.files).length||got.manuals?.length))puDraw()}catch(x){errCaught(x)}}});
 puView.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if('puDetails' in f.dataset)return puDetails(f,puOf(f));if('puFix' in f.dataset)return puSave(f,puOf(f));if('puNew' in f.dataset)return puSave(f);puChange(puOf(f),{op:'until',field:f.dataset.puUntil,day:f.querySelector('input').value})});
-puView.addEventListener('change',e=>{if(e.target.name==='receipt'&&e.target.files[0])puReceipt(e.target.files[0])});
+puView.addEventListener('change',e=>{if('puPayer' in e.target.dataset)return puMove({id:e.target.closest('[data-pu]').dataset.pu.slice(5)},e.target.value);if(e.target.name==='receipt'&&e.target.files[0])puReceipt(e.target.files[0])});
 puView.addEventListener('input',e=>{if(e.target.id!=='pu-find')return;clearTimeout(puFindTimer);puFindTimer=setTimeout(puFind,200)});

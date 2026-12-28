@@ -22,7 +22,7 @@ import json
 from decimal import Decimal
 
 from machine import todo_areas
-from machine.admin import carriers, lines, papers as admin_papers, same
+from machine.admin import carriers, lines, papers as admin_papers, payers, same
 from machine.admin.checks import SHARED, bare, flat, months_on, plain, sums_meet
 
 SAME_DAYS = 14       # an order, its invoice and its receipt without a number: this close
@@ -541,7 +541,7 @@ def _contract(db, g, area, shops, clear, today):
            **until, 'trial': bool(ending.get('trial')) and until['ends'] == ending['ends'], 'canceled': papers[-1]['role'] == 'canceled', 'quiet': over,
            'address': _last(papers, 'address'), 'meter': _last(papers, 'meter'), 'power': _last(papers, 'power'),
            'usage': measured and {k: measured[k] for k in ('usage', 'unit', 'usage_from', 'usage_to') if measured.get(k)},
-           'yearly': _yearly(papers, charges, period), **_side(papers, area), 'papers': _evidence(by_day[-60:]), 'added': papers[-1].get('by') == 'second'}
+           'yearly': _yearly(papers, charges, period), **(payers.side(db, _last(papers, 'supplier')) or _side(papers, area)), 'papers': _evidence(by_day[-60:]), 'added': papers[-1].get('by') == 'second'}
     change = next((p for p in reversed(papers) if p.get('new_price')), None)
     if change and (not change.get('new_from') or change['new_from'] >= today):
         row['change'] = {'price': change['new_price'], 'currency': change['currency'], 'from': change.get('new_from'), 'event': change['event']}
