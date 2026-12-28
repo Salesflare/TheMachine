@@ -29,7 +29,7 @@ function followThread(d,sc,content,anchor,last,draw,key='event='+anchor){
 
 // The reply window's chat (replyContext): newest at the bottom, new ones added as they come; from a to-do or an Inbox
 // jump, the source message in the middle instead, also once the keyboard shrinks the window
-function followReply(d,box,content,id,draw,hit){const f=followThread(d,box,content,id,box.mails.findLast(o=>o.event_id)?.event_id,draw);
+function followReply(d,box,content,id,draw,hit){const f=followThread(d,box,content,id,box.mails.findLast(o=>o.event_id&&!o.opened)?.event_id,draw);
  if(!hit&&(convRestore(d,id,f.pause)||!d.todo&&!d.ibJump))return;
  const mid=()=>{const r=box.querySelector('.convo-main,.convo-from')?.getBoundingClientRect();if(r)box.scrollTop+=r.top-box.getBoundingClientRect().top-(box.clientHeight-r.height)/2},seen=new ResizeObserver(mid);
  f.pause();mid();seen.observe(box);d.addEventListener('close',()=>seen.disconnect(),{once:true})}
@@ -40,7 +40,7 @@ function openThreadEnd(box,id,ev,first,near,redraw){
  // read only (a cleanup to-do's mail): at its top, its title in view, as it slid in
  if(ev?.read){d.scrollTop=0;convRestore(d,first.event_id);return}
  if(!ev||ev.raw||ev.local||!ev.run&&near.after.length&&!around.get(id)?.phone){main?.scrollIntoView({block:main.matches('.email-main')?'start':'center'});convRestore(d,first.event_id);return}
- const chat=isChat(first),f=followThread(d,d,box,near.main,(near.after.findLast(o=>o.event_id)||first).event_id,(rows,changed)=>{
+ const chat=isChat(first),f=followThread(d,d,box,near.main,(near.after.findLast(o=>o.event_id&&!o.opened)||first).event_id,(rows,changed)=>{
   around.get(id)?.after.push(...rows);
   if(changed||rows.some(o=>o.slack_thread))return redraw(id,{ev,keep:true});
   const thread=chat&&box.querySelector('.convo');if(thread)return appendChat(thread,rows);

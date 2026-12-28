@@ -9,6 +9,12 @@
 .convo .convo-mark+.convo-turn{margin-top:var(--sp-3)}.convo :is(.convo-day,.convo-mark)+:is(.convo-day,.convo-mark){margin-top:var(--sp-2)}
 :is(#email-content,#send-ctx) .convo-thread{display:flex;flex-direction:column;margin:var(--sp-2) 0 0 11px;padding-left:16px;border-left:2px solid var(--border-strong)}
 .convo-thread>.convo-at{margin:0}.convo-thread>.convo-at+.convo-turn{margin-top:var(--sp-2)}.convo-thread>*+.convo-at{margin-top:var(--sp-3)}
+.convo .convo-open{align-self:start;min-height:0;margin:-6px 0;padding:8px 0;border:0;background:none;box-shadow:none;font:inherit;font-weight:var(--fw-medium);color:var(--muted);text-align:start;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px;cursor:pointer}
+.convo-thread>.convo-at a{white-space:nowrap}
+.convo .convo-open:hover{color:var(--text)}.convo .convo-open:disabled{opacity:.6;cursor:default}
+.convo-thread+.convo-day,.convo-thread+.convo-later,.convo-later+.convo-day{margin-top:var(--sp-3)}
+.convo-old{display:flex;margin-top:var(--sp-3)}.convo-old>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.convo-old>time{flex:none;white-space:pre}
+.convo-both{margin:0}
 .convo-mark{display:flex;justify-content:center;margin:var(--sp-2) 0;font-size:var(--fs-xs);color:var(--muted);text-align:center}
 .convo-mark>span{padding:3px 10px;border-radius:var(--r-pill);background:color-mix(in srgb,var(--text) 6%,transparent)}
 .convo>.convo-mark{margin:var(--sp-3) 0 0}

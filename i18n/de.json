@@ -630,6 +630,7 @@
  "Also for work it does by itself": "Auch für Aufgaben, die sie selbst erledigt",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "Auch für Aufgaben, die sie selbst erledigt: Überprüfungen, Briefings und Entwürfe, die sie erstellt. Die Nachrichten dazu werden ebenfalls an OpenAI gesendet.",
  "Also in personal chats": "Auch in privaten Chats",
+ "Also in the conversation": "Auch in der Unterhaltung",
  "Also noted: {}": "Ebenfalls notiert: {}",
  "Also on": "Auch auf",
  "Also send it to me": "Auch an mich senden",
@@ -3793,6 +3794,7 @@
  "Last night’s update did not go in.": "Das Update von letzter Nacht wurde nicht installiert.",
  "Last phone check: {}": "Letzte Handy-Prüfung: {}",
  "Last price": "Letzter Preis",
+ "Last reply {}": "Letzte Antwort {}",
  "Last run": "Letzter Lauf",
  "Last run {} {}; it retries.": "Letzter Lauf {0} {1}; es wird erneut versucht.",
  "Last seen {}": "Zuletzt gesehen {}",
@@ -6702,6 +6704,7 @@
  "Replaced. Teammates get the new one.": "Ersetzt. Teammitglieder bekommen das neue.",
  "Replaces the saved {} sign-in": "Ersetzt die gespeicherte Anmeldung für {}",
  "Replied once, not twice": "Einmal geantwortet, nicht zweimal",
+ "Replied to a thread:": "Antwort auf einen Thread:",
  "Replied to {} on {}. Kept open in case the work is still to do.": "{0} am {1} geantwortet. Offen gelassen, falls noch etwas zu erledigen ist.",
  "Replied to {} on {}. The work is still to do.": "Auf {0} am {1} geantwortet. Die Aufgabe ist noch offen.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Antworten sind für dieses Intercom-Konto nicht aktiviert: Der Besitzer schaltet sie ein, indem er sich selbst mit Intercom anmeldet (ein in der Fleet geteiltes Token liest nur). Gib den Antworttext stattdessen im Text an.",
@@ -9094,6 +9097,7 @@
  "This message can’t be answered from here": "Diese Nachricht kann hier nicht beantwortet werden",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "Diese Nachricht gehört nicht zu dieser Anfrage, daher ist nichts passiert. Nutze bitte das Dashboard.",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "Diese Nachricht zeigte eine ältere Version des Entwurfs. Lies den Entwurf in der aktualisierten Nachricht oder in The Machine und sende ihn dann von dort.",
+ "This message was deleted": "Diese Nachricht wurde gelöscht",
  "This model can’t use tools well.": "Dieses Modell kann Tools nicht gut nutzen.",
  "This model couldn’t read a picture.": "Dieses Modell konnte ein Bild nicht lesen.",
  "This model gave no good answer.": "Dieses Modell hat keine gute Antwort gegeben.",
@@ -11854,6 +11858,10 @@
   "other": "{} neue Aufgaben seit gestern."
  },
  "{} new/changed": "{} neu/geändert",
+ "{} newer messages in the conversation": {
+  "one": "{} neuere Nachricht in der Unterhaltung",
+  "other": "{} neuere Nachrichten in der Unterhaltung"
+ },
  "{} newsletters": {
   "one": "{} Newsletter",
   "other": "{} Newsletter"
@@ -12044,6 +12052,10 @@
   "other": "{} zugehörige Nachrichten"
  },
  "{} replied, so I closed this.": "{} hat geantwortet, also habe ich das geschlossen.",
+ "{} replies": {
+  "one": "{} Antwort",
+  "other": "{} Antworten"
+ },
  "{} replies in thread": {
   "one": "{} Antwort im Thread",
   "other": "{} Antworten im Thread"

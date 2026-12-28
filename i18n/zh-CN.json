@@ -616,6 +616,7 @@
  "Also for work it does by itself": "也适用于它自主完成的工作",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "此外，AI自主完成的工作（如评审、简报和草稿）所涉及的消息也会发送给OpenAI。",
  "Also in personal chats": "也包括私人聊天",
+ "Also in the conversation": "也发到了对话中",
  "Also noted: {}": "另有记录：{}",
  "Also on": "也在",
  "Also send it to me": "也发送给我",
@@ -3742,6 +3743,7 @@
  "Last night’s update did not go in.": "昨晚的更新未能安装。",
  "Last phone check: {}": "上次检查手机：{}",
  "Last price": "上次价格",
+ "Last reply {}": "最后回复 {}",
  "Last run": "上次运行",
  "Last run {} {}; it retries.": "上次运行{0}（{1}），会自动重试。",
  "Last seen {}": "上次在线：{}",
@@ -6617,6 +6619,7 @@
  "Replaced. Teammates get the new one.": "已替换。队友会收到新的内容。",
  "Replaces the saved {} sign-in": "替换已保存的{}登录信息",
  "Replied once, not twice": "已回复一次，未重复回复",
+ "Replied to a thread:": "回复了讨论串：",
  "Replied to {} on {}. Kept open in case the work is still to do.": "已于{1}回复{0}。暂时保留为待办，以防还有后续工作。",
  "Replied to {} on {}. The work is still to do.": "已回复{0}，日期为{1}。这项工作仍是待办。",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "此Intercom账号未启用回复功能：所有者需要亲自登录Intercom才能启用（Fleet分享令牌只能读取）。请改为在正文中提供回复内容。",
@@ -6634,7 +6637,7 @@
  "Reply from any message": "回复任意消息",
  "Reply in a doc": "在文档中回复",
  "Reply in a thread in {}": "在{}的线程中回复",
- "Reply in thread": "在线程中回复",
+ "Reply in thread": "在讨论串中回复",
  "Reply mode": "回复模式",
  "Reply not sent.": "回复未发送。",
  "Reply on X as @{}?": "要以@{}的身份在X上回复吗？",
@@ -6653,7 +6656,7 @@
  "Reply to a comment in Drive": "回复云端硬盘中的评论",
  "Reply to this message": "回复这条消息",
  "Reply to {}": "回复{}",
- "Replying in thread to {}": "正在回复{}中的线程",
+ "Replying in thread to {}": "正在讨论串中回复{}",
  "Replying to": "正在回复",
  "Report a bug": "报告错误",
  "Report a problem": "报告问题",
@@ -8983,6 +8986,7 @@
  "This message can’t be answered from here": "无法在此处回复这条消息",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "此消息不是针对该请求发送的消息，因此未执行任何操作。请使用控制面板。",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "这条消息显示的是较早版本的草稿。请在更新后的消息或The Machine中查看草稿，然后在那里发送。",
+ "This message was deleted": "此消息已删除",
  "This model can’t use tools well.": "这个模型不太会使用工具。",
  "This model couldn’t read a picture.": "这个模型无法读取图片。",
  "This model gave no good answer.": "这个模型没有给出有用的回答。",
@@ -11649,6 +11653,9 @@
   "other": "从昨天起新增了{}个待办。"
  },
  "{} new/changed": "新增或更改{}条",
+ "{} newer messages in the conversation": {
+  "other": "对话中有{}条更新的消息"
+ },
  "{} newsletters": {
   "other": "{}份新闻邮件"
  },
@@ -11803,6 +11810,9 @@
   "other": "{}条相关消息"
  },
  "{} replied, so I closed this.": "{}回复了，所以我关闭了这项内容。",
+ "{} replies": {
+  "other": "{}条回复"
+ },
  "{} replies in thread": {
   "other": "讨论串中的{}条回复"
  },

@@ -630,6 +630,7 @@
  "Also for work it does by itself": "Ook voor werk dat hij zelf doet",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "Ook voor werk dat hij zelfstandig doet, zoals reviews, briefings en concepten die hij opstelt. Ook de berichten hiervoor gaan naar OpenAI.",
  "Also in personal chats": "Ook in privéchats",
+ "Also in the conversation": "Ook in het gesprek",
  "Also noted: {}": "Ook genoteerd: {}",
  "Also on": "Ook op",
  "Also send it to me": "Stuur het ook naar mij",
@@ -3793,6 +3794,7 @@
  "Last night’s update did not go in.": "De update van afgelopen nacht is niet geïnstalleerd.",
  "Last phone check: {}": "Laatste telefooncheck: {}",
  "Last price": "Laatste prijs",
+ "Last reply {}": "Laatste antwoord {}",
  "Last run": "Laatste uitvoering",
  "Last run {} {}; it retries.": "Laatste run {0} {1}; wordt opnieuw geprobeerd.",
  "Last seen {}": "Laatst gezien {}",
@@ -6702,6 +6704,7 @@
  "Replaced. Teammates get the new one.": "Vervangen. Teamgenoten krijgen het nieuwe.",
  "Replaces the saved {} sign-in": "Vervangt de opgeslagen login voor {}",
  "Replied once, not twice": "Eén keer beantwoord, niet twee keer",
+ "Replied to a thread:": "Antwoord op een thread:",
  "Replied to {} on {}. Kept open in case the work is still to do.": "Gereageerd op {0} op {1}. Open gelaten voor het geval er nog werk te doen is.",
  "Replied to {} on {}. The work is still to do.": "Geantwoord aan {0} op {1}. Het werk moet nog gebeuren.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Antwoorden staan niet aan voor dit Intercom-account: de eigenaar zet ze aan door zelf in te loggen met Intercom (een token gedeeld via de Fleet kan alleen lezen). Zet de antwoordtekst in plaats daarvan in de hoofdtekst.",
@@ -9094,6 +9097,7 @@
  "This message can’t be answered from here": "Je kunt dit bericht niet vanaf hier beantwoorden",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "Dit is niet het bericht dat voor dat verzoek is verstuurd, dus er is niets gedaan. Gebruik het dashboard.",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "In dit bericht werd een eerdere versie van het concept weergegeven. Lees het concept in het bijgewerkte bericht of in The Machine en verstuur het daar.",
+ "This message was deleted": "Dit bericht is verwijderd",
  "This model can’t use tools well.": "Dit model kan niet goed met tools werken.",
  "This model couldn’t read a picture.": "Dit model kon een afbeelding niet lezen.",
  "This model gave no good answer.": "Dit model gaf geen goed antwoord.",
@@ -11854,6 +11858,10 @@
   "other": "{} nieuwe to-do's sinds gisteren."
  },
  "{} new/changed": "{} nieuw/gewijzigd",
+ "{} newer messages in the conversation": {
+  "one": "{} nieuwer bericht in het gesprek",
+  "other": "{} nieuwere berichten in het gesprek"
+ },
  "{} newsletters": {
   "one": "{} nieuwsbrief",
   "other": "{} nieuwsbrieven"
@@ -12044,6 +12052,10 @@
   "other": "{} verwante berichten"
  },
  "{} replied, so I closed this.": "{} heeft geantwoord, dus ik heb dit gesloten.",
+ "{} replies": {
+  "one": "{} antwoord",
+  "other": "{} antwoorden"
+ },
  "{} replies in thread": {
   "one": "{} antwoord in thread",
   "other": "{} antwoorden in thread"

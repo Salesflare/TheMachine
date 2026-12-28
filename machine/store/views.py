@@ -272,7 +272,11 @@ def chat_view(kind, m, body, occurred_at):
         out.update(chat=name[3:].strip() if dm and name.startswith('DM ') else ('#' + name if name else ''), dm=dm)
         ts, thread = str(m.get('message_ts') or ''), str(m.get('thread_ts') or '')
         # its own stamp, and a thread reply's first message by its stamp: replies show under it (chatThreadHTML)
-        out.update({'slack_ts': ts} if ts else {}, **({'slack_thread': thread} if thread and thread != ts else {}))
+        # also sent to the channel (Slack's thread_broadcast); how many replies Slack says it has; deleted in Slack while
+        # its thread stayed (tombstone)
+        out.update({'slack_ts': ts} if ts else {}, **({'slack_thread': thread} if thread and thread != ts else {}),
+                   **({'slack_both': True} if m.get('subtype') == 'thread_broadcast' else {}),
+                   **({'slack_count': m['reply_count']} if m.get('reply_count') else {}), **({'slack_gone': True} if m.get('subtype') == 'tombstone' else {}))
     elif kind in ('intercom.conversation', 'fleet.intercom'):
         out['chat'] = message_view.intercom_customer(m) or m.get('from_name') or m.get('from') or ''
         turns = message_view.intercom_turns(m, body, occurred_at)

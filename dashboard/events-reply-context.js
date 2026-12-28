@@ -10,17 +10,17 @@ async function replyContext(id,hit=self.ibChatHit?.(id)||id){const key='event='+
  // Use the snapshot for this opening only. Reopening gets new messages, including replies sent while it was closed.
  originals.delete(key);
  const [first]=list,chat=isChat(first),td=d.todo,box=make('div',{id:'send-ctx',class:'send-ctx'}),sc=chat?box:$('#send-editor'),content=chat?box.appendChild(make('div')):box,added=[];let more,busy;
- const draw=()=>{const near=nearOf(key,list),rows=replyRows(box,[...near.before,first,...near.after,...added]),all=chat?rows:reactsIn(rows);more=near.earlier;
-  box.mails=box.mix?.(all)||all;setHTML(content,chat?chatThreadHTML(box.mails.filter(isChat),{main:td?.ids||[first.event_id],quiet:!td,head:false}):mailQuote([...all].reverse()));self.replySentMark?.(box);box.cancelPosts?.()};box.rd=draw;d.ctx=box;
+ const draw=()=>{const near=nearOf(key,list),slack=near.slack,rows=replyRows(box,[...near.before,first,...near.after,...added]),all=chat?rows:reactsIn(rows);more=near.earlier;
+  box.mails=box.mix?.(all)||all;setHTML(content,chat?chatThreadHTML(box.mails.filter(isChat),{main:td?.ids||[first.event_id],quiet:!td,head:false,slack}):mailQuote([...all].reverse()));self.replySentMark?.(box);box.cancelPosts?.()};box.rd=draw;d.ctx=box;
  // older ones, near the far end or while there is nothing to scroll yet; what was in view stays in view
  const older=async()=>{const c=around.get(key),from=c?.before.find(o=>o.event_id!=null)?.event_id??c?.event_id;
   if(!more||busy||from==null||!box.offsetParent||(chat?sc.scrollTop:sc.scrollHeight-sc.scrollTop-sc.clientHeight)>80&&sc.scrollHeight>sc.clientHeight)return;busy=1;
   try{const r=(await request(`api/originals?${key}&before=${encodeURIComponent(from)}`)).around,seen=new Set(c.before.map(o=>o.event_id));
-   c.before=[...(r?.before||[]).filter(o=>o.event_id==null||!seen.has(o.event_id)),...c.before];c.earlier=Boolean(r?.earlier);
+   slackMerge(c,r?.threads);c.before=[...(r?.before||[]).filter(o=>o.event_id==null||!seen.has(o.event_id)),...c.before];c.earlier=Boolean(r?.earlier);
    const h=sc.scrollHeight;draw();if(chat)sc.scrollTop+=sc.scrollHeight-h}catch(e){errCaught(e);more=0}busy=0;older()};
  // a chat's box: a line, growing as it's typed in (an email's page grows by itself)
  const text=$('#send-body'),grow=()=>{text.style.height='auto';text.style.height=Math.min(text.scrollHeight+2,Math.round(innerHeight*.4))+'px'};
- draw();sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);d.classList.add('ctx-on');sendDraft.named=`reply|${first.kind}|${first.chat}`;sendDraft.key=chat?`reply|${first.kind}|${sendDraft.thread}`:key;replyBox(d,chat,box);
+ draw();content.addEventListener('click',e=>{const b=e.target.closest('[data-slack-open],[data-slack-later]');if(b)slackOpen(key,b,draw,box)});sc.addEventListener('scroll',older);if(chat)$('#send-editor').before(box);else $('#send-rich').after(box);d.classList.add('ctx-on');sendDraft.named=`reply|${first.kind}|${first.chat}`;sendDraft.key=chat?`reply|${first.kind}|${sendDraft.thread}`:key;replyBox(d,chat,box);
  text.rows=1;text.addEventListener('input',grow);grow();if(chat)followReply(d,box,content,hit,rows=>{added.push(...rows);draw()},hit!==id);older();
  d.addEventListener('close',()=>{sc.removeEventListener('scroll',older);box.remove();d.classList.remove('ctx-on');text.removeEventListener('input',grow);text.style.height='';text.removeAttribute('rows')},{once:true})}
 // The window couldn't open (the message can't be answered, the Machine didn't answer): it opens with only who it is with

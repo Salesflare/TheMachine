@@ -630,6 +630,7 @@
  "Also for work it does by itself": "Anche per il lavoro che svolge da sola",
  "Also for work it does by itself: reviews, briefs and drafts it prepares. The messages for these go to OpenAI too.": "Anche per le attività che svolge da sola: revisioni, briefing e bozze che prepara. Anche i messaggi relativi vengono inviati a OpenAI.",
  "Also in personal chats": "Anche nelle chat personali",
+ "Also in the conversation": "Anche nella conversazione",
  "Also noted: {}": "Annotato anche: {}",
  "Also on": "Anche su",
  "Also send it to me": "Invialo anche a me",
@@ -3793,6 +3794,7 @@
  "Last night’s update did not go in.": "L’aggiornamento della scorsa notte non è stato installato.",
  "Last phone check: {}": "Ultimo controllo del telefono: {}",
  "Last price": "Ultimo prezzo",
+ "Last reply {}": "Ultima risposta: {}",
  "Last run": "Ultima esecuzione",
  "Last run {} {}; it retries.": "Ultima esecuzione {0} {1}; riprova da sola.",
  "Last seen {}": "Visto per l’ultima volta {}",
@@ -6702,6 +6704,7 @@
  "Replaced. Teammates get the new one.": "Sostituito. I colleghi ricevono quello nuovo.",
  "Replaces the saved {} sign-in": "Sostituisce l’accesso {} salvato",
  "Replied once, not twice": "Hai risposto una volta, non due volte",
+ "Replied to a thread:": "Risposta a un thread:",
  "Replied to {} on {}. Kept open in case the work is still to do.": "Hai risposto a {0} il {1}. L’attività è rimasta aperta nel caso ci fosse ancora del lavoro da fare.",
  "Replied to {} on {}. The work is still to do.": "Risposto a {0} il {1}. Il lavoro è ancora da fare.",
  "Replies are not on for this Intercom account: the owner turns them on by signing in with Intercom themselves (a Fleet-shared token only reads). Give the reply text in the body instead.": "Le risposte non sono attive per questo account Intercom: il proprietario le attiva accedendo lui stesso con Intercom (un token condiviso nella Fleet può solo leggere). Metti invece il testo della risposta nel corpo.",
@@ -6719,7 +6722,7 @@
  "Reply from any message": "Rispondi da qualsiasi messaggio",
  "Reply in a doc": "Risposta in un documento",
  "Reply in a thread in {}": "Rispondi nella conversazione in {}",
- "Reply in thread": "Rispondi nella conversazione",
+ "Reply in thread": "Rispondi nel thread",
  "Reply mode": "Modalità di risposta",
  "Reply not sent.": "Risposta non inviata.",
  "Reply on X as @{}?": "Rispondere su X come @{}?",
@@ -6738,7 +6741,7 @@
  "Reply to a comment in Drive": "Rispondi a un commento in Drive",
  "Reply to this message": "Rispondi a questo messaggio",
  "Reply to {}": "Rispondi a {}",
- "Replying in thread to {}": "Risposta nella conversazione a {}",
+ "Replying in thread to {}": "Risposta nel thread a {}",
  "Replying to": "In risposta a",
  "Report a bug": "Segnala un bug",
  "Report a problem": "Segnala un problema",
@@ -9094,6 +9097,7 @@
  "This message can’t be answered from here": "Non puoi rispondere a questo messaggio da qui",
  "This message is not the one sent for that request, so nothing was done. Please use the dashboard.": "Questo messaggio non è quello inviato per quella richiesta, quindi non è stato fatto nulla. Usa la dashboard.",
  "This message showed an earlier version of the draft. Read the draft in the updated message or in The Machine, then send it there.": "Questo messaggio mostrava una versione precedente della bozza. Leggi la bozza nel messaggio aggiornato o in The Machine, poi inviala da lì.",
+ "This message was deleted": "Questo messaggio è stato eliminato",
  "This model can’t use tools well.": "Questo modello non usa bene gli strumenti.",
  "This model couldn’t read a picture.": "Questo modello non è riuscito a leggere un’immagine.",
  "This model gave no good answer.": "Questo modello non ha dato una risposta utile.",
@@ -11854,6 +11858,10 @@
   "other": "{} nuove attività da ieri."
  },
  "{} new/changed": "{} nuovi/modificati",
+ "{} newer messages in the conversation": {
+  "one": "{} messaggio più recente nella conversazione",
+  "other": "{} messaggi più recenti nella conversazione"
+ },
  "{} newsletters": {
   "one": "{} newsletter",
   "other": "{} newsletter"
@@ -12044,6 +12052,10 @@
   "other": "{} messaggi correlati"
  },
  "{} replied, so I closed this.": "{} ha risposto, quindi l’ho chiusa.",
+ "{} replies": {
+  "one": "{} risposta",
+  "other": "{} risposte"
+ },
  "{} replies in thread": {
   "one": "{} risposta nel thread",
   "other": "{} risposte nel thread"
