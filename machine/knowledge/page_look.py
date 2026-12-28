@@ -95,7 +95,7 @@ def calendar_table(app, only):
     """Everything in the calendar in those days, also what they do alone, with how long and with whom."""
     now = page_kept.today()
     wide = page_kept.dt.timedelta(days=page_kept.OWN_YEAR)
-    first, last = page_kept.span(only, *((now - wide, now + wide) if only.get('with') or only.get('title') else (now, now + page_kept.dt.timedelta(days=30))))
+    first, last = page_kept.span(only, *((now - wide, now + wide) if only.get('with') or only.get('title') else (now - page_kept.dt.timedelta(days=60), now + page_kept.dt.timedelta(days=30))))  # what they do is seen from what they did
     with app.store.connect() as db:
         found = page_kept.fitting(page_kept.happening(app, db, first, last), only)
     rows = [[dict(event=f['id'], kind='calendar.event', text=f['title']), f['start'].date().isoformat() + ('' if f['whole'] else f['start'].strftime(' %H:%M')),
@@ -124,7 +124,7 @@ def table_of(app, data, given):
         columns, rows = calendar_table(app, block.get('only') or {})
         if block.get('where'):
             rows = [r for r in rows if describe.said(' '.join(map(text, r)), ','.join(block['where']))]
-        return block, columns, rows, ''
+        return block, columns, rows, '' if (block.get('only') or {}).keys() - {'with', 'title'} else 'Also what was: compare with TODAY'
     got = shape.read(shape.names(data)[1][block['table']]['tables'][block['table']], block, days)
     if got.get('counts') is not None:
         return block, ['Group', 'How many'], [[c['name'], str(c['n'])] for c in got['counts']], got.get('note') or ''

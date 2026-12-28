@@ -99,7 +99,7 @@ def words(page, cannot, spoken):
     out = [f'TITLE {page["title"]}', f'PERIOD {page["days"]} days' if page.get('timed') else '', 'FROM ' + ', '.join([s['name'] for s in page['services']] + (['messages'] if page['messages'] else []))]
     for b in page['blocks']:
         if b.get('handed'):
-            out[2] = ', '.join(x for x in [out[2], *b['names'], *(['messages'] if b['sources'] and 'messages' not in out[2] else [])] if x)
+            out[2] = 'FROM ' + ', '.join(x for x in [out[2].removeprefix('FROM '), *b['names'], *(['messages'] if b['sources'] and 'messages' not in out[2] else [])] if x)
         out.append(f'\nBLOCK {b["type"]}: {b.get("title") or b.get("name") or ""}')
         out += [f'under it: {a["left"]}' for a in b.get('answers') or () if a.get('left')]
         out += ['LARGE ON TOP: ' + ' | '.join(' '.join(x for x in (a['name'], cell(a['value']), f'({", ".join(map(cell, a["shared"]))}' + (f' and {a["more"]} more)' if a['more'] else ')') if a.get('shared') else f'({cell(a["rests"])})' if a['rests'] else '') if x) for a in b['answers'])] if b.get('answers') else ['**What you asked can’t be worked out from this.**'] if b.get('unanswered') else []
