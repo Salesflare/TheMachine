@@ -499,13 +499,15 @@ def _sync_calendar(store, config, account):
 
 
 def event_start(rows):
-    """The start of the first timed calendar event among a card's evidence (in its order), as UTC; None without one."""
+    """The start of the first timed calendar event among a card's evidence (in its order), as UTC; None without one. Not one that
+    was canceled or that the owner declined: no moment to wait for."""
     for row in rows:
         if row['kind'] != 'calendar.event':
             continue
         try:
             meta = json.loads(row['metadata'] or '{}')
-            if meta.get('status') == 'cancelled' or not (meta.get('start') or {}).get('dateTime'):
+            if meta.get('status') == 'cancelled' or not (meta.get('start') or {}).get('dateTime') \
+                    or any(a.get('self') and a.get('responseStatus') == 'declined' for a in meta.get('attendees') or () if isinstance(a, dict)):
                 continue
             return calendar_time(meta['start'], meta.get('timezone') or str(local_tz()))
         except (ValueError, TypeError, KeyError, AttributeError):
