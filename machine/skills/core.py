@@ -1232,7 +1232,8 @@ class Catalog:
     def _settings(self):
         """OpenClaw's settings, {} when they are not there or not to be read."""
         try:
-            found = json.loads(openclaw_side.settings_file(self.config).read_text(encoding='utf-8'))
+            theirs = openclaw_side.settings_file(self.config)
+            found = json.loads(theirs.read_text(encoding='utf-8'))
             return found if isinstance(found, dict) else {}
         except (OSError, ValueError):  # not there, or with comments: then OpenClaw's usual folders
             return {}
