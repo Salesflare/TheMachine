@@ -98,6 +98,8 @@ PROMPT_LIMIT = 60000
 # without a terminal state for its run id); a younger one may still be queued.
 PREPARATION_PROBE_SECONDS = 120
 
+ONE_LOOP = threading.Lock()  # while the app's one runner is made (own_loop)
+
 
 def evidence_line(config, account_ids, sources=(), long=False):
     """The run's line naming the to-do's accounts and sources as the tools take them, so its first events or related
@@ -1438,7 +1440,9 @@ class PreparationApp(PrepStartsApp, ToolServersApp):
         """The Machine's own agent loop, once the flag has been on in this process: its runs are followed to their end after."""
         if '_own_loop' not in self.__dict__ and feature_flags.on(self.config, 'own_loop'):
             from machine.engine import runner  # only with the flag: an app that has it off loads none of it
-            self._own_loop = runner.Runner(self)
+            with ONE_LOOP:  # a second one would take the first one's runs for cut off, and go on with them too
+                if '_own_loop' not in self.__dict__:
+                    self._own_loop = runner.Runner(self)
         return self.__dict__.get('_own_loop')
 
     def stepped_back_view(self):
