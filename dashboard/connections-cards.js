@@ -303,7 +303,6 @@ const HOSTED_TILE={google:'#google',microsoft:'#microsoft'};
 // GitHub, WhatsApp and the phone have no provider page to come back from: the Machine gets a code, shown right here
 // (GitHub's to type at GitHub, WhatsApp's QR code or pairing code, the OpenClaw app's setup code)
 const GITHUB_DEVICE=/^https:\/\/github\.com\/login\/device[\w/.-]*$/;
-const NO_SCOPE_SIGNIN=['intercom','android','microsoft_docs','microsoft_docs_write','microsoft_teams','microsoft_todo','google_docs_files','google_docs_files_write','codex'];
 const STARTING={github:'Getting a sign-in code from GitHub…',whatsapp:'Getting a code from WhatsApp…',android:'Making a setup code…'};
 const qrImg=s=>html`<img class="connect-qr" src="${safeHref('/_machine/connect-qr?s='+encodeURIComponent(s.provider)+'&c='+encodeURIComponent(s.command)+'&v='+encodeURIComponent(String(s.until||'')))}" alt="QR code">`;
 // The phone's steps and its rows on the Android card: a part of their own (connections-phone.js), drawn once it is in;
@@ -312,7 +311,8 @@ const phoneWait=(part='phone')=>(lazyRun(part,()=>{$('#connect-add').dataset.sig
 function hostedSigninBody(s,copy,back){const form=connectList?.sources?.find(x=>x.name===s.source)?.form;
  // Its sign-in doesn't say whose it is (ask_company, machine/services.py): Work goes with its company from here, as on a
  // self-hosted Machine. Work without one was read as Personal without a word (2026-12). Signed in again, it keeps its side
- const scope=s.both||s.account||NO_SCOPE_SIGNIN.includes(s.provider)?'':form?.ask_company?html`<div class="connect-form connect-setup">${scopeFields(form,'signin-scope')}<p class="error" role="status"></p></div>`:html`<fieldset class="connect-scope"><legend>Work or personal?</legend><label><input type="radio" name="signin-scope" value="work" checked> Work</label><label><input type="radio" name="signin-scope" value="personal"> Personal</label></fieldset>`;
+ // picked: what a try before this one said. Google and the others with an address aren't asked: it says which side, below
+ const scope=form?.ask_company&&!s.account?html`<div class="connect-form connect-setup">${scopeFields({...form,...s.picked},'signin-scope')}<p class="error" role="status"></p></div>`:'';
  if(s.state==='checking')return html`<p class="muted">Working…</p>`;
  if(s.state==='starting')return html`<p class="muted">${STARTING[s.provider]||'Working…'}</p>`;
  if(s.state==='code'&&GITHUB_DEVICE.test(s.url||''))return connectCodeHTML({code:s.code,url:s.url});
@@ -324,7 +324,7 @@ function hostedSigninBody(s,copy,back){const form=connectList?.sources?.find(x=>
  if(s.state==='stalled')return html`<p class="alert">${s.provider==='whatsapp'&&s.phase&&s.phase!=='code'?'Connecting WhatsApp is taking too long. Try again to pick up where it stopped.':'This is taking longer than it should. Try again.'}</p><div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>`;
  if(s.state==='done'&&s.provider==='whatsapp'){const c=connectCard({account:s.made});return html`<p class="note sent-ok"><span>Connected.</span> <span>${c?'Its card shows your chat history coming in.':'Restarting to start reading it…'}</span></p><div class="actions">${c?html`<button type="button" class="primary" data-connect-card="${c.id}">Open its card</button>`:''}${back}</div>`}
  if(s.state==='connecting'||s.state==='code')return html`<p class="muted">Signed in. Connecting it now.</p>`;
- if(s.state==='done'){const c=connectCard({account:s.made});return html`<p class="note sent-ok"><span>Connected.</span> <span>Restarting to start reading it…</span></p>${c?.boundary_by==='guess'&&c.email?guessLine(c.boundary,c):''}<div class="actions">${back}</div>`}
+ if(s.state==='done'){const c=connectCard({account:s.made});return html`<p class="note sent-ok"><span>Connected.</span> <span>Restarting to start reading it…</span></p>${c?.boundary_by==='guess'?guessLine(c.boundary,c):''}<div class="actions">${back}</div>`}
  if(s.state==='failed'||s.state==='stopped')return html`<p class="alert">${s.state==='stopped'?'That sign-in didn’t finish.':s.error||'Not connected.'}</p><div class="actions"><button type="button" class="primary" data-signin-go>Try again</button>${back}</div>${msAdmin(s)}`;
  if(s.provider==='whatsapp')return html`<p class="muted">${copy.about||''}</p>${scope}<div class="actions"><button type="button" class="primary" data-signin-go>Show the QR code</button>${back}</div><details class="connect-alt"><summary>On your phone? Link with a code instead</summary><label>Your WhatsApp number<br><input type="tel" name="signin-phone" maxlength="24" placeholder="+32 470 12 34 56" autocomplete="off"></label><div class="actions"><button type="button" data-signin-go data-way="code">Get a code</button></div></details>`;
  if(s.provider==='android')return lazyIn('phone')?phoneIntro(copy,back):phoneWait();
@@ -337,7 +337,9 @@ async function hostedSigninGo(s,way,b){const at=$('#connect-add'),work=!!at.quer
  const {ask}=askArg(s.source);if(ask){b.disabled=true;try{if((await connectPost('ai_ask_press',{id:ask})).gone)return askGone()}catch(e){toast(e.message,true);return}finally{b.disabled=false}}
  const form=document.createElement('form'),box=$('#connect-add'),add=(name,value)=>{const i=document.createElement('input');i.type='hidden';i.name=name;i.value=value;form.append(i)};
  form.method='post';form.action='/_machine/connect';form.hidden=true;add('source',s.provider);
- if(!s.both&&!s.account&&!NO_SCOPE_SIGNIN.includes(s.provider)){add('scope',work?'work':'personal');add('boundary',work&&co?co.value.trim():'')}
+ if(co){add('scope',work?'work':'personal');add('boundary',work?co.value.trim():'')}
+ // Back here failed or stopped (openConnectLink), Try again is for the same account, with the same side
+ sessionStorage.signinFor=JSON.stringify({via:s.provider,account:s.account,email:s.email,...(co?{picked:{personal:!work,company:co.value.trim()}}:{})});
  if(SIGNIN_COPY[s.provider]?.many&&s.another)add('another','1');
  // Reconnect on its card: that address
  if(s.email)add('email',s.email);
@@ -468,7 +470,8 @@ function renderConnectRun(){const r=connectRun,box=$('#connect-add'),q=r?.questi
  const sig=JSON.stringify([r.state,r.lines,q&&q.id,r.error,r.follow,!!connectCard(r),r.signin,r.code]);if(box.dataset.sig===sig)return;box.dataset.sig=sig;connectDraw(box,'run',panel);if(!q?.google)box.querySelector('#connect-answer')?.focus()}
 // After a source is added the running service reads it at once (live), or restarts to: wait until it answers with the new account,
 // then move to that account's card, which shows how its first sync goes (the + Add pane says so until then).
-const guessLine=(side,c)=>html`<p class="fine connect-guess">${t('Set to {} from its address.',scopeLabel(side))}${c?html` <button type="button" class="link" data-connect-scope="${c.id}">${t('Change')}</button>`:''}</p>`;
+// Slack goes by its workspace, Stripe by its account's name
+const guessLine=(side,c)=>html`<p class="fine connect-guess">${t(c&&(!c.email||c.service==='slack')?'Set to {}.':'Set to {} from its address.',scopeLabel(side))}${c?html` <button type="button" class="link" data-connect-scope="${c.id}">${t('Change')}</button>`:''}</p>`;
 const connectCard=r=>r?.account&&(state.connectors||[]).find(c=>c.id===r.account)||null;
 // the setup gives way to its card
 function cardShow(id,flash){const c=(state.connectors||[]).find(x=>x.id===id);if(!c)return;connOpened.add(id);connClosed.delete(id);if(connFlowCat()&&connectRun?.state!=='running'){connectRun=null;connectSignin=null;connectForm=null;connectGbrain=null;const box=$('#connect-add');box.dataset.sig='';box.dataset.view='grid';setHTML(box,html``)}showHealthPane(healthGroup(c));
