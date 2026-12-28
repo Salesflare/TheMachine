@@ -103,6 +103,7 @@ try{for(const [width,height,scheme] of sizes){
   await text.fill('Half a sentence');await press(open(print));await group(print).locator('.convo-say').nth(1).waitFor();
   assert.deepEqual(await said(group(print)),['Two are, one is still at the printer.','I can pick it up on the way.']);
   assert.equal(await win.locator('.convo-say',{hasText:'All three banners are ready'}).count(),1,'still once');
+  assert.equal(await page.evaluate(ts=>document.activeElement?.closest('[data-slack-thread]')?.dataset.slackThread===ts,print),true,'the keyboard goes on from the thread it opened');
   await press(open(van));await group(van).locator('.convo-say').nth(1).waitFor();assert.deepEqual(await said(group(van)),['I can, from ten.','Then I load at half past nine.']);
   await press(open(samples).last());  // a wide screen also has the message itself in view by now
   await group(samples).locator('.convo-say').nth(3).waitFor();
@@ -114,6 +115,8 @@ try{for(const [width,height,scheme] of sizes){
   // a reply that comes in meanwhile in another thread shows there
   await fetch(at+'/say',{method:'POST',body:JSON.stringify({channel:'C0DESK0001',ts:'1796997000.000001',text:'The printer called',thread:print})});
   await page.clock.runFor(60000);await win.locator(`[data-slack-thread="${print}"]`,{hasText:'4 replies'}).waitFor();
+  // and it can be read here, though the thread was opened before it came
+  await press(group(print).locator('[data-slack-open]'));await group(print).locator('.convo-say',{hasText:'The printer called'}).waitFor();
 
   // Opened on a thread's reply: what the channel said since is a press away
   await todo('samples');await shot('thread');await place(true,'Casey Bloom');const later=win.locator('[data-slack-later]');
@@ -125,6 +128,9 @@ try{for(const [width,height,scheme] of sizes){
   await todo('odd');await shot('odd');
   assert.match(await win.locator('.convo').innerText(),/This message was deleted[\s\S]*2 replies[\s\S]*Robin Vale[\s\S]*stand-front\.png[\s\S]*Stand forms[\s\S]*A huddle started/);
   assert.doesNotMatch(await win.locator('.convo').innerText(),/\[file\]|USLACKBOT|B0FORMS01/);
+  // none of a thread's replies came in: no button that opens nothing, the way to Slack instead
+  const unread=group(await stamp(info.ids.unread));assert.match(await unread.innerText(),/^4 replies · Last reply 09:42 · Open in Slack ↗$/);
+  assert.equal(await unread.locator('button').count(),0);assert.match(await unread.locator('a').getAttribute('href'),/^https:/);
   await todo('long');await shot('long');assert.match(await thread.first().innerText(),/130 replies in thread/);
   await press(thread.first().locator('[data-slack-open]'));await page.waitForFunction(()=>document.querySelectorAll('#send-ctx .convo-thread .convo-say').length>=100);
 
@@ -132,6 +138,12 @@ try{for(const [width,height,scheme] of sizes){
   await close();await page.goto(at+'/#conversations');await page.locator('#ib-list .ib-row').first().waitFor();
   await page.locator(`[data-ib-event="${info.ids.lost}"]`).click();await win.locator('.reply-name').waitFor();await place(true,'Casey Bloom');await shot('inbox');
   sent=await send('The new sizes are in');assert.deepEqual([sent.channel,sent.hangs],['C0PRIVATE1',true]);assert.ok(sent.thread_ts);
+
+  // A window that keeps to its end: a thread opened further up stays where it was pressed
+  await close();await page.goto(at+'/');await page.goto(at+'/#conversations');await page.locator('#ib-list .ib-row',{hasText:'#stand-build'}).click();await win.locator('.reply-name').waitFor();
+  const floor=await stamp(info.ids.own),top=()=>group(floor).evaluate(e=>e.getBoundingClientRect().top);await open(floor).waitFor();await page.waitForTimeout(300);
+  const was=await top();await press(open(floor));await group(floor).locator('.convo-say').nth(1).waitFor();await page.waitForTimeout(300);
+  assert.ok(Math.abs(await top()-was)<=2,`the thread moved from ${was} to ${await top()}`);
 
   // An old thread answered again: its Inbox row says so, and opens on the thread
   await close();await page.goto(at+'/');await page.goto(at+'/#conversations');
