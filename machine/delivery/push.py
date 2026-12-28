@@ -56,7 +56,7 @@ def strip_result_links(text):
 
 def _strip_result_prose(text):
     root = '(?:' + re.escape(str(WORKSPACE)) + r'/)?memory/assistant/'
-    named = re.compile(r'\[([^\]\n]*)\]\(' + root + r'[^\s\)]+\)')
+    named = re.compile(r'\[([^\[\]\n]*)\]\(' + root + r'[^\s\)]+\)')
     bare = re.compile(root + r'[^\s<>"\)]+')
     def strip(line, words):
         was = line

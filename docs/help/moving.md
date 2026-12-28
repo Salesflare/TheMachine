@@ -28,7 +28,7 @@ The file is always encrypted. Settings then lists what is in it and what isn't. 
 2. Type its passphrase or export code and press **Open**. The Machine checks the whole file first.
 3. Hosted: press **Import now**. On your own computer: press **Replace with this export**, then **Replace**. The Machine restarts with it in a few minutes, and Settings says **Imported**.
 
-Older exports still open with their original code or passphrase. The import replaces what that Machine has now, after keeping a copy. Nothing goes out by itself: queued sends wait for you.
+Older exports still open with their original code or passphrase. The import replaces what that Machine has now, after keeping a copy. Nothing goes out by itself: queued sends wait for you, and automatic follow-ups and LinkedIn sequences stay paused until you resume them.
 
 If Settings can't restart The Machine on your computer, it shows the commands to run instead.
 
