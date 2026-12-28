@@ -313,6 +313,41 @@ class Arriving(unittest.TestCase):
         for plain in (b'Lunch', b'Chapter 3', b'Pat Example', b'Book club', b'secret'):
             self.assertNotIn(plain, raw)  # sealed, names too
 
+    def test_a_message_edited_again_stays_one_message(self):
+        # Signal names an edited message by its latest edit, also in a reply, a reaction and a deletion
+        m, t = self.m, NOW_MS
+
+        def edit(at, target, text):
+            return {'sourceUuid': PAT, 'timestamp': at, 'editMessage': {'targetSentTimestamp': target, 'dataMessage': {'timestamp': at, 'message': text}}}
+        m.on_envelope(incoming(PAT, t, 'Lunch at noon'))
+        m.on_envelope(edit(t + 10, t, 'Lunch at one'))
+        m.on_envelope(edit(t + 20, t + 10, 'Lunch at two'))
+        self.assertEqual({k: m.seal.open(r['text']) for k, r in rows(m).items()}, {(PAT, PAT, t): 'Lunch at two'})
+        m.on_envelope(incoming(PAT, t + 30, 'As I said', quote={'id': t + 20, 'authorUuid': PAT}))
+        self.assertEqual(rows(m)[(PAT, PAT, t + 30)]['quote_sent_at'], t)
+        m.on_envelope(incoming(PAT, t + 40, remoteDelete={'timestamp': t + 20}))
+        self.assertEqual((rows(m)[(PAT, PAT, t)]['deleted'], rows(m)[(PAT, PAT, t)]['text']), (1, None))
+
+    def test_the_owners_message_edited_again_on_the_phone_stays_one_message(self):
+        m, t = self.m, NOW_MS
+
+        def sent(at, **fields):
+            return {'sourceUuid': OWN, 'timestamp': at, 'syncMessage': {'sentMessage': {'destinationUuid': PAT, 'timestamp': at, **fields}}}
+        m.on_envelope(sent(t, message='Sure'))
+        for n, text in ((1, 'Sure, at one'), (2, 'Sure, at two')):
+            m.on_envelope(sent(t + n, editMessage={'targetSentTimestamp': t + n - 1, 'dataMessage': {'timestamp': t + n, 'message': text}}))
+        self.assertEqual({k: m.seal.open(r['text']) for k, r in rows(m).items()}, {(PAT, 'me', t): 'Sure, at two'})
+
+    def test_a_reply_to_the_owners_message_names_it_as_it_is_kept(self):
+        from machine import quotes
+        from machine.sources.signal_chats import signal_event, Signal
+        m, t = self.m, NOW_MS
+        m.on_envelope({'sourceUuid': OWN, 'timestamp': t, 'syncMessage': {'sentMessage': {'destinationUuid': PAT, 'timestamp': t, 'message': 'Friday?'}}})
+        m.on_envelope(incoming(PAT, t + 1, 'Yes', quote={'id': t, 'authorUuid': OWN, 'text': 'Friday?'}))
+        account = {'id': 'signal', 'store': str(self.store)}
+        mine, answer = (signal_event(account, row)['metadata'] for row in Signal({}, account).messages(''))
+        self.assertEqual(answer[quotes.KEY], quotes.mark(mine['message_id']))
+
     def test_someone_deleted_permanently_leaves_the_store_and_stays_out(self):
         m, t = self.m, NOW_MS
         m.on_envelope(incoming(PAT, t, 'Lunch on Friday?'))
