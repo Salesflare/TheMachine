@@ -444,23 +444,36 @@ def _learned_on_personal(db, refs, accounts):
 
 
 def _voice_refs(db, voice):
-    """What a channel's voice was learned from: its own ref, and those of the learned voices it was built on, back to one the
-    owner wrote or that was read from their sent mail. However long ago: the voice itself is read by every run."""
-    out, at = [], dict(voice)
-    changes = _rows(db, "SELECT run_id,before FROM learning_changes WHERE kind='voice' AND status='applied' AND lower(target)=lower(?) ORDER BY id DESC", (voice['channel'],))
-    for change in [None, *changes]:
-        if change:
-            if at.get('ref') != 'tune:' + str(change['run_id']):
-                continue
-            try:
-                at = json.loads(change['before'] or 'null')
-            except ValueError:
-                at = None
-        if not isinstance(at, dict) or at.get('source') not in ('learned', 'assistant'):
+    """What a channel's learned voice was made from: each change to it (rule_changes) since the owner last wrote it, or since
+    it was read from their sent mail, but for those they undid. Each rewrites the whole block, so what came with an
+    earlier one can still stand in it, in other words."""
+    if voice['source'] not in ('learned', 'assistant'):
+        return []
+    out, undone = [voice['ref']], set()
+    block, removed = f"{voice['channel']} voice: ", f"Removed {voice['channel']} voice"
+    for r in _rows(db, "SELECT text,ref FROM rule_changes WHERE kind='voice' ORDER BY rowid DESC"):
+        ref = str(r['ref'] or '')
+        if ref.startswith('undo:'):
+            undone |= {'tune:' + str(c['run_id']) for c in _rows(db, "SELECT run_id FROM learning_changes WHERE kind='voice' AND id=? AND target=?",
+                                                                (ref[5:], voice['channel']))}
+        elif r['text'] == removed or ref.startswith(('study:', 'profile:')) or r['text'].startswith(block) and not ref:
             break
-        if at.get('ref'):
-            out.append(at['ref'])
-    return out
+        elif r['text'].startswith(block) and ref not in undone:
+            out.append(ref)
+    return list(dict.fromkeys(ref for ref in out if ref))
+
+
+def _work_voices(db, accounts):
+    """(the voices as the turn reads them, what they were learned from): without one that was learned on a to-do in the
+    Personal area, however long ago. Every run reads the voices, so asking for one would ask every day; the learnings
+    are written without it instead, and nobody is asked."""
+    out, refs = [], []
+    for v in _rows(db, 'SELECT channel,text,source,ref FROM voices LIMIT 8'):
+        made = _voice_refs(db, v)
+        if not personal_cards(db, [c for ref in made if (c := _fact_card(db, ref))], accounts) and not _learned_on_personal(db, made, accounts):
+            out.append(v)
+            refs += made
+    return out, refs
 
 
 def _from_personal(db, read, accounts):
@@ -509,10 +522,12 @@ def evidence(db, quality=None, current=None, accounts=None):
     apart = private_out.ever(db)  # one the owner brought back is theirs alone
     fact_rows = [r for r in _rows(db, _TAUGHT_SINCE[_fact_form(db)], (start,)) if r['id'] not in apart]
     facts = [r['text'][:300] for r in _not_private(fact_rows)]
-    rule_rows = _rows(db, 'SELECT text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
+    voice_rows, voice_refs = _work_voices(db, accounts)
+    blocks = {(f"{v['channel']} voice: {v['text']}", v['ref']) for v in voice_rows}  # a voice as it was before, or one left out, isn't read here either
+    rule_rows = [r for r in _rows(db, 'SELECT kind,text,ref FROM rule_changes WHERE at>=? ORDER BY at DESC LIMIT 40', (start,))
+                 if r['kind'] != 'voice' or ' voice: ' not in r['text'] or (r['text'], r['ref']) in blocks]
     rules = [r['text'][:300] for r in rule_rows]
-    voice_rows = _rows(db, 'SELECT channel,text,source,ref FROM voices LIMIT 8')
-    refs = list(dict.fromkeys([r['ref'] for r in rule_rows if r['ref']] + [ref for v in voice_rows for ref in _voice_refs(db, v)]))
+    refs = list(dict.fromkeys([r['ref'] for r in rule_rows if r['ref']] + voice_refs))
     cards = [n.pop('card') for n in notes] + [r['suggestion_id'] for r in fact_rows] + [_fact_card(db, ref) for ref in refs]
     read = {'cards': sorted({c for c in cards if c}), 'facts': [r['id'] for r in fact_rows], 'refs': refs}
     personal = _from_personal(db, read, accounts) or bool(_rows(db, _PRIVATE_NOTE, (start,)))
