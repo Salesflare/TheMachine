@@ -1028,6 +1028,13 @@ class CardsStore:
                 **({'prepared_ahead': True} if ahead else {}), **({'preview': True} if preview else {}),
                 **({'awaiting': 'The card waits; if they follow up first it closes itself.'} if watch else {})}
 
+    @staticmethod
+    def day_moved(db, card, due):
+        """A review moves a to-do to another day: the time it had (given in a task app) was the old day's. On the owner's
+        own card their date stays, and so does its time."""
+        if due and card['origin'] != 'owner':
+            db.execute('UPDATE suggestions SET due_at=NULL WHERE id=? AND due IS NOT ?', (card['id'], due))
+
     def wait_on_others(self, db, card, title, body, ids, accounts, evidence, due, project, event_ids, waiting_on, digest_at):
         """The review's word that the owner did their part of an open to-do and the next step is someone else's (they
         asked a question back, sent it on): nothing for the owner until that moves. It waits under Waiting on others
@@ -1040,6 +1047,7 @@ class CardsStore:
         no_reminder = outcomes._outcome(card).get('no_reminder')
         until = None if no_reminder else wait_until(deadline, digest_at, due_at=card['due_at'] if deadline and deadline == card['due'] else None)
         timing = {'no_reminder': True} if no_reminder else {'until': until}
+        self.day_moved(db, card, due)
         db.execute('UPDATE suggestions SET ' + KEEP_OWNER_TITLE + ',based_on=?,body=?,event_ids=?,account_ids=?,source_line=?,'
                    + ('due=coalesce(due,?)' if own else 'due=coalesce(?,due)') + ",outcome=?,next_action=NULL,early=0,deliver_after=NULL,"
                    'snoozed_until=NULL,resume_status=NULL,awaiting=NULL,handled_hint=NULL,undo_until=NULL,completed_from=NULL,feedback_until=NULL WHERE id=?',
@@ -1153,6 +1161,7 @@ class CardsStore:
         waiting = card['status'] == 'snoozed'
         # New work on the matter: back to Outstanding as a fresh suggestion, or prepared ahead again.
         status = 'accepted' if ahead else 'pending' if waiting or closed or card['status'] in todo_states.WAITING_ON_OWNER else card['status']
+        self.day_moved(db, card, due)
         # A title the owner gave (a rename) stays: the review's goes to title_suggested. On their own card, their due date stays.
         db.execute('UPDATE suggestions SET ' + KEEP_OWNER_TITLE + ',based_on=?,body=?,event_ids=?,account_ids=?,source_line=?,deliver_after=?,urgent=?,'
                    + ('due=coalesce(due,?)' if own else 'due=coalesce(?,due)') + ','
