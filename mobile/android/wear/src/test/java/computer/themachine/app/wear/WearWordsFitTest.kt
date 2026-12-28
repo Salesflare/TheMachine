@@ -83,7 +83,7 @@ class WearWordsFitTest {
         "to-do, on phone" to { Todo(todoDetail.copy(lead = TodoLead.PHONE)) },
         "to-do, unsure" to { Todo(todoDetail, TodoLink.SENT_UNSURE) },
         "to-do, no answer" to { Todo(todoDetail, TodoLink.WHY_REACH) },
-        "to-do, older Machine" to { TodoDetailScreen(SampleWatchTodos.todos.first(), true, {}, {}, {}, open = TodoOpen("t1", old = true)) },
+        "to-do, older Machine" to { TodoDetailScreen(SampleWatchTodos.todos.first(), true, {}, {}, {}, open = TodoOpen("t1", old = true, sureOld = true)) },
         "to-do, draft" to { DraftScreen(todoDraft, TodoOpen("t1", todoDetail, read = setOf("r/d"), why = TodoLink.WHY_CHANGED), true, {}, {}, {}) },
         "to-do, long draft" to { DraftScreen(todoDraft.copy(long = true), TodoOpen("t1", todoDetail), true, {}, {}, {}) },
         "to-do, chat" to { TodoChatScreen("Sam", TodoOpen("t1", todoDetail, TodoChat(more = true, unavailable = true)), null, true, false, {}, {}, {}) },

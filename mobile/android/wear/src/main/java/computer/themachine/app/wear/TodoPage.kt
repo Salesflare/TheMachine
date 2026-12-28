@@ -152,7 +152,7 @@ fun TodoDetailScreen(
         }
         if (detail != null && detail.reject.isNotEmpty() && phoneConnected) item { SideButton(stringResource(R.string.action_not_needed), null, !busy, actions.onReject) }
         if (detail != null && lead != TodoLead.PHONE && phoneConnected) item { SideButton(stringResource(R.string.todo_open_phone), null, true, actions.onOnPhone) }
-        if (open.old && phoneConnected && open.id.isNotEmpty()) item { Note(stringResource(R.string.todo_old_machine)) }
+        if (open.sureOld && phoneConnected) item { Note(stringResource(R.string.todo_old_machine)) }
     }
 }
 
@@ -438,13 +438,13 @@ internal fun FollowTodo(todoId: String, withChat: Boolean) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(todoId, withChat, owner) {
-        TodoLink.open(todoId)
+        TodoLink.open(context, todoId)
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var since = Long.MAX_VALUE / 2
             while (true) {
                 TodoLink.expire()
                 val now = TodoLink.open.value
-                if (now.old) return@repeatOnLifecycle
+                if (now.sureOld) return@repeatOnLifecycle
                 val moving = now.detail == null || now.detail.lead == TodoLead.WORKING || now.chat?.active == true || now.pressed.isNotEmpty() ||
                     now.send?.let { !it.undone && now.detail.sending != "sent" } == true || withChat && now.chat == null
                 if (since >= if (moving) MOVING_MS else STILL_MS) {

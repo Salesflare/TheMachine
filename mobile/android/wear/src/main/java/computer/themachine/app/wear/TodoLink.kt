@@ -47,8 +47,10 @@ data class TodoOpen(
     val id: String = "",
     val detail: TodoDetail? = null,
     val chat: TodoChat? = null,
-    /** This Machine or phone app doesn't have this yet: the page stays with what the list says. */
+    /** The page as it was before this: until a Machine that has this answers for the first time, and with one that doesn't. */
     val old: Boolean = false,
+    /** The Machine or the phone app said (or never answered) that it doesn't have this: no more asking. */
+    val sureOld: Boolean = false,
     /** Why the last ask got nowhere: a word of [TodoLink] or what the Machine said. */
     val why: String = "",
     /** The press that is on its way (do, retry, say, done, snooze, reject), "" when none. */
@@ -88,7 +90,22 @@ object TodoLink {
     internal var clock: () -> Long = { android.os.SystemClock.elapsedRealtime() }
 
     /** The page of [id] is open: what is known of another one goes. */
-    fun open(id: String) = _open.update { if (it.id == id) it else TodoOpen(id) }
+    fun open(context: Context, id: String) {
+        app = context.applicationContext
+        val old = !prefs().getBoolean(PREF_HAS, false)
+        _open.update { if (it.id == id) it else TodoOpen(id, old = old) }
+    }
+
+    private var app: Context? = null
+
+    private fun prefs() = app!!.getSharedPreferences("todo_link", Context.MODE_PRIVATE)
+
+    /** Remembered, so the next to-do opens at once as the Machine shows it: no page that changes under a finger. */
+    private fun remember(has: Boolean) {
+        if (app != null && prefs().getBoolean(PREF_HAS, false) != has) prefs().edit().putBoolean(PREF_HAS, has).apply()
+    }
+
+    private const val PREF_HAS = "machine_has_pages"
 
     /** The page is closed. An ask on its way may still answer; nobody hears it. */
     fun close() {
@@ -169,17 +186,17 @@ object TodoLink {
     fun expire() {
         val now = clock()
         val late = synchronized(waiting) { waiting.values.filter { now - it.atMs > WAIT_MS }.also { l -> l.forEach { waiting.remove(it.rid) } } }
-        for (ask in late) if (ask.kind == "open" && _open.value.detail == null) _open.update { it.copy(old = true) } else fail(ask, WHY_REACH) // a phone app from before this never answers
+        for (ask in late) if (ask.kind == "open" && _open.value.detail == null && _open.value.old) _open.update { it.copy(sureOld = true) } else fail(ask, WHY_REACH) // a phone app from before this never answers
     }
 
     private fun fail(ask: Ask, why: String) = _open.update { now ->
         when {
             now.id != ask.todoId -> now
-            why == "old" -> now.copy(old = true, pressed = "", said = "")
+            why == "old" -> now.copy(old = true, sureOld = true, pressed = "", said = "").also { remember(false) }
             ask.kind == "send" -> now.copy(pressed = "", why = why.takeIf { it != WHY_REACH } ?: SENT_UNSURE)
             ask.kind == "act" -> now.copy(pressed = "", why = why) // what was said stays, to say again
             ask.kind == "undo" -> now.copy(why = why)
-            else -> if (now.detail == null) now.copy(why = why) else now // the next look tries again by itself
+            else -> if (now.detail == null && !now.old) now.copy(why = why) else now // the next look tries again by itself
         }
     }
 
@@ -189,11 +206,12 @@ object TodoLink {
         if (!json.optBoolean("ok", false)) return fail(ask, json.optString("why", WHY_REACH))
         val body = json.optJSONObject("body") ?: JSONObject()
         if (ask.kind == "act") last = null
+        if (ask.kind == "open") remember(true)
         // A look asked before the press shows how it was: it must not take back what the press did
         if (ask.kind in setOf("act", "send", "undo")) synchronized(waiting) { waiting.values.removeAll { it.kind == "open" || it.kind == "chat" } }
         _open.update { now ->
             if (now.id != ask.todoId) now else when (ask.kind) {
-                "open" -> now.copy(detail = detail(body), why = if (now.detail == null) "" else now.why)
+                "open" -> now.copy(old = false, detail = detail(body), why = if (now.detail == null) "" else now.why)
                 "chat" -> chat(body, now.chat).let { c -> now.copy(chat = c, said = if (now.pressed.isEmpty() && now.why.isEmpty() && !body.optBoolean("unchanged")) "" else now.said) }
                 "act" -> now.copy(pressed = "", why = "", gone = ask.detail in GOING, detail = now.detail?.let { if (ask.detail in GOING) it else it.copy(lead = TodoLead.WORKING, drafts = emptyList(), question = "") })
                 "seen" -> if (body.optBoolean("ok")) now.copy(read = now.read + ask.detail) else now.copy(why = WHY_CHANGED)

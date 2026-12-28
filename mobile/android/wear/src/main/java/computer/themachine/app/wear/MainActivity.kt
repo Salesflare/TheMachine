@@ -373,7 +373,7 @@ class MainActivity : ComponentActivity() {
                                 TodoDetailScreen(
                                     todo = todo,
                                     phoneConnected = phoneConnected,
-                                    open = open.takeIf { it.id == r.id } ?: TodoOpen(r.id),
+                                    open = open.takeIf { it.id == r.id } ?: TodoOpen(r.id, old = true),
                                     wordsVisible = rememberWordsVisible(),
                                     actions = TodoActions(
                                         onDo = { TodoLink.press(applicationContext, it) },
