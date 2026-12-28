@@ -167,6 +167,28 @@ class Saved(unittest.TestCase):
         self.assertIn("if(!next.signals&&!next.actions)return toast(t('Keep one on. To stop it, disconnect it.'),true)", click)
 
 
+class AnotherOne(unittest.TestCase):
+    """A new connection next to one whose switches the owner turned off starts with its own on, not a copy of theirs."""
+    def test_another_mailbox_reads_and_sends_though_the_first_was_turned_off(self):
+        for off in ('signals', 'actions'):
+            first = {'id': 'acme-gmail', 'service': 'gmail', 'transport': 'broker', 'email': 'sam@acme.example', 'boundary': 'work:Acme', off: False}
+            made = onboarding.new_account({'accounts': [first]}, 'gmail', ui=onboarding.AnswersUI({'part of your life': 'personal:me'}))
+            self.assertTrue(abilities.signals_on(made) and abilities.actions_on({**made, 'email': 'sam@home.example'}), off)
+            self.assertIs(first[off], False)  # and that one stays as the owner set it
+
+    def test_another_task_app_starts_its_own_writes(self):
+        first = {'id': 'todo', 'service': 'todoist', 'boundary': 'personal:me', 'actions': False, 'writes_since': '2026-11-01T00:00:00+00:00'}
+        made = onboarding.new_account({'accounts': [first]}, 'todoist', ui=onboarding.AnswersUI({}))
+        self.assertTrue(abilities.actions_on(made))
+        self.assertNotIn('writes_since', made)
+
+    def test_another_intercom_never_replies_with_the_first_ones_sign_in(self):
+        first = {'id': 'acme-intercom', 'service': 'intercom', 'boundary': 'work:Acme', 'credential': 'acme-intercom', 'intercom_oauth': True,
+                 'reply_credential': 'acme-intercom-reply', 'reply_admin_id': '7', 'reply_admin_name': 'Sam'}
+        made = onboarding.new_account({'accounts': [first], 'database': '/nowhere/events.sqlite'}, 'intercom', ui=onboarding.AnswersUI({'part of your life': 'work:Other'}))
+        self.assertFalse({k for k in made if k.startswith('reply_') or k == 'intercom_oauth'})
+
+
 class Off(unittest.TestCase):
     """Can do things off: nothing offered, nothing confirmed, no doc written there; Brings in signals off: no sync."""
 

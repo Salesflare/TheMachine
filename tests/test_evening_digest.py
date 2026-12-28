@@ -177,7 +177,7 @@ class Step(unittest.TestCase):
                        ('d-' + sid, sid, choice, '', source, when.astimezone(UTC).isoformat()))
             db.execute("UPDATE suggestions SET status='completed',closed_decision_id=? WHERE id=?", ('d-' + sid, sid))
 
-    def meetings(self, db, start, end, cards, routine=False):
+    def meetings(self, db, start, end, cards, routine=False, config=None):
         found = [{'at': at(12, 9, 0).astimezone(UTC).isoformat(), 'title': 'Standup', 'guests': 4, 'card': None, 'routine': True, 'account': 'office'},
                  {'at': at(12, 14, 0).astimezone(UTC).isoformat(), 'title': 'Pricing call', 'guests': 2, 'card': None, 'account': 'office'},
                  {'at': at(13, 10, 0).astimezone(UTC).isoformat(), 'title': 'Roadmap review', 'guests': 3, 'card': None, 'account': 'office'}]

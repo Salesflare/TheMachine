@@ -360,6 +360,12 @@ class LiveRemoval(unittest.TestCase):
             self.assertTrue(self.app.retire_account('work'))
         self.assertIn('work', self.app.store.exclusions)
 
+    def test_a_mailbox_with_read_mail_off_is_not_searched(self):
+        import machine.app.mail as machine_app_mail
+        self.app.config['accounts'][0]['signals'] = False
+        with patch.object(machine_app_mail, 'Gmail', side_effect=AssertionError('the mailbox was opened')):
+            self.assertEqual(self.app.mailbox_lookup(['work'], 'from:sam'), ([], {}))
+
     def test_a_mailbox_search_disconnected_under_way_keeps_nothing(self):
         import machine.app.mail as machine_app_mail
         found = {'id': 'm1', 'threadId': 'm1'}

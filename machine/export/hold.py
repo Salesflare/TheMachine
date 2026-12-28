@@ -6,7 +6,7 @@ on the new computer, hold() makes each of them wait for the owner:
   shows Send again; one that was going out at that moment is uncertain and never resent;
 - the Telegram chats' own outbox stops the same way;
 - an agent job that ran or waited on the old computer ends with its work kept in its folder (Try again carries on);
-- automated follow-ups are paused on every board that has them, until the owner resumes them;
+- automated follow-ups are paused on every board that has them, and LinkedIn sequences that ran, until the owner resumes them;
 - phone notifications still waiting are dropped (they were for the old Machine), and so are AI connector tokens and
   phone sign-ups when the keys stayed behind.
 
@@ -65,6 +65,14 @@ def hold(db, at, since, keys=False, source=None):
             except ValueError:  # off there, or the board is gone
                 pass
         held['follow_up_boards'] = boards
+    if _has(db, 'linkedin_sequences') or _has(db, 'linkedin_welcome'):  # they send by themselves, and the other computer may still run them
+        import linkedin_sequences
+        if not _has(db, 'linkedin_sequences'):  # an export from before them: the welcome alone
+            linkedin_sequences.ensure(db)
+        running = [s['id'] for s in linkedin_sequences.sequences(db) if s['state'] == 'on' or s['state'] == 'paused' and s['why']]
+        for sid in running:  # as the owner's own Pause: it never lifts by itself
+            linkedin_sequences.pause(db, sid, None, at, by='owner')
+        held['sequences'] = len(running)
     if _has(db, 'notify_queue'):
         held['notifications'] = notify.drop_all(db)
     if not keys:

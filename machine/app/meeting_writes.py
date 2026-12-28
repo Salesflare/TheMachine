@@ -386,7 +386,8 @@ class MeetingWritesApp:
                        (status, result.get('message_id'), error, now(), request_id))
         if status == 'done':
             self.sync_soon(action['account_id'])
-        return {'status': status, 'error': error, 'op': action['op'], 'calendar': action['calendar_name'], 'invited': len(action.get('guests') or ())}
+        return {'status': status, 'error': error, 'op': action['op'], 'calendar': action['calendar_name'], 'invited': len(action.get('guests') or ()),
+                'code': result.get('rejected')}
 
     def calendar_write_undo(self, request_id, transport=None):
         """Undo on an event one tap added (calendar_write, a create without guests): it leaves the calendar, nobody told

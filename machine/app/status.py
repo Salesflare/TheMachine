@@ -33,7 +33,7 @@ from machine.credentials import health as credentials_health, own_chatgpt
 from machine.app import review_status
 from machine.store.views import STATUS_NARROW, STATUS_QUIET, SYNC_TABLES, status_tables
 from machine.timing import aside, answering, phase, view_is
-from machine.sources.connectors import (connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
+from machine.sources.connectors import (calendar_reads_only, connector_says, docs_files_offered, docs_offered, docs_provider, docs_unset, docs_write_offered,
                                         reconnect_help, SIGNIN_ONLY)
 from machine.text import clamp
 from machine import message_seal
@@ -730,6 +730,10 @@ class StatusApp:
                 LOG.error('card name error=%s', type(error).__name__)
             connector.update(connector_says(account, connector.get('service', 'gmail')))
             connector.update(abilities.view(account) if account else {})
+            if account and calendar_reads_only(self.config, account):  # no switch for what it can't do; one that is off can go on again
+                connector.pop('acts', None)
+                connector['ability_labels'].pop(abilities.ACTIONS, None)
+                connector.update(abilities=[abilities.SIGNALS], ability_switches=[] if connector['signals'] else [abilities.SIGNALS])
             if 'browser_prepare' in connector:  # its one switch, with what it does (connect.py saves it)
                 connector.update(ability_switches=['browser_prepare'],
                                  ability_labels={'browser_prepare': i18n.t('Use it to prepare to-dos')},

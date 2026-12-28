@@ -326,6 +326,7 @@ def main():
     rows = {r['key']: r for r in json.loads(out.read_text())} if out.exists() else {}
     if a.what == 'runs':
         A = pi.load()[0]
+        A.App.routine_claim_ask = lambda self, prompt: ''  # the check that a save doesn't claim a routine: no model of its own here
     else:
         old, new = ({r['key']: r for r in json.loads(Path(f).read_text())} for f in (a.old, a.new))
     for case in cases:

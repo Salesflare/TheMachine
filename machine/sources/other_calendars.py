@@ -63,7 +63,7 @@ def for_writes(config, value, area=None, owner=(), read=gog_read):
     ('event', named, id): …}. Nothing is asked of Google when every one is."""
     ids = {a.get('id') for a in (config or {}).get('accounts') or () if isinstance(a, dict)}
     asked = [a for a in (value if isinstance(value, list) else [value]) if isinstance(a, dict) and a.get('kind') == 'calendar'
-             and isinstance(a.get('calendar'), str) and a['calendar'] not in ids and a['calendar'].strip() not in ('', 'primary')]
+             and isinstance(a.get('calendar'), str) and calendar_writes.by_name(config, a['calendar']) not in ids and a['calendar'].strip() not in ('', 'primary')]
     if not asked:
         return {}
     found = {}

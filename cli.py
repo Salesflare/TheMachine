@@ -1006,6 +1006,8 @@ def cmd_import(config, args):
               'nothing goes out until you send it again.')
     if held.get('follow_up_boards'):
         print(f'Paused follow-ups on {held["follow_up_boards"]} boards: resume them on the board when you are ready.')
+    if held.get('sequences'):
+        print(f'Paused {held["sequences"]} LinkedIn sequences: resume them when they no longer run on the other computer.')
     print('\nConnect again:')
     for line in result['reconnect']:
         print('  - ' + line)

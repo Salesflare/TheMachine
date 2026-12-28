@@ -340,6 +340,8 @@ OUTCOMES = {  # code -> (Activity outcome, status, detail)
     'failed': ('failed', 'Failed', None),
     'canceled': ('undone', 'Canceled', None),
     'made': ('done', 'In the email draft', None),
+    'read_only': ('refused', 'Not asked', 'Your calendar can’t be changed from here'),
+    'refused': ('refused', 'Not booked', 'Your calendar can’t be changed from here'),
     'taken': ('refused', 'No longer free', 'That time is no longer free'),
     'expired': ('undone', 'Link ended', None),
     'unused': ('undone', 'Link ended', 'The email went without it'),
@@ -376,12 +378,13 @@ class Meet:
     - meet_on: True once the app wires the rest; until then nothing is asked or answered.
     - meet_card(session) -> card id: a new to-do for a time another Machine proposed (the other side's to-do).
     - meet_book(session) -> {'status': 'done'|'failed'|...}: the calendar write with the invite, after both taps.
+    - meet_email(card_id, session) -> bool: the calendar refused it, so an email draft with the agreed time instead.
     - meet_close(card_id, why): closes a to-do this flow made or settled.
     - meet_thread(addresses) -> bool: the owner's mail shows an exchange both ways with one of them (default: the Graph).
     - meet_hours() -> {'days', 'start', 'end'} and meet_tz() -> tzinfo: the owner's work hours and time zone.
     """
     meet_on = False
-    meet_card = meet_book = meet_close = meet_thread = meet_hours = meet_tz = None
+    meet_card = meet_book = meet_email = meet_close = meet_thread = meet_hours = meet_tz = None
     meet_clock = None  # tests: () -> aware datetime
 
     # -- state
@@ -488,9 +491,10 @@ class Meet:
         return sealing.send_or_keep('POST', '/meet', {'op': 'send', 'to': row['peer'], 'id': msg, 'sealed': env}, 'meet:' + msg, 20)
 
     # -- the proposer
-    def meet_start(self, card_id, email, name='', minutes=None, start=None, days=None):
+    def meet_start(self, card_id, email, name='', minutes=None, start=None, days=None, book=True):
         """A meeting request on a to-do: ask the other person's Machine, if they have one. Returns the state: asked, or
-        fallback (the to-do keeps its email draft)."""
+        fallback (the to-do keeps its email draft). book False: this Machine can't write the owner's calendar, so nobody
+        is asked for a time it can't book; the draft gets a booking link (meet_link.NOTES)."""
         if not self.meet_on or not self._sealing():
             return 'fallback'
         email = str(email or '').strip().lower()
@@ -511,6 +515,9 @@ class Meet:
         session = {'id': secrets.token_hex(16), 'peer': '-', 'keys': None, 'email': email, 'name': name, 'card_id': str(card_id)}
         if known == 'none':  # no time to propose: theirs is never asked
             self._meet_save(session, 'fallback', window, minutes, note='mine')
+            return 'fallback'
+        if not book:
+            self._meet_save(session, 'fallback', window, minutes, note='read_only')
             return 'fallback'
         found = None
         if started < STARTS_PER_DAY and '@' in email:
@@ -618,7 +625,8 @@ class Meet:
 
     def _meet_book(self, row):
         """Both tapped Book it: the proposer's calendar write with the invite (the app's meet_book), then the other
-        Machine is told. A failed write leaves both to-dos open, with the owner's tap still needed to try again."""
+        Machine is told. A failed write leaves both to-dos open, with the owner's tap still needed to try again. One the
+        calendar refuses for good becomes an email draft with the time (meet_email), and this ends: never booked later."""
         slot = json.loads(row['slot'])
         result = {'status': 'failed'}
         if self.meet_book:
@@ -628,6 +636,10 @@ class Meet:
                 LOG.warning('meet book error=%s', type(error).__name__)
                 result = {'status': 'failed', 'error': str(error)[:200]}
         when = when_text(parse_slot(slot[0]), self._meet_tz())
+        if self._meet_emailed(result, row['card_id'], dict(row)):
+            self._meet_send_quietly(row, {'t': 'cancel'})
+            self._meet_state(row['id'], row['peer'], 'fallback', note='refused')
+            return 'email'
         if result.get('status') != 'done':
             with self.connect() as db:
                 db.execute("UPDATE meet_sessions SET mine_ok=0,note='failed',updated_at=? WHERE id=? AND peer=?", (stamp(self._meet_now()), row['id'], row['peer']))
@@ -640,6 +652,16 @@ class Meet:
         if self.meet_close and row['card_id']:
             self.meet_close(row['card_id'], t('Booked with {}', row['name'] or row['email']))
         return 'booked'
+
+    def _meet_emailed(self, result, card_id, session):
+        """Whether the calendar refused this booking and an email draft with the time took its place."""
+        if result.get('status') != 'refused' or not self.meet_email:
+            return False
+        try:
+            return bool(self.meet_email(card_id, session))
+        except Exception as error:  # noqa: BLE001 - said on the to-do like any failed booking; Book it tries again
+            LOG.warning('meet email error=%s', type(error).__name__)
+            return False
 
     # -- the owner's taps (both sides)
     def meet_decide(self, card_id, choice):

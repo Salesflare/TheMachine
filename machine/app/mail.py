@@ -113,7 +113,7 @@ class MailApp:
         """Search the owner's own mailboxes themselves (Gmail's search, Outlook's), read-only, for mail older than what
         is collected: a mail they sent weeks ago that a to-do follows up on. What it finds is kept as collected signals
         (Store.keep_found: reviewed, so it is context, not news, unless it came after the last sync) for the run to read and link. Only the mail accounts
-        among account_ids, never one shared from a Fleet. Returns (event ids, {account id: error category})."""
+        among account_ids, never one shared from a Fleet or with its Read mail off. Returns (event ids, {account id: error category})."""
         found, failed = self.mailbox_find(account_ids, query, limit)
         return self.mailbox_keep(found), failed
 
@@ -127,7 +127,8 @@ class MailApp:
         limit = max(1, min(int(limit or 5), self.MAILBOX_LOOKUP_MAX))
         found, failed, rests = [], {}, self.__dict__.setdefault('_mailbox_rests', {})
         for account in list(self.config.get('accounts', [])):
-            if account['id'] not in account_ids or account.get('service', 'gmail') not in MAIL_SERVICES or account.get('shared'):
+            if account['id'] not in account_ids or account.get('service', 'gmail') not in MAIL_SERVICES or account.get('shared') \
+                    or not abilities.signals_on(account):
                 continue
             if stop and stop.is_set():
                 break

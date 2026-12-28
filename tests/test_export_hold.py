@@ -86,6 +86,23 @@ class Hold(unittest.TestCase):
             hold.hold(db, NOW, EXPORTED, keys=False)
             self.assertEqual(0, db.execute('SELECT count(*) FROM ai_tokens').fetchone()[0])
 
+    def test_linkedin_sequences_wait_for_the_owners_resume(self):
+        # the computer it came from may still run them: the same people would hear twice
+        import linkedin_sequences as seq
+        with self.store.connect() as db:
+            ran, limited, draft = (seq.create(db, name, account='li', at=NOW)['id'] for name in ('Runs', 'At its limit', 'Draft'))
+            for sid in (ran, limited):
+                seq.save(db, sid, {'steps': [{**x, 'text': 'Hi {first_name}'} for x in seq.get(db, sid)['steps']]}, NOW)
+                seq.approve(db, sid, seq.get(db, sid)['revision'], NOW, account='li')
+            seq.pause(db, limited, 'limit', NOW)  # would go on by itself once the limit is over
+            seq.add(db, ran, 'Sam Lee', 'https://www.linkedin.com/in/sam-lee', 'owner', NOW)
+            before = seq.get(db, draft)
+            held = hold.hold(db, NOW, EXPORTED)
+            self.assertEqual(([(seq.get(db, i)['state'], seq.get(db, i)['why']) for i in (ran, limited)], held['sequences']), ([('paused', None)] * 2, 2))
+            self.assertEqual(seq.get(db, draft), before)
+            self.assertEqual(db.execute('SELECT state FROM linkedin_welcome_people').fetchone()[0], 'waiting')  # nobody is dropped
+            self.assertTrue(seq.resume(db, ran, NOW))
+
     def test_telegram_outbox_stops(self):
         with closing(sqlite3.connect(Path(self.tmp.name) / 'telegram.sqlite')) as db, db:
             db.execute("CREATE TABLE outbox(id TEXT PRIMARY KEY, op TEXT NOT NULL, chat_id TEXT, text BLOB, approval TEXT, created_at TEXT NOT NULL,"

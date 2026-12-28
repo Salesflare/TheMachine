@@ -1,6 +1,7 @@
 """A to-do on the watch (machine/app/wear_todo.py): the same buttons and words as elsewhere, its chat, and a send only for
 the exact draft that was read there to its end, on the owner's own press."""
 import json
+import time
 import unittest
 from unittest.mock import patch
 
@@ -173,6 +174,16 @@ class WearTodo(unittest.TestCase):
         self.act('wear_send', {**pin, 'approval': 'wear-send-5'})
         with self.store.connect() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM draft_seen WHERE signal_kind='draft_on_watch'").fetchone()[0], 1)
+
+
+class LongText(unittest.TestCase):
+    def test_a_long_text_is_cleaned_in_one_go(self):
+        self.assertEqual(wear_todo.prose('# Plan\n\n\n  ## Two\nSee [the plan](https://example.com/a) and **bold** [1] a#b\n#tag', 200),
+                         'Plan\n\nTwo\nSee the plan and bold [1] a#b\n#tag')
+        for run in ('[', '[a](', '\n', '# '):   # also what strip_result_links does with it: its pattern is put together as it runs
+            start = time.process_time()
+            wear_todo.prose(run * (20000 // len(run)), 4000)
+            self.assertLess(time.process_time() - start, 3, repr(run))
 
 
 if __name__ == '__main__':
