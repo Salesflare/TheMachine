@@ -54,7 +54,7 @@ const personJob=n=>{if(n.kind!=='person')return'';const p=n.profile||{},org=n.or
 // Two values nobody can choose between, each with its source: one press picks (detail_page.page)
 const EITHER={title:'Title',company:'Organization',location:'Place'};
 const eitherRows=n=>Object.entries(n.details?.either||{}).map(([field,two])=>html`<p class="person-either">${t(EITHER[field])}: ${two.map((x,i)=>html`${i?html` ${t('or')} `:''}<button type="button" class="link" data-pick="${field}" data-pick-node="${n.id}" data-pick-value="${x.value}" title="${t('Use this one')}">${x.value}</button> (${knownFrom(x.source)})`)}</p>`);
-const KNOWN_FROM={...SERVICE_NAMES,google:'Google contacts',google_calendar:'Google Calendar',linkedin_catch_up:'LinkedIn',outlook:'Outlook contacts',facebook:'Facebook',salesforce:'Salesforce',notes:'Your notes',owner:'Added by you',lookup:'Looked up',messages:'Your messages',address:'Their email address',unknown:'Source not kept'};
+const KNOWN_FROM={...SERVICE_NAMES,google:'Google contacts',google_calendar:'Google Calendar',linkedin_catch_up:'LinkedIn',outlook:'Outlook contacts',facebook:'Facebook',salesforce:'Salesforce',notes:'Your notes',owner:'Added by you',lookup:'Looked up',signature:'Their email signature',messages:'Your messages',address:'Their email address',unknown:'Source not kept'};
 const knownFrom=s=>KNOWN_FROM[s]?t(KNOWN_FROM[s]):cap(String(s||'').replace(/_/g,' '));
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-pick]');if(!b)return;b.disabled=true;const {pick,pickNode:node_id,pickValue:value}=b.dataset;
  try{if(pick==='birthday'){const m=/^(\d{4}|-)-(\d\d)-(\d\d)$/.exec(value);await graphPost('graph_birthday',{node_id,month:+m[2],day:+m[3],year:m[1]==='-'?'':m[1]})}
@@ -210,8 +210,13 @@ const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{retur
 function orgContact(n){const p=n.profile||{},site=orgSite(n),rows=[];
  if(site)rows.push(kv(known(n,'website','Website'),html`<a href="${safeHref(site)}" target="_blank" rel="noreferrer" title="${site}">${hostOf(site)} ↗</a>`));
  const path=linkedinPath(p.linkedin_url);if(path!=null)rows.push(kv(known(n,'linkedin_url','LinkedIn'),linkedinLink(p.linkedin_url,/^company\//i.test(path)?breakable(liShort(p.linkedin_url)):undefined,' ↗')));
+ const d=n.details||{};  /* what its people's email signatures have in common (machine/people/signature_details.py) */
+ rows.push(...(d.phones||[]).map(x=>kv(known(n,'phone','Phone',x.value),html`<a href="tel:${x.value}">${phoneShown(x.value)}</a>`,copyBtn(x.value,'phone number'))),
+  ...(d.addresses||[]).map(x=>kv(t('Address'),html`${known(n,'address',x.line,x.value)}${x.people.length?html`<br><small class="muted">${firstOf(x.people)}</small>`:''}`,copyBtn(x.line,'address'))));
  rows.push(...accountRows(n));
  return rows.length?html`<section class="detail-section person-contact"><h4>Contact</h4>${rows}</section>`:''}
+// Whose signature has this address, where there is more than one
+const firstOf=names=>names.length>3?t('{} and {} more',names.slice(0,2).join(', '),names.length-2):names.join(', ');
 const orgAbout=n=>html`<section class="detail-section person-about"><h4>With you</h4>${roleKv(n)}${graphOwners.length?ownerRow(n):''}</section>`;
 const orgRel=n=>{const parts=[n.signals?t(['{} person','{} people'],n.signals):'',n.last_at?lastLine(n,!n.signals):''].filter(Boolean);return parts.length?html`${parts.map((x,i)=>html`${i?' · ':''}${x}`)}`:''};
 function orgPage(n,group){const p=n.profile||{};return html`<article class="graph-detail person-page org-page"><div class="name-row">${picEdit(n,orgPic(n,true,logoOwn(n)))}<div class="person-head"><h3 title="${n.name}">${known(n,'name',n.name)}</h3>${n.about?html`<p class="person-job">${n.about}</p>`:''}</div>${orgActions(n)}</div>${orgForm(n)}<div class="person-view">${p.about?html`<p class="graph-sub person-bio org-about">${known(n,'about',p.about)}</p>`:''}${p.specialties?.length?html`<p class="org-specialties">${p.specialties.slice(0,5).map(x=>html`<span class="chip">${x}</span>`)}</p>`:''}${orgRel(n)?html`<p class="person-rel detail-sub">${orgRel(n)}</p>`:''}${orgWrongRow(n)}${orgDoubleAsk(n)}${notesSection(n.profile?.notes)}${orgContact(n)}${orgSites(n)}${orgAbout(n)}${orgProjects(n)}${recordDocs(n)}${crmFieldsSection(n)}${detailGroups(n,group)}${fleetAskRow(n)}</div></article>`}

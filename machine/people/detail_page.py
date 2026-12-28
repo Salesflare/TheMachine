@@ -10,6 +10,7 @@ import json
 from machine import change_log
 from machine.graph import core as graph
 from machine.owner_error import OwnerError
+from machine.people import signature_details, signature_shared
 from machine.sources import detail_rules, detail_sources, enrichment
 
 BEFORE = 5            # earlier values shown
@@ -56,7 +57,7 @@ def page(db, found):
     if found.get('kind') not in ('person', 'org') or found.get('team_only') or not enrichment.rules_on(db):
         return {}
     if found['kind'] == 'org':
-        return {'details': {'on': True}}
+        return {'details': {'on': True, **_offices(db, found['id'], (found.get('domain') or found['id']))}}
     _, info, ids = _person(db, found['id'])
     wrong, code, domains = enrichment.not_right(db, ids), enrichment.own_code(db), enrichment.domains(ids)
     edits = graph.person_edits_for(db, ids)
@@ -84,6 +85,24 @@ def page(db, found):
         row = _best(group)
         out['addresses'].append({'value': row['value'], 'line': json.loads(row['value'])['line'], 'place': next((r['place'] for r in group if r['place']), None)})
     return {'details': out}
+
+
+def _offices(db, node, key):
+    """What an organization's people have in common in their signatures: {'phones': [{value}], 'addresses': [{value, line, people}], 'website'}. people: whose
+    signature says so, where it has more than one address."""
+    kept = db.execute('SELECT fields FROM org_edits WHERE domain=?', (key,)).fetchone()
+    found = signature_details.of_org(db, node, json.loads(kept['fields']).get('not_right') if kept else None)
+    several = len(found.get('address', ())) > 1
+    out = {'phones': [{'value': p['value']} for p in found.get('phone', ())],
+           'addresses': [{'value': a['value'], 'line': _line(a['value'], 'address'), 'people': _whose(db, a['rows']) if several else []} for a in found.get('address', ())]}
+    return {**out, **({'website': found['website'][0]['value']} if found.get('website') else {})}
+
+
+def _whose(db, rows):
+    """Names of the people whose signature these rows come from."""
+    ids = json.dumps(sorted({r['ref'] for r in rows}))
+    return [r[0] for r in db.execute('SELECT DISTINCT n.name FROM graph_identifiers i JOIN graph_nodes n ON n.id=i.node_id WHERE i.identifier IN (SELECT value FROM json_each(?)) '
+                                     'ORDER BY n.strength DESC,n.name', (ids,))]
 
 
 def _best(group):
@@ -172,7 +191,7 @@ def answer(db, node, field, owner=None, value=None):
     if not row or not enrichment.rules_on(db):
         return {'field': field, 'values': [], 'before': []}
     if row['kind'] == 'org':
-        return _org(db, row, info, field)
+        return _org(db, row, info, field, value)
     if field not in graph.DETAIL_FIELDS | {'name', detail_sources.PICTURE}:
         raise OwnerError('Not a detail of a person')
     code, wrong = enrichment.own_code(db), enrichment.not_right(db, ids).get(field) or ()
@@ -211,15 +230,20 @@ def answer(db, node, field, owner=None, value=None):
             'can_say_not_right': bool(shown) and not own and not org and field not in ('name', detail_sources.PICTURE)}
 
 
-def _org(db, row, info, field):
+def _org(db, row, info, field, value=None):
     """An organization's: the look-up, its address, and what the owner filled in."""
-    if field != 'name' and field not in graph.ORG_FIELDS:
+    if field not in ('name', 'phone', 'address') and field not in graph.ORG_FIELDS:
         raise OwnerError('Not a detail of an organization')
     key, rows = info.get('domain') or row['id'], []
     found = db.execute("SELECT profile,fetched_at FROM org_profiles WHERE domain=? AND status='found' AND profile IS NOT NULL", (key,)).fetchone()
     looked = json.loads(found['profile']) if found else {}
     kept = db.execute('SELECT fields,updated_at FROM org_edits WHERE domain=?', (key,)).fetchone()
     edits = json.loads(kept['fields']) if kept else {}
+    signed = [r for g in signature_details.of_org(db, row['id'], edits.get('not_right')).get(field, ()) for r in g['rows']] if field in signature_shared.FIELDS else []
+    if field in detail_sources.LISTS:
+        rows = [r for r in signed if detail_rules.same(field, r['value'], str(value or ''), enrichment.own_code(db))]
+        return {'field': field, 'value': value, 'values': _values(rows, field, value, None), 'own': False, 'before': [], 'can_say_not_right': bool(rows)}
+    rows += signed
     named = db.execute('SELECT name,created_at FROM graph_names WHERE node_id=?', (row['id'],)).fetchone() if field == 'name' else None
     if edits.get(field) or named:
         rows.append(_made(named['name'] if named else edits[field], detail_rules.OWNER, 'owner', named['created_at'] if named else kept['updated_at']))
