@@ -825,6 +825,19 @@ class CalendarSync(Base):
         self.assertEqual([a['responseStatus'] for a in self.event_rows()['o1']['metadata']['attendees']], ['declined', 'needsAction'])
         self.assertEqual(self.store.calendar([self.cal['id']], '2099-01-01T00:00:00+00:00', '2099-01-08T00:00:00+00:00'), [])
 
+    def test_a_teams_meeting_has_its_join_link(self):
+        from machine.meetings import video_links
+        link = 'https://teams.microsoft.com/l/meetup-join/19%3ameeting_abc%40thread.v2/0?context=%7b%22Tid%22%3a%22t1%22%7d'
+        call = {'isOnlineMeeting': True, 'onlineMeeting': {'joinUrl': link}}
+        occurrence = {'id': 'o1', 'type': 'occurrence', 'seriesMasterId': 'S1', 'start': self.invite(day=4)['start'], 'end': self.invite(day=4)['end']}
+        self.sync_at('2099-01-01T00:00:00+00:00', self.invite(), {**self.invite('S1'), 'type': 'seriesMaster', **call}, occurrence)
+        self.assertIsNone(video_links.join_link(self.event_rows()['i1']['metadata']))
+        self.assertEqual(video_links.join_link(self.event_rows()['o1']['metadata']), link)
+        self.sync_at('2099-01-02T01:00:00+00:00', self.invite(**call))  # one kept without it gets it, and isn't reviewed again
+        self.assertEqual((video_links.join_link(self.event_rows()['i1']['metadata']), self.event_rows()['i1']['version']), (link, 1))
+        odd = ms_graph.calendar_item(self.invite(onlineMeeting={'joinUrl': 'javascript:alert(1)'}), 'alex@acme.test')
+        self.assertNotIn('hangoutLink', odd)
+
     def test_a_past_meeting_edited_in_outlook_stays_and_one_in_the_window_goes(self):
         """Graph's event delta also answers @removed for an event outside its days that was added, deleted or updated."""
         self.sync_at('2099-01-01T00:00:00+00:00', self.invite('past', day=3), self.invite('soon', day=20))

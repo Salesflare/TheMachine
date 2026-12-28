@@ -1184,6 +1184,9 @@ def calendar_item(raw, owner, own=True):
             'attendees': attendees, 'description': raw.get('bodyPreview') or '', 'webLink': web_link(raw.get('webLink'))}
     if own:
         _own_answer(raw, owner, item['organizer'], attendees)
+    join = str((raw.get('onlineMeeting') or {}).get('joinUrl') or '')
+    if join.startswith('https://') and len(join) <= 300:  # the Teams call's own link, kept as Google's (calendar_event); the preview rarely has it
+        item['hangoutLink'] = join
     if raw.get('createdDateTime'):
         item['created'] = raw['createdDateTime']
     if raw.get('seriesMasterId'):
@@ -1212,7 +1215,8 @@ def calendar_items(values, owner, own=True):
 # view delta gives an occurrence only its id, type, times and seriesMasterId, and the series master with the rest.
 # An exception (one occurrence the organizer changed) carries all of its own and keeps them.
 SERIES_FIELDS = ('subject', 'location', 'organizer', 'attendees', 'bodyPreview', 'webLink', 'isAllDay', 'showAs',
-                 'sensitivity', 'lastModifiedDateTime', 'originalStartTimeZone', 'originalEndTimeZone', 'isOrganizer', 'responseStatus')
+                 'sensitivity', 'lastModifiedDateTime', 'originalStartTimeZone', 'originalEndTimeZone', 'isOrganizer', 'responseStatus',
+                 'onlineMeeting')
 _series = {}  # (account, calendar) -> {series master id: its SERIES_FIELDS}, seen on earlier pages or read once
 SERIES_KEPT = 2000
 CALENDAR_READ = 3  # raise to read every Outlook calendar's window again after a change in how it is read (sync_calendar)
