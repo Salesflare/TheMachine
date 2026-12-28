@@ -304,6 +304,26 @@ class GogToken(unittest.TestCase):
                 self.assertNotIn(self.TOKEN, str(caught.exception))
         run.assert_not_called()
 
+    def test_a_403_that_asks_to_slow_down_is_a_rate_limit_not_an_access_the_owner_must_fix(self):
+        from machine import connection_state
+        from machine.sources import google_api
+        slow = '{"error": {"code": 403, "errors": [{"reason": "%s"}]}}'
+        refused = lambda text: type('R', (), {'returncode': 1, 'stdout': '', 'stderr': text})()
+        held = (self.TOKEN, dt.datetime.now().timestamp() + 3600)
+        gog = {'email': 'owner@example.com', 'client': 'mine', 'transport': 'gog'}
+        for reason, status in (('userRateLimitExceeded', 429), ('rateLimitExceeded', 429), ('forbidden', 403)):
+            web = FakeGmail(refuse=[(403, slow % reason)])
+            by_gog = refused('Google API error (403 %s): no' % reason)
+            by_broker = google_api.BrokerError('gmail', 403, None, reason)
+            with self.subTest(reason), patch.object(sources, 'credential', return_value='pw'), patch.object(sources, '_gog_export', return_value=held), \
+                    patch.object(sources.google_api.urllib.request, 'urlopen', web), patch.object(sources.subprocess, 'run', return_value=by_gog), \
+                    patch.object(sources.google_api, 'call', side_effect=by_broker):
+                for account, api in ((gog, 'gmail'), (gog, 'calendar'), ({**gog, 'transport': 'broker'}, 'gmail')):
+                    with self.assertRaises(sources.SourceError) as caught:
+                        sources.gog_read({'gog': 'gog'}, account, api, 'v1', 'gmail.users.getProfile', {'userId': 'me'}, 'scope')
+                    self.assertEqual((caught.exception.status, sources.rate_limited(caught.exception)), (status, status == 429))
+                    self.assertEqual(bool(connection_state.HELP.search(str(caught.exception))), status == 403)  # "Needs your help" on its card
+
     def test_only_gmail_reads_and_only_the_accounts_own_sign_in(self):
         export = patch.object(sources, '_gog_export', return_value=(self.TOKEN, dt.datetime.now().timestamp() + 3600))
         result = type('R', (), {'returncode': 0, 'stdout': '{"items": []}', 'stderr': ''})()
