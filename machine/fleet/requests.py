@@ -1194,7 +1194,8 @@ class Requests:
     # -- keeping the asker up to date
     def requests_round(self):
         """Stages the owner reached on accepted requests, told to the teammate who asked: an intro email sent (or its
-        card dismissed), a handoff done. And handoffs declined lately whose card hasn't come back yet (handoff_back)."""
+        card dismissed), a handoff done, or marked Not needed after they took it on, so it goes back to the teammate. And
+        handoffs declined lately whose card hasn't come back yet (handoff_back)."""
         since = (timeutil.clock() - dt.timedelta(days=BACK_DAYS)).isoformat(timespec='seconds')
         with self.connect() as db:
             back = db.execute("SELECT o.* FROM fleet_out o JOIN suggestions s ON s.id=substr(o.context,9) WHERE o.kind='handoff' "
@@ -1205,12 +1206,14 @@ class Requests:
             if row['status'] != 'answered' or (json.loads(row['answer'] or 'null') or {}).get('stage') == 'declined':
                 self.handoff_back(row)
         with self.connect() as db:
-            rows = db.execute("SELECT r.*,s.status AS card_status,(SELECT COUNT(*) FROM action_jobs j WHERE j.suggestion_id=r.card_id AND j.status='sent') AS sent "
-                              "FROM fleet_requests r JOIN suggestions s ON s.id=r.card_id WHERE r.stage IN ('accepted','adjusted','on_it') AND r.kind IN ('intro','handoff','todo')").fetchall()
+            # given_back: their own Not needed, once Undo is over. Never a merge into another to-do of theirs.
+            rows = db.execute("SELECT r.*,s.status AS card_status,(s.status='rejected' AND (s.undo_until IS NULL OR s.undo_until<=?) AND "
+                              "(SELECT d.choice='reject' AND d.source!='fleet' FROM decisions d WHERE d.suggestion_id=s.id ORDER BY d.rowid DESC LIMIT 1)) AS given_back,(SELECT COUNT(*) FROM action_jobs j WHERE j.suggestion_id=r.card_id AND j.status='sent') AS sent "
+                              "FROM fleet_requests r JOIN suggestions s ON s.id=r.card_id WHERE r.stage IN ('accepted','adjusted','on_it') AND r.kind IN ('intro','handoff','todo')", (fleet.now(),)).fetchall()
         for row in rows:
             stage = ('sent' if row['sent'] else 'declined' if row['card_status'] == 'rejected' else None) if row['kind'] == 'intro' else \
                     ('done' if row['card_status'] == 'completed' else
-                     'declined' if row['card_status'] == 'rejected' and row['stage'] == 'on_it' else None)  # marked for them, then dismissed
+                     'declined' if row['given_back'] and (row['kind'] == 'handoff' or row['stage'] == 'on_it') else None)
             if not stage:
                 continue
             try:

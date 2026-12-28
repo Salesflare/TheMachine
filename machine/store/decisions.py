@@ -998,6 +998,13 @@ class DecisionsStore:
             own = handoff_latest(db, suggestion_id)  # waiting again after a check-in nudge went out: still this handoff's
             if card['status'] == 'snoozed' and own and own['source'] == 'fleet' and own['id'] == 'fleet-handoff-wait-' + request_id:
                 return self._decide(db, suggestion_id, 'accept', '', decision_id, 'fleet')
+            if card['status'] in todo_states.OPEN and own and own['source'] == 'fleet' and own['id'] == 'fleet-handoff-result-' + request_id:
+                # They had taken it on and it waited for their result (handoff_result_wait): the owner's own step again
+                db.execute('UPDATE suggestions SET outcome=NULL,owner_step=1,snoozed_until=NULL,resume_status=NULL WHERE id=?', (suggestion_id,))
+                todo_moves.transition(db, suggestion_id, todo_states.PENDING, 'handoff_back')
+                db.execute('UPDATE deliveries SET needs_edit=1 WHERE suggestion_id=? AND message_id IS NOT NULL', (suggestion_id,))
+                decision_rows.write(db, decision_id, suggestion_id, 'update', '', 'fleet', now(), who=decision_rows.AS_NAMED)
+                return {'status': todo_states.PENDING}
             try:
                 after = dt.datetime.fromisoformat(latest['created_at']) >= dt.datetime.fromisoformat(str(handed_at))
             except (TypeError, ValueError):
